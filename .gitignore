@@ -1,0 +1,14 @@
+.tools/
+.gradle/
+build/
+out/
+run/
+.idea/
+*.iml
+.kotlin/
+
+test-server/*
+!test-server/README.md
+
+.claude/settings.local.json
+.superpowers/
