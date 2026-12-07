@@ -22,6 +22,12 @@ public final class Treasury {
 		return true;
 	}
 
+	public long withdrawUpTo(long coins) {
+		long taken = Math.min(Math.max(coins, 0), balance);
+		balance -= taken;
+		return taken;
+	}
+
 	public long exchangeEmeralds(int emeralds, SimConfig config) {
 		long coins = Math.max(emeralds, 0) * config.emeraldRate();
 		deposit(coins);

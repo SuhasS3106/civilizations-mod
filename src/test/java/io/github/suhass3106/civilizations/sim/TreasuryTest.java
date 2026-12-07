@@ -24,6 +24,14 @@ class TreasuryTest {
 	}
 
 	@Test
+	void withdrawUpToStopsAtZero() {
+		Treasury t = new Treasury();
+		t.deposit(3);
+		assertEquals(3, t.withdrawUpTo(5));
+		assertEquals(0, t.balance());
+	}
+
+	@Test
 	void emeraldsExchangeAtRate() {
 		Treasury t = new Treasury();
 		assertEquals(15, t.exchangeEmeralds(3, SimConfig.defaults()));

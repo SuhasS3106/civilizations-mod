@@ -1,0 +1,68 @@
+package io.github.suhass3106.civilizations.sim;
+
+import java.util.Comparator;
+import java.util.List;
+
+public final class DailyStep {
+	private DailyStep() {
+	}
+
+	public static void run(Village village, SimConfig config, NameGenerator names) {
+		village.treasury.deposit(Taxes.daily(village, config));
+		village.treasury.deposit(config.tradeLevyPerTrader() * count(village, Job.TRADER));
+
+		long employed = village.citizens.stream().filter(c -> c.livingAdult() && c.employed()).count();
+		long upkeepBuildings = village.buildings.stream().filter(b -> !b.legacy()).count();
+		village.treasury.withdrawUpTo(employed * config.wagePerEmployed() + upkeepBuildings * config.upkeepPerBuilding());
+
+		long production = foodProduction(village, config);
+		long consumption = foodConsumption(village, config);
+		village.food = Math.max(0, village.food + production - consumption);
+
+		if (freeBeds(village) > 0 && production > consumption) {
+			int id = village.newId();
+			village.citizens.add(new Citizen(id, names.forCitizen(id), false, false));
+		}
+
+		applyApprovalConsequences(village, config);
+		village.approval.decayEvents();
+		JobAssigner.assign(village);
+	}
+
+	public static long foodProduction(Village village, SimConfig config) {
+		long fields = village.buildings.stream().filter(b -> b.definitionId().equals(Building.WHEAT_FIELD)).count();
+		return count(village, Job.FARMER) * fields * config.foodPerFarmerField();
+	}
+
+	public static long foodConsumption(Village village, SimConfig config) {
+		return village.citizens.stream().filter(c -> !c.dead).count() * config.foodPerCitizen();
+	}
+
+	private static long freeBeds(Village village) {
+		long beds = village.buildings.stream().mapToLong(Building::beds).sum();
+		return beds - village.citizens.stream().filter(c -> !c.dead).count();
+	}
+
+	private static long count(Village village, Job job) {
+		return village.citizens.stream().filter(c -> c.livingAdult() && c.job == job && !c.striking).count();
+	}
+
+	private static void applyApprovalConsequences(Village village, SimConfig config) {
+		village.citizens.forEach(c -> c.striking = false);
+		double approval = village.approval.value();
+		if (approval < config.strikeThreshold()) {
+			List<Citizen> employed = village.citizens.stream()
+				.filter(c -> c.livingAdult() && c.employed())
+				.sorted(Comparator.comparingInt((Citizen c) -> c.id).reversed())
+				.toList();
+			long strikers = (long) Math.ceil(employed.size() * config.strikeFraction());
+			employed.stream().limit(strikers).forEach(c -> c.striking = true);
+		}
+		if (approval < config.emigrationThreshold()) {
+			village.citizens.stream()
+				.filter(c -> !c.dead)
+				.max(Comparator.comparingInt(c -> c.id))
+				.ifPresent(village.citizens::remove);
+		}
+	}
+}

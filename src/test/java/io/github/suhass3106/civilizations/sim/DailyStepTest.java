@@ -1,0 +1,153 @@
+package io.github.suhass3106.civilizations.sim;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class DailyStepTest {
+	private final SimConfig config = SimConfig.defaults();
+
+	private static Village village() {
+		Village v = new Village(1, "Ashford", new Pos(0, 64, 0), 42L);
+		v.status = Village.Status.RULED;
+		return v;
+	}
+
+	private static Citizen citizen(Village v, Job job) {
+		Citizen c = new Citizen(v.newId(), "C", false, false);
+		c.jobOverride = job;
+		c.job = job;
+		v.citizens.add(c);
+		return c;
+	}
+
+	private static void house(Village v, int beds) {
+		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), false, beds, 0));
+	}
+
+	private static void field(Village v) {
+		v.buildings.add(new Building(v.newId(), Building.WHEAT_FIELD, 1, new Pos(9, 64, 9), 0, Set.of(), false, 0, 1));
+	}
+
+	private static long living(Village v) {
+		return v.citizens.stream().filter(c -> !c.dead).count();
+	}
+
+	private void run(Village v) {
+		DailyStep.run(v, config, new NameGenerator(v.seed));
+	}
+
+	@Test
+	void strikesBelow40() {
+		Village v = village();
+		for (int i = 0; i < 4; i++) {
+			citizen(v, Job.BUILDER);
+		}
+		house(v, 10);
+		v.approval.set(39);
+		run(v);
+		assertEquals(1, v.citizens.stream().filter(c -> c.striking).count());
+
+		v.approval.set(41);
+		run(v);
+		assertEquals(0, v.citizens.stream().filter(c -> c.striking).count());
+	}
+
+	@Test
+	void emigrationBelow20() {
+		Village v = village();
+		citizen(v, Job.IDLE);
+		citizen(v, Job.IDLE);
+		citizen(v, Job.IDLE);
+		v.approval.set(19);
+		run(v);
+		assertEquals(2, living(v));
+	}
+
+	@Test
+	void growthNeedsBedsAndSurplus() {
+		Village v = village();
+		citizen(v, Job.FARMER);
+		field(v);
+		house(v, 2);
+		run(v);
+		assertEquals(2, living(v));
+	}
+
+	@Test
+	void noGrowthWithoutFreeBeds() {
+		Village v = village();
+		citizen(v, Job.FARMER);
+		field(v);
+		house(v, 1);
+		run(v);
+		assertEquals(1, living(v));
+	}
+
+	@Test
+	void noGrowthWithFoodDeficit() {
+		Village v = village();
+		citizen(v, Job.IDLE);
+		house(v, 5);
+		v.food = 100;
+		run(v);
+		assertEquals(1, living(v));
+	}
+
+	@Test
+	void emptyVillageDailyStepDoesNotThrow() {
+		Village v = village();
+		v.treasury.deposit(10);
+		run(v);
+		assertEquals(10, v.treasury.balance());
+		assertEquals(0, v.food);
+	}
+
+	@Test
+	void foodNeverNegativeAndNobodyStarves() {
+		Village v = village();
+		citizen(v, Job.IDLE);
+		citizen(v, Job.IDLE);
+		run(v);
+		assertEquals(0, v.food);
+		assertEquals(2, living(v));
+	}
+
+	@Test
+	void taxesWagesAndUpkeep() {
+		Village v = village();
+		citizen(v, Job.BUILDER);
+		house(v, 1);
+		run(v);
+		assertEquals(3 - 1 - 1, v.treasury.balance());
+	}
+
+	@Test
+	void treasuryNeverGoesNegative() {
+		Village v = village();
+		v.taxRate = 0;
+		citizen(v, Job.BUILDER);
+		house(v, 1);
+		run(v);
+		assertEquals(0, v.treasury.balance());
+	}
+
+	@Test
+	void tradersPayTheLevy() {
+		Village v = village();
+		v.taxRate = 0;
+		citizen(v, Job.TRADER);
+		citizen(v, Job.TRADER);
+		v.approval.set(50);
+		run(v);
+		assertEquals(6 - 2, v.treasury.balance());
+	}
+
+	@Test
+	void sameSeedSameNames() {
+		assertEquals(new NameGenerator(9L).forCitizen(3), new NameGenerator(9L).forCitizen(3));
+		assertFalse(new NameGenerator(9L).forCitizen(3).isBlank());
+	}
+}
