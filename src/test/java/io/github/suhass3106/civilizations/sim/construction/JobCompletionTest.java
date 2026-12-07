@@ -1,0 +1,89 @@
+package io.github.suhass3106.civilizations.sim.construction;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Village;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class JobCompletionTest {
+	private static CivWorldState world(ConstructionJob job) {
+		CivWorldState s = new CivWorldState();
+		Village v = new Village(1, "Ashford", new Pos(0, 64, 0), 1L);
+		v.status = Village.Status.RULED;
+		Citizen builder = new Citizen(v.newId(), "B", false, false);
+		builder.jobOverride = Job.BUILDER;
+		builder.job = Job.BUILDER;
+		v.citizens.add(builder);
+		v.constructionQueue.add(job);
+		s.villages.add(v);
+		return s;
+	}
+
+	private static List<WorkItem> items(int n) {
+		List<WorkItem> list = new ArrayList<>();
+		for (int i = 0; i < n; i++) {
+			list.add(new WorkItem(WorkKind.PLACE, new Pos(i, 65, 0), "minecraft:stone", 1));
+		}
+		return list;
+	}
+
+	@Test
+	void finishedBuildIsRegisteredWithEffects() {
+		Building hall = new Building(5, Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0);
+		ConstructionJob job = new ConstructionJob(1, ConstructionJob.Type.BUILD, hall, new Effects(0, 0, 0, 48, true, 0), items(3));
+		CivWorldState s = world(job);
+		new Simulation(SimConfig.defaults()).advance(s, 20 * 20);
+		Village v = s.villages.get(0);
+		assertEquals(List.of(hall), v.buildings);
+		assertTrue(v.constructionQueue.isEmpty());
+		assertEquals(48, v.buildRadius);
+		assertTrue(v.chronicle.contains(Building.TOWN_HALL + " finished"));
+	}
+
+	@Test
+	void upgradeKeepsOldLevelUntilDone() {
+		Building level1 = new Building(5, Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0);
+		Building level2 = new Building(5, Building.TOWN_HALL, 2, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0);
+		ConstructionJob job = new ConstructionJob(1, ConstructionJob.Type.UPGRADE, level2, new Effects(0, 0, 0, 64, false, 0), items(500));
+		CivWorldState s = world(job);
+		Village v = s.villages.get(0);
+		v.buildings.add(level1);
+		v.buildRadius = 48;
+		new Simulation(SimConfig.defaults()).advance(s, 40);
+		assertEquals(List.of(level1), v.buildings);
+		assertEquals(48, v.buildRadius);
+		new Simulation(SimConfig.defaults()).advance(s, 24000 * 3);
+		assertEquals(List.of(level2), v.buildings);
+		assertEquals(64, v.buildRadius);
+	}
+
+	@Test
+	void demolitionRemovesTheBuilding() {
+		Building house = new Building(5, Building.HOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), false, 2, 0);
+		ConstructionJob job = new ConstructionJob(1, ConstructionJob.Type.DEMOLISH, house, Effects.NONE, items(2));
+		CivWorldState s = world(job);
+		s.villages.get(0).buildings.add(house);
+		new Simulation(SimConfig.defaults()).advance(s, 20 * 10);
+		assertTrue(s.villages.get(0).buildings.isEmpty());
+	}
+
+	@Test
+	void storehouseRaisesCapacity() {
+		Building store = new Building(5, Building.STOREHOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0);
+		ConstructionJob job = new ConstructionJob(1, ConstructionJob.Type.BUILD, store, new Effects(0, 0, 0, 0, false, 512), items(1));
+		CivWorldState s = world(job);
+		new Simulation(SimConfig.defaults()).advance(s, 20 * 5);
+		assertEquals(256 + 512, s.villages.get(0).stockpile.capacity());
+	}
+}

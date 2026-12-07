@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim;
 
+import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import java.util.Comparator;
 import java.util.List;
 
@@ -43,5 +44,28 @@ public final class Simulation {
 	}
 
 	void work(Village village, double labour) {
+		if (village.constructionQueue.isEmpty()) {
+			return;
+		}
+		ConstructionJob job = village.constructionQueue.get(0);
+		job.addLabour(labour);
+		if (job.done()) {
+			village.constructionQueue.remove(0);
+			complete(village, job);
+		}
+	}
+
+	private static void complete(Village village, ConstructionJob job) {
+		village.buildings.removeIf(b -> b.id() == job.target.id());
+		if (job.type != ConstructionJob.Type.DEMOLISH) {
+			village.buildings.add(job.target);
+			if (job.effects.buildRadius() > 0) {
+				village.buildRadius = job.effects.buildRadius();
+			}
+			if (job.effects.storage() > 0) {
+				village.stockpile.setCapacity(village.stockpile.capacity() + job.effects.storage());
+			}
+		}
+		village.log(job.target.definitionId() + (job.type == ConstructionJob.Type.DEMOLISH ? " demolished" : " finished"));
 	}
 }

@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim.construction;
 
+import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
 
@@ -9,6 +10,33 @@ public final class Stockpile {
 
 	public Stockpile(long capacity) {
 		this.capacity = capacity;
+	}
+
+	public Map<String, Long> counts() {
+		return Map.copyOf(counts);
+	}
+
+	public long capacity() {
+		return capacity;
+	}
+
+	public void setCapacity(long capacity) {
+		this.capacity = capacity;
+	}
+
+	public long total() {
+		return counts.values().stream().mapToLong(Long::longValue).sum();
+	}
+
+	public long add(String item, long amount) {
+		if (amount <= 0) {
+			return 0;
+		}
+		long stored = Math.min(amount, Math.max(0, capacity - total()));
+		if (stored > 0) {
+			counts.merge(item, stored, Long::sum);
+		}
+		return amount - stored;
 	}
 
 	public Stockpile copy() {
