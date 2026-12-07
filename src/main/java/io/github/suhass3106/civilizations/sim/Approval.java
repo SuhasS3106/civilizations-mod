@@ -55,7 +55,7 @@ public final class Approval {
 		double food = fed ? 1 : 0;
 		double bedScore = living == 0 ? 1 : Math.min(1, (double) beds / living);
 		double employment = adults == 0 ? 1 : (double) employed / adults;
-		double tax = 1 - Math.min(1, village.taxRate / 2);
+		double tax = 1 - Taxes.rate(village) / Taxes.MAX_TAX_RATE;
 		double eventSum = events.values().stream().mapToDouble(Event::current).sum();
 		double eventScore = Math.clamp(0.5 + eventSum / 100, 0, 1);
 

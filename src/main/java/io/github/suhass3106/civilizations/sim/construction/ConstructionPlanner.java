@@ -26,23 +26,39 @@ public final class ConstructionPlanner {
 
 	public static List<WorkItem> planNew(Map<Pos, String> template, Set<Pos> footprint, int buffer, int targetY,
 			Set<Pos> roads, TerrainView terrain) {
+		return planNew(template, footprint, buffer, targetY, roads, Set.of(), terrain);
+	}
+
+	public static List<WorkItem> planNew(Map<Pos, String> template, Set<Pos> footprint, int buffer, int targetY,
+			Set<Pos> roads, Set<Pos> protectedArea, TerrainView terrain) {
 		Set<Pos> columns = columns(footprint);
-		List<WorkItem> items = new ArrayList<>(clearAndLevel(columns, Set.of(), buffer, targetY, roads, terrain));
+		Set<Pos> excluded = columns(protectedArea);
+		excluded.removeAll(columns);
+		List<WorkItem> items = new ArrayList<>(clearAndLevel(columns, excluded, buffer, targetY, roads, terrain));
 		items.addAll(places(template, template.keySet(), terrain));
 		return items;
 	}
 
 	public static List<WorkItem> planUpgrade(Map<Pos, String> from, Map<Pos, String> to, Set<Pos> newFootprint,
 			Set<Pos> oldFootprint, int buffer, int targetY, Set<Pos> roads, TerrainView terrain) {
+		return planUpgrade(from, to, newFootprint, oldFootprint, buffer, targetY, roads, Set.of(), terrain);
+	}
+
+	public static List<WorkItem> planUpgrade(Map<Pos, String> from, Map<Pos, String> to, Set<Pos> newFootprint,
+			Set<Pos> oldFootprint, int buffer, int targetY, Set<Pos> roads, Set<Pos> protectedArea,
+			TerrainView terrain) {
 		Set<Pos> oldColumns = columns(oldFootprint);
 		Set<Pos> grown = columns(newFootprint);
 		grown.removeAll(oldColumns);
-		List<WorkItem> items = new ArrayList<>(clearAndLevel(grown, oldColumns, buffer, targetY, roads, terrain));
+		Set<Pos> excluded = columns(protectedArea);
+		excluded.removeAll(grown);
+		excluded.addAll(oldColumns);
+		List<WorkItem> items = new ArrayList<>(clearAndLevel(grown, excluded, buffer, targetY, roads, terrain));
 
 		from.keySet().stream()
 			.filter(p -> !to.containsKey(p) && !roads.contains(p))
 			.sorted(TOP_DOWN)
-			.forEach(p -> items.add(new WorkItem(WorkKind.REMOVE, p, AIR, LABOUR_PER_ITEM)));
+			.forEach(p -> items.add(new WorkItem(WorkKind.REMOVE, p, AIR, from.get(p), LABOUR_PER_ITEM)));
 
 		Set<Pos> changed = new HashSet<>();
 		to.forEach((p, block) -> {
@@ -57,7 +73,7 @@ public final class ConstructionPlanner {
 	public static List<WorkItem> planDemolition(Map<Pos, String> blocks) {
 		return blocks.entrySet().stream()
 			.sorted(Map.Entry.comparingByKey(TOP_DOWN))
-			.map(e -> new WorkItem(WorkKind.REMOVE, e.getKey(), e.getValue(), LABOUR_PER_ITEM))
+			.map(e -> new WorkItem(WorkKind.REMOVE, e.getKey(), AIR, e.getValue(), LABOUR_PER_ITEM))
 			.toList();
 	}
 
@@ -80,7 +96,7 @@ public final class ConstructionPlanner {
 				Pos p = new Pos(column.x(), y, column.z());
 				String block = terrain.blockAt(p);
 				if (terrain.isLoose(block) && !roads.contains(p)) {
-					clears.add(new WorkItem(WorkKind.CLEAR, p, block, LABOUR_PER_ITEM));
+					clears.add(new WorkItem(WorkKind.CLEAR, p, AIR, block, LABOUR_PER_ITEM));
 					cleared.add(p);
 				}
 			}
@@ -90,10 +106,10 @@ public final class ConstructionPlanner {
 		for (Pos column : sortedColumns(columns)) {
 			int surface = terrain.surfaceY(column.x(), column.z());
 			for (int y = surface; y > targetY; y--) {
-				addLevel(levels, new Pos(column.x(), y, column.z()), AIR, roads, cleared);
+				addLevel(levels, new Pos(column.x(), y, column.z()), AIR, roads, cleared, terrain);
 			}
 			for (int y = surface + 1; y <= targetY; y++) {
-				addLevel(levels, new Pos(column.x(), y, column.z()), FILL_BLOCK, roads, cleared);
+				addLevel(levels, new Pos(column.x(), y, column.z()), FILL_BLOCK, roads, cleared, terrain);
 			}
 		}
 
@@ -102,9 +118,10 @@ public final class ConstructionPlanner {
 		return items;
 	}
 
-	private static void addLevel(List<WorkItem> levels, Pos p, String target, Set<Pos> roads, Set<Pos> cleared) {
+	private static void addLevel(List<WorkItem> levels, Pos p, String target, Set<Pos> roads, Set<Pos> cleared,
+			TerrainView terrain) {
 		if (!roads.contains(p) && !cleared.contains(p)) {
-			levels.add(new WorkItem(WorkKind.LEVEL, p, target, LABOUR_PER_ITEM));
+			levels.add(new WorkItem(WorkKind.LEVEL, p, target, terrain.blockAt(p), LABOUR_PER_ITEM));
 		}
 	}
 

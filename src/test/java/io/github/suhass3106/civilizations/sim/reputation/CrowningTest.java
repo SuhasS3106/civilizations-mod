@@ -45,6 +45,27 @@ class CrowningTest {
 	}
 
 	@Test
+	void tradersKeepTheirJobAfterFirstDawn() {
+		CivWorldState s = new CivWorldState();
+		Village v = village(s, 1);
+		v.heroes.add(player);
+		Citizen trader = new Citizen(5, "Ivo", false, false);
+		trader.job = io.github.suhass3106.civilizations.sim.Job.TRADER;
+		Crowning.crown(s, v, player, List.of(trader), config);
+		new io.github.suhass3106.civilizations.sim.Simulation(config).advance(s, 24000);
+		assertEquals(io.github.suhass3106.civilizations.sim.Job.TRADER, v.citizens.get(0).job);
+	}
+
+	@Test
+	void crowningMovesNextIdPastConverted() {
+		CivWorldState s = new CivWorldState();
+		Village v = village(s, 1);
+		v.heroes.add(player);
+		Crowning.crown(s, v, player, List.of(new Citizen(9, "Odo", false, false)), config);
+		assertTrue(v.newId() > 9);
+	}
+
+	@Test
 	void notEligibleCannotBeCrowned() {
 		CivWorldState s = new CivWorldState();
 		Village v = village(s, 1);

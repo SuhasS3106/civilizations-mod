@@ -3,7 +3,13 @@ package io.github.suhass3106.civilizations.sim;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.WorkItem;
+import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -23,6 +29,12 @@ class SimulationTest {
 		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), false, 8, 0));
 		v.buildings.add(new Building(v.newId(), Building.WHEAT_FIELD, 1, new Pos(9, 64, 9), 0, Set.of(), false, 0, 1));
 		v.treasury.deposit(50);
+		List<WorkItem> work = new ArrayList<>();
+		for (int i = 0; i < 3000; i++) {
+			work.add(new WorkItem(WorkKind.PLACE, new Pos(i % 50, 65 + i / 50, 20), "minecraft:stone", 1));
+		}
+		Building hall = new Building(v.newId(), Building.TOWN_HALL, 1, new Pos(0, 64, 20), 0, Set.of(), false, 0, 0);
+		v.constructionQueue.add(new ConstructionJob(1, ConstructionJob.Type.BUILD, hall, new Effects(0, 0, 0, 48, true, 0), work));
 		JobAssigner.assign(v);
 		s.villages.add(v);
 		return s;
@@ -78,6 +90,16 @@ class SimulationTest {
 			sim.advance(steps, day * DAY);
 		}
 		assertEquals(once, steps);
+	}
+
+	@Test
+	void queuedJobFinishesDuringAbsence() {
+		CivWorldState s = busyWorld();
+		sim.advance(s, 30 * DAY);
+		Village v = s.villages.get(0);
+		assertEquals(List.of(), v.constructionQueue);
+		assertEquals(3000, v.backlog.size());
+		assertEquals(48, v.buildRadius);
 	}
 
 	@Test

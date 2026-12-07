@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim;
 
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
 import java.util.Comparator;
 import java.util.List;
 
@@ -48,24 +49,29 @@ public final class Simulation {
 			return;
 		}
 		ConstructionJob job = village.constructionQueue.get(0);
-		job.addLabour(labour);
+		village.backlog.addAll(job.addLabour(labour));
 		if (job.done()) {
 			village.constructionQueue.remove(0);
 			complete(village, job);
 		}
 	}
 
-	private static void complete(Village village, ConstructionJob job) {
-		village.buildings.removeIf(b -> b.id() == job.target.id());
+	private void complete(Village village, ConstructionJob job) {
+		int id = job.target.id();
+		village.buildings.removeIf(b -> b.id() == id);
+		village.buildingEffects.remove(id);
 		if (job.type != ConstructionJob.Type.DEMOLISH) {
 			village.buildings.add(job.target);
-			if (job.effects.buildRadius() > 0) {
-				village.buildRadius = job.effects.buildRadius();
-			}
-			if (job.effects.storage() > 0) {
-				village.stockpile.setCapacity(village.stockpile.capacity() + job.effects.storage());
-			}
+			village.buildingEffects.put(id, job.effects);
 		}
+		applyEffects(village);
 		village.log(job.target.definitionId() + (job.type == ConstructionJob.Type.DEMOLISH ? " demolished" : " finished"));
+	}
+
+	private void applyEffects(Village village) {
+		int radius = village.buildingEffects.values().stream().mapToInt(Effects::buildRadius).max().orElse(0);
+		village.buildRadius = Math.max(config.initialBuildRadius(), radius);
+		long storage = village.buildingEffects.values().stream().mapToLong(Effects::storage).sum();
+		village.stockpile.setCapacity(config.stockpileBaseCapacity() + storage);
 	}
 }

@@ -135,6 +135,15 @@ class DailyStepTest {
 	}
 
 	@Test
+	void negativeTaxRateDoesNotBreakTheStep() {
+		Village v = village();
+		v.taxRate = -1;
+		citizen(v, Job.IDLE);
+		run(v);
+		assertEquals(0, v.treasury.balance());
+	}
+
+	@Test
 	void tradersPayTheLevy() {
 		Village v = village();
 		v.taxRate = 0;

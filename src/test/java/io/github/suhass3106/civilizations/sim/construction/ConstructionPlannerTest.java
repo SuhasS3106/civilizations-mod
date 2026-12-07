@@ -59,15 +59,38 @@ class ConstructionPlannerTest {
 	}
 
 	@Test
+	void bufferNeverClearsOtherBuildings() {
+		FlatTerrain t = new FlatTerrain(Y);
+		Pos crop = new Pos(-2, Y + 1, 0);
+		t.blocks.put(crop, FlatTerrain.FLOWER);
+		Set<Pos> neighbour = Set.of(new Pos(-2, Y, 0));
+		List<WorkItem> items = ConstructionPlanner.planNew(Map.of(), square(0, 2), 3, Y, Set.of(), neighbour, t);
+		assertTrue(items.stream().noneMatch(i -> i.pos().equals(crop)));
+	}
+
+	@Test
+	void clearAndRemoveEndAsAir() {
+		FlatTerrain t = new FlatTerrain(Y);
+		t.blocks.put(new Pos(0, Y + 1, 0), FlatTerrain.FLOWER);
+		WorkItem clear = ofKind(ConstructionPlanner.planNew(Map.of(), square(0, 0), 0, Y, Set.of(), t), WorkKind.CLEAR).get(0);
+		assertEquals(ConstructionPlanner.AIR, clear.targetBlock());
+		assertEquals(FlatTerrain.FLOWER, clear.expectedBlock());
+
+		WorkItem remove = ConstructionPlanner.planDemolition(Map.of(new Pos(0, Y + 1, 0), "minecraft:stone")).get(0);
+		assertEquals(ConstructionPlanner.AIR, remove.targetBlock());
+		assertEquals("minecraft:stone", remove.expectedBlock());
+	}
+
+	@Test
 	void levelsHighAndLowColumns() {
 		FlatTerrain t = new FlatTerrain(Y);
 		t.setSurface(0, 0, Y + 2);
 		t.setSurface(1, 0, Y - 1);
 		List<WorkItem> levels = ofKind(ConstructionPlanner.planNew(Map.of(), square(0, 1), 0, Y, Set.of(), t), WorkKind.LEVEL);
 		assertEquals(3, levels.size());
-		assertTrue(levels.contains(new WorkItem(WorkKind.LEVEL, new Pos(0, Y + 2, 0), FlatTerrain.AIR, 1)));
-		assertTrue(levels.contains(new WorkItem(WorkKind.LEVEL, new Pos(0, Y + 1, 0), FlatTerrain.AIR, 1)));
-		assertTrue(levels.contains(new WorkItem(WorkKind.LEVEL, new Pos(1, Y, 0), ConstructionPlanner.FILL_BLOCK, 1)));
+		assertTrue(levels.contains(new WorkItem(WorkKind.LEVEL, new Pos(0, Y + 2, 0), FlatTerrain.AIR, FlatTerrain.GRASS, 1)));
+		assertTrue(levels.contains(new WorkItem(WorkKind.LEVEL, new Pos(0, Y + 1, 0), FlatTerrain.AIR, FlatTerrain.GRASS, 1)));
+		assertTrue(levels.contains(new WorkItem(WorkKind.LEVEL, new Pos(1, Y, 0), ConstructionPlanner.FILL_BLOCK, FlatTerrain.AIR, 1)));
 	}
 
 	@Test

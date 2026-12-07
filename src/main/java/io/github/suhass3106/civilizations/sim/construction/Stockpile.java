@@ -21,7 +21,18 @@ public final class Stockpile {
 	}
 
 	public void setCapacity(long capacity) {
-		this.capacity = capacity;
+		this.capacity = Math.max(0, capacity);
+		long excess = total() - this.capacity;
+		while (excess > 0) {
+			Map.Entry<String, Long> last = counts.lastEntry();
+			long cut = Math.min(excess, last.getValue());
+			if (cut == last.getValue()) {
+				counts.remove(last.getKey());
+			} else {
+				counts.put(last.getKey(), last.getValue() - cut);
+			}
+			excess -= cut;
+		}
 	}
 
 	public long total() {

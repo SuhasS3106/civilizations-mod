@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.reputation;
 
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.SimConfig;
@@ -35,6 +36,12 @@ public final class Crowning {
 		village.status = Village.Status.RULED;
 		village.buildRadius = config.initialBuildRadius();
 		village.citizens.addAll(converted);
+		for (Citizen c : converted) {
+			if (c.livingAdult() && c.job != Job.IDLE) {
+				village.jobTargets.merge(c.job, 1, Integer::sum);
+			}
+			village.nextId = Math.max(village.nextId, c.id + 1);
+		}
 		village.treasury.deposit(config.coronationGrant());
 		village.log(FIRST_MILESTONE);
 		return kingdom;

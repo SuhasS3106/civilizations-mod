@@ -1,7 +1,9 @@
 package io.github.suhass3106.civilizations.sim;
 
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.Stockpile;
+import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -12,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 
 public final class Village {
 	public enum Status {
@@ -37,6 +40,8 @@ public final class Village {
 	public final EnumMap<Job, Integer> jobTargets = new EnumMap<>(Job.class);
 	public final List<Building> buildings = new ArrayList<>();
 	public final List<ConstructionJob> constructionQueue = new ArrayList<>();
+	public final List<WorkItem> backlog = new ArrayList<>();
+	public final Map<Integer, Effects> buildingEffects = new TreeMap<>();
 	public final Deque<String> chronicle = new ArrayDeque<>();
 	public final long seed;
 	public int nextId = 1;
@@ -74,6 +79,8 @@ public final class Village {
 		v.jobTargets.putAll(jobTargets);
 		v.buildings.addAll(buildings);
 		constructionQueue.forEach(j -> v.constructionQueue.add(j.copy()));
+		v.backlog.addAll(backlog);
+		v.buildingEffects.putAll(buildingEffects);
 		v.chronicle.addAll(chronicle);
 		v.nextId = nextId;
 		return v;
@@ -98,6 +105,8 @@ public final class Village {
 			&& jobTargets.equals(v.jobTargets)
 			&& buildings.equals(v.buildings)
 			&& constructionQueue.equals(v.constructionQueue)
+			&& backlog.equals(v.backlog)
+			&& buildingEffects.equals(v.buildingEffects)
 			&& List.copyOf(chronicle).equals(List.copyOf(v.chronicle))
 			&& seed == v.seed
 			&& nextId == v.nextId;
