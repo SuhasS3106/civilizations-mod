@@ -1,0 +1,110 @@
+package io.github.suhass3106.civilizations.sim;
+
+import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
+import io.github.suhass3106.civilizations.sim.construction.Stockpile;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+public final class Village {
+	public enum Status {
+		UNCLAIMED,
+		RULED
+	}
+
+	public static final int CHRONICLE_SIZE = 20;
+
+	public final int id;
+	public final String name;
+	public Status status = Status.UNCLAIMED;
+	public Pos centre;
+	public int buildRadius;
+	public final Map<PlayerRef, Integer> reputation = new HashMap<>();
+	public final Set<PlayerRef> heroes = new HashSet<>();
+	public Approval approval = new Approval();
+	public Treasury treasury = new Treasury();
+	public double taxRate = 1.0;
+	public long food;
+	public Stockpile stockpile = new Stockpile(SimConfig.defaults().stockpileBaseCapacity());
+	public final List<Citizen> citizens = new ArrayList<>();
+	public final EnumMap<Job, Integer> jobTargets = new EnumMap<>(Job.class);
+	public final List<Building> buildings = new ArrayList<>();
+	public final List<ConstructionJob> constructionQueue = new ArrayList<>();
+	public final Deque<String> chronicle = new ArrayDeque<>();
+	public final long seed;
+	public int nextId = 1;
+
+	public Village(int id, String name, Pos centre, long seed) {
+		this.id = id;
+		this.name = name;
+		this.centre = centre;
+		this.seed = seed;
+	}
+
+	public int newId() {
+		return nextId++;
+	}
+
+	public void log(String entry) {
+		chronicle.addLast(entry);
+		while (chronicle.size() > CHRONICLE_SIZE) {
+			chronicle.removeFirst();
+		}
+	}
+
+	public Village copy() {
+		Village v = new Village(id, name, centre, seed);
+		v.status = status;
+		v.buildRadius = buildRadius;
+		v.reputation.putAll(reputation);
+		v.heroes.addAll(heroes);
+		v.approval = approval.copy();
+		v.treasury = treasury.copy();
+		v.taxRate = taxRate;
+		v.food = food;
+		v.stockpile = stockpile.copy();
+		citizens.forEach(c -> v.citizens.add(c.copy()));
+		v.jobTargets.putAll(jobTargets);
+		v.buildings.addAll(buildings);
+		constructionQueue.forEach(j -> v.constructionQueue.add(j.copy()));
+		v.chronicle.addAll(chronicle);
+		v.nextId = nextId;
+		return v;
+	}
+
+	@Override
+	public boolean equals(Object o) {
+		return o instanceof Village v
+			&& id == v.id
+			&& name.equals(v.name)
+			&& status == v.status
+			&& Objects.equals(centre, v.centre)
+			&& buildRadius == v.buildRadius
+			&& reputation.equals(v.reputation)
+			&& heroes.equals(v.heroes)
+			&& approval.equals(v.approval)
+			&& treasury.equals(v.treasury)
+			&& taxRate == v.taxRate
+			&& food == v.food
+			&& stockpile.equals(v.stockpile)
+			&& citizens.equals(v.citizens)
+			&& jobTargets.equals(v.jobTargets)
+			&& buildings.equals(v.buildings)
+			&& constructionQueue.equals(v.constructionQueue)
+			&& List.copyOf(chronicle).equals(List.copyOf(v.chronicle))
+			&& seed == v.seed
+			&& nextId == v.nextId;
+	}
+
+	@Override
+	public int hashCode() {
+		return Objects.hash(id, name, status, centre, citizens, buildings, seed, nextId);
+	}
+}
