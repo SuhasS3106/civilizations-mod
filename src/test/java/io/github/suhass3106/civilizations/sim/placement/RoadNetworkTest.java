@@ -1,0 +1,52 @@
+package io.github.suhass3106.civilizations.sim.placement;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.suhass3106.civilizations.sim.Pos;
+import java.util.HashSet;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class RoadNetworkTest {
+	static final Pos CENTRE = new Pos(0, 65, 0);
+
+	static Set<Pos> roadEast(int length) {
+		Set<Pos> road = new HashSet<>();
+		for (int x = 1; x <= length; x++) {
+			road.add(new Pos(x, 64, 0));
+		}
+		return road;
+	}
+
+	@Test
+	void isolatedPatchDoesNotCount() {
+		Set<Pos> paths = roadEast(5);
+		Set<Pos> patch = Set.of(new Pos(20, 64, 20), new Pos(21, 64, 20), new Pos(22, 64, 20));
+		paths.addAll(patch);
+		Set<Pos> network = RoadNetwork.connected(CENTRE, paths);
+		assertEquals(roadEast(5), network);
+		assertTrue(patch.stream().noneMatch(network::contains));
+	}
+
+	@Test
+	void slopesStayConnected() {
+		Set<Pos> paths = roadEast(2);
+		paths.add(new Pos(3, 65, 0));
+		paths.add(new Pos(4, 64, 0));
+		assertEquals(paths, RoadNetwork.connected(CENTRE, paths));
+	}
+
+	@Test
+	void diagonalsDoNotConnect() {
+		Set<Pos> paths = roadEast(2);
+		paths.add(new Pos(3, 64, 1));
+		assertFalse(RoadNetwork.connected(CENTRE, paths).contains(new Pos(3, 64, 1)));
+	}
+
+	@Test
+	void noPathNearCentreMeansEmptyNetwork() {
+		assertTrue(RoadNetwork.connected(CENTRE, Set.of(new Pos(10, 64, 10))).isEmpty());
+	}
+}
