@@ -1,0 +1,20 @@
+{
+	"schemaVersion": 1,
+	"id": "civilizations",
+	"version": "${version}",
+	"name": "Civilizations",
+	"description": "Rule a civilization: citizens farm, clear land and build while you lead.",
+	"authors": ["SuhasS3106"],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["io.github.suhass3106.civilizations.CivilizationsMod"]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*",
+		"owo-lib": "*"
+	}
+}
