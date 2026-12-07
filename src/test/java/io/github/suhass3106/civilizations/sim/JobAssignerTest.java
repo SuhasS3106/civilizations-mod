@@ -1,0 +1,98 @@
+package io.github.suhass3106.civilizations.sim;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class JobAssignerTest {
+	private static Village village(Citizen... citizens) {
+		Village v = new Village(1, "Ashford", new Pos(0, 64, 0), 1L);
+		v.citizens.addAll(List.of(citizens));
+		return v;
+	}
+
+	private static Citizen adult(int id) {
+		return new Citizen(id, "C" + id, false, false);
+	}
+
+	private static long count(Village v, Job job) {
+		return v.citizens.stream().filter(c -> c.job == job).count();
+	}
+
+	@Test
+	void overridesStick() {
+		Citizen c = adult(1);
+		c.jobOverride = Job.BUILDER;
+		Village v = village(c);
+		v.jobTargets.put(Job.BUILDER, 0);
+		JobAssigner.assign(v);
+		assertEquals(Job.BUILDER, c.job);
+	}
+
+	@Test
+	void overridesCountTowardTargets() {
+		Citizen fixed = adult(1);
+		fixed.jobOverride = Job.BUILDER;
+		Village v = village(fixed, adult(2));
+		v.jobTargets.put(Job.BUILDER, 1);
+		JobAssigner.assign(v);
+		assertEquals(1, count(v, Job.BUILDER));
+		assertEquals(Job.IDLE, v.citizens.get(1).job);
+	}
+
+	@Test
+	void targetsAboveCitizensFillInOrder() {
+		Village v = village(adult(1), adult(2), adult(3));
+		v.jobTargets.put(Job.BUILDER, 2);
+		v.jobTargets.put(Job.FARMER, 2);
+		JobAssigner.assign(v);
+		assertEquals(2, count(v, Job.BUILDER));
+		assertEquals(1, count(v, Job.FARMER));
+		assertEquals(0, count(v, Job.IDLE));
+	}
+
+	@Test
+	void nitwitsAreNeverTraders() {
+		Village v = village(new Citizen(1, "Nit", false, true));
+		v.jobTargets.put(Job.TRADER, 1);
+		JobAssigner.assign(v);
+		assertEquals(Job.IDLE, v.citizens.get(0).job);
+	}
+
+	@Test
+	void nitwitsCanBuild() {
+		Village v = village(new Citizen(1, "Nit", false, true));
+		v.jobTargets.put(Job.BUILDER, 1);
+		JobAssigner.assign(v);
+		assertEquals(Job.BUILDER, v.citizens.get(0).job);
+	}
+
+	@Test
+	void childrenGetNoJob() {
+		Village v = village(new Citizen(1, "Kid", true, false));
+		v.jobTargets.put(Job.BUILDER, 1);
+		JobAssigner.assign(v);
+		assertEquals(Job.IDLE, v.citizens.get(0).job);
+	}
+
+	@Test
+	void deadCitizensAreSkipped() {
+		Citizen dead = adult(1);
+		dead.dead = true;
+		Village v = village(dead, adult(2));
+		v.jobTargets.put(Job.BUILDER, 1);
+		JobAssigner.assign(v);
+		assertEquals(Job.BUILDER, v.citizens.get(1).job);
+	}
+
+	@Test
+	void assignmentIsStable() {
+		Village v = village(adult(1), adult(2), adult(3));
+		v.jobTargets.put(Job.FARMER, 2);
+		JobAssigner.assign(v);
+		Village first = v.copy();
+		JobAssigner.assign(v);
+		assertEquals(first, v);
+	}
+}
