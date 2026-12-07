@@ -7,6 +7,27 @@ public final class Treasury {
 		return balance;
 	}
 
+	public void deposit(long coins) {
+		if (coins < 0) {
+			throw new IllegalArgumentException("negative deposit: " + coins);
+		}
+		balance += coins;
+	}
+
+	public boolean withdraw(long coins) {
+		if (coins < 0 || coins > balance) {
+			return false;
+		}
+		balance -= coins;
+		return true;
+	}
+
+	public long exchangeEmeralds(int emeralds, SimConfig config) {
+		long coins = Math.max(emeralds, 0) * config.emeraldRate();
+		deposit(coins);
+		return coins;
+	}
+
 	public Treasury copy() {
 		Treasury t = new Treasury();
 		t.balance = balance;
