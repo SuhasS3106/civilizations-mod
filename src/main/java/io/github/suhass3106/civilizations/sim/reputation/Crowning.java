@@ -1,0 +1,42 @@
+package io.github.suhass3106.civilizations.sim.reputation;
+
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Village;
+import java.util.List;
+
+public final class Crowning {
+	public static final String FIRST_MILESTONE = "build the town hall";
+
+	private Crowning() {
+	}
+
+	public static Kingdom crown(CivWorldState state, Village village, PlayerRef player, List<Citizen> converted,
+			SimConfig config) {
+		if (village.status == Village.Status.RULED) {
+			throw new IllegalStateException("village " + village.id + " is already ruled");
+		}
+		if (!Reputation.eligible(village, player, config)) {
+			throw new IllegalStateException("player is not eligible for the crown of village " + village.id);
+		}
+		if (state.kingdoms.stream().anyMatch(k -> k.rulers.contains(player))) {
+			throw new IllegalStateException("player already rules a kingdom");
+		}
+
+		int kingdomId = state.kingdoms.stream().mapToInt(k -> k.id).max().orElse(0) + 1;
+		Kingdom kingdom = new Kingdom(kingdomId);
+		kingdom.rulers.add(player);
+		kingdom.villageIds.add(village.id);
+		state.kingdoms.add(kingdom);
+
+		village.status = Village.Status.RULED;
+		village.buildRadius = config.initialBuildRadius();
+		village.citizens.addAll(converted);
+		village.treasury.deposit(config.coronationGrant());
+		village.log(FIRST_MILESTONE);
+		return kingdom;
+	}
+}

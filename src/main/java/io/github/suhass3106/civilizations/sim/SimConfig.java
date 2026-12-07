@@ -21,7 +21,8 @@ public record SimConfig(
 	int reputationDecayDays,
 	long stockpileBaseCapacity,
 	int catchUpBlocksPerTick,
-	long tradeLevyPerTrader
+	long tradeLevyPerTrader,
+	int initialBuildRadius
 ) {
 	public record ApprovalWeights(double food, double beds, double employment, double tax, double events) {
 	}
@@ -48,7 +49,8 @@ public record SimConfig(
 			10,
 			256,
 			64,
-			3
+			3,
+			32
 		);
 	}
 }

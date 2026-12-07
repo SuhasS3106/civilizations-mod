@@ -1,0 +1,77 @@
+package io.github.suhass3106.civilizations.sim.reputation;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Village;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class CrowningTest {
+	private final SimConfig config = SimConfig.defaults();
+	private final PlayerRef player = new PlayerRef(new UUID(0, 1));
+
+	private static Village village(CivWorldState s, int id) {
+		Village v = new Village(id, "V" + id, new Pos(id * 1000, 65, 0), id);
+		s.villages.add(v);
+		return v;
+	}
+
+	@Test
+	void crowningCreatesKingdomAndGrant() {
+		CivWorldState s = new CivWorldState();
+		Village v = village(s, 1);
+		v.heroes.add(player);
+		Citizen alda = new Citizen(v.newId(), "Alda", false, false);
+		Kingdom k = Crowning.crown(s, v, player, List.of(alda), config);
+
+		assertEquals(Village.Status.RULED, v.status);
+		assertEquals(List.of(k), s.kingdoms);
+		assertEquals(List.of(player), k.rulers);
+		assertEquals(List.of(1), k.villageIds);
+		assertEquals("medieval", k.era);
+		assertEquals(100, v.treasury.balance());
+		assertEquals(List.of(alda), v.citizens);
+		assertTrue(v.chronicle.contains("build the town hall"));
+		assertEquals(config.initialBuildRadius(), v.buildRadius);
+	}
+
+	@Test
+	void notEligibleCannotBeCrowned() {
+		CivWorldState s = new CivWorldState();
+		Village v = village(s, 1);
+		assertThrows(IllegalStateException.class, () -> Crowning.crown(s, v, player, List.of(), config));
+		assertEquals(Village.Status.UNCLAIMED, v.status);
+	}
+
+	@Test
+	void oneCrownPerPlayer() {
+		CivWorldState s = new CivWorldState();
+		Village first = village(s, 1);
+		Village second = village(s, 2);
+		first.heroes.add(player);
+		second.heroes.add(player);
+		Crowning.crown(s, first, player, List.of(), config);
+		assertThrows(IllegalStateException.class, () -> Crowning.crown(s, second, player, List.of(), config));
+		assertEquals(Village.Status.UNCLAIMED, second.status);
+	}
+
+	@Test
+	void ruledVillageCannotBeCrownedAgain() {
+		CivWorldState s = new CivWorldState();
+		Village v = village(s, 1);
+		PlayerRef other = new PlayerRef(new UUID(0, 2));
+		v.heroes.add(player);
+		v.heroes.add(other);
+		Crowning.crown(s, v, player, List.of(), config);
+		assertThrows(IllegalStateException.class, () -> Crowning.crown(s, v, other, List.of(), config));
+	}
+}
