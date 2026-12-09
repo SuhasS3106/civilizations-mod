@@ -1,0 +1,53 @@
+package io.github.suhass3106.civilizations.config;
+
+import io.github.suhass3106.civilizations.sim.SimConfig;
+
+public final class ConfigMapping {
+	private ConfigMapping() {
+	}
+
+	public static SimConfig simConfig(CivConfig c) {
+		return new SimConfig(
+			c.taxBase(),
+			c.employedMultiplier(),
+			c.wagePerEmployed(),
+			c.upkeepPerBuilding(),
+			c.foodPerFarmerField(),
+			c.foodPerCitizen(),
+			c.labourPerBuilderStep(),
+			c.strikeThreshold(),
+			c.emigrationThreshold(),
+			c.strikeFraction(),
+			c.approvalDriftPerStep(),
+			new SimConfig.ApprovalWeights(
+				c.approvalWeights.food(),
+				c.approvalWeights.beds(),
+				c.approvalWeights.employment(),
+				c.approvalWeights.tax(),
+				c.approvalWeights.events()
+			),
+			c.eventDecayDays(),
+			c.demolitionRefund(),
+			c.emeraldRate(),
+			c.coronationGrant(),
+			c.reputationThreshold(),
+			c.reputationDecayDays(),
+			c.stockpileBaseCapacity(),
+			c.catchUpBlocksPerTick(),
+			c.tradeLevyPerTrader(),
+			c.initialBuildRadius()
+		);
+	}
+
+	public static ReputationAmounts reputationAmounts(CivConfig c) {
+		return new ReputationAmounts(
+			c.reputation.trade(),
+			c.reputation.golemRepair(),
+			c.reputation.surfaceMobKill(),
+			c.reputation.hurtVillager(),
+			c.reputation.killVillager(),
+			c.reputation.killGolem(),
+			c.reputation.takeFromContainer()
+		);
+	}
+}

@@ -10,7 +10,6 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.NameGenerator;
@@ -113,7 +112,7 @@ public final class CivCommands {
 			civ.state(),
 			village,
 			new PlayerRef(source.getPlayerOrException().getUUID()),
-			VillagerConversion.records(source.getServer().overworld(), village, civ.config(), CivilizationsMod.CONFIG.discoveryRadius()),
+			VillagerConversion.records(source.getServer().overworld(), village, civ.config(), civ.discoveryRadius()),
 			civ.config());
 		return Component.translatable("civilizations.command.crowned", village.name, village.citizens.size());
 	}
@@ -126,7 +125,11 @@ public final class CivCommands {
 	}
 
 	private static Component addTreasury(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
-		DebugActions.addTreasury(village, LongArgumentType.getLong(context, "amount"));
+		long amount = LongArgumentType.getLong(context, "amount");
+		if (!village.treasury.canDeposit(amount)) {
+			throw new Refusal(Component.translatable("civilizations.command.treasury_overflow", village.name));
+		}
+		DebugActions.addTreasury(village, amount);
 		return Component.translatable("civilizations.command.treasury", village.treasury.balance());
 	}
 

@@ -118,6 +118,22 @@ public final class CivCommandsGameTest {
 	}
 
 	@GameTest(setupTicks = 0)
+	public void treasuryAddThatWouldOverflowIsRefused(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		Village village = villageAtCentre(context, FIRST_ID + 8);
+		try {
+			village.treasury.deposit(Long.MAX_VALUE - 1);
+			context.assertValueEqual(run(context, gamemaster(player), "civ treasury add 5"), 0, "result of the overflowing add");
+			context.assertValueEqual(village.treasury.balance(), Long.MAX_VALUE - 1, "treasury after the refused add");
+			context.assertValueEqual(run(context, gamemaster(player), "civ treasury add 1"), 1, "result of the fitting add");
+			context.assertValueEqual(village.treasury.balance(), Long.MAX_VALUE, "treasury after the fitting add");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
 	public void simAdvanceOneDayCollectsTaxesOnce(GameTestHelper context) throws CommandSyntaxException {
 		ServerPlayer player = player(context);
 		Village village = ruledVillageWithBuilders(context, FIRST_ID + 1);

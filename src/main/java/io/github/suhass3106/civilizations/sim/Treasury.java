@@ -11,7 +11,11 @@ public final class Treasury {
 		if (coins < 0) {
 			throw new IllegalArgumentException("negative deposit: " + coins);
 		}
-		balance += coins;
+		balance = canDeposit(coins) ? balance + coins : Long.MAX_VALUE;
+	}
+
+	public boolean canDeposit(long coins) {
+		return coins >= 0 && coins <= Long.MAX_VALUE - balance;
 	}
 
 	public boolean withdraw(long coins) {
@@ -29,7 +33,9 @@ public final class Treasury {
 	}
 
 	public long exchangeEmeralds(int emeralds, SimConfig config) {
-		long coins = Math.max(emeralds, 0) * config.emeraldRate();
+		long rate = Math.max(config.emeraldRate(), 0);
+		long count = Math.max(emeralds, 0);
+		long coins = count != 0 && rate > Long.MAX_VALUE / count ? Long.MAX_VALUE : count * rate;
 		deposit(coins);
 		return coins;
 	}

@@ -1,7 +1,5 @@
 package io.github.suhass3106.civilizations.config;
 
-import io.github.suhass3106.civilizations.sim.SimConfig;
-import io.github.suhass3106.civilizations.sim.reputation.ReputationEvent;
 import io.wispforest.owo.config.annotation.Config;
 import io.wispforest.owo.config.annotation.Nest;
 
@@ -55,54 +53,5 @@ public class CivConfigModel {
 		public int killVillager = -50;
 		public int killGolem = -30;
 		public int takeFromContainer = -5;
-	}
-
-	public SimConfig toSimConfig() {
-		return new SimConfig(
-			taxBase,
-			employedMultiplier,
-			wagePerEmployed,
-			upkeepPerBuilding,
-			foodPerFarmerField,
-			foodPerCitizen,
-			labourPerBuilderStep,
-			strikeThreshold,
-			emigrationThreshold,
-			strikeFraction,
-			approvalDriftPerStep,
-			new SimConfig.ApprovalWeights(
-				approvalWeights.food,
-				approvalWeights.beds,
-				approvalWeights.employment,
-				approvalWeights.tax,
-				approvalWeights.events
-			),
-			eventDecayDays,
-			demolitionRefund,
-			emeraldRate,
-			coronationGrant,
-			reputationThreshold,
-			reputationDecayDays,
-			stockpileBaseCapacity,
-			catchUpBlocksPerTick,
-			tradeLevyPerTrader,
-			initialBuildRadius
-		);
-	}
-
-	public int reputationAmount(ReputationEvent event) {
-		return reputationAmounts().amount(event);
-	}
-
-	public ReputationAmounts reputationAmounts() {
-		return new ReputationAmounts(
-			reputation.trade,
-			reputation.golemRepair,
-			reputation.surfaceMobKill,
-			reputation.hurtVillager,
-			reputation.killVillager,
-			reputation.killGolem,
-			reputation.takeFromContainer
-		);
 	}
 }

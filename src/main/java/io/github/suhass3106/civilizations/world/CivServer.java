@@ -2,6 +2,8 @@ package io.github.suhass3106.civilizations.world;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.config.CivConfig;
+import io.github.suhass3106.civilizations.config.ConfigMapping;
+import io.github.suhass3106.civilizations.config.ReputationAmounts;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.SimClock;
@@ -20,12 +22,18 @@ public final class CivServer {
 
 	private final CivSavedData data;
 	private final SimConfig config;
+	private final ReputationAmounts reputationAmounts;
+	private final int discoveryRadius;
+	private final int withdrawStack;
 	private final Simulation simulation;
 	private final Set<UUID> overlayPlayers = ConcurrentHashMap.newKeySet();
 
-	private CivServer(CivSavedData data, SimConfig config) {
+	private CivServer(CivSavedData data, CivConfig settings) {
 		this.data = data;
-		this.config = config;
+		this.config = ConfigMapping.simConfig(settings);
+		this.reputationAmounts = ConfigMapping.reputationAmounts(settings);
+		this.discoveryRadius = settings.discoveryRadius();
+		this.withdrawStack = settings.withdrawStack();
 		this.simulation = new Simulation(config);
 	}
 
@@ -44,7 +52,7 @@ public final class CivServer {
 
 	private static void start(MinecraftServer server) {
 		CivSavedData data = CivSavedData.load(server.getDataStorage(), server.getWorldPath(LevelResource.DATA));
-		INSTANCES.put(server, new CivServer(data, simConfig(CivilizationsMod.CONFIG)));
+		INSTANCES.put(server, new CivServer(data, CivilizationsMod.CONFIG));
 	}
 
 	public CivWorldState state() {
@@ -63,6 +71,18 @@ public final class CivServer {
 		return config;
 	}
 
+	public ReputationAmounts reputationAmounts() {
+		return reputationAmounts;
+	}
+
+	public int discoveryRadius() {
+		return discoveryRadius;
+	}
+
+	public int withdrawStack() {
+		return withdrawStack;
+	}
+
 	public Simulation simulation() {
 		return simulation;
 	}
@@ -73,38 +93,5 @@ public final class CivServer {
 
 	public void markDirty() {
 		data.setDirty();
-	}
-
-	private static SimConfig simConfig(CivConfig c) {
-		return new SimConfig(
-			c.taxBase(),
-			c.employedMultiplier(),
-			c.wagePerEmployed(),
-			c.upkeepPerBuilding(),
-			c.foodPerFarmerField(),
-			c.foodPerCitizen(),
-			c.labourPerBuilderStep(),
-			c.strikeThreshold(),
-			c.emigrationThreshold(),
-			c.strikeFraction(),
-			c.approvalDriftPerStep(),
-			new SimConfig.ApprovalWeights(
-				c.approvalWeights.food(),
-				c.approvalWeights.beds(),
-				c.approvalWeights.employment(),
-				c.approvalWeights.tax(),
-				c.approvalWeights.events()
-			),
-			c.eventDecayDays(),
-			c.demolitionRefund(),
-			c.emeraldRate(),
-			c.coronationGrant(),
-			c.reputationThreshold(),
-			c.reputationDecayDays(),
-			c.stockpileBaseCapacity(),
-			c.catchUpBlocksPerTick(),
-			c.tradeLevyPerTrader(),
-			c.initialBuildRadius()
-		);
 	}
 }

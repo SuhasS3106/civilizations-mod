@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.SimClock;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -19,10 +20,11 @@ import org.slf4j.LoggerFactory;
 public final class CivSavedData extends SavedData {
 	private static final Logger LOGGER = LoggerFactory.getLogger(CivilizationsMod.MOD_ID);
 
-	private static final Codec<CivSavedData> CODEC = RecordCodecBuilder.create(i -> i.group(
+	static final Codec<CivSavedData> CODEC = StateCodecs.strict(RecordCodecBuilder.create(i -> i.group(
 		StateCodecs.STATE.fieldOf("state").forGetter(CivSavedData::state),
-		StateCodecs.CLOCK.fieldOf("clock").forGetter(CivSavedData::clock)
-	).apply(i, CivSavedData::new));
+		StateCodecs.CLOCK.optionalFieldOf("clock").forGetter(data -> Optional.of(data.clock()))
+	).apply(i, (state, clock) -> new CivSavedData(
+		state, clock.orElseGet(() -> SimClock.startingAt(state.lastTick))))));
 
 	public static final SavedDataType<CivSavedData> TYPE = new SavedDataType<>(
 		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "state"),

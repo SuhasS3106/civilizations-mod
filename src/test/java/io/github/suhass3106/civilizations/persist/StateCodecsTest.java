@@ -128,6 +128,47 @@ class StateCodecsTest {
 	}
 
 	@Test
+	void emptyClockDecodesToANotStartedClock() {
+		SimClock clock = StateCodecs.CLOCK.parse(JsonOps.INSTANCE, JsonParser.parseString("{}")).getOrThrow();
+		assertEquals(new SimClock(), clock);
+		assertTrue(!clock.started());
+	}
+
+	@Test
+	void negativeTreasuryGivesAnErrorResult() {
+		JsonElement json = JsonParser.parseString(
+			"{\"schemaVersion\":1,\"villages\":[{\"id\":1,\"name\":\"A\",\"centre\":[0,64,0],\"seed\":7,\"treasury\":-5}]}");
+		assertTrue(StateCodecs.STATE.parse(JsonOps.INSTANCE, json).error().isPresent());
+	}
+
+	@Test
+	void strictDecodingRefusesAnUnknownEnumEvenWhenPartlyReadable() {
+		JsonElement json = JsonParser.parseString("{\"schemaVersion\":1,\"villages\":["
+			+ "{\"id\":1,\"name\":\"A\",\"centre\":[0,64,0],\"seed\":7,"
+			+ "\"citizens\":[{\"id\":1,\"name\":\"Ann\",\"job\":\"wizard\"}]},"
+			+ "{\"id\":2,\"name\":\"B\",\"centre\":[5,64,0],\"seed\":8}]}");
+		var strict = StateCodecs.strict(StateCodecs.STATE).parse(JsonOps.INSTANCE, json);
+		assertTrue(strict.error().isPresent());
+		assertTrue(strict.resultOrPartial(message -> { }).isEmpty());
+	}
+
+	@Test
+	void strictDecodingRefusesABadOptionalStatus() {
+		JsonElement json = JsonParser.parseString("{\"schemaVersion\":1,\"villages\":["
+			+ "{\"id\":1,\"name\":\"A\",\"centre\":[0,64,0],\"seed\":7,\"status\":\"emperor\"}]}");
+		var strict = StateCodecs.strict(StateCodecs.STATE).parse(JsonOps.INSTANCE, json);
+		assertTrue(strict.resultOrPartial(message -> { }).isEmpty());
+	}
+
+	@Test
+	void strictDecodingKeepsAGoodState() {
+		CivWorldState state = fullState();
+		var strict = StateCodecs.strict(StateCodecs.STATE);
+		Object encoded = strict.encodeStart(JsonOps.INSTANCE, state).getOrThrow();
+		assertEquals(state, strict.parse(JsonOps.INSTANCE, (JsonElement) encoded).getOrThrow());
+	}
+
+	@Test
 	@SuppressWarnings("unchecked")
 	void clockRoundTrips() {
 		SimClock clock = new SimClock(500, 1200, true, true);

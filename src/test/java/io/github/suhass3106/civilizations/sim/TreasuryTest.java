@@ -39,6 +39,33 @@ class TreasuryTest {
 	}
 
 	@Test
+	void depositNearTheLimitSaturatesInsteadOfWrapping() {
+		Treasury t = new Treasury();
+		t.deposit(Long.MAX_VALUE - 1);
+		t.deposit(5);
+		assertEquals(Long.MAX_VALUE, t.balance());
+		t.deposit(Long.MAX_VALUE);
+		assertEquals(Long.MAX_VALUE, t.balance());
+	}
+
+	@Test
+	void canDepositSaysWhetherTheCoinsFit() {
+		Treasury t = new Treasury();
+		t.deposit(Long.MAX_VALUE - 5);
+		assertTrue(t.canDeposit(5));
+		assertFalse(t.canDeposit(6));
+	}
+
+	@Test
+	void hugeEmeraldRateSaturatesInsteadOfWrapping() {
+		SimConfig config = new SimConfig(2, 1.5, 1, 1, 6, 2, 1.0, 40, 20, 0.25, 0.05,
+			SimConfig.defaults().approvalWeights(), 5, 0.25, Long.MAX_VALUE, 100, 100, 10, 256, 64, 3, 32);
+		Treasury t = new Treasury();
+		t.exchangeEmeralds(64, config);
+		assertEquals(Long.MAX_VALUE, t.balance());
+	}
+
+	@Test
 	void negativeAmountsAreRejected() {
 		Treasury t = new Treasury();
 		t.deposit(5);

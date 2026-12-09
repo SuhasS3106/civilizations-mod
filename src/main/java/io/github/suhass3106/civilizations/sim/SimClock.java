@@ -7,6 +7,7 @@ public final class SimClock {
 	private long lastWorld;
 	private boolean started;
 	private boolean paused;
+	private Long firstSimTime;
 
 	public SimClock() {
 	}
@@ -16,6 +17,12 @@ public final class SimClock {
 		this.lastWorld = lastWorld;
 		this.started = started;
 		this.paused = paused;
+	}
+
+	public static SimClock startingAt(long simTime) {
+		SimClock clock = new SimClock();
+		clock.firstSimTime = simTime;
+		return clock;
 	}
 
 	public long offset() {
@@ -38,6 +45,10 @@ public final class SimClock {
 		if (!started) {
 			lastWorld = world;
 			started = true;
+			if (firstSimTime != null) {
+				offset = firstSimTime - world;
+				firstSimTime = null;
+			}
 		}
 		long delta = world - lastWorld;
 		if (delta < 0 || paused) {

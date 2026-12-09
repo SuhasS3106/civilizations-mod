@@ -8,6 +8,7 @@
 	"civilizations.command.reputation": "reputation in %s: %s",
 	"civilizations.command.crowned": "crowned ruler of %s (%s citizens)",
 	"civilizations.command.treasury": "treasury: %s",
+	"civilizations.command.treasury_overflow": "the treasury of %s cannot hold that many crowns",
 	"civilizations.command.sim_time": "sim time: %s",
 	"civilizations.command.sim_paused": "simulation paused",
 	"civilizations.command.sim_resumed": "simulation resumed",

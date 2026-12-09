@@ -1,8 +1,5 @@
 package io.github.suhass3106.civilizations.village;
 
-import io.github.suhass3106.civilizations.CivilizationsMod;
-import io.github.suhass3106.civilizations.config.CivConfig;
-import io.github.suhass3106.civilizations.config.ReputationAmounts;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
@@ -47,13 +44,13 @@ public final class ReputationListeners {
 		}
 		CivServer civ = CivServer.get(level.getServer());
 		CivWorldState state = civ.state();
-		int radius = CivilizationsMod.CONFIG.discoveryRadius();
+		int radius = civ.discoveryRadius();
 		Optional<Village> village = Villages.containing(state, toPos(where), radius);
 		if (village.isEmpty()) {
 			village = discoverFromBell(level, state, where, radius);
 		}
 		village.ifPresent(found -> {
-			Reputation.apply(found, new PlayerRef(player.getUUID()), amounts().amount(event));
+			Reputation.apply(found, new PlayerRef(player.getUUID()), civ.reputationAmounts().amount(event));
 			civ.markDirty();
 		});
 	}
@@ -74,19 +71,6 @@ public final class ReputationListeners {
 		return level.getPoiManager()
 			.findClosest(holder -> holder.is(PoiTypes.MEETING), where, radius, PoiManager.Occupancy.ANY)
 			.map(bell -> Villages.discover(state, toPos(bell), level.getSeed() ^ bell.asLong()));
-	}
-
-	private static ReputationAmounts amounts() {
-		CivConfig.Reputation reputation = CivilizationsMod.CONFIG.reputation;
-		return new ReputationAmounts(
-			reputation.trade(),
-			reputation.golemRepair(),
-			reputation.surfaceMobKill(),
-			reputation.hurtVillager(),
-			reputation.killVillager(),
-			reputation.killGolem(),
-			reputation.takeFromContainer()
-		);
 	}
 
 	private static void afterDeath(LivingEntity victim, DamageSource source) {

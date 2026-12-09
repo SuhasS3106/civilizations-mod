@@ -1,7 +1,10 @@
 package io.github.suhass3106.civilizations.persist;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.Decoder;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.suhass3106.civilizations.sim.Approval;
@@ -43,6 +46,19 @@ public final class StateCodecs {
 			}
 			return DataResult.error(() -> "Unknown " + type.getSimpleName() + ": " + name);
 		}, constant -> constant.name().toLowerCase(Locale.ROOT));
+	}
+
+	public static <T> Codec<T> strict(Codec<T> codec) {
+		Decoder<T> decoder = new Decoder<>() {
+			@Override
+			public <O> DataResult<Pair<T, O>> decode(DynamicOps<O> ops, O input) {
+				DataResult<Pair<T, O>> result = codec.decode(ops, input);
+				return result.error()
+					.<DataResult<Pair<T, O>>>map(error -> DataResult.error(error::message))
+					.orElse(result);
+			}
+		};
+		return Codec.of(codec, decoder);
 	}
 
 	private static <K, V> Codec<Map<K, V>> entries(Codec<K> keyCodec, Codec<V> valueCodec) {
@@ -146,10 +162,13 @@ public final class StateCodecs {
 			.forGetter(Stockpile::counts)
 	).apply(i, Stockpile::restore));
 
-	private static final Codec<Treasury> TREASURY = Codec.LONG.xmap(balance -> {
+	private static final Codec<Treasury> TREASURY = Codec.LONG.comapFlatMap(balance -> {
+		if (balance < 0) {
+			return DataResult.error(() -> "Negative treasury: " + balance);
+		}
 		Treasury t = new Treasury();
 		t.deposit(balance);
-		return t;
+		return DataResult.success(t);
 	}, Treasury::balance);
 
 	private record VillageCore(int id, String name, Pos centre, long seed, Village.Status status, int buildRadius,

@@ -1,19 +1,27 @@
 package io.github.suhass3106.civilizations.world;
 
+import io.github.suhass3106.civilizations.config.ReputationAmounts;
+import io.github.suhass3106.civilizations.persist.StateCodecs;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.reputation.ReputationEvent;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.clock.WorldClocks;
@@ -117,6 +125,84 @@ public final class TimeDriverGameTest {
 		}
 		context.assertTrue(refused, "load refuses to replace an unreadable file");
 		context.assertValueEqual(Files.size(file), sizeBefore, "file size after refused load");
+		context.succeed();
+	}
+
+	private static Path writeSave(Path folder, Tag state, Tag clockOrNull) throws IOException {
+		Path file = folder.resolve("civilizations").resolve("state.dat");
+		Files.createDirectories(file.getParent());
+		CompoundTag data = new CompoundTag();
+		data.put("state", state);
+		if (clockOrNull != null) {
+			data.put("clock", clockOrNull);
+		}
+		CompoundTag root = new CompoundTag();
+		root.putInt("DataVersion", SharedConstants.getCurrentVersion().dataVersion().version());
+		root.put("data", data);
+		NbtIo.writeCompressed(root, file);
+		return file;
+	}
+
+	private static Tag encodedState(CivWorldState state) {
+		return StateCodecs.STATE.encodeStart(NbtOps.INSTANCE, state).getOrThrow();
+	}
+
+	@GameTest(setupTicks = 50)
+	public void partlyBadSaveIsNotReplaced(GameTestHelper context) throws IOException {
+		MinecraftServer server = context.getLevel().getServer();
+		Path folder = Files.createTempDirectory("civilizations-partly-bad-save");
+		CivWorldState state = new CivWorldState();
+		state.villages.add(ruledVillageWithTwoBuilders());
+		Village second = new Village(2, "Birchwood", new Pos(100, 64, 100), 43L);
+		state.villages.add(second);
+		CompoundTag encoded = (CompoundTag) encodedState(state);
+		encoded.getListOrEmpty("villages").getCompoundOrEmpty(0).getListOrEmpty("citizens")
+			.getCompoundOrEmpty(0).putString("job", "wizard");
+		Path file = writeSave(folder, encoded, null);
+		byte[] before = Files.readAllBytes(file);
+		boolean refused = false;
+		try (SavedDataStorage storage = new SavedDataStorage(folder, server.getFixerUpper(), server.registryAccess())) {
+			CivSavedData.load(storage, folder);
+		} catch (IllegalStateException e) {
+			refused = true;
+		}
+		context.assertTrue(refused, "load refuses a save with one unreadable citizen");
+		context.assertTrue(Arrays.equals(Files.readAllBytes(file), before), "file content after refused load");
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 60)
+	public void saveWithoutClockContinuesFromLastTick(GameTestHelper context) throws IOException {
+		MinecraftServer server = context.getLevel().getServer();
+		Path folder = Files.createTempDirectory("civilizations-no-clock-save");
+		CivWorldState state = new CivWorldState();
+		state.villages.add(ruledVillageWithTwoBuilders());
+		state.lastTick = 5000;
+		writeSave(folder, encodedState(state), null);
+		try (SavedDataStorage storage = new SavedDataStorage(folder, server.getFixerUpper(), server.registryAccess())) {
+			CivSavedData loaded = CivSavedData.load(storage, folder);
+			context.assertValueEqual(loaded.state(), state, "state after load");
+			context.assertValueEqual(loaded.clock().simTime(100), 5000L, "sim time at the first reading");
+			context.assertValueEqual(loaded.clock().simTime(101), 5001L, "sim time one tick later");
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 70)
+	public void productionConfigMatchesTheDefaults(GameTestHelper context) {
+		CivServer civ = CivServer.get(context.getLevel().getServer());
+		context.assertValueEqual(civ.config(), SimConfig.defaults(), "sim config");
+		ReputationAmounts amounts = civ.reputationAmounts();
+		context.assertValueEqual(amounts, new ReputationAmounts(2, 5, 3, -10, -50, -30, -5), "reputation amounts");
+		context.assertValueEqual(amounts.amount(ReputationEvent.TRADE), 2, "trade");
+		context.assertValueEqual(amounts.amount(ReputationEvent.GOLEM_REPAIR), 5, "golem repair");
+		context.assertValueEqual(amounts.amount(ReputationEvent.SURFACE_MOB_KILL), 3, "surface mob kill");
+		context.assertValueEqual(amounts.amount(ReputationEvent.HURT_VILLAGER), -10, "hurt villager");
+		context.assertValueEqual(amounts.amount(ReputationEvent.KILL_VILLAGER), -50, "kill villager");
+		context.assertValueEqual(amounts.amount(ReputationEvent.KILL_GOLEM), -30, "kill golem");
+		context.assertValueEqual(amounts.amount(ReputationEvent.TAKE_FROM_CONTAINER), -5, "take from container");
+		context.assertValueEqual(civ.discoveryRadius(), 32, "discovery radius");
+		context.assertValueEqual(civ.withdrawStack(), 64, "withdraw stack");
 		context.succeed();
 	}
 

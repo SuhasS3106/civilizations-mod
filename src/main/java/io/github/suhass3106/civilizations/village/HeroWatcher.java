@@ -1,6 +1,5 @@
 package io.github.suhass3106.civilizations.village;
 
-import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -33,7 +32,7 @@ public final class HeroWatcher {
 	}
 
 	private static void markHero(CivServer civ, ServerPlayer player) {
-		Villages.containing(civ.state(), ReputationListeners.toPos(player.blockPosition()), CivilizationsMod.CONFIG.discoveryRadius())
+		Villages.containing(civ.state(), ReputationListeners.toPos(player.blockPosition()), civ.discoveryRadius())
 			.filter(village -> village.heroes.add(new PlayerRef(player.getUUID())))
 			.ifPresent(village -> civ.markDirty());
 	}

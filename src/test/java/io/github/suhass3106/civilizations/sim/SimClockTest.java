@@ -20,6 +20,14 @@ class SimClockTest {
 	}
 
 	@Test
+	void clockStartingAtSimTimeContinuesFromThereWhateverTheWorldTime() {
+		SimClock clock = SimClock.startingAt(5000);
+		assertEquals(5000, clock.simTime(100));
+		assertEquals(5001, clock.simTime(101));
+		assertEquals(5000, SimClock.startingAt(5000).simTime(900000));
+	}
+
+	@Test
 	void pauseHoldsSimTime() {
 		SimClock clock = new SimClock();
 		clock.simTime(0);
