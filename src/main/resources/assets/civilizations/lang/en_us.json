@@ -1,4 +1,23 @@
 {
 	"item.civilizations.crown": "Crown",
-	"civilizations.treasury.balance": "Treasury: %s crowns"
+	"civilizations.treasury.balance": "Treasury: %s crowns",
+	"civilizations.command.no_village_with_id": "no village with id %s",
+	"civilizations.command.no_village_nearby": "no village nearby",
+	"civilizations.command.no_such_job": "no such job",
+	"civilizations.command.advance_too_long": "cannot advance more than %s days at once",
+	"civilizations.command.reputation": "reputation in %s: %s",
+	"civilizations.command.crowned": "crowned ruler of %s (%s citizens)",
+	"civilizations.command.treasury": "treasury: %s",
+	"civilizations.command.sim_time": "sim time: %s",
+	"civilizations.command.sim_paused": "simulation paused",
+	"civilizations.command.sim_resumed": "simulation resumed",
+	"civilizations.command.build_finished": "finished job %s",
+	"civilizations.command.build_speed": "builder labour × %s",
+	"civilizations.command.citizen_joined": "%s joined %s",
+	"civilizations.command.approval": "approval: %s",
+	"civilizations.command.overlay_on": "village overlay on",
+	"civilizations.command.overlay_off": "village overlay off",
+	"civilizations.overlay.status": "%s | approval %s | coins %s | food %s | citizens %s | %s",
+	"civilizations.overlay.job": "job %s %s/%s",
+	"civilizations.overlay.no_job": "no job"
 }

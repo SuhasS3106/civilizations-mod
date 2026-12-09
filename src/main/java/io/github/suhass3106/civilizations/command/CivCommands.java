@@ -1,0 +1,302 @@
+package io.github.suhass3106.civilizations.command;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.LongArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.NameGenerator;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.debug.DebugActions;
+import io.github.suhass3106.civilizations.village.VillagerConversion;
+import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.TimeDriver;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+
+public final class CivCommands {
+	private static final long MAX_ADVANCE_DAYS = 365;
+	private static final long MAX_ADVANCE_TICKS = MAX_ADVANCE_DAYS * Simulation.DAY_TICKS;
+	private static final double MAX_LABOUR_MULTIPLIER = 100;
+
+	@FunctionalInterface
+	private interface VillageAction {
+		Component apply(CommandContext<CommandSourceStack> context, CivServer civ, Village village)
+			throws CommandSyntaxException;
+	}
+
+	private static final class Refusal extends RuntimeException {
+		private final transient Component reason;
+
+		Refusal(Component reason) {
+			super(null, null, false, false);
+			this.reason = reason;
+		}
+	}
+
+	private CivCommands() {
+	}
+
+	public static void register() {
+		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> add(dispatcher));
+	}
+
+	public static void add(CommandDispatcher<CommandSourceStack> dispatcher) {
+		dispatcher.register(Commands.literal("civ")
+			.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+			.then(reputation())
+			.then(crown())
+			.then(treasury())
+			.then(sim())
+			.then(build())
+			.then(citizen())
+			.then(approval())
+			.then(debug()));
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> reputation() {
+		return Commands.literal("rep")
+			.then(Commands.literal("set").then(villageArgument().then(valueArgument(
+				(context, civ, village) -> setReputation(context, village, true)))))
+			.then(Commands.literal("add").then(villageArgument().then(valueArgument(
+				(context, civ, village) -> setReputation(context, village, false)))));
+	}
+
+	private static RequiredArgumentBuilder<CommandSourceStack, Integer> valueArgument(VillageAction action) {
+		return Commands.argument("value", IntegerArgumentType.integer())
+			.executes(context -> onVillage(context, true, action));
+	}
+
+	private static Component setReputation(CommandContext<CommandSourceStack> context, Village village, boolean replace)
+			throws CommandSyntaxException {
+		PlayerRef player = new PlayerRef(context.getSource().getPlayerOrException().getUUID());
+		int value = IntegerArgumentType.getInteger(context, "value");
+		if (replace) {
+			DebugActions.setReputation(village, player, value);
+		} else {
+			DebugActions.addReputation(village, player, value);
+		}
+		return Component.translatable("civilizations.command.reputation", village.name, village.reputation.getOrDefault(player, 0));
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> crown() {
+		return Commands.literal("crown")
+			.executes(context -> onVillage(context, false, CivCommands::crownVillage))
+			.then(villageArgument().executes(context -> onVillage(context, true, CivCommands::crownVillage)));
+	}
+
+	private static Component crownVillage(CommandContext<CommandSourceStack> context, CivServer civ, Village village)
+			throws CommandSyntaxException {
+		CommandSourceStack source = context.getSource();
+		DebugActions.crown(
+			civ.state(),
+			village,
+			new PlayerRef(source.getPlayerOrException().getUUID()),
+			VillagerConversion.records(source.getServer().overworld(), village, civ.config(), CivilizationsMod.CONFIG.discoveryRadius()),
+			civ.config());
+		return Component.translatable("civilizations.command.crowned", village.name, village.citizens.size());
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> treasury() {
+		return Commands.literal("treasury").then(Commands.literal("add").then(
+			Commands.argument("amount", LongArgumentType.longArg(1))
+				.executes(context -> onVillage(context, false, CivCommands::addTreasury))
+				.then(villageArgument().executes(context -> onVillage(context, true, CivCommands::addTreasury)))));
+	}
+
+	private static Component addTreasury(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
+		DebugActions.addTreasury(village, LongArgumentType.getLong(context, "amount"));
+		return Component.translatable("civilizations.command.treasury", village.treasury.balance());
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> sim() {
+		return Commands.literal("sim")
+			.then(Commands.literal("advance").then(Commands.argument("amount", IntegerArgumentType.integer(1))
+				.then(Commands.literal("days").executes(context -> advance(context, Simulation.DAY_TICKS)))
+				.then(Commands.literal("ticks").executes(context -> advance(context, 1)))))
+			.then(Commands.literal("pause").executes(context -> pause(context, true)))
+			.then(Commands.literal("resume").executes(context -> pause(context, false)));
+	}
+
+	private static int advance(CommandContext<CommandSourceStack> context, long ticksPerUnit) {
+		CommandSourceStack source = context.getSource();
+		long ticks = IntegerArgumentType.getInteger(context, "amount") * ticksPerUnit;
+		if (ticks > MAX_ADVANCE_TICKS) {
+			return fail(source, Component.translatable("civilizations.command.advance_too_long", MAX_ADVANCE_DAYS));
+		}
+		CivServer civ = CivServer.get(source.getServer());
+		civ.clock().advance(ticks);
+		TimeDriver.tick(source.getServer());
+		civ.markDirty();
+		return reply(source, Component.translatable("civilizations.command.sim_time", civ.state().lastTick));
+	}
+
+	private static int pause(CommandContext<CommandSourceStack> context, boolean paused) {
+		CommandSourceStack source = context.getSource();
+		CivServer civ = CivServer.get(source.getServer());
+		if (paused) {
+			civ.clock().pause();
+		} else {
+			civ.clock().resume();
+		}
+		civ.markDirty();
+		return reply(source, Component.translatable(paused
+			? "civilizations.command.sim_paused"
+			: "civilizations.command.sim_resumed"));
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> build() {
+		return Commands.literal("build")
+			.then(Commands.literal("finish")
+				.executes(context -> onVillage(context, false, CivCommands::finishFirstJob))
+				.then(Commands.argument("job", IntegerArgumentType.integer())
+					.executes(context -> onVillage(context, false, CivCommands::finishNamedJob))))
+			.then(Commands.literal("speed").then(Commands.argument("multiplier",
+					DoubleArgumentType.doubleArg(Double.MIN_NORMAL, MAX_LABOUR_MULTIPLIER))
+				.executes(CivCommands::setLabourSpeed)));
+	}
+
+	private static Component finishFirstJob(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
+		return finishJob(civ, village, village.constructionQueue.isEmpty() ? -1 : village.constructionQueue.get(0).id);
+	}
+
+	private static Component finishNamedJob(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
+		return finishJob(civ, village, IntegerArgumentType.getInteger(context, "job"));
+	}
+
+	private static Component finishJob(CivServer civ, Village village, int jobId) {
+		if (!civ.simulation().finishJob(village, jobId)) {
+			throw new Refusal(Component.translatable("civilizations.command.no_such_job"));
+		}
+		return Component.translatable("civilizations.command.build_finished", jobId);
+	}
+
+	private static int setLabourSpeed(CommandContext<CommandSourceStack> context) {
+		double multiplier = DoubleArgumentType.getDouble(context, "multiplier");
+		CivServer.get(context.getSource().getServer()).simulation().setLabourMultiplier(multiplier);
+		return reply(context.getSource(), Component.translatable("civilizations.command.build_speed", multiplier));
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> citizen() {
+		LiteralArgumentBuilder<CommandSourceStack> spawn = Commands.literal("spawn")
+			.executes(context -> onVillage(context, false, (c, civ, village) -> spawnCitizen(village, null)));
+		for (Job job : Job.values()) {
+			spawn.then(Commands.literal(job.name().toLowerCase(Locale.ROOT))
+				.executes(context -> onVillage(context, false, (c, civ, village) -> spawnCitizen(village, job))));
+		}
+		return Commands.literal("citizen").then(spawn);
+	}
+
+	private static Component spawnCitizen(Village village, Job job) {
+		Citizen citizen = DebugActions.spawnCitizen(village, job, new NameGenerator(village.seed));
+		return Component.translatable("civilizations.command.citizen_joined", citizen.name, village.name);
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> approval() {
+		return Commands.literal("approval").then(Commands.literal("set").then(
+			Commands.argument("value", DoubleArgumentType.doubleArg(0, 100))
+				.executes(context -> onVillage(context, false, CivCommands::setApproval))));
+	}
+
+	private static Component setApproval(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
+		DebugActions.setApproval(village, DoubleArgumentType.getDouble(context, "value"));
+		return Component.translatable("civilizations.command.approval", String.format(Locale.ROOT, "%.1f", village.approval.value()));
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> debug() {
+		return Commands.literal("debug").then(Commands.literal("village").executes(CivCommands::toggleOverlay));
+	}
+
+	private static int toggleOverlay(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		CommandSourceStack source = context.getSource();
+		ServerPlayer player = source.getPlayerOrException();
+		Set<UUID> watchers = CivServer.get(source.getServer()).overlayPlayers();
+		boolean enabled = watchers.add(player.getUUID());
+		if (!enabled) {
+			watchers.remove(player.getUUID());
+		}
+		return reply(source, Component.translatable(enabled
+			? "civilizations.command.overlay_on"
+			: "civilizations.command.overlay_off"));
+	}
+
+	private static RequiredArgumentBuilder<CommandSourceStack, Integer> villageArgument() {
+		return Commands.argument("village", IntegerArgumentType.integer(1)).suggests(CivCommands::suggestVillages);
+	}
+
+	private static CompletableFuture<Suggestions> suggestVillages(CommandContext<CommandSourceStack> context,
+			SuggestionsBuilder builder) {
+		return SharedSuggestionProvider.suggest(
+			CivServer.get(context.getSource().getServer()).state().villages.stream().map(v -> String.valueOf(v.id)),
+			builder);
+	}
+
+	private static int onVillage(CommandContext<CommandSourceStack> context, boolean explicit, VillageAction action)
+			throws CommandSyntaxException {
+		CommandSourceStack source = context.getSource();
+		CivServer civ = CivServer.get(source.getServer());
+		Optional<Village> village = explicit
+			? Villages.byId(civ.state(), IntegerArgumentType.getInteger(context, "village"))
+			: defaultVillage(civ, source);
+		if (village.isEmpty()) {
+			return fail(source, explicit
+				? Component.translatable("civilizations.command.no_village_with_id", IntegerArgumentType.getInteger(context, "village"))
+				: Component.translatable("civilizations.command.no_village_nearby"));
+		}
+		try {
+			Component reply = action.apply(context, civ, village.get());
+			civ.markDirty();
+			return reply(source, reply);
+		} catch (Refusal refusal) {
+			return fail(source, refusal.reason);
+		} catch (IllegalStateException refusal) {
+			return fail(source, Component.literal(String.valueOf(refusal.getMessage())));
+		}
+	}
+
+	private static Optional<Village> defaultVillage(CivServer civ, CommandSourceStack source) {
+		ServerPlayer player = source.getPlayer();
+		Optional<Village> ruled = player == null
+			? Optional.empty()
+			: Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID()));
+		return ruled.or(() -> Villages.nearest(civ.state(), position(source)));
+	}
+
+	private static Pos position(CommandSourceStack source) {
+		return new Pos(
+			(int) Math.floor(source.getPosition().x),
+			(int) Math.floor(source.getPosition().y),
+			(int) Math.floor(source.getPosition().z));
+	}
+
+	private static int reply(CommandSourceStack source, Component message) {
+		source.sendSuccess(() -> message, false);
+		return 1;
+	}
+
+	private static int fail(CommandSourceStack source, Component message) {
+		source.sendFailure(message);
+		return 0;
+	}
+}

@@ -1,0 +1,279 @@
+package io.github.suhass3106.civilizations.command;
+
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.WorkItem;
+import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import io.github.suhass3106.civilizations.village.VillagerConversion;
+import io.github.suhass3106.civilizations.world.CivServer;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.clock.WorldClock;
+import net.minecraft.world.clock.WorldClocks;
+import net.minecraft.world.phys.Vec3;
+
+public final class CivCommandsGameTest {
+	private static final BlockPos CENTRE = new BlockPos(2, 1, 2);
+	private static final int DAY = 24000;
+	private static final int SETTLE_TICKS = 2;
+	private static final int FIRST_ID = 9101;
+
+	private static ServerPlayer player(GameTestHelper context) {
+		ServerPlayer player = context.makeMockServerPlayerInLevel();
+		player.setPos(Vec3.atBottomCenterOf(context.absolutePos(CENTRE)));
+		return player;
+	}
+
+	private static CommandSourceStack gamemaster(ServerPlayer player) {
+		return player.createCommandSourceStack().withPermission(LevelBasedPermissionSet.GAMEMASTER);
+	}
+
+	private static CivServer civ(GameTestHelper context) {
+		return CivServer.get(context.getLevel().getServer());
+	}
+
+	private static Village villageAtCentre(GameTestHelper context, int id) {
+		BlockPos centre = context.absolutePos(CENTRE);
+		Village village = new Village(id, "Test village " + id, new Pos(centre.getX(), centre.getY(), centre.getZ()), 7L);
+		civ(context).state().villages.add(village);
+		return village;
+	}
+
+	private static Village ruledVillageWithBuilders(GameTestHelper context, int id) {
+		Village village = villageAtCentre(context, id);
+		village.status = Village.Status.RULED;
+		village.buildRadius = civ(context).config().initialBuildRadius();
+		for (int i = 0; i < 2; i++) {
+			Citizen builder = new Citizen(village.newId(), "Builder " + i, false, false);
+			builder.job = Job.BUILDER;
+			builder.jobOverride = Job.BUILDER;
+			village.citizens.add(builder);
+		}
+		return village;
+	}
+
+	private static void forget(GameTestHelper context, Village village) {
+		CivWorldState state = civ(context).state();
+		state.villages.remove(village);
+		state.kingdoms.removeIf(kingdom -> kingdom.villageIds.contains(village.id));
+	}
+
+	private static int run(GameTestHelper context, CommandSourceStack source, String command) throws CommandSyntaxException {
+		return context.getLevel().getServer().getCommands().getDispatcher().execute(command, source);
+	}
+
+	private static Holder<WorldClock> overworldClock(MinecraftServer server) {
+		return server.registryAccess().get(WorldClocks.OVERWORLD).orElseThrow();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void unknownVillageGivesMessageNotCrash(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		CivWorldState before = civ(context).state().copy();
+		int result = run(context, gamemaster(player), "civ treasury add 5 99");
+		context.assertValueEqual(result, 0, "command result");
+		context.assertValueEqual(civ(context).state(), before, "state after the refused command");
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void crownThenTreasury(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		Village village = villageAtCentre(context, FIRST_ID);
+		try {
+			run(context, gamemaster(player), "civ crown");
+			context.assertTrue(village.status == Village.Status.RULED, "the village is ruled");
+			context.assertValueEqual(village.treasury.balance(), civ(context).config().coronationGrant(), "treasury after crowning");
+			context.assertTrue(
+				civ(context).state().kingdoms.stream().anyMatch(k -> k.rulers.contains(new PlayerRef(player.getUUID()))),
+				"the player rules a kingdom");
+			long granted = village.treasury.balance();
+			run(context, gamemaster(player), "civ treasury add 50");
+			context.assertValueEqual(village.treasury.balance(), granted + 50, "treasury after the deposit");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void simAdvanceOneDayCollectsTaxesOnce(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		Village village = ruledVillageWithBuilders(context, FIRST_ID + 1);
+		try {
+			CivWorldState expected = civ(context).state().copy();
+			long balanceBefore = village.treasury.balance();
+			run(context, gamemaster(player), "civ sim advance 1 days");
+			CivWorldState actual = civ(context).state();
+			new Simulation(civ(context).config()).advance(expected, actual.lastTick);
+			Village expectedVillage = expected.villages.stream().filter(v -> v.id == village.id).findFirst().orElseThrow();
+			context.assertValueEqual(village, expectedVillage, "village after one day");
+			context.assertTrue(village.treasury.balance() > balanceBefore, "treasury went up");
+			context.assertValueEqual(village.treasury.balance() - balanceBefore, expectedVillage.treasury.balance() - balanceBefore, "one day of taxes");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void pauseStopsDailySteps(GameTestHelper context) throws CommandSyntaxException {
+		MinecraftServer server = context.getLevel().getServer();
+		ServerPlayer player = player(context);
+		Village village = ruledVillageWithBuilders(context, FIRST_ID + 2);
+		long balanceBefore = village.treasury.balance();
+		run(context, gamemaster(player), "civ sim pause");
+		server.clockManager().addTicks(overworldClock(server), DAY);
+		context.runAfterDelay(SETTLE_TICKS, () -> {
+			try {
+				context.assertValueEqual(village.treasury.balance(), balanceBefore, "treasury while paused");
+				run(context, gamemaster(player), "civ sim resume");
+			} catch (CommandSyntaxException e) {
+				throw new IllegalStateException(e);
+			}
+			context.runAfterDelay(SETTLE_TICKS, () -> {
+				try {
+					context.assertValueEqual(village.treasury.balance(), balanceBefore, "treasury after resuming");
+				} finally {
+					civ(context).clock().resume();
+					forget(context, village);
+				}
+				context.succeed();
+			});
+		});
+	}
+
+	@GameTest(setupTicks = 0)
+	public void buildFinishRegistersBuilding(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		Village village = ruledVillageWithBuilders(context, FIRST_ID + 3);
+		try {
+			Pos origin = village.centre.offset(4, 0, 4);
+			Building house = new Building(1, Building.HOUSE, 1, origin, 0, Set.of(origin, origin.offset(1, 0, 0)), false, 2, 0);
+			WorkItem item = new WorkItem(WorkKind.PLACE, origin, "minecraft:oak_planks", 5.0);
+			village.constructionQueue.add(new ConstructionJob(3, ConstructionJob.Type.BUILD, house, Effects.NONE, List.of(item)));
+			context.assertValueEqual(run(context, gamemaster(player), "civ build finish 77"), 0, "result for a missing job");
+			context.assertTrue(village.buildings.isEmpty(), "no building after a missing job");
+			context.assertValueEqual(run(context, gamemaster(player), "civ build finish"), 1, "result for the first job");
+			context.assertTrue(village.buildings.contains(house), "the building is registered");
+			context.assertTrue(village.constructionQueue.isEmpty(), "the queue is empty");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void citizenSpawnAddsBuilder(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		Village village = ruledVillageWithBuilders(context, FIRST_ID + 4);
+		try {
+			int before = village.citizens.size();
+			run(context, gamemaster(player), "civ citizen spawn builder");
+			context.assertValueEqual(village.citizens.size(), before + 1, "citizen count");
+			Citizen spawned = village.citizens.get(village.citizens.size() - 1);
+			context.assertTrue(spawned.job == Job.BUILDER, "the new citizen is a builder");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void villagerRecordsFollowEntityIdAndProfession(GameTestHelper context) {
+		Village village = villageAtCentre(context, FIRST_ID + 6);
+		village.nextId = 5;
+		Villager adult = context.spawn(EntityTypes.VILLAGER, CENTRE);
+		Villager baby = context.spawn(EntityTypes.VILLAGER, CENTRE);
+		baby.setBaby(true);
+		Villager nitwit = context.spawn(EntityTypes.VILLAGER, CENTRE);
+		nitwit.setVillagerData(nitwit.getVillagerData()
+			.withProfession(context.getLevel().registryAccess(), VillagerProfession.NITWIT));
+		Villager farmer = context.spawn(EntityTypes.VILLAGER, CENTRE);
+		farmer.setVillagerData(farmer.getVillagerData()
+			.withProfession(context.getLevel().registryAccess(), VillagerProfession.FARMER));
+		try {
+			List<Citizen> records = VillagerConversion.records(context.getLevel(), village, civ(context).config(), 16);
+			context.assertValueEqual(records.size(), 4, "record count");
+			List<Villager> byId = List.of(adult, baby, nitwit, farmer).stream()
+				.sorted(Comparator.comparingInt(Villager::getId)).toList();
+			for (int i = 0; i < records.size(); i++) {
+				Villager villager = byId.get(i);
+				Citizen record = records.get(i);
+				context.assertValueEqual(record.id, 5 + i, "record id");
+				context.assertValueEqual(record.child, villager == baby, "child flag");
+				context.assertValueEqual(record.nitwit, villager == nitwit, "nitwit flag");
+				context.assertValueEqual(record.job, villager == farmer ? Job.TRADER : Job.IDLE, "record job");
+			}
+			context.assertValueEqual(village.nextId, 5, "village id counter is untouched");
+		} finally {
+			forget(context, village);
+			List.of(adult, baby, nitwit, farmer).forEach(Villager::discard);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void overlayToggleAndRenderDoNotFail(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		Village village = ruledVillageWithBuilders(context, FIRST_ID + 7);
+		CivServer civ = civ(context);
+		try {
+			Pos origin = village.centre.offset(4, 0, 4);
+			Building house = new Building(1, Building.HOUSE, 1, origin, 0, Set.of(origin, origin.offset(1, 0, 0)), false, 2, 0);
+			village.buildings.add(house);
+			WorkItem item = new WorkItem(WorkKind.PLACE, origin, "minecraft:oak_planks", 5.0);
+			village.constructionQueue.add(new ConstructionJob(3, ConstructionJob.Type.BUILD, house, Effects.NONE, List.of(item)));
+			context.assertValueEqual(run(context, gamemaster(player), "civ debug village"), 1, "toggle on result");
+			context.assertTrue(civ.overlayPlayers().contains(player.getUUID()), "the player is in the overlay set");
+			DebugOverlay.render(context.getLevel().getServer());
+			run(context, gamemaster(player), "civ debug village");
+			context.assertTrue(!civ.overlayPlayers().contains(player.getUUID()), "the player left the overlay set");
+		} finally {
+			civ.overlayPlayers().remove(player.getUUID());
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void levelZeroSourceIsRefused(GameTestHelper context) {
+		ServerPlayer player = player(context);
+		Village village = villageAtCentre(context, FIRST_ID + 5);
+		try {
+			CommandSourceStack refused = player.createCommandSourceStack().withPermission(LevelBasedPermissionSet.ALL);
+			boolean thrown = false;
+			try {
+				run(context, refused, "civ crown");
+			} catch (CommandSyntaxException e) {
+				thrown = true;
+			}
+			context.assertTrue(thrown, "the command is not available");
+			context.assertTrue(village.status == Village.Status.UNCLAIMED, "the village is still unclaimed");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+}
