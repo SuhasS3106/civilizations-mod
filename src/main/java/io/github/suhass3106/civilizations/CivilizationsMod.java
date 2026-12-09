@@ -2,6 +2,8 @@ package io.github.suhass3106.civilizations;
 
 import io.github.suhass3106.civilizations.config.CivConfig;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;
+import io.github.suhass3106.civilizations.economy.BellInteraction;
+import io.github.suhass3106.civilizations.economy.CivItems;
 import io.github.suhass3106.civilizations.village.HeroWatcher;
 import io.github.suhass3106.civilizations.village.ReputationListeners;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -21,6 +23,8 @@ public final class CivilizationsMod implements ModInitializer {
 	public void onInitialize() {
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(
 			Identifier.fromNamespaceAndPath(MOD_ID, "civ_building"), DEFINITIONS);
+		CivItems.register();
+		BellInteraction.register();
 		CivServer.register();
 		TimeDriver.register();
 		ReputationListeners.register();

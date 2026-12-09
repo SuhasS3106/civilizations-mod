@@ -9,7 +9,8 @@
 		"fabric-gametest": [
 			"io.github.suhass3106.civilizations.world.TimeDriverGameTest",
 			"io.github.suhass3106.civilizations.data.BuildingDefinitionsGameTest",
-			"io.github.suhass3106.civilizations.village.ReputationGameTest"
+			"io.github.suhass3106.civilizations.village.ReputationGameTest",
+			"io.github.suhass3106.civilizations.economy.BellGameTest"
 		]
 	},
 	"depends": {
