@@ -36,6 +36,24 @@ loom {
 	}
 }
 
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = 'civilizations-gametest'
+		enableGameTests = true
+		enableClientGameTests = false
+		eula = true
+	}
+}
+
+tasks.named('runGameTest') {
+	doFirst {
+		def runDirectory = layout.buildDirectory.dir('run/gameTest').get().asFile
+		runDirectory.mkdirs()
+		new File(runDirectory, 'eula.txt').text = 'eula=true\n'
+	}
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"

@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 1,
+	"id": "civilizations-gametest",
+	"version": "1.0.0",
+	"name": "Civilizations game tests",
+	"environment": "*",
+	"license": "All-Rights-Reserved",
+	"entrypoints": {
+		"fabric-gametest": ["io.github.suhass3106.civilizations.world.TimeDriverGameTest"]
+	},
+	"depends": {
+		"civilizations": "*"
+	}
+}
