@@ -22,9 +22,9 @@ class ReputationTest {
 	@Test
 	void eventsChangeReputation() {
 		Village v = village();
-		Reputation.apply(v, player, ReputationEvent.TRADE);
-		Reputation.apply(v, player, ReputationEvent.GOLEM_REPAIR);
-		Reputation.apply(v, player, ReputationEvent.HURT_VILLAGER);
+		Reputation.apply(v, player, 2);
+		Reputation.apply(v, player, 5);
+		Reputation.apply(v, player, -10);
 		assertEquals(2 + 5 - 10, v.reputation.get(player));
 	}
 
@@ -41,7 +41,7 @@ class ReputationTest {
 		Village v = village();
 		v.reputation.put(player, 99);
 		assertFalse(Reputation.eligible(v, player, config));
-		Reputation.apply(v, player, ReputationEvent.SURFACE_MOB_KILL);
+		Reputation.apply(v, player, 3);
 		assertTrue(Reputation.eligible(v, player, config));
 	}
 

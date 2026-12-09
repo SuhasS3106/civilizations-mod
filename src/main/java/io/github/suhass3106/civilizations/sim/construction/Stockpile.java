@@ -12,6 +12,12 @@ public final class Stockpile {
 		this.capacity = capacity;
 	}
 
+	public static Stockpile restore(long capacity, Map<String, Long> counts) {
+		Stockpile s = new Stockpile(capacity);
+		s.counts.putAll(counts);
+		return s;
+	}
+
 	public Map<String, Long> counts() {
 		return Map.copyOf(counts);
 	}

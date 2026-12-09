@@ -8,8 +8,8 @@ public final class Reputation {
 	private Reputation() {
 	}
 
-	public static void apply(Village village, PlayerRef player, ReputationEvent event) {
-		village.reputation.merge(player, event.amount(), Integer::sum);
+	public static void apply(Village village, PlayerRef player, int amount) {
+		village.reputation.merge(player, amount, Integer::sum);
 	}
 
 	public static void decay(Village village, PlayerRef player, long daysSinceContact, SimConfig config) {

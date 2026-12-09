@@ -1,0 +1,54 @@
+package io.github.suhass3106.civilizations.sim.debug;
+
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.JobAssigner;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.NameGenerator;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.reputation.Crowning;
+import io.github.suhass3106.civilizations.sim.reputation.Reputation;
+import java.util.List;
+
+public final class DebugActions {
+	private DebugActions() {
+	}
+
+	public static void setReputation(Village village, PlayerRef player, int amount) {
+		village.reputation.put(player, amount);
+	}
+
+	public static void addReputation(Village village, PlayerRef player, int amount) {
+		Reputation.apply(village, player, amount);
+	}
+
+	public static Kingdom crown(CivWorldState state, Village village, PlayerRef player, List<Citizen> converted,
+			SimConfig config) {
+		int current = village.reputation.getOrDefault(player, 0);
+		village.reputation.put(player, Math.max(current, config.reputationThreshold()));
+		return Crowning.crown(state, village, player, converted, config);
+	}
+
+	public static void addTreasury(Village village, long coins) {
+		if (coins < 0) {
+			throw new IllegalArgumentException("negative coins: " + coins);
+		}
+		village.treasury.deposit(coins);
+	}
+
+	public static Citizen spawnCitizen(Village village, Job jobOrNull, NameGenerator names) {
+		int id = village.newId();
+		Citizen citizen = new Citizen(id, names.forCitizen(id), false, false);
+		citizen.jobOverride = jobOrNull;
+		village.citizens.add(citizen);
+		JobAssigner.assign(village);
+		return citizen;
+	}
+
+	public static void setApproval(Village village, double value) {
+		village.approval.set(value);
+	}
+}

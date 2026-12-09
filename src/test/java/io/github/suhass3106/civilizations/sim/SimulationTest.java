@@ -1,6 +1,8 @@
 package io.github.suhass3106.civilizations.sim;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
@@ -127,6 +129,52 @@ class SimulationTest {
 		CivWorldState before = s.copy();
 		sim.advance(s, DAY);
 		assertEquals(before, s);
+	}
+
+	private static CivWorldState builderWorld(int jobs) {
+		CivWorldState s = new CivWorldState();
+		Village v = new Village(1, "Builders", new Pos(0, 64, 0), 1L);
+		v.status = Village.Status.RULED;
+		v.citizens.add(new Citizen(v.newId(), "B", false, false));
+		v.jobTargets.put(Job.BUILDER, 1);
+		for (int j = 1; j <= jobs; j++) {
+			List<WorkItem> work = new ArrayList<>();
+			for (int i = 0; i < 10; i++) {
+				work.add(new WorkItem(WorkKind.PLACE, new Pos(i, 65, j), "minecraft:stone", 1));
+			}
+			Building target = new Building(v.newId(), Building.HOUSE, 1, new Pos(0, 64, 10 * j), 0, Set.of(), false, 2, 0);
+			v.constructionQueue.add(new ConstructionJob(j, ConstructionJob.Type.BUILD, target, Effects.NONE, work));
+		}
+		JobAssigner.assign(v);
+		s.villages.add(v);
+		return s;
+	}
+
+	@Test
+	void labourMultiplierScalesWork() {
+		CivWorldState plain = builderWorld(1);
+		CivWorldState fast = builderWorld(1);
+		Simulation boosted = new Simulation(SimConfig.defaults());
+		boosted.setLabourMultiplier(2);
+		sim.advance(plain, 100);
+		boosted.advance(fast, 100);
+		int base = plain.villages.get(0).constructionQueue.get(0).nextIndex();
+		int doubled = fast.villages.get(0).constructionQueue.get(0).nextIndex();
+		assertTrue(base > 0);
+		assertTrue(Math.abs(doubled - 2 * base) <= 1, base + " vs " + doubled);
+	}
+
+	@Test
+	void finishJobCompletesAnyQueuedJob() {
+		CivWorldState s = builderWorld(2);
+		Village v = s.villages.get(0);
+		assertTrue(sim.finishJob(v, 2));
+		assertEquals(1, v.constructionQueue.size());
+		assertEquals(1, v.constructionQueue.get(0).id);
+		assertEquals(0, v.constructionQueue.get(0).nextIndex());
+		assertEquals(10, v.backlog.size());
+		assertEquals(1, v.buildings.size());
+		assertFalse(sim.finishJob(v, 999));
 	}
 
 	@Test

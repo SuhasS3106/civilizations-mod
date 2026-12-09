@@ -28,6 +28,18 @@ public final class ConstructionJob {
 		this.items = List.copyOf(items);
 	}
 
+	public static ConstructionJob restore(int id, Type type, Building target, Effects effects, List<WorkItem> items,
+			double labour, int nextIndex) {
+		ConstructionJob j = new ConstructionJob(id, type, target, effects, items);
+		j.labour = labour;
+		j.nextIndex = nextIndex;
+		return j;
+	}
+
+	public double labour() {
+		return labour;
+	}
+
 	public List<WorkItem> items() {
 		return items;
 	}

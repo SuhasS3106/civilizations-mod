@@ -27,6 +27,18 @@ public final class Approval {
 		return Map.copyOf(factors);
 	}
 
+	public Map<String, Event> events() {
+		return Map.copyOf(events);
+	}
+
+	public static Approval restore(double value, Map<String, Double> factors, Map<String, Event> events) {
+		Approval a = new Approval();
+		a.value = value;
+		a.factors.putAll(factors);
+		a.events.putAll(events);
+		return a;
+	}
+
 	public void addEvent(String key, double amount, SimConfig config) {
 		int days = Math.max(1, config.eventDecayDays());
 		events.put(key, new Event(amount, days, days));

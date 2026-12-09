@@ -10,9 +10,30 @@ public final class Simulation {
 	public static final long STEP_TICKS = 20;
 
 	private final SimConfig config;
+	private double labourMultiplier = 1.0;
 
 	public Simulation(SimConfig config) {
 		this.config = config;
+	}
+
+	public void setLabourMultiplier(double multiplier) {
+		if (multiplier <= 0) {
+			throw new IllegalArgumentException("labour multiplier must be positive: " + multiplier);
+		}
+		labourMultiplier = multiplier;
+	}
+
+	public boolean finishJob(Village village, int jobId) {
+		for (int i = 0; i < village.constructionQueue.size(); i++) {
+			ConstructionJob job = village.constructionQueue.get(i);
+			if (job.id == jobId) {
+				village.backlog.addAll(job.items().subList(job.nextIndex(), job.items().size()));
+				village.constructionQueue.remove(i);
+				complete(village, job);
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public void advance(CivWorldState state, long toTick) {
@@ -40,7 +61,8 @@ public final class Simulation {
 		long builders = village.citizens.stream()
 			.filter(c -> c.livingAdult() && c.job == Job.BUILDER && !c.striking)
 			.count();
-		double labour = builders * config.labourPerBuilderStep() * (0.5 + village.approval.value() / 100);
+		double labour = builders * config.labourPerBuilderStep() * (0.5 + village.approval.value() / 100)
+			* labourMultiplier;
 		work(village, labour);
 	}
 

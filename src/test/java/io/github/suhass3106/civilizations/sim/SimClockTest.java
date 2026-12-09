@@ -1,0 +1,40 @@
+package io.github.suhass3106.civilizations.sim;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import org.junit.jupiter.api.Test;
+
+class SimClockTest {
+	@Test
+	void firstReadingStartsAtWorldTime() {
+		assertEquals(500, new SimClock().simTime(500));
+	}
+
+	@Test
+	void clockGoingBackNeverMovesSimTimeBack() {
+		SimClock clock = new SimClock();
+		clock.simTime(240000);
+		assertEquals(240000, clock.simTime(0));
+		assertEquals(240100, clock.simTime(100));
+	}
+
+	@Test
+	void pauseHoldsSimTime() {
+		SimClock clock = new SimClock();
+		clock.simTime(0);
+		clock.pause();
+		assertEquals(0, clock.simTime(5000));
+		clock.resume();
+		assertEquals(20, clock.simTime(5020));
+	}
+
+	@Test
+	void advanceAddsTicks() {
+		SimClock clock = new SimClock();
+		clock.simTime(0);
+		clock.advance(72000);
+		assertEquals(72000, clock.simTime(0));
+		assertThrows(IllegalArgumentException.class, () -> clock.advance(-1));
+	}
+}
