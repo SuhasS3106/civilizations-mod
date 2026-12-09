@@ -27,9 +27,18 @@ public final class DebugActions {
 
 	public static Kingdom crown(CivWorldState state, Village village, PlayerRef player, List<Citizen> converted,
 			SimConfig config) {
-		int current = village.reputation.getOrDefault(player, 0);
-		village.reputation.put(player, Math.max(current, config.reputationThreshold()));
-		return Crowning.crown(state, village, player, converted, config);
+		Integer previous = village.reputation.get(player);
+		village.reputation.put(player, Math.max(previous == null ? 0 : previous, config.reputationThreshold()));
+		try {
+			return Crowning.crown(state, village, player, converted, config);
+		} catch (IllegalStateException refused) {
+			if (previous == null) {
+				village.reputation.remove(player);
+			} else {
+				village.reputation.put(player, previous);
+			}
+			throw refused;
+		}
 	}
 
 	public static void addTreasury(Village village, long coins) {

@@ -120,7 +120,7 @@ public final class DebugOverlay {
 
 	private static void emit(ServerLevel level, ServerPlayer player, ParticleOptions particle,
 			double x, double y, double z, int count, double spread) {
-		level.sendParticles(player, particle, false, true, x, y, z, count, spread, spread, spread, 0);
+		level.sendParticles(player, particle, true, true, x, y, z, count, spread, spread, spread, 0);
 	}
 
 	private static Component statusLine(Village village) {

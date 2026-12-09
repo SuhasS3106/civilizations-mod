@@ -46,6 +46,22 @@ class DebugActionsTest {
 	}
 
 	@Test
+	void refusedCrownLeavesReputationUnchanged() {
+		CivWorldState s = new CivWorldState();
+		Village ruled = village();
+		s.villages.add(ruled);
+		DebugActions.crown(s, ruled, player, List.of(), config);
+		DebugActions.setReputation(ruled, player, 7);
+		assertThrows(IllegalStateException.class, () -> DebugActions.crown(s, ruled, player, List.of(), config));
+		assertEquals(7, ruled.reputation.get(player));
+
+		Village other = new Village(2, "Brook", new Pos(500, 64, 0), 4L);
+		s.villages.add(other);
+		assertThrows(IllegalStateException.class, () -> DebugActions.crown(s, other, player, List.of(), config));
+		assertTrue(!other.reputation.containsKey(player));
+	}
+
+	@Test
 	void negativeTreasuryAddThrows() {
 		Village v = village();
 		DebugActions.addTreasury(v, 10);
