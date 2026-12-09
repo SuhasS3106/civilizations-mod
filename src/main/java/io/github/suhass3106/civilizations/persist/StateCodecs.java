@@ -1,0 +1,282 @@
+package io.github.suhass3106.civilizations.persist;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.suhass3106.civilizations.sim.Approval;
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.SimClock;
+import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Treasury;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.Stockpile;
+import io.github.suhass3106.civilizations.sim.construction.WorkItem;
+import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.function.Function;
+
+public final class StateCodecs {
+	private static <E extends Enum<E>> Codec<E> enumCodec(Class<E> type) {
+		return Codec.STRING.comapFlatMap(name -> {
+			for (E constant : type.getEnumConstants()) {
+				if (constant.name().toLowerCase(Locale.ROOT).equals(name)) {
+					return DataResult.success(constant);
+				}
+			}
+			return DataResult.error(() -> "Unknown " + type.getSimpleName() + ": " + name);
+		}, constant -> constant.name().toLowerCase(Locale.ROOT));
+	}
+
+	private static <K, V> Codec<Map<K, V>> entries(Codec<K> keyCodec, Codec<V> valueCodec) {
+		Codec<Map.Entry<K, V>> entry = RecordCodecBuilder.create(i -> i.group(
+			keyCodec.fieldOf("key").forGetter(Map.Entry::getKey),
+			valueCodec.fieldOf("value").forGetter(Map.Entry::getValue)
+		).apply(i, Map::entry));
+		return entry.listOf().xmap(list -> {
+			Map<K, V> map = new LinkedHashMap<>();
+			list.forEach(e -> map.put(e.getKey(), e.getValue()));
+			return map;
+		}, map -> new ArrayList<>(map.entrySet()));
+	}
+
+	private static <T> Codec<Set<T>> setOf(Codec<T> element, Comparator<T> order) {
+		return element.listOf().xmap(Set::copyOf, set -> set.stream().sorted(order).toList());
+	}
+
+	public static final Codec<Pos> POS = Codec.INT.listOf().comapFlatMap(list -> list.size() == 3
+		? DataResult.success(new Pos(list.get(0), list.get(1), list.get(2)))
+		: DataResult.error(() -> "Position needs 3 numbers"), pos -> List.of(pos.x(), pos.y(), pos.z()));
+
+	public static final Codec<PlayerRef> PLAYER = Codec.STRING.comapFlatMap(text -> {
+		try {
+			return DataResult.success(new PlayerRef(UUID.fromString(text)));
+		} catch (IllegalArgumentException e) {
+			return DataResult.error(() -> "Bad player id: " + text);
+		}
+	}, player -> player.id().toString());
+
+	public static final Codec<Citizen> CITIZEN = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("id").forGetter(c -> c.id),
+		Codec.STRING.fieldOf("name").forGetter(c -> c.name),
+		Codec.BOOL.optionalFieldOf("child", false).forGetter(c -> c.child),
+		Codec.BOOL.optionalFieldOf("nitwit", false).forGetter(c -> c.nitwit),
+		enumCodec(Job.class).optionalFieldOf("job", Job.IDLE).forGetter(c -> c.job),
+		enumCodec(Job.class).optionalFieldOf("jobOverride").forGetter(c -> Optional.ofNullable(c.jobOverride)),
+		Codec.INT.optionalFieldOf("homeBuildingId").forGetter(c -> Optional.ofNullable(c.homeBuildingId)),
+		Codec.BOOL.optionalFieldOf("dead", false).forGetter(c -> c.dead),
+		Codec.BOOL.optionalFieldOf("striking", false).forGetter(c -> c.striking)
+	).apply(i, (id, name, child, nitwit, job, jobOverride, home, dead, striking) -> {
+		Citizen c = new Citizen(id, name, child, nitwit);
+		c.job = job;
+		c.jobOverride = jobOverride.orElse(null);
+		c.homeBuildingId = home.orElse(null);
+		c.dead = dead;
+		c.striking = striking;
+		return c;
+	}));
+
+	public static final Codec<Building> BUILDING = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("id").forGetter(Building::id),
+		Codec.STRING.fieldOf("definitionId").forGetter(Building::definitionId),
+		Codec.INT.optionalFieldOf("level", 1).forGetter(Building::level),
+		POS.fieldOf("origin").forGetter(Building::origin),
+		Codec.INT.optionalFieldOf("rotation", 0).forGetter(Building::rotation),
+		setOf(POS, Comparator.comparingInt(Pos::x).thenComparingInt(Pos::y).thenComparingInt(Pos::z))
+			.optionalFieldOf("footprint", Set.of()).forGetter(Building::footprint),
+		Codec.BOOL.optionalFieldOf("legacy", false).forGetter(Building::legacy),
+		Codec.INT.optionalFieldOf("beds", 0).forGetter(Building::beds),
+		Codec.INT.optionalFieldOf("jobSlots", 0).forGetter(Building::jobSlots)
+	).apply(i, Building::new));
+
+	public static final Codec<WorkItem> WORK_ITEM = RecordCodecBuilder.create(i -> i.group(
+		enumCodec(WorkKind.class).fieldOf("kind").forGetter(WorkItem::kind),
+		POS.fieldOf("pos").forGetter(WorkItem::pos),
+		Codec.STRING.fieldOf("targetBlock").forGetter(WorkItem::targetBlock),
+		Codec.STRING.optionalFieldOf("expectedBlock").forGetter(w -> Optional.ofNullable(w.expectedBlock())),
+		Codec.DOUBLE.optionalFieldOf("labour", 0.0).forGetter(WorkItem::labour)
+	).apply(i, (kind, pos, target, expected, labour) ->
+		new WorkItem(kind, pos, target, expected.orElse(null), labour)));
+
+	public static final Codec<ConstructionJob> JOB = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("id").forGetter(j -> j.id),
+		enumCodec(ConstructionJob.Type.class).fieldOf("type").forGetter(j -> j.type),
+		BUILDING.fieldOf("target").forGetter(j -> j.target),
+		DefinitionCodecs.EFFECTS.optionalFieldOf("effects", Effects.NONE).forGetter(j -> j.effects),
+		WORK_ITEM.listOf().optionalFieldOf("items", List.of()).forGetter(ConstructionJob::items),
+		Codec.DOUBLE.optionalFieldOf("labour", 0.0).forGetter(ConstructionJob::labour),
+		Codec.INT.optionalFieldOf("nextIndex", 0).forGetter(ConstructionJob::nextIndex)
+	).apply(i, ConstructionJob::restore));
+
+	private static final Codec<Approval.Event> APPROVAL_EVENT = RecordCodecBuilder.create(i -> i.group(
+		Codec.DOUBLE.fieldOf("amount").forGetter(Approval.Event::amount),
+		Codec.INT.fieldOf("daysLeft").forGetter(Approval.Event::daysLeft),
+		Codec.INT.fieldOf("totalDays").forGetter(Approval.Event::totalDays)
+	).apply(i, Approval.Event::new));
+
+	public static final Codec<Approval> APPROVAL = RecordCodecBuilder.create(i -> i.group(
+		Codec.DOUBLE.optionalFieldOf("value", 50.0).forGetter(Approval::value),
+		Codec.unboundedMap(Codec.STRING, Codec.DOUBLE).optionalFieldOf("factors", Map.of())
+			.forGetter(Approval::factors),
+		Codec.unboundedMap(Codec.STRING, APPROVAL_EVENT).optionalFieldOf("events", Map.of())
+			.forGetter(Approval::events)
+	).apply(i, Approval::restore));
+
+	public static final Codec<Stockpile> STOCKPILE = RecordCodecBuilder.create(i -> i.group(
+		Codec.LONG.optionalFieldOf("capacity", SimConfig.defaults().stockpileBaseCapacity())
+			.forGetter(Stockpile::capacity),
+		Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("counts", Map.of())
+			.forGetter(Stockpile::counts)
+	).apply(i, Stockpile::restore));
+
+	private static final Codec<Treasury> TREASURY = Codec.LONG.xmap(balance -> {
+		Treasury t = new Treasury();
+		t.deposit(balance);
+		return t;
+	}, Treasury::balance);
+
+	private record VillageCore(int id, String name, Pos centre, long seed, Village.Status status, int buildRadius,
+			double taxRate, long food, int nextId) {
+		static VillageCore of(Village v) {
+			return new VillageCore(v.id, v.name, v.centre, v.seed, v.status, v.buildRadius, v.taxRate, v.food,
+				v.nextId);
+		}
+	}
+
+	private record VillageHoldings(Map<PlayerRef, Integer> reputation, Set<PlayerRef> heroes, Approval approval,
+			Treasury treasury, Stockpile stockpile, List<Citizen> citizens, Map<Job, Integer> jobTargets,
+			List<Building> buildings, List<ConstructionJob> constructionQueue, List<WorkItem> backlog,
+			Map<Integer, Effects> buildingEffects, List<String> chronicle) {
+		static VillageHoldings of(Village v) {
+			return new VillageHoldings(v.reputation, v.heroes, v.approval, v.treasury, v.stockpile, v.citizens,
+				v.jobTargets, v.buildings, v.constructionQueue, v.backlog, v.buildingEffects,
+				List.copyOf(v.chronicle));
+		}
+	}
+
+	private static final MapCodec<VillageCore> VILLAGE_CORE = RecordCodecBuilder.mapCodec(i -> i.group(
+		Codec.INT.fieldOf("id").forGetter(VillageCore::id),
+		Codec.STRING.fieldOf("name").forGetter(VillageCore::name),
+		POS.fieldOf("centre").forGetter(VillageCore::centre),
+		Codec.LONG.fieldOf("seed").forGetter(VillageCore::seed),
+		enumCodec(Village.Status.class).optionalFieldOf("status", Village.Status.UNCLAIMED)
+			.forGetter(VillageCore::status),
+		Codec.INT.optionalFieldOf("buildRadius", 0).forGetter(VillageCore::buildRadius),
+		Codec.DOUBLE.optionalFieldOf("taxRate", 1.0).forGetter(VillageCore::taxRate),
+		Codec.LONG.optionalFieldOf("food", 0L).forGetter(VillageCore::food),
+		Codec.INT.optionalFieldOf("nextId", 1).forGetter(VillageCore::nextId)
+	).apply(i, VillageCore::new));
+
+	private static final MapCodec<VillageHoldings> VILLAGE_HOLDINGS = RecordCodecBuilder.mapCodec(i -> i.group(
+		entries(PLAYER, Codec.INT).optionalFieldOf("reputation", Map.of()).forGetter(VillageHoldings::reputation),
+		setOf(PLAYER, Comparator.comparing(PlayerRef::id)).optionalFieldOf("heroes", Set.of())
+			.forGetter(VillageHoldings::heroes),
+		APPROVAL.optionalFieldOf("approval", new Approval()).forGetter(VillageHoldings::approval),
+		TREASURY.optionalFieldOf("treasury", new Treasury()).forGetter(VillageHoldings::treasury),
+		STOCKPILE.optionalFieldOf("stockpile", new Stockpile(SimConfig.defaults().stockpileBaseCapacity()))
+			.forGetter(VillageHoldings::stockpile),
+		CITIZEN.listOf().optionalFieldOf("citizens", List.of()).forGetter(VillageHoldings::citizens),
+		entries(enumCodec(Job.class), Codec.INT).optionalFieldOf("jobTargets", Map.of())
+			.forGetter(VillageHoldings::jobTargets),
+		BUILDING.listOf().optionalFieldOf("buildings", List.of()).forGetter(VillageHoldings::buildings),
+		JOB.listOf().optionalFieldOf("constructionQueue", List.of())
+			.forGetter(VillageHoldings::constructionQueue),
+		WORK_ITEM.listOf().optionalFieldOf("backlog", List.of()).forGetter(VillageHoldings::backlog),
+		entries(Codec.INT, DefinitionCodecs.EFFECTS).optionalFieldOf("buildingEffects", Map.of())
+			.forGetter(VillageHoldings::buildingEffects),
+		Codec.STRING.listOf().optionalFieldOf("chronicle", List.of()).forGetter(VillageHoldings::chronicle)
+	).apply(i, VillageHoldings::new));
+
+	private static Village assemble(VillageCore core, VillageHoldings holdings) {
+		Village v = new Village(core.id(), core.name(), core.centre(), core.seed());
+		v.status = core.status();
+		v.buildRadius = core.buildRadius();
+		v.taxRate = core.taxRate();
+		v.food = core.food();
+		v.nextId = core.nextId();
+		v.reputation.putAll(holdings.reputation());
+		v.heroes.addAll(holdings.heroes());
+		v.approval = holdings.approval().copy();
+		v.treasury = holdings.treasury().copy();
+		v.stockpile = holdings.stockpile().copy();
+		v.citizens.addAll(holdings.citizens());
+		v.jobTargets.putAll(holdings.jobTargets());
+		v.buildings.addAll(holdings.buildings());
+		v.constructionQueue.addAll(holdings.constructionQueue());
+		v.backlog.addAll(holdings.backlog());
+		v.buildingEffects.putAll(new TreeMap<>(holdings.buildingEffects()));
+		v.chronicle.addAll(holdings.chronicle());
+		return v;
+	}
+
+	public static final Codec<Village> VILLAGE = RecordCodecBuilder.create(i -> i.group(
+		VILLAGE_CORE.forGetter(VillageCore::of),
+		VILLAGE_HOLDINGS.forGetter(VillageHoldings::of)
+	).apply(i, StateCodecs::assemble));
+
+	public static final Codec<Kingdom> KINGDOM = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("id").forGetter(k -> k.id),
+		PLAYER.listOf().optionalFieldOf("rulers", List.of()).forGetter(k -> k.rulers),
+		Codec.STRING.optionalFieldOf("governance", "monarchy").forGetter(k -> k.governance),
+		Codec.STRING.optionalFieldOf("era", "medieval").forGetter(k -> k.era),
+		Codec.INT.listOf().optionalFieldOf("villageIds", List.of()).forGetter(k -> k.villageIds)
+	).apply(i, (id, rulers, governance, era, villageIds) -> {
+		Kingdom k = new Kingdom(id);
+		k.rulers.addAll(rulers);
+		k.governance = governance;
+		k.era = era;
+		k.villageIds.addAll(villageIds);
+		return k;
+	}));
+
+	private static final Codec<CivWorldState> STATE_RECORD = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("schemaVersion").forGetter(s -> s.schemaVersion),
+		KINGDOM.listOf().optionalFieldOf("kingdoms", List.of()).forGetter(s -> s.kingdoms),
+		VILLAGE.listOf().optionalFieldOf("villages", List.of()).forGetter(s -> s.villages),
+		Codec.LONG.optionalFieldOf("lastTick", 0L).forGetter(s -> s.lastTick)
+	).apply(i, (schemaVersion, kingdoms, villages, lastTick) -> {
+		CivWorldState s = new CivWorldState();
+		s.schemaVersion = schemaVersion;
+		s.kingdoms.addAll(kingdoms);
+		s.villages.addAll(villages);
+		s.lastTick = lastTick;
+		return s;
+	}));
+
+	private static DataResult<CivWorldState> checkVersion(CivWorldState state) {
+		if (state.schemaVersion > CivWorldState.SCHEMA_VERSION) {
+			return DataResult.error(() -> "Save was written by a newer version: schema " + state.schemaVersion);
+		}
+		return DataResult.success(state);
+	}
+
+	public static final Codec<CivWorldState> STATE = STATE_RECORD.flatXmap(StateCodecs::checkVersion,
+		DataResult::success);
+
+	public static final Codec<SimClock> CLOCK = RecordCodecBuilder.create(i -> i.group(
+		Codec.LONG.optionalFieldOf("offset", 0L).forGetter(SimClock::offset),
+		Codec.LONG.optionalFieldOf("lastWorld", 0L).forGetter(SimClock::lastWorld),
+		Codec.BOOL.optionalFieldOf("started", false).forGetter(SimClock::started),
+		Codec.BOOL.optionalFieldOf("paused", false).forGetter(SimClock::paused)
+	).apply(i, SimClock::new));
+
+	private StateCodecs() {
+	}
+}

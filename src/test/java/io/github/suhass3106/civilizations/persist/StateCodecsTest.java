@@ -1,0 +1,137 @@
+package io.github.suhass3106.civilizations.persist;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.JsonOps;
+import io.github.suhass3106.civilizations.sim.Approval;
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.SimClock;
+import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.WorkItem;
+import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.nbt.NbtOps;
+import org.junit.jupiter.api.Test;
+
+class StateCodecsTest {
+	private static CivWorldState fullState() {
+		PlayerRef ruler = new PlayerRef(UUID.fromString("00000000-0000-0000-0000-000000000001"));
+		PlayerRef hero = new PlayerRef(UUID.fromString("00000000-0000-0000-0000-000000000002"));
+		Village village = new Village(3, "Oakford", new Pos(10, 64, -20), 99L);
+		village.status = Village.Status.RULED;
+		village.buildRadius = 24;
+		village.reputation.put(ruler, 12);
+		village.reputation.put(hero, -3);
+		village.heroes.add(hero);
+		Approval approval = new Approval();
+		approval.addEvent("feast", 10, SimConfig.defaults());
+		village.approval = Approval.restore(61.5, Map.of("food", 20.0), approval.events());
+		village.treasury.deposit(345);
+		village.taxRate = 1.5;
+		village.food = 77;
+		village.stockpile.add("minecraft:oak_log", 40);
+		Citizen worker = new Citizen(1, "Ann", false, false);
+		worker.job = Job.FARMER;
+		worker.jobOverride = Job.BUILDER;
+		worker.homeBuildingId = 5;
+		Citizen kid = new Citizen(2, "Bo", true, false);
+		Citizen nitwit = new Citizen(3, "Cy", false, true);
+		Citizen striker = new Citizen(4, "Di", false, false);
+		striker.job = Job.TRADER;
+		striker.striking = true;
+		village.citizens.addAll(List.of(worker, kid, nitwit, striker));
+		village.jobTargets.put(Job.FARMER, 2);
+		village.jobTargets.put(Job.BUILDER, 1);
+		Building legacy = new Building(5, Building.HOUSE, 2, new Pos(1, 64, 1), 1,
+			Set.of(new Pos(1, 64, 1), new Pos(2, 64, 1)), true, 4, 0);
+		village.buildings.add(legacy);
+		Effects effects = new Effects(4, 1, 2, 8, true, 30);
+		WorkItem placed = new WorkItem(WorkKind.PLACE, new Pos(1, 65, 1), "minecraft:oak_planks",
+			"minecraft:air", 1.5);
+		WorkItem cleared = new WorkItem(WorkKind.CLEAR, new Pos(2, 65, 1), "minecraft:air", 0.5);
+		ConstructionJob job = new ConstructionJob(8, ConstructionJob.Type.UPGRADE, legacy, effects,
+			List.of(placed, cleared));
+		job.addLabour(1.75);
+		village.constructionQueue.add(job);
+		village.backlog.add(new WorkItem(WorkKind.REMOVE, new Pos(3, 65, 1), "minecraft:air", "minecraft:dirt", 2));
+		village.buildingEffects.put(5, effects);
+		village.log("one");
+		village.log("two");
+		village.log("three");
+		village.nextId = 9;
+		Kingdom kingdom = new Kingdom(1);
+		kingdom.rulers.add(ruler);
+		kingdom.governance = "republic";
+		kingdom.era = "iron";
+		kingdom.villageIds.add(3);
+		CivWorldState state = new CivWorldState();
+		state.kingdoms.add(kingdom);
+		state.villages.add(village);
+		state.lastTick = 12345L;
+		return state;
+	}
+
+	private static <T> T roundTrip(Codec<T> codec, DynamicOps<Object> ops, T value) {
+		Object encoded = codec.encodeStart(ops, value).getOrThrow();
+		return codec.parse(ops, encoded).getOrThrow();
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void fullStateRoundTripsThroughJson() {
+		CivWorldState state = fullState();
+		DynamicOps<Object> ops = (DynamicOps<Object>) (DynamicOps<?>) JsonOps.INSTANCE;
+		assertEquals(state, roundTrip(StateCodecs.STATE, ops, state));
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void fullStateRoundTripsThroughNbt() {
+		CivWorldState state = fullState();
+		DynamicOps<Object> ops = (DynamicOps<Object>) (DynamicOps<?>) NbtOps.INSTANCE;
+		assertEquals(state, roundTrip(StateCodecs.STATE, ops, state));
+	}
+
+	@Test
+	void missingOptionalFieldsUseDefaults() {
+		JsonElement json = JsonParser.parseString(
+			"{\"schemaVersion\":1,\"villages\":[{\"id\":1,\"name\":\"A\",\"centre\":[0,64,0],\"seed\":7}]}");
+		CivWorldState state = StateCodecs.STATE.parse(JsonOps.INSTANCE, json).getOrThrow();
+		assertEquals(1, state.villages.size());
+		Village village = state.villages.get(0);
+		assertEquals(Village.Status.UNCLAIMED, village.status);
+		assertTrue(village.backlog.isEmpty());
+		assertEquals(1, village.nextId);
+	}
+
+	@Test
+	void newerSchemaIsRejected() {
+		JsonElement json = JsonParser.parseString("{\"schemaVersion\":2}");
+		assertTrue(StateCodecs.STATE.parse(JsonOps.INSTANCE, json).result().isEmpty());
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void clockRoundTrips() {
+		SimClock clock = new SimClock(500, 1200, true, true);
+		DynamicOps<Object> ops = (DynamicOps<Object>) (DynamicOps<?>) JsonOps.INSTANCE;
+		assertEquals(clock, roundTrip(StateCodecs.CLOCK, ops, clock));
+	}
+}
