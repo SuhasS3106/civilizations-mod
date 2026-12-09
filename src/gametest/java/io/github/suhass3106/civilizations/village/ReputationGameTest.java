@@ -7,23 +7,38 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.List;
 import java.util.function.Consumer;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public final class ReputationGameTest {
 	private static final BlockPos BELL = new BlockPos(2, 1, 2);
 	private static final BlockPos MOB = new BlockPos(3, 1, 3);
+	private static final BlockPos CHEST = new BlockPos(4, 1, 2);
+	private static final int MENU_ID = 7;
 	private static final BlockPos SURFACE_MOB = new BlockPos(3, 7, 3);
 
 	private static CivWorldState state(GameTestHelper context) {
@@ -102,5 +117,94 @@ public final class ReputationGameTest {
 			killAsPlayer(context, player, villager);
 			assertVillageAtBell(context, player, -50);
 		});
+	}
+
+	@GameTest(setupTicks = 0)
+	public void golemRepairCountsOnceForOneClick(GameTestHelper context) {
+		withBellReady(context, player -> {
+			IronGolem golem = context.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, MOB);
+			golem.setHealth(golem.getMaxHealth() - 20.0f);
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_INGOT));
+			player.interactOn(golem, InteractionHand.MAIN_HAND, Vec3.ZERO);
+			assertVillageAtBell(context, player, 5);
+		});
+	}
+
+	@GameTest(setupTicks = 0)
+	public void failedGolemRepairGivesNothing(GameTestHelper context) {
+		withBellReady(context, player -> {
+			IronGolem golem = context.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, MOB);
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_INGOT));
+			player.interactOn(golem, InteractionHand.MAIN_HAND, Vec3.ZERO);
+			context.assertValueEqual(villagesAt(context, BELL).size(), 0, "villages discovered at the bell");
+		});
+	}
+
+	@GameTest(setupTicks = 0)
+	public void takingFromAChestCostsReputation(GameTestHelper context) {
+		withBellReady(context, player -> {
+			ChestBlockEntity chest = placeFilledChest(context);
+			openChest(context, player, chest);
+			chest.setItem(0, ItemStack.EMPTY);
+			closeMenu(player);
+			assertVillageAtBell(context, player, -5);
+		});
+	}
+
+	@GameTest(setupTicks = 0)
+	public void openingAChestAndTakingNothingGivesNothing(GameTestHelper context) {
+		withBellReady(context, player -> {
+			ChestBlockEntity chest = placeFilledChest(context);
+			openChest(context, player, chest);
+			closeMenu(player);
+			context.assertValueEqual(villagesAt(context, BELL).size(), 0, "villages discovered at the bell");
+		});
+	}
+
+	@GameTest(setupTicks = 0)
+	public void closingAnotherMenuAfterABlockedChestClickGivesNothing(GameTestHelper context) {
+		context.setBlock(BELL, Blocks.BELL);
+		ServerPlayer player = mockPlayer(context);
+		ChestBlockEntity chest = placeFilledChest(context);
+		context.setBlock(CHEST.above(), Blocks.STONE);
+		context.startSequence()
+			.thenWaitUntil(() -> assertBellPoiExists(context))
+			.thenExecute(() -> clickChest(context, player))
+			.thenIdle(2)
+			.thenExecute(() -> runAndForgetVillage(context, player, forgetful -> {
+				chest.setItem(0, ItemStack.EMPTY);
+				openMenu(forgetful, new CraftingMenu(MENU_ID + 1, forgetful.getInventory(), ContainerLevelAccess.NULL));
+				closeMenu(forgetful);
+				context.assertValueEqual(villagesAt(context, BELL).size(), 0, "villages discovered at the bell");
+			}))
+			.thenSucceed();
+	}
+
+	private static ChestBlockEntity placeFilledChest(GameTestHelper context) {
+		context.setBlock(CHEST, Blocks.CHEST);
+		ChestBlockEntity chest = (ChestBlockEntity) context.getLevel().getBlockEntity(context.absolutePos(CHEST));
+		chest.setItem(0, new ItemStack(Items.DIAMOND, 5));
+		return chest;
+	}
+
+	private static void clickChest(GameTestHelper context, ServerPlayer player) {
+		BlockPos chest = context.absolutePos(CHEST);
+		BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(chest), Direction.UP, chest, false);
+		UseBlockCallback.EVENT.invoker().interact(player, context.getLevel(), InteractionHand.MAIN_HAND, hit);
+	}
+
+	private static void openChest(GameTestHelper context, ServerPlayer player, ChestBlockEntity chest) {
+		clickChest(context, player);
+		openMenu(player, ChestMenu.threeRows(MENU_ID, player.getInventory(), chest));
+	}
+
+	private static void openMenu(ServerPlayer player, AbstractContainerMenu menu) {
+		player.containerMenu = menu;
+		ContainerWatcher.onMenuOpened(player);
+	}
+
+	private static void closeMenu(ServerPlayer player) {
+		ContainerWatcher.onMenuClosed(player);
+		player.containerMenu = player.inventoryMenu;
 	}
 }

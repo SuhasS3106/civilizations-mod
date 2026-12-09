@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.village;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.config.CivConfig;
+import io.github.suhass3106.civilizations.config.ReputationAmounts;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
@@ -10,50 +11,30 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import io.github.suhass3106.civilizations.sim.reputation.ReputationEvent;
 import io.github.suhass3106.civilizations.world.CivServer;
-import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
-import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.npc.villager.Villager;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.ChestBlock;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.EntityHitResult;
 
 public final class ReputationListeners {
-	private static final Map<UUID, OpenedContainer> OPENED = new ConcurrentHashMap<>();
-
-	private record OpenedContainer(BlockPos pos, int itemCount) {
-	}
-
 	private ReputationListeners() {
 	}
 
 	public static void register() {
 		ServerLivingEntityEvents.AFTER_DEATH.register(ReputationListeners::afterDeath);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(ReputationListeners::afterDamage);
-		UseEntityCallback.EVENT.register(ReputationListeners::useEntity);
-		UseBlockCallback.EVENT.register(ReputationListeners::useBlock);
+		ContainerWatcher.register();
 	}
 
 	public static Pos toPos(BlockPos pos) {
@@ -72,26 +53,20 @@ public final class ReputationListeners {
 			village = discoverFromBell(level, state, where, radius);
 		}
 		village.ifPresent(found -> {
-			Reputation.apply(found, new PlayerRef(player.getUUID()), amount(event));
+			Reputation.apply(found, new PlayerRef(player.getUUID()), amounts().amount(event));
 			civ.markDirty();
 		});
 	}
 
-	public static void onTrade(Villager villager) {
-		if (villager.getTradingPlayer() instanceof ServerPlayer player && villager.level() instanceof ServerLevel level) {
-			record(level, player, villager.blockPosition(), ReputationEvent.TRADE);
+	public static void onTrade(AbstractVillager trader) {
+		if (trader.getTradingPlayer() instanceof ServerPlayer player && trader.level() instanceof ServerLevel level) {
+			record(level, player, trader.blockPosition(), ReputationEvent.TRADE);
 		}
 	}
 
-	public static void onContainerClosed(ServerPlayer player) {
-		OpenedContainer opened = OPENED.remove(player.getUUID());
-		if (opened == null || player.containerMenu == player.inventoryMenu) {
-			return;
-		}
-		ServerLevel level = player.level();
-		int now = itemCount(level, opened.pos());
-		if (now >= 0 && now < opened.itemCount()) {
-			record(level, player, opened.pos(), ReputationEvent.TAKE_FROM_CONTAINER);
+	public static void onGolemRepaired(ServerPlayer player, IronGolem golem) {
+		if (golem.level() instanceof ServerLevel level) {
+			record(level, player, golem.blockPosition(), ReputationEvent.GOLEM_REPAIR);
 		}
 	}
 
@@ -101,17 +76,17 @@ public final class ReputationListeners {
 			.map(bell -> Villages.discover(state, toPos(bell), level.getSeed() ^ bell.asLong()));
 	}
 
-	private static int amount(ReputationEvent event) {
+	private static ReputationAmounts amounts() {
 		CivConfig.Reputation reputation = CivilizationsMod.CONFIG.reputation;
-		return switch (event) {
-			case TRADE -> reputation.trade();
-			case GOLEM_REPAIR -> reputation.golemRepair();
-			case SURFACE_MOB_KILL -> reputation.surfaceMobKill();
-			case HURT_VILLAGER -> reputation.hurtVillager();
-			case KILL_VILLAGER -> reputation.killVillager();
-			case KILL_GOLEM -> reputation.killGolem();
-			case TAKE_FROM_CONTAINER -> reputation.takeFromContainer();
-		};
+		return new ReputationAmounts(
+			reputation.trade(),
+			reputation.golemRepair(),
+			reputation.surfaceMobKill(),
+			reputation.hurtVillager(),
+			reputation.killVillager(),
+			reputation.killGolem(),
+			reputation.takeFromContainer()
+		);
 	}
 
 	private static void afterDeath(LivingEntity victim, DamageSource source) {
@@ -146,57 +121,5 @@ public final class ReputationListeners {
 			&& victim.level() instanceof ServerLevel level) {
 			record(level, player, victim.blockPosition(), ReputationEvent.HURT_VILLAGER);
 		}
-	}
-
-	private static InteractionResult useEntity(
-		Player player,
-		Level level,
-		InteractionHand hand,
-		Entity target,
-		EntityHitResult hit
-	) {
-		if (player instanceof ServerPlayer serverPlayer
-			&& level instanceof ServerLevel serverLevel
-			&& target instanceof IronGolem golem
-			&& golem.getHealth() < golem.getMaxHealth()
-			&& player.getItemInHand(hand).is(Items.IRON_INGOT)) {
-			record(serverLevel, serverPlayer, golem.blockPosition(), ReputationEvent.GOLEM_REPAIR);
-		}
-		return InteractionResult.PASS;
-	}
-
-	private static InteractionResult useBlock(
-		Player player,
-		Level level,
-		InteractionHand hand,
-		BlockHitResult hit
-	) {
-		if (player instanceof ServerPlayer serverPlayer && !level.isClientSide()) {
-			int count = itemCount(level, hit.getBlockPos());
-			if (count >= 0) {
-				OPENED.put(serverPlayer.getUUID(), new OpenedContainer(hit.getBlockPos(), count));
-			}
-		}
-		return InteractionResult.PASS;
-	}
-
-	private static int itemCount(Level level, BlockPos pos) {
-		Container container = containerAt(level, pos);
-		if (container == null) {
-			return -1;
-		}
-		int total = 0;
-		for (int slot = 0; slot < container.getContainerSize(); slot++) {
-			total += container.getItem(slot).getCount();
-		}
-		return total;
-	}
-
-	private static Container containerAt(Level level, BlockPos pos) {
-		BlockState state = level.getBlockState(pos);
-		if (state.getBlock() instanceof ChestBlock chest) {
-			return ChestBlock.getContainer(chest, state, level, pos, true);
-		}
-		return level.getBlockEntity(pos) instanceof Container container ? container : null;
 	}
 }

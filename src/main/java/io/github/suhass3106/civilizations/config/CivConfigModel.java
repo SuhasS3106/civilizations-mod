@@ -91,14 +91,18 @@ public class CivConfigModel {
 	}
 
 	public int reputationAmount(ReputationEvent event) {
-		return switch (event) {
-			case TRADE -> reputation.trade;
-			case GOLEM_REPAIR -> reputation.golemRepair;
-			case SURFACE_MOB_KILL -> reputation.surfaceMobKill;
-			case HURT_VILLAGER -> reputation.hurtVillager;
-			case KILL_VILLAGER -> reputation.killVillager;
-			case KILL_GOLEM -> reputation.killGolem;
-			case TAKE_FROM_CONTAINER -> reputation.takeFromContainer;
-		};
+		return reputationAmounts().amount(event);
+	}
+
+	public ReputationAmounts reputationAmounts() {
+		return new ReputationAmounts(
+			reputation.trade,
+			reputation.golemRepair,
+			reputation.surfaceMobKill,
+			reputation.hurtVillager,
+			reputation.killVillager,
+			reputation.killGolem,
+			reputation.takeFromContainer
+		);
 	}
 }
