@@ -106,7 +106,7 @@ src/clientGametest/java/.../client/RoyalScreenshotsTest.java
   - `DailyStep.run(Village, SimConfig, NameGenerator, long day)`: calls `compute` first, deposits `taxes + levy`, withdraws exactly `paid`, applies food from the account, then the rest as before. It adds the account to `v.ledger`. `Simulation.advance` passes `tick / DAY_TICKS`. Update all callers and tests.
   - `Village.ledger`: `Deque<DayAccount>`, at most `LEDGER_DAYS = 7` entries, oldest first. In `copy`, `equals` and `StateCodecs.VILLAGE` (optional field `ledger`, default empty).
   - `SimConfig` new components with defaults: `double moodHappyThreshold` = 60, `double moodHomelessPenalty` = 15, `double moodIdlePenalty` = 10, `double moodHungryPenalty` = 15. `CivConfigModel` gets the same fields.
-  - `enum Mood { HAPPY, CONTENT, UNHAPPY, ANGRY }`, `Mood.of(Citizen c, Village v, SimConfig cfg) -> Mood`: striking → `ANGRY`. Else `score = approval value − (no home ? homeless : 0) − (living adult with job IDLE ? idle : 0) − (food == 0 and production < consumption ? hungry : 0)`. `score ≥ moodHappyThreshold` → `HAPPY`; `≥ strikeThreshold` → `CONTENT`; `≥ emigrationThreshold` → `UNHAPPY`; else `ANGRY`.
+  - `enum Mood { HAPPY, CONTENT, UNHAPPY, ANGRY }`, `Mood.of(Citizen c, Village v, SimConfig cfg) -> Mood`: striking → `ANGRY`. Else `score = approval value − (no home ? homeless : 0) − (living adult with job IDLE ? idle : 0) − (food == 0 and production <= consumption ? hungry : 0)`. This is exactly the opposite of `fed` in `Approval.target`. `score ≥ moodHappyThreshold` → `HAPPY`; `≥ strikeThreshold` → `CONTENT`; `≥ emigrationThreshold` → `UNHAPPY`; else `ANGRY`.
   - `Approval.Event.current()` becomes public.
   - `record ApprovalBreakdown(List<Line> factors, List<EventLine> events)`, `record Line(String key, double contribution, double max, boolean positive)`, `record EventLine(String key, double current)`. `ApprovalBreakdown.of(Approval a, SimConfig cfg)`: one line per factor in the order `food, beds, employment, tax, events`, from the stored `factors()` (never call `target`), `max` = the weight, `positive = contribution ≥ max / 2`; one event line per stored event, in key order.
   - `enum JobStage { CLEARING, LEVELLING, BUILDING, DEMOLISHING, DONE }`, `JobStage.of(ConstructionJob j)`: `DEMOLISH` type → `DEMOLISHING`; done → `DONE`; next item kind `CLEAR` → `CLEARING`, `LEVEL` → `LEVELLING`, else `BUILDING`.
@@ -141,7 +141,7 @@ src/clientGametest/java/.../client/RoyalScreenshotsTest.java
   - `sealed interface ViewPart` with these records:
     - `Header(String villageName, String era, long coins, double approval, long food, long foodDelta, int living, int beds, int radius, Optional<JobStage> stage, List<String> chronicle)`.
     - `CitizensPart(Map<Job, Integer> targets, List<CitizenRow> rows)`, `CitizenRow(int id, String name, Job job, Optional<Job> override, boolean child, boolean striking, Mood mood, Optional<Integer> home)`. Living citizens only, ascending id.
-    - `BuildPart(List<CatalogueEntry> catalogue, List<JobRow> jobs, List<BuildingRow> buildings)`. `CatalogueEntry(String id, String category, long cost, List<RequirementRow> requirements, boolean affordable, Effects effects)` for level 1, in id order. `RequirementRow(String building, int min, int have)`. `JobRow(int id, String type, String definitionId, int level, JobStage stage, int next, int total)`. `BuildingRow(int id, String definitionId, int level, boolean legacy, boolean upgradable, boolean busy)`.
+    - `BuildPart(List<CatalogueEntry> catalogue, List<JobRow> jobs, List<BuildingRow> buildings)`. `CatalogueEntry(String id, String category, long cost, List<RequirementRow> requirements, boolean affordable, Effects effects)` for level 1, in id order. `RequirementRow(String building, int min, int have)`. `JobRow(int id, String type, String definitionId, int level, JobStage stage, int next, int total)`. `BuildingRow(int id, String definitionId, int level, boolean legacy, boolean busy, Optional<NextLevel> next, boolean upgradable)`. `NextLevel(long cost, List<RequirementRow> requirements, boolean affordable)` is level `level + 1` when it exists. `upgradable` = not legacy, not busy, `next` present, every requirement met and affordable. Requirements are counted with the same check that `PlacementValidator` uses.
     - `TreasuryPart(long balance, double taxRate, DayAccount forecast, List<DayAccount> ledger, Map<String, Long> stockpile, long capacity, long emeraldRate, boolean seatIsBell)`.
     - `ApprovalPart(double value, ApprovalBreakdown breakdown, double strikeThreshold, double emigrationThreshold)`.
     - `MarkersPart(Pos centre, int radius, List<Outline> buildings, List<Marker> citizens)`, `Outline(int id, String definitionId, int minX, int minZ, int maxX, int maxZ, boolean site)`, `Marker(int x, int z, Job job)`.
@@ -157,7 +157,8 @@ src/clientGametest/java/.../client/RoyalScreenshotsTest.java
 - [ ] **Step 1: Write the failing tests:**
   - `RealmViewsTest.buildChangesNothing`: a village with every kind of data → build the view → `v.equals(copyBefore)`.
   - `RealmViewsTest.headerNumbers`: coins, living, beds, radius, stage `BUILDING` for a job at a `PLACE` item, last chronicle entry.
-  - `RealmViewsTest.deadCitizensAreNotListed`; `catalogueShowsMissingRequirement` (town hall level 2 is not in the catalogue; a house is affordable with treasury 30, not with 29); `legacyIsNotUpgradable`; `busyBuildingIsMarked`.
+  - `RealmViewsTest.deadCitizensAreNotListed`; `houseAffordability` (affordable with treasury 30, not with 29); `legacyIsNotUpgradable`; `busyBuildingIsMarked`.
+  - `RealmViewsTest.upgradeShowsMissingRequirement`: a level-1 town hall, treasury 200 and 1 house → its row has `RequirementRow("civilizations:house", 2, 1)` and is not upgradable; with 2 houses it is upgradable.
   - `ViewDiffTest.firstViewSendsAll` (7 parts); `onlyChangedPartsAreSent` (treasury change → `[TreasuryPart]`); `mapComparesRevisionOnly`.
   - `RealmModelTest.deltaBeforeSnapshotIsIgnored`, `deltaAfterCloseIsIgnored`, `deltaReplacesOnlyItsPart`.
   - `BuildingChangesTest.finishedUpgradedDemolished`: before `{1: house L1, 2: town hall L1}`, after `[town hall L2, field #3]` → `DEMOLISHED 1`, `UPGRADED 2`, `FINISHED 3`.
@@ -192,7 +193,7 @@ src/clientGametest/java/.../client/RoyalScreenshotsTest.java
     - `boolean viewing(UUID player)` for tests.
 - [ ] **Step 1: Write the failing tests:**
   - `RealmPayloadsTest.deltaRoundTrips`: a full delta with every part through the codec with `Unpooled.buffer()` → equal parts and equal map bytes. If the codecs need a bootstrapped game in JUnit, move the test to the game tests.
-  - `ViewSyncGameTest.openSendsSnapshotThenDeltas`: a mock ruler; `open` → one full delta with 7 parts; `/civ treasury add 5` → the next sync sends `TreasuryPart` and `Header`, and no `CitizensPart`, `ApprovalPart`, `MarkersPart` or `MapPart`; one more sync with no change sends nothing.
+  - `ViewSyncGameTest.openSendsSnapshotThenDeltas`: a mock ruler of a village with no living citizens; `/civ sim pause` first, so that approval does not move. `open` → one full delta with 7 parts; `/civ treasury add 5` → the next sync sends `TreasuryPart` and `Header`, and no `CitizensPart` or `MapPart`; one more sync with no change sends nothing.
   - `ViewSyncGameTest.mapNeverLoadsChunks`: a village whose radius covers chunks that are not loaded → `capture` returns `0` for those columns, and `getChunkNow` is still null for them afterwards.
   - `ViewSyncGameTest.closeAndDisconnectForgetTheViewer`.
 - [ ] **Step 2: Run** `./gradlew test` and `./gradlew runGameTest`. Expected: FAIL.
@@ -218,7 +219,7 @@ src/clientGametest/java/.../client/RoyalScreenshotsTest.java
     - `SetTaxRate`: NaN or infinite → refused (`bad_tax_rate`); else `clamp(rate, 0, MAX_TAX_RATE)`, rounded to 0.05.
     - `BuildRequest`: the definition exists → send `PlacementStart` as `/civ build place` does; the client closes the screen.
     - `UpgradeRequest`, `DemolishRequest` → `BuildActions`.
-  - `BuildActions`: `ActionResult upgrade(ServerPlayer p, int buildingId)`, `ActionResult demolish(ServerPlayer p, int buildingId)`. Unknown building → `no_building`. Every chunk of the footprint plus buffer must be loaded (`getChunkNow`), else `site_not_loaded` (`Go closer: the site is not loaded`). Then the plan 3 order call; a `Rejected` result → the first problem as `civilizations.invalid.<name>`. The commands reply with the same text.
+  - `BuildActions`: `ActionResult upgrade(ServerPlayer p, int buildingId)`, `ActionResult demolish(ServerPlayer p, int buildingId)`. Unknown building → `no_building`. These chunks must be loaded (`getChunkNow`), else `site_not_loaded` (`Go closer: the site is not loaded`): for a demolition, the footprint plus buffer; for an upgrade, the next level's footprint plus buffer and every chunk of the road scan area (`buildRadius + 8` around the centre, as `WorldRoads.network` reads it). Then the plan 3 order call; a `Rejected` result → the first problem as `civilizations.invalid.<name>`. The commands reply with the same text.
   - Lang keys `civilizations.message.<key>` for each message above.
 - [ ] **Step 1: Write the failing game tests** (call the handlers directly with a mock ruler):
   - `jobTargetIsClampedAndAssigned`: 3 living adults, `SetJobTarget(BUILDER, 9)` → target 3, three builders.
@@ -227,6 +228,7 @@ src/clientGametest/java/.../client/RoyalScreenshotsTest.java
   - `nanTaxRateIsRefused`; `taxRateIsClamped` (5.0 → 2.0).
   - `upgradeOfDemolishedBuildingIsRefused`.
   - `farUpgradeLoadsNoChunk`: the town hall chunks are not loaded → `site_not_loaded`, no job, those chunks still not loaded.
+  - `upgradeNeedsTheRoadScanArea`: the site is loaded, but one chunk inside `buildRadius + 8` of the centre is not → `site_not_loaded`, and that chunk is still not loaded.
   - `nonRulerIsRefused`: a player who rules no village → `no_village`, no change.
   - `secondRequestInSameTickIsIgnored`.
 - [ ] **Step 2: Run** `./gradlew runGameTest`. Expected: FAIL.
@@ -351,7 +353,12 @@ src/clientGametest/java/.../client/RoyalScreenshotsTest.java
 **Interfaces:**
 - Consumes: `RoyalScreen.show`, `ClientGameTestContext`, `TestSingleplayerContext`.
 - Produces:
-  - `RoyalScreenshotsTest implements FabricClientGameTest`: makes a flat singleplayer world, runs `/civ crown` near a placed bell, `/civ citizen spawn builder` twice and `/civ build place civilizations:house` with a confirm through the server, then presses the royal key and takes one screenshot per section (`royal_realm`, `royal_citizens`, `royal_build`, `royal_treasury`, `royal_approval`), plus the pre-crown and coronation screens.
+  - `RoyalScreenshotsTest implements FabricClientGameTest`, in this order:
+    1. Make a flat singleplayer world. Place a bell and a dirt path from 2 blocks east of it. On the server thread, create the village with `Villages.discover`.
+    2. `/civ rep set 1 0`, press the royal key → screenshot `pre_crown`.
+    3. `/civ rep set 1 100`, use the bell → screenshot `coronation`. Confirm in the screen (this runs the real crowning flow).
+    4. `/civ citizen spawn builder` twice. On the server thread, order a house next to the path with `PlacementService.confirm`.
+    5. Press the royal key and take one screenshot per section: `royal_realm`, `royal_citizens`, `royal_build`, `royal_treasury`, `royal_approval`.
   - The same test checks that no vanilla default `KeyMapping` uses the royal key's default code.
 - [ ] **Step 1: Write** the client game test. If the 26.2 client game test API cannot run in this project, make the screenshots by hand in `runClient` and file the cause in `docs/issues.md`.
 - [ ] **Step 2: Run** `./gradlew runClientGameTest`. Expected: PASS, 7 screenshots at the path that the API reports.
