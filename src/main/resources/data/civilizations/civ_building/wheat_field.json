@@ -1,0 +1,13 @@
+{
+  "id": "civilizations:wheat_field",
+  "category": "food",
+  "levels": [
+    {
+      "template": "civilizations:wheat_field/level_1",
+      "cost": [ { "type": "civilizations:coins", "amount": 15 } ],
+      "requires": [],
+      "effects": { "job_slots": 2, "food_per_day": 12 }
+    }
+  ],
+  "buffer": 2
+}

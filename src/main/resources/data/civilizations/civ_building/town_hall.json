@@ -1,0 +1,19 @@
+{
+  "id": "civilizations:town_hall",
+  "category": "civic",
+  "levels": [
+    {
+      "template": "civilizations:town_hall/level_1",
+      "cost": [ { "type": "civilizations:coins", "amount": 60 } ],
+      "requires": [],
+      "effects": { "build_radius": 48, "seat_of_government": true }
+    },
+    {
+      "template": "civilizations:town_hall/level_2",
+      "cost": [ { "type": "civilizations:coins", "amount": 120 } ],
+      "requires": [ { "type": "civilizations:building_count", "building": "civilizations:house", "min": 2 } ],
+      "effects": { "build_radius": 64, "seat_of_government": true }
+    }
+  ],
+  "buffer": 3
+}

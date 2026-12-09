@@ -1,0 +1,13 @@
+{
+  "id": "civilizations:storehouse",
+  "category": "storage",
+  "levels": [
+    {
+      "template": "civilizations:storehouse/level_1",
+      "cost": [ { "type": "civilizations:coins", "amount": 40 } ],
+      "requires": [],
+      "effects": { "storage": 512 }
+    }
+  ],
+  "buffer": 2
+}

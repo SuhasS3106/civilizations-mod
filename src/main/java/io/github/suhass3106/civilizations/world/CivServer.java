@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.world;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.config.CivConfig;
+import io.github.suhass3106.civilizations.data.BuildingDefinitions;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.SimClock;
 import io.github.suhass3106.civilizations.sim.SimConfig;
@@ -48,6 +49,10 @@ public final class CivServer {
 
 	public CivWorldState state() {
 		return data.state();
+	}
+
+	public BuildingDefinitions definitions() {
+		return CivilizationsMod.DEFINITIONS;
 	}
 
 	public SimClock clock() {

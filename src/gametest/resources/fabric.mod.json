@@ -6,7 +6,10 @@
 	"environment": "*",
 	"license": "All-Rights-Reserved",
 	"entrypoints": {
-		"fabric-gametest": ["io.github.suhass3106.civilizations.world.TimeDriverGameTest"]
+		"fabric-gametest": [
+			"io.github.suhass3106.civilizations.world.TimeDriverGameTest",
+			"io.github.suhass3106.civilizations.data.BuildingDefinitionsGameTest"
+		]
 	},
 	"depends": {
 		"civilizations": "*"

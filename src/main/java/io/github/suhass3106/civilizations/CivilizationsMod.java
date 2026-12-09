@@ -1,16 +1,24 @@
 package io.github.suhass3106.civilizations;
 
 import io.github.suhass3106.civilizations.config.CivConfig;
+import io.github.suhass3106.civilizations.data.BuildingDefinitions;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TimeDriver;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackType;
 
 public final class CivilizationsMod implements ModInitializer {
 	public static final String MOD_ID = "civilizations";
 	public static final CivConfig CONFIG = CivConfig.createAndLoad();
 
+	public static final BuildingDefinitions DEFINITIONS = new BuildingDefinitions();
+
 	@Override
 	public void onInitialize() {
+		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(
+			Identifier.fromNamespaceAndPath(MOD_ID, "civ_building"), DEFINITIONS);
 		CivServer.register();
 		TimeDriver.register();
 	}

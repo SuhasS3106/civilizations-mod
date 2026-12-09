@@ -1,0 +1,13 @@
+{
+  "id": "civilizations:house",
+  "category": "housing",
+  "levels": [
+    {
+      "template": "civilizations:house/level_1",
+      "cost": [ { "type": "civilizations:coins", "amount": 30 } ],
+      "requires": [],
+      "effects": { "beds": 3 }
+    }
+  ],
+  "buffer": 2
+}
