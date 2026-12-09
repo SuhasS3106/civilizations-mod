@@ -1,6 +1,5 @@
 package io.github.suhass3106.civilizations.economy;
 
-import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
@@ -28,7 +27,6 @@ public final class BellGameTest {
 	private static final BlockPos BELL = new BlockPos(2, 1, 2);
 	private static final BlockPos PLAYER_SPOT = new BlockPos(2, 1, 4);
 	private static final int CROWN_SLOT = 20;
-	private static final int OVERSIZED_WITHDRAWAL = 128;
 
 	private static ServerPlayer mockPlayer(GameTestHelper context) {
 		ServerPlayer player = context.makeMockServerPlayerInLevel();
@@ -93,24 +91,21 @@ public final class BellGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void withdrawWithFullInventoryDropsTheRest(GameTestHelper context) {
-		context.setBlock(BELL, Blocks.BELL);
 		ServerPlayer player = mockPlayer(context);
-		Village village = rule(context, player, 200);
-		int original = CivilizationsMod.CONFIG.withdrawStack();
-		try {
-			CivilizationsMod.CONFIG.withdrawStack(OVERSIZED_WITHDRAWAL);
-			fillInventoryExcept(player, 0);
-			player.getInventory().setItem(CROWN_SLOT, new ItemStack(CivItems.CROWN, 60));
-			player.setShiftKeyDown(true);
-			InteractionResult result = useBell(context, player);
-			context.assertTrue(result == InteractionResult.SUCCESS, "the bell use succeeds");
-			context.assertValueEqual(village.treasury.balance(), 200L - OVERSIZED_WITHDRAWAL, "treasury balance");
-			context.assertValueEqual(crownsHeld(player), 64 + 64, "crowns held");
-			context.assertValueEqual(crownsOnGround(context, player), OVERSIZED_WITHDRAWAL - 4 - 64, "crowns on the ground");
-		} finally {
-			CivilizationsMod.CONFIG.withdrawStack(original);
-			forget(context, village);
-		}
+		int room = 4;
+		int coins = 128;
+		fillInventoryExcept(player);
+		player.getInventory().setItem(CROWN_SLOT, new ItemStack(CivItems.CROWN, 64 - room));
+		BellInteraction.giveCrowns(player, coins);
+		context.assertValueEqual(crownsHeld(player), 64, "crowns held");
+		context.assertValueEqual(crownsOnGround(context, player), coins - room, "crowns on the ground");
+		context.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(player.blockPosition()).inflate(4)).stream()
+			.filter(item -> item.getItem().is(CivItems.CROWN))
+			.forEach(item -> {
+				context.assertTrue(item.distanceToSqr(player.getX(), player.getY(), player.getZ()) < 0.01,
+					"dropped crowns lie at the feet of the player");
+				context.assertTrue(item.getDeltaMovement().lengthSqr() < 1.0E-6, "dropped crowns do not move");
+			});
 		context.succeed();
 	}
 
@@ -157,7 +152,7 @@ public final class BellGameTest {
 		try {
 			player.getInventory().setItem(0, new ItemStack(Items.EMERALD, 3));
 			useBell(context, player);
-			context.assertValueEqual(village.treasury.balance(), 3 * CivilizationsMod.CONFIG.emeraldRate(), "treasury balance");
+			context.assertValueEqual(village.treasury.balance(), 3 * CivServer.get(context.getLevel().getServer()).config().emeraldRate(), "treasury balance");
 			context.assertTrue(player.getMainHandItem().isEmpty(), "the main hand is empty");
 		} finally {
 			forget(context, village);

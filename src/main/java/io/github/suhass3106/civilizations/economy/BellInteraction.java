@@ -1,6 +1,5 @@
 package io.github.suhass3106.civilizations.economy;
 
-import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
@@ -13,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -53,7 +53,7 @@ public final class BellInteraction {
 			case DEPOSIT -> village.treasury.deposit(take(held));
 			case EXCHANGE -> village.treasury.exchangeEmeralds(take(held), civ.config());
 			default -> giveCrowns(serverPlayer, village.treasury.withdrawUpTo(
-				SeatAction.withdrawAmount(village.treasury.balance(), CivilizationsMod.CONFIG.withdrawStack())));
+				SeatAction.withdrawAmount(village.treasury.balance(), civ.withdrawStack())));
 		}
 		civ.markDirty();
 		serverPlayer.sendOverlayMessage(Component.translatable("civilizations.treasury.balance", village.treasury.balance()));
@@ -66,14 +66,21 @@ public final class BellInteraction {
 		return count;
 	}
 
-	private static void giveCrowns(ServerPlayer player, long coins) {
+	private static void dropAtFeet(ServerPlayer player, ItemStack stack) {
+		ItemEntity dropped = new ItemEntity(
+			player.level(), player.getX(), player.getY(), player.getZ(), stack, 0, 0, 0);
+		dropped.setDefaultPickUpDelay();
+		player.level().addFreshEntity(dropped);
+	}
+
+	static void giveCrowns(ServerPlayer player, long coins) {
 		long remaining = coins;
 		while (remaining > 0) {
 			int size = (int) Math.min(remaining, CivItems.CROWN.getDefaultMaxStackSize());
 			ItemStack crowns = new ItemStack(CivItems.CROWN, size);
 			player.getInventory().add(crowns);
 			if (!crowns.isEmpty()) {
-				player.drop(crowns, false);
+				dropAtFeet(player, crowns);
 			}
 			remaining -= size;
 		}
