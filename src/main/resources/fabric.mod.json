@@ -10,6 +10,7 @@
 	"entrypoints": {
 		"main": ["io.github.suhass3106.civilizations.CivilizationsMod"]
 	},
+	"mixins": ["civilizations.mixins.json"],
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.2",

@@ -2,6 +2,8 @@ package io.github.suhass3106.civilizations;
 
 import io.github.suhass3106.civilizations.config.CivConfig;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;
+import io.github.suhass3106.civilizations.village.HeroWatcher;
+import io.github.suhass3106.civilizations.village.ReputationListeners;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TimeDriver;
 import net.fabricmc.api.ModInitializer;
@@ -21,5 +23,7 @@ public final class CivilizationsMod implements ModInitializer {
 			Identifier.fromNamespaceAndPath(MOD_ID, "civ_building"), DEFINITIONS);
 		CivServer.register();
 		TimeDriver.register();
+		ReputationListeners.register();
+		HeroWatcher.register();
 	}
 }
