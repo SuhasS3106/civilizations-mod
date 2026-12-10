@@ -133,7 +133,7 @@ public final class CivCommandsGameTest {
 		context.succeed();
 	}
 
-	@GameTest(setupTicks = 0)
+	@GameTest(setupTicks = 200)
 	public void simAdvanceOneDayCollectsTaxesOnce(GameTestHelper context) throws CommandSyntaxException {
 		ServerPlayer player = player(context);
 		Village village = ruledVillageWithBuilders(context, FIRST_ID + 1);
@@ -153,7 +153,7 @@ public final class CivCommandsGameTest {
 		context.succeed();
 	}
 
-	@GameTest(setupTicks = 0)
+	@GameTest(setupTicks = 100)
 	public void pauseStopsDailySteps(GameTestHelper context) throws CommandSyntaxException {
 		MinecraftServer server = context.getLevel().getServer();
 		ServerPlayer player = player(context);
@@ -167,6 +167,8 @@ public final class CivCommandsGameTest {
 				run(context, gamemaster(player), "civ sim resume");
 			} catch (CommandSyntaxException e) {
 				throw new IllegalStateException(e);
+			} finally {
+				civ(context).clock().resume();
 			}
 			context.runAfterDelay(SETTLE_TICKS, () -> {
 				try {

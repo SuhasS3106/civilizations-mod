@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.persist.StateCodecs;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
@@ -14,6 +15,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
@@ -31,6 +36,7 @@ import net.minecraft.world.level.storage.SavedDataStorage;
 public final class TimeDriverGameTest {
 	private static final int DAY = 24000;
 	private static final int SETTLE_TICKS = 2;
+	private static final List<Path> TEMP_FOLDERS = new CopyOnWriteArrayList<>();
 
 	private static Village ruledVillageWithTwoBuilders() {
 		Village village = new Village(1, "Ashford", new Pos(0, 64, 0), 42L);
@@ -45,6 +51,29 @@ public final class TimeDriverGameTest {
 		return village;
 	}
 
+	private static Path tempFolder(String prefix) throws IOException {
+		Path folder = Files.createTempDirectory(prefix);
+		TEMP_FOLDERS.add(folder);
+		return folder;
+	}
+
+	private static void deleteTree(Path folder) throws IOException {
+		try (Stream<Path> walk = Files.walk(folder)) {
+			for (Path path : walk.sorted(Comparator.reverseOrder()).toList()) {
+				Files.delete(path);
+			}
+		}
+	}
+
+	@GameTest(setupTicks = 300)
+	public void temporaryFoldersAreDeleted(GameTestHelper context) throws IOException {
+		for (Path folder : List.copyOf(TEMP_FOLDERS)) {
+			deleteTree(folder);
+			TEMP_FOLDERS.remove(folder);
+		}
+		context.succeed();
+	}
+
 	private static Holder<WorldClock> overworldClock(MinecraftServer server) {
 		return server.registryAccess().get(WorldClocks.OVERWORLD).orElseThrow();
 	}
@@ -52,23 +81,35 @@ public final class TimeDriverGameTest {
 	private static void runDaysThenCheck(GameTestHelper context, int days) {
 		MinecraftServer server = context.getLevel().getServer();
 		CivServer civ = CivServer.get(server);
+		List<Kingdom> savedKingdoms = List.copyOf(civ.state().kingdoms);
+		List<Village> savedVillages = List.copyOf(civ.state().villages);
+		civ.clock().resume();
 		civ.state().kingdoms.clear();
 		civ.state().villages.clear();
 		civ.state().villages.add(ruledVillageWithTwoBuilders());
 		CivWorldState expected = civ.state().copy();
 		long balanceBefore = civ.state().villages.get(0).treasury.balance();
-		long dayNumberBefore = Math.floorDiv(civ.state().lastTick, DAY);
+		long lastTickBefore = civ.state().lastTick;
 
 		server.clockManager().addTicks(overworldClock(server), days * DAY);
 
 		context.runAfterDelay(SETTLE_TICKS, () -> {
-			CivWorldState actual = civ.state();
-			long daysRun = Math.floorDiv(actual.lastTick, DAY) - dayNumberBefore;
-			context.assertTrue(daysRun >= days, "daily steps run: " + daysRun + ", wanted at least " + days);
-			new Simulation(civ.config()).advance(expected, actual.lastTick);
-			context.assertValueEqual(actual, expected, "state after the clock moved");
-			long balanceAfter = actual.villages.get(0).treasury.balance();
-			context.assertTrue(balanceAfter > balanceBefore, "treasury went up: " + balanceBefore + " to " + balanceAfter);
+			try {
+				CivWorldState actual = civ.state();
+				long gained = actual.lastTick - lastTickBefore;
+				long daysRun = Math.floorDiv(actual.lastTick, DAY) - Math.floorDiv(lastTickBefore, DAY);
+				context.assertTrue(gained >= days * DAY && gained < days * DAY + 2 * SETTLE_TICKS, "ticks gained: " + gained);
+				context.assertValueEqual(daysRun, (long) days, "daily steps run");
+				new Simulation(civ.config()).advance(expected, actual.lastTick);
+				context.assertValueEqual(actual, expected, "state after the clock moved");
+				long balanceAfter = actual.villages.get(0).treasury.balance();
+				context.assertTrue(balanceAfter > balanceBefore, "treasury went up: " + balanceBefore + " to " + balanceAfter);
+			} finally {
+				civ.state().kingdoms.clear();
+				civ.state().villages.clear();
+				civ.state().kingdoms.addAll(savedKingdoms);
+				civ.state().villages.addAll(savedVillages);
+			}
 			context.succeed();
 		});
 	}
@@ -86,7 +127,7 @@ public final class TimeDriverGameTest {
 	@GameTest(setupTicks = 20)
 	public void stateSurvivesSaveAndLoad(GameTestHelper context) throws IOException {
 		MinecraftServer server = context.getLevel().getServer();
-		Path folder = Files.createTempDirectory("civilizations-save");
+		Path folder = tempFolder("civilizations-save");
 		CivSavedData saved;
 		try (SavedDataStorage first = new SavedDataStorage(folder, server.getFixerUpper(), server.registryAccess())) {
 			saved = first.computeIfAbsent(CivSavedData.TYPE);
@@ -109,7 +150,7 @@ public final class TimeDriverGameTest {
 	@GameTest(setupTicks = 30)
 	public void unreadableSaveFileIsNotReplaced(GameTestHelper context) throws IOException {
 		MinecraftServer server = context.getLevel().getServer();
-		Path folder = Files.createTempDirectory("civilizations-bad-save");
+		Path folder = tempFolder("civilizations-bad-save");
 		Path file = folder.resolve("civilizations").resolve("state.dat");
 		Files.createDirectories(file.getParent());
 		CompoundTag broken = new CompoundTag();
@@ -150,7 +191,7 @@ public final class TimeDriverGameTest {
 	@GameTest(setupTicks = 50)
 	public void partlyBadSaveIsNotReplaced(GameTestHelper context) throws IOException {
 		MinecraftServer server = context.getLevel().getServer();
-		Path folder = Files.createTempDirectory("civilizations-partly-bad-save");
+		Path folder = tempFolder("civilizations-partly-bad-save");
 		CivWorldState state = new CivWorldState();
 		state.villages.add(ruledVillageWithTwoBuilders());
 		Village second = new Village(2, "Birchwood", new Pos(100, 64, 100), 43L);
@@ -174,7 +215,7 @@ public final class TimeDriverGameTest {
 	@GameTest(setupTicks = 60)
 	public void saveWithoutClockContinuesFromLastTick(GameTestHelper context) throws IOException {
 		MinecraftServer server = context.getLevel().getServer();
-		Path folder = Files.createTempDirectory("civilizations-no-clock-save");
+		Path folder = tempFolder("civilizations-no-clock-save");
 		CivWorldState state = new CivWorldState();
 		state.villages.add(ruledVillageWithTwoBuilders());
 		state.lastTick = 5000;
