@@ -22,7 +22,10 @@ public record SimConfig(
 	long stockpileBaseCapacity,
 	int catchUpBlocksPerTick,
 	long tradeLevyPerTrader,
-	int initialBuildRadius
+	int initialBuildRadius,
+	long demolitionCoins,
+	double demolitionApprovalDrop,
+	double demolitionApprovalEvent
 ) {
 	public record ApprovalWeights(double food, double beds, double employment, double tax, double events) {
 	}
@@ -50,7 +53,10 @@ public record SimConfig(
 			256,
 			64,
 			3,
-			32
+			32,
+			10,
+			5,
+			-10
 		);
 	}
 }

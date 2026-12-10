@@ -35,7 +35,10 @@ public final class ConfigMapping {
 			c.stockpileBaseCapacity(),
 			c.catchUpBlocksPerTick(),
 			c.tradeLevyPerTrader(),
-			c.initialBuildRadius()
+			c.initialBuildRadius(),
+			c.demolitionCoins(),
+			c.demolitionApprovalDrop(),
+			c.demolitionApprovalEvent()
 		);
 	}
 

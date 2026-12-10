@@ -13,7 +13,6 @@ Open items from the final review of plan 1 (simulation core). Fix them in the pl
 - **Labour multiplier:** `Simulation.setLabourMultiplier` accepts NaN and Infinity. The commands bound the value. (any)
 - **Missing tests:** `SimClock` with pause and a backward clock, and the four-argument restore. `VillagesTest` tie and several-village cases. A fixture with a dead citizen. (any)
 - **Chronicle size:** The chronicle loads past `CHRONICLE_SIZE`. Load it through `log`, or cut it. (any)
-- **Config ranges:** The config fields have no `@RangeConstraint`. A `withdrawStack` of 0 or less, or a `discoveryRadius` below 0, can cause exceptions. (plan 3)
 - **Build guard:** The build removes the `check` to `runGameTest` dependency with a string match. Add a guard that fails when the match finds nothing. (any)
 - **Save path:** `CivSavedData.load` builds the save path by hand. (any)
 - **Definitions:** The static `DEFINITIONS` holder needs an ADR, or it must move to a per-server object. `Map.copyOf` loses the order, and the catalogue of plan 5 needs a stable order. The type keys are in both `knownKey` and the switch. No test covers a bad file that is skipped, or an id that does not match. A negative `min` and `buffer` are accepted. (plan 5 for the order, any for the rest)

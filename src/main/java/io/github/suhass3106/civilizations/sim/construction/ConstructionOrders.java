@@ -1,0 +1,140 @@
+package io.github.suhass3106.civilizations.sim.construction;
+
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
+import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+
+public final class ConstructionOrders {
+	public sealed interface Result permits Ordered, Rejected {
+	}
+
+	public record Ordered(List<Integer> jobIds) implements Result {
+	}
+
+	public record Rejected(List<Invalid> problems) implements Result {
+	}
+
+	private ConstructionOrders() {
+	}
+
+	public static Result build(Village village, BuildingDefinition definition, int level, PlacedTemplate site, Pos origin,
+			int rotation, Set<Pos> network, boolean demolishConfirmed, Function<Building, Map<Pos, String>> blocksOf,
+			TerrainView terrain, SimConfig config) {
+		LevelDefinition levelDefinition = definition.levels().get(level - 1);
+		List<Invalid> problems = new ArrayList<>(PlacementValidator.validate(
+			village, levelDefinition, site.footprint(), site.entrance(), network, definition.buffer(), demolishConfirmed));
+		Set<Pos> columns = columns(site.footprint());
+		List<Building> overlapped = demolishConfirmed
+			? village.buildings.stream()
+				.filter(b -> b.footprint().stream().anyMatch(p -> columns.contains(new Pos(p.x(), 0, p.z()))))
+				.sorted(Comparator.comparingInt(Building::id))
+				.toList()
+			: List.of();
+		if (!problems.contains(Invalid.CANNOT_AFFORD) && !canAffordAfterDemolition(village, levelDefinition, overlapped, config)) {
+			problems.add(Invalid.CANNOT_AFFORD);
+		}
+		if (!problems.isEmpty()) {
+			return new Rejected(problems);
+		}
+
+		List<Integer> jobIds = new ArrayList<>();
+		for (Building b : overlapped) {
+			jobIds.add(queueDemolition(village, b, blocksOf.apply(b), config));
+		}
+		levelDefinition.cost().forEach(c -> c.pay(village));
+
+		Set<Pos> protectedArea = otherFootprints(village, overlapped);
+		List<WorkItem> items = ConstructionPlanner.planNew(
+			site.blocks(), site.footprint(), definition.buffer(), origin.y(), network, protectedArea, terrain);
+		Effects effects = levelDefinition.effects();
+		Building target = new Building(village.newId(), definition.id(), level, origin, rotation, site.footprint(), false,
+			effects.beds(), effects.jobSlots());
+		ConstructionJob job = new ConstructionJob(village.newId(), ConstructionJob.Type.BUILD, target, effects, items);
+		village.constructionQueue.add(job);
+		jobIds.add(job.id);
+		village.log(definition.id() + " ordered");
+		return new Ordered(jobIds);
+	}
+
+	public static Result upgrade(Village village, Building building, BuildingDefinition definition, PlacedTemplate from,
+			PlacedTemplate to, TerrainView terrain, Set<Pos> network, SimConfig config) {
+		List<Invalid> problems = PlacementValidator.validateUpgrade(village, building, definition, to.footprint());
+		if (!problems.isEmpty()) {
+			return new Rejected(problems);
+		}
+		LevelDefinition next = definition.levels().get(building.level());
+		next.cost().forEach(c -> c.pay(village));
+
+		List<WorkItem> items = ConstructionPlanner.planUpgrade(from.blocks(), to.blocks(), to.footprint(),
+			from.footprint(), definition.buffer(), building.origin().y(), network,
+			otherFootprints(village, List.of(building)), terrain);
+		Effects effects = next.effects();
+		Building target = new Building(building.id(), definition.id(), building.level() + 1, building.origin(),
+			building.rotation(), to.footprint(), false, effects.beds(), effects.jobSlots());
+		ConstructionJob job = new ConstructionJob(village.newId(), ConstructionJob.Type.UPGRADE, target, effects, items);
+		village.constructionQueue.add(job);
+		village.log(definition.id() + " upgrade ordered");
+		return new Ordered(List.of(job.id));
+	}
+
+	public static Result demolish(Village village, Building building, Map<Pos, String> blocks, SimConfig config) {
+		List<Invalid> problems = new ArrayList<>();
+		if (village.constructionQueue.stream().anyMatch(j -> j.target.id() == building.id())) {
+			problems.add(Invalid.BUSY);
+		}
+		if (village.treasury.balance() < config.demolitionCoins()) {
+			problems.add(Invalid.CANNOT_AFFORD);
+		}
+		if (!problems.isEmpty()) {
+			return new Rejected(problems);
+		}
+		return new Ordered(List.of(queueDemolition(village, building, blocks, config)));
+	}
+
+	private static int queueDemolition(Village village, Building building, Map<Pos, String> blocks, SimConfig config) {
+		village.treasury.withdraw(config.demolitionCoins());
+		village.approval.set(village.approval.value() - config.demolitionApprovalDrop());
+		village.approval.addEvent("demolition", config.demolitionApprovalEvent(), config);
+		ConstructionJob job = new ConstructionJob(village.newId(), ConstructionJob.Type.DEMOLISH, building, Effects.NONE,
+			ConstructionPlanner.planDemolition(blocks, config.demolitionRefund()));
+		village.constructionQueue.add(job);
+		village.log(building.definitionId() + " demolition ordered");
+		return job.id;
+	}
+
+	private static boolean canAffordAfterDemolition(Village village, LevelDefinition level, List<Building> overlapped,
+			SimConfig config) {
+		if (overlapped.isEmpty()) {
+			return true;
+		}
+		Village probe = village.copy();
+		return probe.treasury.withdraw(config.demolitionCoins() * overlapped.size())
+			&& level.cost().stream().allMatch(c -> c.canPay(probe));
+	}
+
+	private static Set<Pos> otherFootprints(Village village, List<Building> excluded) {
+		Set<Pos> footprints = new HashSet<>();
+		for (Building b : village.buildings) {
+			if (excluded.stream().noneMatch(e -> e.id() == b.id())) {
+				footprints.addAll(b.footprint());
+			}
+		}
+		return footprints;
+	}
+
+	private static Set<Pos> columns(Set<Pos> footprint) {
+		Set<Pos> columns = new HashSet<>();
+		footprint.forEach(p -> columns.add(new Pos(p.x(), 0, p.z())));
+		return columns;
+	}
+}

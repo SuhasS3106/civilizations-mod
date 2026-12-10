@@ -85,6 +85,10 @@ public final class Simulation {
 		if (job.type != ConstructionJob.Type.DEMOLISH) {
 			village.buildings.add(job.target);
 			village.buildingEffects.put(id, job.effects);
+		} else {
+			village.citizens.stream()
+				.filter(c -> Integer.valueOf(id).equals(c.homeBuildingId))
+				.forEach(c -> c.homeBuildingId = null);
 		}
 		applyEffects(village);
 		village.log(job.target.definitionId() + (job.type == ConstructionJob.Type.DEMOLISH ? " demolished" : " finished"));

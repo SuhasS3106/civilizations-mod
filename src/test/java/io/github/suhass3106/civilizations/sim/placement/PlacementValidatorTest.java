@@ -23,6 +23,7 @@ class PlacementValidatorTest {
 	private static Village village() {
 		Village v = new Village(1, "Ashford", RoadNetworkTest.CENTRE, 1L);
 		v.buildRadius = 48;
+		v.treasury.deposit(1000);
 		return v;
 	}
 
@@ -43,7 +44,7 @@ class PlacementValidatorTest {
 	@Test
 	void templateOnNetworkIsValid() {
 		Pos entrance = new Pos(5, 65, 1);
-		List<PlacementValidator.Invalid> result = PlacementValidator.validate(village(), HOUSE, footprint(4, 1), entrance, network(), false);
+		List<PlacementValidator.Invalid> result = PlacementValidator.validate(village(), HOUSE, footprint(4, 1), entrance, network(), 2, false);
 		assertEquals(List.of(), result);
 	}
 
@@ -54,20 +55,20 @@ class PlacementValidatorTest {
 		Set<Pos> network = RoadNetwork.connected(RoadNetworkTest.CENTRE, paths);
 		Pos entrance = new Pos(21, 65, 20);
 		assertEquals(List.of(PlacementValidator.Invalid.NOT_ON_ROAD),
-			PlacementValidator.validate(village(), HOUSE, footprint(20, 20), entrance, network, false));
+			PlacementValidator.validate(village(), HOUSE, footprint(20, 20), entrance, network, 2, false));
 	}
 
 	@Test
 	void outsideRadius() {
 		Set<Pos> fp = Set.of(new Pos(49, 64, 0));
-		assertTrue(PlacementValidator.validate(village(), HOUSE, fp, new Pos(49, 65, 0), network(), false)
+		assertTrue(PlacementValidator.validate(village(), HOUSE, fp, new Pos(49, 65, 0), network(), 2, false)
 			.contains(PlacementValidator.Invalid.OUTSIDE_RADIUS));
 	}
 
 	@Test
 	void edgeOfRadiusIsInside() {
 		Set<Pos> fp = Set.of(new Pos(48, 64, 0));
-		assertTrue(!PlacementValidator.validate(village(), HOUSE, fp, new Pos(48, 65, 0), network(), false)
+		assertTrue(!PlacementValidator.validate(village(), HOUSE, fp, new Pos(48, 65, 0), network(), 2, false)
 			.contains(PlacementValidator.Invalid.OUTSIDE_RADIUS));
 	}
 
@@ -77,8 +78,8 @@ class PlacementValidatorTest {
 		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(4, 64, 1), 0, footprint(4, 1), true, 2, 0));
 		Pos entrance = new Pos(5, 65, 1);
 		assertEquals(List.of(PlacementValidator.Invalid.OVERLAPS_BUILDING),
-			PlacementValidator.validate(v, HOUSE, footprint(5, 2), entrance, network(), false));
-		assertEquals(List.of(), PlacementValidator.validate(v, HOUSE, footprint(5, 2), entrance, network(), true));
+			PlacementValidator.validate(v, HOUSE, footprint(5, 2), entrance, network(), 2, false));
+		assertEquals(List.of(), PlacementValidator.validate(v, HOUSE, footprint(5, 2), entrance, network(), 2, true));
 	}
 
 	@Test
@@ -86,8 +87,24 @@ class PlacementValidatorTest {
 		Village v = village();
 		Building planned = new Building(v.newId(), Building.HOUSE, 1, new Pos(4, 64, 1), 0, footprint(4, 1), false, 2, 0);
 		v.constructionQueue.add(new ConstructionJob(1, ConstructionJob.Type.BUILD, planned, Effects.NONE, List.of()));
-		assertTrue(PlacementValidator.validate(v, HOUSE, footprint(5, 2), new Pos(5, 65, 1), network(), true)
+		assertTrue(PlacementValidator.validate(v, HOUSE, footprint(5, 2), new Pos(5, 65, 1), network(), 2, true)
 			.contains(PlacementValidator.Invalid.OVERLAPS_JOB));
+	}
+
+	@Test
+	void bufferReachingTheCentreIsRefused() {
+		assertTrue(PlacementValidator.validate(village(), HOUSE, footprint(2, 2), new Pos(3, 65, 2), network(), 3, false)
+			.contains(PlacementValidator.Invalid.OVERLAPS_CENTRE));
+		assertTrue(!PlacementValidator.validate(village(), HOUSE, footprint(4, 1), new Pos(5, 65, 1), network(), 3, false)
+			.contains(PlacementValidator.Invalid.OVERLAPS_CENTRE));
+	}
+
+	@Test
+	void unaffordableLevelIsRefused() {
+		Village v = new Village(1, "Ashford", RoadNetworkTest.CENTRE, 1L);
+		v.buildRadius = 48;
+		assertEquals(List.of(PlacementValidator.Invalid.CANNOT_AFFORD),
+			PlacementValidator.validate(v, HOUSE, footprint(4, 1), new Pos(5, 65, 1), network(), 2, false));
 	}
 
 	@Test
@@ -97,6 +114,6 @@ class PlacementValidatorTest {
 		LevelDefinition hallLevel2 = new LevelDefinition("civilizations:town_hall/level_2", List.of(new CoinsCost(120)),
 			List.of(new BuildingCountRequirement(Building.HOUSE, 2)), new Effects(0, 0, 0, 64, false, 0));
 		assertEquals(List.of(PlacementValidator.Invalid.REQUIREMENTS),
-			PlacementValidator.validate(v, hallLevel2, footprint(4, 1), new Pos(5, 65, 1), network(), false));
+			PlacementValidator.validate(v, hallLevel2, footprint(4, 1), new Pos(5, 65, 1), network(), 2, false));
 	}
 }

@@ -2,39 +2,68 @@ package io.github.suhass3106.civilizations.config;
 
 import io.wispforest.owo.config.annotation.Config;
 import io.wispforest.owo.config.annotation.Nest;
+import io.wispforest.owo.config.annotation.RangeConstraint;
 
 @Config(name = "civilizations", wrapperName = "CivConfig")
 public class CivConfigModel {
+	@RangeConstraint(min = 0, max = 1000000)
 	public long taxBase = 2;
+	@RangeConstraint(min = 0, max = 100)
 	public double employedMultiplier = 1.5;
+	@RangeConstraint(min = 0, max = 1000000)
 	public long wagePerEmployed = 1;
+	@RangeConstraint(min = 0, max = 1000000)
 	public long upkeepPerBuilding = 1;
+	@RangeConstraint(min = 0, max = 1000000)
 	public long foodPerFarmerField = 6;
+	@RangeConstraint(min = 0, max = 1000000)
 	public long foodPerCitizen = 2;
+	@RangeConstraint(min = 0.001, max = 1000)
 	public double labourPerBuilderStep = 1.0;
+	@RangeConstraint(min = 0, max = 100)
 	public double strikeThreshold = 40;
+	@RangeConstraint(min = 0, max = 100)
 	public double emigrationThreshold = 20;
+	@RangeConstraint(min = 0, max = 1)
 	public double strikeFraction = 0.25;
+	@RangeConstraint(min = 0, max = 100)
 	public double approvalDriftPerStep = 0.05;
 
 	@Nest
 	public ApprovalWeights approvalWeights = new ApprovalWeights();
 
+	@RangeConstraint(min = 1, max = 365)
 	public int eventDecayDays = 5;
+	@RangeConstraint(min = 0, max = 1)
 	public double demolitionRefund = 0.25;
+	@RangeConstraint(min = 0, max = 1000000)
 	public long emeraldRate = 5;
+	@RangeConstraint(min = 0, max = 1000000000)
 	public long coronationGrant = 100;
 	public int reputationThreshold = 100;
+	@RangeConstraint(min = 0, max = 3650)
 	public int reputationDecayDays = 10;
+	@RangeConstraint(min = 0, max = 1000000000)
 	public long stockpileBaseCapacity = 256;
+	@RangeConstraint(min = 1, max = 100000)
 	public int catchUpBlocksPerTick = 64;
+	@RangeConstraint(min = 0, max = 1000000)
 	public long tradeLevyPerTrader = 3;
+	@RangeConstraint(min = 1, max = 512)
 	public int initialBuildRadius = 32;
+	@RangeConstraint(min = 0, max = 1000000)
+	public long demolitionCoins = 10;
+	@RangeConstraint(min = 0, max = 100)
+	public double demolitionApprovalDrop = 5;
+	@RangeConstraint(min = -100, max = 100)
+	public double demolitionApprovalEvent = -10;
 
 	@Nest
 	public Reputation reputation = new Reputation();
 
+	@RangeConstraint(min = 0, max = 512)
 	public int discoveryRadius = 32;
+	@RangeConstraint(min = 1, max = 64)
 	public int withdrawStack = 64;
 
 	public static class ApprovalWeights {

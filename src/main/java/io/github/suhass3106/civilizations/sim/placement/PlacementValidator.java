@@ -1,7 +1,9 @@
 package io.github.suhass3106.civilizations.sim.placement;
 
+import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -14,14 +16,18 @@ public final class PlacementValidator {
 		OVERLAPS_JOB,
 		REQUIREMENTS,
 		NOT_ON_ROAD,
-		OVERLAPS_BUILDING
+		OVERLAPS_BUILDING,
+		CANNOT_AFFORD,
+		OVERLAPS_CENTRE,
+		NOT_UPGRADABLE,
+		BUSY
 	}
 
 	private PlacementValidator() {
 	}
 
 	public static List<Invalid> validate(Village village, LevelDefinition level, Set<Pos> footprint, Pos entrance,
-			Set<Pos> network, boolean demolishConfirmed) {
+			Set<Pos> network, int buffer, boolean demolishConfirmed) {
 		List<Invalid> problems = new ArrayList<>();
 		Set<Pos> columns = columns(footprint);
 
@@ -40,7 +46,49 @@ public final class PlacementValidator {
 		if (!demolishConfirmed && village.buildings.stream().anyMatch(b -> overlaps(columns, b.footprint()))) {
 			problems.add(Invalid.OVERLAPS_BUILDING);
 		}
+		if (containsCentre(columns, buffer, village.centre)) {
+			problems.add(Invalid.OVERLAPS_CENTRE);
+		}
+		if (level.cost().stream().anyMatch(c -> !c.canPay(village))) {
+			problems.add(Invalid.CANNOT_AFFORD);
+		}
 		return problems;
+	}
+
+	public static List<Invalid> validateUpgrade(Village village, Building building, BuildingDefinition definition,
+			Set<Pos> newFootprint) {
+		if (building.legacy() || building.level() >= definition.levels().size()) {
+			return List.of(Invalid.NOT_UPGRADABLE);
+		}
+		List<Invalid> problems = new ArrayList<>();
+		Set<Pos> columns = columns(newFootprint);
+		LevelDefinition next = definition.levels().get(building.level());
+
+		if (village.constructionQueue.stream().anyMatch(j -> j.target.id() == building.id())) {
+			problems.add(Invalid.BUSY);
+		}
+		if (newFootprint.stream().anyMatch(p -> p.horizontalDistance(village.centre) > village.buildRadius)) {
+			problems.add(Invalid.OUTSIDE_RADIUS);
+		}
+		if (village.constructionQueue.stream()
+			.anyMatch(j -> j.target.id() != building.id() && overlaps(columns, j.target.footprint()))) {
+			problems.add(Invalid.OVERLAPS_JOB);
+		}
+		if (next.requires().stream().anyMatch(r -> !r.isMet(village))) {
+			problems.add(Invalid.REQUIREMENTS);
+		}
+		if (next.cost().stream().anyMatch(c -> !c.canPay(village))) {
+			problems.add(Invalid.CANNOT_AFFORD);
+		}
+		if (village.buildings.stream().anyMatch(b -> b.id() != building.id() && overlaps(columns, b.footprint()))) {
+			problems.add(Invalid.OVERLAPS_BUILDING);
+		}
+		return problems;
+	}
+
+	private static boolean containsCentre(Set<Pos> columns, int buffer, Pos centre) {
+		return columns.stream().anyMatch(c -> Math.abs(c.x() - centre.x()) <= buffer
+			&& Math.abs(c.z() - centre.z()) <= buffer);
 	}
 
 	private static boolean overlaps(Set<Pos> columns, Set<Pos> other) {
