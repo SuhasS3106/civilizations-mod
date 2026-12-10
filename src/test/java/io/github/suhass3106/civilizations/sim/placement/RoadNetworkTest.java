@@ -46,6 +46,17 @@ class RoadNetworkTest {
 	}
 
 	@Test
+	void bellTwoBlocksFromPathStillSeeds() {
+		Pos centre = new Pos(0, 64, 0);
+		Set<Pos> paths = new HashSet<>();
+		for (int x = 2; x <= 8; x++) {
+			paths.add(new Pos(x, 64, 0));
+		}
+		assertEquals(paths, RoadNetwork.connected(centre, paths, 3));
+		assertTrue(RoadNetwork.connected(centre, paths).isEmpty());
+	}
+
+	@Test
 	void noPathNearCentreMeansEmptyNetwork() {
 		assertTrue(RoadNetwork.connected(CENTRE, Set.of(new Pos(10, 64, 10))).isEmpty());
 	}

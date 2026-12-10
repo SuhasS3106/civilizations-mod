@@ -13,10 +13,17 @@ public final class RoadNetwork {
 	}
 
 	public static Set<Pos> connected(Pos centre, Set<Pos> pathBlocks) {
+		return connected(centre, pathBlocks, 1);
+	}
+
+	public static Set<Pos> connected(Pos centre, Set<Pos> pathBlocks, int seedRadius) {
 		Set<Pos> network = new HashSet<>();
 		Deque<Pos> frontier = new ArrayDeque<>();
-		for (Pos start : steps(centre)) {
-			if (pathBlocks.contains(start) && network.add(start)) {
+		for (Pos start : pathBlocks) {
+			boolean seed = Math.abs(start.x() - centre.x()) <= seedRadius
+				&& Math.abs(start.z() - centre.z()) <= seedRadius
+				&& Math.abs(start.y() - centre.y()) <= 2;
+			if (seed && network.add(start)) {
 				frontier.add(start);
 			}
 		}

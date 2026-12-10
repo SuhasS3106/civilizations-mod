@@ -70,11 +70,18 @@ public final class ConstructionPlanner {
 		return items;
 	}
 
-	public static List<WorkItem> planDemolition(Map<Pos, String> blocks) {
-		return blocks.entrySet().stream()
+	public static List<WorkItem> planDemolition(Map<Pos, String> blocks, double refund) {
+		List<Map.Entry<Pos, String>> sorted = blocks.entrySet().stream()
 			.sorted(Map.Entry.comparingByKey(TOP_DOWN))
-			.map(e -> new WorkItem(WorkKind.REMOVE, e.getKey(), AIR, e.getValue(), LABOUR_PER_ITEM))
 			.toList();
+		List<WorkItem> items = new ArrayList<>();
+		for (int k = 0; k < sorted.size(); k++) {
+			boolean salvage = Math.floor((k + 1) * refund) > Math.floor(k * refund);
+			Map.Entry<Pos, String> e = sorted.get(k);
+			items.add(new WorkItem(salvage ? WorkKind.SALVAGE : WorkKind.REMOVE, e.getKey(), AIR, e.getValue(),
+				LABOUR_PER_ITEM));
+		}
+		return items;
 	}
 
 	public static long demolitionRefund(long blocks, SimConfig config) {

@@ -4,5 +4,6 @@ public enum WorkKind {
 	CLEAR,
 	LEVEL,
 	PLACE,
-	REMOVE
+	REMOVE,
+	SALVAGE
 }

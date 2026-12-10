@@ -76,7 +76,7 @@ class ConstructionPlannerTest {
 		assertEquals(ConstructionPlanner.AIR, clear.targetBlock());
 		assertEquals(FlatTerrain.FLOWER, clear.expectedBlock());
 
-		WorkItem remove = ConstructionPlanner.planDemolition(Map.of(new Pos(0, Y + 1, 0), "minecraft:stone")).get(0);
+		WorkItem remove = ConstructionPlanner.planDemolition(Map.of(new Pos(0, Y + 1, 0), "minecraft:stone"), 0).get(0);
 		assertEquals(ConstructionPlanner.AIR, remove.targetBlock());
 		assertEquals("minecraft:stone", remove.expectedBlock());
 	}
@@ -136,9 +136,24 @@ class ConstructionPlannerTest {
 	@Test
 	void demolitionIsTopToBottom() {
 		Map<Pos, String> blocks = Map.of(new Pos(0, Y + 1, 0), "a", new Pos(0, Y + 3, 0), "b", new Pos(0, Y + 2, 0), "c");
-		List<WorkItem> items = ConstructionPlanner.planDemolition(blocks);
+		List<WorkItem> items = ConstructionPlanner.planDemolition(blocks, 0.25);
 		assertEquals(List.of(Y + 3, Y + 2, Y + 1), items.stream().map(i -> i.pos().y()).toList());
-		assertTrue(items.stream().allMatch(i -> i.kind() == WorkKind.REMOVE));
+		assertTrue(items.stream().allMatch(i -> i.kind() == WorkKind.REMOVE || i.kind() == WorkKind.SALVAGE));
+	}
+
+	@Test
+	void demolitionSalvagesTheRefundFraction() {
+		Map<Pos, String> blocks = new LinkedHashMap<>();
+		for (int i = 0; i < 100; i++) {
+			blocks.put(new Pos(i, Y + 1, 0), "minecraft:stone");
+		}
+		SimConfig c = SimConfig.defaults();
+		List<WorkItem> items = ConstructionPlanner.planDemolition(blocks, c.demolitionRefund());
+		assertEquals(25, ofKind(items, WorkKind.SALVAGE).size());
+		assertEquals(75, ofKind(items, WorkKind.REMOVE).size());
+		assertEquals(ConstructionPlanner.demolitionRefund(100, c), ofKind(items, WorkKind.SALVAGE).size());
+		Map<Pos, String> three = Map.of(new Pos(0, Y, 0), "a", new Pos(1, Y, 0), "b", new Pos(2, Y, 0), "c");
+		assertEquals(0, ofKind(ConstructionPlanner.planDemolition(three, c.demolitionRefund()), WorkKind.SALVAGE).size());
 	}
 
 	@Test
