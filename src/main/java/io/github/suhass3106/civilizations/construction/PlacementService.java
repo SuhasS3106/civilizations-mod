@@ -112,7 +112,7 @@ public final class PlacementService {
 			.toList();
 	}
 
-	private static long cost(LevelDefinition level) {
+	public static long cost(LevelDefinition level) {
 		long total = 0;
 		for (Cost cost : level.cost()) {
 			if (cost instanceof CoinsCost coins) {

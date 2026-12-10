@@ -6,6 +6,8 @@ import io.github.suhass3106.civilizations.config.CivConfig;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;
 import io.github.suhass3106.civilizations.economy.SeatInteraction;
 import io.github.suhass3106.civilizations.economy.CivItems;
+import io.github.suhass3106.civilizations.network.CivPayloads;
+import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
 import io.github.suhass3106.civilizations.village.HeroWatcher;
 import io.github.suhass3106.civilizations.village.ReputationListeners;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -27,6 +29,8 @@ public final class CivilizationsMod implements ModInitializer {
 			Identifier.fromNamespaceAndPath(MOD_ID, "civ_building"), DEFINITIONS);
 		CivItems.register();
 		SeatInteraction.register();
+		CivPayloads.register();
+		PlacementPayloadHandler.register();
 		CivServer.register();
 		TimeDriver.register();
 		ReputationListeners.register();

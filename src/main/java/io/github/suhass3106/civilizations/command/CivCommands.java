@@ -10,7 +10,23 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import com.mojang.datafixers.util.Either;
 import io.github.suhass3106.civilizations.construction.LegacyScan;
+import io.github.suhass3106.civilizations.construction.PlacementService;
+import io.github.suhass3106.civilizations.construction.WorldTerrain;
+import io.github.suhass3106.civilizations.network.CivPayloads;
+import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
+import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
+import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders;
+import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
+import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.server.level.ServerLevel;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.LegacyBuildings;
 import io.github.suhass3106.civilizations.sim.Job;
@@ -181,7 +197,94 @@ public final class CivCommands {
 					.executes(context -> onVillage(context, false, CivCommands::finishNamedJob))))
 			.then(Commands.literal("speed").then(Commands.argument("multiplier",
 					DoubleArgumentType.doubleArg(Double.MIN_NORMAL, MAX_LABOUR_MULTIPLIER))
-				.executes(CivCommands::setLabourSpeed)));
+				.executes(CivCommands::setLabourSpeed)))
+			.then(Commands.literal("place").then(Commands.argument("building", IdentifierArgument.id())
+				.suggests(CivCommands::suggestBuildings)
+				.executes(context -> place(context, 1))
+				.then(Commands.argument("level", IntegerArgumentType.integer(1))
+					.executes(context -> place(context, IntegerArgumentType.getInteger(context, "level"))))))
+			.then(Commands.literal("upgrade").then(Commands.argument("id", IntegerArgumentType.integer(1))
+				.executes(context -> onVillage(context, false, CivCommands::upgradeBuilding))))
+			.then(Commands.literal("demolish").then(Commands.argument("id", IntegerArgumentType.integer(1))
+				.executes(context -> onVillage(context, false, CivCommands::demolishBuilding))))
+			.then(Commands.literal("list").executes(context -> onVillage(context, false, CivCommands::listBuildings)));
+	}
+
+	private static CompletableFuture<Suggestions> suggestBuildings(CommandContext<CommandSourceStack> context,
+			SuggestionsBuilder builder) {
+		return SharedSuggestionProvider.suggest(
+			CivServer.get(context.getSource().getServer()).definitions().all().stream().map(BuildingDefinition::id),
+			builder);
+	}
+
+	private static int place(CommandContext<CommandSourceStack> context, int level) throws CommandSyntaxException {
+		CommandSourceStack source = context.getSource();
+		ServerPlayer player = source.getPlayerOrException();
+		String id = IdentifierArgument.getId(context, "building").toString();
+		Either<String, CivPayloads.PlacementStart> start = PlacementPayloadHandler.start(player, id, level);
+		if (start.left().isPresent()) {
+			return fail(source, Component.literal(start.left().get()));
+		}
+		ServerPlayNetworking.send(player, start.right().get());
+		return reply(source, Component.translatable("civilizations.command.placing", id));
+	}
+
+	private static Building building(Village village, int id) {
+		return village.buildings.stream()
+			.filter(b -> b.id() == id)
+			.findFirst()
+			.orElseThrow(() -> new Refusal(Component.translatable("civilizations.command.no_such_building", id)));
+	}
+
+	private static Refusal refusal(List<Invalid> problems) {
+		return new Refusal(Component.translatable("civilizations.invalid." + problems.get(0).name().toLowerCase(Locale.ROOT)));
+	}
+
+	private static Component upgradeBuilding(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
+		Building building = building(village, IntegerArgumentType.getInteger(context, "id"));
+		BuildingDefinition definition = civ.definitions().get(building.definitionId()).orElseThrow(
+			() -> new Refusal(Component.translatable("civilizations.command.unknown_definition", building.definitionId())));
+		if (building.legacy() || building.level() >= definition.levels().size()) {
+			throw refusal(List.of(Invalid.NOT_UPGRADABLE));
+		}
+		ServerLevel level = context.getSource().getServer().overworld();
+		PlacedTemplate from = placed(civ, definition, building.level(), building);
+		PlacedTemplate to = placed(civ, definition, building.level() + 1, building);
+		ConstructionOrders.Result result = ConstructionOrders.upgrade(village, building, definition, from, to,
+			new WorldTerrain(level), civ.roads().network(level, village), civ.config());
+		return ordered(result, "civilizations.command.upgrade_ordered", building.id());
+	}
+
+	private static PlacedTemplate placed(CivServer civ, BuildingDefinition definition, int level, Building building) {
+		String id = definition.levels().get(level - 1).template();
+		return civ.templates().get(id, building.rotation()).map(t -> t.at(building.origin()))
+			.orElseThrow(() -> new Refusal(Component.translatable("civilizations.command.template_missing", id)));
+	}
+
+	private static Component demolishBuilding(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
+		Building building = building(village, IntegerArgumentType.getInteger(context, "id"));
+		ServerLevel level = context.getSource().getServer().overworld();
+		ConstructionOrders.Result result = ConstructionOrders.demolish(village, building,
+			PlacementService.blocksOf(level, village, building), civ.config());
+		return ordered(result, "civilizations.command.demolish_ordered", building.id());
+	}
+
+	private static Component ordered(ConstructionOrders.Result result, String key, int buildingId) {
+		return switch (result) {
+			case ConstructionOrders.Ordered ordered -> Component.translatable(key, buildingId, ordered.jobIds().get(0));
+			case ConstructionOrders.Rejected rejected -> throw refusal(rejected.problems());
+		};
+	}
+
+	private static Component listBuildings(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
+		List<String> lines = new ArrayList<>();
+		for (Building b : village.buildings) {
+			lines.add("#" + b.id() + " " + b.definitionId() + " L" + b.level() + (b.legacy() ? " legacy" : ""));
+		}
+		for (ConstructionJob job : village.constructionQueue) {
+			lines.add("job " + job.id + " " + job.type + " " + job.nextIndex() + "/" + job.items().size());
+		}
+		return Component.literal(lines.isEmpty() ? "no buildings" : String.join("\n", lines));
 	}
 
 	private static Component finishFirstJob(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {

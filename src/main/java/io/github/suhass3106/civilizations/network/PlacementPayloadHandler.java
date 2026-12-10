@@ -1,0 +1,113 @@
+package io.github.suhass3106.civilizations.network;
+
+import com.mojang.datafixers.util.Either;
+import io.github.suhass3106.civilizations.construction.BlockStrings;
+import io.github.suhass3106.civilizations.construction.PlacementService;
+import io.github.suhass3106.civilizations.network.CivPayloads.PlacementConfirm;
+import io.github.suhass3106.civilizations.network.CivPayloads.PlacementEnd;
+import io.github.suhass3106.civilizations.network.CivPayloads.PlacementQuery;
+import io.github.suhass3106.civilizations.network.CivPayloads.PlacementStart;
+import io.github.suhass3106.civilizations.network.CivPayloads.PlacementVerdict;
+import io.github.suhass3106.civilizations.network.CivPayloads.TemplateBlock;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
+import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.construction.Template;
+import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
+import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.Positions;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+
+public final class PlacementPayloadHandler {
+	public static final String MESSAGE_PREFIX = "MESSAGE:";
+	public static final long MIN_TICKS_BETWEEN_QUERIES = 2;
+
+	private static final Map<UUID, Long> LAST_QUERY = new ConcurrentHashMap<>();
+
+	private PlacementPayloadHandler() {
+	}
+
+	public static void register() {
+		ServerPlayNetworking.registerGlobalReceiver(PlacementQuery.TYPE, (query, context) -> {
+			answer(context.player(), query).ifPresent(verdict -> ServerPlayNetworking.send(context.player(), verdict));
+		});
+		ServerPlayNetworking.registerGlobalReceiver(PlacementConfirm.TYPE, (confirm, context) ->
+			ServerPlayNetworking.send(context.player(), confirm(context.player(), confirm)));
+	}
+
+	public static Optional<PlacementVerdict> answer(ServerPlayer player, PlacementQuery query) {
+		long now = player.level().getGameTime();
+		Long last = LAST_QUERY.put(player.getUUID(), now);
+		if (last != null && now - last < MIN_TICKS_BETWEEN_QUERIES) {
+			return Optional.empty();
+		}
+		Either<String, PlacementService.Evaluation> evaluation = PlacementService.evaluate(
+			player, query.definitionId(), query.level(), query.origin(), query.rotation(), false);
+		if (evaluation.left().isPresent()) {
+			return Optional.of(new PlacementVerdict(query.origin(), query.rotation(),
+				List.of(MESSAGE_PREFIX + evaluation.left().get()), 0));
+		}
+		PlacementService.Evaluation result = evaluation.right().get();
+		List<String> problems = new ArrayList<>();
+		for (Invalid problem : result.problems()) {
+			problems.add(problem.name());
+		}
+		return Optional.of(new PlacementVerdict(query.origin(), query.rotation(), problems, result.overlapped().size()));
+	}
+
+	public static PlacementEnd confirm(ServerPlayer player, PlacementConfirm confirm) {
+		Either<String, Integer> result = PlacementService.confirm(player, confirm.definitionId(), confirm.level(),
+			confirm.origin(), confirm.rotation(), confirm.demolishConfirmed());
+		return result.map(message -> new PlacementEnd(false, message),
+			count -> new PlacementEnd(true, "ordered " + count + " job(s)"));
+	}
+
+	public static Either<String, PlacementStart> start(ServerPlayer player, String definitionId, int level) {
+		CivServer civ = CivServer.get(player.level().getServer());
+		if (Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID())).isEmpty()) {
+			return Either.left("you rule no village");
+		}
+		Optional<BuildingDefinition> definition = civ.definitions().get(definitionId);
+		if (definition.isEmpty() || level < 1 || level > definition.get().levels().size()) {
+			return Either.left("unknown building " + definitionId + " level " + level);
+		}
+		LevelDefinition levelDefinition = definition.get().levels().get(level - 1);
+		Optional<Template> template = civ.templates().get(levelDefinition.template(), 0);
+		if (template.isEmpty()) {
+			return Either.left("template " + levelDefinition.template() + " is missing");
+		}
+		List<TemplateBlock> blocks = new ArrayList<>();
+		int maxX = 0;
+		int maxY = 0;
+		int maxZ = 0;
+		for (Map.Entry<Pos, String> entry : template.get().blocks().entrySet()) {
+			BlockPos pos = Positions.toBlockPos(entry.getKey());
+			Optional<BlockState> state = BlockStrings.parse(entry.getValue());
+			if (state.isPresent()) {
+				blocks.add(new TemplateBlock(pos, Block.getId(state.get())));
+				maxX = Math.max(maxX, pos.getX());
+				maxY = Math.max(maxY, pos.getY());
+				maxZ = Math.max(maxZ, pos.getZ());
+			}
+		}
+		for (Pos column : template.get().footprint()) {
+			maxX = Math.max(maxX, column.x());
+			maxZ = Math.max(maxZ, column.z());
+		}
+		return Either.right(new PlacementStart(definitionId, level, new Vec3i(maxX + 1, maxY + 1, maxZ + 1), blocks,
+			Positions.toBlockPos(template.get().entrance()), definition.get().buffer(), PlacementService.cost(levelDefinition)));
+	}
+}
