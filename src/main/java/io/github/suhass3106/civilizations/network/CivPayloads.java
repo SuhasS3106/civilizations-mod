@@ -20,7 +20,8 @@ public final class CivPayloads {
 	}
 
 	public record PlacementStart(String definitionId, int level, Vec3i size, List<TemplateBlock> blocks,
-			BlockPos entrance, int buffer, long cost) implements CustomPacketPayload {
+			BlockPos entrance, int buffer, long cost, long demolitionCoins, double approvalDrop)
+			implements CustomPacketPayload {
 		public static final Type<PlacementStart> TYPE = typeOf("placement_start");
 		public static final StreamCodec<RegistryFriendlyByteBuf, PlacementStart> CODEC = StreamCodec.composite(
 			ByteBufCodecs.STRING_UTF8, PlacementStart::definitionId,
@@ -30,6 +31,8 @@ public final class CivPayloads {
 			BlockPos.STREAM_CODEC, PlacementStart::entrance,
 			ByteBufCodecs.VAR_INT, PlacementStart::buffer,
 			ByteBufCodecs.VAR_LONG, PlacementStart::cost,
+			ByteBufCodecs.VAR_LONG, PlacementStart::demolitionCoins,
+			ByteBufCodecs.DOUBLE, PlacementStart::approvalDrop,
 			PlacementStart::new);
 
 		@Override

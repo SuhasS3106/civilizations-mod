@@ -1,0 +1,77 @@
+package io.github.suhass3106.civilizations.client.placement;
+
+import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.client.input.CivKeys;
+import io.github.suhass3106.civilizations.network.CivPayloads.PlacementStart;
+import io.github.suhass3106.civilizations.network.CivPayloads.PlacementVerdict;
+import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
+import java.util.Locale;
+import java.util.Optional;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+
+public final class PlacementHud {
+	private static final int X = 10;
+	private static final int Y = 10;
+	private static final int LINE_HEIGHT = 12;
+	private static final int WHITE = 0xFFFFFFFF;
+	private static final int GREEN = 0xFF55FF55;
+	private static final int RED = 0xFFFF5555;
+	private static final int AMBER = 0xFFFFAA00;
+
+	private PlacementHud() {
+	}
+
+	public static void register() {
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "placement"),
+			PlacementHud::draw);
+	}
+
+	private static void draw(GuiGraphicsExtractor graphics, DeltaTracker tracker) {
+		PlacementSession session = PlacementSession.get();
+		if (!session.active()) {
+			return;
+		}
+		PlacementStart start = session.start();
+		var font = Minecraft.getInstance().font;
+		graphics.text(font, Component.translatable("civilizations.placement.title", name(start), start.level(),
+			start.cost()), X, Y, WHITE);
+		graphics.text(font, Component.translatable("civilizations.placement.keys",
+			CivKeys.ROTATE.getTranslatedKeyMessage(), CivKeys.CONFIRM.getTranslatedKeyMessage(),
+			CivKeys.CANCEL.getTranslatedKeyMessage()), X, Y + LINE_HEIGHT, WHITE);
+		Optional<PlacementVerdict> verdict = session.currentVerdict();
+		Component status;
+		int colour;
+		if (verdict.isEmpty()) {
+			status = Component.translatable("civilizations.placement.checking");
+			colour = WHITE;
+		} else if (session.armed()) {
+			status = Component.translatable("civilizations.placement.demolish", verdict.get().overlapped(),
+				CivKeys.CONFIRM.getTranslatedKeyMessage(), start.demolitionCoins(), (int) start.approvalDrop());
+			colour = AMBER;
+		} else if (verdict.get().problems().isEmpty()) {
+			status = Component.translatable("civilizations.placement.valid");
+			colour = GREEN;
+		} else {
+			status = problem(verdict.get().problems().get(0));
+			colour = RED;
+		}
+		graphics.text(font, status, X, Y + 2 * LINE_HEIGHT, colour);
+	}
+
+	private static Component name(PlacementStart start) {
+		String id = start.definitionId();
+		return Component.translatable("civilizations.building." + id.substring(id.indexOf(':') + 1));
+	}
+
+	private static Component problem(String problem) {
+		if (problem.startsWith(PlacementPayloadHandler.MESSAGE_PREFIX)) {
+			return Component.literal(problem.substring(PlacementPayloadHandler.MESSAGE_PREFIX.length()));
+		}
+		return Component.translatable("civilizations.invalid." + problem.toLowerCase(Locale.ROOT));
+	}
+}

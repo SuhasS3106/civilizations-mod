@@ -8,7 +8,8 @@
 	"license": "All-Rights-Reserved",
 	"environment": "*",
 	"entrypoints": {
-		"main": ["io.github.suhass3106.civilizations.CivilizationsMod"]
+		"main": ["io.github.suhass3106.civilizations.CivilizationsMod"],
+		"client": ["io.github.suhass3106.civilizations.client.CivilizationsClient"]
 	},
 	"mixins": ["civilizations.mixins.json"],
 	"depends": {

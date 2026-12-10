@@ -108,6 +108,7 @@ public final class PlacementPayloadHandler {
 			maxZ = Math.max(maxZ, column.z());
 		}
 		return Either.right(new PlacementStart(definitionId, level, new Vec3i(maxX + 1, maxY + 1, maxZ + 1), blocks,
-			Positions.toBlockPos(template.get().entrance()), definition.get().buffer(), PlacementService.cost(levelDefinition)));
+			Positions.toBlockPos(template.get().entrance()), definition.get().buffer(), PlacementService.cost(levelDefinition),
+			civ.config().demolitionCoins(), civ.config().demolitionApprovalDrop()));
 	}
 }
