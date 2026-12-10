@@ -1,0 +1,58 @@
+size 9 5 9
+key # minecraft:polished_andesite
+key C minecraft:oak_log[axis=y]
+key W minecraft:stone_bricks
+key R minecraft:oak_planks
+key l minecraft:lectern[facing=south,has_book=false,powered=false]
+key T minecraft:torch
+key E @entrance
+layer 0
+#########
+#########
+#########
+#########
+#########
+#########
+#########
+#########
+#########
+layer 1
+CWWEWWWWC
+W.......W
+W.......W
+W..l....W
+W.......W
+W.......W
+W.......W
+WT......W
+CWWWWWWWC
+layer 2
+CWW.WWWWC
+W.......W
+W.......W
+W.......W
+W.......W
+W.......W
+W.......W
+W.......W
+CWWWWWWWC
+layer 3
+CWWWWWWWC
+W.......W
+W.......W
+W.......W
+W.......W
+W.......W
+W.......W
+W.......W
+CWWWWWWWC
+layer 4
+RRRRRRRRR
+RRRRRRRRR
+RRRRRRRRR
+RRRRRRRRR
+RRRRRRRRR
+RRRRRRRRR
+RRRRRRRRR
+RRRRRRRRR
+RRRRRRRRR

@@ -54,6 +54,13 @@ tasks.named('runGameTest') {
 	}
 }
 
+tasks.register('bakeTemplates', JavaExec) {
+	dependsOn 'testClasses'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'io.github.suhass3106.civilizations.tools.TemplateBaker'
+	args 'src/main/templates', 'src/main/resources/data/civilizations/structure'
+}
+
 tasks.named('check') {
 	setDependsOn(dependsOn.findAll { !it.toString().contains('runGameTest') })
 }

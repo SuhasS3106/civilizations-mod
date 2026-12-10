@@ -1,0 +1,70 @@
+package io.github.suhass3106.civilizations.construction;
+
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.construction.Template;
+import io.github.suhass3106.civilizations.world.Positions;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+
+public final class TemplateLoader {
+	public static final String ENTRANCE_METADATA = "entrance";
+
+	private TemplateLoader() {
+	}
+
+	public static Optional<Template> load(StructureTemplateManager manager, String id, int rotation) {
+		Identifier identifier = Identifier.tryParse(id);
+		if (identifier == null) {
+			return Optional.empty();
+		}
+		return manager.get(identifier).flatMap(structure -> convert(structure, id, rotation));
+	}
+
+	private static Optional<Template> convert(StructureTemplate structure, String id, int rotation) {
+		CompoundTag saved = structure.save(new CompoundTag());
+		ListTag paletteTag = saved.getListOrEmpty("palette");
+		List<BlockState> palette = new ArrayList<>();
+		for (int i = 0; i < paletteTag.size(); i++) {
+			palette.add(NbtUtils.readBlockState(BuiltInRegistries.BLOCK, paletteTag.getCompoundOrEmpty(i)));
+		}
+		ListTag blocks = saved.getListOrEmpty("blocks");
+		Map<Pos, String> placed = new HashMap<>();
+		List<Pos> entrances = new ArrayList<>();
+		Pos ledger = null;
+		for (int i = 0; i < blocks.size(); i++) {
+			CompoundTag block = blocks.getCompoundOrEmpty(i);
+			ListTag raw = block.getListOrEmpty("pos");
+			Pos position = Positions.toPos(TemplateTransform.rotate(
+				new BlockPos(raw.getIntOr(0, 0), raw.getIntOr(1, 0), raw.getIntOr(2, 0)), rotation));
+			BlockState state = palette.get(block.getIntOr("state", 0));
+			if (state.is(Blocks.STRUCTURE_BLOCK)
+				&& ENTRANCE_METADATA.equals(block.getCompoundOrEmpty("nbt").getStringOr("metadata", ""))) {
+				entrances.add(position);
+			} else if (!state.isAir() && !state.is(Blocks.STRUCTURE_VOID)) {
+				placed.put(position, BlockStateParser.serialize(TemplateTransform.rotate(state, rotation)));
+				if (ledger == null && state.is(Blocks.LECTERN)) {
+					ledger = position;
+				}
+			}
+		}
+		if (entrances.size() != 1) {
+			return Optional.empty();
+		}
+		return Optional.of(new Template(id, placed, TemplateTransform.footprint(structure.getSize(), rotation),
+			entrances.get(0), Optional.ofNullable(ledger)));
+	}
+}

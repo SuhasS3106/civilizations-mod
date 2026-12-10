@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.world;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.config.CivConfig;
+import io.github.suhass3106.civilizations.construction.Templates;
 import io.github.suhass3106.civilizations.config.ConfigMapping;
 import io.github.suhass3106.civilizations.config.ReputationAmounts;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;
@@ -28,8 +29,11 @@ public final class CivServer {
 	private final Simulation simulation;
 	private final Set<UUID> overlayPlayers = ConcurrentHashMap.newKeySet();
 
-	private CivServer(CivSavedData data, CivConfig settings) {
+	private final Templates templates;
+
+	private CivServer(MinecraftServer server, CivSavedData data, CivConfig settings) {
 		this.data = data;
+		this.templates = new Templates(server);
 		this.config = ConfigMapping.simConfig(settings);
 		this.reputationAmounts = ConfigMapping.reputationAmounts(settings);
 		this.discoveryRadius = settings.discoveryRadius();
@@ -40,6 +44,12 @@ public final class CivServer {
 	public static void register() {
 		ServerLifecycleEvents.SERVER_STARTED.register(CivServer::start);
 		ServerLifecycleEvents.SERVER_STOPPED.register(INSTANCES::remove);
+		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
+			CivServer civ = INSTANCES.get(server);
+			if (civ != null) {
+				civ.templates.clear();
+			}
+		});
 	}
 
 	public static CivServer get(MinecraftServer server) {
@@ -52,7 +62,11 @@ public final class CivServer {
 
 	private static void start(MinecraftServer server) {
 		CivSavedData data = CivSavedData.load(server.getDataStorage(), server.getWorldPath(LevelResource.DATA));
-		INSTANCES.put(server, new CivServer(data, CivilizationsMod.CONFIG));
+		INSTANCES.put(server, new CivServer(server, data, CivilizationsMod.CONFIG));
+	}
+
+	public Templates templates() {
+		return templates;
 	}
 
 	public CivWorldState state() {

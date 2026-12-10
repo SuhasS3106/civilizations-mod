@@ -1,0 +1,31 @@
+size 5 4 5
+key P minecraft:oak_planks
+key C minecraft:oak_log[axis=y]
+key W minecraft:spruce_planks
+key R minecraft:dark_oak_planks
+key c minecraft:chest[facing=north,type=single,waterlogged=false]
+key E @entrance
+layer 0
+PPPPP
+PPPPP
+PPPPP
+PPPPP
+PPPPP
+layer 1
+CWEWC
+W...W
+W...W
+Wc.cW
+CWWWC
+layer 2
+CW.WC
+W...W
+W...W
+W...W
+CWWWC
+layer 3
+RRRRR
+RRRRR
+RRRRR
+RRRRR
+RRRRR

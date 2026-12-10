@@ -1,0 +1,27 @@
+size 9 2 9
+key d minecraft:dirt
+key f minecraft:farmland[moisture=7]
+key ~ minecraft:water[level=0]
+key F minecraft:oak_fence[east=false,north=false,south=false,waterlogged=false,west=false]
+key w minecraft:wheat[age=7]
+key E @entrance
+layer 0
+ddddddddd
+dfffffffd
+dfffffffd
+dfffffffd
+dfff~fffd
+dfffffffd
+dfffffffd
+dfffffffd
+ddddddddd
+layer 1
+FFFFEFFFF
+FwwwwwwwF
+FwwwwwwwF
+FwwwwwwwF
+Fwww.wwwF
+FwwwwwwwF
+FwwwwwwwF
+FwwwwwwwF
+FFFFFFFFF
