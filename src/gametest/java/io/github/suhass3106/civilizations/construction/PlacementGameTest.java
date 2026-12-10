@@ -1,12 +1,16 @@
 package io.github.suhass3106.civilizations.construction;
 
 import com.mojang.datafixers.util.Either;
+import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -114,6 +118,38 @@ public final class PlacementGameTest {
 		context.assertTrue(Blocks.WHEAT.defaultBlockState().is(WorldTerrain.ATTACHMENT), "wheat is an attachment");
 		context.assertTrue(Blocks.GRASS_BLOCK.defaultBlockState().is(WorldTerrain.NATURAL_GROUND), "grass block is ground");
 		context.assertTrue(!Blocks.STONE_BRICKS.defaultBlockState().is(WorldTerrain.NATURAL_GROUND), "bricks are not ground");
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void legacyBlocksSkipGroundAndRoad(GameTestHelper context) {
+		Fixture fixture = new Fixture(context);
+		try {
+			int y = fixture.floorY;
+			Village village = fixture.ruled(9131);
+			BlockPos wall = fixture.at(10, 0, 10).atY(y + 1);
+			BlockPos torch = fixture.at(11, 0, 10).atY(y + 1);
+			BlockPos road = fixture.at(12, 0, 10).atY(y);
+			fixture.level.setBlock(fixture.at(10, 0, 10).atY(y), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+			fixture.level.setBlock(wall, Blocks.STONE_BRICKS.defaultBlockState(), 2);
+			fixture.level.setBlock(torch, Blocks.TORCH.defaultBlockState(), 2);
+			fixture.level.setBlock(road, Blocks.COBBLESTONE.defaultBlockState(), 2);
+			Set<Pos> footprint = new HashSet<>();
+			for (int x = 10; x <= 12; x++) {
+				footprint.add(new Pos(fixture.at(x, 0, 10).getX(), y, fixture.at(x, 0, 10).getZ()));
+			}
+			Building building = new Building(village.newId(), "civilizations:house", 1,
+				new Pos(wall.getX(), y, wall.getZ()), 0, footprint, true, 2, 0);
+			Set<Pos> network = Set.of(new Pos(road.getX(), road.getY(), road.getZ()));
+			Map<Pos, String> blocks = LegacyScan.blocks(fixture.level, building, network);
+			context.assertValueEqual(blocks.get(new Pos(wall.getX(), wall.getY(), wall.getZ())),
+				"minecraft:stone_bricks", "wall");
+			context.assertValueEqual(blocks.get(new Pos(torch.getX(), torch.getY(), torch.getZ())),
+				"minecraft:torch", "torch");
+			context.assertValueEqual(blocks.size(), 2, "blocks: " + blocks);
+		} finally {
+			fixture.forget();
+		}
 		context.succeed();
 	}
 

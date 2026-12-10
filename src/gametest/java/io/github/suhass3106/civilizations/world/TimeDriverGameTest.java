@@ -5,7 +5,6 @@ import io.github.suhass3106.civilizations.persist.StateCodecs;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
-import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
@@ -36,10 +35,15 @@ import net.minecraft.world.level.storage.SavedDataStorage;
 public final class TimeDriverGameTest {
 	private static final int DAY = 24000;
 	private static final int SETTLE_TICKS = 2;
+	private static final int DAWN_VILLAGE_ID = 9200;
 	private static final List<Path> TEMP_FOLDERS = new CopyOnWriteArrayList<>();
 
 	private static Village ruledVillageWithTwoBuilders() {
-		Village village = new Village(1, "Ashford", new Pos(0, 64, 0), 42L);
+		return ruledVillageWithTwoBuilders(1);
+	}
+
+	private static Village ruledVillageWithTwoBuilders(int id) {
+		Village village = new Village(id, "Ashford", new Pos(0, 64, 0), 42L);
 		village.status = Village.Status.RULED;
 		village.taxRate = 1.0;
 		for (int i = 0; i < 2; i++) {
@@ -81,14 +85,13 @@ public final class TimeDriverGameTest {
 	private static void runDaysThenCheck(GameTestHelper context, int days) {
 		MinecraftServer server = context.getLevel().getServer();
 		CivServer civ = CivServer.get(server);
-		List<Kingdom> savedKingdoms = List.copyOf(civ.state().kingdoms);
-		List<Village> savedVillages = List.copyOf(civ.state().villages);
 		civ.clock().resume();
-		civ.state().kingdoms.clear();
-		civ.state().villages.clear();
-		civ.state().villages.add(ruledVillageWithTwoBuilders());
-		CivWorldState expected = civ.state().copy();
-		long balanceBefore = civ.state().villages.get(0).treasury.balance();
+		Village own = ruledVillageWithTwoBuilders(DAWN_VILLAGE_ID + days);
+		civ.state().villages.add(own);
+		CivWorldState expected = new CivWorldState();
+		expected.villages.add(own.copy());
+		expected.lastTick = civ.state().lastTick;
+		long balanceBefore = own.treasury.balance();
 		long lastTickBefore = civ.state().lastTick;
 
 		server.clockManager().addTicks(overworldClock(server), days * DAY);
@@ -101,14 +104,11 @@ public final class TimeDriverGameTest {
 				context.assertTrue(gained >= days * DAY && gained < days * DAY + 2 * SETTLE_TICKS, "ticks gained: " + gained);
 				context.assertValueEqual(daysRun, (long) days, "daily steps run");
 				new Simulation(civ.config()).advance(expected, actual.lastTick);
-				context.assertValueEqual(actual, expected, "state after the clock moved");
-				long balanceAfter = actual.villages.get(0).treasury.balance();
+				context.assertValueEqual(own, expected.villages.get(0), "village after the clock moved");
+				long balanceAfter = own.treasury.balance();
 				context.assertTrue(balanceAfter > balanceBefore, "treasury went up: " + balanceBefore + " to " + balanceAfter);
 			} finally {
-				civ.state().kingdoms.clear();
-				civ.state().villages.clear();
-				civ.state().kingdoms.addAll(savedKingdoms);
-				civ.state().villages.addAll(savedVillages);
+				civ.state().villages.remove(own);
 			}
 			context.succeed();
 		});

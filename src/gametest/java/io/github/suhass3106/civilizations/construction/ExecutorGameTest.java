@@ -29,6 +29,7 @@ import net.minecraft.world.phys.AABB;
 
 public final class ExecutorGameTest {
 	private static final int REMOTE = 400;
+	private static final int CHUNK_SETTLE_TICKS = 20;
 	private static final String AIR = "minecraft:air";
 	private static final String STONE = "minecraft:stone";
 
@@ -128,23 +129,25 @@ public final class ExecutorGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0)
+	@GameTest(setupTicks = 0, maxTicks = 100)
 	public void containerItemsDropBeforeReplacement(GameTestHelper context) {
 		Fixture fixture = new Fixture(context, REMOTE);
-		Village village = fixture.ruled(9124);
-		BlockPos chest = fixture.at(10, 0, 10).atY(fixture.floorY + 1);
-		fixture.level.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
-		((ChestBlockEntity) fixture.level.getBlockEntity(chest)).setItem(0, new ItemStack(Items.DIAMOND, 5));
-		village.backlog.add(place(chest, STONE));
-		WorldExecutor.tick(context.getLevel().getServer());
-		context.assertTrue(fixture.level.getBlockState(chest).is(Blocks.STONE), "stone placed");
-		int diamonds = fixture.level.getEntitiesOfClass(ItemEntity.class, new AABB(chest).inflate(3)).stream()
-			.filter(e -> e.getItem().is(Items.DIAMOND))
-			.mapToInt(e -> e.getItem().getCount())
-			.sum();
-		context.assertValueEqual(diamonds, 5, "diamonds on the ground");
-		fixture.forget();
-		context.succeed();
+		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
+			Village village = fixture.ruled(9124);
+			BlockPos chest = fixture.at(10, 0, 10).atY(fixture.floorY + 1);
+			fixture.level.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
+			((ChestBlockEntity) fixture.level.getBlockEntity(chest)).setItem(0, new ItemStack(Items.DIAMOND, 5));
+			village.backlog.add(place(chest, STONE));
+			WorldExecutor.tick(context.getLevel().getServer());
+			context.assertTrue(fixture.level.getBlockState(chest).is(Blocks.STONE), "stone placed");
+			int diamonds = fixture.level.getEntitiesOfClass(ItemEntity.class, new AABB(chest).inflate(3)).stream()
+				.filter(e -> e.getItem().is(Items.DIAMOND))
+				.mapToInt(e -> e.getItem().getCount())
+				.sum();
+			context.assertValueEqual(diamonds, 5, "diamonds on the ground");
+			fixture.forget();
+			context.succeed();
+		});
 	}
 
 	@GameTest(setupTicks = 0)
