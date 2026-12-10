@@ -14,7 +14,8 @@
 			"io.github.suhass3106.civilizations.command.CivCommandsGameTest",
 			"io.github.suhass3106.civilizations.construction.TemplateGameTest",
 			"io.github.suhass3106.civilizations.construction.PlacementGameTest",
-			"io.github.suhass3106.civilizations.construction.BuildCommandsGameTest"
+			"io.github.suhass3106.civilizations.construction.BuildCommandsGameTest",
+			"io.github.suhass3106.civilizations.construction.ExecutorGameTest"
 		]
 	},
 	"depends": {

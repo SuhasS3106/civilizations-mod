@@ -24,15 +24,22 @@ final class Fixture {
 	final CivServer civ;
 	final BlockPos base;
 	final int floorY;
+	final boolean remote;
 	Village village;
 	Kingdom kingdom;
 
 	Fixture(GameTestHelper context) {
+		this(context, 0);
+	}
+
+	Fixture(GameTestHelper context, int offsetX) {
 		this.context = context;
 		this.level = context.getLevel();
 		this.civ = CivServer.get(level.getServer());
-		this.base = context.absolutePos(BlockPos.ZERO);
+		this.base = context.absolutePos(BlockPos.ZERO).offset(offsetX, 0, 0);
 		this.floorY = base.getY() - 1;
+		this.remote = offsetX != 0;
+		forceChunks(remote);
 		for (int x = FLOOR_MIN; x <= FLOOR_MAX; x++) {
 			for (int z = FLOOR_MIN; z <= FLOOR_MAX; z++) {
 				level.setBlock(at(x, -1, z), Blocks.STONE.defaultBlockState(), 2);
@@ -69,6 +76,15 @@ final class Fixture {
 		return village;
 	}
 
+	Village ruled(int id) {
+		village = new Village(id, "Test village " + id, new Pos(base.getX(), floorY + 1, base.getZ()), 1L);
+		village.status = Village.Status.RULED;
+		village.buildRadius = 40;
+		civ.state().villages.add(village);
+		civ.roads().clear();
+		return village;
+	}
+
 	void roadEast(int fromDx, int toDx, int dz) {
 		for (int dx = fromDx; dx <= toDx; dx++) {
 			level.setBlock(at(dx, -1, dz), Blocks.DIRT_PATH.defaultBlockState(), 2);
@@ -79,6 +95,20 @@ final class Fixture {
 		if (village != null) {
 			civ.state().villages.remove(village);
 			civ.state().kingdoms.remove(kingdom);
+		}
+		if (remote) {
+			forceChunks(false);
+		}
+	}
+
+	private void forceChunks(boolean forced) {
+		if (!remote) {
+			return;
+		}
+		for (int cx = (base.getX() + FLOOR_MIN) >> 4; cx <= (base.getX() + FLOOR_MAX) >> 4; cx++) {
+			for (int cz = (base.getZ() + FLOOR_MIN) >> 4; cz <= (base.getZ() + FLOOR_MAX) >> 4; cz++) {
+				level.setChunkForced(cx, cz, forced);
+			}
 		}
 	}
 }

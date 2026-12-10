@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations;
 import io.github.suhass3106.civilizations.command.CivCommands;
 import io.github.suhass3106.civilizations.command.DebugOverlay;
 import io.github.suhass3106.civilizations.config.CivConfig;
+import io.github.suhass3106.civilizations.construction.WorldExecutor;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;
 import io.github.suhass3106.civilizations.economy.SeatInteraction;
 import io.github.suhass3106.civilizations.economy.CivItems;
@@ -33,6 +34,7 @@ public final class CivilizationsMod implements ModInitializer {
 		PlacementPayloadHandler.register();
 		CivServer.register();
 		TimeDriver.register();
+		WorldExecutor.register();
 		ReputationListeners.register();
 		HeroWatcher.register();
 		CivCommands.register();
