@@ -3,8 +3,8 @@ package io.github.suhass3106.civilizations.economy;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
-import io.github.suhass3106.civilizations.village.ReputationListeners;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.Positions;
 import java.util.Optional;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.network.chat.Component;
@@ -38,7 +38,7 @@ public final class BellInteraction {
 		CivServer civ = CivServer.get(serverLevel.getServer());
 		Optional<Village> seat = Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID()))
 			.filter(village -> village.status == Village.Status.RULED)
-			.filter(village -> village.centre.equals(ReputationListeners.toPos(hit.getBlockPos())));
+			.filter(village -> village.centre.equals(Positions.toPos(hit.getBlockPos())));
 		if (seat.isEmpty()) {
 			return InteractionResult.PASS;
 		}

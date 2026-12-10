@@ -4,8 +4,8 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
-import io.github.suhass3106.civilizations.village.ReputationListeners;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.Positions;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
@@ -45,7 +45,7 @@ public final class DebugOverlay {
 		for (UUID id : civ.overlayPlayers()) {
 			ServerPlayer player = server.getPlayerList().getPlayer(id);
 			if (player != null && player.level().dimension() == Level.OVERWORLD) {
-				Villages.nearest(civ.state(), ReputationListeners.toPos(player.blockPosition()))
+				Villages.nearest(civ.state(), Positions.toPos(player.blockPosition()))
 					.ifPresent(village -> show(civ, player, village));
 			}
 		}

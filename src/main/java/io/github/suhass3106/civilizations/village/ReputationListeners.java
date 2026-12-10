@@ -2,12 +2,12 @@ package io.github.suhass3106.civilizations.village;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
-import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import io.github.suhass3106.civilizations.sim.reputation.ReputationEvent;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.Positions;
 import java.util.Optional;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.BlockPos;
@@ -34,10 +34,6 @@ public final class ReputationListeners {
 		ContainerWatcher.register();
 	}
 
-	public static Pos toPos(BlockPos pos) {
-		return new Pos(pos.getX(), pos.getY(), pos.getZ());
-	}
-
 	public static void record(ServerLevel level, ServerPlayer player, BlockPos where, ReputationEvent event) {
 		if (level.dimension() != Level.OVERWORLD) {
 			return;
@@ -45,7 +41,7 @@ public final class ReputationListeners {
 		CivServer civ = CivServer.get(level.getServer());
 		CivWorldState state = civ.state();
 		int radius = civ.discoveryRadius();
-		Optional<Village> village = Villages.containing(state, toPos(where), radius);
+		Optional<Village> village = Villages.containing(state, Positions.toPos(where), radius);
 		if (village.isEmpty()) {
 			village = discoverFromBell(level, state, where, radius);
 		}
@@ -70,7 +66,7 @@ public final class ReputationListeners {
 	private static Optional<Village> discoverFromBell(ServerLevel level, CivWorldState state, BlockPos where, int radius) {
 		return level.getPoiManager()
 			.findClosest(holder -> holder.is(PoiTypes.MEETING), where, radius, PoiManager.Occupancy.ANY)
-			.map(bell -> Villages.discover(state, toPos(bell), level.getSeed() ^ bell.asLong()));
+			.map(bell -> Villages.discover(state, Positions.toPos(bell), level.getSeed() ^ bell.asLong()));
 	}
 
 	private static void afterDeath(LivingEntity victim, DamageSource source) {

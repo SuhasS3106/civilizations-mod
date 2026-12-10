@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.NameGenerator;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.world.Positions;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -33,7 +34,7 @@ public final class VillagerConversion {
 			village.centre.x() - radius, level.getMinY(), village.centre.z() - radius,
 			village.centre.x() + radius + 1, level.getMaxY(), village.centre.z() + radius + 1);
 		return level.getEntitiesOfClass(Villager.class, box, Villager::isAlive).stream()
-			.filter(v -> village.centre.horizontalDistance(ReputationListeners.toPos(v.blockPosition())) <= radius)
+			.filter(v -> village.centre.horizontalDistance(Positions.toPos(v.blockPosition())) <= radius)
 			.sorted(Comparator.comparingInt(Villager::getId))
 			.toList();
 	}

@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.village;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.Positions;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,7 +33,7 @@ public final class HeroWatcher {
 	}
 
 	private static void markHero(CivServer civ, ServerPlayer player) {
-		Villages.containing(civ.state(), ReputationListeners.toPos(player.blockPosition()), civ.discoveryRadius())
+		Villages.containing(civ.state(), Positions.toPos(player.blockPosition()), civ.discoveryRadius())
 			.filter(village -> village.heroes.add(new PlayerRef(player.getUUID())))
 			.ifPresent(village -> civ.markDirty());
 	}
