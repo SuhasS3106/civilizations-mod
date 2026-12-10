@@ -10,7 +10,9 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import io.github.suhass3106.civilizations.construction.LegacyScan;
 import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.LegacyBuildings;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.NameGenerator;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
@@ -114,7 +116,9 @@ public final class CivCommands {
 			new PlayerRef(source.getPlayerOrException().getUUID()),
 			VillagerConversion.records(source.getServer().overworld(), village, civ.config(), civ.discoveryRadius()),
 			civ.config());
-		return Component.translatable("civilizations.command.crowned", village.name, village.citizens.size());
+		LegacyBuildings.register(village, LegacyScan.pieces(source.getServer().overworld(), village, civ));
+		return Component.translatable("civilizations.command.crowned", village.name, village.citizens.size(),
+			village.buildings.size());
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> treasury() {

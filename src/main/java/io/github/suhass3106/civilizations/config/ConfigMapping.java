@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.config;
 
 import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.construction.ExecutionBudget.ExecutionSettings;
 
 public final class ConfigMapping {
 	private ConfigMapping() {
@@ -40,6 +41,11 @@ public final class ConfigMapping {
 			c.demolitionApprovalDrop(),
 			c.demolitionApprovalEvent()
 		);
+	}
+
+	public static ExecutionSettings executionSettings(CivConfig c) {
+		return new ExecutionSettings(
+			c.catchUpBlocksPerTick(), c.nearTicksPerItem(), c.nearCatchUpThreshold(), c.nearCatchUpSpeed());
 	}
 
 	public static ReputationAmounts reputationAmounts(CivConfig c) {

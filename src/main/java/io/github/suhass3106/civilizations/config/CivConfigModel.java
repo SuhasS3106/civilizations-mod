@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.config;
 import io.wispforest.owo.config.annotation.Config;
 import io.wispforest.owo.config.annotation.Nest;
 import io.wispforest.owo.config.annotation.RangeConstraint;
+import java.util.List;
 
 @Config(name = "civilizations", wrapperName = "CivConfig")
 public class CivConfigModel {
@@ -65,6 +66,16 @@ public class CivConfigModel {
 	public int discoveryRadius = 32;
 	@RangeConstraint(min = 1, max = 64)
 	public int withdrawStack = 64;
+	public List<String> pathBlocks = List.of("minecraft:dirt_path", "minecraft:gravel", "minecraft:cobblestone",
+		"minecraft:mossy_cobblestone", "minecraft:stone_bricks");
+	@RangeConstraint(min = 1, max = 512)
+	public int visibleRadius = 48;
+	@RangeConstraint(min = 1, max = 1200)
+	public int nearTicksPerItem = 10;
+	@RangeConstraint(min = 1, max = 100000)
+	public int nearCatchUpThreshold = 64;
+	@RangeConstraint(min = 1, max = 1000)
+	public int nearCatchUpSpeed = 4;
 
 	public static class ApprovalWeights {
 		public double food = 25;

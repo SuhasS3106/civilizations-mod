@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.economy;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.construction.SeatLocator;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.Optional;
@@ -17,28 +18,26 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BellBlock;
 import net.minecraft.world.phys.BlockHitResult;
 
-public final class BellInteraction {
-	private BellInteraction() {
+public final class SeatInteraction {
+	private SeatInteraction() {
 	}
 
 	public static void register() {
-		UseBlockCallback.EVENT.register(BellInteraction::useBlock);
+		UseBlockCallback.EVENT.register(SeatInteraction::useBlock);
 	}
 
 	private static InteractionResult useBlock(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
 		if (hand != InteractionHand.MAIN_HAND
 			|| !(player instanceof ServerPlayer serverPlayer)
-			|| !(level instanceof ServerLevel serverLevel)
-			|| !(level.getBlockState(hit.getBlockPos()).getBlock() instanceof BellBlock)) {
+			|| !(level instanceof ServerLevel serverLevel)) {
 			return InteractionResult.PASS;
 		}
 		CivServer civ = CivServer.get(serverLevel.getServer());
 		Optional<Village> seat = Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID()))
 			.filter(village -> village.status == Village.Status.RULED)
-			.filter(village -> village.centre.equals(Positions.toPos(hit.getBlockPos())));
+			.filter(village -> SeatLocator.seat(civ, village).equals(Positions.toPos(hit.getBlockPos())));
 		if (seat.isEmpty()) {
 			return InteractionResult.PASS;
 		}

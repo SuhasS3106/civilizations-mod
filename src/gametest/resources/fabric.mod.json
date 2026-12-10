@@ -12,7 +12,8 @@
 			"io.github.suhass3106.civilizations.village.ReputationGameTest",
 			"io.github.suhass3106.civilizations.economy.BellGameTest",
 			"io.github.suhass3106.civilizations.command.CivCommandsGameTest",
-			"io.github.suhass3106.civilizations.construction.TemplateGameTest"
+			"io.github.suhass3106.civilizations.construction.TemplateGameTest",
+			"io.github.suhass3106.civilizations.construction.PlacementGameTest"
 		]
 	},
 	"depends": {

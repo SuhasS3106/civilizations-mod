@@ -3,6 +3,8 @@ package io.github.suhass3106.civilizations.world;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.config.CivConfig;
 import io.github.suhass3106.civilizations.construction.Templates;
+import io.github.suhass3106.civilizations.construction.WorldRoads;
+import io.github.suhass3106.civilizations.sim.construction.ExecutionBudget.ExecutionSettings;
 import io.github.suhass3106.civilizations.config.ConfigMapping;
 import io.github.suhass3106.civilizations.config.ReputationAmounts;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;
@@ -30,10 +32,16 @@ public final class CivServer {
 	private final Set<UUID> overlayPlayers = ConcurrentHashMap.newKeySet();
 
 	private final Templates templates;
+	private final WorldRoads roads;
+	private final int visibleRadius;
+	private final ExecutionSettings executionSettings;
 
 	private CivServer(MinecraftServer server, CivSavedData data, CivConfig settings) {
 		this.data = data;
 		this.templates = new Templates(server);
+		this.roads = new WorldRoads(Set.copyOf(settings.pathBlocks()));
+		this.visibleRadius = settings.visibleRadius();
+		this.executionSettings = ConfigMapping.executionSettings(settings);
 		this.config = ConfigMapping.simConfig(settings);
 		this.reputationAmounts = ConfigMapping.reputationAmounts(settings);
 		this.discoveryRadius = settings.discoveryRadius();
@@ -67,6 +75,18 @@ public final class CivServer {
 
 	public Templates templates() {
 		return templates;
+	}
+
+	public WorldRoads roads() {
+		return roads;
+	}
+
+	public int visibleRadius() {
+		return visibleRadius;
+	}
+
+	public ExecutionSettings executionSettings() {
+		return executionSettings;
 	}
 
 	public CivWorldState state() {

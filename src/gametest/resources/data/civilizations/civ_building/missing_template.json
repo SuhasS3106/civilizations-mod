@@ -1,0 +1,13 @@
+{
+  "id": "civilizations:missing_template",
+  "category": "housing",
+  "levels": [
+    {
+      "template": "civilizations:missing_template/level_1",
+      "cost": [ { "type": "civilizations:coins", "amount": 1 } ],
+      "requires": [],
+      "effects": { "beds": 1 }
+    }
+  ],
+  "buffer": 1
+}

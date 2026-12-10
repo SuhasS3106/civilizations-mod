@@ -1,0 +1,124 @@
+package io.github.suhass3106.civilizations.construction;
+
+import com.mojang.datafixers.util.Either;
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
+import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
+import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders;
+import io.github.suhass3106.civilizations.sim.construction.Cost;
+import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
+import io.github.suhass3106.civilizations.sim.construction.Template;
+import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
+import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
+import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.Positions;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+
+public final class PlacementService {
+	public record Evaluation(Village village, PlacedTemplate site, List<Invalid> problems, List<Building> overlapped,
+			long cost) {
+	}
+
+	private PlacementService() {
+	}
+
+	public static Either<String, Evaluation> evaluate(ServerPlayer player, String definitionId, int level, BlockPos origin,
+			int rotation, boolean demolishConfirmed) {
+		if (!(player.level() instanceof ServerLevel serverLevel) || serverLevel.dimension() != Level.OVERWORLD) {
+			return Either.left("you can only build in the overworld");
+		}
+		CivServer civ = CivServer.get(serverLevel.getServer());
+		Optional<Village> ruled = Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID()));
+		if (ruled.isEmpty()) {
+			return Either.left("you rule no village");
+		}
+		Village village = ruled.get();
+		Optional<BuildingDefinition> definition = civ.definitions().get(definitionId);
+		if (definition.isEmpty() || level < 1 || level > definition.get().levels().size()) {
+			return Either.left("unknown building " + definitionId + " level " + level);
+		}
+		LevelDefinition levelDefinition = definition.get().levels().get(level - 1);
+		Optional<Template> template = civ.templates().get(levelDefinition.template(), rotation);
+		if (template.isEmpty()) {
+			return Either.left("template " + levelDefinition.template() + " is missing");
+		}
+		PlacedTemplate site = template.get().at(Positions.toPos(origin));
+		Set<Pos> network = civ.roads().network(serverLevel, village);
+		List<Invalid> problems = PlacementValidator.validate(village, levelDefinition, site.footprint(), site.entrance(),
+			network, definition.get().buffer(), demolishConfirmed);
+		return Either.right(new Evaluation(village, site, problems, overlapping(village, site.footprint()),
+			cost(levelDefinition)));
+	}
+
+	public static Either<String, Integer> confirm(ServerPlayer player, String definitionId, int level, BlockPos origin,
+			int rotation, boolean demolishConfirmed) {
+		Either<String, Evaluation> evaluated = evaluate(player, definitionId, level, origin, rotation, demolishConfirmed);
+		if (evaluated.left().isPresent()) {
+			return Either.left(evaluated.left().get());
+		}
+		ServerLevel serverLevel = (ServerLevel) player.level();
+		CivServer civ = CivServer.get(serverLevel.getServer());
+		Evaluation evaluation = evaluated.right().get();
+		BuildingDefinition definition = civ.definitions().get(definitionId).orElseThrow();
+		ConstructionOrders.Result result = ConstructionOrders.build(evaluation.village(), definition, level,
+			evaluation.site(), Positions.toPos(origin), rotation, civ.roads().network(serverLevel, evaluation.village()),
+			demolishConfirmed, building -> blocksOf(serverLevel, evaluation.village(), building), new WorldTerrain(serverLevel), civ.config());
+		return switch (result) {
+			case ConstructionOrders.Ordered ordered -> {
+				civ.markDirty();
+				yield Either.right(ordered.jobIds().size());
+			}
+			case ConstructionOrders.Rejected rejected -> Either.left(describe(rejected.problems().get(0)));
+		};
+	}
+
+	public static Map<Pos, String> blocksOf(ServerLevel level, Village village, Building building) {
+		CivServer civ = CivServer.get(level.getServer());
+		if (building.legacy()) {
+			return LegacyScan.blocks(level, building, civ.roads().network(level, village));
+		}
+		return civ.definitions().get(building.definitionId())
+			.map(definition -> definition.levels().get(building.level() - 1).template())
+			.flatMap(id -> civ.templates().get(id, building.rotation()))
+			.map(template -> template.at(building.origin()).blocks())
+			.orElse(Map.of());
+	}
+
+	public static String describe(Invalid problem) {
+		return problem.name().toLowerCase(Locale.ROOT).replace('_', ' ');
+	}
+
+	private static List<Building> overlapping(Village village, Set<Pos> footprint) {
+		Set<Pos> columns = new HashSet<>();
+		footprint.forEach(p -> columns.add(new Pos(p.x(), 0, p.z())));
+		return village.buildings.stream()
+			.filter(b -> b.footprint().stream().anyMatch(p -> columns.contains(new Pos(p.x(), 0, p.z()))))
+			.sorted(Comparator.comparingInt(Building::id))
+			.toList();
+	}
+
+	private static long cost(LevelDefinition level) {
+		long total = 0;
+		for (Cost cost : level.cost()) {
+			if (cost instanceof CoinsCost coins) {
+				total += coins.amount();
+			}
+		}
+		return total;
+	}
+}

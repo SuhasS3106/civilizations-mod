@@ -1,0 +1,22 @@
+{
+  "values": [
+    "#minecraft:doors",
+    "#minecraft:beds",
+    "#minecraft:trapdoors",
+    "#minecraft:buttons",
+    "#minecraft:all_signs",
+    "#minecraft:wool_carpets",
+    "#minecraft:banners",
+    "#minecraft:rails",
+    "#minecraft:crops",
+    "minecraft:torch",
+    "minecraft:wall_torch",
+    "minecraft:lantern",
+    "minecraft:soul_lantern",
+    "minecraft:ladder",
+    "minecraft:flower_pot",
+    "minecraft:lever",
+    "minecraft:bell",
+    "minecraft:iron_chain"
+  ]
+}

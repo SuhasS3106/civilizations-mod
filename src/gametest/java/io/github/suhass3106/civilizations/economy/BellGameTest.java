@@ -96,7 +96,7 @@ public final class BellGameTest {
 		int coins = 128;
 		fillInventoryExcept(player);
 		player.getInventory().setItem(CROWN_SLOT, new ItemStack(CivItems.CROWN, 64 - room));
-		BellInteraction.giveCrowns(player, coins);
+		SeatInteraction.giveCrowns(player, coins);
 		context.assertValueEqual(crownsHeld(player), 64, "crowns held");
 		context.assertValueEqual(crownsOnGround(context, player), coins - room, "crowns on the ground");
 		context.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(player.blockPosition()).inflate(4)).stream()
