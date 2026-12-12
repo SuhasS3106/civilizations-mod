@@ -27,3 +27,11 @@ Open items from the final review of plan 1 (simulation core). Fix them in the pl
 - **Ghost render:** The ghost draws tinted translucent cubes for every exposed template face, not the translucent block models. Switch to block models when the 26.2 render API for tinted translucent block parts is clear. (plan 5 or later)
 - **Placement HUD:** The HUD takes the demolition cost and approval drop from the start payload. A config change takes effect at the next server start. (any)
 - **Legacy scan test:** `LegacyScan.pieces` has no automated test with a real village. `/place structure` does not record structure references, so the scan cannot find that village. Check it by hand with `/civ crown` in a generated village, or add a test with a generated world. (any)
+
+## Open items from the audit of 2026-12-12
+
+See `docs/audit-2026-12-12.md` for the scenarios.
+
+- **Clock jump:** A forward jump of the overworld clock (`/time add`) runs all missed simulation steps in one tick, with no limit. The server can stop on the watchdog. Limit the forward step in `SimClock.simTime`. (any)
+- **Other villages:** Placement checks only the buildings and jobs of the ruled village. A ruler can build over the buildings of a near village. Reject overlaps with any other village. (any)
+- **Fewer levels:** After a data pack reload with fewer levels, `SeatLocator.ledger` and `PlacementService.blocksOf` throw `IndexOutOfBoundsException` on each block use of the ruler. Read the level through a safe helper. (any)
