@@ -9,6 +9,8 @@ import java.util.Set;
 import net.minecraft.server.MinecraftServer;
 
 final class TestVillages {
+	private static final int CLEAR_HEIGHT = 8;
+
 	private static void forceChunks(net.minecraft.gametest.framework.GameTestHelper context, boolean forced) {
 		net.minecraft.core.BlockPos base = context.absolutePos(net.minecraft.core.BlockPos.ZERO);
 		for (int cx = (base.getX() - 2) >> 4; cx <= (base.getX() + 50) >> 4; cx++) {
@@ -28,6 +30,9 @@ final class TestVillages {
 		for (int x = -2; x <= 50; x++) {
 			for (int z = -2; z <= 20; z++) {
 				context.getLevel().setBlock(base.offset(x, 0, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+				for (int y = 1; y <= CLEAR_HEIGHT; y++) {
+					context.getLevel().setBlock(base.offset(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+				}
 			}
 		}
 	}

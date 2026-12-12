@@ -92,7 +92,7 @@ public final class BehaviourGameTest {
 		zombie.setNoAi(true);
 		zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
 		context.runAfterDelay(100, () -> {
-			context.assertTrue(body.distanceTo(zombie) > 6, "distance " + body.distanceTo(zombie));
+			context.assertTrue(body.distanceTo(zombie) > 6, "distance " + body.distanceTo(zombie) + " pos " + body.position());
 			zombie.discard();
 			body.discard();
 			forget(context, village);
@@ -183,7 +183,8 @@ public final class BehaviourGameTest {
 				}
 			}
 			double distance = Math.hypot(body.getX() - (corner.getX() + 1.5), body.getZ() - (corner.getZ() + 1.5));
-			context.assertTrue(distance <= 4.5, "near the field: " + distance);
+			context.assertTrue(distance <= 4.5, "near the field: " + distance + " " + body.activity() + " time " + level.getOverworldClockTime()
+				+ " nav " + body.getNavigation().isDone() + " pos " + body.position() + " field " + corner);
 			body.discard();
 			forget(context, village);
 			context.succeed();
@@ -221,7 +222,10 @@ public final class BehaviourGameTest {
 			if (asleepSince.get() < 0 && body.isSleeping()) {
 				asleepSince.set(now);
 			}
-			context.assertTrue(asleepSince.get() >= 0 && now - asleepSince.get() >= 60, "waiting");
+			context.assertTrue(asleepSince.get() >= 0 && now - asleepSince.get() >= 60, "waiting asleepSince "
+				+ asleepSince.get() + " pos " + body.position() + " bed " + head + " activity " + body.activity()
+				+ " time " + level.getOverworldClockTime() + " sleeping " + body.isSleeping()
+				+ " nav " + body.getNavigation().isDone());
 			context.assertTrue(body.isSleeping(), "still asleep");
 			zombie.discard();
 			body.discard();
