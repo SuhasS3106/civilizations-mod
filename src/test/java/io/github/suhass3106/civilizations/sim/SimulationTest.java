@@ -67,6 +67,26 @@ class SimulationTest {
 		return s;
 	}
 
+	private static CivWorldState unclaimedWorld() {
+		CivWorldState s = new CivWorldState();
+		Village v = new Village(1, "Wild", new Pos(0, 64, 0), 3L);
+		v.reputation.put(new PlayerRef(new java.util.UUID(0, 1)), 100);
+		s.villages.add(v);
+		return s;
+	}
+
+	@Test
+	void reputationDecaysInUnclaimedVillage() {
+		CivWorldState once = unclaimedWorld();
+		CivWorldState steps = unclaimedWorld();
+		sim.advance(once, 20 * DAY);
+		for (int day = 1; day <= 20; day++) {
+			sim.advance(steps, day * DAY);
+		}
+		assertEquals(once, steps);
+		assertTrue(once.villages.get(0).reputation.values().iterator().next() < 100);
+	}
+
 	@Test
 	void lowApprovalFastForwardEquivalence() {
 		CivWorldState once = unhappyWorld();

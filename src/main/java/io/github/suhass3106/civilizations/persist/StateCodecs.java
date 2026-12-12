@@ -185,12 +185,13 @@ public final class StateCodecs {
 		}
 	}
 
-	private record VillageHoldings(Map<PlayerRef, Integer> reputation, Set<PlayerRef> heroes, Approval approval,
+	private record VillageHoldings(Map<PlayerRef, Integer> reputation, Map<PlayerRef, Long> lastContact,
+			Set<PlayerRef> heroes, Approval approval,
 			Treasury treasury, Stockpile stockpile, List<Citizen> citizens, Map<Job, Integer> jobTargets,
 			List<Building> buildings, List<ConstructionJob> constructionQueue, List<WorkItem> backlog,
 			Map<Integer, Effects> buildingEffects, List<String> chronicle) {
 		static VillageHoldings of(Village v) {
-			return new VillageHoldings(v.reputation, v.heroes, v.approval, v.treasury, v.stockpile, v.citizens,
+			return new VillageHoldings(v.reputation, v.lastContact, v.heroes, v.approval, v.treasury, v.stockpile, v.citizens,
 				v.jobTargets, v.buildings, v.constructionQueue, v.backlog, v.buildingEffects,
 				List.copyOf(v.chronicle));
 		}
@@ -211,6 +212,7 @@ public final class StateCodecs {
 
 	private static final MapCodec<VillageHoldings> VILLAGE_HOLDINGS = RecordCodecBuilder.mapCodec(i -> i.group(
 		entries(PLAYER, Codec.INT).optionalFieldOf("reputation", Map.of()).forGetter(VillageHoldings::reputation),
+		entries(PLAYER, Codec.LONG).optionalFieldOf("last_contact", Map.of()).forGetter(VillageHoldings::lastContact),
 		setOf(PLAYER, Comparator.comparing(PlayerRef::id)).optionalFieldOf("heroes", Set.of())
 			.forGetter(VillageHoldings::heroes),
 		APPROVAL.optionalFieldOf("approval", new Approval()).forGetter(VillageHoldings::approval),
@@ -237,6 +239,7 @@ public final class StateCodecs {
 		v.food = core.food();
 		v.nextId = core.nextId();
 		v.reputation.putAll(holdings.reputation());
+		v.lastContact.putAll(holdings.lastContact());
 		v.heroes.addAll(holdings.heroes());
 		v.approval = holdings.approval().copy();
 		v.treasury = holdings.treasury().copy();

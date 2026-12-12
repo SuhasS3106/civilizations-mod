@@ -30,6 +30,7 @@ public final class Village {
 	public Pos centre;
 	public int buildRadius;
 	public final Map<PlayerRef, Integer> reputation = new HashMap<>();
+	public final Map<PlayerRef, Long> lastContact = new HashMap<>();
 	public final Set<PlayerRef> heroes = new HashSet<>();
 	public Approval approval = new Approval();
 	public Treasury treasury = new Treasury();
@@ -69,6 +70,7 @@ public final class Village {
 		v.status = status;
 		v.buildRadius = buildRadius;
 		v.reputation.putAll(reputation);
+		v.lastContact.putAll(lastContact);
 		v.heroes.addAll(heroes);
 		v.approval = approval.copy();
 		v.treasury = treasury.copy();
@@ -95,6 +97,7 @@ public final class Village {
 			&& Objects.equals(centre, v.centre)
 			&& buildRadius == v.buildRadius
 			&& reputation.equals(v.reputation)
+			&& lastContact.equals(v.lastContact)
 			&& heroes.equals(v.heroes)
 			&& approval.equals(v.approval)
 			&& treasury.equals(v.treasury)

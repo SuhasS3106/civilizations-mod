@@ -97,9 +97,9 @@ public final class CivCommands {
 	private static LiteralArgumentBuilder<CommandSourceStack> reputation() {
 		return Commands.literal("rep")
 			.then(Commands.literal("set").then(villageArgument().then(valueArgument(
-				(context, civ, village) -> setReputation(context, village, true)))))
+				(context, civ, village) -> setReputation(context, civ, village, true)))))
 			.then(Commands.literal("add").then(villageArgument().then(valueArgument(
-				(context, civ, village) -> setReputation(context, village, false)))));
+				(context, civ, village) -> setReputation(context, civ, village, false)))));
 	}
 
 	private static RequiredArgumentBuilder<CommandSourceStack, Integer> valueArgument(VillageAction action) {
@@ -107,14 +107,15 @@ public final class CivCommands {
 			.executes(context -> onVillage(context, true, action));
 	}
 
-	private static Component setReputation(CommandContext<CommandSourceStack> context, Village village, boolean replace)
-			throws CommandSyntaxException {
+	private static Component setReputation(CommandContext<CommandSourceStack> context, CivServer civ, Village village,
+			boolean replace) throws CommandSyntaxException {
 		PlayerRef player = new PlayerRef(context.getSource().getPlayerOrException().getUUID());
 		int value = IntegerArgumentType.getInteger(context, "value");
+		long day = civ.state().lastTick / Simulation.DAY_TICKS;
 		if (replace) {
-			DebugActions.setReputation(village, player, value);
+			DebugActions.setReputation(village, player, value, day);
 		} else {
-			DebugActions.addReputation(village, player, value);
+			DebugActions.addReputation(village, player, value, day);
 		}
 		return Component.translatable("civilizations.command.reputation", village.name, village.reputation.getOrDefault(player, 0));
 	}

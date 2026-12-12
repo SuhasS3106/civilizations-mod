@@ -59,7 +59,7 @@ class TreasuryTest {
 	@Test
 	void hugeEmeraldRateSaturatesInsteadOfWrapping() {
 		SimConfig config = new SimConfig(2, 1.5, 1, 1, 2, 1.0, 40, 20, 0.25, 0.05,
-			SimConfig.defaults().approvalWeights(), 5, 0.25, Long.MAX_VALUE, 100, 100, 10, 256, 64, 3, 32, 10, 5, -10, 1, 15);
+			SimConfig.defaults().approvalWeights(), 5, 0.25, Long.MAX_VALUE, 100, 100, 10, 10, 256, 64, 3, 32, 10, 5, -10, 1, 15);
 		Treasury t = new Treasury();
 		t.exchangeEmeralds(64, config);
 		assertEquals(Long.MAX_VALUE, t.balance());

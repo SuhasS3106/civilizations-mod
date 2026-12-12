@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim;
 
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import java.util.Comparator;
 import java.util.List;
 
@@ -48,8 +49,15 @@ public final class Simulation {
 			.filter(v -> v.status == Village.Status.RULED)
 			.sorted(Comparator.comparingInt(v -> v.id))
 			.toList();
+		List<Village> all = state.villages.stream()
+			.sorted(Comparator.comparingInt(v -> v.id))
+			.toList();
 		long tick = (state.lastTick / STEP_TICKS + 1) * STEP_TICKS;
 		for (; tick <= toTick; tick += STEP_TICKS) {
+			if (tick % DAY_TICKS == 0) {
+				long day = tick / DAY_TICKS;
+				all.forEach(v -> Reputation.decay(v, day, config));
+			}
 			for (Village v : ruled) {
 				continuousStep(v);
 				if (tick % DAY_TICKS == 0) {

@@ -39,6 +39,7 @@ class StateCodecsTest {
 		village.buildRadius = 24;
 		village.reputation.put(ruler, 12);
 		village.reputation.put(hero, -3);
+		village.lastContact.put(ruler, 17L);
 		village.heroes.add(hero);
 		Approval approval = new Approval();
 		approval.addEvent("feast", 10, SimConfig.defaults());

@@ -51,7 +51,7 @@ class DebugActionsTest {
 		Village ruled = village();
 		s.villages.add(ruled);
 		DebugActions.crown(s, ruled, player, List.of(), config);
-		DebugActions.setReputation(ruled, player, 7);
+		DebugActions.setReputation(ruled, player, 7, 0);
 		assertThrows(IllegalStateException.class, () -> DebugActions.crown(s, ruled, player, List.of(), config));
 		assertEquals(7, ruled.reputation.get(player));
 
@@ -82,8 +82,8 @@ class DebugActionsTest {
 	@Test
 	void reputationAndApprovalSetters() {
 		Village v = village();
-		DebugActions.setReputation(v, player, 7);
-		DebugActions.addReputation(v, player, 3);
+		DebugActions.setReputation(v, player, 7, 0);
+		DebugActions.addReputation(v, player, 3, 0);
 		assertEquals(10, v.reputation.get(player));
 		DebugActions.setApproval(v, 80);
 		assertEquals(80, v.approval.value());

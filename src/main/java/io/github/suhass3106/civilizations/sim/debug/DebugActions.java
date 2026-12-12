@@ -17,12 +17,13 @@ public final class DebugActions {
 	private DebugActions() {
 	}
 
-	public static void setReputation(Village village, PlayerRef player, int amount) {
+	public static void setReputation(Village village, PlayerRef player, int amount, long day) {
 		village.reputation.put(player, amount);
+		village.lastContact.put(player, day);
 	}
 
-	public static void addReputation(Village village, PlayerRef player, int amount) {
-		Reputation.apply(village, player, amount);
+	public static void addReputation(Village village, PlayerRef player, int amount, long day) {
+		Reputation.apply(village, player, amount, day);
 	}
 
 	public static Kingdom crown(CivWorldState state, Village village, PlayerRef player, List<Citizen> converted,

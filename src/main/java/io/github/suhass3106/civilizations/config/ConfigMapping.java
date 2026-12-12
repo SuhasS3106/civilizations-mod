@@ -32,6 +32,7 @@ public final class ConfigMapping {
 			c.coronationGrant(),
 			c.reputationThreshold(),
 			c.reputationDecayDays(),
+			c.reputationDecayPerDay(),
 			c.stockpileBaseCapacity(),
 			c.catchUpBlocksPerTick(),
 			c.tradeLevyPerTrader(),

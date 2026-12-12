@@ -42,6 +42,8 @@ public class CivConfigModel {
 	public int reputationThreshold = 100;
 	@RangeConstraint(min = 0, max = 3650)
 	public int reputationDecayDays = 10;
+	@RangeConstraint(min = 0, max = 1000000)
+	public int reputationDecayPerDay = 10;
 	@RangeConstraint(min = 0, max = 1000000000)
 	public long stockpileBaseCapacity = 256;
 	@RangeConstraint(min = 1, max = 100000)

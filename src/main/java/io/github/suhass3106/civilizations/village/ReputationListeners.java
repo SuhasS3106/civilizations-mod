@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.village;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
@@ -46,7 +47,8 @@ public final class ReputationListeners {
 			village = discoverFromBell(level, state, where, radius);
 		}
 		village.ifPresent(found -> {
-			Reputation.apply(found, new PlayerRef(player.getUUID()), civ.reputationAmounts().amount(event));
+			long day = state.lastTick / Simulation.DAY_TICKS;
+			Reputation.apply(found, new PlayerRef(player.getUUID()), civ.reputationAmounts().amount(event), day);
 			civ.markDirty();
 		});
 	}

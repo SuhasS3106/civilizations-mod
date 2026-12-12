@@ -22,9 +22,9 @@ class ReputationTest {
 	@Test
 	void eventsChangeReputation() {
 		Village v = village();
-		Reputation.apply(v, player, 2);
-		Reputation.apply(v, player, 5);
-		Reputation.apply(v, player, -10);
+		Reputation.apply(v, player, 2, 0);
+		Reputation.apply(v, player, 5, 0);
+		Reputation.apply(v, player, -10, 0);
 		assertEquals(2 + 5 - 10, v.reputation.get(player));
 	}
 
@@ -41,29 +41,65 @@ class ReputationTest {
 		Village v = village();
 		v.reputation.put(player, 99);
 		assertFalse(Reputation.eligible(v, player, config));
-		Reputation.apply(v, player, 3);
+		Reputation.apply(v, player, 3, 0);
 		assertTrue(Reputation.eligible(v, player, config));
 	}
 
 	@Test
-	void decayMovesTowardNeutral() {
+	void noDecayInsideWindow() {
 		Village v = village();
-		v.reputation.put(player, 5);
-		Reputation.decay(v, player, config.reputationDecayDays(), config);
-		assertEquals(5, v.reputation.get(player));
-		Reputation.decay(v, player, config.reputationDecayDays() + 1, config);
-		assertEquals(4, v.reputation.get(player));
-
-		v.reputation.put(player, -2);
-		Reputation.decay(v, player, 30, config);
-		assertEquals(-1, v.reputation.get(player));
+		Reputation.apply(v, player, 50, 0);
+		Reputation.decay(v, config.reputationDecayDays(), config);
+		assertEquals(50, v.reputation.get(player));
 	}
 
 	@Test
-	void decayStopsAtZero() {
+	void decaysTowardNeutral() {
 		Village v = village();
-		v.reputation.put(player, 0);
-		Reputation.decay(v, player, 30, config);
+		Reputation.apply(v, player, 50, 0);
+		Reputation.decay(v, config.reputationDecayDays() + 1, config);
+		assertEquals(40, v.reputation.get(player));
+	}
+
+	@Test
+	void negativeDecaysUp() {
+		Village v = village();
+		Reputation.apply(v, player, -15, 0);
+		long day = config.reputationDecayDays() + 1;
+		Reputation.decay(v, day, config);
+		assertEquals(-5, v.reputation.get(player));
+		Reputation.decay(v, day + 1, config);
 		assertEquals(0, v.reputation.get(player));
+		Reputation.decay(v, day + 2, config);
+		assertEquals(0, v.reputation.get(player));
+	}
+
+	@Test
+	void contactResetsWindow() {
+		Village v = village();
+		Reputation.apply(v, player, 50, 0);
+		Reputation.apply(v, player, 0, 8);
+		Reputation.decay(v, 12, config);
+		assertEquals(50, v.reputation.get(player));
+	}
+
+	@Test
+	void missingContactStartsWindow() {
+		Village v = village();
+		v.reputation.put(player, 50);
+		Reputation.decay(v, 100, config);
+		assertEquals(50, v.reputation.get(player));
+		assertEquals(100L, v.lastContact.get(player));
+	}
+
+	@Test
+	void heroStaysEligible() {
+		Village v = village();
+		v.heroes.add(player);
+		Reputation.apply(v, player, 5, 0);
+		Reputation.decay(v, 100, config);
+		Reputation.decay(v, 101, config);
+		assertEquals(0, v.reputation.get(player));
+		assertTrue(Reputation.eligible(v, player, config));
 	}
 }
