@@ -47,6 +47,6 @@ The builder stops within `builderReach` (3.5 blocks) of the item. The distance i
 
 `NearWork.reached(citizenId)` marks every claim of the citizen. After a body respawn, the old claim can be marked reached with no body at the item. Fix: pass the index of the current task.
 
-## Behaviour game tests are unstable
+## Conversion game test keeps chunks forced
 
-`BehaviourGameTest` (flees, sleeps, farming, returns, wall) fails on some runs, also on main before the builder dispatch commit. Citizen bodies sometimes do not move. The cause is not found. Fix: find out why the bodies do not tick, then remove the `setupTicks` windows.
+`ConversionGameTest` calls `TestVillages.floor`, which now forces chunks. The test never calls `TestVillages.release`. The forced chunks stay until the server stops. Fix: call `release` at the end of each test. See ADR 0009.

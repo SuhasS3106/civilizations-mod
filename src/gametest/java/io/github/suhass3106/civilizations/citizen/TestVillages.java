@@ -9,7 +9,21 @@ import java.util.Set;
 import net.minecraft.server.MinecraftServer;
 
 final class TestVillages {
+	private static void forceChunks(net.minecraft.gametest.framework.GameTestHelper context, boolean forced) {
+		net.minecraft.core.BlockPos base = context.absolutePos(net.minecraft.core.BlockPos.ZERO);
+		for (int cx = (base.getX() - 2) >> 4; cx <= (base.getX() + 50) >> 4; cx++) {
+			for (int cz = (base.getZ() - 2) >> 4; cz <= (base.getZ() + 20) >> 4; cz++) {
+				context.getLevel().setChunkForced(cx, cz, forced);
+			}
+		}
+	}
+
+	static void release(net.minecraft.gametest.framework.GameTestHelper context) {
+		forceChunks(context, false);
+	}
+
 	static void floor(net.minecraft.gametest.framework.GameTestHelper context) {
+		forceChunks(context, true);
 		net.minecraft.core.BlockPos base = context.absolutePos(net.minecraft.core.BlockPos.ZERO);
 		for (int x = -2; x <= 50; x++) {
 			for (int z = -2; z <= 20; z++) {

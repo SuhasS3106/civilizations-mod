@@ -70,6 +70,7 @@ public final class BehaviourGameTest {
 
 	private static void forget(GameTestHelper context, Village village) {
 		CivServer.get(context.getLevel().getServer()).state().villages.remove(village);
+		TestVillages.release(context);
 	}
 
 	private static double horizontal(CitizenEntity body, Village village) {
@@ -80,7 +81,7 @@ public final class BehaviourGameTest {
 		return BlockStrings.parse("minecraft:red_bed[facing=north,occupied=false,part=" + part + "]").orElseThrow();
 	}
 
-	@GameTest(setupTicks = 0, maxTicks = 200)
+	@GameTest(environment = "civilizations:flees", setupTicks = 0, maxTicks = 200)
 	public void fleesFromZombie(GameTestHelper context) {
 		Village village = village(context, FIRST_ID, 12);
 		setTimeOfDay(context.getLevel().getServer(), 6000);
@@ -99,7 +100,7 @@ public final class BehaviourGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 1450, maxTicks = 500)
+	@GameTest(environment = "civilizations:sleeps", setupTicks = 0, maxTicks = 500)
 	public void sleepsInBedAtNight(GameTestHelper context) {
 		ServerLevel level = context.getLevel();
 		Village village = village(context, FIRST_ID + 1, 12);
@@ -129,7 +130,7 @@ public final class BehaviourGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 1100, maxTicks = 500)
+	@GameTest(environment = "civilizations:homeless", setupTicks = 0, maxTicks = 500)
 	public void homelessStaysNearCentreAtNight(GameTestHelper context) {
 		Village village = village(context, FIRST_ID + 2, 12);
 		Citizen citizen = citizen(village, Job.BUILDER);
@@ -143,7 +144,7 @@ public final class BehaviourGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 100, maxTicks = 500)
+	@GameTest(environment = "civilizations:returns", setupTicks = 0, maxTicks = 500)
 	public void returnsIntoVillage(GameTestHelper context) {
 		Village village = village(context, FIRST_ID + 3, 4);
 		setTimeOfDay(context.getLevel().getServer(), 6000);
@@ -157,7 +158,7 @@ public final class BehaviourGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 600, maxTicks = 500)
+	@GameTest(environment = "civilizations:farming", setupTicks = 0, maxTicks = 500)
 	public void farmingChangesNoBlocks(GameTestHelper context) {
 		ServerLevel level = context.getLevel();
 		Village village = village(context, FIRST_ID + 4, 12);
@@ -189,7 +190,7 @@ public final class BehaviourGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 2050, maxTicks = 500)
+	@GameTest(environment = "civilizations:wall", setupTicks = 0, maxTicks = 500)
 	public void zombieBehindWallDoesNotWakeSleeper(GameTestHelper context) {
 		ServerLevel level = context.getLevel();
 		Village village = village(context, FIRST_ID + 5, 12);
