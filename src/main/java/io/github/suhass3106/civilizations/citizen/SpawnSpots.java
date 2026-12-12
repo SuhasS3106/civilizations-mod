@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 
 public final class SpawnSpots {
 	private static final int MAX_RING = 4;
@@ -38,7 +39,8 @@ public final class SpawnSpots {
 		return topAt(level, around.getX(), around.getZ());
 	}
 
-	public static Optional<BlockPos> besideAtFeet(ServerLevel level, BlockPos feet, EntityType<?> type) {
+	public static Optional<BlockPos> besideAtFeet(ServerLevel level, BlockPos feet, EntityType<?> type, BlockPos avoid) {
+		AABB avoided = new AABB(avoid);
 		for (int ring = 1; ring <= MAX_RING; ring++) {
 			for (int dx = -ring; dx <= ring; dx++) {
 				for (int dz = -ring; dz <= ring; dz++) {
@@ -47,8 +49,8 @@ public final class SpawnSpots {
 					}
 					for (int dy : FEET_OFFSETS) {
 						BlockPos spot = feet.offset(dx, dy, dz);
-						if (level.getBlockState(spot.below()).isSolid()
-							&& level.noCollision(type.getSpawnAABB(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5))) {
+						AABB box = type.getSpawnAABB(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+						if (level.getBlockState(spot.below()).isSolid() && !box.intersects(avoided) && level.noCollision(box)) {
 							return Optional.of(spot);
 						}
 					}

@@ -21,6 +21,7 @@ public final class BuilderDispatchGameTest {
 	private static final int OFFSET_ORDER = 1400;
 	private static final int OFFSET_LEAVE = 1600;
 	private static final int OFFSET_ROOF = 1800;
+	private static final int OFFSET_BESIDE = 2000;
 	private static final int CHUNK_SETTLE_TICKS = 20;
 	private static final String STONE = "minecraft:stone";
 
@@ -86,6 +87,26 @@ public final class BuilderDispatchGameTest {
 				context.assertTrue(village.backlog.isEmpty(), "backlog applied: " + village.backlog.size());
 				context.assertTrue(body.isAlive(), "builder alive");
 				context.assertTrue(Math.abs(body.getY() - floorY) < 1.5, "builder stays under the roof: " + body.getY());
+				context.assertTrue(fixture.level.noCollision(body, body.getBoundingBox()), "builder is not inside a block");
+				finish(fixture, body, player);
+			});
+		});
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 700)
+	public void builderBesideItsItemIsNotWalledIn(GameTestHelper context) {
+		Fixture fixture = new Fixture(context, OFFSET_BESIDE);
+		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
+			Village village = fixture.ruled(9145);
+			ServerPlayer player = fixture.player();
+			BlockPos column = fixture.at(8, 0, 8);
+			CitizenEntity body = builder(fixture, village, column);
+			body.setPos(column.getX() + 0.9, column.getY(), column.getZ() + 0.5);
+			BlockPos item = column.east();
+			village.backlog.add(place(item, STONE));
+			context.succeedWhen(() -> {
+				context.assertTrue(village.backlog.isEmpty(), "backlog applied: " + village.backlog.size());
+				context.assertTrue(fixture.level.getBlockState(item).is(Blocks.STONE), "item applied");
 				context.assertTrue(fixture.level.noCollision(body, body.getBoundingBox()), "builder is not inside a block");
 				finish(fixture, body, player);
 			});
