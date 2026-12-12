@@ -177,7 +177,12 @@ public final class CivCommands {
 		}
 		CivServer civ = CivServer.get(source.getServer());
 		civ.clock().advance(ticks);
-		TimeDriver.tick(source.getServer());
+		long target = civ.clock().simTime(source.getServer().overworld().getOverworldClockTime());
+		long previous;
+		do {
+			previous = civ.state().lastTick;
+			TimeDriver.tick(source.getServer());
+		} while (civ.state().lastTick < target && civ.state().lastTick != previous);
 		civ.markDirty();
 		return reply(source, Component.translatable("civilizations.command.sim_time", civ.state().lastTick));
 	}

@@ -39,6 +39,14 @@ See `docs/audit-2026-12-12.md` for the scenarios.
 
 `PlacementValidator.validateUpgrade` does not check the other villages. Only `evaluate` and `confirm` do. Fix: call `overlapsOtherVillage` for the new footprint of an upgrade.
 
+## Builder reach may miss high roof items
+
+The builder stops within `builderReach` (3.5 blocks) of the item. The distance is from the feet. A high roof item (town hall level 2, layer 4) may stay out of reach. The builder then waits for the grace time each time. Not confirmed. Fix: measure the distance from the eye, or walk to a spot below the item.
+
+## Reached flag marks old claims
+
+`NearWork.reached(citizenId)` marks every claim of the citizen. After a body respawn, the old claim can be marked reached with no body at the item. Fix: pass the index of the current task.
+
 ## Behaviour game tests are unstable
 
 `BehaviourGameTest` (flees, sleeps, farming, returns, wall) fails on some runs, also on main before the builder dispatch commit. Citizen bodies sometimes do not move. The cause is not found. Fix: find out why the bodies do not tick, then remove the `setupTicks` windows.

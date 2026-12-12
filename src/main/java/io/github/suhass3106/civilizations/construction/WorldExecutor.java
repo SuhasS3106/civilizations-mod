@@ -1,5 +1,7 @@
 package io.github.suhass3106.civilizations.construction;
 
+import io.github.suhass3106.civilizations.citizen.CitizenEntity;
+import io.github.suhass3106.civilizations.citizen.SpawnSpots;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -24,6 +26,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 
 public final class WorldExecutor {
 	private static final int SET_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -119,6 +122,9 @@ public final class WorldExecutor {
 		if (entity instanceof Container container) {
 			Containers.dropContents(level, pos, container);
 		}
+		if (!target.get().getCollisionShape(level, pos).isEmpty()) {
+			moveCitizensOut(level, pos);
+		}
 		level.setBlock(pos, target.get(), SET_FLAGS);
 		if (action.kind() == WorkApplication.Kind.SET_AND_CREDIT) {
 			credit(village, action.credit());
@@ -126,6 +132,13 @@ public final class WorldExecutor {
 		if (near) {
 			boolean placing = item.kind() == WorkKind.PLACE || !target.get().isAir();
 			NearPacer.show(level, pos, placing ? target.get() : before, placing);
+		}
+	}
+
+	private static void moveCitizensOut(ServerLevel level, BlockPos pos) {
+		for (CitizenEntity body : level.getEntitiesOfClass(CitizenEntity.class, new AABB(pos))) {
+			BlockPos spot = SpawnSpots.near(level, pos, body.getType(), pos);
+			body.teleportTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
 		}
 	}
 

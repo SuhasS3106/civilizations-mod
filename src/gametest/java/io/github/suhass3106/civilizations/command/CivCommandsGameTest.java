@@ -133,6 +133,16 @@ public final class CivCommandsGameTest {
 		context.succeed();
 	}
 
+	@GameTest(environment = "civilizations:sim_advance", setupTicks = 0)
+	public void simAdvanceThreeDaysReachesTheTarget(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		long before = civ(context).state().lastTick;
+		run(context, gamemaster(player), "civ sim advance 3 days");
+		long moved = civ(context).state().lastTick - before;
+		context.assertTrue(moved >= 3L * DAY, "advanced " + moved);
+		context.succeed();
+	}
+
 	@GameTest(setupTicks = 200)
 	public void simAdvanceOneDayCollectsTaxesOnce(GameTestHelper context) throws CommandSyntaxException {
 		ServerPlayer player = player(context);

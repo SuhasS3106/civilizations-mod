@@ -17,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -59,7 +60,7 @@ public final class PlacementService {
 		}
 		PlacedTemplate site = template.get().at(Positions.toPos(origin));
 		Set<Pos> network = civ.roads().network(serverLevel, village);
-		List<Invalid> problems = new java.util.ArrayList<>(PlacementValidator.validate(village, levelDefinition,
+		List<Invalid> problems = new ArrayList<>(PlacementValidator.validate(village, levelDefinition,
 			site.footprint(), site.entrance(), network, definition.get().buffer(), demolishConfirmed));
 		if (PlacementValidator.overlapsOtherVillage(village, civ.state().villages, site.footprint(),
 				definition.get().buffer())) {
