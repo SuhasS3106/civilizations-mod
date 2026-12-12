@@ -23,6 +23,7 @@ public final class Village {
 	}
 
 	public static final int CHRONICLE_SIZE = 20;
+	public static final int LEDGER_DAYS = 7;
 
 	public final int id;
 	public final String name;
@@ -44,6 +45,7 @@ public final class Village {
 	public final List<WorkItem> backlog = new ArrayList<>();
 	public final Map<Integer, Effects> buildingEffects = new TreeMap<>();
 	public final Deque<String> chronicle = new ArrayDeque<>();
+	public final Deque<DayAccount> ledger = new ArrayDeque<>();
 	public final long seed;
 	public int nextId = 1;
 
@@ -52,6 +54,13 @@ public final class Village {
 		this.name = name;
 		this.centre = centre;
 		this.seed = seed;
+	}
+
+	public void recordDay(DayAccount account) {
+		ledger.addLast(account);
+		while (ledger.size() > LEDGER_DAYS) {
+			ledger.removeFirst();
+		}
 	}
 
 	public int newId() {
@@ -84,6 +93,7 @@ public final class Village {
 		v.backlog.addAll(backlog);
 		v.buildingEffects.putAll(buildingEffects);
 		v.chronicle.addAll(chronicle);
+		v.ledger.addAll(ledger);
 		v.nextId = nextId;
 		return v;
 	}
@@ -111,6 +121,7 @@ public final class Village {
 			&& backlog.equals(v.backlog)
 			&& buildingEffects.equals(v.buildingEffects)
 			&& List.copyOf(chronicle).equals(List.copyOf(v.chronicle))
+			&& List.copyOf(ledger).equals(List.copyOf(v.ledger))
 			&& seed == v.seed
 			&& nextId == v.nextId;
 	}

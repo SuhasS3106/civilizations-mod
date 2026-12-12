@@ -41,6 +41,8 @@ class StateCodecsTest {
 		village.reputation.put(hero, -3);
 		village.lastContact.put(ruler, 17L);
 		village.heroes.add(hero);
+		village.recordDay(new io.github.suhass3106.civilizations.sim.DayAccount(1, 4, 2, 3, 1, 4, 12, 8));
+		village.recordDay(new io.github.suhass3106.civilizations.sim.DayAccount(2, 5, 0, 3, 1, 4, 12, 8));
 		Approval approval = new Approval();
 		approval.addEvent("feast", 10, SimConfig.defaults());
 		village.approval = Approval.restore(61.5, Map.of("food", 20.0), approval.events());

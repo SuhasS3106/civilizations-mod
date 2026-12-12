@@ -41,7 +41,11 @@ public final class ConfigMapping {
 			c.demolitionApprovalDrop(),
 			c.demolitionApprovalEvent(),
 			c.childGrowthDays(),
-			c.raidDefendedApproval()
+			c.raidDefendedApproval(),
+			c.moodHappyThreshold(),
+			c.moodHomelessPenalty(),
+			c.moodIdlePenalty(),
+			c.moodHungryPenalty()
 		);
 	}
 

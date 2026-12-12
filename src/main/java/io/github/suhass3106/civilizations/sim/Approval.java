@@ -6,7 +6,7 @@ import java.util.TreeMap;
 
 public final class Approval {
 	public record Event(double amount, int daysLeft, int totalDays) {
-		double current() {
+		public double current() {
 			return amount * daysLeft / totalDays;
 		}
 	}

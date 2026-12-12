@@ -112,7 +112,7 @@ class DailyStepTest {
 	}
 
 	private void run(Village v) {
-		DailyStep.run(v, config, new NameGenerator(v.seed));
+		DailyStep.run(v, config, new NameGenerator(v.seed), 1);
 	}
 
 	@Test

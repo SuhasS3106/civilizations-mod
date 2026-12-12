@@ -61,7 +61,7 @@ public final class Simulation {
 			for (Village v : ruled) {
 				continuousStep(v);
 				if (tick % DAY_TICKS == 0) {
-					DailyStep.run(v, config, new NameGenerator(v.seed));
+					DailyStep.run(v, config, new NameGenerator(v.seed), tick / DAY_TICKS);
 				}
 			}
 		}

@@ -8,16 +8,15 @@ public final class DailyStep {
 	private DailyStep() {
 	}
 
-	public static void run(Village village, SimConfig config, NameGenerator names) {
-		village.treasury.deposit(Taxes.daily(village, config));
-		village.treasury.deposit(config.tradeLevyPerTrader() * count(village, Job.TRADER));
+	public static void run(Village village, SimConfig config, NameGenerator names, long day) {
+		DayAccount account = DailyAccount.compute(village, config, day);
+		village.treasury.deposit(account.taxes());
+		village.treasury.deposit(account.levy());
+		village.treasury.withdrawUpTo(account.paid());
+		village.recordDay(account);
 
-		long employed = village.citizens.stream().filter(c -> c.livingAdult() && c.employed()).count();
-		long upkeepBuildings = village.buildings.stream().filter(b -> !b.legacy()).count();
-		village.treasury.withdrawUpTo(employed * config.wagePerEmployed() + upkeepBuildings * config.upkeepPerBuilding());
-
-		long production = foodProduction(village, config);
-		long consumption = foodConsumption(village, config);
+		long production = account.foodProduced();
+		long consumption = account.foodEaten();
 		village.food = Math.max(0, village.food + production - consumption);
 
 		if (village.approval.value() >= config.emigrationThreshold() && freeBeds(village) > 0 && production > consumption) {
@@ -69,7 +68,7 @@ public final class DailyStep {
 		return beds - village.citizens.stream().filter(c -> !c.dead).count();
 	}
 
-	private static long count(Village village, Job job) {
+	static long count(Village village, Job job) {
 		return village.citizens.stream().filter(c -> c.livingAdult() && c.job == job && !c.striking).count();
 	}
 

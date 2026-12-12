@@ -120,6 +120,18 @@ class SimulationTest {
 	}
 
 	@Test
+	void ledgerFastForwardEquivalence() {
+		CivWorldState once = busyWorld();
+		CivWorldState steps = busyWorld();
+		sim.advance(once, 3 * DAY);
+		for (int day = 1; day <= 3; day++) {
+			sim.advance(steps, day * DAY);
+		}
+		assertEquals(3, once.villages.get(0).ledger.size());
+		assertEquals(List.copyOf(once.villages.get(0).ledger), List.copyOf(steps.villages.get(0).ledger));
+	}
+
+	@Test
 	void uneventSplitsAreEquivalent() {
 		CivWorldState once = busyWorld();
 		CivWorldState steps = busyWorld();

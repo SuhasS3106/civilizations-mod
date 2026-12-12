@@ -27,7 +27,11 @@ public record SimConfig(
 	double demolitionApprovalDrop,
 	double demolitionApprovalEvent,
 	int childGrowthDays,
-	double raidDefendedApproval
+	double raidDefendedApproval,
+	double moodHappyThreshold,
+	double moodHomelessPenalty,
+	double moodIdlePenalty,
+	double moodHungryPenalty
 ) {
 	public record ApprovalWeights(double food, double beds, double employment, double tax, double events) {
 	}
@@ -60,6 +64,10 @@ public record SimConfig(
 			5,
 			-10,
 			1,
+			15,
+			60,
+			15,
+			10,
 			15
 		);
 	}

@@ -23,6 +23,10 @@ See `docs/audit-2026-12-12.md` for the scenarios.
 - **Clock jump:** A forward jump of the overworld clock (`/time add`) runs all missed simulation steps in one tick, with no limit. The server can stop on the watchdog. Limit the forward step in `SimClock.simTime`. (any)
 - **Other villages:** Placement checks only the buildings and jobs of the ruled village. A ruler can build over the buildings of a near village. Reject overlaps with any other village. (any)
 
+## Trader job target has no trade rule
+
+A TRADER job target fills with any citizen that is not a nitwit, also with no trade data. The trader earns the levy with no trades. The royal screen shows the trader target as read-only until the author decides the rule.
+
 ## Builder reach may miss high roof items
 
 The builder stops within `builderReach` (3.5 blocks) of the item. The distance is from the feet. A high roof item (town hall level 2, layer 4) may stay out of reach. The builder then waits for the grace time each time. Not confirmed. Fix: measure the distance from the eye, or walk to a spot below the item.

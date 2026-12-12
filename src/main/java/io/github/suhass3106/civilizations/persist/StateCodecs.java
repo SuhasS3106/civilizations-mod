@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.Approval;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.DayAccount;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
@@ -177,6 +178,17 @@ public final class StateCodecs {
 		return DataResult.success(t);
 	}, Treasury::balance);
 
+	private static final Codec<DayAccount> DAY_ACCOUNT = RecordCodecBuilder.create(i -> i.group(
+		Codec.LONG.fieldOf("day").forGetter(DayAccount::day),
+		Codec.LONG.fieldOf("taxes").forGetter(DayAccount::taxes),
+		Codec.LONG.fieldOf("levy").forGetter(DayAccount::levy),
+		Codec.LONG.fieldOf("wagesOwed").forGetter(DayAccount::wagesOwed),
+		Codec.LONG.fieldOf("upkeepOwed").forGetter(DayAccount::upkeepOwed),
+		Codec.LONG.fieldOf("paid").forGetter(DayAccount::paid),
+		Codec.LONG.fieldOf("foodProduced").forGetter(DayAccount::foodProduced),
+		Codec.LONG.fieldOf("foodEaten").forGetter(DayAccount::foodEaten)
+	).apply(i, DayAccount::new));
+
 	private record VillageCore(int id, String name, Pos centre, long seed, Village.Status status, int buildRadius,
 			double taxRate, long food, int nextId) {
 		static VillageCore of(Village v) {
@@ -189,11 +201,11 @@ public final class StateCodecs {
 			Set<PlayerRef> heroes, Approval approval,
 			Treasury treasury, Stockpile stockpile, List<Citizen> citizens, Map<Job, Integer> jobTargets,
 			List<Building> buildings, List<ConstructionJob> constructionQueue, List<WorkItem> backlog,
-			Map<Integer, Effects> buildingEffects, List<String> chronicle) {
+			Map<Integer, Effects> buildingEffects, List<String> chronicle, List<DayAccount> ledger) {
 		static VillageHoldings of(Village v) {
 			return new VillageHoldings(v.reputation, v.lastContact, v.heroes, v.approval, v.treasury, v.stockpile, v.citizens,
 				v.jobTargets, v.buildings, v.constructionQueue, v.backlog, v.buildingEffects,
-				List.copyOf(v.chronicle));
+				List.copyOf(v.chronicle), List.copyOf(v.ledger));
 		}
 	}
 
@@ -228,7 +240,8 @@ public final class StateCodecs {
 		WORK_ITEM.listOf().optionalFieldOf("backlog", List.of()).forGetter(VillageHoldings::backlog),
 		entries(Codec.INT, DefinitionCodecs.EFFECTS).optionalFieldOf("buildingEffects", Map.of())
 			.forGetter(VillageHoldings::buildingEffects),
-		Codec.STRING.listOf().optionalFieldOf("chronicle", List.of()).forGetter(VillageHoldings::chronicle)
+		Codec.STRING.listOf().optionalFieldOf("chronicle", List.of()).forGetter(VillageHoldings::chronicle),
+		DAY_ACCOUNT.listOf().optionalFieldOf("ledger", List.of()).forGetter(VillageHoldings::ledger)
 	).apply(i, VillageHoldings::new));
 
 	private static Village assemble(VillageCore core, VillageHoldings holdings) {
@@ -251,6 +264,7 @@ public final class StateCodecs {
 		v.backlog.addAll(holdings.backlog());
 		v.buildingEffects.putAll(new TreeMap<>(holdings.buildingEffects()));
 		holdings.chronicle().forEach(v::log);
+		holdings.ledger().forEach(v::recordDay);
 		return v;
 	}
 

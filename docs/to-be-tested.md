@@ -50,3 +50,4 @@ Commits: see `git log` for T1 to T6 (`feat(village): approval event for a defend
 - [ ] Win a raid in an unclaimed village to get Hero of the Village. Expected: the player is eligible to be crowned with reputation 0.
 - [ ] In creative mode, fill the inventory. Sneak and use the bell of your village with an empty hand. Expected: the coins drop at your feet.
 - [ ] Put a building JSON with `"buffer": -1` in a datapack. Run `/reload`. Expected: a log line names the bad file. The other buildings load. The server keeps running.
+- [ ] Note the treasury. Run `/civ sim advance 1 days`. Expected: the treasury changes by taxes plus levy minus wages and upkeep, as before the ledger.
