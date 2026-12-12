@@ -6,6 +6,7 @@
 	"mixins": [
 		"AbstractVillagerMixin",
 		"IronGolemMixin",
+		"RaidMixin",
 		"ServerPlayerMixin"
 	],
 	"injectors": {

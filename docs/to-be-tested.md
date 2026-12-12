@@ -41,3 +41,9 @@ Commits: see `git log` for T1 to T4 (`fix(sim): emigration is not cancelled by g
 - [ ] Put 2 farmers on 1 wheat field. Run `/civ sim advance 1 days` and `/civ debug village`. Expected: food production is 12.
 - [ ] Run `/civ rep set 100` on an unclaimed village and `/civ sim advance 20 days`. Expected: the reputation is below 100.
 - [ ] Run `runClient`. Kill a builder in the middle of its work. Expected: after the respawn, no block appears with no builder near.
+
+## Raid victory, hero, bell, definitions, ledger (queue 4)
+
+Commits: see `git log` for T1 to T6 (`feat(village): approval event for a defended raid` and later).
+
+- [ ] Rule a village. Run `/effect give @s minecraft:bad_omen`. Enter the village and win the raid. Expected: the chronicle shows "raid defended" one time. The events part of the approval shows `raid_defended`.
