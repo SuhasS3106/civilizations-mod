@@ -1,0 +1,165 @@
+package io.github.suhass3106.civilizations.ui.view;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.BuildingCountRequirement;
+import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
+import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
+import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.JobStage;
+import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.construction.WorkItem;
+import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class RealmViewsTest {
+	static final SimConfig CONFIG = SimConfig.defaults();
+
+	static final List<BuildingDefinition> DEFINITIONS = List.of(
+		new BuildingDefinition(Building.HOUSE, "housing", List.of(
+			new LevelDefinition("house", List.of(new CoinsCost(30)), List.of(), new Effects(4, 0, 0, 0, false, 0))), 1),
+		new BuildingDefinition(Building.TOWN_HALL, "government", List.of(
+			new LevelDefinition("hall", List.of(new CoinsCost(50)), List.of(), new Effects(0, 0, 0, 40, true, 0)),
+			new LevelDefinition("hall2", List.of(new CoinsCost(100)),
+				List.of(new BuildingCountRequirement(Building.HOUSE, 2)), new Effects(0, 0, 0, 60, true, 0))), 2));
+
+	static Village village() {
+		Village v = new Village(1, "Ashford", new Pos(0, 64, 0), 42L);
+		v.status = Village.Status.RULED;
+		v.buildRadius = 40;
+		v.treasury.deposit(200);
+		return v;
+	}
+
+	static Building house(Village v, boolean legacy) {
+		Building b = new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0,
+			Set.of(new Pos(5, 64, 5), new Pos(6, 64, 6)), legacy, 4, 0);
+		v.buildings.add(b);
+		return b;
+	}
+
+	static Building townHall(Village v) {
+		Building b = new Building(v.newId(), Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0,
+			Set.of(new Pos(0, 64, 0)), false, 0, 0);
+		v.buildings.add(b);
+		return b;
+	}
+
+	static ViewPart.MapPart map() {
+		return new ViewPart.MapPart(1, -10, -10, 3, new byte[9]);
+	}
+
+	static RealmView view(Village v) {
+		return RealmViews.build(v, "medieval", CONFIG, DEFINITIONS, true, List.of(), map(), 3);
+	}
+
+	@Test
+	void buildChangesNothing() {
+		Village v = village();
+		Building b = house(v, false);
+		townHall(v);
+		Citizen c = new Citizen(v.newId(), "A", false, false);
+		c.job = Job.BUILDER;
+		v.citizens.add(c);
+		v.jobTargets.put(Job.BUILDER, 1);
+		v.constructionQueue.add(new ConstructionJob(9, ConstructionJob.Type.UPGRADE, b, Effects.NONE,
+			List.of(new WorkItem(WorkKind.PLACE, new Pos(1, 65, 1), "minecraft:stone", 1.0))));
+		v.log("civilizations:house finished");
+		Village before = v.copy();
+		view(v);
+		assertEquals(before, v);
+	}
+
+	@Test
+	void headerNumbers() {
+		Village v = village();
+		Building b = house(v, false);
+		Citizen c = new Citizen(v.newId(), "A", false, false);
+		v.citizens.add(c);
+		v.constructionQueue.add(new ConstructionJob(9, ConstructionJob.Type.BUILD, b, Effects.NONE,
+			List.of(new WorkItem(WorkKind.PLACE, new Pos(1, 65, 1), "minecraft:stone", 1.0))));
+		v.log("first");
+		v.log("last");
+		ViewPart.Header header = view(v).header();
+		assertEquals(200, header.coins());
+		assertEquals(1, header.living());
+		assertEquals(4, header.beds());
+		assertEquals(40, header.radius());
+		assertEquals(Optional.of(JobStage.BUILDING), header.stage());
+		assertEquals("last", header.chronicle().getLast());
+	}
+
+	@Test
+	void deadCitizensAreNotListed() {
+		Village v = village();
+		Citizen alive = new Citizen(v.newId(), "A", false, false);
+		Citizen dead = new Citizen(v.newId(), "D", false, false);
+		dead.dead = true;
+		v.citizens.add(dead);
+		v.citizens.add(alive);
+		List<ViewPart.CitizenRow> rows = view(v).citizens().rows();
+		assertEquals(1, rows.size());
+		assertEquals(alive.id, rows.get(0).id());
+	}
+
+	@Test
+	void houseAffordability() {
+		Village poor = village();
+		poor.treasury.withdraw(171);
+		assertEquals(29, poor.treasury.balance());
+		assertFalse(houseEntry(view(poor)).affordable());
+		Village exact = village();
+		exact.treasury.withdraw(170);
+		assertEquals(30, exact.treasury.balance());
+		assertTrue(houseEntry(view(exact)).affordable());
+	}
+
+	private static ViewPart.CatalogueEntry houseEntry(RealmView view) {
+		return view.build().catalogue().stream().filter(e -> e.id().equals(Building.HOUSE)).findFirst().orElseThrow();
+	}
+
+	@Test
+	void legacyIsNotUpgradable() {
+		Village v = village();
+		Building hall = new Building(v.newId(), Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), true, 0, 0);
+		v.buildings.add(hall);
+		house(v, true);
+		house(v, true);
+		assertFalse(view(v).build().buildings().get(0).upgradable());
+	}
+
+	@Test
+	void busyBuildingIsMarked() {
+		Village v = village();
+		Building hall = townHall(v);
+		v.constructionQueue.add(new ConstructionJob(9, ConstructionJob.Type.UPGRADE, hall, Effects.NONE, List.of()));
+		assertTrue(view(v).build().buildings().get(0).busy());
+	}
+
+	@Test
+	void upgradeShowsMissingRequirement() {
+		Village v = village();
+		townHall(v);
+		house(v, false);
+		ViewPart.BuildingRow row = view(v).build().buildings().stream()
+			.filter(b -> b.definitionId().equals(Building.TOWN_HALL)).findFirst().orElseThrow();
+		assertEquals(List.of(new ViewPart.RequirementRow(Building.HOUSE, 2, 1)), row.next().orElseThrow().requirements());
+		assertFalse(row.upgradable());
+		house(v, false);
+		ViewPart.BuildingRow after = view(v).build().buildings().stream()
+			.filter(b -> b.definitionId().equals(Building.TOWN_HALL)).findFirst().orElseThrow();
+		assertTrue(after.upgradable());
+	}
+}

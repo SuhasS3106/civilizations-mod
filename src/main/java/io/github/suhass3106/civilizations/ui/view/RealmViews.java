@@ -1,0 +1,173 @@
+package io.github.suhass3106.civilizations.ui.view;
+
+import io.github.suhass3106.civilizations.sim.ApprovalBreakdown;
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.DailyAccount;
+import io.github.suhass3106.civilizations.sim.DailyStep;
+import io.github.suhass3106.civilizations.sim.DayAccount;
+import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Mood;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.BuildingCountRequirement;
+import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
+import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
+import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
+import io.github.suhass3106.civilizations.sim.construction.JobStage;
+import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.construction.Requirement;
+import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+
+public final class RealmViews {
+	private RealmViews() {
+	}
+
+	public static RealmView build(Village village, String era, SimConfig config, Collection<BuildingDefinition> definitions,
+			boolean seatIsBell, List<ViewPart.Marker> citizenMarkers, ViewPart.MapPart map, long day) {
+		Map<String, BuildingDefinition> byId = new HashMap<>();
+		definitions.forEach(d -> byId.put(d.id(), d));
+		return new RealmView(
+			header(village, era, config),
+			citizens(village, config),
+			buildPart(village, definitions, byId),
+			treasury(village, config, seatIsBell, day),
+			new ViewPart.ApprovalPart(village.approval.value(), ApprovalBreakdown.of(village.approval, config),
+				config.strikeThreshold(), config.emigrationThreshold()),
+			markers(village, citizenMarkers),
+			map);
+	}
+
+	private static ViewPart.Header header(Village village, String era, SimConfig config) {
+		int living = (int) village.citizens.stream().filter(c -> !c.dead).count();
+		int beds = village.buildings.stream().mapToInt(Building::beds).sum();
+		Optional<JobStage> stage = village.constructionQueue.stream().findFirst().map(JobStage::of);
+		long delta = DailyStep.foodProduction(village, config) - DailyStep.foodConsumption(village, config);
+		return new ViewPart.Header(village.name, era, village.treasury.balance(), village.approval.value(),
+			village.food, delta, living, beds, village.buildRadius, stage, List.copyOf(village.chronicle));
+	}
+
+	private static ViewPart.CitizensPart citizens(Village village, SimConfig config) {
+		List<ViewPart.CitizenRow> rows = village.citizens.stream()
+			.filter(c -> !c.dead)
+			.sorted(Comparator.comparingInt(c -> c.id))
+			.map(c -> row(c, village, config))
+			.toList();
+		return new ViewPart.CitizensPart(copyTargets(village), rows);
+	}
+
+	private static Map<Job, Integer> copyTargets(Village village) {
+		Map<Job, Integer> targets = new EnumMap<>(Job.class);
+		targets.putAll(village.jobTargets);
+		return targets;
+	}
+
+	private static ViewPart.CitizenRow row(Citizen c, Village village, SimConfig config) {
+		return new ViewPart.CitizenRow(c.id, c.name, c.job, Optional.ofNullable(c.jobOverride), c.child, c.striking,
+			Mood.of(c, village, config), Optional.ofNullable(c.homeBuildingId));
+	}
+
+	private static ViewPart.BuildPart buildPart(Village village, Collection<BuildingDefinition> definitions,
+			Map<String, BuildingDefinition> byId) {
+		List<ViewPart.CatalogueEntry> catalogue = definitions.stream()
+			.sorted(Comparator.comparing(BuildingDefinition::id))
+			.flatMap(d -> d.level(1).stream().map(level -> entry(village, d, level)))
+			.toList();
+		List<ViewPart.JobRow> jobs = village.constructionQueue.stream().map(RealmViews::jobRow).toList();
+		List<ViewPart.BuildingRow> buildings = village.buildings.stream()
+			.sorted(Comparator.comparingInt(Building::id))
+			.map(b -> buildingRow(village, b, byId.get(b.definitionId())))
+			.toList();
+		return new ViewPart.BuildPart(catalogue, jobs, buildings);
+	}
+
+	private static ViewPart.CatalogueEntry entry(Village village, BuildingDefinition definition, LevelDefinition level) {
+		return new ViewPart.CatalogueEntry(definition.id(), definition.category(), cost(level),
+			requirements(village, level), affordable(village, level), level.effects());
+	}
+
+	private static ViewPart.JobRow jobRow(ConstructionJob job) {
+		return new ViewPart.JobRow(job.id, job.type.name(), job.target.definitionId(), job.target.level(),
+			JobStage.of(job), job.nextIndex(), job.items().size());
+	}
+
+	private static ViewPart.BuildingRow buildingRow(Village village, Building building, BuildingDefinition definition) {
+		boolean busy = village.constructionQueue.stream().anyMatch(j -> j.target.id() == building.id());
+		Optional<LevelDefinition> nextLevel = definition == null
+			? Optional.empty()
+			: definition.level(building.level() + 1);
+		Optional<ViewPart.NextLevel> next = nextLevel.map(level ->
+			new ViewPart.NextLevel(cost(level), requirements(village, level), affordable(village, level)));
+		boolean upgradable = !building.legacy()
+			&& !busy
+			&& nextLevel.isPresent()
+			&& PlacementValidator.requirementsMet(village, nextLevel.get())
+			&& affordable(village, nextLevel.get());
+		return new ViewPart.BuildingRow(building.id(), building.definitionId(), building.level(), building.legacy(),
+			busy, next, upgradable);
+	}
+
+	private static long cost(LevelDefinition level) {
+		return level.cost().stream().mapToLong(c -> ((CoinsCost) c).amount()).sum();
+	}
+
+	private static boolean affordable(Village village, LevelDefinition level) {
+		return level.cost().stream().allMatch(c -> c.canPay(village));
+	}
+
+	private static List<ViewPart.RequirementRow> requirements(Village village, LevelDefinition level) {
+		return level.requires().stream().map(r -> requirementRow(village, r)).toList();
+	}
+
+	private static ViewPart.RequirementRow requirementRow(Village village, Requirement requirement) {
+		BuildingCountRequirement count = (BuildingCountRequirement) requirement;
+		int have = (int) village.buildings.stream().filter(b -> b.definitionId().equals(count.building())).count();
+		return new ViewPart.RequirementRow(count.building(), count.min(), have);
+	}
+
+	private static ViewPart.TreasuryPart treasury(Village village, SimConfig config, boolean seatIsBell, long day) {
+		DayAccount forecast = DailyAccount.compute(village, config, day + 1);
+		return new ViewPart.TreasuryPart(village.treasury.balance(), village.taxRate, forecast,
+			List.copyOf(village.ledger), new TreeMap<>(village.stockpile.counts()), village.stockpile.capacity(),
+			config.emeraldRate(), seatIsBell);
+	}
+
+	private static ViewPart.MarkersPart markers(Village village, List<ViewPart.Marker> citizenMarkers) {
+		List<ViewPart.Outline> outlines = new ArrayList<>();
+		village.buildings.stream().sorted(Comparator.comparingInt(Building::id))
+			.forEach(b -> outlines.add(outline(b, false)));
+		village.constructionQueue.forEach(j -> outlines.add(outline(j.target, true)));
+		return new ViewPart.MarkersPart(village.centre, village.buildRadius, List.copyOf(outlines),
+			List.copyOf(citizenMarkers));
+	}
+
+	private static ViewPart.Outline outline(Building building, boolean site) {
+		int minX = Integer.MAX_VALUE;
+		int minZ = Integer.MAX_VALUE;
+		int maxX = Integer.MIN_VALUE;
+		int maxZ = Integer.MIN_VALUE;
+		for (Pos p : building.footprint()) {
+			minX = Math.min(minX, p.x());
+			minZ = Math.min(minZ, p.z());
+			maxX = Math.max(maxX, p.x());
+			maxZ = Math.max(maxZ, p.z());
+		}
+		if (building.footprint().isEmpty()) {
+			minX = building.origin().x();
+			maxX = minX;
+			minZ = building.origin().z();
+			maxZ = minZ;
+		}
+		return new ViewPart.Outline(building.id(), building.definitionId(), minX, minZ, maxX, maxZ, site);
+	}
+}

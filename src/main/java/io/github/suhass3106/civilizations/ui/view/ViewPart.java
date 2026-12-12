@@ -1,0 +1,100 @@
+package io.github.suhass3106.civilizations.ui.view;
+
+import io.github.suhass3106.civilizations.sim.ApprovalBreakdown;
+import io.github.suhass3106.civilizations.sim.DayAccount;
+import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Mood;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.JobStage;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+public sealed interface ViewPart {
+	record Header(
+		String villageName,
+		String era,
+		long coins,
+		double approval,
+		long food,
+		long foodDelta,
+		int living,
+		int beds,
+		int radius,
+		Optional<JobStage> stage,
+		List<String> chronicle
+	) implements ViewPart {
+	}
+
+	record CitizenRow(int id, String name, Job job, Optional<Job> override, boolean child, boolean striking,
+			Mood mood, Optional<Integer> home) {
+	}
+
+	record CitizensPart(Map<Job, Integer> targets, List<CitizenRow> rows) implements ViewPart {
+	}
+
+	record RequirementRow(String building, int min, int have) {
+	}
+
+	record CatalogueEntry(String id, String category, long cost, List<RequirementRow> requirements,
+			boolean affordable, Effects effects) {
+	}
+
+	record JobRow(int id, String type, String definitionId, int level, JobStage stage, int next, int total) {
+	}
+
+	record NextLevel(long cost, List<RequirementRow> requirements, boolean affordable) {
+	}
+
+	record BuildingRow(int id, String definitionId, int level, boolean legacy, boolean busy,
+			Optional<NextLevel> next, boolean upgradable) {
+	}
+
+	record BuildPart(List<CatalogueEntry> catalogue, List<JobRow> jobs, List<BuildingRow> buildings)
+			implements ViewPart {
+	}
+
+	record TreasuryPart(
+		long balance,
+		double taxRate,
+		DayAccount forecast,
+		List<DayAccount> ledger,
+		Map<String, Long> stockpile,
+		long capacity,
+		long emeraldRate,
+		boolean seatIsBell
+	) implements ViewPart {
+	}
+
+	record ApprovalPart(double value, ApprovalBreakdown breakdown, double strikeThreshold,
+			double emigrationThreshold) implements ViewPart {
+	}
+
+	record Outline(int id, String definitionId, int minX, int minZ, int maxX, int maxZ, boolean site) {
+	}
+
+	record Marker(int x, int z, Job job) {
+	}
+
+	record MarkersPart(Pos centre, int radius, List<Outline> buildings, List<Marker> citizens)
+			implements ViewPart {
+	}
+
+	record MapPart(int revision, int minX, int minZ, int size, byte[] colours) implements ViewPart {
+		@Override
+		public boolean equals(Object o) {
+			return o instanceof MapPart m
+				&& revision == m.revision
+				&& minX == m.minX
+				&& minZ == m.minZ
+				&& size == m.size;
+		}
+
+		@Override
+		public int hashCode() {
+			return Arrays.hashCode(new int[] {revision, minX, minZ, size});
+		}
+	}
+}

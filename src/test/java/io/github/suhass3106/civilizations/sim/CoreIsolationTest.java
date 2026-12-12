@@ -12,18 +12,21 @@ import org.junit.jupiter.api.Test;
 
 class CoreIsolationTest {
 	private static final Path SIM = Path.of("src/main/java/io/github/suhass3106/civilizations/sim");
+	private static final Path VIEW = Path.of("src/main/java/io/github/suhass3106/civilizations/ui/view");
 
 	@Test
 	void simCoreHasNoMinecraftImports() throws IOException {
-		assertTrue(Files.isDirectory(SIM));
-		List<String> offenders;
-		try (Stream<Path> files = Files.walk(SIM)) {
-			offenders = files.filter(p -> p.toString().endsWith(".java"))
-				.filter(CoreIsolationTest::importsGame)
-				.map(Path::toString)
-				.toList();
+		for (Path root : List.of(SIM, VIEW)) {
+			assertTrue(Files.isDirectory(root));
+			List<String> offenders;
+			try (Stream<Path> files = Files.walk(root)) {
+				offenders = files.filter(p -> p.toString().endsWith(".java"))
+					.filter(CoreIsolationTest::importsGame)
+					.map(Path::toString)
+					.toList();
+			}
+			assertEquals(List.of(), offenders);
 		}
-		assertEquals(List.of(), offenders);
 	}
 
 	private static boolean importsGame(Path file) {

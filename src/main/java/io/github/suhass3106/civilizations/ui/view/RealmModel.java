@@ -1,0 +1,64 @@
+package io.github.suhass3106.civilizations.ui.view;
+
+import java.util.List;
+import java.util.Optional;
+
+public final class RealmModel {
+	private boolean open;
+	private long version;
+	private ViewPart.Header header;
+	private ViewPart.CitizensPart citizens;
+	private ViewPart.BuildPart build;
+	private ViewPart.TreasuryPart treasury;
+	private ViewPart.ApprovalPart approval;
+	private ViewPart.MarkersPart markers;
+	private ViewPart.MapPart map;
+
+	public void apply(boolean full, List<ViewPart> parts) {
+		if (!full && !open) {
+			return;
+		}
+		if (full) {
+			open = true;
+		}
+		for (ViewPart part : parts) {
+			store(part);
+		}
+		version++;
+	}
+
+	public void close() {
+		open = false;
+		header = null;
+		citizens = null;
+		build = null;
+		treasury = null;
+		approval = null;
+		markers = null;
+		map = null;
+	}
+
+	public long version() {
+		return version;
+	}
+
+	public Optional<RealmView> view() {
+		if (!open || header == null || citizens == null || build == null || treasury == null
+			|| approval == null || markers == null || map == null) {
+			return Optional.empty();
+		}
+		return Optional.of(new RealmView(header, citizens, build, treasury, approval, markers, map));
+	}
+
+	private void store(ViewPart part) {
+		switch (part) {
+			case ViewPart.Header p -> header = p;
+			case ViewPart.CitizensPart p -> citizens = p;
+			case ViewPart.BuildPart p -> build = p;
+			case ViewPart.TreasuryPart p -> treasury = p;
+			case ViewPart.ApprovalPart p -> approval = p;
+			case ViewPart.MarkersPart p -> markers = p;
+			case ViewPart.MapPart p -> map = p;
+		}
+	}
+}
