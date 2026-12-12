@@ -39,10 +39,11 @@ public final class NearWork {
 	}
 
 	public void reached(int citizenId) {
-		for (int i = 0; i < claims.size(); i++) {
+		for (int i = claims.size() - 1; i >= 0; i--) {
 			Claim c = claims.get(i);
 			if (c.citizenId() == citizenId) {
 				claims.set(i, new Claim(c.citizenId(), c.since(), true));
+				return;
 			}
 		}
 	}

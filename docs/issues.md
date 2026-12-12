@@ -35,10 +35,6 @@ See `docs/audit-2026-12-12.md` for the scenarios.
 
 The builder stops within `builderReach` (3.5 blocks) of the item. The distance is from the feet. A high roof item (town hall level 2, layer 4) may stay out of reach. The builder then waits for the grace time each time. Not confirmed. Fix: measure the distance from the eye, or walk to a spot below the item.
 
-## Reached flag marks old claims
-
-`NearWork.reached(citizenId)` marks every claim of the citizen. After a body respawn, the old claim can be marked reached with no body at the item. Fix: pass the index of the current task.
-
 ## Rare behaviour test stalls
 
 After ADR 0009, `BehaviourGameTest` still fails about 1 run in 8. Two cases were seen. In `farmingChangesNoBlocks` the body stops about 1.5 blocks from its start with a path still active. In `zombieBehindWallDoesNotWakeSleeper` the body does not sleep for 60 ticks in time. The cause is not found. The failure messages now show the position and the state. Fix: when a failure shows, check what block or entity is at the body.

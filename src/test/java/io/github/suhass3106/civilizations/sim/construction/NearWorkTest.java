@@ -26,6 +26,18 @@ class NearWorkTest {
 	}
 
 	@Test
+	void reachedMarksOnlyTheCurrentClaim() {
+		NearWork work = new NearWork();
+		work.assign(List.of(3), 4, 0, i -> false);
+		work.assign(List.of(3), 4, 0, i -> false);
+		work.reached(3);
+		assertEquals(0, work.ready(0, 300));
+		assertEquals(2, work.ready(300, 300));
+		assertEquals(false, work.claims().get(0).reached());
+		assertEquals(true, work.claims().get(1).reached());
+	}
+
+	@Test
 	void graceForcesTheItem() {
 		NearWork work = new NearWork();
 		work.assign(List.of(3), 1, 100, i -> false);
