@@ -1,5 +1,6 @@
 {
 	"item.civilizations.crown": "Crown",
+	"entity.civilizations.citizen": "Citizen",
 	"civilizations.treasury.balance": "Treasury: %s crowns",
 	"civilizations.command.no_village_with_id": "no village with id %s",
 	"civilizations.command.no_village_nearby": "no village nearby",
