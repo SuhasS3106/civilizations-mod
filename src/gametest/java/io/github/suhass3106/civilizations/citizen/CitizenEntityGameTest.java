@@ -1,7 +1,13 @@
 package io.github.suhass3106.civilizations.citizen;
 
 import io.github.suhass3106.civilizations.sim.Citizen;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.world.level.block.Blocks;
 import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.world.CivServer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -129,17 +135,34 @@ public final class CitizenEntityGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 1300)
 	public void citizensDoNotBreed(GameTestHelper context) {
-		CitizenEntity first = spawn(context, 2, 2);
-		CitizenEntity second = spawn(context, 3, 3);
-		for (CitizenEntity body : new CitizenEntity[] {first, second}) {
-			body.show(record(Job.IDLE));
-			body.getInventory().addItem(new ItemStack(Items.BREAD, 12));
+		ServerLevel level = context.getLevel();
+		BlockPos base = context.absolutePos(BlockPos.ZERO);
+		for (int x = -2; x <= 12; x++) {
+			for (int z = -2; z <= 12; z++) {
+				level.setBlock(base.offset(x, 0, z), Blocks.STONE.defaultBlockState(), 2);
+			}
 		}
-		AABB area = new AABB(context.absolutePos(BlockPos.ZERO)).inflate(48);
+		Village village = TestVillages.contented(level.getServer(), 9390,
+			new Pos(base.getX(), base.getY() + 1, base.getZ()));
+		List<CitizenEntity> bodies = new ArrayList<>();
+		for (int i = 1; i <= 2; i++) {
+			Citizen record = new Citizen(i, "Pen", false, false);
+			village.citizens.add(record);
+			CitizenEntity body = CivEntities.CITIZEN.create(level, EntitySpawnReason.EVENT);
+			body.bind(village.id, record.id);
+			body.setPos(base.getX() + 2.5 + i, base.getY() + 1, base.getZ() + 2.5);
+			body.setPersistenceRequired();
+			level.addFreshEntity(body);
+			body.getInventory().addItem(new ItemStack(Items.BREAD, 12));
+			bodies.add(body);
+		}
+		AABB area = new AABB(base).inflate(48);
 		context.runAfterDelay(1200, () -> {
-			var found = context.getLevel().getEntitiesOfClass(CitizenEntity.class, area);
-			context.assertTrue(first.isAlive() && second.isAlive(), "both alive");
+			var found = level.getEntitiesOfClass(CitizenEntity.class, area).stream()
+				.filter(b -> b.villageId() == village.id).toList();
+			context.assertValueEqual(found.size(), 2, "citizens ");
 			context.assertTrue(found.stream().noneMatch(CitizenEntity::isBaby), "no baby");
+			CivServer.get(level.getServer()).state().villages.remove(village);
 			context.succeed();
 		});
 	}

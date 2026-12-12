@@ -1,0 +1,181 @@
+package io.github.suhass3106.civilizations.citizen;
+
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.world.CivServer;
+import java.util.Set;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.item.trading.MerchantOffers;
+import io.github.suhass3106.civilizations.construction.BlockStrings;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+
+public final class CitizenBodiesGameTest {
+	private static final int FIRST_ID = 9301;
+
+	private static BlockState bed(String part) {
+		return BlockStrings.parse("minecraft:red_bed[facing=north,occupied=false,part=" + part + "]").orElseThrow();
+	}
+
+	private static void floor(GameTestHelper context) {
+		ServerLevel level = context.getLevel();
+		BlockPos base = context.absolutePos(BlockPos.ZERO);
+		for (int x = -2; x <= 20; x++) {
+			for (int z = -2; z <= 20; z++) {
+				level.setBlock(base.offset(x, 0, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+			}
+		}
+	}
+
+	private static Village village(GameTestHelper context, int id) {
+		floor(context);
+		BlockPos centre = context.absolutePos(new BlockPos(8, 1, 8));
+		return TestVillages.contented(context.getLevel().getServer(), id,
+			new Pos(centre.getX(), centre.getY(), centre.getZ()));
+	}
+
+	private static Citizen citizen(Village village, Job job) {
+		Citizen citizen = new Citizen(village.newId(), "Ann", false, false);
+		citizen.job = job;
+		village.citizens.add(citizen);
+		return citizen;
+	}
+
+	private static void forget(GameTestHelper context, Village village) {
+		CivServer.get(context.getLevel().getServer()).state().villages.remove(village);
+	}
+
+	private static CitizenEntity body(GameTestHelper context, Village village, Citizen citizen, int x) {
+		ServerLevel level = context.getLevel();
+		CitizenEntity body = CivEntities.CITIZEN.create(level, EntitySpawnReason.EVENT);
+		body.bind(village.id, citizen.id);
+		BlockPos pos = context.absolutePos(new BlockPos(x, 1, 2));
+		body.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+		body.setPersistenceRequired();
+		level.addFreshEntity(body);
+		return body;
+	}
+
+	private static int count(GameTestHelper context, Village village, Citizen citizen) {
+		AABB area = new AABB(context.absolutePos(BlockPos.ZERO)).inflate(48);
+		return (int) context.getLevel().getEntitiesOfClass(CitizenEntity.class, area).stream()
+			.filter(b -> b.villageId() == village.id && b.citizenId() == citizen.id && b.isAlive())
+			.count();
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 300)
+	public void missingBodyRespawnsAfterDelay(GameTestHelper context) {
+		Village village = village(context, FIRST_ID);
+		Citizen citizen = citizen(village, Job.BUILDER);
+		context.runAfterDelay(60, () -> context.assertValueEqual(count(context, village, citizen), 0, "bodies at 60"));
+		context.runAfterDelay(200, () -> {
+			context.assertValueEqual(count(context, village, citizen), 1, "bodies at 200");
+			CitizenEntity found = CivServer.get(context.getLevel().getServer()).bodies()
+				.body(village.id, citizen.id).orElseThrow();
+			double distance = Math.hypot(found.getX() - village.centre.x() - 0.5, found.getZ() - village.centre.z() - 0.5);
+			context.assertTrue(distance <= 6, "near the centre: " + distance);
+			forget(context, village);
+			context.succeed();
+		});
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 100)
+	public void duplicateOnLoadIsDiscarded(GameTestHelper context) {
+		Village village = village(context, FIRST_ID + 1);
+		Citizen citizen = citizen(village, Job.BUILDER);
+		CitizenEntity first = body(context, village, citizen, 2);
+		CitizenEntity second = body(context, village, citizen, 3);
+		context.runAfterDelay(5, () -> {
+			context.assertTrue(first.isAlive() && second.isRemoved(), "only the first body stays");
+			forget(context, village);
+			context.succeed();
+		});
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 100)
+	public void bodyOfRemovedRecordIsDiscarded(GameTestHelper context) {
+		Village village = village(context, FIRST_ID + 2);
+		Citizen citizen = citizen(village, Job.BUILDER);
+		CitizenEntity body = body(context, village, citizen, 2);
+		village.citizens.remove(citizen);
+		context.runAfterDelay(30, () -> {
+			context.assertTrue(body.isRemoved(), "body removed");
+			forget(context, village);
+			context.succeed();
+		});
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 400)
+	public void deathMarksRecordDead(GameTestHelper context) {
+		Village village = village(context, FIRST_ID + 3);
+		Citizen citizen = citizen(village, Job.BUILDER);
+		CitizenEntity body = body(context, village, citizen, 2);
+		context.runAfterDelay(5, () -> body.kill(context.getLevel()));
+		context.runAfterDelay(300, () -> {
+			context.assertTrue(citizen.dead, "record dead");
+			context.assertValueEqual(village.chronicle.getLast(), "Ann died", "chronicle");
+			context.assertValueEqual(count(context, village, citizen), 0, "no new body");
+			forget(context, village);
+			context.succeed();
+		});
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 300)
+	public void respawnsInOwnBed(GameTestHelper context) {
+		Village village = village(context, FIRST_ID + 4);
+		Citizen citizen = citizen(village, Job.BUILDER);
+		BlockPos head = context.absolutePos(new BlockPos(12, 1, 12));
+		BlockPos foot = head.relative(Direction.SOUTH);
+		ServerLevel level = context.getLevel();
+		level.setBlock(foot, bed("foot"), 3);
+		level.setBlock(head, bed("head"), 3);
+		Pos origin = new Pos(head.getX() - 1, head.getY(), head.getZ() - 1);
+		Set<Pos> footprint = Set.of(new Pos(head.getX(), head.getY(), head.getZ()),
+			new Pos(foot.getX(), foot.getY(), foot.getZ()));
+		village.buildings.add(new Building(village.newId(), Building.HOUSE, 1, origin, 0, footprint, false, 1, 0));
+		citizen.homeBuildingId = village.buildings.get(village.buildings.size() - 1).id();
+		context.runAfterDelay(250, () -> {
+			CitizenEntity found = CivServer.get(level.getServer()).bodies().body(village.id, citizen.id)
+				.orElseThrow();
+			context.assertTrue(Math.hypot(found.getX() - head.getX() - 0.5, found.getZ() - head.getZ() - 0.5) <= 3,
+				"near the bed");
+			forget(context, village);
+			context.succeed();
+		});
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 100)
+	public void traderDataIsStoredOnUnload(GameTestHelper context) {
+		ServerLevel level = context.getLevel();
+		Village village = village(context, FIRST_ID + 5);
+		Citizen citizen = citizen(village, Job.TRADER);
+		Villager source = EntityTypes.VILLAGER.spawn(level, context.absolutePos(new BlockPos(5, 1, 5)),
+			EntitySpawnReason.COMMAND);
+		source.setVillagerData(source.getVillagerData().withProfession(level.registryAccess(),
+			VillagerProfession.LIBRARIAN));
+		source.getOffers();
+		citizen.tradeData = TradeData.of(source).encode(level.registryAccess());
+		CitizenEntity body = body(context, village, citizen, 2);
+		context.runAfterDelay(3, () -> {
+			body.getOffers().get(0).increaseUses();
+			body.discard();
+		});
+		context.runAfterDelay(10, () -> {
+			MerchantOffers stored = TradeData.decode(citizen.tradeData, level.registryAccess()).orElseThrow().offers();
+			context.assertValueEqual(stored.get(0).getUses(), 1, "uses stored");
+			forget(context, village);
+			context.succeed();
+		});
+	}
+}

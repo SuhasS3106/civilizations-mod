@@ -49,6 +49,7 @@ fabricApi {
 tasks.named('runGameTest') {
 	doFirst {
 		def runDirectory = layout.buildDirectory.dir('run/gameTest').get().asFile
+		new File(runDirectory, 'world').deleteDir()
 		runDirectory.mkdirs()
 		new File(runDirectory, 'eula.txt').text = 'eula=true\n'
 	}

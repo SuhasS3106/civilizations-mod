@@ -80,6 +80,8 @@ public class CivConfigModel {
 	public int nearCatchUpThreshold = 64;
 	@RangeConstraint(min = 1, max = 1000)
 	public int nearCatchUpSpeed = 4;
+	@RangeConstraint(min = 0, max = 100000)
+	public int bodyRespawnDelayTicks = 100;
 
 	public static class ApprovalWeights {
 		public double food = 25;

@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.world;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.citizen.CitizenBodies;
 import io.github.suhass3106.civilizations.config.CivConfig;
 import io.github.suhass3106.civilizations.construction.Templates;
 import io.github.suhass3106.civilizations.construction.WorldRoads;
@@ -35,12 +36,15 @@ public final class CivServer {
 	private final WorldRoads roads;
 	private final int visibleRadius;
 	private final ExecutionSettings executionSettings;
+	private final int bodyRespawnDelayTicks;
+	private final CitizenBodies bodies = new CitizenBodies();
 
 	private CivServer(MinecraftServer server, CivSavedData data, CivConfig settings) {
 		this.data = data;
 		this.templates = new Templates(server);
 		this.roads = new WorldRoads(Set.copyOf(settings.pathBlocks()));
 		this.visibleRadius = settings.visibleRadius();
+		this.bodyRespawnDelayTicks = settings.bodyRespawnDelayTicks();
 		this.executionSettings = ConfigMapping.executionSettings(settings);
 		this.config = ConfigMapping.simConfig(settings);
 		this.reputationAmounts = ConfigMapping.reputationAmounts(settings);
@@ -79,6 +83,14 @@ public final class CivServer {
 
 	public WorldRoads roads() {
 		return roads;
+	}
+
+	public CitizenBodies bodies() {
+		return bodies;
+	}
+
+	public int bodyRespawnDelayTicks() {
+		return bodyRespawnDelayTicks;
 	}
 
 	public int visibleRadius() {

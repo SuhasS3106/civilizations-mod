@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations;
 
+import io.github.suhass3106.civilizations.citizen.CitizenBodies;
 import io.github.suhass3106.civilizations.citizen.CivEntities;
 import io.github.suhass3106.civilizations.command.CivCommands;
 import io.github.suhass3106.civilizations.command.DebugOverlay;
@@ -31,6 +32,7 @@ public final class CivilizationsMod implements ModInitializer {
 			Identifier.fromNamespaceAndPath(MOD_ID, "civ_building"), DEFINITIONS);
 		CivItems.register();
 		CivEntities.register();
+		CitizenBodies.register();
 		SeatInteraction.register();
 		CivPayloads.register();
 		PlacementPayloadHandler.register();

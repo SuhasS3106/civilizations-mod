@@ -1,0 +1,190 @@
+package io.github.suhass3106.civilizations.citizen;
+
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.Homes;
+import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.Positions;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.ChunkPos;
+
+public final class CitizenBodies {
+	private static final int TICK_INTERVAL = 20;
+
+	private final Map<Long, CitizenEntity> bodies = new HashMap<>();
+	private final Map<Long, Integer> missingTicks = new HashMap<>();
+
+	public static void register() {
+		ServerEntityEvents.ENTITY_LOAD.register(CitizenBodies::load);
+		ServerEntityEvents.ENTITY_UNLOAD.register(CitizenBodies::unload);
+		ServerTickEvents.END_SERVER_TICK.register(CitizenBodies::tick);
+		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+			if (entity instanceof CitizenEntity body && entity.level() instanceof ServerLevel level) {
+				die(CivServer.get(level.getServer()), body);
+			}
+		});
+	}
+
+	private static long key(int villageId, int citizenId) {
+		return ((long) villageId << 32) | (citizenId & 0xFFFFFFFFL);
+	}
+
+	public Optional<CitizenEntity> body(int villageId, int citizenId) {
+		return Optional.ofNullable(bodies.get(key(villageId, citizenId)));
+	}
+
+	public void registerBody(CitizenEntity body) {
+		bodies.put(key(body.villageId(), body.citizenId()), body);
+	}
+
+	private static Optional<Citizen> record(CivServer civ, int villageId, int citizenId) {
+		return Villages.byId(civ.state(), villageId).filter(v -> v.status == Village.Status.RULED)
+			.flatMap(v -> v.citizens.stream().filter(c -> c.id == citizenId).findFirst());
+	}
+
+	private static void load(Entity entity, ServerLevel level) {
+		if (!(entity instanceof CitizenEntity body)) {
+			return;
+		}
+		CivServer civ = CivServer.get(level.getServer());
+		Optional<Citizen> record = record(civ, body.villageId(), body.citizenId());
+		if (record.isEmpty() || record.get().dead) {
+			body.discard();
+			return;
+		}
+		CitizenBodies registry = civ.bodies();
+		CitizenEntity known = registry.bodies.get(key(body.villageId(), body.citizenId()));
+		if (known != null && known != body && !known.isRemoved()) {
+			body.discard();
+			return;
+		}
+		registry.registerBody(body);
+		body.show(record.get());
+	}
+
+	private static void unload(Entity entity, ServerLevel level) {
+		if (!(entity instanceof CitizenEntity body)) {
+			return;
+		}
+		CivServer civ = CivServer.get(level.getServer());
+		CitizenBodies registry = civ.bodies();
+		long key = key(body.villageId(), body.citizenId());
+		if (registry.bodies.get(key) != body) {
+			return;
+		}
+		record(civ, body.villageId(), body.citizenId()).ifPresent(r -> storeTrade(civ, level, body, r));
+		registry.bodies.remove(key);
+	}
+
+	private static void storeTrade(CivServer civ, ServerLevel level, CitizenEntity body, Citizen record) {
+		if (body.job() != Job.TRADER || record.job != Job.TRADER) {
+			return;
+		}
+		String encoded = TradeData.of(body).encode(level.registryAccess());
+		if (!encoded.equals(record.tradeData)) {
+			record.tradeData = encoded;
+			civ.markDirty();
+		}
+	}
+
+	private static void die(CivServer civ, CitizenEntity body) {
+		record(civ, body.villageId(), body.citizenId()).ifPresent(record -> {
+			record.dead = true;
+			Villages.byId(civ.state(), body.villageId()).ifPresent(village -> {
+				village.log(record.name + " died");
+				Homes.assign(village);
+			});
+			civ.markDirty();
+		});
+	}
+
+	public static void tick(MinecraftServer server) {
+		if (server.getTickCount() % TICK_INTERVAL != 0) {
+			return;
+		}
+		CivServer civ = CivServer.get(server);
+		ServerLevel level = server.overworld();
+		civ.bodies().syncBodies(civ, level);
+		civ.bodies().respawn(civ, level);
+	}
+
+	private void syncBodies(CivServer civ, ServerLevel level) {
+		for (CitizenEntity body : new ArrayList<>(bodies.values())) {
+			Optional<Citizen> record = record(civ, body.villageId(), body.citizenId());
+			if (record.isEmpty() || record.get().dead) {
+				poof(level, body);
+				body.discard();
+				continue;
+			}
+			body.show(record.get());
+			if (body.job() == Job.TRADER) {
+				storeTrade(civ, level, body, record.get());
+				restockDaily(level, body);
+			}
+		}
+	}
+
+	private static void poof(ServerLevel level, CitizenEntity body) {
+		level.sendParticles(ParticleTypes.POOF, body.getX(), body.getY() + 1, body.getZ(), 8, 0.3, 0.5, 0.3, 0.02);
+	}
+
+	private static void restockDaily(ServerLevel level, CitizenEntity body) {
+		long day = level.getGameTime() / Simulation.DAY_TICKS;
+		if (day > body.lastRestockDay()) {
+			body.restock();
+			body.markRestocked(day);
+		}
+	}
+
+	private void respawn(CivServer civ, ServerLevel level) {
+		List<Village> villages = civ.state().villages.stream()
+			.filter(v -> v.status == Village.Status.RULED)
+			.sorted(Comparator.comparingInt(v -> v.id))
+			.toList();
+		for (Village village : villages) {
+			for (Citizen citizen : village.citizens) {
+				long key = key(village.id, citizen.id);
+				if (citizen.dead || bodies.containsKey(key)) {
+					missingTicks.remove(key);
+					continue;
+				}
+				BlockPos spot = CitizenBeds.bed(level, village, citizen)
+					.orElseGet(() -> SpawnSpots.near(level, Positions.toBlockPos(village.centre), CivEntities.CITIZEN));
+				if (!level.areEntitiesLoaded(ChunkPos.pack(spot))) {
+					continue;
+				}
+				int missing = missingTicks.merge(key, TICK_INTERVAL, Integer::sum);
+				if (missing >= civ.bodyRespawnDelayTicks()) {
+					missingTicks.remove(key);
+					spawn(level, village, citizen, spot);
+				}
+			}
+		}
+	}
+
+	private static void spawn(ServerLevel level, Village village, Citizen citizen, BlockPos spot) {
+		CitizenEntity body = CivEntities.CITIZEN.create(level, EntitySpawnReason.EVENT);
+		body.bind(village.id, citizen.id);
+		body.setPos(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+		body.setPersistenceRequired();
+		level.addFreshEntity(body);
+	}
+
+}

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -34,7 +35,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 public class CitizenEntity extends Villager {
 	private static final int HELD_BABY_AGE = -24000;
-	private static final Brain.Provider<Villager> EMPTY_BRAIN = Brain.provider(List.of());
+	private static final Brain.Provider<Villager> EMPTY_BRAIN = Brain.provider(BuiltInRegistries.MEMORY_MODULE_TYPE.stream().toList(), List.of(), brainOwner -> List.of());
 
 	private int villageId = -1;
 	private int citizenId = -1;
