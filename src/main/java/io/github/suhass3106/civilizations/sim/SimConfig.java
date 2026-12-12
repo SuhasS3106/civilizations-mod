@@ -25,7 +25,9 @@ public record SimConfig(
 	int initialBuildRadius,
 	long demolitionCoins,
 	double demolitionApprovalDrop,
-	double demolitionApprovalEvent
+	double demolitionApprovalEvent,
+	int childGrowthDays,
+	double raidDefendedApproval
 ) {
 	public record ApprovalWeights(double food, double beds, double employment, double tax, double events) {
 	}
@@ -56,7 +58,9 @@ public record SimConfig(
 			32,
 			10,
 			5,
-			-10
+			-10,
+			1,
+			15
 		);
 	}
 }

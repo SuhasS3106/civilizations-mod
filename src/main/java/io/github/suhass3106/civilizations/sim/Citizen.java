@@ -12,6 +12,9 @@ public final class Citizen {
 	public final boolean nitwit;
 	public boolean dead;
 	public boolean striking;
+	public String variant = "minecraft:plains";
+	public String tradeData;
+	public int childDaysLeft;
 
 	public Citizen(int id, String name, boolean child, boolean nitwit) {
 		this.id = id;
@@ -35,6 +38,9 @@ public final class Citizen {
 		c.homeBuildingId = homeBuildingId;
 		c.dead = dead;
 		c.striking = striking;
+		c.variant = variant;
+		c.tradeData = tradeData;
+		c.childDaysLeft = childDaysLeft;
 		return c;
 	}
 
@@ -49,11 +55,14 @@ public final class Citizen {
 			&& child == c.child
 			&& nitwit == c.nitwit
 			&& dead == c.dead
-			&& striking == c.striking;
+			&& striking == c.striking
+			&& variant.equals(c.variant)
+			&& Objects.equals(tradeData, c.tradeData)
+			&& childDaysLeft == c.childDaysLeft;
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(id, name, job, jobOverride, homeBuildingId, child, nitwit, dead, striking);
+		return Objects.hash(id, name, job, jobOverride, homeBuildingId, child, nitwit, dead, striking, variant, tradeData, childDaysLeft);
 	}
 }

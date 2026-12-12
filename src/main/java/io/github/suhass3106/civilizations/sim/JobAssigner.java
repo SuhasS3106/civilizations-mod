@@ -19,7 +19,7 @@ public final class JobAssigner {
 		for (Citizen c : free) {
 			if (!c.livingAdult()) {
 				c.job = Job.IDLE;
-			} else if (c.jobOverride != null) {
+			} else if (c.jobOverride != null && allowed(c, c.jobOverride)) {
 				c.job = c.jobOverride;
 				filled.merge(c.job, 1, Integer::sum);
 			} else {
@@ -33,7 +33,7 @@ public final class JobAssigner {
 				if (open <= 0) {
 					break;
 				}
-				if (c.livingAdult() && c.jobOverride == null && c.job == Job.IDLE && canTake(c, job)) {
+				if (c.livingAdult() && c.job == Job.IDLE && (c.jobOverride == null || !allowed(c, c.jobOverride)) && allowed(c, job)) {
 					c.job = job;
 					open--;
 				}
@@ -41,7 +41,7 @@ public final class JobAssigner {
 		}
 	}
 
-	private static boolean canTake(Citizen citizen, Job job) {
+	public static boolean allowed(Citizen citizen, Job job) {
 		return !(job == Job.TRADER && citizen.nitwit);
 	}
 }

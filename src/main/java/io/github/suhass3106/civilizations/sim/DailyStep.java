@@ -25,8 +25,19 @@ public final class DailyStep {
 		}
 
 		applyApprovalConsequences(village, config);
+		growChildren(village);
 		village.approval.decayEvents();
+		Homes.assign(village);
 		JobAssigner.assign(village);
+	}
+
+	private static void growChildren(Village village) {
+		for (Citizen c : village.citizens) {
+			if (!c.dead && c.child && --c.childDaysLeft <= 0) {
+				c.child = false;
+				c.childDaysLeft = 0;
+			}
+		}
 	}
 
 	public static long foodProduction(Village village, SimConfig config) {

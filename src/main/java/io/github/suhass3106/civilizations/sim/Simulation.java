@@ -91,6 +91,7 @@ public final class Simulation {
 				.forEach(c -> c.homeBuildingId = null);
 		}
 		applyEffects(village);
+		Homes.assign(village);
 		village.log(job.target.definitionId() + (job.type == ConstructionJob.Type.DEMOLISH ? " demolished" : " finished"));
 	}
 

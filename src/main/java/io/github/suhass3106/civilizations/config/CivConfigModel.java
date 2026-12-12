@@ -58,6 +58,10 @@ public class CivConfigModel {
 	public double demolitionApprovalDrop = 5;
 	@RangeConstraint(min = -100, max = 100)
 	public double demolitionApprovalEvent = -10;
+	@RangeConstraint(min = 0, max = 365)
+	public int childGrowthDays = 1;
+	@RangeConstraint(min = -100, max = 100)
+	public double raidDefendedApproval = 15;
 
 	@Nest
 	public Reputation reputation = new Reputation();

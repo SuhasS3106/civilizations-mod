@@ -95,4 +95,15 @@ class JobAssignerTest {
 		JobAssigner.assign(v);
 		assertEquals(first, v);
 	}
+
+	@Test
+	void nitwitTraderOverrideIsIgnored() {
+		Citizen nitwit = new Citizen(1, "Nit", false, true);
+		nitwit.jobOverride = Job.TRADER;
+		Village v = village(nitwit);
+		v.jobTargets.put(Job.BUILDER, 1);
+		JobAssigner.assign(v);
+		assertEquals(Job.BUILDER, nitwit.job);
+		assertEquals(Job.TRADER, nitwit.jobOverride);
+	}
 }

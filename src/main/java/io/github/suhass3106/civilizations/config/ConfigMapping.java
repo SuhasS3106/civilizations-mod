@@ -39,7 +39,9 @@ public final class ConfigMapping {
 			c.initialBuildRadius(),
 			c.demolitionCoins(),
 			c.demolitionApprovalDrop(),
-			c.demolitionApprovalEvent()
+			c.demolitionApprovalEvent(),
+			c.childGrowthDays(),
+			c.raidDefendedApproval()
 		);
 	}
 

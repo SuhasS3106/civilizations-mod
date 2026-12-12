@@ -98,14 +98,20 @@ public final class StateCodecs {
 		enumCodec(Job.class).optionalFieldOf("jobOverride").forGetter(c -> Optional.ofNullable(c.jobOverride)),
 		Codec.INT.optionalFieldOf("homeBuildingId").forGetter(c -> Optional.ofNullable(c.homeBuildingId)),
 		Codec.BOOL.optionalFieldOf("dead", false).forGetter(c -> c.dead),
-		Codec.BOOL.optionalFieldOf("striking", false).forGetter(c -> c.striking)
-	).apply(i, (id, name, child, nitwit, job, jobOverride, home, dead, striking) -> {
+		Codec.BOOL.optionalFieldOf("striking", false).forGetter(c -> c.striking),
+		Codec.STRING.optionalFieldOf("variant", "minecraft:plains").forGetter(c -> c.variant),
+		Codec.STRING.optionalFieldOf("trade_data").forGetter(c -> Optional.ofNullable(c.tradeData)),
+		Codec.INT.optionalFieldOf("child_days_left", 0).forGetter(c -> c.childDaysLeft)
+	).apply(i, (id, name, child, nitwit, job, jobOverride, home, dead, striking, variant, tradeData, childDays) -> {
 		Citizen c = new Citizen(id, name, child, nitwit);
 		c.job = job;
 		c.jobOverride = jobOverride.orElse(null);
 		c.homeBuildingId = home.orElse(null);
 		c.dead = dead;
 		c.striking = striking;
+		c.variant = variant;
+		c.tradeData = tradeData.orElse(null);
+		c.childDaysLeft = childDays;
 		return c;
 	}));
 

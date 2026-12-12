@@ -159,4 +159,16 @@ class DailyStepTest {
 		assertEquals(new NameGenerator(9L).forCitizen(3), new NameGenerator(9L).forCitizen(3));
 		assertFalse(new NameGenerator(9L).forCitizen(3).isBlank());
 	}
+
+	@Test
+	void childGrowsUpAfterGrowthDays() {
+		Village v = village();
+		Citizen kid = new Citizen(v.newId(), "Kid", true, false);
+		kid.childDaysLeft = 1;
+		v.citizens.add(kid);
+		v.jobTargets.put(Job.BUILDER, 1);
+		run(v);
+		assertFalse(kid.child);
+		assertEquals(Job.BUILDER, kid.job);
+	}
 }
