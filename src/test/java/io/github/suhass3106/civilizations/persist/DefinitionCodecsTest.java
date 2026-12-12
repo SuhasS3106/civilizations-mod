@@ -69,6 +69,25 @@ class DefinitionCodecsTest {
 	}
 
 	@Test
+	void negativeMinIsRejected() {
+		JsonElement json = JsonParser.parseString("{\"type\":\"civilizations:building_count\",\"building\":\"civilizations:house\",\"min\":-1}");
+		assertTrue(DefinitionCodecs.REQUIREMENT.parse(JsonOps.INSTANCE, json).error().isPresent());
+	}
+
+	@Test
+	void negativeBufferIsRejected() {
+		JsonElement json = JsonParser.parseString(
+			"{\"id\":\"civilizations:x\",\"category\":\"c\",\"buffer\":-1,\"levels\":[{\"template\":\"civilizations:x\"}]}");
+		assertTrue(DefinitionCodecs.BUILDING.parse(JsonOps.INSTANCE, json).error().isPresent());
+	}
+
+	@Test
+	void unknownTypeKeyIsRejected() {
+		JsonElement json = JsonParser.parseString("{\"type\":\"civilizations:gold\",\"building\":\"x\",\"min\":1}");
+		assertTrue(DefinitionCodecs.REQUIREMENT.parse(JsonOps.INSTANCE, json).error().isPresent());
+	}
+
+	@Test
 	void emptyLevelListFails() {
 		JsonElement json = JsonParser.parseString("{\"id\":\"civilizations:x\",\"category\":\"c\",\"levels\":[]}");
 		assertTrue(DefinitionCodecs.BUILDING.parse(JsonOps.INSTANCE, json).error().isPresent());

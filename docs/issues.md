@@ -4,7 +4,6 @@
 
 - **Build guard:** The build removes the `check` to `runGameTest` dependency with a string match. Add a guard that fails when the match finds nothing. (any)
 - **Save path:** `CivSavedData.load` builds the save path by hand. (any)
-- **Definitions:** The static `DEFINITIONS` holder needs an ADR, or it must move to a per-server object. `Map.copyOf` loses the order, and the catalogue of plan 5 needs a stable order. The type keys are in both `knownKey` and the switch. No test covers a bad file that is skipped, or an id that does not match. A negative `min` and `buffer` are accepted. (plan 5 for the order, any for the rest)
 - **Reputation listeners:** No test covers TRADE, HURT_VILLAGER, KILL_GOLEM, the wandering trader, the `ServerPlayerMixin` injections or the clearing on disconnect. The surface test hard-codes the y value. The same-tick `openMenu` heuristic can use the wrong key with other mods. A player who takes an item and then disconnects avoids the container penalty. (plan 4)
 - **Container rule:** The net-count rule gives a false penalty for a hopper drain. A player who takes their own smelted output in a village loses reputation. The author must decide the rule. (author)
 - **Bell:** `ruledBy` uses `findFirst`, so only the first village can be a seat. (after the slice)

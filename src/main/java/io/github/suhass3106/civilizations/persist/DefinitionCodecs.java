@@ -12,6 +12,8 @@ import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Requirement;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public final class DefinitionCodecs {
 	private static final String COINS = "civilizations:coins";
@@ -32,16 +34,21 @@ public final class DefinitionCodecs {
 
 	private static final MapCodec<BuildingCountRequirement> BUILDING_COUNT_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 		Codec.STRING.fieldOf("building").forGetter(BuildingCountRequirement::building),
-		Codec.INT.fieldOf("min").forGetter(BuildingCountRequirement::min)
+		Codec.INT.validate(value -> nonNegativeInt(value, "min")).fieldOf("min").forGetter(BuildingCountRequirement::min)
 	).apply(i, BuildingCountRequirement::new));
 
+	private static final Map<String, MapCodec<? extends Cost>> COST_CODECS = Map.of(COINS, COINS_CODEC);
+
+	private static final Map<String, MapCodec<? extends Requirement>> REQUIREMENT_CODECS =
+		Map.of(BUILDING_COUNT, BUILDING_COUNT_CODEC);
+
 	public static final Codec<Cost> COST = Codec.STRING
-		.validate(key -> knownKey(key, COINS, "cost"))
-		.dispatch("type", DefinitionCodecs::costKey, DefinitionCodecs::costCodec);
+		.validate(key -> knownKey(key, COST_CODECS.keySet(), "cost"))
+		.dispatch("type", DefinitionCodecs::costKey, COST_CODECS::get);
 
 	public static final Codec<Requirement> REQUIREMENT = Codec.STRING
-		.validate(key -> knownKey(key, BUILDING_COUNT, "requirement"))
-		.dispatch("type", DefinitionCodecs::requirementKey, DefinitionCodecs::requirementCodec);
+		.validate(key -> knownKey(key, REQUIREMENT_CODECS.keySet(), "requirement"))
+		.dispatch("type", DefinitionCodecs::requirementKey, REQUIREMENT_CODECS::get);
 
 	public static final Codec<LevelDefinition> LEVEL = RecordCodecBuilder.create(i -> i.group(
 		Codec.STRING.fieldOf("template").forGetter(LevelDefinition::template),
@@ -54,7 +61,7 @@ public final class DefinitionCodecs {
 		Codec.STRING.fieldOf("id").forGetter(BuildingDefinition::id),
 		Codec.STRING.fieldOf("category").forGetter(BuildingDefinition::category),
 		LEVEL.listOf().validate(DefinitionCodecs::nonEmpty).fieldOf("levels").forGetter(BuildingDefinition::levels),
-		Codec.INT.optionalFieldOf("buffer", 0).forGetter(BuildingDefinition::buffer)
+		Codec.INT.validate(value -> nonNegativeInt(value, "buffer")).optionalFieldOf("buffer", 0).forGetter(BuildingDefinition::buffer)
 	).apply(i, BuildingDefinition::new));
 
 	private DefinitionCodecs() {
@@ -64,8 +71,12 @@ public final class DefinitionCodecs {
 		return amount >= 0 ? DataResult.success(amount) : DataResult.error(() -> "amount must not be negative: " + amount);
 	}
 
-	private static DataResult<String> knownKey(String key, String known, String kind) {
-		return key.equals(known) ? DataResult.success(key) : DataResult.error(() -> "unknown " + kind + " type: " + key);
+	private static DataResult<Integer> nonNegativeInt(int value, String field) {
+		return value >= 0 ? DataResult.success(value) : DataResult.error(() -> field + " must not be negative: " + value);
+	}
+
+	private static DataResult<String> knownKey(String key, Set<String> known, String kind) {
+		return known.contains(key) ? DataResult.success(key) : DataResult.error(() -> "unknown " + kind + " type: " + key);
 	}
 
 	private static <T> DataResult<List<T>> nonEmpty(List<T> list) {
@@ -78,23 +89,9 @@ public final class DefinitionCodecs {
 		};
 	}
 
-	private static MapCodec<? extends Cost> costCodec(String key) {
-		return switch (key) {
-			case COINS -> COINS_CODEC;
-			default -> throw new IllegalArgumentException("unknown cost type: " + key);
-		};
-	}
-
 	private static String requirementKey(Requirement requirement) {
 		return switch (requirement) {
 			case BuildingCountRequirement ignored -> BUILDING_COUNT;
-		};
-	}
-
-	private static MapCodec<? extends Requirement> requirementCodec(String key) {
-		return switch (key) {
-			case BUILDING_COUNT -> BUILDING_COUNT_CODEC;
-			default -> throw new IllegalArgumentException("unknown requirement type: " + key);
 		};
 	}
 }

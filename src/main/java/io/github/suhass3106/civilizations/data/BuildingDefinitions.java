@@ -3,9 +3,11 @@ package io.github.suhass3106.civilizations.data;
 import io.github.suhass3106.civilizations.persist.DefinitionCodecs;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import java.util.Collection;
-import java.util.LinkedHashMap;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -34,7 +36,7 @@ public final class BuildingDefinitions extends SimpleJsonResourceReloadListener<
 
 	@Override
 	protected void apply(Map<Identifier, BuildingDefinition> loaded, ResourceManager resourceManager, ProfilerFiller profiler) {
-		Map<String, BuildingDefinition> next = new LinkedHashMap<>();
+		Map<String, BuildingDefinition> next = new HashMap<>();
 		for (Map.Entry<Identifier, BuildingDefinition> entry : loaded.entrySet()) {
 			BuildingDefinition definition = entry.getValue();
 			if (!definition.id().equals(entry.getKey().toString())) {
@@ -43,7 +45,7 @@ public final class BuildingDefinitions extends SimpleJsonResourceReloadListener<
 				next.put(definition.id(), definition);
 			}
 		}
-		byId = Map.copyOf(next);
+		byId = Collections.unmodifiableSortedMap(new TreeMap<>(next));
 		LOGGER.info("Loaded {} building definitions", byId.size());
 	}
 }
