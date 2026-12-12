@@ -101,7 +101,8 @@ public final class PlacementService {
 			return LegacyScan.blocks(level, building, civ.roads().network(level, village));
 		}
 		return civ.definitions().get(building.definitionId())
-			.map(definition -> definition.levels().get(building.level() - 1).template())
+			.flatMap(definition -> definition.level(building.level()))
+			.map(LevelDefinition::template)
 			.flatMap(id -> civ.templates().get(id, building.rotation()))
 			.map(template -> template.at(building.origin()).blocks())
 			.orElse(Map.of());
