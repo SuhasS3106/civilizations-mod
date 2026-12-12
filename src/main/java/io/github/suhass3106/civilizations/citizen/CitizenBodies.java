@@ -94,7 +94,7 @@ public final class CitizenBodies {
 	}
 
 	private static void storeTrade(CivServer civ, ServerLevel level, CitizenEntity body, Citizen record) {
-		if (body.job() != Job.TRADER || record.job != Job.TRADER) {
+		if (body.job() != Job.TRADER) {
 			return;
 		}
 		String encoded = TradeData.of(body).encode(level.registryAccess());
@@ -133,9 +133,9 @@ public final class CitizenBodies {
 				body.discard();
 				continue;
 			}
+			storeTrade(civ, level, body, record.get());
 			body.show(record.get());
 			if (body.job() == Job.TRADER) {
-				storeTrade(civ, level, body, record.get());
 				restockDaily(level, body);
 			}
 		}
