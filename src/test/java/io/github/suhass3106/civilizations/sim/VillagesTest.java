@@ -20,13 +20,45 @@ class VillagesTest {
 	@Test
 	void discoverIsIdempotent() {
 		CivWorldState s = new CivWorldState();
-		Village first = Villages.discover(s, new Pos(10, 64, 10), 5L);
-		Village again = Villages.discover(s, new Pos(10, 64, 10), 6L);
+		Village first = Villages.discover(s, new Pos(10, 64, 10), 5L, 32);
+		Village again = Villages.discover(s, new Pos(10, 64, 10), 6L, 32);
 		assertSame(first, again);
 		assertEquals(1, s.villages.size());
-		Village second = Villages.discover(s, new Pos(100, 64, 100), 7L);
+		Village second = Villages.discover(s, new Pos(100, 64, 100), 7L, 32);
 		assertEquals(2, second.id);
 		assertEquals("Village 2", second.name);
+	}
+
+	@Test
+	void movedBellReusesUnclaimedVillage() {
+		CivWorldState s = new CivWorldState();
+		Village old = add(s, 1, new Pos(0, 64, 0));
+		old.reputation.put(player, 12);
+		Village found = Villages.discover(s, new Pos(20, 64, 0), 9L, 32);
+		assertSame(old, found);
+		assertEquals(new Pos(20, 64, 0), found.centre);
+		assertEquals(12, found.reputation.get(player));
+		assertEquals(1, s.villages.size());
+	}
+
+	@Test
+	void ruledVillageIsNotMoved() {
+		CivWorldState s = new CivWorldState();
+		Village ruled = add(s, 1, new Pos(0, 64, 0));
+		ruled.status = Village.Status.RULED;
+		Village found = Villages.discover(s, new Pos(20, 64, 0), 9L, 32);
+		assertEquals(new Pos(0, 64, 0), ruled.centre);
+		assertEquals(2, found.id);
+		assertEquals(2, s.villages.size());
+	}
+
+	@Test
+	void farBellMakesNewVillage() {
+		CivWorldState s = new CivWorldState();
+		Village old = add(s, 1, new Pos(0, 64, 0));
+		Village found = Villages.discover(s, new Pos(100, 64, 0), 9L, 32);
+		assertEquals(2, found.id);
+		assertEquals(new Pos(0, 64, 0), old.centre);
 	}
 
 	@Test

@@ -30,10 +30,17 @@ public final class Villages {
 			.findFirst();
 	}
 
-	public static Village discover(CivWorldState state, Pos bell, long seed) {
+	public static Village discover(CivWorldState state, Pos bell, long seed, int discoveryRadius) {
 		Optional<Village> existing = state.villages.stream().filter(v -> bell.equals(v.centre)).findFirst();
 		if (existing.isPresent()) {
 			return existing.get();
+		}
+		Optional<Village> moved = state.villages.stream()
+			.filter(v -> v.status != Village.Status.RULED && v.centre.horizontalDistance(bell) <= discoveryRadius)
+			.min(byDistance(bell));
+		if (moved.isPresent()) {
+			moved.get().centre = bell;
+			return moved.get();
 		}
 		int id = state.villages.stream().mapToInt(v -> v.id).max().orElse(0) + 1;
 		Village village = new Village(id, "Village " + id, bell, seed);

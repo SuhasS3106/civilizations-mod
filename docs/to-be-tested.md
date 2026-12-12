@@ -58,3 +58,4 @@ Commits: see `git log` for T1 to T6 (`feat(village): approval event for a defend
 ## Queue 5
 
 - [ ] T1 (SHA: see `git log`, `fix(village): container penalty`). Take an item from a village chest. Disconnect. Connect again. Expected: your reputation in that village went down.
+- [ ] T2 (`fix(sim): moved bell keeps its unclaimed village`). Earn reputation in an unclaimed village. Move the bell 20 blocks. Earn reputation again. Expected: it is the same village, and the old reputation is kept.

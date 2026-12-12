@@ -70,7 +70,7 @@ public final class ReputationListeners {
 	private static Optional<Village> discoverFromBell(ServerLevel level, CivWorldState state, BlockPos where, int radius) {
 		return level.getPoiManager()
 			.findClosest(holder -> holder.is(PoiTypes.MEETING), where, radius, PoiManager.Occupancy.ANY)
-			.map(bell -> Villages.discover(state, Positions.toPos(bell), level.getSeed() ^ bell.asLong()));
+			.map(bell -> Villages.discover(state, Positions.toPos(bell), level.getSeed() ^ bell.asLong(), radius));
 	}
 
 	private static void afterDeath(LivingEntity victim, DamageSource source) {
