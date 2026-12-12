@@ -4,7 +4,7 @@
 
 - **Build guard:** The build removes the `check` to `runGameTest` dependency with a string match. Add a guard that fails when the match finds nothing. (any)
 - **Save path:** `CivSavedData.load` builds the save path by hand. (any)
-- **Reputation listeners:** No test covers TRADE, HURT_VILLAGER, KILL_GOLEM, the wandering trader, the `ServerPlayerMixin` injections or the clearing on disconnect. The surface test hard-codes the y value. The same-tick `openMenu` heuristic can use the wrong key with other mods. A player who takes an item and then disconnects avoids the container penalty. (plan 4)
+- **Reputation listeners:** No test covers the `ServerPlayerMixin` injections. The tests call `ContainerWatcher` directly. (any)
 - **Container rule:** The net-count rule gives a false penalty for a hopper drain. A player who takes their own smelted output in a village loses reputation. The author must decide the rule. (author)
 - **Bell:** `ruledBy` uses `findFirst`, so only the first village can be a seat. (after the slice)
 - **Commands:** The advance test leaks a day into the shared state. No test asserts the red message. No test covers these paths: no village nearby, the console source, `rep set` and `rep add`, `approval set`, `advance` with ticks, the over-limit advance, and explicit ids. The overlay test asserts nothing that a player can see. The villager test radius can catch the villagers of neighbours. `onVillage` catches `IllegalStateException` too broadly. The overlay packet volume has no cap. `VillagerConversion.records` has an unused `SimConfig` parameter. The crown command tries `ruledBy` first, which gives a confusing message. The default village choice has no distance limit. No automated test covers the long-range overlay particles. (any)

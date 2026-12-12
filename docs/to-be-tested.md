@@ -54,3 +54,7 @@ Commits: see `git log` for T1 to T6 (`feat(village): approval event for a defend
 - [ ] Note the treasury. Run `/civ sim advance 1 days`. Expected: the treasury changes by taxes plus levy minus wages and upkeep, as before the ledger.
 - [ ] Put an old `civilizations.json5` that has `foodPerFarmerField` in the config folder. Start the game. Expected: the game starts and the log shows no error for that key.
 - [ ] Run `/civ crown` in a generated village that has a storehouse. Expected: the stockpile capacity and the build radius include the legacy buildings at once.
+
+## Queue 5
+
+- [ ] T1 (SHA: see `git log`, `fix(village): container penalty`). Take an item from a village chest. Disconnect. Connect again. Expected: your reputation in that village went down.

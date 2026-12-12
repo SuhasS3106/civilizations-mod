@@ -11,10 +11,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.CompoundContainer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -35,13 +37,18 @@ public final class ContainerWatcher {
 
 	public static void register() {
 		UseBlockCallback.EVENT.register(ContainerWatcher::useBlock);
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forget(handler.getPlayer().getUUID()));
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> onDisconnect(handler.getPlayer()));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> clear());
 	}
 
 	public static void clear() {
 		TARGETS.clear();
 		OPENED.clear();
+	}
+
+	public static void onDisconnect(ServerPlayer player) {
+		onMenuClosed(player);
+		forget(player.getUUID());
 	}
 
 	public static void forget(UUID player) {
@@ -57,7 +64,7 @@ public final class ContainerWatcher {
 			return;
 		}
 		int count = itemCount(level, target.pos());
-		if (count >= 0) {
+		if (count >= 0 && menuShows(player, level, target.pos())) {
 			OPENED.put(player.getUUID(), new Opened(player.containerMenu.containerId, target.dimension(), target.pos(), count));
 		}
 	}
@@ -83,6 +90,20 @@ public final class ContainerWatcher {
 			}
 		}
 		return InteractionResult.PASS;
+	}
+
+	private static boolean menuShows(ServerPlayer player, Level level, BlockPos pos) {
+		if (!(level.getBlockEntity(pos) instanceof Container blockEntity)) {
+			return false;
+		}
+		for (Slot slot : player.containerMenu.slots) {
+			Container container = slot.container;
+			if (container == blockEntity
+				|| container instanceof CompoundContainer compound && compound.contains(blockEntity)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static int itemCount(Level level, BlockPos pos) {

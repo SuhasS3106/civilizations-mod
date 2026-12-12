@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.reputation.ReputationEvent;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.List;
 import java.util.function.Consumer;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
@@ -29,6 +31,7 @@ import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
@@ -39,7 +42,12 @@ public final class ReputationGameTest {
 	private static final BlockPos MOB = new BlockPos(3, 1, 3);
 	private static final BlockPos CHEST = new BlockPos(4, 1, 2);
 	private static final int MENU_ID = 7;
-	private static final BlockPos SURFACE_MOB = new BlockPos(3, 7, 3);
+
+	private static BlockPos surfaceMob(GameTestHelper context) {
+		BlockPos column = context.absolutePos(MOB);
+		int surfaceY = context.getLevel().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ());
+		return context.relativePos(new BlockPos(column.getX(), surfaceY, column.getZ()));
+	}
 
 	private static CivWorldState state(GameTestHelper context) {
 		return CivServer.get(context.getLevel().getServer()).state();
@@ -95,7 +103,7 @@ public final class ReputationGameTest {
 	@GameTest(setupTicks = 0)
 	public void surfaceKillNearBellGivesReputation(GameTestHelper context) {
 		withBellReady(context, player -> {
-			Zombie zombie = context.spawnWithNoFreeWill(EntityTypes.ZOMBIE, SURFACE_MOB);
+			Zombie zombie = context.spawnWithNoFreeWill(EntityTypes.ZOMBIE, surfaceMob(context));
 			killAsPlayer(context, player, zombie);
 			assertVillageAtBell(context, player, 3);
 		});
@@ -178,6 +186,84 @@ public final class ReputationGameTest {
 				context.assertValueEqual(villagesAt(context, BELL).size(), 0, "villages discovered at the bell");
 			}))
 			.thenSucceed();
+	}
+
+	private static int amount(GameTestHelper context, ReputationEvent event) {
+		return CivServer.get(context.getLevel().getServer()).reputationAmounts().amount(event);
+	}
+
+	@GameTest(setupTicks = 0)
+	public void tradeGivesReputation(GameTestHelper context) {
+		withBellReady(context, player -> {
+			Villager villager = context.spawnWithNoFreeWill(EntityTypes.VILLAGER, MOB);
+			villager.setTradingPlayer(player);
+			ReputationListeners.onTrade(villager);
+			assertVillageAtBell(context, player, amount(context, ReputationEvent.TRADE));
+		});
+	}
+
+	@GameTest(setupTicks = 0)
+	public void wanderingTraderGivesNoReputation(GameTestHelper context) {
+		withBellReady(context, player -> {
+			WanderingTrader trader = context.spawnWithNoFreeWill(EntityTypes.WANDERING_TRADER, MOB);
+			trader.setTradingPlayer(player);
+			ReputationListeners.onTrade(trader);
+			context.assertValueEqual(villagesAt(context, BELL).size(), 0, "villages discovered at the bell");
+		});
+	}
+
+	@GameTest(setupTicks = 0)
+	public void hurtVillagerLosesReputation(GameTestHelper context) {
+		withBellReady(context, player -> {
+			Villager villager = context.spawnWithNoFreeWill(EntityTypes.VILLAGER, MOB);
+			ServerLevel level = context.getLevel();
+			villager.hurtServer(level, level.damageSources().playerAttack(player), 1.0f);
+			assertVillageAtBell(context, player, amount(context, ReputationEvent.HURT_VILLAGER));
+		});
+	}
+
+	@GameTest(setupTicks = 0)
+	public void killGolemLosesReputation(GameTestHelper context) {
+		withBellReady(context, player -> {
+			IronGolem golem = context.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, MOB);
+			killAsPlayer(context, player, golem);
+			assertVillageAtBell(context, player, amount(context, ReputationEvent.KILL_GOLEM));
+		});
+	}
+
+	@GameTest(setupTicks = 0)
+	public void takeThenDisconnectIsPenalised(GameTestHelper context) {
+		withBellReady(context, player -> {
+			ChestBlockEntity chest = placeFilledChest(context);
+			openChest(context, player, chest);
+			chest.setItem(0, ItemStack.EMPTY);
+			ContainerWatcher.onDisconnect(player);
+			assertVillageAtBell(context, player, amount(context, ReputationEvent.TAKE_FROM_CONTAINER));
+		});
+	}
+
+	@GameTest(setupTicks = 0)
+	public void otherMenuSameTickIsIgnored(GameTestHelper context) {
+		withBellReady(context, player -> {
+			ChestBlockEntity chest = placeFilledChest(context);
+			clickChest(context, player);
+			openMenu(player, new CraftingMenu(MENU_ID, player.getInventory(), ContainerLevelAccess.NULL));
+			chest.setItem(0, ItemStack.EMPTY);
+			closeMenu(player);
+			context.assertValueEqual(villagesAt(context, BELL).size(), 0, "villages discovered at the bell");
+		});
+	}
+
+	@GameTest(setupTicks = 0)
+	public void disconnectClearsState(GameTestHelper context) {
+		withBellReady(context, player -> {
+			ChestBlockEntity chest = placeFilledChest(context);
+			openChest(context, player, chest);
+			ContainerWatcher.onDisconnect(player);
+			chest.setItem(0, ItemStack.EMPTY);
+			closeMenu(player);
+			context.assertValueEqual(villagesAt(context, BELL).size(), 0, "villages discovered at the bell");
+		});
 	}
 
 	private static ChestBlockEntity placeFilledChest(GameTestHelper context) {

@@ -54,7 +54,9 @@ public final class ReputationListeners {
 	}
 
 	public static void onTrade(AbstractVillager trader) {
-		if (trader.getTradingPlayer() instanceof ServerPlayer player && trader.level() instanceof ServerLevel level) {
+		if (trader instanceof Villager
+			&& trader.getTradingPlayer() instanceof ServerPlayer player
+			&& trader.level() instanceof ServerLevel level) {
 			record(level, player, trader.blockPosition(), ReputationEvent.TRADE);
 		}
 	}
