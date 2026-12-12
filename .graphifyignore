@@ -1,0 +1,10 @@
+build/
+run/
+test-server/
+.gradle/
+.claude/
+gradle/
+*.jar
+graphify-out/
+.tools/
+.idea/

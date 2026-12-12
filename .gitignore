@@ -13,3 +13,4 @@ test-server/*
 
 .claude/settings.local.json
 .superpowers/
+graphify-out/
