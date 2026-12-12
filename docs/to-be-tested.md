@@ -32,3 +32,12 @@ Commit: see `git log` for `fix(sim): limit the forward clock jump to one day per
 Commit: see `git log` for `fix(placement): refuse orders over another village`.
 
 - [ ] Make two villages with bells 40 blocks apart. Rule one. Order a house over a house of the other village. Expected: the order is refused with "other village".
+
+## Emigration, food, reputation decay, claims (queue 3)
+
+Commits: see `git log` for T1 to T4 (`fix(sim): emigration is not cancelled by growth`, `feat(sim): food production from building effects`, `feat(sim): reputation decays`, `fix(sim): reached flag marks only the current claim`).
+
+- [ ] Run `/civ approval set 10` and `/civ sim advance 3 days`. Expected: the population goes down by 1 each day. The chronicle shows "<name> left".
+- [ ] Put 2 farmers on 1 wheat field. Run `/civ sim advance 1 days` and `/civ debug village`. Expected: food production is 12.
+- [ ] Run `/civ rep set 100` on an unclaimed village and `/civ sim advance 20 days`. Expected: the reputation is below 100.
+- [ ] Run `runClient`. Kill a builder in the middle of its work. Expected: after the respawn, no block appears with no builder near.
