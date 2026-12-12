@@ -34,3 +34,11 @@ See `docs/audit-2026-12-12.md` for the scenarios.
 - **Clock jump:** A forward jump of the overworld clock (`/time add`) runs all missed simulation steps in one tick, with no limit. The server can stop on the watchdog. Limit the forward step in `SimClock.simTime`. (any)
 - **Other villages:** Placement checks only the buildings and jobs of the ruled village. A ruler can build over the buildings of a near village. Reject overlaps with any other village. (any)
 - **Fewer levels:** After a data pack reload with fewer levels, `SeatLocator.ledger` and `PlacementService.blocksOf` throw `IndexOutOfBoundsException` on each block use of the ruler. Read the level through a safe helper. (any)
+
+## Upgrade can overlap another village
+
+`PlacementValidator.validateUpgrade` does not check the other villages. Only `evaluate` and `confirm` do. Fix: call `overlapsOtherVillage` for the new footprint of an upgrade.
+
+## Behaviour game tests are unstable
+
+`BehaviourGameTest` (flees, sleeps, farming, returns, wall) fails on some runs, also on main before the builder dispatch commit. Citizen bodies sometimes do not move. The cause is not found. Fix: find out why the bodies do not tick, then remove the `setupTicks` windows.

@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -20,10 +21,19 @@ public final class PlacementValidator {
 		CANNOT_AFFORD,
 		OVERLAPS_CENTRE,
 		NOT_UPGRADABLE,
-		BUSY
+		BUSY,
+		OTHER_VILLAGE
 	}
 
 	private PlacementValidator() {
+	}
+
+	public static boolean overlapsOtherVillage(Village own, Collection<Village> all, Set<Pos> footprint, int buffer) {
+		Set<Pos> columns = columns(footprint);
+		return all.stream().filter(v -> v.id != own.id).anyMatch(v ->
+			v.buildings.stream().anyMatch(b -> overlaps(columns, b.footprint()))
+				|| v.constructionQueue.stream().anyMatch(j -> overlaps(columns, j.target.footprint()))
+				|| containsCentre(columns, buffer, v.centre));
 	}
 
 	public static List<Invalid> validate(Village village, LevelDefinition level, Set<Pos> footprint, Pos entrance,

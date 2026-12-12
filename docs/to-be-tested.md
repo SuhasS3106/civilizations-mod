@@ -26,3 +26,9 @@ Commit: see `git log` for `feat(construction): builders take near work from the 
 Commit: see `git log` for `fix(sim): limit the forward clock jump to one day per tick`.
 
 - [ ] Rule 3 villages. Run `/time add 10000000`. Expected: the server does not freeze. The villages catch up over a few seconds.
+
+## Overlap with another village
+
+Commit: see `git log` for `fix(placement): refuse orders over another village`.
+
+- [ ] Make two villages with bells 40 blocks apart. Rule one. Order a house over a house of the other village. Expected: the order is refused with "other village".

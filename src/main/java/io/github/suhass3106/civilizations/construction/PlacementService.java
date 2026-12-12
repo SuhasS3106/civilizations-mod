@@ -59,8 +59,12 @@ public final class PlacementService {
 		}
 		PlacedTemplate site = template.get().at(Positions.toPos(origin));
 		Set<Pos> network = civ.roads().network(serverLevel, village);
-		List<Invalid> problems = PlacementValidator.validate(village, levelDefinition, site.footprint(), site.entrance(),
-			network, definition.get().buffer(), demolishConfirmed);
+		List<Invalid> problems = new java.util.ArrayList<>(PlacementValidator.validate(village, levelDefinition,
+			site.footprint(), site.entrance(), network, definition.get().buffer(), demolishConfirmed));
+		if (PlacementValidator.overlapsOtherVillage(village, civ.state().villages, site.footprint(),
+				definition.get().buffer())) {
+			problems.add(Invalid.OTHER_VILLAGE);
+		}
 		return Either.right(new Evaluation(village, site, problems, overlapping(village, site.footprint()),
 			cost(levelDefinition)));
 	}
@@ -74,6 +78,9 @@ public final class PlacementService {
 		ServerLevel serverLevel = (ServerLevel) player.level();
 		CivServer civ = CivServer.get(serverLevel.getServer());
 		Evaluation evaluation = evaluated.right().get();
+		if (evaluation.problems().contains(Invalid.OTHER_VILLAGE)) {
+			return Either.left(describe(Invalid.OTHER_VILLAGE));
+		}
 		BuildingDefinition definition = civ.definitions().get(definitionId).orElseThrow();
 		ConstructionOrders.Result result = ConstructionOrders.build(evaluation.village(), definition, level,
 			evaluation.site(), Positions.toPos(origin), rotation, civ.roads().network(serverLevel, evaluation.village()),

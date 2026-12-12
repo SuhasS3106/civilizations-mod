@@ -99,6 +99,41 @@ class PlacementValidatorTest {
 			.contains(PlacementValidator.Invalid.OVERLAPS_CENTRE));
 	}
 
+	private static Village neighbour() {
+		Village n = new Village(2, "Birchwood", new Pos(100, 64, 100), 2L);
+		n.buildRadius = 48;
+		return n;
+	}
+
+	@Test
+	void footprintOverAnotherVillagesBuildingIsRefused() {
+		Village n = neighbour();
+		n.buildings.add(new Building(n.newId(), Building.HOUSE, 1, new Pos(4, 64, 1), 0, footprint(4, 1), false, 2, 0));
+		assertTrue(PlacementValidator.overlapsOtherVillage(village(), List.of(village(), n), footprint(5, 2), 2));
+	}
+
+	@Test
+	void footprintOverAnotherVillagesJobIsRefused() {
+		Village n = neighbour();
+		Building planned = new Building(n.newId(), Building.HOUSE, 1, new Pos(4, 64, 1), 0, footprint(4, 1), false, 2, 0);
+		n.constructionQueue.add(new ConstructionJob(1, ConstructionJob.Type.BUILD, planned, Effects.NONE, List.of()));
+		assertTrue(PlacementValidator.overlapsOtherVillage(village(), List.of(village(), n), footprint(5, 2), 2));
+	}
+
+	@Test
+	void bufferReachingAnotherVillagesCentreIsRefused() {
+		Village n = neighbour();
+		assertTrue(PlacementValidator.overlapsOtherVillage(village(), List.of(village(), n), footprint(98, 98), 2));
+		assertTrue(!PlacementValidator.overlapsOtherVillage(village(), List.of(village(), n), footprint(90, 90), 2));
+	}
+
+	@Test
+	void ownBuildingsAreNotAnotherVillage() {
+		Village own = village();
+		own.buildings.add(new Building(own.newId(), Building.HOUSE, 1, new Pos(4, 64, 1), 0, footprint(4, 1), false, 2, 0));
+		assertTrue(!PlacementValidator.overlapsOtherVillage(own, List.of(own), footprint(5, 2), 2));
+	}
+
 	@Test
 	void unaffordableLevelIsRefused() {
 		Village v = new Village(1, "Ashford", RoadNetworkTest.CENTRE, 1L);

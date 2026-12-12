@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
+import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
 import java.util.HashSet;
@@ -148,6 +149,35 @@ public final class PlacementGameTest {
 				"minecraft:torch", "torch");
 			context.assertValueEqual(blocks.size(), 2, "blocks: " + blocks);
 		} finally {
+			fixture.forget();
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void orderOverAnotherVillagesBuildingIsRefused(GameTestHelper context) {
+		Fixture fixture = new Fixture(context);
+		ServerPlayer player = fixture.player();
+		Village other = new Village(9107, "Other", new Pos(fixture.base.getX() + 400, fixture.floorY + 1, fixture.base.getZ()), 2L);
+		try {
+			fixture.rule(player, 9106, 200);
+			fixture.roadEast(2, 13, 0);
+			BlockPos origin = fixture.at(5, 0, 1).atY(fixture.floorY);
+			Set<Pos> footprint = new HashSet<>();
+			for (int x = 5; x < 8; x++) {
+				for (int z = 1; z < 4; z++) {
+					footprint.add(new Pos(fixture.base.getX() + x, fixture.floorY, fixture.base.getZ() + z));
+				}
+			}
+			other.buildings.add(new Building(other.newId(), Building.HOUSE, 1, Positions.toPos(origin), 0, footprint, false, 2, 0));
+			fixture.civ.state().villages.add(other);
+			context.assertTrue(problems(PlacementService.evaluate(player, HOUSE, 1, origin, 0, false))
+				.contains(Invalid.OTHER_VILLAGE), "evaluation names the other village");
+			Either<String, Integer> confirmation = PlacementService.confirm(player, HOUSE, 1, origin, 0, true);
+			context.assertTrue(confirmation.left().isPresent(), "order refused");
+			context.assertTrue(fixture.village.constructionQueue.isEmpty(), "no job queued");
+		} finally {
+			fixture.civ.state().villages.remove(other);
 			fixture.forget();
 		}
 		context.succeed();
