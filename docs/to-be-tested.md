@@ -47,3 +47,4 @@ Commits: see `git log` for T1 to T4 (`fix(sim): emigration is not cancelled by g
 Commits: see `git log` for T1 to T6 (`feat(village): approval event for a defended raid` and later).
 
 - [ ] Rule a village. Run `/effect give @s minecraft:bad_omen`. Enter the village and win the raid. Expected: the chronicle shows "raid defended" one time. The events part of the approval shows `raid_defended`.
+- [ ] Win a raid in an unclaimed village to get Hero of the Village. Expected: the player is eligible to be crowned with reputation 0.

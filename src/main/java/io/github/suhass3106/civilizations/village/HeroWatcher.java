@@ -1,9 +1,11 @@
 package io.github.suhass3106.civilizations.village;
 
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
+import java.util.Optional;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,15 +28,21 @@ public final class HeroWatcher {
 		}
 		CivServer civ = CivServer.get(server);
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-			if (player.level().dimension() == Level.OVERWORLD && player.hasEffect(MobEffects.HERO_OF_THE_VILLAGE)) {
-				markHero(civ, player);
-			}
+			markIfHero(civ, player);
+		}
+	}
+
+	static void markIfHero(CivServer civ, ServerPlayer player) {
+		if (player.level().dimension() == Level.OVERWORLD && player.hasEffect(MobEffects.HERO_OF_THE_VILLAGE)) {
+			markHero(civ, player);
 		}
 	}
 
 	private static void markHero(CivServer civ, ServerPlayer player) {
-		Villages.containing(civ.state(), Positions.toPos(player.blockPosition()), civ.discoveryRadius())
-			.filter(village -> village.heroes.add(new PlayerRef(player.getUUID())))
-			.ifPresent(village -> civ.markDirty());
+		Optional<Village> found = Villages.containing(
+			civ.state(), Positions.toPos(player.blockPosition()), civ.discoveryRadius());
+		if (found.isPresent() && found.get().heroes.add(new PlayerRef(player.getUUID()))) {
+			civ.markDirty();
+		}
 	}
 }
