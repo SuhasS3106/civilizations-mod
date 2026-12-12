@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.BuildingCountRequirement;
+import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
@@ -103,6 +104,49 @@ class PlacementValidatorTest {
 		Village n = new Village(2, "Birchwood", new Pos(100, 64, 100), 2L);
 		n.buildRadius = 48;
 		return n;
+	}
+
+	private static final BuildingDefinition HOUSE_DEFINITION = new BuildingDefinition(Building.HOUSE, "housing",
+		List.of(HOUSE, HOUSE), 2);
+
+	private static Building houseAt(Village v, int x, int z) {
+		Building b = new Building(v.newId(), Building.HOUSE, 1, new Pos(x, 64, z), 0, footprint(x, z), false, 2, 0);
+		v.buildings.add(b);
+		return b;
+	}
+
+	@Test
+	void upgradeOnTheRoadIsValid() {
+		Village v = village();
+		Building b = houseAt(v, 4, 1);
+		assertEquals(List.of(), PlacementValidator.validateUpgrade(v, b, HOUSE_DEFINITION, footprint(4, 1),
+			new Pos(5, 65, 1), network(), List.of(v)));
+	}
+
+	@Test
+	void upgradeEntranceOffTheRoadIsRefused() {
+		Village v = village();
+		Building b = houseAt(v, 4, 1);
+		assertEquals(List.of(PlacementValidator.Invalid.NOT_ON_ROAD), PlacementValidator.validateUpgrade(v, b,
+			HOUSE_DEFINITION, footprint(4, 1), new Pos(30, 65, 30), network(), List.of(v)));
+	}
+
+	@Test
+	void upgradeGrowingIntoTheCentreBufferIsRefused() {
+		Village v = village();
+		Building b = houseAt(v, 4, 1);
+		assertTrue(PlacementValidator.validateUpgrade(v, b, HOUSE_DEFINITION, footprint(1, 1), new Pos(5, 65, 1),
+			network(), List.of(v)).contains(PlacementValidator.Invalid.OVERLAPS_CENTRE));
+	}
+
+	@Test
+	void upgradeOverAnotherVillageIsRefused() {
+		Village v = village();
+		Building b = houseAt(v, 4, 1);
+		Village n = neighbour();
+		n.buildings.add(new Building(n.newId(), Building.HOUSE, 1, new Pos(7, 64, 1), 0, footprint(7, 1), false, 2, 0));
+		assertEquals(List.of(PlacementValidator.Invalid.OTHER_VILLAGE), PlacementValidator.validateUpgrade(v, b,
+			HOUSE_DEFINITION, footprint(5, 1), new Pos(5, 65, 1), network(), List.of(v, n)));
 	}
 
 	@Test

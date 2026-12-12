@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -67,8 +68,10 @@ public final class ConstructionOrders {
 	}
 
 	public static Result upgrade(Village village, Building building, BuildingDefinition definition, PlacedTemplate from,
-			PlacedTemplate to, TerrainView terrain, Set<Pos> network, SimConfig config) {
-		List<Invalid> problems = PlacementValidator.validateUpgrade(village, building, definition, to.footprint());
+			PlacedTemplate to, TerrainView terrain, Set<Pos> network, Collection<Village> allVillages,
+			SimConfig config) {
+		List<Invalid> problems = PlacementValidator.validateUpgrade(village, building, definition, to.footprint(),
+			to.entrance(), network, allVillages);
 		if (!problems.isEmpty()) {
 			return new Rejected(problems);
 		}

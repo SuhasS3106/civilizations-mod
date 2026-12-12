@@ -263,7 +263,7 @@ public final class CivCommands {
 		PlacedTemplate from = placed(civ, definition, building.level(), building);
 		PlacedTemplate to = placed(civ, definition, building.level() + 1, building);
 		ConstructionOrders.Result result = ConstructionOrders.upgrade(village, building, definition, from, to,
-			new WorldTerrain(level), civ.roads().network(level, village), civ.config());
+			new WorldTerrain(level), civ.roads().network(level, village), civ.state().villages, civ.config());
 		return ordered(result, "civilizations.command.upgrade_ordered", building.id());
 	}
 

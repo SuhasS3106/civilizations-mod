@@ -66,7 +66,7 @@ public final class PlacementValidator {
 	}
 
 	public static List<Invalid> validateUpgrade(Village village, Building building, BuildingDefinition definition,
-			Set<Pos> newFootprint) {
+			Set<Pos> newFootprint, Pos entrance, Set<Pos> network, Collection<Village> allVillages) {
 		if (building.legacy() || building.level() >= definition.levels().size()) {
 			return List.of(Invalid.NOT_UPGRADABLE);
 		}
@@ -92,6 +92,17 @@ public final class PlacementValidator {
 		}
 		if (village.buildings.stream().anyMatch(b -> b.id() != building.id() && overlaps(columns, b.footprint()))) {
 			problems.add(Invalid.OVERLAPS_BUILDING);
+		}
+		if (!RoadNetwork.touches(entrance, network)) {
+			problems.add(Invalid.NOT_ON_ROAD);
+		}
+		Set<Pos> grownColumns = new HashSet<>(columns);
+		grownColumns.removeAll(columns(building.footprint()));
+		if (containsCentre(grownColumns, definition.buffer(), village.centre)) {
+			problems.add(Invalid.OVERLAPS_CENTRE);
+		}
+		if (overlapsOtherVillage(village, allVillages, newFootprint, definition.buffer())) {
+			problems.add(Invalid.OTHER_VILLAGE);
 		}
 		return problems;
 	}

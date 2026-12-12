@@ -157,7 +157,7 @@ class ConstructionOrdersTest {
 		PlacedTemplate level2 = site(4, 1, 5);
 		Building hall = hall(v, 1, level1);
 		Pos sameBlock = new Pos(4, Y, 1);
-		ConstructionOrders.Result result = ConstructionOrders.upgrade(v, hall, TOWN_HALL, level1, level2, terrain, road(), CONFIG);
+		ConstructionOrders.Result result = ConstructionOrders.upgrade(v, hall, TOWN_HALL, level1, level2, terrain, road(), List.of(v), CONFIG);
 		assertInstanceOf(Ordered.class, result);
 		ConstructionJob job = v.constructionQueue.get(0);
 		assertEquals(ConstructionJob.Type.UPGRADE, job.type);
@@ -176,11 +176,11 @@ class ConstructionOrdersTest {
 		Building legacy = oldHouse(v, placed.footprint());
 		assertEquals(List.of(Invalid.NOT_UPGRADABLE),
 			assertInstanceOf(Rejected.class, ConstructionOrders.upgrade(
-				v, legacy, HOUSE, placed, placed, terrain, road(), CONFIG)).problems());
+				v, legacy, HOUSE, placed, placed, terrain, road(), List.of(v), CONFIG)).problems());
 		Building top = new Building(v.newId(), Building.TOWN_HALL, 2, new Pos(20, Y, 20), 0, Set.of(), false, 0, 0);
 		assertEquals(List.of(Invalid.NOT_UPGRADABLE),
 			assertInstanceOf(Rejected.class, ConstructionOrders.upgrade(
-				v, top, TOWN_HALL, placed, placed, terrain, road(), CONFIG)).problems());
+				v, top, TOWN_HALL, placed, placed, terrain, road(), List.of(v), CONFIG)).problems());
 	}
 
 	@Test
@@ -189,10 +189,10 @@ class ConstructionOrdersTest {
 		PlacedTemplate level1 = site(4, 1, 3);
 		PlacedTemplate level2 = site(4, 1, 5);
 		Building hall = hall(v, 1, level1);
-		assertInstanceOf(Ordered.class, ConstructionOrders.upgrade(v, hall, TOWN_HALL, level1, level2, terrain, road(), CONFIG));
+		assertInstanceOf(Ordered.class, ConstructionOrders.upgrade(v, hall, TOWN_HALL, level1, level2, terrain, road(), List.of(v), CONFIG));
 		v.treasury.deposit(500);
 		assertTrue(assertInstanceOf(Rejected.class, ConstructionOrders.upgrade(
-			v, hall, TOWN_HALL, level1, level2, terrain, road(), CONFIG)).problems().contains(Invalid.BUSY));
+			v, hall, TOWN_HALL, level1, level2, terrain, road(), List.of(v), CONFIG)).problems().contains(Invalid.BUSY));
 	}
 
 	@Test
