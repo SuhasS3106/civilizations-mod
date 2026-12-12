@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.suhass3106.civilizations.sim.construction.Effects;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -29,8 +30,81 @@ class DailyStepTest {
 		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), false, beds, 0));
 	}
 
-	private static void field(Village v) {
-		v.buildings.add(new Building(v.newId(), Building.WHEAT_FIELD, 1, new Pos(9, 64, 9), 0, Set.of(), false, 0, 1));
+	private static final Effects FIELD_EFFECTS = new Effects(0, 2, 12, 0, false, 0);
+
+	private static Building field(Village v) {
+		return field(v, false);
+	}
+
+	private static Building field(Village v, boolean legacy) {
+		Building b = new Building(v.newId(), Building.WHEAT_FIELD, 1, new Pos(9, 64, 9), 0, Set.of(), legacy, 0, 2);
+		v.buildings.add(b);
+		v.buildingEffects.put(b.id(), FIELD_EFFECTS);
+		return b;
+	}
+
+	private static void farmers(Village v, int count) {
+		for (int i = 0; i < count; i++) {
+			citizen(v, Job.FARMER);
+		}
+	}
+
+	@Test
+	void oneFarmerHalfField() {
+		Village v = village();
+		farmers(v, 1);
+		field(v);
+		assertEquals(6, DailyStep.foodProduction(v, config));
+	}
+
+	@Test
+	void twoFarmersFullField() {
+		Village v = village();
+		farmers(v, 2);
+		field(v);
+		assertEquals(12, DailyStep.foodProduction(v, config));
+	}
+
+	@Test
+	void extraFarmerGivesNothing() {
+		Village v = village();
+		farmers(v, 3);
+		field(v);
+		assertEquals(12, DailyStep.foodProduction(v, config));
+	}
+
+	@Test
+	void farmersFillLowestIdFirst() {
+		Village v = village();
+		farmers(v, 3);
+		field(v);
+		field(v);
+		assertEquals(18, DailyStep.foodProduction(v, config));
+	}
+
+	@Test
+	void legacyFieldCounts() {
+		Village v = village();
+		farmers(v, 2);
+		field(v, true);
+		assertEquals(12, DailyStep.foodProduction(v, config));
+	}
+
+	@Test
+	void buildingWithoutFoodGivesNothing() {
+		Village v = village();
+		farmers(v, 2);
+		house(v, 4);
+		assertEquals(0, DailyStep.foodProduction(v, config));
+	}
+
+	@Test
+	void strikingFarmerGivesNothing() {
+		Village v = village();
+		farmers(v, 2);
+		v.citizens.get(0).striking = true;
+		field(v);
+		assertEquals(6, DailyStep.foodProduction(v, config));
 	}
 
 	private static long living(Village v) {

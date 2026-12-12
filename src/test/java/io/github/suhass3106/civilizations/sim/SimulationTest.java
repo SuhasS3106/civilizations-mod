@@ -29,7 +29,9 @@ class SimulationTest {
 		v.jobTargets.put(Job.FARMER, 2);
 		v.jobTargets.put(Job.BUILDER, 1);
 		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), false, 8, 0));
-		v.buildings.add(new Building(v.newId(), Building.WHEAT_FIELD, 1, new Pos(9, 64, 9), 0, Set.of(), false, 0, 1));
+		Building field = new Building(v.newId(), Building.WHEAT_FIELD, 1, new Pos(9, 64, 9), 0, Set.of(), false, 0, 2);
+		v.buildings.add(field);
+		v.buildingEffects.put(field.id(), new Effects(0, 2, 12, 0, false, 0));
 		v.treasury.deposit(50);
 		List<WorkItem> work = new ArrayList<>();
 		for (int i = 0; i < 3000; i++) {

@@ -16,8 +16,6 @@ public class CivConfigModel {
 	@RangeConstraint(min = 0, max = 1000000)
 	public long upkeepPerBuilding = 1;
 	@RangeConstraint(min = 0, max = 1000000)
-	public long foodPerFarmerField = 6;
-	@RangeConstraint(min = 0, max = 1000000)
 	public long foodPerCitizen = 2;
 	@RangeConstraint(min = 0.001, max = 1000)
 	public double labourPerBuilderStep = 1.0;

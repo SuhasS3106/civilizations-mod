@@ -13,7 +13,6 @@ public final class ConfigMapping {
 			c.employedMultiplier(),
 			c.wagePerEmployed(),
 			c.upkeepPerBuilding(),
-			c.foodPerFarmerField(),
 			c.foodPerCitizen(),
 			c.labourPerBuilderStep(),
 			c.strikeThreshold(),

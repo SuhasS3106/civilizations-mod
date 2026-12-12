@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim;
 
+import io.github.suhass3106.civilizations.sim.construction.Effects;
 import java.util.Comparator;
 import java.util.List;
 
@@ -43,8 +44,20 @@ public final class DailyStep {
 	}
 
 	public static long foodProduction(Village village, SimConfig config) {
-		long fields = village.buildings.stream().filter(b -> b.definitionId().equals(Building.WHEAT_FIELD)).count();
-		return count(village, Job.FARMER) * fields * config.foodPerFarmerField();
+		long farmersLeft = count(village, Job.FARMER);
+		long production = 0;
+		List<Building> byId = village.buildings.stream().sorted(Comparator.comparingInt(Building::id)).toList();
+		for (Building building : byId) {
+			Effects effects = village.buildingEffects.get(building.id());
+			if (effects == null || effects.foodPerDay() <= 0) {
+				continue;
+			}
+			long slots = Math.max(1, effects.jobSlots());
+			long filled = Math.min(farmersLeft, slots);
+			farmersLeft -= filled;
+			production += effects.foodPerDay() * filled / slots;
+		}
+		return production;
 	}
 
 	public static long foodConsumption(Village village, SimConfig config) {
