@@ -100,11 +100,10 @@ public final class ExecutorGameTest {
 		for (int i = 0; i < 200; i++) {
 			village.backlog.add(place(fixture.at(10 + i % 20, 0, 10 + i / 20).atY(fixture.floorY + 1), STONE));
 		}
-		var server = context.getLevel().getServer();
-		WorldExecutor.tick(server);
+		fixture.tickAlone();
 		context.assertValueEqual(village.backlog.size(), 136, "backlog after one tick");
 		for (int i = 0; i < 3; i++) {
-			WorldExecutor.tick(server);
+			fixture.tickAlone();
 		}
 		context.assertValueEqual(village.backlog.size(), 0, "backlog after four ticks");
 		fixture.forget();
@@ -138,15 +137,16 @@ public final class ExecutorGameTest {
 			fixture.level.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
 			((ChestBlockEntity) fixture.level.getBlockEntity(chest)).setItem(0, new ItemStack(Items.DIAMOND, 5));
 			village.backlog.add(place(chest, STONE));
-			WorldExecutor.tick(context.getLevel().getServer());
+			fixture.tickAlone();
 			context.assertTrue(fixture.level.getBlockState(chest).is(Blocks.STONE), "stone placed");
-			int diamonds = fixture.level.getEntitiesOfClass(ItemEntity.class, new AABB(chest).inflate(3)).stream()
-				.filter(e -> e.getItem().is(Items.DIAMOND))
-				.mapToInt(e -> e.getItem().getCount())
-				.sum();
-			context.assertValueEqual(diamonds, 5, "diamonds on the ground");
-			fixture.forget();
-			context.succeed();
+			context.succeedWhen(() -> {
+				int diamonds = fixture.level.getEntitiesOfClass(ItemEntity.class, new AABB(chest).inflate(3)).stream()
+					.filter(e -> e.getItem().is(Items.DIAMOND))
+					.mapToInt(e -> e.getItem().getCount())
+					.sum();
+				context.assertValueEqual(diamonds, 5, "diamonds on the ground");
+				fixture.forget();
+			});
 		});
 	}
 
@@ -157,7 +157,7 @@ public final class ExecutorGameTest {
 		BlockPos spot = fixture.at(10, 0, 10).atY(fixture.floorY + 1);
 		fixture.level.setBlock(spot, Blocks.CHEST.defaultBlockState(), 3);
 		village.backlog.add(new WorkItem(WorkKind.CLEAR, pos(spot), AIR, "minecraft:poppy", 1));
-		WorldExecutor.tick(context.getLevel().getServer());
+		fixture.tickAlone();
 		context.assertTrue(fixture.level.getBlockState(spot).is(Blocks.CHEST), "the chest stays");
 		context.assertValueEqual(village.backlog.size(), 0, "backlog");
 		context.assertValueEqual(village.stockpile.total(), 0L, "stockpile");
@@ -179,7 +179,7 @@ public final class ExecutorGameTest {
 			place(door.above(), doorState + "upper]"),
 			place(foot, bedState + "foot]"),
 			place(foot.north(), bedState + "head]")));
-		WorldExecutor.tick(context.getLevel().getServer());
+		fixture.tickAlone();
 		context.assertTrue(fixture.level.getBlockState(door).getBlock() instanceof DoorBlock, "lower door half");
 		context.assertTrue(fixture.level.getBlockState(door.above()).getBlock() instanceof DoorBlock, "upper door half");
 		context.assertTrue(fixture.level.getBlockState(foot).getBlock() instanceof BedBlock, "bed foot");
@@ -194,7 +194,7 @@ public final class ExecutorGameTest {
 		Village village = fixture.ruled(9127);
 		BlockPos log = fixture.at(10, 0, 10).atY(fixture.floorY + 1);
 		village.backlog.add(new WorkItem(WorkKind.CLEAR, pos(log), AIR, "minecraft:oak_log[axis=y]", 1));
-		WorldExecutor.tick(context.getLevel().getServer());
+		fixture.tickAlone();
 		context.assertValueEqual(village.stockpile.total(), 0L, "stockpile");
 		fixture.forget();
 		context.succeed();

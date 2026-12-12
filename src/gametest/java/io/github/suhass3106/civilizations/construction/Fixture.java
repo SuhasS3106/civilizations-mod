@@ -39,7 +39,7 @@ final class Fixture {
 		this.base = context.absolutePos(BlockPos.ZERO).offset(offsetX, 0, 0);
 		this.floorY = base.getY() - 1;
 		this.remote = offsetX != 0;
-		forceChunks(remote);
+		forceChunks();
 		for (int x = FLOOR_MIN; x <= FLOOR_MAX; x++) {
 			for (int z = FLOOR_MIN; z <= FLOOR_MAX; z++) {
 				level.setBlock(at(x, -1, z), Blocks.STONE.defaultBlockState(), 2);
@@ -91,23 +91,31 @@ final class Fixture {
 		}
 	}
 
+	void tickAlone() {
+		java.util.List<Village> others = new java.util.ArrayList<>(civ.state().villages);
+		others.remove(village);
+		civ.state().villages.removeAll(others);
+		try {
+			WorldExecutor.tick(level.getServer());
+		} finally {
+			civ.state().villages.addAll(others);
+		}
+	}
+
 	void forget() {
 		if (village != null) {
 			civ.state().villages.remove(village);
 			civ.state().kingdoms.remove(kingdom);
 		}
-		if (remote) {
-			forceChunks(false);
-		}
 	}
 
-	private void forceChunks(boolean forced) {
+	private void forceChunks() {
 		if (!remote) {
 			return;
 		}
 		for (int cx = (base.getX() + FLOOR_MIN) >> 4; cx <= (base.getX() + FLOOR_MAX) >> 4; cx++) {
 			for (int cz = (base.getZ() + FLOOR_MIN) >> 4; cz <= (base.getZ() + FLOOR_MAX) >> 4; cz++) {
-				level.setChunkForced(cx, cz, forced);
+				level.setChunkForced(cx, cz, true);
 			}
 		}
 	}
