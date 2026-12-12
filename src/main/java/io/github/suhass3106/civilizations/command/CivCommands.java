@@ -28,7 +28,6 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.server.level.ServerLevel;
 import io.github.suhass3106.civilizations.sim.Citizen;
-import io.github.suhass3106.civilizations.sim.LegacyBuildings;
 import io.github.suhass3106.civilizations.sim.Homes;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.JobAssigner;
@@ -139,7 +138,7 @@ public final class CivCommands {
 			pending.stream().map(VillagerConversion.Pending::record).toList(),
 			civ.config());
 		VillagerConversion.replace(level, village, pending);
-		LegacyBuildings.register(village, LegacyScan.pieces(level, village, civ));
+		civ.simulation().registerLegacy(village, LegacyScan.pieces(level, village, civ));
 		Homes.assign(village);
 		return Component.translatable("civilizations.command.crowned", village.name, village.citizens.size(),
 			village.buildings.size());

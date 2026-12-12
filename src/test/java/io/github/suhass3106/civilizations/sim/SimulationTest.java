@@ -120,6 +120,17 @@ class SimulationTest {
 	}
 
 	@Test
+	void legacyBuildingsApplyStorageAndRadius() {
+		Village v = new Village(1, "Ashford", new Pos(0, 64, 0), 99L);
+		v.status = Village.Status.RULED;
+		Effects effects = new Effects(0, 0, 0, 80, false, 100);
+		Pos origin = new Pos(3, 64, 3);
+		sim.registerLegacy(v, List.of(new LegacyBuildings.LegacyPiece("civilizations:storehouse", origin, Set.of(origin), effects)));
+		assertEquals(80, v.buildRadius);
+		assertEquals(SimConfig.defaults().stockpileBaseCapacity() + 100, v.stockpile.capacity());
+	}
+
+	@Test
 	void ledgerFastForwardEquivalence() {
 		CivWorldState once = busyWorld();
 		CivWorldState steps = busyWorld();
