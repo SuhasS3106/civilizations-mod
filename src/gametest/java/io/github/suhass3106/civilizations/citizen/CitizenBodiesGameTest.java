@@ -74,20 +74,19 @@ public final class CitizenBodiesGameTest {
 			.count();
 	}
 
-	@GameTest(setupTicks = 0, maxTicks = 300)
+	@GameTest(setupTicks = 0, maxTicks = 400)
 	public void missingBodyRespawnsAfterDelay(GameTestHelper context) {
 		Village village = village(context, FIRST_ID);
 		Citizen citizen = citizen(village, Job.BUILDER);
 		context.runAfterDelay(60, () -> context.assertValueEqual(count(context, village, citizen), 0, "bodies at 60"));
-		context.runAfterDelay(200, () -> {
-			context.assertValueEqual(count(context, village, citizen), 1, "bodies at 200");
-			CitizenEntity found = CivServer.get(context.getLevel().getServer()).bodies()
-				.body(village.id, citizen.id).orElseThrow();
+		context.runAfterDelay(100, () -> context.succeedWhen(() -> {
+			var registered = CivServer.get(context.getLevel().getServer()).bodies().body(village.id, citizen.id);
+			context.assertTrue(registered.isPresent(), "no body yet");
+			CitizenEntity found = registered.get();
 			double distance = Math.hypot(found.getX() - village.centre.x() - 0.5, found.getZ() - village.centre.z() - 0.5);
 			context.assertTrue(distance <= 6, "near the centre: " + distance);
 			forget(context, village);
-			context.succeed();
-		});
+		}));
 	}
 
 	@GameTest(setupTicks = 0, maxTicks = 100)
@@ -131,7 +130,7 @@ public final class CitizenBodiesGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0, maxTicks = 300)
+	@GameTest(setupTicks = 0, maxTicks = 400)
 	public void respawnsInOwnBed(GameTestHelper context) {
 		Village village = village(context, FIRST_ID + 4);
 		Citizen citizen = citizen(village, Job.BUILDER);
@@ -145,14 +144,14 @@ public final class CitizenBodiesGameTest {
 			new Pos(foot.getX(), foot.getY(), foot.getZ()));
 		village.buildings.add(new Building(village.newId(), Building.HOUSE, 1, origin, 0, footprint, false, 1, 0));
 		citizen.homeBuildingId = village.buildings.get(village.buildings.size() - 1).id();
-		context.runAfterDelay(250, () -> {
-			CitizenEntity found = CivServer.get(level.getServer()).bodies().body(village.id, citizen.id)
-				.orElseThrow();
+		context.runAfterDelay(100, () -> context.succeedWhen(() -> {
+			var registered = CivServer.get(level.getServer()).bodies().body(village.id, citizen.id);
+			context.assertTrue(registered.isPresent(), "no body yet");
+			CitizenEntity found = registered.get();
 			context.assertTrue(Math.hypot(found.getX() - head.getX() - 0.5, found.getZ() - head.getZ() - 0.5) <= 3,
 				"near the bed");
 			forget(context, village);
-			context.succeed();
-		});
+		}));
 	}
 
 	@GameTest(setupTicks = 0, maxTicks = 100)

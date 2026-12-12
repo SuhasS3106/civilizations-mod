@@ -17,7 +17,9 @@
 			"io.github.suhass3106.civilizations.construction.BuildCommandsGameTest",
 			"io.github.suhass3106.civilizations.construction.ExecutorGameTest",
 			"io.github.suhass3106.civilizations.citizen.CitizenEntityGameTest",
-			"io.github.suhass3106.civilizations.citizen.CitizenBodiesGameTest"
+			"io.github.suhass3106.civilizations.citizen.CitizenBodiesGameTest",
+			"io.github.suhass3106.civilizations.citizen.ConversionGameTest",
+			"io.github.suhass3106.civilizations.citizen.CitizenCommandsGameTest"
 		]
 	},
 	"depends": {

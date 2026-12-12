@@ -232,7 +232,8 @@ public final class CivCommandsGameTest {
 		farmer.setVillagerData(farmer.getVillagerData()
 			.withProfession(context.getLevel().registryAccess(), VillagerProfession.FARMER));
 		try {
-			List<Citizen> records = VillagerConversion.records(context.getLevel(), village, civ(context).config(), 16);
+			List<Citizen> records = VillagerConversion.prepare(context.getLevel(), village, civ(context).config(), 16).stream()
+				.map(VillagerConversion.Pending::record).toList();
 			context.assertValueEqual(records.size(), 4, "record count");
 			List<Villager> byId = List.of(adult, baby, nitwit, farmer).stream()
 				.sorted(Comparator.comparingInt(Villager::getId)).toList();

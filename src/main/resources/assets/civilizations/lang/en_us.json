@@ -1,6 +1,9 @@
 {
 	"item.civilizations.crown": "Crown",
 	"entity.civilizations.citizen": "Citizen",
+	"civilizations.command.no_citizen": "no citizen with id %s",
+	"civilizations.command.nitwit_trader": "a nitwit cannot be a trader",
+	"civilizations.command.citizen_job": "%s: %s",
 	"civilizations.treasury.balance": "Treasury: %s crowns",
 	"civilizations.command.no_village_with_id": "no village with id %s",
 	"civilizations.command.no_village_nearby": "no village nearby",

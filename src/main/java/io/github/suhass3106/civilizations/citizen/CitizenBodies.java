@@ -147,7 +147,9 @@ public final class CitizenBodies {
 
 	private static void restockDaily(ServerLevel level, CitizenEntity body) {
 		long day = level.getGameTime() / Simulation.DAY_TICKS;
-		if (day > body.lastRestockDay()) {
+		if (body.lastRestockDay() < 0) {
+			body.markRestocked(day);
+		} else if (day > body.lastRestockDay()) {
 			body.restock();
 			body.markRestocked(day);
 		}

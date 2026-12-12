@@ -9,6 +9,15 @@ import java.util.Set;
 import net.minecraft.server.MinecraftServer;
 
 final class TestVillages {
+	static void floor(net.minecraft.gametest.framework.GameTestHelper context) {
+		net.minecraft.core.BlockPos base = context.absolutePos(net.minecraft.core.BlockPos.ZERO);
+		for (int x = -2; x <= 50; x++) {
+			for (int z = -2; z <= 20; z++) {
+				context.getLevel().setBlock(base.offset(x, 0, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+			}
+		}
+	}
+
 	private TestVillages() {
 	}
 

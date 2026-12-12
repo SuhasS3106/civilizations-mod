@@ -29,7 +29,9 @@ import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.server.level.ServerLevel;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.LegacyBuildings;
+import io.github.suhass3106.civilizations.sim.Homes;
 import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.JobAssigner;
 import io.github.suhass3106.civilizations.sim.NameGenerator;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
@@ -126,13 +128,18 @@ public final class CivCommands {
 	private static Component crownVillage(CommandContext<CommandSourceStack> context, CivServer civ, Village village)
 			throws CommandSyntaxException {
 		CommandSourceStack source = context.getSource();
+		ServerLevel level = source.getServer().overworld();
+		List<VillagerConversion.Pending> pending = VillagerConversion.prepare(level, village, civ.config(),
+			civ.discoveryRadius());
 		DebugActions.crown(
 			civ.state(),
 			village,
 			new PlayerRef(source.getPlayerOrException().getUUID()),
-			VillagerConversion.records(source.getServer().overworld(), village, civ.config(), civ.discoveryRadius()),
+			pending.stream().map(VillagerConversion.Pending::record).toList(),
 			civ.config());
-		LegacyBuildings.register(village, LegacyScan.pieces(source.getServer().overworld(), village, civ));
+		VillagerConversion.replace(level, village, pending);
+		LegacyBuildings.register(village, LegacyScan.pieces(level, village, civ));
+		Homes.assign(village);
 		return Component.translatable("civilizations.command.crowned", village.name, village.citizens.size(),
 			village.buildings.size());
 	}
@@ -315,7 +322,59 @@ public final class CivCommands {
 			spawn.then(Commands.literal(job.name().toLowerCase(Locale.ROOT))
 				.executes(context -> onVillage(context, false, (c, civ, village) -> spawnCitizen(village, job))));
 		}
-		return Commands.literal("citizen").then(spawn);
+		LiteralArgumentBuilder<CommandSourceStack> list = Commands.literal("list")
+			.executes(context -> onVillage(context, false, CivCommands::listCitizens))
+			.then(villageArgument().executes(context -> onVillage(context, true, CivCommands::listCitizens)));
+		RequiredArgumentBuilder<CommandSourceStack, Integer> job = Commands.argument("citizenId", IntegerArgumentType.integer());
+		for (String name : jobNames()) {
+			job.then(Commands.literal(name)
+				.executes(context -> onVillage(context, false, (c, civ, village) -> setJob(village, civ, c, name)))
+				.then(villageArgument().executes(context -> onVillage(context, true,
+					(c, civ, village) -> setJob(village, civ, c, name)))));
+		}
+		return Commands.literal("citizen").then(spawn).then(list).then(Commands.literal("job").then(job));
+	}
+
+	private static List<String> jobNames() {
+		List<String> names = new ArrayList<>();
+		for (Job job : Job.values()) {
+			names.add(job.name().toLowerCase(Locale.ROOT));
+		}
+		names.add("auto");
+		return names;
+	}
+
+	private static Component listCitizens(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
+		StringBuilder lines = new StringBuilder();
+		village.citizens.stream().sorted(java.util.Comparator.comparingInt(c -> c.id)).forEach(c -> {
+			if (lines.length() > 0) {
+				lines.append('\n');
+			}
+			lines.append('#').append(c.id).append(' ').append(c.name).append(' ')
+				.append(c.job.name().toLowerCase(Locale.ROOT));
+			if (c.jobOverride != null) {
+				lines.append(" (override)");
+			}
+			lines.append(c.child ? " child" : "").append(c.striking ? " striking" : "").append(c.dead ? " dead" : "");
+			lines.append(" home ").append(c.homeBuildingId == null ? "none" : "#" + c.homeBuildingId);
+			lines.append(" body ").append(civ.bodies().body(village.id, c.id).isPresent() ? "loaded" : "missing");
+		});
+		return Component.literal(lines.length() == 0 ? "no citizens" : lines.toString());
+	}
+
+	private static Component setJob(Village village, CivServer civ, CommandContext<CommandSourceStack> context,
+			String jobName) {
+		int id = IntegerArgumentType.getInteger(context, "citizenId");
+		Citizen citizen = village.citizens.stream().filter(c -> c.id == id).findFirst()
+			.orElseThrow(() -> new Refusal(Component.translatable("civilizations.command.no_citizen", id)));
+		Job job = jobName.equals("auto") ? null : Job.valueOf(jobName.toUpperCase(Locale.ROOT));
+		if (job != null && !JobAssigner.allowed(citizen, job)) {
+			throw new Refusal(Component.translatable("civilizations.command.nitwit_trader"));
+		}
+		citizen.jobOverride = job;
+		JobAssigner.assign(village);
+		return Component.translatable("civilizations.command.citizen_job", citizen.name,
+			citizen.job.name().toLowerCase(Locale.ROOT));
 	}
 
 	private static Component spawnCitizen(Village village, Job job) {
