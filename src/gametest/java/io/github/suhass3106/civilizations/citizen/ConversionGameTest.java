@@ -43,6 +43,7 @@ public final class ConversionGameTest {
 		var state = CivServer.get(context.getLevel().getServer()).state();
 		state.villages.remove(village);
 		state.kingdoms.removeIf(k -> k.villageIds.contains(village.id));
+		TestVillages.release(context);
 	}
 
 	private static Villager villager(GameTestHelper context, int dx, VillagerProfession... unused) {

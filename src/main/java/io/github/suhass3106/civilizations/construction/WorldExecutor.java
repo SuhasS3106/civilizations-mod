@@ -137,9 +137,18 @@ public final class WorldExecutor {
 
 	private static void moveCitizensOut(ServerLevel level, BlockPos pos) {
 		for (CitizenEntity body : level.getEntitiesOfClass(CitizenEntity.class, new AABB(pos))) {
-			BlockPos spot = SpawnSpots.near(level, pos, body.getType(), pos);
+			BlockPos spot = SpawnSpots.besideAtFeet(level, body.blockPosition(), body.getType())
+				.orElseGet(() -> fallbackSpot(level, pos, body));
 			body.teleportTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
 		}
+	}
+
+	private static BlockPos fallbackSpot(ServerLevel level, BlockPos pos, CitizenEntity body) {
+		BlockPos top = SpawnSpots.near(level, pos, body.getType(), pos);
+		if (top.getX() == pos.getX() && top.getZ() == pos.getZ()) {
+			return pos.above();
+		}
+		return top;
 	}
 
 	private static void credit(Village village, String blockId) {
