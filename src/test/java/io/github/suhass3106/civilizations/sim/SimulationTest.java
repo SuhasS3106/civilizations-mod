@@ -123,6 +123,32 @@ class SimulationTest {
 	}
 
 	@Test
+	void bigJumpRunsOneDayPerCall() {
+		CivWorldState s = quietWorld();
+		sim.advanceAtMostOneDay(s, 10 * DAY);
+		assertEquals(DAY, s.lastTick);
+		assertEquals(2, s.villages.get(0).treasury.balance());
+	}
+
+	@Test
+	void repeatedCappedCallsEqualOneBigAdvance() {
+		CivWorldState once = busyWorld();
+		CivWorldState capped = busyWorld();
+		sim.advance(once, 10 * DAY);
+		for (int call = 0; call < 10; call++) {
+			sim.advanceAtMostOneDay(capped, 10 * DAY);
+		}
+		assertEquals(once, capped);
+	}
+
+	@Test
+	void smallJumpIsNotCapped() {
+		CivWorldState s = quietWorld();
+		sim.advanceAtMostOneDay(s, 500);
+		assertEquals(500, s.lastTick);
+	}
+
+	@Test
 	void goingBackwardsDoesNothing() {
 		CivWorldState s = busyWorld();
 		sim.advance(s, 2 * DAY);

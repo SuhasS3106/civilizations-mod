@@ -36,6 +36,10 @@ public final class Simulation {
 		return false;
 	}
 
+	public void advanceAtMostOneDay(CivWorldState state, long toTick) {
+		advance(state, Math.min(toTick, state.lastTick + DAY_TICKS));
+	}
+
 	public void advance(CivWorldState state, long toTick) {
 		if (toTick <= state.lastTick) {
 			return;

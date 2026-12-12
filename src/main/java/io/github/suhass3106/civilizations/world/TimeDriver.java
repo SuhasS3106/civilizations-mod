@@ -17,7 +17,7 @@ public final class TimeDriver {
 		CivWorldState state = civ.state();
 		long before = state.lastTick;
 		long simTime = civ.clock().simTime(server.overworld().getOverworldClockTime());
-		civ.simulation().advance(state, simTime);
+		civ.simulation().advanceAtMostOneDay(state, simTime);
 		if (state.lastTick != before) {
 			civ.markDirty();
 		}

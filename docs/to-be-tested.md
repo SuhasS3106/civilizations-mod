@@ -20,3 +20,9 @@ Commit: see `git log` for `feat(construction): builders take near work from the 
 - [ ] Run `/civ citizen spawn builder` once. Run `/civ build place civilizations:house` and confirm. Stand within 10 blocks. Expected: the builder walks to each item, swings its arm twice, and the block appears in backlog order.
 - [ ] Spawn 3 builders and order a town hall. Expected: the builders work at different places and the blocks still appear in order.
 - [ ] Walk 200 blocks away while the site builds. Expected: the site continues with no builder walking and no error in the log.
+
+## Clock jump limit
+
+Commit: see `git log` for `fix(sim): limit the forward clock jump to one day per tick`.
+
+- [ ] Rule 3 villages. Run `/time add 10000000`. Expected: the server does not freeze. The villages catch up over a few seconds.

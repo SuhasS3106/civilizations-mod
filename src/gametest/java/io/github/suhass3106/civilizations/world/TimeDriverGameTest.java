@@ -96,12 +96,13 @@ public final class TimeDriverGameTest {
 
 		server.clockManager().addTicks(overworldClock(server), days * DAY);
 
-		context.runAfterDelay(SETTLE_TICKS, () -> {
+		int settle = days + SETTLE_TICKS;
+		context.runAfterDelay(settle, () -> {
 			try {
 				CivWorldState actual = civ.state();
 				long gained = actual.lastTick - lastTickBefore;
 				long daysRun = Math.floorDiv(actual.lastTick, DAY) - Math.floorDiv(lastTickBefore, DAY);
-				context.assertTrue(gained >= days * DAY && gained < days * DAY + 2 * SETTLE_TICKS, "ticks gained: " + gained);
+				context.assertTrue(gained >= days * DAY && gained < days * DAY + 2 * settle, "ticks gained: " + gained);
 				context.assertValueEqual(daysRun, (long) days, "daily steps run");
 				new Simulation(civ.config()).advance(expected, actual.lastTick);
 				context.assertValueEqual(own, expected.villages.get(0), "village after the clock moved");
@@ -122,6 +123,24 @@ public final class TimeDriverGameTest {
 	@GameTest(setupTicks = 10)
 	public void sleepSkipCountsEachDawnOnce(GameTestHelper context) {
 		runDaysThenCheck(context, 3);
+	}
+
+	@GameTest(setupTicks = 2700, maxTicks = 100)
+	public void bigClockJumpRunsOneDayPerTick(GameTestHelper context) {
+		MinecraftServer server = context.getLevel().getServer();
+		CivServer civ = CivServer.get(server);
+		civ.clock().resume();
+		long lastTickBefore = civ.state().lastTick;
+		server.clockManager().addTicks(overworldClock(server), 10 * DAY);
+		context.runAfterDelay(1, () -> {
+			long gained = civ.state().lastTick - lastTickBefore;
+			context.assertTrue(gained <= DAY + 4, "ticks gained after one tick: " + gained);
+		});
+		context.runAfterDelay(20, () -> {
+			long gained = civ.state().lastTick - lastTickBefore;
+			context.assertTrue(gained >= 10 * DAY, "ticks gained after 20 ticks: " + gained);
+			context.succeed();
+		});
 	}
 
 	@GameTest(setupTicks = 20)
