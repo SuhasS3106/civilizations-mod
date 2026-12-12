@@ -143,4 +143,26 @@ public final class CitizenEntityGameTest {
 			context.succeed();
 		});
 	}
+
+	@GameTest
+	public void levelFromTradingSurvivesShow(GameTestHelper context) {
+		CitizenEntity body = spawn(context, 2, 2);
+		Citizen record = record(Job.TRADER);
+		body.show(record);
+		body.setVillagerData(body.getVillagerData().withLevel(2));
+		body.show(record);
+		context.assertValueEqual(body.getVillagerData().level(), 2, "level");
+		context.succeed();
+	}
+
+	@GameTest
+	public void unknownVariantFallsBackToPlains(GameTestHelper context) {
+		CitizenEntity body = spawn(context, 2, 2);
+		Citizen record = record(Job.BUILDER);
+		record.variant = "nomod:gone";
+		body.show(record);
+		context.assertTrue(body.getVillagerData().type().is(net.minecraft.world.entity.npc.villager.VillagerType.PLAINS),
+			"plains");
+		context.succeed();
+	}
 }

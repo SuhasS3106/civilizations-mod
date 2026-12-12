@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -39,6 +40,7 @@ public class CitizenEntity extends Villager {
 	private int citizenId = -1;
 	private Job job = Job.IDLE;
 	private WorkItem task;
+	private long lastRestockDay = -1;
 
 	public CitizenEntity(EntityType<? extends Villager> type, Level level) {
 		super(type, level);
@@ -55,6 +57,14 @@ public class CitizenEntity extends Villager {
 	public void bind(int villageId, int citizenId) {
 		this.villageId = villageId;
 		this.citizenId = citizenId;
+	}
+
+	public long lastRestockDay() {
+		return lastRestockDay;
+	}
+
+	public void markRestocked(long day) {
+		lastRestockDay = day;
 	}
 
 	public Job job() {
@@ -77,21 +87,26 @@ public class CitizenEntity extends Villager {
 		Job previous = job;
 		job = record.job;
 		ServerLevel server = (ServerLevel) level();
-		Optional<TradeData> trade = job == Job.TRADER && record.tradeData != null
+		boolean becameTrader = job == Job.TRADER && previous != Job.TRADER;
+		Optional<TradeData> trade = becameTrader && record.tradeData != null
 			? TradeData.decode(record.tradeData, server.registryAccess())
 			: Optional.empty();
-		String profession = CitizenLooks.profession(job, record.child, record.nitwit,
-			trade.map(TradeData::profession));
-		VillagerData data = getVillagerData()
-			.withType(server.registryAccess(), ResourceKey.create(Registries.VILLAGER_TYPE,
-				Identifier.parse(record.variant)))
-			.withProfession(server.registryAccess(), ResourceKey.create(Registries.VILLAGER_PROFESSION,
-				Identifier.parse(profession)))
-			.withLevel(trade.map(TradeData::level).orElse(1));
-		if (!data.equals(getVillagerData())) {
+		VillagerData current = getVillagerData();
+		Holder<VillagerType> type = resolve(server, Registries.VILLAGER_TYPE, record.variant, VillagerType.PLAINS);
+		VillagerData data;
+		if (job == Job.TRADER && !becameTrader && !record.child) {
+			data = current.withType(type);
+		} else {
+			String profession = CitizenLooks.profession(job, record.child, record.nitwit,
+				trade.map(TradeData::profession));
+			data = current.withType(type)
+				.withProfession(resolve(server, Registries.VILLAGER_PROFESSION, profession, VillagerProfession.NONE))
+				.withLevel(trade.map(TradeData::level).orElse(1));
+		}
+		if (!data.equals(current)) {
 			setVillagerData(data);
 		}
-		if (job == Job.TRADER && previous != Job.TRADER && trade.isPresent()) {
+		if (trade.isPresent()) {
 			setOffers(trade.get().offers());
 			setVillagerXp(trade.get().xp());
 		}
@@ -106,6 +121,16 @@ public class CitizenEntity extends Villager {
 			setCustomName(name);
 			setCustomNameVisible(false);
 		}
+	}
+
+	private static <T> Holder<T> resolve(ServerLevel level, ResourceKey<? extends Registry<T>> registry, String id,
+			ResourceKey<T> fallback) {
+		Registry<T> lookup = level.registryAccess().lookupOrThrow(registry);
+		Identifier parsed = Identifier.tryParse(id);
+		return Optional.ofNullable(parsed)
+			.flatMap(i -> lookup.get(ResourceKey.create(registry, i)))
+			.<Holder<T>>map(h -> h)
+			.orElseGet(() -> lookup.getOrThrow(fallback));
 	}
 
 	@Override
@@ -163,6 +188,7 @@ public class CitizenEntity extends Villager {
 		super.addAdditionalSaveData(output);
 		output.putInt("civ_village", villageId);
 		output.putInt("civ_citizen", citizenId);
+		output.putLong("civ_restock_day", lastRestockDay);
 	}
 
 	@Override
@@ -170,5 +196,6 @@ public class CitizenEntity extends Villager {
 		super.readAdditionalSaveData(input);
 		villageId = input.getIntOr("civ_village", -1);
 		citizenId = input.getIntOr("civ_citizen", -1);
+		lastRestockDay = input.getLongOr("civ_restock_day", -1);
 	}
 }
