@@ -9,4 +9,5 @@ One line for each reviewed commit: short SHA, subject, verdict.
 - 839b917 fix(citizen): keep trader level across show and fall back on unknown ids. Clean. Closes both 4f27909 defects, with a game test for each. It also adds the restock day field that T4 needs.
 - 1050f41 feat(citizen): body registry with respawn, sync and death (citizens T4). 1 defect sent: `syncBodies` calls `show` before `storeTrade`, and `storeTrade` needs `record.job == TRADER`, so a job change from TRADER loses the trades of the last sync interval (also on unload). Otherwise matches T4. `missingTicks` keeps keys of removed records (small, bounded).
 - 83ccce3 fix(citizen): store trade data before a job change hides the offers. Clean. Closes the 1050f41 defect, with a game test.
+- ba02487 feat(village): villagers become citizens at the crowning and on arrival (citizens T5). Clean. Matches the T5 interfaces. The `ENTITY_LOAD` of the converted body already registers and shows it, so `replace` repeats both (harmless). A lightning witch conversion of a body also marks the record "was turned" (accepted). Nit: fully qualified `java.util.Comparator` in `listCitizens`.
 
