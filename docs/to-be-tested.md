@@ -47,6 +47,7 @@ Commits: see `git log` for T1 to T4 (`fix(sim): emigration is not cancelled by g
 Commits: see `git log` for T1 to T6 (`feat(village): approval event for a defended raid` and later).
 
 - [ ] Rule a village. Run `/effect give @s minecraft:bad_omen`. Enter the village and win the raid. Expected: the chronicle shows "raid defended" one time. The events part of the approval shows `raid_defended`.
+- [ ] Win a raid in a ruled village. Save and quit within 30 seconds. Load the world again. Expected: the chronicle has one "raid defended" line, and the event timer does not restart.
 - [ ] Win a raid in an unclaimed village to get Hero of the Village. Expected: the player is eligible to be crowned with reputation 0.
 - [ ] In creative mode, fill the inventory. Sneak and use the bell of your village with an empty hand. Expected: the coins drop at your feet.
 - [ ] Put a building JSON with `"buffer": -1` in a datapack. Run `/reload`. Expected: a log line names the bad file. The other buildings load. The server keeps running.

@@ -12,13 +12,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Raid.class)
 public abstract class RaidMixin {
 	@Unique
-	private boolean civilizations$victoryReported;
+	private boolean civilizations$wasVictory;
+
+	@Inject(method = "tick", at = @At("HEAD"))
+	private void civilizations$rememberVictory(ServerLevel level, CallbackInfo callback) {
+		civilizations$wasVictory = ((Raid) (Object) this).isVictory();
+	}
 
 	@Inject(method = "tick", at = @At("TAIL"))
 	private void civilizations$reportVictory(ServerLevel level, CallbackInfo callback) {
 		Raid raid = (Raid) (Object) this;
-		if (raid.isVictory() && !civilizations$victoryReported) {
-			civilizations$victoryReported = true;
+		if (!civilizations$wasVictory && raid.isVictory()) {
 			RaidOutcomes.victory(level, raid.getCenter());
 		}
 	}
