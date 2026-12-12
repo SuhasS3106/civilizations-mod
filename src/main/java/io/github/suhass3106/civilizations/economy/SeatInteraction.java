@@ -31,7 +31,9 @@ public final class SeatInteraction {
 	private static InteractionResult useBlock(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
 		if (hand != InteractionHand.MAIN_HAND
 			|| !(player instanceof ServerPlayer serverPlayer)
-			|| !(level instanceof ServerLevel serverLevel)) {
+			|| !(level instanceof ServerLevel serverLevel)
+			|| serverPlayer.isSpectator()
+			|| level.dimension() != Level.OVERWORLD) {
 			return InteractionResult.PASS;
 		}
 		CivServer civ = CivServer.get(serverLevel.getServer());
@@ -76,12 +78,24 @@ public final class SeatInteraction {
 		long remaining = coins;
 		while (remaining > 0) {
 			int size = (int) Math.min(remaining, CivItems.CROWN.getDefaultMaxStackSize());
-			ItemStack crowns = new ItemStack(CivItems.CROWN, size);
-			player.getInventory().add(crowns);
-			if (!crowns.isEmpty()) {
-				dropAtFeet(player, crowns);
+			int before = crownsHeld(player);
+			player.getInventory().add(new ItemStack(CivItems.CROWN, size));
+			int stored = Math.min(size, Math.max(0, crownsHeld(player) - before));
+			if (stored < size) {
+				dropAtFeet(player, new ItemStack(CivItems.CROWN, size - stored));
 			}
 			remaining -= size;
 		}
+	}
+
+	private static int crownsHeld(ServerPlayer player) {
+		int total = 0;
+		for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+			ItemStack stack = player.getInventory().getItem(slot);
+			if (stack.is(CivItems.CROWN)) {
+				total += stack.getCount();
+			}
+		}
+		return total;
 	}
 }

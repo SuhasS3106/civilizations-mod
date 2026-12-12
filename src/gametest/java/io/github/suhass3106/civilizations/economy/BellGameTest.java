@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -18,6 +19,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -121,6 +123,78 @@ public final class BellGameTest {
 			context.assertValueEqual(village.treasury.balance(), 36L, "treasury balance");
 			context.assertValueEqual(crownsHeld(player), 64, "crowns held");
 			context.assertValueEqual(crownsOnGround(context, player), 0, "crowns on the ground");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void spectatorCannotWithdraw(GameTestHelper context) {
+		context.setBlock(BELL, Blocks.BELL);
+		ServerPlayer player = (ServerPlayer) context.makeMockServerPlayer(GameType.SPECTATOR);
+		player.setPos(Vec3.atBottomCenterOf(context.absolutePos(PLAYER_SPOT)));
+		Village village = rule(context, player, 100);
+		try {
+			player.setShiftKeyDown(true);
+			context.assertTrue(player.isSpectator(), "the player is a spectator " + player.gameMode());
+			useBell(context, player);
+			context.assertValueEqual(village.treasury.balance(), 100L, "treasury balance");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void creativeWithdrawWithFullInventoryDropsCoins(GameTestHelper context) {
+		context.setBlock(BELL, Blocks.BELL);
+		ServerPlayer player = mockPlayer(context);
+		player.setGameMode(GameType.CREATIVE);
+		Village village = rule(context, player, 100);
+		try {
+			fillInventoryExcept(player, 0);
+			player.setShiftKeyDown(true);
+			useBell(context, player);
+			context.assertValueEqual(village.treasury.balance(), 36L, "treasury balance");
+			context.assertValueEqual(crownsHeld(player) + crownsOnGround(context, player), 64, "crowns stored and dropped");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void smallBalanceWithdraw(GameTestHelper context) {
+		context.setBlock(BELL, Blocks.BELL);
+		ServerPlayer player = mockPlayer(context);
+		Village village = rule(context, player, 5);
+		try {
+			fillInventoryExcept(player, 0);
+			player.setShiftKeyDown(true);
+			useBell(context, player);
+			context.assertValueEqual(village.treasury.balance(), 0L, "treasury balance");
+			context.assertValueEqual(crownsHeld(player), 5, "crowns held");
+			context.assertValueEqual(crownsOnGround(context, player), 0, "crowns on the ground");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void bellOutsideOverworldDoesNothing(GameTestHelper context) {
+		context.setBlock(BELL, Blocks.BELL);
+		ServerPlayer player = mockPlayer(context);
+		Village village = rule(context, player, 100);
+		try {
+			player.setShiftKeyDown(true);
+			BlockPos bell = context.absolutePos(BELL);
+			BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(bell), Direction.UP, bell, false);
+			ServerLevel nether = context.getLevel().getServer().getLevel(Level.NETHER);
+			InteractionResult result = UseBlockCallback.EVENT.invoker().interact(player, nether, InteractionHand.MAIN_HAND, hit);
+			context.assertTrue(result == InteractionResult.PASS, "the bell use passes");
+			context.assertValueEqual(village.treasury.balance(), 100L, "treasury balance");
 		} finally {
 			forget(context, village);
 		}
