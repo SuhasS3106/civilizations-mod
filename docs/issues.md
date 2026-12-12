@@ -5,7 +5,6 @@ Open items from the final review of plan 1 (simulation core). Fix them in the pl
 - **Reputation decay** moves 1 point for each call and `Village` has no last-contact field. Decay by `max(0, days − reputationDecayDays)` in one call, and store the last contact. (plan 2)
 - **Stockpile base capacity** starts from `SimConfig.defaults()` in `Village`, not the loaded config, until the first building completes. Set it from the config at the crowning. (plan 2)
 - **Food is not data-driven:** `DailyStep` counts a hardcoded wheat field id. `Effects.foodPerDay` and `Effects.jobSlots` are not used. Drive food from building effects. (plan 2)
-- **Equivalence tests** do not cover approval events, strikes or emigration under fast-forward. Add a low-approval village to `SimulationTest`.
 
 ## Open items from the final review of plan 2
 

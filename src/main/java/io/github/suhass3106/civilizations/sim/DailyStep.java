@@ -19,9 +19,11 @@ public final class DailyStep {
 		long consumption = foodConsumption(village, config);
 		village.food = Math.max(0, village.food + production - consumption);
 
-		if (freeBeds(village) > 0 && production > consumption) {
+		if (village.approval.value() >= config.emigrationThreshold() && freeBeds(village) > 0 && production > consumption) {
 			int id = village.newId();
-			village.citizens.add(new Citizen(id, names.forCitizen(id), false, false));
+			String name = names.forCitizen(id);
+			village.citizens.add(new Citizen(id, name, false, false));
+			village.log(name + " arrived");
 		}
 
 		applyApprovalConsequences(village, config);
@@ -59,6 +61,7 @@ public final class DailyStep {
 	}
 
 	private static void applyApprovalConsequences(Village village, SimConfig config) {
+		long strikersBefore = village.citizens.stream().filter(c -> c.striking).count();
 		village.citizens.forEach(c -> c.striking = false);
 		double approval = village.approval.value();
 		if (approval < config.strikeThreshold()) {
@@ -69,11 +72,20 @@ public final class DailyStep {
 			long strikers = (long) Math.ceil(employed.size() * config.strikeFraction());
 			employed.stream().limit(strikers).forEach(c -> c.striking = true);
 		}
+		long strikersAfter = village.citizens.stream().filter(c -> c.striking).count();
+		if (strikersBefore == 0 && strikersAfter > 0) {
+			village.log("strike: " + strikersAfter + " citizens");
+		} else if (strikersBefore > 0 && strikersAfter == 0) {
+			village.log("strike ended");
+		}
 		if (approval < config.emigrationThreshold()) {
 			village.citizens.stream()
 				.filter(c -> !c.dead)
 				.max(Comparator.comparingInt(c -> c.id))
-				.ifPresent(village.citizens::remove);
+				.ifPresent(c -> {
+					village.log(c.name + " left");
+					village.citizens.remove(c);
+				});
 		}
 	}
 }

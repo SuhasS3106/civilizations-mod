@@ -2,7 +2,9 @@ package io.github.suhass3106.civilizations.sim;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -74,6 +76,70 @@ class DailyStepTest {
 		house(v, 2);
 		run(v);
 		assertEquals(2, living(v));
+	}
+
+	private Village surplusVillage() {
+		Village v = village();
+		citizen(v, Job.FARMER);
+		citizen(v, Job.IDLE);
+		field(v);
+		house(v, 10);
+		return v;
+	}
+
+	@Test
+	void noGrowthBelowEmigrationThreshold() {
+		Village v = surplusVillage();
+		v.approval.set(config.emigrationThreshold() - 1);
+		run(v);
+		assertEquals(1, living(v));
+	}
+
+	@Test
+	void growthAtThreshold() {
+		Village v = surplusVillage();
+		v.approval.set(config.emigrationThreshold());
+		run(v);
+		assertEquals(3, living(v));
+	}
+
+	@Test
+	void emigrantIsLogged() {
+		Village v = village();
+		citizen(v, Job.IDLE);
+		Citizen last = citizen(v, Job.IDLE);
+		v.approval.set(config.emigrationThreshold() - 1);
+		run(v);
+		assertEquals(last.name + " left", v.chronicle.getLast());
+	}
+
+	@Test
+	void arrivalIsLogged() {
+		Village v = surplusVillage();
+		v.approval.set(config.emigrationThreshold());
+		run(v);
+		Citizen arrived = v.citizens.getLast();
+		assertTrue(v.chronicle.contains(arrived.name + " arrived"));
+	}
+
+	@Test
+	void strikeStartAndEndAreLogged() {
+		Village v = village();
+		for (int i = 0; i < 4; i++) {
+			citizen(v, Job.BUILDER);
+		}
+		house(v, 10);
+		v.approval.set(39);
+		run(v);
+		assertEquals(List.of("strike: 1 citizens"), List.copyOf(v.chronicle));
+
+		v.approval.set(41);
+		run(v);
+		assertEquals(List.of("strike: 1 citizens", "strike ended"), List.copyOf(v.chronicle));
+
+		v.approval.set(41);
+		run(v);
+		assertEquals(2, v.chronicle.size());
 	}
 
 	@Test

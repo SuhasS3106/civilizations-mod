@@ -52,6 +52,31 @@ class SimulationTest {
 		return s;
 	}
 
+	private static CivWorldState unhappyWorld() {
+		CivWorldState s = new CivWorldState();
+		Village v = new Village(1, "Unhappy", new Pos(0, 64, 0), 5L);
+		v.status = Village.Status.RULED;
+		v.taxRate = Taxes.MAX_TAX_RATE;
+		for (int i = 0; i < 6; i++) {
+			v.citizens.add(new Citizen(v.newId(), "C" + i, false, false));
+		}
+		v.approval.set(15);
+		s.villages.add(v);
+		return s;
+	}
+
+	@Test
+	void lowApprovalFastForwardEquivalence() {
+		CivWorldState once = unhappyWorld();
+		CivWorldState steps = unhappyWorld();
+		sim.advance(once, 3 * DAY);
+		for (int day = 1; day <= 3; day++) {
+			sim.advance(steps, day * DAY);
+		}
+		assertEquals(once, steps);
+		assertTrue(once.villages.get(0).citizens.size() < 6);
+	}
+
 	@Test
 	void determinism() {
 		CivWorldState a = busyWorld();
