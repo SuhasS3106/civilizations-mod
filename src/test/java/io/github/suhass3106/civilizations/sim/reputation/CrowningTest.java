@@ -26,6 +26,17 @@ class CrowningTest {
 	}
 
 	@Test
+	void stockpileCapacityFromConfig() {
+		CivWorldState s = new CivWorldState();
+		Village v = village(s, 1);
+		v.heroes.add(player);
+		SimConfig custom = new SimConfig(2, 1.5, 1, 1, 2, 1.0, 40, 20, 0.25, 0.05,
+			config.approvalWeights(), 5, 0.25, 5, 100, 100, 10, 10, 999, 64, 3, 32, 10, 5, -10, 1, 15);
+		Crowning.crown(s, v, player, List.of(), custom);
+		assertEquals(999, v.stockpile.capacity());
+	}
+
+	@Test
 	void crowningCreatesKingdomAndGrant() {
 		CivWorldState s = new CivWorldState();
 		Village v = village(s, 1);

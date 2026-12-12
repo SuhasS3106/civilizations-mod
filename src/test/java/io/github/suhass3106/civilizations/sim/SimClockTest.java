@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -35,6 +36,16 @@ class SimClockTest {
 		assertEquals(0, clock.simTime(5000));
 		clock.resume();
 		assertEquals(20, clock.simTime(5020));
+	}
+
+	@Test
+	void fourArgumentConstructorRestoresAllValues() {
+		SimClock clock = new SimClock(500, 1200, true, true);
+		assertEquals(500, clock.offset());
+		assertEquals(1200, clock.lastWorld());
+		assertTrue(clock.started());
+		assertTrue(clock.paused());
+		assertEquals(1200 + 500, clock.simTime(1200));
 	}
 
 	@Test

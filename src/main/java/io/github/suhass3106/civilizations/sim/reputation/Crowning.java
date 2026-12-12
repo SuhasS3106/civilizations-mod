@@ -42,6 +42,7 @@ public final class Crowning {
 			}
 			village.nextId = Math.max(village.nextId, c.id + 1);
 		}
+		village.stockpile.setCapacity(config.stockpileBaseCapacity());
 		village.treasury.deposit(config.coronationGrant());
 		village.log(FIRST_MILESTONE);
 		return kingdom;

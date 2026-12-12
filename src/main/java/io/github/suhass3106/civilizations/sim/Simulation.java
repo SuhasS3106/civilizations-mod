@@ -18,7 +18,7 @@ public final class Simulation {
 	}
 
 	public void setLabourMultiplier(double multiplier) {
-		if (multiplier <= 0) {
+		if (!Double.isFinite(multiplier) || multiplier <= 0) {
 			throw new IllegalArgumentException("labour multiplier must be positive: " + multiplier);
 		}
 		labourMultiplier = multiplier;

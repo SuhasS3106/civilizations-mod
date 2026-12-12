@@ -60,7 +60,9 @@ class StateCodecsTest {
 		Citizen striker = new Citizen(4, "Di", false, false);
 		striker.job = Job.TRADER;
 		striker.striking = true;
-		village.citizens.addAll(List.of(worker, kid, nitwit, striker));
+		Citizen departed = new Citizen(6, "Ed", false, false);
+		departed.dead = true;
+		village.citizens.addAll(List.of(worker, kid, nitwit, striker, departed));
 		village.jobTargets.put(Job.FARMER, 2);
 		village.jobTargets.put(Job.BUILDER, 1);
 		Building legacy = new Building(5, Building.HOUSE, 2, new Pos(1, 64, 1), 1,
@@ -111,6 +113,20 @@ class StateCodecsTest {
 		CivWorldState state = fullState();
 		DynamicOps<Object> ops = (DynamicOps<Object>) (DynamicOps<?>) NbtOps.INSTANCE;
 		assertEquals(state, roundTrip(StateCodecs.STATE, ops, state));
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void longChronicleIsCut() {
+		Village village = new Village(1, "A", new Pos(0, 64, 0), 7L);
+		for (int i = 0; i < 30; i++) {
+			village.chronicle.addLast("entry " + i);
+		}
+		DynamicOps<Object> ops = (DynamicOps<Object>) (DynamicOps<?>) JsonOps.INSTANCE;
+		Village loaded = roundTrip(StateCodecs.VILLAGE, ops, village);
+		assertEquals(Village.CHRONICLE_SIZE, loaded.chronicle.size());
+		assertEquals("entry 10", loaded.chronicle.getFirst());
+		assertEquals("entry 29", loaded.chronicle.getLast());
 	}
 
 	@Test

@@ -224,6 +224,16 @@ class SimulationTest {
 	}
 
 	@Test
+	void labourMultiplierRejectsNaNAndInfinity() {
+		org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+			() -> sim.setLabourMultiplier(Double.NaN));
+		org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+			() -> sim.setLabourMultiplier(Double.POSITIVE_INFINITY));
+		org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+			() -> sim.setLabourMultiplier(0));
+	}
+
+	@Test
 	void labourMultiplierScalesWork() {
 		CivWorldState plain = builderWorld(1);
 		CivWorldState fast = builderWorld(1);

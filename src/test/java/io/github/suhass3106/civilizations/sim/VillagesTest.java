@@ -39,6 +39,24 @@ class VillagesTest {
 	}
 
 	@Test
+	void containingPrefersLowerIdOnTie() {
+		CivWorldState s = new CivWorldState();
+		add(s, 2, new Pos(10, 64, 0));
+		add(s, 1, new Pos(-10, 64, 0));
+		assertEquals(1, Villages.containing(s, new Pos(0, 64, 0), 20).orElseThrow().id);
+	}
+
+	@Test
+	void severalVillagesPickNearest() {
+		CivWorldState s = new CivWorldState();
+		add(s, 1, new Pos(0, 64, 0));
+		add(s, 2, new Pos(30, 64, 0));
+		add(s, 3, new Pos(60, 64, 0));
+		assertEquals(2, Villages.containing(s, new Pos(35, 64, 0), 40).orElseThrow().id);
+		assertEquals(3, Villages.containing(s, new Pos(58, 64, 0), 40).orElseThrow().id);
+	}
+
+	@Test
 	void containingUsesBuildRadiusWhenRuled() {
 		CivWorldState s = new CivWorldState();
 		Village ruled = add(s, 1, new Pos(0, 64, 0));

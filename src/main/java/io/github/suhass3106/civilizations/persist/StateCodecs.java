@@ -250,7 +250,7 @@ public final class StateCodecs {
 		v.constructionQueue.addAll(holdings.constructionQueue());
 		v.backlog.addAll(holdings.backlog());
 		v.buildingEffects.putAll(new TreeMap<>(holdings.buildingEffects()));
-		v.chronicle.addAll(holdings.chronicle());
+		holdings.chronicle().forEach(v::log);
 		return v;
 	}
 
