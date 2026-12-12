@@ -1,6 +1,15 @@
 package io.github.suhass3106.civilizations.citizen;
 
 import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.citizen.goal.FarmFieldGoal;
+import io.github.suhass3106.civilizations.citizen.goal.FleeHostilesGoal;
+import io.github.suhass3106.civilizations.citizen.goal.SleepInBedGoal;
+import io.github.suhass3106.civilizations.citizen.goal.StayInVillageGoal;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.world.CivServer;
+import net.minecraft.world.entity.ai.goal.LookAtTradingPlayerGoal;
+import net.minecraft.world.entity.ai.goal.TradeWithPlayerGoal;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import java.util.List;
@@ -154,8 +163,34 @@ public class CitizenEntity extends Villager {
 	@Override
 	protected void registerGoals() {
 		goalSelector.addGoal(0, new FloatGoal(this));
-		goalSelector.addGoal(8, new WaterAvoidingRandomStrollGoal(this, 0.5));
-		goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, 8.0F));
+		goalSelector.addGoal(1, new FleeHostilesGoal(this));
+		goalSelector.addGoal(3, new SleepInBedGoal(this));
+		goalSelector.addGoal(4, new FarmFieldGoal(this));
+		goalSelector.addGoal(5, new StayInVillageGoal(this));
+		goalSelector.addGoal(6, new TradeWithPlayerGoal(this));
+		goalSelector.addGoal(6, new LookAtTradingPlayerGoal(this));
+		goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.5));
+		goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
+	}
+
+	public Optional<Village> village() {
+		if (!(level() instanceof ServerLevel server)) {
+			return Optional.empty();
+		}
+		return Villages.byId(CivServer.get(server.getServer()).state(), villageId);
+	}
+
+	public Optional<Citizen> record() {
+		return village().flatMap(v -> v.citizens.stream().filter(c -> c.id == citizenId).findFirst());
+	}
+
+	public CitizenSchedule.Activity activity() {
+		Optional<Citizen> record = record();
+		if (record.isEmpty()) {
+			return CitizenSchedule.Activity.IDLE;
+		}
+		Citizen c = record.get();
+		return CitizenSchedule.activity(level().getOverworldClockTime(), c.job, c.child, c.striking, task != null);
 	}
 
 	@Override
