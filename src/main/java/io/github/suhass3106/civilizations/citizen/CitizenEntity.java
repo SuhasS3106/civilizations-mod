@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.citizen;
 
 import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.citizen.goal.BuildTaskGoal;
 import io.github.suhass3106.civilizations.citizen.goal.FarmFieldGoal;
 import io.github.suhass3106.civilizations.citizen.goal.FleeHostilesGoal;
 import io.github.suhass3106.civilizations.citizen.goal.SleepInBedGoal;
@@ -164,6 +165,7 @@ public class CitizenEntity extends Villager {
 	protected void registerGoals() {
 		goalSelector.addGoal(0, new FloatGoal(this));
 		goalSelector.addGoal(1, new FleeHostilesGoal(this));
+		goalSelector.addGoal(2, new BuildTaskGoal(this));
 		goalSelector.addGoal(3, new SleepInBedGoal(this));
 		goalSelector.addGoal(4, new FarmFieldGoal(this));
 		goalSelector.addGoal(5, new StayInVillageGoal(this));

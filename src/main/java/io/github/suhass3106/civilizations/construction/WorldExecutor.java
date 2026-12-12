@@ -49,15 +49,26 @@ public final class WorldExecutor {
 				continue;
 			}
 			boolean near = nearPlayer(level, next.pos(), civ.visibleRadius());
-			long builders = village.citizens.stream()
-				.filter(c -> c.livingAdult() && c.job == Job.BUILDER && !c.striking)
-				.count();
-			int items = NearPacer.items(village.backlog.size(), near, (int) builders, level.getGameTime(),
-				civ.executionSettings());
+			boolean dispatched = near && BuilderDispatch.hasBuilderBodies(civ, village);
+			int items;
+			if (dispatched) {
+				items = BuilderDispatch.itemsToApply(level, civ, village, level.getGameTime(),
+					civ.executionSettings());
+			} else {
+				BuilderDispatch.reset(civ, village);
+				long builders = village.citizens.stream()
+					.filter(c -> c.livingAdult() && c.job == Job.BUILDER && !c.striking)
+					.count();
+				items = NearPacer.items(village.backlog.size(), near, (int) builders, level.getGameTime(),
+					civ.executionSettings());
+			}
 			if (!near) {
 				items = Math.min(items, sharedBudget);
 			}
 			int applied = applyFront(level, village, items, near);
+			if (dispatched) {
+				BuilderDispatch.applied(civ, village, applied);
+			}
 			if (!near) {
 				sharedBudget -= applied;
 			}

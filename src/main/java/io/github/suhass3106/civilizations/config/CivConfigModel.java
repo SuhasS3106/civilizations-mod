@@ -82,6 +82,14 @@ public class CivConfigModel {
 	public int nearCatchUpSpeed = 4;
 	@RangeConstraint(min = 0, max = 100000)
 	public int bodyRespawnDelayTicks = 100;
+	@RangeConstraint(min = 1, max = 100000)
+	public int builderGraceTicks = 300;
+	@RangeConstraint(min = 1, max = 100000)
+	public int catchUpGraceTicks = 10;
+	@RangeConstraint(min = 1, max = 32)
+	public double builderReach = 3.5;
+	@RangeConstraint(min = 1, max = 200)
+	public int swingTicks = 10;
 
 	public static class ApprovalWeights {
 		public double food = 25;

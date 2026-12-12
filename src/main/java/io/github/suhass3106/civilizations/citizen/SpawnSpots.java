@@ -12,6 +12,10 @@ public final class SpawnSpots {
 	}
 
 	public static BlockPos near(ServerLevel level, BlockPos around, EntityType<?> type) {
+		return near(level, around, type, null);
+	}
+
+	public static BlockPos near(ServerLevel level, BlockPos around, EntityType<?> type, BlockPos avoid) {
 		for (int ring = 0; ring <= MAX_RING; ring++) {
 			for (int dx = -ring; dx <= ring; dx++) {
 				for (int dz = -ring; dz <= ring; dz++) {
@@ -19,6 +23,9 @@ public final class SpawnSpots {
 						continue;
 					}
 					BlockPos top = topAt(level, around.getX() + dx, around.getZ() + dz);
+					if (avoid != null && top.getX() == avoid.getX() && top.getZ() == avoid.getZ()) {
+						continue;
+					}
 					if (level.getBlockState(top.below()).isSolid()
 						&& level.noCollision(type.getSpawnAABB(top.getX() + 0.5, top.getY(), top.getZ() + 0.5))) {
 						return top;

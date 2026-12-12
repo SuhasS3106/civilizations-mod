@@ -12,3 +12,11 @@ Commit: see `git log` for `test(construction): stabilise executor game tests`.
 - [ ] Go 1,000 or more blocks away. Run `/civ sim advance 1 days`. Run `/civ build list`. Expected: the list shows progress numbers. Go back. Expected: the backlog applies with no visible lag spike (check the frame and tick times on the debug screen), and the site matches the numbers.
 - [ ] When 2 houses are done, run `/civ build upgrade <town hall id>`, then `/civ build finish`. Run `/civ debug village`. Expected: the radius ring shows at 64.
 - [ ] Deposit at the town hall lectern. Expected: the deposit works, and the bell does not take coins.
+
+## Builder dispatch
+
+Commit: see `git log` for `feat(construction): builders take near work from the backlog`.
+
+- [ ] Run `/civ citizen spawn builder` once. Run `/civ build place civilizations:house` and confirm. Stand within 10 blocks. Expected: the builder walks to each item, swings its arm twice, and the block appears in backlog order.
+- [ ] Spawn 3 builders and order a town hall. Expected: the builders work at different places and the blocks still appear in order.
+- [ ] Walk 200 blocks away while the site builds. Expected: the site continues with no builder walking and no error in the log.

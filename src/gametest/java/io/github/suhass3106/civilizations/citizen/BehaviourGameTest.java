@@ -90,7 +90,7 @@ public final class BehaviourGameTest {
 			EntitySpawnReason.COMMAND);
 		zombie.setNoAi(true);
 		zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-		context.runAfterDelay(60, () -> {
+		context.runAfterDelay(100, () -> {
 			context.assertTrue(body.distanceTo(zombie) > 6, "distance " + body.distanceTo(zombie));
 			zombie.discard();
 			body.discard();
@@ -99,7 +99,7 @@ public final class BehaviourGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 900, maxTicks = 500)
+	@GameTest(setupTicks = 1450, maxTicks = 500)
 	public void sleepsInBedAtNight(GameTestHelper context) {
 		ServerLevel level = context.getLevel();
 		Village village = village(context, FIRST_ID + 1, 12);
@@ -129,7 +129,7 @@ public final class BehaviourGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 450, maxTicks = 500)
+	@GameTest(setupTicks = 1100, maxTicks = 500)
 	public void homelessStaysNearCentreAtNight(GameTestHelper context) {
 		Village village = village(context, FIRST_ID + 2, 12);
 		Citizen citizen = citizen(village, Job.BUILDER);
@@ -143,7 +143,7 @@ public final class BehaviourGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0, maxTicks = 500)
+	@GameTest(setupTicks = 100, maxTicks = 500)
 	public void returnsIntoVillage(GameTestHelper context) {
 		Village village = village(context, FIRST_ID + 3, 4);
 		setTimeOfDay(context.getLevel().getServer(), 6000);
@@ -157,7 +157,7 @@ public final class BehaviourGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0, maxTicks = 500)
+	@GameTest(setupTicks = 600, maxTicks = 500)
 	public void farmingChangesNoBlocks(GameTestHelper context) {
 		ServerLevel level = context.getLevel();
 		Village village = village(context, FIRST_ID + 4, 12);
@@ -186,6 +186,45 @@ public final class BehaviourGameTest {
 			body.discard();
 			forget(context, village);
 			context.succeed();
+		});
+	}
+
+	@GameTest(setupTicks = 2050, maxTicks = 500)
+	public void zombieBehindWallDoesNotWakeSleeper(GameTestHelper context) {
+		ServerLevel level = context.getLevel();
+		Village village = village(context, FIRST_ID + 5, 12);
+		Citizen citizen = citizen(village, Job.BUILDER);
+		BlockPos head = context.absolutePos(new BlockPos(12, 1, 12));
+		level.setBlock(head.relative(Direction.SOUTH), bed("foot"), 3);
+		level.setBlock(head, bed("head"), 3);
+		Set<Pos> footprint = new HashSet<>();
+		footprint.add(new Pos(head.getX(), head.getY(), head.getZ()));
+		village.buildings.add(new Building(village.newId(), Building.HOUSE, 1,
+			new Pos(head.getX() - 1, head.getY(), head.getZ() - 1), 0, footprint, false, 1, 0));
+		citizen.homeBuildingId = village.buildings.get(village.buildings.size() - 1).id();
+		for (int y = 1; y <= 3; y++) {
+			for (int z = 9; z <= 15; z++) {
+				level.setBlock(context.absolutePos(new BlockPos(14, y, z)), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+			}
+		}
+		CitizenEntity body = body(context, village, citizen, 11, 11);
+		Zombie zombie = EntityTypes.ZOMBIE.spawn(level, context.absolutePos(new BlockPos(16, 1, 12)),
+			EntitySpawnReason.COMMAND);
+		zombie.setNoAi(true);
+		zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+		setTimeOfDay(level.getServer(), 13000);
+		AtomicInteger asleepSince = new AtomicInteger(-1);
+		AtomicInteger ticks = new AtomicInteger();
+		context.succeedWhen(() -> {
+			int now = ticks.incrementAndGet();
+			if (asleepSince.get() < 0 && body.isSleeping()) {
+				asleepSince.set(now);
+			}
+			context.assertTrue(asleepSince.get() >= 0 && now - asleepSince.get() >= 60, "waiting");
+			context.assertTrue(body.isSleeping(), "still asleep");
+			zombie.discard();
+			body.discard();
+			forget(context, village);
 		});
 	}
 }

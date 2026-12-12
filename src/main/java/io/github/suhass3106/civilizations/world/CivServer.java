@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.world;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.citizen.CitizenBodies;
+import io.github.suhass3106.civilizations.sim.construction.NearWork;
 import io.github.suhass3106.civilizations.config.CivConfig;
 import io.github.suhass3106.civilizations.construction.Templates;
 import io.github.suhass3106.civilizations.construction.WorldRoads;
@@ -37,6 +38,11 @@ public final class CivServer {
 	private final int visibleRadius;
 	private final ExecutionSettings executionSettings;
 	private final int bodyRespawnDelayTicks;
+	private final int builderGraceTicks;
+	private final int catchUpGraceTicks;
+	private final double builderReach;
+	private final int swingTicks;
+	private final Map<Integer, NearWork> nearWork = new ConcurrentHashMap<>();
 	private final CitizenBodies bodies = new CitizenBodies();
 
 	private CivServer(MinecraftServer server, CivSavedData data, CivConfig settings) {
@@ -45,6 +51,10 @@ public final class CivServer {
 		this.roads = new WorldRoads(Set.copyOf(settings.pathBlocks()));
 		this.visibleRadius = settings.visibleRadius();
 		this.bodyRespawnDelayTicks = settings.bodyRespawnDelayTicks();
+		this.builderGraceTicks = settings.builderGraceTicks();
+		this.catchUpGraceTicks = settings.catchUpGraceTicks();
+		this.builderReach = settings.builderReach();
+		this.swingTicks = settings.swingTicks();
 		this.executionSettings = ConfigMapping.executionSettings(settings);
 		this.config = ConfigMapping.simConfig(settings);
 		this.reputationAmounts = ConfigMapping.reputationAmounts(settings);
@@ -87,6 +97,26 @@ public final class CivServer {
 
 	public CitizenBodies bodies() {
 		return bodies;
+	}
+
+	public Map<Integer, NearWork> nearWork() {
+		return nearWork;
+	}
+
+	public int builderGraceTicks() {
+		return builderGraceTicks;
+	}
+
+	public int catchUpGraceTicks() {
+		return catchUpGraceTicks;
+	}
+
+	public double builderReach() {
+		return builderReach;
+	}
+
+	public int swingTicks() {
+		return swingTicks;
 	}
 
 	public int bodyRespawnDelayTicks() {

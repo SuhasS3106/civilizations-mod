@@ -8,6 +8,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 public final class FleeHostilesGoal extends Goal {
@@ -16,6 +18,7 @@ public final class FleeHostilesGoal extends Goal {
 	private static final double WALK_SPEED = 0.6;
 	private static final double SPRINT_SPEED = 0.8;
 	private static final double FLEE_DISTANCE = 8.0;
+	private static final double SIGHT_HEIGHT = 0.5;
 	private final CitizenEntity body;
 	private Mob threat;
 
@@ -32,8 +35,15 @@ public final class FleeHostilesGoal extends Goal {
 
 	private Optional<Mob> nearestThreat() {
 		return body.level().getEntitiesOfClass(Mob.class, body.getBoundingBox().inflate(RANGE),
-				e -> e instanceof Enemy && e.isAlive() && e.distanceToSqr(body) <= RANGE * RANGE).stream()
+				e -> e instanceof Enemy && e.isAlive() && e.distanceToSqr(body) <= RANGE * RANGE && visible(e)).stream()
 			.min(Comparator.comparingDouble(e -> e.distanceToSqr(body)));
+	}
+
+	private boolean visible(Mob other) {
+		Vec3 lift = new Vec3(0, SIGHT_HEIGHT, 0);
+		ClipContext context = new ClipContext(body.position().add(lift), other.position().add(lift),
+			ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, body);
+		return body.level().clip(context).getType() == HitResult.Type.MISS;
 	}
 
 	@Override
