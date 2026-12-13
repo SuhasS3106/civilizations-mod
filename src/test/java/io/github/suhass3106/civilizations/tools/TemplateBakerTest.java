@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import org.junit.jupiter.api.Test;
@@ -66,6 +67,38 @@ class TemplateBakerTest {
 		assertEquals(2, baked.getListOrEmpty("palette").size());
 		CompoundTag marker = baked.getListOrEmpty("blocks").getCompoundOrEmpty(1);
 		assertEquals("entrance", marker.getCompoundOrEmpty("nbt").getStringOr("metadata", ""));
+	}
+
+	@Test
+	void bakesEntranceOnRealBlock() {
+		CompoundTag baked = TemplateBaker.bake("ok.txt", List.of(
+			"size 3 1 1",
+			"key # minecraft:stone",
+			"key S minecraft:oak_stairs[facing=north,half=bottom] @entrance",
+			"layer 0",
+			"S##"));
+		ListTag blocks = baked.getListOrEmpty("blocks");
+		CompoundTag entrance = blocks.getCompoundOrEmpty(0);
+		String name = baked.getListOrEmpty("palette")
+			.getCompoundOrEmpty(entrance.getIntOr("state", -1)).getStringOr("Name", "");
+		assertEquals("minecraft:oak_stairs", name);
+		assertEquals("entrance", entrance.getCompoundOrEmpty("nbt").getStringOr("metadata", ""));
+		assertEquals(3, blocks.size());
+	}
+
+	@Test
+	void oldEntranceFormStillBakesAsMarker() {
+		CompoundTag baked = TemplateBaker.bake("ok.txt", source("E##"));
+		CompoundTag entrance = baked.getListOrEmpty("blocks").getCompoundOrEmpty(0);
+		assertEquals("minecraft:structure_block", entrance.getCompoundOrEmpty("nbt").getStringOr("id", ""));
+	}
+
+	@Test
+	void rejectsEntranceInsideFootprint() {
+		IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> TemplateBaker.bake("bad.txt",
+			List.of("size 3 1 3", "key # minecraft:stone", "key E @entrance", "layer 0", "###", "#E#", "###")));
+		assertTrue(e.getMessage().startsWith("bad.txt:6:"), e.getMessage());
+		assertTrue(e.getMessage().contains("outer edge"), e.getMessage());
 	}
 
 	@Test
