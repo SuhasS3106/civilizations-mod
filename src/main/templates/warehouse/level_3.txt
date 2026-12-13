@@ -30,7 +30,7 @@ key > minecraft:weathered_cut_copper_slab[type=bottom]
 key ? minecraft:weathered_cut_copper_slab[type=top]
 key A minecraft:weathered_cut_copper_stairs[facing=north,half=bottom]
 key B minecraft:weathered_cut_copper_stairs[facing=south,half=bottom]
-key ! @entrance
+key ! minecraft:deepslate_brick_stairs[facing=north,half=bottom] @entrance
 layer 0
 ...................
 .,,,,,,,,,,,,,,,,,.
@@ -59,12 +59,12 @@ layer 1
 ..,4444444444444,..
 ..'4444444444444'..
 ..,4444444444444,..
-!.,4444444444444,..
+..,4444444444444,..
 ..',,,',,,,,',,,'..
 ..:::::::::::::::..
 ..:::::::::::::::..
 ..:::::::::::::::..
-.......+++++.......
+.......++!++.......
 layer 2
 ...................
 ...................

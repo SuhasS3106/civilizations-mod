@@ -51,10 +51,14 @@ public final class TemplateLoader {
 			Pos position = Positions.toPos(TemplateTransform.rotate(
 				new BlockPos(raw.getIntOr(0, 0), raw.getIntOr(1, 0), raw.getIntOr(2, 0)), rotation));
 			BlockState state = palette.get(block.getIntOr("state", 0));
-			if (state.is(Blocks.STRUCTURE_BLOCK)
-				&& ENTRANCE_METADATA.equals(block.getCompoundOrEmpty("nbt").getStringOr("metadata", ""))) {
+			boolean entrance = ENTRANCE_METADATA.equals(block.getCompoundOrEmpty("nbt").getStringOr("metadata", ""));
+			if (entrance) {
 				entrances.add(position);
-			} else if (!state.isAir() && !state.is(Blocks.STRUCTURE_VOID)) {
+			}
+			if (entrance && state.is(Blocks.STRUCTURE_BLOCK)) {
+				continue;
+			}
+			if (!state.isAir() && !state.is(Blocks.STRUCTURE_VOID)) {
 				placed.put(position, BlockStateParser.serialize(TemplateTransform.rotate(state, rotation)));
 				if (ledger == null && state.is(Blocks.LECTERN)) {
 					ledger = position;

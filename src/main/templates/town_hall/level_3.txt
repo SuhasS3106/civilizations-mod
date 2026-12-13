@@ -46,7 +46,7 @@ key O minecraft:stripped_spruce_log[axis=y]
 key P minecraft:white_terracotta
 key Q minecraft:yellow_carpet
 key R minecraft:yellow_stained_glass_pane
-key ! @entrance
+key ! minecraft:stone_brick_stairs[facing=north,half=bottom] @entrance
 layer 0
 .....................
 .:::::::::::::::::::.
@@ -66,7 +66,7 @@ layer 0
 .:::::::::::::::::::.
 ...222.NNNNNNN.222...
 ...222NNNNNNNNN222...
-......NHHHHHHHN......
+......NHHH!HHHN......
 layer 1
 .....................
 .....................
@@ -79,7 +79,7 @@ layer 1
 ..99N9N9N9N9N9N9N99..
 ..999N9N9N9N9N9N999..
 ..99N9N9N9N9N9N9N99..
-!.999N9N9N9N9N9N999..
+..999N9N9N9N9N9N999..
 ..99N9N9N9N9N9N9N99..
 ..999N9N9N9N9N9N999..
 ..99999999999999999..

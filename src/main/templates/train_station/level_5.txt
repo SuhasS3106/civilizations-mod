@@ -62,7 +62,7 @@ key _ minecraft:stone_bricks
 key ` minecraft:white_terracotta
 key a minecraft:yellow_carpet
 key b minecraft:yellow_stained_glass_pane
-key ! @entrance
+key ! minecraft:stone_brick_stairs[facing=north,half=bottom] @entrance
 layer 0
 .___________________________________________________.
 _____________________________________________________
@@ -115,7 +115,7 @@ _____________________________________________________
 .___________________________________________________.
 .___________________________________________________.
 ....:::::::::::::::_______________:::::::::::::::....
-..................._YYYYYYYYYYYYY_...................
+..................._YYYYYY!YYYYYY_...................
 layer 1
 .EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE.
 WEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE\
@@ -127,7 +127,7 @@ WEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE\
 .....................................................
 KKKKKKIIIKKKKKKKKKKIIIKKKKKKKKKIIIKKKKKKKKKKIIIKKKKKK
 .....................................................
-!....................................................
+.....................................................
 KKKKKKIIIKKKKKKKKKKIIIKKKKKKKKKIIIKKKKKKKKKKIIIKKKKKK
 .....................................................
 .FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF.

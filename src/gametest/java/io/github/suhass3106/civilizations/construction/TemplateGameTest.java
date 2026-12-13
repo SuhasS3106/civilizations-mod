@@ -13,7 +13,10 @@ public final class TemplateGameTest {
 		"civilizations:town_hall/level_2",
 		"civilizations:house/level_1",
 		"civilizations:wheat_field/level_1",
-		"civilizations:storehouse/level_1");
+		"civilizations:storehouse/level_1",
+		"civilizations:warehouse/level_1",
+		"civilizations:train_station/level_1");
+	private static final List<String> STAIR_ENTRANCE_BUILDINGS = List.of("town_hall", "warehouse", "train_station");
 
 	private static Templates templates(GameTestHelper context) {
 		return CivServer.get(context.getLevel().getServer()).templates();
@@ -39,7 +42,6 @@ public final class TemplateGameTest {
 			for (int rotation = 0; rotation < 4; rotation++) {
 				Template template = load(context, id, rotation);
 				context.assertTrue(!template.blocks().isEmpty(), id + " has blocks");
-				context.assertValueEqual(template.blocks().containsKey(template.entrance()), false, id + " entrance is air");
 				if (rotation == 0) {
 					context.assertValueEqual(template.entrance().y(), 1, id + " entrance layer");
 				}
@@ -63,12 +65,34 @@ public final class TemplateGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void level2ContainsLevel1ForEveryRotation(GameTestHelper context) {
-		for (int rotation = 0; rotation < 4; rotation++) {
-			Template one = load(context, "civilizations:town_hall/level_1", rotation);
-			Template two = load(context, "civilizations:town_hall/level_2", rotation);
-			context.assertTrue(two.footprint().containsAll(one.footprint()), "footprint contained at rotation " + rotation);
-			context.assertValueEqual(two.entrance(), one.entrance(), "entrance at rotation " + rotation);
+		for (String building : STAIR_ENTRANCE_BUILDINGS) {
+			for (int rotation = 0; rotation < 4; rotation++) {
+				Template one = load(context, "civilizations:" + building + "/level_1", rotation);
+				Template two = load(context, "civilizations:" + building + "/level_2", rotation);
+				context.assertTrue(two.footprint().containsAll(one.footprint()),
+					building + " footprint contained at rotation " + rotation);
+			}
 		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void stairEntrancesAreStairs(GameTestHelper context) {
+		for (String building : STAIR_ENTRANCE_BUILDINGS) {
+			for (int level = 1; level <= 5; level++) {
+				String id = "civilizations:" + building + "/level_" + level;
+				Template template = load(context, id, 0);
+				context.assertTrue(template.blocks().getOrDefault(template.entrance(), "").contains("_stairs"),
+					id + " entrance is a stair");
+			}
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void oldEntranceFormIsAir(GameTestHelper context) {
+		Template house = load(context, "civilizations:house/level_1", 0);
+		context.assertValueEqual(house.blocks().containsKey(house.entrance()), false, "house entrance is air");
 		context.succeed();
 	}
 

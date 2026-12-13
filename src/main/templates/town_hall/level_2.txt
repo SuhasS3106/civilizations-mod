@@ -33,7 +33,7 @@ key B minecraft:stone_brick_stairs[facing=south,half=bottom]
 key C minecraft:stone_brick_stairs[facing=west,half=bottom]
 key D minecraft:stone_bricks
 key E minecraft:white_terracotta
-key ! @entrance
+key ! minecraft:stone_brick_stairs[facing=north,half=bottom] @entrance
 layer 0
 .................
 .DDDDDDDDDDDDDDD.
@@ -62,10 +62,10 @@ layer 1
 ..D22222222222D..
 ..D22222222222D..
 ..D22222222222D..
-!.DDDDDDDDDDDDD..
+..DDDDDDDDDDDDD..
 .....3333333.....
 ..0003333333000..
-.....DAAAAAD.....
+.....DAA!AAD.....
 layer 2
 .................
 .................

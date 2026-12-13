@@ -62,7 +62,9 @@ public final class BuildCommandsGameTest {
 			fixture.forceScanArea();
 			house(fixture, 0);
 			house(fixture, 10);
-			fixture.roadEast(1, 10, 0);
+			fixture.roadEast(1, 4, 0);
+			fixture.roadSouth(4, 0, 5);
+			fixture.roadEast(4, 13, 5);
 			int result = run(context, player, "civ build upgrade " + hall.id());
 			context.assertValueEqual(result, 1, "upgrade command result");
 			context.assertValueEqual(fixture.village.constructionQueue.size(), 1, "queued jobs");

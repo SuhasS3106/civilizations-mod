@@ -92,6 +92,12 @@ final class Fixture {
 		}
 	}
 
+	void roadSouth(int dx, int fromDz, int toDz) {
+		for (int dz = fromDz; dz <= toDz; dz++) {
+			level.setBlock(at(dx, -1, dz), Blocks.DIRT_PATH.defaultBlockState(), 2);
+		}
+	}
+
 	void tickAlone() {
 		java.util.List<Village> others = new java.util.ArrayList<>(civ.state().villages);
 		others.remove(village);

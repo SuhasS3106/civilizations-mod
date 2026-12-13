@@ -34,7 +34,7 @@ key C minecraft:smithing_table
 key D minecraft:spruce_fence
 key E minecraft:spruce_planks
 key F minecraft:spruce_stairs[facing=north,half=bottom]
-key ! @entrance
+key ! minecraft:deepslate_brick_stairs[facing=north,half=bottom] @entrance
 layer 0
 .........................
 .???????????????????????.
@@ -67,7 +67,7 @@ layer 1
 ..1>>>>>>>>>>>>>>>>>>>1..
 ..1>>>>>>>>>>>>>>>>>>>1..
 ..1>>>>>>>>>>>>>>>>>>>1..
-!.*>>>>>>>>>>>>>>>>>>>*..
+..*>>>>>>>>>>>>>>>>>>>*..
 ..1>>>>>>>>>>>>>>>>>>>1..
 ..1>>>>>>>>>>>>>>>>>>>1..
 ..1>>>>>>>>>>>>>>>>>>>1..
@@ -76,7 +76,7 @@ layer 1
 ..EEEEEEEEEEEEEEEEEEEEE..
 ..EEEEEEEEEEEEEEEEEEEEE..
 ..EEEEEEEEEEEEEEEEEEEEE..
-.......10000000001.......
+.......10000!00001.......
 layer 2
 .........................
 .........................
