@@ -1,0 +1,318 @@
+package io.github.suhass3106.civilizations.network;
+
+import io.github.suhass3106.civilizations.sim.ApprovalBreakdown;
+import io.github.suhass3106.civilizations.sim.DayAccount;
+import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Mood;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.JobStage;
+import io.github.suhass3106.civilizations.ui.view.ViewPart;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import net.minecraft.network.FriendlyByteBuf;
+
+public final class RealmPartCodec {
+	private static final int HEADER = 0;
+	private static final int CITIZENS = 1;
+	private static final int BUILD = 2;
+	private static final int TREASURY = 3;
+	private static final int APPROVAL = 4;
+	private static final int MARKERS = 5;
+	private static final int MAP = 6;
+
+	private RealmPartCodec() {
+	}
+
+	public static void writeAll(FriendlyByteBuf buf, List<ViewPart> parts) {
+		writeList(buf, parts, RealmPartCodec::write);
+	}
+
+	public static List<ViewPart> readAll(FriendlyByteBuf buf) {
+		return readList(buf, RealmPartCodec::read);
+	}
+
+	public static void write(FriendlyByteBuf buf, ViewPart part) {
+		switch (part) {
+			case ViewPart.Header h -> {
+				buf.writeByte(HEADER);
+				buf.writeUtf(h.villageName());
+				buf.writeUtf(h.era());
+				buf.writeVarLong(h.coins());
+				buf.writeDouble(h.approval());
+				buf.writeVarLong(h.food());
+				buf.writeVarLong(h.foodDelta());
+				buf.writeVarInt(h.living());
+				buf.writeVarInt(h.beds());
+				buf.writeVarInt(h.radius());
+				writeOptional(buf, h.stage(), FriendlyByteBuf::writeEnum);
+				writeList(buf, h.chronicle(), FriendlyByteBuf::writeUtf);
+			}
+			case ViewPart.CitizensPart c -> {
+				buf.writeByte(CITIZENS);
+				writeList(buf, List.copyOf(c.targets().entrySet()), (b, e) -> {
+					b.writeEnum(e.getKey());
+					b.writeVarInt(e.getValue());
+				});
+				writeList(buf, c.rows(), RealmPartCodec::writeCitizenRow);
+			}
+			case ViewPart.BuildPart b -> {
+				buf.writeByte(BUILD);
+				writeList(buf, b.catalogue(), RealmPartCodec::writeCatalogueEntry);
+				writeList(buf, b.jobs(), RealmPartCodec::writeJobRow);
+				writeList(buf, b.buildings(), RealmPartCodec::writeBuildingRow);
+			}
+			case ViewPart.TreasuryPart t -> {
+				buf.writeByte(TREASURY);
+				buf.writeVarLong(t.balance());
+				buf.writeDouble(t.taxRate());
+				writeAccount(buf, t.forecast());
+				writeList(buf, t.ledger(), RealmPartCodec::writeAccount);
+				writeList(buf, List.copyOf(t.stockpile().entrySet()), (b, e) -> {
+					b.writeUtf(e.getKey());
+					b.writeVarLong(e.getValue());
+				});
+				buf.writeVarLong(t.capacity());
+				buf.writeVarLong(t.emeraldRate());
+				buf.writeBoolean(t.seatIsBell());
+			}
+			case ViewPart.ApprovalPart a -> {
+				buf.writeByte(APPROVAL);
+				buf.writeDouble(a.value());
+				writeList(buf, a.breakdown().factors(), (b, l) -> {
+					b.writeUtf(l.key());
+					b.writeDouble(l.contribution());
+					b.writeDouble(l.max());
+					b.writeBoolean(l.positive());
+				});
+				writeList(buf, a.breakdown().events(), (b, e) -> {
+					b.writeUtf(e.key());
+					b.writeDouble(e.current());
+				});
+				buf.writeDouble(a.strikeThreshold());
+				buf.writeDouble(a.emigrationThreshold());
+			}
+			case ViewPart.MarkersPart m -> {
+				buf.writeByte(MARKERS);
+				writePos(buf, m.centre());
+				buf.writeVarInt(m.radius());
+				writeList(buf, m.buildings(), RealmPartCodec::writeOutline);
+				writeList(buf, m.citizens(), (b, k) -> {
+					b.writeInt(k.x());
+					b.writeInt(k.z());
+					b.writeEnum(k.job());
+				});
+			}
+			case ViewPart.MapPart m -> {
+				buf.writeByte(MAP);
+				buf.writeVarInt(m.revision());
+				buf.writeInt(m.minX());
+				buf.writeInt(m.minZ());
+				buf.writeVarInt(m.size());
+				buf.writeByteArray(m.colours());
+			}
+		}
+	}
+
+	public static ViewPart read(FriendlyByteBuf buf) {
+		int tag = buf.readByte();
+		return switch (tag) {
+			case HEADER -> new ViewPart.Header(buf.readUtf(), buf.readUtf(), buf.readVarLong(), buf.readDouble(),
+				buf.readVarLong(), buf.readVarLong(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+				readOptional(buf, b -> b.readEnum(JobStage.class)), readList(buf, FriendlyByteBuf::readUtf));
+			case CITIZENS -> readCitizens(buf);
+			case BUILD -> new ViewPart.BuildPart(readList(buf, RealmPartCodec::readCatalogueEntry),
+				readList(buf, RealmPartCodec::readJobRow), readList(buf, RealmPartCodec::readBuildingRow));
+			case TREASURY -> readTreasury(buf);
+			case APPROVAL -> new ViewPart.ApprovalPart(buf.readDouble(), new ApprovalBreakdown(
+				readList(buf, b -> new ApprovalBreakdown.Line(b.readUtf(), b.readDouble(), b.readDouble(),
+					b.readBoolean())),
+				readList(buf, b -> new ApprovalBreakdown.EventLine(b.readUtf(), b.readDouble()))),
+				buf.readDouble(), buf.readDouble());
+			case MARKERS -> new ViewPart.MarkersPart(readPos(buf), buf.readVarInt(),
+				readList(buf, RealmPartCodec::readOutline),
+				readList(buf, b -> new ViewPart.Marker(b.readInt(), b.readInt(), b.readEnum(Job.class))));
+			case MAP -> new ViewPart.MapPart(buf.readVarInt(), buf.readInt(), buf.readInt(), buf.readVarInt(),
+				buf.readByteArray());
+			default -> throw new IllegalArgumentException("Unknown realm part tag " + tag);
+		};
+	}
+
+	private static ViewPart.CitizensPart readCitizens(FriendlyByteBuf buf) {
+		Map<Job, Integer> targets = new EnumMap<>(Job.class);
+		readList(buf, b -> Map.entry(b.readEnum(Job.class), b.readVarInt())).forEach(e -> targets.put(e.getKey(), e.getValue()));
+		return new ViewPart.CitizensPart(targets, readList(buf, RealmPartCodec::readCitizenRow));
+	}
+
+	private static ViewPart.TreasuryPart readTreasury(FriendlyByteBuf buf) {
+		long balance = buf.readVarLong();
+		double taxRate = buf.readDouble();
+		DayAccount forecast = readAccount(buf);
+		List<DayAccount> ledger = readList(buf, RealmPartCodec::readAccount);
+		Map<String, Long> stockpile = new LinkedHashMap<>();
+		readList(buf, b -> Map.entry(b.readUtf(), b.readVarLong())).forEach(e -> stockpile.put(e.getKey(), e.getValue()));
+		return new ViewPart.TreasuryPart(balance, taxRate, forecast, ledger, stockpile, buf.readVarLong(),
+			buf.readVarLong(), buf.readBoolean());
+	}
+
+	private static void writeCitizenRow(FriendlyByteBuf buf, ViewPart.CitizenRow r) {
+		buf.writeVarInt(r.id());
+		buf.writeUtf(r.name());
+		buf.writeEnum(r.job());
+		writeOptional(buf, r.override(), FriendlyByteBuf::writeEnum);
+		buf.writeBoolean(r.child());
+		buf.writeBoolean(r.striking());
+		buf.writeEnum(r.mood());
+		writeOptional(buf, r.home(), FriendlyByteBuf::writeVarInt);
+	}
+
+	private static ViewPart.CitizenRow readCitizenRow(FriendlyByteBuf buf) {
+		return new ViewPart.CitizenRow(buf.readVarInt(), buf.readUtf(), buf.readEnum(Job.class),
+			readOptional(buf, b -> b.readEnum(Job.class)), buf.readBoolean(), buf.readBoolean(),
+			buf.readEnum(Mood.class), readOptional(buf, FriendlyByteBuf::readVarInt));
+	}
+
+	private static void writeRequirement(FriendlyByteBuf buf, ViewPart.RequirementRow r) {
+		buf.writeUtf(r.building());
+		buf.writeVarInt(r.min());
+		buf.writeVarInt(r.have());
+	}
+
+	private static ViewPart.RequirementRow readRequirement(FriendlyByteBuf buf) {
+		return new ViewPart.RequirementRow(buf.readUtf(), buf.readVarInt(), buf.readVarInt());
+	}
+
+	private static void writeEffects(FriendlyByteBuf buf, Effects e) {
+		buf.writeVarInt(e.beds());
+		buf.writeVarInt(e.jobSlots());
+		buf.writeVarInt(e.foodPerDay());
+		buf.writeVarInt(e.buildRadius());
+		buf.writeBoolean(e.seatOfGovernment());
+		buf.writeVarInt(e.storage());
+	}
+
+	private static Effects readEffects(FriendlyByteBuf buf) {
+		return new Effects(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(),
+			buf.readVarInt());
+	}
+
+	private static void writeCatalogueEntry(FriendlyByteBuf buf, ViewPart.CatalogueEntry e) {
+		buf.writeUtf(e.id());
+		buf.writeUtf(e.category());
+		buf.writeVarLong(e.cost());
+		writeList(buf, e.requirements(), RealmPartCodec::writeRequirement);
+		buf.writeBoolean(e.affordable());
+		writeEffects(buf, e.effects());
+	}
+
+	private static ViewPart.CatalogueEntry readCatalogueEntry(FriendlyByteBuf buf) {
+		return new ViewPart.CatalogueEntry(buf.readUtf(), buf.readUtf(), buf.readVarLong(),
+			readList(buf, RealmPartCodec::readRequirement), buf.readBoolean(), readEffects(buf));
+	}
+
+	private static void writeJobRow(FriendlyByteBuf buf, ViewPart.JobRow r) {
+		buf.writeVarInt(r.id());
+		buf.writeUtf(r.type());
+		buf.writeUtf(r.definitionId());
+		buf.writeVarInt(r.level());
+		buf.writeEnum(r.stage());
+		buf.writeVarInt(r.next());
+		buf.writeVarInt(r.total());
+	}
+
+	private static ViewPart.JobRow readJobRow(FriendlyByteBuf buf) {
+		return new ViewPart.JobRow(buf.readVarInt(), buf.readUtf(), buf.readUtf(), buf.readVarInt(),
+			buf.readEnum(JobStage.class), buf.readVarInt(), buf.readVarInt());
+	}
+
+	private static void writeBuildingRow(FriendlyByteBuf buf, ViewPart.BuildingRow r) {
+		buf.writeVarInt(r.id());
+		buf.writeUtf(r.definitionId());
+		buf.writeVarInt(r.level());
+		buf.writeBoolean(r.legacy());
+		buf.writeBoolean(r.busy());
+		writeOptional(buf, r.next(), (b, n) -> {
+			b.writeVarLong(n.cost());
+			writeList(b, n.requirements(), RealmPartCodec::writeRequirement);
+			b.writeBoolean(n.affordable());
+		});
+		buf.writeBoolean(r.upgradable());
+	}
+
+	private static ViewPart.BuildingRow readBuildingRow(FriendlyByteBuf buf) {
+		return new ViewPart.BuildingRow(buf.readVarInt(), buf.readUtf(), buf.readVarInt(), buf.readBoolean(),
+			buf.readBoolean(), readOptional(buf, b -> new ViewPart.NextLevel(b.readVarLong(),
+				readList(b, RealmPartCodec::readRequirement), b.readBoolean())),
+			buf.readBoolean());
+	}
+
+	private static void writeAccount(FriendlyByteBuf buf, DayAccount a) {
+		buf.writeVarLong(a.day());
+		buf.writeVarLong(a.taxes());
+		buf.writeVarLong(a.levy());
+		buf.writeVarLong(a.wagesOwed());
+		buf.writeVarLong(a.upkeepOwed());
+		buf.writeVarLong(a.paid());
+		buf.writeVarLong(a.foodProduced());
+		buf.writeVarLong(a.foodEaten());
+	}
+
+	private static DayAccount readAccount(FriendlyByteBuf buf) {
+		return new DayAccount(buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), buf.readVarLong(),
+			buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), buf.readVarLong());
+	}
+
+	private static void writePos(FriendlyByteBuf buf, Pos p) {
+		buf.writeInt(p.x());
+		buf.writeInt(p.y());
+		buf.writeInt(p.z());
+	}
+
+	private static Pos readPos(FriendlyByteBuf buf) {
+		return new Pos(buf.readInt(), buf.readInt(), buf.readInt());
+	}
+
+	private static void writeOutline(FriendlyByteBuf buf, ViewPart.Outline o) {
+		buf.writeVarInt(o.id());
+		buf.writeUtf(o.definitionId());
+		buf.writeInt(o.minX());
+		buf.writeInt(o.minZ());
+		buf.writeInt(o.maxX());
+		buf.writeInt(o.maxZ());
+		buf.writeBoolean(o.site());
+	}
+
+	private static ViewPart.Outline readOutline(FriendlyByteBuf buf) {
+		return new ViewPart.Outline(buf.readVarInt(), buf.readUtf(), buf.readInt(), buf.readInt(), buf.readInt(),
+			buf.readInt(), buf.readBoolean());
+	}
+
+	public static <T> void writeList(FriendlyByteBuf buf, List<T> list, BiConsumer<FriendlyByteBuf, T> writer) {
+		buf.writeVarInt(list.size());
+		list.forEach(item -> writer.accept(buf, item));
+	}
+
+	public static <T> List<T> readList(FriendlyByteBuf buf, Function<FriendlyByteBuf, T> reader) {
+		int size = buf.readVarInt();
+		List<T> list = new ArrayList<>(size);
+		for (int i = 0; i < size; i++) {
+			list.add(reader.apply(buf));
+		}
+		return list;
+	}
+
+	private static <T> void writeOptional(FriendlyByteBuf buf, Optional<T> value, BiConsumer<FriendlyByteBuf, T> writer) {
+		buf.writeBoolean(value.isPresent());
+		value.ifPresent(v -> writer.accept(buf, v));
+	}
+
+	private static <T> Optional<T> readOptional(FriendlyByteBuf buf, Function<FriendlyByteBuf, T> reader) {
+		return buf.readBoolean() ? Optional.of(reader.apply(buf)) : Optional.empty();
+	}
+}

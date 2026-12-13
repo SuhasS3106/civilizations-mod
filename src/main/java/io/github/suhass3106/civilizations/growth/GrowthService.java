@@ -64,7 +64,7 @@ public final class GrowthService {
 		if (!areaLoaded(level, village)) {
 			return "area not loaded";
 		}
-		Optional<BuildingDefinition> chosen = GrowthNeeds.definitionFor(need, usableDefinitions(civ));
+		Optional<BuildingDefinition> chosen = GrowthNeeds.definitionFor(village, need, usableDefinitions(civ));
 		if (chosen.isEmpty()) {
 			return finish(village, "no building gives " + name(need));
 		}
@@ -76,9 +76,8 @@ public final class GrowthService {
 		List<Template> rotations = rotations(civ, levelOne);
 		Set<Pos> network = civ.roads().network(level, village);
 		Optional<SiteSearch.Site> site = SiteSearch.find(village, levelOne, definition.buffer(), rotations, network,
-			civ.config().growthSiteTries());
-		if (site.isEmpty() || PlacementValidator.overlapsOtherVillage(village, civ.state().villages,
-				site.get().placed().footprint(), definition.buffer())) {
+			civ.config().growthSiteTries(), civ.state().villages);
+		if (site.isEmpty()) {
 			return finish(village, "no site for " + definition.id());
 		}
 		ConstructionOrders.Result result = ConstructionOrders.build(village, definition, 1, site.get().placed(),

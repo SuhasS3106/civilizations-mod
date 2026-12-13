@@ -5,6 +5,9 @@
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
 		"DiscardPendingWritesMixin",
+		"SkipNaturalSpawnMixin",
+		"SkipPlayerDataMixin",
+		"SkipPlayerSaveMixin",
 		"SkipWorldSaveMixin"
 	],
 	"injectors": {

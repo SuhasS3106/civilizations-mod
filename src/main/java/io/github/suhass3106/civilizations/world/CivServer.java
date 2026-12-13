@@ -10,6 +10,8 @@ import io.github.suhass3106.civilizations.sim.construction.ExecutionBudget.Execu
 import io.github.suhass3106.civilizations.config.ConfigMapping;
 import io.github.suhass3106.civilizations.config.ReputationAmounts;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;
+import io.github.suhass3106.civilizations.realm.MapTiles;
+import io.github.suhass3106.civilizations.realm.ViewSync;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.SimClock;
 import io.github.suhass3106.civilizations.sim.SimConfig;
@@ -45,6 +47,8 @@ public final class CivServer {
 	private final int swingTicks;
 	private final Map<Integer, NearWork> nearWork = new ConcurrentHashMap<>();
 	private final CitizenBodies bodies = new CitizenBodies();
+	private final ViewSync viewSync = new ViewSync();
+	private final MapTiles mapTiles = new MapTiles();
 
 	private CivServer(MinecraftServer server, CivSavedData data, CivConfig settings) {
 		this.data = data;
@@ -99,6 +103,14 @@ public final class CivServer {
 
 	public CitizenBodies bodies() {
 		return bodies;
+	}
+
+	public ViewSync viewSync() {
+		return viewSync;
+	}
+
+	public MapTiles mapTiles() {
+		return mapTiles;
 	}
 
 	public Map<Integer, NearWork> nearWork() {

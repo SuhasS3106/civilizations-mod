@@ -44,3 +44,7 @@ owo writes `config/civilizations.json5` with the defaults of the first run. A pl
 ## Growth: other villages are checked only after the search
 
 `GrowthService.runNow` checks `overlapsOtherVillage` after `SiteSearch.find` returns a site. If the first site overlaps another village, the village gives up with `no site for ...` instead of searching on. Fix: pass the other villages to `SiteSearch` as a filter.
+## Trade uses test: index out of bounds
+
+`CitizenBodiesGameTest.tradeUsesSurviveJobChange` failed twice in about 12 filtered runs with "Index 0 out of bounds for length 0". The cause is not found. It is probably an empty offer list, from the source villager or from the body. Fix: when it shows, find which `get(0)` fails, and print the offer list.
+
