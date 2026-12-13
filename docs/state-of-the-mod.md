@@ -23,7 +23,7 @@ Task numbers follow the plan files in `docs/superpowers/plans/`. SHAs come from 
 | 4. Citizens (`2026-12-09-citizens.md`) | Partly done | 1 to 8 (509f205, ad2c06e, 4f27909, 1050f41, ba02487, 1dac0b8, 1a895d7, ea2b9d1) | 9: slice citizen path check (manual) |
 | 5. Royal screen (`2026-12-09-royal-screen.md`) | Partly done | 1 (ca2f560), 2 (287ef7a), 3 (ff8fbb9), 4 and 5 (cf917c6), 6 logic (be22d2e) | 6: toast display. 7: client theme and client model screens. 8: client screens. 9: screenshots (manual) |
 | 6. Approval, raids, open issues (`2026-12-12-approval-raids-issues.md`) | Partly done | 1 (46d0f55), 2 (213b7b5), 3 (a32a16a), 4 (741518b, ea2b9d1), 5 (a0c5de0, 5165f1d), 6 (b640327), 7 (90eed34), 8 (33baefc), 9 in part (fe29422: overlay cap, build guard) | 9: save path in `CivSavedData.load` is still built by hand. 10: this document and `docs/issues.md` are kept current |
-| 7. Village growth (`2026-12-12-village-growth.md`) | Partly done | 1 (b5db39a), 2 (0ec7bce), 3 (1182f64, fix 9040bac), 4 (e249487), 5 (51819a0) | 6: royal screen growth switch and status. 7: hint and slice growth path check (manual). Open question on the FOOD need, see section 4 |
+| 7. Village growth (`2026-12-12-village-growth.md`) | Partly done | 1 (b5db39a), 2 (0ec7bce), 3 (1182f64, fix 9040bac), 4 (e249487), 5 (51819a0) | 6: royal screen growth switch and status. 7: growth hint done; slice growth path check is manual (`docs/to-be-tested.md`). Open question on the FOOD need, see section 4 |
 
 Note: the plan files have no ticked checkboxes. This table comes from the commit history, not from the plan files.
 

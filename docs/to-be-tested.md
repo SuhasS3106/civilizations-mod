@@ -136,3 +136,13 @@ Run `./gradlew.bat runClient`, make a new world. A client screenshot test is not
 - [ ] Run `/civ citizen job <id> trader` for a citizen that was never a villager with a trade. Expected: the red message "only a citizen with trade offers can be a trader".
 - [ ] Open a chest next to a hopper that drains it, and close it with no take. Expected: no reputation loss. Take an item by hand. Expected: reputation loss.
 - [ ] Run `/gamerule advance_time false`. Wait for 2 game minutes, with a ruled village. Expected: the daily step does not run yet, but `/civ time advance 1 days` and normal ticks move the simulation clock (the debug overlay time still counts).
+
+## Village growth path (plan 7, task 7)
+
+- [ ] New world. Crown a village, build the town hall (`/civ build finish`), run `/civ treasury add 1000`.
+- [ ] Run `/civ citizen spawn builder` three times, then `/civ sim advance 1 days`. Expected: `/civ growth status` shows `need BEDS`. Within 10 seconds a house job appears at a road, and the toast "Your village now plans its own houses and fields" shows once.
+- [ ] Stand near the site. Expected: builders build it. No road block is removed.
+- [ ] Run `/civ growth off` and `/civ sim advance 3 days`. Expected: no new growth job.
+- [ ] Turn growth on and set the treasury just above the reserve. Expected: no order until the treasury allows it.
+- [ ] Walk 1,000+ blocks away and advance 3 days. Return. Expected: a growth job within 10 seconds of the return, not while away.
+- [ ] Watch the debug screen during the walk-away step. Expected: no tick spike from the site search.

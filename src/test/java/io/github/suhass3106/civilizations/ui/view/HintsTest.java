@@ -41,6 +41,20 @@ class HintsTest {
 	}
 
 	@Test
+	void growthHintAfterFirstGrowthJob() {
+		Village v = RealmViewsTest.village();
+		Set<String> seen = Set.of("open_screen", "build_town_hall", "seat_moved", "houses_and_field", "upgrade_town_hall");
+		RealmViewsTest.townHall(v);
+		RealmViewsTest.house(v, false);
+		v.autoGrowth = true;
+		assertEquals(Optional.empty(), Hints.next(v, seen));
+		v.growthJobId = 4;
+		assertEquals(Optional.of("growth"), Hints.next(v, seen));
+		v.autoGrowth = false;
+		assertEquals(Optional.empty(), Hints.next(v, seen));
+	}
+
+	@Test
 	void seenHintsAreSkipped() {
 		Village v = RealmViewsTest.village();
 		RealmViewsTest.townHall(v);
