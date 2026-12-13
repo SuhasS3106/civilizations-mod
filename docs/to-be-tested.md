@@ -94,3 +94,12 @@ Commit: see `git log` for `feat(data): definitions for town hall levels 3 to 5, 
 
 - [ ] Run `/civ build place civilizations:warehouse` and `/civ build place civilizations:train_station`. Expected: the ghost shows the template. With enough coins, a storehouse and a road, the order is accepted.
 - [ ] Upgrade a town hall with `/civ build upgrade <id>` up to level 5 (use `/civ treasury add` and build the houses). Expected: each level needs the houses and coins in `docs/awaiting-author.md`.
+
+## Seats, citizen list and reputation (queue 2)
+
+Commit: see `git log` for `fix(economy): every village of a ruler can be a seat`.
+
+- [ ] Rule two villages with one account. Ring the bell of the second village with an empty hand and shift. Expected: crowns come out of the treasury of the second village.
+- [ ] Kill a citizen. Run `/civ citizen list`. Expected: the line ends with "body dead".
+- [ ] Go far from a village with a missing citizen body. Run `/civ citizen list`. Expected: "missing, spawn area not loaded", and no chunk loads (no lag spike).
+- [ ] Trade with a villager in a village. Expected: reputation rises (check with `/civ reputation` if present).

@@ -27,6 +27,7 @@ import net.minecraft.world.level.ChunkPos;
 
 public final class CitizenBodies {
 	private static final int TICK_INTERVAL = 20;
+	private static final int SPOT_MARGIN = 6;
 
 	private final Map<Long, CitizenEntity> bodies = new HashMap<>();
 	private final Map<Long, Integer> missingTicks = new HashMap<>();
@@ -183,6 +184,24 @@ public final class CitizenBodies {
 	public static BlockPos spot(ServerLevel level, Village village, Citizen citizen) {
 		return CitizenBeds.bed(level, village, citizen)
 			.orElseGet(() -> SpawnSpots.near(level, Positions.toBlockPos(village.centre), CivEntities.CITIZEN));
+	}
+
+	public static boolean spotLoaded(ServerLevel level, Village village, Citizen citizen) {
+		return loaded(level, Positions.toBlockPos(village.centre), SPOT_MARGIN)
+			&& CitizenBeds.home(village, citizen)
+				.map(b -> loaded(level, Positions.toBlockPos(b.origin()), CitizenBeds.searchRadius(b) + 1))
+				.orElse(true);
+	}
+
+	private static boolean loaded(ServerLevel level, BlockPos centre, int radius) {
+		for (int cx = (centre.getX() - radius) >> 4; cx <= (centre.getX() + radius) >> 4; cx++) {
+			for (int cz = (centre.getZ() - radius) >> 4; cz <= (centre.getZ() + radius) >> 4; cz++) {
+				if (level.getChunkSource().getChunkNow(cx, cz) == null) {
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	private static void spawn(ServerLevel level, Village village, Citizen citizen, BlockPos spot) {

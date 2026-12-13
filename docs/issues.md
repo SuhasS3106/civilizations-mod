@@ -2,9 +2,7 @@
 
 ## Open items from the final review of plan 2
 
-- **Reputation listeners:** No test covers the `ServerPlayerMixin` injections. The tests call `ContainerWatcher` directly. (any)
 - **Container rule:** The net-count rule gives a false penalty for a hopper drain. A player who takes their own smelted output in a village loses reputation. The author must decide the rule. (author)
-- **Bell:** `ruledBy` uses `findFirst`, so only the first village can be a seat. (after the slice)
 - **Commands:** The advance test leaks a day into the shared state. No test asserts the text of the red message. The villager test radius can catch the villagers of neighbours. `DebugOverlay.show` still draws the nearest village at any distance. Other commands can still throw `IllegalStateException` out of the command framework, for example `CoinsCost.pay`. (any)
 - **Daylight gamerule:** The simulation stops when the daylight cycle gamerule (`advance_time`) is off, because the overworld clock is the time source. The author must decide and record the answer. (author, plan 3)
 
@@ -43,4 +41,4 @@ Fix: the tests never unforce chunks. The runner unforces all chunks at the end o
 
 ## Two citizen tests fail in full runs
 
-`citizen_bodies_game_test_respawns_in_own_bed` fails in most full runs. `citizen_bodies_game_test_missing_body_respawns_after_delay` and `behaviour_game_test_returns_into_village` fail in some. All pass alone. The floors of the citizen tests are 53 blocks wide and overlap their neighbours, so one test can overwrite the blocks of another. Not confirmed. Next step: give each citizen test a floor that does not overlap its neighbours, or put these tests in their own batch.
+`citizen_bodies_game_test_respawns_in_own_bed` fails in most full runs. `citizen_bodies_game_test_missing_body_respawns_after_delay` and `behaviour_game_test_returns_into_village` fail in some. All pass alone. Failure text: `respawns_in_own_bed`: "near the bed" at tick 402. `missing_body_respawns_after_delay`: "no body yet" at tick 402. `returns_into_village`: "distance 16.7" at tick 400. The floors of the citizen tests are 53 blocks wide and overlap their neighbours, so one test can overwrite the blocks of another. Not confirmed. Next step: give each citizen test a floor that does not overlap its neighbours, or put these tests in their own batch.

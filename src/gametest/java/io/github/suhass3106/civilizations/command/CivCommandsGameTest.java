@@ -293,6 +293,38 @@ public final class CivCommandsGameTest {
 	}
 
 	@GameTest(setupTicks = 0)
+	public void citizenReportOfADeadCitizenSaysDead(GameTestHelper context) {
+		Village village = ruledVillageWithBuilders(context, FIRST_ID + 16);
+		try {
+			Citizen dead = village.citizens.get(0);
+			dead.dead = true;
+			context.assertValueEqual(CitizenReports.where(civ(context), context.getLevel(), village, dead), "dead", "report");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void citizenReportDoesNotLoadChunks(GameTestHelper context) {
+		BlockPos far = context.absolutePos(new BlockPos(6000, 1, 6000));
+		Village village = new Village(FIRST_ID + 17, "Far village", new Pos(far.getX(), far.getY(), far.getZ()), 7L);
+		village.status = Village.Status.RULED;
+		civ(context).state().villages.add(village);
+		try {
+			Citizen citizen = new Citizen(village.newId(), "Far", false, false);
+			village.citizens.add(citizen);
+			String where = CitizenReports.where(civ(context), context.getLevel(), village, citizen);
+			context.assertTrue(where.startsWith("missing, spawn area not loaded"), "report: " + where);
+			context.assertTrue(context.getLevel().getChunkSource().getChunkNow(far.getX() >> 4, far.getZ() >> 4) == null,
+				"the chunk stays unloaded");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
 	public void villagerRecordsFollowEntityIdAndProfession(GameTestHelper context) {
 		Village village = villageAtCentre(context, FIRST_ID + 6);
 		village.nextId = 5;
