@@ -67,6 +67,6 @@ Commits: see `git log` for `feat(sim): village growth needs` to `feat(command): 
 - [ ] Crown a village. Build the town hall (`/civ build finish`). Run `/civ treasury add 1000`. Run `/civ citizen spawn builder` 3 times. Run `/civ sim advance 1 days` and `/civ growth status`. Expected: `growth on, need beds`. Within 10 seconds, a house job appears next to a road (`/civ build list`).
 - [ ] Stand near the new house site. Expected: the builders build it. No road block is removed.
 - [ ] Run `/civ growth off` and `/civ sim advance 3 days`. Expected: no new growth job.
-- [ ] Run `/civ growth on`. Set the treasury to a value just above the reserve (50) plus the house cost (30). Expected: no order happens until the treasury is at least 80.
+- [ ] Run `/civ growth on`. Set the treasury to a value just below the reserve (50) plus the house cost (30). Expected: no order happens until the treasury is at least 80.
 - [ ] Walk 1,000 blocks away. Run `/civ sim advance 3 days`. Return. Expected: a growth job appears within 10 seconds of the return, not while away. The debug screen shows no tick spike.
 - [ ] Run `/civ growth now`. Expected: the reply is `nothing needed` or the result of the order.

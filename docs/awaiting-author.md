@@ -13,3 +13,5 @@ The plan header asks the author to approve the section "Design decisions" before
 5. A far village keeps its need, and orders the building when the area loads. Labour starts at the order (ADR).
 6. The site search uses the road network and is capped at 2000 placements for each attempt.
 7. `autoGrowth` is on for a new crown and off for villages in old saves.
+
+Open question from the review on 2026-12-13: if no citizen can be a farmer, the FOOD need stays. The village then orders one field after the other until the treasury is at the reserve. Must growth stop the FOOD need when no farmer is available?
