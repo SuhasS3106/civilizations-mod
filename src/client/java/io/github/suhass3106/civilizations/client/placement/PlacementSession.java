@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.network.CivPayloads.PlacementQuery;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementStart;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementVerdict;
 import io.github.suhass3106.civilizations.placement.ConfirmFlow;
+import io.github.suhass3106.civilizations.placement.Turn;
 import io.github.suhass3106.civilizations.sim.Pos;
 import java.util.Optional;
 import java.util.Set;
@@ -117,7 +118,7 @@ public final class PlacementSession {
 			return;
 		}
 		while (CivKeys.ROTATE.consumeClick()) {
-			rotation = (rotation + 1) % 4;
+			rotation = Turn.apply(rotation, minecraft.hasShiftDown());
 		}
 		follow(minecraft);
 		if (origin == null) {
