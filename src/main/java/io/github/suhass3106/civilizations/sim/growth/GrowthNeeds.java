@@ -4,6 +4,12 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.DailyStep;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
+import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.Optional;
 
 public final class GrowthNeeds {
@@ -16,6 +22,30 @@ public final class GrowthNeeds {
 			&& v.buildings.stream().anyMatch(b -> Building.TOWN_HALL.equals(b.definitionId()) && !b.legacy())
 			&& (v.growthJobId == null || v.constructionQueue.stream().noneMatch(j -> j.id == v.growthJobId))
 			&& v.approval.value() >= c.strikeThreshold();
+	}
+
+	public static Optional<BuildingDefinition> definitionFor(Need need, Collection<BuildingDefinition> definitions) {
+		return definitions.stream()
+			.filter(d -> d.level(1).map(l -> gives(need, l.effects())).orElse(false))
+			.min(Comparator.comparingLong((BuildingDefinition d) -> coinCost(d.levels().get(0)))
+				.thenComparing(BuildingDefinition::id));
+	}
+
+	public static boolean affordable(Village v, LevelDefinition level, SimConfig c) {
+		return level.cost().stream().allMatch(cost -> cost.canPay(v))
+			&& v.treasury.balance() - coinCost(level) >= c.growthReserve();
+	}
+
+	private static boolean gives(Need need, Effects effects) {
+		return switch (need) {
+			case FOOD -> effects.foodPerDay() > 0;
+			case BEDS -> effects.beds() > 0;
+			case STORAGE -> effects.storage() > 0;
+		};
+	}
+
+	private static long coinCost(LevelDefinition level) {
+		return level.cost().stream().filter(CoinsCost.class::isInstance).mapToLong(x -> ((CoinsCost) x).amount()).sum();
 	}
 
 	public static Optional<Need> need(Village v, SimConfig c) {
