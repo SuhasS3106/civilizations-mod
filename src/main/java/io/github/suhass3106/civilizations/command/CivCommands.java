@@ -169,7 +169,7 @@ public final class CivCommands {
 
 	private static LiteralArgumentBuilder<CommandSourceStack> crown() {
 		return Commands.literal("crown")
-			.executes(context -> onVillage(context, false, CivCommands::crownVillage))
+			.executes(context -> onVillage(context, false, false, CivCommands::crownVillage))
 			.then(villageArgument().executes(context -> onVillage(context, true, CivCommands::crownVillage)));
 	}
 
@@ -179,12 +179,16 @@ public final class CivCommands {
 		ServerLevel level = source.getServer().overworld();
 		List<VillagerConversion.Pending> pending = VillagerConversion.prepare(level, village, civ.config(),
 			civ.discoveryRadius());
-		DebugActions.crown(
-			civ.state(),
-			village,
-			new PlayerRef(source.getPlayerOrException().getUUID()),
-			pending.stream().map(VillagerConversion.Pending::record).toList(),
-			civ.config());
+		try {
+			DebugActions.crown(
+				civ.state(),
+				village,
+				new PlayerRef(source.getPlayerOrException().getUUID()),
+				pending.stream().map(VillagerConversion.Pending::record).toList(),
+				civ.config());
+		} catch (IllegalStateException refused) {
+			throw new Refusal(Component.literal(String.valueOf(refused.getMessage())));
+		}
 		VillagerConversion.replace(level, village, pending);
 		civ.simulation().registerLegacy(village, LegacyScan.pieces(level, village, civ));
 		Homes.assign(village);
@@ -476,11 +480,16 @@ public final class CivCommands {
 
 	private static int onVillage(CommandContext<CommandSourceStack> context, boolean explicit, VillageAction action)
 			throws CommandSyntaxException {
+		return onVillage(context, explicit, true, action);
+	}
+
+	private static int onVillage(CommandContext<CommandSourceStack> context, boolean explicit, boolean ruledFirst,
+			VillageAction action) throws CommandSyntaxException {
 		CommandSourceStack source = context.getSource();
 		CivServer civ = CivServer.get(source.getServer());
 		Optional<Village> village = explicit
 			? Villages.byId(civ.state(), IntegerArgumentType.getInteger(context, "village"))
-			: defaultVillage(civ, source);
+			: defaultVillage(civ, source, ruledFirst);
 		if (village.isEmpty()) {
 			return fail(source, explicit
 				? Component.translatable("civilizations.command.no_village_with_id", IntegerArgumentType.getInteger(context, "village"))
@@ -492,14 +501,12 @@ public final class CivCommands {
 			return reply(source, reply);
 		} catch (Refusal refusal) {
 			return fail(source, refusal.reason);
-		} catch (IllegalStateException refusal) {
-			return fail(source, Component.literal(String.valueOf(refusal.getMessage())));
 		}
 	}
 
-	private static Optional<Village> defaultVillage(CivServer civ, CommandSourceStack source) {
+	private static Optional<Village> defaultVillage(CivServer civ, CommandSourceStack source, boolean ruledFirst) {
 		ServerPlayer player = source.getPlayer();
-		Optional<Village> ruled = player == null
+		Optional<Village> ruled = player == null || !ruledFirst
 			? Optional.empty()
 			: Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID()));
 		return ruled.or(() -> ReputationListeners.villageAt(

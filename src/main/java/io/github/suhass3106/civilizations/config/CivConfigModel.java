@@ -86,6 +86,8 @@ public class CivConfigModel {
 
 	@RangeConstraint(min = 0, max = 512)
 	public int discoveryRadius = 32;
+	@RangeConstraint(min = 1, max = 100000)
+	public int overlayMaxParticlesPerTick = 256;
 	@RangeConstraint(min = 1, max = 64)
 	public int withdrawStack = 64;
 	public List<String> pathBlocks = List.of("minecraft:dirt_path", "minecraft:gravel", "minecraft:cobblestone",

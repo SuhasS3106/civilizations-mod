@@ -30,6 +30,7 @@ public final class CivServer {
 	private final ReputationAmounts reputationAmounts;
 	private final int discoveryRadius;
 	private final int withdrawStack;
+	private final int overlayMaxParticlesPerTick;
 	private final Simulation simulation;
 	private final Set<UUID> overlayPlayers = ConcurrentHashMap.newKeySet();
 
@@ -60,6 +61,7 @@ public final class CivServer {
 		this.reputationAmounts = ConfigMapping.reputationAmounts(settings);
 		this.discoveryRadius = settings.discoveryRadius();
 		this.withdrawStack = settings.withdrawStack();
+		this.overlayMaxParticlesPerTick = settings.overlayMaxParticlesPerTick();
 		this.simulation = new Simulation(config);
 	}
 
@@ -153,6 +155,10 @@ public final class CivServer {
 
 	public int discoveryRadius() {
 		return discoveryRadius;
+	}
+
+	public int overlayMaxParticlesPerTick() {
+		return overlayMaxParticlesPerTick;
 	}
 
 	public int withdrawStack() {

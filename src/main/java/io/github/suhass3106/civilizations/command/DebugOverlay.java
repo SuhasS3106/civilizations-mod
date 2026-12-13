@@ -27,6 +27,8 @@ public final class DebugOverlay {
 	private static final int CENTRE_PARTICLES = 12;
 	private static final double CENTRE_SPREAD = 0.4;
 
+	private static int remaining;
+
 	private DebugOverlay() {
 	}
 
@@ -45,10 +47,16 @@ public final class DebugOverlay {
 		for (UUID id : civ.overlayPlayers()) {
 			ServerPlayer player = server.getPlayerList().getPlayer(id);
 			if (player != null && player.level().dimension() == Level.OVERWORLD) {
-				Villages.nearest(civ.state(), Positions.toPos(player.blockPosition()))
-					.ifPresent(village -> show(civ, player, village));
+				renderFor(civ, player);
 			}
 		}
+	}
+
+	static int renderFor(CivServer civ, ServerPlayer player) {
+		remaining = civ.overlayMaxParticlesPerTick();
+		Villages.nearest(civ.state(), Positions.toPos(player.blockPosition()))
+			.ifPresent(village -> show(civ, player, village));
+		return civ.overlayMaxParticlesPerTick() - remaining;
 	}
 
 	private static void show(CivServer civ, ServerPlayer player, Village village) {
@@ -120,6 +128,11 @@ public final class DebugOverlay {
 
 	private static void emit(ServerLevel level, ServerPlayer player, ParticleOptions particle,
 			double x, double y, double z, int count, double spread) {
+		if (remaining < count) {
+			remaining = 0;
+			return;
+		}
+		remaining -= count;
 		level.sendParticles(player, particle, true, true, x, y, z, count, spread, spread, spread, 0);
 	}
 

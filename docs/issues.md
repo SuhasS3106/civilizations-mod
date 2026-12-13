@@ -2,12 +2,10 @@
 
 ## Open items from the final review of plan 2
 
-- **Build guard:** The build removes the `check` to `runGameTest` dependency with a string match. Add a guard that fails when the match finds nothing. (any)
-- **Save path:** `CivSavedData.load` builds the save path by hand. (any)
 - **Reputation listeners:** No test covers the `ServerPlayerMixin` injections. The tests call `ContainerWatcher` directly. (any)
 - **Container rule:** The net-count rule gives a false penalty for a hopper drain. A player who takes their own smelted output in a village loses reputation. The author must decide the rule. (author)
 - **Bell:** `ruledBy` uses `findFirst`, so only the first village can be a seat. (after the slice)
-- **Commands:** The advance test leaks a day into the shared state. No test asserts the red message. No test covers these paths: no village nearby, the console source, `rep set` and `rep add`, `approval set`, `advance` with ticks, the over-limit advance, and explicit ids. The overlay test asserts nothing that a player can see. The villager test radius can catch the villagers of neighbours. `onVillage` catches `IllegalStateException` too broadly. The overlay packet volume has no cap. `VillagerConversion.records` has an unused `SimConfig` parameter. The crown command tries `ruledBy` first, which gives a confusing message. The default village choice has no distance limit. No automated test covers the long-range overlay particles. (any)
+- **Commands:** The advance test leaks a day into the shared state. No test asserts the text of the red message. The villager test radius can catch the villagers of neighbours. `DebugOverlay.show` still draws the nearest village at any distance. Other commands can still throw `IllegalStateException` out of the command framework, for example `CoinsCost.pay`. (any)
 - **Daylight gamerule:** The simulation stops when the daylight cycle gamerule (`advance_time`) is off, because the overworld clock is the time source. The author must decide and record the answer. (author, plan 3)
 
 ## Open items from plan 3

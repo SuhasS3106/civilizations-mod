@@ -331,6 +331,133 @@ public final class CivCommandsGameTest {
 	}
 
 	@GameTest(setupTicks = 0)
+	public void noVillageNearbyIsRed(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		CivWorldState before = civ(context).state().copy();
+		context.assertValueEqual(run(context, gamemaster(player), "civ treasury add 5"), 0, "result with no village near");
+		context.assertValueEqual(civ(context).state(), before, "state after the refused command");
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void consoleSourceNeedsExplicitVillage(GameTestHelper context) throws CommandSyntaxException {
+		Village village = villageAtCentre(context, FIRST_ID + 9);
+		try {
+			CommandSourceStack console = context.getLevel().getServer().createCommandSourceStack();
+			context.assertValueEqual(run(context, console, "civ treasury add 5"), 0, "result without a village argument");
+			context.assertValueEqual(village.treasury.balance(), 0L, "treasury untouched");
+			context.assertValueEqual(run(context, console, "civ treasury add 5 " + village.id), 1, "result with an explicit village");
+			context.assertValueEqual(village.treasury.balance(), 5L, "treasury after the explicit deposit");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void repSetAndAdd(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		Village village = villageAtCentre(context, FIRST_ID + 10);
+		try {
+			PlayerRef ref = new PlayerRef(player.getUUID());
+			run(context, gamemaster(player), "civ rep set " + village.id + " 40");
+			context.assertValueEqual(village.reputation.get(ref), 40, "reputation after set");
+			run(context, gamemaster(player), "civ rep add " + village.id + " 5");
+			context.assertValueEqual(village.reputation.get(ref), 45, "reputation after add");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void approvalSet(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		Village village = villageAtCentre(context, FIRST_ID + 11);
+		try {
+			context.assertValueEqual(run(context, gamemaster(player), "civ approval set 33"), 1, "result");
+			context.assertValueEqual(village.approval.value(), 33.0, "approval");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(environment = "civilizations:sim_advance", setupTicks = 0)
+	public void advanceWithTicksMovesTheClock(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		long before = civ(context).clock().simTime(context.getLevel().getOverworldClockTime());
+		context.assertValueEqual(run(context, gamemaster(player), "civ sim advance 40 ticks"), 1, "result");
+		long after = civ(context).clock().simTime(context.getLevel().getOverworldClockTime());
+		context.assertTrue(after - before >= 40, "the clock moved " + (after - before));
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void advanceOverLimitIsRefused(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		CivWorldState before = civ(context).state().copy();
+		context.assertValueEqual(run(context, gamemaster(player), "civ sim advance 366 days"), 0, "result");
+		context.assertValueEqual(civ(context).state(), before, "state after the refused advance");
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void explicitVillageIdIgnoresPosition(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		Village village = villageAtCentre(context, FIRST_ID + 12);
+		try {
+			player.setPos(player.getX() + 500, player.getY(), player.getZ());
+			context.assertValueEqual(run(context, gamemaster(player), "civ treasury add 7 " + village.id), 1, "result");
+			context.assertValueEqual(village.treasury.balance(), 7L, "treasury");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void crownWhileRulingGivesReason(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		Village first = villageAtCentre(context, FIRST_ID + 13);
+		Village second = null;
+		try {
+			run(context, gamemaster(player), "civ crown " + first.id);
+			context.assertTrue(first.status == Village.Status.RULED, "the first village is ruled");
+			player.setPos(player.getX() + 100, player.getY(), player.getZ());
+			BlockPos here = player.blockPosition();
+			second = new Village(FIRST_ID + 14, "Test village second", new Pos(here.getX(), here.getY(), here.getZ()), 7L);
+			civ(context).state().villages.add(second);
+			context.assertValueEqual(run(context, gamemaster(player), "civ crown"), 0, "result");
+			context.assertTrue(second.status == Village.Status.UNCLAIMED, "the second village is still unclaimed");
+		} finally {
+			forget(context, first);
+			if (second != null) {
+				forget(context, second);
+			}
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void overlayIsCapped(GameTestHelper context) {
+		ServerPlayer player = player(context);
+		Village village = ruledVillageWithBuilders(context, FIRST_ID + 15);
+		try {
+			Set<Pos> row = new java.util.HashSet<>();
+			for (int i = 0; i < 400; i++) {
+				row.add(village.centre.offset(i, 0, 0));
+			}
+			village.buildings.add(new Building(1, Building.HOUSE, 1, village.centre, 0, row, false, 2, 0));
+			int emitted = DebugOverlay.renderFor(civ(context), player);
+			context.assertValueEqual(emitted, civ(context).overlayMaxParticlesPerTick(), "particles in one tick");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
 	public void levelZeroSourceIsRefused(GameTestHelper context) {
 		ServerPlayer player = player(context);
 		Village village = villageAtCentre(context, FIRST_ID + 5);

@@ -24,3 +24,4 @@ Every new top-level saved field is optional, with a fresh default object. A fres
 - A save with one bad value stops the server. The player must fix or move the file. The mod does not repair it.
 - Plans 3 to 5 must add each new top-level saved field as optional, with a fresh default object.
 - A damaged save stops the server with a clear error. The player must fix or move the file. The mod never replaces the file with an empty state.
+- `SavedDataStorage.getDataFile` is private in Minecraft 26.2. `CivSavedData.load` builds the path by hand only to find a file that exists but did not load.

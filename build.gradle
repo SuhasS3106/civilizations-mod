@@ -72,7 +72,11 @@ tasks.register('bakeTemplates', JavaExec) {
 }
 
 tasks.named('check') {
-	setDependsOn(dependsOn.findAll { !it.toString().contains('runGameTest') })
+	def kept = dependsOn.findAll { !it.toString().contains('runGameTest') }
+	if (kept.size() == dependsOn.size()) {
+		throw new GradleException('check no longer depends on runGameTest: update this block')
+	}
+	setDependsOn(kept)
 }
 
 dependencies {
