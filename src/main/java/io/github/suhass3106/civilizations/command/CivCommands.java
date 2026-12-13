@@ -14,7 +14,9 @@ import com.mojang.datafixers.util.Either;
 import io.github.suhass3106.civilizations.construction.LegacyScan;
 import io.github.suhass3106.civilizations.construction.PlacementService;
 import io.github.suhass3106.civilizations.construction.WorldTerrain;
+import io.github.suhass3106.civilizations.growth.GrowthService;
 import io.github.suhass3106.civilizations.network.CivPayloads;
+import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
 import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
@@ -90,7 +92,52 @@ public final class CivCommands {
 			.then(build())
 			.then(citizen())
 			.then(approval())
+			.then(growth())
 			.then(debug()));
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> growth() {
+		return Commands.literal("growth")
+			.then(villageLiteral("on", (context, civ, village) -> setGrowth(village, true)))
+			.then(villageLiteral("off", (context, civ, village) -> setGrowth(village, false)))
+			.then(villageLiteral("status", CivCommands::growthStatus))
+			.then(villageLiteral("now", CivCommands::growNow));
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> villageLiteral(String name, VillageAction action) {
+		return Commands.literal(name)
+			.executes(context -> onVillage(context, false, action))
+			.then(villageArgument().executes(context -> onVillage(context, true, action)));
+	}
+
+	private static void requireRuled(Village village) {
+		if (village.status != Village.Status.RULED) {
+			throw new Refusal(Component.translatable("civilizations.command.growth_unclaimed", village.name));
+		}
+	}
+
+	private static Component setGrowth(Village village, boolean on) {
+		requireRuled(village);
+		village.autoGrowth = on;
+		return Component.translatable(on ? "civilizations.command.growth_on" : "civilizations.command.growth_off");
+	}
+
+	private static Component growthStatus(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
+		requireRuled(village);
+		return Component.translatable("civilizations.command.growth_status",
+			village.autoGrowth ? "on" : "off",
+			village.need == null ? "none" : village.need.name().toLowerCase(Locale.ROOT),
+			village.growthJobId == null ? "none" : "#" + village.growthJobId,
+			civ.config().growthReserve());
+	}
+
+	private static Component growNow(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
+		requireRuled(village);
+		village.need = GrowthNeeds.need(village, civ.config()).orElse(null);
+		if (village.need == null) {
+			return Component.translatable("civilizations.command.growth_nothing");
+		}
+		return Component.literal(GrowthService.runNow(context.getSource().getServer().overworld(), village));
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> reputation() {

@@ -24,7 +24,8 @@
 			"io.github.suhass3106.civilizations.citizen.ConversionGameTest",
 			"io.github.suhass3106.civilizations.citizen.CitizenCommandsGameTest",
 			"io.github.suhass3106.civilizations.citizen.BehaviourGameTest",
-			"io.github.suhass3106.civilizations.growth.GrowthGameTest"
+			"io.github.suhass3106.civilizations.growth.GrowthGameTest",
+			"io.github.suhass3106.civilizations.command.GrowthCommandsGameTest"
 		]
 	},
 	"depends": {
