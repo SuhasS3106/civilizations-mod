@@ -235,6 +235,28 @@ public final class BellGameTest {
 	}
 
 	@GameTest(setupTicks = 0)
+	public void theBellOfASecondVillageIsASeat(GameTestHelper context) {
+		context.setBlock(BELL, Blocks.BELL);
+		ServerPlayer player = mockPlayer(context);
+		CivWorldState state = CivServer.get(context.getLevel().getServer()).state();
+		Village first = new Village(9001, "First village", new Pos(100000, 64, 100000), 1L);
+		first.status = Village.Status.RULED;
+		state.villages.add(first);
+		Village second = rule(context, player, 100);
+		Kingdom kingdom = state.kingdoms.stream().filter(k -> k.id == 9000).findFirst().orElseThrow();
+		kingdom.villageIds.add(0, first.id);
+		try {
+			player.setShiftKeyDown(true);
+			useBell(context, player);
+			context.assertValueEqual(second.treasury.balance(), 36L, "treasury balance of the second village");
+		} finally {
+			state.villages.remove(first);
+			forget(context, second);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
 	public void aNonRulerRingsTheBellNormally(GameTestHelper context) {
 		context.setBlock(BELL, Blocks.BELL);
 		ServerPlayer ruler = mockPlayer(context);

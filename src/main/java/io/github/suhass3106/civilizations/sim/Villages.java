@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim;
 
 import java.util.Comparator;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public final class Villages {
 	private Villages() {
@@ -22,12 +23,15 @@ public final class Villages {
 	}
 
 	public static Optional<Village> ruledBy(CivWorldState state, PlayerRef player) {
+		return allRuledBy(state, player).findFirst();
+	}
+
+	public static Stream<Village> allRuledBy(CivWorldState state, PlayerRef player) {
 		return state.kingdoms.stream()
 			.filter(k -> k.rulers.contains(player))
 			.flatMap(k -> k.villageIds.stream())
 			.map(id -> byId(state, id))
-			.flatMap(Optional::stream)
-			.findFirst();
+			.flatMap(Optional::stream);
 	}
 
 	public static Village discover(CivWorldState state, Pos bell, long seed, int discoveryRadius) {
