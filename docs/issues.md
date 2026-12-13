@@ -29,6 +29,14 @@ A TRADER job target fills with any citizen that is not a nitwit, also with no tr
 
 The builder stops within `builderReach` (3.5 blocks) of the item. The distance is from the feet. A high roof item (town hall level 2, layer 4) may stay out of reach. The builder then waits for the grace time each time. Not confirmed. Fix: measure the distance from the eye, or walk to a spot below the item.
 
+## Full game test run can hang in batch 2
+
+In about half of 8 full runs on 2026-12-13, `runGameTest` did not finish. The last batch (31 tests) stayed with about 10 tests that never ended. The log shows no error. The runs happened while other Gradle runs used the machine. `citizen_bodies_game_test_respawns_in_own_bed` failed in 4 of 5 full runs that did end, and passed alone. Find the stuck tests: print the names of the tests that are still running after a time limit.
+
+## Config file keeps old defaults
+
+owo writes `config/civilizations.json5` with the defaults of the first run. A player who ran the game before the 64 block radius change keeps `initialBuildRadius` and `discoveryRadius` at 32 until the file is edited or deleted. The game test run writes its own config with `discoveryRadius` 32, because the test sites are less than 64 blocks apart.
+
 ## Behaviour test stalls: probable cause fixed
 
 `TestVillages.release` and `GrowthSite.close` unforced chunks that tests next to them still needed. The floor of one test is 53 blocks wide, so it overlaps its neighbours. A body in an unforced chunk stops moving, and `areEntitiesLoaded` is false there. This also caused `citizen_bodies` "no body yet" failures. `ForcedChunks` now counts the forcing tests of each chunk. After the change, 10 filtered `behaviour*` runs and 3 full runs had no failure. Before, the rate was about 1 in 8. If a stall shows again, this entry is wrong: check the chunk status at the body.
