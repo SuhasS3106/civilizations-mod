@@ -1,48 +1,155 @@
-size 7 5 7
-key # minecraft:polished_andesite
-key C minecraft:oak_log[axis=y]
-key W minecraft:stone_bricks
-key R minecraft:oak_planks
-key l minecraft:lectern[facing=south,has_book=false,powered=false]
-key T minecraft:torch
-key E @entrance
+size 13 10 12
+key " minecraft:barrel[facing=up]
+key # minecraft:bookshelf
+key $ minecraft:chest[facing=south]
+key % minecraft:cobblestone
+key & minecraft:cobblestone_slab[type=bottom]
+key ' minecraft:cobblestone_stairs[facing=north,half=bottom]
+key ( minecraft:cobblestone_stairs[facing=south,half=bottom]
+key ) minecraft:crafting_table
+key * minecraft:glass_pane
+key + minecraft:lantern[hanging=true]
+key , minecraft:lectern[facing=south]
+key - minecraft:oak_door[facing=north,half=lower,hinge=left]
+key / minecraft:oak_door[facing=north,half=upper,hinge=left]
+key 0 minecraft:oak_fence
+key 1 minecraft:oak_log[axis=y]
+key 2 minecraft:oak_planks
+key 3 minecraft:potted_poppy
+key 4 minecraft:red_carpet
+key 5 minecraft:spruce_planks
+key 6 minecraft:spruce_slab[type=bottom]
+key 7 minecraft:spruce_slab[type=top]
+key 8 minecraft:spruce_stairs[facing=north,half=bottom]
+key 9 minecraft:spruce_stairs[facing=south,half=bottom]
+key ! @entrance
 layer 0
-#######
-#######
-#######
-#######
-#######
-#######
-#######
+.............
+.%%%%%%%%%%%.
+.%%%%%%%%%%%.
+.%%%%%%%%%%%.
+.%%%%%%%%%%%.
+.%%%%%%%%%%%.
+.%%%%%%%%%%%.
+.%%%%%%%%%%%.
+.%%%%%%%%%%%.
+.%%%%%%%%%%%.
+....%%%%%....
+.....%%%.....
 layer 1
-CWWEWWC
-W.....W
-W.....W
-W..l..W
-W.....W
-WT....W
-CWWWWWC
+!............
+.............
+..1%%%%%%%1..
+..%2222222%..
+..%2222222%..
+..%2222222%..
+..%2222222%..
+..%2222222%..
+..1%22222%1..
+....22222....
+....22222....
+.....'''.....
 layer 2
-CWW.WWC
-W.....W
-W.....W
-W.....W
-W.....W
-W.....W
-CWWWWWC
+.............
+.............
+..1%%%%%%%1..
+..%#).,."$%..
+..%...4...%..
+..%...4...%..
+..%...4..3%..
+..%...4...%..
+..1%%%-%%%1..
+.............
+....0...0....
+.............
 layer 3
-CWWWWWC
-W.....W
-W.....W
-W.....W
-W.....W
-W.....W
-CWWWWWC
+.............
+.............
+..12**2**21..
+..2#......2..
+..*.......*..
+..*.......*..
+..*.......*..
+..2.......2..
+..12*2/2*21..
+.............
+....0...0....
+.............
 layer 4
-RRRRRRR
-RRRRRRR
-RRRRRRR
-RRRRRRR
-RRRRRRR
-RRRRRRR
-RRRRRRR
+.............
+.............
+..122222221..
+..2.......2..
+..2.......2..
+..2...+...2..
+..2.......2..
+..2.......2..
+..122222221..
+......+......
+....0...0....
+.............
+layer 5
+.............
+.(999999999(.
+..2.......2..
+..222222222..
+..222222222..
+..222222222..
+..222222222..
+..222222222..
+..2.......2..
+.'887777788'.
+....66666....
+.............
+layer 6
+.............
+.............
+.(999999999(.
+..2.......2..
+..2.......2..
+..2.......2..
+..2.......2..
+..2.......2..
+.'888888888'.
+.............
+.............
+.............
+layer 7
+.............
+.............
+.............
+.(999999999(.
+..2.......2..
+..2.......2..
+..2.......2..
+.'888888888'.
+.............
+.............
+.............
+.............
+layer 8
+.............
+.............
+.............
+.............
+.(999999999(.
+..555555555..
+.'888888888'.
+.............
+.............
+.............
+.............
+.............
+layer 9
+.............
+.............
+.............
+.............
+.............
+.&&&&&&&&&&&.
+.............
+.............
+.............
+.............
+.............
+.............

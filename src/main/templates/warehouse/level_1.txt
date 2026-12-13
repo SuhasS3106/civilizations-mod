@@ -1,0 +1,130 @@
+size 11 9 11
+key " minecraft:barrel[facing=up]
+key # minecraft:chest[facing=east]
+key $ minecraft:chest[facing=west]
+key % minecraft:cobblestone
+key & minecraft:cobblestone_stairs[facing=north,half=bottom]
+key ' minecraft:cobblestone_stairs[facing=south,half=bottom]
+key ( minecraft:crafting_table
+key ) minecraft:dark_oak_slab[type=bottom]
+key * minecraft:dark_oak_slab[type=top]
+key + minecraft:dark_oak_stairs[facing=north,half=bottom]
+key , minecraft:dark_oak_stairs[facing=south,half=bottom]
+key - minecraft:glass_pane
+key / minecraft:hay_block[axis=y]
+key 0 minecraft:lantern[hanging=true]
+key 1 minecraft:spruce_door[facing=north,half=lower,hinge=left]
+key 2 minecraft:spruce_door[facing=north,half=upper,hinge=left]
+key 3 minecraft:spruce_fence
+key 4 minecraft:spruce_log[axis=y]
+key 5 minecraft:spruce_planks
+key 6 minecraft:spruce_stairs[facing=north,half=bottom]
+key ! @entrance
+layer 0
+...........
+.%%%%%%%%%.
+.%%%%%%%%%.
+.%%%%%%%%%.
+.%%%%%%%%%.
+.%%%%%%%%%.
+.%%%%%%%%%.
+.%%%%%%%%%.
+.%%%%%%%%%.
+.%%%%%%%%%.
+....%%%....
+layer 1
+!..........
+.4%%%%%%%4.
+.%5555555%.
+.%5555555%.
+.%5555555%.
+.%5555555%.
+.%5555555%.
+.455555554.
+..5555555..
+..5555555..
+....666....
+layer 2
+...........
+.4%%%%%%%4.
+.%""...""%.
+.%.......%.
+.%#.....$%.
+.%#.....(%.
+.%.......%.
+.4%%.1.%%4.
+.../..."...
+..3.....3..
+...........
+layer 3
+...........
+.455---554.
+.5""...""5.
+.-.......-.
+.-.......-.
+.-.......-.
+.5.......5.
+.455.2.554.
+...........
+..3.....3..
+...........
+layer 4
+...........
+.455555554.
+.5.......5.
+.5.......5.
+.5...0...5.
+.5.......5.
+.5.......5.
+.455555554.
+.....0.....
+..3.....3..
+...........
+layer 5
+',,,,,,,,,'
+.5.......5.
+.555555555.
+.555555555.
+.555555555.
+.555555555.
+.555555555.
+.5.......5.
+&+*******+&
+..)))))))..
+...........
+layer 6
+...........
+',,,,,,,,,'
+.5.......5.
+.5.......5.
+.5.......5.
+.5.......5.
+.5.......5.
+&+++++++++&
+...........
+...........
+...........
+layer 7
+...........
+...........
+',,,,,,,,,'
+.5.......5.
+.5.......5.
+.5.......5.
+&+++++++++&
+...........
+...........
+...........
+...........
+layer 8
+...........
+...........
+...........
+',,,,,,,,,'
+.))))))))).
+&+++++++++&
+...........
+...........
+...........
+...........
+...........

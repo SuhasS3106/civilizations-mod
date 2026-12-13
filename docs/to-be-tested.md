@@ -6,11 +6,13 @@ Each item has steps, an expected result and the commit SHA.
 
 Commit: see `git log` for `test(construction): stabilise executor game tests`.
 
-- [ ] Find a vanilla village. Stand near its bell. Do not trade or fight first. Run `/civ crown`. Expected: the reply counts citizens and legacy buildings.
-- [ ] Run `/civ citizen spawn builder` twice. Run `/civ build place civilizations:town_hall`. Put the entrance on a village path and confirm. Expected: plants and logs go first, then the ground levels, then the walls rise from the bottom, torches and doors last.
+- [ ] Find a vanilla village. Run `/civ crown`. Expected: the reply counts citizens and legacy buildings.  
+- [ ] Run `/civ citizen spawn builder` twice. Run `/civ build place civilizations:town_hall`. Put the entrance on a village path and confirm. Expected: plants and logs go first, then the ground levels, then the walls rise from the bottom, torches and doors last.  
+Tested: The spwan builder command works (although i dont know know where the builders went.) and the build townhall command might be bugged because im not able to build it even though i cleared out a region and its near the path. check this
+
 - [ ] Order a house and a wheat field the same way. Expected: both sites build as above.
 - [ ] Go 1,000 or more blocks away. Run `/civ sim advance 1 days`. Run `/civ build list`. Expected: the list shows progress numbers. Go back. Expected: the backlog applies with no visible lag spike (check the frame and tick times on the debug screen), and the site matches the numbers.
-- [ ] When 2 houses are done, run `/civ build upgrade <town hall id>`, then `/civ build finish`. Run `/civ debug village`. Expected: the radius ring shows at 96.
+- [ ] When 2 houses are done, run `/civ build upgrade <town hall id>`, then `/civ build finish`. Run `/civ debug village`. Expected: the radius ring shows at 64.
 - [ ] Deposit at the town hall lectern. Expected: the deposit works, and the bell does not take coins.
 
 ## Builder dispatch
@@ -70,11 +72,3 @@ Commits: see `git log` for `feat(sim): village growth needs` to `feat(command): 
 - [ ] Run `/civ growth on`. Set the treasury to a value just below the reserve (50) plus the house cost (30). Expected: no order happens until the treasury is at least 80.
 - [ ] Walk 1,000 blocks away. Run `/civ sim advance 3 days`. Return. Expected: a growth job appears within 10 seconds of the return, not while away. The debug screen shows no tick spike.
 - [ ] Run `/civ growth now`. Expected: the reply is `nothing needed` or the result of the order.
-
-## Royal screen server side (plan 5, tasks 3 to 6)
-
-Commits: see `git log` for `feat(network): realm view snapshot` to `feat(realm): completion and hint toast logic`.
-
-- [ ] Rule a village. Die and respawn. Expected: hints that you saw before are not shown again (`HintsSeen` is copied on death). No game test covers this: the mock player does not copy attachments.
-- [ ] Use the bell of an unclaimed village with reputation 100. Expected: the server sends a coronation offer. The screens for it come in plan 5 task 8, so check the log or a debug packet listener.
-- [ ] Rule a village and finish a house with `/civ build finish`. Expected: one building toast is sent. The toast look comes in plan 5 task 8.
