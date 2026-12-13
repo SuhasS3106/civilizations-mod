@@ -21,7 +21,9 @@ public final class BuildingDefinitionsGameTest {
 		"civilizations:town_hall",
 		"civilizations:house",
 		"civilizations:wheat_field",
-		"civilizations:storehouse"
+		"civilizations:storehouse",
+		"civilizations:warehouse",
+		"civilizations:train_station"
 	);
 
 	private static BuildingDefinition definition(String id) {
@@ -69,11 +71,25 @@ public final class BuildingDefinitionsGameTest {
 	}
 
 	@GameTest(setupTicks = 0)
+	public void everyLevelHasATemplate(GameTestHelper context) {
+		CivServer civ = CivServer.get(context.getLevel().getServer());
+		for (BuildingDefinition definition : civ.definitions().all()) {
+			for (LevelDefinition level : definition.levels()) {
+				context.assertTrue(civ.templates().get(level.template(), 0).isPresent(),
+					"template " + level.template() + " of " + definition.id() + " loads");
+			}
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
 	public void sliceDefinitionsLoadFromTheDatapack(GameTestHelper context) {
 		BuildingDefinitions definitions = CivServer.get(context.getLevel().getServer()).definitions();
 		Set<String> ids = definitions.all().stream().map(BuildingDefinition::id).collect(Collectors.toSet());
 		context.assertTrue(ids.containsAll(SLICE_IDS), "loaded definition ids: " + ids);
-		context.assertTrue(definitions.get("civilizations:town_hall").orElseThrow().levels().size() == 2, "town hall has two levels");
+		context.assertTrue(definitions.get("civilizations:town_hall").orElseThrow().levels().size() == 5, "town hall has five levels");
+		context.assertTrue(definitions.get("civilizations:train_station").orElseThrow().levels().size() == 5, "train station has five levels");
+		context.assertTrue(definitions.get("civilizations:warehouse").orElseThrow().levels().size() == 5, "warehouse has five levels");
 		context.assertTrue(definitions.get("civilizations:missing").isEmpty(), "unknown id is empty");
 		context.succeed();
 	}

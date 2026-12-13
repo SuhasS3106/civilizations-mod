@@ -167,8 +167,7 @@ public final class CitizenBodies {
 					missingTicks.remove(key);
 					continue;
 				}
-				BlockPos spot = CitizenBeds.bed(level, village, citizen)
-					.orElseGet(() -> SpawnSpots.near(level, Positions.toBlockPos(village.centre), CivEntities.CITIZEN));
+				BlockPos spot = spot(level, village, citizen);
 				if (!level.areEntitiesLoaded(ChunkPos.pack(spot))) {
 					continue;
 				}
@@ -179,6 +178,11 @@ public final class CitizenBodies {
 				}
 			}
 		}
+	}
+
+	public static BlockPos spot(ServerLevel level, Village village, Citizen citizen) {
+		return CitizenBeds.bed(level, village, citizen)
+			.orElseGet(() -> SpawnSpots.near(level, Positions.toBlockPos(village.centre), CivEntities.CITIZEN));
 	}
 
 	private static void spawn(ServerLevel level, Village village, Citizen citizen, BlockPos spot) {

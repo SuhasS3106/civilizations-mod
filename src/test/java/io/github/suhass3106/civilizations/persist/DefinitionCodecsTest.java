@@ -20,7 +20,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class DefinitionCodecsTest {
-	private static final List<String> SLICE_FILES = List.of("town_hall", "house", "wheat_field", "storehouse");
+	private static final List<String> SLICE_FILES = List.of("town_hall", "house", "wheat_field", "storehouse", "warehouse", "train_station");
 
 	private static JsonElement resource(String name) throws IOException {
 		try (InputStream stream = DefinitionCodecsTest.class.getResourceAsStream("/data/civilizations/civ_building/" + name + ".json")) {
@@ -41,7 +41,7 @@ class DefinitionCodecsTest {
 		assertEquals("civilizations:town_hall", townHall.id());
 		assertEquals("civic", townHall.category());
 		assertEquals(3, townHall.buffer());
-		assertEquals(2, townHall.levels().size());
+		assertEquals(5, townHall.levels().size());
 		assertEquals(List.of(new CoinsCost(60)), townHall.levels().get(0).cost());
 		assertEquals(80, townHall.levels().get(0).effects().buildRadius());
 		assertEquals(List.of(new CoinsCost(120)), townHall.levels().get(1).cost());
