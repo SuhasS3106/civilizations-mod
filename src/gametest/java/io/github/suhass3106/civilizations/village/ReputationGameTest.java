@@ -30,6 +30,8 @@ import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.trading.ItemCost;
+import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.Blocks;
@@ -198,6 +200,16 @@ public final class ReputationGameTest {
 			Villager villager = context.spawnWithNoFreeWill(EntityTypes.VILLAGER, MOB);
 			villager.setTradingPlayer(player);
 			ReputationListeners.onTrade(villager);
+			assertVillageAtBell(context, player, amount(context, ReputationEvent.TRADE));
+		});
+	}
+
+	@GameTest(setupTicks = 0)
+	public void completedTradeReachesTheListenerThroughTheMixin(GameTestHelper context) {
+		withBellReady(context, player -> {
+			Villager villager = context.spawnWithNoFreeWill(EntityTypes.VILLAGER, MOB);
+			villager.setTradingPlayer(player);
+			villager.notifyTrade(new MerchantOffer(new ItemCost(Items.EMERALD), new ItemStack(Items.BREAD), 10, 1, 0.05f));
 			assertVillageAtBell(context, player, amount(context, ReputationEvent.TRADE));
 		});
 	}
