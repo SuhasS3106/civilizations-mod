@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.ForcedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -115,7 +116,7 @@ final class Fixture {
 		}
 		for (int cx = (base.getX() + FLOOR_MIN) >> 4; cx <= (base.getX() + FLOOR_MAX) >> 4; cx++) {
 			for (int cz = (base.getZ() + FLOOR_MIN) >> 4; cz <= (base.getZ() + FLOOR_MAX) >> 4; cz++) {
-				level.setChunkForced(cx, cz, true);
+				ForcedChunks.force(level, cx, cz);
 			}
 		}
 	}
