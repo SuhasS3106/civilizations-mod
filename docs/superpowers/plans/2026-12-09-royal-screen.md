@@ -12,8 +12,23 @@
 
 This is plan 5 of 5. **Plans 2, 3 and 4 must be executed first.** Their classes do not exist in code yet. Check each name against the Interfaces blocks of those plans: `CivServer`, `StateCodecs`, `CivConfigModel`, `Villages`, `DebugActions`, `CivCommands`, `SeatInteraction`, `SeatLocator`, `PlacementService`, `ConstructionOrders`, `PlacementStart`, `CivPayloads`, `CivKeys`, `RawKeys`, `CivilizationsClient`, `CitizenBodies`, `VillagerConversion.prepare/replace`, `LegacyBuildings`, `LegacyScan`, `Homes.assign`, `JobAssigner.allowed`.
 
+**Visual target (author, 2026-12-13):** `docs/design/royal-screen-target.webp`. Tasks 7 to 9 make the layout match this image. The textures can stay placeholders, but the parts, their positions and the theme colours follow the image:
+
+- A title banner on top with a crown and the text `Royal Realm`.
+- Left column: a card for each ruled village, with a villager face, the village name and the approval as a percent and a coloured bar (`positive` at or above `strikeThreshold` + 50, `accent` above `strikeThreshold`, `negative` below). The slice has one village, so the column shows one card. The column is a list, so that more villages need no layout change.
+- Centre: the map from `MapPart`, with the radius ring as a dashed circle, the building outlines, and the citizen markers. A building under construction shows a tooltip on hover: the building name, `Building...` and a progress bar (`next/total`).
+- Right column: the treasury balance with a gold icon; the population as `<living>/<beds>` with villager faces; a food bar (food production as a percent of consumption, capped at 100) with a wheat icon; a beds bar (beds in use as a percent of beds) with a bed icon; the `7 Day Ledger` as a bar chart of the daily net (`positive` bars for a gain, `negative` bars for a loss).
+- Bottom bar: buttons `Crown`, `Order Building`, `Deposit` and `Close`, each with an icon. `Crown` opens the coronation or reputation screen when the player is not the ruler, else it is disabled. `Order Building` opens the Build section. `Deposit` shows the deposit hint for the seat.
+- Toasts show at the top right, with an icon and one line of text (`A citizen has moved in.`).
+- The Citizens, Build, Treasury and Approval sections stay. The screen in the image is the Realm section. The other sections open from ribbon tabs at the side of the frame, or from the bottom bar buttons.
+- Colours: dark wood frame, parchment panels, gold accents. Set them in `themes/medieval.json`, never in the layouts.
+
+Differences from the image that stay, until the author decides (see `docs/awaiting-author.md`):
+- The map is a flat top-down map in vanilla map colours, not a painted angled view.
+- Only one village card shows, because the slice has one village.
+
 **Out of scope here (by decision):**
-- The final visual direction (spec 5.9: the author approves the look before the polish). This plan makes a working, themed layout with simple placeholder textures and ends with screenshots for the author. It does not make the scroll art.
+- The final art (spec 5.9: the author approves the look before the polish). This plan makes the layout of the visual target with simple placeholder textures and ends with screenshots for the author. It does not make the scroll art.
 - Editing the trader job target. `JobAssigner` fills a `TRADER` target with any citizen that is not a nitwit, also with no trade data, which gives levy income for nothing. The UI shows the trader target as read-only. Task 1 files this in `docs/issues.md` for the author.
 - The world map screen, multiplayer, more than one village (spec non-goals).
 
