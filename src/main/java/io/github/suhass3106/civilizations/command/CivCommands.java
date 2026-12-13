@@ -35,12 +35,13 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.JobAssigner;
 import io.github.suhass3106.civilizations.sim.NameGenerator;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
-import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.debug.DebugActions;
+import io.github.suhass3106.civilizations.village.ReputationListeners;
 import io.github.suhass3106.civilizations.village.VillagerConversion;
+import net.minecraft.core.BlockPos;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TimeDriver;
 import java.util.Locale;
@@ -501,14 +502,8 @@ public final class CivCommands {
 		Optional<Village> ruled = player == null
 			? Optional.empty()
 			: Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID()));
-		return ruled.or(() -> Villages.nearest(civ.state(), position(source)));
-	}
-
-	private static Pos position(CommandSourceStack source) {
-		return new Pos(
-			(int) Math.floor(source.getPosition().x),
-			(int) Math.floor(source.getPosition().y),
-			(int) Math.floor(source.getPosition().z));
+		return ruled.or(() -> ReputationListeners.villageAt(
+			source.getLevel(), civ.state(), BlockPos.containing(source.getPosition()), civ.discoveryRadius()));
 	}
 
 	private static int reply(CommandSourceStack source, Component message) {

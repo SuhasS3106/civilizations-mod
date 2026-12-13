@@ -6,7 +6,7 @@ Each item has steps, an expected result and the commit SHA.
 
 Commit: see `git log` for `test(construction): stabilise executor game tests`.
 
-- [ ] Find a vanilla village. Run `/civ crown`. Expected: the reply counts citizens and legacy buildings.
+- [ ] Find a vanilla village. Stand near its bell. Do not trade or fight first. Run `/civ crown`. Expected: the reply counts citizens and legacy buildings.
 - [ ] Run `/civ citizen spawn builder` twice. Run `/civ build place civilizations:town_hall`. Put the entrance on a village path and confirm. Expected: plants and logs go first, then the ground levels, then the walls rise from the bottom, torches and doors last.
 - [ ] Order a house and a wheat field the same way. Expected: both sites build as above.
 - [ ] Go 1,000 or more blocks away. Run `/civ sim advance 1 days`. Run `/civ build list`. Expected: the list shows progress numbers. Go back. Expected: the backlog applies with no visible lag spike (check the frame and tick times on the debug screen), and the site matches the numbers.

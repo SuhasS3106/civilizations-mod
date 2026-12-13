@@ -42,11 +42,7 @@ public final class ReputationListeners {
 		CivServer civ = CivServer.get(level.getServer());
 		CivWorldState state = civ.state();
 		int radius = civ.discoveryRadius();
-		Optional<Village> village = Villages.containing(state, Positions.toPos(where), radius);
-		if (village.isEmpty()) {
-			village = discoverFromBell(level, state, where, radius);
-		}
-		village.ifPresent(found -> {
+		villageAt(level, state, where, radius).ifPresent(found -> {
 			long day = state.lastTick / Simulation.DAY_TICKS;
 			Reputation.apply(found, new PlayerRef(player.getUUID()), civ.reputationAmounts().amount(event), day);
 			civ.markDirty();
@@ -65,6 +61,11 @@ public final class ReputationListeners {
 		if (golem.level() instanceof ServerLevel level) {
 			record(level, player, golem.blockPosition(), ReputationEvent.GOLEM_REPAIR);
 		}
+	}
+
+	public static Optional<Village> villageAt(ServerLevel level, CivWorldState state, BlockPos where, int radius) {
+		return Villages.containing(state, Positions.toPos(where), radius)
+			.or(() -> discoverFromBell(level, state, where, radius));
 	}
 
 	private static Optional<Village> discoverFromBell(ServerLevel level, CivWorldState state, BlockPos where, int radius) {

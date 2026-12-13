@@ -26,6 +26,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.world.entity.ai.village.poi.PoiManager;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
@@ -115,6 +118,47 @@ public final class CivCommandsGameTest {
 			forget(context, village);
 		}
 		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void crownDiscoversTheVillageFromItsBell(GameTestHelper context) {
+		context.setBlock(CENTRE, Blocks.BELL);
+		ServerPlayer player = player(context);
+		context.startSequence()
+			.thenWaitUntil(() -> context.assertTrue(
+				context.getLevel().getPoiManager()
+					.findClosest(holder -> holder.is(PoiTypes.MEETING), context.absolutePos(CENTRE), 1, PoiManager.Occupancy.ANY)
+					.isPresent(),
+				"the bell point of interest exists"))
+			.thenExecute(() -> crownFromBell(context, player))
+			.thenSucceed();
+	}
+
+	private static void crownFromBell(GameTestHelper context, ServerPlayer player) {
+		BlockPos bell = context.absolutePos(CENTRE);
+		Pos centre = new Pos(bell.getX(), bell.getY(), bell.getZ());
+		try {
+			context.assertValueEqual(civ(context).state().villages.stream().filter(v -> v.centre.equals(centre)).count(), 0L,
+				"villages known before the command");
+			int result = runUnchecked(context, gamemaster(player), "civ crown");
+			context.assertValueEqual(result, 1, "crown result");
+			context.assertTrue(
+				civ(context).state().villages.stream()
+					.anyMatch(v -> v.centre.equals(centre) && v.status == Village.Status.RULED),
+				"the village at the bell is ruled");
+		} finally {
+			CivWorldState state = civ(context).state();
+			state.villages.removeIf(v -> v.centre.equals(centre));
+			state.kingdoms.removeIf(kingdom -> kingdom.rulers.contains(new PlayerRef(player.getUUID())));
+		}
+	}
+
+	private static int runUnchecked(GameTestHelper context, CommandSourceStack source, String command) {
+		try {
+			return run(context, source, command);
+		} catch (CommandSyntaxException failure) {
+			throw new IllegalStateException(failure);
+		}
 	}
 
 	@GameTest(setupTicks = 0)
