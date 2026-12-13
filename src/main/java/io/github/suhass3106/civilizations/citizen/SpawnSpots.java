@@ -8,7 +8,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 
 public final class SpawnSpots {
-	private static final int MAX_RING = 4;
+	static final int MAX_RING = 4;
 	private static final int[] FEET_OFFSETS = {0, 1, -1};
 
 	private SpawnSpots() {

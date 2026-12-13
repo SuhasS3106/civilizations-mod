@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.Mood;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.JobStage;
+import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -67,6 +68,10 @@ public final class RealmPartCodec {
 				writeList(buf, b.catalogue(), RealmPartCodec::writeCatalogueEntry);
 				writeList(buf, b.jobs(), RealmPartCodec::writeJobRow);
 				writeList(buf, b.buildings(), RealmPartCodec::writeBuildingRow);
+				buf.writeBoolean(b.growth().on());
+				writeOptional(buf, b.growth().need(), FriendlyByteBuf::writeEnum);
+				writeOptional(buf, b.growth().jobId(), FriendlyByteBuf::writeVarInt);
+				buf.writeVarLong(b.growth().reserve());
 			}
 			case ViewPart.TreasuryPart t -> {
 				buf.writeByte(TREASURY);
@@ -128,7 +133,9 @@ public final class RealmPartCodec {
 				readOptional(buf, b -> b.readEnum(JobStage.class)), readList(buf, FriendlyByteBuf::readUtf));
 			case CITIZENS -> readCitizens(buf);
 			case BUILD -> new ViewPart.BuildPart(readList(buf, RealmPartCodec::readCatalogueEntry),
-				readList(buf, RealmPartCodec::readJobRow), readList(buf, RealmPartCodec::readBuildingRow));
+				readList(buf, RealmPartCodec::readJobRow), readList(buf, RealmPartCodec::readBuildingRow),
+				new ViewPart.GrowthRow(buf.readBoolean(), readOptional(buf, b -> b.readEnum(Need.class)),
+					readOptional(buf, FriendlyByteBuf::readVarInt), buf.readVarLong()));
 			case TREASURY -> readTreasury(buf);
 			case APPROVAL -> new ViewPart.ApprovalPart(buf.readDouble(), new ApprovalBreakdown(
 				readList(buf, b -> new ApprovalBreakdown.Line(b.readUtf(), b.readDouble(), b.readDouble(),

@@ -13,9 +13,19 @@ public final class CitizenReports {
 	}
 
 	public static String where(CivServer civ, ServerLevel level, Village village, Citizen citizen) {
+		if (citizen.dead) {
+			return "dead";
+		}
 		return civ.bodies().body(village.id, citizen.id)
 			.map(body -> "at " + position(body.blockPosition()))
-			.orElseGet(() -> "missing, spawns near " + position(CitizenBodies.spot(level, village, citizen)));
+			.orElseGet(() -> missing(level, village, citizen));
+	}
+
+	private static String missing(ServerLevel level, Village village, Citizen citizen) {
+		if (!CitizenBodies.spotLoaded(level, village, citizen)) {
+			return "missing, spawn area not loaded";
+		}
+		return "missing, spawns near " + position(CitizenBodies.spot(level, village, citizen));
 	}
 
 	public static String job(Citizen citizen) {

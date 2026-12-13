@@ -185,6 +185,24 @@ public final class CitizenBodies {
 			.orElseGet(() -> SpawnSpots.near(level, Positions.toBlockPos(village.centre), CivEntities.CITIZEN));
 	}
 
+	public static boolean spotLoaded(ServerLevel level, Village village, Citizen citizen) {
+		return loaded(level, Positions.toBlockPos(village.centre), SpawnSpots.MAX_RING + 2)
+			&& CitizenBeds.home(village, citizen)
+				.map(b -> loaded(level, Positions.toBlockPos(b.origin()), CitizenBeds.searchRadius(b) + 1))
+				.orElse(true);
+	}
+
+	private static boolean loaded(ServerLevel level, BlockPos centre, int radius) {
+		for (int cx = (centre.getX() - radius) >> 4; cx <= (centre.getX() + radius) >> 4; cx++) {
+			for (int cz = (centre.getZ() - radius) >> 4; cz <= (centre.getZ() + radius) >> 4; cz++) {
+				if (level.getChunkSource().getChunkNow(cx, cz) == null) {
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
 	private static void spawn(ServerLevel level, Village village, Citizen citizen, BlockPos spot) {
 		CitizenEntity body = CivEntities.CITIZEN.create(level, EntitySpawnReason.EVENT);
 		body.bind(village.id, citizen.id);

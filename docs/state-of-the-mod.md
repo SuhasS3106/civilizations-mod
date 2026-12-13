@@ -77,14 +77,14 @@ Sources: `docs/issues.md`, `docs/audit-2026-12-12.md`, `docs/review-log.md`, `do
 - Ghost render uses tinted cubes, not block models.
 - Legacy scan has no automated test with a real village.
 - Builder reach may miss high roof items. The reach is measured from the feet (3.5 blocks). Not confirmed.
-- Rare `BehaviourGameTest` stall. The likely cause was fixed in `ForcedChunks` (see `docs/issues.md`). Check it again if a stall shows.
+- Rare `BehaviourGameTest` stall. The likely cause was fixed: tests never unforce chunks (see `docs/issues.md`). Check it again if a stall shows.
 - Build guard for `runGameTest` uses a string match. The guard does not fail when the match finds nothing.
 - (done) save path in `CivSavedData.saveFile`.
 - Deprecated `makeMockServerPlayerInLevel` in game test files. A warning only.
 
 ### 5.3 Test harness
 
-- A full `runGameTest` run can hang in batch 2 (see `docs/issues.md`). Find the stuck tests: print their names after a time limit.
+- The full `runGameTest` hang is fixed: tests no longer unforce chunks (see `docs/issues.md`). Two citizen tests still fail in some full runs.
 - `config/civilizations.json5` keeps old defaults until the file is edited or deleted.
 - `runGameTest` was not run in this pass. Game test runs need more than 10 minutes. Run them in the background with no cap.
 

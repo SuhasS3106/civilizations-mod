@@ -47,6 +47,8 @@
 	"civilizations.command.upgrade_ordered": "upgrade of %s ordered (job %s)",
 	"civilizations.command.demolish_ordered": "demolition of %s ordered (job %s)",
 	"civilizations.message.done": "Done",
+	"civilizations.growth.on": "Growth on",
+	"civilizations.growth.off": "Growth off",
 	"civilizations.message.no_village": "You rule no village",
 	"civilizations.message.site_not_loaded": "Go closer: the site is not loaded",
 	"civilizations.message.trader_target_fixed": "The trader target cannot be changed",

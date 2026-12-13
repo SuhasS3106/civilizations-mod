@@ -83,6 +83,29 @@ class RealmViewsTest {
 	}
 
 	@Test
+	void growthRowShowsNeed() {
+		Village v = village();
+		v.autoGrowth = true;
+		v.need = io.github.suhass3106.civilizations.sim.growth.Need.BEDS;
+		v.growthJobId = 4;
+		ViewPart.GrowthRow row = view(v).build().growth();
+		assertTrue(row.on());
+		assertEquals(Optional.of(io.github.suhass3106.civilizations.sim.growth.Need.BEDS), row.need());
+		assertEquals(Optional.of(4), row.jobId());
+		assertEquals(CONFIG.growthReserve(), row.reserve());
+	}
+
+	@Test
+	void growthRowChangeIsADelta() {
+		Village v = village();
+		RealmView before = view(v);
+		v.autoGrowth = true;
+		List<ViewPart> changed = ViewDiff.changed(before, view(v));
+		assertEquals(1, changed.size());
+		assertTrue(changed.get(0) instanceof ViewPart.BuildPart);
+	}
+
+	@Test
 	void headerNumbers() {
 		Village v = village();
 		Building b = house(v, false);

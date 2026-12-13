@@ -116,4 +116,17 @@ class VillagesTest {
 		assertEquals(1, Villages.byId(s, 1).orElseThrow().id);
 		assertTrue(Villages.byId(s, 9).isEmpty());
 	}
+
+	@Test
+	void allRuledByListsEveryVillageOfTheKingdom() {
+		CivWorldState s = new CivWorldState();
+		add(s, 1, new Pos(0, 64, 0)).status = Village.Status.RULED;
+		add(s, 2, new Pos(50, 64, 0)).status = Village.Status.RULED;
+		Kingdom k = new Kingdom(1);
+		k.rulers.add(player);
+		k.villageIds.add(1);
+		k.villageIds.add(2);
+		s.kingdoms.add(k);
+		assertEquals(java.util.List.of(1, 2), Villages.allRuledBy(s, player).map(v -> v.id).toList());
+	}
 }

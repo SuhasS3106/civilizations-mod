@@ -19,11 +19,24 @@ public final class CitizenBeds {
 	private CitizenBeds() {
 	}
 
-	public static Optional<BlockPos> bed(ServerLevel level, Village village, Citizen citizen) {
+	public static Optional<Building> home(Village village, Citizen citizen) {
 		if (citizen.homeBuildingId == null) {
 			return Optional.empty();
 		}
-		Optional<Building> home = village.buildings.stream().filter(b -> b.id() == citizen.homeBuildingId).findFirst();
+		return village.buildings.stream().filter(b -> b.id() == citizen.homeBuildingId).findFirst();
+	}
+
+	public static int searchRadius(Building building) {
+		int radius = 1;
+		for (Pos column : building.footprint()) {
+			radius = Math.max(radius, Math.max(Math.abs(column.x() - building.origin().x()),
+				Math.abs(column.z() - building.origin().z())) + 1);
+		}
+		return radius;
+	}
+
+	public static Optional<BlockPos> bed(ServerLevel level, Village village, Citizen citizen) {
+		Optional<Building> home = home(village, citizen);
 		if (home.isEmpty()) {
 			return Optional.empty();
 		}
@@ -39,11 +52,7 @@ public final class CitizenBeds {
 	private static List<BlockPos> bedsIn(ServerLevel level, Building building) {
 		int minY = building.origin().y() - 1;
 		int maxY = building.origin().y() + BOX_HEIGHT;
-		int radius = 1;
-		for (Pos column : building.footprint()) {
-			radius = Math.max(radius, Math.max(Math.abs(column.x() - building.origin().x()),
-				Math.abs(column.z() - building.origin().z())) + 1);
-		}
+		int radius = searchRadius(building);
 		BlockPos centre = new BlockPos(building.origin().x(), building.origin().y(), building.origin().z());
 		return level.getPoiManager()
 			.getInSquare(h -> h.is(PoiTypes.HOME), centre, radius, PoiManager.Occupancy.ANY)
