@@ -344,7 +344,8 @@ public final class CivCommandsGameTest {
 	public void consoleSourceNeedsExplicitVillage(GameTestHelper context) throws CommandSyntaxException {
 		Village village = villageAtCentre(context, FIRST_ID + 9);
 		try {
-			CommandSourceStack console = context.getLevel().getServer().createCommandSourceStack();
+			CommandSourceStack console = context.getLevel().getServer().createCommandSourceStack()
+				.withPosition(new Vec3(1_000_000, 64, 1_000_000));
 			context.assertValueEqual(run(context, console, "civ treasury add 5"), 0, "result without a village argument");
 			context.assertValueEqual(village.treasury.balance(), 0L, "treasury untouched");
 			context.assertValueEqual(run(context, console, "civ treasury add 5 " + village.id), 1, "result with an explicit village");

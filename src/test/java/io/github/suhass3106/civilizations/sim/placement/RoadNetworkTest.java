@@ -39,6 +39,22 @@ class RoadNetworkTest {
 	}
 
 	@Test
+	void gapsOfOneAndTwoColumnsStayConnected() {
+		Set<Pos> paths = roadEast(2);
+		paths.add(new Pos(4, 64, 0));
+		paths.add(new Pos(7, 64, 0));
+		assertEquals(paths, RoadNetwork.connected(CENTRE, paths));
+	}
+
+	@Test
+	void gapOfThreeColumnsDoesNotConnect() {
+		Set<Pos> paths = roadEast(2);
+		paths.add(new Pos(6, 64, 0));
+		Set<Pos> network = RoadNetwork.connected(CENTRE, paths);
+		assertFalse(network.contains(new Pos(6, 64, 0)));
+	}
+
+	@Test
 	void diagonalsDoNotConnect() {
 		Set<Pos> paths = roadEast(2);
 		paths.add(new Pos(3, 64, 1));

@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Set;
 
 public final class RoadNetwork {
+	private static final int MAX_GAP = 2;
+
 	private RoadNetwork() {
 	}
 
@@ -47,11 +49,18 @@ public final class RoadNetwork {
 	}
 
 	private static List<Pos> steps(Pos from) {
-		List<Pos> out = new ArrayList<>(12);
-		for (Pos side : from.neighbours4()) {
-			out.add(side);
-			out.add(side.offset(0, 1, 0));
-			out.add(side.offset(0, -1, 0));
+		List<Pos> out = new ArrayList<>(36);
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				if (dx * dz != 0 || dx + dz == 0) {
+					continue;
+				}
+				for (int distance = 1; distance <= MAX_GAP + 1; distance++) {
+					for (int dy = -1; dy <= 1; dy++) {
+						out.add(from.offset(dx * distance, dy, dz * distance));
+					}
+				}
+			}
 		}
 		return out;
 	}

@@ -261,7 +261,7 @@ public final class TimeDriverGameTest {
 		context.assertValueEqual(amounts.amount(ReputationEvent.KILL_VILLAGER), -50, "kill villager");
 		context.assertValueEqual(amounts.amount(ReputationEvent.KILL_GOLEM), -30, "kill golem");
 		context.assertValueEqual(amounts.amount(ReputationEvent.TAKE_FROM_CONTAINER), -5, "take from container");
-		context.assertValueEqual(civ.discoveryRadius(), 64, "discovery radius");
+		context.assertValueEqual(civ.discoveryRadius(), 32, "discovery radius");
 		context.assertValueEqual(civ.withdrawStack(), 64, "withdraw stack");
 		context.succeed();
 	}

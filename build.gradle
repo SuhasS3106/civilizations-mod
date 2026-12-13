@@ -59,6 +59,9 @@ tasks.named('runGameTest') {
 	doFirst {
 		def runDirectory = layout.buildDirectory.dir('run/gameTest').get().asFile
 		new File(runDirectory, 'world').deleteDir()
+		def configFile = new File(runDirectory, 'config/civilizations.json5')
+		configFile.parentFile.mkdirs()
+		configFile.text = '{ "discoveryRadius": 32 }\n'
 		runDirectory.mkdirs()
 		new File(runDirectory, 'eula.txt').text = 'eula=true\n'
 	}

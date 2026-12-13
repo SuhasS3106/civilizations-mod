@@ -67,7 +67,7 @@ public final class BuildCommandsGameTest {
 			context.assertValueEqual(fixture.village.constructionQueue.size(), 1, "queued jobs");
 			context.assertValueEqual(fixture.village.constructionQueue.get(0).type, ConstructionJob.Type.UPGRADE, "job type");
 			run(context, player, "civ build finish");
-			context.assertValueEqual(fixture.village.buildRadius, 64, "build radius after the upgrade");
+			context.assertValueEqual(fixture.village.buildRadius, 96, "build radius after the upgrade");
 		} finally {
 			fixture.forget();
 		}
