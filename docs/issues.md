@@ -35,3 +35,7 @@ The builder stops within `builderReach` (3.5 blocks) of the item. The distance i
 
 After ADR 0009, `BehaviourGameTest` still fails about 1 run in 8. Two cases were seen. In `farmingChangesNoBlocks` the body stops about 1.5 blocks from its start with a path still active. In `zombieBehindWallDoesNotWakeSleeper` the body does not sleep for 60 ticks in time. The cause is not found. The failure messages now show the position and the state. Fix: when a failure shows, check what block or entity is at the body.
 
+
+## Growth: other villages are checked only after the search
+
+`GrowthService.runNow` checks `overlapsOtherVillage` after `SiteSearch.find` returns a site. If the first site overlaps another village, the village gives up with `no site for ...` instead of searching on. Fix: pass the other villages to `SiteSearch` as a filter.

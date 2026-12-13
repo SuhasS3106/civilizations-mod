@@ -1,0 +1,145 @@
+package io.github.suhass3106.civilizations.growth;
+
+import io.github.suhass3106.civilizations.construction.PlacementService;
+import io.github.suhass3106.civilizations.construction.WorldRoads;
+import io.github.suhass3106.civilizations.construction.WorldTerrain;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
+import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders;
+import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.construction.Template;
+import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
+import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.growth.SiteSearch;
+import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
+import io.github.suhass3106.civilizations.world.CivServer;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class GrowthService {
+	public static final int INTERVAL_TICKS = 200;
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(GrowthService.class);
+	private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
+
+	private GrowthService() {
+	}
+
+	public static void register() {
+		ServerTickEvents.END_SERVER_TICK.register(GrowthService::tick);
+	}
+
+	public static void tick(MinecraftServer server) {
+		if (server.getTickCount() % INTERVAL_TICKS != 0) {
+			return;
+		}
+		CivServer civ = CivServer.get(server);
+		ServerLevel level = server.overworld();
+		List<Village> villages = civ.state().villages.stream()
+			.filter(v -> v.status == Village.Status.RULED && v.need != null && v.growthJobId == null)
+			.sorted(Comparator.comparingInt(v -> v.id))
+			.toList();
+		for (Village village : villages) {
+			runNow(level, village);
+		}
+	}
+
+	public static String runNow(ServerLevel level, Village village) {
+		CivServer civ = CivServer.get(level.getServer());
+		Need need = village.need;
+		if (need == null || !GrowthNeeds.allowed(village, civ.config())) {
+			return "nothing needed";
+		}
+		if (!areaLoaded(level, village)) {
+			return "area not loaded";
+		}
+		Optional<BuildingDefinition> chosen = GrowthNeeds.definitionFor(need, usableDefinitions(civ));
+		if (chosen.isEmpty()) {
+			return finish(village, "no building gives " + name(need));
+		}
+		BuildingDefinition definition = chosen.get();
+		LevelDefinition levelOne = definition.levels().get(0);
+		if (!GrowthNeeds.affordable(village, levelOne, civ.config())) {
+			return "cannot afford " + definition.id();
+		}
+		List<Template> rotations = rotations(civ, levelOne);
+		Set<Pos> network = civ.roads().network(level, village);
+		Optional<SiteSearch.Site> site = SiteSearch.find(village, levelOne, definition.buffer(), rotations, network,
+			civ.config().growthSiteTries());
+		if (site.isEmpty() || PlacementValidator.overlapsOtherVillage(village, civ.state().villages,
+				site.get().placed().footprint(), definition.buffer())) {
+			return finish(village, "no site for " + definition.id());
+		}
+		ConstructionOrders.Result result = ConstructionOrders.build(village, definition, 1, site.get().placed(),
+			site.get().origin(), site.get().rotation(), network, false,
+			building -> PlacementService.blocksOf(level, village, building), new WorldTerrain(level), civ.config());
+		civ.markDirty();
+		if (result instanceof ConstructionOrders.Ordered ordered) {
+			village.growthJobId = ordered.jobIds().get(ordered.jobIds().size() - 1);
+			village.need = null;
+			String text = definition.id() + " planned by the village";
+			village.log(text);
+			return text;
+		}
+		PlacementValidator.Invalid problem = ((ConstructionOrders.Rejected) result).problems().get(0);
+		return finish(village, definition.id() + " rejected: " + PlacementService.describe(problem));
+	}
+
+	private static String finish(Village village, String text) {
+		village.need = null;
+		village.log(text);
+		LOGGER.info("Village {}: {}", village.id, text);
+		return text;
+	}
+
+	private static String name(Need need) {
+		return need.name().toLowerCase(Locale.ROOT);
+	}
+
+	private static List<BuildingDefinition> usableDefinitions(CivServer civ) {
+		List<BuildingDefinition> usable = new ArrayList<>();
+		for (BuildingDefinition definition : civ.definitions().all()) {
+			if (definition.levels().isEmpty()) {
+				continue;
+			}
+			String template = definition.levels().get(0).template();
+			if (civ.templates().get(template, 0).isPresent()) {
+				usable.add(definition);
+			} else if (WARNED.add(definition.id())) {
+				LOGGER.warn("Growth skips {}: template {} is missing", definition.id(), template);
+			}
+		}
+		return usable;
+	}
+
+	private static List<Template> rotations(CivServer civ, LevelDefinition level) {
+		List<Template> rotations = new ArrayList<>();
+		for (int rotation = 0; rotation < 4; rotation++) {
+			rotations.add(civ.templates().get(level.template(), rotation).orElseThrow());
+		}
+		return rotations;
+	}
+
+	private static boolean areaLoaded(ServerLevel level, Village village) {
+		int radius = village.buildRadius + WorldRoads.SCAN_MARGIN;
+		for (int cx = (village.centre.x() - radius) >> 4; cx <= (village.centre.x() + radius) >> 4; cx++) {
+			for (int cz = (village.centre.z() - radius) >> 4; cz <= (village.centre.z() + radius) >> 4; cz++) {
+				if (level.getChunkSource().getChunkNow(cx, cz) == null) {
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+}

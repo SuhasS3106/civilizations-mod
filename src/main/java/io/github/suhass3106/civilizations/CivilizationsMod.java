@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.construction.WorldExecutor;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;
 import io.github.suhass3106.civilizations.economy.SeatInteraction;
 import io.github.suhass3106.civilizations.economy.CivItems;
+import io.github.suhass3106.civilizations.growth.GrowthService;
 import io.github.suhass3106.civilizations.network.CivPayloads;
 import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
 import io.github.suhass3106.civilizations.village.HeroWatcher;
@@ -43,6 +44,7 @@ public final class CivilizationsMod implements ModInitializer {
 		WorldExecutor.register();
 		ReputationListeners.register();
 		HeroWatcher.register();
+		GrowthService.register();
 		CivCommands.register();
 		DebugOverlay.register();
 	}
