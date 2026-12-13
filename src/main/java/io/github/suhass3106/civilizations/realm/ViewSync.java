@@ -4,7 +4,11 @@ import io.github.suhass3106.civilizations.construction.SeatLocator;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmClose;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmDelta;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmOpen;
+import io.github.suhass3106.civilizations.network.RealmPayloads.ReputationView;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.reputation.Reputation;
+import io.github.suhass3106.civilizations.world.Positions;
+import java.util.LinkedHashMap;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
@@ -74,12 +78,33 @@ public final class ViewSync {
 		CivServer civ = CivServer.get(server);
 		Optional<Village> village = ruled(civ, player);
 		if (village.isEmpty()) {
+			send(player, reputationView(civ, player));
 			return;
 		}
 		Viewer viewer = new Viewer(player);
 		viewer.last = view(civ, player, village.get());
 		viewers.put(player.getUUID(), viewer);
 		sender.send(player, new RealmDelta(true, viewer.last.parts()));
+	}
+
+	public void send(ServerPlayer player, CustomPacketPayload payload) {
+		sender.send(player, payload);
+	}
+
+	private static ReputationView reputationView(CivServer civ, ServerPlayer player) {
+		PlayerRef ref = new PlayerRef(player.getUUID());
+		Map<String, Integer> amounts = new LinkedHashMap<>();
+		amounts.put("trade", civ.reputationAmounts().trade());
+		amounts.put("golem_repair", civ.reputationAmounts().golemRepair());
+		amounts.put("surface_mob_kill", civ.reputationAmounts().surfaceMobKill());
+		int threshold = civ.config().reputationThreshold();
+		Optional<Village> nearest = Villages.nearest(civ.state(), Positions.toPos(player.blockPosition()));
+		if (nearest.isEmpty()) {
+			return new ReputationView(Optional.empty(), 0, threshold, false, false, amounts);
+		}
+		Village village = nearest.get();
+		return new ReputationView(Optional.of(village.name), village.reputation.getOrDefault(ref, 0), threshold,
+			village.heroes.contains(ref), Reputation.eligible(village, ref, civ.config()), amounts);
 	}
 
 	public void close(ServerPlayer player) {

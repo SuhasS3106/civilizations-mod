@@ -26,7 +26,9 @@
 			"io.github.suhass3106.civilizations.citizen.BehaviourGameTest",
 			"io.github.suhass3106.civilizations.growth.GrowthGameTest",
 			"io.github.suhass3106.civilizations.command.GrowthCommandsGameTest",
-			"io.github.suhass3106.civilizations.realm.ViewSyncGameTest"
+			"io.github.suhass3106.civilizations.realm.ViewSyncGameTest",
+			"io.github.suhass3106.civilizations.realm.RealmRequestsGameTest",
+			"io.github.suhass3106.civilizations.village.CoronationGameTest"
 		]
 	},
 	"mixins": ["civilizations-gametest.mixins.json"],

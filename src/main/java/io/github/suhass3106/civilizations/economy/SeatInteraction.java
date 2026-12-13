@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.construction.SeatLocator;
+import io.github.suhass3106.civilizations.village.Coronation;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.Optional;
@@ -41,7 +42,7 @@ public final class SeatInteraction {
 			.filter(village -> village.status == Village.Status.RULED)
 			.filter(village -> SeatLocator.seat(civ, village).equals(Positions.toPos(hit.getBlockPos())));
 		if (seat.isEmpty()) {
-			return InteractionResult.PASS;
+			return Coronation.offer(serverPlayer, hit.getBlockPos()) ? InteractionResult.SUCCESS : InteractionResult.PASS;
 		}
 		ItemStack held = player.getMainHandItem();
 		SeatAction action = SeatAction.of(

@@ -110,6 +110,15 @@ final class Fixture {
 		}
 	}
 
+	void forceScanArea() {
+		int radius = village.buildRadius + WorldRoads.SCAN_MARGIN;
+		for (int cx = (base.getX() - radius) >> 4; cx <= (base.getX() + radius) >> 4; cx++) {
+			for (int cz = (base.getZ() - radius) >> 4; cz <= (base.getZ() + radius) >> 4; cz++) {
+				level.setChunkForced(cx, cz, true);
+			}
+		}
+	}
+
 	private void forceChunks() {
 		if (!remote) {
 			return;

@@ -13,7 +13,9 @@ import io.github.suhass3106.civilizations.growth.GrowthService;
 import io.github.suhass3106.civilizations.network.CivPayloads;
 import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
 import io.github.suhass3106.civilizations.network.RealmPayloads;
+import io.github.suhass3106.civilizations.realm.RealmRequests;
 import io.github.suhass3106.civilizations.realm.ViewSync;
+import io.github.suhass3106.civilizations.village.Coronation;
 import io.github.suhass3106.civilizations.village.HeroWatcher;
 import io.github.suhass3106.civilizations.village.VillagerConversion;
 import io.github.suhass3106.civilizations.village.ReputationListeners;
@@ -43,6 +45,8 @@ public final class CivilizationsMod implements ModInitializer {
 		PlacementPayloadHandler.register();
 		RealmPayloads.register();
 		ViewSync.register();
+		RealmRequests.register();
+		Coronation.register();
 		CivServer.register();
 		TimeDriver.register();
 		WorldExecutor.register();

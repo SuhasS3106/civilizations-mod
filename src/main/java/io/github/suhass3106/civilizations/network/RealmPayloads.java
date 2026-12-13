@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.network;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -100,6 +101,131 @@ public final class RealmPayloads {
 		}
 	}
 
+	public record SetJobTarget(Job job, int count) implements CustomPacketPayload {
+		public static final Type<SetJobTarget> TYPE = typeOf("set_job_target");
+		public static final StreamCodec<RegistryFriendlyByteBuf, SetJobTarget> CODEC = StreamCodec.of(
+			(buf, p) -> {
+				buf.writeEnum(p.job());
+				buf.writeVarInt(p.count());
+			},
+			buf -> new SetJobTarget(buf.readEnum(Job.class), buf.readVarInt()));
+
+		@Override
+		public Type<SetJobTarget> type() {
+			return TYPE;
+		}
+	}
+
+	public record SetJobOverride(int citizenId, Optional<Job> job) implements CustomPacketPayload {
+		public static final Type<SetJobOverride> TYPE = typeOf("set_job_override");
+		public static final StreamCodec<RegistryFriendlyByteBuf, SetJobOverride> CODEC = StreamCodec.of(
+			(buf, p) -> {
+				buf.writeVarInt(p.citizenId());
+				buf.writeBoolean(p.job().isPresent());
+				p.job().ifPresent(buf::writeEnum);
+			},
+			buf -> new SetJobOverride(buf.readVarInt(),
+				buf.readBoolean() ? Optional.of(buf.readEnum(Job.class)) : Optional.empty()));
+
+		@Override
+		public Type<SetJobOverride> type() {
+			return TYPE;
+		}
+	}
+
+	public record SetTaxRate(double rate) implements CustomPacketPayload {
+		public static final Type<SetTaxRate> TYPE = typeOf("set_tax_rate");
+		public static final StreamCodec<RegistryFriendlyByteBuf, SetTaxRate> CODEC = StreamCodec.of(
+			(buf, p) -> buf.writeDouble(p.rate()),
+			buf -> new SetTaxRate(buf.readDouble()));
+
+		@Override
+		public Type<SetTaxRate> type() {
+			return TYPE;
+		}
+	}
+
+	public record BuildRequest(String definitionId) implements CustomPacketPayload {
+		public static final Type<BuildRequest> TYPE = typeOf("build_request");
+		public static final StreamCodec<RegistryFriendlyByteBuf, BuildRequest> CODEC = StreamCodec.of(
+			(buf, p) -> buf.writeUtf(p.definitionId()),
+			buf -> new BuildRequest(buf.readUtf()));
+
+		@Override
+		public Type<BuildRequest> type() {
+			return TYPE;
+		}
+	}
+
+	public record UpgradeRequest(int buildingId) implements CustomPacketPayload {
+		public static final Type<UpgradeRequest> TYPE = typeOf("upgrade_request");
+		public static final StreamCodec<RegistryFriendlyByteBuf, UpgradeRequest> CODEC = StreamCodec.of(
+			(buf, p) -> buf.writeVarInt(p.buildingId()),
+			buf -> new UpgradeRequest(buf.readVarInt()));
+
+		@Override
+		public Type<UpgradeRequest> type() {
+			return TYPE;
+		}
+	}
+
+	public record DemolishRequest(int buildingId) implements CustomPacketPayload {
+		public static final Type<DemolishRequest> TYPE = typeOf("demolish_request");
+		public static final StreamCodec<RegistryFriendlyByteBuf, DemolishRequest> CODEC = StreamCodec.of(
+			(buf, p) -> buf.writeVarInt(p.buildingId()),
+			buf -> new DemolishRequest(buf.readVarInt()));
+
+		@Override
+		public Type<DemolishRequest> type() {
+			return TYPE;
+		}
+	}
+
+	public record CoronationOffer(int villageId, String name, int villagers, long grant)
+			implements CustomPacketPayload {
+		public static final Type<CoronationOffer> TYPE = typeOf("coronation_offer");
+		public static final StreamCodec<RegistryFriendlyByteBuf, CoronationOffer> CODEC = StreamCodec.of(
+			(buf, p) -> {
+				buf.writeVarInt(p.villageId());
+				buf.writeUtf(p.name());
+				buf.writeVarInt(p.villagers());
+				buf.writeVarLong(p.grant());
+			},
+			buf -> new CoronationOffer(buf.readVarInt(), buf.readUtf(), buf.readVarInt(), buf.readVarLong()));
+
+		@Override
+		public Type<CoronationOffer> type() {
+			return TYPE;
+		}
+	}
+
+	public record CoronationConfirm(int villageId) implements CustomPacketPayload {
+		public static final Type<CoronationConfirm> TYPE = typeOf("coronation_confirm");
+		public static final StreamCodec<RegistryFriendlyByteBuf, CoronationConfirm> CODEC = StreamCodec.of(
+			(buf, p) -> buf.writeVarInt(p.villageId()),
+			buf -> new CoronationConfirm(buf.readVarInt()));
+
+		@Override
+		public Type<CoronationConfirm> type() {
+			return TYPE;
+		}
+	}
+
+	public record CoronationResult(boolean ok, String message) implements CustomPacketPayload {
+		public static final Type<CoronationResult> TYPE = typeOf("coronation_result");
+		public static final StreamCodec<RegistryFriendlyByteBuf, CoronationResult> CODEC = StreamCodec.of(
+			(buf, p) -> {
+				buf.writeBoolean(p.ok());
+				buf.writeUtf(p.message());
+			},
+			buf -> new CoronationResult(buf.readBoolean(), buf.readUtf()));
+
+		@Override
+		public Type<CoronationResult> type() {
+			return TYPE;
+		}
+	}
+
 	private RealmPayloads() {
 	}
 
@@ -111,7 +237,16 @@ public final class RealmPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(RealmDelta.TYPE, RealmDelta.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ReputationView.TYPE, ReputationView.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ActionResult.TYPE, ActionResult.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(CoronationOffer.TYPE, CoronationOffer.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(CoronationResult.TYPE, CoronationResult.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(CoronationConfirm.TYPE, CoronationConfirm.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(RealmOpen.TYPE, RealmOpen.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(RealmClose.TYPE, RealmClose.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SetJobTarget.TYPE, SetJobTarget.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SetJobOverride.TYPE, SetJobOverride.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SetTaxRate.TYPE, SetTaxRate.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(BuildRequest.TYPE, BuildRequest.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(UpgradeRequest.TYPE, UpgradeRequest.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(DemolishRequest.TYPE, DemolishRequest.CODEC);
 	}
 }

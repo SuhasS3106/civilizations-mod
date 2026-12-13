@@ -11,26 +11,21 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.datafixers.util.Either;
-import io.github.suhass3106.civilizations.construction.LegacyScan;
-import io.github.suhass3106.civilizations.construction.PlacementService;
-import io.github.suhass3106.civilizations.construction.WorldTerrain;
+import io.github.suhass3106.civilizations.realm.BuildActions;
 import io.github.suhass3106.civilizations.growth.GrowthService;
 import io.github.suhass3106.civilizations.network.CivPayloads;
 import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
 import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
+import io.github.suhass3106.civilizations.network.RealmPayloads;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
-import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders;
-import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
-import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.server.level.ServerLevel;
 import io.github.suhass3106.civilizations.sim.Citizen;
-import io.github.suhass3106.civilizations.sim.Homes;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.JobAssigner;
 import io.github.suhass3106.civilizations.sim.NameGenerator;
@@ -40,7 +35,7 @@ import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.debug.DebugActions;
-import io.github.suhass3106.civilizations.village.VillagerConversion;
+import io.github.suhass3106.civilizations.village.CrowningFlow;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TimeDriver;
 import java.util.Locale;
@@ -176,19 +171,12 @@ public final class CivCommands {
 			throws CommandSyntaxException {
 		CommandSourceStack source = context.getSource();
 		ServerLevel level = source.getServer().overworld();
-		List<VillagerConversion.Pending> pending = VillagerConversion.prepare(level, village, civ.config(),
-			civ.discoveryRadius());
-		DebugActions.crown(
-			civ.state(),
-			village,
-			new PlayerRef(source.getPlayerOrException().getUUID()),
-			pending.stream().map(VillagerConversion.Pending::record).toList(),
-			civ.config());
-		VillagerConversion.replace(level, village, pending);
-		civ.simulation().registerLegacy(village, LegacyScan.pieces(level, village, civ));
-		Homes.assign(village);
-		return Component.translatable("civilizations.command.crowned", village.name, village.citizens.size(),
-			village.buildings.size());
+		return CrowningFlow.crown(level, source.getPlayerOrException(), village, true).map(
+			message -> {
+				throw new IllegalStateException(message);
+			},
+			text -> Component.translatable("civilizations.command.crowned", village.name, village.citizens.size(),
+				village.buildings.size()));
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> treasury() {
@@ -288,51 +276,22 @@ public final class CivCommands {
 		return reply(source, Component.translatable("civilizations.command.placing", id));
 	}
 
-	private static Building building(Village village, int id) {
-		return village.buildings.stream()
-			.filter(b -> b.id() == id)
-			.findFirst()
-			.orElseThrow(() -> new Refusal(Component.translatable("civilizations.command.no_such_building", id)));
-	}
-
-	private static Refusal refusal(List<Invalid> problems) {
-		return new Refusal(Component.translatable("civilizations.invalid." + problems.get(0).name().toLowerCase(Locale.ROOT)));
-	}
-
 	private static Component upgradeBuilding(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
-		Building building = building(village, IntegerArgumentType.getInteger(context, "id"));
-		BuildingDefinition definition = civ.definitions().get(building.definitionId()).orElseThrow(
-			() -> new Refusal(Component.translatable("civilizations.command.unknown_definition", building.definitionId())));
-		if (building.legacy() || building.level() >= definition.levels().size()) {
-			throw refusal(List.of(Invalid.NOT_UPGRADABLE));
-		}
-		ServerLevel level = context.getSource().getServer().overworld();
-		PlacedTemplate from = placed(civ, definition, building.level(), building);
-		PlacedTemplate to = placed(civ, definition, building.level() + 1, building);
-		ConstructionOrders.Result result = ConstructionOrders.upgrade(village, building, definition, from, to,
-			new WorldTerrain(level), civ.roads().network(level, village), civ.state().villages, civ.config());
-		return ordered(result, "civilizations.command.upgrade_ordered", building.id());
-	}
-
-	private static PlacedTemplate placed(CivServer civ, BuildingDefinition definition, int level, Building building) {
-		String id = definition.levels().get(level - 1).template();
-		return civ.templates().get(id, building.rotation()).map(t -> t.at(building.origin()))
-			.orElseThrow(() -> new Refusal(Component.translatable("civilizations.command.template_missing", id)));
+		return reply(BuildActions.upgrade(context.getSource().getServer().overworld(), village,
+			IntegerArgumentType.getInteger(context, "id")));
 	}
 
 	private static Component demolishBuilding(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
-		Building building = building(village, IntegerArgumentType.getInteger(context, "id"));
-		ServerLevel level = context.getSource().getServer().overworld();
-		ConstructionOrders.Result result = ConstructionOrders.demolish(village, building,
-			PlacementService.blocksOf(level, village, building), civ.config());
-		return ordered(result, "civilizations.command.demolish_ordered", building.id());
+		return reply(BuildActions.demolish(context.getSource().getServer().overworld(), village,
+			IntegerArgumentType.getInteger(context, "id")));
 	}
 
-	private static Component ordered(ConstructionOrders.Result result, String key, int buildingId) {
-		return switch (result) {
-			case ConstructionOrders.Ordered ordered -> Component.translatable(key, buildingId, ordered.jobIds().get(0));
-			case ConstructionOrders.Rejected rejected -> throw refusal(rejected.problems());
-		};
+	private static Component reply(RealmPayloads.ActionResult result) {
+		Component text = Component.translatable(result.messageKey(), result.args().toArray());
+		if (!result.ok()) {
+			throw new Refusal(text);
+		}
+		return text;
 	}
 
 	private static Component listBuildings(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {

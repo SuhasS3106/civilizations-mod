@@ -59,6 +59,7 @@ public final class BuildCommandsGameTest {
 		try {
 			fixture.rule(player, 9111, 500);
 			Building hall = townHall(fixture);
+			fixture.forceScanArea();
 			house(fixture, 0);
 			house(fixture, 10);
 			fixture.roadEast(1, 10, 0);
@@ -81,6 +82,7 @@ public final class BuildCommandsGameTest {
 		try {
 			fixture.rule(player, 9112, 500);
 			Building hall = townHall(fixture);
+			fixture.forceScanArea();
 			Village before = fixture.village.copy();
 			context.assertValueEqual(run(context, player, "civ build upgrade " + hall.id()), 0, "upgrade command result");
 			context.assertValueEqual(fixture.village, before, "village after the refusal");
