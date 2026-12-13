@@ -5,12 +5,9 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.ForcedChunks;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
@@ -24,7 +21,6 @@ public final class GrowthSite {
 	public final BlockPos base;
 	public final int floorY;
 	public final Village village;
-	private final List<ChunkPos> forcedByThisSite = new ArrayList<>();
 
 	public GrowthSite(GameTestHelper context, int id, long treasury) {
 		this.level = context.getLevel();
@@ -34,7 +30,6 @@ public final class GrowthSite {
 		for (int cx = (base.getX() - FORCE) >> 4; cx <= (base.getX() + FORCE) >> 4; cx++) {
 			for (int cz = (base.getZ() - FORCE) >> 4; cz <= (base.getZ() + FORCE) >> 4; cz++) {
 				ForcedChunks.force(level, cx, cz);
-				forcedByThisSite.add(new ChunkPos(cx, cz));
 			}
 		}
 		for (int x = -FORCE; x <= FORCE; x++) {
@@ -74,7 +69,6 @@ public final class GrowthSite {
 	public void close() {
 		civ.state().villages.remove(village);
 		civ.state().kingdoms.removeIf(k -> k.villageIds.contains(village.id));
-		forcedByThisSite.forEach(chunk -> ForcedChunks.release(level, chunk.x(), chunk.z()));
 		civ.roads().clear();
 	}
 }

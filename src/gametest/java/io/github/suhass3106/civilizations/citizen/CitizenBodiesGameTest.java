@@ -44,7 +44,6 @@ public final class CitizenBodiesGameTest {
 
 	private static void forget(GameTestHelper context, Village village) {
 		CivServer.get(context.getLevel().getServer()).state().villages.remove(village);
-		TestVillages.release(context);
 	}
 
 	private static CitizenEntity body(GameTestHelper context, Village village, Citizen citizen, int x) {

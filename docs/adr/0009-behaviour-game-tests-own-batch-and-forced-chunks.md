@@ -10,7 +10,7 @@
 ## Decision
 
 - Each test that sets the clock has its own test environment (an empty `all_of` in `data/civilizations/test_environment/`). A different environment gives a different batch. Batches run one after the other.
-- `TestVillages.floor` forces the chunks of the test floor. `TestVillages.release` unforces them.
+- `TestVillages.floor` forces the chunks of the test floor. No test unforces chunks: the runner unforces all chunks at the end of each batch (see `docs/issues.md`, "Full game test run hang: fixed").
 - The tests no longer use long `setupTicks` windows.
 
 ## Consequences

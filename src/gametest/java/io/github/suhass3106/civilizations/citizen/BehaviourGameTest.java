@@ -70,7 +70,6 @@ public final class BehaviourGameTest {
 
 	private static void forget(GameTestHelper context, Village village) {
 		CivServer.get(context.getLevel().getServer()).state().villages.remove(village);
-		TestVillages.release(context);
 	}
 
 	private static double horizontal(CitizenEntity body, Village village) {
