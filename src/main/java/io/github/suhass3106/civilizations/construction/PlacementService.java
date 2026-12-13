@@ -21,7 +21,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -91,7 +90,7 @@ public final class PlacementService {
 				civ.markDirty();
 				yield Either.right(ordered.jobIds().size());
 			}
-			case ConstructionOrders.Rejected rejected -> Either.left(describe(rejected.problems().get(0)));
+			case ConstructionOrders.Rejected rejected -> Either.left(describeAll(rejected.problems()));
 		};
 	}
 
@@ -109,7 +108,22 @@ public final class PlacementService {
 	}
 
 	public static String describe(Invalid problem) {
-		return problem.name().toLowerCase(Locale.ROOT).replace('_', ' ');
+		return switch (problem) {
+			case OUTSIDE_RADIUS -> "the site is outside the build radius";
+			case OVERLAPS_JOB -> "the site overlaps a construction site";
+			case REQUIREMENTS -> "the requirements of this building are not met";
+			case NOT_ON_ROAD -> "the entrance of the building does not touch the village road";
+			case OVERLAPS_BUILDING -> "the site overlaps a building";
+			case CANNOT_AFFORD -> "the village treasury has too few coins";
+			case OVERLAPS_CENTRE -> "the site is too close to the village bell";
+			case NOT_UPGRADABLE -> "this building cannot be upgraded";
+			case BUSY -> "a job already works on this building";
+			case OTHER_VILLAGE -> "the site overlaps another village";
+		};
+	}
+
+	public static String describeAll(List<Invalid> problems) {
+		return problems.stream().map(PlacementService::describe).collect(java.util.stream.Collectors.joining("; "));
 	}
 
 	private static List<Building> overlapping(Village village, Set<Pos> footprint) {

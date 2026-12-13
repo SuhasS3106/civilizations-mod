@@ -49,6 +49,30 @@ public final class PlacementGameTest {
 	}
 
 	@GameTest(setupTicks = 0)
+	public void townHallWithEntranceAwayFromPathIsRefusedWithReason(GameTestHelper context) {
+		Fixture fixture = new Fixture(context);
+		ServerPlayer player = fixture.player();
+		try {
+			Village village = fixture.rule(player, 9108, 200);
+			fixture.roadEast(2, 13, 0);
+			BlockPos clearedNextToPath = fixture.at(5, 0, 3).atY(fixture.floorY);
+			context.assertValueEqual(
+				problems(PlacementService.evaluate(player, TOWN_HALL, 1, clearedNextToPath, 0, false)),
+				List.of(Invalid.NOT_ON_ROAD), "problems of the cleared site near the path");
+			Either<String, Integer> confirmation = PlacementService.confirm(player, TOWN_HALL, 1, clearedNextToPath, 0, false);
+			context.assertValueEqual(confirmation.left().orElse(""),
+				"the entrance of the building does not touch the village road", "message");
+			context.assertTrue(village.constructionQueue.isEmpty(), "no job queued");
+			BlockPos entranceOnPath = fixture.at(5, 0, 1).atY(fixture.floorY);
+			context.assertTrue(PlacementService.confirm(player, TOWN_HALL, 1, entranceOnPath, 0, false).right().isPresent(),
+				"order with the entrance on the path");
+		} finally {
+			fixture.forget();
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
 	public void isolatedPathPatchDoesNotCount(GameTestHelper context) {
 		Fixture fixture = new Fixture(context);
 		ServerPlayer player = fixture.player();
