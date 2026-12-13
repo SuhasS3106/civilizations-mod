@@ -459,6 +459,8 @@ public final class CivCommands {
 			return reply(source, reply);
 		} catch (Refusal refusal) {
 			return fail(source, refusal.reason);
+		} catch (IllegalStateException failed) {
+			return fail(source, Component.literal(String.valueOf(failed.getMessage())));
 		}
 	}
 

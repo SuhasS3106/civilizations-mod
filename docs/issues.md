@@ -3,7 +3,7 @@
 ## Open items from the final review of plan 2
 
 - **Container rule:** Closed. A take costs reputation only when the player carries more items at close (ADR 0023). A player who takes own smelted output in a village can still lose reputation. The author may change the rule.
-- **Commands:** The advance test leaks a day into the shared state. No test asserts the text of the red message. The villager test radius can catch the villagers of neighbours. `DebugOverlay.show` still draws the nearest village at any distance. Other commands can still throw `IllegalStateException` out of the command framework, for example `CoinsCost.pay`. (any)
+- **Commands:** The advance test leaks a day into the shared state. No test asserts the text of the red message. The villager test radius can catch the villagers of neighbours. `DebugOverlay.show` still draws the nearest village at any distance. `onVillage` now turns an `IllegalStateException` (for example from `CoinsCost.pay`) into a red failure message. There is no automated test for it. (any)
 - **Daylight gamerule:** Closed. The simulation follows server ticks when `advance_time` is off (ADR 0024).
 
 ## Open items from plan 3

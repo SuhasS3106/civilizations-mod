@@ -146,3 +146,5 @@ Run `./gradlew.bat runClient`, make a new world. A client screenshot test is not
 - [ ] Turn growth on and set the treasury just above the reserve. Expected: no order until the treasury allows it.
 - [ ] Walk 1,000+ blocks away and advance 3 days. Return. Expected: a growth job within 10 seconds of the return, not while away.
 - [ ] Watch the debug screen during the walk-away step. Expected: no tick spike from the site search.
+- [ ] Run `/time add 240000` in a ruled village. Expected: no server freeze. The simulation catches up one day per tick.
+- [ ] Run `/civ build upgrade` on a building when the treasury is too low. Expected: a red message, no error in the log.
