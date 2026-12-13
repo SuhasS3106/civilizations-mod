@@ -41,10 +41,4 @@ owo writes `config/civilizations.json5` with the defaults of the first run. A pl
 
 `TestVillages.release` and `GrowthSite.close` unforced chunks that tests next to them still needed. The floor of one test is 53 blocks wide, so it overlaps its neighbours. A body in an unforced chunk stops moving, and `areEntitiesLoaded` is false there. This also caused `citizen_bodies` "no body yet" failures. `ForcedChunks` now counts the forcing tests of each chunk. After the change, 10 filtered `behaviour*` runs and 3 full runs had no failure. Before, the rate was about 1 in 8. If a stall shows again, this entry is wrong: check the chunk status at the body.
 
-## Growth: other villages are checked only after the search
-
-`GrowthService.runNow` checks `overlapsOtherVillage` after `SiteSearch.find` returns a site. If the first site overlaps another village, the village gives up with `no site for ...` instead of searching on. Fix: pass the other villages to `SiteSearch` as a filter.
-## Trade uses test: index out of bounds
-
-`CitizenBodiesGameTest.tradeUsesSurviveJobChange` failed twice in about 12 filtered runs with "Index 0 out of bounds for length 0". The cause is not found. It is probably an empty offer list, from the source villager or from the body. Fix: when it shows, find which `get(0)` fails, and print the offer list.
 

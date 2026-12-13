@@ -174,7 +174,7 @@ public final class CivCommands {
 		ServerLevel level = source.getServer().overworld();
 		return CrowningFlow.crown(level, source.getPlayerOrException(), village, true).map(
 			message -> {
-				throw new Refusal(Component.literal(message));
+				throw new Refusal(Component.literal(String.valueOf(message)));
 			},
 			text -> Component.translatable("civilizations.command.crowned", village.name, village.citizens.size(),
 				village.buildings.size()));
