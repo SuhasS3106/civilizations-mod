@@ -54,4 +54,6 @@ Fix: the tests never unforce chunks. The runner unforces all chunks at the end o
 
 ## Game tests that fail in some full runs
 
-`behaviour_game_test_returns_into_village` ("distance 10.0 at tick 400") and, in one run, five `reputation_game_test` tests ("villages discovered at the bell: was 0") failed in a full run. They pass alone. The cause is probably the same overlap. Next step: give each of these tests a floor that does not overlap its neighbours, or place their blocks after a short delay.
+`reputation_game_test`: closed. The cause was not the floor. `ReputationListeners.villageAt` first looks for a village that contains the event position. A village from a test that runs at the same time in the default batch captured the event, so no village was found at the bell. The 17 tests now use their own test environment `civilizations:reputation`, which is its own batch. Three full runs after the change had no reputation failure.
+
+`behaviour_game_test_returns_into_village` ("distance 10.0 at tick 400"): open. The cause is not the floor. The test already has its own batch, and no other mob is near the body. In a failing run the body does not move, `activity` is IDLE and the navigation is done. In another run the body walked away from the village. The test passes alone and in some full runs. A forced-chunk refresh after 10 ticks did not fix it. Next step: log which goal runs in the body at tick 50, 200 and 400, and check `StayInVillageGoal` against `WaterAvoidingRandomStrollGoal`.

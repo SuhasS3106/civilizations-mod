@@ -102,7 +102,7 @@ public final class ReputationGameTest {
 		context.assertValueEqual(village.reputation.getOrDefault(new PlayerRef(player.getUUID()), 0), reputation, "player reputation");
 	}
 
-	@GameTest(setupTicks = 0)
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
 	public void surfaceKillNearBellGivesReputation(GameTestHelper context) {
 		withBellReady(context, player -> {
 			Zombie zombie = context.spawnWithNoFreeWill(EntityTypes.ZOMBIE, surfaceMob(context));
@@ -111,7 +111,7 @@ public final class ReputationGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0)
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
 	public void deepKillNearBellGivesNothing(GameTestHelper context) {
 		withBellReady(context, player -> {
 			Zombie zombie = context.spawnWithNoFreeWill(EntityTypes.ZOMBIE, MOB);
@@ -120,7 +120,7 @@ public final class ReputationGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0)
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
 	public void villagerKillCostsReputation(GameTestHelper context) {
 		withBellReady(context, player -> {
 			Villager villager = context.spawnWithNoFreeWill(EntityTypes.VILLAGER, MOB);
@@ -129,7 +129,7 @@ public final class ReputationGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0)
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
 	public void golemRepairCountsOnceForOneClick(GameTestHelper context) {
 		withBellReady(context, player -> {
 			IronGolem golem = context.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, MOB);
@@ -140,7 +140,7 @@ public final class ReputationGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0)
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
 	public void failedGolemRepairGivesNothing(GameTestHelper context) {
 		withBellReady(context, player -> {
 			IronGolem golem = context.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, MOB);
@@ -150,7 +150,7 @@ public final class ReputationGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0)
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
 	public void takingFromAChestCostsReputation(GameTestHelper context) {
 		withBellReady(context, player -> {
 			ChestBlockEntity chest = placeFilledChest(context);
@@ -162,7 +162,7 @@ public final class ReputationGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0)
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
 	public void automaticDrainOfAChestGivesNothing(GameTestHelper context) {
 		withBellReady(context, player -> {
 			ChestBlockEntity chest = placeFilledChest(context);
@@ -173,7 +173,7 @@ public final class ReputationGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0)
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
 	public void openingAChestAndTakingNothingGivesNothing(GameTestHelper context) {
 		withBellReady(context, player -> {
 			ChestBlockEntity chest = placeFilledChest(context);
@@ -183,7 +183,7 @@ public final class ReputationGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0)
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
 	public void closingAnotherMenuAfterABlockedChestClickGivesNothing(GameTestHelper context) {
 		context.setBlock(BELL, Blocks.BELL);
 		ServerPlayer player = mockPlayer(context);
@@ -206,7 +206,7 @@ public final class ReputationGameTest {
 		return CivServer.get(context.getLevel().getServer()).reputationAmounts().amount(event);
 	}
 
-	@GameTest(setupTicks = 0)
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
 	public void tradeGivesReputation(GameTestHelper context) {
 		withBellReady(context, player -> {
 			Villager villager = context.spawnWithNoFreeWill(EntityTypes.VILLAGER, MOB);
@@ -216,7 +216,7 @@ public final class ReputationGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0)
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
 	public void completedTradeReachesTheListenerThroughTheMixin(GameTestHelper context) {
 		withBellReady(context, player -> {
 			Villager villager = context.spawnWithNoFreeWill(EntityTypes.VILLAGER, MOB);
@@ -226,7 +226,7 @@ public final class ReputationGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0)
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
 	public void wanderingTraderGivesNoReputation(GameTestHelper context) {
 		withBellReady(context, player -> {
 			WanderingTrader trader = context.spawnWithNoFreeWill(EntityTypes.WANDERING_TRADER, MOB);
@@ -236,7 +236,7 @@ public final class ReputationGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0)
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
 	public void hurtVillagerLosesReputation(GameTestHelper context) {
 		withBellReady(context, player -> {
 			Villager villager = context.spawnWithNoFreeWill(EntityTypes.VILLAGER, MOB);
@@ -246,7 +246,7 @@ public final class ReputationGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0)
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
 	public void killGolemLosesReputation(GameTestHelper context) {
 		withBellReady(context, player -> {
 			IronGolem golem = context.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, MOB);
@@ -255,7 +255,7 @@ public final class ReputationGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0)
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
 	public void takeThenDisconnectIsPenalised(GameTestHelper context) {
 		withBellReady(context, player -> {
 			ChestBlockEntity chest = placeFilledChest(context);
@@ -267,7 +267,7 @@ public final class ReputationGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0)
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
 	public void otherMenuSameTickIsIgnored(GameTestHelper context) {
 		withBellReady(context, player -> {
 			ChestBlockEntity chest = placeFilledChest(context);
@@ -279,7 +279,7 @@ public final class ReputationGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0)
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
 	public void disconnectClearsState(GameTestHelper context) {
 		withBellReady(context, player -> {
 			ChestBlockEntity chest = placeFilledChest(context);
