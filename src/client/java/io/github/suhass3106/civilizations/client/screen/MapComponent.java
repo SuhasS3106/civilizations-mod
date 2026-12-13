@@ -114,11 +114,7 @@ public final class MapComponent extends BaseUIComponent {
 
 	private static int argb(byte packed) {
 		int id = packed & 0xFF;
-		if (id == 0) {
-			return 0;
-		}
-		int abgr = MapColor.getColorFromPackedId(id);
-		return 0xFF << 24 |(abgr & 0xFF) << 16 | (abgr & 0xFF00) | (abgr >> 16 & 0xFF);
+		return id == 0 ? 0 : MapColor.getColorFromPackedId(id);
 	}
 
 	private static String markerToken(io.github.suhass3106.civilizations.sim.Job job) {

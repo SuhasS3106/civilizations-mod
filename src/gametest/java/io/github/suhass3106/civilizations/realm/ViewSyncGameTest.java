@@ -16,6 +16,9 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.MapColor;
 
 public final class ViewSyncGameTest {
 	private static final int VILLAGE_ID = 9100;
@@ -122,6 +125,24 @@ public final class ViewSyncGameTest {
 		} finally {
 			restore(context, player);
 		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void mapSamplesSurfaceGrassAboveDirt(GameTestHelper context) {
+		BlockPos pos = context.absolutePos(new BlockPos(2, 1, 2));
+		int topY = Math.max(pos.getY(), context.getLevel().getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()));
+		BlockPos dirt = new BlockPos(pos.getX(), topY, pos.getZ());
+		context.getLevel().setBlockAndUpdate(dirt, Blocks.DIRT.defaultBlockState());
+		context.getLevel().setBlockAndUpdate(dirt.above(), Blocks.GRASS_BLOCK.defaultBlockState());
+		context.getLevel().setBlockAndUpdate(dirt.above(2), Blocks.AIR.defaultBlockState());
+		Village village = new Village(VILLAGE_ID + 2, "Grass village",
+			new Pos(dirt.getX(), dirt.getY() + 1, dirt.getZ()), 1L);
+		village.buildRadius = 2;
+		ViewPart.MapPart map = new MapTiles().capture(context.getLevel(), village);
+		int centre = (map.size() / 2) * map.size() + (map.size() / 2);
+		int packed = map.colours()[centre] & 0xFF;
+		context.assertValueEqual(packed >> 2, MapColor.GRASS.id, "surface block map colour id");
 		context.succeed();
 	}
 }

@@ -62,7 +62,7 @@ public final class MapTiles {
 		if (chunk == null) {
 			return new OptionalColour(false, (byte) 0);
 		}
-		int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15) - 1;
+		int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15);
 		BlockPos pos = new BlockPos(x, top, z);
 		BlockState state = chunk.getBlockState(pos);
 		MapColor colour = state.getMapColor(level, pos);
@@ -74,7 +74,7 @@ public final class MapTiles {
 		if (north == null) {
 			return MapColor.Brightness.NORMAL;
 		}
-		int northTop = north.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, (z - 1) & 15) - 1;
+		int northTop = north.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, (z - 1) & 15);
 		if (top > northTop) {
 			return MapColor.Brightness.HIGH;
 		}
