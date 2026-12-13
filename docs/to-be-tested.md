@@ -70,3 +70,11 @@ Commits: see `git log` for `feat(sim): village growth needs` to `feat(command): 
 - [ ] Run `/civ growth on`. Set the treasury to a value just below the reserve (50) plus the house cost (30). Expected: no order happens until the treasury is at least 80.
 - [ ] Walk 1,000 blocks away. Run `/civ sim advance 3 days`. Return. Expected: a growth job appears within 10 seconds of the return, not while away. The debug screen shows no tick spike.
 - [ ] Run `/civ growth now`. Expected: the reply is `nothing needed` or the result of the order.
+
+## Royal screen server side (plan 5, tasks 3 to 6)
+
+Commits: see `git log` for `feat(network): realm view snapshot` to `feat(realm): completion and hint toast logic`.
+
+- [ ] Rule a village. Die and respawn. Expected: hints that you saw before are not shown again (`HintsSeen` is copied on death). No game test covers this: the mock player does not copy attachments.
+- [ ] Use the bell of an unclaimed village with reputation 100. Expected: the server sends a coronation offer. The screens for it come in plan 5 task 8, so check the log or a debug packet listener.
+- [ ] Rule a village and finish a house with `/civ build finish`. Expected: one building toast is sent. The toast look comes in plan 5 task 8.

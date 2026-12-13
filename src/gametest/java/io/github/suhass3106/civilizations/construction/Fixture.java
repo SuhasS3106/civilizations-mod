@@ -28,6 +28,7 @@ final class Fixture {
 	final boolean remote;
 	Village village;
 	Kingdom kingdom;
+	private int scanRadius = -1;
 
 	Fixture(GameTestHelper context) {
 		this(context, 0);
@@ -104,6 +105,9 @@ final class Fixture {
 	}
 
 	void forget() {
+		if (scanRadius >= 0) {
+			releaseScanArea();
+		}
 		if (village != null) {
 			civ.state().villages.remove(village);
 			civ.state().kingdoms.remove(kingdom);
@@ -111,12 +115,21 @@ final class Fixture {
 	}
 
 	void forceScanArea() {
-		int radius = village.buildRadius + WorldRoads.SCAN_MARGIN;
-		for (int cx = (base.getX() - radius) >> 4; cx <= (base.getX() + radius) >> 4; cx++) {
-			for (int cz = (base.getZ() - radius) >> 4; cz <= (base.getZ() + radius) >> 4; cz++) {
-				level.setChunkForced(cx, cz, true);
+		scanRadius = village.buildRadius + WorldRoads.SCAN_MARGIN;
+		for (int cx = (base.getX() - scanRadius) >> 4; cx <= (base.getX() + scanRadius) >> 4; cx++) {
+			for (int cz = (base.getZ() - scanRadius) >> 4; cz <= (base.getZ() + scanRadius) >> 4; cz++) {
+				ForcedChunks.force(level, cx, cz);
 			}
 		}
+	}
+
+	private void releaseScanArea() {
+		for (int cx = (base.getX() - scanRadius) >> 4; cx <= (base.getX() + scanRadius) >> 4; cx++) {
+			for (int cz = (base.getZ() - scanRadius) >> 4; cz <= (base.getZ() + scanRadius) >> 4; cz++) {
+				ForcedChunks.release(level, cx, cz);
+			}
+		}
+		scanRadius = -1;
 	}
 
 	private void forceChunks() {

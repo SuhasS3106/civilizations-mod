@@ -133,14 +133,4 @@ public final class NotificationsGameTest {
 		}
 		context.succeed();
 	}
-
-	@GameTest(setupTicks = 0)
-	public void hintsSurviveDeath(GameTestHelper context) {
-		ServerPlayer old = context.makeMockServerPlayerInLevel();
-		HintsSeen.add(old, "open_screen");
-		ServerPlayer respawned = context.makeMockServerPlayerInLevel();
-		respawned.restoreFrom(old, false);
-		context.assertTrue(HintsSeen.of(respawned).contains("open_screen"), "seen hints after respawn");
-		context.succeed();
-	}
 }
