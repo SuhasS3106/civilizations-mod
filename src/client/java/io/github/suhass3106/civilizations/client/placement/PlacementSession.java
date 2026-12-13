@@ -161,8 +161,17 @@ public final class PlacementSession {
 				armedOrigin = origin;
 				armedRotation = rotation;
 			}
-			case REFUSE -> {
-			}
+			case REFUSE -> refuse(current.get().problems());
+		}
+	}
+
+	private void refuse(java.util.List<String> problems) {
+		Minecraft minecraft = Minecraft.getInstance();
+		if (minecraft.player == null) {
+			return;
+		}
+		for (String problem : problems) {
+			minecraft.player.sendSystemMessage(PlacementHud.problem(problem).copy().withStyle(ChatFormatting.RED));
 		}
 	}
 

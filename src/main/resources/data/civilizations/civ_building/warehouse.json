@@ -1,0 +1,37 @@
+{
+  "id": "civilizations:warehouse",
+  "category": "storage",
+  "levels": [
+    {
+      "template": "civilizations:warehouse/level_1",
+      "cost": [ { "type": "civilizations:coins", "amount": 80 } ],
+      "requires": [ { "type": "civilizations:building_count", "building": "civilizations:storehouse", "min": 1 } ],
+      "effects": { "storage": 1024 }
+    },
+    {
+      "template": "civilizations:warehouse/level_2",
+      "cost": [ { "type": "civilizations:coins", "amount": 160 } ],
+      "requires": [ { "type": "civilizations:building_count", "building": "civilizations:storehouse", "min": 1 } ],
+      "effects": { "storage": 2048 }
+    },
+    {
+      "template": "civilizations:warehouse/level_3",
+      "cost": [ { "type": "civilizations:coins", "amount": 320 } ],
+      "requires": [ { "type": "civilizations:building_count", "building": "civilizations:storehouse", "min": 2 } ],
+      "effects": { "storage": 4096 }
+    },
+    {
+      "template": "civilizations:warehouse/level_4",
+      "cost": [ { "type": "civilizations:coins", "amount": 640 } ],
+      "requires": [ { "type": "civilizations:building_count", "building": "civilizations:storehouse", "min": 2 } ],
+      "effects": { "storage": 8192 }
+    },
+    {
+      "template": "civilizations:warehouse/level_5",
+      "cost": [ { "type": "civilizations:coins", "amount": 1280 } ],
+      "requires": [ { "type": "civilizations:building_count", "building": "civilizations:storehouse", "min": 3 } ],
+      "effects": { "storage": 16384 }
+    }
+  ],
+  "buffer": 2
+}

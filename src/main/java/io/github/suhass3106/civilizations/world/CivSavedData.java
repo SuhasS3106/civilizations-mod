@@ -53,12 +53,16 @@ public final class CivSavedData extends SavedData {
 		return clock;
 	}
 
+	public static Path saveFile(Path dataFolder) {
+		return dataFolder.resolve(TYPE.id().getNamespace()).resolve(TYPE.id().getPath() + ".dat");
+	}
+
 	public static CivSavedData load(SavedDataStorage storage, Path dataFolder) {
 		CivSavedData existing = storage.get(TYPE);
 		if (existing != null) {
 			return existing;
 		}
-		Path file = dataFolder.resolve(TYPE.id().getNamespace()).resolve(TYPE.id().getPath() + ".dat");
+		Path file = saveFile(dataFolder);
 		if (Files.exists(file)) {
 			LOGGER.error("Cannot read the saved civilizations state in {}. The file stays unchanged.", file);
 			throw new IllegalStateException("Cannot read the saved civilizations state in " + file

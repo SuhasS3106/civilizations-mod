@@ -72,3 +72,25 @@ Commits: see `git log` for `feat(sim): village growth needs` to `feat(command): 
 - [ ] Run `/civ growth on`. Set the treasury to a value just below the reserve (50) plus the house cost (30). Expected: no order happens until the treasury is at least 80.
 - [ ] Walk 1,000 blocks away. Run `/civ sim advance 3 days`. Return. Expected: a growth job appears within 10 seconds of the return, not while away. The debug screen shows no tick spike.
 - [ ] Run `/civ growth now`. Expected: the reply is `nothing needed` or the result of the order.
+
+## Placement refusal reasons and new templates (queue 6)
+
+Commit: see `git log` for `fix(placement): bake the new templates and name every refusal reason`.
+
+- [ ] Run `/civ build place civilizations:town_hall`. Put the ghost so that the marked entrance box does not touch a path. Press the confirm key. Expected: one red chat line for each problem, for example "The entrance (the marked box on the ghost) must touch the village road".
+- [ ] Put the entrance box of the ghost on a path block and confirm. Expected: the order is accepted and the town hall (the new, larger design) builds.
+
+## Where the builders go (queue 6)
+
+Commit: see `git log` for `feat(command): citizen spawn and list report the body position`.
+
+- [ ] Run `/civ citizen spawn builder`. Expected: the reply gives the name, id, job and "body missing, spawns near X Y Z". The spot is near the village bell.
+- [ ] Wait 6 seconds. Run `/civ citizen list`. Expected: each citizen line shows the job and "body at X Y Z".
+- [ ] Wait 2 minutes with no order. Run `/civ citizen list`. Expected: the builder is still in the village and does not go far from the bell.
+
+## Town hall levels 3 to 5, train station, warehouse (queue 6)
+
+Commit: see `git log` for `feat(data): definitions for town hall levels 3 to 5, train station and warehouse`.
+
+- [ ] Run `/civ build place civilizations:warehouse` and `/civ build place civilizations:train_station`. Expected: the ghost shows the template. With enough coins, a storehouse and a road, the order is accepted.
+- [ ] Upgrade a town hall with `/civ build upgrade <id>` up to level 5 (use `/civ treasury add` and build the houses). Expected: each level needs the houses and coins in `docs/awaiting-author.md`.

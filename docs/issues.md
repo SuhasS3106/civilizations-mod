@@ -42,3 +42,13 @@ owo writes `config/civilizations.json5` with the defaults of the first run. A pl
 `TestVillages.release` and `GrowthSite.close` unforced chunks that tests next to them still needed. The floor of one test is 53 blocks wide, so it overlaps its neighbours. A body in an unforced chunk stops moving, and `areEntitiesLoaded` is false there. This also caused `citizen_bodies` "no body yet" failures. `ForcedChunks` now counts the forcing tests of each chunk. After the change, 10 filtered `behaviour*` runs and 3 full runs had no failure. Before, the rate was about 1 in 8. If a stall shows again, this entry is wrong: check the chunk status at the body.
 
 
+
+## Full game test run hang: which tests stay stuck (found 2026-12-13)
+
+The game test run now logs `TESTBEGIN`, `TESTSTART` and `TESTEND` for each test (`LogTestLifecycleMixin`). In a full run, batch 1 of `minecraft:default` stopped with 9 tests that began but never started, and the batches after it never ran. Every test that started also ended. The 9 tests are:
+
+- `builder_dispatch_game_test`: `builder_beside_its_item_is_not_walled_in`, `builder_standing_on_its_item_is_not_walled_in`, `builder_under_aroof_stays_below_it`, `items_apply_in_order_after_the_builder_arrives`, `tasks_clear_when_the_player_leaves`.
+- `executor_game_test`: `broken_block_gives_no_credit`, `catch_up_respects_budget`, `unloaded_chunk_waits`.
+- `citizen_entity_game_test_trade_data_round_trips`.
+
+Probable cause (not confirmed): a test never reaches its start because the chunks of its structure are not loaded. The tests `executor_game_test_unloaded_chunk_waits` and the builder tests change forced chunks. Next step: log the chunk status of the test origin in `TESTBEGIN`, and check which test unloads it.

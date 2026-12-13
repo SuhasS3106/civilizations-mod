@@ -13,6 +13,24 @@
       "cost": [ { "type": "civilizations:coins", "amount": 120 } ],
       "requires": [ { "type": "civilizations:building_count", "building": "civilizations:house", "min": 2 } ],
       "effects": { "build_radius": 96, "seat_of_government": true }
+    },
+    {
+      "template": "civilizations:town_hall/level_3",
+      "cost": [ { "type": "civilizations:coins", "amount": 240 } ],
+      "requires": [ { "type": "civilizations:building_count", "building": "civilizations:house", "min": 4 } ],
+      "effects": { "build_radius": 112, "seat_of_government": true }
+    },
+    {
+      "template": "civilizations:town_hall/level_4",
+      "cost": [ { "type": "civilizations:coins", "amount": 480 } ],
+      "requires": [ { "type": "civilizations:building_count", "building": "civilizations:house", "min": 6 } ],
+      "effects": { "build_radius": 128, "seat_of_government": true }
+    },
+    {
+      "template": "civilizations:town_hall/level_5",
+      "cost": [ { "type": "civilizations:coins", "amount": 960 } ],
+      "requires": [ { "type": "civilizations:building_count", "building": "civilizations:house", "min": 8 } ],
+      "effects": { "build_radius": 144, "seat_of_government": true }
     }
   ],
   "buffer": 3

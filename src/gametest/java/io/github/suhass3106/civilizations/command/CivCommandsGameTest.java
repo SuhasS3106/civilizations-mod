@@ -273,6 +273,26 @@ public final class CivCommandsGameTest {
 	}
 
 	@GameTest(setupTicks = 0)
+	public void citizenReportGivesJobAndSpawnSpotNearTheBell(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		Village village = ruledVillageWithBuilders(context, FIRST_ID + 14);
+		try {
+			run(context, gamemaster(player), "civ citizen spawn builder");
+			Citizen spawned = village.citizens.get(village.citizens.size() - 1);
+			String where = CitizenReports.where(civ(context), context.getLevel(), village, spawned);
+			context.assertTrue(where.startsWith("missing, spawns near "), "report before the body exists: " + where);
+			String[] numbers = where.substring("missing, spawns near ".length()).split(" ");
+			double distance = Math.hypot(Integer.parseInt(numbers[0]) - village.centre.x(),
+				Integer.parseInt(numbers[2]) - village.centre.z());
+			context.assertTrue(distance <= 6, "spawn spot is near the bell: " + where);
+			context.assertValueEqual(CitizenReports.job(spawned), "builder", "reported job");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
 	public void villagerRecordsFollowEntityIdAndProfession(GameTestHelper context) {
 		Village village = villageAtCentre(context, FIRST_ID + 6);
 		village.nextId = 5;

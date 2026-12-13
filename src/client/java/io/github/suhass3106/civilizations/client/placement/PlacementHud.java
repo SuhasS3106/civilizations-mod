@@ -68,7 +68,7 @@ public final class PlacementHud {
 		return Component.translatable("civilizations.building." + id.substring(id.indexOf(':') + 1));
 	}
 
-	private static Component problem(String problem) {
+	static Component problem(String problem) {
 		if (problem.startsWith(PlacementPayloadHandler.MESSAGE_PREFIX)) {
 			return Component.literal(problem.substring(PlacementPayloadHandler.MESSAGE_PREFIX.length()));
 		}

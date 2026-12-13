@@ -329,10 +329,10 @@ public final class CivCommands {
 
 	private static LiteralArgumentBuilder<CommandSourceStack> citizen() {
 		LiteralArgumentBuilder<CommandSourceStack> spawn = Commands.literal("spawn")
-			.executes(context -> onVillage(context, false, (c, civ, village) -> spawnCitizen(village, null)));
+			.executes(context -> onVillage(context, false, (c, civ, village) -> spawnCitizen(c, civ, village, null)));
 		for (Job job : Job.values()) {
 			spawn.then(Commands.literal(job.name().toLowerCase(Locale.ROOT))
-				.executes(context -> onVillage(context, false, (c, civ, village) -> spawnCitizen(village, job))));
+				.executes(context -> onVillage(context, false, (c, civ, village) -> spawnCitizen(c, civ, village, job))));
 		}
 		LiteralArgumentBuilder<CommandSourceStack> list = Commands.literal("list")
 			.executes(context -> onVillage(context, false, CivCommands::listCitizens))
@@ -369,7 +369,7 @@ public final class CivCommands {
 			}
 			lines.append(c.child ? " child" : "").append(c.striking ? " striking" : "").append(c.dead ? " dead" : "");
 			lines.append(" home ").append(c.homeBuildingId == null ? "none" : "#" + c.homeBuildingId);
-			lines.append(" body ").append(civ.bodies().body(village.id, c.id).isPresent() ? "loaded" : "missing");
+			lines.append(" body ").append(CitizenReports.where(civ, context.getSource().getServer().overworld(), village, c));
 		});
 		return Component.literal(lines.length() == 0 ? "no citizens" : lines.toString());
 	}
@@ -389,9 +389,12 @@ public final class CivCommands {
 			citizen.job.name().toLowerCase(Locale.ROOT));
 	}
 
-	private static Component spawnCitizen(Village village, Job job) {
+	private static Component spawnCitizen(CommandContext<CommandSourceStack> context, CivServer civ, Village village,
+			Job job) {
 		Citizen citizen = DebugActions.spawnCitizen(village, job, new NameGenerator(village.seed));
-		return Component.translatable("civilizations.command.citizen_joined", citizen.name, village.name);
+		return Component.translatable("civilizations.command.citizen_joined", citizen.name, citizen.id,
+			CitizenReports.job(citizen), village.name,
+			CitizenReports.where(civ, context.getSource().getServer().overworld(), village, citizen));
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> approval() {
