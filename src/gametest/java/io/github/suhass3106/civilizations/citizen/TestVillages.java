@@ -14,7 +14,7 @@ final class TestVillages {
 
 	private static void forceChunks(net.minecraft.gametest.framework.GameTestHelper context) {
 		net.minecraft.core.BlockPos base = context.absolutePos(net.minecraft.core.BlockPos.ZERO);
-		for (int cx = (base.getX() - 2) >> 4; cx <= (base.getX() + 50) >> 4; cx++) {
+		for (int cx = (base.getX() - 2) >> 4; cx <= (base.getX() + 20) >> 4; cx++) {
 			for (int cz = (base.getZ() - 2) >> 4; cz <= (base.getZ() + 20) >> 4; cz++) {
 				ForcedChunks.force(context.getLevel(), cx, cz);
 			}
@@ -24,7 +24,7 @@ final class TestVillages {
 	static void floor(net.minecraft.gametest.framework.GameTestHelper context) {
 		forceChunks(context);
 		net.minecraft.core.BlockPos base = context.absolutePos(net.minecraft.core.BlockPos.ZERO);
-		for (int x = -2; x <= 50; x++) {
+		for (int x = -2; x <= 20; x++) {
 			for (int z = -2; z <= 20; z++) {
 				context.getLevel().setBlock(base.offset(x, 0, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
 				for (int y = 1; y <= CLEAR_HEIGHT; y++) {

@@ -67,17 +67,17 @@ public final class CitizensSection {
 			Component label = row.override().map(j -> (Component) Component.translatable("civilizations.job." + name(j)))
 				.orElse(Component.translatable("civilizations.citizens.auto"));
 			line.child(Sections.button(label, () -> ClientPlayNetworking.send(
-				new SetJobOverride(row.id(), next(row.override())))));
+				new SetJobOverride(row.id(), next(row.override(), row.canTrade())))));
 		}
 		return line;
 	}
 
-	static Optional<Job> next(Optional<Job> current) {
-		if (current.isEmpty()) {
-			return Optional.of(Job.BUILDER);
-		}
+	static Optional<Job> next(Optional<Job> current, boolean canTrade) {
 		Job[] jobs = Job.values();
-		int index = current.get().ordinal() + 1;
+		int index = current.map(j -> j.ordinal() + 1).orElse(0);
+		if (index < jobs.length && jobs[index] == Job.TRADER && !canTrade) {
+			index++;
+		}
 		return index < jobs.length ? Optional.of(jobs[index]) : Optional.empty();
 	}
 

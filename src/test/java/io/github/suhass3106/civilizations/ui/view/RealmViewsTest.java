@@ -138,6 +138,19 @@ class RealmViewsTest {
 	}
 
 	@Test
+	void rowShowsWhetherTheCitizenCanTrade() {
+		Village v = village();
+		Citizen plain = new Citizen(v.newId(), "P", false, false);
+		Citizen trader = new Citizen(v.newId(), "T", false, false);
+		trader.tradeData = "data";
+		v.citizens.add(plain);
+		v.citizens.add(trader);
+		List<ViewPart.CitizenRow> rows = view(v).citizens().rows();
+		assertFalse(rows.get(0).canTrade());
+		assertTrue(rows.get(1).canTrade());
+	}
+
+	@Test
 	void houseAffordability() {
 		Village poor = village();
 		poor.treasury.withdraw(171);

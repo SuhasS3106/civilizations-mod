@@ -30,7 +30,7 @@ public sealed interface ViewPart {
 	}
 
 	record CitizenRow(int id, String name, Job job, Optional<Job> override, boolean child, boolean striking,
-			Mood mood, Optional<Integer> home) {
+			Mood mood, Optional<Integer> home, boolean canTrade) {
 	}
 
 	record CitizensPart(Map<Job, Integer> targets, List<CitizenRow> rows) implements ViewPart {

@@ -28,7 +28,8 @@ public final class Hints {
 			.or(() -> pick(seen, "builders", queued && !builder))
 			.or(() -> pick(seen, "seat_moved", townHall))
 			.or(() -> pick(seen, "houses_and_field", townHall && !hasOwn(village, Building.HOUSE)))
-			.or(() -> pick(seen, "upgrade_town_hall", townHallLevelOne && houses >= 2));
+			.or(() -> pick(seen, "upgrade_town_hall", townHallLevelOne && houses >= 2))
+				.or(() -> pick(seen, "growth", village.autoGrowth && village.growthJobId != null));
 	}
 
 	private static boolean isLivingBuilder(Citizen citizen) {

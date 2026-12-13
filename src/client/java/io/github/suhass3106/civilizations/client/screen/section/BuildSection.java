@@ -28,6 +28,10 @@ public final class BuildSection {
 	private BuildSection() {
 	}
 
+	public static void disarm() {
+		ARMED.clear();
+	}
+
 	public static FlowLayout build(RealmView view, Runnable closeScreen, Runnable refresh) {
 		Theme theme = Theme.forEra(view.header().era());
 		ViewPart.BuildPart part = view.build();

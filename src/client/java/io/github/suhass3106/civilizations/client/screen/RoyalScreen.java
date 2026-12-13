@@ -175,6 +175,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 	@Override
 	public void removed() {
 		super.removed();
+		BuildSection.disarm();
 		ClientRealm.get().closeScreen();
 	}
 }
