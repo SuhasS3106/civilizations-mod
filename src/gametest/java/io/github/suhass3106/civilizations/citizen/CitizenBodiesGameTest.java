@@ -174,6 +174,7 @@ public final class CitizenBodiesGameTest {
 		ServerLevel level = context.getLevel();
 		Village village = village(context, FIRST_ID + 6);
 		Citizen citizen = citizen(village, Job.TRADER);
+		citizen.jobOverride = Job.TRADER;
 		Villager source = EntityTypes.VILLAGER.spawn(level, context.absolutePos(new BlockPos(5, 1, 5)),
 			EntitySpawnReason.COMMAND);
 		source.setVillagerData(source.getVillagerData().withProfession(level.registryAccess(),
@@ -184,11 +185,13 @@ public final class CitizenBodiesGameTest {
 		context.runAfterDelay(3, () -> {
 			body.getOffers().get(0).increaseUses();
 			citizen.job = Job.BUILDER;
+			citizen.jobOverride = Job.BUILDER;
 		});
 		context.runAfterDelay(40, () -> {
 			MerchantOffers stored = TradeData.decode(citizen.tradeData, level.registryAccess()).orElseThrow().offers();
 			context.assertValueEqual(stored.get(0).getUses(), 1, "uses stored after the job change");
 			citizen.job = Job.TRADER;
+			citizen.jobOverride = Job.TRADER;
 		});
 		context.runAfterDelay(80, () -> {
 			context.assertValueEqual(body.getOffers().get(0).getUses(), 1, "uses back as trader");
