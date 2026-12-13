@@ -44,7 +44,7 @@ public final class BuildCommandsGameTest {
 
 	private static Building townHall(Fixture fixture) {
 		fixture.village.buildRadius = 48;
-		return add(fixture, Building.TOWN_HALL, 1, fixture.at(5, 0, 1).atY(fixture.floorY), 7,
+		return add(fixture, Building.TOWN_HALL, 1, fixture.at(5, 0, -10).atY(fixture.floorY), 7,
 			new Effects(0, 0, 0, 48, true, 0));
 	}
 
