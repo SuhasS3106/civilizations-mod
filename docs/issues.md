@@ -2,9 +2,9 @@
 
 ## Open items from the final review of plan 2
 
-- **Container rule:** The net-count rule gives a false penalty for a hopper drain. A player who takes their own smelted output in a village loses reputation. The author must decide the rule. (author)
+- **Container rule:** Closed. A take costs reputation only when the player carries more items at close (ADR 0023). A player who takes own smelted output in a village can still lose reputation. The author may change the rule.
 - **Commands:** The advance test leaks a day into the shared state. No test asserts the text of the red message. The villager test radius can catch the villagers of neighbours. `DebugOverlay.show` still draws the nearest village at any distance. Other commands can still throw `IllegalStateException` out of the command framework, for example `CoinsCost.pay`. (any)
-- **Daylight gamerule:** The simulation stops when the daylight cycle gamerule (`advance_time`) is off, because the overworld clock is the time source. The author must decide and record the answer. (author, plan 3)
+- **Daylight gamerule:** Closed. The simulation follows server ticks when `advance_time` is off (ADR 0024).
 
 ## Open items from plan 3
 
@@ -34,7 +34,7 @@ The royal screen is built in Java with owo components, not in XML templates (owo
 
 ## Trader job target has no trade rule
 
-A TRADER job target fills with any citizen that is not a nitwit, also with no trade data. The trader earns the levy with no trades. The royal screen shows the trader target as read-only until the author decides the rule.
+Closed. A TRADER job fills only with a citizen that has trade data (ADR 0022). The royal screen can show the trader target as editable.
 
 ## Builder reach may miss high roof items
 

@@ -29,6 +29,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.clock.WorldClocks;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.SavedDataStorage;
 
@@ -110,6 +111,27 @@ public final class TimeDriverGameTest {
 				context.assertTrue(balanceAfter > balanceBefore, "treasury went up: " + balanceBefore + " to " + balanceAfter);
 			} finally {
 				civ.state().villages.remove(own);
+			}
+			context.succeed();
+		});
+	}
+
+	@GameTest(environment = "civilizations:daylight_off", setupTicks = 0, maxTicks = 100)
+	public void simulationClockRunsWhenTheDaylightCycleIsOff(GameTestHelper context) {
+		MinecraftServer server = context.getLevel().getServer();
+		GameRules rules = server.overworld().getGameRules();
+		CivServer civ = CivServer.get(server);
+		civ.clock().resume();
+		rules.set(GameRules.ADVANCE_TIME, false, server);
+		long clockBefore = server.overworld().getOverworldClockTime();
+		long simBefore = civ.clock().lastWorld();
+		context.runAfterDelay(30, () -> {
+			try {
+				context.assertValueEqual(server.overworld().getOverworldClockTime(), clockBefore, "world clock");
+				long moved = civ.clock().lastWorld() - simBefore;
+				context.assertTrue(moved >= 25 && moved <= 31, "simulation moved " + moved + " ticks");
+			} finally {
+				rules.set(GameRules.ADVANCE_TIME, true, server);
 			}
 			context.succeed();
 		});

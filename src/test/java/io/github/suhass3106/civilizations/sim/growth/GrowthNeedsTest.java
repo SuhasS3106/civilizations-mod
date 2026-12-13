@@ -67,6 +67,16 @@ class GrowthNeedsTest {
 	}
 
 	@Test
+	void noFoodNeedWhenNobodyCanFarm() {
+		Village v = ruledVillage();
+		addCitizens(v, 2);
+		v.citizens.get(0).job = Job.TRADER;
+		v.citizens.get(1).child = true;
+		addBeds(v, 10);
+		assertEquals(Optional.empty(), GrowthNeeds.need(v, config));
+	}
+
+	@Test
 	void bedsWhenFed() {
 		Village v = fedVillage(1);
 		assertEquals(Optional.of(Need.BEDS), GrowthNeeds.need(v, config));

@@ -127,3 +127,12 @@ Run `./gradlew.bat runClient`, make a new world. A client screenshot test is not
 - [ ] Leave the screen open and run `/civ sim advance 1 days`. Expected: the ledger gets a new row. Note any flicker or scroll jump.
 - [ ] Run `/civ build finish` on a queued house. Expected: a toast `House L1 finished`.
 - [ ] Go 1,000+ blocks away and press `J`. Expected: the map shows the last tiles. Upgrade says `Go closer`.
+
+## Entrance, jobs, reputation and time decisions (queue 3)
+
+- [ ] Place a town hall: lay a path along the front of the hall site and extend it to the west edge. Expected: the ghost is valid and the order is accepted. Upgrade the hall to level 2. Expected: the upgrade is accepted on the same path.
+- [ ] Place a warehouse and a train station in the same way. Expected: the same result.
+- [ ] Rule a village with only children or traders and with growth on. Expected: growth builds no field.
+- [ ] Run `/civ citizen job <id> trader` for a citizen that was never a villager with a trade. Expected: the red message "only a citizen with trade offers can be a trader".
+- [ ] Open a chest next to a hopper that drains it, and close it with no take. Expected: no reputation loss. Take an item by hand. Expected: reputation loss.
+- [ ] Run `/gamerule advance_time false`. Wait for 2 game minutes, with a ruled village. Expected: the daily step does not run yet, but `/civ time advance 1 days` and normal ticks move the simulation clock (the debug overlay time still counts).

@@ -156,8 +156,20 @@ public final class ReputationGameTest {
 			ChestBlockEntity chest = placeFilledChest(context);
 			openChest(context, player, chest);
 			chest.setItem(0, ItemStack.EMPTY);
+			player.getInventory().add(new ItemStack(Items.DIAMOND, 5));
 			closeMenu(player);
 			assertVillageAtBell(context, player, -5);
+		});
+	}
+
+	@GameTest(setupTicks = 0)
+	public void automaticDrainOfAChestGivesNothing(GameTestHelper context) {
+		withBellReady(context, player -> {
+			ChestBlockEntity chest = placeFilledChest(context);
+			openChest(context, player, chest);
+			chest.setItem(0, ItemStack.EMPTY);
+			closeMenu(player);
+			context.assertValueEqual(villagesAt(context, BELL).size(), 0, "villages discovered at the bell");
 		});
 	}
 
@@ -249,6 +261,7 @@ public final class ReputationGameTest {
 			ChestBlockEntity chest = placeFilledChest(context);
 			openChest(context, player, chest);
 			chest.setItem(0, ItemStack.EMPTY);
+			player.getInventory().add(new ItemStack(Items.DIAMOND, 5));
 			ContainerWatcher.onDisconnect(player);
 			assertVillageAtBell(context, player, amount(context, ReputationEvent.TAKE_FROM_CONTAINER));
 		});

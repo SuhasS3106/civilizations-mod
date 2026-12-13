@@ -47,7 +47,7 @@ layer 0
 .4444444444444.
 .....44444.....
 layer 1
-!..............
+...............
 ...............
 ..)4444)4444)..
 ..4AAAAAAAAA4..
@@ -57,7 +57,7 @@ layer 1
 ..4AAAAAAAAA4..
 ..4AAAAAAAAA4..
 ..)4444)4444)..
-..AAAAAAAAAAA..
+!.AAAAAAAAAAA..
 ..AAAAAAAAAAA..
 ..AAAAAAAAAAA..
 .....22222.....

@@ -213,7 +213,7 @@ public final class CivCommands {
 		}
 		CivServer civ = CivServer.get(source.getServer());
 		civ.clock().advance(ticks);
-		long target = civ.clock().simTime(source.getServer().overworld().getOverworldClockTime());
+		long target = civ.clock().simTime(civ.worldTime(source.getServer()));
 		long previous;
 		do {
 			previous = civ.state().lastTick;
@@ -381,7 +381,7 @@ public final class CivCommands {
 			.orElseThrow(() -> new Refusal(Component.translatable("civilizations.command.no_citizen", id)));
 		Job job = jobName.equals("auto") ? null : Job.valueOf(jobName.toUpperCase(Locale.ROOT));
 		if (job != null && !JobAssigner.allowed(citizen, job)) {
-			throw new Refusal(Component.translatable("civilizations.command.nitwit_trader"));
+			throw new Refusal(Component.translatable("civilizations.command.no_trade_data"));
 		}
 		citizen.jobOverride = job;
 		JobAssigner.assign(village);

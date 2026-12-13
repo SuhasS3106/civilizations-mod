@@ -63,7 +63,7 @@ public final class PlacementGameTest {
 			context.assertValueEqual(confirmation.left().orElse(""),
 				"the entrance of the building does not touch the village road", "message");
 			context.assertTrue(village.constructionQueue.isEmpty(), "no job queued");
-			BlockPos entranceOnPath = fixture.at(5, 0, 1).atY(fixture.floorY);
+			BlockPos entranceOnPath = fixture.at(5, 0, -10).atY(fixture.floorY);
 			context.assertTrue(PlacementService.confirm(player, TOWN_HALL, 1, entranceOnPath, 0, false).right().isPresent(),
 				"order with the entrance on the path");
 		} finally {
@@ -215,7 +215,7 @@ public final class PlacementGameTest {
 			Village village = fixture.rule(player, 9105, 200);
 			fixture.roadEast(2, 13, 0);
 			context.assertValueEqual(SeatLocator.seat(fixture.civ, village), village.centre, "seat before the town hall");
-			BlockPos origin = fixture.at(5, 0, 1).atY(fixture.floorY);
+			BlockPos origin = fixture.at(5, 0, -10).atY(fixture.floorY);
 			Either<String, Integer> confirmation = PlacementService.confirm(player, TOWN_HALL, 1, origin, 0, false);
 			context.assertTrue(confirmation.right().isPresent(), "order accepted: " + confirmation.left().orElse(""));
 			int jobId = village.constructionQueue.get(0).id;

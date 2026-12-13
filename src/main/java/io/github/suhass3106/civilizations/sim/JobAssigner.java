@@ -42,6 +42,6 @@ public final class JobAssigner {
 	}
 
 	public static boolean allowed(Citizen citizen, Job job) {
-		return !(job == Job.TRADER && citizen.nitwit);
+		return job != Job.TRADER || citizen.tradeData != null;
 	}
 }

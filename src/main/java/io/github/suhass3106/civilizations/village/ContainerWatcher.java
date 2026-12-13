@@ -29,7 +29,7 @@ public final class ContainerWatcher {
 	private record Target(ResourceKey<Level> dimension, BlockPos pos, int tick) {
 	}
 
-	private record Opened(int menuId, ResourceKey<Level> dimension, BlockPos pos, int itemCount) {
+	private record Opened(int menuId, ResourceKey<Level> dimension, BlockPos pos, int itemCount, int carriedItems) {
 	}
 
 	private ContainerWatcher() {
@@ -65,7 +65,8 @@ public final class ContainerWatcher {
 		}
 		int count = itemCount(level, target.pos());
 		if (count >= 0 && menuShows(player, level, target.pos())) {
-			OPENED.put(player.getUUID(), new Opened(player.containerMenu.containerId, target.dimension(), target.pos(), count));
+			OPENED.put(player.getUUID(),
+				new Opened(player.containerMenu.containerId, target.dimension(), target.pos(), count, carriedItems(player)));
 		}
 	}
 
@@ -76,9 +77,17 @@ public final class ContainerWatcher {
 			return;
 		}
 		int now = itemCount(level, opened.pos());
-		if (now >= 0 && now < opened.itemCount()) {
+		if (now >= 0 && now < opened.itemCount() && carriedItems(player) > opened.carriedItems()) {
 			ReputationListeners.record(level, player, opened.pos(), ReputationEvent.TAKE_FROM_CONTAINER);
 		}
+	}
+
+	private static int carriedItems(ServerPlayer player) {
+		int total = player.containerMenu.getCarried().getCount();
+		for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+			total += player.getInventory().getItem(slot).getCount();
+		}
+		return total;
 	}
 
 	private static InteractionResult useBlock(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
