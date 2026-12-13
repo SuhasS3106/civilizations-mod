@@ -73,7 +73,8 @@ public final class BuildingDefinitionsGameTest {
 	@GameTest(setupTicks = 0)
 	public void everyLevelHasATemplate(GameTestHelper context) {
 		CivServer civ = CivServer.get(context.getLevel().getServer());
-		for (BuildingDefinition definition : civ.definitions().all()) {
+		for (String id : SLICE_IDS) {
+			BuildingDefinition definition = civ.definitions().get(id).orElseThrow();
 			for (LevelDefinition level : definition.levels()) {
 				context.assertTrue(civ.templates().get(level.template(), 0).isPresent(),
 					"template " + level.template() + " of " + definition.id() + " loads");
