@@ -66,6 +66,7 @@ public final class Simulation {
 			for (Village v : ruled) {
 				continuousStep(v);
 				if (tick % DAY_TICKS == 0) {
+					refreshRadius(v);
 					DailyStep.run(v, config, new NameGenerator(v.seed), tick / DAY_TICKS);
 				}
 			}
@@ -112,9 +113,13 @@ public final class Simulation {
 		village.log(job.target.definitionId() + (job.type == ConstructionJob.Type.DEMOLISH ? " demolished" : " finished"));
 	}
 
-	private void applyEffects(Village village) {
+	private void refreshRadius(Village village) {
 		int radius = village.buildingEffects.values().stream().mapToInt(Effects::buildRadius).max().orElse(0);
 		village.buildRadius = Math.max(config.initialBuildRadius(), radius);
+	}
+
+	private void applyEffects(Village village) {
+		refreshRadius(village);
 		long storage = village.buildingEffects.values().stream().mapToLong(Effects::storage).sum();
 		village.stockpile.setCapacity(config.stockpileBaseCapacity() + storage);
 	}

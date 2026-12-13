@@ -51,7 +51,7 @@ public class CivConfigModel {
 	@RangeConstraint(min = 0, max = 1000000)
 	public long tradeLevyPerTrader = 3;
 	@RangeConstraint(min = 1, max = 512)
-	public int initialBuildRadius = 32;
+	public int initialBuildRadius = 64;
 	@RangeConstraint(min = 0, max = 1000000)
 	public long demolitionCoins = 10;
 	@RangeConstraint(min = 0, max = 100)
@@ -85,7 +85,7 @@ public class CivConfigModel {
 	public Reputation reputation = new Reputation();
 
 	@RangeConstraint(min = 0, max = 512)
-	public int discoveryRadius = 32;
+	public int discoveryRadius = 64;
 	@RangeConstraint(min = 1, max = 100000)
 	public int overlayMaxParticlesPerTick = 256;
 	@RangeConstraint(min = 1, max = 64)

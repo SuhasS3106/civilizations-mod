@@ -43,10 +43,10 @@ class DefinitionCodecsTest {
 		assertEquals(3, townHall.buffer());
 		assertEquals(2, townHall.levels().size());
 		assertEquals(List.of(new CoinsCost(60)), townHall.levels().get(0).cost());
-		assertEquals(48, townHall.levels().get(0).effects().buildRadius());
+		assertEquals(80, townHall.levels().get(0).effects().buildRadius());
 		assertEquals(List.of(new CoinsCost(120)), townHall.levels().get(1).cost());
 		assertEquals(List.of(new BuildingCountRequirement("civilizations:house", 2)), townHall.levels().get(1).requires());
-		assertEquals(64, townHall.levels().get(1).effects().buildRadius());
+		assertEquals(96, townHall.levels().get(1).effects().buildRadius());
 	}
 
 	@Test

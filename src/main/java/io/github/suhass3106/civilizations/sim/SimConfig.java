@@ -64,7 +64,7 @@ public record SimConfig(
 			256,
 			64,
 			3,
-			32,
+			64,
 			10,
 			5,
 			-10,

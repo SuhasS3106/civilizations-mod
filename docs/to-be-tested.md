@@ -10,7 +10,7 @@ Commit: see `git log` for `test(construction): stabilise executor game tests`.
 - [ ] Run `/civ citizen spawn builder` twice. Run `/civ build place civilizations:town_hall`. Put the entrance on a village path and confirm. Expected: plants and logs go first, then the ground levels, then the walls rise from the bottom, torches and doors last.
 - [ ] Order a house and a wheat field the same way. Expected: both sites build as above.
 - [ ] Go 1,000 or more blocks away. Run `/civ sim advance 1 days`. Run `/civ build list`. Expected: the list shows progress numbers. Go back. Expected: the backlog applies with no visible lag spike (check the frame and tick times on the debug screen), and the site matches the numbers.
-- [ ] When 2 houses are done, run `/civ build upgrade <town hall id>`, then `/civ build finish`. Run `/civ debug village`. Expected: the radius ring shows at 64.
+- [ ] When 2 houses are done, run `/civ build upgrade <town hall id>`, then `/civ build finish`. Run `/civ debug village`. Expected: the radius ring shows at 96.
 - [ ] Deposit at the town hall lectern. Expected: the deposit works, and the bell does not take coins.
 
 ## Builder dispatch

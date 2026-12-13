@@ -333,6 +333,7 @@ public final class CivCommandsGameTest {
 	@GameTest(setupTicks = 0)
 	public void noVillageNearbyIsRed(GameTestHelper context) throws CommandSyntaxException {
 		ServerPlayer player = player(context);
+		player.setPos(player.getX() + 100000, player.getY(), player.getZ());
 		CivWorldState before = civ(context).state().copy();
 		context.assertValueEqual(run(context, gamemaster(player), "civ treasury add 5"), 0, "result with no village near");
 		context.assertValueEqual(civ(context).state(), before, "state after the refused command");

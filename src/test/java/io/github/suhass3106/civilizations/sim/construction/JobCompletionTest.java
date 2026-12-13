@@ -144,6 +144,24 @@ class JobCompletionTest {
 	}
 
 	@Test
+	void dailyStepRaisesAStaleRadius() {
+		Simulation sim = new Simulation(SimConfig.defaults());
+		CivWorldState s = new CivWorldState();
+		Village stale = new Village(1, "Old", new Pos(0, 64, 0), 1L);
+		stale.status = Village.Status.RULED;
+		stale.buildRadius = 10;
+		Village withHall = new Village(2, "Hall", new Pos(500, 64, 0), 1L);
+		withHall.status = Village.Status.RULED;
+		withHall.buildRadius = 10;
+		withHall.buildingEffects.put(5, new Effects(0, 0, 0, 200, true, 0));
+		s.villages.add(stale);
+		s.villages.add(withHall);
+		sim.advance(s, Simulation.DAY_TICKS);
+		assertEquals(SimConfig.defaults().initialBuildRadius(), stale.buildRadius);
+		assertEquals(200, withHall.buildRadius);
+	}
+
+	@Test
 	void storehouseRaisesCapacity() {
 		Building store = new Building(5, Building.STOREHOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0);
 		ConstructionJob job = new ConstructionJob(1, ConstructionJob.Type.BUILD, store, new Effects(0, 0, 0, 0, false, 512), items(1));

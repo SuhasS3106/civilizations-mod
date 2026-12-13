@@ -35,9 +35,9 @@ class CostTest {
 		BuildingDefinition def = townHall();
 		assertEquals(3, def.buffer());
 		assertEquals(List.of(new CoinsCost(60)), def.levels().get(0).cost());
-		assertEquals(48, def.levels().get(0).effects().buildRadius());
+		assertEquals(80, def.levels().get(0).effects().buildRadius());
 		assertEquals(List.of(new CoinsCost(120)), def.levels().get(1).cost());
-		assertEquals(64, def.levels().get(1).effects().buildRadius());
+		assertEquals(96, def.levels().get(1).effects().buildRadius());
 	}
 
 	@Test
