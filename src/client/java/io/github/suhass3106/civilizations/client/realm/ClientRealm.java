@@ -51,7 +51,10 @@ public final class ClientRealm {
 		ClientPlayNetworking.registerGlobalReceiver(HintToast.TYPE,
 			(payload, context) -> context.client().gui.toastManager().addToast(CivToast.hint(payload)));
 		ClientTickEvents.END_CLIENT_TICK.register(INSTANCE::tick);
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> INSTANCE.model.close());
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+				INSTANCE.model.close();
+				INSTANCE.lastResult = null;
+			});
 	}
 
 	public Optional<RealmView> view() {
@@ -64,6 +67,7 @@ public final class ClientRealm {
 
 	public void closeScreen() {
 		model.close();
+		lastResult = null;
 		if (ClientPlayNetworking.canSend(RealmClose.TYPE)) {
 			ClientPlayNetworking.send(new RealmClose());
 		}

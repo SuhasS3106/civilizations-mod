@@ -74,7 +74,8 @@ public final class RealmViews {
 
 	private static ViewPart.CitizenRow row(Citizen c, Village village, SimConfig config) {
 		return new ViewPart.CitizenRow(c.id, c.name, c.job, Optional.ofNullable(c.jobOverride), c.child, c.striking,
-			Mood.of(c, village, config), Optional.ofNullable(c.homeBuildingId));
+			Mood.of(c, village, config), Optional.ofNullable(c.homeBuildingId),
+			c.tradeData != null);
 	}
 
 	private static ViewPart.BuildPart buildPart(Village village, SimConfig config, Collection<BuildingDefinition> definitions,

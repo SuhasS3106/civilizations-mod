@@ -177,12 +177,14 @@ public final class RealmPartCodec {
 		buf.writeBoolean(r.striking());
 		buf.writeEnum(r.mood());
 		writeOptional(buf, r.home(), FriendlyByteBuf::writeVarInt);
+		buf.writeBoolean(r.canTrade());
 	}
 
 	private static ViewPart.CitizenRow readCitizenRow(FriendlyByteBuf buf) {
 		return new ViewPart.CitizenRow(buf.readVarInt(), buf.readUtf(), buf.readEnum(Job.class),
 			readOptional(buf, b -> b.readEnum(Job.class)), buf.readBoolean(), buf.readBoolean(),
-			buf.readEnum(Mood.class), readOptional(buf, FriendlyByteBuf::readVarInt));
+			buf.readEnum(Mood.class), readOptional(buf, FriendlyByteBuf::readVarInt),
+			buf.readBoolean());
 	}
 
 	private static void writeRequirement(FriendlyByteBuf buf, ViewPart.RequirementRow r) {
