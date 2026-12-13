@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.MockPlayers;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -37,7 +38,7 @@ public final class CoronationGameTest {
 	private static final int OTHER_ID = 9301;
 
 	private static ServerPlayer player(GameTestHelper context) {
-		ServerPlayer player = context.makeMockServerPlayerInLevel();
+		ServerPlayer player = MockPlayers.make(context);
 		player.setGameMode(GameType.SURVIVAL);
 		player.setPos(Vec3.atBottomCenterOf(context.absolutePos(PLAYER_SPOT)));
 		return player;
@@ -57,6 +58,7 @@ public final class CoronationGameTest {
 		state.villages.removeIf(v -> v.id == VILLAGE_ID || v.id == OTHER_ID);
 		state.kingdoms.removeIf(k -> k.villageIds.contains(VILLAGE_ID) || k.villageIds.contains(OTHER_ID));
 		CivServer.get(context.getLevel().getServer()).viewSync().sender(ServerPlayNetworking::send);
+		MockPlayers.leaveAll(context.getLevel().getServer());
 	}
 
 	private static List<CustomPacketPayload> record(GameTestHelper context) {

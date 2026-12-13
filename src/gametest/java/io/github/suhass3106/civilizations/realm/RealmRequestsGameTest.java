@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.MockPlayers;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -47,6 +48,7 @@ public final class RealmRequestsGameTest {
 		CivWorldState state = CivServer.get(context.getLevel().getServer()).state();
 		state.villages.removeIf(v -> v.id == VILLAGE_ID);
 		state.kingdoms.removeIf(kingdom -> kingdom.id == VILLAGE_ID);
+		MockPlayers.leaveAll(context.getLevel().getServer());
 	}
 
 	private static Citizen addCitizen(Village village) {
@@ -75,7 +77,7 @@ public final class RealmRequestsGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void jobTargetIsClampedAndAssigned(GameTestHelper context) {
-		ServerPlayer player = context.makeMockServerPlayerInLevel();
+		ServerPlayer player = MockPlayers.make(context);
 		Village village = rule(context, player);
 		try {
 			addCitizen(village);
@@ -94,7 +96,7 @@ public final class RealmRequestsGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void traderTargetIsRefused(GameTestHelper context) {
-		ServerPlayer player = context.makeMockServerPlayerInLevel();
+		ServerPlayer player = MockPlayers.make(context);
 		Village village = rule(context, player);
 		try {
 			addCitizen(village);
@@ -109,7 +111,7 @@ public final class RealmRequestsGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void overrideForDeadCitizenIsRefused(GameTestHelper context) {
-		ServerPlayer player = context.makeMockServerPlayerInLevel();
+		ServerPlayer player = MockPlayers.make(context);
 		Village village = rule(context, player);
 		try {
 			Citizen dead = addCitizen(village);
@@ -126,7 +128,7 @@ public final class RealmRequestsGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void nanTaxRateIsRefused(GameTestHelper context) {
-		ServerPlayer player = context.makeMockServerPlayerInLevel();
+		ServerPlayer player = MockPlayers.make(context);
 		Village village = rule(context, player);
 		try {
 			double before = village.taxRate;
@@ -141,7 +143,7 @@ public final class RealmRequestsGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void taxRateIsClamped(GameTestHelper context) {
-		ServerPlayer player = context.makeMockServerPlayerInLevel();
+		ServerPlayer player = MockPlayers.make(context);
 		Village village = rule(context, player);
 		try {
 			context.assertTrue(RealmRequests.setTaxRate(player, new SetTaxRate(5.0)).get().ok(), "accepted");
@@ -154,7 +156,7 @@ public final class RealmRequestsGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void upgradeOfDemolishedBuildingIsRefused(GameTestHelper context) {
-		ServerPlayer player = context.makeMockServerPlayerInLevel();
+		ServerPlayer player = MockPlayers.make(context);
 		Village village = rule(context, player);
 		try {
 			Village before = village.copy();
@@ -169,7 +171,7 @@ public final class RealmRequestsGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void farUpgradeLoadsNoChunk(GameTestHelper context) {
-		ServerPlayer player = context.makeMockServerPlayerInLevel();
+		ServerPlayer player = MockPlayers.make(context);
 		Pos far = new Pos(3_000_000, 64, 3_000_000);
 		Village village = rule(context, player, far);
 		try {
@@ -187,7 +189,7 @@ public final class RealmRequestsGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void upgradeNeedsTheRoadScanArea(GameTestHelper context) {
-		ServerPlayer player = context.makeMockServerPlayerInLevel();
+		ServerPlayer player = MockPlayers.make(context);
 		Village village = rule(context, player);
 		village.buildRadius = 400;
 		try {
@@ -210,15 +212,16 @@ public final class RealmRequestsGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void nonRulerIsRefused(GameTestHelper context) {
-		ServerPlayer player = context.makeMockServerPlayerInLevel();
+		ServerPlayer player = MockPlayers.make(context);
 		assertRefused(context, RealmRequests.setTaxRate(player, new SetTaxRate(1.5)),
 			"civilizations.message.no_village");
+		forget(context);
 		context.succeed();
 	}
 
 	@GameTest(setupTicks = 0)
 	public void secondRequestInSameTickIsIgnored(GameTestHelper context) {
-		ServerPlayer player = context.makeMockServerPlayerInLevel();
+		ServerPlayer player = MockPlayers.make(context);
 		Village village = rule(context, player);
 		try {
 			context.assertTrue(RealmRequests.setTaxRate(player, new SetTaxRate(1.5)).isPresent(), "first request");

@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.MockPlayers;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -48,6 +49,7 @@ public final class NotificationsGameTest {
 		state.kingdoms.removeIf(k -> k.villageIds.contains(VILLAGE_ID));
 		CivServer.get(context.getLevel().getServer()).viewSync().sender(ServerPlayNetworking::send);
 		Notifications.reset();
+		MockPlayers.leaveAll(context.getLevel().getServer());
 	}
 
 	private static Building building(Village village, String id, int level) {
@@ -60,7 +62,7 @@ public final class NotificationsGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void crowningSendsNoBuildingToasts(GameTestHelper context) {
-		ServerPlayer player = context.makeMockServerPlayerInLevel();
+		ServerPlayer player = MockPlayers.make(context);
 		MinecraftServer server = context.getLevel().getServer();
 		Notifications.reset();
 		Village village = rule(context, player);
@@ -85,7 +87,7 @@ public final class NotificationsGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void upgradeAndDemolitionToasts(GameTestHelper context) {
-		ServerPlayer player = context.makeMockServerPlayerInLevel();
+		ServerPlayer player = MockPlayers.make(context);
 		MinecraftServer server = context.getLevel().getServer();
 		Notifications.reset();
 		Village village = rule(context, player);
@@ -112,7 +114,7 @@ public final class NotificationsGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void hintIsSentOnce(GameTestHelper context) {
-		ServerPlayer player = context.makeMockServerPlayerInLevel();
+		ServerPlayer player = MockPlayers.make(context);
 		MinecraftServer server = context.getLevel().getServer();
 		Notifications.reset();
 		Village village = rule(context, player);

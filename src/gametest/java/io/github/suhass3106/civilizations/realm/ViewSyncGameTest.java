@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.MockPlayers;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -37,6 +38,7 @@ public final class ViewSyncGameTest {
 		CivWorldState state = CivServer.get(context.getLevel().getServer()).state();
 		state.villages.removeIf(v -> v.id == VILLAGE_ID);
 		state.kingdoms.removeIf(kingdom -> kingdom.id == VILLAGE_ID);
+		MockPlayers.leaveAll(context.getLevel().getServer());
 	}
 
 	private static List<RealmDelta> record(GameTestHelper context) {
@@ -62,7 +64,7 @@ public final class ViewSyncGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void openSendsSnapshotThenDeltas(GameTestHelper context) {
-		ServerPlayer player = context.makeMockServerPlayerInLevel();
+		ServerPlayer player = MockPlayers.make(context);
 		Village village = rule(context, player);
 		List<RealmDelta> sent = record(context);
 		ViewSync sync = CivServer.get(context.getLevel().getServer()).viewSync();
@@ -104,7 +106,7 @@ public final class ViewSyncGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void closeAndDisconnectForgetTheViewer(GameTestHelper context) {
-		ServerPlayer player = context.makeMockServerPlayerInLevel();
+		ServerPlayer player = MockPlayers.make(context);
 		rule(context, player);
 		record(context);
 		ViewSync sync = CivServer.get(context.getLevel().getServer()).viewSync();
