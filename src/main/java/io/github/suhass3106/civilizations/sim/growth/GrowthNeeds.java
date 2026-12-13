@@ -24,9 +24,11 @@ public final class GrowthNeeds {
 			&& v.approval.value() >= c.strikeThreshold();
 	}
 
-	public static Optional<BuildingDefinition> definitionFor(Need need, Collection<BuildingDefinition> definitions) {
+	public static Optional<BuildingDefinition> definitionFor(Village v, Need need,
+			Collection<BuildingDefinition> definitions) {
 		return definitions.stream()
-			.filter(d -> d.level(1).map(l -> gives(need, l.effects())).orElse(false))
+			.filter(d -> d.level(1).map(l -> gives(need, l.effects()) && l.requires().stream().allMatch(r -> r.isMet(v)))
+				.orElse(false))
 			.min(Comparator.comparingLong((BuildingDefinition d) -> coinCost(d.levels().get(0)))
 				.thenComparing(BuildingDefinition::id));
 	}

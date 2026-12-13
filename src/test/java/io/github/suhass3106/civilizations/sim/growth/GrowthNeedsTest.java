@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.BuildingCountRequirement;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
@@ -154,26 +155,39 @@ class GrowthNeedsTest {
 	void definitionForBedsPicksCheapestHouse() {
 		BuildingDefinition dear = definition("civilizations:big_house", 40, new Effects(6, 0, 0, 0, false, 0));
 		BuildingDefinition cheap = definition("civilizations:hut", 30, new Effects(2, 0, 0, 0, false, 0));
-		assertEquals(Optional.of(cheap), GrowthNeeds.definitionFor(Need.BEDS, List.of(dear, cheap)));
+		assertEquals(Optional.of(cheap), GrowthNeeds.definitionFor(ruledVillage(), Need.BEDS, List.of(dear, cheap)));
 	}
 
 	@Test
 	void definitionTieBreaksById() {
 		BuildingDefinition b = definition("civilizations:b_house", 30, new Effects(2, 0, 0, 0, false, 0));
 		BuildingDefinition a = definition("civilizations:a_house", 30, new Effects(2, 0, 0, 0, false, 0));
-		assertEquals(Optional.of(a), GrowthNeeds.definitionFor(Need.BEDS, List.of(b, a)));
+		assertEquals(Optional.of(a), GrowthNeeds.definitionFor(ruledVillage(), Need.BEDS, List.of(b, a)));
 	}
 
 	@Test
 	void noDefinitionForNeed() {
 		BuildingDefinition house = definition("civilizations:hut", 30, new Effects(2, 0, 0, 0, false, 0));
-		assertEquals(Optional.empty(), GrowthNeeds.definitionFor(Need.STORAGE, List.of(house)));
+		assertEquals(Optional.empty(), GrowthNeeds.definitionFor(ruledVillage(), Need.STORAGE, List.of(house)));
 	}
 
 	@Test
 	void definitionForFoodUsesFoodPerDay() {
 		BuildingDefinition field = definition("civilizations:field", 20, new Effects(0, 2, 6, 0, false, 0));
-		assertEquals(Optional.of(field), GrowthNeeds.definitionFor(Need.FOOD, List.of(field)));
+		assertEquals(Optional.of(field), GrowthNeeds.definitionFor(ruledVillage(), Need.FOOD, List.of(field)));
+	}
+
+	@Test
+	void definitionWithUnmetRequirementIsSkipped() {
+		LevelDefinition gated = new LevelDefinition("t/gated", List.of(new CoinsCost(10)),
+			List.of(new BuildingCountRequirement(Building.HOUSE, 1)), new Effects(2, 0, 0, 0, false, 0));
+		BuildingDefinition cheapButGated = new BuildingDefinition("civilizations:gated", "test", List.of(gated), 2);
+		BuildingDefinition open = definition("civilizations:hut", 30, new Effects(2, 0, 0, 0, false, 0));
+		Village v = ruledVillage();
+		assertEquals(Optional.of(open), GrowthNeeds.definitionFor(v, Need.BEDS, List.of(cheapButGated, open)));
+		addBeds(v, 2);
+		assertEquals(Optional.of(cheapButGated),
+			GrowthNeeds.definitionFor(v, Need.BEDS, List.of(cheapButGated, open)));
 	}
 
 	@Test

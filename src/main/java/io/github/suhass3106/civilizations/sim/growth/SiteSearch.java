@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
 import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
 import io.github.suhass3106.civilizations.sim.placement.RoadNetwork;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -22,6 +23,11 @@ public final class SiteSearch {
 
 	public static Optional<Site> find(Village village, LevelDefinition level, int buffer, List<Template> rotations,
 			Set<Pos> network, int maxTries) {
+		return find(village, level, buffer, rotations, network, maxTries, List.of());
+	}
+
+	public static Optional<Site> find(Village village, LevelDefinition level, int buffer, List<Template> rotations,
+			Set<Pos> network, int maxTries, Collection<Village> villages) {
 		Set<Pos> roadColumns = new HashSet<>();
 		network.forEach(p -> roadColumns.add(new Pos(p.x(), 0, p.z())));
 		List<Pos> roads = network.stream()
@@ -42,7 +48,8 @@ public final class SiteSearch {
 					Pos origin = entrance.offset(-template.entrance().x(), -template.entrance().y(),
 						-template.entrance().z());
 					PlacedTemplate placed = template.at(origin);
-					if (valid(village, level, buffer, network, roadColumns, placed)) {
+					if (valid(village, level, buffer, network, roadColumns, placed)
+							&& !PlacementValidator.overlapsOtherVillage(village, villages, placed.footprint(), buffer)) {
 						return Optional.of(new Site(origin, rotation, placed));
 					}
 				}

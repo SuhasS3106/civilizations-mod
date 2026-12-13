@@ -94,6 +94,19 @@ class SiteSearchTest {
 	}
 
 	@Test
+	void skipsSitesThatOverlapAnotherVillage() {
+		Village own = village(48);
+		Set<Pos> network = road(12);
+		SiteSearch.Site first = SiteSearch.find(own, LEVEL, BUFFER, rotations(), network, 2000).orElseThrow();
+		Village other = new Village(2, "Birchwood", new Pos(500, 65, 500), 2L);
+		other.buildings.add(new Building(other.newId(), Building.HOUSE, 1, first.origin(), 0,
+			first.placed().footprint(), false, 2, 0));
+		SiteSearch.Site next = SiteSearch.find(own, LEVEL, BUFFER, rotations(), network, 2000, List.of(own, other))
+			.orElseThrow();
+		assertTrue(columns(next.placed().footprint()).stream().noneMatch(columns(first.placed().footprint())::contains));
+	}
+
+	@Test
 	void outsideRadiusIsRejected() {
 		assertEquals(Optional.empty(), SiteSearch.find(village(3), LEVEL, BUFFER, rotations(), road(10), 2000));
 	}
