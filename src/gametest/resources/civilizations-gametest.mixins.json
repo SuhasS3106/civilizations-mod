@@ -1,0 +1,13 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "io.github.suhass3106.civilizations.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": [
+		"DiscardPendingWritesMixin",
+		"SkipWorldSaveMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

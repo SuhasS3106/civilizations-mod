@@ -28,6 +28,7 @@
 			"io.github.suhass3106.civilizations.command.GrowthCommandsGameTest"
 		]
 	},
+	"mixins": ["civilizations-gametest.mixins.json"],
 	"depends": {
 		"civilizations": "*"
 	}

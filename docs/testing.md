@@ -29,10 +29,10 @@ A filter that matches no test makes the run fail with "found no tests".
 
 ## Timings
 
-The server needs about 100 seconds to save the world when it stops. This time is the same for a filtered run and for a full run. The cause is slow region file writes on this machine. The tests themselves need 3 to 30 seconds.
+Before ADR 0012, the server needed up to 100 seconds to write the world when it stopped. Two mixins in the `gametest` source set now discard the world writes. See ADR 0012. Shutdown takes 2 to 3 seconds. The tests themselves need 3 to 30 seconds. Times change when other Gradle or game-test runs use the disk at the same time.
 
-| Run | Time |
-|---|---|
-| `build` with no change | 4 to 7 seconds |
-| Full `runGameTest` | 3 to 4.5 minutes |
-| Filtered `runGameTest` (6 tests) | 1 to 1.7 minutes |
+| Run | Before | After |
+|---|---|---|
+| `build` with no change | 4 to 7 seconds | 4 to 7 seconds |
+| Full `runGameTest` | 3 to 4.5 minutes | not measured yet |
+| Filtered `runGameTest` (6 tests) | 1 to 1.7 minutes (one run: 25 seconds) | about 20 seconds |
