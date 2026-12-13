@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Mood;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.construction.JobStage;
 import java.util.Arrays;
 import java.util.List;
@@ -52,7 +53,10 @@ public sealed interface ViewPart {
 			Optional<NextLevel> next, boolean upgradable) {
 	}
 
-	record BuildPart(List<CatalogueEntry> catalogue, List<JobRow> jobs, List<BuildingRow> buildings)
+	record GrowthRow(boolean on, Optional<Need> need, Optional<Integer> jobId, long reserve) {
+	}
+
+	record BuildPart(List<CatalogueEntry> catalogue, List<JobRow> jobs, List<BuildingRow> buildings, GrowthRow growth)
 			implements ViewPart {
 	}
 

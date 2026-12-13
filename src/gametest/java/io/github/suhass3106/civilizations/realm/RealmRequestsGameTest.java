@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.realm;
 
 import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
+import io.github.suhass3106.civilizations.network.RealmPayloads.SetAutoGrowth;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetJobOverride;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetJobTarget;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetTaxRate;
@@ -138,6 +139,28 @@ public final class RealmRequestsGameTest {
 		} finally {
 			forget(context);
 		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void setAutoGrowthUsesTheRuledVillage(GameTestHelper context) {
+		ServerPlayer player = MockPlayers.make(context);
+		Village village = rule(context, player);
+		try {
+			context.assertTrue(RealmRequests.setAutoGrowth(player, new SetAutoGrowth(true)).get().ok(), "accepted");
+			context.assertTrue(village.autoGrowth, "growth on");
+		} finally {
+			forget(context);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void nonRulerSetAutoGrowthIsRefused(GameTestHelper context) {
+		ServerPlayer player = MockPlayers.make(context);
+		assertRefused(context, RealmRequests.setAutoGrowth(player, new SetAutoGrowth(true)),
+			"civilizations.message.no_village");
+		forget(context);
 		context.succeed();
 	}
 

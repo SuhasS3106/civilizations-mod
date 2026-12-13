@@ -103,3 +103,9 @@ Commit: see `git log` for `fix(economy): every village of a ruler can be a seat`
 - [ ] Kill a citizen. Run `/civ citizen list`. Expected: the line ends with "body dead".
 - [ ] Go far from a village with a missing citizen body. Run `/civ citizen list`. Expected: "missing, spawn area not loaded", and no chunk loads (no lag spike).
 - [ ] Trade with a villager in a village. Expected: reputation rises (check with `/civ reputation` if present).
+
+## Growth switch in the royal view (queue 2)
+
+Commit: see `git log` for `feat(realm): growth row and SetAutoGrowth request`.
+
+- [ ] There is no widget yet (see `docs/issues.md`). After the widget exists: open the royal screen, Build section. The switch changes the state, and `/civ growth status` agrees.

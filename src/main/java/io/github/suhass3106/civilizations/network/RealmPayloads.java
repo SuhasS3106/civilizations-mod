@@ -145,6 +145,18 @@ public final class RealmPayloads {
 		}
 	}
 
+	public record SetAutoGrowth(boolean on) implements CustomPacketPayload {
+		public static final Type<SetAutoGrowth> TYPE = typeOf("set_auto_growth");
+		public static final StreamCodec<RegistryFriendlyByteBuf, SetAutoGrowth> CODEC = StreamCodec.of(
+			(buf, p) -> buf.writeBoolean(p.on()),
+			buf -> new SetAutoGrowth(buf.readBoolean()));
+
+		@Override
+		public Type<SetAutoGrowth> type() {
+			return TYPE;
+		}
+	}
+
 	public record BuildRequest(String definitionId) implements CustomPacketPayload {
 		public static final Type<BuildRequest> TYPE = typeOf("build_request");
 		public static final StreamCodec<RegistryFriendlyByteBuf, BuildRequest> CODEC = StreamCodec.of(
@@ -275,6 +287,7 @@ public final class RealmPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(SetJobTarget.TYPE, SetJobTarget.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetJobOverride.TYPE, SetJobOverride.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetTaxRate.TYPE, SetTaxRate.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SetAutoGrowth.TYPE, SetAutoGrowth.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(BuildRequest.TYPE, BuildRequest.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(UpgradeRequest.TYPE, UpgradeRequest.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(DemolishRequest.TYPE, DemolishRequest.CODEC);

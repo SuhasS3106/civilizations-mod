@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
 import io.github.suhass3106.civilizations.network.RealmPayloads.BuildRequest;
 import io.github.suhass3106.civilizations.network.RealmPayloads.DemolishRequest;
+import io.github.suhass3106.civilizations.network.RealmPayloads.SetAutoGrowth;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetJobOverride;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetJobTarget;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetTaxRate;
@@ -41,6 +42,8 @@ public final class RealmRequests {
 			reply(c.player(), setJobOverride(c.player(), p)));
 		ServerPlayNetworking.registerGlobalReceiver(SetTaxRate.TYPE, (p, c) ->
 			reply(c.player(), setTaxRate(c.player(), p)));
+		ServerPlayNetworking.registerGlobalReceiver(SetAutoGrowth.TYPE, (p, c) ->
+			reply(c.player(), setAutoGrowth(c.player(), p)));
 		ServerPlayNetworking.registerGlobalReceiver(BuildRequest.TYPE, (p, c) ->
 			reply(c.player(), build(c.player(), p)));
 		ServerPlayNetworking.registerGlobalReceiver(UpgradeRequest.TYPE, (p, c) ->
@@ -115,6 +118,13 @@ public final class RealmRequests {
 			double clamped = Math.clamp(request.rate(), 0, Taxes.MAX_TAX_RATE);
 			village.taxRate = Math.round(clamped * TAX_STEPS_PER_UNIT) / (double) TAX_STEPS_PER_UNIT;
 			return done();
+		});
+	}
+
+	public static Optional<ActionResult> setAutoGrowth(ServerPlayer player, SetAutoGrowth request) {
+		return withVillage(player, village -> {
+			village.autoGrowth = request.on();
+			return new ActionResult(true, request.on() ? "civilizations.growth.on" : "civilizations.growth.off", List.of());
 		});
 	}
 

@@ -40,7 +40,7 @@ public final class RealmViews {
 		return new RealmView(
 			header(village, era, config),
 			citizens(village, config),
-			buildPart(village, definitions, byId),
+			buildPart(village, config, definitions, byId),
 			treasury(village, config, seatIsBell, day),
 			new ViewPart.ApprovalPart(village.approval.value(), ApprovalBreakdown.of(village.approval, config),
 				config.strikeThreshold(), config.emigrationThreshold()),
@@ -77,7 +77,7 @@ public final class RealmViews {
 			Mood.of(c, village, config), Optional.ofNullable(c.homeBuildingId));
 	}
 
-	private static ViewPart.BuildPart buildPart(Village village, Collection<BuildingDefinition> definitions,
+	private static ViewPart.BuildPart buildPart(Village village, SimConfig config, Collection<BuildingDefinition> definitions,
 			Map<String, BuildingDefinition> byId) {
 		List<ViewPart.CatalogueEntry> catalogue = definitions.stream()
 			.sorted(Comparator.comparing(BuildingDefinition::id))
@@ -88,7 +88,9 @@ public final class RealmViews {
 			.sorted(Comparator.comparingInt(Building::id))
 			.map(b -> buildingRow(village, b, byId.get(b.definitionId())))
 			.toList();
-		return new ViewPart.BuildPart(catalogue, jobs, buildings);
+		ViewPart.GrowthRow growth = new ViewPart.GrowthRow(village.autoGrowth, Optional.ofNullable(village.need),
+			Optional.ofNullable(village.growthJobId), config.growthReserve());
+		return new ViewPart.BuildPart(catalogue, jobs, buildings, growth);
 	}
 
 	private static ViewPart.CatalogueEntry entry(Village village, BuildingDefinition definition, LevelDefinition level) {

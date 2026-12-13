@@ -19,6 +19,10 @@ See `docs/audit-2026-12-12.md` for the scenarios.
 - **Clock jump:** A forward jump of the overworld clock (`/time add`) runs all missed simulation steps in one tick, with no limit. The server can stop on the watchdog. Limit the forward step in `SimClock.simTime`. (any)
 - **Other villages:** Placement checks only the buildings and jobs of the ruled village. A ruler can build over the buildings of a near village. Reject overlaps with any other village. (any)
 
+## Royal screen growth row has no client widget
+
+The view model (`BuildPart.growth`) and the `SetAutoGrowth` request exist and have tests. The Build section does not show them yet. Add the switch, the `Needs:` line and the `planned by the village` label in `BuildSection` and `build.xml`, with theme tokens only. See plan 7 task 6.
+
 ## Trader job target has no trade rule
 
 A TRADER job target fills with any citizen that is not a nitwit, also with no trade data. The trader earns the levy with no trades. The royal screen shows the trader target as read-only until the author decides the rule.
