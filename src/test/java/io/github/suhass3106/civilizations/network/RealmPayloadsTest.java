@@ -1,0 +1,72 @@
+package io.github.suhass3106.civilizations.network;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.BuildingCountRequirement;
+import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
+import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
+import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.construction.WorkItem;
+import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import io.github.suhass3106.civilizations.ui.view.RealmView;
+import io.github.suhass3106.civilizations.ui.view.RealmViews;
+import io.github.suhass3106.civilizations.ui.view.ViewPart;
+import io.netty.buffer.Unpooled;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.network.FriendlyByteBuf;
+import org.junit.jupiter.api.Test;
+
+class RealmPayloadsTest {
+	private static RealmView view() {
+		List<BuildingDefinition> definitions = List.of(
+			new BuildingDefinition(Building.HOUSE, "housing", List.of(
+				new LevelDefinition("house", List.of(new CoinsCost(30)), List.of(),
+					new Effects(4, 0, 0, 0, false, 0))), 1),
+			new BuildingDefinition(Building.TOWN_HALL, "government", List.of(
+				new LevelDefinition("hall", List.of(new CoinsCost(50)), List.of(), new Effects(0, 0, 0, 40, true, 0)),
+				new LevelDefinition("hall2", List.of(new CoinsCost(100)),
+					List.of(new BuildingCountRequirement(Building.HOUSE, 2)), new Effects(0, 0, 0, 60, true, 0))), 2));
+		Village v = new Village(1, "Ashford", new Pos(0, 64, 0), 42L);
+		v.status = Village.Status.RULED;
+		v.buildRadius = 40;
+		v.treasury.deposit(200);
+		Building house = new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0,
+			Set.of(new Pos(5, 64, 5), new Pos(6, 64, 6)), false, 4, 0);
+		v.buildings.add(house);
+		v.buildings.add(new Building(v.newId(), Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0,
+			Set.of(new Pos(0, 64, 0)), false, 0, 0));
+		Citizen citizen = new Citizen(v.newId(), "Ada", false, false);
+		citizen.job = Job.BUILDER;
+		v.citizens.add(citizen);
+		v.jobTargets.put(Job.BUILDER, 1);
+		v.constructionQueue.add(new ConstructionJob(9, ConstructionJob.Type.UPGRADE, house, Effects.NONE,
+			List.of(new WorkItem(WorkKind.PLACE, new Pos(1, 65, 1), "minecraft:stone", 1.0))));
+		v.log("civilizations:house finished");
+		byte[] colours = new byte[9];
+		colours[4] = 42;
+		ViewPart.MapPart map = new ViewPart.MapPart(3, -1, -1, 3, colours);
+		return RealmViews.build(v, "medieval", SimConfig.defaults(), definitions, true,
+			List.of(new ViewPart.Marker(2, 3, Job.BUILDER)), map, 3);
+	}
+
+	@Test
+	void deltaRoundTrips() {
+		RealmView view = view();
+		FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+		RealmPartCodec.writeAll(buf, view.parts());
+		List<ViewPart> read = RealmPartCodec.readAll(buf);
+		assertEquals(view.parts(), read);
+		assertArrayEquals(view.map().colours(), ((ViewPart.MapPart) read.get(6)).colours());
+		assertEquals(0, buf.readableBytes());
+	}
+}
