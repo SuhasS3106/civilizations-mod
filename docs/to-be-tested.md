@@ -109,3 +109,12 @@ Commit: see `git log` for `fix(economy): every village of a ruler can be a seat`
 Commit: see `git log` for `feat(realm): growth row and SetAutoGrowth request`.
 
 - [ ] There is no widget yet (see `docs/issues.md`). After the widget exists: open the royal screen, Build section. The switch changes the state, and `/civ growth status` agrees.
+
+## Entrance, jobs, reputation and time decisions (queue 3)
+
+- [ ] Place a town hall: lay a path along the front of the hall site and extend it to the west edge. Expected: the ghost is valid and the order is accepted. Upgrade the hall to level 2. Expected: the upgrade is accepted on the same path.
+- [ ] Place a warehouse and a train station in the same way. Expected: the same result.
+- [ ] Rule a village with only children or traders and with growth on. Expected: growth builds no field.
+- [ ] Run `/civ citizen job <id> trader` for a citizen that was never a villager with a trade. Expected: the red message "only a citizen with trade offers can be a trader".
+- [ ] Open a chest next to a hopper that drains it, and close it with no take. Expected: no reputation loss. Take an item by hand. Expected: reputation loss.
+- [ ] Run `/gamerule advance_time false`. Wait for 2 game minutes, with a ruled village. Expected: the daily step does not run yet, but `/civ time advance 1 days` and normal ticks move the simulation clock (the debug overlay time still counts).

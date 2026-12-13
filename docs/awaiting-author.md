@@ -43,3 +43,13 @@ The train station has no effect yet, because the mod has no transport rule. Buff
 ## Entrance marker of the new templates
 
 All new templates put the entrance marker at the corner `(0, 1, 0)`, behind the building. The door is on the other side. A player must put the road at the back corner of the hall to place it. This is the most probable reason why the author could not place the town hall near a path. The code follows ADR 0003, so it is correct. The agent did not move the markers, because the templates are the art of the author. Decide where each marker goes. ADR 0003 also asks for the same entrance at all levels of a building. The hall doors are at different cells in each level.
+
+## Decided on 2026-12-13 (author away: "go ahead with all the best decisions")
+
+The agent decided these questions. Each has an ADR. The author can still change them.
+
+1. Entrance marker of the new templates: the marker is at the front row of level 1, in the column x = 0, at the same cell in all levels. See ADR 0020. This closes the section "Entrance marker of the new templates".
+2. FOOD need with no farmer: growth skips the FOOD need when no living adult non-trader citizen exists. See ADR 0021. This closes the section "Plan 7, open question".
+3. Trader rule: a TRADER slot fills only with a citizen that has trade data. See ADR 0022.
+4. Container rule: only a player take costs reputation. A hopper drain costs nothing. See ADR 0023.
+5. Daylight gamerule: the simulation follows server ticks when `advance_time` is off. See ADR 0024.
