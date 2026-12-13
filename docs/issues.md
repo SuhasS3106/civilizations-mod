@@ -17,7 +17,7 @@
 See `docs/audit-2026-12-12.md` for the scenarios.
 
 - **Clock jump:** Closed. `Simulation.advanceAtMostOneDay` limits the forward step to one day per tick, and the rest catches up on later ticks (ADR 0025).
-- **Other villages:** Placement checks only the buildings and jobs of the ruled village. A ruler can build over the buildings of a near village. Reject overlaps with any other village. (any)
+- **Other villages:** Closed. `PlacementValidator.overlapsOtherVillage` rejects a footprint that overlaps a building, a job or the centre of any other village. `PlacementService.evaluate` adds `OTHER_VILLAGE`, and `PlacementValidatorTest` and `PlacementGameTest` cover it.
 
 ## Royal screen client shortcuts
 
