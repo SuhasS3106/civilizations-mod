@@ -381,7 +381,7 @@ public final class CivCommands {
 			.orElseThrow(() -> new Refusal(Component.translatable("civilizations.command.no_citizen", id)));
 		Job job = jobName.equals("auto") ? null : Job.valueOf(jobName.toUpperCase(Locale.ROOT));
 		if (job != null && !JobAssigner.allowed(citizen, job)) {
-			throw new Refusal(Component.translatable("civilizations.command.nitwit_trader"));
+			throw new Refusal(Component.translatable("civilizations.command.no_trade_data"));
 		}
 		citizen.jobOverride = job;
 		JobAssigner.assign(village);

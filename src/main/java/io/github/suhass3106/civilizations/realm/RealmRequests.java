@@ -102,7 +102,7 @@ public final class RealmRequests {
 				return BuildActions.fail("civilizations.message.no_citizen");
 			}
 			if (request.job().isPresent() && !JobAssigner.allowed(citizen.get(), request.job().get())) {
-				return BuildActions.fail("civilizations.message.nitwit_trader");
+				return BuildActions.fail("civilizations.message.no_trade_data");
 			}
 			citizen.get().jobOverride = request.job().orElse(null);
 			JobAssigner.assign(village);

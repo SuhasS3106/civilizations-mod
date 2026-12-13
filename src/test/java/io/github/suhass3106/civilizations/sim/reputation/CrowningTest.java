@@ -71,6 +71,7 @@ class CrowningTest {
 		v.heroes.add(player);
 		Citizen trader = new Citizen(5, "Ivo", false, false);
 		trader.job = io.github.suhass3106.civilizations.sim.Job.TRADER;
+		trader.tradeData = "{xp:3}";
 		Crowning.crown(s, v, player, List.of(trader), config);
 		new io.github.suhass3106.civilizations.sim.Simulation(config).advance(s, 24000);
 		assertEquals(io.github.suhass3106.civilizations.sim.Job.TRADER, v.citizens.get(0).job);
