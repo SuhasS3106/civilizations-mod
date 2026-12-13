@@ -37,7 +37,7 @@
 	"civilizations.building.warehouse": "Warehouse",
 	"civilizations.building.train_station": "Train station",
 	"civilizations.placement.title": "%s L%s — %s crowns",
-	"civilizations.placement.keys": "%s rotate · %s confirm · %s cancel",
+	"civilizations.placement.keys": "%s rotate (Shift+%s back) · %s confirm · %s cancel",
 	"civilizations.placement.checking": "Checking position",
 	"civilizations.placement.valid": "Valid position",
 	"civilizations.placement.demolish": "Overlaps %s building(s): press %s again to demolish (%s crowns, approval −%s)",

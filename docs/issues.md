@@ -8,7 +8,7 @@
 
 ## Open items from plan 3
 
-- **Ghost render:** The ghost draws tinted translucent cubes for every exposed template face, not the translucent block models. Switch to block models when the 26.2 render API for tinted translucent block parts is clear. (plan 5 or later)
+- **Upgrades grow over the road:** The entrance of each level is now its own front stair. Higher levels of the town hall, warehouse and train station grow toward the front, so the new footprint can cover the road at the old stairs. `PlacementValidator.validateUpgrade` refuses the upgrade with `NOT_ON_ROAD` when the new stairs do not touch the road, but it does not refuse a footprint that covers road blocks. Decide if an upgrade must keep the road free, or if the levels must grow to the back. (any)
 - **Placement HUD:** The HUD takes the demolition cost and approval drop from the start payload. A config change takes effect at the next server start. (any)
 - **Legacy scan test:** `LegacyScan.pieces` has no automated test with a real village. `/place structure` does not record structure references, so the scan cannot find that village. Check it by hand with `/civ crown` in a generated village, or add a test with a generated world. (any)
 

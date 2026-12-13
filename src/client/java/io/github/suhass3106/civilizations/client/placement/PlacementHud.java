@@ -41,7 +41,8 @@ public final class PlacementHud {
 		graphics.text(font, Component.translatable("civilizations.placement.title", name(start), start.level(),
 			start.cost()), X, Y, WHITE);
 		graphics.text(font, Component.translatable("civilizations.placement.keys",
-			CivKeys.ROTATE.getTranslatedKeyMessage(), CivKeys.CONFIRM.getTranslatedKeyMessage(),
+			CivKeys.ROTATE.getTranslatedKeyMessage(), CivKeys.ROTATE.getTranslatedKeyMessage(),
+			CivKeys.CONFIRM.getTranslatedKeyMessage(),
 			CivKeys.CANCEL.getTranslatedKeyMessage()), X, Y + LINE_HEIGHT, WHITE);
 		Optional<PlacementVerdict> verdict = session.currentVerdict();
 		Component status;

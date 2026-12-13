@@ -30,7 +30,7 @@ key > minecraft:spruce_door[facing=north,half=upper,hinge=left]
 key ? minecraft:spruce_door[facing=north,half=upper,hinge=right]
 key A minecraft:spruce_planks
 key B minecraft:spruce_slab[type=bottom]
-key ! @entrance
+key ! minecraft:deepslate_brick_stairs[facing=north,half=bottom] @entrance
 layer 0
 ...............
 .4444444444444.
@@ -57,10 +57,10 @@ layer 1
 ..4AAAAAAAAA4..
 ..4AAAAAAAAA4..
 ..)4444)4444)..
-!.AAAAAAAAAAA..
 ..AAAAAAAAAAA..
 ..AAAAAAAAAAA..
-.....22222.....
+..AAAAAAAAAAA..
+.....22!22.....
 layer 2
 ...............
 ...............

@@ -5,17 +5,19 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.suhass3106.civilizations.construction.TemplateTransform;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementStart;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementVerdict;
-import io.github.suhass3106.civilizations.network.CivPayloads.TemplateBlock;
 import io.github.suhass3106.civilizations.sim.Pos;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
+import io.github.suhass3106.civilizations.sim.placement.EntranceSide;
+import io.github.suhass3106.civilizations.world.Positions;
 import java.util.Optional;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
 
 public final class GhostRenderer {
@@ -30,19 +32,13 @@ public final class GhostRenderer {
 	private static final float DASH = 0.5F;
 	private static final float GROUND_OFFSET = 1.02F;
 
-	private static final int[][] NEIGHBOURS = {{0, 1, 0}, {0, -1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
-	private static final float[][] FACES = {
-		{0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0},
-		{0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1},
-		{0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0},
-		{0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1},
-		{0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0},
-		{1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1}
-	};
+	private static final float ARROW_START = 0.5F;
+	private static final float ARROW_TIP = 1.5F;
+	private static final float ARROW_HEAD = 0.4F;
+	private static final float ARROW_HALF_WIDTH = 0.3F;
 
-	private static PlacementStart meshStart;
-	private static int meshRotation = -1;
-	private static float[] mesh = new float[0];
+	private static final GhostMesh MESH = new GhostMesh();
+	private static final RenderType BLOCKS = RenderTypes.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
 
 	private GhostRenderer() {
 	}
@@ -58,7 +54,7 @@ public final class GhostRenderer {
 		}
 		PlacementStart start = session.start();
 		int rotation = session.rotation();
-		float[] quads = meshFor(start, rotation);
+		float[] vertices = MESH.vertices(start, rotation);
 		Optional<PlacementVerdict> verdict = session.currentVerdict();
 		int fill = session.armed() ? AMBER : verdict.map(v -> v.problems().isEmpty() ? GREEN : RED).orElse(PENDING);
 		int entranceColour = verdict
@@ -71,16 +67,42 @@ public final class GhostRenderer {
 		PoseStack pose = context.poseStack();
 		pose.pushPose();
 		pose.translate(origin.getX() - camera.x, origin.getY() - camera.y, origin.getZ() - camera.z);
-		context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.debugQuads(), (p, consumer) -> {
-			for (int i = 0; i < quads.length; i += 3) {
-				consumer.addVertex(p, quads[i], quads[i + 1], quads[i + 2]).setColor(fill);
-			}
-		});
+		Optional<Pos> outward = EntranceSide.outward(TemplateTransform.footprint(start.size(), rotation),
+			Positions.toPos(entrance));
+		context.submitNodeCollector().submitCustomGeometry(pose, BLOCKS, (p, consumer) -> blocks(p, consumer, vertices, fill));
 		context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.lines(), (p, consumer) -> {
 			dashedRectangle(p, consumer, bounds, start.buffer());
 			box(p, consumer, entrance, entranceColour);
+			outward.ifPresent(side -> arrow(p, consumer, entrance, side, entranceColour));
 		});
 		pose.popPose();
+	}
+
+	private static void blocks(PoseStack.Pose pose, VertexConsumer consumer, float[] vertices, int fill) {
+		for (int i = 0; i < vertices.length; i += GhostMesh.FLOATS_PER_VERTEX) {
+			consumer.addVertex(pose, vertices[i], vertices[i + 1], vertices[i + 2])
+				.setColor(fill)
+				.setUv(vertices[i + 3], vertices[i + 4])
+				.setOverlay(OverlayTexture.NO_OVERLAY)
+				.setLight(LightCoordsUtil.FULL_BRIGHT)
+				.setNormal(pose, vertices[i + 5], vertices[i + 6], vertices[i + 7]);
+		}
+	}
+
+	private static void arrow(PoseStack.Pose pose, VertexConsumer consumer, BlockPos entrance, Pos side, int colour) {
+		float cx = entrance.getX() + 0.5F;
+		float cz = entrance.getZ() + 0.5F;
+		float dx = side.x();
+		float dz = side.z();
+		float tipX = cx + dx * ARROW_TIP;
+		float tipZ = cz + dz * ARROW_TIP;
+		float backX = tipX - dx * ARROW_HEAD;
+		float backZ = tipZ - dz * ARROW_HEAD;
+		line(pose, consumer, cx + dx * ARROW_START, GROUND_OFFSET, cz + dz * ARROW_START, tipX, GROUND_OFFSET, tipZ, colour);
+		line(pose, consumer, tipX, GROUND_OFFSET, tipZ, backX + dz * ARROW_HALF_WIDTH, GROUND_OFFSET,
+			backZ + dx * ARROW_HALF_WIDTH, colour);
+		line(pose, consumer, tipX, GROUND_OFFSET, tipZ, backX - dz * ARROW_HALF_WIDTH, GROUND_OFFSET,
+			backZ - dx * ARROW_HALF_WIDTH, colour);
 	}
 
 	private static float[] bounds(PlacementStart start, int rotation) {
@@ -90,35 +112,6 @@ public final class GhostRenderer {
 		float minZ = footprint.stream().mapToInt(Pos::z).min().orElse(0);
 		float maxZ = footprint.stream().mapToInt(Pos::z).max().orElse(0) + 1;
 		return new float[] {minX, minZ, maxX, maxZ};
-	}
-
-	private static float[] meshFor(PlacementStart start, int rotation) {
-		if (start != meshStart || rotation != meshRotation) {
-			Set<BlockPos> blocks = new HashSet<>();
-			for (TemplateBlock block : start.blocks()) {
-				blocks.add(TemplateTransform.rotate(block.pos(), rotation));
-			}
-			List<Float> out = new ArrayList<>();
-			for (BlockPos block : blocks) {
-				for (int face = 0; face < FACES.length; face++) {
-					int[] n = NEIGHBOURS[face];
-					if (!blocks.contains(block.offset(n[0], n[1], n[2]))) {
-						for (int v = 0; v < 12; v += 3) {
-							out.add(block.getX() + FACES[face][v]);
-							out.add(block.getY() + FACES[face][v + 1]);
-							out.add(block.getZ() + FACES[face][v + 2]);
-						}
-					}
-				}
-			}
-			mesh = new float[out.size()];
-			for (int i = 0; i < mesh.length; i++) {
-				mesh[i] = out.get(i);
-			}
-			meshStart = start;
-			meshRotation = rotation;
-		}
-		return mesh;
 	}
 
 	private static void dashedRectangle(PoseStack.Pose pose, VertexConsumer consumer, float[] bounds, int buffer) {

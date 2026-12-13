@@ -5,9 +5,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
@@ -19,6 +21,13 @@ public final class TemplateBaker {
 	public static final String ENTRANCE_KEY = "@entrance";
 	public static final String ENTRANCE_METADATA = "entrance";
 	private static final String ENTRANCE_STATE = "minecraft:structure_block[mode=data]";
+	private static final String MARKED_SUFFIX = " " + ENTRANCE_KEY;
+
+	private enum Kind {
+		BLOCK,
+		MARKER,
+		MARKED_BLOCK
+	}
 
 	private TemplateBaker() {
 	}
@@ -53,7 +62,10 @@ public final class TemplateBaker {
 		Map<String, Integer> palette = new LinkedHashMap<>();
 		List<int[]> placed = new ArrayList<>();
 		List<Integer> placedState = new ArrayList<>();
-		List<Boolean> placedEntrance = new ArrayList<>();
+		List<Kind> placedKind = new ArrayList<>();
+		Set<String> filled = new HashSet<>();
+		int[] entrancePos = null;
+		int entranceLine = 0;
 		int layer = -1;
 		int row = 0;
 		int entrances = 0;
@@ -109,12 +121,22 @@ public final class TemplateBaker {
 					if (state == null) {
 						throw error(file, lineNumber, "unknown character '" + c + "'");
 					}
-					boolean entrance = state.equals(ENTRANCE_KEY);
-					entrances += entrance ? 1 : 0;
-					String stored = entrance ? ENTRANCE_STATE : state;
+					boolean marker = state.equals(ENTRANCE_KEY);
+					boolean markedBlock = state.endsWith(MARKED_SUFFIX);
+					boolean entrance = marker || markedBlock;
+					if (entrance) {
+						entrances++;
+						entrancePos = new int[] {x, layer, row};
+						entranceLine = lineNumber;
+					}
+					String stored = marker ? ENTRANCE_STATE
+						: markedBlock ? state.substring(0, state.length() - MARKED_SUFFIX.length()).trim() : state;
+					if (!marker) {
+						filled.add(x + "," + row);
+					}
 					placed.add(new int[] {x, layer, row});
 					placedState.add(palette.computeIfAbsent(stored, s -> palette.size()));
-					placedEntrance.add(entrance);
+					placedKind.add(marker ? Kind.MARKER : markedBlock ? Kind.MARKED_BLOCK : Kind.BLOCK);
 				}
 				row++;
 			}
@@ -129,11 +151,25 @@ public final class TemplateBaker {
 		if (entrances != 1) {
 			throw error(file, lineNumber, "needs exactly one " + ENTRANCE_KEY + ", found " + entrances);
 		}
-		return assemble(size, palette, placed, placedState, placedEntrance);
+		if (!onOuterEdge(size, filled, entrancePos[0], entrancePos[2])) {
+			throw error(file, entranceLine, "the entrance must be on the outer edge of the building");
+		}
+		return assemble(size, palette, placed, placedState, placedKind);
+	}
+
+	private static boolean onOuterEdge(int[] size, Set<String> filled, int x, int z) {
+		int[][] sides = {{x + 1, z}, {x - 1, z}, {x, z + 1}, {x, z - 1}};
+		for (int[] side : sides) {
+			boolean outside = side[0] < 0 || side[0] >= size[0] || side[1] < 0 || side[1] >= size[2];
+			if (outside || !filled.contains(side[0] + "," + side[1])) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static CompoundTag assemble(int[] size, Map<String, Integer> palette, List<int[]> placed,
-			List<Integer> placedState, List<Boolean> placedEntrance) {
+			List<Integer> placedState, List<Kind> placedKind) {
 		CompoundTag root = new CompoundTag();
 		root.put("size", intList(size));
 		ListTag paletteTag = new ListTag();
@@ -144,10 +180,14 @@ public final class TemplateBaker {
 			CompoundTag block = new CompoundTag();
 			block.put("pos", intList(placed.get(i)));
 			block.putInt("state", placedState.get(i));
-			if (placedEntrance.get(i)) {
+			if (placedKind.get(i) == Kind.MARKER) {
 				CompoundTag nbt = new CompoundTag();
 				nbt.putString("id", "minecraft:structure_block");
 				nbt.putString("mode", "DATA");
+				nbt.putString("metadata", ENTRANCE_METADATA);
+				block.put("nbt", nbt);
+			} else if (placedKind.get(i) == Kind.MARKED_BLOCK) {
+				CompoundTag nbt = new CompoundTag();
 				nbt.putString("metadata", ENTRANCE_METADATA);
 				block.put("nbt", nbt);
 			}
