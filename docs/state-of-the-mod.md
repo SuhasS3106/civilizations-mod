@@ -79,7 +79,7 @@ Sources: `docs/issues.md`, `docs/audit-2026-12-12.md`, `docs/review-log.md`, `do
 - Builder reach may miss high roof items. The reach is measured from the feet (3.5 blocks). Not confirmed.
 - Rare `BehaviourGameTest` stall. The likely cause was fixed in `ForcedChunks` (see `docs/issues.md`). Check it again if a stall shows.
 - Build guard for `runGameTest` uses a string match. The guard does not fail when the match finds nothing.
-- Save path is built by hand in `CivSavedData.load`.
+- (done) save path in `CivSavedData.saveFile`.
 - Deprecated `makeMockServerPlayerInLevel` in game test files. A warning only.
 
 ### 5.3 Test harness
