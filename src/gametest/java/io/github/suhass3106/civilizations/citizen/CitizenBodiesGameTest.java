@@ -127,13 +127,15 @@ public final class CitizenBodiesGameTest {
 		BlockPos head = context.absolutePos(new BlockPos(12, 1, 12));
 		BlockPos foot = head.relative(Direction.SOUTH);
 		ServerLevel level = context.getLevel();
-		level.setBlock(foot, bed("foot"), 3);
-		level.setBlock(head, bed("head"), 3);
-		Pos origin = new Pos(head.getX() - 1, head.getY(), head.getZ() - 1);
-		Set<Pos> footprint = Set.of(new Pos(head.getX(), head.getY(), head.getZ()),
-			new Pos(foot.getX(), foot.getY(), foot.getZ()));
-		village.buildings.add(new Building(village.newId(), Building.HOUSE, 1, origin, 0, footprint, false, 1, 0));
-		citizen.homeBuildingId = village.buildings.get(village.buildings.size() - 1).id();
+		context.runAfterDelay(10, () -> {
+			level.setBlock(foot, bed("foot"), 3);
+			level.setBlock(head, bed("head"), 3);
+			Pos origin = new Pos(head.getX() - 1, head.getY(), head.getZ() - 1);
+			Set<Pos> footprint = Set.of(new Pos(head.getX(), head.getY(), head.getZ()),
+				new Pos(foot.getX(), foot.getY(), foot.getZ()));
+			village.buildings.add(new Building(village.newId(), Building.HOUSE, 1, origin, 0, footprint, false, 1, 0));
+			citizen.homeBuildingId = village.buildings.get(village.buildings.size() - 1).id();
+		});
 		context.runAfterDelay(100, () -> context.succeedWhen(() -> {
 			var registered = CivServer.get(level.getServer()).bodies().body(village.id, citizen.id);
 			context.assertTrue(registered.isPresent(), "no body yet");

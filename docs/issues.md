@@ -52,6 +52,8 @@ Fix: the tests never unforce chunks. The runner unforces all chunks at the end o
 
 `LogTestLifecycleMixin` also logs `TESTWAIT` with the chunk status for each test that waits for its chunks. If a hang shows again, read these lines first.
 
-## Two citizen tests fail in full runs
+## Citizen tests that fail in full runs (cause found for the bed test)
 
-`citizen_bodies_game_test_respawns_in_own_bed` fails in most full runs. `citizen_bodies_game_test_missing_body_respawns_after_delay` and `behaviour_game_test_returns_into_village` fail in some. All pass alone. Failure text: `respawns_in_own_bed`: "near the bed" at tick 402. `missing_body_respawns_after_delay`: "no body yet" at tick 402. `returns_into_village`: "distance 16.7" at tick 400. The floors of the citizen tests are 53 blocks wide and overlap their neighbours, so one test can overwrite the blocks of another. Not confirmed. Next step: give each citizen test a floor that does not overlap its neighbours, or put these tests in their own batch.
+Cause of `citizen_bodies_game_test_respawns_in_own_bed`: a neighbour test that starts later runs `TestVillages.floor`, which clears the air above its floor. The floors overlap, so this removed the bed block (the log showed air at the bed position and no bed). Fix: the floor is now 23 blocks wide, and the test places the bed 10 ticks after the start. One full run passed with 173 tests.
+
+Still open: `behaviour_game_test_returns_into_village` ("distance 10.0 at tick 400") and, in one run, five `reputation_game_test` tests ("villages discovered at the bell: was 0") failed in a full run. They pass alone. The cause is probably the same overlap. Next step: give each of these tests a floor that does not overlap its neighbours, or place their blocks after a short delay.
