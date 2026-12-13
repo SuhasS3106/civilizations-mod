@@ -19,9 +19,18 @@ See `docs/audit-2026-12-12.md` for the scenarios.
 - **Clock jump:** A forward jump of the overworld clock (`/time add`) runs all missed simulation steps in one tick, with no limit. The server can stop on the watchdog. Limit the forward step in `SimClock.simTime`. (any)
 - **Other villages:** Placement checks only the buildings and jobs of the ruled village. A ruler can build over the buildings of a near village. Reject overlaps with any other village. (any)
 
-## Royal screen growth row has no client widget
+## Royal screen client shortcuts
 
-The view model (`BuildPart.growth`) and the `SetAutoGrowth` request exist and have tests. The Build section does not show them yet. Add the switch, the `Needs:` line and the `planned by the village` label in `BuildSection` and `build.xml`, with theme tokens only. See plan 7 task 6.
+The royal screen is built in Java with owo components, not in XML templates (owo 0.13 names differ from the plan). `ThemeLintTest` scans the screen sources for literal colours instead of XML. Known gaps against the plan and the visual target:
+
+- The theme has colours only. It has no texture or font tokens, and no placeholder PNGs. Panels are flat colour surfaces.
+- The village card has no villager face. The map and the bars have no icons.
+- The tax control uses minus and plus buttons in steps of 0.05, not a slider.
+- The demolish confirmation shows `Demolish? Click again`, with no coin or approval figure, because the view has no such figures.
+- A part update rebuilds the open section, so a scroll position can jump.
+- The `Crown` button is always disabled, because the screen opens only for a ruler.
+- `Theme` caches per era and does not reload with resource packs.
+- No client game test for screenshots (`enableClientGameTests = false`). See `docs/to-be-tested.md`.
 
 ## Trader job target has no trade rule
 
