@@ -12,15 +12,27 @@ import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import java.time.Duration;
+import net.minecraft.client.gui.components.toasts.Toast.Visibility;
 import net.minecraft.network.chat.Component;
 
 public final class CivToast extends BaseOwoToast<FlowLayout> {
 	private static final String ERA = "medieval";
 	private static final int WIDTH = 200;
-	private static final Duration SHOWN = Duration.ofSeconds(5);
+	private static final long SHOWN_MILLIS = Duration.ofSeconds(5).toMillis();
 
 	private CivToast(Component text) {
-		super(() -> content(text), SHOWN);
+		super(() -> content(text), shownFor(SHOWN_MILLIS));
+	}
+
+	private static VisibilityPredicate<FlowLayout> shownFor(long millis) {
+		long[] firstSeen = {-1};
+		return (toast, ignored) -> {
+			long now = System.currentTimeMillis();
+			if (firstSeen[0] < 0) {
+				firstSeen[0] = now;
+			}
+			return now - firstSeen[0] < millis ? Visibility.SHOW : Visibility.HIDE;
+		};
 	}
 
 	public static CivToast building(BuildingToast toast) {
