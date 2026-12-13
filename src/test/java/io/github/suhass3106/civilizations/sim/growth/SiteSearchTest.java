@@ -1,0 +1,121 @@
+package io.github.suhass3106.civilizations.sim.growth;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.construction.Template;
+import io.github.suhass3106.civilizations.sim.placement.RoadNetwork;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class SiteSearchTest {
+	private static final Pos CENTRE = new Pos(0, 65, 0);
+	private static final int BUFFER = 2;
+	private static final LevelDefinition LEVEL = new LevelDefinition("t/house", List.of(new CoinsCost(20)), List.of(),
+		new Effects(2, 0, 0, 0, false, 0));
+
+	private static Template house() {
+		Set<Pos> footprint = new HashSet<>();
+		for (int x = 0; x < 3; x++) {
+			for (int z = 0; z < 3; z++) {
+				footprint.add(new Pos(x, 0, z));
+			}
+		}
+		return new Template("t/house", Map.of(), footprint, new Pos(1, 1, 0), Optional.empty());
+	}
+
+	private static List<Template> rotations() {
+		Template t = house();
+		return List.of(t, t, t, t);
+	}
+
+	private static Village village(int radius) {
+		Village v = new Village(1, "Ashford", CENTRE, 1L);
+		v.buildRadius = radius;
+		v.treasury.deposit(1000);
+		return v;
+	}
+
+	private static Set<Pos> road(int length) {
+		Set<Pos> road = new HashSet<>();
+		for (int x = 1; x <= length; x++) {
+			road.add(new Pos(x, 64, 0));
+		}
+		return RoadNetwork.connected(CENTRE, road);
+	}
+
+	private static Set<Pos> columns(Set<Pos> positions) {
+		Set<Pos> columns = new HashSet<>();
+		positions.forEach(p -> columns.add(new Pos(p.x(), 0, p.z())));
+		return columns;
+	}
+
+	@Test
+	void findsSiteNextToRoad() {
+		Set<Pos> network = road(10);
+		SiteSearch.Site site = SiteSearch.find(village(48), LEVEL, BUFFER, rotations(), network, 2000).orElseThrow();
+		assertTrue(RoadNetwork.touches(site.placed().entrance(), network));
+		Set<Pos> roadColumns = columns(network);
+		assertTrue(columns(site.placed().footprint()).stream().noneMatch(roadColumns::contains));
+	}
+
+	@Test
+	void nearestRoadFirst() {
+		SiteSearch.Site site = SiteSearch.find(village(48), LEVEL, BUFFER, rotations(), road(12), 2000).orElseThrow();
+		assertEquals(new Pos(4, 65, 1), site.placed().entrance());
+	}
+
+	@Test
+	void skipsCentreAndBuildings() {
+		Village v = village(48);
+		Set<Pos> blocked = new HashSet<>();
+		for (int x = 3; x <= 5; x++) {
+			for (int z = 1; z <= 3; z++) {
+				blocked.add(new Pos(x, 64, z));
+			}
+			for (int z = -3; z <= -1; z++) {
+				blocked.add(new Pos(x, 64, z));
+			}
+		}
+		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(3, 64, 1), 0, blocked, false, 2, 0));
+		SiteSearch.Site site = SiteSearch.find(v, LEVEL, BUFFER, rotations(), road(12), 2000).orElseThrow();
+		assertTrue(site.placed().footprint().stream().noneMatch(p -> p.x() >= 3 && p.x() <= 5));
+		assertTrue(site.placed().entrance().x() > 5);
+	}
+
+	@Test
+	void outsideRadiusIsRejected() {
+		assertEquals(Optional.empty(), SiteSearch.find(village(3), LEVEL, BUFFER, rotations(), road(10), 2000));
+	}
+
+	@Test
+	void triesAreCapped() {
+		Village v = village(48);
+		Set<Pos> network = road(12);
+		SiteSearch.Site unlimited = SiteSearch.find(v, LEVEL, BUFFER, rotations(), network, 100000).orElseThrow();
+		int needed = 1;
+		while (SiteSearch.find(v, LEVEL, BUFFER, rotations(), network, needed).isEmpty()) {
+			needed++;
+		}
+		assertTrue(needed > 20);
+		assertEquals(Optional.empty(), SiteSearch.find(v, LEVEL, BUFFER, rotations(), network, needed - 1));
+		assertEquals(unlimited, SiteSearch.find(v, LEVEL, BUFFER, rotations(), network, needed).orElseThrow());
+	}
+
+	@Test
+	void deterministic() {
+		Set<Pos> network = road(10);
+		assertEquals(SiteSearch.find(village(48), LEVEL, BUFFER, rotations(), network, 2000),
+			SiteSearch.find(village(48), LEVEL, BUFFER, rotations(), network, 2000));
+	}
+}
