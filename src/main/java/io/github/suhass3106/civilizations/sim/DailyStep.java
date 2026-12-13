@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim;
 
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
 import java.util.Comparator;
 import java.util.List;
 
@@ -31,6 +32,10 @@ public final class DailyStep {
 		village.approval.decayEvents();
 		Homes.assign(village);
 		JobAssigner.assign(village);
+		if (village.growthJobId != null && village.constructionQueue.stream().noneMatch(j -> j.id == village.growthJobId)) {
+			village.growthJobId = null;
+		}
+		village.need = GrowthNeeds.need(village, config).orElse(null);
 	}
 
 	private static void growChildren(Village village) {
@@ -63,7 +68,7 @@ public final class DailyStep {
 		return village.citizens.stream().filter(c -> !c.dead).count() * config.foodPerCitizen();
 	}
 
-	private static long freeBeds(Village village) {
+	public static long freeBeds(Village village) {
 		long beds = village.buildings.stream().mapToLong(Building::beds).sum();
 		return beds - village.citizens.stream().filter(c -> !c.dead).count();
 	}

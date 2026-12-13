@@ -45,7 +45,12 @@ public final class ConfigMapping {
 			c.moodHappyThreshold(),
 			c.moodHomelessPenalty(),
 			c.moodIdlePenalty(),
-			c.moodHungryPenalty()
+			c.moodHungryPenalty(),
+			c.growthFreeBeds(),
+			c.growthStorageFraction(),
+			c.growthFoodBufferDays(),
+			c.growthReserve(),
+			c.growthSiteTries()
 		);
 	}
 

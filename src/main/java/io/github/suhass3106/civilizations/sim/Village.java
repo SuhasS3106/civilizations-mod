@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.Stockpile;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
+import io.github.suhass3106.civilizations.sim.growth.Need;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -48,6 +49,9 @@ public final class Village {
 	public final Deque<DayAccount> ledger = new ArrayDeque<>();
 	public final long seed;
 	public int nextId = 1;
+	public boolean autoGrowth;
+	public Need need;
+	public Integer growthJobId;
 
 	public Village(int id, String name, Pos centre, long seed) {
 		this.id = id;
@@ -95,6 +99,9 @@ public final class Village {
 		v.chronicle.addAll(chronicle);
 		v.ledger.addAll(ledger);
 		v.nextId = nextId;
+		v.autoGrowth = autoGrowth;
+		v.need = need;
+		v.growthJobId = growthJobId;
 		return v;
 	}
 
@@ -123,7 +130,10 @@ public final class Village {
 			&& List.copyOf(chronicle).equals(List.copyOf(v.chronicle))
 			&& List.copyOf(ledger).equals(List.copyOf(v.ledger))
 			&& seed == v.seed
-			&& nextId == v.nextId;
+			&& nextId == v.nextId
+			&& autoGrowth == v.autoGrowth
+			&& need == v.need
+			&& Objects.equals(growthJobId, v.growthJobId);
 	}
 
 	@Override

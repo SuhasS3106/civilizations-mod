@@ -31,7 +31,12 @@ public record SimConfig(
 	double moodHappyThreshold,
 	double moodHomelessPenalty,
 	double moodIdlePenalty,
-	double moodHungryPenalty
+	double moodHungryPenalty,
+	int growthFreeBeds,
+	double growthStorageFraction,
+	int growthFoodBufferDays,
+	long growthReserve,
+	int growthSiteTries
 ) {
 	public record ApprovalWeights(double food, double beds, double employment, double tax, double events) {
 	}
@@ -68,7 +73,12 @@ public record SimConfig(
 			60,
 			15,
 			10,
-			15
+			15,
+			2,
+			0.9,
+			3,
+			50,
+			2000
 		);
 	}
 }

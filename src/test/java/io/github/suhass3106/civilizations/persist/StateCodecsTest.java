@@ -84,6 +84,9 @@ class StateCodecsTest {
 		village.log("two");
 		village.log("three");
 		village.nextId = 9;
+		village.autoGrowth = true;
+		village.need = io.github.suhass3106.civilizations.sim.growth.Need.BEDS;
+		village.growthJobId = 8;
 		Kingdom kingdom = new Kingdom(1);
 		kingdom.rulers.add(ruler);
 		kingdom.governance = "republic";
@@ -141,6 +144,9 @@ class StateCodecsTest {
 		assertEquals(Village.Status.UNCLAIMED, village.status);
 		assertTrue(village.backlog.isEmpty());
 		assertEquals(1, village.nextId);
+		assertEquals(false, village.autoGrowth);
+		assertEquals(null, village.need);
+		assertEquals(null, village.growthJobId);
 	}
 
 	@Test

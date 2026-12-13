@@ -70,6 +70,16 @@ public class CivConfigModel {
 	public double moodIdlePenalty = 10;
 	@RangeConstraint(min = 0, max = 100)
 	public double moodHungryPenalty = 15;
+	@RangeConstraint(min = 0, max = 1000)
+	public int growthFreeBeds = 2;
+	@RangeConstraint(min = 0, max = 1)
+	public double growthStorageFraction = 0.9;
+	@RangeConstraint(min = 0, max = 365)
+	public int growthFoodBufferDays = 3;
+	@RangeConstraint(min = 0, max = 1000000000)
+	public long growthReserve = 50;
+	@RangeConstraint(min = 1, max = 1000000)
+	public int growthSiteTries = 2000;
 
 	@Nest
 	public Reputation reputation = new Reputation();

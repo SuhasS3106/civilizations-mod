@@ -25,6 +25,7 @@ import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.Stockpile;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import io.github.suhass3106.civilizations.sim.growth.Need;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -190,10 +191,11 @@ public final class StateCodecs {
 	).apply(i, DayAccount::new));
 
 	private record VillageCore(int id, String name, Pos centre, long seed, Village.Status status, int buildRadius,
-			double taxRate, long food, int nextId) {
+			double taxRate, long food, int nextId, boolean autoGrowth, Optional<Need> need,
+			Optional<Integer> growthJob) {
 		static VillageCore of(Village v) {
 			return new VillageCore(v.id, v.name, v.centre, v.seed, v.status, v.buildRadius, v.taxRate, v.food,
-				v.nextId);
+				v.nextId, v.autoGrowth, Optional.ofNullable(v.need), Optional.ofNullable(v.growthJobId));
 		}
 	}
 
@@ -219,7 +221,10 @@ public final class StateCodecs {
 		Codec.INT.optionalFieldOf("buildRadius", 0).forGetter(VillageCore::buildRadius),
 		Codec.DOUBLE.optionalFieldOf("taxRate", 1.0).forGetter(VillageCore::taxRate),
 		Codec.LONG.optionalFieldOf("food", 0L).forGetter(VillageCore::food),
-		Codec.INT.optionalFieldOf("nextId", 1).forGetter(VillageCore::nextId)
+		Codec.INT.optionalFieldOf("nextId", 1).forGetter(VillageCore::nextId),
+		Codec.BOOL.optionalFieldOf("auto_growth", false).forGetter(VillageCore::autoGrowth),
+		enumCodec(Need.class).optionalFieldOf("need").forGetter(VillageCore::need),
+		Codec.INT.optionalFieldOf("growth_job").forGetter(VillageCore::growthJob)
 	).apply(i, VillageCore::new));
 
 	private static final MapCodec<VillageHoldings> VILLAGE_HOLDINGS = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -251,6 +256,9 @@ public final class StateCodecs {
 		v.taxRate = core.taxRate();
 		v.food = core.food();
 		v.nextId = core.nextId();
+		v.autoGrowth = core.autoGrowth();
+		v.need = core.need().orElse(null);
+		v.growthJobId = core.growthJob().orElse(null);
 		v.reputation.putAll(holdings.reputation());
 		v.lastContact.putAll(holdings.lastContact());
 		v.heroes.addAll(holdings.heroes());

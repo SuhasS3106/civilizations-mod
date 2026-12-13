@@ -35,6 +35,7 @@ public final class Crowning {
 
 		village.status = Village.Status.RULED;
 		village.buildRadius = config.initialBuildRadius();
+		village.autoGrowth = true;
 		village.citizens.addAll(converted);
 		for (Citizen c : converted) {
 			if (c.livingAdult() && c.job != Job.IDLE) {

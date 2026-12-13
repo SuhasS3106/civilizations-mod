@@ -99,6 +99,49 @@ class SimulationTest {
 		assertTrue(once.villages.get(0).citizens.size() < 6);
 	}
 
+	private static CivWorldState growingWorld() {
+		CivWorldState s = new CivWorldState();
+		Village v = new Village(1, "Grow", new Pos(0, 64, 0), 7L);
+		v.status = Village.Status.RULED;
+		v.autoGrowth = true;
+		v.buildings.add(new Building(v.newId(), Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0));
+		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), false, 2, 0));
+		Building field = new Building(v.newId(), Building.WHEAT_FIELD, 1, new Pos(9, 64, 9), 0, Set.of(), false, 0, 2);
+		v.buildings.add(field);
+		v.buildingEffects.put(field.id(), new Effects(0, 2, 100, 0, false, 0));
+		for (int i = 0; i < 2; i++) {
+			v.citizens.add(new Citizen(v.newId(), "C" + i, false, false));
+		}
+		v.jobTargets.put(Job.FARMER, 2);
+		JobAssigner.assign(v);
+		v.treasury.deposit(500);
+		s.villages.add(v);
+		return s;
+	}
+
+	@Test
+	void needFastForwardEquivalence() {
+		CivWorldState once = growingWorld();
+		CivWorldState steps = growingWorld();
+		sim.advance(once, 3 * DAY);
+		for (int day = 1; day <= 3; day++) {
+			sim.advance(steps, day * DAY);
+		}
+		assertEquals(once, steps);
+		assertEquals(io.github.suhass3106.civilizations.sim.growth.Need.BEDS, once.villages.get(0).need);
+	}
+
+	@Test
+	void growthStateIsBoundedOverThirtyDays() {
+		CivWorldState world = growingWorld();
+		long before = world.villages.get(0).treasury.balance();
+		sim.advance(world, 30 * DAY);
+		Village v = world.villages.get(0);
+		assertTrue(v.need != null);
+		assertEquals(null, v.growthJobId);
+		assertTrue(v.treasury.balance() >= before);
+	}
+
 	@Test
 	void determinism() {
 		CivWorldState a = busyWorld();
