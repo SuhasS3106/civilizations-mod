@@ -3,7 +3,7 @@
 ## Open items from the final review of plan 2
 
 - **Container rule:** Closed. A take costs reputation only when the player carries more items at close (ADR 0023). A player who takes own smelted output in a village can still lose reputation. The author may change the rule.
-- **Commands:** The advance test leaks a day into the shared state. No test asserts the text of the red message. The villager test radius can catch the villagers of neighbours. `DebugOverlay.show` still draws the nearest village at any distance. Other commands can still throw `IllegalStateException` out of the command framework, for example `CoinsCost.pay`. (any)
+- **Commands:** The advance test leaks a day into the shared state. No test asserts the text of the red message. The villager test radius can catch the villagers of neighbours. `DebugOverlay.show` still draws the nearest village at any distance. `onVillage` now turns an `IllegalStateException` (for example from `CoinsCost.pay`) into a red failure message. There is no automated test for it. (any)
 - **Daylight gamerule:** Closed. The simulation follows server ticks when `advance_time` is off (ADR 0024).
 
 ## Open items from plan 3
@@ -16,8 +16,8 @@
 
 See `docs/audit-2026-12-12.md` for the scenarios.
 
-- **Clock jump:** A forward jump of the overworld clock (`/time add`) runs all missed simulation steps in one tick, with no limit. The server can stop on the watchdog. Limit the forward step in `SimClock.simTime`. (any)
-- **Other villages:** Placement checks only the buildings and jobs of the ruled village. A ruler can build over the buildings of a near village. Reject overlaps with any other village. (any)
+- **Clock jump:** Closed. `Simulation.advanceAtMostOneDay` limits the forward step to one day per tick, and the rest catches up on later ticks (ADR 0025).
+- **Other villages:** Closed. `PlacementValidator.overlapsOtherVillage` rejects a footprint that overlaps a building, a job or the centre of any other village. `PlacementService.evaluate` adds `OTHER_VILLAGE`, and `PlacementValidatorTest` and `PlacementGameTest` cover it.
 
 ## Royal screen client shortcuts
 
@@ -56,6 +56,6 @@ Fix: the tests never unforce chunks. The runner unforces all chunks at the end o
 
 `reputation_game_test`: closed. The cause was not the floor. `ReputationListeners.villageAt` first looks for a village that contains the event position. A village from a test that runs at the same time in the default batch captured the event, so no village was found at the bell. The 17 tests now use their own test environment `civilizations:reputation`, which is its own batch. Three full runs after the change had no reputation failure.
 
-Open game defect found by the reputation fix: `Villages.containing` returns the first village whose radius contains the event position. Two villages near each other (radius 64 or more) overlap. An event near village B can then go to village A. Fix: choose the village with the nearest centre. Add a unit test with two overlapping villages. (any)
+Overlapping villages: closed. `Villages.containing` returns the village with the nearest centre among the villages that contain the position. `VillagesTest.severalVillagesPickNearest` and `containingPrefersLowerIdOnTie` cover it.
 
-`behaviour_game_test_returns_into_village` ("distance 10.0 at tick 400"): open. The cause is not the floor. The test already has its own batch, and no other mob is near the body. In a failing run the body does not move, `activity` is IDLE and the navigation is done. In another run the body walked away from the village. The test passes alone and in some full runs. A forced-chunk refresh after 10 ticks did not fix it. Next step: log which goal runs in the body at tick 50, 200 and 400, and check `StayInVillageGoal` against `WaterAvoidingRandomStrollGoal`.
+`behaviour_game_test_returns_into_village` ("distance 10.0 at tick 400"): cause found, fix open. Temporary logging at ticks 5, 50, 200 and 399 (removed again) gave this. In every failing run the chunk of the body is not entity ticking for the whole test (`isPositionEntityTicking` false, `onGround` false, no goal running, position never changes). The village, the goals and the navigation are fine. In passing runs the chunk is not entity ticking at tick 5 and is ticking by tick 50. `StayInVillageGoal` (priority 5) beats `WaterAvoidingRandomStrollGoal` (priority 7), so the goal priority is not the cause. `TestVillages.floor` forces the chunks of the test area, but in a failing run they do not reach entity ticking. Forcing the body chunk again on every tick of the test did not fix it (2 failures in about 6 runs). The failure rate is about 1 in 4 runs. Next step: find why a forced chunk does not reach entity ticking in this batch (the runner unforces chunks at the end of the previous batch, which may race with the force of this test). The test already has its own batch, and no other mob is near the body. In a failing run the body does not move, `activity` is IDLE and the navigation is done. In another run the body walked away from the village. The test passes alone and in some full runs. A forced-chunk refresh after 10 ticks did not fix it. Next step: log which goal runs in the body at tick 50, 200 and 400, and check `StayInVillageGoal` against `WaterAvoidingRandomStrollGoal`.

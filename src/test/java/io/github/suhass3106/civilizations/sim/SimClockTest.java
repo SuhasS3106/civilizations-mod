@@ -39,6 +39,17 @@ class SimClockTest {
 	}
 
 	@Test
+	void forwardJumpIsReportedInFullAndSimulationCapsIt() {
+		SimClock clock = new SimClock();
+		clock.simTime(0);
+		long jumped = clock.simTime(10 * 24000L);
+		assertEquals(10 * 24000L, jumped);
+		CivWorldState state = new CivWorldState();
+		new Simulation(SimConfig.defaults()).advanceAtMostOneDay(state, jumped);
+		assertEquals(24000L, state.lastTick);
+	}
+
+	@Test
 	void fourArgumentConstructorRestoresAllValues() {
 		SimClock clock = new SimClock(500, 1200, true, true);
 		assertEquals(500, clock.offset());
