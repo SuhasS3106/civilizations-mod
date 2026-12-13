@@ -25,7 +25,7 @@ A filter that matches no test makes the run fail with "found no tests".
 1. During a task, run `./gradlew.bat build` and the filtered game tests for the areas that you touched.
 2. At the end of a queue, run the full game test suite once. Run it before the last commit of the queue.
 3. A test that changes the world clock needs its own test environment. See ADR 0009.
-4. A test that needs entities to move must force the chunks of its floor. Use `TestVillages.floor`. It also clears the space above the floor, because blocks of other tests can stay in the world.
+4. A test that needs entities to move must force the chunks of its floor. Use `TestVillages.floor`.  Use `ForcedChunks` for any other forcing. It counts the tests that force a chunk, so one test cannot unforce a chunk that another test needs. It also clears the space above the floor, because blocks of other tests can stay in the world.
 
 ## Timings
 
@@ -34,5 +34,5 @@ Before ADR 0013, the server needed up to 100 seconds to write the world when it 
 | Run | Before | After |
 |---|---|---|
 | `build` with no change | 4 to 7 seconds | 4 to 7 seconds |
-| Full `runGameTest` | 3 to 4.5 minutes | not measured yet |
+| Full `runGameTest` | 3 to 4.5 minutes | about 1 minute (129 tests) |
 | Filtered `runGameTest` (6 tests) | 1 to 1.7 minutes (one run: 25 seconds) | about 20 seconds |

@@ -5,25 +5,21 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.ForcedChunks;
 import java.util.Set;
 import net.minecraft.server.MinecraftServer;
 
 final class TestVillages {
 	private static final int CLEAR_HEIGHT = 8;
 
-	private static final java.util.Map<Long, Integer> FORCE_COUNTS = new java.util.HashMap<>();
-
 	private static void forceChunks(net.minecraft.gametest.framework.GameTestHelper context, boolean forced) {
 		net.minecraft.core.BlockPos base = context.absolutePos(net.minecraft.core.BlockPos.ZERO);
 		for (int cx = (base.getX() - 2) >> 4; cx <= (base.getX() + 50) >> 4; cx++) {
 			for (int cz = (base.getZ() - 2) >> 4; cz <= (base.getZ() + 20) >> 4; cz++) {
-				long key = net.minecraft.world.level.ChunkPos.pack(cx, cz);
-				int count = FORCE_COUNTS.merge(key, forced ? 1 : -1, Integer::sum);
-				if (forced || count <= 0) {
-					context.getLevel().setChunkForced(cx, cz, forced);
-				}
-				if (count <= 0) {
-					FORCE_COUNTS.remove(key);
+				if (forced) {
+					ForcedChunks.force(context.getLevel(), cx, cz);
+				} else {
+					ForcedChunks.release(context.getLevel(), cx, cz);
 				}
 			}
 		}

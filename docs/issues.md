@@ -31,10 +31,13 @@ A TRADER job target fills with any citizen that is not a nitwit, also with no tr
 
 The builder stops within `builderReach` (3.5 blocks) of the item. The distance is from the feet. A high roof item (town hall level 2, layer 4) may stay out of reach. The builder then waits for the grace time each time. Not confirmed. Fix: measure the distance from the eye, or walk to a spot below the item.
 
-## Rare behaviour test stalls
+## Behaviour test stalls: probable cause fixed
 
-After ADR 0009, `BehaviourGameTest` still fails about 1 run in 8. Two cases were seen. In `farmingChangesNoBlocks` the body stops about 1.5 blocks from its start with a path still active. In `zombieBehindWallDoesNotWakeSleeper` the body does not sleep for 60 ticks in time. The cause is not found. The failure messages now show the position and the state. Fix: when a failure shows, check what block or entity is at the body.
+`TestVillages.release` and `GrowthSite.close` unforced chunks that tests next to them still needed. The floor of one test is 53 blocks wide, so it overlaps its neighbours. A body in an unforced chunk stops moving, and `areEntitiesLoaded` is false there. This also caused `citizen_bodies` "no body yet" failures. `ForcedChunks` now counts the forcing tests of each chunk. After the change, 10 filtered `behaviour*` runs and 3 full runs had no failure. Before, the rate was about 1 in 8. If a stall shows again, this entry is wrong: check the chunk status at the body.
 
+## Trade uses test: index out of bounds
+
+`CitizenBodiesGameTest.tradeUsesSurviveJobChange` failed twice in about 12 filtered runs with "Index 0 out of bounds for length 0". The cause is not found. It is probably an empty offer list, from the source villager or from the body. Fix: when it shows, find which `get(0)` fails, and print the offer list.
 
 ## Growth: other villages are checked only after the search
 

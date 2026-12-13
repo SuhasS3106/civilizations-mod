@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.ForcedChunks;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -32,10 +33,8 @@ public final class GrowthSite {
 		this.floorY = base.getY() - 1;
 		for (int cx = (base.getX() - FORCE) >> 4; cx <= (base.getX() + FORCE) >> 4; cx++) {
 			for (int cz = (base.getZ() - FORCE) >> 4; cz <= (base.getZ() + FORCE) >> 4; cz++) {
-				if (!level.getForceLoadedChunks().contains(ChunkPos.pack(cx, cz))) {
-					level.setChunkForced(cx, cz, true);
-					forcedByThisSite.add(new ChunkPos(cx, cz));
-				}
+				ForcedChunks.force(level, cx, cz);
+				forcedByThisSite.add(new ChunkPos(cx, cz));
 			}
 		}
 		for (int x = -FORCE; x <= FORCE; x++) {
@@ -75,7 +74,7 @@ public final class GrowthSite {
 	public void close() {
 		civ.state().villages.remove(village);
 		civ.state().kingdoms.removeIf(k -> k.villageIds.contains(village.id));
-		forcedByThisSite.forEach(chunk -> level.setChunkForced(chunk.x(), chunk.z(), false));
+		forcedByThisSite.forEach(chunk -> ForcedChunks.release(level, chunk.x(), chunk.z()));
 		civ.roads().clear();
 	}
 }
