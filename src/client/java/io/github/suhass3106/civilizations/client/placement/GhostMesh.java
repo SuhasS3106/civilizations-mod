@@ -1,0 +1,87 @@
+package io.github.suhass3106.civilizations.client.placement;
+
+import io.github.suhass3106.civilizations.construction.TemplateTransform;
+import io.github.suhass3106.civilizations.network.CivPayloads.PlacementStart;
+import io.github.suhass3106.civilizations.network.CivPayloads.TemplateBlock;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.builders.UVPair;
+import net.minecraft.client.renderer.block.BlockStateModelSet;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import org.joml.Vector3fc;
+
+final class GhostMesh {
+	static final int FLOATS_PER_VERTEX = 8;
+	private static final long SEED = 42L;
+
+	private PlacementStart start;
+	private int rotation = -1;
+	private float[] vertices = new float[0];
+
+	float[] vertices(PlacementStart forStart, int forRotation) {
+		if (forStart != start || forRotation != rotation) {
+			vertices = build(forStart, forRotation);
+			start = forStart;
+			rotation = forRotation;
+		}
+		return vertices;
+	}
+
+	private static float[] build(PlacementStart start, int rotation) {
+		Map<BlockPos, BlockState> states = new HashMap<>();
+		for (TemplateBlock block : start.blocks()) {
+			states.put(TemplateTransform.rotate(block.pos(), rotation),
+				TemplateTransform.rotate(Block.stateById(block.stateId()), rotation));
+		}
+		BlockStateModelSet models = Minecraft.getInstance().getModelManager().getBlockStateModelSet();
+		RandomSource random = RandomSource.create(SEED);
+		List<BlockStateModelPart> parts = new ArrayList<>();
+		List<Float> out = new ArrayList<>();
+		for (Map.Entry<BlockPos, BlockState> entry : states.entrySet()) {
+			parts.clear();
+			random.setSeed(SEED);
+			models.get(entry.getValue()).collectParts(random, parts);
+			for (BlockStateModelPart part : parts) {
+				addQuads(out, entry.getKey(), part.getQuads(null));
+				for (Direction direction : Direction.values()) {
+					BlockState neighbour = states.get(entry.getKey().relative(direction));
+					if (neighbour == null || !neighbour.isSolidRender()) {
+						addQuads(out, entry.getKey(), part.getQuads(direction));
+					}
+				}
+			}
+		}
+		float[] result = new float[out.size()];
+		for (int i = 0; i < result.length; i++) {
+			result[i] = out.get(i);
+		}
+		return result;
+	}
+
+	private static void addQuads(List<Float> out, BlockPos at, List<BakedQuad> quads) {
+		for (BakedQuad quad : quads) {
+			var normal = quad.direction().getUnitVec3i();
+			for (int i = 0; i < BakedQuad.VERTEX_COUNT; i++) {
+				Vector3fc position = quad.position(i);
+				long uv = quad.packedUV(i);
+				out.add(at.getX() + position.x());
+				out.add(at.getY() + position.y());
+				out.add(at.getZ() + position.z());
+				out.add(UVPair.unpackU(uv));
+				out.add(UVPair.unpackV(uv));
+				out.add((float) normal.getX());
+				out.add((float) normal.getY());
+				out.add((float) normal.getZ());
+			}
+		}
+	}
+}
