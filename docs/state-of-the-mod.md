@@ -1,177 +1,128 @@
 # State of the mod
 
-Date: 2026-12-13. Branch: main. This document replaces the state document of 2026-12-12. It describes main at commit 287ef7a.
+Date: 2026-12-13. Branch: main. This document replaces the state document of 2026-12-13 (287ef7a). It describes main at commit 9a520f2.
 
-This document records what the code does now. It lists the build result, the plan progress, the open issues, and the next tasks.
+This document records what the code does now. It lists the build result, the plan progress, the author playtest bugs, the open issues, and the next tasks.
 
 ## 1. Build result
 
-- Command: `./gradlew.bat build` in `E:\civilization mod`, on main at 287ef7a.
-- Result: BUILD SUCCESSFUL. Exit code 0.
-- Unit tests: 303 run, 0 failed, 0 errors, 0 skipped. Source: `build/test-results/test`.
-- Checkstyle for main, test and gametest passed as part of the build.
-- Game tests: see section 1.1.
+- Command: `./gradlew.bat build` on main at 9a520f2.
+- Result: BUILD SUCCESSFUL. Exit code 0. Checkstyle passed for main, test and gametest.
+- Unit tests: 334 run, 0 failed, 0 errors, 0 skipped. Source: `build/test-results/test`. The test task was up to date, so the results come from the last run on the same Java code.
+- Game tests: not run in this pass. See section 5.3.
 
-### 1.1 Game tests
+## 2. Plan progress
 
-- Command: `./gradlew.bat runGameTest`.
-- Result: not finished. The run hit the 10 minute cap (exit 124) with no summary.
-- Before the cap, one game test failed: `citizen_bodies_game_test_missing_body_respawns_after_delay` ("no body yet on tick 402"). Open. Check it in `BehaviourGameTest` or the citizen game tests, or run that filter alone.
-- Game test runs need more than 10 minutes. Run them in the background with no cap.
-- `runClient` was not run. Manual in-game checks are open (section 6).
-
-## 2. What is done and works
-
-### 2.1 Packages
-
-- `sim`: the simulation core. It has no Minecraft imports. It holds villages, citizens, the treasury, taxes, approval, jobs, the daily step, the daily account, the clock, reputation, and construction planning.
-- `sim/construction`, `sim/placement`, `sim/reputation`, `sim/debug`: subsets of the core for construction, placement rules, reputation, and debug actions.
-- `ui/view`: a pure view model, a diff of its parts, and a client model for the royal screen. It has no Minecraft imports.
-- `command`: the `/civ` commands and the debug overlay.
-- `construction`: the world adapters. They place templates, clear terrain, lay roads, run the world executor, scan legacy buildings, and dispatch builders.
-- `citizen`: the citizen entity, body registry, schedule, and goals (flee, sleep, farm, stay in village, build).
-- `village`: vanilla villager and golem watchers, the hero watcher, the raid outcome, and the crowning flow. They feed reputation and approval events.
-- `economy`: coins, the seat of government (bell and town hall), and exchange.
-- `network`, `placement`, `persist`, `world`, `mixin`, `config`, `data`: payloads, confirm flow, codecs, saved data, time driver, mixins, config, and building definitions from datapacks.
-- `src/client`: key bindings, and placement mode with a ghost renderer and a HUD.
-- `src/gametest`: Fabric game tests for commands, construction, citizens, data, economy, reputation, raids, heroes, and time.
-
-### 2.2 Plan progress
-
-Commit hashes come from `git log` on main. Task numbers follow the plan files in `docs/superpowers/plans/`.
+Task numbers follow the plan files in `docs/superpowers/plans/`. SHAs come from `git log` on main. Plans 1 and 2 have no SHAs in this document. Their tasks are in the early history.
 
 | Plan | Status | Tasks done | Open tasks |
 |---|---|---|---|
 | 1. Sim core (`2026-12-07-sim-core.md`) | Done | 1 to 9 | none |
 | 2. Adapters, persistence, commands (`2026-12-09-adapters-persistence-commands.md`) | Done | 1 to 8 | none |
-| 3. Construction executor and placement (`2026-12-09-construction-executor-placement.md`) | Partly done | 1 to 7 | 8 (slice path check in game, manual) |
-| 4. Citizens (`2026-12-09-citizens.md`) | Partly done | 1 to 8 | 9 (slice citizen path check, manual) |
-| 5. Royal screen (`2026-12-09-royal-screen.md`) | Partly done | 1 (ca2f560), 2 (287ef7a) | 3 to 9 |
-| 6. Approval, raids, open issues (`2026-12-12-approval-raids-issues.md`) | Partly done | 1 to 8 | 9 (commands, overlay, build guard, save path), 10 (issues and state document, in progress) |
-| 7. Village growth (`2026-12-12-village-growth.md`) | Not started | none | 1 to 7 |
+| 3. Construction executor and placement (`2026-12-09-construction-executor-placement.md`) | Partly done | 1 to 7 (ef32ff5, 4a08911, 5f8635f, de0ff1e, 7ae1514, 94f8c96, 4b05758) | 8: slice path check in game (manual) |
+| 4. Citizens (`2026-12-09-citizens.md`) | Partly done | 1 to 8 (509f205, ad2c06e, 4f27909, 1050f41, ba02487, 1dac0b8, 1a895d7, ea2b9d1) | 9: slice citizen path check (manual) |
+| 5. Royal screen (`2026-12-09-royal-screen.md`) | Partly done | 1 (ca2f560), 2 (287ef7a), 3 (ff8fbb9), 4 and 5 (cf917c6), 6 logic (be22d2e) | 6: toast display. 7: client theme and client model screens. 8: client screens. 9: screenshots (manual) |
+| 6. Approval, raids, open issues (`2026-12-12-approval-raids-issues.md`) | Partly done | 1 (46d0f55), 2 (213b7b5), 3 (a32a16a), 4 (741518b, ea2b9d1), 5 (a0c5de0, 5165f1d), 6 (b640327), 7 (90eed34), 8 (33baefc), 9 in part (fe29422: overlay cap, build guard) | 9: save path in `CivSavedData.load` is still built by hand. 10: this document and `docs/issues.md` are kept current |
+| 7. Village growth (`2026-12-12-village-growth.md`) | Partly done | 1 (b5db39a), 2 (0ec7bce), 3 (1182f64, fix 9040bac), 4 (e249487), 5 (51819a0) | 6: royal screen growth switch and status. 7: hint and slice growth path check (manual). Open question on the FOOD need, see section 4 |
 
-Evidence for the done tasks:
-
-- Plan 3: ef32ff5, 4a08911, 5f8635f, de0ff1e, 7ae1514, 94f8c96, 4b05758.
-- Plan 4: 509f205 (T1), ad2c06e (T2), 4f27909 (T3), 1050f41 (T4), ba02487 (T5), 1dac0b8 (T6), 1a895d7 (T7), ea2b9d1 (T8).
-- Plan 5: ca2f560 (T1), 287ef7a (T2).
-- Plan 6: 46d0f55 (T1), 213b7b5 (T2), a32a16a (T3), ea2b9d1 and 741518b (T4), a0c5de0 and 5165f1d (T5), b640327 (T6), 90eed34 (T7), 33baefc (T8).
-
-### 2.3 Review fixes
-
-- Each reviewed commit has a verdict in `docs/review-log.md`.
-- Citizen defects from reviews were fixed in 839b917 and 83ccce3.
-
-### 2.4 Branches and worktrees
-
-- Branch `main`: current. Holds all work.
-- Branch `sim-core`: no commit that main lacks. Nothing to merge.
-- Branch `worktree-plan-2`, worktree `.claude/worktrees/plan-2`: no commit that main lacks. The worktree has no uncommitted changes.
-- Branch `wip/builder-dispatch`: one commit (cffaec4) that main does not contain as is. It is based on an old main (365ba96). Its tree differs from main by 103 files, mostly removals of later work. Its builder files are superseded by 1a895d7. Four files hold test or tuning lines that main does not have: a `BehaviourGameTest` wait change, `FleeHostilesGoal` clip context, and two `@GameTest` timing values. These lines are not merged. Decide whether to keep them. The branch can be deleted.
+Note: the plan files have no ticked checkboxes. This table comes from the commit history, not from the plan files.
 
 ## 3. Builders
 
-- Builder dispatch is on main. Commit 1a895d7 holds it. It also holds the line-of-sight check of the flee goal.
-- A builder walks to its due work item, swings, and then reports the item as reached.
+- Builder dispatch is on main. Commits 1a895d7 and 0c671cf hold it.
 - `BuilderDispatch` gives work from the backlog to idle builders through `NearWork`. An item that is already correct needs no labour.
+- A builder walks to its work item, swings, and then reports the item as reached.
 - ADR 0008 records that builders apply near work in order.
 - ADR 0009 records the own batch and forced chunks of behaviour game tests.
 
-Open points:
-- `BehaviourGameTest` fails about 1 run in 8. See `docs/issues.md`.
-- A high roof item can be out of builder reach. Not confirmed. See `docs/issues.md`.
-- The slice path check in game (plan 3 Task 8, plan 4 Task 9) is not done. It is manual.
+### 3.1 Author playtest report
 
-## 4. Slice spec status
+- The author reports that the spawn command works, but the author does not know where the builders went.
+- The author reports that `/civ build place civilizations:town_hall` does not place the town hall, even in a cleared area near the path.
 
-Spec: `docs/superpowers/specs/2026-12-06-civilizations-slice-design.md`. Section numbers below refer to that spec.
+## 4. Author decisions and new templates
 
-| Spec section | State | Owner |
-|---|---|---|
-| 5.1 to 5.4 layers, data model, definitions, construction pipeline | Implemented on main. Definition files are validated and sorted by id. | Done. |
-| 5.4 builders do the near work, in the world | Implemented on main. | Done. |
-| 5.5 daily step: food | Food comes from building effects. | Done. |
-| 5.5 daily step: strikes | Strikes set and clear in the daily step. | Done. |
-| 5.5 daily step: emigration | One citizen leaves each day below the emigration threshold. The chronicle logs it. | Done. |
-| 5.5 daily account | `DailyAccount` and the 7 day ledger exist. The royal screen does not read them yet. | Plan 5 Task 3 on. |
-| 5.5 population growth | One citizen arrives when beds and food allow it. Growth of buildings is plan 7. | Done. |
-| 5.6 reputation decay | Implemented. | Done. |
-| 5.6 Hero of the village and raid defence | `HeroWatcher` and `RaidOutcomes` work. A defended raid adds an approval event in a ruled village. | Done. |
-| 5.7 citizens as entities | Implemented on main: entity, bodies, looks, trades, goals. | Done. |
-| 5.7 mood | Derived by `Mood.of`. See ADR 0011. | Done. |
-| 5.8 economy | Coins, bell deposit, withdrawal, and exchange exist. The bell refuses spectators and other dimensions. Overflow coins drop at the feet. | Done. The `ruledBy` limit is open. |
-| 5.9 royal screen, coronation screen, reputation screen, toasts | Pure view model exists. Payloads, requests, screens and toasts are not implemented. | Plan 5 Tasks 3 to 9. |
-| 5.9 placement ghost and HUD | Implemented. The ghost uses cubes, not block models. | Done, with a known issue. |
-| 5.10 persistence and config | Implemented. The ledger is an optional save field. | Done. |
-| 5.11 debug commands | Implemented. Some paths lack tests. | Done, with open tests. |
-| 6 testing: fast-forward equivalence | Tests cover approval, strike, emigration and the ledger. | Done. |
-| 6 testing: integration in game | Game tests exist. Slice path check in game is not done. | Manual. |
-| Trader rule | A TRADER target takes any citizen that is not a nitwit. | Author decision. See `docs/issues.md`. |
-| Village growth and placement by AI (vision, later) | Plan document exists. Not implemented. | Plan 7. |
+### 4.1 Blocked by the author
 
-## 5. Known issues
+- Trader job rule: a TRADER target takes any citizen that is not a nitwit (`docs/issues.md`).
+- Container rule: the net-count rule gives a false penalty for hopper drain (`docs/awaiting-author.md`).
+- Daylight gamerule: the simulation stops when `advance_time` is off (`docs/issues.md`).
+- Plan 7 design decisions: accepted provisionally on 2026-12-12 (`docs/awaiting-author.md`).
+- Plan 7 FOOD need: must growth stop the need when no farmer is available?
+- Royal screen: flat map or painted view. Must the mod support more than one ruled village?
 
-Sources: `docs/issues.md`, `docs/audit-2026-12-12.md`, `docs/review-log.md`, `docs/awaiting-author.md`, and the build output.
+### 4.2 New author templates
 
-### 5.1 From the audit of 2026-12-12
+- Town hall levels 3 to 5: ASCII sources exist in `src/main/templates/town_hall/`. No `.nbt` file is baked. `src/main/resources/data/civilizations/structure/town_hall/` holds only levels 1 and 2. `civ_building/town_hall.json` defines only levels 1 and 2.
+- Train station: sources exist in `src/main/templates/train_station/` (levels 1 to 5). No `.nbt` file, no building definition, and no code reference exists.
+- Warehouse: sources exist in `src/main/templates/warehouse/` (levels 1 to 5). No `.nbt` file, no building definition, and no code reference exists.
+- The bake step is `./gradlew bakeTemplates` (ADR 0003). Costs and requirements for each new level need the author's values.
 
-- Items 1 to 4 are fixed (commits 26d2bc7, cc7d75c, b4af94b, 8b841b6).
-- Item 5 (moved bell creates a second village) is fixed by commit 784fa49. It has no game test that proves it yet.
+## 5. Open issues
 
-### 5.2 Open from `docs/issues.md`
+Sources: `docs/issues.md`, `docs/audit-2026-12-12.md`, `docs/review-log.md`, `docs/awaiting-author.md`, `docs/to-be-tested.md`, and the build output.
 
-- Missing tests: `SimClock` pause and backward clock, four-argument restore, `VillagerConversion`, `VillagesTest` ties, dead citizen fixture.
-- Build guard for `runGameTest` uses a string match. No guard fails when the match finds nothing (`build.gradle`). Plan 6 Task 9.
-- Save path is built by hand in `CivSavedData.load`. Plan 6 Task 9.
-- Reputation listeners lack tests for TRADE, HURT_VILLAGER, KILL_GOLEM, the wandering trader, and disconnect. Commit a0c5de0 adds some listener tests. Check the rest.
-- Container rule gives false penalties for hopper drain. Author decision (`docs/awaiting-author.md`). Commit a0c5de0 changed the disconnect case.
+### 5.1 From the playtest
+
+- Town hall placement refused near a path (see section 3.1).
+- Spawned builders have no visible location report (see section 3.1).
+
+### 5.2 Code issues
+
 - Bell: `ruledBy` uses `findFirst`. Only the first village can be a seat.
-- Commands: missing tests for several paths. Overlay has no packet cap. Plan 6 Task 9.
-- Daylight gamerule: simulation stops when `advance_time` is off. Author decision.
-- Ghost render uses cubes, not block models.
-- Placement HUD: config changes apply at server start only.
+- Commands: `DebugOverlay.show` draws the nearest village at any distance. Some paths throw `IllegalStateException` out of the command framework, for example `CoinsCost.pay`.
+- Missing tests: `SimClock` pause and backward clock, four-argument restore, `VillagesTest` ties, `VillagerConversion`, dead citizen fixture.
+- Reputation listeners: no tests for TRADE, HURT_VILLAGER, KILL_GOLEM, the wandering trader, and disconnect. `ServerPlayerMixin` injections have no test.
+- Placement: the HUD takes cost from the start payload. A config change applies at the next server start.
+- Ghost render uses tinted cubes, not block models.
 - Legacy scan has no automated test with a real village.
-- Trader job target has no trade rule. Author decision.
-- Builder reach may miss high roof items. Not confirmed.
-- Rare `BehaviourGameTest` stall. Cause not found.
+- Builder reach may miss high roof items. The reach is measured from the feet (3.5 blocks). Not confirmed.
+- Rare `BehaviourGameTest` stall. The likely cause was fixed in `ForcedChunks` (see `docs/issues.md`). Check it again if a stall shows.
+- Build guard for `runGameTest` uses a string match. The guard does not fail when the match finds nothing.
+- Save path is built by hand in `CivSavedData.load`.
+- Deprecated `makeMockServerPlayerInLevel` in game test files. A warning only.
 
-### 5.3 Open from build output
+### 5.3 Test harness
 
-- The build reports deprecated `makeMockServerPlayerInLevel` in game test files. A warning only. The build passes.
+- A full `runGameTest` run can hang in batch 2 (see `docs/issues.md`). Find the stuck tests: print their names after a time limit.
+- `config/civilizations.json5` keeps old defaults until the file is edited or deleted.
+- `runGameTest` was not run in this pass. Game test runs need more than 10 minutes. Run them in the background with no cap.
 
-### 5.4 Other checks
+### 5.4 Manual checks
 
-- `docs/to-be-tested.md` lists manual checks. None were run in this pass.
-- Plan 7 decisions wait for the author. See `docs/awaiting-author.md`. The orchestrator accepted them provisionally.
+See `docs/to-be-tested.md`. None were run in this pass.
 
-## 6. Manual checks still open
+## 6. Branches and worktrees
 
-See `docs/to-be-tested.md`. It lists the checks for each queue.
+- Author work committed on main as 9a520f2 (`chore: commit author templates and playtest notes`). The templates and the playtest notes are not edited.
+- Worktrees removed: `agent-a086c9b8f50097c5a`, `agent-a8dd484558a9a8d8e`, `agent-aaa9409a83868f37e`, `agent-af6db6cb075f7933a`, `plan-2`. Each had 0 commits ahead of main and no changes. No worktree was skipped.
+- Branches kept (0 commits ahead of main): `worktree-agent-*`, `worktree-plan-2`, `sim-core`. No branch was deleted.
+- Branch `wip/builder-dispatch` (commit cffaec4): superseded by main. Main has the same `BuilderDispatch.java` and `BuildTaskGoal.java` (equal apart from line endings). The branch was not merged. Before deleting it, check the test tuning lines in `BehaviourGameTest`, `FleeHostilesGoal`, and the two `@GameTest` timing values. This check was not done in this pass.
 
 ## 7. Knowledge graph
 
-- Output folder: `graphify-out/`. Ignored by git (`.gitignore`). It is not committed.
-- Graph: 1771 nodes, 6690 edges, 86 communities. Files: `graphify-out/graph.json`, `graphify-out/graph.html`, `graphify-out/GRAPH_REPORT.md`.
-- The document layer was written by hand. Its coverage is partial.
+- Output folder: `graphify-out/`. Ignored by git. It is not committed.
+- Last full build: 2026-12-12. Graph: 1771 nodes, 6690 edges, 86 communities.
+- Incremental update for `src/` and `docs/` was not run in this pass. The update was not quick under the current usage limit.
 - Many community nodes are external library names (Minecraft, Brigadier, Gson). Filter them when reading the report.
-- The ignore file is `.graphifyignore`. It excludes `build/`, `run/`, `test-server/`, `.gradle/`, `.claude/`, `gradle/`, `*.jar`, `graphify-out/`, `.tools/`, `.idea/`.
+- The ignore file is `.graphifyignore`.
 
 ## 8. Proposed next tasks
 
-Each task is about one commit. Order is by value and risk. "Auto" means the task has an automatic test and needs no playtest.
+Each task is one commit. The order is by value and risk. "Auto" means the task has an automatic test. A task marked manual needs a playtest.
 
-1. Plan 7 Task 1: needs, switch and growth state. Files: `sim/*`. Auto.
-2. Plan 7 Task 2: definition for a need, and growth orders. Files: `sim/construction/*`. Auto.
-3. Plan 7 Task 3: site search on the road network, capped at 2000 placements. Files: `sim/placement/*`. Auto.
-4. Plan 5 Task 3: royal screen payloads, map tiles and view sync. Files: `network/RealmPayloads.java`, `realm/*`. Auto (game tests).
-5. Plan 5 Task 4: requests from the royal screen, validated on the server. Auto (game tests). Depends on item 4.
-6. Plan 6 Task 9: command tests, overlay packet cap, build guard for `runGameTest`, save path in `CivSavedData.load`. Files: `command/*`, `build.gradle`, `persist/CivSavedData.java`. Auto.
-7. Plan 7 Task 4 and Task 5: growth service adapter and commands. Auto (game tests). Depends on tasks 1 to 3.
-8. Plan 5 Task 5: crowning at the bell and the reputation reply. Auto (game tests), with one manual check at the bell.
-9. Plan 5 Task 6: completion toasts and hint toasts. Auto for the logic, manual for the look.
-10. Plan 5 Tasks 7 to 9: client screens, theme and screenshots. Manual.
+1. Town hall placement refused near a path (author bug). Reproduce with a game test in a cleared area next to a path, then fix the rule that refuses it. Files: `sim/placement/PlacementValidator.java`, `construction/PlacementService.java`. Auto (game test).
+2. Builder location report (author bug). The spawn reply gives the builder id and position. `/civ citizen list` shows where each builder is. Files: `command/CivCommands.java`, `citizen/*`. Auto (command test).
+3. Bake and define the new templates: town hall levels 3 to 5, train station, warehouse. Run `bakeTemplates`. Add definitions in `civ_building/`. Costs and requirements need the author's values. Files: `civ_building/*.json`, `structure/*`. Auto (`BuildingDefinitionsGameTest`, `DefinitionCodecsTest`).
+4. Plan 6 task 9: build the save path in `CivSavedData.load` from one helper. Files: `persist/CivSavedData.java`. Auto (persist test).
+5. Reputation listener tests: TRADE, HURT_VILLAGER, KILL_GOLEM, wandering trader, disconnect. Files: `village/ReputationListeners.java`, its tests. Auto.
+6. Bell seat: `ruledBy` returns the village of the bell, not the first village. Files: `economy/SeatInteraction.java`, `sim/Villages.java`. Auto.
+7. Missing sim tests: clock pause and backward clock, four-argument restore, `VillagesTest` ties. Files: `sim/SimClockTest.java`, `sim/VillagesTest.java`. Auto.
+8. Plan 7 task 6: royal screen growth switch and status. Files: `ui/view/*`, `network/RealmPayloads.java`. Auto (view model tests).
+9. Test harness: print the names of tests still running after a time limit, to find the hang in batch 2. Files: `build.gradle`, game test support. Auto: no. Check with a full `runGameTest` run.
+10. Plan 5 tasks 6 to 9 and plan 7 task 7: toast display, client screens, screenshots, and the growth slice path. Manual.
 
-Blocked by author decisions: trader rule (`docs/issues.md`), daylight gamerule, container rule, plan 7 design decisions (`docs/awaiting-author.md`).
+Blocked by the author: see section 4.1. Do not start tasks that depend on those decisions.
 
 ## 9. Rules for the next work
 
