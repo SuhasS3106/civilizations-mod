@@ -38,7 +38,7 @@ class SimulationTest {
 			work.add(new WorkItem(WorkKind.PLACE, new Pos(i % 50, 65 + i / 50, 20), "minecraft:stone", 1));
 		}
 		Building hall = new Building(v.newId(), Building.TOWN_HALL, 1, new Pos(0, 64, 20), 0, Set.of(), false, 0, 0);
-		v.constructionQueue.add(new ConstructionJob(1, ConstructionJob.Type.BUILD, hall, new Effects(0, 0, 0, 48, true, 0), work));
+		v.constructionQueue.add(new ConstructionJob(1, ConstructionJob.Type.BUILD, hall, new Effects(0, 0, 0, 80, true, 0), work));
 		JobAssigner.assign(v);
 		s.villages.add(v);
 		return s;
@@ -214,7 +214,7 @@ class SimulationTest {
 		Village v = s.villages.get(0);
 		assertEquals(List.of(), v.constructionQueue);
 		assertEquals(3000, v.backlog.size());
-		assertEquals(48, v.buildRadius);
+		assertEquals(80, v.buildRadius);
 	}
 
 	@Test

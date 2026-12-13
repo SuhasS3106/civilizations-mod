@@ -41,13 +41,13 @@ class JobCompletionTest {
 	@Test
 	void finishedBuildIsRegisteredWithEffects() {
 		Building hall = new Building(5, Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0);
-		ConstructionJob job = new ConstructionJob(1, ConstructionJob.Type.BUILD, hall, new Effects(0, 0, 0, 48, true, 0), items(3));
+		ConstructionJob job = new ConstructionJob(1, ConstructionJob.Type.BUILD, hall, new Effects(0, 0, 0, 80, true, 0), items(3));
 		CivWorldState s = world(job);
 		new Simulation(SimConfig.defaults()).advance(s, 20 * 20);
 		Village v = s.villages.get(0);
 		assertEquals(List.of(hall), v.buildings);
 		assertTrue(v.constructionQueue.isEmpty());
-		assertEquals(48, v.buildRadius);
+		assertEquals(80, v.buildRadius);
 		assertTrue(v.chronicle.contains(Building.TOWN_HALL + " finished"));
 	}
 
@@ -59,10 +59,10 @@ class JobCompletionTest {
 		CivWorldState s = world(job);
 		Village v = s.villages.get(0);
 		v.buildings.add(level1);
-		v.buildRadius = 48;
+		v.buildRadius = 80;
 		new Simulation(SimConfig.defaults()).advance(s, 40);
 		assertEquals(List.of(level1), v.buildings);
-		assertEquals(48, v.buildRadius);
+		assertEquals(80, v.buildRadius);
 		new Simulation(SimConfig.defaults()).advance(s, 24000 * 3);
 		assertEquals(List.of(level2), v.buildings);
 		assertEquals(64, v.buildRadius);
@@ -133,11 +133,11 @@ class JobCompletionTest {
 	void demolishedTownHallShrinksRadius() {
 		Simulation sim = new Simulation(SimConfig.defaults());
 		Building hall = new Building(5, Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0);
-		CivWorldState s = world(new ConstructionJob(1, ConstructionJob.Type.BUILD, hall, new Effects(0, 0, 0, 48, true, 0), items(1)));
+		CivWorldState s = world(new ConstructionJob(1, ConstructionJob.Type.BUILD, hall, new Effects(0, 0, 0, 80, true, 0), items(1)));
 		Village v = s.villages.get(0);
 		v.buildRadius = SimConfig.defaults().initialBuildRadius();
 		sim.advance(s, 100);
-		assertEquals(48, v.buildRadius);
+		assertEquals(80, v.buildRadius);
 		v.constructionQueue.add(new ConstructionJob(2, ConstructionJob.Type.DEMOLISH, hall, Effects.NONE, items(1)));
 		sim.advance(s, 200);
 		assertEquals(SimConfig.defaults().initialBuildRadius(), v.buildRadius);

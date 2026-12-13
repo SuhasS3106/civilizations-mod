@@ -15,10 +15,10 @@ class CostTest {
 	static BuildingDefinition townHall() {
 		return new BuildingDefinition(Building.TOWN_HALL, "civic", List.of(
 			new LevelDefinition("civilizations:town_hall/level_1", List.of(new CoinsCost(60)), List.of(),
-				new Effects(0, 0, 0, 48, true, 0)),
+				new Effects(0, 0, 0, 80, true, 0)),
 			new LevelDefinition("civilizations:town_hall/level_2", List.of(new CoinsCost(120)),
 				List.of(new BuildingCountRequirement(Building.HOUSE, 2)),
-				new Effects(0, 0, 0, 64, false, 0))
+				new Effects(0, 0, 0, 96, false, 0))
 		), 3);
 	}
 
