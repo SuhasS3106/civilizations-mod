@@ -90,7 +90,7 @@ public final class ViewSyncGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void mapNeverLoadsChunks(GameTestHelper context) {
-		Village far = new Village(VILLAGE_ID, "Far village", new Pos(2_000_000, 64, 2_000_000), 1L);
+		Village far = new Village(VILLAGE_ID + 1, "Far village", new Pos(2_000_000, 64, 2_000_000), 1L);
 		far.buildRadius = 16;
 		ViewPart.MapPart map = CivServer.get(context.getLevel().getServer()).mapTiles().capture(context.getLevel(), far);
 		for (byte colour : map.colours()) {

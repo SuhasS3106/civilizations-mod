@@ -226,6 +226,34 @@ public final class RealmPayloads {
 		}
 	}
 
+	public record BuildingToast(String definitionId, int level, String kind) implements CustomPacketPayload {
+		public static final Type<BuildingToast> TYPE = typeOf("building_toast");
+		public static final StreamCodec<RegistryFriendlyByteBuf, BuildingToast> CODEC = StreamCodec.of(
+			(buf, p) -> {
+				buf.writeUtf(p.definitionId());
+				buf.writeVarInt(p.level());
+				buf.writeUtf(p.kind());
+			},
+			buf -> new BuildingToast(buf.readUtf(), buf.readVarInt(), buf.readUtf()));
+
+		@Override
+		public Type<BuildingToast> type() {
+			return TYPE;
+		}
+	}
+
+	public record HintToast(String hintId) implements CustomPacketPayload {
+		public static final Type<HintToast> TYPE = typeOf("hint_toast");
+		public static final StreamCodec<RegistryFriendlyByteBuf, HintToast> CODEC = StreamCodec.of(
+			(buf, p) -> buf.writeUtf(p.hintId()),
+			buf -> new HintToast(buf.readUtf()));
+
+		@Override
+		public Type<HintToast> type() {
+			return TYPE;
+		}
+	}
+
 	private RealmPayloads() {
 	}
 
@@ -237,6 +265,8 @@ public final class RealmPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(RealmDelta.TYPE, RealmDelta.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ReputationView.TYPE, ReputationView.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ActionResult.TYPE, ActionResult.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(BuildingToast.TYPE, BuildingToast.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(HintToast.TYPE, HintToast.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CoronationOffer.TYPE, CoronationOffer.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CoronationResult.TYPE, CoronationResult.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(CoronationConfirm.TYPE, CoronationConfirm.CODEC);

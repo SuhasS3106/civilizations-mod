@@ -1,0 +1,77 @@
+package io.github.suhass3106.civilizations.realm;
+
+import io.github.suhass3106.civilizations.network.RealmPayloads.BuildingToast;
+import io.github.suhass3106.civilizations.network.RealmPayloads.HintToast;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.ui.view.BuildingChanges;
+import io.github.suhass3106.civilizations.ui.view.Hints;
+import io.github.suhass3106.civilizations.world.CivServer;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+
+public final class Notifications {
+	public static final int INTERVAL_TICKS = 20;
+	public static final long HINT_GAP_TICKS = 600;
+
+	private static final Map<Integer, Map<Integer, BuildingChanges.Seen>> SNAPSHOTS = new HashMap<>();
+	private static final Map<UUID, Long> LAST_HINT = new HashMap<>();
+
+	private Notifications() {
+	}
+
+	public static void register() {
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			if (server.getTickCount() % INTERVAL_TICKS == 0) {
+				run(server, server.getPlayerList().getPlayers(), server.getTickCount());
+			}
+		});
+	}
+
+	public static void reset() {
+		SNAPSHOTS.clear();
+		LAST_HINT.clear();
+	}
+
+	public static void run(MinecraftServer server, Collection<ServerPlayer> players, long now) {
+		CivServer civ = CivServer.get(server);
+		for (Village village : civ.state().villages) {
+			if (village.status != Village.Status.RULED) {
+				continue;
+			}
+			Map<Integer, BuildingChanges.Seen> before = SNAPSHOTS.get(village.id);
+			Optional<ServerPlayer> ruler = players.stream()
+				.filter(p -> Villages.ruledBy(civ.state(), new PlayerRef(p.getUUID()))
+					.filter(v -> v.id == village.id).isPresent())
+				.findFirst();
+			if (before != null && ruler.isPresent()) {
+				for (BuildingChanges.Change change : BuildingChanges.between(before, village.buildings)) {
+					civ.viewSync().send(ruler.get(), new BuildingToast(change.definitionId(), change.level(),
+						change.kind().name().toLowerCase(Locale.ROOT)));
+				}
+			}
+			SNAPSHOTS.put(village.id, BuildingChanges.snapshot(village.buildings));
+			ruler.ifPresent(player -> hint(civ, player, village, now));
+		}
+	}
+
+	private static void hint(CivServer civ, ServerPlayer player, Village village, long now) {
+		Long last = LAST_HINT.get(player.getUUID());
+		if (last != null && now - last < HINT_GAP_TICKS) {
+			return;
+		}
+		Hints.next(village, HintsSeen.of(player)).ifPresent(id -> {
+			civ.viewSync().send(player, new HintToast(id));
+			HintsSeen.add(player, id);
+			LAST_HINT.put(player.getUUID(), now);
+		});
+	}
+}
