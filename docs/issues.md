@@ -16,7 +16,7 @@
 
 See `docs/audit-2026-12-12.md` for the scenarios.
 
-- **Clock jump:** A forward jump of the overworld clock (`/time add`) runs all missed simulation steps in one tick, with no limit. The server can stop on the watchdog. Limit the forward step in `SimClock.simTime`. (any)
+- **Clock jump:** Closed. `Simulation.advanceAtMostOneDay` limits the forward step to one day per tick, and the rest catches up on later ticks (ADR 0025).
 - **Other villages:** Placement checks only the buildings and jobs of the ruled village. A ruler can build over the buildings of a near village. Reject overlaps with any other village. (any)
 
 ## Royal screen client shortcuts
