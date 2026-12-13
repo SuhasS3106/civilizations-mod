@@ -16,6 +16,8 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 public final class BuilderDispatch {
 	private BuilderDispatch() {
@@ -44,7 +46,7 @@ public final class BuilderDispatch {
 			.map(c -> c.id)
 			.toList();
 		Map<Integer, Integer> claims = work.assign(idle, village.backlog.size(), tick,
-			index -> alreadyDone(level, village.backlog.get(index)));
+			index -> alreadyDone(level, village, village.backlog.get(index)));
 		claims.forEach((citizenId, index) -> civ.bodies().body(village.id, citizenId)
 			.ifPresent(b -> b.assign(village.backlog.get(index))));
 		int grace = NearWork.graceTicks(village.backlog.size(), settings.nearCatchUpThreshold(),
@@ -52,12 +54,14 @@ public final class BuilderDispatch {
 		return work.ready(tick, grace);
 	}
 
-	private static boolean alreadyDone(ServerLevel level, WorkItem item) {
+	private static boolean alreadyDone(ServerLevel level, Village village, WorkItem item) {
 		BlockPos pos = Positions.toBlockPos(item.pos());
 		if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) {
 			return false;
 		}
-		return WorkApplication.decide(item, BlockStrings.of(level.getBlockState(pos))).kind()
+		BlockState state = level.getBlockState(pos);
+		boolean trackedScaffolding = village.scaffolding.contains(item.pos()) && state.is(Blocks.SCAFFOLDING);
+		return WorkApplication.decide(item, BlockStrings.of(state), trackedScaffolding).kind()
 			== WorkApplication.Kind.SKIP;
 	}
 

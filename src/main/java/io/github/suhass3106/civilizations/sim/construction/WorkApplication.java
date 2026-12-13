@@ -16,8 +16,15 @@ public final class WorkApplication {
 	}
 
 	public static Action decide(WorkItem item, String current) {
+		return decide(item, current, false);
+	}
+
+	public static Action decide(WorkItem item, String current, boolean trackedScaffolding) {
 		if (current.equals(item.targetBlock())) {
 			return Action.SKIP;
+		}
+		if (trackedScaffolding) {
+			return Action.SET;
 		}
 		boolean sameId = item.expectedBlock() != null && idOf(current).equals(idOf(item.expectedBlock()));
 		return switch (item.kind()) {

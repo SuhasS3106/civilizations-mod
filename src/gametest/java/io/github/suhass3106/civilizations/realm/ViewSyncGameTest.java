@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.ui.view.MapTerrain;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.MockPlayers;
@@ -18,7 +19,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.material.MapColor;
 
 public final class ViewSyncGameTest {
 	private static final int VILLAGE_ID = 9100;
@@ -141,8 +141,8 @@ public final class ViewSyncGameTest {
 		village.buildRadius = 2;
 		ViewPart.MapPart map = new MapTiles().capture(context.getLevel(), village);
 		int centre = (map.size() / 2) * map.size() + (map.size() / 2);
-		int packed = map.colours()[centre] & 0xFF;
-		context.assertValueEqual(packed >> 2, MapColor.GRASS.id, "surface block map colour id");
+		context.assertValueEqual(MapTerrain.kind(map.colours()[centre]), MapTerrain.Kind.GRASS,
+			"surface block semantic terrain kind");
 		context.succeed();
 	}
 }

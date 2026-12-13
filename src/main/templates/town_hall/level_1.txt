@@ -22,6 +22,7 @@ key 6 minecraft:spruce_slab[type=bottom]
 key 7 minecraft:spruce_slab[type=top]
 key 8 minecraft:spruce_stairs[facing=north,half=bottom]
 key 9 minecraft:spruce_stairs[facing=south,half=bottom]
+key G minecraft:glowstone
 key ! @entrance
 layer 0
 .............
@@ -94,7 +95,7 @@ layer 5
 ..2.......2..
 ..222222222..
 ..222222222..
-..222222222..
+..2222G2222..
 ..222222222..
 ..222222222..
 ..2.......2..

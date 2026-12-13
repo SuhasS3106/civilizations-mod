@@ -37,7 +37,7 @@ public final class ClientRealm {
 
 	public static void register() {
 		ClientPlayNetworking.registerGlobalReceiver(RealmDelta.TYPE,
-			(payload, context) -> INSTANCE.onDelta(payload, context.client()));
+			(payload, context) -> context.client().execute(() -> INSTANCE.onDelta(payload, context.client())));
 		ClientPlayNetworking.registerGlobalReceiver(ReputationView.TYPE,
 			(payload, context) -> context.client().gui.setScreen(new PreCrownScreen(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(CoronationOffer.TYPE,
@@ -45,7 +45,7 @@ public final class ClientRealm {
 		ClientPlayNetworking.registerGlobalReceiver(CoronationResult.TYPE,
 			(payload, context) -> INSTANCE.onCoronationResult(payload, context.client()));
 		ClientPlayNetworking.registerGlobalReceiver(ActionResult.TYPE,
-			(payload, context) -> INSTANCE.onResult(payload, context.client()));
+			(payload, context) -> context.client().execute(() -> INSTANCE.onResult(payload, context.client())));
 		ClientPlayNetworking.registerGlobalReceiver(BuildingToast.TYPE,
 			(payload, context) -> context.client().gui.toastManager().addToast(CivToast.building(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(HintToast.TYPE,

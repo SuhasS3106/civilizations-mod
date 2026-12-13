@@ -55,4 +55,13 @@ class WorkApplicationTest {
 		assertEquals(Kind.SET_AND_CREDIT, decide(WorkKind.SALVAGE, AIR, "minecraft:stone", "minecraft:stone").kind());
 		assertEquals(Kind.SET, decide(WorkKind.SALVAGE, AIR, "minecraft:stone", "minecraft:dirt").kind());
 	}
+
+	@Test
+	void trackedScaffoldingIsOverwrittenWithoutCredit() {
+		WorkItem clear = new WorkItem(WorkKind.CLEAR, P, AIR, "minecraft:poppy", 1);
+		assertEquals(Kind.SKIP, WorkApplication.decide(clear, "minecraft:scaffolding[distance=0]", false).kind());
+		assertEquals(Kind.SET, WorkApplication.decide(clear, "minecraft:scaffolding[distance=0]", true).kind());
+		WorkItem place = new WorkItem(WorkKind.PLACE, P, "minecraft:stone", null, 1);
+		assertEquals(Kind.SET, WorkApplication.decide(place, "minecraft:scaffolding[distance=0]", true).kind());
+	}
 }

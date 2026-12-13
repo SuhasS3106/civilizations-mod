@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.citizen.goal.FarmFieldGoal;
 import io.github.suhass3106.civilizations.citizen.goal.FleeHostilesGoal;
 import io.github.suhass3106.civilizations.citizen.goal.SleepInBedGoal;
 import io.github.suhass3106.civilizations.citizen.goal.StayInVillageGoal;
+import io.github.suhass3106.civilizations.citizen.goal.TeardownScaffoldingGoal;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -31,6 +32,7 @@ import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerData;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
@@ -153,6 +155,11 @@ public class CitizenEntity extends Villager {
 	}
 
 	@Override
+	protected PathNavigation createNavigation(Level level) {
+		return new CitizenPathNavigation(this, level);
+	}
+
+	@Override
 	protected Brain<Villager> makeBrain(Brain.Packed packed) {
 		return EMPTY_BRAIN.makeBrain(this, Brain.Packed.EMPTY);
 	}
@@ -166,6 +173,7 @@ public class CitizenEntity extends Villager {
 		goalSelector.addGoal(0, new FloatGoal(this));
 		goalSelector.addGoal(1, new FleeHostilesGoal(this));
 		goalSelector.addGoal(2, new BuildTaskGoal(this));
+		goalSelector.addGoal(2, new TeardownScaffoldingGoal(this));
 		goalSelector.addGoal(3, new SleepInBedGoal(this));
 		goalSelector.addGoal(4, new FarmFieldGoal(this));
 		goalSelector.addGoal(5, new StayInVillageGoal(this));

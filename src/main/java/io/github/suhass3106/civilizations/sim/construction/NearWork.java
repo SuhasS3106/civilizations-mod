@@ -10,7 +10,10 @@ public final class NearWork {
 	public static final int NOBODY = -1;
 	private static final int MAX_CLAIMS_PER_CALL = 64;
 
-	public record Claim(int citizenId, long since, boolean reached) {
+	public record Claim(int citizenId, long since, long firstSince, boolean reached) {
+		public Claim(int citizenId, long since, boolean reached) {
+			this(citizenId, since, since, reached);
+		}
 	}
 
 	private final List<Claim> claims = new ArrayList<>();
@@ -42,7 +45,22 @@ public final class NearWork {
 		for (int i = claims.size() - 1; i >= 0; i--) {
 			Claim c = claims.get(i);
 			if (c.citizenId() == citizenId) {
-				claims.set(i, new Claim(c.citizenId(), c.since(), true));
+				claims.set(i, new Claim(c.citizenId(), c.since(), c.firstSince(), true));
+				return;
+			}
+		}
+	}
+
+	public void extendGrace(int citizenId, long tick, int graceTicks, int maxTotalTicks) {
+		for (int i = claims.size() - 1; i >= 0; i--) {
+			Claim c = claims.get(i);
+			if (c.citizenId() == citizenId) {
+				if (c.reached()) {
+					return;
+				}
+				long capSince = c.firstSince() + Math.max(0, maxTotalTicks - graceTicks);
+				long refreshed = Math.max(c.since(), Math.min(tick, capSince));
+				claims.set(i, new Claim(c.citizenId(), refreshed, c.firstSince(), false));
 				return;
 			}
 		}

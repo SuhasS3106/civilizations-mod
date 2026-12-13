@@ -22,6 +22,7 @@ public final class GhostRenderer {
 	private static final int GREEN = 0x6655FF55;
 	private static final int RED = 0x66FF5555;
 	private static final int AMBER = 0x66FFAA00;
+	private static final int PENDING = 0x66AAAAAA;
 	private static final int LINE_GREEN = 0xFF55FF55;
 	private static final int LINE_RED = 0xFFFF5555;
 	private static final int LINE_WHITE = 0xFFFFFFFF;
@@ -59,7 +60,7 @@ public final class GhostRenderer {
 		int rotation = session.rotation();
 		float[] quads = meshFor(start, rotation);
 		Optional<PlacementVerdict> verdict = session.currentVerdict();
-		int fill = session.armed() ? AMBER : verdict.map(v -> v.problems().isEmpty() ? GREEN : RED).orElse(RED);
+		int fill = session.armed() ? AMBER : verdict.map(v -> v.problems().isEmpty() ? GREEN : RED).orElse(PENDING);
 		int entranceColour = verdict
 			.map(v -> v.problems().contains("NOT_ON_ROAD") ? LINE_RED : LINE_GREEN)
 			.orElse(LINE_WHITE);

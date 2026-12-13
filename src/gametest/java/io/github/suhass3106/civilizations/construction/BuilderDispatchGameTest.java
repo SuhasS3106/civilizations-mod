@@ -8,12 +8,16 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import java.util.concurrent.atomic.AtomicBoolean;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public final class BuilderDispatchGameTest {
@@ -22,6 +26,8 @@ public final class BuilderDispatchGameTest {
 	private static final int OFFSET_LEAVE = 1600;
 	private static final int OFFSET_ROOF = 1800;
 	private static final int OFFSET_BESIDE = 2000;
+	private static final int OFFSET_SCAFFOLD = 2200;
+	private static final int OFFSET_TALL_TOWER = 2400;
 	private static final int CHUNK_SETTLE_TICKS = 20;
 	private static final String STONE = "minecraft:stone";
 
@@ -154,6 +160,114 @@ public final class BuilderDispatchGameTest {
 					finish(fixture, body, player);
 					context.succeed();
 				});
+			});
+		});
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 1100)
+	public void builderPlacesClimbsAndTearsDownScaffoldingForTallRoof(GameTestHelper context) {
+		Fixture fixture = new Fixture(context, OFFSET_SCAFFOLD);
+		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
+			Village village = fixture.ruled(9146);
+			ServerPlayer player = fixture.player();
+			for (int y = 0; y <= 4; y++) {
+				for (int x = 8; x <= 10; x++) {
+					for (int z = 8; z <= 10; z++) {
+						fixture.level.setBlock(fixture.at(x, y, z), Blocks.STONE.defaultBlockState(), 2);
+					}
+				}
+			}
+			CitizenEntity body = builder(fixture, village, fixture.at(4, 0, 9));
+			double floorY = body.getY();
+			BlockPos roofA = fixture.at(8, 5, 9);
+			BlockPos roofB = fixture.at(9, 5, 9);
+			BlockPos roofC = fixture.at(10, 5, 9);
+			BlockPos roofPeak = fixture.at(9, 6, 9);
+			village.backlog.add(place(roofA, STONE));
+			village.backlog.add(place(roofB, STONE));
+			village.backlog.add(place(roofC, STONE));
+			village.backlog.add(place(roofPeak, STONE));
+			AtomicBoolean sawScaffolding = new AtomicBoolean();
+			context.succeedWhen(() -> {
+				if (!village.scaffolding.isEmpty()) {
+					sawScaffolding.set(true);
+				}
+				context.assertTrue(sawScaffolding.get(), "builder placed scaffolding");
+				context.assertTrue(village.backlog.isEmpty(), "backlog empty: size=" + village.backlog.size()
+					+ " scaf=" + village.scaffolding.size()
+					+ " body=" + body.position());
+				context.assertTrue(fixture.level.getBlockState(roofA).is(Blocks.STONE), "roofA placed");
+				context.assertTrue(fixture.level.getBlockState(roofB).is(Blocks.STONE), "roofB placed");
+				context.assertTrue(fixture.level.getBlockState(roofC).is(Blocks.STONE), "roofC placed");
+				context.assertTrue(fixture.level.getBlockState(roofPeak).is(Blocks.STONE), "roofPeak placed");
+				context.assertTrue(village.scaffolding.isEmpty(), "tracked scaffolding torn down: " + village.scaffolding.size());
+				context.assertTrue(Math.abs(body.getY() - floorY) < 1.5, "builder back on ground: " + body.getY());
+				for (int x = 4; x <= 14; x++) {
+					for (int y = 0; y <= 8; y++) {
+						for (int z = 4; z <= 14; z++) {
+							context.assertTrue(!fixture.level.getBlockState(fixture.at(x, y, z)).is(Blocks.SCAFFOLDING),
+								"no scaffolding remains at " + x + "," + y + "," + z);
+						}
+					}
+				}
+				int droppedScaffolding = fixture.level.getEntitiesOfClass(ItemEntity.class,
+					new AABB(fixture.at(9, 4, 9)).inflate(8)).stream()
+					.filter(e -> e.getItem().is(Items.SCAFFOLDING))
+					.mapToInt(e -> e.getItem().getCount())
+					.sum();
+				context.assertValueEqual(droppedScaffolding, 0, "no dropped scaffolding items");
+				finish(fixture, body, player);
+			});
+		});
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 1400)
+	public void builderTearsDownTallTowerFromGround(GameTestHelper context) {
+		Fixture fixture = new Fixture(context, OFFSET_TALL_TOWER);
+		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
+			Village village = fixture.ruled(9147);
+			ServerPlayer player = fixture.player();
+			for (int y = 0; y <= 9; y++) {
+				for (int x = 8; x <= 9; x++) {
+					for (int z = 8; z <= 9; z++) {
+						fixture.level.setBlock(fixture.at(x, y, z), Blocks.STONE.defaultBlockState(), 2);
+					}
+				}
+			}
+			CitizenEntity body = builder(fixture, village, fixture.at(4, 0, 8));
+			double floorY = body.getY();
+			BlockPos capA = fixture.at(8, 10, 8);
+			BlockPos capB = fixture.at(8, 11, 8);
+			village.backlog.add(place(capA, STONE));
+			village.backlog.add(place(capB, STONE));
+			AtomicBoolean sawTallScaffolding = new AtomicBoolean();
+			context.succeedWhen(() -> {
+				for (Pos p : village.scaffolding) {
+					if (p.y() - (int) Math.floor(floorY) >= 7) {
+						sawTallScaffolding.set(true);
+					}
+				}
+				context.assertTrue(sawTallScaffolding.get(), "builder stacked tall scaffolding");
+				context.assertTrue(village.backlog.isEmpty(), "backlog empty");
+				context.assertTrue(fixture.level.getBlockState(capA).is(Blocks.STONE), "capA placed");
+				context.assertTrue(fixture.level.getBlockState(capB).is(Blocks.STONE), "capB placed");
+				context.assertTrue(village.scaffolding.isEmpty(), "tall scaffolding torn down: " + village.scaffolding.size());
+				context.assertTrue(Math.abs(body.getY() - floorY) < 1.5, "builder back on ground: " + body.getY());
+				for (int x = 4; x <= 13; x++) {
+					for (int y = 0; y <= 11; y++) {
+						for (int z = 4; z <= 13; z++) {
+							context.assertTrue(!fixture.level.getBlockState(fixture.at(x, y, z)).is(Blocks.SCAFFOLDING),
+								"no scaffolding remains at " + x + "," + y + "," + z);
+						}
+					}
+				}
+				int droppedScaffolding = fixture.level.getEntitiesOfClass(ItemEntity.class,
+					new AABB(fixture.at(8, 5, 8)).inflate(10)).stream()
+					.filter(e -> e.getItem().is(Items.SCAFFOLDING))
+					.mapToInt(e -> e.getItem().getCount())
+					.sum();
+				context.assertValueEqual(droppedScaffolding, 0, "no dropped scaffolding items");
+				finish(fixture, body, player);
 			});
 		});
 	}

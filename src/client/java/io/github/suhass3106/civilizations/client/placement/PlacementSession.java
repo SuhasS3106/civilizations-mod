@@ -17,8 +17,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 public final class PlacementSession {
 	private static final PlacementSession INSTANCE = new PlacementSession();
@@ -135,11 +137,11 @@ public final class PlacementSession {
 	}
 
 	private void follow(Minecraft minecraft) {
-		HitResult hit = minecraft.player.pick(RANGE, 1.0F, false);
+		BlockHitResult hit = aimedBlock(minecraft);
 		if (hit.getType() != HitResult.Type.BLOCK) {
 			return;
 		}
-		BlockPos ground = ((BlockHitResult) hit).getBlockPos();
+		BlockPos ground = hit.getBlockPos();
 		Set<Pos> footprint = TemplateTransform.footprint(start.size(), rotation);
 		int minX = footprint.stream().mapToInt(Pos::x).min().orElse(0);
 		int maxX = footprint.stream().mapToInt(Pos::x).max().orElse(0);
@@ -147,6 +149,12 @@ public final class PlacementSession {
 		int maxZ = footprint.stream().mapToInt(Pos::z).max().orElse(0);
 		origin = new BlockPos(
 			ground.getX() - Math.floorDiv(minX + maxX, 2), ground.getY(), ground.getZ() - Math.floorDiv(minZ + maxZ, 2));
+	}
+
+	private BlockHitResult aimedBlock(Minecraft minecraft) {
+		Vec3 from = minecraft.player.getEyePosition();
+		Vec3 to = from.add(minecraft.player.getViewVector(1.0F).scale(RANGE));
+		return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, minecraft.player));
 	}
 
 	private void confirm() {

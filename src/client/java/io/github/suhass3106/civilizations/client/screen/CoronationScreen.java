@@ -40,7 +40,7 @@ public final class CoronationScreen extends BaseOwoScreen<FlowLayout> {
 		FlowLayout card = Sections.panel(theme, Sizing.fixed(260), Sizing.content());
 		card.surface(Surface.flat(theme.colour("panel")).and(Surface.outline(theme.colour("frame"))));
 		card.padding(Insets.of(8));
-		card.child(Sections.text(theme, "accent", "civilizations.coronation.title"));
+		card.child(Sections.text(theme, "head", "civilizations.coronation.title"));
 		card.child(Sections.text(theme, "ink", Component.literal(offer.name())));
 		card.child(Sections.text(theme, "ink", "civilizations.coronation.villagers", offer.villagers()));
 		card.child(Sections.text(theme, "ink", "civilizations.coronation.grant", offer.grant()));

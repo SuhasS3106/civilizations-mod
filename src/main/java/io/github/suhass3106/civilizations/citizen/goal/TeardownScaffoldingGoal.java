@@ -1,0 +1,238 @@
+package io.github.suhass3106.civilizations.citizen.goal;
+
+import io.github.suhass3106.civilizations.citizen.CitizenEntity;
+import io.github.suhass3106.civilizations.construction.ScaffoldingSupport;
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.Positions;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+public final class TeardownScaffoldingGoal extends Goal {
+	private static final double SPEED = 0.6;
+	private static final double ELEVATED_COLUMN_RADIUS_SQR = 5.0 * 5.0;
+	private static final int MAX_WAIT_OTHER_TICKS = 200;
+	private final CitizenEntity body;
+	private int sinceSwing;
+	private int waitOtherTicks;
+	private Pos currentTarget;
+
+	public TeardownScaffoldingGoal(CitizenEntity body) {
+		this.body = body;
+		setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+	}
+
+	@Override
+	public boolean canUse() {
+		if (body.task().isPresent() || !(body.level() instanceof ServerLevel)) {
+			return false;
+		}
+		Optional<Citizen> record = body.record();
+		if (record.isEmpty()) {
+			return false;
+		}
+		Citizen c = record.get();
+		if (!c.livingAdult() || c.job != Job.BUILDER || c.striking) {
+			return false;
+		}
+		Optional<Village> village = body.village();
+		return village.filter(v -> v.status == Village.Status.RULED && v.backlog.isEmpty() && !v.scaffolding.isEmpty())
+			.isPresent();
+	}
+
+	@Override
+	public boolean canContinueToUse() {
+		return canUse();
+	}
+
+	@Override
+	public void start() {
+		sinceSwing = 0;
+		waitOtherTicks = 0;
+		currentTarget = null;
+	}
+
+	@Override
+	public void stop() {
+		sinceSwing = 0;
+		waitOtherTicks = 0;
+		currentTarget = null;
+	}
+
+	@Override
+	public void tick() {
+		ServerLevel level = (ServerLevel) body.level();
+		CivServer civ = CivServer.get(level.getServer());
+		Optional<Village> maybeVillage = body.village();
+		if (maybeVillage.isEmpty()) {
+			return;
+		}
+		Village village = maybeVillage.get();
+		if (!village.backlog.isEmpty() || village.scaffolding.isEmpty()) {
+			return;
+		}
+		if (waitOrDescendElevatedBuilders(level, civ, village)) {
+			return;
+		}
+		List<Pos> ordered = ScaffoldingSupport.sortedForTeardown(level, village.scaffolding);
+		if (ordered.isEmpty()) {
+			return;
+		}
+		Pos target = ordered.get(0);
+		if (!target.equals(currentTarget)) {
+			currentTarget = target;
+			sinceSwing = 0;
+		}
+		BlockPos targetPos = Positions.toBlockPos(target);
+		if (level.getChunkSource().getChunkNow(targetPos.getX() >> 4, targetPos.getZ() >> 4) == null) {
+			return;
+		}
+		BlockState state = level.getBlockState(targetPos);
+		if (!state.is(Blocks.SCAFFOLDING)) {
+			village.scaffolding.remove(target);
+			civ.markDirty();
+			currentTarget = null;
+			return;
+		}
+		double reach = civ.builderReach();
+		if (!inTeardownRange(level, targetPos, reach)) {
+			if (body.getNavigation().isDone()) {
+				BlockPos approach = findTeardownApproach(level, village, targetPos, reach).orElse(targetPos);
+				body.getNavigation().moveTo(approach.getX() + 0.5, approach.getY(), approach.getZ() + 0.5, SPEED);
+			}
+			return;
+		}
+		body.getNavigation().stop();
+		body.getLookControl().setLookAt(targetPos.getX() + 0.5, targetPos.getY() + 0.5, targetPos.getZ() + 0.5);
+		sinceSwing++;
+		if (sinceSwing == 1) {
+			body.swing(InteractionHand.MAIN_HAND);
+		}
+		if (sinceSwing >= Math.max(1, civ.swingTicks() / 2)) {
+			if (ScaffoldingSupport.removeScaffolding(level, village, target, true)) {
+				civ.markDirty();
+			}
+			sinceSwing = 0;
+			currentTarget = null;
+		}
+	}
+
+	private boolean waitOrDescendElevatedBuilders(ServerLevel level, CivServer civ, Village village) {
+		if (isElevated(level, body, village)) {
+			waitOtherTicks = 0;
+			if (body.getNavigation().isDone()) {
+				ScaffoldingSupport.nearestGroundSpot(level, body, village.scaffolding).ifPresent(ground ->
+					body.getNavigation().moveTo(ground.getX() + 0.5, ground.getY(), ground.getZ() + 0.5, SPEED));
+			}
+			return true;
+		}
+		boolean otherElevated = false;
+		for (Citizen citizen : village.citizens) {
+			if (!citizen.livingAdult() || citizen.job != Job.BUILDER || citizen.striking) {
+				continue;
+			}
+			Optional<CitizenEntity> maybeBuilder = civ.bodies().body(village.id, citizen.id)
+				.filter(b -> b.isAlive() && !b.isRemoved());
+			if (maybeBuilder.isEmpty() || maybeBuilder.get() == body) {
+				continue;
+			}
+			if (isElevated(level, maybeBuilder.get(), village)) {
+				otherElevated = true;
+				break;
+			}
+		}
+		if (!otherElevated) {
+			waitOtherTicks = 0;
+			return false;
+		}
+		waitOtherTicks++;
+		return waitOtherTicks < MAX_WAIT_OTHER_TICKS;
+	}
+
+	private static boolean isElevated(ServerLevel level, CitizenEntity builder, Village village) {
+		if (ScaffoldingSupport.isTouchingScaffolding(level, builder)) {
+			return true;
+		}
+		for (Pos p : village.scaffolding) {
+			double dx = builder.getX() - (p.x() + 0.5);
+			double dz = builder.getZ() - (p.z() + 0.5);
+			if (dx * dx + dz * dz <= ELEVATED_COLUMN_RADIUS_SQR) {
+				if (level.getChunkSource().getChunkNow(p.x() >> 4, p.z() >> 4) == null) {
+					continue;
+				}
+				BlockPos base = ScaffoldingSupport.columnBase(level, Positions.toBlockPos(p));
+				int baseY = Math.min(base.getY(), ScaffoldingSupport.columnBaseY(village.scaffolding, p.x(), p.z()));
+				if (builder.getBlockY() > baseY + 1) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private boolean inTeardownRange(ServerLevel level, BlockPos targetPos, double reach) {
+		if (ScaffoldingSupport.isTouchingScaffolding(level, body) || !body.onGround()) {
+			return false;
+		}
+		double dx = body.getX() - (targetPos.getX() + 0.5);
+		double dz = body.getZ() - (targetPos.getZ() + 0.5);
+		if (dx * dx + dz * dz <= reach * reach) {
+			return true;
+		}
+		BlockPos base = ScaffoldingSupport.columnBase(level, targetPos);
+		double bx = body.getX() - (base.getX() + 0.5);
+		double bz = body.getZ() - (base.getZ() + 0.5);
+		return bx * bx + bz * bz <= reach * reach;
+	}
+
+	private Optional<BlockPos> findTeardownApproach(ServerLevel level, Village village, BlockPos targetPos,
+			double reach) {
+		BlockPos base = ScaffoldingSupport.columnBase(level, targetPos);
+		int baseY = Math.min(base.getY(), ScaffoldingSupport.lowestBaseY(village.scaffolding));
+		Optional<BlockPos> nearTarget = findGroundNear(level, targetPos, baseY, reach);
+		if (nearTarget.isPresent()) {
+			return nearTarget;
+		}
+		Optional<BlockPos> nearBase = findGroundNear(level, base, base.getY(), reach);
+		if (nearBase.isPresent()) {
+			return nearBase;
+		}
+		return ScaffoldingSupport.nearestGroundSpot(level, body, village.scaffolding);
+	}
+
+	private Optional<BlockPos> findGroundNear(ServerLevel level, BlockPos anchor, int groundY, double reach) {
+		int maxRing = Math.max(1, (int) Math.floor(reach));
+		for (int ring = 0; ring <= maxRing; ring++) {
+			for (int dx = -ring; dx <= ring; dx++) {
+				for (int dz = -ring; dz <= ring; dz++) {
+					if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) {
+						continue;
+					}
+					for (int dy = -2; dy <= 2; dy++) {
+						BlockPos candidate = new BlockPos(anchor.getX() + dx, groundY + dy, anchor.getZ() + dz);
+						if (!level.getBlockState(candidate).is(Blocks.SCAFFOLDING)
+								&& level.getBlockState(candidate.below()).isFaceSturdy(level, candidate.below(), Direction.UP)
+								&& level.getBlockState(candidate).getCollisionShape(level, candidate).isEmpty()
+								&& level.getBlockState(candidate.above()).getCollisionShape(level, candidate.above()).isEmpty()
+								&& ScaffoldingSupport.reachesTarget(body.getNavigation().createPath(candidate, 1),
+									candidate.getX() + 0.5, candidate.getY(), candidate.getZ() + 0.5, 1.5)) {
+							return Optional.of(candidate);
+						}
+					}
+				}
+			}
+		}
+		return Optional.empty();
+	}
+}

@@ -24,12 +24,13 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 public final class WorldExecutor {
-	private static final int SET_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+	private static final int SET_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_NEIGHBORS;
 
 	private WorldExecutor() {
 	}
@@ -43,10 +44,14 @@ public final class WorldExecutor {
 		ServerLevel level = server.overworld();
 		int sharedBudget = civ.executionSettings().catchUpPerTick();
 		List<Village> villages = civ.state().villages.stream()
-			.filter(v -> v.status == Village.Status.RULED && !v.backlog.isEmpty())
+			.filter(v -> v.status == Village.Status.RULED && (!v.backlog.isEmpty() || !v.scaffolding.isEmpty()))
 			.sorted(Comparator.comparingInt(v -> v.id))
 			.toList();
 		for (Village village : villages) {
+			if (village.backlog.isEmpty()) {
+				sharedBudget = teardownRemote(level, civ, village, sharedBudget);
+				continue;
+			}
 			WorkItem next = village.backlog.get(0);
 			if (!isLoaded(level, next.pos())) {
 				continue;
@@ -95,6 +100,34 @@ public final class WorldExecutor {
 		return applied;
 	}
 
+	private static int teardownRemote(ServerLevel level, CivServer civ, Village village, int sharedBudget) {
+		if (village.scaffolding.isEmpty() || sharedBudget <= 0) {
+			return sharedBudget;
+		}
+		Pos sample = village.scaffolding.iterator().next();
+		if (!isLoaded(level, sample)) {
+			return sharedBudget;
+		}
+		boolean near = nearPlayer(level, sample, civ.visibleRadius());
+		if (near && BuilderDispatch.hasBuilderBodies(civ, village)) {
+			return sharedBudget;
+		}
+		BuilderDispatch.reset(civ, village);
+		int removed = 0;
+		for (Pos pos : ScaffoldingSupport.sortedForTeardown(level, village.scaffolding)) {
+			if (removed >= sharedBudget) {
+				break;
+			}
+			if (ScaffoldingSupport.removeScaffolding(level, village, pos, false)) {
+				removed++;
+			}
+		}
+		if (removed > 0) {
+			civ.markDirty();
+		}
+		return sharedBudget - removed;
+	}
+
 	private static boolean isLoaded(ServerLevel level, Pos pos) {
 		return level.getChunkSource().getChunkNow(pos.x() >> 4, pos.z() >> 4) != null;
 	}
@@ -113,9 +146,13 @@ public final class WorldExecutor {
 	private static void apply(ServerLevel level, Village village, WorkItem item, boolean near) {
 		BlockPos pos = Positions.toBlockPos(item.pos());
 		BlockState before = level.getBlockState(pos);
-		WorkApplication.Action action = WorkApplication.decide(item, BlockStrings.of(before));
+		boolean trackedScaffolding = village.scaffolding.contains(item.pos()) && before.is(Blocks.SCAFFOLDING);
+		WorkApplication.Action action = WorkApplication.decide(item, BlockStrings.of(before), trackedScaffolding);
 		Optional<BlockState> target = BlockStrings.parse(item.targetBlock());
 		if (action.kind() == WorkApplication.Kind.SKIP || target.isEmpty()) {
+			if (!before.is(Blocks.SCAFFOLDING)) {
+				village.scaffolding.remove(item.pos());
+			}
 			return;
 		}
 		BlockEntity entity = level.getBlockEntity(pos);
@@ -125,7 +162,9 @@ public final class WorldExecutor {
 		if (!target.get().getCollisionShape(level, pos).isEmpty()) {
 			moveCitizensOut(level, pos);
 		}
-		level.setBlock(pos, target.get(), SET_FLAGS);
+		BlockState placed = Block.updateFromNeighbourShapes(target.get(), level, pos);
+		level.setBlock(pos, placed, SET_FLAGS);
+		village.scaffolding.remove(item.pos());
 		if (action.kind() == WorkApplication.Kind.SET_AND_CREDIT) {
 			credit(village, action.credit());
 		}

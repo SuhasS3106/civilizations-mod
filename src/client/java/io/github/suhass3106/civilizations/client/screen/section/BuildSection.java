@@ -7,12 +7,14 @@ import io.github.suhass3106.civilizations.network.RealmPayloads.DemolishRequest;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetAutoGrowth;
 import io.github.suhass3106.civilizations.network.RealmPayloads.UpgradeRequest;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.ui.view.Meters;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.component.ItemComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.container.UIContainers;
-import io.wispforest.owo.ui.core.Sizing;
+import io.wispforest.owo.ui.core.Insets;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -20,10 +22,19 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Items;
 
 public final class BuildSection {
+	private enum Page {
+		CATALOGUE,
+		QUEUE,
+		BUILDINGS
+	}
+
 	private static final Set<Integer> ARMED = new HashSet<>();
-	private static final int LIST_HEIGHT = 150;
+	private static final int ABOVE_LIST = 22;
+
+	private static Page page = Page.CATALOGUE;
 
 	private BuildSection() {
 	}
@@ -32,84 +43,168 @@ public final class BuildSection {
 		ARMED.clear();
 	}
 
-	public static FlowLayout build(RealmView view, Runnable closeScreen, Runnable refresh) {
+	public static void showCatalogue() {
+		page = Page.CATALOGUE;
+	}
+
+	public static FlowLayout build(RealmView view, int height, Runnable closeScreen, Runnable refresh) {
 		Theme theme = Theme.forEra(view.header().era());
 		ViewPart.BuildPart part = view.build();
-		FlowLayout list = Sections.column(3);
-		list.child(growth(theme, part.growth()));
-		list.child(Sections.text(theme, "accent", "civilizations.build.catalogue"));
-		part.catalogue().forEach(entry -> list.child(catalogue(theme, entry, closeScreen)));
-		list.child(Sections.text(theme, "accent", "civilizations.build.queue"));
+		FlowLayout root = Sections.column(4);
+		root.child(pages(theme, part.growth(), refresh));
+		FlowLayout list = Sections.column(page == Page.BUILDINGS ? 0 : 3);
+		switch (page) {
+			case CATALOGUE -> part.catalogue().forEach(entry -> list.child(catalogue(theme, entry, closeScreen)));
+			case QUEUE -> queue(theme, part, list);
+			case BUILDINGS -> buildings(theme, part.buildings(), list, refresh);
+		}
+		root.child(Sections.scroll(height - ABOVE_LIST, list));
+		return root;
+	}
+
+	private static FlowLayout pages(Theme theme, ViewPart.GrowthRow growth, Runnable refresh) {
+		FlowLayout line = Sections.fixedRow(Sections.WIDTH, 18, 4);
+		line.child(pageButton(Page.CATALOGUE, 76, refresh));
+		line.child(pageButton(Page.QUEUE, 76, refresh));
+		line.child(pageButton(Page.BUILDINGS, 94, refresh));
+		line.child(Sections.cellRight(theme, "ink_muted",
+			Component.translatable("civilizations.growth.label"), 54));
+		String state = growth.on() ? "civilizations.growth.button.on" : "civilizations.growth.button.off";
+		line.child(Sections.button(Component.translatable(state), 36, 18,
+			() -> ClientPlayNetworking.send(new SetAutoGrowth(!growth.on()))));
+		return line;
+	}
+
+	private static ButtonComponent pageButton(Page target, int width, Runnable refresh) {
+		ButtonComponent button = Sections.button(
+			Component.translatable("civilizations.build.page." + target.name().toLowerCase(Locale.ROOT)), width, 18,
+			() -> {
+				page = target;
+				refresh.run();
+			});
+		button.active(page != target);
+		return button;
+	}
+
+	private static FlowLayout catalogue(Theme theme, ViewPart.CatalogueEntry entry, Runnable closeScreen) {
+		boolean met = entry.requirements().stream().allMatch(r -> r.have() >= r.min());
+		FlowLayout card = Sections.fixedRow(Sections.ROW_WIDTH, 30, 6);
+		card.surface(Sections.boxed(theme, "card", "edge"));
+		card.padding(Insets.left(6));
+		card.child(Sections.icon(Sections.buildingItem(entry.id()), 16));
+		FlowLayout words = Sections.column(3);
+		words.child(Sections.cell(theme, "ink", Sections.buildingName(entry.id()), 184));
+		words.child(Sections.cell(theme, met ? "ink_muted" : "negative",
+			met ? gives(entry.category(), entry.effects()) : missing(entry.requirements()), 184));
+		card.child(words);
+		ItemComponent coin = Sections.icon(Items.GOLD_INGOT, 12);
+		card.child(coin);
+		card.child(Sections.cell(theme, entry.affordable() ? "ink" : "negative",
+			Component.literal(String.valueOf(entry.cost())), 34));
+		ButtonComponent order = Sections.button(Component.translatable("civilizations.build.order"), 56, 20, () -> {
+			ClientPlayNetworking.send(new BuildRequest(entry.id()));
+			closeScreen.run();
+		});
+		order.active(met && entry.affordable());
+		if (!order.active()) {
+			order.tooltip(Component.translatable(entry.affordable() ? "civilizations.invalid.requirements"
+				: "civilizations.invalid.cannot_afford"));
+		}
+		card.child(order);
+		return card;
+	}
+
+	private static Component gives(String category, Effects effects) {
+		List<Component> parts = new ArrayList<>();
+		add(parts, "beds", effects.beds());
+		add(parts, "food", effects.foodPerDay());
+		add(parts, "jobs", effects.jobSlots());
+		add(parts, "storage", effects.storage());
+		add(parts, "radius", effects.buildRadius());
+		if (parts.isEmpty()) {
+			return Component.translatableWithFallback("civilizations.category." + category, category);
+		}
+		return Component.literal(parts.stream().map(Component::getString).collect(Collectors.joining(", ")));
+	}
+
+	private static void add(List<Component> parts, String key, int amount) {
+		if (amount > 0) {
+			parts.add(Component.translatable("civilizations.build.gives." + key, amount));
+		}
+	}
+
+	private static Component missing(List<ViewPart.RequirementRow> requirements) {
+		return Component.literal(requirements.stream()
+			.filter(r -> r.have() < r.min())
+			.map(r -> Component.translatable("civilizations.build.needs", Sections.buildingName(r.building()),
+				r.have(), r.min()).getString())
+			.collect(Collectors.joining(", ")));
+	}
+
+	private static void queue(Theme theme, ViewPart.BuildPart part, FlowLayout list) {
+		Component need = part.growth().need()
+			.map(n -> (Component) Component.translatable("civilizations.need." + n.name().toLowerCase(Locale.ROOT)))
+			.orElse(Component.translatable("civilizations.need.nothing"));
+		list.child(Sections.text(theme, "ink_muted", "civilizations.growth.needs", need));
 		if (part.jobs().isEmpty()) {
 			list.child(Sections.text(theme, "ink_muted", "civilizations.build.queue_empty"));
 		}
 		part.jobs().forEach(job -> list.child(job(theme, job, part.growth())));
-		list.child(Sections.text(theme, "accent", "civilizations.build.buildings"));
-		part.buildings().forEach(building -> list.child(building(theme, building, refresh)));
-		FlowLayout root = Sections.column(0);
-		root.horizontalSizing(Sizing.fill());
-		root.child(UIContainers.verticalScroll(Sizing.fill(), Sizing.fixed(LIST_HEIGHT), list));
-		return root;
-	}
-
-	private static FlowLayout growth(Theme theme, ViewPart.GrowthRow growth) {
-		FlowLayout row = Sections.row(8);
-		String stateKey = growth.on() ? "civilizations.growth.on" : "civilizations.growth.off";
-		row.child(Sections.button(Component.translatable(stateKey),
-			() -> ClientPlayNetworking.send(new SetAutoGrowth(!growth.on()))));
-		Component need = growth.need()
-			.map(n -> (Component) Component.translatable("civilizations.need." + n.name().toLowerCase(Locale.ROOT)))
-			.orElse(Component.translatable("civilizations.need.nothing"));
-		row.child(Sections.text(theme, "ink", "civilizations.growth.needs", need));
-		return row;
-	}
-
-	private static FlowLayout catalogue(Theme theme, ViewPart.CatalogueEntry entry, Runnable closeScreen) {
-		FlowLayout row = Sections.row(6);
-		row.child(Sections.text(theme, "ink", Component.translatable("civilizations.build.entry",
-			Sections.buildingName(entry.id()), entry.cost())));
-		row.child(Sections.text(theme, "ink_muted", Component.literal(effects(entry.effects()))));
-		String requirements = requirements(entry.requirements());
-		if (!requirements.isEmpty()) {
-			row.child(Sections.text(theme, "ink_muted", Component.literal(requirements)));
-		}
-		ButtonComponent order = Sections.button(Component.translatable("civilizations.build.order"), () -> {
-			ClientPlayNetworking.send(new BuildRequest(entry.id()));
-			closeScreen.run();
-		});
-		boolean ready = entry.affordable() && entry.requirements().stream().allMatch(r -> r.have() >= r.min());
-		order.active(ready);
-		if (!ready) {
-			order.tooltip(Component.translatable(entry.affordable() ? "civilizations.invalid.requirements"
-				: "civilizations.invalid.cannot_afford"));
-		}
-		row.child(order);
-		return row;
 	}
 
 	private static FlowLayout job(Theme theme, ViewPart.JobRow job, ViewPart.GrowthRow growth) {
-		FlowLayout row = Sections.row(6);
-		row.child(Sections.text(theme, "ink", Component.translatable("civilizations.build.job",
-			Sections.buildingName(job.definitionId()), job.level(),
+		FlowLayout card = Sections.fixedRow(Sections.ROW_WIDTH, 40, 6);
+		card.surface(Sections.boxed(theme, "card", "edge"));
+		card.padding(Insets.left(6));
+		card.child(Sections.icon(Sections.buildingItem(job.definitionId()), 16));
+		FlowLayout words = Sections.column(2);
+		FlowLayout top = Sections.row(0);
+		top.child(Sections.cell(theme, "ink", Component.translatable("civilizations.build.building",
+			Sections.buildingName(job.definitionId()), job.level()), 170));
+		boolean planned = growth.jobId().filter(id -> id == job.id()).isPresent();
+		top.child(Sections.cellRight(theme, "head",
+			planned ? Component.translatable("civilizations.build.planned") : Component.empty(), 136));
+		words.child(top);
+		words.child(Sections.text(theme, "ink_muted", "civilizations.build.progress",
 			Component.translatable("civilizations.stage." + job.stage().name().toLowerCase(Locale.ROOT)),
-			job.next(), job.total())));
-		if (growth.jobId().filter(id -> id == job.id()).isPresent()) {
-			row.child(Sections.text(theme, "accent", "civilizations.build.planned"));
-		}
-		return row;
+			job.next(), job.total()));
+		words.child(Sections.bar(theme, 306, 5, Meters.percent(job.next(), job.total()), "positive"));
+		card.child(words);
+		return card;
 	}
 
-	private static FlowLayout building(Theme theme, ViewPart.BuildingRow building, Runnable refresh) {
-		FlowLayout row = Sections.row(6);
-		row.child(Sections.text(theme, "ink", Component.translatable("civilizations.build.building",
-			Sections.buildingName(building.definitionId()), building.level())));
-		ButtonComponent upgrade = Sections.button(Component.translatable("civilizations.build.upgrade"),
+	private static void buildings(Theme theme, List<ViewPart.BuildingRow> buildings, FlowLayout list,
+			Runnable refresh) {
+		FlowLayout headings = Sections.fixedRow(Sections.ROW_WIDTH, 12, 0);
+		headings.padding(Insets.left(22));
+		headings.child(Sections.cell(theme, "head",
+			Component.translatable("civilizations.build.column.building"), 125));
+		headings.child(Sections.cell(theme, "head",
+			Component.translatable("civilizations.build.column.level"), 46));
+		list.child(headings);
+		list.child(Sections.rule(theme, Sections.ROW_WIDTH));
+		for (int i = 0; i < buildings.size(); i++) {
+			list.child(building(theme, buildings.get(i), i, refresh));
+		}
+	}
+
+	private static FlowLayout building(Theme theme, ViewPart.BuildingRow building, int index, Runnable refresh) {
+		FlowLayout row = Sections.stripedRow(theme, index, 23, 0);
+		ItemComponent icon = Sections.icon(Sections.buildingItem(building.definitionId()), 16);
+		icon.margins(Insets.right(3));
+		row.child(icon);
+		row.child(Sections.cell(theme, "ink", Sections.buildingName(building.definitionId()), 125));
+		row.child(Sections.cell(theme, "ink", Component.literal(String.valueOf(building.level())), 46));
+		ButtonComponent upgrade = Sections.button(Component.translatable("civilizations.build.upgrade"), 64, 19,
 			() -> ClientPlayNetworking.send(new UpgradeRequest(building.id())));
 		upgrade.active(building.upgradable());
+		building.next().ifPresent(next -> upgrade.tooltip(
+			Component.translatable("civilizations.build.upgrade_cost", next.cost())));
+		upgrade.margins(Insets.right(8));
 		row.child(upgrade);
 		boolean armed = ARMED.contains(building.id());
 		ButtonComponent demolish = Sections.button(Component.translatable(
-			armed ? "civilizations.build.demolish_confirm" : "civilizations.build.demolish"), () -> {
+			armed ? "civilizations.build.demolish_confirm" : "civilizations.build.demolish"), 72, 19, () -> {
 				if (armed) {
 					ARMED.remove(building.id());
 					ClientPlayNetworking.send(new DemolishRequest(building.id()));
@@ -121,17 +216,5 @@ public final class BuildSection {
 		demolish.active(!building.busy());
 		row.child(demolish);
 		return row;
-	}
-
-	private static String requirements(List<ViewPart.RequirementRow> requirements) {
-		return requirements.stream()
-			.map(r -> Component.translatable("civilizations.build.requirement", Sections.buildingName(r.building()),
-				r.have(), r.min()).getString())
-			.collect(Collectors.joining(", "));
-	}
-
-	private static String effects(Effects effects) {
-		return Component.translatable("civilizations.build.effects", effects.beds(), effects.jobSlots(),
-			effects.foodPerDay(), effects.buildRadius()).getString();
 	}
 }

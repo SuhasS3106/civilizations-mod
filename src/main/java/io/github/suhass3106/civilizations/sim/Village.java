@@ -11,6 +11,7 @@ import java.util.Deque;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -44,6 +45,7 @@ public final class Village {
 	public final List<Building> buildings = new ArrayList<>();
 	public final List<ConstructionJob> constructionQueue = new ArrayList<>();
 	public final List<WorkItem> backlog = new ArrayList<>();
+	public final Set<Pos> scaffolding = new LinkedHashSet<>();
 	public final Map<Integer, Effects> buildingEffects = new TreeMap<>();
 	public final Deque<String> chronicle = new ArrayDeque<>();
 	public final Deque<DayAccount> ledger = new ArrayDeque<>();
@@ -95,6 +97,7 @@ public final class Village {
 		v.buildings.addAll(buildings);
 		constructionQueue.forEach(j -> v.constructionQueue.add(j.copy()));
 		v.backlog.addAll(backlog);
+		v.scaffolding.addAll(scaffolding);
 		v.buildingEffects.putAll(buildingEffects);
 		v.chronicle.addAll(chronicle);
 		v.ledger.addAll(ledger);
@@ -126,6 +129,7 @@ public final class Village {
 			&& buildings.equals(v.buildings)
 			&& constructionQueue.equals(v.constructionQueue)
 			&& backlog.equals(v.backlog)
+			&& scaffolding.equals(v.scaffolding)
 			&& buildingEffects.equals(v.buildingEffects)
 			&& List.copyOf(chronicle).equals(List.copyOf(v.chronicle))
 			&& List.copyOf(ledger).equals(List.copyOf(v.ledger))

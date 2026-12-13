@@ -203,11 +203,12 @@ public final class StateCodecs {
 			Set<PlayerRef> heroes, Approval approval,
 			Treasury treasury, Stockpile stockpile, List<Citizen> citizens, Map<Job, Integer> jobTargets,
 			List<Building> buildings, List<ConstructionJob> constructionQueue, List<WorkItem> backlog,
-			Map<Integer, Effects> buildingEffects, List<String> chronicle, List<DayAccount> ledger) {
+			List<Pos> scaffolding, Map<Integer, Effects> buildingEffects, List<String> chronicle,
+			List<DayAccount> ledger) {
 		static VillageHoldings of(Village v) {
 			return new VillageHoldings(v.reputation, v.lastContact, v.heroes, v.approval, v.treasury, v.stockpile, v.citizens,
-				v.jobTargets, v.buildings, v.constructionQueue, v.backlog, v.buildingEffects,
-				List.copyOf(v.chronicle), List.copyOf(v.ledger));
+				v.jobTargets, v.buildings, v.constructionQueue, v.backlog, List.copyOf(v.scaffolding),
+				v.buildingEffects, List.copyOf(v.chronicle), List.copyOf(v.ledger));
 		}
 	}
 
@@ -243,6 +244,7 @@ public final class StateCodecs {
 		JOB.listOf().optionalFieldOf("constructionQueue", List.of())
 			.forGetter(VillageHoldings::constructionQueue),
 		WORK_ITEM.listOf().optionalFieldOf("backlog", List.of()).forGetter(VillageHoldings::backlog),
+		POS.listOf().optionalFieldOf("scaffolding", List.of()).forGetter(VillageHoldings::scaffolding),
 		entries(Codec.INT, DefinitionCodecs.EFFECTS).optionalFieldOf("buildingEffects", Map.of())
 			.forGetter(VillageHoldings::buildingEffects),
 		Codec.STRING.listOf().optionalFieldOf("chronicle", List.of()).forGetter(VillageHoldings::chronicle),
@@ -270,6 +272,7 @@ public final class StateCodecs {
 		v.buildings.addAll(holdings.buildings());
 		v.constructionQueue.addAll(holdings.constructionQueue());
 		v.backlog.addAll(holdings.backlog());
+		v.scaffolding.addAll(holdings.scaffolding());
 		v.buildingEffects.putAll(new TreeMap<>(holdings.buildingEffects()));
 		holdings.chronicle().forEach(v::log);
 		holdings.ledger().forEach(v::recordDay);

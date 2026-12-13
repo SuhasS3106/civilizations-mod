@@ -8,9 +8,9 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Mood;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
+import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.container.UIContainers;
-import io.wispforest.owo.ui.core.Sizing;
+import io.wispforest.owo.ui.core.Insets;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -19,54 +19,91 @@ import net.minecraft.network.chat.Component;
 
 public final class CitizensSection {
 	private static final List<Job> TARGET_JOBS = List.of(Job.BUILDER, Job.FARMER);
-	private static final int NAME_WIDTH = 90;
+	private static final int TARGET_WIDTH = 112;
+	private static final int FACE_SPACE = 8;
+	private static final int NAME_WIDTH = 94;
+	private static final int JOB_WIDTH = 74;
+	private static final int MOOD_WIDTH = 94;
+	private static final int BUTTON_WIDTH = 60;
+	private static final int ABOVE_LIST = 44;
 
 	private CitizensSection() {
 	}
 
-	public static FlowLayout build(RealmView view) {
+	public static FlowLayout build(RealmView view, int height) {
 		Theme theme = Theme.forEra(view.header().era());
 		ViewPart.CitizensPart part = view.citizens();
-		FlowLayout root = Sections.column(4);
-		root.horizontalSizing(Sizing.fill());
-		FlowLayout targets = Sections.row(10);
+		FlowLayout root = Sections.column(3);
+		FlowLayout targets = Sections.row(8);
 		for (Job job : TARGET_JOBS) {
 			targets.child(target(theme, part, job));
 		}
-		int traders = part.targets().getOrDefault(Job.TRADER, 0);
-		targets.child(Sections.text(theme, "ink_muted", "civilizations.citizens.trader_target", traders));
+		targets.child(traders(theme, part.targets().getOrDefault(Job.TRADER, 0)));
 		root.child(targets);
-		FlowLayout list = Sections.column(2);
-		for (ViewPart.CitizenRow row : part.rows()) {
-			list.child(row(theme, row));
+		root.child(headings(theme));
+		root.child(Sections.rule(theme, Sections.WIDTH));
+		FlowLayout list = Sections.column(0);
+		List<ViewPart.CitizenRow> rows = part.rows();
+		for (int i = 0; i < rows.size(); i++) {
+			list.child(row(theme, rows.get(i), i));
 		}
-		root.child(UIContainers.verticalScroll(Sizing.fill(), Sizing.fixed(140), list));
+		root.child(Sections.scroll(height - ABOVE_LIST, list));
 		return root;
 	}
 
 	private static FlowLayout target(Theme theme, ViewPart.CitizensPart part, Job job) {
 		int count = part.targets().getOrDefault(job, 0);
-		FlowLayout box = Sections.row(3);
-		box.child(Sections.text(theme, "ink", "civilizations.citizens.target",
-			Component.translatable("civilizations.job." + name(job)), count));
-		box.child(Sections.button(Component.literal("-"),
+		FlowLayout box = Sections.fixedRow(TARGET_WIDTH, 24, 3);
+		box.surface(Sections.boxed(theme, "card", "edge"));
+		box.padding(Insets.left(5));
+		box.child(Sections.cell(theme, "ink", jobName(job), 45));
+		box.child(Sections.button(Component.literal("-"), 16, 16,
 			() -> ClientPlayNetworking.send(new SetJobTarget(job, Math.max(0, count - 1)))));
-		box.child(Sections.button(Component.literal("+"),
+		box.child(Sections.cellRight(theme, "ink", Component.literal(String.valueOf(count)), 16));
+		box.child(Sections.button(Component.literal("+"), 16, 16,
 			() -> ClientPlayNetworking.send(new SetJobTarget(job, count + 1))));
 		return box;
 	}
 
-	private static FlowLayout row(Theme theme, ViewPart.CitizenRow row) {
-		FlowLayout line = Sections.row(6);
-		var name = Sections.text(theme, "ink", Component.literal(row.name()));
-		name.horizontalSizing(Sizing.fixed(NAME_WIDTH));
-		line.child(name);
-		line.child(Sections.text(theme, "ink", "civilizations.job." + name(row.job())));
-		line.child(Sections.text(theme, moodToken(row.mood()), "civilizations.mood." + name(row.mood())));
+	private static FlowLayout traders(Theme theme, int count) {
+		FlowLayout box = Sections.fixedRow(TARGET_WIDTH, 24, 0);
+		box.surface(Sections.boxed(theme, "card", "edge"));
+		box.padding(Insets.left(5));
+		box.child(Sections.cell(theme, "ink", jobName(Job.TRADER), 42));
+		box.child(Sections.cellRight(theme, "ink_muted",
+			Component.translatable("civilizations.citizens.fixed", count), 60));
+		return box;
+	}
+
+	private static FlowLayout headings(Theme theme) {
+		FlowLayout line = Sections.fixedRow(Sections.ROW_WIDTH, 12, 0);
+		line.padding(Insets.left(3 + FACE_SPACE + 6));
+		line.child(heading(theme, "name", NAME_WIDTH));
+		line.child(heading(theme, "job", JOB_WIDTH));
+		line.child(heading(theme, "mood", MOOD_WIDTH));
+		line.child(heading(theme, "assigned", BUTTON_WIDTH));
+		return line;
+	}
+
+	private static LabelComponent heading(Theme theme, String key, int width) {
+		return Sections.cell(theme, "head", Component.translatable("civilizations.citizens." + key), width);
+	}
+
+	private static FlowLayout row(Theme theme, ViewPart.CitizenRow row, int index) {
+		FlowLayout line = Sections.stripedRow(theme, index, 22, 0);
+		FlowLayout face = Sections.face();
+		face.margins(Insets.right(6));
+		line.child(face);
+		line.child(Sections.cell(theme, "ink", Component.literal(row.name()), NAME_WIDTH));
+		line.child(Sections.cell(theme, "ink", jobName(row.job()), JOB_WIDTH));
+		FlowLayout marker = Sections.block(theme, moodToken(row.mood()), 5, 5);
+		marker.margins(Insets.right(4));
+		line.child(marker);
+		line.child(Sections.cell(theme, moodToken(row.mood()), moodName(row.mood()), MOOD_WIDTH - 9));
 		if (!row.child()) {
-			Component label = row.override().map(j -> (Component) Component.translatable("civilizations.job." + name(j)))
+			Component label = row.override().map(CitizensSection::jobName)
 				.orElse(Component.translatable("civilizations.citizens.auto"));
-			line.child(Sections.button(label, () -> ClientPlayNetworking.send(
+			line.child(Sections.button(label, BUTTON_WIDTH, 18, () -> ClientPlayNetworking.send(
 				new SetJobOverride(row.id(), next(row.override(), row.canTrade())))));
 		}
 		return line;
@@ -84,9 +121,17 @@ public final class CitizensSection {
 	private static String moodToken(Mood mood) {
 		return switch (mood) {
 			case HAPPY -> "positive";
-			case CONTENT -> "ink";
+			case CONTENT -> "ink_muted";
 			case UNHAPPY, ANGRY -> "negative";
 		};
+	}
+
+	private static Component jobName(Job job) {
+		return Component.translatable("civilizations.job." + name(job));
+	}
+
+	private static Component moodName(Mood mood) {
+		return Component.translatable("civilizations.mood." + name(mood));
 	}
 
 	private static String name(Enum<?> value) {

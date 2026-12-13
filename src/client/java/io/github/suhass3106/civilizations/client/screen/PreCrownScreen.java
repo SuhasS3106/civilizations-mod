@@ -35,7 +35,7 @@ public final class PreCrownScreen extends BaseOwoScreen<FlowLayout> {
 		FlowLayout card = Sections.panel(theme, Sizing.fixed(260), Sizing.content());
 		card.surface(Surface.flat(theme.colour("panel")).and(Surface.outline(theme.colour("frame"))));
 		card.padding(Insets.of(8));
-		card.child(Sections.text(theme, "accent", "civilizations.precrown.title"));
+		card.child(Sections.text(theme, "head", "civilizations.precrown.title"));
 		card.child(view.village().map(name -> Sections.text(theme, "ink", Component.literal(name)))
 			.orElse(Sections.text(theme, "ink_muted", "civilizations.precrown.no_village")));
 		card.child(Sections.text(theme, "ink", "civilizations.precrown.reputation", view.reputation(),
