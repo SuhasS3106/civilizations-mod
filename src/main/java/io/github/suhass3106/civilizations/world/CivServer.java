@@ -16,12 +16,15 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.SimClock;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.WorldTimeFollower;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.LevelResource;
 
 public final class CivServer {
@@ -34,6 +37,7 @@ public final class CivServer {
 	private final int withdrawStack;
 	private final int overlayMaxParticlesPerTick;
 	private final Simulation simulation;
+	private final WorldTimeFollower timeFollower = new WorldTimeFollower();
 	private final Set<UUID> overlayPlayers = ConcurrentHashMap.newKeySet();
 
 	private final Templates templates;
@@ -155,6 +159,12 @@ public final class CivServer {
 
 	public SimClock clock() {
 		return data.clock();
+	}
+
+	public long worldTime(MinecraftServer server) {
+		ServerLevel overworld = server.overworld();
+		return timeFollower.follow(overworld.getOverworldClockTime(), overworld.getGameRules().get(GameRules.ADVANCE_TIME),
+			server.getTickCount());
 	}
 
 	public SimConfig config() {

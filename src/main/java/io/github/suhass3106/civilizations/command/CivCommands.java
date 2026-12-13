@@ -213,7 +213,7 @@ public final class CivCommands {
 		}
 		CivServer civ = CivServer.get(source.getServer());
 		civ.clock().advance(ticks);
-		long target = civ.clock().simTime(source.getServer().overworld().getOverworldClockTime());
+		long target = civ.clock().simTime(civ.worldTime(source.getServer()));
 		long previous;
 		do {
 			previous = civ.state().lastTick;
