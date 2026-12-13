@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.growth;
 
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.DailyStep;
+import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
@@ -50,12 +51,17 @@ public final class GrowthNeeds {
 		return level.cost().stream().filter(CoinsCost.class::isInstance).mapToLong(x -> ((CoinsCost) x).amount()).sum();
 	}
 
+	private static boolean anyoneCanFarm(Village v) {
+		return v.citizens.stream().anyMatch(c -> c.livingAdult() && c.job != Job.TRADER);
+	}
+
 	public static Optional<Need> need(Village v, SimConfig c) {
 		if (!allowed(v, c)) {
 			return Optional.empty();
 		}
 		long consumption = DailyStep.foodConsumption(v, c);
-		if (DailyStep.foodProduction(v, c) <= consumption && v.food < c.growthFoodBufferDays() * consumption) {
+		if (anyoneCanFarm(v) && DailyStep.foodProduction(v, c) <= consumption
+			&& v.food < c.growthFoodBufferDays() * consumption) {
 			return Optional.of(Need.FOOD);
 		}
 		if (DailyStep.freeBeds(v) < c.growthFreeBeds()) {
