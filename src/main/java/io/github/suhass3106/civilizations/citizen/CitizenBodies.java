@@ -27,7 +27,6 @@ import net.minecraft.world.level.ChunkPos;
 
 public final class CitizenBodies {
 	private static final int TICK_INTERVAL = 20;
-	private static final int SPOT_MARGIN = 6;
 
 	private final Map<Long, CitizenEntity> bodies = new HashMap<>();
 	private final Map<Long, Integer> missingTicks = new HashMap<>();
@@ -187,7 +186,7 @@ public final class CitizenBodies {
 	}
 
 	public static boolean spotLoaded(ServerLevel level, Village village, Citizen citizen) {
-		return loaded(level, Positions.toBlockPos(village.centre), SPOT_MARGIN)
+		return loaded(level, Positions.toBlockPos(village.centre), SpawnSpots.MAX_RING + 2)
 			&& CitizenBeds.home(village, citizen)
 				.map(b -> loaded(level, Positions.toBlockPos(b.origin()), CitizenBeds.searchRadius(b) + 1))
 				.orElse(true);
