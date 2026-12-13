@@ -108,4 +108,22 @@ Commit: see `git log` for `fix(economy): every village of a ruler can be a seat`
 
 Commit: see `git log` for `feat(realm): growth row and SetAutoGrowth request`.
 
-- [ ] There is no widget yet (see `docs/issues.md`). After the widget exists: open the royal screen, Build section. The switch changes the state, and `/civ growth status` agrees.
+- [ ] Open the royal screen, Build section. Press the growth button. Expected: the label changes between "Growth on" and "Growth off", and `/civ growth status` agrees. The line `Needs: ...` shows the need. A job from growth shows `planned by the village` in the work queue.
+
+## Royal screen, client (queue 3)
+
+Run `./gradlew.bat runClient`, make a new world. A client screenshot test is not set up. Take the screenshots by hand with F2 (`screenshots` folder).
+
+- [ ] Press `J` before the crowning. Expected: the reputation screen opens. `Esc` or `J` closes it.
+- [ ] `/civ rep set 1 100`, then use the bell. Expected: the coronation screen opens. Press `Be crowned`. Expected: the screen closes, you rule the village, the hint toast `Press J to rule your village` shows at the top right.
+- [ ] Press `J`. Expected: the Royal Realm screen opens with a banner, a village card, the map, and the right column (treasury, population, food bar, beds bar, 7 day ledger). Screenshot it as `royal_realm`.
+- [ ] Check that `J` is not bound by vanilla in Options, Controls.
+- [ ] Open each tab (Citizens, Build, Treasury, Approval). Expected: the data shows. Screenshot each.
+- [ ] Citizens: press plus on the builder target. Expected: the list changes while the screen is open. The job button cycles through Auto, Builder, Farmer, Trader, Idle.
+- [ ] Build: order a house. Expected: the screen closes and placement starts. A disabled order button shows the reason in its tooltip.
+- [ ] Build: press Demolish twice on a building. Expected: the first press shows `Demolish? Click again`, the second sends the order.
+- [ ] Treasury: press plus and minus for the tax rate. Expected: the percent and the forecast change.
+- [ ] Hover over a construction site on the map. Expected: a tooltip with the building name, `Building...` and `next/total`.
+- [ ] Leave the screen open and run `/civ sim advance 1 days`. Expected: the ledger gets a new row. Note any flicker or scroll jump.
+- [ ] Run `/civ build finish` on a queued house. Expected: a toast `House L1 finished`.
+- [ ] Go 1,000+ blocks away and press `J`. Expected: the map shows the last tiles. Upgrade says `Go closer`.

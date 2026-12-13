@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.client;
 
 import io.github.suhass3106.civilizations.client.input.CivKeys;
 import io.github.suhass3106.civilizations.client.placement.GhostRenderer;
+import io.github.suhass3106.civilizations.client.realm.ClientRealm;
 import io.github.suhass3106.civilizations.client.placement.PlacementHud;
 import io.github.suhass3106.civilizations.client.placement.PlacementSession;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementEnd;
@@ -19,6 +20,7 @@ public final class CivilizationsClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		CivKeys.load();
+		ClientRealm.register();
 		EntityRendererRegistry.register(CivEntities.CITIZEN, VillagerRenderer::new);
 		PlacementSession session = PlacementSession.get();
 		ClientPlayNetworking.registerGlobalReceiver(PlacementStart.TYPE,

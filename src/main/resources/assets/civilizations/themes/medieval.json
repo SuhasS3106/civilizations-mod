@@ -1,0 +1,14 @@
+{
+	"colours": {
+		"ink": "#3B2A1A",
+		"ink_muted": "#7A6650",
+		"positive": "#4C8C3A",
+		"negative": "#B3372B",
+		"accent": "#D9A441",
+		"surface": "#E8D8B0",
+		"frame": "#4A2F1B",
+		"frame_light": "#6B4527",
+		"panel": "#EFE2BE",
+		"banner_text": "#F6E7B8"
+	}
+}

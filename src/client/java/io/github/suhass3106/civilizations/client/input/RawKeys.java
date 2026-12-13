@@ -7,6 +7,8 @@ public final class RawKeys {
 	public static final int CONFIRM = InputConstants.KEY_RETURN;
 	public static final int CANCEL = InputConstants.KEY_BACKSPACE;
 
+	public static final int ROYAL = InputConstants.KEY_J;
+
 	private RawKeys() {
 	}
 }

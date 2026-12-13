@@ -1,0 +1,101 @@
+package io.github.suhass3106.civilizations.client.realm;
+
+import io.github.suhass3106.civilizations.client.input.CivKeys;
+import io.github.suhass3106.civilizations.client.screen.CoronationScreen;
+import io.github.suhass3106.civilizations.client.screen.PreCrownScreen;
+import io.github.suhass3106.civilizations.client.screen.RoyalScreen;
+import io.github.suhass3106.civilizations.client.toast.CivToast;
+import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
+import io.github.suhass3106.civilizations.network.RealmPayloads.BuildingToast;
+import io.github.suhass3106.civilizations.network.RealmPayloads.CoronationOffer;
+import io.github.suhass3106.civilizations.network.RealmPayloads.CoronationResult;
+import io.github.suhass3106.civilizations.network.RealmPayloads.HintToast;
+import io.github.suhass3106.civilizations.network.RealmPayloads.RealmClose;
+import io.github.suhass3106.civilizations.network.RealmPayloads.RealmDelta;
+import io.github.suhass3106.civilizations.network.RealmPayloads.RealmOpen;
+import io.github.suhass3106.civilizations.network.RealmPayloads.ReputationView;
+import io.github.suhass3106.civilizations.ui.view.RealmModel;
+import io.github.suhass3106.civilizations.ui.view.RealmView;
+import java.util.Optional;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
+
+public final class ClientRealm {
+	private static final ClientRealm INSTANCE = new ClientRealm();
+
+	private final RealmModel model = new RealmModel();
+	private ActionResult lastResult;
+
+	private ClientRealm() {
+	}
+
+	public static ClientRealm get() {
+		return INSTANCE;
+	}
+
+	public static void register() {
+		ClientPlayNetworking.registerGlobalReceiver(RealmDelta.TYPE,
+			(payload, context) -> INSTANCE.onDelta(payload, context.client()));
+		ClientPlayNetworking.registerGlobalReceiver(ReputationView.TYPE,
+			(payload, context) -> context.client().gui.setScreen(new PreCrownScreen(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(CoronationOffer.TYPE,
+			(payload, context) -> context.client().gui.setScreen(new CoronationScreen(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(CoronationResult.TYPE,
+			(payload, context) -> INSTANCE.onCoronationResult(payload, context.client()));
+		ClientPlayNetworking.registerGlobalReceiver(ActionResult.TYPE,
+			(payload, context) -> INSTANCE.onResult(payload, context.client()));
+		ClientPlayNetworking.registerGlobalReceiver(BuildingToast.TYPE,
+			(payload, context) -> context.client().gui.toastManager().addToast(CivToast.building(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(HintToast.TYPE,
+			(payload, context) -> context.client().gui.toastManager().addToast(CivToast.hint(payload)));
+		ClientTickEvents.END_CLIENT_TICK.register(INSTANCE::tick);
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> INSTANCE.model.close());
+	}
+
+	public Optional<RealmView> view() {
+		return model.view();
+	}
+
+	public Optional<ActionResult> lastResult() {
+		return Optional.ofNullable(lastResult);
+	}
+
+	public void closeScreen() {
+		model.close();
+		if (ClientPlayNetworking.canSend(RealmClose.TYPE)) {
+			ClientPlayNetworking.send(new RealmClose());
+		}
+	}
+
+	private void tick(Minecraft client) {
+		while (CivKeys.ROYAL.consumeClick()) {
+			if (client.gui.screen() == null && client.player != null) {
+				ClientPlayNetworking.send(new RealmOpen());
+			}
+		}
+	}
+
+	private void onDelta(RealmDelta delta, Minecraft client) {
+		model.apply(delta.full(), delta.parts());
+		if (client.gui.screen() instanceof RoyalScreen screen) {
+			screen.onParts(delta.parts());
+		} else if (delta.full() && model.view().isPresent()) {
+			client.gui.setScreen(new RoyalScreen());
+		}
+	}
+
+	private void onResult(ActionResult result, Minecraft client) {
+		lastResult = result;
+		if (client.gui.screen() instanceof RoyalScreen screen) {
+			screen.onResult();
+		}
+	}
+
+	private void onCoronationResult(CoronationResult result, Minecraft client) {
+		if (client.gui.screen() instanceof CoronationScreen screen) {
+			screen.onResult(result);
+		}
+	}
+}

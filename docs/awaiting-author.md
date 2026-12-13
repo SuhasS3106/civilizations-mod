@@ -14,6 +14,10 @@ The plan header asks the author to approve the section "Design decisions" before
 6. The site search uses the road network and is capped at 2000 placements for each attempt.
 7. `autoGrowth` is on for a new crown and off for villages in old saves.
 
+## Royal screen client (provisional, queue 3)
+
+The agent built the screens in Java with owo components, not XML templates. It used flat theme colours, no textures or icons, and plus and minus buttons for the tax rate. See `docs/issues.md`, "Royal screen client shortcuts". Approve it or ask for the XML and the texture art.
+
 ## Royal screen look (docs/design/royal-screen-target.webp)
 
 The plan now follows the target image. Two points wait for the author:
