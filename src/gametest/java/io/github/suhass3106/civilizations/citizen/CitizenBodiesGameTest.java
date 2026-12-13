@@ -28,18 +28,8 @@ public final class CitizenBodiesGameTest {
 		return BlockStrings.parse("minecraft:red_bed[facing=north,occupied=false,part=" + part + "]").orElseThrow();
 	}
 
-	private static void floor(GameTestHelper context) {
-		ServerLevel level = context.getLevel();
-		BlockPos base = context.absolutePos(BlockPos.ZERO);
-		for (int x = -2; x <= 20; x++) {
-			for (int z = -2; z <= 20; z++) {
-				level.setBlock(base.offset(x, 0, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
-			}
-		}
-	}
-
 	private static Village village(GameTestHelper context, int id) {
-		floor(context);
+		TestVillages.floor(context);
 		BlockPos centre = context.absolutePos(new BlockPos(8, 1, 8));
 		return TestVillages.contented(context.getLevel().getServer(), id,
 			new Pos(centre.getX(), centre.getY(), centre.getZ()));
@@ -54,6 +44,7 @@ public final class CitizenBodiesGameTest {
 
 	private static void forget(GameTestHelper context, Village village) {
 		CivServer.get(context.getLevel().getServer()).state().villages.remove(village);
+		TestVillages.release(context);
 	}
 
 	private static CitizenEntity body(GameTestHelper context, Village village, Citizen citizen, int x) {
