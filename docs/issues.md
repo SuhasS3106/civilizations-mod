@@ -49,6 +49,7 @@
 - **Rider limit not used:** `TrainState.maxDistance` exists, but nothing sets it. It is for a player who rides a train into unloaded chunks.
 - **Shared platform after turn back:** A train that turns back and finds no free platform at its origin takes its old platform edge, which another train can hold.
 - **Train price:** A train costs nothing. Add a coin cost to `/civ rail train buy` if the game needs it.
+- **Game test regression from plan 7 (open, important):** Full game test runs on `e94f139` fail many `reputation_game_test_*` tests ("villages discovered at the bell ... was 0 on tick 0"), and also `growth_commands_game_test_on_off_toggles`, `behaviour_game_test_sleeps_in_bed_at_night` and `behaviour_game_test_flees_from_zombie`. The failed set changes between runs (8 and 14 failures). Each test passes alone. Full runs on `cd11939` (2 runs), `30e9b69` (end of plan 5) and `a7cf506` (end of plan 6) show only the known door test and one known flake. So a plan 7 commit (`d4828fe` to `341351f`) causes it. No exception from the mod is in the log. Next step: bisect `947a859` and `aa2f586` with full runs, then look for state that leaks between tests (for example a village that `Villages.containing` finds at the bell).
 - **Guard in the order layer:** The station guard is in `BuildActions`. A future caller of `ConstructionOrders.upgrade` or `demolish` must also check `RailRules.stationBusy`.
 
 ## Open items from the audit of 2026-12-12
