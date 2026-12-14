@@ -109,7 +109,15 @@ public final class CivCommands {
 					.then(Commands.argument("toNode", IntegerArgumentType.integer(1))
 						.executes(context -> onVillage(context, false, CivCommands::orderLine)))))
 			.then(Commands.literal("cancel").then(Commands.argument("edge", IntegerArgumentType.integer(1))
-				.executes(CivCommands::cancelLine)));
+				.executes(CivCommands::cancelLine)))
+			.then(Commands.literal("resume").then(Commands.argument("edge", IntegerArgumentType.integer(1))
+				.executes(CivCommands::resumeLine)));
+	}
+
+	private static int resumeLine(CommandContext<CommandSourceStack> context) {
+		CivServer civ = CivServer.get(context.getSource().getServer());
+		civ.railResumes().add(IntegerArgumentType.getInteger(context, "edge"));
+		return reply(context.getSource(), Component.literal("The blocked place is checked again"));
 	}
 
 	private static Component railNodes(CivServer civ) {
@@ -129,7 +137,9 @@ public final class CivCommands {
 				lines.add("#" + edge.id + " " + edge.fromNode + " to " + edge.toNode + " " + edge.status
 					+ " owner " + edge.ownerVillageId
 					+ (edge.segments.isEmpty() ? "" : " length " + Math.round(edge.length())
-					+ " built " + Math.round(edge.builtDistance)));
+					+ " built " + Math.round(edge.builtDistance))
+					+ (edge.blockedAt == null ? "" : " blocked at " + edge.blockedAt.x() + " " + edge.blockedAt.y()
+					+ " " + edge.blockedAt.z()));
 			}
 		}
 		return Component.literal(lines.isEmpty() ? "no lines" : String.join("\n", lines));
