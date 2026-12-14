@@ -34,7 +34,8 @@ public final class RealmViews {
 	}
 
 	public static RealmView build(Village village, String era, SimConfig config, Collection<BuildingDefinition> definitions,
-			boolean seatIsBell, List<ViewPart.Marker> citizenMarkers, ViewPart.MapPart map, long day) {
+			boolean seatIsBell, List<ViewPart.Marker> citizenMarkers, ViewPart.MapPart map, long day,
+			ViewPart.LinesPart lines) {
 		Map<String, BuildingDefinition> byId = new HashMap<>();
 		definitions.forEach(d -> byId.put(d.id(), d));
 		return new RealmView(
@@ -45,7 +46,8 @@ public final class RealmViews {
 			new ViewPart.ApprovalPart(village.approval.value(), ApprovalBreakdown.of(village.approval, config),
 				config.strikeThreshold(), config.emigrationThreshold()),
 			markers(village, citizenMarkers),
-			map);
+			map,
+			lines);
 	}
 
 	private static ViewPart.Header header(Village village, String era, SimConfig config) {

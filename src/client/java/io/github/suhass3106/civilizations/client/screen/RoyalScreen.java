@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.client.screen.section.ApprovalSection;
 import io.github.suhass3106.civilizations.client.screen.section.BuildSection;
 import io.github.suhass3106.civilizations.client.screen.section.CitizensSection;
 import io.github.suhass3106.civilizations.client.screen.section.RealmSection;
+import io.github.suhass3106.civilizations.client.screen.section.RailSection;
 import io.github.suhass3106.civilizations.client.screen.section.TreasurySection;
 import io.github.suhass3106.civilizations.client.theme.Theme;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
@@ -42,7 +43,8 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		CITIZENS,
 		BUILD,
 		TREASURY,
-		APPROVAL
+		APPROVAL,
+		RAIL
 	}
 
 	private static final int MIN_TAB_WIDTH = 80;
@@ -187,6 +189,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 			case BUILD -> Sections.icon(Items.BRICK, 16);
 			case TREASURY -> Sections.icon(Items.GOLD_INGOT, 16);
 			case APPROVAL -> Sections.icon(Items.EMERALD, 16);
+			case RAIL -> Sections.icon(Items.RAIL, 16);
 		});
 		return holder;
 	}
@@ -258,6 +261,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 			case BUILD -> BuildSection.build(v, content, this::onClose, this::refill);
 			case TREASURY -> TreasurySection.build(v, content);
 			case APPROVAL -> ApprovalSection.build(v, content);
+			case RAIL -> RailSection.build(v, content);
 		});
 	}
 
@@ -270,6 +274,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 			case BUILD -> part instanceof ViewPart.BuildPart;
 			case TREASURY -> part instanceof ViewPart.TreasuryPart;
 			case APPROVAL -> part instanceof ViewPart.ApprovalPart;
+			case RAIL -> part instanceof ViewPart.LinesPart || part instanceof ViewPart.Header;
 		};
 	}
 
