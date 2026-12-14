@@ -3,6 +3,8 @@ package io.github.suhass3106.civilizations.sim.rail.build;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import io.github.suhass3106.civilizations.sim.rail.BridgeSpan;
+import io.github.suhass3106.civilizations.sim.rail.BridgeStyle;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
@@ -36,6 +38,8 @@ public final class RailVoxelizer {
 	public static final int LANTERN_EVERY = 10;
 	public static final int PIER_EVERY = 12;
 	private static final double WALL_REACH = 2.5;
+	private static final int WALKWAY = 2;
+	private static final int MAX_FLOOR_RISE = 64;
 	private static final double SNAP = 1e-6;
 
 	private RailVoxelizer() {
@@ -59,7 +63,7 @@ public final class RailVoxelizer {
 
 	public static VoxelResult stamp(RailEdge edge, ChunkKey chunk, double s0, double s1, RailTerrain terrain,
 			RailSettings settings) {
-		Plan plan = new Plan(terrain, lanternAnchors(edge.spline()));
+		Plan plan = new Plan(terrain, lanternAnchors(edge.spline()), edge.bridges);
 		for (Column column : RailColumns.of(edge.spline(), edge.bridges, chunk, s0, s1, terrain)) {
 			plan.column(column, settings.maxPierHeight());
 			if (plan.blockedAt != null) {
@@ -156,13 +160,15 @@ public final class RailVoxelizer {
 	private static final class Plan {
 		private final RailTerrain terrain;
 		private final Set<ColumnPos> lanternColumns;
+		private final List<BridgeSpan> spans;
 		private final TreeMap<Integer, Slice> slices = new TreeMap<>();
 		private Slice slice;
 		Pos blockedAt;
 
-		Plan(RailTerrain terrain, Set<ColumnPos> lanternColumns) {
+		Plan(RailTerrain terrain, Set<ColumnPos> lanternColumns, List<BridgeSpan> spans) {
 			this.terrain = terrain;
 			this.lanternColumns = lanternColumns;
+			this.spans = spans;
 		}
 
 		void column(Column column, int maxPierHeight) {
@@ -173,8 +179,16 @@ public final class RailVoxelizer {
 			int z = column.z();
 			int ground = terrain.groundY(x, z);
 			double away = Math.abs(column.offset());
+			Optional<BridgeSpan> span = spans.stream()
+				.filter(s -> s.style() == BridgeStyle.CANTILEVER && s.contains(column.s())
+					&& CantileverBridge.inCore(s, column.s()))
+				.findFirst();
+			if (span.isPresent()) {
+				cantilever(column, span.get(), b, ground, sliceIndex, maxPierHeight);
+				return;
+			}
 			if (away <= RailColumns.HALF_WIDTH) {
-				centre(column, b, ground, sliceIndex, maxPierHeight);
+				centre(column, b, ground, sliceIndex, maxPierHeight, true);
 			} else if (away <= WALL_REACH && column.kind() == ColumnCase.TUNNEL) {
 				tunnelWall(x, z, b, sliceIndex);
 			} else if (away <= WALL_REACH && column.kind() == ColumnCase.BRIDGE) {
@@ -190,7 +204,42 @@ public final class RailVoxelizer {
 			}
 		}
 
-		private void centre(Column column, Bed b, int ground, int sliceIndex, int maxPierHeight) {
+		private void cantilever(Column column, BridgeSpan span, Bed b, int ground, int sliceIndex, int maxPierHeight) {
+			int x = column.x();
+			int z = column.z();
+			if (Math.abs(column.offset()) <= RailColumns.HALF_WIDTH) {
+				centre(column, b, ground, sliceIndex, maxPierHeight, false);
+			}
+			int w = (span.axis().dx() != 0 ? z : x) - span.crossCoord();
+			if (Math.abs(w) == WALKWAY) {
+				for (int y = b.clearFrom; y < b.clearFrom + CLEARANCE; y++) {
+					clear(new Pos(x, y, z));
+				}
+			}
+			int deckY = b.layerY - 1;
+			int floor = ground;
+			while (floor - ground < MAX_FLOOR_RISE && terrain.fluid(terrain.blockAt(new Pos(x, floor, z)))) {
+				floor++;
+			}
+			for (CantileverBridge.Piece p : CantileverBridge.pieces(span, column.s(), w, deckY, b.clearFrom, ground,
+					floor, maxPierHeight)) {
+				Pos pos = new Pos(x, p.y(), z);
+				switch (p.role()) {
+					case STRUCTURE -> place(p.y() < deckY ? Stage.FILL : Stage.BED, pos, p.block());
+					case DECORATION -> decorate(Stage.DECO, pos, p.block());
+					case HANGING -> decorate(Stage.HANGING, pos, p.block());
+				}
+			}
+		}
+
+		private void decorate(Stage stage, Pos pos, String block) {
+			String current = terrain.blockAt(pos);
+			if (isAir(current) || terrain.fluid(current) || terrain.removable(pos, current)) {
+				slice.places.put(pos, new Placement(stage, block));
+			}
+		}
+
+		private void centre(Column column, Bed b, int ground, int sliceIndex, int maxPierHeight, boolean withPier) {
 			int x = column.x();
 			int z = column.z();
 			bed(column).forEach((pos, block) -> place(Stage.BED, pos, block));
@@ -207,7 +256,11 @@ public final class RailVoxelizer {
 					}
 				}
 				case EMBANKMENT -> fillUp(x, z, ground, b.layerY - 2, STONE);
-				case BRIDGE -> pier(x, z, b, ground, sliceIndex, maxPierHeight);
+				case BRIDGE -> {
+					if (withPier) {
+						pier(x, z, b, ground, sliceIndex, maxPierHeight);
+					}
+				}
 				default -> {
 				}
 			}

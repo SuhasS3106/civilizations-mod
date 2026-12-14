@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import io.github.suhass3106.civilizations.sim.rail.BridgeSpan;
+import io.github.suhass3106.civilizations.sim.rail.BridgeStyle;
+import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.rail.ChunkSpan;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
@@ -290,5 +293,90 @@ class RailVoxelizerTest {
 	@Test
 	void tunnelLanternComesAfterTheRoof() {
 		assertHangsAfterTheBlockAbove(stamp(alongX(64), FakeRailTerrain.flat(71)).items());
+	}
+
+	private static RailEdge cantileverEdge() {
+		RailEdge edge = alongX(70);
+		edge.bridges = List.of(new BridgeSpan(12, 92, CardinalDir.EAST, 8, BridgeStyle.CANTILEVER));
+		return edge;
+	}
+
+	private static VoxelResult stampChunk(ChunkKey chunk, FakeRailTerrain terrain) {
+		return RailVoxelizer.stamp(cantileverEdge(), chunk, 0, 200, terrain, SETTINGS);
+	}
+
+	private static int chordY(Map<Pos, String> placed, int x) {
+		return placed.entrySet().stream()
+			.filter(e -> e.getKey().x() == x && e.getKey().z() == 11 && e.getValue().equals(RailVoxelizer.BRICKS))
+			.mapToInt(e -> e.getKey().y())
+			.max()
+			.orElseThrow();
+	}
+
+	@Test
+	void cantileverBuildsAPier() {
+		Map<Pos, String> placed = placed(stampChunk(ORIGIN, FakeRailTerrain.flat(60)).items());
+		assertEquals(RailVoxelizer.BRICKS, placed.get(new Pos(0, 60, 8)));
+		assertEquals(RailVoxelizer.BRICKS, placed.get(new Pos(0, 60, 11)));
+	}
+
+	@Test
+	void oldPiersAreNotPlacedInACantileverSpan() {
+		Map<Pos, String> placed = placed(stampChunk(ORIGIN, FakeRailTerrain.flat(60)).items());
+		assertFalse(placed.containsKey(new Pos(8, 60, 8)));
+	}
+
+	@Test
+	void bridgeLanternComesAfterThePortalBeam() {
+		assertHangsAfterTheBlockAbove(stampChunk(ORIGIN, FakeRailTerrain.flat(60)).items());
+	}
+
+	@Test
+	void chestUnderTheTrussDoesNotBlock() {
+		FakeRailTerrain terrain = FakeRailTerrain.flat(60);
+		Pos chest = new Pos(0, 79, 11);
+		terrain.blocks.put(chest, "minecraft:chest[facing=north]");
+		VoxelResult result = stampChunk(ORIGIN, terrain);
+		assertEquals(Optional.empty(), result.blockedAt());
+		assertTrue(result.items().stream().noneMatch(i -> i.pos().equals(chest)));
+	}
+
+	@Test
+	void walkwayIsCleared() {
+		FakeRailTerrain terrain = FakeRailTerrain.flat(60);
+		Pos near = new Pos(5, 70, 10);
+		Pos far = new Pos(5, 72, 6);
+		terrain.blocks.put(near, "minecraft:dirt");
+		terrain.blocks.put(far, "minecraft:dirt");
+		List<WorkItem> items = stampChunk(ORIGIN, terrain).items();
+		for (Pos pos : List.of(near, far)) {
+			assertTrue(items.stream().anyMatch(i -> i.kind() == WorkKind.CLEAR && i.pos().equals(pos)), "" + pos);
+		}
+	}
+
+	@Test
+	void chestOnTheDeckStillBlocks() {
+		FakeRailTerrain terrain = FakeRailTerrain.flat(60);
+		Pos chest = new Pos(5, 70, 8);
+		terrain.blocks.put(chest, "minecraft:chest[facing=north]");
+		assertEquals(Optional.of(chest), stampChunk(ORIGIN, terrain).blockedAt());
+	}
+
+	@Test
+	void cantileverMatchesAcrossAChunkBorder() {
+		Map<Pos, String> first = placed(stampChunk(ORIGIN, FakeRailTerrain.flat(60)).items());
+		Map<Pos, String> second = placed(stampChunk(new ChunkKey(1, 0), FakeRailTerrain.flat(60)).items());
+		assertEquals(RailVoxelizer.BRICKS, second.get(new Pos(24, 60, 8)));
+		assertEquals(expectedChord(15), chordY(first, 15));
+		assertEquals(expectedChord(16), chordY(second, 16));
+	}
+
+	private static int expectedChord(int x) {
+		BridgeSpan span = cantileverEdge().bridges.get(0);
+		return CantileverBridge.pieces(span, x + 40.5, 3, 69, 70, 60, 60, SETTINGS.maxPierHeight()).stream()
+			.filter(p -> p.block().equals(RailVoxelizer.BRICKS))
+			.mapToInt(CantileverBridge.Piece::y)
+			.max()
+			.orElseThrow();
 	}
 }
