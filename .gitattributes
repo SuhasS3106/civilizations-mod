@@ -2,3 +2,5 @@
 gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary
+src/main/resources/assets/civilizations/blockstates/*.json text eol=lf
+src/main/resources/assets/civilizations/models/block/*.json text eol=lf

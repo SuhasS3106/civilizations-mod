@@ -74,6 +74,13 @@ tasks.register('bakeTemplates', JavaExec) {
 	args 'src/main/templates', 'src/main/resources/data/civilizations/structure'
 }
 
+tasks.register('generateLayerModels', JavaExec) {
+	dependsOn 'testClasses'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'io.github.suhass3106.civilizations.tools.LayerModelGenerator'
+	args 'src/main/resources/assets/civilizations'
+}
+
 tasks.named('check') {
 	def kept = dependsOn.findAll { !it.toString().contains('runGameTest') }
 	if (kept.size() == dependsOn.size()) {

@@ -1,0 +1,42 @@
+package io.github.suhass3106.civilizations.block;
+
+import io.github.suhass3106.civilizations.CivilizationsMod;
+import java.util.function.UnaryOperator;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+
+public final class CivBlocks {
+	public static final LayerBlock BALLAST_LAYER = layer("ballast_layer",
+		p -> p.mapColor(MapColor.STONE).sound(SoundType.GRAVEL).strength(0.6F));
+	public static final LayerBlock STONE_BRICK_LAYER = layer("stone_brick_layer",
+		p -> p.mapColor(MapColor.STONE).sound(SoundType.STONE).strength(1.5F));
+	public static final LayerBlock GRASS_LAYER = layer("grass_layer",
+		p -> p.mapColor(MapColor.GRASS).sound(SoundType.GRASS).strength(0.6F));
+
+	public static final TagKey<Block> RAIL_BED =
+		TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "rail_bed"));
+
+	private CivBlocks() {
+	}
+
+	private static LayerBlock layer(String name, UnaryOperator<BlockBehaviour.Properties> look) {
+		ResourceKey<Block> key =
+			ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, name));
+		BlockBehaviour.Properties properties = look.apply(BlockBehaviour.Properties.of().setId(key))
+			.noLootTable()
+			.forceSolidOn()
+			.isValidSpawn((state, level, pos, type) -> false);
+		return Registry.register(BuiltInRegistries.BLOCK, key, new LayerBlock(properties));
+	}
+
+	public static void register() {
+	}
+}

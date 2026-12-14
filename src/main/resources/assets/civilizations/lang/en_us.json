@@ -1,5 +1,8 @@
 {
 	"item.civilizations.crown": "Crown",
+	"block.civilizations.ballast_layer": "Ballast Layer",
+	"block.civilizations.stone_brick_layer": "Stone Brick Layer",
+	"block.civilizations.grass_layer": "Grass Layer",
 	"entity.civilizations.citizen": "Citizen",
 	"civilizations.command.no_citizen": "no citizen with id %s",
 	"civilizations.command.no_trade_data": "only a citizen with trade offers can be a trader",
