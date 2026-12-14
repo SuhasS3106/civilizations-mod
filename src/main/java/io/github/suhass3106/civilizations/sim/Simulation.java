@@ -67,13 +67,14 @@ public final class Simulation {
 			.sorted(Comparator.comparingInt(v -> v.id))
 			.toList();
 		long trainTick = state.lastTick;
+		boolean live = toTick - state.lastTick == 1;
 		long tick = (state.lastTick / STEP_TICKS + 1) * STEP_TICKS;
 		for (; tick <= toTick; tick += STEP_TICKS) {
 			if (tick % DAY_TICKS == 0) {
 				long day = tick / DAY_TICKS;
 				all.forEach(v -> Reputation.decay(v, day, config));
 			}
-			Trains.advance(state, trainTick, tick, config, railSettings);
+			Trains.advance(state, trainTick, tick, config, railSettings, live);
 			trainTick = tick;
 			RailProgress.release(state);
 			for (Village v : ruled) {
@@ -84,7 +85,7 @@ public final class Simulation {
 				}
 			}
 		}
-		Trains.advance(state, trainTick, toTick, config, railSettings);
+		Trains.advance(state, trainTick, toTick, config, railSettings, live);
 		state.lastTick = toTick;
 	}
 

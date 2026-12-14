@@ -101,4 +101,29 @@ class TrainsTest {
 		assertEquals(home, train.atNode);
 		assertTrue(state.rail.edge(train.platformEdgeId).filter(e -> e.kind == EdgeKind.THROAT).isPresent());
 	}
+
+	@Test
+	void dockedTrainWaitsForTheNotch() {
+		CivWorldState state = state(1, 1);
+		TrainState train = state.rail.train(buy(state)).orElseThrow();
+		train.driverNotch = 0;
+		for (long t = 0; t < SETTINGS.dwellTicks() + 20; t++) {
+			Trains.advance(state, t, t + 1, CONFIG, SETTINGS, true);
+		}
+		assertEquals(TrainPhase.DOCKED, train.phase);
+		train.driverNotch = 1;
+		Trains.advance(state, 1000, 1001, CONFIG, SETTINGS, true);
+		assertEquals(TrainPhase.DEPARTING, train.phase);
+	}
+
+	@Test
+	void catchUpIgnoresTheNotch() {
+		CivWorldState a = state(1, 1);
+		buy(a);
+		CivWorldState b = a.copy();
+		b.rail.trains.get(0).driverNotch = 0;
+		new Simulation(CONFIG, SETTINGS).advance(a, 2000);
+		new Simulation(CONFIG, SETTINGS).advance(b, 2000);
+		assertEquals(a.rail, b.rail);
+	}
 }

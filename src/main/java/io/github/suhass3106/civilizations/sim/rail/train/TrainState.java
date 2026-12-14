@@ -26,6 +26,7 @@ public final class TrainState {
 	public final Map<String, Long> orders = new TreeMap<>();
 	public double maxDistance = Double.POSITIVE_INFINITY;
 	public int platformEdgeId = NONE;
+	public int driverNotch = NONE;
 
 	public TrainState(int id, int villageId, int mainEdgeId, int atNode, List<CarKind> cars) {
 		this.id = id;

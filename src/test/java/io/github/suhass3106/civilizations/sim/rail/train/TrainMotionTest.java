@@ -74,4 +74,54 @@ class TrainMotionTest {
 		assertTrue(top < SETTINGS.maxSpeed(), "top " + top);
 		assertEquals(TrainPhase.ARRIVING, train.phase);
 	}
+
+	private static TrainState driven(int notch) {
+		TrainState train = moving();
+		train.driverNotch = notch;
+		return train;
+	}
+
+	@Test
+	void notchTwoCruisesAtHalfSpeed() {
+		TrainState train = driven(2);
+		for (int i = 0; i < 400; i++) {
+			TrainMotion.tick(train, 5000, SETTINGS, true);
+		}
+		assertEquals(SETTINGS.maxSpeed() / 2, train.velocity, 1e-9);
+		assertEquals(TrainPhase.CRUISING, train.phase);
+	}
+
+	@Test
+	void notchZeroStopsTheTrainOnTheTrack() {
+		TrainState train = driven(4);
+		for (int i = 0; i < 200; i++) {
+			TrainMotion.tick(train, 5000, SETTINGS, true);
+		}
+		train.driverNotch = 0;
+		for (int i = 0; i < 400; i++) {
+			TrainMotion.tick(train, 5000, SETTINGS, true);
+		}
+		assertEquals(0, train.velocity, 1e-9);
+		assertTrue(train.distance < 5000);
+		assertTrue(train.phase != TrainPhase.ARRIVING);
+	}
+
+	@Test
+	void driverCannotPassAStop() {
+		TrainState train = driven(4);
+		train.maxDistance = 50;
+		for (int i = 0; i < 1000; i++) {
+			TrainMotion.tick(train, 5000, SETTINGS, true);
+			assertTrue(train.distance <= 50, "distance " + train.distance);
+		}
+	}
+
+	@Test
+	void notchIsIgnoredWhenNotDriven() {
+		TrainState train = driven(0);
+		for (int i = 0; i < 300; i++) {
+			TrainMotion.tick(train, 5000, SETTINGS, false);
+		}
+		assertEquals(SETTINGS.maxSpeed(), train.velocity, 1e-9);
+	}
 }

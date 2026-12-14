@@ -18,23 +18,30 @@ public final class Trains {
 	}
 
 	public static void advance(CivWorldState state, long fromTick, long toTick, SimConfig config, RailSettings settings) {
+		advance(state, fromTick, toTick, config, settings, false);
+	}
+
+	public static void advance(CivWorldState state, long fromTick, long toTick, SimConfig config, RailSettings settings,
+			boolean live) {
 		if (state.rail.trains.isEmpty()) {
 			return;
 		}
 		List<TrainState> trains = state.rail.trains.stream().sorted(Comparator.comparingInt(t -> t.id)).toList();
 		for (long tick = fromTick + 1; tick <= toTick; tick++) {
 			for (TrainState train : trains) {
-				step(state, train, config, settings);
+				step(state, train, config, settings, live);
 			}
 		}
 	}
 
-	private static void step(CivWorldState state, TrainState train, SimConfig config, RailSettings settings) {
+	private static void step(CivWorldState state, TrainState train, SimConfig config, RailSettings settings,
+			boolean live) {
 		RailNetwork network = state.rail;
+		boolean held = live && train.driverNotch == 0;
 		switch (train.phase) {
 			case DOCKED -> {
 				train.phaseTicks++;
-				if (train.phaseTicks >= settings.dwellTicks()) {
+				if (train.phaseTicks >= settings.dwellTicks() && !held) {
 					TrainDispatch.tryDepart(network, train);
 				}
 			}
@@ -47,7 +54,7 @@ public final class Trains {
 					train.phase = TrainPhase.ACCELERATING;
 				}
 			}
-			case ACCELERATING, CRUISING, BRAKING -> move(network, train, settings);
+			case ACCELERATING, CRUISING, BRAKING -> move(network, train, settings, live);
 			case ARRIVING -> {
 				if (train.phaseTicks == 0) {
 					int unloaded = unload(state, train);
@@ -60,13 +67,13 @@ public final class Trains {
 		}
 	}
 
-	private static void move(RailNetwork network, TrainState train, RailSettings settings) {
+	private static void move(RailNetwork network, TrainState train, RailSettings settings, boolean live) {
 		Optional<RouteChain> chain = TrainDispatch.chain(network, train.route);
 		if (chain.isEmpty()) {
 			turnBack(network, train);
 			return;
 		}
-		TrainMotion.tick(train, chain.get().length(), settings);
+		TrainMotion.tick(train, chain.get().length(), settings, live);
 		TrainDispatch.release(network, train, chain.get());
 	}
 
