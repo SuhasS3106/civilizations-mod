@@ -97,6 +97,24 @@ public class CivConfigModel {
 	public int buildersPerEdge = 2;
 	@RangeConstraint(min = 4, max = 256)
 	public int maxPierHeight = 24;
+	@RangeConstraint(min = 0.1, max = 2.0)
+	public double maxSpeed = 0.8;
+	@RangeConstraint(min = 0.001, max = 0.1)
+	public double acceleration = 0.004;
+	@RangeConstraint(min = 0.001, max = 0.1)
+	public double deceleration = 0.008;
+	@RangeConstraint(min = 0, max = 2400)
+	public int dwellTicks = 100;
+	@RangeConstraint(min = 0, max = 400)
+	public int bellTicks = 40;
+	@RangeConstraint(min = 1, max = 256)
+	public int itemsPerDwellTick = 16;
+	@RangeConstraint(min = 1, max = 4096)
+	public long wagonItems = 256;
+	@RangeConstraint(min = 1, max = 4096)
+	public long wagonFood = 64;
+	@RangeConstraint(min = 1, max = 64)
+	public int coachSeats = 8;
 
 	@Nest
 	public Reputation reputation = new Reputation();
