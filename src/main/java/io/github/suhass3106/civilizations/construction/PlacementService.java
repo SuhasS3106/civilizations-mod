@@ -48,7 +48,7 @@ public final class PlacementService {
 			return Either.left("you can only build in the overworld");
 		}
 		CivServer civ = CivServer.get(serverLevel.getServer());
-		Optional<Village> ruled = Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID()));
+		Optional<Village> ruled = Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID()), Positions.toPos(origin));
 		if (ruled.isEmpty()) {
 			return Either.left("you rule no village");
 		}

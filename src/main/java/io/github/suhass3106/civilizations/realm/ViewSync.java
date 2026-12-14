@@ -130,7 +130,7 @@ public final class ViewSync {
 	}
 
 	private static Optional<Village> ruled(CivServer civ, ServerPlayer player) {
-		return Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID()))
+		return Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID()), Positions.toPos(player.blockPosition()))
 			.filter(village -> village.status == Village.Status.RULED);
 	}
 

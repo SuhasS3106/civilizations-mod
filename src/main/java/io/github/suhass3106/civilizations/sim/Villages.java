@@ -26,6 +26,10 @@ public final class Villages {
 		return allRuledBy(state, player).findFirst();
 	}
 
+	public static Optional<Village> ruledBy(CivWorldState state, PlayerRef player, Pos near) {
+		return allRuledBy(state, player).min(byDistance(near));
+	}
+
 	public static Stream<Village> allRuledBy(CivWorldState state, PlayerRef player) {
 		return state.kingdoms.stream()
 			.filter(k -> k.rulers.contains(player))

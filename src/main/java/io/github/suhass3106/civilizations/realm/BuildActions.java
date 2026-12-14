@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders;
 import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.Positions;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -44,7 +45,7 @@ public final class BuildActions {
 	}
 
 	public static Optional<Village> ruled(CivServer civ, ServerPlayer player) {
-		return Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID()));
+		return Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID()), Positions.toPos(player.blockPosition()));
 	}
 
 	public static ActionResult upgrade(ServerLevel level, Village village, int buildingId) {

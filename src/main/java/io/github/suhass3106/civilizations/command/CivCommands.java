@@ -47,6 +47,7 @@ import io.github.suhass3106.civilizations.village.CrowningFlow;
 import io.github.suhass3106.civilizations.village.ReputationListeners;
 import net.minecraft.core.BlockPos;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TimeDriver;
 import java.util.Locale;
 import java.util.Optional;
@@ -609,7 +610,7 @@ public final class CivCommands {
 		ServerPlayer player = source.getPlayer();
 		Optional<Village> ruled = player == null || !ruledFirst
 			? Optional.empty()
-			: Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID()));
+			: Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID()), Positions.toPos(player.blockPosition()));
 		return ruled.or(() -> ReputationListeners.villageAt(
 			source.getLevel(), civ.state(), BlockPos.containing(source.getPosition()), civ.discoveryRadius()));
 	}

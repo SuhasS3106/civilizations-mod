@@ -128,5 +128,7 @@ class VillagesTest {
 		k.villageIds.add(2);
 		s.kingdoms.add(k);
 		assertEquals(java.util.List.of(1, 2), Villages.allRuledBy(s, player).map(v -> v.id).toList());
+		assertEquals(2, Villages.ruledBy(s, player, new Pos(40, 64, 0)).orElseThrow().id);
+		assertEquals(1, Villages.ruledBy(s, player, new Pos(10, 64, 0)).orElseThrow().id);
 	}
 }
