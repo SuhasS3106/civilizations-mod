@@ -22,6 +22,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -55,6 +60,9 @@ public final class CivServer {
 	private final CitizenBodies bodies = new CitizenBodies();
 	private final ViewSync viewSync = new ViewSync();
 	private final MapTiles mapTiles = new MapTiles();
+	private final ExecutorService planningPool = newPlanningPool();
+	private final AtomicBoolean planningStopped = new AtomicBoolean();
+	private volatile Executor planningExecutor = planningPool;
 
 	private CivServer(MinecraftServer server, CivSavedData data, CivConfig settings) {
 		this.data = data;
@@ -78,7 +86,12 @@ public final class CivServer {
 
 	public static void register() {
 		ServerLifecycleEvents.SERVER_STARTED.register(CivServer::start);
-		ServerLifecycleEvents.SERVER_STOPPED.register(INSTANCES::remove);
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			CivServer civ = INSTANCES.remove(server);
+			if (civ != null) {
+				civ.stopPlanning();
+			}
+		});
 		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
 			CivServer civ = INSTANCES.get(server);
 			if (civ != null) {
@@ -172,6 +185,32 @@ public final class CivServer {
 
 	public SimConfig config() {
 		return config;
+	}
+
+	private static ExecutorService newPlanningPool() {
+		AtomicInteger counter = new AtomicInteger();
+		return Executors.newFixedThreadPool(2, task -> {
+			Thread thread = new Thread(task, "civilizations-rail-planner-" + counter.incrementAndGet());
+			thread.setDaemon(true);
+			return thread;
+		});
+	}
+
+	private void stopPlanning() {
+		planningStopped.set(true);
+		planningPool.shutdownNow();
+	}
+
+	public Executor planningExecutor() {
+		return planningExecutor;
+	}
+
+	public void setPlanningExecutor(Executor executor) {
+		planningExecutor = executor;
+	}
+
+	public AtomicBoolean planningStopped() {
+		return planningStopped;
 	}
 
 	public RailSettings railSettings() {

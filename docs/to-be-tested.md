@@ -158,3 +158,17 @@ Commit: c93aee0 (branch `railways`).
 - [ ] Put a full stone block next to a 5-layer block. Expected: the side faces show no holes.
 - [ ] Set `layers=16`. Expected: the block looks like a full block, and the faces against full neighbours are hidden.
 - [ ] Break a layer block in survival. Expected: nothing drops.
+
+## Railways plan 4: route planner
+
+Branch: `rail-4-7`.
+
+- [ ] Make two villages of one kingdom. Give each a level 1 station, about 300 blocks apart. Run `/civ treasury add 100000` for the first village.
+- [ ] Run `/civ rail nodes`. Expected: two nodes for each station.
+- [ ] Run `/civ rail order <fromNode> <toNode>` with one node of each station. Expected: the message "Line ordered". The treasury does not change at this moment.
+- [ ] Wait a few seconds. Run `/civ rail edges`. Expected: the line has the status `BUILDING` and a length. The treasury is lower. The chronicle of the village shows "Line planned for N coins", and the ruler gets the same message in the chat.
+- [ ] Run `/civ rail order` again with the same nodes. Expected: a red message "These nodes already have a line".
+- [ ] Run `/civ rail cancel <edgeId>`. Expected: the line stays as a dead track with no owner. The treasury does not change.
+- [ ] Put an ocean between two stations. Run `/civ rail order`. Expected: the status becomes `FAILED` with the reason "no land route", and the treasury does not change.
+- [ ] Set the treasury to 0 and order a line. Expected: the line disappears and the chronicle shows "Cannot pay N coins for the line".
+- [ ] Order a line and stop the server at once. Start it again. Expected: the line is planned after the start.

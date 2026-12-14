@@ -19,6 +19,16 @@
 - **Edge with no segments:** `RailEdge.spline()` throws when an edge has no segments. The codec allows an empty `segments` list, so only a broken save can give this. Decide if the codec must refuse it. (any)
 - **Layer blocks in the game:** Plan 2 step 6 (look at the blocks in the game, with a screenshot) is not done. See `docs/to-be-tested.md`.
 
+## Open items from railways plan 4
+
+- **Cost on the edge:** The mod does not save the cost of a line. `/civ rail edges` shows the length. The cost is in the chronicle of the village. (plan 6 or later)
+- **Several lines at one node:** `RailClosedCells` closes the cells near all existing edges, including the cells near the node of the new line. A second line from a node that already has a main line can fail with "no land route". (plan 5 or later)
+- **Chunk index after cancel:** `RailOrders.cancel` cuts the segments but does not change `chunkIndex` and `stampedTo`. Plan 5 must rebuild them for a dead track.
+- **Chunk index after planning:** `RailOrders.planned` does not make `chunkIndex`. Plan 5 must make it when the edge becomes `BUILDING`.
+- **Fitter in tight bays:** `RailSplineFitter` can return no curve when a route must turn sharply around an ocean bay. The edge then becomes `FAILED` with the reason "no curve fits the route". A smoothing step for the knots can fix this.
+- **Planner on one level:** The planner always reads the overworld. A node in another dimension is not supported.
+- **Noise probe threads:** `NoiseTerrainProbe` calls the chunk generator from a pool thread. Check that this is safe for all generator types, for example modded ones.
+
 ## Open items from the audit of 2026-12-12
 
 See `docs/audit-2026-12-12.md` for the scenarios.

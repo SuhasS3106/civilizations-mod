@@ -11,7 +11,12 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.datafixers.util.Either;
+import io.github.suhass3106.civilizations.rail.RailRoutePlanner;
 import io.github.suhass3106.civilizations.realm.BuildActions;
+import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.RailNode;
+import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.growth.GrowthService;
 import io.github.suhass3106.civilizations.network.CivPayloads;
 import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
@@ -89,7 +94,65 @@ public final class CivCommands {
 			.then(citizen())
 			.then(approval())
 			.then(growth())
+			.then(rail())
 			.then(debug()));
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> rail() {
+		return Commands.literal("rail")
+			.then(Commands.literal("nodes").executes(context -> reply(context.getSource(),
+				railNodes(CivServer.get(context.getSource().getServer())))))
+			.then(Commands.literal("edges").executes(context -> reply(context.getSource(),
+				railEdges(CivServer.get(context.getSource().getServer())))))
+			.then(Commands.literal("order")
+				.then(Commands.argument("fromNode", IntegerArgumentType.integer(1))
+					.then(Commands.argument("toNode", IntegerArgumentType.integer(1))
+						.executes(context -> onVillage(context, false, CivCommands::orderLine)))))
+			.then(Commands.literal("cancel").then(Commands.argument("edge", IntegerArgumentType.integer(1))
+				.executes(CivCommands::cancelLine)));
+	}
+
+	private static Component railNodes(CivServer civ) {
+		List<String> lines = new ArrayList<>();
+		for (RailNode node : civ.state().rail.nodes) {
+			lines.add("#" + node.id() + " village " + node.villageId() + " " + node.outward().name().toLowerCase(Locale.ROOT)
+				+ " at " + (int) node.position().x() + " " + (int) node.position().y() + " " + (int) node.position().z()
+				+ (node.stationBuildingId() == RailNode.NO_STATION ? " no station" : ""));
+		}
+		return Component.literal(lines.isEmpty() ? "no rail nodes" : String.join("\n", lines));
+	}
+
+	private static Component railEdges(CivServer civ) {
+		List<String> lines = new ArrayList<>();
+		for (RailEdge edge : civ.state().rail.edges) {
+			if (edge.kind == EdgeKind.MAIN) {
+				lines.add("#" + edge.id + " " + edge.fromNode + " to " + edge.toNode + " " + edge.status
+					+ " owner " + edge.ownerVillageId
+					+ (edge.segments.isEmpty() ? "" : " length " + Math.round(edge.length())
+					+ " built " + Math.round(edge.builtDistance)));
+			}
+		}
+		return Component.literal(lines.isEmpty() ? "no lines" : String.join("\n", lines));
+	}
+
+	private static Component orderLine(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
+		requireRuled(village);
+		int from = IntegerArgumentType.getInteger(context, "fromNode");
+		int to = IntegerArgumentType.getInteger(context, "toNode");
+		return switch (RailOrders.order(civ.state(), village.id, from, to)) {
+			case RailOrders.Refused refused -> throw new Refusal(Component.literal(refused.reason()));
+			case RailOrders.Ordered ordered -> {
+				RailRoutePlanner.submit(context.getSource().getServer(), civ, ordered.edgeId());
+				yield Component.literal("Line #" + ordered.edgeId() + " ordered. Planning starts");
+			}
+		};
+	}
+
+	private static int cancelLine(CommandContext<CommandSourceStack> context) {
+		CivServer civ = CivServer.get(context.getSource().getServer());
+		RailOrders.cancel(civ.state(), IntegerArgumentType.getInteger(context, "edge"));
+		civ.markDirty();
+		return reply(context.getSource(), Component.literal("Line cancelled"));
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> growth() {

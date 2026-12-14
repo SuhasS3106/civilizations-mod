@@ -50,6 +50,28 @@ The builder made these decisions where the plan was wrong or silent. Later plans
 
 Open items from plans 1 to 3 are in `docs/issues.md` ("Open items from railways plans 1 to 3"). The check of the layer blocks in the game is in `docs/to-be-tested.md`.
 
+### Plan 4 (planner): done on branch `rail-4-7`
+
+Commits: e147754 (settings), a931682 (route search), 64f2009 (fitter), 668f555 (orders), and the planner commit that follows in the log. Unit tests: see the report of the builder. The game tests of `RailRoutePlannerGameTest` pass (4 of 4).
+
+Rulings of plan 4. Later plans must use them:
+
+- **Search cells.** The search state is `(cell, heading)` with 8 headings. A step may turn by at most 90 degrees. The search area is the box of the two end cells with a margin of at least 16 cells (half of the longer side when that is more). A route that leaves the box does not exist, so a world with no land route ends with "no land route". The start and end cells are always open.
+- **Grade cost.** Above 1:10 the extra cost is `distance * 0.4 + (|dy| - 0.1 * distance) * 6`. The plan formula had a jump at 1:10. The extra `distance * 0.4` makes the cost continuous.
+- **Length limit.** A step that makes the path longer than `maxLength` is dropped. If the search then ends with no path, the reason is "route too long".
+- **Fitter points.** The first and last waypoint (the lead-out cells) are not used. The two lead-out points `node + out * 16` replace them.
+- **Junction at the lead-out point.** The curve is C1 everywhere except at the two lead-out points. There the tangent direction is continuous, but the handle lengths differ (the first 16 blocks are a straight line, and the next handle is 0.4 of the next chord). A C1 join gave a radius of about 6 blocks.
+- **Fitter retries.** The fitter tries the simplification tolerances 8, 4 and 0. For each, it lowers the grade limit by factors 1, 0.85, 0.7, 0.55 and 0.4 until the curve passes a check on the curve itself (grade at most 1:10 and a change of grade of at most 0.02 over 8 blocks). It removes the sharpest inner point only if the new chord does not cross an ocean cell. It rejects a curve that crosses an ocean cell, apart from the 16 lead-out blocks.
+- **Earthwork and bridge.** As the plan says, earthwork counts every block with a gap above 1, also on a bridge. `FitResult.length()` gives the length for the cost.
+- **Orders.** A `FAILED` edge between two nodes does not stop a new order. The new order removes the old edge. A village must be `RULED`, and the ordering village and both node villages must be in one kingdom. `RailEdge.segments` is not final now (`setSegments`), because the edge is created before the planner finishes.
+- **Cancel.** A cancelled `BUILDING` or `BLOCKED` edge becomes `ACTIVE` with `ownerVillageId = -1`, the segments cut at `builtDistance` and `builtDistance` set to the new length. With `builtDistance` 0 the edge is removed. `cancel` ignores an `ACTIVE` edge. `RailSpline.locate` is public for this.
+- **Cost display.** The mod does not save the cost. `/civ rail edges` shows the length, and the chronicle of the village shows the cost.
+- **Closed cells.** Footprints and reserved throat columns are closed with a buffer of one cell for footprints. The cells near every other edge are closed, except throat edges of the two end nodes.
+- **Pool.** `CivServer` creates the pool of 2 daemon threads. The `SERVER_STOPPED` handler sets `planningStopped`, stops the pool and removes the instance. The game tests use `setPlanningExecutor(Runnable::run)`. The callback still goes through `server.execute`, so a test waits some ticks with `runAfterDelay`.
+- **Game test registration.** A new game test class must be listed in `src/gametest/resources/fabric.mod.json`, or the filter finds no tests.
+
+Open items of plan 4 are in `docs/issues.md` ("Open items from railways plan 4"). The manual check is in `docs/to-be-tested.md`.
+
 ## Shared rules for all plans
 
 - Java files contain no comments. Checkstyle fails the build on a comment. The ratchet in `config/checkstyle/comment-baseline.txt` must never increase.
