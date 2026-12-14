@@ -9,7 +9,9 @@ import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.StationGeometry;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.plan.SearchResult.Found;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -98,5 +100,90 @@ class RailSplineFitterTest {
 		Optional<FitResult> fit = RailSplineFitter.fit(START, CardinalDir.EAST, end, CardinalDir.EAST,
 			List.of(new Waypoint(24, 8, 64, false)), FakeTerrain.flat());
 		assertTrue(fit.isEmpty());
+	}
+
+	private static List<Vec3d> runPoints(Vec3d start, Vec3d runStart, Vec3d runEnd, Vec3d end) {
+		List<Vec3d> points = new ArrayList<>();
+		points.add(start);
+		points.add(new Vec3d(start.x() + 16, 64, start.z()));
+		for (double x = start.x() + 32; x < runStart.x() - 48; x += 16) {
+			points.add(new Vec3d(x, 64, start.z()));
+		}
+		points.add(runStart);
+		points.add(runEnd);
+		for (double x = runEnd.x() + 48; x < end.x() - 24; x += 16) {
+			points.add(new Vec3d(x, 64, end.z()));
+		}
+		points.add(new Vec3d(end.x() - 16, 64, end.z()));
+		points.add(end);
+		return points;
+	}
+
+	private static Map<RailSplineFitter.Flat, RailSplineFitter.Fixed> run(Vec3d runStart, Vec3d runEnd, double flatY,
+		double startSlope, double endSlope) {
+		Vec3d dir = new Vec3d(1, 0, 0);
+		return Map.of(RailSplineFitter.Flat.of(runStart), new RailSplineFitter.Fixed(dir, flatY, startSlope, true),
+			RailSplineFitter.Flat.of(runEnd), new RailSplineFitter.Fixed(dir, flatY, endSlope, false));
+	}
+
+	private static RailSpline shaped(List<Vec3d> points, Map<RailSplineFitter.Flat, RailSplineFitter.Fixed> fixed) {
+		return new RailSpline(RailSplineFitter.shape(points, fixed, CardinalDir.EAST, CardinalDir.WEST,
+			FakeTerrain.flat(), true).orElseThrow());
+	}
+
+	private static double sOf(RailSpline spline, double x) {
+		return BridgeRuns.nearestS(spline, new Vec3d(x, 0, 0), 0.25);
+	}
+
+	@Test
+	void fixedRunIsStraightFlatAndOnTheBlockCentre() {
+		Vec3d runStart = new Vec3d(196.5, 64, 8.5);
+		Vec3d runEnd = new Vec3d(209.5, 64, 8.5);
+		RailSpline spline = shaped(runPoints(START, runStart, runEnd, END), run(runStart, runEnd, 64, 64, 64));
+		Vec3d a = spline.segments().stream().filter(c -> c.p0().equals(runStart)).findFirst().orElseThrow().p3();
+		assertEquals(runEnd, a);
+		for (double x = 197; x <= 209; x += 0.5) {
+			Vec3d p = spline.sampleAt(BridgeRuns.nearestS(spline, new Vec3d(x, 0, 8.5), 0.05));
+			assertEquals(8.5, p.z(), 1e-6);
+			assertEquals(64, p.y(), 1e-6);
+		}
+	}
+
+	@Test
+	void fixedPointsSurviveTolerance8() {
+		Vec3d runStart = new Vec3d(196.5, 64, 0.5);
+		Vec3d runEnd = new Vec3d(209.5, 64, 0.5);
+		List<Vec3d> kept = RailSplineFitter.simplify(runPoints(START, runStart, runEnd, END), 8, FakeTerrain.flat(),
+			run(runStart, runEnd, 64, 64, 64), true);
+		assertTrue(kept.contains(runStart));
+		assertTrue(kept.contains(runEnd));
+	}
+
+	@Test
+	void slopedRunIsAStraightLine() {
+		Vec3d runStart = new Vec3d(100.5, 64, 0.5);
+		Vec3d runEnd = new Vec3d(200.5, 68, 0.5);
+		List<Vec3d> points = List.of(START, new Vec3d(16.5, 64, 0.5), new Vec3d(48.5, 64, 0.5), runStart, runEnd,
+			new Vec3d(248.5, 68, 0.5), new Vec3d(284.5, 68, 0.5), new Vec3d(300.5, 68, 0.5));
+		RailSpline spline = new RailSpline(RailSplineFitter.segments(points, CardinalDir.EAST, CardinalDir.WEST,
+			List.of(3)));
+		double s0 = sOf(spline, 100.5);
+		double s1 = sOf(spline, 200.5);
+		for (double s = s0 + 1; s < s1 - 1; s += 1) {
+			Vec3d a = spline.sampleAt(s);
+			Vec3d b = spline.sampleAt(s + 1);
+			assertEquals(4.0 / 100, (b.y() - a.y()) / Math.hypot(b.x() - a.x(), b.z() - a.z()), 1e-6);
+		}
+	}
+
+	@Test
+	void infeasibleFlatDeckFallsBackToASlope() {
+		Vec3d runStart = new Vec3d(100.5, 64, 0.5);
+		Vec3d runEnd = new Vec3d(300.5, 64, 0.5);
+		Vec3d end = new Vec3d(436.5, 76, 0.5);
+		List<Vec3d> points = runPoints(START, runStart, runEnd, end);
+		double[] y = RailSplineFitter.heights(points, 1.0, run(runStart, runEnd, 64, 64, 72));
+		assertEquals(72, y[points.indexOf(runEnd)], 1e-9);
+		assertEquals(64, y[points.indexOf(runStart)], 1e-9);
 	}
 }

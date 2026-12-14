@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.rail.StationGeometry;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public final class RailSplineFitter {
@@ -34,12 +35,21 @@ public final class RailSplineFitter {
 	private RailSplineFitter() {
 	}
 
+	record Flat(double x, double z) {
+		static Flat of(Vec3d p) {
+			return new Flat(p.x(), p.z());
+		}
+	}
+
+	record Fixed(Vec3d direction, double flatY, double slopeY, boolean runStart) {
+	}
+
 	public static Optional<FitResult> fit(Vec3d start, CardinalDir startOut, Vec3d end, CardinalDir endOut,
 		List<Waypoint> path, TerrainProbe probe) {
 		List<Vec3d> base = basePoints(start, startOut, end, endOut, path);
 		for (double tolerance : TOLERANCES) {
-			List<Vec3d> points = simplify(base, tolerance, probe);
-			Optional<List<CubicBezier3D>> segments = shape(points, startOut, endOut, probe);
+			List<Vec3d> points = simplify(base, tolerance, probe, Map.of(), false);
+			Optional<List<CubicBezier3D>> segments = shape(points, Map.of(), startOut, endOut, probe, false);
 			if (segments.isPresent() && !crossesOcean(new RailSpline(segments.get()), probe)) {
 				return Optional.of(measure(segments.get(), probe));
 			}
@@ -61,14 +71,24 @@ public final class RailSplineFitter {
 		return points;
 	}
 
-	private static List<Vec3d> simplify(List<Vec3d> points, double tolerance, TerrainProbe probe) {
+	static List<Vec3d> simplify(List<Vec3d> points, double tolerance, TerrainProbe probe, Map<Flat, Fixed> fixed,
+		boolean riverBlocksChords) {
 		int last = points.size() - 2;
 		boolean[] keep = new boolean[points.size()];
 		keep[0] = true;
 		keep[1] = true;
 		keep[last] = true;
 		keep[last + 1] = true;
-		douglasPeucker(points, 1, last, tolerance, keep, probe);
+		for (int i = 0; i < points.size(); i++) {
+			keep[i] |= fixed.containsKey(Flat.of(points.get(i)));
+		}
+		int lo = 1;
+		for (int hi = 2; hi <= last; hi++) {
+			if (keep[hi]) {
+				douglasPeucker(points, lo, hi, tolerance, keep, probe, riverBlocksChords);
+				lo = hi;
+			}
+		}
 		List<Vec3d> result = new ArrayList<>();
 		for (int i = 0; i < points.size(); i++) {
 			if (keep[i]) {
@@ -79,7 +99,7 @@ public final class RailSplineFitter {
 	}
 
 	private static void douglasPeucker(List<Vec3d> points, int lo, int hi, double tolerance, boolean[] keep,
-		TerrainProbe probe) {
+		TerrainProbe probe, boolean riverBlocksChords) {
 		if (hi - lo < 2) {
 			return;
 		}
@@ -92,12 +112,12 @@ public final class RailSplineFitter {
 				farthest = i;
 			}
 		}
-		if (max <= tolerance && chordClear(points.get(lo), points.get(hi), probe)) {
+		if (max <= tolerance && chordClear(points.get(lo), points.get(hi), probe, riverBlocksChords)) {
 			return;
 		}
 		keep[farthest] = true;
-		douglasPeucker(points, lo, farthest, tolerance, keep, probe);
-		douglasPeucker(points, farthest, hi, tolerance, keep, probe);
+		douglasPeucker(points, lo, farthest, tolerance, keep, probe, riverBlocksChords);
+		douglasPeucker(points, farthest, hi, tolerance, keep, probe, riverBlocksChords);
 	}
 
 	private static double distanceToSegment(Vec3d p, Vec3d a, Vec3d b) {
@@ -109,29 +129,32 @@ public final class RailSplineFitter {
 		return Math.hypot(p.x() - (a.x() + abx * t), p.z() - (a.z() + abz * t));
 	}
 
-	private static boolean chordClear(Vec3d a, Vec3d b, TerrainProbe probe) {
+	private static boolean chordClear(Vec3d a, Vec3d b, TerrainProbe probe, boolean riverBlocksChords) {
 		double length = Math.hypot(b.x() - a.x(), b.z() - a.z());
 		int steps = (int) Math.ceil(length / CHORD_STEP);
 		for (int k = 0; k <= steps; k++) {
 			Vec3d p = a.lerp(b, steps == 0 ? 0 : (double) k / steps);
-			if (probe.ocean((int) Math.floor(p.x()), (int) Math.floor(p.z()))) {
+			int x = (int) Math.floor(p.x());
+			int z = (int) Math.floor(p.z());
+			if (probe.ocean(x, z) || riverBlocksChords && probe.river(x, z)) {
 				return false;
 			}
 		}
 		return true;
 	}
 
-	private static Optional<List<CubicBezier3D>> shape(List<Vec3d> original, CardinalDir startOut, CardinalDir endOut,
-		TerrainProbe probe) {
+	static Optional<List<CubicBezier3D>> shape(List<Vec3d> original, Map<Flat, Fixed> fixed, CardinalDir startOut,
+		CardinalDir endOut, TerrainProbe probe, boolean riverBlocksChords) {
 		List<Vec3d> points = new ArrayList<>(original);
 		for (int attempt = 0; attempt < RADIUS_TRIES; attempt++) {
 			boolean tooSharp = false;
 			for (double scale : GRADE_SCALES) {
-				double[] heights = heights(points, scale, probe);
+				double[] heights = heights(points, scale, fixed);
 				if (heights == null) {
 					return Optional.empty();
 				}
-				List<CubicBezier3D> segments = segments(withHeights(points, heights), startOut, endOut);
+				List<CubicBezier3D> segments = segments(withHeights(points, heights), startOut, endOut,
+					runStarts(points, fixed));
 				RailSpline spline = new RailSpline(segments);
 				if (StationGeometry.minRadius(spline, RADIUS_STEP) < MIN_RADIUS) {
 					tooSharp = true;
@@ -141,22 +164,37 @@ public final class RailSplineFitter {
 					return Optional.of(segments);
 				}
 			}
-			if (!tooSharp || !removeSharpest(points, probe)) {
+			if (!tooSharp || !removeSharpest(points, probe, fixed, riverBlocksChords)) {
 				return Optional.empty();
 			}
 		}
 		return Optional.empty();
 	}
 
-	private static boolean removeSharpest(List<Vec3d> points, TerrainProbe probe) {
+	private static List<Integer> runStarts(List<Vec3d> points, Map<Flat, Fixed> fixed) {
+		List<Integer> result = new ArrayList<>();
+		for (int i = 0; i < points.size(); i++) {
+			Fixed f = fixed.get(Flat.of(points.get(i)));
+			if (f != null && f.runStart()) {
+				result.add(i);
+			}
+		}
+		return result;
+	}
+
+	private static boolean removeSharpest(List<Vec3d> points, TerrainProbe probe, Map<Flat, Fixed> fixed,
+		boolean riverBlocksChords) {
 		int worst = -1;
 		double worstCos = 1;
 		for (int i = 2; i < points.size() - 2; i++) {
+			if (fixed.containsKey(Flat.of(points.get(i)))) {
+				continue;
+			}
 			Vec3d in = points.get(i).subtract(points.get(i - 1));
 			Vec3d out = points.get(i + 1).subtract(points.get(i));
 			double lengths = Math.hypot(in.x(), in.z()) * Math.hypot(out.x(), out.z());
 			double cos = lengths == 0 ? -1 : (in.x() * out.x() + in.z() * out.z()) / lengths;
-			if (cos < worstCos && chordClear(points.get(i - 1), points.get(i + 1), probe)) {
+			if (cos < worstCos && chordClear(points.get(i - 1), points.get(i + 1), probe, riverBlocksChords)) {
 				worstCos = cos;
 				worst = i;
 			}
@@ -176,64 +214,133 @@ public final class RailSplineFitter {
 		return result;
 	}
 
-	private static double[] heights(List<Vec3d> points, double scale, TerrainProbe probe) {
+	static double[] heights(List<Vec3d> points, double scale, Map<Flat, Fixed> fixed) {
 		int n = points.size();
 		double grade = MAX_GRADE * scale;
 		double change = MAX_GRADE_CHANGE_PER_BLOCK * scale;
 		double[] y = new double[n];
 		double[] ground = new double[n];
+		boolean[] pinned = new boolean[n];
+		Fixed[] runs = new Fixed[n];
 		for (int i = 0; i < n; i++) {
 			ground[i] = points.get(i).y();
 			y[i] = ground[i];
+			runs[i] = fixed.get(Flat.of(points.get(i)));
+			if (runs[i] != null) {
+				pinned[i] = true;
+				y[i] = runs[i].flatY();
+			}
 		}
 		y[0] = points.get(0).y();
 		y[1] = y[0];
 		y[n - 1] = points.get(n - 1).y();
 		y[n - 2] = y[n - 1];
+		pinned[0] = true;
+		pinned[1] = true;
+		pinned[n - 2] = true;
+		pinned[n - 1] = true;
 		double[] d = new double[n - 1];
+		double[] along = new double[n];
 		for (int i = 0; i < n - 1; i++) {
 			d[i] = Math.max(EPSILON, Math.hypot(points.get(i + 1).x() - points.get(i).x(),
 				points.get(i + 1).z() - points.get(i).z()));
+			along[i + 1] = along[i] + d[i];
 		}
-		double[] fromStart = new double[n];
-		for (int i = 2; i < n; i++) {
-			fromStart[i] = fromStart[i - 1] + d[i - 1];
-		}
-		double[] toEnd = new double[n];
-		for (int i = n - 3; i >= 0; i--) {
-			toEnd[i] = toEnd[i + 1] + d[i];
-		}
-		if (Math.abs(y[n - 2] - y[1]) > grade * fromStart[n - 2] + EPSILON) {
+		if (!settleRuns(y, runs, pinned, along, grade, change)) {
 			return null;
+		}
+		int[] before = new int[n];
+		int[] after = new int[n];
+		for (int i = 0; i < n; i++) {
+			before[i] = pinned[i] || i == 0 ? i : before[i - 1];
+		}
+		for (int i = n - 1; i >= 0; i--) {
+			after[i] = pinned[i] || i == n - 1 ? i : after[i + 1];
 		}
 		for (int it = 0; it < HEIGHT_ITERATIONS; it++) {
 			for (int i = 2; i < n - 2; i++) {
-				double weight = ground[i] > y[i] ? CUT_WEIGHT : FILL_WEIGHT;
-				y[i] += 0.5 * weight * (ground[i] - y[i]);
+				if (!pinned[i]) {
+					double weight = ground[i] > y[i] ? CUT_WEIGHT : FILL_WEIGHT;
+					y[i] += 0.5 * weight * (ground[i] - y[i]);
+				}
 			}
-			clampGrade(y, d, fromStart, toEnd, grade);
-			clampChange(y, d, change);
-			clampGrade(y, d, fromStart, toEnd, grade);
+			clampGrade(y, d, along, before, after, pinned, grade);
+			clampChange(y, d, pinned, change);
+			clampGrade(y, d, along, before, after, pinned, grade);
 		}
 		return y;
 	}
 
-	private static void clampGrade(double[] y, double[] d, double[] fromStart, double[] toEnd, double grade) {
+	private static boolean settleRuns(double[] y, Fixed[] runs, boolean[] pinned, double[] along, double grade,
+		double change) {
+		boolean[] sloped = new boolean[y.length];
+		while (true) {
+			int a = -1;
+			int b = -1;
+			for (int i = 1; i < y.length && b < 0; i++) {
+				if (!pinned[i]) {
+					continue;
+				}
+				if (a >= 0 && !reachable(Math.abs(y[i] - y[a]), along[i] - along[a], grade, change)) {
+					b = i;
+				} else {
+					a = i;
+				}
+			}
+			if (b < 0) {
+				return true;
+			}
+			boolean changed = false;
+			for (int k : new int[] {a, b}) {
+				if (runs[k] != null && !sloped[k]) {
+					int partner = runs[k].runStart() ? k + 1 : k - 1;
+					y[k] = runs[k].slopeY();
+					y[partner] = runs[partner].slopeY();
+					sloped[k] = true;
+					sloped[partner] = true;
+					changed = true;
+				}
+			}
+			if (!changed) {
+				return false;
+			}
+		}
+	}
+
+	private static boolean reachable(double rise, double distance, double grade, double change) {
+		double ramp = grade / change;
+		double limit = distance >= 2 * ramp ? grade * (distance - ramp) : change * distance * distance / 4;
+		return rise <= limit + EPSILON;
+	}
+
+	private static void clampGrade(double[] y, double[] d, double[] along, int[] before, int[] after,
+		boolean[] pinned, double grade) {
 		int n = y.length;
 		for (int i = 2; i < n - 2; i++) {
-			double lo = Math.max(y[i - 1] - grade * d[i - 1], y[n - 2] - grade * toEnd[i]);
-			double hi = Math.min(y[i - 1] + grade * d[i - 1], y[n - 2] + grade * toEnd[i]);
+			if (pinned[i]) {
+				continue;
+			}
+			int next = after[i];
+			double lo = Math.max(y[i - 1] - grade * d[i - 1], y[next] - grade * (along[next] - along[i]));
+			double hi = Math.min(y[i - 1] + grade * d[i - 1], y[next] + grade * (along[next] - along[i]));
 			y[i] = Math.max(lo, Math.min(hi, y[i]));
 		}
 		for (int i = n - 3; i >= 2; i--) {
-			double lo = Math.max(y[i + 1] - grade * d[i], y[1] - grade * fromStart[i]);
-			double hi = Math.min(y[i + 1] + grade * d[i], y[1] + grade * fromStart[i]);
+			if (pinned[i]) {
+				continue;
+			}
+			int prev = before[i];
+			double lo = Math.max(y[i + 1] - grade * d[i], y[prev] - grade * (along[i] - along[prev]));
+			double hi = Math.min(y[i + 1] + grade * d[i], y[prev] + grade * (along[i] - along[prev]));
 			y[i] = Math.max(lo, Math.min(hi, y[i]));
 		}
 	}
 
-	private static void clampChange(double[] y, double[] d, double change) {
+	private static void clampChange(double[] y, double[] d, boolean[] pinned, double change) {
 		for (int i = 2; i < y.length - 2; i++) {
+			if (pinned[i]) {
+				continue;
+			}
 			double before = d[i - 1];
 			double after = d[i];
 			double straight = (y[i - 1] * after + y[i + 1] * before) / (before + after);
@@ -242,7 +349,8 @@ public final class RailSplineFitter {
 		}
 	}
 
-	private static List<CubicBezier3D> segments(List<Vec3d> p, CardinalDir startOut, CardinalDir endOut) {
+	static List<CubicBezier3D> segments(List<Vec3d> p, CardinalDir startOut, CardinalDir endOut,
+		List<Integer> runStarts) {
 		int n = p.size();
 		Vec3d startDir = startOut.vector();
 		Vec3d endDir = endOut.vector().scale(-1);
@@ -265,6 +373,14 @@ public final class RailSplineFitter {
 		in[n - 2] = endDir.scale(d[n - 3] * LEAD_OUT_HANDLE);
 		out[n - 2] = endDir.scale(d[n - 2] / 3);
 		in[n - 1] = endDir.scale(d[n - 2] / 3);
+		for (int i : runStarts) {
+			Vec3d chord = p.get(i + 1).subtract(p.get(i));
+			Vec3d runDir = chord.normalize();
+			out[i] = chord.scale(1.0 / 3);
+			in[i + 1] = chord.scale(1.0 / 3);
+			in[i] = runDir.scale(d[i - 1] * LEAD_OUT_HANDLE);
+			out[i + 1] = runDir.scale(d[i + 1] * LEAD_OUT_HANDLE);
+		}
 		List<CubicBezier3D> result = new ArrayList<>();
 		for (int i = 0; i < n - 1; i++) {
 			result.add(new CubicBezier3D(p.get(i), p.get(i).add(out[i]), p.get(i + 1).subtract(in[i + 1]),
