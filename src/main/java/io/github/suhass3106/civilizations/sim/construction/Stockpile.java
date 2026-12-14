@@ -56,6 +56,17 @@ public final class Stockpile {
 		return amount - stored;
 	}
 
+	public long remove(String item, long amount) {
+		long have = counts.getOrDefault(item, 0L);
+		long removed = Math.max(0, Math.min(have, amount));
+		if (removed == have) {
+			counts.remove(item);
+		} else {
+			counts.put(item, have - removed);
+		}
+		return removed;
+	}
+
 	public Stockpile copy() {
 		Stockpile s = new Stockpile(capacity);
 		s.counts.putAll(counts);

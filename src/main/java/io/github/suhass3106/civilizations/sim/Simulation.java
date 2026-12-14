@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import io.github.suhass3106.civilizations.sim.rail.train.Trains;
 import io.github.suhass3106.civilizations.sim.rail.build.RailProgress;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import java.util.Comparator;
@@ -65,12 +66,15 @@ public final class Simulation {
 		List<Village> all = state.villages.stream()
 			.sorted(Comparator.comparingInt(v -> v.id))
 			.toList();
+		long trainTick = state.lastTick;
 		long tick = (state.lastTick / STEP_TICKS + 1) * STEP_TICKS;
 		for (; tick <= toTick; tick += STEP_TICKS) {
 			if (tick % DAY_TICKS == 0) {
 				long day = tick / DAY_TICKS;
 				all.forEach(v -> Reputation.decay(v, day, config));
 			}
+			Trains.advance(state, trainTick, tick, config, railSettings);
+			trainTick = tick;
 			RailProgress.release(state);
 			for (Village v : ruled) {
 				continuousStep(state, v);
@@ -80,6 +84,7 @@ public final class Simulation {
 				}
 			}
 		}
+		Trains.advance(state, trainTick, toTick, config, railSettings);
 		state.lastTick = toTick;
 	}
 
