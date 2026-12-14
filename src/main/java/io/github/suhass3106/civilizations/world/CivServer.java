@@ -10,15 +10,18 @@ import io.github.suhass3106.civilizations.sim.construction.ExecutionBudget.Execu
 import io.github.suhass3106.civilizations.config.ConfigMapping;
 import io.github.suhass3106.civilizations.config.ReputationAmounts;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;
+import io.github.suhass3106.civilizations.rail.RailWorkQueue;
 import io.github.suhass3106.civilizations.realm.MapTiles;
 import io.github.suhass3106.civilizations.realm.ViewSync;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.SimClock;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.WorldTimeFollower;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -57,6 +60,9 @@ public final class CivServer {
 	private final double builderReach;
 	private final int swingTicks;
 	private final Map<Integer, NearWork> nearWork = new ConcurrentHashMap<>();
+	private final RailWorkQueue railWorkQueue = new RailWorkQueue();
+	private final Set<ChunkKey> railLoadedChunks = ConcurrentHashMap.newKeySet();
+	private final Set<Integer> railResumes = ConcurrentHashMap.newKeySet();
 	private final CitizenBodies bodies = new CitizenBodies();
 	private final ViewSync viewSync = new ViewSync();
 	private final MapTiles mapTiles = new MapTiles();
@@ -131,6 +137,22 @@ public final class CivServer {
 
 	public MapTiles mapTiles() {
 		return mapTiles;
+	}
+
+	public static Optional<CivServer> find(MinecraftServer server) {
+		return Optional.ofNullable(INSTANCES.get(server));
+	}
+
+	public RailWorkQueue railWorkQueue() {
+		return railWorkQueue;
+	}
+
+	public Set<ChunkKey> railLoadedChunks() {
+		return railLoadedChunks;
+	}
+
+	public Set<Integer> railResumes() {
+		return railResumes;
 	}
 
 	public Map<Integer, NearWork> nearWork() {
