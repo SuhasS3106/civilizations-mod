@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.client.rail.RailTrackRenderer;
 import io.github.suhass3106.civilizations.client.realm.ClientRealm;
 import io.github.suhass3106.civilizations.client.placement.PlacementHud;
 import io.github.suhass3106.civilizations.client.placement.PlacementSession;
+import io.github.suhass3106.civilizations.client.train.AnchorPrediction;
 import io.github.suhass3106.civilizations.client.train.TrainRenderer;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.generated.TrainModel;
@@ -38,6 +39,7 @@ public final class CivilizationsClient implements ClientModInitializer {
 		EntityRendererRegistry.register(CivEntities.CITIZEN, VillagerRenderer::new);
 		EntityRendererRegistry.register(CivEntities.TRAIN, TrainRenderer::new);
 		EntityRendererRegistry.register(CivEntities.TRAIN_ANCHOR, NoopRenderer::new);
+		AnchorPrediction.register();
 		PlacementSession session = PlacementSession.get();
 		ClientPlayNetworking.registerGlobalReceiver(PlacementStart.TYPE,
 			(payload, context) -> session.begin(payload, context.client()));
