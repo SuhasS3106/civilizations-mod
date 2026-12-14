@@ -1,12 +1,19 @@
 package io.github.suhass3106.civilizations.construction;
 
 import com.mojang.datafixers.util.Either;
+import io.github.suhass3106.civilizations.rail.StationPorts;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
+import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
+import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
+import io.github.suhass3106.civilizations.sim.rail.RailNode;
+import io.github.suhass3106.civilizations.sim.rail.StationGeometry;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.HashSet;
 import java.util.List;
@@ -223,6 +230,71 @@ public final class PlacementGameTest {
 			Pos expected = new Pos(origin.getX() + 6, origin.getY() + 2, origin.getZ() + 3);
 			context.assertValueEqual(SeatLocator.seat(fixture.civ, village), expected, "seat after the town hall");
 		} finally {
+			fixture.forget();
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void worldRoadsSkipsReservedStationThroatColumns(GameTestHelper context) {
+		Fixture fixture = new Fixture(context);
+		ServerPlayer player = fixture.player();
+		RailNetwork rail = fixture.civ.state().rail;
+		RailNode node = new RailNode(rail.newId(), new Vec3d(fixture.base.getX() + 7, fixture.floorY, fixture.base.getZ()),
+			CardinalDir.EAST, 9109, 1);
+		try {
+			Village village = fixture.rule(player, 9109, 200);
+			fixture.roadEast(2, 13, 0);
+			Pos blocked = new Pos(fixture.base.getX() + 7, 0, fixture.base.getZ());
+			rail.nodes.add(node);
+			rail.reservedByNode.put(node.id(), Set.of(blocked));
+			Set<Pos> network = fixture.civ.roads().network(fixture.level, village);
+			context.assertTrue(network.stream().anyMatch(p -> p.x() == fixture.base.getX() + 5), "unreserved road is found");
+			context.assertTrue(network.stream().noneMatch(p -> p.x() == blocked.x() && p.z() == blocked.z()),
+				"reserved column is excluded from road network");
+		} finally {
+			rail.nodes.remove(node);
+			rail.reservedByNode.remove(node.id());
+			fixture.civ.roads().clear();
+			fixture.forget();
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void newStationWithOverlappingThroatIsRefused(GameTestHelper context) {
+		Fixture fixture = new Fixture(context);
+		ServerPlayer player = fixture.player();
+		RailNetwork rail = fixture.civ.state().rail;
+		RailNode other = new RailNode(rail.newId(), new Vec3d(0, 0, 0), CardinalDir.WEST, 9111, 99);
+		try {
+			Village village = fixture.rule(player, 9110, 2000);
+			village.buildRadius = 200;
+			fixture.roadEast(2, 13, 0);
+			BlockPos origin = fixture.at(5, 0, 1).atY(fixture.floorY);
+			BuildingDefinition stationDef = fixture.civ.definitions().get(StationPorts.STATION).orElseThrow();
+			var lvl5Template = fixture.civ.templates().get(stationDef.level(5).orElseThrow().template(), 0).orElseThrow();
+			Set<Pos> throat = StationGeometry.reservedColumns(
+				StationGeometry.worldPorts(lvl5Template.trackPorts(), Positions.toPos(origin)));
+			Pos firstCol = throat.iterator().next();
+			Pos throatSpot = new Pos(firstCol.x(), fixture.floorY, firstCol.z());
+			Building blocking = new Building(village.newId(), Building.HOUSE, 1, throatSpot, 0, Set.of(throatSpot), false, 2, 0);
+			village.buildings.add(blocking);
+			context.assertTrue(problems(PlacementService.evaluate(player, StationPorts.STATION, 1, origin, 0, false))
+				.contains(Invalid.OVERLAPS_BUILDING), "throat over building refused");
+			context.assertTrue(PlacementService.confirm(player, StationPorts.STATION, 1, origin, 0, true).left().isPresent(),
+				"confirm refuses throat overlap even with demolishConfirmed");
+
+			village.buildings.remove(blocking);
+			rail.nodes.add(other);
+			rail.reservedByNode.put(other.id(), Set.of(firstCol));
+			context.assertTrue(problems(PlacementService.evaluate(player, StationPorts.STATION, 1, origin, 0, false))
+				.contains(Invalid.RAIL_RESERVED), "throat over other station throat refused");
+			context.assertTrue(PlacementService.confirm(player, StationPorts.STATION, 1, origin, 0, false).left().isPresent(),
+				"confirm refuses overlapping station throat");
+		} finally {
+			rail.nodes.remove(other);
+			rail.reservedByNode.remove(other.id());
 			fixture.forget();
 		}
 		context.succeed();

@@ -12,6 +12,10 @@ import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
+import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
+import io.github.suhass3106.civilizations.sim.rail.RailNode;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -194,5 +198,20 @@ class PlacementValidatorTest {
 			List.of(new BuildingCountRequirement(Building.HOUSE, 2)), new Effects(0, 0, 0, 64, false, 0));
 		assertEquals(List.of(PlacementValidator.Invalid.REQUIREMENTS),
 			PlacementValidator.validate(v, hallLevel2, footprint(4, 1), new Pos(5, 65, 1), network(), 2, false));
+	}
+
+	@Test
+	void stationThroatOverlappingBuildingOrOtherThroatIsRefused() {
+		Village v = village();
+		houseAt(v, 30, 10);
+		RailNetwork rail = new RailNetwork();
+		RailNode other = new RailNode(rail.newId(), new Vec3d(60, 64, 10), CardinalDir.WEST, 2, 99);
+		rail.nodes.add(other);
+		rail.reservedByNode.put(other.id(), Set.of(new Pos(50, 0, 10)));
+		assertTrue(PlacementValidator.validateThroat(v, List.of(v), rail, Set.of(new Pos(31, 0, 11)))
+			.contains(PlacementValidator.Invalid.OVERLAPS_BUILDING));
+		assertTrue(PlacementValidator.validateThroat(v, List.of(v), rail, Set.of(new Pos(50, 0, 10)))
+			.contains(PlacementValidator.Invalid.RAIL_RESERVED));
+		assertTrue(PlacementValidator.validateThroat(v, List.of(v), rail, Set.of(new Pos(80, 0, 80))).isEmpty());
 	}
 }

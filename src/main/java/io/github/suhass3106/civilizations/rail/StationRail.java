@@ -19,8 +19,8 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 
 public final class StationRail {
+	public static final int NODE_LEVEL = 5;
 	private static final int INTERVAL_TICKS = 20;
-	private static final int NODE_LEVEL = 5;
 
 	private StationRail() {
 	}
