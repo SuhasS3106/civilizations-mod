@@ -92,6 +92,8 @@ public final class CivCommands {
 			.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
 			.then(reputation())
 			.then(crown())
+			.then(Commands.literal("kingdom").then(Commands.literal("annex")
+				.executes(context -> onVillage(context, false, false, CivCommands::annexVillage))))
 			.then(treasury())
 			.then(sim())
 			.then(build())
@@ -307,6 +309,16 @@ public final class CivCommands {
 			},
 			text -> Component.translatable("civilizations.command.crowned", village.name, village.citizens.size(),
 				village.buildings.size()));
+	}
+
+	private static Component annexVillage(CommandContext<CommandSourceStack> context, CivServer civ, Village village)
+			throws CommandSyntaxException {
+		CommandSourceStack source = context.getSource();
+		return CrowningFlow.annex(source.getServer().overworld(), source.getPlayerOrException(), village).map(
+			message -> {
+				throw new Refusal(Component.literal(message));
+			},
+			Component::literal);
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> treasury() {

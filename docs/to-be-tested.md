@@ -223,6 +223,9 @@ Branch: `main`.
 
 Branch: `main`.
 
+Set-up: crown one village with `/civ crown`. Go to a second village and run `/civ kingdom annex`. The command adds the village around you, or the village with the nearest bell, to your kingdom. Then the two villages can have a line between their stations.
+
+- [ ] Run `/civ kingdom annex` far from all villages. Expected: "no village nearby". Run it in a village you rule. Expected: a red message that the village is already ruled.
 - [ ] Buy a train `L,C,C` on a finished line. Expected: the locomotive model and two coaches show on the platform and move smoothly.
 - [ ] Look at the locomotive cab from the side. Expected: the model is centred on the car. The cab box of `CarInterior` (`-1.9` to `-0.8` along the car) is inside the cab.
 - [ ] Right-click a docked coach. Expected: you stand inside the coach, not seated, with the floor under your feet.

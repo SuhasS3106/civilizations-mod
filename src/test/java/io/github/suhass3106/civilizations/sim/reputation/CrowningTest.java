@@ -116,4 +116,34 @@ class CrowningTest {
 		Crowning.crown(s, v, player, List.of(), config);
 		assertThrows(IllegalStateException.class, () -> Crowning.crown(s, v, other, List.of(), config));
 	}
+
+	@Test
+	void annexAddsTheVillageToTheRulersKingdom() {
+		CivWorldState s = new CivWorldState();
+		Village first = village(s, 1);
+		first.heroes.add(player);
+		Kingdom k = Crowning.crown(s, first, player, List.of(), config);
+		Village second = village(s, 2);
+		assertEquals(k, Crowning.annex(s, second, player, List.of(), config));
+		assertEquals(List.of(1, 2), k.villageIds);
+		assertEquals(Village.Status.RULED, second.status);
+		assertEquals(1, s.kingdoms.size());
+	}
+
+	@Test
+	void annexRefusesWithoutAKingdom() {
+		CivWorldState s = new CivWorldState();
+		Village v = village(s, 1);
+		assertThrows(IllegalStateException.class, () -> Crowning.annex(s, v, player, List.of(), config));
+		assertEquals(Village.Status.UNCLAIMED, v.status);
+	}
+
+	@Test
+	void annexRefusesARuledVillage() {
+		CivWorldState s = new CivWorldState();
+		Village v = village(s, 1);
+		v.heroes.add(player);
+		Crowning.crown(s, v, player, List.of(), config);
+		assertThrows(IllegalStateException.class, () -> Crowning.annex(s, v, player, List.of(), config));
+	}
 }

@@ -30,9 +30,25 @@ public final class Crowning {
 		int kingdomId = state.kingdoms.stream().mapToInt(k -> k.id).max().orElse(0) + 1;
 		Kingdom kingdom = new Kingdom(kingdomId);
 		kingdom.rulers.add(player);
-		kingdom.villageIds.add(village.id);
 		state.kingdoms.add(kingdom);
+		join(kingdom, village, converted, config);
+		village.log(FIRST_MILESTONE);
+		return kingdom;
+	}
 
+	public static Kingdom annex(CivWorldState state, Village village, PlayerRef player, List<Citizen> converted,
+			SimConfig config) {
+		if (village.status == Village.Status.RULED) {
+			throw new IllegalStateException(village.name + " is already ruled");
+		}
+		Kingdom kingdom = state.kingdoms.stream().filter(k -> k.rulers.contains(player)).findFirst()
+			.orElseThrow(() -> new IllegalStateException("you rule no kingdom: crown a village first"));
+		join(kingdom, village, converted, config);
+		return kingdom;
+	}
+
+	private static void join(Kingdom kingdom, Village village, List<Citizen> converted, SimConfig config) {
+		kingdom.villageIds.add(village.id);
 		village.status = Village.Status.RULED;
 		village.buildRadius = config.initialBuildRadius();
 		village.autoGrowth = true;
@@ -45,7 +61,5 @@ public final class Crowning {
 		}
 		village.stockpile.setCapacity(config.stockpileBaseCapacity());
 		village.treasury.deposit(config.coronationGrant());
-		village.log(FIRST_MILESTONE);
-		return kingdom;
 	}
 }

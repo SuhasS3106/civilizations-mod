@@ -17,6 +17,24 @@ public final class CrowningFlow {
 	private CrowningFlow() {
 	}
 
+	public static Either<String, String> annex(ServerLevel level, ServerPlayer player, Village village) {
+		CivServer civ = CivServer.get(level.getServer());
+		List<VillagerConversion.Pending> pending = VillagerConversion.prepare(level, village, civ.config(),
+			civ.discoveryRadius());
+		try {
+			Crowning.annex(civ.state(), village, new PlayerRef(player.getUUID()),
+				pending.stream().map(VillagerConversion.Pending::record).toList(), civ.config());
+		} catch (IllegalStateException refused) {
+			return Either.left(refused.getMessage());
+		}
+		VillagerConversion.replace(level, village, pending);
+		civ.simulation().registerLegacy(village, LegacyScan.pieces(level, village, civ));
+		Homes.assign(village);
+		civ.markDirty();
+		return Either.right("annexed " + village.name + " (" + village.citizens.size() + " citizens, "
+			+ village.buildings.size() + " buildings)");
+	}
+
 	public static Either<String, String> crown(ServerLevel level, ServerPlayer player, Village village,
 			boolean skipEligibility) {
 		CivServer civ = CivServer.get(level.getServer());
