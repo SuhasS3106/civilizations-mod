@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.client;
 
 import io.github.suhass3106.civilizations.client.input.CivKeys;
 import io.github.suhass3106.civilizations.client.placement.GhostRenderer;
+import io.github.suhass3106.civilizations.client.rail.RailTrackRenderer;
 import io.github.suhass3106.civilizations.client.realm.ClientRealm;
 import io.github.suhass3106.civilizations.client.placement.PlacementHud;
 import io.github.suhass3106.civilizations.client.placement.PlacementSession;
@@ -37,6 +38,7 @@ public final class CivilizationsClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(session::tick);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> session.end());
 		GhostRenderer.register();
+		RailTrackRenderer.register();
 		PlacementHud.register();
 	}
 }
