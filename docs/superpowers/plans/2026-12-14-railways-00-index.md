@@ -131,6 +131,17 @@ Rulings of plan 5. Later plans must use them:
 - **Blocked edge.** A blocked edge loses its queued buckets. When it is unblocked, a main edge gets rail builders again with `RailProgress.assign`.
 - **Construction game tests.** Each test of `RailConstructionGameTest` has its own test environment. In one batch, the floors of the tests overlap and remove the blocks of other tests.
 
+### Plans 9 and 10 (bridges): done on `main`
+
+The plans were done on `main`, with no worktree and no branch. Commits of plan 9: fcee39e (spans), 0e4f642 (cost), 7a1a857 (search), 9d9c73f (runs), 3ead0c1 (fixed points), 52f35fa (two-pass fit). Commits of plan 10: d005716 (hanging stage and wide columns, Tasks 1 and 2 in one commit), 76b1e21 (shape), 5095b6a (voxelizer). The game test commit follows. Unit tests and Checkstyle pass. `rail_route_planner*` (6) and `rail_bridge*` (1) game tests pass.
+
+Rulings of plans 9 and 10:
+
+- **ADR number.** ADR 0030 is the game test cleanup and ADR 0031 is the per-slice track light. Plan 9 uses 0032.
+- **Width index.** For a column in a span, `w` is the block cross coordinate minus `crossCoord`. On a straight span this equals the offset from the curve.
+- **Haunch floor.** `RailVoxelizer` finds the floor by moving up from `groundY` while the block is a fluid, at most 64 blocks.
+- **Changed plan tests.** See "Open items from railways plan 9" and "Open items from railways plan 10" in `docs/issues.md`.
+
 ## Shared rules for all plans
 
 - Java files contain no comments. Checkstyle fails the build on a comment. The ratchet in `config/checkstyle/comment-baseline.txt` must never increase.

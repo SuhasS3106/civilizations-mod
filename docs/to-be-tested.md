@@ -209,3 +209,12 @@ Branch: `rail-4-7`.
 - [ ] Give the first village idle citizens and the second village free beds and jobs. Expected: some citizens move to the second village.
 - [ ] Try to upgrade or demolish a station while a train is there. Expected: "a train is at this station".
 - [ ] Open the royal screen and the Railways tab. Expected: the line with its status and built percent, and its train below it. Take a screenshot.
+
+## Railways plans 9 and 10: bridges
+
+Branch: `main`.
+
+- [ ] Make two stations about 300 blocks apart with a wide river between them. The river must cross the line at an angle. Order a line between the stations. Expected: the bridge is straight and goes along the X axis or the Z axis.
+- [ ] Wait until the line is built. Expected: the bridge has piers, a truss on both sides, portal beams and hanging lanterns over the track.
+- [ ] Look along the deck. Expected: no wall block stands alone in the air, and no water is on the deck.
+- [ ] Take a screenshot of one bridge.

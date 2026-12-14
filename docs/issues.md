@@ -63,6 +63,13 @@
 - **Sloped run join:** When a run gets a slope, the land point next to it keeps its height from the ground. If that point is far below the run line, the curve joins the run with a sharp change of grade, the gentle-grade check fails and the run is dropped. Fix: put the land points next to a sloped run near the line of the run.
 - **Plan test changed:** `slopedRunIsAStraightLine` and `infeasibleFlatDeckFallsBackToASlope` test `segments` and `heights` directly, not `shape`. With the plan example (ground at 64, end node at 76), the land heights stay on the maximum grade line into the flat lead-out, and `shape` fails the gentle-grade check. The old fitter does the same on any node that is higher than the ground near it.
 
+## Open items from railways plan 10
+
+- **Truss repair:** Bed repair does not rebuild a damaged truss.
+- **Old arch stairs:** The arch stairs of the column bridge (`RailVoxelizer.ARCH`) have no `facing`. They face north on every line, so they face the wrong way on most bridges.
+- **Plan test changed:** `cantileverMatchesAcrossAChunkBorder` checks that the truss chord in each chunk stamp is at the height that `CantileverBridge` gives for that column. The plan test asked for a difference of at most 1 block between `x = 15` and `x = 16`. The truss formula gives 4 and 6 there (near a pier), so the plan test was wrong, not the code.
+- **Column test line:** `RailColumnsTest.alongX` puts the line on a block edge (`z = 8`). The new width tests use a line at `z = 8.5`, as a real span does.
+
 ## Open items from the audit of 2026-12-12
 
 See `docs/audit-2026-12-12.md` for the scenarios.
