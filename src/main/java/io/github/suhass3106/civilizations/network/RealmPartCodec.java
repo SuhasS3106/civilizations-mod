@@ -318,6 +318,7 @@ public final class RealmPartCodec {
 		buf.writeEnum(r.status());
 		buf.writeDouble(r.builtDistance());
 		buf.writeDouble(r.length());
+		buf.writeVarLong(r.cost());
 		writeList(buf, r.trains(), (b, t) -> {
 			b.writeVarInt(t.trainId());
 			b.writeEnum(t.phase());
@@ -332,7 +333,7 @@ public final class RealmPartCodec {
 
 	private static ViewPart.LineRow readLine(FriendlyByteBuf buf) {
 		return new ViewPart.LineRow(buf.readVarInt(), buf.readUtf(), buf.readUtf(), buf.readEnum(EdgeStatus.class),
-			buf.readDouble(), buf.readDouble(), readList(buf, b -> {
+			buf.readDouble(), buf.readDouble(), buf.readVarLong(), readList(buf, b -> {
 				int id = b.readVarInt();
 				TrainPhase phase = b.readEnum(TrainPhase.class);
 				long food = b.readVarLong();

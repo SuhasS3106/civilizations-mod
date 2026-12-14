@@ -92,7 +92,7 @@ public sealed interface ViewPart {
 	}
 
 	record LineRow(int edgeId, String from, String to, EdgeStatus status, double builtDistance, double length,
-			List<TrainRow> trains) {
+			long cost, List<TrainRow> trains) {
 	}
 
 	record LinesPart(List<LineRow> lines) implements ViewPart {

@@ -122,6 +122,7 @@ class RailOrdersTest {
 		RailEdge edge = state.rail.edge(id).orElseThrow();
 		assertEquals(EdgeStatus.BUILDING, edge.status);
 		assertFalse(edge.segments.isEmpty());
+		assertEquals(270, edge.cost);
 		assertEquals(1000 - 270, village(1).treasury.balance());
 	}
 

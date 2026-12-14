@@ -40,7 +40,7 @@ public final class RailLines {
 			.toList();
 		double length = edge.segments.isEmpty() ? 0 : edge.length();
 		return new ViewPart.LineRow(edge.id, name(state, edge.fromNode, names), name(state, edge.toNode, names),
-			edge.status, edge.builtDistance, length, trains);
+			edge.status, edge.builtDistance, length, edge.cost, trains);
 	}
 
 	private static String name(CivWorldState state, int nodeId, Map<Integer, String> names) {

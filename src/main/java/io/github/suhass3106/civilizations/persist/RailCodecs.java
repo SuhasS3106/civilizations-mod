@@ -83,9 +83,10 @@ public final class RailCodecs {
 		Codec.INT.optionalFieldOf("stationVillage", RailEdge.NONE).forGetter(e -> e.stationVillageId),
 		Codec.INT.optionalFieldOf("stationBuilding", RailEdge.NONE).forGetter(e -> e.stationBuildingId),
 		Codec.INT.optionalFieldOf("stationLevel", RailEdge.NONE).forGetter(e -> e.stationLevel),
-		Codec.INT.optionalFieldOf("platformTrack", RailEdge.NONE).forGetter(e -> e.platformTrack)
+		Codec.INT.optionalFieldOf("platformTrack", RailEdge.NONE).forGetter(e -> e.platformTrack),
+		Codec.LONG.optionalFieldOf("cost", 0L).forGetter(e -> e.cost)
 	).apply(i, (id, kind, from, to, owner, segments, status, built, chunks, stamped, blockedAt, stationVillage,
-			stationBuilding, stationLevel, platformTrack) -> {
+			stationBuilding, stationLevel, platformTrack, cost) -> {
 		RailEdge e = new RailEdge(id, kind, from, to, segments);
 		e.ownerVillageId = owner;
 		e.status = status;
@@ -97,6 +98,7 @@ public final class RailCodecs {
 		e.stationBuildingId = stationBuilding;
 		e.stationLevel = stationLevel;
 		e.platformTrack = platformTrack;
+		e.cost = cost;
 		return e;
 	}));
 

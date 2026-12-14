@@ -75,6 +75,7 @@ public final class RailOrders {
 			return;
 		}
 		payment.pay(owner.get());
+		edge.cost = cost;
 		edge.setSegments(fit.segments());
 		ChunkIndex.reindex(edge);
 		edge.status = EdgeStatus.BUILDING;

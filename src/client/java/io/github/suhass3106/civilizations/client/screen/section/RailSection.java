@@ -11,8 +11,9 @@ import net.minecraft.network.chat.Component;
 
 public final class RailSection {
 	private static final int ROW_HEIGHT = 14;
-	private static final int ROUTE_WIDTH = 190;
-	private static final int STATUS_WIDTH = 90;
+	private static final int ROUTE_WIDTH = 148;
+	private static final int STATUS_WIDTH = 68;
+	private static final int COST_WIDTH = 72;
 
 	private RailSection() {
 	}
@@ -46,8 +47,10 @@ public final class RailSection {
 		row.child(Sections.cell(theme, "ink_muted",
 			Component.translatable("civilizations.rail.status." + line.status().name().toLowerCase(Locale.ROOT)),
 			STATUS_WIDTH));
+		row.child(Sections.cellRight(theme, "ink_muted",
+			Component.translatable("civilizations.rail.cost", line.cost()), COST_WIDTH));
 		int built = Meters.percent((long) line.builtDistance(), (long) Math.max(1, line.length()));
-		row.child(Sections.cellRight(theme, "ink", Component.literal(built + "%"), 40));
+		row.child(Sections.cellRight(theme, "ink", Component.literal(built + "%"), 38));
 		return row;
 	}
 }

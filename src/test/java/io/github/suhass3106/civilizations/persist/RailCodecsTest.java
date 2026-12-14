@@ -61,6 +61,20 @@ class RailCodecsTest {
 	}
 
 	@Test
+	void edgeCostRoundTripsAndDefaultsToZero() {
+		RailNetwork n = new RailNetwork();
+		RailEdge edge = new RailEdge(n.newId(), EdgeKind.MAIN, 1, 2,
+			List.of(CubicBezier3D.line(new Vec3d(0, 64, 0), new Vec3d(20, 64, 0))));
+		edge.cost = 720;
+		n.edges.add(edge);
+		assertEquals(720, roundTrip(JsonOps.INSTANCE, n).edges.get(0).cost);
+		assertEquals(720, roundTrip(NbtOps.INSTANCE, n).edges.get(0).cost);
+		RailEdge missing = RailCodecs.EDGE.parse(JsonOps.INSTANCE,
+			JsonParser.parseString("{\"id\":1,\"kind\":\"main\",\"fromNode\":1,\"toNode\":2}")).getOrThrow();
+		assertEquals(0, missing.cost);
+	}
+
+	@Test
 	void twoDefaultStatesDoNotShareANetwork() {
 		CivWorldState a = parseEmpty();
 		CivWorldState b = parseEmpty();

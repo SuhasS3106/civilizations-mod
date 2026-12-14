@@ -101,6 +101,7 @@
 	"civilizations.section.rail": "Railways",
 	"civilizations.rail.none": "No lines yet. Order one with /civ rail order.",
 	"civilizations.rail.route": "%s to %s",
+	"civilizations.rail.cost": "%s crowns",
 	"civilizations.rail.train": "  Train #%s: %s, food %s, goods %s, passengers %s",
 	"civilizations.rail.status.planning": "Planning",
 	"civilizations.rail.status.building": "Building",
