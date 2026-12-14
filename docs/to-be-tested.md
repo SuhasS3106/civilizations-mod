@@ -172,3 +172,15 @@ Branch: `rail-4-7`.
 - [ ] Put an ocean between two stations. Run `/civ rail order`. Expected: the status becomes `FAILED` with the reason "no land route", and the treasury does not change.
 - [ ] Set the treasury to 0 and order a line. Expected: the line disappears and the chronicle shows "Cannot pay N coins for the line".
 - [ ] Order a line and stop the server at once. Start it again. Expected: the line is planned after the start.
+
+## Railways plan 5: construction
+
+Branch: `rail-4-7`.
+
+- [ ] Order a line as in plan 4. Give the village two builders. Expected: `/civ rail edges` shows that `built` increases. Two builders leave the village and stay near the end of the built track.
+- [ ] Stand at the end of the built track. Expected: the builders dig and place blocks in order: clearing first, then fill, then the bed, then walls and lanterns.
+- [ ] Take screenshots of a cutting, a tunnel mouth and a bridge pier.
+- [ ] Fly far away from the line and come back. Expected: the track bed in the chunks that loaded again is complete. No chunk was loaded by the mod.
+- [ ] Break a bed block of a finished part of the line and walk away and back. Expected: the bed block is back. A hole that you dug in the cutting slope stays.
+- [ ] Put a chest on the path of the line, before the builders reach it. Expected: the line becomes `BLOCKED`, and the ruler gets a message with the position. Remove the chest and run `/civ rail resume <edgeId>`. Expected: the line continues.
+- [ ] Upgrade a station. Expected: the bed of the old throat tracks is removed in loaded chunks.

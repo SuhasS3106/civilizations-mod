@@ -23,11 +23,19 @@
 
 - **Cost on the edge:** The mod does not save the cost of a line. `/civ rail edges` shows the length. The cost is in the chronicle of the village. (plan 6 or later)
 - **Several lines at one node:** `RailClosedCells` closes the cells near all existing edges, including the cells near the node of the new line. A second line from a node that already has a main line can fail with "no land route". (plan 5 or later)
-- **Chunk index after cancel:** `RailOrders.cancel` cuts the segments but does not change `chunkIndex` and `stampedTo`. Plan 5 must rebuild them for a dead track.
-- **Chunk index after planning:** `RailOrders.planned` does not make `chunkIndex`. Plan 5 must make it when the edge becomes `BUILDING`.
+- **Chunk index after cancel:** Closed in plan 5. `ChunkIndex.reindex` runs in `RailOrders.cancel`.
+- **Chunk index after planning:** Closed in plan 5. `ChunkIndex.reindex` runs in `RailOrders.planned`.
 - **Fitter in tight bays:** `RailSplineFitter` can return no curve when a route must turn sharply around an ocean bay. The edge then becomes `FAILED` with the reason "no curve fits the route". A smoothing step for the knots can fix this.
 - **Planner on one level:** The planner always reads the overworld. A node in another dimension is not supported.
 - **Noise probe threads:** `NoiseTerrainProbe` calls the chunk generator from a pool thread. Check that this is safe for all generator types, for example modded ones.
+
+## Open items from railways plan 5
+
+- **Frontier claims test:** No game test checks that rail builder bodies claim the items of the frontier bucket near a player (`RailBuilderDispatch`). The check is in `docs/to-be-tested.md`.
+- **Body far from the camp:** A rail builder body that is more than 64 blocks from its camp disappears and appears again at the camp after the respawn delay. A builder body that is more than 64 blocks outside the build radius of its village also disappears. This can surprise a player who leads a builder away.
+- **Camp in an unloaded chunk:** `RailCamps.spot` gives the raw curve point when its chunk is not loaded. The body then waits until the chunk is loaded.
+- **Small stamp windows:** The voxelizer runs for each new window of built distance. With slow builders this is about one small window for each entry every 20 ticks. Measure the cost on a long line.
+- **Lantern on a diagonal tunnel:** A tunnel lantern goes in a column with an offset of at most 0.5. A diagonal tunnel can have no such column in a slice, so that slice gets no lantern.
 
 ## Open items from the audit of 2026-12-12
 

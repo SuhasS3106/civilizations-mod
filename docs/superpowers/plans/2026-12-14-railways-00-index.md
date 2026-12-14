@@ -72,9 +72,13 @@ Rulings of plan 4. Later plans must use them:
 
 Open items of plan 4 are in `docs/issues.md` ("Open items from railways plan 4"). The manual check is in `docs/to-be-tested.md`.
 
-### Plan 5 (construction): tasks 1 to 7 done on branch `rail-4-7`
+### Plan 5 (construction): done on branch `rail-4-7`
 
-Plan 5 was done inline, without subagents. Tasks 1 to 7 are committed (e5cacd2 to 636904d). Task 8 (builders at the frontier) and task 9 (ADR 0028) are not done yet.
+Plan 5 was done inline, without subagents. Commits: 1283956 (ignore rule) to 30e9b69. Unit tests pass. Full game test run: 2 of the new total fail, the known door test and `behaviour_game_test_returns_into_village`, which passes alone and is a known flaky test in full runs. `RailConstructionGameTest` (5), `WorldRailTerrainGameTest` (4) and `RailBuildersGameTest` (1) pass.
+
+- **Frontier dispatch.** `RailBuilderDispatch` holds the first queued bucket of an edge when a player is near its first item and a rail builder body exists. The shared drain then skips that bucket, and the builders claim its items through `NearWork` (a separate map, `CivServer.railNearWork`, keyed by edge id). Items that builders apply show the near effects.
+- **Bodies.** A rail builder body farther than 64 blocks from the camp is discarded. A builder body (job `BUILDER`, not a rail builder) farther than `buildRadius + 64` from the village centre is discarded, so a released rail builder comes home.
+- **Builders game test.** `RailBuildersGameTest` checks only the spawn spot (camp and home). The claim of frontier items is a manual check.
 
 Rulings of plan 5. Later plans must use them:
 
