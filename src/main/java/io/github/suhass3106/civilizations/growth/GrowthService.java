@@ -76,7 +76,7 @@ public final class GrowthService {
 		List<Template> rotations = rotations(civ, levelOne);
 		Set<Pos> network = civ.roads().network(level, village);
 		Optional<SiteSearch.Site> site = SiteSearch.find(village, levelOne, definition.buffer(), rotations, network,
-			civ.config().growthSiteTries(), civ.state().villages);
+			civ.config().growthSiteTries(), civ.state().villages, civ.state().rail);
 		if (site.isEmpty()) {
 			return finish(village, "no site for " + definition.id());
 		}

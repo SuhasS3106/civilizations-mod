@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.growth.GrowthService;
 import io.github.suhass3106.civilizations.network.CivPayloads;
 import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
 import io.github.suhass3106.civilizations.network.RealmPayloads;
+import io.github.suhass3106.civilizations.rail.StationRail;
 import io.github.suhass3106.civilizations.realm.Notifications;
 import io.github.suhass3106.civilizations.realm.RealmRequests;
 import io.github.suhass3106.civilizations.realm.ViewSync;
@@ -57,6 +58,7 @@ public final class CivilizationsMod implements ModInitializer {
 		ReputationListeners.register();
 		HeroWatcher.register();
 		GrowthService.register();
+		StationRail.register();
 		CivCommands.register();
 		DebugOverlay.register();
 	}

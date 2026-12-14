@@ -1,0 +1,24 @@
+package io.github.suhass3106.civilizations.rail;
+
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.rail.StationGeometry;
+import io.github.suhass3106.civilizations.sim.rail.WorldPort;
+import io.github.suhass3106.civilizations.world.CivServer;
+import java.util.List;
+
+public final class StationPorts {
+	public static final String STATION = "civilizations:train_station";
+
+	private StationPorts() {
+	}
+
+	public static List<WorldPort> ports(CivServer civ, Building building, int level) {
+		return civ.definitions().get(building.definitionId())
+			.flatMap(definition -> definition.level(level))
+			.map(LevelDefinition::template)
+			.flatMap(id -> civ.templates().get(id, building.rotation()))
+			.map(template -> StationGeometry.worldPorts(template.trackPorts(), building.origin()))
+			.orElse(List.of());
+	}
+}

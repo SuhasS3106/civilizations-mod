@@ -2,12 +2,14 @@ package io.github.suhass3106.civilizations.construction;
 
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.construction.Template;
+import io.github.suhass3106.civilizations.sim.rail.TrackPorts;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -68,7 +70,8 @@ public final class TemplateLoader {
 		if (entrances.size() != 1) {
 			return Optional.empty();
 		}
-		return Optional.of(new Template(id, placed, TemplateTransform.footprint(structure.getSize(), rotation),
-			entrances.get(0), Optional.ofNullable(ledger)));
+		Set<Pos> footprint = TemplateTransform.footprint(structure.getSize(), rotation);
+		return Optional.of(new Template(id, placed, footprint, entrances.get(0), Optional.ofNullable(ledger),
+			TrackPorts.find(placed, footprint)));
 	}
 }

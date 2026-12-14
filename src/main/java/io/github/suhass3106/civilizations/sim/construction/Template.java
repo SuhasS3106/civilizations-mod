@@ -2,15 +2,23 @@ package io.github.suhass3106.civilizations.sim.construction;
 
 import io.github.suhass3106.civilizations.sim.Pos;
 import java.util.HashMap;
+import io.github.suhass3106.civilizations.sim.rail.TrackPort;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-public record Template(String id, Map<Pos, String> blocks, Set<Pos> footprint, Pos entrance, Optional<Pos> ledger) {
+public record Template(String id, Map<Pos, String> blocks, Set<Pos> footprint, Pos entrance, Optional<Pos> ledger,
+		List<TrackPort> trackPorts) {
 	public Template {
 		blocks = Map.copyOf(blocks);
 		footprint = Set.copyOf(footprint);
+		trackPorts = List.copyOf(trackPorts);
+	}
+
+	public Template(String id, Map<Pos, String> blocks, Set<Pos> footprint, Pos entrance, Optional<Pos> ledger) {
+		this(id, blocks, footprint, entrance, ledger, List.of());
 	}
 
 	public PlacedTemplate at(Pos origin) {
