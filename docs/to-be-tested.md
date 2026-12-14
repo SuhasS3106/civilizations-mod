@@ -218,3 +218,19 @@ Branch: `main`.
 - [ ] Wait until the line is built. Expected: the bridge has piers, a truss on both sides, portal beams and hanging lanterns over the track.
 - [ ] Look along the deck. Expected: no wall block stands alone in the air, and no water is on the deck.
 - [ ] Take a screenshot of one bridge.
+
+## Railways plans 8 and 11: train entities, riding and interiors
+
+Branch: `main`.
+
+- [ ] Buy a train `L,C,C` on a finished line. Expected: the locomotive model and two coaches show on the platform and move smoothly.
+- [ ] Look at the locomotive cab from the side. Expected: the model is centred on the car. The cab box of `CarInterior` (`-1.9` to `-0.8` along the car) is inside the cab.
+- [ ] Right-click a docked coach. Expected: you stand inside the coach, not seated, with the floor under your feet.
+- [ ] Walk forward and back while the train moves at full speed. Expected: the movement shows at once and does not jump back. Look at a window frame near the camera. Write any shake in `docs/issues.md`.
+- [ ] Walk through the gangway into the next coach. Expected: no jump of the camera.
+- [ ] Right-click near a bench. Expected: you sit. Press Shift. Expected: you stand up. Press Shift while the train moves. Expected: nothing happens.
+- [ ] On a curve, look straight ahead. Expected: the camera turns with the coach.
+- [ ] As a ruler, right-click the locomotive of a docked train. Expected: the action bar shows the notch. Press forward once: the train departs at a quarter of the top speed. Press back until notch 0: the train stops on the track.
+- [ ] Ride into a tunnel at night. Expected: the coach lamps are lit and the world shows through the windows.
+- [ ] Leave the world while riding, join again. Expected: you stand on the track.
+- [ ] In third person: a walking rider stands, a seated rider sits.

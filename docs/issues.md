@@ -123,3 +123,15 @@ Status on 2026-12-14, branch `railways` and `main` (d596dea):
 Overlapping villages: closed. `Villages.containing` returns the village with the nearest centre among the villages that contain the position. `VillagesTest.severalVillagesPickNearest` and `containingPrefersLowerIdOnTie` cover it.
 
 `behaviour_game_test_returns_into_village`: closed. See "Game test regression from plan 7" and ADR 0030.
+
+## Open items from railways plans 8 and 11
+
+Status on 2026-12-14, branch `main`.
+
+- **Disconnect order not tested.** Plan 8 asked for `disconnectFiresBeforeThePlayerIsSaved` with a test-only mixin. It was not written. If `DISCONNECT` fires after the player save, a rider is saved on the anchor position. Check it in the game (see `docs/to-be-tested.md`).
+- **Game tests replaced by unit tests.** `seatFollowsThePitch` is `CarInteriorTest.spotFollowsThePitch`. `walkerStaysInsideOnTheTightestCurve` is covered by `CarPoseTest.coachOnTheTightestCurveSitsOnTheChord` and the aisle clamp. `drivenTrainWaitsUntilTheNotchIsAboveZero` is `TrainsTest.dockedTrainWaitsForTheNotch`.
+- **Plan 8 Task 5 merged into plan 11.** Riding was built at once with anchors (ADR 0034). A coach is boarded standing, not seated.
+- **Train turns at the platform.** A docked train lies with its front toward the node. At arrival the locomotive moves to the other end of the train (ADR 0033).
+- **Wagon has no model.** It is a plain box. The coach model is built in code (`CoachModel`) with plain colour textures.
+- **A driver at notch 0 holds the line.** The train stays on the track until the driver raises the notch or leaves.
+- **Client prediction not checked.** `AnchorPrediction` and `AvatarRendererMixin` run only in the client. No test covers them.

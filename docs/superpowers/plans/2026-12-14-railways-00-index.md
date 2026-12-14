@@ -132,6 +132,10 @@ Rulings of plan 5. Later plans must use them:
 - **Blocked edge.** A blocked edge loses its queued buckets. When it is unblocked, a main edge gets rail builders again with `RailProgress.assign`.
 - **Construction game tests.** Each test of `RailConstructionGameTest` has its own test environment. In one batch, the floors of the tests overlap and remove the blocks of other tests.
 
+### Plans 8 and 11 (train entities and interiors): done on `main`
+
+The plans were done on `main`, with no worktree and no branch. Plan 8 Task 5 and plan 11 Task 3 were built as one change, with anchors (ADR 0034). ADRs 0033 and 0034. Unit tests, Checkstyle and the `train_*` game tests (17) pass. The game checks are in `docs/to-be-tested.md`. Open items are in `docs/issues.md`, "Open items from railways plans 8 and 11".
+
 ### Plans 9 and 10 (bridges): done on `main`
 
 The plans were done on `main`, with no worktree and no branch. Commits of plan 9: fcee39e (spans), 0e4f642 (cost), 7a1a857 (search), 9d9c73f (runs), 3ead0c1 (fixed points), 52f35fa (two-pass fit). Commits of plan 10: d005716 (hanging stage and wide columns, Tasks 1 and 2 in one commit), 76b1e21 (shape), 5095b6a (voxelizer). The game test commit follows. Unit tests and Checkstyle pass. `rail_route_planner*` (6) and `rail_bridge*` (1) game tests pass.
