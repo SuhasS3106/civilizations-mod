@@ -7,6 +7,9 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.rail.BridgeSpan;
+import io.github.suhass3106.civilizations.sim.rail.BridgeStyle;
+import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
@@ -72,6 +75,26 @@ class RailCodecsTest {
 		RailEdge missing = RailCodecs.EDGE.parse(JsonOps.INSTANCE,
 			JsonParser.parseString("{\"id\":1,\"kind\":\"main\",\"fromNode\":1,\"toNode\":2}")).getOrThrow();
 		assertEquals(0, missing.cost);
+	}
+
+	@Test
+	void edgeBridgesRoundTrip() {
+		RailNetwork n = new RailNetwork();
+		RailEdge edge = new RailEdge(n.newId(), EdgeKind.MAIN, 1, 2,
+			List.of(CubicBezier3D.line(new Vec3d(0, 64, 0), new Vec3d(200, 64, 0))));
+		edge.bridges = List.of(new BridgeSpan(10, 40, CardinalDir.EAST, 8, BridgeStyle.SIMPLE),
+			new BridgeSpan(120, 160, CardinalDir.NORTH, -3, BridgeStyle.CANTILEVER));
+		n.edges.add(edge);
+		assertEquals(n, roundTrip(JsonOps.INSTANCE, n));
+		assertEquals(n, roundTrip(NbtOps.INSTANCE, n));
+		assertEquals(edge.bridges, roundTrip(NbtOps.INSTANCE, n).edges.get(0).bridges);
+	}
+
+	@Test
+	void edgeWithoutBridgesLoads() {
+		RailEdge loaded = RailCodecs.EDGE.parse(JsonOps.INSTANCE,
+			JsonParser.parseString("{\"id\":1,\"kind\":\"main\",\"fromNode\":1,\"toNode\":2}")).getOrThrow();
+		assertTrue(loaded.bridges.isEmpty());
 	}
 
 	@Test

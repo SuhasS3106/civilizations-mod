@@ -178,6 +178,33 @@ class RailOrdersTest {
 		assertEquals(EdgeStatus.ABANDONED, state.rail.edge(id).orElseThrow().status);
 	}
 
+	private RailEdge buildingEdgeWithSpans(double built, BridgeSpan... spans) {
+		int id = order();
+		RailOrders.planned(state, id, fit(200, 0, 0), SETTINGS);
+		RailEdge edge = state.rail.edge(id).orElseThrow();
+		edge.bridges = List.of(spans);
+		edge.builtDistance = built;
+		return edge;
+	}
+
+	private static BridgeSpan span(double from, double to) {
+		return new BridgeSpan(from, to, CardinalDir.EAST, 0, BridgeStyle.SIMPLE);
+	}
+
+	@Test
+	void cancelDropsSpansAfterTheCut() {
+		RailEdge edge = buildingEdgeWithSpans(60, span(10, 40), span(120, 160));
+		RailOrders.cancel(state, edge.id);
+		assertEquals(List.of(span(10, 40)), edge.bridges);
+	}
+
+	@Test
+	void cancelKeepsASpanThatTheCutGoesThrough() {
+		RailEdge edge = buildingEdgeWithSpans(60, span(40, 100));
+		RailOrders.cancel(state, edge.id);
+		assertEquals(List.of(span(40, 100)), edge.bridges);
+	}
+
 	@Test
 	void costFormula() {
 		assertEquals(2 * 100 + 30 + 4 * 10, RailOrders.cost(fit(100, 30, 10), SETTINGS));

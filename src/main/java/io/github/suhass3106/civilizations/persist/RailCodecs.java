@@ -2,8 +2,11 @@ package io.github.suhass3106.civilizations.persist;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.rail.BridgeSpan;
+import io.github.suhass3106.civilizations.sim.rail.BridgeStyle;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.rail.ChunkSpan;
@@ -67,7 +70,15 @@ public final class RailCodecs {
 		},
 		map -> map.entrySet().stream().map(e -> new Stamp(e.getKey(), e.getValue())).toList());
 
-	public static final Codec<RailEdge> EDGE = RecordCodecBuilder.create(i -> i.group(
+	public static final Codec<BridgeSpan> BRIDGE_SPAN = RecordCodecBuilder.create(i -> i.group(
+		Codec.DOUBLE.fieldOf("from").forGetter(BridgeSpan::sStart),
+		Codec.DOUBLE.fieldOf("to").forGetter(BridgeSpan::sEnd),
+		StateCodecs.enumCodec(CardinalDir.class).fieldOf("axis").forGetter(BridgeSpan::axis),
+		Codec.INT.fieldOf("cross").forGetter(BridgeSpan::crossCoord),
+		StateCodecs.enumCodec(BridgeStyle.class).fieldOf("style").forGetter(BridgeSpan::style)
+	).apply(i, BridgeSpan::new));
+
+	private static final MapCodec<RailEdge> EDGE_CORE = RecordCodecBuilder.mapCodec(i -> i.group(
 		Codec.INT.fieldOf("id").forGetter(e -> e.id),
 		StateCodecs.enumCodec(EdgeKind.class).fieldOf("kind").forGetter(e -> e.kind),
 		Codec.INT.fieldOf("fromNode").forGetter(e -> e.fromNode),
@@ -99,6 +110,14 @@ public final class RailCodecs {
 		e.stationLevel = stationLevel;
 		e.platformTrack = platformTrack;
 		e.cost = cost;
+		return e;
+	}));
+
+	public static final Codec<RailEdge> EDGE = RecordCodecBuilder.create(i -> i.group(
+		EDGE_CORE.forGetter(e -> e),
+		BRIDGE_SPAN.listOf().optionalFieldOf("bridges", List.of()).forGetter(e -> e.bridges)
+	).apply(i, (e, bridges) -> {
+		e.bridges = List.copyOf(bridges);
 		return e;
 	}));
 

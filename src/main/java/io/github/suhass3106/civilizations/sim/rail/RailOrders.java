@@ -104,7 +104,9 @@ public final class RailOrders {
 			RailProgress.release(state);
 			return;
 		}
-		edge.setSegments(cutAt(edge.spline(), edge.builtDistance));
+		double cutDistance = edge.builtDistance;
+		edge.bridges = edge.bridges.stream().filter(b -> b.sStart() < cutDistance).toList();
+		edge.setSegments(cutAt(edge.spline(), cutDistance));
 		ChunkIndex.reindex(edge);
 		edge.ownerVillageId = RailEdge.NONE;
 		edge.status = EdgeStatus.ABANDONED;
