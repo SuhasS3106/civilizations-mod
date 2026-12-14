@@ -119,7 +119,7 @@ git commit -am "feat(rail): bridge spans widen the stamped columns"
     - `ground` is `terrain.groundY` (the river bed under water).
     - `floor` is the lowest y the haunch may use: the first block above any fluid, and never below `ground`.
 
-Shape, with `u`, `L` and `M` as above and `Lin = L - 2M`:
+Shape, with `u`, `L` and `M` as above and `Lin = L - 2M`. If `Lin <= 0`, `pieces` returns `List.of()` and `inCore` returns false: a span that short is built as a column bridge. This guard prevents a division by zero when `cantileverMinLength` is set low.
 - **Supports:**
   - Abutments at `u = M` and `u = L - M`.
   - Piers at `u_k = M + round(k * Lin / (n + 1))` for `k = 1..n`, with `n = max(0, ceil(Lin / 28.0) - 1)`.
@@ -129,13 +129,14 @@ Shape, with `u`, `L` and `M` as above and `Lin = L - 2M`:
   - For `|w| <= 1` this method adds nothing at `deckY`, because the bed code places it.
 - **Abutment or pier column:** `BRICKS` from `deckY - 1` down to `bottom` (`STRUCTURE`), for `|w| <= 3`.
   - An abutment has `bottom = ground`.
-  - A pier has `bottom = max(ground, deckY - maxPierHeight)`. When `deckY - ground > maxPierHeight`, add `ARCH` at `deckY - 1` on `u_k ± 1` (`DECORATION`).
+  - A pier has `bottom = max(ground, deckY - maxPierHeight)`. When `deckY - ground > maxPierHeight`, add arch stairs at `deckY - 1` on `u_k ± 1` (`DECORATION`). The back of each stair is against the pier: `minecraft:stone_brick_stairs[facing=<axis>,half=top]` at `u_k - 1` and `facing=<axis opposite>` at `u_k + 1`. Here `<axis>` is the lower-case name of `span.axis()`. At `u_k ± 1`, the arch stair takes the place of the haunch block at `deckY - 1`. Return only one piece for each `y`.
 - **Haunch:** at other columns, `depth = min(round(HAUNCH_DEPTH * (1 - t / reach)), deckY - 1 - floor)`. If `depth > 0`, place `BRICKS` from `deckY - 1` down to `deckY - depth` (`STRUCTURE`), for `|w| <= 3`.
 - **Truss** (`|w| == 3` only):
   - The height is `h = max(1, round(peak * (1 - (t / reach)^2)))`.
   - The top chord is `BRICKS` at `deckY + h`.
-  - A post is placed when `(u - M) % POST_EVERY == 0`: `WALL` from `deckY + 1` to `deckY + h - 1`.
-  - At other columns with `h >= 3`, place a brace: `WALL` at `deckY + 1 + round(((u - M) % POST_EVERY) * (h - 2) / 4.0)`.
+  - A post is placed when `(u - M) % POST_EVERY == 0`, or when `(u - M) % 2 == 0` and `h >= 5`: `WALL` from `deckY + 1` to `deckY + h - 1`.
+  - Every other column with `h >= 2` gets a parapet: `WALL` at `deckY + 1`. So there is no open drop beside the deck.
+  - There are no diagonal braces. A single wall block in the air shows as a floating pillar.
   - All truss pieces are `DECORATION`.
 - **Portal:** at post columns where `deckY + h >= clearFrom + CLEARANCE` (with `h` taken at `|w| == 3`):
   - `BRICKS` at `clearFrom + CLEARANCE` for `|w| < 3` (`DECORATION`);
@@ -151,6 +152,10 @@ Use `span = new BridgeSpan(0, 100, CardinalDir.EAST, 8, BridgeStyle.CANTILEVER)`
 - `haunchStaysAboveTheFloor`: with `floor = 68`, no piece at any `u` that is not a support has `y < 68`.
 - `portalHasAHangingLantern`: at a post column with a tall enough truss, the pieces contain a `HANGING` lantern at `clearFrom + CLEARANCE - 1` and a `BRICKS` beam one block above it, for `w = 0`.
 - `marginIsNotCore`: `inCore(span, 2.5)` is false and `inCore(span, 50)` is true.
+- `shortSpanHasNoCore`: for `new BridgeSpan(0, 8, EAST, 8, CANTILEVER)`, `inCore(span, 4)` is false and `pieces(span, 4, 0, ...)` is empty.
+- `trussHasNoFloatingWalls`: at `w = 3`, for every `u` in the core, each `WALL` piece has another truss piece directly above it, below it, or at `deckY` below it. No wall stands alone in the air.
+- `parapetHasNoGap`: at `w = 3`, for every `u` in the core with `h >= 2`, there is a piece at `deckY + 1`.
+- `archStairsFaceThePier`: with `deckY = 80` and `ground = 50` (so the pier is taller than 24), the piece at `u = 26` is `minecraft:stone_brick_stairs[facing=east,half=top]` and the piece at `u = 28` has `facing=west`.
 
 - [ ] **Step 2: Run the tests and make sure they fail**
 
@@ -185,6 +190,7 @@ git commit -m "feat(rail): cantilever bridge shape"
   - `Plan.column` finds the `CANTILEVER` span with `contains(s)` and `inCore`.
   - For such a column with `|offset| <= 1.5`, `centre()` runs as before, but `pier()` is not called. The pieces are added.
   - For `|offset| > 1.5`, only the pieces are placed. `tunnelWall`, `bridgeWall`, `lineSides` and the slopes are not called.
+  - For `|w| == 2`, the walkway, also call `clear` from `clearFrom` to `clearFrom + CLEARANCE - 1`, as `centre()` does for the deck. A protected block there blocks the line, the same as on the deck.
   - `floor` is `ground` moved up while `terrain.fluid(blockAt)` is true, at most 64 blocks.
   - Pieces are placed as follows:
     - `STRUCTURE` with `y < deckY` goes to `Stage.FILL`;
@@ -204,6 +210,7 @@ All tests use an `alongX(70)` edge over `flat(60)` with `bridges = List.of(new B
 - `oldPiersAreNotPlacedInACantileverSpan`: no `BRICKS` at `(8, 60, 8)`. That column has `floor(s) = 48`, a `PIER_EVERY` slice of the old column bridge, and `u = 36`, which is not a cantilever pier.
 - `bridgeLanternComesAfterThePortalBeam`: the index of each `HANGING_LANTERN` item is larger than the index of the `BRICKS` item one block above it.
 - `chestUnderTheTrussDoesNotBlock`: a chest at `(0, 79, 11)`, the top chord over the pier at `x = 0` (`deckY + PEAK_AT_PIER`). Then `blockedAt` is empty, and no item has that position.
+- `walkwayIsCleared`: with dirt at `(5, 70, 10)` and `(5, 72, 6)` (`|w| == 2`, inside the clearance), the items contain a `CLEAR` for both positions.
 - `chestOnTheDeckStillBlocks`: a chest at `(5, 70, 8)`. Then `blockedAt` is that position.
 - `cantileverMatchesAcrossAChunkBorder`: stamp chunk `(0, 0)` and chunk `(1, 0)`. The `BRICKS` at the pier `x = 24` are in the second stamp. The truss chord heights at `x = 15` and `x = 16` differ by at most 1.
 
@@ -255,7 +262,7 @@ Expected: PASS. Then run `rail_construction*` and `station_rail*`. Expected: PAS
 
 - [ ] **Step 3: Write the docs**
 
-- `docs/issues.md`: bed repair does not rebuild a damaged truss.
+- `docs/issues.md`: bed repair does not rebuild a damaged truss. Also: the arch stairs of the old column bridge (`RailVoxelizer.ARCH`, with no `facing`) face north on every line, so they face the wrong way on most bridges.
 - `docs/to-be-tested.md`: plan a line over a wide river in the game. Check:
   - the bridge is straight and axis-aligned;
   - the truss and the lanterns are there;

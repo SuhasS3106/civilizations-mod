@@ -67,6 +67,11 @@ When a line is abandoned, the edge drops each span that starts at or after the b
 - A `SIMPLE` span uses the current column bridge.
 - A `CANTILEVER` span adds abutments, piers, a haunch, a truss, portal beams and hanging lanterns.
 - The haunch never goes into water or into the ground.
+- The walkways (`|w| == 2`) are cleared like the deck.
+- The truss side has a parapet on every column, and posts. It has no single wall blocks in the air.
+- Arch stairs under a tall pier have their back against the pier.
+- A span with no room between its two margins is built as a column bridge.
+- A run with an axis that is not the lead-out axis must start at least 40 blocks (lead-out + minimum radius) from the station node.
 - Hanging blocks are placed after every other block of their slice.
 - Truss, portal and lantern blocks are decoration. A protected block in their place does not block the line: the block is skipped.
 - Repair of the bed does not rebuild a damaged truss.

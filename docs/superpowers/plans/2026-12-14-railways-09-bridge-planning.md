@@ -188,7 +188,7 @@ git commit -am "feat(rail): route search prefers straight river crossings"
   - `record Stretch(double sStart, double sEnd)`
   - `record LockedRun(CardinalDir axis, int crossCoord, Vec3d start, Vec3d end, double startS, double endS, double flatY)` with `double length()` (horizontal distance from `start` to `end`). `axis` is the direction of travel from `start` to `end`. `start.y()` and `end.y()` are the slope heights: the pass-1 heights at `startS` and `endS`, rounded to whole blocks. `flatY` is `Math.round((start.y() + end.y()) / 2)`. `startS` and `endS` are positions on the pass-1 curve.
   - `static List<Stretch> stretches(RailSpline spline, TerrainProbe probe)`
-  - `static Optional<LockedRun> align(Stretch stretch, RailSpline spline, TerrainProbe probe, Set<Long> closedCells)`
+  - `static Optional<LockedRun> align(Stretch stretch, RailSpline spline, TerrainProbe probe, Set<Long> closedCells, CardinalDir startOut, CardinalDir endOut)`
   - `static List<LockedRun> resolve(List<LockedRun> runs)`
 
 Rules:
@@ -200,6 +200,7 @@ Rules:
   - Add 4 blocks of margin at each end. The run end points are at block centres on the line `crossCoord + 0.5`.
   - `startS` and `endS` are the nearest `s` on the pass-1 curve, searched in steps of 1 block.
   - Return empty if a centre-line block of the run is in `closedCells`, if `startS < LEAD_OUT`, if `endS > length - LEAD_OUT`, or if `endS <= startS`.
+  - Also return empty when the run axis is not the lead-out axis and the run is too near the station: `startS < LEAD_OUT + MIN_RADIUS` with `axis != startOut`, or `endS > length - LEAD_OUT - MIN_RADIUS` with `axis != endOut.opposite()`. A turn between the lead-out and the run needs this room, so such a run can only fail and waste a retry. `align` gets `startOut` and `endOut` as parameters for this check.
 - `resolve`:
   - Sort by `startS`.
   - If two neighbours have the same axis and the same `crossCoord`, and `next.startS - prev.endS <= 32`, merge them: keep `prev.start`, `next.end` and their `s` values, and compute `flatY` again.
@@ -212,6 +213,7 @@ Rules:
 - `narrowGapsJoin`: river at `200..203` and `205..208` gives one stretch.
 - `diagonalStretchPicksTheNearestAxis`: a spline heading 30° from east. Assert `axis == EAST` and that `start.z() == end.z() == crossCoord + 0.5`.
 - `runHasFourBlocksOfMarginOnEachSide`: for river `200 <= x < 206` on an east line, `start.x() == 196.5` and `end.x() == 209.5`. The bridge blocks are `x = 200..205`, and the margin adds 4 blocks at each end.
+- `crossAxisRunNearTheStationIsDropped`: a NORTH run with `startS = 30` on a line that leaves the start node EAST gives `Optional.empty()`. An EAST run with `startS = 30` is kept.
 - `closedCellDropsTheRun`: the same river with `ChunkKey.ofBlock(202, 0).packed()` closed gives `Optional.empty()`.
 - `runsOnTheSameLineMerge`: two EAST runs on the same `crossCoord`, 20 blocks apart, give one run.
 - `closeRunsOnDifferentAxesKeepTheLonger`: an EAST run 30 blocks long and a SOUTH run 12 blocks long, 20 blocks apart, give only the EAST run.
@@ -260,15 +262,18 @@ Rules:
   - Check each pair of neighbouring fixed indices, with `D` as the sum of `d` between them, `g = MAX_GRADE * scale` and `c = MAX_GRADE_CHANGE_PER_BLOCK * scale`. The pair is feasible if `|Δy| <= g * (D - g / c)` when `D >= 2 * g / c`, else if `|Δy| <= c * D * D / 4`.
   - If a pair next to a run is not feasible, set both points of that run to their `slopeY` and check again. If it is still not feasible, return `null`.
   - In `clampGrade`, replace `y[1]` and `y[n-2]`, and `fromStart` and `toEnd`, with the nearest fixed index before and after `i` and the distances to them. `clampGrade`, `clampChange` and the relaxation loop do not change fixed indices.
-- **`segments`:** for a run start `i` (and its end `i + 1`), with `dir = fixed.direction`:
-  - `out[i] = dir * (d[i] / 3)` and `in[i + 1] = dir * (d[i] / 3)`;
-  - `in[i] = dir * (d[i - 1] * LEAD_OUT_HANDLE)` and `out[i + 1] = dir * (d[i + 1] * LEAD_OUT_HANDLE)`.
+- **`segments`:** for a run start `i` (and its end `i + 1`), use the 3D points after `heights()`:
+  - `chord = p[i + 1] - p[i]` and `runDir = chord.normalize()`. On a flat deck, `runDir` is horizontal. On a sloped run, it follows the slope.
+  - `out[i] = chord * (1.0 / 3)` and `in[i + 1] = chord * (1.0 / 3)`, so the run is one straight 3D line.
+  - `in[i] = runDir * (d[i - 1] * LEAD_OUT_HANDLE)` and `out[i + 1] = runDir * (d[i + 1] * LEAD_OUT_HANDLE)`, so the land curves join the run with the same tangent (C1).
+  - Do not use the horizontal `Fixed.direction` for these handles. On a sloped run it gives a vertical S-curve. `Fixed.direction` is only for the run order and for sorting.
   - Other points keep the current handles.
 
 - [ ] **Step 1: Write the failing tests**
 
 - `fixedRunIsStraightFlatAndOnTheBlockCentre`: points on a flat east line from `x = 0.5` to `x = 400.5`, with a run from `(196.5, 64, 8.5)` to `(209.5, 64, 8.5)`. Land points are every 16 blocks at `z = 0.5`, except within 48 blocks of the run, so the curve has room for its minimum radius. Assert that for `s` inside the run, `z == 8.5` and `y == 64` within `1e-6`.
 - `fixedPointsSurviveTolerance8`: the same input through `simplify(points, 8, probe, fixed, true)` keeps both run points.
+- `slopedRunIsAStraightLine`: a run with `slopeY` of 64 and 68 that is used as a slope. For each `s` inside the run, the grade is the same within `1e-6`, and it equals `4 / runLength`.
 - `infeasibleFlatDeckFallsBackToASlope`: choose the run length, the run heights and the distance to the end node with the feasibility formula. The flat deck must fail against the end node, and the slope heights must pass both the run pair and the end pair. For example: a run 200 blocks long, 120 blocks of land after it, end node at y 76, `flatY = 64`, and `slopeY` of 64 and 72. Assert that `shape` is present and that `y` at the run end is the run end's `slopeY`.
 - The existing `RailSplineFitterTest` tests still pass with an empty map.
 
