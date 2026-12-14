@@ -20,6 +20,8 @@ import io.github.suhass3106.civilizations.sim.SimClock;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.WorldTimeFollower;
+import io.github.suhass3106.civilizations.network.EdgeView;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -62,6 +64,7 @@ public final class CivServer {
 	private final Map<Integer, NearWork> nearWork = new ConcurrentHashMap<>();
 	private final RailWorkQueue railWorkQueue = new RailWorkQueue();
 	private final Map<Integer, NearWork> railNearWork = new ConcurrentHashMap<>();
+	private final Map<Integer, EdgeView> railSent = new HashMap<>();
 	private final Set<ChunkKey> railLoadedChunks = ConcurrentHashMap.newKeySet();
 	private final Set<Integer> railResumes = ConcurrentHashMap.newKeySet();
 	private final CitizenBodies bodies = new CitizenBodies();
@@ -142,6 +145,10 @@ public final class CivServer {
 
 	public static Optional<CivServer> find(MinecraftServer server) {
 		return Optional.ofNullable(INSTANCES.get(server));
+	}
+
+	public Map<Integer, EdgeView> railSent() {
+		return railSent;
 	}
 
 	public Map<Integer, NearWork> railNearWork() {
