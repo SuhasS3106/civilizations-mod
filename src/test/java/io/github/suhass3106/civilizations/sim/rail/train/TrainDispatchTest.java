@@ -42,6 +42,16 @@ class TrainDispatchTest {
 	}
 
 	@Test
+	void trainLongerThanTheThroatIsRefused() {
+		CivWorldState state = state(1, 1);
+		TrainDispatch.PurchaseResult result = TrainDispatch.buy(state, TrainFixtures.A, main(state).id,
+			List.of(CarKind.LOCOMOTIVE, CarKind.COACH, CarKind.COACH, CarKind.COACH));
+		TrainDispatch.Refused refused = assertInstanceOf(TrainDispatch.Refused.class, result);
+		assertTrue(refused.reason().contains("32.0"), refused.reason());
+		assertTrue(state.rail.trains.isEmpty());
+	}
+
+	@Test
 	void onePlusTwoPlatformsAllowTwoTrains() {
 		CivWorldState state = state(2, 1);
 		buy(state);

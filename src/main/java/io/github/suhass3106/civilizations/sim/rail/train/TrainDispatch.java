@@ -10,7 +10,9 @@ import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.RouteChain;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public final class TrainDispatch {
 	public sealed interface PurchaseResult permits Bought, Refused {
@@ -21,6 +23,8 @@ public final class TrainDispatch {
 
 	public record Refused(String reason) implements PurchaseResult {
 	}
+
+	public static final double NODE_MARGIN = 8;
 
 	private TrainDispatch() {
 	}
@@ -36,6 +40,13 @@ public final class TrainDispatch {
 		if (cars.isEmpty() || cars.get(0) != CarKind.LOCOMOTIVE || cars.stream().filter(c -> c == CarKind.LOCOMOTIVE).count() != 1) {
 			return new Refused("A train needs exactly one locomotive, at the front");
 		}
+		double longest = longestTrain(network, main);
+		double length = cars.stream().mapToDouble(CarKind::length).sum();
+		if (length > longest) {
+			return new Refused(String.format(Locale.ROOT,
+				"The train is %.1f blocks long. The longest train that fits the stations is %.1f blocks",
+				length, longest));
+		}
 		long onLine = network.trains.stream().filter(t -> t.mainEdgeId == mainEdgeId).count();
 		if (onLine >= RailRules.maxTrains(network, main)) {
 			return new Refused("The line has the most trains that its stations allow");
@@ -49,6 +60,14 @@ public final class TrainDispatch {
 		network.edgeHolder.put(platform.get().id, train.id);
 		network.trains.add(train);
 		return new Bought(train.id);
+	}
+
+	public static double longestTrain(RailNetwork network, RailEdge main) {
+		return Stream.concat(RailRules.platformEdges(network, main.fromNode).stream(),
+				RailRules.platformEdges(network, main.toNode).stream())
+			.mapToDouble(e -> e.length() - NODE_MARGIN)
+			.min()
+			.orElse(0);
 	}
 
 	public static int otherNode(RailEdge main, int node) {

@@ -8,7 +8,6 @@ import java.util.Objects;
 import java.util.TreeMap;
 
 public final class TrainState {
-	public static final double CAR_LENGTH = 6.0;
 	public static final int NONE = -1;
 
 	public final int id;
@@ -37,7 +36,12 @@ public final class TrainState {
 	}
 
 	public double length() {
-		return cars.size() * CAR_LENGTH;
+		return cars.stream().mapToDouble(CarKind::length).sum();
+	}
+
+	public double carCentre(int carIndex) {
+		double ahead = cars.subList(0, carIndex).stream().mapToDouble(CarKind::length).sum();
+		return distance - ahead - cars.get(carIndex).length() / 2;
 	}
 
 	public long count(CarKind kind) {
