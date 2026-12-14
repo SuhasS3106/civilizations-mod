@@ -266,4 +266,29 @@ class RailVoxelizerTest {
 		Function<Integer, String> at = y -> placed.get(new Pos(5, y, 8));
 		assertEquals("civilizations:ballast_layer[layers=16]", at.apply(63));
 	}
+
+	private static void assertHangsAfterTheBlockAbove(List<WorkItem> items) {
+		int checked = 0;
+		for (int i = 0; i < items.size(); i++) {
+			WorkItem lantern = items.get(i);
+			if (lantern.kind() != WorkKind.PLACE || !lantern.targetBlock().equals(RailVoxelizer.HANGING_LANTERN)) {
+				continue;
+			}
+			Pos above = new Pos(lantern.pos().x(), lantern.pos().y() + 1, lantern.pos().z());
+			int roof = -1;
+			for (int j = 0; j < items.size(); j++) {
+				if (items.get(j).pos().equals(above) && items.get(j).targetBlock().equals(RailVoxelizer.BRICKS)) {
+					roof = j;
+				}
+			}
+			assertTrue(roof >= 0 && roof < i, "lantern at " + lantern.pos());
+			checked++;
+		}
+		assertTrue(checked > 0);
+	}
+
+	@Test
+	void tunnelLanternComesAfterTheRoof() {
+		assertHangsAfterTheBlockAbove(stamp(alongX(64), FakeRailTerrain.flat(71)).items());
+	}
 }

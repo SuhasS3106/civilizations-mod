@@ -60,7 +60,7 @@ public final class RailVoxelizer {
 	public static VoxelResult stamp(RailEdge edge, ChunkKey chunk, double s0, double s1, RailTerrain terrain,
 			RailSettings settings) {
 		Plan plan = new Plan(terrain, lanternAnchors(edge.spline()));
-		for (Column column : RailColumns.of(edge.spline(), chunk, s0, s1, terrain)) {
+		for (Column column : RailColumns.of(edge.spline(), edge.bridges, chunk, s0, s1, terrain)) {
 			plan.column(column, settings.maxPierHeight());
 			if (plan.blockedAt != null) {
 				return new VoxelResult(List.of(), Optional.of(plan.blockedAt));
@@ -98,7 +98,7 @@ public final class RailVoxelizer {
 
 	private static List<Column> centreColumns(RailEdge edge, ChunkKey chunk, double s0, double s1,
 			RailTerrain terrain) {
-		return RailColumns.of(edge.spline(), chunk, s0, s1, terrain).stream()
+		return RailColumns.of(edge.spline(), edge.bridges, chunk, s0, s1, terrain).stream()
 			.filter(c -> Math.abs(c.offset()) <= RailColumns.HALF_WIDTH)
 			.toList();
 	}
@@ -141,7 +141,8 @@ public final class RailVoxelizer {
 	private enum Stage {
 		FILL,
 		BED,
-		DECO
+		DECO,
+		HANGING
 	}
 
 	private record Placement(Stage stage, String block) {
@@ -202,7 +203,7 @@ public final class RailVoxelizer {
 				case TUNNEL -> {
 					place(Stage.DECO, new Pos(x, roof, z), BRICKS);
 					if (lanternColumns.contains(new ColumnPos(x, z))) {
-						place(Stage.DECO, new Pos(x, roof - 1, z), HANGING_LANTERN);
+						place(Stage.HANGING, new Pos(x, roof - 1, z), HANGING_LANTERN);
 					}
 				}
 				case EMBANKMENT -> fillUp(x, z, ground, b.layerY - 2, STONE);

@@ -1,5 +1,7 @@
 package io.github.suhass3106.civilizations.sim.rail.build;
 
+import io.github.suhass3106.civilizations.sim.rail.BridgeSpan;
+import io.github.suhass3106.civilizations.sim.rail.BridgeStyle;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -46,6 +48,11 @@ public final class RailColumns {
 	}
 
 	public static List<Column> of(RailSpline spline, ChunkKey chunk, double s0, double s1, RailTerrain terrain) {
+		return of(spline, List.of(), chunk, s0, s1, terrain);
+	}
+
+	public static List<Column> of(RailSpline spline, List<BridgeSpan> spans, ChunkKey chunk, double s0, double s1,
+			RailTerrain terrain) {
 		double from = Math.max(0, s0 - ChunkIndex.BAND);
 		double to = Math.min(spline.length(), s1 + ChunkIndex.BAND);
 		int count = (int) Math.ceil((to - from) / SAMPLE_STEP) + 1;
@@ -60,15 +67,15 @@ public final class RailColumns {
 			for (int dz = 0; dz < 16; dz++) {
 				int x = chunk.x() * 16 + dx;
 				int z = chunk.z() * 16 + dz;
-				column(spline, ss, points, x, z, s0, s1, terrain, columns);
+				column(spline, spans, ss, points, x, z, s0, s1, terrain, columns);
 			}
 		}
 		columns.sort(Comparator.comparingDouble(Column::s).thenComparingInt(Column::x).thenComparingInt(Column::z));
 		return columns;
 	}
 
-	private static void column(RailSpline spline, double[] ss, Vec3d[] points, int x, int z, double s0, double s1,
-			RailTerrain terrain, List<Column> out) {
+	private static void column(RailSpline spline, List<BridgeSpan> spans, double[] ss, Vec3d[] points, int x, int z,
+			double s0, double s1, RailTerrain terrain, List<Column> out) {
 		double cx = x + 0.5;
 		double cz = z + 0.5;
 		int best = 0;
@@ -93,7 +100,9 @@ public final class RailColumns {
 		int centreZ = (int) Math.floor(centre.z());
 		double gap = terrain.groundY(centreX, centreZ) - centre.y();
 		ColumnCase kind = kind(gap, terrain.water(centreX, centreZ));
-		if (Math.abs(offset) <= HALF_WIDTH + reach(kind, gap)) {
+		boolean wide = spans.stream().anyMatch(b -> b.style() == BridgeStyle.CANTILEVER && b.contains(s))
+			&& Math.abs(offset) <= BridgeSpan.HALF_WIDTH + 0.5;
+		if (wide || Math.abs(offset) <= HALF_WIDTH + reach(kind, gap)) {
 			out.add(new Column(x, z, s, offset, centre.y(), kind));
 		}
 	}

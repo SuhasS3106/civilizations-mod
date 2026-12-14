@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.suhass3106.civilizations.sim.rail.BridgeSpan;
+import io.github.suhass3106.civilizations.sim.rail.BridgeStyle;
+import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
@@ -102,6 +105,28 @@ class RailColumnsTest {
 		for (int i = 1; i < columns.size(); i++) {
 			assertTrue(columns.get(i - 1).s() <= columns.get(i).s());
 		}
+	}
+
+	private static final RailSpline CENTRED = new RailSpline(
+		List.of(CubicBezier3D.line(new Vec3d(-40, 64, 8.5), new Vec3d(60, 64, 8.5))));
+
+	private static boolean hasColumnAt(List<Column> columns, int z) {
+		return columns.stream().anyMatch(c -> c.x() == 5 && c.z() == z);
+	}
+
+	@Test
+	void cantileverSpanWidensTheColumns() {
+		BridgeSpan span = new BridgeSpan(0, 200, CardinalDir.EAST, 8, BridgeStyle.CANTILEVER);
+		List<Column> columns = RailColumns.of(CENTRED, List.of(span), ORIGIN, 0, 200, FakeRailTerrain.flat(64));
+		assertTrue(hasColumnAt(columns, 5));
+		assertTrue(hasColumnAt(columns, 11));
+	}
+
+	@Test
+	void withoutASpanTheWidthIsUnchanged() {
+		List<Column> columns = RailColumns.of(CENTRED, ORIGIN, 0, 200, FakeRailTerrain.flat(64));
+		assertFalse(hasColumnAt(columns, 5));
+		assertFalse(hasColumnAt(columns, 11));
 	}
 
 	private static long key(int x, int z) {
