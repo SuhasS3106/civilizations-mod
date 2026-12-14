@@ -25,6 +25,8 @@ public final class RouteSearch {
 	private static final double SLOPE_WEIGHT = 4;
 	private static final double EARTHWORK_WEIGHT = 6;
 	private static final double RIVER_COST = 64;
+	private static final double DIAGONAL_RIVER_COST = 48;
+	private static final double RIVER_TURN_COST = 16;
 	private static final double TURN_COST = 8;
 	private static final int MAX_TURN_STEPS = 2;
 	private static final int MIN_MARGIN_CELLS = 16;
@@ -164,6 +166,12 @@ public final class RouteSearch {
 			}
 			if (b.river) {
 				cost += RIVER_COST;
+				if (to.heading % 2 == 1) {
+					cost += DIAGONAL_RIVER_COST;
+				}
+			}
+			if (a.river || b.river) {
+				cost += RIVER_TURN_COST * turnSteps;
 			}
 			return cost;
 		}

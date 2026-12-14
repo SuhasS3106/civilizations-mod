@@ -64,6 +64,35 @@ class RouteSearchTest {
 	}
 
 	@Test
+	void crossesADiagonalRiverOnACardinalHeading() {
+		FakeTerrain probe = FakeTerrain.withRiver((x, z) -> Math.abs(x - z - 200) < 20);
+		List<Waypoint> path = path(find(probe, Set.of(), LIMITS));
+		for (int i = 1; i < path.size(); i++) {
+			Waypoint a = path.get(i - 1);
+			Waypoint b = path.get(i);
+			if (b.river()) {
+				assertTrue(a.x() == b.x() || a.z() == b.z());
+			}
+		}
+	}
+
+	@Test
+	void diagonalOnlyCrossingIsStillFound() {
+		FakeTerrain probe = FakeTerrain.withRiver((x, z) -> x >= 192 && x < 208);
+		Set<Long> closed = new java.util.HashSet<>();
+		for (int cx = -15; cx <= 40; cx++) {
+			for (int cz = -16; cz <= 16; cz++) {
+				boolean open = cz == 0 && cx != 12 || cx == 12 && cz == 1;
+				if (!open) {
+					closed.add(new ChunkKey(cx, cz).packed());
+				}
+			}
+		}
+		List<Waypoint> path = path(find(probe, closed, LIMITS));
+		assertTrue(path.stream().anyMatch(w -> w.x() >> 4 == 12 && w.z() >> 4 == 1));
+	}
+
+	@Test
 	void prefersAValleyToAHill() {
 		FakeTerrain probe = FakeTerrain.withHeight((x, z) -> {
 			boolean hill = x >= 160 && x < 240 && z >= -48 && z < 48;
