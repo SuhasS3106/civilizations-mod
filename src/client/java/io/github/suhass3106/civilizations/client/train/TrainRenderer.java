@@ -14,6 +14,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -28,8 +29,18 @@ public class TrainRenderer extends EntityRenderer<TrainEntity, TrainRenderState>
 		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "train"), "coach_box");
 	public static final ModelLayerLocation WAGON_BOX = new ModelLayerLocation(
 		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "train"), "wagon_box");
+	public static final ModelLayerLocation COACH_GLASS_LAYER = new ModelLayerLocation(
+		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "train"), "coach_glass");
+	public static final ModelLayerLocation COACH_LAMP_LAYER = new ModelLayerLocation(
+		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "train"), "coach_lamps");
 	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(
 		CivilizationsMod.MOD_ID, "textures/entity/train.png");
+	private static final Identifier COACH_SHELL = Identifier.fromNamespaceAndPath(
+		CivilizationsMod.MOD_ID, "textures/entity/coach_shell.png");
+	private static final Identifier COACH_GLASS = Identifier.fromNamespaceAndPath(
+		CivilizationsMod.MOD_ID, "textures/entity/coach_glass.png");
+	private static final Identifier COACH_LAMP = Identifier.fromNamespaceAndPath(
+		CivilizationsMod.MOD_ID, "textures/entity/coach_lamp.png");
 	private static final float PIXEL = 1 / 16F;
 	private static final float MODEL_CENTRE_Z = 9.5F;
 	private static final float MODEL_GROUND = 1.501F;
@@ -38,11 +49,15 @@ public class TrainRenderer extends EntityRenderer<TrainEntity, TrainRenderState>
 	private final TrainEntityModel locomotive;
 	private final Model.Simple coach;
 	private final Model.Simple wagon;
+	private final Model.Simple coachGlass;
+	private final Model.Simple coachLamps;
 
 	public TrainRenderer(EntityRendererProvider.Context context) {
 		super(context);
 		this.locomotive = new TrainEntityModel(context.bakeLayer(LAYER));
 		this.coach = new Model.Simple(context.bakeLayer(COACH_BOX), RenderTypes::entityCutout);
+		this.coachGlass = new Model.Simple(context.bakeLayer(COACH_GLASS_LAYER), RenderTypes::entityTranslucent);
+		this.coachLamps = new Model.Simple(context.bakeLayer(COACH_LAMP_LAYER), RenderTypes::eyes);
 		this.wagon = new Model.Simple(context.bakeLayer(WAGON_BOX), RenderTypes::entityCutout);
 		this.shadowRadius = 1.5F;
 	}
@@ -89,8 +104,14 @@ public class TrainRenderer extends EntityRenderer<TrainEntity, TrainRenderState>
 				collector.submitModel(locomotive, state, poseStack, RenderTypes.entityCutout(TEXTURE),
 					state.lightCoords, overlay, state.outlineColor, null);
 			}
-			case COACH -> collector.submitModel(coach, Unit.INSTANCE, poseStack, RenderTypes.entityCutout(TEXTURE),
-				state.lightCoords, overlay, state.outlineColor, null);
+			case COACH -> {
+				collector.submitModel(coach, Unit.INSTANCE, poseStack, RenderTypes.entityCutout(COACH_SHELL),
+					state.lightCoords, overlay, state.outlineColor, null);
+				collector.submitModel(coachGlass, Unit.INSTANCE, poseStack, RenderTypes.entityTranslucent(COACH_GLASS),
+					state.lightCoords, overlay, state.outlineColor, null);
+				collector.submitModel(coachLamps, Unit.INSTANCE, poseStack, RenderTypes.eyes(COACH_LAMP),
+					LightCoordsUtil.FULL_BRIGHT, overlay, state.outlineColor, null);
+			}
 			case WAGON -> collector.submitModel(wagon, Unit.INSTANCE, poseStack, RenderTypes.entityCutout(TEXTURE),
 				state.lightCoords, overlay, state.outlineColor, null);
 		}
