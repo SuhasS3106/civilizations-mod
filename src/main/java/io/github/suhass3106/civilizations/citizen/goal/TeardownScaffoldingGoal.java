@@ -139,8 +139,12 @@ public final class TeardownScaffoldingGoal extends Goal {
 			if (selfDescendTicks < MAX_SELF_DESCEND_TICKS) {
 				selfDescendTicks++;
 				if (body.getNavigation().isDone()) {
-					findDescentSpot(level, village).ifPresent(ground ->
-						body.getNavigation().moveTo(ground.getX() + 0.5, ground.getY(), ground.getZ() + 0.5, SPEED));
+					Optional<BlockPos> ground = findDescentSpot(level, village);
+					if (ground.isPresent()) {
+						body.getNavigation().moveTo(ground.get().getX() + 0.5, ground.get().getY(), ground.get().getZ() + 0.5, SPEED);
+					} else if (tickEscapeBridge(level, civ, village)) {
+						selfDescendTicks = 0;
+					}
 				}
 				return true;
 			}
@@ -168,6 +172,32 @@ public final class TeardownScaffoldingGoal extends Goal {
 		}
 		waitOtherTicks++;
 		return waitOtherTicks < MAX_WAIT_OTHER_TICKS;
+	}
+
+	private boolean tickEscapeBridge(ServerLevel level, CivServer civ, Village village) {
+		Optional<BlockPos> next = ScaffoldingSupport.nextEscapeBridgeBlock(level, body.blockPosition(), village.scaffolding);
+		if (next.isEmpty()) {
+			return false;
+		}
+		BlockPos pos = next.get();
+		double reach = civ.builderReach() + ScaffoldingSupport.BRIDGE_REACH_MARGIN;
+		if (body.distanceToSqr(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5) > reach * reach) {
+			return false;
+		}
+		body.getLookControl().setLookAt(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+		sinceSwing++;
+		if (sinceSwing == 1) {
+			body.swing(InteractionHand.MAIN_HAND);
+		}
+		if (sinceSwing < Math.max(1, civ.swingTicks() / 2)) {
+			return true;
+		}
+		sinceSwing = 0;
+		if (ScaffoldingSupport.placeScaffolding(level, village, pos)) {
+			civ.markDirty();
+			return true;
+		}
+		return false;
 	}
 
 	private static boolean isElevated(ServerLevel level, CitizenEntity builder, Village village) {

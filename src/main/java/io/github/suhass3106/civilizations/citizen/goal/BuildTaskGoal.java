@@ -24,6 +24,7 @@ public final class BuildTaskGoal extends Goal {
 	private int recheckCooldown;
 	private WorkItem current;
 	private ScaffoldingSupport.PlacementTarget activeColumn;
+	private ScaffoldingSupport.PlacementTarget climbColumn;
 
 	public BuildTaskGoal(CitizenEntity body) {
 		this.body = body;
@@ -41,6 +42,11 @@ public final class BuildTaskGoal extends Goal {
 	}
 
 	@Override
+	public boolean requiresUpdateEveryTick() {
+		return climbColumn != null;
+	}
+
+	@Override
 	public void start() {
 		reset();
 	}
@@ -48,6 +54,7 @@ public final class BuildTaskGoal extends Goal {
 	@Override
 	public void stop() {
 		activeColumn = null;
+		climbColumn = null;
 	}
 
 	private void reset() {
@@ -56,6 +63,7 @@ public final class BuildTaskGoal extends Goal {
 		sinceSwing = 0;
 		recheckCooldown = 0;
 		activeColumn = null;
+		climbColumn = null;
 	}
 
 	@Override
@@ -81,6 +89,13 @@ public final class BuildTaskGoal extends Goal {
 		Optional<Village> village = body.village();
 		boolean catchUp = village.isEmpty()
 			|| village.get().backlog.size() > civ.executionSettings().nearCatchUpThreshold();
+		if (climbColumn != null) {
+			if (climbInside(climbColumn)) {
+				extendGrace(level, civ);
+				return;
+			}
+			climbColumn = null;
+		}
 		if (activeColumn != null) {
 			if (catchUp) {
 				activeColumn = null;
@@ -124,8 +139,8 @@ public final class BuildTaskGoal extends Goal {
 			return;
 		}
 		if (!catchUp) {
-			Optional<ScaffoldingSupport.PlacementTarget> next = ScaffoldingSupport.nextPlacement(
-				level, body, village.get(), targetPos, reach);
+			Optional<ScaffoldingSupport.PlacementTarget> next = escapeBridge(level, village.get())
+				.or(() -> ScaffoldingSupport.nextPlacement(level, body, village.get(), targetPos, reach));
 			if (next.isPresent()) {
 				activeColumn = next.get();
 				sinceSwing = 0;
@@ -136,10 +151,39 @@ public final class BuildTaskGoal extends Goal {
 					return;
 				}
 				activeColumn = null;
+				extendGrace(level, civ);
+				ScaffoldingSupport.PlacementTarget finished = next.get();
+				if (climbInside(finished)) {
+					climbColumn = finished;
+					return;
+				}
+				recheckCooldown = RECHECK_TICKS;
+				body.getNavigation().moveTo(finished.x() + 0.5, finished.topBlockY() + 1, finished.z() + 0.5, SPEED);
+				return;
 			}
 		}
 		recheckCooldown = RECHECK_TICKS;
 		body.getNavigation().moveTo(x, y, z, SPEED);
+	}
+
+	private boolean climbInside(ScaffoldingSupport.PlacementTarget column) {
+		boolean inColumn = body.getBlockX() == column.x() && body.getBlockZ() == column.z();
+		if (!inColumn || body.getY() >= column.topBlockY() + 1) {
+			return false;
+		}
+		body.getNavigation().stop();
+		body.getMoveControl().setWantedPosition(column.x() + 0.5, body.getY(), column.z() + 0.5, SPEED);
+		body.getJumpControl().jump();
+		return true;
+	}
+
+	private Optional<ScaffoldingSupport.PlacementTarget> escapeBridge(ServerLevel level, Village village) {
+		if (village.scaffolding.isEmpty()
+				|| ScaffoldingSupport.nearestGroundSpot(level, body, village.scaffolding).isPresent()) {
+			return Optional.empty();
+		}
+		return ScaffoldingSupport.nextEscapeBridgeBlock(level, body.blockPosition(), village.scaffolding)
+			.map(p -> new ScaffoldingSupport.PlacementTarget(p.getX(), p.getZ(), p.getY(), p.getY(), true));
 	}
 
 	private void tickPlacement(ServerLevel level, CivServer civ, Village village, BlockPos nextPos, double reach) {
@@ -151,6 +195,9 @@ public final class BuildTaskGoal extends Goal {
 		double py = standPos.getY();
 		double pz = standPos.getZ() + 0.5;
 		double placeReach = body.onGround() ? reach : Math.min(reach, 1.5);
+		if (activeColumn.horizontal()) {
+			placeReach += ScaffoldingSupport.BRIDGE_REACH_MARGIN;
+		}
 		if (body.distanceToSqr(px, py, pz) > placeReach * placeReach) {
 			if (body.getNavigation().isDone()) {
 				BlockPos approach = activeColumn.horizontal()

@@ -2,12 +2,16 @@ package io.github.suhass3106.civilizations.construction;
 
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
 import io.github.suhass3106.civilizations.citizen.CivEntities;
+import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -28,6 +32,11 @@ public final class BuilderDispatchGameTest {
 	private static final int OFFSET_BESIDE = 2000;
 	private static final int OFFSET_SCAFFOLD = 2200;
 	private static final int OFFSET_TALL_TOWER = 2400;
+	private static final int OFFSET_ATTIC_HOUSE = 2600;
+	private static final int OFFSET_OPEN_HOUSE = 2800;
+	private static final int HOUSE_MIN = 6;
+	private static final int HOUSE_MAX = 12;
+	private static final int HOUSE_DOOR_X = 9;
 	private static final int CHUNK_SETTLE_TICKS = 20;
 	private static final String STONE = "minecraft:stone";
 
@@ -219,6 +228,74 @@ public final class BuilderDispatchGameTest {
 				finish(fixture, body, player);
 			});
 		});
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 4000)
+	public void builderComesDownAfterRoofingOverAnAtticFloor(GameTestHelper context) {
+		roofHouse(context, OFFSET_ATTIC_HOUSE, 9148, true);
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 5000)
+	public void builderKeepsScaffoldingOutOfAnOpenHouse(GameTestHelper context) {
+		roofHouse(context, OFFSET_OPEN_HOUSE, 9149, false);
+	}
+
+	private static void roofHouse(GameTestHelper context, int offset, int villageId, boolean atticFloor) {
+		Fixture fixture = new Fixture(context, offset);
+		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
+			Village village = fixture.ruled(villageId);
+			ServerPlayer player = fixture.player();
+			buildHouseShell(fixture, village, atticFloor);
+			CitizenEntity body = builder(fixture, village, fixture.at(3, 0, 9));
+			double floorY = body.getY();
+			for (int row = 0; row <= 3; row++) {
+				for (int x = HOUSE_MIN; x <= HOUSE_MAX; x++) {
+					village.backlog.add(place(fixture.at(x, 4 + row, HOUSE_MIN + row), STONE));
+					if (row < 3) {
+						village.backlog.add(place(fixture.at(x, 4 + row, HOUSE_MAX - row), STONE));
+					}
+				}
+			}
+			Set<BlockPos> columnsUsed = new HashSet<>();
+			context.succeedWhen(() -> {
+				for (Pos p : village.scaffolding) {
+					columnsUsed.add(new BlockPos(p.x() - fixture.base.getX(), 0, p.z() - fixture.base.getZ()));
+				}
+				List<BlockPos> inside = columnsUsed.stream()
+					.filter(c -> c.getX() > HOUSE_MIN && c.getX() < HOUSE_MAX && c.getZ() > HOUSE_MIN && c.getZ() < HOUSE_MAX)
+					.toList();
+				context.assertTrue(inside.isEmpty(), "scaffolding inside the house: " + inside);
+				context.assertTrue(village.backlog.isEmpty(), "backlog empty: " + village.backlog.size()
+					+ " body=" + body.blockPosition().subtract(fixture.base) + " columns=" + columnsUsed + " left="
+					+ village.backlog.stream().map(w -> (w.pos().x() - fixture.base.getX()) + "," + (w.pos().y() - fixture.base.getY())
+						+ "," + (w.pos().z() - fixture.base.getZ())).toList());
+				context.assertTrue(village.scaffolding.isEmpty(), "scaffolding torn down: " + village.scaffolding.size());
+				context.assertTrue(Math.abs(body.getY() - floorY) < 1.5,
+					"builder back on ground: " + body.blockPosition().subtract(fixture.base) + " columns=" + columnsUsed);
+				finish(fixture, body, player);
+			});
+		});
+	}
+
+	private static void buildHouseShell(Fixture fixture, Village village, boolean atticFloor) {
+		Set<Pos> footprint = new HashSet<>();
+		for (int x = HOUSE_MIN; x <= HOUSE_MAX; x++) {
+			for (int z = HOUSE_MIN; z <= HOUSE_MAX; z++) {
+				BlockPos column = fixture.at(x, 0, z);
+				footprint.add(new Pos(column.getX(), column.getY(), column.getZ()));
+				boolean wall = x == HOUSE_MIN || x == HOUSE_MAX || z == HOUSE_MIN || z == HOUSE_MAX;
+				boolean doorway = x == HOUSE_DOOR_X && z == HOUSE_MAX;
+				for (int y = 0; y <= 3; y++) {
+					boolean solid = (wall && !(doorway && y <= 1)) || (atticFloor && y == 3);
+					if (solid) {
+						fixture.level.setBlock(fixture.at(x, y, z), Blocks.STONE.defaultBlockState(), 2);
+					}
+				}
+			}
+		}
+		BlockPos origin = fixture.at(HOUSE_MIN, 0, HOUSE_MIN);
+		village.buildings.add(new Building(village.newId(), "civilizations:house", 1,
+			new Pos(origin.getX(), origin.getY(), origin.getZ()), 0, footprint, false, 1, 0));
 	}
 
 	@GameTest(setupTicks = 0, maxTicks = 1400)
