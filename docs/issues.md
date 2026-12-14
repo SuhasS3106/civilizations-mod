@@ -43,6 +43,14 @@
 - **No join game test:** No game test checks that a player who joins gets all edges. The check is in `docs/to-be-tested.md`.
 - **Light per window:** A window of 32 blocks uses the light of its centre. A track that goes into a tunnel can show the wrong light near the tunnel mouth.
 
+## Open items from railways plan 7
+
+- **Train has no body:** Trains exist only in the simulation. No entity or model moves on the track yet. The train model work of the user is separate.
+- **Rider limit not used:** `TrainState.maxDistance` exists, but nothing sets it. It is for a player who rides a train into unloaded chunks.
+- **Shared platform after turn back:** A train that turns back and finds no free platform at its origin takes its old platform edge, which another train can hold.
+- **Train price:** A train costs nothing. Add a coin cost to `/civ rail train buy` if the game needs it.
+- **Guard in the order layer:** The station guard is in `BuildActions`. A future caller of `ConstructionOrders.upgrade` or `demolish` must also check `RailRules.stationBusy`.
+
 ## Open items from the audit of 2026-12-12
 
 See `docs/audit-2026-12-12.md` for the scenarios.

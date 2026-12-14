@@ -195,3 +195,15 @@ Branch: `rail-4-7`.
 - [ ] Join a second world with no lines. Expected: no track from the first world.
 - [ ] With 2 lines on screen, compare the frame time with the frame time with no lines (F3 frame graph).
 - [ ] Take screenshots of a curve, a slope and a bridge.
+
+## Railways plan 7: trains
+
+Branch: `rail-4-7`.
+
+- [ ] Finish a line between two stations with one platform each. Run `/civ rail train buy <edgeId> L,W,C`. Expected: "Train #N bought". Run it again. Expected: a red message that the line has the most trains.
+- [ ] Run `/civ rail train list` a few times over two minutes. Expected: the phase changes from docked to departing, speeding up, on the way, slowing down and arriving, and the node changes.
+- [ ] Give the first village a large food store and the second village many citizens. Expected: the train carries food to the second village.
+- [ ] Run `/civ rail train order <trainId> minecraft:oak_log 64` with logs in the stockpile. Expected: the logs move to the other village.
+- [ ] Give the first village idle citizens and the second village free beds and jobs. Expected: some citizens move to the second village.
+- [ ] Try to upgrade or demolish a station while a train is there. Expected: "a train is at this station".
+- [ ] Open the royal screen and the Railways tab. Expected: the line with its status and built percent, and its train below it. Take a screenshot.

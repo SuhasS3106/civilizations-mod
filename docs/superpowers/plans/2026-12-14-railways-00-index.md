@@ -92,6 +92,21 @@ Commits e3dc151 and 2a42a73. Rulings:
 - **Light.** Each window uses the light at its centre.
 - **Not done.** No frustum culling: windows are culled by distance only. No game test for the join sync (`RailSyncGameTest`): the join handler is one line. Both are in `docs/issues.md`.
 
+### Plan 7 (trains): done on branch `rail-4-7`
+
+Commits d4828fe to 341351f. All unit tests pass. Rulings:
+
+- **Settings.** All train settings of tasks 2 and 5 were added in one change, with config values in `CivConfigModel`.
+- **Train loop in the simulation.** `Simulation.advance` runs the trains up to each step tick before the step of the villages, and to `toTick` at the end. So one call of 24000 ticks and 240 calls of 100 ticks give the same state (`TrainsTest.timeJumpEqualsNormalPlay` compares the whole state).
+- **Load time.** The goods and passengers load on the first tick of `DEPARTING`. Then `DEPARTING` lasts `bellTicks + loaded / itemsPerDwellTick` ticks. `ARRIVING` does the same with the unloaded amount. `phaseTicks` counts down in these two phases. A docked train waits `dwellTicks` and then tries to depart on each tick.
+- **Docked node.** At arrival `atNode` is the node of the last throat edge of the route. This also works for a train that turned back.
+- **Turn back.** When an edge of the route is gone, the train turns back at once: the new route is the main edge and a free platform at the origin node. If no platform is free, it takes its old platform edge and may share it (`docs/issues.md`).
+- **Destination village gone.** If the destination village is gone or not ruled at arrival, the goods stay on the train. The passengers go to `TrainPassengers.fallback`.
+- **Free job slots.** `TrainPassengers.freeJobs` is the sum of `jobTargets` minus the living adults in that job, for builder, farmer and trader.
+- **Guards.** The station guard is in `BuildActions` (the only caller of upgrade and demolish), not in `validateUpgrade` and `ConstructionOrders.demolish`. So no signature changes. The text is in `PlacementService.describe`.
+- **Commands.** `/civ rail train list`, `/civ rail train buy <edge> <cars>` (cars as `L,W,C`, the rest of the line), `/civ rail train order <train> <item> <count>` (count 0 removes the order). A train costs nothing.
+- **Realm screen.** The lines part is `ViewPart.LinesPart` with `LineRow` and `TrainRow`, built by `ui/view/RailLines.of(state, villageId)`. The royal screen has a new `RAIL` tab.
+
 Rulings of plan 5. Later plans must use them:
 
 - **Ignored folder.** `.gitignore` ignored every folder named `build`, also the package `sim/rail/build`. The rule `!src/**/build/` keeps source packages.
