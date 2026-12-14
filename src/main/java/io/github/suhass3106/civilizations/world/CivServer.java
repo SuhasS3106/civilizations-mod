@@ -61,6 +61,7 @@ public final class CivServer {
 	private final int swingTicks;
 	private final Map<Integer, NearWork> nearWork = new ConcurrentHashMap<>();
 	private final RailWorkQueue railWorkQueue = new RailWorkQueue();
+	private final Map<Integer, NearWork> railNearWork = new ConcurrentHashMap<>();
 	private final Set<ChunkKey> railLoadedChunks = ConcurrentHashMap.newKeySet();
 	private final Set<Integer> railResumes = ConcurrentHashMap.newKeySet();
 	private final CitizenBodies bodies = new CitizenBodies();
@@ -141,6 +142,10 @@ public final class CivServer {
 
 	public static Optional<CivServer> find(MinecraftServer server) {
 		return Optional.ofNullable(INSTANCES.get(server));
+	}
+
+	public Map<Integer, NearWork> railNearWork() {
+		return railNearWork;
 	}
 
 	public RailWorkQueue railWorkQueue() {

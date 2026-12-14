@@ -81,6 +81,9 @@ public final class RailConstructionService {
 	}
 
 	public static int drain(ServerLevel level, CivServer civ, int budget) {
+		RailBuilderDispatch.tick(level, civ,
+			(bucket, item) -> BlockApplier.apply(level, owner(civ.state(), bucket.edgeId()), item, true),
+			bucket -> complete(civ, bucket));
 		int applied = civ.railWorkQueue().drain(
 			chunk -> loaded(level, chunk),
 			budget,

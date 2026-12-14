@@ -1,11 +1,13 @@
 package io.github.suhass3106.civilizations.citizen;
 
+import io.github.suhass3106.civilizations.rail.RailCamps;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Homes;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.ArrayList;
@@ -133,12 +135,41 @@ public final class CitizenBodies {
 				body.discard();
 				continue;
 			}
+			if (outOfPlace(civ, level, body, record.get())) {
+				body.discard();
+				continue;
+			}
 			storeTrade(civ, level, body, record.get());
 			body.show(record.get());
 			if (body.job() == Job.TRADER) {
 				restockDaily(level, body);
 			}
 		}
+	}
+
+	private static Optional<RailEdge> railEdge(ServerLevel level, Citizen citizen) {
+		if (!citizen.railBuilder()) {
+			return Optional.empty();
+		}
+		return CivServer.get(level.getServer()).state().rail.edge(citizen.railEdgeId);
+	}
+
+	private static boolean outOfPlace(CivServer civ, ServerLevel level, CitizenEntity body, Citizen record) {
+		Optional<RailEdge> railEdge = railEdge(level, record);
+		if (railEdge.isPresent()) {
+			BlockPos camp = RailCamps.spot(level, railEdge.get());
+			return body.distanceToSqr(camp.getX() + 0.5, camp.getY(), camp.getZ() + 0.5)
+				> (double) RailCamps.MAX_DISTANCE * RailCamps.MAX_DISTANCE;
+		}
+		if (record.job != Job.BUILDER) {
+			return false;
+		}
+		return Villages.byId(civ.state(), body.villageId()).filter(v -> {
+			double reach = v.buildRadius + RailCamps.MAX_DISTANCE;
+			double dx = body.getX() - v.centre.x();
+			double dz = body.getZ() - v.centre.z();
+			return dx * dx + dz * dz > reach * reach;
+		}).isPresent();
 	}
 
 	private static void poof(ServerLevel level, CitizenEntity body) {
@@ -181,6 +212,10 @@ public final class CitizenBodies {
 	}
 
 	public static BlockPos spot(ServerLevel level, Village village, Citizen citizen) {
+		Optional<RailEdge> railEdge = railEdge(level, citizen);
+		if (railEdge.isPresent()) {
+			return RailCamps.spot(level, railEdge.get());
+		}
 		return CitizenBeds.bed(level, village, citizen)
 			.orElseGet(() -> SpawnSpots.near(level, Positions.toBlockPos(village.centre), CivEntities.CITIZEN));
 	}
