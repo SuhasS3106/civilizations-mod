@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.data.BuildingDefinitions;
 import io.github.suhass3106.civilizations.realm.MapTiles;
 import io.github.suhass3106.civilizations.realm.ViewSync;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.SimClock;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
@@ -32,6 +33,7 @@ public final class CivServer {
 
 	private final CivSavedData data;
 	private final SimConfig config;
+	private final RailSettings railSettings;
 	private final ReputationAmounts reputationAmounts;
 	private final int discoveryRadius;
 	private final int withdrawStack;
@@ -66,6 +68,7 @@ public final class CivServer {
 		this.swingTicks = settings.swingTicks();
 		this.executionSettings = ConfigMapping.executionSettings(settings);
 		this.config = ConfigMapping.simConfig(settings);
+		this.railSettings = ConfigMapping.railSettings(settings);
 		this.reputationAmounts = ConfigMapping.reputationAmounts(settings);
 		this.discoveryRadius = settings.discoveryRadius();
 		this.withdrawStack = settings.withdrawStack();
@@ -169,6 +172,10 @@ public final class CivServer {
 
 	public SimConfig config() {
 		return config;
+	}
+
+	public RailSettings railSettings() {
+		return railSettings;
 	}
 
 	public ReputationAmounts reputationAmounts() {

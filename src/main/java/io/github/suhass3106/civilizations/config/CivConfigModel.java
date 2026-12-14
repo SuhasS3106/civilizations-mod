@@ -81,6 +81,17 @@ public class CivConfigModel {
 	@RangeConstraint(min = 1, max = 1000000)
 	public int growthSiteTries = 2000;
 
+	@RangeConstraint(min = 64, max = 100000)
+	public int maxRouteLength = 4096;
+	@RangeConstraint(min = 100, max = 10000000)
+	public int maxSearchNodes = 200000;
+	@RangeConstraint(min = 0, max = 1000000)
+	public long coinsPerBlock = 2;
+	@RangeConstraint(min = 0, max = 1000000)
+	public long coinsPerEarthworkBlock = 1;
+	@RangeConstraint(min = 0, max = 1000000)
+	public long coinsPerBridgeBlock = 4;
+
 	@Nest
 	public Reputation reputation = new Reputation();
 
