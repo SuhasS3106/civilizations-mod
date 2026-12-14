@@ -8,18 +8,22 @@ import io.github.suhass3106.civilizations.network.RailSyncPayload;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public final class RailTrackRenderer {
@@ -34,7 +38,16 @@ public final class RailTrackRenderer {
 	private record Key(int edgeId, int window, long bucket) {
 	}
 
-	private record Mesh(float[] vertices, Vec3d origin) {
+	private record Mesh(RailTrackMesh.Built built, Vec3d origin, AABB bounds, List<BlockPos> sampleBlocks) {
+		static Mesh create(RailSpline spline, double from, double to, Vec3d origin) {
+			RailTrackMesh.Built built = RailTrackMesh.buildWindow(spline, from, to, origin);
+			AABB bounds = new AABB(built.min().x(), built.min().y(), built.min().z(),
+				built.max().x(), built.max().y(), built.max().z());
+			List<BlockPos> blocks = built.slices().stream()
+				.map(s -> BlockPos.containing(s.samplePos().x(), s.samplePos().y(), s.samplePos().z()))
+				.toList();
+			return new Mesh(built, origin, bounds, blocks);
+		}
 	}
 
 	private RailTrackRenderer() {
@@ -71,6 +84,7 @@ public final class RailTrackRenderer {
 		}
 		refresh();
 		Vec3 camera = context.levelState().cameraRenderState.pos;
+		Frustum frustum = context.levelState().cameraRenderState.cullFrustum;
 		double reach = minecraft.options.getEffectiveRenderDistance() * 16.0 + RailTrackMesh.WINDOW;
 		for (EdgeView edge : RAIL.edges()) {
 			RailSpline spline = SPLINES.get(edge.id());
@@ -86,30 +100,55 @@ public final class RailTrackRenderer {
 					continue;
 				}
 				Mesh mesh = MESHES.computeIfAbsent(key(edge, window),
-					k -> new Mesh(RailTrackMesh.build(spline, from, to, centre), centre));
-				int light = LightCoordsUtil.getLightCoords(minecraft.level,
-					BlockPos.containing(centre.x(), centre.y() + 0.5, centre.z()));
-				draw(context, camera, mesh, light);
+					k -> Mesh.create(spline, from, to, centre));
+				if (mesh.built().slices().isEmpty() || frustum != null && !frustum.isVisible(mesh.bounds())) {
+					continue;
+				}
+				int[] lights = sliceLights(minecraft.level, mesh.sampleBlocks());
+				draw(context, camera, mesh, lights);
 			}
 		}
 	}
 
-	private static void draw(LevelRenderContext context, Vec3 camera, Mesh mesh, int light) {
+	private static int[] sliceLights(ClientLevel level, List<BlockPos> sampleBlocks) {
+		int[] lights = new int[sampleBlocks.size()];
+		BlockPos previousPos = null;
+		int previousLight = 0;
+		for (int i = 0; i < sampleBlocks.size(); i++) {
+			BlockPos pos = sampleBlocks.get(i);
+			if (!pos.equals(previousPos)) {
+				previousLight = LightCoordsUtil.getLightCoords(level, pos);
+				previousPos = pos;
+			}
+			lights[i] = previousLight;
+		}
+		return lights;
+	}
+
+	private static void draw(LevelRenderContext context, Vec3 camera, Mesh mesh, int[] lights) {
 		PoseStack pose = context.poseStack();
 		pose.pushPose();
 		pose.translate(mesh.origin().x() - camera.x, mesh.origin().y() - camera.y, mesh.origin().z() - camera.z);
-		context.submitNodeCollector().submitCustomGeometry(pose, TRACK, (p, consumer) -> vertices(p, consumer, mesh.vertices(), light));
+		context.submitNodeCollector().submitCustomGeometry(pose, TRACK,
+			(p, consumer) -> vertices(p, consumer, mesh.built(), lights));
 		pose.popPose();
 	}
 
-	private static void vertices(PoseStack.Pose pose, VertexConsumer consumer, float[] v, int light) {
-		for (int i = 0; i < v.length; i += RailTrackMesh.FLOATS_PER_VERTEX) {
-			consumer.addVertex(pose, v[i], v[i + 1], v[i + 2])
-				.setColor(WHITE)
-				.setUv(v[i + 3], v[i + 4])
-				.setOverlay(OverlayTexture.NO_OVERLAY)
-				.setLight(light)
-				.setNormal(pose, v[i + 5], v[i + 6], v[i + 7]);
+	private static void vertices(PoseStack.Pose pose, VertexConsumer consumer, RailTrackMesh.Built built, int[] lights) {
+		float[] v = built.vertices();
+		List<RailTrackMesh.Slice> slices = built.slices();
+		for (int s = 0; s < slices.size(); s++) {
+			RailTrackMesh.Slice slice = slices.get(s);
+			int light = lights[s];
+			int end = (slice.vertexStart() + slice.vertexCount()) * RailTrackMesh.FLOATS_PER_VERTEX;
+			for (int i = slice.vertexStart() * RailTrackMesh.FLOATS_PER_VERTEX; i < end; i += RailTrackMesh.FLOATS_PER_VERTEX) {
+				consumer.addVertex(pose, v[i], v[i + 1], v[i + 2])
+					.setColor(WHITE)
+					.setUv(v[i + 3], v[i + 4])
+					.setOverlay(OverlayTexture.NO_OVERLAY)
+					.setLight(light)
+					.setNormal(pose, v[i + 5], v[i + 6], v[i + 7]);
+			}
 		}
 	}
 }

@@ -195,6 +195,8 @@ Branch: `rail-4-7`.
 - [ ] Join a second world with no lines. Expected: no track from the first world.
 - [ ] With 2 lines on screen, compare the frame time with the frame time with no lines (F3 frame graph).
 - [ ] Take screenshots of a curve, a slope and a bridge.
+- [ ] Stand at a tunnel mouth and take a screenshot of the track light change from sky light to the tunnel interior.
+- [ ] Place a lantern next to cached track at night or in a tunnel. Expected: the track near the lantern becomes light at once with no world reload.
 
 ## Railways plan 7: trains
 
