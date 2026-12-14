@@ -251,9 +251,25 @@ A generator writes the 48 model files and the blockstate files. The generated fi
 - `Simulation.advance` moves the trains by elapsed time. It handles arrivals and departures in step order, sorted by train id. A forward clock jump (ADRs 0024 and 0025) gives the same result as normal play.
 - The time that a train waits at a station grows with the amount it loads.
 
+### Car sizes
+
+Each `CarKind` has its own length and its own half wheelbase. One length for all cars (`CAR_LENGTH = 6.0`) does not work: the locomotive model with its tender is about 11.3 blocks long, and 8 coach seats at 1 block apart need 8 blocks.
+
+| Kind | Length (blocks) | Half wheelbase `w` (blocks) |
+|---|---|---|
+| `LOCOMOTIVE` | 11.3 | 4.0 |
+| `COACH` | 8.0 | 2.8 |
+| `WAGON` | 6.0 | 2.1 |
+
+- `TrainState.length()` is the sum of the car lengths. The centre of car `i` is at `distance - (sum of the lengths of cars 0 to i-1) - length(i) / 2`.
+- **Curve throw.** On a curve with radius `R`, the middle of a car moves in by `w² / (2R)` and each end moves out by `(a² - w²) / (2R)`, where `a` is half the car length. When `w = a / √2`, the two values are equal. The outer half width of a car is 1.0625 blocks. At `R = MIN_RADIUS = 24`, half the width plus the larger throw must be at most 1.4 blocks, so a car stays inside a tunnel (half clearance 1.5) with a margin of 0.1. The values in the table give 1.396 (locomotive), 1.233 (coach) and 1.158 (wagon). A unit test checks this for each kind. A locomotive longer than 11.3 blocks cannot meet the limit with any wheelbase, because the smallest throw is `a² / (4R)`.
+- **Fit at a station.** A docked train must fit on its throat edge, with its rear at least `NODE_MARGIN = 8` blocks from the node. The rear then does not touch a train on another throat edge near the node. `TrainDispatch` refuses a train that does not fit on every throat edge of the two stations of its line. The message tells the player the longest train that fits.
+- **Coach inside.** The coach floor is 1 block above the bed top. The inside of the roof is at most 3.1 blocks above the bed top. A standing player (1.8 blocks) then fits, and the roof stays below the tunnel clearance of 4 blocks.
+- **Models.** Only the locomotive has a model now. Until the coach and wagon models exist, the renderer draws each of them as a plain box with the size of its kind.
+
 ### Safety stop
 
-- For each train with a player rider, `TrainBodies` sets `maxDistance` to the end of the track ahead that is loaded and placed.
+- For each train with a player rider, `TrainBodies` sets `maxDistance` to the end of the track ahead that is placed and where entities tick (`isPositionEntityTicking`). A loaded chunk is not enough, because a car does not show where entities do not tick.
 - The simulation never moves the front of the train past `maxDistance`. It brakes in time to stop there.
 - The lookahead is longer than the braking distance at full speed.
 - A train with no rider has no limit.
@@ -262,11 +278,14 @@ A generator writes the 48 model files and the blockstate files. The generated fi
 
 - `TrainEntity` becomes a plain `Entity`. `shouldBeSaved()` returns false.
 - Each car is its own entity. `TrainBodies` checks `isPositionEntityTicking` for each car. It shows a car only where that check is true, finds each entity by train id and car index, and removes the entity when the car leaves that area.
-- Each car takes its position from two bogie points: `s + halfWheelbase` and `s - halfWheelbase`. The position is the middle point. The yaw and the pitch come from the line between the two points.
+- Each car takes its position from two bogie points: `s + w` and `s - w`, with `w` from "Car sizes". The position is the middle point. The yaw and the pitch come from the line between the two points.
 - The mod samples the bogie points along the whole chain of edges in the route of the train, not along one edge. A car can have one bogie on a throat edge and the other on a main edge.
 - The entity type uses `updateInterval(1)`. The default sends a position every 3 ticks, so the train would jump.
 - The entity uses an `InterpolationHandler` through `getInterpolation()`, so the client moves it smoothly between updates. The client can also calculate the position from the curve, the distance and the speed. The builder selects the method.
 - `isPickable()` returns true, so a player can right-click a coach to board. Each coach has fixed seat offsets for its passengers.
+- `positionRider` turns each seat offset by the yaw and the pitch of the car. Without the pitch, a seat 3.5 blocks from the centre of a car is 0.35 blocks too high or too low on a 1:10 grade.
+- `TrainRiders` keeps the seat of each riding player as `(trainId, carIndex, seat)`. `positionRider` reads it. Walking inside a car (a later plan) changes the seat to a position inside the car, so the riding code does not need a rewrite.
+- A player can get off only when the train is stopped. While the train moves, Shift does nothing. The safety stop and the arrival stop the train, so a player can always get off at the next stop.
 - `getDismountLocationForPassenger` puts a player who gets off on the centre line of the track. A player never lands inside a tunnel wall or off the side of a bridge.
 - The animation comes from the phase, through `forceAnimationState`:
   - `IDLE` for `DOCKED`;

@@ -31,10 +31,10 @@ The current train model work is not committed (`TrainEntity`, `TrainRenderer`, t
 | `0027-fixed-junction-nodes-and-throat-edges.md` | 3 |
 | `0028-rail-work-is-stamped-per-chunk-entry.md` | 5 |
 | `0029-edge-reservation-and-line-train-limit.md` | 7 |
-| `0030-train-entities-mirror-train-state.md` | 8 |
+| `0033-train-entities-mirror-train-state.md` | 8 |
 | `0032-axis-aligned-bridge-spans.md` | 9 |
 
-ADR 0030 is `0030-gametest-cleanup-and-entity-ticking-wait.md` and ADR 0031 is the per-slice track light. Plan 8 must use the next free number for its ADR.
+ADR 0030 is `0030-gametest-cleanup-and-entity-ticking-wait.md` and ADR 0031 is the per-slice track light. Plan 8 uses 0033.
 
 ## Progress and rulings
 
