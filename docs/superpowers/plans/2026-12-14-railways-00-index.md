@@ -14,6 +14,8 @@ The spec has eight subsystems. Each plan below gives working, tested software on
 | 6 | `2026-12-14-railways-06-client.md` | Rail sync payload and smooth track render | 1, 5 |
 | 7 | `2026-12-14-railways-07-trains.md` | Train state, motion, reservation, goods, passengers | 1, 3, 5 |
 | 8 | `2026-12-14-railways-08-train-entities.md` | Train entities, riding, safety stop, disconnect | 7 |
+| 9 | `2026-12-14-railways-09-bridge-planning.md` | Axis-aligned bridge spans, two-pass fit, cantilever cost | 4, 5 |
+| 10 | `2026-12-14-railways-10-cantilever-bridges.md` | Cantilever bridge blocks: piers, truss, lanterns | 9 |
 
 Plans 1 and 2 can run at the same time. Plans 6 and 7 can run at the same time.
 
@@ -30,6 +32,9 @@ The current train model work is not committed (`TrainEntity`, `TrainRenderer`, t
 | `0028-rail-work-is-stamped-per-chunk-entry.md` | 5 |
 | `0029-edge-reservation-and-line-train-limit.md` | 7 |
 | `0030-train-entities-mirror-train-state.md` | 8 |
+| `0032-axis-aligned-bridge-spans.md` | 9 |
+
+ADR 0030 is `0030-gametest-cleanup-and-entity-ticking-wait.md` and ADR 0031 is the per-slice track light. Plan 8 must use the next free number for its ADR.
 
 ## Progress and rulings
 

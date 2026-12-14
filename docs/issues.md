@@ -56,6 +56,13 @@
   3. Failed or timed-out behaviour tests did not run `forget`, so their `RULED` villages stayed in `CivWorldState.villages` with `buildRadius = 64` (capturing `ReputationGameTest` bells within 64 blocks via `Villages.containing`) and shared IDs `9401`–`9405` with `GrowthCommandsGameTest`.
   Fix: `TestVillages` forces a 1-chunk margin and waits for `isPositionEntityTicking`; `BehaviourGameTest` pauses `SimClock` during the test; `TestCleanup` runs cleanup on `GameTestInfo.finish`; `GrowthCommandsGameTest` (`9501`–`9505`) and `RailBuildersGameTest` (`9511`) use separate village IDs. Added `BehaviourGameTest.returnsIntoVillageAfterNight`. See ADR 0030.
 
+## Open items from railways plan 9
+
+- **Planner time:** Measured with a unit test: route search and fit on fake terrain, a route of 2000 blocks with two rivers (40 and 10 blocks wide), median of 7 runs. Before plan 9: 79 ms. After plan 9: 55 ms. The two-pass fit did not make the planner slower here. The soft river costs changed the route. Measure again on a real world.
+- **Diagonal crossing:** A crossing that stays diagonal after pass 2 (all runs dropped) keeps the old column bridge.
+- **Sloped run join:** When a run gets a slope, the land point next to it keeps its height from the ground. If that point is far below the run line, the curve joins the run with a sharp change of grade, the gentle-grade check fails and the run is dropped. Fix: put the land points next to a sloped run near the line of the run.
+- **Plan test changed:** `slopedRunIsAStraightLine` and `infeasibleFlatDeckFallsBackToASlope` test `segments` and `heights` directly, not `shape`. With the plan example (ground at 64, end node at 76), the land heights stay on the maximum grade line into the flat lead-out, and `shape` fails the gentle-grade check. The old fitter does the same on any node that is higher than the ground near it.
+
 ## Open items from the audit of 2026-12-12
 
 See `docs/audit-2026-12-12.md` for the scenarios.

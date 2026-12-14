@@ -64,9 +64,10 @@ public final class RailRoutePlanner {
 		NoiseTerrainProbe probe = new NoiseTerrainProbe(server.overworld());
 		RailSettings settings = civ.railSettings();
 		SearchLimits limits = new SearchLimits(settings.maxSearchNodes(), settings.maxRouteLength());
+		int cantileverMinLength = settings.cantileverMinLength();
 		try {
 			civ.planningExecutor().execute(() -> {
-				Outcome outcome = compute(probe, from.get(), to.get(), closed, limits);
+				Outcome outcome = compute(probe, from.get(), to.get(), closed, limits, cantileverMinLength);
 				server.execute(() -> finish(server, civ, edgeId, outcome));
 			});
 		} catch (RejectedExecutionException stopped) {
@@ -75,7 +76,7 @@ public final class RailRoutePlanner {
 	}
 
 	private static Outcome compute(TerrainProbe probe, RailNode from, RailNode to, Set<Long> closed,
-		SearchLimits limits) {
+		SearchLimits limits, int cantileverMinLength) {
 		try {
 			SearchResult result = RouteSearch.find(probe, from.position(), from.outward(), to.position(),
 				to.outward(), closed, limits);
@@ -84,7 +85,8 @@ public final class RailRoutePlanner {
 			}
 			List<Waypoint> path =
 				((SearchResult.Found) result).path();
-			return RailSplineFitter.fit(from.position(), from.outward(), to.position(), to.outward(), path, probe)
+			return RailSplineFitter.fit(from.position(), from.outward(), to.position(), to.outward(), path, probe,
+					closed, cantileverMinLength)
 				.map(fit -> new Outcome(fit, null))
 				.orElseGet(() -> new Outcome(null, "no curve fits the route"));
 		} catch (RuntimeException broken) {

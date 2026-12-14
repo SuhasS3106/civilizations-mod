@@ -4,7 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.suhass3106.civilizations.sim.rail.BridgeSpan;
+import io.github.suhass3106.civilizations.sim.rail.BridgeStyle;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
+import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.StationGeometry;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -100,6 +103,58 @@ class RailSplineFitterTest {
 		Optional<FitResult> fit = RailSplineFitter.fit(START, CardinalDir.EAST, end, CardinalDir.EAST,
 			List.of(new Waypoint(24, 8, 64, false)), FakeTerrain.flat());
 		assertTrue(fit.isEmpty());
+	}
+
+	private static FitResult fitTo(Vec3d end, TerrainProbe probe, Set<Long> closedForFit) {
+		SearchResult result = RouteSearch.find(probe, START, CardinalDir.EAST, end, CardinalDir.WEST, Set.of(), LIMITS);
+		return RailSplineFitter.fit(START, CardinalDir.EAST, end, CardinalDir.WEST, ((Found) result).path(), probe,
+			closedForFit, 16).orElseThrow();
+	}
+
+	private static FakeTerrain riverAcross(int fromX, int toX) {
+		return FakeTerrain.withRiver((x, z) -> x >= fromX && x < toX);
+	}
+
+	@Test
+	void diagonalRiverCrossingBecomesAnAxisAlignedSpan() {
+		FitResult fit = fitTo(new Vec3d(400.5, 64, 120.5), riverAcross(196, 212), Set.of());
+		assertEquals(1, fit.bridges().size());
+		BridgeSpan span = fit.bridges().get(0);
+		assertTrue(span.axis() == CardinalDir.EAST || span.axis() == CardinalDir.WEST);
+		RailSpline spline = spline(fit);
+		double deckY = spline.sampleAt(span.sStart()).y();
+		for (double s = span.sStart(); s <= span.sEnd(); s += 0.5) {
+			Vec3d p = spline.sampleAt(s);
+			assertEquals(span.crossCoord() + 0.5, p.z(), 1e-6);
+			assertEquals(deckY, p.y(), 1e-6);
+		}
+	}
+
+	@Test
+	void narrowRiverGetsASpan() {
+		assertEquals(1, fitTo(END, riverAcross(200, 206), Set.of()).bridges().size());
+	}
+
+	@Test
+	void runInAClosedCellIsDropped() {
+		FitResult fit = fitTo(END, riverAcross(200, 206), Set.of(ChunkKey.ofBlock(202, 0).packed()));
+		assertTrue(fit.bridges().isEmpty());
+	}
+
+	@Test
+	void longSpanIsCantilever() {
+		FitResult fit = fitTo(END, riverAcross(180, 230), Set.of());
+		assertEquals(1, fit.bridges().size());
+		BridgeSpan span = fit.bridges().get(0);
+		assertEquals(BridgeStyle.CANTILEVER, span.style());
+		assertEquals(span.length(), fit.cantileverLength(), 1e-9);
+	}
+
+	@Test
+	void noRiverGivesNoSpans() {
+		FitResult fit = fitTo(END, FakeTerrain.flat(), Set.of());
+		assertTrue(fit.bridges().isEmpty());
+		assertEquals(0, fit.cantileverLength(), 1e-9);
 	}
 
 	private static List<Vec3d> runPoints(Vec3d start, Vec3d runStart, Vec3d runEnd, Vec3d end) {

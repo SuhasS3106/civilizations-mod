@@ -1,14 +1,21 @@
 package io.github.suhass3106.civilizations.sim.rail.plan;
 
+import io.github.suhass3106.civilizations.sim.rail.BridgeSpan;
+import io.github.suhass3106.civilizations.sim.rail.BridgeStyle;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.StationGeometry;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.rail.plan.BridgeRuns.LockedRun;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
 
 public final class RailSplineFitter {
 	public static final double MAX_GRADE = 0.10;
@@ -31,6 +38,10 @@ public final class RailSplineFitter {
 	private static final double LEAD_OUT_HANDLE = 0.4;
 	private static final double BRIDGE_DEPTH = 4;
 	private static final double EARTHWORK_MIN = 1;
+	private static final int DEFAULT_CANTILEVER_MIN_LENGTH = 16;
+	private static final int MAX_RUN_DROPS = 3;
+	private static final double PASS2_STEP = 16;
+	private static final double SPAN_STEP = 0.25;
 
 	private RailSplineFitter() {
 	}
@@ -46,15 +57,74 @@ public final class RailSplineFitter {
 
 	public static Optional<FitResult> fit(Vec3d start, CardinalDir startOut, Vec3d end, CardinalDir endOut,
 		List<Waypoint> path, TerrainProbe probe) {
-		List<Vec3d> base = basePoints(start, startOut, end, endOut, path);
+		return fit(start, startOut, end, endOut, path, probe, Set.of(), DEFAULT_CANTILEVER_MIN_LENGTH);
+	}
+
+	public static Optional<FitResult> fit(Vec3d start, CardinalDir startOut, Vec3d end, CardinalDir endOut,
+		List<Waypoint> path, TerrainProbe probe, Set<Long> closedCells, int cantileverMinLength) {
+		Optional<List<CubicBezier3D>> pass1 = fitPoints(basePoints(start, startOut, end, endOut, path), Map.of(),
+			startOut, endOut, probe, false);
+		if (pass1.isEmpty()) {
+			return Optional.empty();
+		}
+		RailSpline spline = new RailSpline(pass1.get());
+		List<LockedRun> runs = new ArrayList<>(BridgeRuns.resolve(BridgeRuns.stretches(spline, probe).stream()
+			.flatMap(s -> BridgeRuns.align(s, spline, probe, closedCells, startOut, endOut).stream())
+			.toList()));
+		for (int drops = 0; drops <= MAX_RUN_DROPS && !runs.isEmpty(); drops++) {
+			Optional<List<CubicBezier3D>> pass2 = fitPoints(pass2Points(start, startOut, end, endOut, spline, probe,
+				runs), fixedPoints(runs), startOut, endOut, probe, true);
+			if (pass2.isPresent()) {
+				return Optional.of(measure(pass2.get(), probe, runs, cantileverMinLength));
+			}
+			runs.remove(runs.stream().min(Comparator.comparingDouble(LockedRun::length)).orElseThrow());
+		}
+		return Optional.of(measure(pass1.get(), probe, List.of(), cantileverMinLength));
+	}
+
+	private static Optional<List<CubicBezier3D>> fitPoints(List<Vec3d> base, Map<Flat, Fixed> fixed,
+		CardinalDir startOut, CardinalDir endOut, TerrainProbe probe, boolean riverBlocksChords) {
 		for (double tolerance : TOLERANCES) {
-			List<Vec3d> points = simplify(base, tolerance, probe, Map.of(), false);
-			Optional<List<CubicBezier3D>> segments = shape(points, Map.of(), startOut, endOut, probe, false);
+			List<Vec3d> points = simplify(base, tolerance, probe, fixed, riverBlocksChords);
+			Optional<List<CubicBezier3D>> segments = shape(points, fixed, startOut, endOut, probe, riverBlocksChords);
 			if (segments.isPresent() && !crossesOcean(new RailSpline(segments.get()), probe)) {
-				return Optional.of(measure(segments.get(), probe));
+				return segments;
 			}
 		}
 		return Optional.empty();
+	}
+
+	private static List<Vec3d> pass2Points(Vec3d start, CardinalDir startOut, Vec3d end, CardinalDir endOut,
+		RailSpline pass1, TerrainProbe probe, List<LockedRun> runs) {
+		TreeMap<Double, Vec3d> middle = new TreeMap<>();
+		for (double s = LEAD_OUT + PASS2_STEP; s <= pass1.length() - LEAD_OUT - PASS2_STEP; s += PASS2_STEP) {
+			double at = s;
+			if (runs.stream().noneMatch(r -> at >= r.startS() - PASS2_STEP && at <= r.endS() + PASS2_STEP)) {
+				Vec3d p = pass1.sampleAt(s);
+				middle.put(s, new Vec3d(p.x(), probe.groundY((int) Math.floor(p.x()), (int) Math.floor(p.z())), p.z()));
+			}
+		}
+		for (LockedRun run : runs) {
+			middle.put(run.startS(), run.start());
+			middle.put(run.endS(), run.end());
+		}
+		List<Vec3d> points = new ArrayList<>();
+		points.add(start);
+		points.add(start.add(startOut.vector().scale(LEAD_OUT)));
+		points.addAll(middle.values());
+		points.add(end.add(endOut.vector().scale(LEAD_OUT)));
+		points.add(end);
+		return points;
+	}
+
+	private static Map<Flat, Fixed> fixedPoints(List<LockedRun> runs) {
+		Map<Flat, Fixed> fixed = new HashMap<>();
+		for (LockedRun run : runs) {
+			Vec3d direction = run.axis().vector();
+			fixed.put(Flat.of(run.start()), new Fixed(direction, run.flatY(), run.start().y(), true));
+			fixed.put(Flat.of(run.end()), new Fixed(direction, run.flatY(), run.end().y(), false));
+		}
+		return fixed;
 	}
 
 	private static List<Vec3d> basePoints(Vec3d start, CardinalDir startOut, Vec3d end, CardinalDir endOut,
@@ -421,7 +491,8 @@ public final class RailSplineFitter {
 		return false;
 	}
 
-	private static FitResult measure(List<CubicBezier3D> segments, TerrainProbe probe) {
+	private static FitResult measure(List<CubicBezier3D> segments, TerrainProbe probe, List<LockedRun> runs,
+		int cantileverMinLength) {
 		RailSpline spline = new RailSpline(segments);
 		double earthwork = 0;
 		double bridge = 0;
@@ -437,6 +508,18 @@ public final class RailSplineFitter {
 				bridge += 1;
 			}
 		}
-		return new FitResult(segments, earthwork, bridge);
+		List<BridgeSpan> spans = new ArrayList<>();
+		double cantilever = 0;
+		for (LockedRun run : runs) {
+			double sStart = BridgeRuns.nearestS(spline, run.start(), SPAN_STEP);
+			double sEnd = BridgeRuns.nearestS(spline, run.end(), SPAN_STEP);
+			BridgeStyle style = sEnd - sStart > cantileverMinLength ? BridgeStyle.CANTILEVER : BridgeStyle.SIMPLE;
+			spans.add(new BridgeSpan(sStart, sEnd, run.axis(), run.crossCoord(), style));
+			if (style == BridgeStyle.CANTILEVER) {
+				cantilever += sEnd - sStart;
+			}
+		}
+		spans.sort(Comparator.comparingDouble(BridgeSpan::sStart));
+		return new FitResult(segments, earthwork, bridge, cantilever, List.copyOf(spans));
 	}
 }
