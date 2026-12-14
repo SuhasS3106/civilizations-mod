@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.config.ConfigMapping;
 import io.github.suhass3106.civilizations.config.ReputationAmounts;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;
 import io.github.suhass3106.civilizations.rail.RailWorkQueue;
+import io.github.suhass3106.civilizations.rail.TrainBodies;
 import io.github.suhass3106.civilizations.realm.MapTiles;
 import io.github.suhass3106.civilizations.realm.ViewSync;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
@@ -63,6 +64,7 @@ public final class CivServer {
 	private final int swingTicks;
 	private final Map<Integer, NearWork> nearWork = new ConcurrentHashMap<>();
 	private final RailWorkQueue railWorkQueue = new RailWorkQueue();
+	private final TrainBodies trainBodies = new TrainBodies();
 	private final Map<Integer, NearWork> railNearWork = new ConcurrentHashMap<>();
 	private final Map<Integer, EdgeView> railSent = new HashMap<>();
 	private final Set<ChunkKey> railLoadedChunks = ConcurrentHashMap.newKeySet();
@@ -153,6 +155,10 @@ public final class CivServer {
 
 	public Map<Integer, NearWork> railNearWork() {
 		return railNearWork;
+	}
+
+	public TrainBodies trainBodies() {
+		return trainBodies;
 	}
 
 	public RailWorkQueue railWorkQueue() {

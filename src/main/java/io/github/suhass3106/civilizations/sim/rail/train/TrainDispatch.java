@@ -89,7 +89,7 @@ public final class TrainDispatch {
 			new DirectedEdge(train.platformEdgeId, true),
 			new DirectedEdge(main.get().id, train.atNode != main.get().fromNode),
 			new DirectedEdge(destination.get().id, false)));
-		train.distance = 0;
+		train.distance = train.length();
 		train.velocity = 0;
 		train.phase = TrainPhase.DEPARTING;
 		train.phaseTicks = 0;
