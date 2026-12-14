@@ -12,6 +12,13 @@
 - **Placement HUD:** The HUD takes the demolition cost and approval drop from the start payload. A config change takes effect at the next server start. (any)
 - **Legacy scan test:** `LegacyScan.pieces` has no automated test with a real village. `/place structure` does not record structure references, so the scan cannot find that village. Check it by hand with `/civ crown` in a generated village, or add a test with a generated world. (any)
 
+## Open items from railways plans 1 to 3
+
+- **Roads in the throat area:** The spec says that no building and no road can be in the throat area of a station. Placement and the growth site search refuse a building there (`RailReservations`). Road building does not check the reserve yet. (plan 4 or later)
+- **Own reserve of a new station:** When a player places a new station, the mod does not check if buildings are already in the throat area that the station will reserve. The reserve is made later by `StationRail.reconcile`. Decide if the placement must refuse such a site. (any)
+- **Edge with no segments:** `RailEdge.spline()` throws when an edge has no segments. The codec allows an empty `segments` list, so only a broken save can give this. Decide if the codec must refuse it. (any)
+- **Layer blocks in the game:** Plan 2 step 6 (look at the blocks in the game, with a screenshot) is not done. See `docs/to-be-tested.md`.
+
 ## Open items from the audit of 2026-12-12
 
 See `docs/audit-2026-12-12.md` for the scenarios.
@@ -53,6 +60,11 @@ Fix: the tests never unforce chunks. The runner unforces all chunks at the end o
 `LogTestLifecycleMixin` also logs `TESTWAIT` with the chunk status for each test that waits for its chunks. If a hang shows again, read these lines first.
 
 ## Game tests that fail in some full runs
+
+Status on 2026-12-14, branch `railways` and `main` (d596dea):
+
+- `executor_game_test_door_and_bed_halves_survive` ("lower door half on tick 0") fails on `main` alone and in a full run. It is not a flake: the test is broken. Fix open.
+- In full runs, the set of failed tests changes from run to run. One full run on `main` failed `behaviour_game_test_returns_into_village`, `citizen_bodies_game_test_missing_body_respawns_after_delay` and the door test. One full run on `railways` failed `builder_dispatch_game_test_builder_tears_down_tall_tower_from_ground` and the door test. The tower test passes alone on both branches.
 
 `reputation_game_test`: closed. The cause was not the floor. `ReputationListeners.villageAt` first looks for a village that contains the event position. A village from a test that runs at the same time in the default batch captured the event, so no village was found at the bell. The 17 tests now use their own test environment `civilizations:reputation`, which is its own batch. Three full runs after the change had no reputation failure.
 

@@ -148,3 +148,13 @@ Run `./gradlew.bat runClient`, make a new world. A client screenshot test is not
 - [ ] Watch the debug screen during the walk-away step. Expected: no tick spike from the site search.
 - [ ] Run `/time add 240000` in a ruled village. Expected: no server freeze. The simulation catches up one day per tick.
 - [ ] Run `/civ build upgrade` on a building when the treasury is too low. Expected: a red message, no error in the log.
+
+## Railways plan 2: layer blocks
+
+Commit: c93aee0 (branch `railways`).
+
+- [ ] Run `/setblock ~ ~ ~ civilizations:ballast_layer[layers=5]`, then the same for `stone_brick_layer` and `grass_layer`. Expected: each block shows its texture (gravel, stone bricks, grass top with dirt sides) and is 5/16 of a block high.
+- [ ] Put a `grass_layer` in two different biomes (for example plains and swamp). Expected: the grass top has the colour of the biome.
+- [ ] Put a full stone block next to a 5-layer block. Expected: the side faces show no holes.
+- [ ] Set `layers=16`. Expected: the block looks like a full block, and the faces against full neighbours are hidden.
+- [ ] Break a layer block in survival. Expected: nothing drops.

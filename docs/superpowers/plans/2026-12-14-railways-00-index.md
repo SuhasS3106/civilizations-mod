@@ -31,6 +31,25 @@ The current train model work is not committed (`TrainEntity`, `TrainRenderer`, t
 | `0029-edge-reservation-and-line-train-limit.md` | 7 |
 | `0030-train-entities-mirror-train-state.md` | 8 |
 
+## Progress and rulings
+
+Plans 1, 2 and 3 are done on branch `railways` (commits ed48624, c93aee0 and d11f470). The plans were done inline, with a self-review and no fresh reviewer. Plans 4 to 8 are not started.
+
+The builder made these decisions where the plan was wrong or silent. Later plans must use them:
+
+- **Cross product sign.** Plan 1 expected `(1, 0, 0) × UP = (0, 0, -1)`. The correct result is `(0, 0, 1)`. When you face east, the right side is south (+z). Use this sign for the side offset in the voxelizer.
+- **Save test.** `SaveFileTest` only checks the save path. The rail network round trip is in `StateCodecsTest.fullState` (JSON and NBT).
+- **Codec load order.** `StateCodecs.STATE_RECORD` reads `rail` through `Codec.lazyInitialized`. `RailCodecs` uses `StateCodecs.POS` and `enumCodec`, so a direct reference makes a static initialization cycle with a null codec.
+- **Game test filter.** `-PgameTestFilter` takes the test id glob in snake case, for example `civilizations-gametest:station_rail*`. A class name finds no tests.
+- **Minecraft 26.2 names.** Entity types are in `EntityTypes` (`EntityTypes.ZOMBIE`, `EntityTypes.ITEM`). A block tint uses `BlockColorRegistry.register(List.of(BlockTintSources.grassBlock()), block)`.
+- **Full layer model.** `layers=16` uses the generated element model with cull faces on all sides. `cube_bottom_top` has no `tintindex`, so the grass top would be grey.
+- **Line ends.** `.gitattributes` keeps the generated blockstate and model files at LF. With `core.autocrlf=true`, a checkout on Windows would break `LayerModelGeneratorTest.generatedFilesMatch`.
+- **Throat curve handles.** The S-curve control points are at the real axis distance between the node and the port, divided by 3. At level 5 this is 40/3, as the plan says. Lower levels get a smoother curve.
+- **Station game tests.** Game tests share one world state. `StationRailGameTest` compares only the nodes and throat edges of its own village. It removes its villages and rail parts at the end.
+- **Growth site search.** `SiteSearch.find` has an overload with a `RailNetwork`. `SiteSearchTest.skipsASiteInAStationThroatArea` covers it.
+
+Open items from plans 1 to 3 are in `docs/issues.md` ("Open items from railways plans 1 to 3"). The check of the layer blocks in the game is in `docs/to-be-tested.md`.
+
 ## Shared rules for all plans
 
 - Java files contain no comments. Checkstyle fails the build on a comment. The ratchet in `config/checkstyle/comment-baseline.txt` must never increase.
