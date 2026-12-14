@@ -6,12 +6,16 @@ import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import io.github.suhass3106.civilizations.sim.rail.RailSpline;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 
 public final class RailVoxelizer {
@@ -32,9 +36,21 @@ public final class RailVoxelizer {
 	public static final int LANTERN_EVERY = 10;
 	public static final int PIER_EVERY = 12;
 	private static final double WALL_REACH = 2.5;
-	private static final double LANTERN_REACH = 0.5;
+	private static final double SNAP = 1e-6;
 
 	private RailVoxelizer() {
+	}
+
+	private record ColumnPos(int x, int z) {
+	}
+
+	private static Set<ColumnPos> lanternAnchors(RailSpline spline) {
+		Set<ColumnPos> anchors = new HashSet<>();
+		for (double s = LANTERN_EVERY; s < spline.length(); s += LANTERN_EVERY) {
+			Vec3d p = spline.sampleAt(s);
+			anchors.add(new ColumnPos((int) Math.floor(p.x() + SNAP), (int) Math.floor(p.z() + SNAP)));
+		}
+		return anchors;
 	}
 
 	public static String layer(String block, int layers) {
@@ -43,7 +59,7 @@ public final class RailVoxelizer {
 
 	public static VoxelResult stamp(RailEdge edge, ChunkKey chunk, double s0, double s1, RailTerrain terrain,
 			RailSettings settings) {
-		Plan plan = new Plan(terrain);
+		Plan plan = new Plan(terrain, lanternAnchors(edge.spline()));
 		for (Column column : RailColumns.of(edge.spline(), chunk, s0, s1, terrain)) {
 			plan.column(column, settings.maxPierHeight());
 			if (plan.blockedAt != null) {
@@ -138,12 +154,14 @@ public final class RailVoxelizer {
 
 	private static final class Plan {
 		private final RailTerrain terrain;
+		private final Set<ColumnPos> lanternColumns;
 		private final TreeMap<Integer, Slice> slices = new TreeMap<>();
 		private Slice slice;
 		Pos blockedAt;
 
-		Plan(RailTerrain terrain) {
+		Plan(RailTerrain terrain, Set<ColumnPos> lanternColumns) {
 			this.terrain = terrain;
+			this.lanternColumns = lanternColumns;
 		}
 
 		void column(Column column, int maxPierHeight) {
@@ -183,7 +201,7 @@ public final class RailVoxelizer {
 			switch (column.kind()) {
 				case TUNNEL -> {
 					place(Stage.DECO, new Pos(x, roof, z), BRICKS);
-					if (sliceIndex % LANTERN_EVERY == 0 && Math.abs(column.offset()) <= LANTERN_REACH) {
+					if (lanternColumns.contains(new ColumnPos(x, z))) {
 						place(Stage.DECO, new Pos(x, roof - 1, z), HANGING_LANTERN);
 					}
 				}

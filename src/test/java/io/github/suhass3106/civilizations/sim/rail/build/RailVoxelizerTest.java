@@ -8,11 +8,14 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
+import io.github.suhass3106.civilizations.sim.rail.ChunkSpan;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -173,6 +176,56 @@ class RailVoxelizerTest {
 			}
 			assertTrue(lastClear < firstBed);
 		}
+	}
+
+	@Test
+	void diagonalAndStraightTunnelsPlaceOneLanternPer10Blocks() {
+		RailEdge diagonal = new RailEdge(2, EdgeKind.MAIN, 1, 2,
+			List.of(CubicBezier3D.line(new Vec3d(0.5, 64.0, 0.5), new Vec3d(40.5, 64.0, 40.5))));
+		ChunkIndex.reindex(diagonal);
+		RailEdge straight = new RailEdge(3, EdgeKind.MAIN, 1, 2,
+			List.of(CubicBezier3D.line(new Vec3d(0.5, 64.0, 8.5), new Vec3d(55.5, 64.0, 8.5))));
+		ChunkIndex.reindex(straight);
+		assertOneLanternEvery10Blocks(diagonal, 5);
+		assertOneLanternEvery10Blocks(straight, 5);
+	}
+
+	private static void assertOneLanternEvery10Blocks(RailEdge edge, int expected) {
+		FakeRailTerrain terrain = FakeRailTerrain.flat(80);
+		List<Pos> lanterns = new ArrayList<>();
+		for (ChunkSpan span : edge.chunkIndex) {
+			VoxelResult result = RailVoxelizer.stamp(edge, span.chunk(), span.sMin() - 1, span.sMax(), terrain, SETTINGS);
+			result.items().stream()
+				.filter(i -> i.targetBlock().equals(RailVoxelizer.HANGING_LANTERN))
+				.map(WorkItem::pos)
+				.forEach(lanterns::add);
+		}
+		assertEquals(expected, lanterns.size(), "lanterns: " + lanterns);
+		assertEquals(expected, lanterns.stream().distinct().count(), "no doubles: " + lanterns);
+		List<Pos> sorted = lanterns.stream()
+			.sorted(java.util.Comparator.comparingDouble(p -> nearestS(edge.spline(), p)))
+			.toList();
+		for (int i = 0; i < expected; i++) {
+			double expectedS = (i + 1) * RailVoxelizer.LANTERN_EVERY;
+			double actualS = nearestS(edge.spline(), sorted.get(i));
+			assertTrue(Math.abs(actualS - expectedS) <= 1.0, "expected near " + expectedS + " got " + actualS);
+		}
+	}
+
+	private static double nearestS(RailSpline spline, Pos p) {
+		double cx = p.x() + 0.5;
+		double cz = p.z() + 0.5;
+		double bestS = 0;
+		double bestD = Double.MAX_VALUE;
+		for (double s = 0; s <= spline.length(); s += 0.25) {
+			Vec3d pt = spline.sampleAt(s);
+			double d = (pt.x() - cx) * (pt.x() - cx) + (pt.z() - cz) * (pt.z() - cz);
+			if (d < bestD) {
+				bestD = d;
+				bestS = s;
+			}
+		}
+		return bestS;
 	}
 
 	@Test
