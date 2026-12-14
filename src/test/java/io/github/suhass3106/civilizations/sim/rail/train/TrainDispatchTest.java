@@ -97,6 +97,14 @@ class TrainDispatchTest {
 	}
 
 	@Test
+	void stationBusyWhileATrainHoldsItsThroat() {
+		CivWorldState state = state(1, 1);
+		TrainState train = state.rail.train(buy(state)).orElseThrow();
+		TrainDispatch.tryDepart(state.rail, train);
+		assertTrue(RailRules.stationBusy(state.rail, TrainFixtures.B, STATION_B));
+	}
+
+	@Test
 	void noDeadlockWithTheLimitOver100000Ticks() {
 		CivWorldState two = state(2, 1);
 		TrainState first = two.rail.train(buy(two)).orElseThrow();

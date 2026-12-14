@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -16,6 +17,9 @@ import io.github.suhass3106.civilizations.realm.BuildActions;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
+import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainDispatch;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.growth.GrowthService;
 import io.github.suhass3106.civilizations.network.CivPayloads;
@@ -111,7 +115,59 @@ public final class CivCommands {
 			.then(Commands.literal("cancel").then(Commands.argument("edge", IntegerArgumentType.integer(1))
 				.executes(CivCommands::cancelLine)))
 			.then(Commands.literal("resume").then(Commands.argument("edge", IntegerArgumentType.integer(1))
-				.executes(CivCommands::resumeLine)));
+				.executes(CivCommands::resumeLine)))
+			.then(Commands.literal("train")
+				.then(Commands.literal("list").executes(context -> reply(context.getSource(),
+					trainList(CivServer.get(context.getSource().getServer())))))
+				.then(Commands.literal("buy").then(Commands.argument("edge", IntegerArgumentType.integer(1))
+					.then(Commands.argument("cars", StringArgumentType.greedyString())
+						.executes(context -> onVillage(context, false, CivCommands::buyTrain)))))
+				.then(Commands.literal("order").then(Commands.argument("train", IntegerArgumentType.integer(1))
+					.then(Commands.argument("item", IdentifierArgument.id())
+						.then(Commands.argument("count", LongArgumentType.longArg(0))
+							.executes(CivCommands::orderGoods))))));
+	}
+
+	private static Component trainList(CivServer civ) {
+		List<String> lines = new ArrayList<>();
+		for (TrainState train : civ.state().rail.trains) {
+			lines.add("#" + train.id + " line " + train.mainEdgeId + " " + train.phase + " at node " + train.atNode
+				+ " food " + train.food + " cargo " + train.cargo + " passengers " + train.passengers.size()
+				+ " orders " + train.orders);
+		}
+		return Component.literal(lines.isEmpty() ? "no trains" : String.join("\n", lines));
+	}
+
+	private static Component buyTrain(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
+		requireRuled(village);
+		List<CarKind> cars;
+		try {
+			cars = TrainDispatch.parseCars(StringArgumentType.getString(context, "cars"));
+		} catch (IllegalArgumentException e) {
+			throw new Refusal(Component.literal(e.getMessage()));
+		}
+		return switch (TrainDispatch.buy(civ.state(), village.id, IntegerArgumentType.getInteger(context, "edge"), cars)) {
+			case TrainDispatch.Refused refused -> throw new Refusal(Component.literal(refused.reason()));
+			case TrainDispatch.Bought bought -> Component.literal("Train #" + bought.trainId() + " bought");
+		};
+	}
+
+	private static int orderGoods(CommandContext<CommandSourceStack> context) {
+		CivServer civ = CivServer.get(context.getSource().getServer());
+		Optional<TrainState> train = civ.state().rail.train(IntegerArgumentType.getInteger(context, "train"));
+		if (train.isEmpty()) {
+			context.getSource().sendFailure(Component.literal("No such train"));
+			return 0;
+		}
+		String item = IdentifierArgument.getId(context, "item").toString();
+		long count = LongArgumentType.getLong(context, "count");
+		if (count == 0) {
+			train.get().orders.remove(item);
+		} else {
+			train.get().orders.put(item, count);
+		}
+		civ.markDirty();
+		return reply(context.getSource(), Component.literal("Train #" + train.get().id + " carries " + count + " " + item));
 	}
 
 	private static int resumeLine(CommandContext<CommandSourceStack> context) {

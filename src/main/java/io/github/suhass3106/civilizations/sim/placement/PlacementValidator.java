@@ -23,7 +23,8 @@ public final class PlacementValidator {
 		NOT_UPGRADABLE,
 		BUSY,
 		OTHER_VILLAGE,
-		RAIL_RESERVED
+		RAIL_RESERVED,
+		STATION_BUSY
 	}
 
 	private PlacementValidator() {

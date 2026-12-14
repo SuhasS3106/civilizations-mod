@@ -125,6 +125,7 @@ public final class PlacementService {
 			case BUSY -> "a job already works on this building";
 			case OTHER_VILLAGE -> "the site overlaps another village";
 			case RAIL_RESERVED -> "the site is too close to the tracks of a train station";
+			case STATION_BUSY -> "a train is at this station";
 		};
 	}
 

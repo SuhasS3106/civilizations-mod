@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.construction.PlacementService;
 import io.github.suhass3106.civilizations.construction.WorldRoads;
 import io.github.suhass3106.civilizations.construction.WorldTerrain;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
+import io.github.suhass3106.civilizations.sim.rail.train.RailRules;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
@@ -70,6 +71,9 @@ public final class BuildActions {
 		if (!loaded(level, to.get().footprint(), buffer) || !scanAreaLoaded(level, village)) {
 			return fail("civilizations.message.site_not_loaded");
 		}
+		if (RailRules.stationBusy(civ.state().rail, village.id, building.id())) {
+			return invalid(Invalid.STATION_BUSY);
+		}
 		ConstructionOrders.Result result = ConstructionOrders.upgrade(village, building, definition.get(), from.get(),
 			to.get(), new WorldTerrain(level), civ.roads().network(level, village), civ.state().villages,
 			civ.config());
@@ -86,6 +90,9 @@ public final class BuildActions {
 		int buffer = civ.definitions().get(building.definitionId()).map(BuildingDefinition::buffer).orElse(0);
 		if (!loaded(level, building.footprint(), buffer)) {
 			return fail("civilizations.message.site_not_loaded");
+		}
+		if (RailRules.stationBusy(civ.state().rail, village.id, building.id())) {
+			return invalid(Invalid.STATION_BUSY);
 		}
 		ConstructionOrders.Result result = ConstructionOrders.demolish(village, building,
 			PlacementService.blocksOf(level, village, building), civ.config());
