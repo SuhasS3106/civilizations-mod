@@ -34,4 +34,15 @@ class StockpileTest {
 		assertEquals(0, s.add("minecraft:dirt", -4));
 		assertEquals(0, s.total());
 	}
+
+	@Test
+	void removeTakesAtMostTheCount() {
+		Stockpile s = new Stockpile(100);
+		s.add("minecraft:dirt", 10);
+		assertEquals(4, s.remove("minecraft:dirt", 4));
+		assertEquals(6, s.remove("minecraft:dirt", 50));
+		assertEquals(0, s.remove("minecraft:dirt", 1));
+		assertEquals(0, s.remove("minecraft:stone", -3));
+		assertEquals(0, s.total());
+	}
 }
