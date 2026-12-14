@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.client.realm.ClientRealm;
 import io.github.suhass3106.civilizations.client.placement.PlacementHud;
 import io.github.suhass3106.civilizations.client.placement.PlacementSession;
 import io.github.suhass3106.civilizations.client.train.TrainRenderer;
+import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.generated.TrainModel;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementEnd;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementStart;
@@ -31,6 +32,8 @@ public final class CivilizationsClient implements ClientModInitializer {
 		BlockColorRegistry.register(List.of(BlockTintSources.grassBlock()), CivBlocks.GRASS_LAYER);
 		ClientRealm.register();
 		ModelLayerRegistry.registerModelLayer(TrainRenderer.LAYER, TrainModel::createBodyLayer);
+		ModelLayerRegistry.registerModelLayer(TrainRenderer.COACH_BOX, () -> TrainRenderer.box(CarKind.COACH));
+		ModelLayerRegistry.registerModelLayer(TrainRenderer.WAGON_BOX, () -> TrainRenderer.box(CarKind.WAGON));
 		EntityRendererRegistry.register(CivEntities.CITIZEN, VillagerRenderer::new);
 		EntityRendererRegistry.register(CivEntities.TRAIN, TrainRenderer::new);
 		PlacementSession session = PlacementSession.get();

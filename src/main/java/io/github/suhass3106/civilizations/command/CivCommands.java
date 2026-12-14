@@ -12,7 +12,6 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.datafixers.util.Either;
-import io.github.suhass3106.civilizations.citizen.CivEntities;
 import io.github.suhass3106.civilizations.rail.RailRoutePlanner;
 import io.github.suhass3106.civilizations.realm.BuildActions;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
@@ -30,15 +29,11 @@ import io.github.suhass3106.civilizations.network.RealmPayloads;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
-import io.github.suhass3106.civilizations.train.TrainEntity;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.JobAssigner;
@@ -104,7 +99,6 @@ public final class CivCommands {
 			.then(approval())
 			.then(growth())
 			.then(rail())
-			.then(train())
 			.then(debug()));
 	}
 
@@ -225,57 +219,6 @@ public final class CivCommands {
 		RailOrders.cancel(civ.state(), IntegerArgumentType.getInteger(context, "edge"));
 		civ.markDirty();
 		return reply(context.getSource(), Component.literal("Line cancelled"));
-	}
-
-	private static LiteralArgumentBuilder<CommandSourceStack> train() {
-		LiteralArgumentBuilder<CommandSourceStack> state = Commands.literal("state")
-			.then(Commands.literal("auto").executes(context -> setNearbyTrainState(context, null)));
-		for (TrainEntity.State value : TrainEntity.State.values()) {
-			state.then(Commands.literal(value.name().toLowerCase(Locale.ROOT))
-				.executes(context -> setNearbyTrainState(context, value)));
-		}
-		return Commands.literal("train")
-			.then(Commands.literal("spawn").executes(CivCommands::spawnTrain))
-			.then(state);
-	}
-
-	private static int spawnTrain(CommandContext<CommandSourceStack> context) {
-		CommandSourceStack source = context.getSource();
-		ServerLevel level = source.getLevel();
-		TrainEntity train = CivEntities.TRAIN.create(level, EntitySpawnReason.COMMAND);
-		if (train == null) {
-			return fail(source, Component.translatable("civilizations.command.train_spawn_failed"));
-		}
-		Vec3 pos = source.getPosition();
-		float yaw = source.getRotation().y;
-		train.snapTo(pos, yaw, 0.0F);
-		train.setYBodyRot(yaw);
-		train.setYHeadRot(yaw);
-		train.setPersistenceRequired();
-		level.addFreshEntity(train);
-		return reply(source, Component.translatable("civilizations.command.train_spawned",
-			String.format(Locale.ROOT, "%.1f", pos.x),
-			String.format(Locale.ROOT, "%.1f", pos.y),
-			String.format(Locale.ROOT, "%.1f", pos.z)));
-	}
-
-	private static int setNearbyTrainState(CommandContext<CommandSourceStack> context, TrainEntity.State state) {
-		CommandSourceStack source = context.getSource();
-		ServerLevel level = source.getLevel();
-		AABB area = AABB.ofSize(source.getPosition(), 128.0, 128.0, 128.0);
-		List<TrainEntity> trains = level.getEntitiesOfClass(TrainEntity.class, area);
-		if (trains.isEmpty()) {
-			return fail(source, Component.translatable("civilizations.command.no_train_nearby"));
-		}
-		for (TrainEntity train : trains) {
-			if (state == null) {
-				train.clearAnimationOverride();
-			} else {
-				train.forceAnimationState(state);
-			}
-		}
-		String stateName = state == null ? "auto" : state.name().toLowerCase(Locale.ROOT);
-		return reply(source, Component.translatable("civilizations.command.train_state", trains.size(), stateName));
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> growth() {
