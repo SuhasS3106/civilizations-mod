@@ -77,6 +77,7 @@ public final class RailOrders {
 		payment.pay(owner.get());
 		edge.cost = cost;
 		edge.setSegments(fit.segments());
+		edge.bridges = fit.bridges();
 		ChunkIndex.reindex(edge);
 		edge.status = EdgeStatus.BUILDING;
 		RailProgress.assign(owner.get(), edge, settings);
@@ -118,7 +119,8 @@ public final class RailOrders {
 	public static long cost(FitResult fit, RailSettings settings) {
 		double total = fit.length() * settings.coinsPerBlock()
 			+ fit.earthwork() * settings.coinsPerEarthworkBlock()
-			+ fit.bridgeLength() * settings.coinsPerBridgeBlock();
+			+ fit.bridgeLength() * settings.coinsPerBridgeBlock()
+			+ fit.cantileverLength() * settings.coinsPerCantileverBlock();
 		return (long) Math.ceil(total - ROUNDING_SLACK);
 	}
 

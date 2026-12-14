@@ -206,6 +206,22 @@ class RailOrdersTest {
 	}
 
 	@Test
+	void costFormulaAddsCantileverBlocks() {
+		FitResult base = fit(100, 30, 10);
+		FitResult withCantilever = new FitResult(base.segments(), 30, 10, 20, List.of());
+		assertEquals(2 * 100 + 30 + 4 * 10 + 4 * 20, RailOrders.cost(withCantilever, SETTINGS));
+	}
+
+	@Test
+	void plannedEdgeKeepsTheSpans() {
+		int id = order();
+		List<BridgeSpan> spans = List.of(span(10, 40));
+		FitResult base = fit(100, 0, 0);
+		RailOrders.planned(state, id, new FitResult(base.segments(), 0, 0, 0, spans), SETTINGS);
+		assertEquals(spans, state.rail.edge(id).orElseThrow().bridges);
+	}
+
+	@Test
 	void costFormula() {
 		assertEquals(2 * 100 + 30 + 4 * 10, RailOrders.cost(fit(100, 30, 10), SETTINGS));
 	}

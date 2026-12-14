@@ -64,7 +64,7 @@ public final class ConfigMapping {
 		return new RailSettings(c.maxRouteLength(), c.maxSearchNodes(), c.coinsPerBlock(), c.coinsPerEarthworkBlock(),
 			c.coinsPerBridgeBlock(), c.labourPerBlock(), c.buildersPerEdge(), c.maxPierHeight(), c.maxSpeed(),
 			c.acceleration(), c.deceleration(), c.dwellTicks(), c.bellTicks(), c.itemsPerDwellTick(), c.wagonItems(),
-			c.wagonFood(), c.coachSeats());
+			c.wagonFood(), c.coachSeats(), c.cantileverMinLength(), c.coinsPerCantileverBlock());
 	}
 
 	public static ReputationAmounts reputationAmounts(CivConfig c) {
