@@ -63,7 +63,8 @@ public final class RailConstructionService {
 				ChunkIndex.reindex(edge);
 				changed = true;
 			}
-			if (edge.status == EdgeStatus.BUILDING || edge.status == EdgeStatus.ACTIVE) {
+			if (edge.status == EdgeStatus.BUILDING || edge.status == EdgeStatus.ACTIVE
+					|| edge.status == EdgeStatus.ABANDONED) {
 				changed |= stamp(server, civ, level, terrain, edge);
 				repair(civ, level, terrain, edge, loadedNow);
 			} else if (edge.status == EdgeStatus.BLOCKED) {

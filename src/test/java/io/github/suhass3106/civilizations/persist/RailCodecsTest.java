@@ -7,8 +7,14 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
+import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
+import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailNetworkTest;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.List;
 import net.minecraft.nbt.NbtOps;
 import org.junit.jupiter.api.Test;
 
@@ -32,6 +38,18 @@ class RailCodecsTest {
 	void networkRoundTripsInNbt() {
 		RailNetwork n = RailNetworkTest.sample();
 		assertEquals(n, roundTrip(NbtOps.INSTANCE, n));
+	}
+
+	@Test
+	void abandonedStatusRoundTrips() {
+		RailNetwork n = new RailNetwork();
+		RailEdge edge = new RailEdge(n.newId(), EdgeKind.MAIN, 1, 2,
+			List.of(CubicBezier3D.line(new Vec3d(0, 64, 0), new Vec3d(20, 64, 0))));
+		edge.status = EdgeStatus.ABANDONED;
+		edge.builtDistance = 20;
+		n.edges.add(edge);
+		assertEquals(EdgeStatus.ABANDONED, roundTrip(JsonOps.INSTANCE, n).edges.get(0).status);
+		assertEquals(EdgeStatus.ABANDONED, roundTrip(NbtOps.INSTANCE, n).edges.get(0).status);
 	}
 
 	@Test

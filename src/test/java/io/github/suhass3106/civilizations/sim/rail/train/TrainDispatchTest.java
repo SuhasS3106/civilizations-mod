@@ -13,6 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.RouteChain;
 import java.util.List;
@@ -21,6 +23,16 @@ import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 
 class TrainDispatchTest {
+	@Test
+	void buyRefusesAbandonedEdge() {
+		CivWorldState state = state(1, 1);
+		RailEdge edge = main(state);
+		edge.status = EdgeStatus.ABANDONED;
+		assertInstanceOf(TrainDispatch.Refused.class,
+			TrainDispatch.buy(state, TrainFixtures.A, edge.id, List.of(CarKind.LOCOMOTIVE)));
+		assertTrue(state.rail.trains.isEmpty());
+	}
+
 	@Test
 	void lineLimitRefusesTheSecondTrain() {
 		CivWorldState state = state(1, 1);

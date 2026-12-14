@@ -13,6 +13,15 @@ import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
+import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
+import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
+import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
+import io.github.suhass3106.civilizations.sim.rail.RailNode;
+import io.github.suhass3106.civilizations.sim.rail.RailOrders;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.village.VillagerConversion;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.Comparator;
@@ -526,6 +535,37 @@ public final class CivCommandsGameTest {
 			context.assertTrue(thrown, "the command is not available");
 			context.assertTrue(village.status == Village.Status.UNCLAIMED, "the village is still unclaimed");
 		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void buyTrainOnAbandonedEdgeIsRefused(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		Village village = villageAtCentre(context, FIRST_ID + 16);
+		RailNetwork rail = civ(context).state().rail;
+		RailNode from = new RailNode(rail.newId(), new Vec3d(0, 64, 0), CardinalDir.EAST, village.id, 1);
+		RailNode to = new RailNode(rail.newId(), new Vec3d(40, 64, 0), CardinalDir.WEST, village.id, 2);
+		RailEdge edge = new RailEdge(rail.newId(), EdgeKind.MAIN, from.id(), to.id(),
+			List.of(CubicBezier3D.line(from.position(), to.position())));
+		edge.ownerVillageId = village.id;
+		edge.status = EdgeStatus.BUILDING;
+		edge.builtDistance = 20;
+		rail.nodes.add(from);
+		rail.nodes.add(to);
+		rail.edges.add(edge);
+		try {
+			run(context, gamemaster(player), "civ crown " + village.id);
+			RailOrders.cancel(civ(context).state(), edge.id);
+			context.assertValueEqual(edge.status, EdgeStatus.ABANDONED, "abandoned status");
+			int result = run(context, gamemaster(player), "civ rail train buy " + edge.id + " L");
+			context.assertValueEqual(result, 0, "buy train refused");
+			context.assertTrue(rail.trains.stream().noneMatch(t -> t.mainEdgeId == edge.id), "no train bought");
+		} finally {
+			rail.edges.remove(edge);
+			rail.nodes.remove(from);
+			rail.nodes.remove(to);
 			forget(context, village);
 		}
 		context.succeed();

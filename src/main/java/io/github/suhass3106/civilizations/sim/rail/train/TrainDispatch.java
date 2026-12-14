@@ -57,7 +57,7 @@ public final class TrainDispatch {
 
 	public static boolean tryDepart(RailNetwork network, TrainState train) {
 		Optional<RailEdge> main = network.edge(train.mainEdgeId);
-		if (main.isEmpty() || network.edgeHolder.containsKey(main.get().id)) {
+		if (main.isEmpty() || main.get().status != EdgeStatus.ACTIVE || network.edgeHolder.containsKey(main.get().id)) {
 			return false;
 		}
 		Optional<RailEdge> destination = RailRules.freePlatform(network, otherNode(main.get(), train.atNode));

@@ -105,6 +105,7 @@
 	"civilizations.rail.status.building": "Building",
 	"civilizations.rail.status.blocked": "Blocked",
 	"civilizations.rail.status.active": "Open",
+	"civilizations.rail.status.abandoned": "Abandoned",
 	"civilizations.rail.status.failed": "Failed",
 	"civilizations.rail.phase.docked": "at the platform",
 	"civilizations.rail.phase.departing": "departing",

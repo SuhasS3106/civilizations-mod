@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.ui.view;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
+import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import java.util.Comparator;
@@ -24,7 +25,7 @@ public final class RailLines {
 			.orElse(Set.of(villageId));
 		Map<Integer, String> names = state.villages.stream().collect(Collectors.toMap(v -> v.id, v -> v.name));
 		List<ViewPart.LineRow> rows = state.rail.edges.stream()
-			.filter(e -> e.kind == EdgeKind.MAIN && realm.contains(e.ownerVillageId))
+			.filter(e -> e.kind == EdgeKind.MAIN && e.status != EdgeStatus.ABANDONED && realm.contains(e.ownerVillageId))
 			.sorted(Comparator.comparingInt(e -> e.id))
 			.map(e -> row(state, e, names))
 			.toList();

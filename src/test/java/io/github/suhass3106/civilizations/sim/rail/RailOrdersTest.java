@@ -167,10 +167,14 @@ class RailOrdersTest {
 		edge.builtDistance = 40;
 		long before = village(1).treasury.balance();
 		RailOrders.cancel(state, id);
+		assertEquals(EdgeStatus.ABANDONED, edge.status);
 		assertEquals(RailEdge.NONE, edge.ownerVillageId);
 		assertEquals(40, edge.length(), 1e-6);
 		assertEquals(40, edge.builtDistance, 1e-6);
 		assertEquals(before, village(1).treasury.balance());
+		RailOrders.cancel(state, id);
+		assertTrue(state.rail.edge(id).isPresent());
+		assertEquals(EdgeStatus.ABANDONED, state.rail.edge(id).orElseThrow().status);
 	}
 
 	@Test
