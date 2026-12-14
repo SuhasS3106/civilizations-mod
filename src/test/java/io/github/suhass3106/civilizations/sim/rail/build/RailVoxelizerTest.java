@@ -1,0 +1,192 @@
+package io.github.suhass3106.civilizations.sim.rail.build;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.construction.WorkItem;
+import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
+import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
+import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.Test;
+
+class RailVoxelizerTest {
+	private static final ChunkKey ORIGIN = new ChunkKey(0, 0);
+	private static final RailSettings SETTINGS = RailSettings.defaults();
+
+	private static RailEdge alongX(double y) {
+		return new RailEdge(1, EdgeKind.MAIN, 1, 2,
+			List.of(CubicBezier3D.line(new Vec3d(-40, y, 8.5), new Vec3d(60, y, 8.5))));
+	}
+
+	private static Map<Pos, String> placed(List<WorkItem> items) {
+		return items.stream()
+			.filter(i -> i.kind() == WorkKind.PLACE)
+			.collect(Collectors.toMap(WorkItem::pos, WorkItem::targetBlock, (a, b) -> b));
+	}
+
+	private static VoxelResult stamp(RailEdge edge, FakeRailTerrain terrain) {
+		return RailVoxelizer.stamp(edge, ORIGIN, 0, 200, terrain, SETTINGS);
+	}
+
+	@Test
+	void atGradeGivesBallastBedWithTheRightLayers() {
+		VoxelResult result = stamp(alongX(64.30), FakeRailTerrain.flat(64));
+		Map<Pos, String> placed = placed(result.items());
+		assertEquals("civilizations:ballast_layer[layers=4]", placed.get(new Pos(5, 64, 8)));
+		assertEquals("civilizations:ballast_layer[layers=16]", placed.get(new Pos(5, 63, 8)));
+		assertEquals(Optional.empty(), result.blockedAt());
+	}
+
+	@Test
+	void integerBedTopUsesAFullLayer() {
+		Map<Pos, String> placed = placed(stamp(alongX(64.0), FakeRailTerrain.flat(64)).items());
+		assertEquals("civilizations:ballast_layer[layers=16]", placed.get(new Pos(5, 63, 8)));
+		assertFalse(placed.containsKey(new Pos(5, 64, 8)));
+	}
+
+	@Test
+	void tunnelHasLiningAndALanternEvery10Blocks() {
+		RailEdge edge = alongX(64.0);
+		Map<Pos, String> placed = placed(stamp(edge, FakeRailTerrain.flat(80)).items());
+		assertEquals(RailVoxelizer.BRICKS, placed.get(new Pos(5, 68, 8)));
+		assertTrue(placed.containsKey(new Pos(5, 65, 10)));
+		assertTrue(placed.containsKey(new Pos(5, 65, 6)));
+		long lanterns = placed.values().stream().filter(RailVoxelizer.HANGING_LANTERN::equals).count();
+		assertTrue(lanterns >= 1 && lanterns <= 2, "lanterns " + lanterns);
+		Pos lantern = placed.entrySet().stream()
+			.filter(e -> e.getValue().equals(RailVoxelizer.HANGING_LANTERN))
+			.map(Map.Entry::getKey)
+			.findFirst()
+			.orElseThrow();
+		double s = lantern.x() + 0.5 + 40;
+		assertEquals(0, Math.floorMod((int) Math.floor(s), RailVoxelizer.LANTERN_EVERY));
+		assertTrue(placed.containsValue(RailVoxelizer.LOG));
+	}
+
+	@Test
+	void bridgeHasAPierEvery12Blocks() {
+		Map<Pos, String> placed = placed(stamp(alongX(64.0), FakeRailTerrain.flat(54)).items());
+		List<Integer> pierXs = placed.entrySet().stream()
+			.filter(e -> e.getKey().y() == 54 && e.getValue().equals(RailVoxelizer.BRICKS))
+			.map(e -> e.getKey().x())
+			.distinct()
+			.sorted()
+			.toList();
+		assertFalse(pierXs.isEmpty());
+		for (int x : pierXs) {
+			assertEquals(0, Math.floorMod(x + 40, RailVoxelizer.PIER_EVERY));
+		}
+		assertTrue(placed.containsValue(RailVoxelizer.WALL));
+	}
+
+	@Test
+	void deepGapStopsThePierAndAddsAnArch() {
+		VoxelResult result = stamp(alongX(64.0), FakeRailTerrain.flat(4));
+		assertEquals(Optional.empty(), result.blockedAt());
+		Map<Pos, String> placed = placed(result.items());
+		int pierX = placed.keySet().stream()
+			.filter(p -> p.y() == 62 && placed.get(p).equals(RailVoxelizer.BRICKS) && p.z() == 8)
+			.mapToInt(Pos::x)
+			.findFirst()
+			.orElseThrow();
+		long pierBlocks = placed.entrySet().stream()
+			.filter(e -> e.getKey().x() == pierX && e.getKey().z() == 8 && e.getKey().y() <= 62
+				&& e.getValue().equals(RailVoxelizer.BRICKS))
+			.count();
+		assertEquals(SETTINGS.maxPierHeight(), pierBlocks);
+		assertTrue(placed.containsValue(RailVoxelizer.ARCH));
+	}
+
+	@Test
+	void gravelAboveTheClearanceIsLined() {
+		FakeRailTerrain terrain = FakeRailTerrain.flat(64);
+		Pos gravel = new Pos(5, 68, 8);
+		terrain.blocks.put(gravel, "minecraft:gravel");
+		Map<Pos, String> placed = placed(stamp(alongX(64.0), terrain).items());
+		assertEquals(RailVoxelizer.BRICKS, placed.get(gravel));
+	}
+
+	@Test
+	void waterBesideTheClearanceIsLined() {
+		FakeRailTerrain terrain = FakeRailTerrain.flat(64);
+		Pos water = new Pos(5, 65, 10);
+		terrain.blocks.put(water, FakeRailTerrain.WATER);
+		Map<Pos, String> placed = placed(stamp(alongX(64.0), terrain).items());
+		assertEquals(RailVoxelizer.BRICKS, placed.get(water));
+	}
+
+	@Test
+	void chestBlocksAndIsNotRemoved() {
+		FakeRailTerrain terrain = FakeRailTerrain.flat(64);
+		Pos chest = new Pos(5, 65, 8);
+		terrain.blocks.put(chest, "minecraft:chest[facing=north]");
+		VoxelResult result = stamp(alongX(64.0), terrain);
+		assertEquals(Optional.of(chest), result.blockedAt());
+		assertTrue(result.items().isEmpty());
+	}
+
+	@Test
+	void bedOnlyGivesOnlyRailBedBlocks() {
+		List<WorkItem> items = RailVoxelizer.bedOnly(alongX(64.30), ORIGIN, 0, 200, FakeRailTerrain.flat(70));
+		assertFalse(items.isEmpty());
+		assertTrue(items.stream().allMatch(i -> i.kind() == WorkKind.PLACE
+			&& (i.targetBlock().startsWith(RailVoxelizer.BALLAST) || i.targetBlock().startsWith(RailVoxelizer.BRICK_LAYER))));
+	}
+
+	@Test
+	void removeBedClearsOnlyBedBlocks() {
+		FakeRailTerrain terrain = FakeRailTerrain.flat(64);
+		Pos bed = new Pos(5, 64, 8);
+		terrain.blocks.put(bed, "civilizations:ballast_layer[layers=4]");
+		List<WorkItem> items = RailVoxelizer.removeBed(alongX(64.30), ORIGIN, 0, 200, terrain);
+		assertEquals(List.of(bed), items.stream().map(WorkItem::pos).toList());
+		assertEquals(WorkKind.CLEAR, items.get(0).kind());
+	}
+
+	@Test
+	void clearingComesBeforeTheBedInASlice() {
+		List<WorkItem> items = stamp(alongX(64.3), FakeRailTerrain.flat(67)).items();
+		Map<Integer, List<WorkItem>> bySlice = items.stream()
+			.collect(Collectors.groupingBy(i -> i.pos().x(), Collectors.toList()));
+		for (List<WorkItem> slice : bySlice.values()) {
+			int lastClear = -1;
+			int firstBed = Integer.MAX_VALUE;
+			for (int i = 0; i < slice.size(); i++) {
+				WorkItem item = slice.get(i);
+				if (item.kind() == WorkKind.CLEAR) {
+					lastClear = i;
+				}
+				if (item.targetBlock().startsWith(RailVoxelizer.BALLAST)) {
+					firstBed = Math.min(firstBed, i);
+				}
+			}
+			assertTrue(lastClear < firstBed);
+		}
+	}
+
+	@Test
+	void cuttingGetsGrassOnTheSlope() {
+		Map<Pos, String> placed = placed(stamp(alongX(64.0), FakeRailTerrain.flat(67)).items());
+		assertTrue(placed.values().stream().anyMatch(b -> b.startsWith(RailVoxelizer.GRASS)));
+	}
+
+	@Test
+	void embankmentFillsBelowTheBed() {
+		Map<Pos, String> placed = placed(stamp(alongX(64.0), FakeRailTerrain.flat(61)).items());
+		assertEquals(RailVoxelizer.STONE, placed.get(new Pos(5, 61, 8)));
+		assertTrue(placed.containsValue(RailVoxelizer.DIRT));
+		Function<Integer, String> at = y -> placed.get(new Pos(5, y, 8));
+		assertEquals("civilizations:ballast_layer[layers=16]", at.apply(63));
+	}
+}

@@ -13,12 +13,13 @@ public final class RailColumns {
 	public static final int TUNNEL_GAP = 6;
 	public static final int BRIDGE_GAP = 4;
 	private static final double SAMPLE_STEP = 0.25;
+	private static final double SNAP = 1e-6;
 
 	private RailColumns() {
 	}
 
 	public static double bedTop(double trackY) {
-		return Math.floor(16 * trackY) / 16;
+		return Math.floor(16 * trackY + SNAP) / 16;
 	}
 
 	public static ColumnCase kind(double gap, boolean water) {
