@@ -14,15 +14,16 @@
 
 ## Open items from railways plans 1 to 3
 
-- **Roads in the throat area:** The spec says that no building and no road can be in the throat area of a station. Placement and the growth site search refuse a building there (`RailReservations`). Road building does not check the reserve yet. (plan 4 or later)
-- **Own reserve of a new station:** When a player places a new station, the mod does not check if buildings are already in the throat area that the station will reserve. The reserve is made later by `StationRail.reconcile`. Decide if the placement must refuse such a site. (any)
+- **Roads in the throat area:** Closed. `WorldRoads` skips columns in `RailNetwork.reservedByNode` so reserved throat columns stay off the road network.
+- **Own reserve of a new station:** Closed. `PlacementValidator.validateThroat` and `PlacementService` refuse a new `train_station` when its level 5 throat area overlaps an existing building footprint or another station throat reserve.
 - **Edge with no segments:** `RailEdge.spline()` throws when an edge has no segments. The codec allows an empty `segments` list, so only a broken save can give this. Decide if the codec must refuse it. (any)
 - **Layer blocks in the game:** Plan 2 step 6 (look at the blocks in the game, with a screenshot) is not done. See `docs/to-be-tested.md`.
 
 ## Open items from railways plan 4
 
-- **Cost on the edge:** The mod does not save the cost of a line. `/civ rail edges` shows the length. The cost is in the chronicle of the village. (plan 6 or later)
-- **Several lines at one node:** `RailClosedCells` closes the cells near all existing edges, including the cells near the node of the new line. A second line from a node that already has a main line can fail with "no land route". (plan 5 or later)
+- **Cost on the edge:** Closed. `RailEdge.cost` saves the cost with `optionalFieldOf("cost", 0)`, `RailOrders.planned` sets it, and `RailSection` shows it in the Railways tab.
+- **Several lines at one node:** Closed. `RailClosedCells` opens the 16-block lead-out cells of an existing edge at a shared end node while it keeps all other edge cells closed.
+- **Old dead ACTIVE edges:** Old saves with dead track from cancelled lines keep status `ACTIVE` and no owner. New cancellations set `EdgeStatus.ABANDONED`, and old dead edges are not migrated.
 - **Chunk index after cancel:** Closed in plan 5. `ChunkIndex.reindex` runs in `RailOrders.cancel`.
 - **Chunk index after planning:** Closed in plan 5. `ChunkIndex.reindex` runs in `RailOrders.planned`.
 - **Fitter in tight bays:** `RailSplineFitter` can return no curve when a route must turn sharply around an ocean bay. The edge then becomes `FAILED` with the reason "no curve fits the route". A smoothing step for the knots can fix this.
@@ -34,14 +35,14 @@
 - **Frontier claims test:** No game test checks that rail builder bodies claim the items of the frontier bucket near a player (`RailBuilderDispatch`). The check is in `docs/to-be-tested.md`.
 - **Body far from the camp:** A rail builder body that is more than 64 blocks from its camp disappears and appears again at the camp after the respawn delay. A builder body that is more than 64 blocks outside the build radius of its village also disappears. This can surprise a player who leads a builder away.
 - **Camp in an unloaded chunk:** `RailCamps.spot` gives the raw curve point when its chunk is not loaded. The body then waits until the chunk is loaded.
-- **Small stamp windows:** The voxelizer runs for each new window of built distance. With slow builders this is about one small window for each entry every 20 ticks. Measure the cost on a long line.
-- **Lantern on a diagonal tunnel:** A tunnel lantern goes in a column with an offset of at most 0.5. A diagonal tunnel can have no such column in a slice, so that slice gets no lantern.
+- **Small stamp windows:** Measured on a 1,000-block line with one builder (0.25 blocks per 20-tick step) and no player near: 4,127 calls to `RailVoxelizer.stamp`, mean 0.0327 ms per call (max 0.8725 ms), 134.93 ms total across the whole build.
+- **Lantern on a diagonal tunnel:** Closed. `RailVoxelizer` sets lantern anchors at `s = 10, 20, 30, ...` and snaps each anchor to its nearest column.
 
 ## Open items from railways plan 6
 
-- **No frustum culling:** `RailTrackRenderer` culls track windows by distance only. Windows behind the camera are still submitted. Add a frustum check if the frame time is high.
+- **No frustum culling:** Closed. `RailTrackRenderer` tests each window bounding box against `cameraRenderState.cullFrustum` before it submits the mesh.
 - **No join game test:** No game test checks that a player who joins gets all edges. The check is in `docs/to-be-tested.md`.
-- **Light per window:** A window of 32 blocks uses the light of its centre. A track that goes into a tunnel can show the wrong light near the tunnel mouth.
+- **Light per window:** Closed. `RailTrackMesh` groups each 32-block window into 1-block slices, and `RailTrackRenderer` reads world light per slice at submit time (ADR 0030).
 
 ## Open items from railways plan 7
 
