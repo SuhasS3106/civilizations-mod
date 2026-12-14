@@ -11,6 +11,11 @@ public record Pos(int x, int y, int z) {
 		return List.of(offset(1, 0, 0), offset(-1, 0, 0), offset(0, 0, 1), offset(0, 0, -1));
 	}
 
+	public List<Pos> neighbours6() {
+		return List.of(
+			offset(1, 0, 0), offset(-1, 0, 0), offset(0, 1, 0), offset(0, -1, 0), offset(0, 0, 1), offset(0, 0, -1));
+	}
+
 	public double horizontalDistance(Pos other) {
 		double dx = x - other.x;
 		double dz = z - other.z;
