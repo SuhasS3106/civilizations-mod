@@ -23,7 +23,7 @@ public final class BuildTaskGoal extends Goal {
 	private int sinceSwing;
 	private int recheckCooldown;
 	private WorkItem current;
-	private BlockPos placingAt;
+	private ScaffoldingSupport.PlacementTarget activeColumn;
 
 	public BuildTaskGoal(CitizenEntity body) {
 		this.body = body;
@@ -47,7 +47,7 @@ public final class BuildTaskGoal extends Goal {
 
 	@Override
 	public void stop() {
-		placingAt = null;
+		activeColumn = null;
 	}
 
 	private void reset() {
@@ -55,7 +55,7 @@ public final class BuildTaskGoal extends Goal {
 		swings = 0;
 		sinceSwing = 0;
 		recheckCooldown = 0;
-		placingAt = null;
+		activeColumn = null;
 	}
 
 	@Override
@@ -74,17 +74,32 @@ public final class BuildTaskGoal extends Goal {
 		double z = item.pos().z() + 0.5;
 		double reach = civ.builderReach();
 		if (body.distanceToSqr(x, y, z) <= reach * reach) {
-			placingAt = null;
+			activeColumn = null;
 			swingAtTarget(civ, x, y + 0.5, z);
 			return;
 		}
-		if (placingAt != null) {
-			if (tickPlacement(level, civ, reach)) {
-				return;
+		Optional<Village> village = body.village();
+		boolean catchUp = village.isEmpty()
+			|| village.get().backlog.size() > civ.executionSettings().nearCatchUpThreshold();
+		if (activeColumn != null) {
+			if (catchUp) {
+				activeColumn = null;
+				sinceSwing = 0;
+			} else {
+				Optional<BlockPos> maybeNext = ScaffoldingSupport.nextBlockInColumn(level, activeColumn);
+				if (maybeNext.isEmpty()) {
+					activeColumn = null;
+					sinceSwing = 0;
+				} else if (!ScaffoldingSupport.canPlaceInColumn(level, maybeNext.get())) {
+					activeColumn = null;
+					sinceSwing = 0;
+					recheckCooldown = RECHECK_TICKS;
+					return;
+				} else {
+					tickPlacement(level, civ, village.get(), maybeNext.get(), reach);
+					return;
+				}
 			}
-			placingAt = null;
-			recheckCooldown = RECHECK_TICKS;
-			return;
 		}
 		if (!body.getNavigation().isDone()) {
 			if (body.onClimbable()) {
@@ -108,39 +123,50 @@ public final class BuildTaskGoal extends Goal {
 			}
 			return;
 		}
-		Optional<Village> village = body.village();
-		if (village.isPresent()) {
-			Optional<BlockPos> next = ScaffoldingSupport.nextPlacement(level, body, village.get(), targetPos, reach);
+		if (!catchUp) {
+			Optional<ScaffoldingSupport.PlacementTarget> next = ScaffoldingSupport.nextPlacement(
+				level, body, village.get(), targetPos, reach);
 			if (next.isPresent()) {
-				placingAt = next.get();
+				activeColumn = next.get();
 				sinceSwing = 0;
-				extendGrace(level, civ);
-				tickPlacement(level, civ, reach);
-				return;
+				Optional<BlockPos> first = ScaffoldingSupport.nextBlockInColumn(level, activeColumn);
+				if (first.isPresent()) {
+					extendGrace(level, civ);
+					tickPlacement(level, civ, village.get(), first.get(), reach);
+					return;
+				}
+				activeColumn = null;
 			}
 		}
 		recheckCooldown = RECHECK_TICKS;
 		body.getNavigation().moveTo(x, y, z, SPEED);
 	}
 
-	private boolean tickPlacement(ServerLevel level, CivServer civ, double reach) {
-		Optional<Village> village = body.village();
-		if (village.isEmpty() || placingAt == null) {
-			return false;
+	private void tickPlacement(ServerLevel level, CivServer civ, Village village, BlockPos nextPos, double reach) {
+		if (activeColumn == null) {
+			return;
 		}
-		double px = placingAt.getX() + 0.5;
-		double py = placingAt.getY();
-		double pz = placingAt.getZ() + 0.5;
+		BlockPos standPos = activeColumn.horizontal() ? nextPos : activeColumn.basePos();
+		double px = standPos.getX() + 0.5;
+		double py = standPos.getY();
+		double pz = standPos.getZ() + 0.5;
 		double placeReach = body.onGround() ? reach : Math.min(reach, 1.5);
 		if (body.distanceToSqr(px, py, pz) > placeReach * placeReach) {
 			if (body.getNavigation().isDone()) {
-				BlockPos approach = ScaffoldingSupport.approachForPlacement(level, placingAt);
-				if (!body.getNavigation().moveTo(approach.getX() + 0.5, approach.getY(), approach.getZ() + 0.5, SPEED)) {
-					return false;
+				BlockPos approach = activeColumn.horizontal()
+					? ScaffoldingSupport.approachForPlacement(level, nextPos)
+					: standPos;
+				Path path = body.getNavigation().createPath(approach, 1);
+				if (!ScaffoldingSupport.reachesTarget(path, approach.getX() + 0.5, approach.getY(),
+						approach.getZ() + 0.5, reach) || !body.getNavigation().moveTo(path, SPEED)) {
+					activeColumn = null;
+					sinceSwing = 0;
+					recheckCooldown = RECHECK_TICKS;
+					return;
 				}
 			}
 			extendGrace(level, civ);
-			return true;
+			return;
 		}
 		body.getNavigation().stop();
 		if (body.onClimbable() && !body.onGround() && body.getY() < py) {
@@ -153,15 +179,18 @@ public final class BuildTaskGoal extends Goal {
 			body.swing(InteractionHand.MAIN_HAND);
 		}
 		if (sinceSwing >= Math.max(1, civ.swingTicks() / 2)) {
-			boolean placed = ScaffoldingSupport.placeScaffolding(level, village.get(), placingAt);
-			if (placed) {
-				civ.markDirty();
-			}
+			boolean placed = ScaffoldingSupport.placeScaffolding(level, village, nextPos);
 			sinceSwing = 0;
-			placingAt = null;
-			return placed;
+			if (!placed) {
+				activeColumn = null;
+				recheckCooldown = RECHECK_TICKS;
+				return;
+			}
+			civ.markDirty();
+			if (activeColumn.horizontal() || nextPos.getY() >= activeColumn.topBlockY()) {
+				activeColumn = null;
+			}
 		}
-		return true;
 	}
 
 	private void swingAtTarget(CivServer civ, double x, double y, double z) {

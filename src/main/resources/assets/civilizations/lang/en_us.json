@@ -4,6 +4,7 @@
 	"block.civilizations.stone_brick_layer": "Stone Brick Layer",
 	"block.civilizations.grass_layer": "Grass Layer",
 	"entity.civilizations.citizen": "Citizen",
+	"entity.civilizations.train": "Train",
 	"civilizations.command.no_citizen": "no citizen with id %s",
 	"civilizations.command.no_trade_data": "only a citizen with trade offers can be a trader",
 	"civilizations.command.citizen_job": "%s: %s",
@@ -211,5 +212,9 @@
 	"civilizations.hint.seat_moved": "The town hall is now your seat of government",
 	"civilizations.hint.houses_and_field": "Order houses and a wheat field",
 	"civilizations.hint.upgrade_town_hall": "Upgrade the town hall to widen your radius",
-	"civilizations.hint.growth": "Your village now plans its own houses and fields. Switch this off in the Build section."
+	"civilizations.hint.growth": "Your village now plans its own houses and fields. Switch this off in the Build section.",
+	"civilizations.command.train_spawned": "spawned train at %s, %s, %s",
+	"civilizations.command.train_spawn_failed": "failed to spawn train",
+	"civilizations.command.no_train_nearby": "no train nearby",
+	"civilizations.command.train_state": "set %s train(s) to %s"
 }
