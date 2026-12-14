@@ -1,0 +1,31 @@
+{
+  "values": [
+    "#civilizations:natural_ground",
+    "#minecraft:base_stone_overworld",
+    "#minecraft:dirt",
+    "#minecraft:sand",
+    "minecraft:gravel",
+    "minecraft:clay",
+    {"id": "#c:ores", "required": false},
+    "#minecraft:logs",
+    "#minecraft:leaves",
+    "#minecraft:replaceable",
+    "#minecraft:flowers",
+    "minecraft:snow_block",
+    "#minecraft:ice",
+    "minecraft:dripstone_block",
+    "minecraft:pointed_dripstone",
+    "minecraft:calcite",
+    "minecraft:amethyst_block",
+    "minecraft:budding_amethyst",
+    "minecraft:amethyst_cluster",
+    "minecraft:small_amethyst_bud",
+    "minecraft:medium_amethyst_bud",
+    "minecraft:large_amethyst_bud",
+    "minecraft:smooth_basalt",
+    "minecraft:cobweb",
+    "minecraft:moss_block",
+    "minecraft:mud",
+    "#civilizations:rail_bed"
+  ]
+}
