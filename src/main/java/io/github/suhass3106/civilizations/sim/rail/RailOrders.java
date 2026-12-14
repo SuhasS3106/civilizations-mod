@@ -75,6 +75,7 @@ public final class RailOrders {
 			return;
 		}
 		payment.pay(owner.get());
+		edge.cost = cost;
 		edge.setSegments(fit.segments());
 		ChunkIndex.reindex(edge);
 		edge.status = EdgeStatus.BUILDING;
@@ -91,7 +92,7 @@ public final class RailOrders {
 
 	public static void cancel(CivWorldState state, int edgeId) {
 		Optional<RailEdge> found = state.rail.edge(edgeId)
-			.filter(e -> e.kind == EdgeKind.MAIN && e.status != EdgeStatus.ACTIVE);
+			.filter(e -> e.kind == EdgeKind.MAIN && e.status != EdgeStatus.ACTIVE && e.status != EdgeStatus.ABANDONED);
 		if (found.isEmpty()) {
 			return;
 		}
@@ -106,7 +107,7 @@ public final class RailOrders {
 		edge.setSegments(cutAt(edge.spline(), edge.builtDistance));
 		ChunkIndex.reindex(edge);
 		edge.ownerVillageId = RailEdge.NONE;
-		edge.status = EdgeStatus.ACTIVE;
+		edge.status = EdgeStatus.ABANDONED;
 		edge.builtDistance = edge.length();
 		edge.blockedAt = null;
 		RailProgress.release(state);

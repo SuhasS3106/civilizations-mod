@@ -39,6 +39,14 @@ public final class StationGeometry {
 		return List.of(sCurve, platform);
 	}
 
+	public static Set<Pos> reservedColumns(List<WorldPort> level5Ports) {
+		Set<Pos> columns = new HashSet<>();
+		for (JunctionSpec junction : junctions(level5Ports)) {
+			columns.addAll(reservedColumns(level5Ports, junction));
+		}
+		return columns;
+	}
+
 	public static Set<Pos> reservedColumns(List<WorldPort> level5Ports, JunctionSpec node) {
 		List<WorldPort> side = level5Ports.stream().filter(p -> p.outward() == node.outward()).toList();
 		CardinalDir outward = node.outward();

@@ -4,6 +4,8 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
+import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
+import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
@@ -133,6 +135,83 @@ public final class RailRoutePlannerGameTest {
 			} finally {
 				civ(h).setPlanningExecutor(old);
 				cleanUp(h, line);
+			}
+		});
+	}
+
+	@GameTest(environment = "civilizations:rail_branch", setupTicks = 0)
+	public void secondLineFromSameNodePlans(GameTestHelper h) {
+		Executor old = civ(h).planningExecutor();
+		civ(h).setPlanningExecutor(Runnable::run);
+		Village a = village(h, 9311, 4_000);
+		Village b = village(h, 9312, 4_200);
+		Village c = village(h, 9313, 4_200);
+		Kingdom kingdom = new Kingdom(9311);
+		kingdom.villageIds.addAll(List.of(a.id, b.id, c.id));
+		civ(h).state().kingdoms.add(kingdom);
+		int nodeA = node(h, a.id, 4_000, CardinalDir.EAST);
+		int nodeB = node(h, b.id, 4_200, CardinalDir.WEST);
+		int yC = new NoiseTerrainProbe(h.getLevel()).groundY(4_150, Z + 160);
+		int nodeC = civ(h).state().rail.newId();
+		civ(h).state().rail.nodes.add(new RailNode(nodeC, new Vec3d(4_150.5, yC, Z + 160.5), CardinalDir.NORTH, c.id, 1));
+		int first = ((RailOrders.Ordered) RailOrders.order(civ(h).state(), a.id, nodeA, nodeB)).edgeId();
+		RailRoutePlanner.submit(h.getLevel().getServer(), civ(h), first);
+		h.runAfterDelay(5, () -> {
+			h.assertValueEqual(civ(h).state().rail.edge(first).orElseThrow().status, EdgeStatus.BUILDING, "first");
+			int second = ((RailOrders.Ordered) RailOrders.order(civ(h).state(), a.id, nodeA, nodeC)).edgeId();
+			RailRoutePlanner.submit(h.getLevel().getServer(), civ(h), second);
+			h.runAfterDelay(5, () -> {
+				try {
+					h.assertValueEqual(civ(h).state().rail.edge(second).orElseThrow().status, EdgeStatus.BUILDING, "second");
+					h.succeed();
+				} finally {
+					civ(h).setPlanningExecutor(old);
+					civ(h).state().rail.edges.removeIf(e -> e.id == first || e.id == second);
+					civ(h).state().rail.nodes.removeIf(n -> n.id() == nodeA || n.id() == nodeB || n.id() == nodeC);
+					civ(h).state().villages.removeIf(v -> v.id == a.id || v.id == b.id || v.id == c.id);
+					civ(h).state().kingdoms.removeIf(k -> k.id == kingdom.id);
+				}
+			});
+		});
+	}
+
+	@GameTest(environment = "civilizations:rail_cross", setupTicks = 0)
+	public void routeCrossingMiddleOfExistingLineFails(GameTestHelper h) {
+		Executor old = civ(h).planningExecutor();
+		civ(h).setPlanningExecutor(Runnable::run);
+		RailNetwork rail = civ(h).state().rail;
+		int maxLen = civ(h).railSettings().maxRouteLength();
+		double span = maxLen + 200.0;
+		Village v1 = village(h, 9321, 6_000);
+		Village v2 = village(h, 9322, 6_000);
+		Kingdom kingdom = new Kingdom(9321);
+		kingdom.villageIds.addAll(List.of(v1.id, v2.id));
+		civ(h).state().kingdoms.add(kingdom);
+		RailNode barrierA = new RailNode(rail.newId(), new Vec3d(6_000 - span, 64, Z + 0.5), CardinalDir.EAST, v1.id, 1);
+		RailNode barrierB = new RailNode(rail.newId(), new Vec3d(6_000 + span, 64, Z + 0.5), CardinalDir.WEST, v2.id, 1);
+		RailEdge barrier = new RailEdge(rail.newId(), EdgeKind.MAIN, barrierA.id(), barrierB.id(),
+			List.of(CubicBezier3D.line(barrierA.position(), barrierB.position())));
+		barrier.status = EdgeStatus.ACTIVE;
+		rail.nodes.addAll(List.of(barrierA, barrierB));
+		rail.edges.add(barrier);
+		int north = rail.newId();
+		int south = rail.newId();
+		int yn = new NoiseTerrainProbe(h.getLevel()).groundY(6_000, Z - 80);
+		int ys = new NoiseTerrainProbe(h.getLevel()).groundY(6_000, Z + 80);
+		rail.nodes.add(new RailNode(north, new Vec3d(6_000.5, yn, Z - 80.5), CardinalDir.SOUTH, v1.id, 2));
+		rail.nodes.add(new RailNode(south, new Vec3d(6_000.5, ys, Z + 80.5), CardinalDir.NORTH, v2.id, 2));
+		int crossing = ((RailOrders.Ordered) RailOrders.order(civ(h).state(), v1.id, north, south)).edgeId();
+		RailRoutePlanner.submit(h.getLevel().getServer(), civ(h), crossing);
+		h.runAfterDelay(5, () -> {
+			try {
+				h.assertValueEqual(rail.edge(crossing).orElseThrow().status, EdgeStatus.FAILED, "crossing status");
+				h.succeed();
+			} finally {
+				civ(h).setPlanningExecutor(old);
+				rail.edges.removeIf(e -> e.id == barrier.id || e.id == crossing);
+				rail.nodes.removeIf(n -> n.id() == barrierA.id() || n.id() == barrierB.id() || n.id() == north || n.id() == south);
+				civ(h).state().villages.removeIf(v -> v.id == v1.id || v.id == v2.id);
+				civ(h).state().kingdoms.removeIf(k -> k.id == kingdom.id);
 			}
 		});
 	}

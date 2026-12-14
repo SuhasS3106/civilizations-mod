@@ -5,6 +5,9 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
+import io.github.suhass3106.civilizations.sim.rail.RailReservations;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -111,6 +114,33 @@ public final class PlacementValidator {
 			problems.add(Invalid.OTHER_VILLAGE);
 		}
 		return problems;
+	}
+
+	public static List<Invalid> validateThroat(Village own, Collection<Village> allVillages, RailNetwork rail,
+			Set<Pos> throatColumns) {
+		Set<Pos> columns = columns(throatColumns);
+		List<Invalid> problems = new ArrayList<>();
+		if (columns.isEmpty()) {
+			return problems;
+		}
+		if (hasBuildingOverlap(own, allVillages, columns)) {
+			problems.add(Invalid.OVERLAPS_BUILDING);
+		}
+		if (RailReservations.blocked(rail, columns, own.id, RailEdge.NONE)) {
+			problems.add(Invalid.RAIL_RESERVED);
+		}
+		return problems;
+	}
+
+	private static boolean hasBuildingOverlap(Village own, Collection<Village> allVillages, Set<Pos> columns) {
+		if (own.buildings.stream().anyMatch(b -> overlaps(columns, b.footprint()))
+				|| own.constructionQueue.stream().anyMatch(j -> overlaps(columns, j.target.footprint()))) {
+			return true;
+		}
+		return allVillages.stream()
+			.filter(v -> v.id != own.id)
+			.anyMatch(v -> v.buildings.stream().anyMatch(b -> overlaps(columns, b.footprint()))
+				|| v.constructionQueue.stream().anyMatch(j -> overlaps(columns, j.target.footprint())));
 	}
 
 	private static boolean containsCentre(Set<Pos> columns, int buffer, Pos centre) {

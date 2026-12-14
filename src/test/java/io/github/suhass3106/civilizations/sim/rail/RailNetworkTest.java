@@ -25,6 +25,7 @@ public class RailNetworkTest {
 		edge.chunkIndex.add(new ChunkSpan(new ChunkKey(0, 0), 0, 10));
 		edge.stampedTo.put(0, 2.0);
 		edge.blockedAt = new Pos(5, 64, 0);
+		edge.cost = 450;
 		return edge;
 	}
 

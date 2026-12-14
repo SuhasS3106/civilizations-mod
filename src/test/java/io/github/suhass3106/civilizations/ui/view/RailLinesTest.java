@@ -42,6 +42,7 @@ class RailLinesTest {
 		edge.ownerVillageId = owner;
 		edge.status = EdgeStatus.ACTIVE;
 		edge.builtDistance = 100;
+		edge.cost = 250;
 		state.rail.edges.add(edge);
 	}
 
@@ -51,6 +52,7 @@ class RailLinesTest {
 		assertEquals(1, part.lines().size());
 		assertEquals("V1", part.lines().get(0).from());
 		assertEquals("V2", part.lines().get(0).to());
+		assertEquals(250, part.lines().get(0).cost());
 	}
 
 	@Test

@@ -7,8 +7,14 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
+import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
+import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailNetworkTest;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.List;
 import net.minecraft.nbt.NbtOps;
 import org.junit.jupiter.api.Test;
 
@@ -35,11 +41,37 @@ class RailCodecsTest {
 	}
 
 	@Test
+	void abandonedStatusRoundTrips() {
+		RailNetwork n = new RailNetwork();
+		RailEdge edge = new RailEdge(n.newId(), EdgeKind.MAIN, 1, 2,
+			List.of(CubicBezier3D.line(new Vec3d(0, 64, 0), new Vec3d(20, 64, 0))));
+		edge.status = EdgeStatus.ABANDONED;
+		edge.builtDistance = 20;
+		n.edges.add(edge);
+		assertEquals(EdgeStatus.ABANDONED, roundTrip(JsonOps.INSTANCE, n).edges.get(0).status);
+		assertEquals(EdgeStatus.ABANDONED, roundTrip(NbtOps.INSTANCE, n).edges.get(0).status);
+	}
+
+	@Test
 	void oldSaveWithoutRailLoadsEmptyNetwork() {
 		CivWorldState s = parseEmpty();
 		assertTrue(s.rail.nodes.isEmpty());
 		assertTrue(s.rail.edges.isEmpty());
 		assertEquals(1, s.rail.nextId);
+	}
+
+	@Test
+	void edgeCostRoundTripsAndDefaultsToZero() {
+		RailNetwork n = new RailNetwork();
+		RailEdge edge = new RailEdge(n.newId(), EdgeKind.MAIN, 1, 2,
+			List.of(CubicBezier3D.line(new Vec3d(0, 64, 0), new Vec3d(20, 64, 0))));
+		edge.cost = 720;
+		n.edges.add(edge);
+		assertEquals(720, roundTrip(JsonOps.INSTANCE, n).edges.get(0).cost);
+		assertEquals(720, roundTrip(NbtOps.INSTANCE, n).edges.get(0).cost);
+		RailEdge missing = RailCodecs.EDGE.parse(JsonOps.INSTANCE,
+			JsonParser.parseString("{\"id\":1,\"kind\":\"main\",\"fromNode\":1,\"toNode\":2}")).getOrThrow();
+		assertEquals(0, missing.cost);
 	}
 
 	@Test

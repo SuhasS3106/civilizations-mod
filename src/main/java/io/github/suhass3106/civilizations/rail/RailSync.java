@@ -54,7 +54,8 @@ public final class RailSync {
 	}
 
 	private static boolean finished(EdgeView view) {
-		return view.kind() == EdgeKind.MAIN && view.status() == EdgeStatus.ACTIVE;
+		return view.kind() == EdgeKind.MAIN
+			&& (view.status() == EdgeStatus.ACTIVE || view.status() == EdgeStatus.ABANDONED);
 	}
 
 	public static RailSyncPayload full(RailNetwork network) {

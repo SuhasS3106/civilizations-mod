@@ -6,6 +6,8 @@ import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
+import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
+import io.github.suhass3106.civilizations.sim.rail.train.RailRules;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -69,9 +71,16 @@ public final class ConstructionOrders {
 
 	public static Result upgrade(Village village, Building building, BuildingDefinition definition, PlacedTemplate from,
 			PlacedTemplate to, TerrainView terrain, Set<Pos> network, Collection<Village> allVillages,
-			SimConfig config) {
-		List<Invalid> problems = PlacementValidator.validateUpgrade(village, building, definition, to.footprint(),
-			to.entrance(), network, allVillages);
+			SimConfig config, RailNetwork rail) {
+		if (building.legacy() || building.level() >= definition.levels().size()) {
+			return new Rejected(List.of(Invalid.NOT_UPGRADABLE));
+		}
+		List<Invalid> problems = new ArrayList<>();
+		if (RailRules.stationBusy(rail, village.id, building.id())) {
+			problems.add(Invalid.STATION_BUSY);
+		}
+		problems.addAll(PlacementValidator.validateUpgrade(village, building, definition, to.footprint(),
+			to.entrance(), network, allVillages));
 		if (!problems.isEmpty()) {
 			return new Rejected(problems);
 		}
@@ -90,8 +99,12 @@ public final class ConstructionOrders {
 		return new Ordered(List.of(job.id));
 	}
 
-	public static Result demolish(Village village, Building building, Map<Pos, String> blocks, SimConfig config) {
+	public static Result demolish(Village village, Building building, Map<Pos, String> blocks, SimConfig config,
+			RailNetwork rail) {
 		List<Invalid> problems = new ArrayList<>();
+		if (RailRules.stationBusy(rail, village.id, building.id())) {
+			problems.add(Invalid.STATION_BUSY);
+		}
 		if (village.constructionQueue.stream().anyMatch(j -> j.target.id() == building.id())) {
 			problems.add(Invalid.BUSY);
 		}

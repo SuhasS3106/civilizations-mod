@@ -59,7 +59,7 @@ class RealmPayloadsTest {
 		ViewPart.MapPart map = new ViewPart.MapPart(3, -1, -1, 3, colours);
 		return RealmViews.build(v, "medieval", SimConfig.defaults(), definitions, true,
 			List.of(new ViewPart.Marker(2, 3, Job.BUILDER)), map, 3, new ViewPart.LinesPart(List.of(
-				new ViewPart.LineRow(4, "Alpha", "Beta", EdgeStatus.ACTIVE, 200, 200, List.of(new ViewPart.TrainRow(9,
+				new ViewPart.LineRow(4, "Alpha", "Beta", EdgeStatus.ACTIVE, 200, 200, 450, List.of(new ViewPart.TrainRow(9,
 					TrainPhase.CRUISING, 12, java.util.Map.of("minecraft:oak_log", 5L), 2))))));
 	}
 

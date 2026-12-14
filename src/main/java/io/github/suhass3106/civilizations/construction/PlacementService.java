@@ -1,6 +1,8 @@
 package io.github.suhass3106.civilizations.construction;
 
 import com.mojang.datafixers.util.Either;
+import io.github.suhass3106.civilizations.rail.StationPorts;
+import io.github.suhass3106.civilizations.rail.StationRail;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
@@ -17,6 +19,7 @@ import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailReservations;
+import io.github.suhass3106.civilizations.sim.rail.StationGeometry;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.ArrayList;
@@ -70,8 +73,25 @@ public final class PlacementService {
 		if (RailReservations.blocked(civ.state().rail, site.footprint(), village.id, RailEdge.NONE)) {
 			problems.add(Invalid.RAIL_RESERVED);
 		}
+		if (StationPorts.STATION.equals(definitionId)) {
+			for (Invalid problem : PlacementValidator.validateThroat(village, civ.state().villages, civ.state().rail,
+					stationThroatColumns(civ, definition.get(), rotation, origin))) {
+				if (!problems.contains(problem)) {
+					problems.add(problem);
+				}
+			}
+		}
 		return Either.right(new Evaluation(village, site, problems, overlapping(village, site.footprint()),
 			cost(levelDefinition)));
+	}
+
+	private static Set<Pos> stationThroatColumns(CivServer civ, BuildingDefinition definition, int rotation,
+			BlockPos origin) {
+		return definition.level(StationRail.NODE_LEVEL)
+			.map(LevelDefinition::template)
+			.flatMap(id -> civ.templates().get(id, rotation))
+			.map(t -> StationGeometry.reservedColumns(StationGeometry.worldPorts(t.trackPorts(), Positions.toPos(origin))))
+			.orElse(Set.of());
 	}
 
 	public static Either<String, Integer> confirm(ServerPlayer player, String definitionId, int level, BlockPos origin,
@@ -83,8 +103,8 @@ public final class PlacementService {
 		ServerLevel serverLevel = (ServerLevel) player.level();
 		CivServer civ = CivServer.get(serverLevel.getServer());
 		Evaluation evaluation = evaluated.right().get();
-		if (evaluation.problems().contains(Invalid.OTHER_VILLAGE)) {
-			return Either.left(describe(Invalid.OTHER_VILLAGE));
+		if (!evaluation.problems().isEmpty()) {
+			return Either.left(describeAll(evaluation.problems()));
 		}
 		BuildingDefinition definition = civ.definitions().get(definitionId).orElseThrow();
 		ConstructionOrders.Result result = ConstructionOrders.build(evaluation.village(), definition, level,
