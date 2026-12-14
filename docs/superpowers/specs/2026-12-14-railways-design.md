@@ -284,7 +284,7 @@ Each `CarKind` has its own length and its own half wheelbase. One length for all
 - The entity uses an `InterpolationHandler` through `getInterpolation()`, so the client moves it smoothly between updates. The client can also calculate the position from the curve, the distance and the speed. The builder selects the method.
 - `isPickable()` returns true, so a player can right-click a coach to board. Each coach has fixed seat offsets for its passengers.
 - `positionRider` turns each seat offset by the yaw and the pitch of the car. Without the pitch, a seat 3.5 blocks from the centre of a car is 0.35 blocks too high or too low on a 1:10 grade.
-- `TrainRiders` keeps the seat of each riding player as `(trainId, carIndex, seat)`. `positionRider` reads it. Walking inside a car (a later plan) changes the seat to a position inside the car, so the riding code does not need a rewrite.
+- `TrainRiders` keeps the seat of each riding player as `(trainId, carIndex, seat)`. `positionRider` reads it. Walking inside a car (plan 11, `2026-12-14-train-interiors-design.md`) changes the seat to a spot inside the car and moves the rider to an anchor entity. The data in `TrainRiders` stays.
 - A player can get off only when the train is stopped. While the train moves, Shift does nothing. The safety stop and the arrival stop the train, so a player can always get off at the next stop.
 - `getDismountLocationForPassenger` puts a player who gets off on the centre line of the track. A player never lands inside a tunnel wall or off the side of a bridge.
 - The animation comes from the phase, through `forceAnimationState`:

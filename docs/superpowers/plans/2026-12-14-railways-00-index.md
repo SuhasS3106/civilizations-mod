@@ -16,6 +16,7 @@ The spec has eight subsystems. Each plan below gives working, tested software on
 | 8 | `2026-12-14-railways-08-train-entities.md` | Train entities, riding, safety stop, disconnect | 7 |
 | 9 | `2026-12-14-railways-09-bridge-planning.md` | Axis-aligned bridge spans, two-pass fit, cantilever cost | 4, 5 |
 | 10 | `2026-12-14-railways-10-cantilever-bridges.md` | Cantilever bridge blocks: piers, truss, lanterns | 9 |
+| 11 | Not written. Spec: `docs/superpowers/specs/2026-12-14-train-interiors-design.md` | Walking inside coaches, seats, driving from the cab | 8 |
 
 Plans 1 and 2 can run at the same time. Plans 6 and 7 can run at the same time.
 
