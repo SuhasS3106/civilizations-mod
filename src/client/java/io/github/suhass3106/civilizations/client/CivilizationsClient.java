@@ -6,12 +6,15 @@ import io.github.suhass3106.civilizations.client.rail.RailTrackRenderer;
 import io.github.suhass3106.civilizations.client.realm.ClientRealm;
 import io.github.suhass3106.civilizations.client.placement.PlacementHud;
 import io.github.suhass3106.civilizations.client.placement.PlacementSession;
+import io.github.suhass3106.civilizations.client.train.TrainRenderer;
+import io.github.suhass3106.civilizations.generated.TrainModel;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementEnd;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementStart;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementVerdict;
 import io.github.suhass3106.civilizations.citizen.CivEntities;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.renderer.entity.VillagerRenderer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -27,7 +30,9 @@ public final class CivilizationsClient implements ClientModInitializer {
 		CivKeys.load();
 		BlockColorRegistry.register(List.of(BlockTintSources.grassBlock()), CivBlocks.GRASS_LAYER);
 		ClientRealm.register();
+		ModelLayerRegistry.registerModelLayer(TrainRenderer.LAYER, TrainModel::createBodyLayer);
 		EntityRendererRegistry.register(CivEntities.CITIZEN, VillagerRenderer::new);
+		EntityRendererRegistry.register(CivEntities.TRAIN, TrainRenderer::new);
 		PlacementSession session = PlacementSession.get();
 		ClientPlayNetworking.registerGlobalReceiver(PlacementStart.TYPE,
 			(payload, context) -> session.begin(payload, context.client()));

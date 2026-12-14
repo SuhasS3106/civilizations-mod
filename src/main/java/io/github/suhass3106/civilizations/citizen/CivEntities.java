@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.citizen;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.train.TrainEntity;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -14,16 +15,24 @@ import net.minecraft.world.entity.npc.villager.Villager;
 public final class CivEntities {
 	private static final ResourceKey<EntityType<?>> CITIZEN_KEY = ResourceKey.create(Registries.ENTITY_TYPE,
 		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "citizen"));
+	private static final ResourceKey<EntityType<?>> TRAIN_KEY = ResourceKey.create(Registries.ENTITY_TYPE,
+		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "train"));
 
 	public static final EntityType<CitizenEntity> CITIZEN = Registry.register(BuiltInRegistries.ENTITY_TYPE,
 		CITIZEN_KEY,
 		EntityType.Builder.of(CitizenEntity::new, MobCategory.MISC).sized(0.6F, 1.95F).clientTrackingRange(10)
 			.build(CITIZEN_KEY));
 
+	public static final EntityType<TrainEntity> TRAIN = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+		TRAIN_KEY,
+		EntityType.Builder.of(TrainEntity::new, MobCategory.MISC).sized(2.125F, 3.5625F).clientTrackingRange(10)
+			.build(TRAIN_KEY));
+
 	private CivEntities() {
 	}
 
 	public static void register() {
 		FabricDefaultAttributeRegistry.register(CITIZEN, Villager.createAttributes());
+		FabricDefaultAttributeRegistry.register(TRAIN, TrainEntity.createAttributes());
 	}
 }
