@@ -52,7 +52,7 @@ Open items from plans 1 to 3 are in `docs/issues.md` ("Open items from railways 
 
 ### Plan 4 (planner): done on branch `rail-4-7`
 
-Commits: e147754 (settings), a931682 (route search), 64f2009 (fitter), 668f555 (orders), and the planner commit that follows in the log. Unit tests: see the report of the builder. The game tests of `RailRoutePlannerGameTest` pass (4 of 4).
+Commits: e147754 (settings), a931682 (route search), 64f2009 (fitter), 668f555 (orders), cb42b6e (planner and commands). Unit tests: 462, all pass. Full game test run: 194 tests, 193 pass. The one failure, `executor_game_test_door_and_bed_halves_survive`, is known and is in `docs/issues.md`. The 4 tests of `RailRoutePlannerGameTest` pass. Each of the three tests that change the planner executor or the stop flag has its own test environment (ADR 0009).
 
 Rulings of plan 4. Later plans must use them:
 
