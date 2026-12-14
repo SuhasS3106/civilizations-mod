@@ -14,6 +14,14 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders.Ordered;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders.Rejected;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
+import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
+import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
+import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -157,7 +165,8 @@ class ConstructionOrdersTest {
 		PlacedTemplate level2 = site(4, 1, 5);
 		Building hall = hall(v, 1, level1);
 		Pos sameBlock = new Pos(4, Y, 1);
-		ConstructionOrders.Result result = ConstructionOrders.upgrade(v, hall, TOWN_HALL, level1, level2, terrain, road(), List.of(v), CONFIG);
+		ConstructionOrders.Result result = ConstructionOrders.upgrade(v, hall, TOWN_HALL, level1, level2, terrain, road(),
+			List.of(v), CONFIG, new RailNetwork());
 		assertInstanceOf(Ordered.class, result);
 		ConstructionJob job = v.constructionQueue.get(0);
 		assertEquals(ConstructionJob.Type.UPGRADE, job.type);
@@ -176,11 +185,11 @@ class ConstructionOrdersTest {
 		Building legacy = oldHouse(v, placed.footprint());
 		assertEquals(List.of(Invalid.NOT_UPGRADABLE),
 			assertInstanceOf(Rejected.class, ConstructionOrders.upgrade(
-				v, legacy, HOUSE, placed, placed, terrain, road(), List.of(v), CONFIG)).problems());
+				v, legacy, HOUSE, placed, placed, terrain, road(), List.of(v), CONFIG, new RailNetwork())).problems());
 		Building top = new Building(v.newId(), Building.TOWN_HALL, 2, new Pos(20, Y, 20), 0, Set.of(), false, 0, 0);
 		assertEquals(List.of(Invalid.NOT_UPGRADABLE),
 			assertInstanceOf(Rejected.class, ConstructionOrders.upgrade(
-				v, top, TOWN_HALL, placed, placed, terrain, road(), List.of(v), CONFIG)).problems());
+				v, top, TOWN_HALL, placed, placed, terrain, road(), List.of(v), CONFIG, new RailNetwork())).problems());
 	}
 
 	@Test
@@ -189,10 +198,11 @@ class ConstructionOrdersTest {
 		PlacedTemplate level1 = site(4, 1, 3);
 		PlacedTemplate level2 = site(4, 1, 5);
 		Building hall = hall(v, 1, level1);
-		assertInstanceOf(Ordered.class, ConstructionOrders.upgrade(v, hall, TOWN_HALL, level1, level2, terrain, road(), List.of(v), CONFIG));
+		assertInstanceOf(Ordered.class, ConstructionOrders.upgrade(v, hall, TOWN_HALL, level1, level2, terrain, road(),
+			List.of(v), CONFIG, new RailNetwork()));
 		v.treasury.deposit(500);
 		assertTrue(assertInstanceOf(Rejected.class, ConstructionOrders.upgrade(
-			v, hall, TOWN_HALL, level1, level2, terrain, road(), List.of(v), CONFIG)).problems().contains(Invalid.BUSY));
+			v, hall, TOWN_HALL, level1, level2, terrain, road(), List.of(v), CONFIG, new RailNetwork())).problems().contains(Invalid.BUSY));
 	}
 
 	@Test
@@ -203,7 +213,7 @@ class ConstructionOrdersTest {
 		resident.homeBuildingId = house.id();
 		v.citizens.add(resident);
 		Ordered ordered = assertInstanceOf(Ordered.class,
-			ConstructionOrders.demolish(v, house, Map.of(new Pos(5, Y + 1, 2), "minecraft:stone"), CONFIG));
+			ConstructionOrders.demolish(v, house, Map.of(new Pos(5, Y + 1, 2), "minecraft:stone"), CONFIG, new RailNetwork()));
 		assertEquals(190, v.treasury.balance());
 		new Simulation(CONFIG).finishJob(v, ordered.jobIds().get(0));
 		assertNull(resident.homeBuildingId);
@@ -214,13 +224,38 @@ class ConstructionOrdersTest {
 	void demolishNeedsCoinsAndAnIdleBuilding() {
 		Village v = village();
 		Building house = oldHouse(v, square(5, 2, 3));
-		assertInstanceOf(Ordered.class, ConstructionOrders.demolish(v, house, Map.of(), CONFIG));
-		assertTrue(assertInstanceOf(Rejected.class, ConstructionOrders.demolish(v, house, Map.of(), CONFIG))
+		assertInstanceOf(Ordered.class, ConstructionOrders.demolish(v, house, Map.of(), CONFIG, new RailNetwork()));
+		assertTrue(assertInstanceOf(Rejected.class, ConstructionOrders.demolish(v, house, Map.of(), CONFIG, new RailNetwork()))
 			.problems().contains(Invalid.BUSY));
 		Village poor = village();
 		poor.treasury.withdraw(195);
 		Building other = oldHouse(poor, square(5, 2, 3));
 		assertEquals(List.of(Invalid.CANNOT_AFFORD),
-			assertInstanceOf(Rejected.class, ConstructionOrders.demolish(poor, other, Map.of(), CONFIG)).problems());
+			assertInstanceOf(Rejected.class,
+				ConstructionOrders.demolish(poor, other, Map.of(), CONFIG, new RailNetwork())).problems());
+	}
+
+	@Test
+	void upgradeAndDemolishRefuseBusyStation() {
+		Village v = village();
+		PlacedTemplate level1 = site(4, 1, 3);
+		PlacedTemplate level2 = site(4, 1, 5);
+		Building station = hall(v, 1, level1);
+		RailNetwork rail = new RailNetwork();
+		RailEdge throat = new RailEdge(rail.newId(), EdgeKind.THROAT, 1, 1,
+			List.of(CubicBezier3D.line(new Vec3d(0, Y, 0), new Vec3d(10, Y, 0))));
+		throat.status = EdgeStatus.ACTIVE;
+		throat.stationVillageId = v.id;
+		throat.stationBuildingId = station.id();
+		rail.edges.add(throat);
+		TrainState train = new TrainState(rail.newId(), v.id, 99, 1, List.of(CarKind.LOCOMOTIVE));
+		train.platformEdgeId = throat.id;
+		rail.trains.add(train);
+		assertEquals(List.of(Invalid.STATION_BUSY),
+			assertInstanceOf(Rejected.class, ConstructionOrders.upgrade(
+				v, station, TOWN_HALL, level1, level2, terrain, road(), List.of(v), CONFIG, rail)).problems());
+		assertEquals(List.of(Invalid.STATION_BUSY),
+			assertInstanceOf(Rejected.class,
+				ConstructionOrders.demolish(v, station, Map.of(), CONFIG, rail)).problems());
 	}
 }
