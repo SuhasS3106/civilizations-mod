@@ -15,6 +15,8 @@ import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
 import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.RailReservations;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.ArrayList;
@@ -64,6 +66,9 @@ public final class PlacementService {
 		if (PlacementValidator.overlapsOtherVillage(village, civ.state().villages, site.footprint(),
 				definition.get().buffer())) {
 			problems.add(Invalid.OTHER_VILLAGE);
+		}
+		if (RailReservations.blocked(civ.state().rail, site.footprint(), village.id, RailEdge.NONE)) {
+			problems.add(Invalid.RAIL_RESERVED);
 		}
 		return Either.right(new Evaluation(village, site, problems, overlapping(village, site.footprint()),
 			cost(levelDefinition)));
@@ -119,6 +124,8 @@ public final class PlacementService {
 			case NOT_UPGRADABLE -> "this building cannot be upgraded";
 			case BUSY -> "a job already works on this building";
 			case OTHER_VILLAGE -> "the site overlaps another village";
+			case RAIL_RESERVED -> "the site is too close to the tracks of a train station";
+			case STATION_BUSY -> "a train is at this station";
 		};
 	}
 

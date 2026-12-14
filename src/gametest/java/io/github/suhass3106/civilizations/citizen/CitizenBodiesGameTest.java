@@ -31,8 +31,10 @@ public final class CitizenBodiesGameTest {
 	private static Village village(GameTestHelper context, int id) {
 		TestVillages.floor(context);
 		BlockPos centre = context.absolutePos(new BlockPos(8, 1, 8));
-		return TestVillages.contented(context.getLevel().getServer(), id,
+		Village village = TestVillages.contented(context.getLevel().getServer(), id,
 			new Pos(centre.getX(), centre.getY(), centre.getZ()));
+		io.github.suhass3106.civilizations.world.TestCleanup.onFinish(context, () -> forget(context, village));
+		return village;
 	}
 
 	private static Citizen citizen(Village village, Job job) {

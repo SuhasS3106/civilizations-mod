@@ -1,0 +1,322 @@
+package io.github.suhass3106.civilizations.sim.rail.build;
+
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.construction.WorkItem;
+import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+
+public final class RailVoxelizer {
+	public static final String BALLAST = "civilizations:ballast_layer";
+	public static final String BRICK_LAYER = "civilizations:stone_brick_layer";
+	public static final String GRASS = "civilizations:grass_layer";
+	public static final String BRICKS = "minecraft:stone_bricks";
+	public static final String WALL = "minecraft:stone_brick_wall";
+	public static final String LOG = "minecraft:spruce_log[axis=y]";
+	public static final String HANGING_LANTERN = "minecraft:lantern[hanging=true]";
+	public static final String STANDING_LANTERN = "minecraft:lantern[hanging=false]";
+	public static final String ARCH = "minecraft:stone_brick_stairs[half=top]";
+	public static final String DIRT = "minecraft:dirt";
+	public static final String STONE = "minecraft:stone";
+	public static final String AIR = "minecraft:air";
+	public static final int CLEARANCE = 4;
+	public static final int RIB_EVERY = 5;
+	public static final int LANTERN_EVERY = 10;
+	public static final int PIER_EVERY = 12;
+	private static final double WALL_REACH = 2.5;
+	private static final double LANTERN_REACH = 0.5;
+
+	private RailVoxelizer() {
+	}
+
+	public static String layer(String block, int layers) {
+		return block + "[layers=" + layers + "]";
+	}
+
+	public static VoxelResult stamp(RailEdge edge, ChunkKey chunk, double s0, double s1, RailTerrain terrain,
+			RailSettings settings) {
+		Plan plan = new Plan(terrain);
+		for (Column column : RailColumns.of(edge.spline(), chunk, s0, s1, terrain)) {
+			plan.column(column, settings.maxPierHeight());
+			if (plan.blockedAt != null) {
+				return new VoxelResult(List.of(), Optional.of(plan.blockedAt));
+			}
+		}
+		return new VoxelResult(plan.items(), Optional.empty());
+	}
+
+	public static List<WorkItem> bedOnly(RailEdge edge, ChunkKey chunk, double s0, double s1, RailTerrain terrain) {
+		List<WorkItem> items = new ArrayList<>();
+		for (Column column : centreColumns(edge, chunk, s0, s1, terrain)) {
+			bed(column).forEach((pos, target) -> {
+				String current = terrain.blockAt(pos);
+				boolean free = isAir(current) || terrain.fluid(current) || terrain.removable(pos, current);
+				if (!current.equals(target) && free) {
+					items.add(new WorkItem(WorkKind.PLACE, pos, target, 1));
+				}
+			});
+		}
+		return items;
+	}
+
+	public static List<WorkItem> removeBed(RailEdge edge, ChunkKey chunk, double s0, double s1, RailTerrain terrain) {
+		List<WorkItem> items = new ArrayList<>();
+		for (Column column : centreColumns(edge, chunk, s0, s1, terrain)) {
+			bed(column).forEach((pos, target) -> {
+				String current = terrain.blockAt(pos);
+				if (idOf(current).equals(idOf(target))) {
+					items.add(new WorkItem(WorkKind.CLEAR, pos, AIR, current, 1));
+				}
+			});
+		}
+		return items;
+	}
+
+	private static List<Column> centreColumns(RailEdge edge, ChunkKey chunk, double s0, double s1,
+			RailTerrain terrain) {
+		return RailColumns.of(edge.spline(), chunk, s0, s1, terrain).stream()
+			.filter(c -> Math.abs(c.offset()) <= RailColumns.HALF_WIDTH)
+			.toList();
+	}
+
+	private static Map<Pos, String> bed(Column column) {
+		Bed b = new Bed(column);
+		Map<Pos, String> blocks = new LinkedHashMap<>();
+		blocks.put(new Pos(column.x(), b.layerY - 1, column.z()), layer(b.material, 16));
+		if (b.layers > 0) {
+			blocks.put(new Pos(column.x(), b.layerY, column.z()), layer(b.material, b.layers));
+		}
+		return blocks;
+	}
+
+	private static boolean isAir(String block) {
+		return block.equals(AIR) || block.equals("minecraft:cave_air") || block.equals("minecraft:void_air");
+	}
+
+	private static String idOf(String block) {
+		int bracket = block.indexOf('[');
+		return bracket < 0 ? block : block.substring(0, bracket);
+	}
+
+	private static int layersOf(double height) {
+		return (int) Math.round((height - Math.floor(height)) * 16);
+	}
+
+	private record Bed(double top, int layerY, int layers, int clearFrom, String material) {
+		Bed(Column column) {
+			this(column, RailColumns.bedTop(column.trackY()));
+		}
+
+		private Bed(Column column, double top) {
+			this(top, (int) Math.floor(top), layersOf(top),
+				layersOf(top) == 0 ? (int) Math.floor(top) : (int) Math.floor(top) + 1,
+				column.kind() == ColumnCase.TUNNEL || column.kind() == ColumnCase.BRIDGE ? BRICK_LAYER : BALLAST);
+		}
+	}
+
+	private enum Stage {
+		FILL,
+		BED,
+		DECO
+	}
+
+	private record Placement(Stage stage, String block) {
+	}
+
+	private static final class Slice {
+		final Map<Pos, String> clears = new LinkedHashMap<>();
+		final Map<Pos, Placement> places = new LinkedHashMap<>();
+	}
+
+	private static final class Plan {
+		private final RailTerrain terrain;
+		private final TreeMap<Integer, Slice> slices = new TreeMap<>();
+		private Slice slice;
+		Pos blockedAt;
+
+		Plan(RailTerrain terrain) {
+			this.terrain = terrain;
+		}
+
+		void column(Column column, int maxPierHeight) {
+			slice = slices.computeIfAbsent((int) Math.floor(column.s()), k -> new Slice());
+			int sliceIndex = (int) Math.floor(column.s());
+			Bed b = new Bed(column);
+			int x = column.x();
+			int z = column.z();
+			int ground = terrain.groundY(x, z);
+			double away = Math.abs(column.offset());
+			if (away <= RailColumns.HALF_WIDTH) {
+				centre(column, b, ground, sliceIndex, maxPierHeight);
+			} else if (away <= WALL_REACH && column.kind() == ColumnCase.TUNNEL) {
+				tunnelWall(x, z, b, sliceIndex);
+			} else if (away <= WALL_REACH && column.kind() == ColumnCase.BRIDGE) {
+				bridgeWall(x, z, b, sliceIndex);
+			} else if (away <= WALL_REACH) {
+				lineSides(x, z, b);
+			}
+			if (column.kind() == ColumnCase.CUTTING && away > RailColumns.HALF_WIDTH) {
+				cuttingSlope(x, z, b.top + away - RailColumns.HALF_WIDTH, ground);
+			}
+			if (column.kind() == ColumnCase.EMBANKMENT && away > RailColumns.HALF_WIDTH) {
+				embankmentSlope(x, z, b.top - (away - RailColumns.HALF_WIDTH), ground);
+			}
+		}
+
+		private void centre(Column column, Bed b, int ground, int sliceIndex, int maxPierHeight) {
+			int x = column.x();
+			int z = column.z();
+			bed(column).forEach((pos, block) -> place(Stage.BED, pos, block));
+			int roof = b.clearFrom + CLEARANCE;
+			int clearTo = column.kind() == ColumnCase.TUNNEL ? roof - 1 : Math.max(roof - 1, ground - 1);
+			for (int y = clearTo; y >= b.clearFrom; y--) {
+				clear(new Pos(x, y, z));
+			}
+			switch (column.kind()) {
+				case TUNNEL -> {
+					place(Stage.DECO, new Pos(x, roof, z), BRICKS);
+					if (sliceIndex % LANTERN_EVERY == 0 && Math.abs(column.offset()) <= LANTERN_REACH) {
+						place(Stage.DECO, new Pos(x, roof - 1, z), HANGING_LANTERN);
+					}
+				}
+				case EMBANKMENT -> fillUp(x, z, ground, b.layerY - 2, STONE);
+				case BRIDGE -> pier(x, z, b, ground, sliceIndex, maxPierHeight);
+				default -> {
+				}
+			}
+			if (clearTo < roof) {
+				lineIfLoose(new Pos(x, roof, z));
+			}
+		}
+
+		private void pier(int x, int z, Bed b, int ground, int sliceIndex, int maxPierHeight) {
+			int top = b.layerY - 2;
+			int height = top - ground + 1;
+			int phase = Math.floorMod(sliceIndex, PIER_EVERY);
+			if (phase == 0) {
+				int bottom = Math.max(ground, top - maxPierHeight + 1);
+				for (int y = bottom; y <= top; y++) {
+					place(Stage.FILL, new Pos(x, y, z), BRICKS);
+				}
+			} else if ((phase == 1 || phase == PIER_EVERY - 1) && height > maxPierHeight) {
+				place(Stage.DECO, new Pos(x, top, z), ARCH);
+			}
+		}
+
+		private void tunnelWall(int x, int z, Bed b, int sliceIndex) {
+			int roof = b.clearFrom + CLEARANCE;
+			boolean rib = Math.floorMod(sliceIndex, RIB_EVERY) == 0;
+			for (int y = b.layerY - 1; y < roof; y++) {
+				boolean inClearance = y >= b.clearFrom;
+				place(Stage.DECO, new Pos(x, y, z), rib && inClearance ? LOG : BRICKS);
+			}
+			place(Stage.DECO, new Pos(x, roof, z), BRICKS);
+		}
+
+		private void bridgeWall(int x, int z, Bed b, int sliceIndex) {
+			for (int y = b.layerY - 1; y < b.clearFrom; y++) {
+				place(Stage.BED, new Pos(x, y, z), BRICKS);
+			}
+			place(Stage.DECO, new Pos(x, b.clearFrom, z), WALL);
+			if (Math.floorMod(sliceIndex, LANTERN_EVERY) == 0) {
+				place(Stage.DECO, new Pos(x, b.clearFrom + 1, z), STANDING_LANTERN);
+			}
+		}
+
+		private void lineSides(int x, int z, Bed b) {
+			for (int y = b.clearFrom; y < b.clearFrom + CLEARANCE; y++) {
+				lineIfLoose(new Pos(x, y, z));
+			}
+		}
+
+		private void cuttingSlope(int x, int z, double surface, int ground) {
+			int surfaceBlock = (int) Math.floor(surface);
+			int layers = layersOf(surface);
+			int from = layers == 0 ? surfaceBlock : surfaceBlock + 1;
+			for (int y = ground - 1; y >= from; y--) {
+				clear(new Pos(x, y, z));
+			}
+			if (layers > 0 && surfaceBlock < ground) {
+				place(Stage.DECO, new Pos(x, surfaceBlock, z), layer(GRASS, layers));
+			}
+		}
+
+		private void embankmentSlope(int x, int z, double surface, int ground) {
+			int surfaceBlock = (int) Math.floor(surface);
+			if (surfaceBlock - 1 < ground) {
+				return;
+			}
+			fillUp(x, z, ground, surfaceBlock - 2, STONE);
+			place(Stage.FILL, new Pos(x, surfaceBlock - 1, z), DIRT);
+			int layers = layersOf(surface);
+			if (layers > 0) {
+				place(Stage.DECO, new Pos(x, surfaceBlock, z), layer(GRASS, layers));
+			}
+		}
+
+		private void fillUp(int x, int z, int from, int to, String block) {
+			for (int y = from; y <= to; y++) {
+				place(Stage.FILL, new Pos(x, y, z), block);
+			}
+		}
+
+		private void lineIfLoose(Pos pos) {
+			String current = terrain.blockAt(pos);
+			if (terrain.gravity(current) || terrain.fluid(current)) {
+				place(Stage.DECO, pos, BRICKS);
+			}
+		}
+
+		private void clear(Pos pos) {
+			String current = terrain.blockAt(pos);
+			if (isAir(current) || !allowed(pos, current)) {
+				return;
+			}
+			slice.clears.putIfAbsent(pos, current);
+		}
+
+		private void place(Stage stage, Pos pos, String block) {
+			String current = terrain.blockAt(pos);
+			if (!isAir(current) && !allowed(pos, current)) {
+				return;
+			}
+			slice.places.put(pos, new Placement(stage, block));
+		}
+
+		private boolean allowed(Pos pos, String current) {
+			if (terrain.fluid(current) || terrain.removable(pos, current)) {
+				return true;
+			}
+			if (blockedAt == null) {
+				blockedAt = pos;
+			}
+			return false;
+		}
+
+		List<WorkItem> items() {
+			List<WorkItem> items = new ArrayList<>();
+			for (Slice s : slices.values()) {
+				s.clears.entrySet().stream()
+					.filter(e -> !s.places.containsKey(e.getKey()))
+					.sorted(Comparator.comparingInt((Map.Entry<Pos, String> e) -> -e.getKey().y()))
+					.forEach(e -> items.add(new WorkItem(WorkKind.CLEAR, e.getKey(), AIR, e.getValue(), 1)));
+				for (Stage stage : Stage.values()) {
+					s.places.entrySet().stream()
+						.filter(e -> e.getValue().stage() == stage)
+						.filter(e -> !terrain.blockAt(e.getKey()).equals(e.getValue().block()))
+						.sorted(Comparator.comparingInt(e -> e.getKey().y()))
+						.forEach(e -> items.add(new WorkItem(WorkKind.PLACE, e.getKey(), e.getValue().block(), 1)));
+				}
+			}
+			return items;
+		}
+	}
+}

@@ -1,6 +1,7 @@
 .tools/
 .gradle/
 build/
+!src/**/build/
 out/
 run/
 logs/

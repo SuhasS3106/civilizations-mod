@@ -148,3 +148,62 @@ Run `./gradlew.bat runClient`, make a new world. A client screenshot test is not
 - [ ] Watch the debug screen during the walk-away step. Expected: no tick spike from the site search.
 - [ ] Run `/time add 240000` in a ruled village. Expected: no server freeze. The simulation catches up one day per tick.
 - [ ] Run `/civ build upgrade` on a building when the treasury is too low. Expected: a red message, no error in the log.
+
+## Railways plan 2: layer blocks
+
+Commit: c93aee0 (branch `railways`).
+
+- [ ] Run `/setblock ~ ~ ~ civilizations:ballast_layer[layers=5]`, then the same for `stone_brick_layer` and `grass_layer`. Expected: each block shows its texture (gravel, stone bricks, grass top with dirt sides) and is 5/16 of a block high.
+- [ ] Put a `grass_layer` in two different biomes (for example plains and swamp). Expected: the grass top has the colour of the biome.
+- [ ] Put a full stone block next to a 5-layer block. Expected: the side faces show no holes.
+- [ ] Set `layers=16`. Expected: the block looks like a full block, and the faces against full neighbours are hidden.
+- [ ] Break a layer block in survival. Expected: nothing drops.
+
+## Railways plan 4: route planner
+
+Branch: `rail-4-7`.
+
+- [ ] Make two villages of one kingdom. Give each a level 1 station, about 300 blocks apart. Run `/civ treasury add 100000` for the first village.
+- [ ] Run `/civ rail nodes`. Expected: two nodes for each station.
+- [ ] Run `/civ rail order <fromNode> <toNode>` with one node of each station. Expected: the message "Line ordered". The treasury does not change at this moment.
+- [ ] Wait a few seconds. Run `/civ rail edges`. Expected: the line has the status `BUILDING` and a length. The treasury is lower. The chronicle of the village shows "Line planned for N coins", and the ruler gets the same message in the chat.
+- [ ] Run `/civ rail order` again with the same nodes. Expected: a red message "These nodes already have a line".
+- [ ] Run `/civ rail cancel <edgeId>`. Expected: the line stays as a dead track with no owner. The treasury does not change.
+- [ ] Put an ocean between two stations. Run `/civ rail order`. Expected: the status becomes `FAILED` with the reason "no land route", and the treasury does not change.
+- [ ] Set the treasury to 0 and order a line. Expected: the line disappears and the chronicle shows "Cannot pay N coins for the line".
+- [ ] Order a line and stop the server at once. Start it again. Expected: the line is planned after the start.
+
+## Railways plan 5: construction
+
+Branch: `rail-4-7`.
+
+- [ ] Order a line as in plan 4. Give the village two builders. Expected: `/civ rail edges` shows that `built` increases. Two builders leave the village and stay near the end of the built track.
+- [ ] Stand at the end of the built track. Expected: the builders dig and place blocks in order: clearing first, then fill, then the bed, then walls and lanterns.
+- [ ] Take screenshots of a cutting, a tunnel mouth and a bridge pier.
+- [ ] Fly far away from the line and come back. Expected: the track bed in the chunks that loaded again is complete. No chunk was loaded by the mod.
+- [ ] Break a bed block of a finished part of the line and walk away and back. Expected: the bed block is back. A hole that you dug in the cutting slope stays.
+- [ ] Put a chest on the path of the line, before the builders reach it. Expected: the line becomes `BLOCKED`, and the ruler gets a message with the position. Remove the chest and run `/civ rail resume <edgeId>`. Expected: the line continues.
+- [ ] Upgrade a station. Expected: the bed of the old throat tracks is removed in loaded chunks.
+
+## Railways plan 6: track on the client
+
+Branch: `rail-4-7`.
+
+- [ ] Watch a `BUILDING` line. Expected: rails, sleepers and ballast follow the curve, also through a throat S-curve. The track stops at the built distance and grows as the builders work.
+- [ ] Expected: the track sits on the layer blocks with no visible gap. It is dark at night and light in the day.
+- [ ] Leave the world and join again. Expected: all lines show at once.
+- [ ] Join a second world with no lines. Expected: no track from the first world.
+- [ ] With 2 lines on screen, compare the frame time with the frame time with no lines (F3 frame graph).
+- [ ] Take screenshots of a curve, a slope and a bridge.
+
+## Railways plan 7: trains
+
+Branch: `rail-4-7`.
+
+- [ ] Finish a line between two stations with one platform each. Run `/civ rail train buy <edgeId> L,W,C`. Expected: "Train #N bought". Run it again. Expected: a red message that the line has the most trains.
+- [ ] Run `/civ rail train list` a few times over two minutes. Expected: the phase changes from docked to departing, speeding up, on the way, slowing down and arriving, and the node changes.
+- [ ] Give the first village a large food store and the second village many citizens. Expected: the train carries food to the second village.
+- [ ] Run `/civ rail train order <trainId> minecraft:oak_log 64` with logs in the stockpile. Expected: the logs move to the other village.
+- [ ] Give the first village idle citizens and the second village free beds and jobs. Expected: some citizens move to the second village.
+- [ ] Try to upgrade or demolish a station while a train is there. Expected: "a train is at this station".
+- [ ] Open the royal screen and the Railways tab. Expected: the line with its status and built percent, and its train below it. Take a screenshot.

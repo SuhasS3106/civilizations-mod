@@ -8,6 +8,8 @@ import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.BuildingCountRequirement;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
@@ -56,7 +58,9 @@ class RealmPayloadsTest {
 		colours[4] = 42;
 		ViewPart.MapPart map = new ViewPart.MapPart(3, -1, -1, 3, colours);
 		return RealmViews.build(v, "medieval", SimConfig.defaults(), definitions, true,
-			List.of(new ViewPart.Marker(2, 3, Job.BUILDER)), map, 3);
+			List.of(new ViewPart.Marker(2, 3, Job.BUILDER)), map, 3, new ViewPart.LinesPart(List.of(
+				new ViewPart.LineRow(4, "Alpha", "Beta", EdgeStatus.ACTIVE, 200, 200, List.of(new ViewPart.TrainRow(9,
+					TrainPhase.CRUISING, 12, java.util.Map.of("minecraft:oak_log", 5L), 2))))));
 	}
 
 	@Test

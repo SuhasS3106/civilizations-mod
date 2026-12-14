@@ -62,7 +62,7 @@ class RealmViewsTest {
 	}
 
 	static RealmView view(Village v) {
-		return RealmViews.build(v, "medieval", CONFIG, DEFINITIONS, true, List.of(), map(), 3);
+		return RealmViews.build(v, "medieval", CONFIG, DEFINITIONS, true, List.of(), map(), 3, new ViewPart.LinesPart(List.of()));
 	}
 
 	@Test

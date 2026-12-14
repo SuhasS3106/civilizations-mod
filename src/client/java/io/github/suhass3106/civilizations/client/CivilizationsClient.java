@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.client;
 
 import io.github.suhass3106.civilizations.client.input.CivKeys;
 import io.github.suhass3106.civilizations.client.placement.GhostRenderer;
+import io.github.suhass3106.civilizations.client.rail.RailTrackRenderer;
 import io.github.suhass3106.civilizations.client.realm.ClientRealm;
 import io.github.suhass3106.civilizations.client.placement.PlacementHud;
 import io.github.suhass3106.civilizations.client.placement.PlacementSession;
@@ -15,11 +16,16 @@ import net.minecraft.client.renderer.entity.VillagerRenderer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import io.github.suhass3106.civilizations.block.CivBlocks;
+import java.util.List;
+import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
+import net.minecraft.client.color.block.BlockTintSources;
 
 public final class CivilizationsClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		CivKeys.load();
+		BlockColorRegistry.register(List.of(BlockTintSources.grassBlock()), CivBlocks.GRASS_LAYER);
 		ClientRealm.register();
 		EntityRendererRegistry.register(CivEntities.CITIZEN, VillagerRenderer::new);
 		PlacementSession session = PlacementSession.get();
@@ -32,6 +38,7 @@ public final class CivilizationsClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(session::tick);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> session.end());
 		GhostRenderer.register();
+		RailTrackRenderer.register();
 		PlacementHud.register();
 	}
 }

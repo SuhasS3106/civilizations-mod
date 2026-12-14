@@ -37,8 +37,10 @@ public abstract class LogTestLifecycleMixin {
 
 	@Inject(method = "finish", at = @At("HEAD"))
 	private void civilizationsGametest$logEnd(CallbackInfo callback) {
+		GameTestInfo info = (GameTestInfo) (Object) this;
+		io.github.suhass3106.civilizations.world.TestCleanup.run(info);
 		Logger logger = LogUtils.getLogger();
-		logger.info("TESTEND {}", ((GameTestInfo) (Object) this).id());
+		logger.info("TESTEND {}", info.id());
 	}
 
 	@Inject(method = "tick", at = @At("HEAD"))

@@ -26,6 +26,7 @@ import io.github.suhass3106.civilizations.sim.construction.Stockpile;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -39,7 +40,7 @@ import java.util.UUID;
 import java.util.function.Function;
 
 public final class StateCodecs {
-	private static <E extends Enum<E>> Codec<E> enumCodec(Class<E> type) {
+	static <E extends Enum<E>> Codec<E> enumCodec(Class<E> type) {
 		return Codec.STRING.comapFlatMap(name -> {
 			for (E constant : type.getEnumConstants()) {
 				if (constant.name().toLowerCase(Locale.ROOT).equals(name)) {
@@ -103,8 +104,10 @@ public final class StateCodecs {
 		Codec.BOOL.optionalFieldOf("striking", false).forGetter(c -> c.striking),
 		Codec.STRING.optionalFieldOf("variant", "minecraft:plains").forGetter(c -> c.variant),
 		Codec.STRING.optionalFieldOf("trade_data").forGetter(c -> Optional.ofNullable(c.tradeData)),
-		Codec.INT.optionalFieldOf("child_days_left", 0).forGetter(c -> c.childDaysLeft)
-	).apply(i, (id, name, child, nitwit, job, jobOverride, home, dead, striking, variant, tradeData, childDays) -> {
+		Codec.INT.optionalFieldOf("child_days_left", 0).forGetter(c -> c.childDaysLeft),
+		Codec.INT.optionalFieldOf("rail_edge_id").forGetter(c -> Optional.ofNullable(c.railEdgeId))
+	).apply(i, (id, name, child, nitwit, job, jobOverride, home, dead, striking, variant, tradeData, childDays,
+			railEdge) -> {
 		Citizen c = new Citizen(id, name, child, nitwit);
 		c.job = job;
 		c.jobOverride = jobOverride.orElse(null);
@@ -114,6 +117,7 @@ public final class StateCodecs {
 		c.variant = variant;
 		c.tradeData = tradeData.orElse(null);
 		c.childDaysLeft = childDays;
+		c.railEdgeId = railEdge.orElse(null);
 		return c;
 	}));
 
@@ -303,13 +307,15 @@ public final class StateCodecs {
 		Codec.INT.fieldOf("schemaVersion").forGetter(s -> s.schemaVersion),
 		KINGDOM.listOf().optionalFieldOf("kingdoms", List.of()).forGetter(s -> s.kingdoms),
 		VILLAGE.listOf().optionalFieldOf("villages", List.of()).forGetter(s -> s.villages),
-		Codec.LONG.optionalFieldOf("lastTick", 0L).forGetter(s -> s.lastTick)
-	).apply(i, (schemaVersion, kingdoms, villages, lastTick) -> {
+		Codec.LONG.optionalFieldOf("lastTick", 0L).forGetter(s -> s.lastTick),
+		Codec.lazyInitialized(() -> RailCodecs.NETWORK).optionalFieldOf("rail").forGetter(s -> Optional.of(s.rail))
+	).apply(i, (schemaVersion, kingdoms, villages, lastTick, rail) -> {
 		CivWorldState s = new CivWorldState();
 		s.schemaVersion = schemaVersion;
 		s.kingdoms.addAll(kingdoms);
 		s.villages.addAll(villages);
 		s.lastTick = lastTick;
+		s.rail = rail.orElseGet(RailNetwork::new);
 		return s;
 	}));
 

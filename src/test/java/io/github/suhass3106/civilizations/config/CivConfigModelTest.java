@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.config;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.reputation.ReputationEvent;
 import java.lang.reflect.Field;
 import java.lang.reflect.RecordComponent;
@@ -29,6 +30,11 @@ class CivConfigModelTest {
 	@Test
 	void everySimConfigDefaultMatchesTheModelDefault() throws ReflectiveOperationException {
 		assertFieldsMatchRecord(new CivConfigModel(), SimConfig.defaults());
+	}
+
+	@Test
+	void railDefaultsMatchTheRecord() throws ReflectiveOperationException {
+		assertFieldsMatchRecord(new CivConfigModel(), RailSettings.defaults());
 	}
 
 	@Test

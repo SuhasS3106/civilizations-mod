@@ -81,6 +81,41 @@ public class CivConfigModel {
 	@RangeConstraint(min = 1, max = 1000000)
 	public int growthSiteTries = 2000;
 
+	@RangeConstraint(min = 64, max = 100000)
+	public int maxRouteLength = 4096;
+	@RangeConstraint(min = 100, max = 10000000)
+	public int maxSearchNodes = 200000;
+	@RangeConstraint(min = 0, max = 1000000)
+	public long coinsPerBlock = 2;
+	@RangeConstraint(min = 0, max = 1000000)
+	public long coinsPerEarthworkBlock = 1;
+	@RangeConstraint(min = 0, max = 1000000)
+	public long coinsPerBridgeBlock = 4;
+	@RangeConstraint(min = 0.1, max = 1000)
+	public double labourPerBlock = 4.0;
+	@RangeConstraint(min = 1, max = 16)
+	public int buildersPerEdge = 2;
+	@RangeConstraint(min = 4, max = 256)
+	public int maxPierHeight = 24;
+	@RangeConstraint(min = 0.1, max = 2.0)
+	public double maxSpeed = 0.8;
+	@RangeConstraint(min = 0.001, max = 0.1)
+	public double acceleration = 0.004;
+	@RangeConstraint(min = 0.001, max = 0.1)
+	public double deceleration = 0.008;
+	@RangeConstraint(min = 0, max = 2400)
+	public int dwellTicks = 100;
+	@RangeConstraint(min = 0, max = 400)
+	public int bellTicks = 40;
+	@RangeConstraint(min = 1, max = 256)
+	public int itemsPerDwellTick = 16;
+	@RangeConstraint(min = 1, max = 4096)
+	public long wagonItems = 256;
+	@RangeConstraint(min = 1, max = 4096)
+	public long wagonFood = 64;
+	@RangeConstraint(min = 1, max = 64)
+	public int coachSeats = 8;
+
 	@Nest
 	public Reputation reputation = new Reputation();
 

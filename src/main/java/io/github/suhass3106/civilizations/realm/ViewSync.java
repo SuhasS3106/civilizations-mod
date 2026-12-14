@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.RealmViews;
+import io.github.suhass3106.civilizations.ui.view.RailLines;
 import io.github.suhass3106.civilizations.ui.view.ViewDiff;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -141,7 +142,7 @@ public final class ViewSync {
 		ViewPart.MapPart map = civ.mapTiles().capture(player.level().getServer().overworld(), village);
 		long day = civ.state().lastTick / Simulation.DAY_TICKS;
 		return RealmViews.build(village, ERA, civ.config(), civ.definitions().all(), seatIsBell(civ, village),
-			citizens, map, day);
+			citizens, map, day, RailLines.of(civ.state(), village.id));
 	}
 
 	private static boolean seatIsBell(CivServer civ, Village village) {

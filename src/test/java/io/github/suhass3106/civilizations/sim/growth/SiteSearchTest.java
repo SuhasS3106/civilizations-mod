@@ -11,6 +11,10 @@ import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.sim.placement.RoadNetwork;
+import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
+import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
+import io.github.suhass3106.civilizations.sim.rail.RailNode;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -58,6 +62,19 @@ class SiteSearchTest {
 		Set<Pos> columns = new HashSet<>();
 		positions.forEach(p -> columns.add(new Pos(p.x(), 0, p.z())));
 		return columns;
+	}
+
+	@Test
+	void skipsASiteInAStationThroatArea() {
+		Set<Pos> network = road(10);
+		SiteSearch.Site first = SiteSearch.find(village(48), LEVEL, BUFFER, rotations(), network, 2000).orElseThrow();
+		RailNetwork rail = new RailNetwork();
+		RailNode node = new RailNode(rail.newId(), Vec3d.ZERO, CardinalDir.EAST, 99, 1);
+		rail.nodes.add(node);
+		rail.reservedByNode.put(node.id(), columns(first.placed().footprint()));
+		SiteSearch.Site next = SiteSearch.find(village(48), LEVEL, BUFFER, rotations(), network, 2000, List.of(), rail)
+			.orElseThrow();
+		assertTrue(columns(next.placed().footprint()).stream().noneMatch(columns(first.placed().footprint())::contains));
 	}
 
 	@Test

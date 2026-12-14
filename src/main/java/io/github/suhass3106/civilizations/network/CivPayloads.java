@@ -114,6 +114,7 @@ public final class CivPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(PlacementStart.TYPE, PlacementStart.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PlacementVerdict.TYPE, PlacementVerdict.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PlacementEnd.TYPE, PlacementEnd.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(RailSyncPayload.TYPE, RailSyncPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PlacementQuery.TYPE, PlacementQuery.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PlacementConfirm.TYPE, PlacementConfirm.CODEC);
 	}

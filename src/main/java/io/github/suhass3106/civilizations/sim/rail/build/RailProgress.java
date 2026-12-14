@@ -1,0 +1,59 @@
+package io.github.suhass3106.civilizations.sim.rail.build;
+
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import java.util.Comparator;
+import java.util.Optional;
+
+public final class RailProgress {
+	private RailProgress() {
+	}
+
+	public static void assign(Village village, RailEdge edge, RailSettings settings) {
+		village.citizens.stream()
+			.filter(Citizen::townBuilder)
+			.sorted(Comparator.comparingInt(c -> c.id))
+			.limit(settings.buildersPerEdge())
+			.forEach(c -> c.railEdgeId = edge.id);
+	}
+
+	public static void step(CivWorldState state, Village village, double labourPerBuilder, RailSettings settings) {
+		for (Citizen citizen : village.citizens) {
+			if (!citizen.railBuilder()) {
+				continue;
+			}
+			Optional<RailEdge> found = state.rail.edge(citizen.railEdgeId)
+				.filter(e -> e.status == EdgeStatus.BUILDING);
+			if (found.isEmpty()) {
+				continue;
+			}
+			RailEdge edge = found.get();
+			double length = edge.length();
+			edge.builtDistance = Math.min(length, edge.builtDistance + labourPerBuilder / settings.labourPerBlock());
+			if (edge.builtDistance >= length) {
+				edge.status = EdgeStatus.ACTIVE;
+			}
+		}
+	}
+
+	public static void release(CivWorldState state) {
+		for (Village village : state.villages) {
+			boolean ruled = village.status == Village.Status.RULED;
+			for (Citizen citizen : village.citizens) {
+				if (citizen.railEdgeId == null) {
+					continue;
+				}
+				boolean building = state.rail.edge(citizen.railEdgeId)
+					.filter(e -> e.status == EdgeStatus.BUILDING)
+					.isPresent();
+				if (!ruled || !building) {
+					citizen.railEdgeId = null;
+				}
+			}
+		}
+	}
+}

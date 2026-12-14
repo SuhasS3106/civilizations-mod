@@ -15,6 +15,7 @@ public final class Citizen {
 	public String variant = "minecraft:plains";
 	public String tradeData;
 	public int childDaysLeft;
+	public Integer railEdgeId;
 
 	public Citizen(int id, String name, boolean child, boolean nitwit) {
 		this.id = id;
@@ -25,6 +26,18 @@ public final class Citizen {
 
 	public boolean livingAdult() {
 		return !dead && !child;
+	}
+
+	public boolean townBuilder() {
+		return builderAtWork() && railEdgeId == null;
+	}
+
+	public boolean railBuilder() {
+		return builderAtWork() && railEdgeId != null;
+	}
+
+	private boolean builderAtWork() {
+		return livingAdult() && job == Job.BUILDER && !striking;
 	}
 
 	public boolean employed() {
@@ -41,6 +54,7 @@ public final class Citizen {
 		c.variant = variant;
 		c.tradeData = tradeData;
 		c.childDaysLeft = childDaysLeft;
+		c.railEdgeId = railEdgeId;
 		return c;
 	}
 
@@ -58,11 +72,13 @@ public final class Citizen {
 			&& striking == c.striking
 			&& variant.equals(c.variant)
 			&& Objects.equals(tradeData, c.tradeData)
-			&& childDaysLeft == c.childDaysLeft;
+			&& childDaysLeft == c.childDaysLeft
+			&& Objects.equals(railEdgeId, c.railEdgeId);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(id, name, job, jobOverride, homeBuildingId, child, nitwit, dead, striking, variant, tradeData, childDaysLeft);
+		return Objects.hash(id, name, job, jobOverride, homeBuildingId, child, nitwit, dead, striking, variant, tradeData, childDaysLeft,
+			railEdgeId);
 	}
 }

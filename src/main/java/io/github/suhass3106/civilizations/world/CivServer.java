@@ -10,17 +10,28 @@ import io.github.suhass3106.civilizations.sim.construction.ExecutionBudget.Execu
 import io.github.suhass3106.civilizations.config.ConfigMapping;
 import io.github.suhass3106.civilizations.config.ReputationAmounts;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;
+import io.github.suhass3106.civilizations.rail.RailWorkQueue;
 import io.github.suhass3106.civilizations.realm.MapTiles;
 import io.github.suhass3106.civilizations.realm.ViewSync;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
+import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.SimClock;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.WorldTimeFollower;
+import io.github.suhass3106.civilizations.network.EdgeView;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -32,6 +43,7 @@ public final class CivServer {
 
 	private final CivSavedData data;
 	private final SimConfig config;
+	private final RailSettings railSettings;
 	private final ReputationAmounts reputationAmounts;
 	private final int discoveryRadius;
 	private final int withdrawStack;
@@ -50,9 +62,17 @@ public final class CivServer {
 	private final double builderReach;
 	private final int swingTicks;
 	private final Map<Integer, NearWork> nearWork = new ConcurrentHashMap<>();
+	private final RailWorkQueue railWorkQueue = new RailWorkQueue();
+	private final Map<Integer, NearWork> railNearWork = new ConcurrentHashMap<>();
+	private final Map<Integer, EdgeView> railSent = new HashMap<>();
+	private final Set<ChunkKey> railLoadedChunks = ConcurrentHashMap.newKeySet();
+	private final Set<Integer> railResumes = ConcurrentHashMap.newKeySet();
 	private final CitizenBodies bodies = new CitizenBodies();
 	private final ViewSync viewSync = new ViewSync();
 	private final MapTiles mapTiles = new MapTiles();
+	private final ExecutorService planningPool = newPlanningPool();
+	private final AtomicBoolean planningStopped = new AtomicBoolean();
+	private volatile Executor planningExecutor = planningPool;
 
 	private CivServer(MinecraftServer server, CivSavedData data, CivConfig settings) {
 		this.data = data;
@@ -66,16 +86,22 @@ public final class CivServer {
 		this.swingTicks = settings.swingTicks();
 		this.executionSettings = ConfigMapping.executionSettings(settings);
 		this.config = ConfigMapping.simConfig(settings);
+		this.railSettings = ConfigMapping.railSettings(settings);
 		this.reputationAmounts = ConfigMapping.reputationAmounts(settings);
 		this.discoveryRadius = settings.discoveryRadius();
 		this.withdrawStack = settings.withdrawStack();
 		this.overlayMaxParticlesPerTick = settings.overlayMaxParticlesPerTick();
-		this.simulation = new Simulation(config);
+		this.simulation = new Simulation(config, railSettings);
 	}
 
 	public static void register() {
 		ServerLifecycleEvents.SERVER_STARTED.register(CivServer::start);
-		ServerLifecycleEvents.SERVER_STOPPED.register(INSTANCES::remove);
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			CivServer civ = INSTANCES.remove(server);
+			if (civ != null) {
+				civ.stopPlanning();
+			}
+		});
 		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
 			CivServer civ = INSTANCES.get(server);
 			if (civ != null) {
@@ -115,6 +141,30 @@ public final class CivServer {
 
 	public MapTiles mapTiles() {
 		return mapTiles;
+	}
+
+	public static Optional<CivServer> find(MinecraftServer server) {
+		return Optional.ofNullable(INSTANCES.get(server));
+	}
+
+	public Map<Integer, EdgeView> railSent() {
+		return railSent;
+	}
+
+	public Map<Integer, NearWork> railNearWork() {
+		return railNearWork;
+	}
+
+	public RailWorkQueue railWorkQueue() {
+		return railWorkQueue;
+	}
+
+	public Set<ChunkKey> railLoadedChunks() {
+		return railLoadedChunks;
+	}
+
+	public Set<Integer> railResumes() {
+		return railResumes;
 	}
 
 	public Map<Integer, NearWork> nearWork() {
@@ -169,6 +219,36 @@ public final class CivServer {
 
 	public SimConfig config() {
 		return config;
+	}
+
+	private static ExecutorService newPlanningPool() {
+		AtomicInteger counter = new AtomicInteger();
+		return Executors.newFixedThreadPool(2, task -> {
+			Thread thread = new Thread(task, "civilizations-rail-planner-" + counter.incrementAndGet());
+			thread.setDaemon(true);
+			return thread;
+		});
+	}
+
+	private void stopPlanning() {
+		planningStopped.set(true);
+		planningPool.shutdownNow();
+	}
+
+	public Executor planningExecutor() {
+		return planningExecutor;
+	}
+
+	public void setPlanningExecutor(Executor executor) {
+		planningExecutor = executor;
+	}
+
+	public AtomicBoolean planningStopped() {
+		return planningStopped;
+	}
+
+	public RailSettings railSettings() {
+		return railSettings;
 	}
 
 	public ReputationAmounts reputationAmounts() {

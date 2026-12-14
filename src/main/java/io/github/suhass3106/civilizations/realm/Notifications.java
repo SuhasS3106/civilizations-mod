@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.realm;
 
 import io.github.suhass3106.civilizations.network.RealmPayloads.BuildingToast;
 import io.github.suhass3106.civilizations.network.RealmPayloads.HintToast;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
@@ -9,12 +10,14 @@ import io.github.suhass3106.civilizations.ui.view.BuildingChanges;
 import io.github.suhass3106.civilizations.ui.view.Hints;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.Collection;
+import java.util.Objects;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -34,6 +37,15 @@ public final class Notifications {
 				run(server, server.getPlayerList().getPlayers(), server.getTickCount());
 			}
 		});
+	}
+
+	public static void tellRulers(MinecraftServer server, CivWorldState state, int villageId, Component message) {
+		state.kingdoms.stream()
+			.filter(k -> k.villageIds.contains(villageId))
+			.flatMap(k -> k.rulers.stream())
+			.map(ruler -> server.getPlayerList().getPlayer(ruler.id()))
+			.filter(Objects::nonNull)
+			.forEach(player -> player.sendSystemMessage(message));
 	}
 
 	public static void reset() {

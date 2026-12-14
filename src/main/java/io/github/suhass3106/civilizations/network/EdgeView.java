@@ -1,0 +1,14 @@
+package io.github.suhass3106.civilizations.network;
+
+import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
+import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
+import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import java.util.List;
+
+public record EdgeView(int id, EdgeKind kind, EdgeStatus status, List<CubicBezier3D> segments, double builtDistance) {
+	public static EdgeView of(RailEdge edge) {
+		double built = edge.kind == EdgeKind.MAIN ? edge.builtDistance : edge.length();
+		return new EdgeView(edge.id, edge.kind, edge.status, edge.segments, built);
+	}
+}

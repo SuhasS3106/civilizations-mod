@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.construction;
 
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.construction.Template;
+import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -122,6 +123,20 @@ public final class TemplateGameTest {
 	public void missingTemplateIsEmpty(GameTestHelper context) {
 		context.assertTrue(templates(context).get("civilizations:nothing/level_1", 0).isEmpty(), "unknown template");
 		context.assertTrue(templates(context).get("not an id", 0).isEmpty(), "bad id");
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void stationPortsMatchTrackCounts(GameTestHelper context) {
+		int[] expected = {2, 2, 4, 6, 10};
+		for (int level = 1; level <= 5; level++) {
+			String id = "civilizations:train_station/level_" + level;
+			context.assertValueEqual(load(context, id, 0).trackPorts().size(), expected[level - 1], id + " ports");
+		}
+		for (var port : load(context, "civilizations:train_station/level_1", 1).trackPorts()) {
+			context.assertTrue(port.outward() == CardinalDir.NORTH || port.outward() == CardinalDir.SOUTH,
+				"rotation 1 port faces north or south: " + port);
+		}
 		context.succeed();
 	}
 }

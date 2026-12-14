@@ -22,7 +22,9 @@ public final class PlacementValidator {
 		OVERLAPS_CENTRE,
 		NOT_UPGRADABLE,
 		BUSY,
-		OTHER_VILLAGE
+		OTHER_VILLAGE,
+		RAIL_RESERVED,
+		STATION_BUSY
 	}
 
 	private PlacementValidator() {

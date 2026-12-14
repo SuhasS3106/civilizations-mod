@@ -1,0 +1,78 @@
+package io.github.suhass3106.civilizations.sim.rail.train;
+
+import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
+
+public final class TrainState {
+	public static final double CAR_LENGTH = 6.0;
+	public static final int NONE = -1;
+
+	public final int id;
+	public final int villageId;
+	public final int mainEdgeId;
+	public int atNode;
+	public List<DirectedEdge> route = new ArrayList<>();
+	public double distance;
+	public double velocity;
+	public TrainPhase phase = TrainPhase.DOCKED;
+	public int phaseTicks;
+	public final List<CarKind> cars = new ArrayList<>();
+	public final Map<String, Long> cargo = new TreeMap<>();
+	public long food;
+	public final List<Passenger> passengers = new ArrayList<>();
+	public final Map<String, Long> orders = new TreeMap<>();
+	public double maxDistance = Double.POSITIVE_INFINITY;
+	public int platformEdgeId = NONE;
+
+	public TrainState(int id, int villageId, int mainEdgeId, int atNode, List<CarKind> cars) {
+		this.id = id;
+		this.villageId = villageId;
+		this.mainEdgeId = mainEdgeId;
+		this.atNode = atNode;
+		this.cars.addAll(cars);
+	}
+
+	public double length() {
+		return cars.size() * CAR_LENGTH;
+	}
+
+	public long count(CarKind kind) {
+		return cars.stream().filter(c -> c == kind).count();
+	}
+
+	public TrainState copy() {
+		TrainState t = new TrainState(id, villageId, mainEdgeId, atNode, cars);
+		t.route = new ArrayList<>(route);
+		t.distance = distance;
+		t.velocity = velocity;
+		t.phase = phase;
+		t.phaseTicks = phaseTicks;
+		t.cargo.putAll(cargo);
+		t.food = food;
+		passengers.forEach(p -> t.passengers.add(p.copy()));
+		t.orders.putAll(orders);
+		t.maxDistance = maxDistance;
+		t.platformEdgeId = platformEdgeId;
+		return t;
+	}
+
+	@Override
+	public boolean equals(Object o) {
+		return o instanceof TrainState t
+			&& id == t.id && villageId == t.villageId && mainEdgeId == t.mainEdgeId && atNode == t.atNode
+			&& route.equals(t.route) && distance == t.distance && velocity == t.velocity && phase == t.phase
+			&& phaseTicks == t.phaseTicks && cars.equals(t.cars) && cargo.equals(t.cargo) && food == t.food
+			&& passengers.equals(t.passengers) && orders.equals(t.orders) && maxDistance == t.maxDistance
+			&& platformEdgeId == t.platformEdgeId;
+	}
+
+	@Override
+	public int hashCode() {
+		return Objects.hash(id, villageId, mainEdgeId, atNode, route, distance, velocity, phase, phaseTicks, cars,
+			cargo, food, passengers, orders, maxDistance, platformEdgeId);
+	}
+}

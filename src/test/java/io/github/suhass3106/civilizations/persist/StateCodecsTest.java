@@ -57,6 +57,7 @@ class StateCodecsTest {
 		worker.variant = "minecraft:desert";
 		worker.tradeData = "{xp:3}";
 		worker.childDaysLeft = 2;
+		worker.railEdgeId = 7;
 		Citizen kid = new Citizen(2, "Bo", true, false);
 		Citizen nitwit = new Citizen(3, "Cy", false, true);
 		Citizen striker = new Citizen(4, "Di", false, false);
@@ -96,6 +97,7 @@ class StateCodecsTest {
 		state.kingdoms.add(kingdom);
 		state.villages.add(village);
 		state.lastTick = 12345L;
+		state.rail = io.github.suhass3106.civilizations.sim.rail.RailNetworkTest.sample();
 		return state;
 	}
 

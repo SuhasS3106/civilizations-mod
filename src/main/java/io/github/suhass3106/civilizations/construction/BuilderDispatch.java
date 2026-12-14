@@ -2,7 +2,6 @@ package io.github.suhass3106.civilizations.construction;
 
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
 import io.github.suhass3106.civilizations.sim.Citizen;
-import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.ExecutionBudget.ExecutionSettings;
 import io.github.suhass3106.civilizations.sim.construction.NearWork;
@@ -25,7 +24,7 @@ public final class BuilderDispatch {
 
 	private static List<Citizen> builders(Village village) {
 		return village.citizens.stream()
-			.filter(c -> c.livingAdult() && c.job == Job.BUILDER && !c.striking)
+			.filter(Citizen::townBuilder)
 			.sorted(Comparator.comparingInt(c -> c.id))
 			.toList();
 	}

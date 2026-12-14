@@ -25,6 +25,11 @@ public final class StayInVillageGoal extends Goal {
 	}
 
 	private boolean outside(Village village) {
+		boolean railBuilder = village.citizens.stream()
+			.anyMatch(c -> c.id == body.citizenId() && c.railBuilder());
+		if (railBuilder) {
+			return false;
+		}
 		double dx = body.getX() - village.centre.x();
 		double dz = body.getZ() - village.centre.z();
 		return Math.hypot(dx, dz) > village.buildRadius;

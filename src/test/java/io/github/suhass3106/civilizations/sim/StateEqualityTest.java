@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
+import io.github.suhass3106.civilizations.sim.rail.RailNetworkTest;
 import org.junit.jupiter.api.Test;
 
 class StateEqualityTest {
@@ -27,5 +28,17 @@ class StateEqualityTest {
 		copy.villages.get(0).citizens.get(0).job = Job.BUILDER;
 		assertNotEquals(state, copy);
 		assertEquals(Job.IDLE, state.villages.get(0).citizens.get(0).job);
+	}
+
+	@Test
+	void railNetworkIsPartOfTheState() {
+		CivWorldState state = new CivWorldState();
+		state.rail.nodes.addAll(RailNetworkTest.sample().nodes);
+		state.rail.edges.add(RailNetworkTest.sample().edges.get(0));
+		assertEquals(state, state.copy());
+
+		CivWorldState other = state.copy();
+		other.rail.nextId = 50;
+		assertNotEquals(state, other);
 	}
 }

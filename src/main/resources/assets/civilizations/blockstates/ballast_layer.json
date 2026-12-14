@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "layers=1": {
+      "model": "civilizations:block/ballast_layer_1"
+    },
+    "layers=2": {
+      "model": "civilizations:block/ballast_layer_2"
+    },
+    "layers=3": {
+      "model": "civilizations:block/ballast_layer_3"
+    },
+    "layers=4": {
+      "model": "civilizations:block/ballast_layer_4"
+    },
+    "layers=5": {
+      "model": "civilizations:block/ballast_layer_5"
+    },
+    "layers=6": {
+      "model": "civilizations:block/ballast_layer_6"
+    },
+    "layers=7": {
+      "model": "civilizations:block/ballast_layer_7"
+    },
+    "layers=8": {
+      "model": "civilizations:block/ballast_layer_8"
+    },
+    "layers=9": {
+      "model": "civilizations:block/ballast_layer_9"
+    },
+    "layers=10": {
+      "model": "civilizations:block/ballast_layer_10"
+    },
+    "layers=11": {
+      "model": "civilizations:block/ballast_layer_11"
+    },
+    "layers=12": {
+      "model": "civilizations:block/ballast_layer_12"
+    },
+    "layers=13": {
+      "model": "civilizations:block/ballast_layer_13"
+    },
+    "layers=14": {
+      "model": "civilizations:block/ballast_layer_14"
+    },
+    "layers=15": {
+      "model": "civilizations:block/ballast_layer_15"
+    },
+    "layers=16": {
+      "model": "civilizations:block/ballast_layer_16"
+    }
+  }
+}

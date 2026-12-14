@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations;
 
+import io.github.suhass3106.civilizations.block.CivBlocks;
 import io.github.suhass3106.civilizations.citizen.CitizenBodies;
 import io.github.suhass3106.civilizations.citizen.CivEntities;
 import io.github.suhass3106.civilizations.command.CivCommands;
@@ -13,6 +14,10 @@ import io.github.suhass3106.civilizations.growth.GrowthService;
 import io.github.suhass3106.civilizations.network.CivPayloads;
 import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
 import io.github.suhass3106.civilizations.network.RealmPayloads;
+import io.github.suhass3106.civilizations.rail.RailConstructionService;
+import io.github.suhass3106.civilizations.rail.RailSync;
+import io.github.suhass3106.civilizations.rail.RailRoutePlanner;
+import io.github.suhass3106.civilizations.rail.StationRail;
 import io.github.suhass3106.civilizations.realm.Notifications;
 import io.github.suhass3106.civilizations.realm.RealmRequests;
 import io.github.suhass3106.civilizations.realm.ViewSync;
@@ -37,6 +42,7 @@ public final class CivilizationsMod implements ModInitializer {
 	public void onInitialize() {
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(
 			Identifier.fromNamespaceAndPath(MOD_ID, "civ_building"), DEFINITIONS);
+		CivBlocks.register();
 		CivItems.register();
 		CivEntities.register();
 		CitizenBodies.register();
@@ -55,6 +61,10 @@ public final class CivilizationsMod implements ModInitializer {
 		ReputationListeners.register();
 		HeroWatcher.register();
 		GrowthService.register();
+		StationRail.register();
+		RailRoutePlanner.register();
+		RailConstructionService.register();
+		RailSync.register();
 		CivCommands.register();
 		DebugOverlay.register();
 	}

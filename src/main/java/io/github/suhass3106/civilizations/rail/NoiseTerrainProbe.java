@@ -1,0 +1,56 @@
+package io.github.suhass3106.civilizations.rail;
+
+import io.github.suhass3106.civilizations.sim.rail.plan.TerrainProbe;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
+
+public final class NoiseTerrainProbe implements TerrainProbe {
+	private record Column(int groundY, boolean ocean, boolean river) {
+	}
+
+	private final ChunkGenerator generator;
+	private final RandomState randomState;
+	private final BiomeSource biomeSource;
+	private final Climate.Sampler sampler;
+	private final LevelHeightAccessor heights;
+	private final Map<Long, Column> columns = new HashMap<>();
+
+	public NoiseTerrainProbe(ServerLevel level) {
+		this.generator = level.getChunkSource().getGenerator();
+		this.randomState = level.getChunkSource().randomState();
+		this.biomeSource = generator.getBiomeSource();
+		this.sampler = randomState.sampler();
+		this.heights = level;
+	}
+
+	@Override
+	public int groundY(int x, int z) {
+		return column(x, z).groundY;
+	}
+
+	@Override
+	public boolean ocean(int x, int z) {
+		return column(x, z).ocean;
+	}
+
+	@Override
+	public boolean river(int x, int z) {
+		return column(x, z).river;
+	}
+
+	private Column column(int x, int z) {
+		return columns.computeIfAbsent((x & 0xFFFFFFFFL) | ((long) z << 32), key -> {
+			int y = generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heights, randomState);
+			var biome = biomeSource.getNoiseBiome(x >> 2, y >> 2, z >> 2, sampler);
+			return new Column(y, biome.is(BiomeTags.IS_OCEAN), biome.is(BiomeTags.IS_RIVER));
+		});
+	}
+}

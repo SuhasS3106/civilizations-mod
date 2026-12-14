@@ -1,0 +1,104 @@
+package io.github.suhass3106.civilizations.sim.rail.train;
+
+import static io.github.suhass3106.civilizations.sim.rail.train.TrainFixtures.buy;
+import static io.github.suhass3106.civilizations.sim.rail.train.TrainFixtures.state;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
+import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import org.junit.jupiter.api.Test;
+
+class TrainsTest {
+	private static final SimConfig CONFIG = SimConfig.defaults();
+	private static final RailSettings SETTINGS = RailSettings.defaults();
+
+	private static void tick(CivWorldState state, long from, long to) {
+		Trains.advance(state, from, to, CONFIG, SETTINGS);
+	}
+
+	@Test
+	void trainCompletesARoundTrip() {
+		CivWorldState state = state(1, 1);
+		TrainState train = state.rail.train(buy(state)).orElseThrow();
+		int home = train.atNode;
+		int changes = 0;
+		int last = home;
+		for (long t = 0; t < 20000 && changes < 2; t++) {
+			tick(state, t, t + 1);
+			if (train.atNode != last) {
+				changes++;
+				last = train.atNode;
+			}
+		}
+		assertEquals(2, changes);
+		assertEquals(home, train.atNode);
+	}
+
+	@Test
+	void timeJumpEqualsNormalPlay() {
+		CivWorldState a = state(1, 1);
+		a.villages.forEach(v -> v.food = 500);
+		a.rail.train(buy(a)).orElseThrow().orders.put("minecraft:oak_log", 20L);
+		a.villages.get(0).stockpile.add("minecraft:oak_log", 100);
+		CivWorldState b = a.copy();
+		Simulation simulation = new Simulation(CONFIG, SETTINGS);
+		simulation.advance(a, 24000);
+		for (long t = 100; t <= 24000; t += 100) {
+			simulation.advance(b, t);
+		}
+		assertEquals(a.rail, b.rail);
+		assertEquals(a, b);
+	}
+
+	private static int departingTicks(boolean cargo) {
+		CivWorldState state = state(1, 1);
+		TrainState train = state.rail.train(buy(state)).orElseThrow();
+		if (cargo) {
+			state.villages.get(0).stockpile.add("minecraft:oak_log", 200);
+			train.orders.put("minecraft:oak_log", 200L);
+		}
+		long t = 0;
+		while (train.phase != TrainPhase.DEPARTING) {
+			tick(state, t, t + 1);
+			t++;
+		}
+		int ticks = 0;
+		while (train.phase == TrainPhase.DEPARTING) {
+			tick(state, t, t + 1);
+			t++;
+			ticks++;
+		}
+		return ticks;
+	}
+
+	@Test
+	void dockedTrainWaitsLongerWhenItLoadsMore() {
+		assertTrue(departingTicks(true) > departingTicks(false));
+	}
+
+	@Test
+	void trainReturnsWhenTheDestinationIsDemolished() {
+		CivWorldState state = state(1, 1);
+		TrainState train = state.rail.train(buy(state)).orElseThrow();
+		train.food = 30;
+		int home = train.atNode;
+		long t = 0;
+		while (train.distance < 100) {
+			tick(state, t, t + 1);
+			t++;
+		}
+		int destination = train.route.get(2).edgeId();
+		state.rail.edges.removeIf(e -> e.id == destination);
+		for (int i = 0; i < 3000 && train.phase != TrainPhase.DOCKED; i++) {
+			tick(state, t, t + 1);
+			t++;
+		}
+		assertEquals(TrainPhase.DOCKED, train.phase);
+		assertEquals(home, train.atNode);
+		assertTrue(state.rail.edge(train.platformEdgeId).filter(e -> e.kind == EdgeKind.THROAT).isPresent());
+	}
+}

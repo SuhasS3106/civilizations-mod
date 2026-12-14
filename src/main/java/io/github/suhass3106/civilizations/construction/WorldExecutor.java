@@ -1,37 +1,20 @@
 package io.github.suhass3106.civilizations.construction;
 
-import io.github.suhass3106.civilizations.citizen.CitizenEntity;
-import io.github.suhass3106.civilizations.citizen.SpawnSpots;
-import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.rail.RailConstructionService;
+import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
-import io.github.suhass3106.civilizations.sim.construction.WorkApplication;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
-import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import io.github.suhass3106.civilizations.world.CivServer;
-import io.github.suhass3106.civilizations.world.Positions;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.Containers;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 
 public final class WorldExecutor {
-	private static final int SET_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_NEIGHBORS;
-
 	private WorldExecutor() {
 	}
 
@@ -65,7 +48,7 @@ public final class WorldExecutor {
 			} else {
 				BuilderDispatch.reset(civ, village);
 				long builders = village.citizens.stream()
-					.filter(c -> c.livingAdult() && c.job == Job.BUILDER && !c.striking)
+					.filter(Citizen::townBuilder)
 					.count();
 				items = NearPacer.items(village.backlog.size(), near, (int) builders, level.getGameTime(),
 					civ.executionSettings());
@@ -84,6 +67,7 @@ public final class WorldExecutor {
 				civ.markDirty();
 			}
 		}
+		RailConstructionService.drain(level, civ, Math.max(0, sharedBudget));
 	}
 
 	private static int applyFront(ServerLevel level, Village village, int count, boolean near) {
@@ -93,7 +77,7 @@ public final class WorldExecutor {
 			if (!isLoaded(level, item.pos())) {
 				break;
 			}
-			apply(level, village, item, near);
+			BlockApplier.apply(level, Optional.of(village), item, near);
 			applied++;
 		}
 		village.backlog.subList(0, applied).clear();
@@ -132,7 +116,7 @@ public final class WorldExecutor {
 		return level.getChunkSource().getChunkNow(pos.x() >> 4, pos.z() >> 4) != null;
 	}
 
-	private static boolean nearPlayer(ServerLevel level, Pos pos, int radius) {
+	public static boolean nearPlayer(ServerLevel level, Pos pos, int radius) {
 		for (ServerPlayer player : level.players()) {
 			double dx = player.getX() - pos.x();
 			double dz = player.getZ() - pos.z();
@@ -141,61 +125,5 @@ public final class WorldExecutor {
 			}
 		}
 		return false;
-	}
-
-	private static void apply(ServerLevel level, Village village, WorkItem item, boolean near) {
-		BlockPos pos = Positions.toBlockPos(item.pos());
-		BlockState before = level.getBlockState(pos);
-		boolean trackedScaffolding = village.scaffolding.contains(item.pos()) && before.is(Blocks.SCAFFOLDING);
-		WorkApplication.Action action = WorkApplication.decide(item, BlockStrings.of(before), trackedScaffolding);
-		Optional<BlockState> target = BlockStrings.parse(item.targetBlock());
-		if (action.kind() == WorkApplication.Kind.SKIP || target.isEmpty()) {
-			if (!before.is(Blocks.SCAFFOLDING)) {
-				village.scaffolding.remove(item.pos());
-			}
-			return;
-		}
-		BlockEntity entity = level.getBlockEntity(pos);
-		if (entity instanceof Container container) {
-			Containers.dropContents(level, pos, container);
-		}
-		if (!target.get().getCollisionShape(level, pos).isEmpty()) {
-			moveCitizensOut(level, pos);
-		}
-		BlockState placed = Block.updateFromNeighbourShapes(target.get(), level, pos);
-		level.setBlock(pos, placed, SET_FLAGS);
-		village.scaffolding.remove(item.pos());
-		if (action.kind() == WorkApplication.Kind.SET_AND_CREDIT) {
-			credit(village, action.credit());
-		}
-		if (near) {
-			boolean placing = item.kind() == WorkKind.PLACE || !target.get().isAir();
-			NearPacer.show(level, pos, placing ? target.get() : before, placing);
-		}
-	}
-
-	private static void moveCitizensOut(ServerLevel level, BlockPos pos) {
-		for (CitizenEntity body : level.getEntitiesOfClass(CitizenEntity.class, new AABB(pos))) {
-			BlockPos spot = SpawnSpots.besideAtFeet(level, body.blockPosition(), body.getType(), pos)
-				.orElseGet(() -> fallbackSpot(level, pos, body));
-			body.teleportTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
-		}
-	}
-
-	private static BlockPos fallbackSpot(ServerLevel level, BlockPos pos, CitizenEntity body) {
-		BlockPos top = SpawnSpots.near(level, pos, body.getType(), pos);
-		if (top.getX() == pos.getX() && top.getZ() == pos.getZ()) {
-			return pos.above();
-		}
-		return top;
-	}
-
-	private static void credit(Village village, String blockId) {
-		BlockStrings.parse(blockId).ifPresent(state -> {
-			Item item = state.getBlock().asItem();
-			if (item != Items.AIR) {
-				village.stockpile.add(BuiltInRegistries.ITEM.getKey(item).toString(), 1);
-			}
-		});
 	}
 }

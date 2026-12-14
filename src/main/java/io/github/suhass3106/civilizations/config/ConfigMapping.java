@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.config;
 
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.construction.ExecutionBudget.ExecutionSettings;
+import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 
 public final class ConfigMapping {
 	private ConfigMapping() {
@@ -57,6 +58,13 @@ public final class ConfigMapping {
 	public static ExecutionSettings executionSettings(CivConfig c) {
 		return new ExecutionSettings(
 			c.catchUpBlocksPerTick(), c.nearTicksPerItem(), c.nearCatchUpThreshold(), c.nearCatchUpSpeed());
+	}
+
+	public static RailSettings railSettings(CivConfig c) {
+		return new RailSettings(c.maxRouteLength(), c.maxSearchNodes(), c.coinsPerBlock(), c.coinsPerEarthworkBlock(),
+			c.coinsPerBridgeBlock(), c.labourPerBlock(), c.buildersPerEdge(), c.maxPierHeight(), c.maxSpeed(),
+			c.acceleration(), c.deceleration(), c.dwellTicks(), c.bellTicks(), c.itemsPerDwellTick(), c.wagonItems(),
+			c.wagonFood(), c.coachSeats());
 	}
 
 	public static ReputationAmounts reputationAmounts(CivConfig c) {

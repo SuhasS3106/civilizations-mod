@@ -7,6 +7,8 @@ import io.github.suhass3106.civilizations.sim.Mood;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
 import io.github.suhass3106.civilizations.sim.construction.JobStage;
 import java.util.Arrays;
 import java.util.List;
@@ -84,6 +86,16 @@ public sealed interface ViewPart {
 
 	record MarkersPart(Pos centre, int radius, List<Outline> buildings, List<Marker> citizens)
 			implements ViewPart {
+	}
+
+	record TrainRow(int trainId, TrainPhase phase, long food, Map<String, Long> cargo, int passengers) {
+	}
+
+	record LineRow(int edgeId, String from, String to, EdgeStatus status, double builtDistance, double length,
+			List<TrainRow> trains) {
+	}
+
+	record LinesPart(List<LineRow> lines) implements ViewPart {
 	}
 
 	record MapPart(int revision, int minX, int minZ, int size, byte[] colours) implements ViewPart {
