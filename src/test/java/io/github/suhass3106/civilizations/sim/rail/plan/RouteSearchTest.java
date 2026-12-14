@@ -1,0 +1,98 @@
+package io.github.suhass3106.civilizations.sim.rail.plan;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
+import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.rail.plan.SearchResult.Found;
+import io.github.suhass3106.civilizations.sim.rail.plan.SearchResult.NotFound;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class RouteSearchTest {
+	private static final SearchLimits LIMITS = new SearchLimits(200000, 4096);
+	private static final Vec3d START = new Vec3d(0.5, 64, 0.5);
+	private static final Vec3d END = new Vec3d(400.5, 64, 0.5);
+
+	private static SearchResult find(TerrainProbe probe, Set<Long> closed, SearchLimits limits) {
+		return RouteSearch.find(probe, START, CardinalDir.EAST, END, CardinalDir.WEST, closed, limits);
+	}
+
+	private static List<Waypoint> path(SearchResult result) {
+		return ((Found) result).path();
+	}
+
+	private static double length(List<Waypoint> path) {
+		double total = 0;
+		for (int i = 1; i < path.size(); i++) {
+			total += Math.hypot(path.get(i).x() - path.get(i - 1).x(), path.get(i).z() - path.get(i - 1).z());
+		}
+		return total;
+	}
+
+	@Test
+	void flatGroundGivesANearlyStraightPath() {
+		List<Waypoint> path = path(find(FakeTerrain.flat(), Set.of(), LIMITS));
+		double straight = Math.hypot(path.get(0).x() - path.get(path.size() - 1).x(),
+			path.get(0).z() - path.get(path.size() - 1).z());
+		assertTrue(length(path) <= 1.1 * straight);
+	}
+
+	@Test
+	void oceanWallWithAGapGoesThroughTheGap() {
+		FakeTerrain probe = FakeTerrain.withOcean((x, z) -> x >= 192 && x < 224 && !(z >= 96 && z < 128));
+		List<Waypoint> path = path(find(probe, Set.of(), LIMITS));
+		assertTrue(path.stream().noneMatch(w -> probe.ocean(w.x(), w.z())));
+		assertTrue(path.stream().anyMatch(w -> w.x() >= 192 && w.x() < 224 && w.z() >= 96 && w.z() < 128));
+	}
+
+	@Test
+	void noLandPathFails() {
+		FakeTerrain probe = FakeTerrain.withOcean((x, z) -> x >= 192 && x < 224);
+		assertEquals(new NotFound("no land route"), find(probe, Set.of(), LIMITS));
+	}
+
+	@Test
+	void riverBandIsCrossed() {
+		FakeTerrain probe = FakeTerrain.withRiver((x, z) -> x >= 192 && x < 240);
+		List<Waypoint> path = path(find(probe, Set.of(), LIMITS));
+		assertTrue(path.stream().anyMatch(Waypoint::river));
+	}
+
+	@Test
+	void prefersAValleyToAHill() {
+		FakeTerrain probe = FakeTerrain.withHeight((x, z) -> {
+			boolean hill = x >= 160 && x < 240 && z >= -48 && z < 48;
+			return hill ? 124 : 64;
+		});
+		List<Waypoint> path = path(find(probe, Set.of(), LIMITS));
+		assertTrue(path.stream().mapToInt(Waypoint::groundY).max().orElseThrow() < 100);
+	}
+
+	@Test
+	void closedCellsAreAvoided() {
+		Set<Long> closed = new java.util.HashSet<>();
+		for (int cz = -2; cz <= 2; cz++) {
+			closed.add(new ChunkKey(12, cz).packed());
+		}
+		List<Waypoint> path = path(find(FakeTerrain.flat(), closed, LIMITS));
+		assertFalse(path.stream().anyMatch(w -> closed.contains(new ChunkKey(w.x() >> 4, w.z() >> 4).packed())));
+	}
+
+	@Test
+	void tooManyNodesStops() {
+		assertEquals(new NotFound("route too long"),
+			find(FakeTerrain.flat(), Set.of(), new SearchLimits(10, 4096)));
+	}
+
+	@Test
+	void pathStartsAndEndsAtTheLeadOutCells() {
+		List<Waypoint> path = path(find(FakeTerrain.flat(), Set.of(), LIMITS));
+		assertEquals(1, path.get(0).x() >> 4);
+		assertEquals((400 - 16) >> 4, path.get(path.size() - 1).x() >> 4);
+	}
+}
