@@ -1,0 +1,149 @@
+package io.github.suhass3106.civilizations.sim.rail;
+
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
+import io.github.suhass3106.civilizations.sim.rail.plan.FitResult;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+public final class RailOrders {
+	private static final double ROUNDING_SLACK = 1e-6;
+
+	private RailOrders() {
+	}
+
+	public sealed interface OrderResult permits Ordered, Refused {
+	}
+
+	public record Ordered(int edgeId) implements OrderResult {
+	}
+
+	public record Refused(String reason) implements OrderResult {
+	}
+
+	public static OrderResult order(CivWorldState state, int villageId, int fromNode, int toNode) {
+		RailNetwork network = state.rail;
+		Optional<RailNode> from = network.node(fromNode);
+		Optional<RailNode> to = network.node(toNode);
+		if (from.isEmpty() || to.isEmpty()) {
+			return new Refused("Unknown rail node");
+		}
+		if (fromNode == toNode) {
+			return new Refused("A line needs two different nodes");
+		}
+		if (from.get().stationBuildingId() == RailNode.NO_STATION || to.get().stationBuildingId() == RailNode.NO_STATION) {
+			return new Refused("A line can connect only nodes with a station");
+		}
+		Optional<Village> owner = Villages.byId(state, villageId);
+		if (owner.isEmpty() || owner.get().status != Village.Status.RULED) {
+			return new Refused("The village is not ruled");
+		}
+		if (!sameKingdom(state, villageId, from.get().villageId(), to.get().villageId())) {
+			return new Refused("A line can connect only stations of one kingdom");
+		}
+		Optional<RailEdge> existing = network.edges.stream()
+			.filter(e -> e.kind == EdgeKind.MAIN && connects(e, fromNode, toNode))
+			.findFirst();
+		if (existing.isPresent() && existing.get().status != EdgeStatus.FAILED) {
+			return new Refused("These nodes already have a line");
+		}
+		existing.ifPresent(network.edges::remove);
+		RailEdge edge = new RailEdge(network.newId(), EdgeKind.MAIN, fromNode, toNode, List.of());
+		edge.ownerVillageId = villageId;
+		network.edges.add(edge);
+		return new Ordered(edge.id);
+	}
+
+	public static void planned(CivWorldState state, int edgeId, FitResult fit, RailSettings settings) {
+		Optional<RailEdge> found = planningEdge(state, edgeId);
+		if (found.isEmpty()) {
+			return;
+		}
+		RailEdge edge = found.get();
+		Optional<Village> owner = Villages.byId(state, edge.ownerVillageId);
+		long cost = cost(fit, settings);
+		CoinsCost payment = new CoinsCost(cost);
+		if (owner.isEmpty() || !payment.canPay(owner.get())) {
+			state.rail.edges.remove(edge);
+			owner.ifPresent(v -> v.log("Cannot pay " + cost + " coins for the line"));
+			return;
+		}
+		payment.pay(owner.get());
+		edge.setSegments(fit.segments());
+		edge.status = EdgeStatus.BUILDING;
+		owner.get().log("Line planned for " + cost + " coins");
+	}
+
+	public static void failed(CivWorldState state, int edgeId, String reason) {
+		planningEdge(state, edgeId).ifPresent(edge -> {
+			edge.status = EdgeStatus.FAILED;
+			Villages.byId(state, edge.ownerVillageId).ifPresent(v -> v.log("Line failed: " + reason));
+		});
+	}
+
+	public static void cancel(CivWorldState state, int edgeId) {
+		Optional<RailEdge> found = state.rail.edge(edgeId)
+			.filter(e -> e.kind == EdgeKind.MAIN && e.status != EdgeStatus.ACTIVE);
+		if (found.isEmpty()) {
+			return;
+		}
+		RailEdge edge = found.get();
+		Villages.byId(state, edge.ownerVillageId).ifPresent(v -> v.log("Line cancelled"));
+		boolean started = edge.status == EdgeStatus.BUILDING || edge.status == EdgeStatus.BLOCKED;
+		if (!started || edge.builtDistance <= 0) {
+			state.rail.edges.remove(edge);
+			return;
+		}
+		edge.setSegments(cutAt(edge.spline(), edge.builtDistance));
+		edge.ownerVillageId = RailEdge.NONE;
+		edge.status = EdgeStatus.ACTIVE;
+		edge.builtDistance = edge.length();
+		edge.blockedAt = null;
+	}
+
+	public static long cost(FitResult fit, RailSettings settings) {
+		double total = fit.length() * settings.coinsPerBlock()
+			+ fit.earthwork() * settings.coinsPerEarthworkBlock()
+			+ fit.bridgeLength() * settings.coinsPerBridgeBlock();
+		return (long) Math.ceil(total - ROUNDING_SLACK);
+	}
+
+	private static Optional<RailEdge> planningEdge(CivWorldState state, int edgeId) {
+		return state.rail.edge(edgeId).filter(e -> e.status == EdgeStatus.PLANNING);
+	}
+
+	private static boolean connects(RailEdge edge, int a, int b) {
+		return edge.fromNode == a && edge.toNode == b || edge.fromNode == b && edge.toNode == a;
+	}
+
+	private static boolean sameKingdom(CivWorldState state, int... villageIds) {
+		Optional<Kingdom> first = kingdomOf(state, villageIds[0]);
+		if (first.isEmpty()) {
+			return false;
+		}
+		for (int id : villageIds) {
+			if (!first.get().villageIds.contains(id)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static Optional<Kingdom> kingdomOf(CivWorldState state, int villageId) {
+		return state.kingdoms.stream().filter(k -> k.villageIds.contains(villageId)).findFirst();
+	}
+
+	private static List<CubicBezier3D> cutAt(RailSpline spline, double distance) {
+		if (distance >= spline.length()) {
+			return spline.segments();
+		}
+		RailSpline.Location at = spline.locate(distance);
+		List<CubicBezier3D> result = new ArrayList<>(spline.segments().subList(0, at.segment()));
+		result.add(spline.segments().get(at.segment()).splitAt(at.t()));
+		return result;
+	}
+}

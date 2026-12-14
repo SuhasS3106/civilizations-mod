@@ -13,6 +13,15 @@ public record CubicBezier3D(Vec3d p0, Vec3d p1, Vec3d p2, Vec3d p3) {
 			.add(p3.scale(t * t * t));
 	}
 
+	public CubicBezier3D splitAt(double t) {
+		Vec3d p01 = p0.lerp(p1, t);
+		Vec3d p12 = p1.lerp(p2, t);
+		Vec3d p23 = p2.lerp(p3, t);
+		Vec3d p012 = p01.lerp(p12, t);
+		Vec3d p123 = p12.lerp(p23, t);
+		return new CubicBezier3D(p0, p01, p012, p012.lerp(p123, t));
+	}
+
 	public Vec3d derivative(double t) {
 		double u = 1 - t;
 		return p1.subtract(p0).scale(3 * u * u)

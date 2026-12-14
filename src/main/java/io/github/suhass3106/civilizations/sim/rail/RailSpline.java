@@ -45,7 +45,7 @@ public final class RailSpline {
 		return nearestNonZeroTangent(at.segment * SAMPLES_PER_SEGMENT + (int) Math.round(at.t * SAMPLES_PER_SEGMENT));
 	}
 
-	private record Location(int segment, double t) {
+	public record Location(int segment, double t) {
 	}
 
 	private Vec3d pointAtSample(int k) {
@@ -59,7 +59,7 @@ public final class RailSpline {
 		return new Location(segment, local / SAMPLES_PER_SEGMENT);
 	}
 
-	private Location locate(double s) {
+	public Location locate(double s) {
 		double clamped = Math.max(0, Math.min(length(), s));
 		int low = 0;
 		int high = cumulative.length - 2;

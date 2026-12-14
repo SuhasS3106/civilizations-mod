@@ -15,7 +15,7 @@ public final class RailEdge {
 	public final int fromNode;
 	public final int toNode;
 	public int ownerVillageId = NONE;
-	public final List<CubicBezier3D> segments;
+	public List<CubicBezier3D> segments;
 	public EdgeStatus status = EdgeStatus.PLANNING;
 	public double builtDistance;
 	public final List<ChunkSpan> chunkIndex = new ArrayList<>();
@@ -33,6 +33,11 @@ public final class RailEdge {
 		this.fromNode = fromNode;
 		this.toNode = toNode;
 		this.segments = List.copyOf(segments);
+	}
+
+	public void setSegments(List<CubicBezier3D> newSegments) {
+		segments = List.copyOf(newSegments);
+		spline = null;
 	}
 
 	public RailSpline spline() {

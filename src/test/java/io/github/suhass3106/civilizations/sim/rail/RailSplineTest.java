@@ -22,6 +22,21 @@ class RailSplineTest {
 	}
 
 	@Test
+	void splitAtKeepsTheFirstPartOfTheCurve() {
+		CubicBezier3D whole = new CubicBezier3D(new Vec3d(0, 0, 0), new Vec3d(10, 5, 0), new Vec3d(20, 5, 10),
+			new Vec3d(30, 0, 10));
+		CubicBezier3D part = whole.splitAt(0.4);
+		assertEquals(whole.p0(), part.p0());
+		for (double u = 0; u <= 1; u += 0.25) {
+			Vec3d expected = whole.point(0.4 * u);
+			Vec3d actual = part.point(u);
+			assertEquals(expected.x(), actual.x(), 1e-9);
+			assertEquals(expected.y(), actual.y(), 1e-9);
+			assertEquals(expected.z(), actual.z(), 1e-9);
+		}
+	}
+
+	@Test
 	void straightLineLength() {
 		assertEquals(10.0, spline(line(0, 0, 0, 10, 0, 0)).length(), 1e-6);
 	}
