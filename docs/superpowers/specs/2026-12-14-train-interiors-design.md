@@ -96,7 +96,9 @@ Two other approaches were rejected:
 
 Walking on the roof, door animations, walking through the tender to the cab, more than one driver, driving backwards, manual signals or switches, mobs or citizens as entities inside the train, walkable wagons, and a model for the wagon.
 
-## Decisions to confirm
+## Decisions
+
+The author confirmed these on 2026-12-14:
 
 - Only kingdom members can drive. Anyone can ride.
 - The cab is boarded only from the platform, not through the train.
