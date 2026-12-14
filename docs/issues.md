@@ -69,6 +69,7 @@
 - **Old arch stairs:** The arch stairs of the column bridge (`RailVoxelizer.ARCH`) have no `facing`. They face north on every line, so they face the wrong way on most bridges.
 - **Plan test changed:** `cantileverMatchesAcrossAChunkBorder` checks that the truss chord in each chunk stamp is at the height that `CantileverBridge` gives for that column. The plan test asked for a difference of at most 1 block between `x = 15` and `x = 16`. The truss formula gives 4 and 6 there (near a pier), so the plan test was wrong, not the code.
 - **Column test line:** `RailColumnsTest.alongX` puts the line on a block edge (`z = 8`). The new width tests use a line at `z = 8.5`, as a real span does.
+- **Construction game test after plan 10:** One run of `rail_construction*` failed `built_window_is_stamped_in_aloaded_chunk_with_no_player_near` with `BLOCKED` at the relative position `(24, 9, 9)`. That position is outside the box that the test clears. The other 4 tests passed. A second run was not possible, because Gradle could not delete files in its cache that an old game test process (started 2026-12-13) kept open. Run the test again. If it fails again, compare with commit 52f35fa.
 
 ## Open items from the audit of 2026-12-12
 
