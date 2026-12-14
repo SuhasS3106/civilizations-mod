@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.rail;
 
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -14,7 +15,13 @@ public final class RailNetwork {
 	public final List<RailEdge> edges = new ArrayList<>();
 	public final Map<Integer, Set<Pos>> reservedByNode = new TreeMap<>();
 	public final List<RailEdge> retiredThroats = new ArrayList<>();
+	public final List<TrainState> trains = new ArrayList<>();
+	public final Map<Integer, Integer> edgeHolder = new TreeMap<>();
 	public int nextId = 1;
+
+	public Optional<TrainState> train(int id) {
+		return trains.stream().filter(t -> t.id == id).findFirst();
+	}
 
 	public int newId() {
 		return nextId++;
@@ -44,6 +51,8 @@ public final class RailNetwork {
 		edges.forEach(e -> n.edges.add(e.copy()));
 		reservedByNode.forEach((id, cells) -> n.reservedByNode.put(id, Set.copyOf(cells)));
 		retiredThroats.forEach(e -> n.retiredThroats.add(e.copy()));
+		trains.forEach(t -> n.trains.add(t.copy()));
+		n.edgeHolder.putAll(edgeHolder);
 		n.nextId = nextId;
 		return n;
 	}
@@ -55,11 +64,13 @@ public final class RailNetwork {
 			&& edges.equals(n.edges)
 			&& reservedByNode.equals(n.reservedByNode)
 			&& retiredThroats.equals(n.retiredThroats)
+			&& trains.equals(n.trains)
+			&& edgeHolder.equals(n.edgeHolder)
 			&& nextId == n.nextId;
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(nodes, edges, reservedByNode, retiredThroats, nextId);
+		return Objects.hash(nodes, edges, reservedByNode, retiredThroats, trains, edgeHolder, nextId);
 	}
 }

@@ -3,7 +3,14 @@ package io.github.suhass3106.civilizations.sim.rail;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
+import io.github.suhass3106.civilizations.sim.rail.train.Passenger;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -34,7 +41,32 @@ public class RailNetworkTest {
 		retired.stationLevel = 2;
 		retired.platformTrack = 0;
 		n.retiredThroats.add(retired);
+		TrainState train = new TrainState(n.newId(), 3, 3, 1, List.of(CarKind.LOCOMOTIVE, CarKind.WAGON, CarKind.COACH));
+		train.route = new ArrayList<>(List.of(new DirectedEdge(4, true), new DirectedEdge(3, false)));
+		train.distance = 12.25;
+		train.velocity = 0.5;
+		train.phase = TrainPhase.CRUISING;
+		train.phaseTicks = 9;
+		train.cargo.put("minecraft:oak_log", 40L);
+		train.food = 30;
+		Citizen rider = new Citizen(11, "Rider", false, false);
+		train.passengers.add(new Passenger(3, rider));
+		train.orders.put("minecraft:cobblestone", 64L);
+		train.maxDistance = 80;
+		train.platformEdgeId = 4;
+		n.trains.add(train);
+		n.edgeHolder.put(3, train.id);
 		return n;
+	}
+
+	@Test
+	void trainCopyIsIndependent() {
+		RailNetwork n = sample();
+		RailNetwork c = n.copy();
+		c.trains.get(0).cargo.put("minecraft:oak_log", 1L);
+		c.trains.get(0).passengers.get(0).citizen().job = Job.FARMER;
+		assertNotEquals(n, c);
+		assertNotEquals(c.trains.get(0).passengers.get(0).citizen(), n.trains.get(0).passengers.get(0).citizen());
 	}
 
 	@Test
