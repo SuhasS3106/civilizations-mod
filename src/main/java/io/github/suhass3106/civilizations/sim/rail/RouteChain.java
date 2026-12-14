@@ -31,6 +31,14 @@ public final class RouteChain {
 		return starts[part];
 	}
 
+	public boolean reversed(int part) {
+		return reversed.get(part);
+	}
+
+	public int parts() {
+		return splines.size();
+	}
+
 	public int partAt(double s) {
 		int part = 0;
 		while (part + 1 < starts.length && starts[part + 1] <= s) {

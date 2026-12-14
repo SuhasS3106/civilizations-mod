@@ -2,11 +2,14 @@ package io.github.suhass3106.civilizations.rail;
 
 import io.github.suhass3106.civilizations.citizen.CivEntities;
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
+import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.RouteChain;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.CarPose;
+import io.github.suhass3106.civilizations.sim.rail.train.Lookahead;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainDispatch;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
 import io.github.suhass3106.civilizations.train.TrainEntity;
@@ -104,12 +107,38 @@ public final class TrainBodies {
 				}
 			}
 		}
+		for (TrainState train : network.trains) {
+			train.maxDistance = ridden(level, train) ? limit(level, network, train, civ) : Double.POSITIVE_INFINITY;
+		}
 		for (Car car : Set.copyOf(entities.keySet())) {
 			if (!live.contains(car)) {
 				entity(level, car.trainId(), car.carIndex()).ifPresent(Entity::discard);
 				entities.remove(car);
 			}
 		}
+	}
+
+	public boolean ridden(ServerLevel level, TrainState train) {
+		for (int i = 0; i < train.cars.size(); i++) {
+			if (entity(level, train.id, i).filter(Entity::isVehicle).isPresent()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static double limit(ServerLevel level, RailNetwork network, TrainState train, CivServer civ) {
+		if (train.route.isEmpty()) {
+			return Double.POSITIVE_INFINITY;
+		}
+		Optional<RouteChain> chain = TrainDispatch.chain(network, train.route);
+		List<RailEdge> parts = train.route.stream().map(p -> network.edge(p.edgeId()).orElse(null)).toList();
+		if (chain.isEmpty() || parts.contains(null)) {
+			return train.distance;
+		}
+		RailSettings settings = civ.railSettings();
+		return Lookahead.limit(chain.get(), parts, train.distance, settings.maxSpeed(), settings.deceleration(),
+			chunk -> level.isPositionEntityTicking(new BlockPos((chunk.x() << 4) + 8, level.getMinY(), (chunk.z() << 4) + 8)));
 	}
 
 	private TrainEntity spawn(ServerLevel level, Car car, CarKind kind) {
