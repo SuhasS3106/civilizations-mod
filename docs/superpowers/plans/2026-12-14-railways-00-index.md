@@ -72,6 +72,29 @@ Rulings of plan 4. Later plans must use them:
 
 Open items of plan 4 are in `docs/issues.md` ("Open items from railways plan 4"). The manual check is in `docs/to-be-tested.md`.
 
+### Plan 5 (construction): tasks 1 to 7 done on branch `rail-4-7`
+
+Plan 5 was done inline, without subagents. Tasks 1 to 7 are committed (e5cacd2 to 636904d). Task 8 (builders at the frontier) and task 9 (ADR 0028) are not done yet.
+
+Rulings of plan 5. Later plans must use them:
+
+- **Ignored folder.** `.gitignore` ignored every folder named `build`, also the package `sim/rail/build`. The rule `!src/**/build/` keeps source packages.
+- **Chunk index band.** The band of 12 blocks is lateral only: each sample touches the chunks of the points from -12 to +12 blocks on the right axis. The band does not reach past the two ends of the edge.
+- **Reindex.** `ChunkIndex.reindex(edge)` rebuilds the index and keeps `stampedTo` of the entries that still exist, clamped to the new `sMax`. `RailOrders.planned`, `RailOrders.cancel` and the throat edges call it. The construction service also indexes an edge that has segments but no index (old saves).
+- **First window.** An entry that has no `stampedTo` starts at `sMin - 1`, so the column at `s = 0` is included.
+- **Ground height.** `RailTerrain.groundY` is the surface height: the top ground block plus 1. `WorldRailTerrain` uses `WorldTerrain.surfaceY + 1` in a loaded chunk and the noise height in an unloaded chunk. So the track on flat ground is at grade.
+- **Bed top.** `bedTop` adds `1e-6` before the floor, because spline samples give `63.9999...` for `64`.
+- **Column reach.** All cases keep columns to `1.5 + 1` for walls and lining. Cuttings and embankments keep `1.5 + max(1, |gap|)`.
+- **Bed blocks.** The bed is one full base block (`layers=16`) at `layerY - 1` and the top layer at `layerY` when the layer count is not 0. The clearance starts at the first block above the bed and is 4 blocks high.
+- **Slices.** A slice is `floor(s)`. Ribs, lanterns and piers use the slice index (`% 5`, `% 10`, `% 12`). The arch is upside-down stone brick stairs (`half=top`) under the deck next to a pier that stopped at `maxPierHeight`. A bridge wall gets a standing lantern on top.
+- **Fluids.** A fluid never blocks an edge. The voxelizer clears or replaces it.
+- **Remove bed.** `removeBed` clears a block only when its id is the id of the bed block at that place.
+- **Rail settings in the config.** `CivConfigModelTest` wants every `RailSettings` component in `CivConfigModel`. So `labourPerBlock`, `buildersPerEdge` and `maxPierHeight` are config values.
+- **Queue callbacks.** `RailWorkQueue.drain` gives the bucket to both callbacks (`BiConsumer<Bucket, WorkItem>` and `Consumer<Bucket>`). The apply step needs the owner village, and the completion step needs the repair flag. An empty bucket completes without budget.
+- **Owner village.** `BlockApplier.apply` takes `Optional<Village>`. Rail items credit cleared blocks to the owner village (the station village for a throat edge). Dead track has no owner and credits nothing.
+- **Blocked edge.** A blocked edge loses its queued buckets. When it is unblocked, a main edge gets rail builders again with `RailProgress.assign`.
+- **Construction game tests.** Each test of `RailConstructionGameTest` has its own test environment. In one batch, the floors of the tests overlap and remove the blocks of other tests.
+
 ## Shared rules for all plans
 
 - Java files contain no comments. Checkstyle fails the build on a comment. The ratchet in `config/checkstyle/comment-baseline.txt` must never increase.
