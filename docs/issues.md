@@ -37,6 +37,12 @@
 - **Small stamp windows:** The voxelizer runs for each new window of built distance. With slow builders this is about one small window for each entry every 20 ticks. Measure the cost on a long line.
 - **Lantern on a diagonal tunnel:** A tunnel lantern goes in a column with an offset of at most 0.5. A diagonal tunnel can have no such column in a slice, so that slice gets no lantern.
 
+## Open items from railways plan 6
+
+- **No frustum culling:** `RailTrackRenderer` culls track windows by distance only. Windows behind the camera are still submitted. Add a frustum check if the frame time is high.
+- **No join game test:** No game test checks that a player who joins gets all edges. The check is in `docs/to-be-tested.md`.
+- **Light per window:** A window of 32 blocks uses the light of its centre. A track that goes into a tunnel can show the wrong light near the tunnel mouth.
+
 ## Open items from the audit of 2026-12-12
 
 See `docs/audit-2026-12-12.md` for the scenarios.

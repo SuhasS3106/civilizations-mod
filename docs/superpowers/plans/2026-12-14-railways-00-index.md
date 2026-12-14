@@ -80,6 +80,18 @@ Plan 5 was done inline, without subagents. Commits: 1283956 (ignore rule) to 30e
 - **Bodies.** A rail builder body farther than 64 blocks from the camp is discarded. A builder body (job `BUILDER`, not a rail builder) farther than `buildRadius + 64` from the village centre is discarded, so a released rail builder comes home.
 - **Builders game test.** `RailBuildersGameTest` checks only the spawn spot (camp and home). The claim of frontier items is a manual check.
 
+### Plan 6 (client): done on branch `rail-4-7`
+
+Commits e3dc151 and 2a42a73. Rulings:
+
+- **Edge view.** `EdgeView` is a record in `network`. A throat edge is sent with its full length as the built distance.
+- **Send rule.** `RailSync.delta` sends an edge when it is new, its status changes, its segments change, or its built distance passes a multiple of 16. An edge with no segments is not sent. The last sent views are in `CivServer.railSent` and are not saved.
+- **Client store.** `RailTrackRenderer` owns the `ClientRail` store and its receiver. A disconnect clears the store.
+- **Texture.** The track uses its own texture `textures/block/rail_track.png` with `RenderTypes.entityCutout`, not the block atlas. The rails use the top-left quarter, the sleepers the top-right quarter, the ballast the bottom half.
+- **Mesh key.** A window that is fully built has the bucket `-1`, so it is not built again when the line grows.
+- **Light.** Each window uses the light at its centre.
+- **Not done.** No frustum culling: windows are culled by distance only. No game test for the join sync (`RailSyncGameTest`): the join handler is one line. Both are in `docs/issues.md`.
+
 Rulings of plan 5. Later plans must use them:
 
 - **Ignored folder.** `.gitignore` ignored every folder named `build`, also the package `sim/rail/build`. The rule `!src/**/build/` keeps source packages.

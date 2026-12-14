@@ -184,3 +184,14 @@ Branch: `rail-4-7`.
 - [ ] Break a bed block of a finished part of the line and walk away and back. Expected: the bed block is back. A hole that you dug in the cutting slope stays.
 - [ ] Put a chest on the path of the line, before the builders reach it. Expected: the line becomes `BLOCKED`, and the ruler gets a message with the position. Remove the chest and run `/civ rail resume <edgeId>`. Expected: the line continues.
 - [ ] Upgrade a station. Expected: the bed of the old throat tracks is removed in loaded chunks.
+
+## Railways plan 6: track on the client
+
+Branch: `rail-4-7`.
+
+- [ ] Watch a `BUILDING` line. Expected: rails, sleepers and ballast follow the curve, also through a throat S-curve. The track stops at the built distance and grows as the builders work.
+- [ ] Expected: the track sits on the layer blocks with no visible gap. It is dark at night and light in the day.
+- [ ] Leave the world and join again. Expected: all lines show at once.
+- [ ] Join a second world with no lines. Expected: no track from the first world.
+- [ ] With 2 lines on screen, compare the frame time with the frame time with no lines (F3 frame graph).
+- [ ] Take screenshots of a curve, a slope and a bridge.
