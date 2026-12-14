@@ -1,0 +1,113 @@
+package io.github.suhass3106.civilizations.sim.rail.build;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
+import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
+import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class RailProgressTest {
+	private static final RailSettings SETTINGS = RailSettings.defaults();
+
+	private CivWorldState state;
+	private Village village;
+	private RailEdge edge;
+
+	@BeforeEach
+	void setUp() {
+		state = new CivWorldState();
+		village = new Village(1, "V", new Pos(0, 64, 0), 1);
+		village.status = Village.Status.RULED;
+		for (int i = 0; i < 4; i++) {
+			Citizen c = new Citizen(village.newId(), "B" + i, false, false);
+			c.job = Job.BUILDER;
+			village.citizens.add(c);
+		}
+		state.villages.add(village);
+		edge = new RailEdge(state.rail.newId(), EdgeKind.MAIN, 1, 2,
+			List.of(CubicBezier3D.line(new Vec3d(0, 64, 0), new Vec3d(100, 64, 0))));
+		edge.status = EdgeStatus.BUILDING;
+		state.rail.edges.add(edge);
+	}
+
+	private List<Integer> railBuilderIds() {
+		return village.citizens.stream().filter(Citizen::railBuilder).map(c -> c.id).toList();
+	}
+
+	@Test
+	void assignTakesTheLowestTownBuilders() {
+		village.citizens.get(0).striking = true;
+		RailProgress.assign(village, edge, SETTINGS);
+		assertEquals(List.of(2, 3), railBuilderIds());
+	}
+
+	@Test
+	void railBuildersAdvanceTheEdge() {
+		RailProgress.assign(village, edge, SETTINGS);
+		for (int i = 0; i < 40; i++) {
+			RailProgress.step(state, village, 1.0, SETTINGS);
+		}
+		assertEquals(2 * 40 * 1.0 / SETTINGS.labourPerBlock(), edge.builtDistance, 1e-9);
+	}
+
+	@Test
+	void edgeBecomesActiveAtItsLength() {
+		RailProgress.assign(village, edge, SETTINGS);
+		for (int i = 0; i < 1000; i++) {
+			RailProgress.step(state, village, 1.0, SETTINGS);
+		}
+		assertEquals(edge.length(), edge.builtDistance, 1e-9);
+		assertEquals(EdgeStatus.ACTIVE, edge.status);
+	}
+
+	@Test
+	void assignmentIsClearedWhenTheEdgeIsActive() {
+		RailProgress.assign(village, edge, SETTINGS);
+		edge.status = EdgeStatus.ACTIVE;
+		RailProgress.release(state);
+		assertEquals(List.of(), railBuilderIds());
+	}
+
+	@Test
+	void assignmentIsClearedWhenTheEdgeIsBlocked() {
+		RailProgress.assign(village, edge, SETTINGS);
+		edge.status = EdgeStatus.BLOCKED;
+		RailProgress.release(state);
+		assertEquals(List.of(), railBuilderIds());
+	}
+
+	@Test
+	void assignmentIsClearedWhenTheEdgeIsGone() {
+		RailProgress.assign(village, edge, SETTINGS);
+		state.rail.edges.clear();
+		RailProgress.release(state);
+		assertNull(village.citizens.get(0).railEdgeId);
+	}
+
+	@Test
+	void assignmentIsClearedWhenTheVillageIsNotRuled() {
+		RailProgress.assign(village, edge, SETTINGS);
+		village.status = Village.Status.UNCLAIMED;
+		RailProgress.release(state);
+		assertEquals(List.of(), village.citizens.stream().filter(c -> c.railEdgeId != null).toList());
+	}
+
+	@Test
+	void assignmentStaysWhileBuilding() {
+		RailProgress.assign(village, edge, SETTINGS);
+		RailProgress.release(state);
+		assertEquals(List.of(1, 2), railBuilderIds());
+	}
+}
