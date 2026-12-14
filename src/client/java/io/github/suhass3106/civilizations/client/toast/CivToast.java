@@ -12,8 +12,6 @@ import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import java.time.Duration;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.toasts.Toast.Visibility;
 import net.minecraft.network.chat.Component;
 
@@ -50,12 +48,10 @@ public final class CivToast extends BaseOwoToast<FlowLayout> {
 
 	private static FlowLayout content(Component text) {
 		Theme theme = Theme.forEra(ERA);
-		Font font = Minecraft.getInstance().font;
-		int lines = font.split(text, WIDTH - TEXT_INSET).size();
-		int height = lines * font.lineHeight + TEXT_INSET;
-		FlowLayout box = UIContainers.verticalFlow(Sizing.fixed(WIDTH), Sizing.fixed(height));
+		FlowLayout box = UIContainers.verticalFlow(Sizing.fixed(WIDTH), Sizing.content());
 		box.surface(Surface.flat(theme.colour("panel")).and(Surface.outline(theme.colour("accent"))));
 		box.padding(Insets.of(TEXT_INSET / 2));
+		box.allowOverflow(true);
 		box.child(Sections.text(theme, "ink", text).maxWidth(WIDTH - TEXT_INSET));
 		return box;
 	}
