@@ -2,6 +2,8 @@ package io.github.suhass3106.civilizations.sim;
 
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import io.github.suhass3106.civilizations.sim.rail.build.RailProgress;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import java.util.Comparator;
 import java.util.List;
@@ -11,10 +13,16 @@ public final class Simulation {
 	public static final long STEP_TICKS = 20;
 
 	private final SimConfig config;
+	private final RailSettings railSettings;
 	private double labourMultiplier = 1.0;
 
 	public Simulation(SimConfig config) {
+		this(config, RailSettings.defaults());
+	}
+
+	public Simulation(SimConfig config, RailSettings railSettings) {
 		this.config = config;
+		this.railSettings = railSettings;
 	}
 
 	public void setLabourMultiplier(double multiplier) {
@@ -63,8 +71,9 @@ public final class Simulation {
 				long day = tick / DAY_TICKS;
 				all.forEach(v -> Reputation.decay(v, day, config));
 			}
+			RailProgress.release(state);
 			for (Village v : ruled) {
-				continuousStep(v);
+				continuousStep(state, v);
 				if (tick % DAY_TICKS == 0) {
 					refreshRadius(v);
 					DailyStep.run(v, config, new NameGenerator(v.seed), tick / DAY_TICKS);
@@ -74,14 +83,12 @@ public final class Simulation {
 		state.lastTick = toTick;
 	}
 
-	private void continuousStep(Village village) {
+	private void continuousStep(CivWorldState state, Village village) {
 		village.approval.drift(village.approval.target(village, config), config);
-		long builders = village.citizens.stream()
-			.filter(c -> c.livingAdult() && c.job == Job.BUILDER && !c.striking)
-			.count();
-		double labour = builders * config.labourPerBuilderStep() * (0.5 + village.approval.value() / 100)
-			* labourMultiplier;
-		work(village, labour);
+		long builders = village.citizens.stream().filter(Citizen::townBuilder).count();
+		double perBuilder = config.labourPerBuilderStep() * (0.5 + village.approval.value() / 100) * labourMultiplier;
+		work(village, builders * perBuilder);
+		RailProgress.step(state, village, perBuilder, railSettings);
 	}
 
 	void work(Village village, double labour) {

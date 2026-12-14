@@ -81,7 +81,7 @@ public final class CivServer {
 		this.discoveryRadius = settings.discoveryRadius();
 		this.withdrawStack = settings.withdrawStack();
 		this.overlayMaxParticlesPerTick = settings.overlayMaxParticlesPerTick();
-		this.simulation = new Simulation(config);
+		this.simulation = new Simulation(config, railSettings);
 	}
 
 	public static void register() {

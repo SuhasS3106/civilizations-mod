@@ -2,7 +2,7 @@ package io.github.suhass3106.civilizations.construction;
 
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
 import io.github.suhass3106.civilizations.citizen.SpawnSpots;
-import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.WorkApplication;
@@ -65,7 +65,7 @@ public final class WorldExecutor {
 			} else {
 				BuilderDispatch.reset(civ, village);
 				long builders = village.citizens.stream()
-					.filter(c -> c.livingAdult() && c.job == Job.BUILDER && !c.striking)
+					.filter(Citizen::townBuilder)
 					.count();
 				items = NearPacer.items(village.backlog.size(), near, (int) builders, level.getGameTime(),
 					civ.executionSettings());

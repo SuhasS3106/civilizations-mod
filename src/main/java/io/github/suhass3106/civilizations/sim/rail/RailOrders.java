@@ -5,6 +5,8 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
+import io.github.suhass3106.civilizations.sim.rail.build.ChunkIndex;
+import io.github.suhass3106.civilizations.sim.rail.build.RailProgress;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitResult;
 import java.util.ArrayList;
 import java.util.List;
@@ -74,7 +76,9 @@ public final class RailOrders {
 		}
 		payment.pay(owner.get());
 		edge.setSegments(fit.segments());
+		ChunkIndex.reindex(edge);
 		edge.status = EdgeStatus.BUILDING;
+		RailProgress.assign(owner.get(), edge, settings);
 		owner.get().log("Line planned for " + cost + " coins");
 	}
 
@@ -96,13 +100,16 @@ public final class RailOrders {
 		boolean started = edge.status == EdgeStatus.BUILDING || edge.status == EdgeStatus.BLOCKED;
 		if (!started || edge.builtDistance <= 0) {
 			state.rail.edges.remove(edge);
+			RailProgress.release(state);
 			return;
 		}
 		edge.setSegments(cutAt(edge.spline(), edge.builtDistance));
+		ChunkIndex.reindex(edge);
 		edge.ownerVillageId = RailEdge.NONE;
 		edge.status = EdgeStatus.ACTIVE;
 		edge.builtDistance = edge.length();
 		edge.blockedAt = null;
+		RailProgress.release(state);
 	}
 
 	public static long cost(FitResult fit, RailSettings settings) {

@@ -104,8 +104,10 @@ public final class StateCodecs {
 		Codec.BOOL.optionalFieldOf("striking", false).forGetter(c -> c.striking),
 		Codec.STRING.optionalFieldOf("variant", "minecraft:plains").forGetter(c -> c.variant),
 		Codec.STRING.optionalFieldOf("trade_data").forGetter(c -> Optional.ofNullable(c.tradeData)),
-		Codec.INT.optionalFieldOf("child_days_left", 0).forGetter(c -> c.childDaysLeft)
-	).apply(i, (id, name, child, nitwit, job, jobOverride, home, dead, striking, variant, tradeData, childDays) -> {
+		Codec.INT.optionalFieldOf("child_days_left", 0).forGetter(c -> c.childDaysLeft),
+		Codec.INT.optionalFieldOf("rail_edge_id").forGetter(c -> Optional.ofNullable(c.railEdgeId))
+	).apply(i, (id, name, child, nitwit, job, jobOverride, home, dead, striking, variant, tradeData, childDays,
+			railEdge) -> {
 		Citizen c = new Citizen(id, name, child, nitwit);
 		c.job = job;
 		c.jobOverride = jobOverride.orElse(null);
@@ -115,6 +117,7 @@ public final class StateCodecs {
 		c.variant = variant;
 		c.tradeData = tradeData.orElse(null);
 		c.childDaysLeft = childDays;
+		c.railEdgeId = railEdge.orElse(null);
 		return c;
 	}));
 

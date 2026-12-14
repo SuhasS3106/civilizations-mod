@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.StationGeometry;
 import io.github.suhass3106.civilizations.sim.rail.WorldPort;
+import io.github.suhass3106.civilizations.sim.rail.build.ChunkIndex;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.Comparator;
 import java.util.List;
@@ -113,6 +114,7 @@ public final class StationRail {
 			StationGeometry.throatSegments(port, otherEnd, new JunctionSpec(node.position(), node.outward())));
 		edge.status = EdgeStatus.BUILDING;
 		edge.builtDistance = edge.length();
+		ChunkIndex.reindex(edge);
 		edge.stationVillageId = villageId;
 		edge.stationBuildingId = station.id();
 		edge.stationLevel = station.level();

@@ -91,6 +91,12 @@ public class CivConfigModel {
 	public long coinsPerEarthworkBlock = 1;
 	@RangeConstraint(min = 0, max = 1000000)
 	public long coinsPerBridgeBlock = 4;
+	@RangeConstraint(min = 0.1, max = 1000)
+	public double labourPerBlock = 4.0;
+	@RangeConstraint(min = 1, max = 16)
+	public int buildersPerEdge = 2;
+	@RangeConstraint(min = 4, max = 256)
+	public int maxPierHeight = 24;
 
 	@Nest
 	public Reputation reputation = new Reputation();

@@ -9,6 +9,11 @@ import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
+import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
+import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -205,6 +210,21 @@ class SimulationTest {
 			sim.advance(steps, day * DAY);
 		}
 		assertEquals(once, steps);
+	}
+
+	@Test
+	void railBuildersDoNotWorkOnTheTownQueue() {
+		CivWorldState s = busyWorld();
+		Village v = s.villages.get(0);
+		RailEdge edge = new RailEdge(s.rail.newId(), EdgeKind.MAIN, 1, 2,
+			List.of(CubicBezier3D.line(new Vec3d(0, 64, 0), new Vec3d(500, 64, 0))));
+		edge.status = EdgeStatus.BUILDING;
+		s.rail.edges.add(edge);
+		v.citizens.stream().filter(c -> c.job == Job.BUILDER).forEach(c -> c.railEdgeId = edge.id);
+		sim.advance(s, 2000);
+		assertEquals(0, v.constructionQueue.get(0).nextIndex());
+		assertEquals(List.of(), v.backlog);
+		assertTrue(edge.builtDistance > 0);
 	}
 
 	@Test

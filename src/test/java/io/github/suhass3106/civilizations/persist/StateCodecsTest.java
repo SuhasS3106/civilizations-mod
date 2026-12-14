@@ -57,6 +57,7 @@ class StateCodecsTest {
 		worker.variant = "minecraft:desert";
 		worker.tradeData = "{xp:3}";
 		worker.childDaysLeft = 2;
+		worker.railEdgeId = 7;
 		Citizen kid = new Citizen(2, "Bo", true, false);
 		Citizen nitwit = new Citizen(3, "Cy", false, true);
 		Citizen striker = new Citizen(4, "Di", false, false);
