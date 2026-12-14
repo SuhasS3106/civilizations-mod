@@ -192,4 +192,62 @@ public final class RailConstructionGameTest {
 			h.succeed();
 		});
 	}
+
+	@GameTest(environment = "civilizations:rail_fluids", setupTicks = 0, maxTicks = 400)
+	public void tunnelThroughLavaAndWaterKeepsFluidOut(GameTestHelper h) {
+		BlockPos base = base(h);
+		for (int cx = (base.getX() - 4) >> 4; cx <= (base.getX() + 34) >> 4; cx++) {
+			for (int cz = (base.getZ() - 4) >> 4; cz <= (base.getZ() + 20) >> 4; cz++) {
+				ForcedChunks.force(h.getLevel(), cx, cz);
+			}
+		}
+		for (int x = -2; x <= 32; x++) {
+			for (int z = 0; z <= 16; z++) {
+				for (int y = 0; y <= 14; y++) {
+					h.getLevel().setBlock(base.offset(x, y, z), Blocks.STONE.defaultBlockState(), 2);
+				}
+			}
+		}
+		for (int x = 8; x <= 13; x++) {
+			for (int z = 4; z <= 12; z++) {
+				for (int y = 2; y <= 10; y++) {
+					h.getLevel().setBlock(base.offset(x, y, z), Blocks.LAVA.defaultBlockState(), 2);
+				}
+			}
+		}
+		for (int x = 17; x <= 22; x++) {
+			for (int z = 4; z <= 12; z++) {
+				for (int y = 2; y <= 10; y++) {
+					h.getLevel().setBlock(base.offset(x, y, z), Blocks.WATER.defaultBlockState(), 2);
+				}
+			}
+		}
+		RailNetwork network = civ(h).state().rail;
+		double trackY = base.getY() + 3.0;
+		RailEdge edge = new RailEdge(network.newId(), EdgeKind.MAIN, -1, -1, List.of(CubicBezier3D.line(
+			new Vec3d(base.getX() + 2, trackY, base.getZ() + 8.5),
+			new Vec3d(base.getX() + 28, trackY, base.getZ() + 8.5))));
+		edge.status = EdgeStatus.BUILDING;
+		edge.builtDistance = edge.length();
+		ChunkIndex.reindex(edge);
+		civ(h).state().rail.edges.add(edge);
+		h.runAfterDelay(160, () -> {
+			try {
+				h.assertFalse(civ(h).railWorkQueue().hasEdge(edge.id), "work queue not drained: " + edge.status);
+				for (int x = 6; x <= 24; x++) {
+					for (int z = 7; z <= 9; z++) {
+						for (int y = 3; y <= 6; y++) {
+							BlockPos pos = base.offset(x, y, z);
+							BlockState state = h.getLevel().getBlockState(pos);
+							h.assertTrue(state.getFluidState().isEmpty(),
+								"fluid in tunnel at " + x + "," + y + "," + z + ": " + state);
+						}
+					}
+				}
+			} finally {
+				remove(h, edge);
+			}
+			h.succeed();
+		});
+	}
 }
