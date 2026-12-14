@@ -1,8 +1,10 @@
 package io.github.suhass3106.civilizations.construction;
 
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
+import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.ArrayList;
@@ -16,6 +18,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.ScaffoldingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Node;
@@ -25,6 +28,12 @@ public final class ScaffoldingSupport {
 	private static final int SET_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_NEIGHBORS;
 	private static final int MAX_SCAN_DOWN = 48;
 	private static final int MAX_COLUMN_RING = 4;
+
+	public record PlacementTarget(int x, int z, int baseY, int topBlockY, boolean horizontal) {
+		public BlockPos basePos() {
+			return new BlockPos(x, baseY, z);
+		}
+	}
 
 	private ScaffoldingSupport() {
 	}
@@ -43,22 +52,49 @@ public final class ScaffoldingSupport {
 		return dx * dx + dy * dy + dz * dz <= reach * reach;
 	}
 
-	public static Optional<BlockPos> nextPlacement(ServerLevel level, CitizenEntity body, Village village,
+	public static Optional<PlacementTarget> nextPlacement(ServerLevel level, CitizenEntity body, Village village,
 			BlockPos target, double reach) {
 		Set<Pos> futureWork = new HashSet<>();
 		for (WorkItem item : village.backlog) {
 			futureWork.add(item.pos());
 		}
-		Optional<BlockPos> tower = findTowerPlacement(level, body, target, reach, futureWork);
+		Set<Pos> buildingColumns = footprintColumns(village);
+		Set<Pos> existingColumns = scaffoldingColumns(village.scaffolding);
+		Optional<PlacementTarget> tower = findTowerPlacement(
+			level, body, target, reach, futureWork, buildingColumns, existingColumns);
 		if (tower.isPresent()) {
 			return tower;
 		}
-		return findHorizontalExtension(level, body, target, reach, futureWork);
+		return findHorizontalExtension(level, body, target, reach, futureWork, buildingColumns);
 	}
 
-	private static Optional<BlockPos> findTowerPlacement(ServerLevel level, CitizenEntity body, BlockPos target,
-			double reach, Set<Pos> futureWork) {
-		List<ColumnCandidate> candidates = collectCandidates(body, target, futureWork);
+	private static Set<Pos> footprintColumns(Village village) {
+		Set<Pos> columns = new HashSet<>();
+		for (Building b : village.buildings) {
+			for (Pos p : b.footprint()) {
+				columns.add(new Pos(p.x(), 0, p.z()));
+			}
+		}
+		for (ConstructionJob job : village.constructionQueue) {
+			for (Pos p : job.target.footprint()) {
+				columns.add(new Pos(p.x(), 0, p.z()));
+			}
+		}
+		return columns;
+	}
+
+	private static Set<Pos> scaffoldingColumns(Set<Pos> scaffolding) {
+		Set<Pos> columns = new HashSet<>();
+		for (Pos p : scaffolding) {
+			columns.add(new Pos(p.x(), 0, p.z()));
+		}
+		return columns;
+	}
+
+	private static Optional<PlacementTarget> findTowerPlacement(ServerLevel level, CitizenEntity body, BlockPos target,
+			double reach, Set<Pos> futureWork, Set<Pos> buildingColumns, Set<Pos> existingColumns) {
+		List<ColumnCandidate> candidates = collectCandidates(
+			level, body, target, futureWork, buildingColumns, existingColumns);
 		int[] standOffsets = {0, -1, -2, 1};
 		for (ColumnCandidate candidate : candidates) {
 			for (int dy : standOffsets) {
@@ -72,7 +108,7 @@ public final class ScaffoldingSupport {
 					continue;
 				}
 				int topBlockY = standY - 1;
-				Optional<BlockPos> next = checkColumn(level, body, candidate.x, candidate.z, topBlockY, reach);
+				Optional<PlacementTarget> next = checkColumn(level, body, candidate.x, candidate.z, topBlockY, reach);
 				if (next.isPresent()) {
 					return next;
 				}
@@ -81,7 +117,7 @@ public final class ScaffoldingSupport {
 		return Optional.empty();
 	}
 
-	private static Optional<BlockPos> checkColumn(ServerLevel level, CitizenEntity body, int sx, int sz,
+	private static Optional<PlacementTarget> checkColumn(ServerLevel level, CitizenEntity body, int sx, int sz,
 			int topBlockY, double reach) {
 		BlockPos topStand = new BlockPos(sx, topBlockY + 1, sz);
 		if (!isPassableTop(level, topStand) || !isPassableTop(level, topStand.above())) {
@@ -95,7 +131,7 @@ public final class ScaffoldingSupport {
 			if (state.is(Blocks.SCAFFOLDING) || isReplaceable(state)) {
 				continue;
 			}
-			if (y < topBlockY && state.isFaceSturdy(level, pos, Direction.UP)) {
+			if (y < topBlockY && isSturdyBase(level, pos, state)) {
 				baseSupportY = y;
 				break;
 			}
@@ -104,24 +140,63 @@ public final class ScaffoldingSupport {
 		if (baseSupportY == Integer.MIN_VALUE) {
 			return Optional.empty();
 		}
-		for (int y = baseSupportY + 1; y <= topBlockY; y++) {
+		int baseY = baseSupportY + 1;
+		boolean hasMissing = false;
+		for (int y = baseY; y <= topBlockY; y++) {
 			BlockPos pos = new BlockPos(sx, y, sz);
 			if (!level.getBlockState(pos).is(Blocks.SCAFFOLDING)) {
-				if (ScaffoldingBlock.getDistance(level, pos) >= ScaffoldingBlock.STABILITY_MAX_DISTANCE) {
+				if (y == baseY && ScaffoldingBlock.getDistance(level, pos) >= ScaffoldingBlock.STABILITY_MAX_DISTANCE) {
 					return Optional.empty();
 				}
-				BlockPos approach = y == baseSupportY + 1 ? pos : pos.below();
-				if (canReachSpot(body, approach, reach)) {
-					return Optional.of(pos);
+				if (y > baseY && level.getBlockState(pos.below()).is(Blocks.SCAFFOLDING)
+						&& ScaffoldingBlock.getDistance(level, pos) >= ScaffoldingBlock.STABILITY_MAX_DISTANCE) {
+					return Optional.empty();
 				}
-				return Optional.empty();
+				hasMissing = true;
+				break;
+			}
+		}
+		if (!hasMissing) {
+			return Optional.empty();
+		}
+		BlockPos basePos = new BlockPos(sx, baseY, sz);
+		if (!canReachSpot(body, basePos, reach)) {
+			return Optional.empty();
+		}
+		return Optional.of(new PlacementTarget(sx, sz, baseY, topBlockY, false));
+	}
+
+	public static Optional<BlockPos> nextBlockInColumn(ServerLevel level, PlacementTarget column) {
+		if (column.horizontal()) {
+			BlockPos pos = column.basePos();
+			return level.getBlockState(pos).is(Blocks.SCAFFOLDING) ? Optional.empty() : Optional.of(pos);
+		}
+		for (int y = column.baseY(); y <= column.topBlockY(); y++) {
+			BlockPos pos = new BlockPos(column.x(), y, column.z());
+			if (!level.getBlockState(pos).is(Blocks.SCAFFOLDING)) {
+				return Optional.of(pos);
 			}
 		}
 		return Optional.empty();
 	}
 
-	private static Optional<BlockPos> findHorizontalExtension(ServerLevel level, CitizenEntity body, BlockPos target,
-			double reach, Set<Pos> futureWork) {
+	public static boolean canPlaceInColumn(ServerLevel level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		if (state.is(Blocks.SCAFFOLDING)) {
+			return true;
+		}
+		if (!isReplaceable(state)) {
+			return false;
+		}
+		BlockState below = level.getBlockState(pos.below());
+		if (!below.is(Blocks.SCAFFOLDING) && below.getBlock() instanceof CarpetBlock) {
+			return false;
+		}
+		return ScaffoldingBlock.getDistance(level, pos) < ScaffoldingBlock.STABILITY_MAX_DISTANCE;
+	}
+
+	private static Optional<PlacementTarget> findHorizontalExtension(ServerLevel level, CitizenEntity body,
+			BlockPos target, double reach, Set<Pos> futureWork, Set<Pos> buildingColumns) {
 		int[] yOffsets = {-1, -2, 0};
 		BlockPos best = null;
 		double bestScore = Double.MAX_VALUE;
@@ -150,7 +225,9 @@ public final class ScaffoldingSupport {
 					}
 					double targetDistSqr = distanceSqr(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5,
 						target.getX() + 0.5, target.getY(), target.getZ() + 0.5);
-					double score = targetDistSqr + (futureWork.contains(Positions.toPos(pos)) ? 1000.0 : 0.0);
+					boolean interior = futureWork.contains(Positions.toPos(pos))
+						|| buildingColumns.contains(new Pos(pos.getX(), 0, pos.getZ()));
+					double score = targetDistSqr + (interior ? 1000.0 : 0.0);
 					if (score < bestScore) {
 						bestScore = score;
 						best = pos;
@@ -158,7 +235,7 @@ public final class ScaffoldingSupport {
 				}
 			}
 		}
-		return Optional.ofNullable(best);
+		return Optional.ofNullable(best).map(p -> new PlacementTarget(p.getX(), p.getZ(), p.getY(), p.getY(), true));
 	}
 
 	private static boolean hasWalkableApproachForBridge(ServerLevel level, CitizenEntity body, BlockPos pos,
@@ -204,11 +281,15 @@ public final class ScaffoldingSupport {
 		if (!isReplaceable(current)) {
 			return false;
 		}
+		BlockState below = level.getBlockState(pos.below());
+		if (!below.is(Blocks.SCAFFOLDING) && below.getBlock() instanceof CarpetBlock) {
+			return false;
+		}
 		int dist = ScaffoldingBlock.getDistance(level, pos);
 		if (dist >= ScaffoldingBlock.STABILITY_MAX_DISTANCE) {
 			return false;
 		}
-		boolean bottom = dist > 0 && !level.getBlockState(pos.below()).is(Blocks.SCAFFOLDING);
+		boolean bottom = dist > 0 && !below.is(Blocks.SCAFFOLDING);
 		BlockState state = Blocks.SCAFFOLDING.defaultBlockState()
 			.setValue(ScaffoldingBlock.DISTANCE, dist)
 			.setValue(ScaffoldingBlock.BOTTOM, bottom);
@@ -347,29 +428,48 @@ public final class ScaffoldingSupport {
 
 	private static boolean isWalkableGroundSpot(ServerLevel level, BlockPos pos) {
 		BlockState below = level.getBlockState(pos.below());
-		if (below.is(Blocks.SCAFFOLDING) || !below.isFaceSturdy(level, pos.below(), Direction.UP)) {
+		if (below.is(Blocks.SCAFFOLDING) || !isSturdyBase(level, pos.below(), below)) {
 			return false;
 		}
 		return isPassableTop(level, pos) && isPassableTop(level, pos.above())
 			&& !level.getBlockState(pos).is(Blocks.SCAFFOLDING);
 	}
 
-	private static List<ColumnCandidate> collectCandidates(CitizenEntity body, BlockPos target, Set<Pos> futureWork) {
+	private static List<ColumnCandidate> collectCandidates(ServerLevel level, CitizenEntity body, BlockPos target,
+			Set<Pos> futureWork, Set<Pos> buildingColumns, Set<Pos> existingColumns) {
 		List<ColumnCandidate> candidates = new ArrayList<>();
 		for (int dx = -MAX_COLUMN_RING; dx <= MAX_COLUMN_RING; dx++) {
 			for (int dz = -MAX_COLUMN_RING; dz <= MAX_COLUMN_RING; dz++) {
 				int x = target.getX() + dx;
 				int z = target.getZ() + dz;
-				boolean interior = overlapsColumn(futureWork, x, z, target.getY());
+				boolean existing = existingColumns.contains(new Pos(x, 0, z));
+				boolean interior = overlapsColumn(futureWork, x, z, target.getY())
+					|| buildingColumns.contains(new Pos(x, 0, z))
+					|| hasCarpetInColumn(level, x, z, target.getY());
 				double targetDist = dx * dx + dz * dz;
 				double bodyDist = body.distanceToSqr(x + 0.5, body.getY(), z + 0.5);
-				candidates.add(new ColumnCandidate(x, z, interior, targetDist, bodyDist));
+				candidates.add(new ColumnCandidate(x, z, existing, interior, targetDist, bodyDist));
 			}
 		}
-		candidates.sort(Comparator.comparing((ColumnCandidate c) -> c.interior)
+		candidates.sort(Comparator.comparing((ColumnCandidate c) -> !c.existing)
+			.thenComparing(c -> c.interior)
 			.thenComparingDouble(c -> c.targetDist)
 			.thenComparingDouble(c -> c.bodyDist));
 		return candidates;
+	}
+
+	private static boolean hasCarpetInColumn(ServerLevel level, int x, int z, int maxY) {
+		int minY = Math.max(level.getMinY() + 1, maxY - MAX_SCAN_DOWN);
+		for (int y = maxY; y >= minY; y--) {
+			BlockState state = level.getBlockState(new BlockPos(x, y, z));
+			if (state.getBlock() instanceof CarpetBlock) {
+				return true;
+			}
+			if (!state.is(Blocks.SCAFFOLDING) && !isReplaceable(state)) {
+				return false;
+			}
+		}
+		return false;
 	}
 
 	private static boolean overlapsColumn(Set<Pos> futureWork, int x, int z, int maxY) {
@@ -381,13 +481,18 @@ public final class ScaffoldingSupport {
 		return false;
 	}
 
+	private static boolean isSturdyBase(ServerLevel level, BlockPos pos, BlockState state) {
+		return !(state.getBlock() instanceof CarpetBlock) && state.isFaceSturdy(level, pos, Direction.UP);
+	}
+
 	private static boolean isPassableTop(ServerLevel level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
 		return state.is(Blocks.SCAFFOLDING) || state.isAir() || state.getCollisionShape(level, pos).isEmpty();
 	}
 
 	private static boolean isReplaceable(BlockState state) {
-		return state.isAir() || (state.canBeReplaced() && state.getFluidState().isEmpty());
+		return !(state.getBlock() instanceof CarpetBlock)
+			&& (state.isAir() || (state.canBeReplaced() && state.getFluidState().isEmpty()));
 	}
 
 	private static double distanceSqr(double x1, double y1, double z1, double x2, double y2, double z2) {
@@ -397,6 +502,6 @@ public final class ScaffoldingSupport {
 		return dx * dx + dy * dy + dz * dz;
 	}
 
-	private record ColumnCandidate(int x, int z, boolean interior, double targetDist, double bodyDist) {
+	private record ColumnCandidate(int x, int z, boolean existing, boolean interior, double targetDist, double bodyDist) {
 	}
 }

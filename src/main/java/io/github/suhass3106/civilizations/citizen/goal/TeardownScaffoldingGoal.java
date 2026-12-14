@@ -23,9 +23,12 @@ public final class TeardownScaffoldingGoal extends Goal {
 	private static final double SPEED = 0.6;
 	private static final double ELEVATED_COLUMN_RADIUS_SQR = 5.0 * 5.0;
 	private static final int MAX_WAIT_OTHER_TICKS = 200;
+	private static final int MAX_SELF_DESCEND_TICKS = 120;
+	private static final int DESCENT_SEARCH_RADIUS = 6;
 	private final CitizenEntity body;
 	private int sinceSwing;
 	private int waitOtherTicks;
+	private int selfDescendTicks;
 	private Pos currentTarget;
 
 	public TeardownScaffoldingGoal(CitizenEntity body) {
@@ -60,6 +63,7 @@ public final class TeardownScaffoldingGoal extends Goal {
 	public void start() {
 		sinceSwing = 0;
 		waitOtherTicks = 0;
+		selfDescendTicks = 0;
 		currentTarget = null;
 	}
 
@@ -67,6 +71,7 @@ public final class TeardownScaffoldingGoal extends Goal {
 	public void stop() {
 		sinceSwing = 0;
 		waitOtherTicks = 0;
+		selfDescendTicks = 0;
 		currentTarget = null;
 	}
 
@@ -131,11 +136,16 @@ public final class TeardownScaffoldingGoal extends Goal {
 	private boolean waitOrDescendElevatedBuilders(ServerLevel level, CivServer civ, Village village) {
 		if (isElevated(level, body, village)) {
 			waitOtherTicks = 0;
-			if (body.getNavigation().isDone()) {
-				ScaffoldingSupport.nearestGroundSpot(level, body, village.scaffolding).ifPresent(ground ->
-					body.getNavigation().moveTo(ground.getX() + 0.5, ground.getY(), ground.getZ() + 0.5, SPEED));
+			if (selfDescendTicks < MAX_SELF_DESCEND_TICKS) {
+				selfDescendTicks++;
+				if (body.getNavigation().isDone()) {
+					findDescentSpot(level, village).ifPresent(ground ->
+						body.getNavigation().moveTo(ground.getX() + 0.5, ground.getY(), ground.getZ() + 0.5, SPEED));
+				}
+				return true;
 			}
-			return true;
+		} else {
+			selfDescendTicks = 0;
 		}
 		boolean otherElevated = false;
 		for (Citizen citizen : village.citizens) {
@@ -211,6 +221,26 @@ public final class TeardownScaffoldingGoal extends Goal {
 		return ScaffoldingSupport.nearestGroundSpot(level, body, village.scaffolding);
 	}
 
+	private Optional<BlockPos> findDescentSpot(ServerLevel level, Village village) {
+		Optional<BlockPos> ground = ScaffoldingSupport.nearestGroundSpot(level, body, village.scaffolding);
+		if (ground.isPresent()) {
+			return ground;
+		}
+		int minY = ScaffoldingSupport.lowestBaseY(village.scaffolding);
+		for (Pos p : village.scaffolding) {
+			if (p.y() <= minY + 1) {
+				Optional<BlockPos> nearBase = findGroundNear(level, Positions.toBlockPos(p), p.y(), DESCENT_SEARCH_RADIUS);
+				if (nearBase.isPresent()) {
+					return nearBase;
+				}
+			}
+		}
+		if (village.centre != null) {
+			return findGroundNear(level, Positions.toBlockPos(village.centre), village.centre.y(), DESCENT_SEARCH_RADIUS);
+		}
+		return Optional.empty();
+	}
+
 	private Optional<BlockPos> findGroundNear(ServerLevel level, BlockPos anchor, int groundY, double reach) {
 		int maxRing = Math.max(1, (int) Math.floor(reach));
 		for (int ring = 0; ring <= maxRing; ring++) {
@@ -221,6 +251,9 @@ public final class TeardownScaffoldingGoal extends Goal {
 					}
 					for (int dy = -2; dy <= 2; dy++) {
 						BlockPos candidate = new BlockPos(anchor.getX() + dx, groundY + dy, anchor.getZ() + dz);
+						if (level.getChunkSource().getChunkNow(candidate.getX() >> 4, candidate.getZ() >> 4) == null) {
+							continue;
+						}
 						if (!level.getBlockState(candidate).is(Blocks.SCAFFOLDING)
 								&& level.getBlockState(candidate.below()).isFaceSturdy(level, candidate.below(), Direction.UP)
 								&& level.getBlockState(candidate).getCollisionShape(level, candidate).isEmpty()
