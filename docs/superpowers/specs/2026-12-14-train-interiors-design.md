@@ -50,8 +50,8 @@ Two other approaches were rejected:
   - Locomotive: only the cab, a box at the rear of the locomotive in front of the tender. The model author gives the box.
   - Wagon: no walkable area.
 - **Gangway.** When a coach spot passes the end of the car, and the next car in that direction is a coach, the spot moves to that car: `carIndex` changes, and `localX` starts at the near end of the new car. Otherwise `clamp` stops the spot. A rider cannot walk from a coach into a wagon, or from a coach into the locomotive.
-- **Client prediction.** The client runs the same `CarInterior` code with its own input, so the movement shows at once. The server is in charge. `RiderSpotPayload` (server to client) sends the spot of the local rider when the rider boards, changes mode, or moves more than 0.5 blocks away from the client value.
-- **Pose.** A walking rider stands. `shouldRiderSit()` on the anchor returns false in `WALKING` and `DRIVING`, and true in `SEATED`. Use a mixin only if that is not enough for the eye height.
+- **Client prediction.** The client runs the same `CarInterior` code with its own input, so the movement shows at once. The server is in charge. The anchor sends the spot to the client as synched entity data. The client goes back to that spot when the car or the mode changes, or when its own value is more than 0.5 blocks away. There is no separate payload.
+- **Pose.** A walking rider stands. Minecraft 26.2 has no `shouldRiderSit()`. A client mixin on `AvatarRenderer.extractRenderState` sets `isPassenger` to false when the vehicle is an anchor in `WALKING` or `DRIVING`. Riding does not change the eye height, so the camera is at standing height.
 
 ## Seats
 
@@ -78,7 +78,7 @@ Two other approaches were rejected:
 
 - The coach model replaces the plain box of plan 8. It has an inner face for each wall, a floor, benches, windows and lamps. It uses the sizes of the base spec ("Car sizes", "Coach inside").
 - Window glass uses a cutout or a translucent render type, separate from the solid parts, so the world outside sorts correctly.
-- Lamps use an emissive render type, so the coach is lit in a tunnel and at night. Find the name of that render type in Minecraft 26.2 before writing the plan.
+- Lamps use the emissive render type `RenderTypes.eyes`, so the coach is lit in a tunnel and at night. Glass uses `RenderTypes.entityTranslucent`.
 - The render bounding box of a car covers the whole car, so a car does not disappear when the camera is at one end of it.
 
 ## Tests
