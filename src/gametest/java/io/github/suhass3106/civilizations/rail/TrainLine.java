@@ -58,7 +58,7 @@ final class TrainLine {
 		platform.status = EdgeStatus.ACTIVE;
 		platform.builtDistance = platform.length();
 		network.edges.add(platform);
-		TrainState train = new TrainState(network.newId(), -1, -1, -1, cars);
+		TrainState train = new TrainState(network.newId(), -100 - slot, -1, -1, cars);
 		train.platformEdgeId = platform.id;
 		network.trains.add(train);
 		ServerLevel level = h.getLevel();

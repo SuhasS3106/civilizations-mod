@@ -5,7 +5,13 @@ import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import io.github.suhass3106.civilizations.world.CivServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.Entity;
@@ -102,6 +108,16 @@ public class TrainEntity extends Entity {
 			runAnimationState.animateWhen(current == State.RUN, tickCount);
 			bellAnimationState.animateWhen(current == State.BELL, tickCount);
 		}
+	}
+
+	@Override
+	public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
+		if (!(player instanceof ServerPlayer serverPlayer) || hand != InteractionHand.MAIN_HAND) {
+			return level().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.PASS;
+		}
+		return CivServer.find(serverPlayer.level().getServer())
+			.map(civ -> civ.trainBodies().riders().interact(serverPlayer, this, civ))
+			.orElse(InteractionResult.PASS);
 	}
 
 	@Override

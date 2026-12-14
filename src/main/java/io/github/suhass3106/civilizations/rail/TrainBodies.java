@@ -42,6 +42,7 @@ public final class TrainBodies {
 	}
 
 	private final Map<Car, UUID> entities = new HashMap<>();
+	private final TrainRiders riders = new TrainRiders();
 
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> CivServer.find(server)
@@ -107,8 +108,10 @@ public final class TrainBodies {
 				}
 			}
 		}
+		riders.tick(server, civ);
+		riders.placeAnchors(level, network);
 		for (TrainState train : network.trains) {
-			train.maxDistance = ridden(level, train) ? limit(level, network, train, civ) : Double.POSITIVE_INFINITY;
+			train.maxDistance = riders.ridden(train.id) ? limit(level, network, train, civ) : Double.POSITIVE_INFINITY;
 		}
 		for (Car car : Set.copyOf(entities.keySet())) {
 			if (!live.contains(car)) {
@@ -118,13 +121,8 @@ public final class TrainBodies {
 		}
 	}
 
-	public boolean ridden(ServerLevel level, TrainState train) {
-		for (int i = 0; i < train.cars.size(); i++) {
-			if (entity(level, train.id, i).filter(Entity::isVehicle).isPresent()) {
-				return true;
-			}
-		}
-		return false;
+	public TrainRiders riders() {
+		return riders;
 	}
 
 	private static double limit(ServerLevel level, RailNetwork network, TrainState train, CivServer civ) {

@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim.rail.train;
 
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
@@ -25,6 +26,29 @@ public final class CarInterior {
 
 	public static double cabCentre() {
 		return (CAB_FRONT + CAB_BACK) / 2;
+	}
+
+	public static Vec3d world(CarPose car, RiderSpot spot) {
+		double up = spot.mode() == RiderMode.SEATED ? FLOOR - SEAT_DROP : FLOOR;
+		return car.toWorld(spot.localX(), up, spot.localZ());
+	}
+
+	public static double[] walkStep(float playerYaw, float carYaw, boolean forward, boolean backward, boolean left,
+			boolean right) {
+		double strafe = (left ? 1 : 0) - (right ? 1 : 0);
+		double ahead = (forward ? 1 : 0) - (backward ? 1 : 0);
+		double norm = Math.hypot(strafe, ahead);
+		if (norm == 0) {
+			return new double[] {0, 0};
+		}
+		double p = Math.toRadians(playerYaw);
+		double c = Math.toRadians(carYaw);
+		double worldX = (strafe * Math.cos(p) - ahead * Math.sin(p)) / norm * WALK_SPEED;
+		double worldZ = (ahead * Math.cos(p) + strafe * Math.sin(p)) / norm * WALK_SPEED;
+		return new double[] {
+			-worldX * Math.sin(c) + worldZ * Math.cos(c),
+			-worldX * Math.cos(c) - worldZ * Math.sin(c)
+		};
 	}
 
 	public static RiderSpot move(List<CarKind> cars, RiderSpot spot, double dx, double dz) {

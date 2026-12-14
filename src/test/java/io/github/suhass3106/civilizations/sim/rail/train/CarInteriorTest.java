@@ -61,6 +61,37 @@ class CarInteriorTest {
 	}
 
 	@Test
+	void forwardKeyWalksAlongTheCar() {
+		double[] step = CarInterior.walkStep(-90, -90, true, false, false, false);
+		assertEquals(STEP, step[0], 1e-9);
+		assertEquals(0, step[1], 1e-9);
+	}
+
+	@Test
+	void rightKeyWalksToTheRightOfTheCar() {
+		double[] step = CarInterior.walkStep(0, 0, false, false, false, true);
+		assertEquals(0, step[0], 1e-9);
+		assertEquals(STEP, step[1], 1e-9);
+	}
+
+	@Test
+	void facingBackwardsWalksToTheRear() {
+		double[] step = CarInterior.walkStep(90, -90, true, false, false, false);
+		assertEquals(-STEP, step[0], 1e-9);
+	}
+
+	@Test
+	void spotFollowsThePitch() {
+		CarPose pose = CarPose.of(CarPoseTest.line(new io.github.suhass3106.civilizations.sim.rail.Vec3d(0, 64, 0),
+			new io.github.suhass3106.civilizations.sim.rail.Vec3d(100, 74, 0)), 50, 2.8);
+		double centre = CarInterior.world(pose, walker(1, 0, 0)).y();
+		double end = CarInterior.world(pose, walker(1, 3.5, 0)).y();
+		assertEquals(3.5 * Math.sin(Math.atan(0.1)), end - centre, 1e-6);
+		double seated = CarInterior.world(pose, walker(1, 0, 0).as(RiderMode.SEATED, 0)).y();
+		assertTrue(seated < centre);
+	}
+
+	@Test
 	void seatedRiderDoesNotMove() {
 		RiderSpot seated = walker(1, 0, 0).as(RiderMode.SEATED, 0);
 		assertEquals(seated, CarInterior.move(LC, seated, 1, 1));

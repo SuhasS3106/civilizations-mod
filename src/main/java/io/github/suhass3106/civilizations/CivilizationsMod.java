@@ -19,6 +19,7 @@ import io.github.suhass3106.civilizations.rail.RailSync;
 import io.github.suhass3106.civilizations.rail.RailRoutePlanner;
 import io.github.suhass3106.civilizations.rail.StationRail;
 import io.github.suhass3106.civilizations.rail.TrainBodies;
+import io.github.suhass3106.civilizations.rail.TrainRiders;
 import io.github.suhass3106.civilizations.realm.Notifications;
 import io.github.suhass3106.civilizations.realm.RealmRequests;
 import io.github.suhass3106.civilizations.realm.ViewSync;
@@ -59,6 +60,7 @@ public final class CivilizationsMod implements ModInitializer {
 		CivServer.register();
 		TimeDriver.register();
 		TrainBodies.register();
+		TrainRiders.register();
 		WorldExecutor.register();
 		ReputationListeners.register();
 		HeroWatcher.register();

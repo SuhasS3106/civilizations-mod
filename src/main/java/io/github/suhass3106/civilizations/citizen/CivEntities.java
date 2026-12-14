@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.citizen;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.train.TrainAnchor;
 import io.github.suhass3106.civilizations.train.TrainEntity;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
@@ -28,6 +29,15 @@ public final class CivEntities {
 		EntityType.Builder.<TrainEntity>of(TrainEntity::new, MobCategory.MISC).sized(2.125F, 3.1F).clientTrackingRange(10)
 			.updateInterval(1)
 			.build(TRAIN_KEY));
+
+	private static final ResourceKey<EntityType<?>> TRAIN_ANCHOR_KEY = ResourceKey.create(Registries.ENTITY_TYPE,
+		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "train_anchor"));
+
+	public static final EntityType<TrainAnchor> TRAIN_ANCHOR = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+		TRAIN_ANCHOR_KEY,
+		EntityType.Builder.<TrainAnchor>of(TrainAnchor::new, MobCategory.MISC).sized(0.1F, 0.1F)
+			.clientTrackingRange(10).updateInterval(1).noSummon()
+			.build(TRAIN_ANCHOR_KEY));
 
 	private CivEntities() {
 	}

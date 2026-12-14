@@ -16,6 +16,7 @@
 			"io.github.suhass3106.civilizations.rail.RailBuildersGameTest",
 			"io.github.suhass3106.civilizations.rail.RailBridgeGameTest",
 			"io.github.suhass3106.civilizations.rail.TrainBodiesGameTest",
+			"io.github.suhass3106.civilizations.rail.TrainRidingGameTest",
 			"io.github.suhass3106.civilizations.data.BuildingDefinitionsGameTest",
 			"io.github.suhass3106.civilizations.village.ReputationGameTest",
 			"io.github.suhass3106.civilizations.village.RaidOutcomesGameTest",
