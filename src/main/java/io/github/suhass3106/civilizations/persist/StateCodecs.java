@@ -26,6 +26,7 @@ import io.github.suhass3106.civilizations.sim.construction.Stockpile;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -39,7 +40,7 @@ import java.util.UUID;
 import java.util.function.Function;
 
 public final class StateCodecs {
-	private static <E extends Enum<E>> Codec<E> enumCodec(Class<E> type) {
+	static <E extends Enum<E>> Codec<E> enumCodec(Class<E> type) {
 		return Codec.STRING.comapFlatMap(name -> {
 			for (E constant : type.getEnumConstants()) {
 				if (constant.name().toLowerCase(Locale.ROOT).equals(name)) {
@@ -303,13 +304,15 @@ public final class StateCodecs {
 		Codec.INT.fieldOf("schemaVersion").forGetter(s -> s.schemaVersion),
 		KINGDOM.listOf().optionalFieldOf("kingdoms", List.of()).forGetter(s -> s.kingdoms),
 		VILLAGE.listOf().optionalFieldOf("villages", List.of()).forGetter(s -> s.villages),
-		Codec.LONG.optionalFieldOf("lastTick", 0L).forGetter(s -> s.lastTick)
-	).apply(i, (schemaVersion, kingdoms, villages, lastTick) -> {
+		Codec.LONG.optionalFieldOf("lastTick", 0L).forGetter(s -> s.lastTick),
+		Codec.lazyInitialized(() -> RailCodecs.NETWORK).optionalFieldOf("rail").forGetter(s -> Optional.of(s.rail))
+	).apply(i, (schemaVersion, kingdoms, villages, lastTick, rail) -> {
 		CivWorldState s = new CivWorldState();
 		s.schemaVersion = schemaVersion;
 		s.kingdoms.addAll(kingdoms);
 		s.villages.addAll(villages);
 		s.lastTick = lastTick;
+		s.rail = rail.orElseGet(RailNetwork::new);
 		return s;
 	}));
 

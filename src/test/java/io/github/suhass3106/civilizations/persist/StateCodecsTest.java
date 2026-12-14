@@ -96,6 +96,7 @@ class StateCodecsTest {
 		state.kingdoms.add(kingdom);
 		state.villages.add(village);
 		state.lastTick = 12345L;
+		state.rail = io.github.suhass3106.civilizations.sim.rail.RailNetworkTest.sample();
 		return state;
 	}
 

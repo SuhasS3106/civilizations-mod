@@ -1,0 +1,85 @@
+package io.github.suhass3106.civilizations.sim.rail;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+
+import io.github.suhass3106.civilizations.sim.Pos;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+public class RailNetworkTest {
+	static RailEdge sampleEdgeWithLine10(int id) {
+		RailEdge edge = new RailEdge(id, EdgeKind.MAIN, 1, 2,
+			List.of(CubicBezier3D.line(new Vec3d(0, 64, 0), new Vec3d(10, 64, 0))));
+		edge.ownerVillageId = 3;
+		edge.status = EdgeStatus.BUILDING;
+		edge.builtDistance = 4.5;
+		edge.chunkIndex.add(new ChunkSpan(new ChunkKey(0, 0), 0, 10));
+		edge.stampedTo.put(0, 2.0);
+		edge.blockedAt = new Pos(5, 64, 0);
+		return edge;
+	}
+
+	public static RailNetwork sample() {
+		RailNetwork n = new RailNetwork();
+		n.nodes.add(new RailNode(n.newId(), new Vec3d(0, 64, 0), CardinalDir.WEST, 3, 7));
+		n.nodes.add(new RailNode(n.newId(), new Vec3d(10, 64, 0), CardinalDir.EAST, 4, 8));
+		n.edges.add(sampleEdgeWithLine10(n.newId()));
+		n.reservedByNode.put(1, Set.of(new Pos(1, 64, 0), new Pos(2, 64, 0)));
+		RailEdge retired = new RailEdge(n.newId(), EdgeKind.THROAT, 1, 2,
+			List.of(CubicBezier3D.line(new Vec3d(0, 64, 0), new Vec3d(0, 64, 5))));
+		retired.stationVillageId = 3;
+		retired.stationBuildingId = 7;
+		retired.stationLevel = 2;
+		retired.platformTrack = 0;
+		n.retiredThroats.add(retired);
+		return n;
+	}
+
+	@Test
+	void newIdsIncrease() {
+		RailNetwork n = new RailNetwork();
+		assertEquals(1, n.newId());
+		assertEquals(2, n.newId());
+	}
+
+	@Test
+	void copyIsEqual() {
+		RailNetwork n = sample();
+		assertEquals(n, n.copy());
+		assertEquals(n.hashCode(), n.copy().hashCode());
+	}
+
+	@Test
+	void copyIsIndependent() {
+		RailNetwork n = sample();
+		RailNetwork c = n.copy();
+		c.edges.get(0).builtDistance = 99;
+		c.edges.get(0).stampedTo.put(0, 5.0);
+		assertNotEquals(n, c);
+		assertEquals(4.5, n.edges.get(0).builtDistance);
+		assertEquals(2.0, n.edges.get(0).stampedTo.get(0));
+	}
+
+	@Test
+	void replaceNodeKeepsOrder() {
+		RailNetwork n = sample();
+		n.replaceNode(n.node(1).orElseThrow().withoutStation());
+		assertEquals(1, n.nodes.get(0).id());
+		assertEquals(RailNode.NO_STATION, n.nodes.get(0).stationBuildingId());
+		assertEquals(2, n.nodes.get(1).id());
+	}
+
+	@Test
+	void edgeLengthComesFromSegments() {
+		assertEquals(10.0, sampleEdgeWithLine10(1).length(), 1e-6);
+	}
+
+	@Test
+	void lookupFindsEdgesById() {
+		RailNetwork n = sample();
+		assertEquals(3, n.edge(3).orElseThrow().id);
+		assertEquals(true, n.edge(42).isEmpty());
+	}
+}
