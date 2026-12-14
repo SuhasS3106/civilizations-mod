@@ -130,6 +130,30 @@ class RailVoxelizerTest {
 	}
 
 	@Test
+	void fluidAdjacentWallIsPlacedBeforeClearingInterior() {
+		FakeRailTerrain terrain = FakeRailTerrain.flat(75);
+		for (int y = 64; y <= 69; y++) {
+			terrain.blocks.put(new Pos(5, y, 5), FakeRailTerrain.WATER);
+		}
+		List<WorkItem> items = stamp(alongX(64.0), terrain).items();
+		int wallIndex = -1;
+		int clearIndex = Integer.MAX_VALUE;
+		for (int i = 0; i < items.size(); i++) {
+			WorkItem item = items.get(i);
+			if (item.pos().x() != 5) {
+				continue;
+			}
+			if (item.kind() == WorkKind.PLACE && item.pos().z() == 6 && item.pos().y() == 65) {
+				wallIndex = i;
+			}
+			if (item.kind() == WorkKind.CLEAR) {
+				clearIndex = Math.min(clearIndex, i);
+			}
+		}
+		assertTrue(wallIndex >= 0 && wallIndex < clearIndex, "wall " + wallIndex + " clear " + clearIndex);
+	}
+
+	@Test
 	void chestBlocksAndIsNotRemoved() {
 		FakeRailTerrain terrain = FakeRailTerrain.flat(64);
 		Pos chest = new Pos(5, 65, 8);

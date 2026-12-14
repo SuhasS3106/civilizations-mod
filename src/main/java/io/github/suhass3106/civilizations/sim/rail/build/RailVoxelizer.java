@@ -322,19 +322,45 @@ public final class RailVoxelizer {
 		List<WorkItem> items() {
 			List<WorkItem> items = new ArrayList<>();
 			for (Slice s : slices.values()) {
+				Set<Pos> prePlaced = new HashSet<>();
+				s.places.entrySet().stream()
+					.filter(e -> solidLining(e.getValue().block()) && touchesFluid(e.getKey()))
+					.filter(e -> !terrain.blockAt(e.getKey()).equals(e.getValue().block()))
+					.sorted(Comparator.comparingInt(e -> e.getKey().y()))
+					.forEach(e -> {
+						prePlaced.add(e.getKey());
+						items.add(new WorkItem(WorkKind.PLACE, e.getKey(), e.getValue().block(), 1));
+					});
 				s.clears.entrySet().stream()
 					.filter(e -> !s.places.containsKey(e.getKey()))
 					.sorted(Comparator.comparingInt((Map.Entry<Pos, String> e) -> -e.getKey().y()))
 					.forEach(e -> items.add(new WorkItem(WorkKind.CLEAR, e.getKey(), AIR, e.getValue(), 1)));
 				for (Stage stage : Stage.values()) {
 					s.places.entrySet().stream()
-						.filter(e -> e.getValue().stage() == stage)
+						.filter(e -> e.getValue().stage() == stage && !prePlaced.contains(e.getKey()))
 						.filter(e -> !terrain.blockAt(e.getKey()).equals(e.getValue().block()))
 						.sorted(Comparator.comparingInt(e -> e.getKey().y()))
 						.forEach(e -> items.add(new WorkItem(WorkKind.PLACE, e.getKey(), e.getValue().block(), 1)));
 				}
 			}
 			return items;
+		}
+
+		private boolean solidLining(String block) {
+			return block.equals(BRICKS) || block.equals(LOG) || block.equals(STONE) || block.equals(DIRT)
+				|| block.equals(layer(BRICK_LAYER, 16)) || block.equals(layer(BALLAST, 16));
+		}
+
+		private boolean touchesFluid(Pos pos) {
+			if (terrain.fluid(terrain.blockAt(pos))) {
+				return true;
+			}
+			for (Pos n : pos.neighbours6()) {
+				if (terrain.fluid(terrain.blockAt(n))) {
+					return true;
+				}
+			}
+			return false;
 		}
 	}
 }

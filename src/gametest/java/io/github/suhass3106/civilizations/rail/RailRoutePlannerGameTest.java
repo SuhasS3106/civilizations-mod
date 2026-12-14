@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.rail;
 
+import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -14,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.Executor;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -33,6 +35,7 @@ public final class RailRoutePlannerGameTest {
 		Village village = new Village(id, "Planner " + id, new Pos(x, 64, Z), 1L);
 		village.status = Village.Status.RULED;
 		village.treasury.deposit(COINS);
+		village.buildings.add(new Building(1, StationPorts.STATION, 1, village.centre, 0, Set.of(), false, 0, 0));
 		civ(h).state().villages.add(village);
 		return village;
 	}

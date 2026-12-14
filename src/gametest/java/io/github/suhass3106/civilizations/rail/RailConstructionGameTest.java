@@ -50,6 +50,17 @@ public final class RailConstructionGameTest {
 		}
 	}
 
+	private static void clearBox(GameTestHelper h, int minX, int maxX, int minY, int maxY, int minZ, int maxZ) {
+		BlockPos base = base(h);
+		for (int x = minX; x <= maxX; x++) {
+			for (int z = minZ; z <= maxZ; z++) {
+				for (int y = maxY; y >= minY; y--) {
+					h.getLevel().setBlock(base.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+				}
+			}
+		}
+	}
+
 	private static RailEdge line(GameTestHelper h, EdgeKind kind) {
 		BlockPos base = base(h);
 		double y = base.getY() + 1.3;
@@ -102,6 +113,7 @@ public final class RailConstructionGameTest {
 				}
 			} finally {
 				remove(h, edge);
+				clearBox(h, -2, 32, 0, 14, 0, 16);
 			}
 			h.succeed();
 		});
@@ -145,6 +157,7 @@ public final class RailConstructionGameTest {
 				h.assertTrue(ballast(h.getLevel().getBlockState(bedAt(h, 8))), "the bed is not repaired");
 			} finally {
 				remove(h, edge);
+				clearBox(h, -2, 32, 0, 14, 0, 16);
 			}
 			h.succeed();
 		});
@@ -170,6 +183,7 @@ public final class RailConstructionGameTest {
 				h.assertTrue(edge.blockedAt == null, "the blocked place is kept");
 			} finally {
 				remove(h, edge);
+				clearBox(h, -2, 32, 0, 14, 0, 16);
 			}
 			h.succeed();
 		});
@@ -188,6 +202,7 @@ public final class RailConstructionGameTest {
 				h.assertFalse(civ(h).state().rail.retiredThroats.contains(edge), "the retired throat is kept");
 			} finally {
 				remove(h, edge);
+				clearBox(h, -2, 32, 0, 14, 0, 16);
 			}
 			h.succeed();
 		});
@@ -246,6 +261,7 @@ public final class RailConstructionGameTest {
 				}
 			} finally {
 				remove(h, edge);
+				clearBox(h, -2, 32, 0, 14, 0, 16);
 			}
 			h.succeed();
 		});

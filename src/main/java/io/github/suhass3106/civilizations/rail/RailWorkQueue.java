@@ -13,6 +13,8 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 public final class RailWorkQueue {
+	private static final int ROUND_QUANTUM = 32;
+
 	private final List<Bucket> buckets = new ArrayList<>();
 	private final Set<Integer> heldEdges = new HashSet<>();
 
@@ -63,19 +65,30 @@ public final class RailWorkQueue {
 	public int drain(Predicate<ChunkKey> loaded, int budget, BiConsumer<Bucket, WorkItem> apply,
 			Consumer<Bucket> completed) {
 		int applied = 0;
-		Iterator<Bucket> it = buckets.iterator();
-		while (it.hasNext()) {
-			Bucket bucket = it.next();
-			if (!loaded.test(bucket.chunk()) || heldEdges.contains(bucket.edgeId()) && first(bucket.edgeId()).orElse(null) == bucket) {
-				continue;
+		boolean progressed = true;
+		while (progressed) {
+			progressed = false;
+			Iterator<Bucket> it = buckets.iterator();
+			while (it.hasNext()) {
+				Bucket bucket = it.next();
+				if (!loaded.test(bucket.chunk())
+						|| heldEdges.contains(bucket.edgeId()) && first(bucket.edgeId()).orElse(null) == bucket) {
+					continue;
+				}
+				int step = 0;
+				while (applied < budget && step < ROUND_QUANTUM && !bucket.items().isEmpty()) {
+					apply.accept(bucket, bucket.items().poll());
+					applied++;
+					step++;
+					progressed = true;
+				}
+				if (bucket.items().isEmpty()) {
+					it.remove();
+					completed.accept(bucket);
+				}
 			}
-			while (applied < budget && !bucket.items().isEmpty()) {
-				apply.accept(bucket, bucket.items().poll());
-				applied++;
-			}
-			if (bucket.items().isEmpty()) {
-				it.remove();
-				completed.accept(bucket);
+			if (applied >= budget) {
+				break;
 			}
 		}
 		return applied;
