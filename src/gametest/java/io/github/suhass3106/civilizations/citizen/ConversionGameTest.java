@@ -36,6 +36,7 @@ public final class ConversionGameTest {
 		Village village = TestVillages.contented(context.getLevel().getServer(), id, new Pos(c.getX(), c.getY(), c.getZ()));
 		village.status = Village.Status.UNCLAIMED;
 		village.buildRadius = 32;
+		io.github.suhass3106.civilizations.world.TestCleanup.onFinish(context, () -> forget(context, village));
 		return village;
 	}
 

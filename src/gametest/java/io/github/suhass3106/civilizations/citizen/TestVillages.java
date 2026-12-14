@@ -14,9 +14,28 @@ final class TestVillages {
 
 	private static void forceChunks(net.minecraft.gametest.framework.GameTestHelper context) {
 		net.minecraft.core.BlockPos base = context.absolutePos(net.minecraft.core.BlockPos.ZERO);
-		for (int cx = (base.getX() - 2) >> 4; cx <= (base.getX() + 20) >> 4; cx++) {
-			for (int cz = (base.getZ() - 2) >> 4; cz <= (base.getZ() + 20) >> 4; cz++) {
+		int minCx = ((base.getX() - 2) >> 4) - 1;
+		int maxCx = ((base.getX() + 20) >> 4) + 1;
+		int minCz = ((base.getZ() - 2) >> 4) - 1;
+		int maxCz = ((base.getZ() + 20) >> 4) + 1;
+		for (int cx = minCx; cx <= maxCx; cx++) {
+			for (int cz = minCz; cz <= maxCz; cz++) {
 				ForcedChunks.force(context.getLevel(), cx, cz);
+			}
+		}
+	}
+
+	static void assertEntityTicking(net.minecraft.gametest.framework.GameTestHelper context) {
+		net.minecraft.core.BlockPos base = context.absolutePos(net.minecraft.core.BlockPos.ZERO);
+		int minCx = (base.getX() - 2) >> 4;
+		int maxCx = (base.getX() + 20) >> 4;
+		int minCz = (base.getZ() - 2) >> 4;
+		int maxCz = (base.getZ() + 20) >> 4;
+		for (int cx = minCx; cx <= maxCx; cx++) {
+			for (int cz = minCz; cz <= maxCz; cz++) {
+				net.minecraft.core.BlockPos sample = new net.minecraft.core.BlockPos((cx << 4) + 8, base.getY(), (cz << 4) + 8);
+				context.assertTrue(context.getLevel().isPositionEntityTicking(sample),
+					"chunk " + cx + "," + cz + " is not entity ticking");
 			}
 		}
 	}

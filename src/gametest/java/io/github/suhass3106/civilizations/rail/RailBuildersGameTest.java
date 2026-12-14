@@ -17,7 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 
 public final class RailBuildersGameTest {
-	private static final int VILLAGE_ID = 9401;
+	private static final int VILLAGE_ID = 9511;
 
 	@GameTest(environment = "civilizations:rail_camp", setupTicks = 0)
 	public void railBuilderSpawnsAtTheCampAndComesHomeWhenReleased(GameTestHelper h) {
