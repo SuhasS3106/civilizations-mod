@@ -99,6 +99,10 @@ Closed. A TRADER job fills only with a citizen that has trade data (ADR 0022). T
 
 The builder stops within `builderReach` (3.5 blocks) of the item. The distance is from the feet. A high roof item (town hall level 2, layer 4) may stay out of reach. The builder then waits for the grace time each time. Not confirmed. Fix: measure the distance from the eye, or walk to a spot below the item.
 
+## Builders stay on a roof that is higher than the tower: fixed (2026-12-15)
+
+Builders walked up the roof slope while the rows went on. The finished roof cut them off from the tower. A builder that cannot find a path down now builds an escape route from an existing tower (ADR 0035).
+
 ## Config file keeps old defaults
 
 owo writes `config/civilizations.json5` with the defaults of the first run. A player who ran the game before the 64 block radius change keeps `initialBuildRadius` and `discoveryRadius` at 32 until the file is edited or deleted. The game test run writes its own config with `discoveryRadius` 32, because the test sites are less than 64 blocks apart.

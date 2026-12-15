@@ -28,7 +28,8 @@ import net.minecraft.world.phys.Vec3;
 
 public final class RailTrackRenderer {
 	private static final int WHITE = 0xFFFFFFFF;
-	private static final RenderType TRACK = RenderTypes.entityCutout(
+	private static final float GROUND_OFFSET = 0.015F;
+	private static final RenderType TRACK = RenderTypes.entityCutoutCull(
 		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "textures/block/rail_track.png"));
 	private static final ClientRail RAIL = new ClientRail();
 	private static final Map<Integer, RailSpline> SPLINES = new HashMap<>();
@@ -41,8 +42,8 @@ public final class RailTrackRenderer {
 	private record Mesh(RailTrackMesh.Built built, Vec3d origin, AABB bounds, List<BlockPos> sampleBlocks) {
 		static Mesh create(RailSpline spline, double from, double to, Vec3d origin) {
 			RailTrackMesh.Built built = RailTrackMesh.buildWindow(spline, from, to, origin);
-			AABB bounds = new AABB(built.min().x(), built.min().y(), built.min().z(),
-				built.max().x(), built.max().y(), built.max().z());
+			AABB bounds = new AABB(built.min().x(), built.min().y() + GROUND_OFFSET, built.min().z(),
+				built.max().x(), built.max().y() + GROUND_OFFSET, built.max().z());
 			List<BlockPos> blocks = built.slices().stream()
 				.map(s -> BlockPos.containing(s.samplePos().x(), s.samplePos().y(), s.samplePos().z()))
 				.toList();
@@ -128,7 +129,8 @@ public final class RailTrackRenderer {
 	private static void draw(LevelRenderContext context, Vec3 camera, Mesh mesh, int[] lights) {
 		PoseStack pose = context.poseStack();
 		pose.pushPose();
-		pose.translate(mesh.origin().x() - camera.x, mesh.origin().y() - camera.y, mesh.origin().z() - camera.z);
+		pose.translate(mesh.origin().x() - camera.x, mesh.origin().y() + GROUND_OFFSET - camera.y,
+			mesh.origin().z() - camera.z);
 		context.submitNodeCollector().submitCustomGeometry(pose, TRACK,
 			(p, consumer) -> vertices(p, consumer, mesh.built(), lights));
 		pose.popPose();

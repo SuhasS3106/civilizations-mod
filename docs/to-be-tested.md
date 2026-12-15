@@ -237,3 +237,11 @@ Set-up: crown one village with `/civ crown`. Go to a second village and run `/ci
 - [ ] Ride into a tunnel at night. Expected: the coach lamps are lit and the world shows through the windows.
 - [ ] Leave the world while riding, join again. Expected: you stand on the track.
 - [ ] In third person: a walking rider stands, a seated rider sits.
+
+## Plan-aware scaffolding, doorway holds and builder debug (ADR 0035, 0036)
+
+Commit: not committed yet (working tree of 2026-12-15).
+
+- [ ] Run `/civ debug builder` near a ruled village with 2 or more builders and a build in progress. Expected: each builder shows as one solid colour (no yellow). Its target block has a box in the same colour. Blocks where a builder plans scaffolding show yellow. Run the command again: all colours go away.
+- [ ] Build a two-storey house with 2 builders. Expected: a tower stays up while roof work near it remains, also when the builders wait for labour. A builder does not climb a tower that another builder is on.
+- [ ] Send two citizens through one door in opposite directions. Expected: one steps aside 2 blocks from the door and lets the other pass, then goes through.

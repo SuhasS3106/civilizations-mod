@@ -22,6 +22,7 @@ import org.joml.Vector3fc;
 final class GhostMesh {
 	static final int FLOATS_PER_VERTEX = 8;
 	private static final long SEED = 42L;
+	private static final float FACE_OFFSET = 0.003F;
 
 	private PlacementStart start;
 	private int rotation = -1;
@@ -70,12 +71,15 @@ final class GhostMesh {
 	private static void addQuads(List<Float> out, BlockPos at, List<BakedQuad> quads) {
 		for (BakedQuad quad : quads) {
 			var normal = quad.direction().getUnitVec3i();
+			float ox = at.getX() + normal.getX() * FACE_OFFSET;
+			float oy = at.getY() + normal.getY() * FACE_OFFSET;
+			float oz = at.getZ() + normal.getZ() * FACE_OFFSET;
 			for (int i = 0; i < BakedQuad.VERTEX_COUNT; i++) {
 				Vector3fc position = quad.position(i);
 				long uv = quad.packedUV(i);
-				out.add(at.getX() + position.x());
-				out.add(at.getY() + position.y());
-				out.add(at.getZ() + position.z());
+				out.add(ox + position.x());
+				out.add(oy + position.y());
+				out.add(oz + position.z());
 				out.add(UVPair.unpackU(uv));
 				out.add(UVPair.unpackV(uv));
 				out.add((float) normal.getX());

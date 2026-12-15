@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.realm;
 
 import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
+import io.github.suhass3106.civilizations.network.RealmPayloads.RealmDelta;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetAutoGrowth;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetJobOverride;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetJobTarget;
@@ -14,12 +15,16 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.MockPlayers;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -90,6 +95,38 @@ public final class RealmRequestsGameTest {
 			context.assertValueEqual(village.citizens.stream().filter(c -> c.job == Job.BUILDER).count(), 3L,
 				"builders");
 		} finally {
+			forget(context);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void setJobTargetSyncsOpenViewerImmediately(GameTestHelper context) {
+		ServerPlayer player = MockPlayers.make(context);
+		Village village = rule(context, player);
+		ViewSync sync = CivServer.get(context.getLevel().getServer()).viewSync();
+		List<RealmDelta> sent = new ArrayList<>();
+		sync.sender((p, payload) -> {
+			if (payload instanceof RealmDelta delta) {
+				sent.add(delta);
+			}
+		});
+		try {
+			addCitizen(village);
+			sync.open(player);
+			sent.clear();
+			Optional<ActionResult> result = RealmRequests.setJobTarget(player, new SetJobTarget(Job.BUILDER, 1));
+			context.assertTrue(result.isPresent() && result.get().ok(), "the request is accepted");
+			context.assertValueEqual(sent.size(), 1, "delta count");
+			ViewPart.CitizensPart citizens = sent.get(0).parts().stream()
+				.filter(ViewPart.CitizensPart.class::isInstance)
+				.map(ViewPart.CitizensPart.class::cast)
+				.findFirst()
+				.orElseThrow(() -> new AssertionError("expected CitizensPart in delta"));
+			context.assertValueEqual(citizens.targets().get(Job.BUILDER), 1, "synced builder target");
+		} finally {
+			sync.close(player);
+			sync.sender(ServerPlayNetworking::send);
 			forget(context);
 		}
 		context.succeed();

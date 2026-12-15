@@ -2,23 +2,35 @@ package io.github.suhass3106.civilizations.citizen.goal;
 
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
 import io.github.suhass3106.civilizations.construction.ScaffoldingSupport;
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.NearWork;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.pathfinder.Path;
 
 public final class BuildTaskGoal extends Goal {
 	private static final double SPEED = 0.6;
 	private static final int RECHECK_TICKS = 12;
+	private static final double CENTRE_PULL = 0.2;
+	private static final double MAX_CENTRE_STEP = 0.08;
+	private static final int MAX_TOWER_WAIT_TICKS = 100;
 	private final CitizenEntity body;
+	private int towerWaitTicks;
 	private int swings;
 	private int sinceSwing;
 	private int recheckCooldown;
@@ -62,6 +74,7 @@ public final class BuildTaskGoal extends Goal {
 		swings = 0;
 		sinceSwing = 0;
 		recheckCooldown = 0;
+		towerWaitTicks = 0;
 		activeColumn = null;
 		climbColumn = null;
 	}
@@ -139,8 +152,17 @@ public final class BuildTaskGoal extends Goal {
 			return;
 		}
 		if (!catchUp) {
-			Optional<ScaffoldingSupport.PlacementTarget> next = escapeBridge(level, village.get())
-				.or(() -> ScaffoldingSupport.nextPlacement(level, body, village.get(), targetPos, reach));
+			Optional<ScaffoldingSupport.PlacementTarget> escape = escapeBridge(level, village.get());
+			Set<Pos> occupied = ScaffoldingSupport.occupiedColumns(level, village.get(), body);
+			if (escape.isEmpty() && waitForSharedTower(occupied, targetPos, reach)) {
+				body.getNavigation().stop();
+				extendGrace(level, civ);
+				recheckCooldown = RECHECK_TICKS;
+				return;
+			}
+			Optional<ScaffoldingSupport.PlacementTarget> next = escape
+				.or(() -> ScaffoldingSupport.nextPlacement(level, body, village.get(), targetPos, reach,
+					othersPlannedColumns(civ, village.get()), occupied));
 			if (next.isPresent()) {
 				activeColumn = next.get();
 				sinceSwing = 0;
@@ -166,13 +188,65 @@ public final class BuildTaskGoal extends Goal {
 		body.getNavigation().moveTo(x, y, z, SPEED);
 	}
 
+	private boolean waitForSharedTower(Set<Pos> occupied, BlockPos target, double reach) {
+		boolean sharedTowerInReach = occupied.stream().anyMatch(column -> {
+			double dx = column.x() - target.getX();
+			double dz = column.z() - target.getZ();
+			return dx * dx + dz * dz <= reach * reach;
+		});
+		if (!sharedTowerInReach || towerWaitTicks >= MAX_TOWER_WAIT_TICKS) {
+			return false;
+		}
+		towerWaitTicks += RECHECK_TICKS;
+		return true;
+	}
+
+	public List<BlockPos> intendedScaffolding(ServerLevel level) {
+		ScaffoldingSupport.PlacementTarget column = activeColumn;
+		if (column == null) {
+			return List.of();
+		}
+		if (column.horizontal()) {
+			return ScaffoldingSupport.nextBlockInColumn(level, column).stream().toList();
+		}
+		List<BlockPos> missing = new ArrayList<>();
+		for (int y = column.baseY(); y <= column.topBlockY(); y++) {
+			BlockPos pos = new BlockPos(column.x(), y, column.z());
+			if (!level.getBlockState(pos).is(Blocks.SCAFFOLDING)) {
+				missing.add(pos);
+			}
+		}
+		return missing;
+	}
+
+	public Optional<Pos> plannedColumn() {
+		ScaffoldingSupport.PlacementTarget column = activeColumn;
+		if (column == null || column.horizontal()) {
+			return Optional.empty();
+		}
+		return Optional.of(new Pos(column.x(), 0, column.z()));
+	}
+
+	private Set<Pos> othersPlannedColumns(CivServer civ, Village village) {
+		Set<Pos> planned = new HashSet<>();
+		for (Citizen citizen : village.citizens) {
+			civ.bodies().body(village.id, citizen.id)
+				.filter(other -> other != body)
+				.flatMap(CitizenEntity::plannedScaffoldColumn)
+				.ifPresent(planned::add);
+		}
+		return planned;
+	}
+
 	private boolean climbInside(ScaffoldingSupport.PlacementTarget column) {
 		boolean inColumn = body.getBlockX() == column.x() && body.getBlockZ() == column.z();
 		if (!inColumn || body.getY() >= column.topBlockY() + 1) {
 			return false;
 		}
 		body.getNavigation().stop();
-		body.getMoveControl().setWantedPosition(column.x() + 0.5, body.getY(), column.z() + 0.5, SPEED);
+		double dx = Mth.clamp((column.x() + 0.5 - body.getX()) * CENTRE_PULL, -MAX_CENTRE_STEP, MAX_CENTRE_STEP);
+		double dz = Mth.clamp((column.z() + 0.5 - body.getZ()) * CENTRE_PULL, -MAX_CENTRE_STEP, MAX_CENTRE_STEP);
+		body.setDeltaMovement(dx, body.getDeltaMovement().y, dz);
 		body.getJumpControl().jump();
 		return true;
 	}

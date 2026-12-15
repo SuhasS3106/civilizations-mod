@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -98,7 +99,8 @@ public final class WorldExecutor {
 		}
 		BuilderDispatch.reset(civ, village);
 		int removed = 0;
-		for (Pos pos : ScaffoldingSupport.sortedForTeardown(level, village.scaffolding)) {
+		Set<Pos> retired = ScaffoldingSupport.retired(level, village, civ.builderReach());
+		for (Pos pos : ScaffoldingSupport.sortedForTeardown(level, retired)) {
 			if (removed >= sharedBudget) {
 				break;
 			}

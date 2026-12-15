@@ -12,6 +12,9 @@ import java.util.Optional;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.LayeringTransform;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -30,7 +33,8 @@ public final class GhostRenderer {
 	private static final int LINE_WHITE = 0xFFFFFFFF;
 	private static final float LINE_WIDTH = 2.0F;
 	private static final float DASH = 0.5F;
-	private static final float GROUND_OFFSET = 1.02F;
+	private static final float BLOCK_GROUND_OFFSET = 0.015F;
+	private static final float GROUND_OFFSET = 1.025F;
 
 	private static final float ARROW_START = 0.5F;
 	private static final float ARROW_TIP = 1.5F;
@@ -38,7 +42,14 @@ public final class GhostRenderer {
 	private static final float ARROW_HALF_WIDTH = 0.3F;
 
 	private static final GhostMesh MESH = new GhostMesh();
-	private static final RenderType BLOCKS = RenderTypes.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
+	private static final RenderType BLOCKS = RenderType.create("civ_ghost_blocks",
+		RenderSetup.builder(RenderPipelines.ENTITY_TRANSLUCENT_CULL)
+			.withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS)
+			.useLightmap()
+			.useOverlay()
+			.sortOnUpload()
+			.setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
+			.createRenderSetup());
 
 	private GhostRenderer() {
 	}
@@ -69,7 +80,10 @@ public final class GhostRenderer {
 		pose.translate(origin.getX() - camera.x, origin.getY() - camera.y, origin.getZ() - camera.z);
 		Optional<Pos> outward = EntranceSide.outward(TemplateTransform.footprint(start.size(), rotation),
 			Positions.toPos(entrance));
+		pose.pushPose();
+		pose.translate(0.0F, BLOCK_GROUND_OFFSET, 0.0F);
 		context.submitNodeCollector().submitCustomGeometry(pose, BLOCKS, (p, consumer) -> blocks(p, consumer, vertices, fill));
+		pose.popPose();
 		context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.lines(), (p, consumer) -> {
 			dashedRectangle(p, consumer, bounds, start.buffer());
 			box(p, consumer, entrance, entranceColour);

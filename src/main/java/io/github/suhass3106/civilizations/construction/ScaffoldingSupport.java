@@ -1,11 +1,8 @@
 package io.github.suhass3106.civilizations.construction;
 
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
-import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
-import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
-import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -26,12 +23,21 @@ import net.minecraft.world.level.block.ScaffoldingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.phys.AABB;
 
 public final class ScaffoldingSupport {
 	private static final int SET_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_NEIGHBORS;
 	private static final int MAX_SCAN_DOWN = 48;
 	private static final int MAX_COLUMN_RING = 4;
+	private static final double OCCUPANCY_SCAN_RADIUS = 8.0;
+	private static final int ESCAPE_RADIUS = 12;
+	private static final int MAX_ESCAPE_NODES = 6000;
+	private static final int MAX_REGION_STANDS = 800;
+	private static final int ROOF_SCAN_ABOVE_TARGET = 4;
 	public static final double BRIDGE_REACH_MARGIN = 0.5;
+
+	public record EscapeStep(BlockPos place, BlockPos stand) {
+	}
 
 	public record PlacementTarget(int x, int z, int baseY, int topBlockY, boolean horizontal) {
 		public BlockPos basePos() {
@@ -57,72 +63,64 @@ public final class ScaffoldingSupport {
 	}
 
 	public static Optional<PlacementTarget> nextPlacement(ServerLevel level, CitizenEntity body, Village village,
-			BlockPos target, double reach) {
-		Set<Pos> futureWork = futureWork(village);
-		Map<Pos, Integer> highestWork = highestWorkByColumn(futureWork);
-		Set<Pos> buildingColumns = footprintColumns(village);
-		Set<Pos> existingColumns = scaffoldingColumns(village.scaffolding);
+			BlockPos target, double reach, Set<Pos> plannedColumns, Set<Pos> occupiedColumns) {
+		ScaffoldPlan plan = ScaffoldPlan.current(level.getGameTime(), village, reach);
+		Set<Pos> existingColumns = towerColumns(level, village.scaffolding);
+		existingColumns.addAll(plannedColumns);
 		Optional<PlacementTarget> tower = findTowerPlacement(
-			level, body, target, reach, highestWork, buildingColumns, existingColumns);
+			level, body, target, reach, plan, existingColumns, occupiedColumns);
 		if (tower.isPresent()) {
 			return tower;
 		}
-		return findHorizontalExtension(level, body, target, reach, futureWork, buildingColumns);
+		return findHorizontalExtension(level, body, target, reach, plan);
 	}
 
-	private static Set<Pos> futureWork(Village village) {
-		Set<Pos> work = new HashSet<>();
-		for (WorkItem item : village.backlog) {
-			work.add(item.pos());
-		}
-		for (ConstructionJob job : village.constructionQueue) {
-			for (WorkItem item : job.items().subList(job.nextIndex(), job.items().size())) {
-				work.add(item.pos());
-			}
-		}
-		return work;
+	public static Set<Pos> retired(ServerLevel level, Village village, double reach) {
+		return ScaffoldPlan.current(level.getGameTime(), village, reach).retired(village.scaffolding);
 	}
 
-	private static Map<Pos, Integer> highestWorkByColumn(Set<Pos> work) {
-		Map<Pos, Integer> highest = new HashMap<>();
-		for (Pos p : work) {
-			highest.merge(new Pos(p.x(), 0, p.z()), p.y(), Math::max);
-		}
-		return highest;
+	public static boolean standsAboveBuilding(ServerLevel level, Village village, double reach, CitizenEntity body) {
+		return ScaffoldPlan.current(level.getGameTime(), village, reach)
+			.aboveBuilding(body.getBlockX(), body.getBlockZ(), body.getBlockY());
 	}
 
-	private static boolean columnBlocksWork(Map<Pos, Integer> highestWork, int x, int z, int baseY) {
-		Integer highest = highestWork.get(new Pos(x, 0, z));
-		return highest != null && highest >= baseY;
-	}
-
-	private static Set<Pos> footprintColumns(Village village) {
+	public static Set<Pos> occupiedColumns(ServerLevel level, Village village, CitizenEntity self) {
 		Set<Pos> columns = new HashSet<>();
-		for (Building b : village.buildings) {
-			for (Pos p : b.footprint()) {
-				columns.add(new Pos(p.x(), 0, p.z()));
+		for (Pos p : village.scaffolding) {
+			columns.add(new Pos(p.x(), 0, p.z()));
+		}
+		Set<Pos> occupied = new HashSet<>();
+		if (columns.isEmpty()) {
+			return occupied;
+		}
+		AABB area = self.getBoundingBox().inflate(OCCUPANCY_SCAN_RADIUS);
+		for (CitizenEntity other : level.getEntitiesOfClass(CitizenEntity.class, area,
+				o -> o != self && o.isAlive())) {
+			Pos column = new Pos(other.getBlockX(), 0, other.getBlockZ());
+			if (columns.contains(column) && (isUpOnScaffolding(level, other)
+					|| level.getBlockState(other.blockPosition()).is(Blocks.SCAFFOLDING))) {
+				occupied.add(column);
 			}
 		}
-		for (ConstructionJob job : village.constructionQueue) {
-			for (Pos p : job.target.footprint()) {
-				columns.add(new Pos(p.x(), 0, p.z()));
-			}
-		}
-		return columns;
+		return occupied;
 	}
 
-	private static Set<Pos> scaffoldingColumns(Set<Pos> scaffolding) {
+	private static Set<Pos> towerColumns(ServerLevel level, Set<Pos> scaffolding) {
 		Set<Pos> columns = new HashSet<>();
 		for (Pos p : scaffolding) {
-			columns.add(new Pos(p.x(), 0, p.z()));
+			BlockPos below = Positions.toBlockPos(p).below();
+			BlockState belowState = level.getBlockState(below);
+			if (!belowState.is(Blocks.SCAFFOLDING) && isSturdyBase(level, below, belowState)) {
+				columns.add(new Pos(p.x(), 0, p.z()));
+			}
 		}
 		return columns;
 	}
 
 	private static Optional<PlacementTarget> findTowerPlacement(ServerLevel level, CitizenEntity body, BlockPos target,
-			double reach, Map<Pos, Integer> highestWork, Set<Pos> buildingColumns, Set<Pos> existingColumns) {
+			double reach, ScaffoldPlan plan, Set<Pos> existingColumns, Set<Pos> occupiedColumns) {
 		List<ColumnCandidate> candidates = collectCandidates(
-			level, body, target, buildingColumns, existingColumns);
+			level, body, target, plan, existingColumns, occupiedColumns);
 		int[] standOffsets = {0, -1, -2, 1};
 		for (ColumnCandidate candidate : candidates) {
 			for (int dy : standOffsets) {
@@ -137,13 +135,24 @@ public final class ScaffoldingSupport {
 				}
 				int topBlockY = standY - 1;
 				Optional<PlacementTarget> next = checkColumn(level, body, candidate.x, candidate.z, topBlockY, reach)
-					.filter(column -> !columnBlocksWork(highestWork, column.x(), column.z(), column.baseY()));
+					.filter(column -> !plan.blocksWork(column.x(), column.z(), column.baseY()))
+					.filter(column -> !plan.aboveBuilding(column.x(), column.z(), column.baseY()))
+					.filter(column -> !isRoofed(level, column, target.getY() + ROOF_SCAN_ABOVE_TARGET));
 				if (next.isPresent()) {
 					return next;
 				}
 			}
 		}
 		return Optional.empty();
+	}
+
+	private static boolean isRoofed(ServerLevel level, PlacementTarget column, int maxY) {
+		for (int y = column.topBlockY() + 3; y <= maxY; y++) {
+			if (!isPassableTop(level, new BlockPos(column.x(), y, column.z()))) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static Optional<PlacementTarget> checkColumn(ServerLevel level, CitizenEntity body, int sx, int sz,
@@ -227,7 +236,7 @@ public final class ScaffoldingSupport {
 	}
 
 	private static Optional<PlacementTarget> findHorizontalExtension(ServerLevel level, CitizenEntity body,
-			BlockPos target, double reach, Set<Pos> futureWork, Set<Pos> buildingColumns) {
+			BlockPos target, double reach, ScaffoldPlan plan) {
 		int[] yOffsets = {-1, -2, 0};
 		BlockPos best = null;
 		double bestScore = Double.MAX_VALUE;
@@ -241,7 +250,15 @@ public final class ScaffoldingSupport {
 				for (int dz = -maxRadius; dz <= maxRadius; dz++) {
 					BlockPos pos = new BlockPos(target.getX() + dx, y, target.getZ() + dz);
 					BlockState state = level.getBlockState(pos);
-					if (state.is(Blocks.SCAFFOLDING) || !isReplaceable(state) || futureWork.contains(Positions.toPos(pos))) {
+					double targetDistSqr = distanceSqr(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5,
+						target.getX() + 0.5, target.getY(), target.getZ() + 0.5);
+					if (targetDistSqr > reach * reach || state.is(Blocks.SCAFFOLDING) || !isReplaceable(state)
+							|| level.getBlockState(pos.below()).is(Blocks.SCAFFOLDING)
+							|| level.getBlockState(pos.above()).is(Blocks.SCAFFOLDING)
+							|| plan.aboveBuilding(pos.getX(), pos.getZ(), pos.getY())
+							|| plan.blocksWork(pos.getX(), pos.getZ(), pos.getY())
+							|| isRoofed(level, new PlacementTarget(pos.getX(), pos.getZ(), y, y, true),
+								target.getY() + ROOF_SCAN_ABOVE_TARGET)) {
 						continue;
 					}
 					if (!isPassableTop(level, pos.above()) || !isPassableTop(level, pos.above(2))) {
@@ -254,10 +271,8 @@ public final class ScaffoldingSupport {
 					if (!hasWalkableApproachForBridge(level, body, pos, reach)) {
 						continue;
 					}
-					double targetDistSqr = distanceSqr(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5,
-						target.getX() + 0.5, target.getY(), target.getZ() + 0.5);
-					boolean interior = futureWork.contains(Positions.toPos(pos))
-						|| buildingColumns.contains(new Pos(pos.getX(), 0, pos.getZ()));
+					boolean interior = plan.isFutureWork(Positions.toPos(pos))
+						|| plan.insideFootprint(pos.getX(), pos.getZ());
 					double score = targetDistSqr + (interior ? 1000.0 : 0.0);
 					if (score < bestScore) {
 						bestScore = score;
@@ -334,6 +349,107 @@ public final class ScaffoldingSupport {
 			}
 		}
 		return Optional.empty();
+	}
+
+	public static Optional<EscapeStep> nextEscapeStep(ServerLevel level, CitizenEntity body, Set<Pos> scaffolding,
+			double reach) {
+		BlockPos feet = body.blockPosition();
+		Set<BlockPos> region = walkableRegion(level, feet);
+		Map<BlockPos, BlockPos> cameFrom = new HashMap<>();
+		Map<BlockPos, Integer> spread = new HashMap<>();
+		ArrayDeque<BlockPos> frontier = new ArrayDeque<>();
+		for (Pos p : scaffolding) {
+			BlockPos start = Positions.toBlockPos(p);
+			BlockState state = level.getBlockState(start);
+			if (withinEscapeRadius(feet, start) && state.is(Blocks.SCAFFOLDING)) {
+				spread.put(start, state.getValue(ScaffoldingBlock.DISTANCE));
+				frontier.add(start);
+			}
+		}
+		int visited = 0;
+		while (!frontier.isEmpty() && visited++ < MAX_ESCAPE_NODES) {
+			BlockPos cell = frontier.poll();
+			if (!level.getBlockState(cell).is(Blocks.SCAFFOLDING) && joinsRegion(level, cell, region)) {
+				return firstUnbuilt(level, cell, cameFrom).flatMap(place -> standFor(body, region, place, reach)
+					.map(stand -> new EscapeStep(place, stand)));
+			}
+			int cellSpread = spread.get(cell);
+			BlockPos up = cell.above();
+			if (up.getY() <= feet.getY() && !spread.containsKey(up) && canHoldScaffolding(level, up)) {
+				spread.put(up, cellSpread);
+				cameFrom.put(up, cell);
+				frontier.add(up);
+			}
+			if (cellSpread + 1 >= ScaffoldingBlock.STABILITY_MAX_DISTANCE) {
+				continue;
+			}
+			for (Direction dir : Direction.Plane.HORIZONTAL) {
+				BlockPos side = cell.relative(dir);
+				if (!spread.containsKey(side) && withinEscapeRadius(feet, side) && canHoldScaffolding(level, side)) {
+					spread.put(side, cellSpread + 1);
+					cameFrom.put(side, cell);
+					frontier.add(side);
+				}
+			}
+		}
+		return Optional.empty();
+	}
+
+	private static boolean withinEscapeRadius(BlockPos feet, BlockPos pos) {
+		return Math.abs(pos.getX() - feet.getX()) <= ESCAPE_RADIUS && Math.abs(pos.getZ() - feet.getZ()) <= ESCAPE_RADIUS;
+	}
+
+	private static boolean canHoldScaffolding(ServerLevel level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		return state.is(Blocks.SCAFFOLDING) || isReplaceable(state);
+	}
+
+	private static boolean joinsRegion(ServerLevel level, BlockPos cell, Set<BlockPos> region) {
+		BlockPos top = cell.above();
+		if (!isPassableTop(level, top) || !isPassableTop(level, top.above())) {
+			return false;
+		}
+		for (Direction dir : Direction.Plane.HORIZONTAL) {
+			if (region.contains(top.relative(dir))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static Optional<BlockPos> standFor(CitizenEntity body, Set<BlockPos> region, BlockPos place, double reach) {
+		return region.stream()
+			.filter(stand -> distanceSqr(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5,
+				place.getX() + 0.5, place.getY(), place.getZ() + 0.5) <= reach * reach)
+			.min(Comparator.comparingDouble(stand -> body.distanceToSqr(stand.getX() + 0.5, stand.getY(),
+				stand.getZ() + 0.5)));
+	}
+
+	private static Set<BlockPos> walkableRegion(ServerLevel level, BlockPos start) {
+		Set<BlockPos> region = new HashSet<>();
+		ArrayDeque<BlockPos> frontier = new ArrayDeque<>();
+		region.add(start);
+		frontier.add(start);
+		while (!frontier.isEmpty() && region.size() < MAX_REGION_STANDS) {
+			BlockPos stand = frontier.poll();
+			for (Direction dir : Direction.Plane.HORIZONTAL) {
+				for (int dy = -1; dy <= 1; dy++) {
+					BlockPos next = stand.relative(dir).above(dy);
+					if (!region.contains(next) && withinEscapeRadius(start, next) && isStand(level, next)) {
+						region.add(next);
+						frontier.add(next);
+					}
+				}
+			}
+		}
+		return region;
+	}
+
+	private static boolean isStand(ServerLevel level, BlockPos pos) {
+		BlockPos below = pos.below();
+		BlockState belowState = level.getBlockState(below);
+		return (belowState.is(Blocks.SCAFFOLDING) || isSturdyBase(level, below, belowState))
+			&& isPassableTop(level, pos) && isPassableTop(level, pos.above());
 	}
 
 	private static boolean stepsOntoBridge(BlockPos feet, BlockPos cell) {
@@ -424,10 +540,12 @@ public final class ScaffoldingSupport {
 		return state.getValue(ScaffoldingBlock.DISTANCE);
 	}
 
-	public static boolean isTouchingScaffolding(ServerLevel level, CitizenEntity body) {
+	public static boolean isUpOnScaffolding(ServerLevel level, CitizenEntity body) {
 		BlockPos feet = body.blockPosition();
-		return level.getBlockState(feet).is(Blocks.SCAFFOLDING)
-			|| level.getBlockState(feet.below()).is(Blocks.SCAFFOLDING);
+		if (level.getBlockState(feet.below()).is(Blocks.SCAFFOLDING)) {
+			return true;
+		}
+		return level.getBlockState(feet).is(Blocks.SCAFFOLDING) && !body.onGround();
 	}
 
 	public static int lowestBaseY(Set<Pos> scaffolding) {
@@ -524,25 +642,41 @@ public final class ScaffoldingSupport {
 	}
 
 	private static List<ColumnCandidate> collectCandidates(ServerLevel level, CitizenEntity body, BlockPos target,
-			Set<Pos> buildingColumns, Set<Pos> existingColumns) {
+			ScaffoldPlan plan, Set<Pos> existingColumns, Set<Pos> occupiedColumns) {
 		List<ColumnCandidate> candidates = new ArrayList<>();
 		for (int dx = -MAX_COLUMN_RING; dx <= MAX_COLUMN_RING; dx++) {
 			for (int dz = -MAX_COLUMN_RING; dz <= MAX_COLUMN_RING; dz++) {
 				int x = target.getX() + dx;
 				int z = target.getZ() + dz;
-				boolean existing = existingColumns.contains(new Pos(x, 0, z));
-				boolean interior = buildingColumns.contains(new Pos(x, 0, z))
-					|| hasCarpetInColumn(level, x, z, target.getY());
+				Pos column = new Pos(x, 0, z);
+				boolean existing = existingColumns.contains(column);
+				if (occupiedColumns.contains(column) || (!existing && touchesColumn(existingColumns, x, z))) {
+					continue;
+				}
+				boolean interior = plan.insideFootprint(x, z) || hasCarpetInColumn(level, x, z, target.getY());
+				int coverage = plan.coverage(x, z, target.getY());
 				double targetDist = dx * dx + dz * dz;
 				double bodyDist = body.distanceToSqr(x + 0.5, body.getY(), z + 0.5);
-				candidates.add(new ColumnCandidate(x, z, existing, interior, targetDist, bodyDist));
+				candidates.add(new ColumnCandidate(x, z, existing, interior, coverage, targetDist, bodyDist));
 			}
 		}
 		candidates.sort(Comparator.comparing((ColumnCandidate c) -> !c.existing)
 			.thenComparing(c -> c.interior)
+			.thenComparingInt(c -> -c.coverage)
 			.thenComparingDouble(c -> c.targetDist)
 			.thenComparingDouble(c -> c.bodyDist));
 		return candidates;
+	}
+
+	private static boolean touchesColumn(Set<Pos> columns, int x, int z) {
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				if ((dx != 0 || dz != 0) && columns.contains(new Pos(x + dx, 0, z + dz))) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private static boolean hasCarpetInColumn(ServerLevel level, int x, int z, int maxY) {
@@ -580,6 +714,7 @@ public final class ScaffoldingSupport {
 		return dx * dx + dy * dy + dz * dz;
 	}
 
-	private record ColumnCandidate(int x, int z, boolean existing, boolean interior, double targetDist, double bodyDist) {
+	private record ColumnCandidate(int x, int z, boolean existing, boolean interior, int coverage, double targetDist,
+			double bodyDist) {
 	}
 }

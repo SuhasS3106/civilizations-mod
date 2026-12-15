@@ -551,7 +551,17 @@ public final class CivCommands {
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> debug() {
-		return Commands.literal("debug").then(Commands.literal("village").executes(CivCommands::toggleOverlay));
+		return Commands.literal("debug")
+			.then(Commands.literal("village").executes(CivCommands::toggleOverlay))
+			.then(Commands.literal("builder").executes(CivCommands::toggleBuilderDebug));
+	}
+
+	private static int toggleBuilderDebug(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		CommandSourceStack source = context.getSource();
+		boolean enabled = BuilderDebug.toggle(source.getPlayerOrException());
+		return reply(source, Component.translatable(enabled
+			? "civilizations.command.builder_debug_on"
+			: "civilizations.command.builder_debug_off"));
 	}
 
 	private static int toggleOverlay(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

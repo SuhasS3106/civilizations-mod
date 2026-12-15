@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.block.CivBlocks;
 import io.github.suhass3106.civilizations.citizen.CitizenBodies;
 import io.github.suhass3106.civilizations.citizen.CivEntities;
 import io.github.suhass3106.civilizations.command.CivCommands;
+import io.github.suhass3106.civilizations.command.BuilderDebug;
 import io.github.suhass3106.civilizations.command.DebugOverlay;
 import io.github.suhass3106.civilizations.config.CivConfig;
 import io.github.suhass3106.civilizations.construction.WorldExecutor;
@@ -71,5 +72,6 @@ public final class CivilizationsMod implements ModInitializer {
 		RailSync.register();
 		CivCommands.register();
 		DebugOverlay.register();
+		BuilderDebug.register();
 	}
 }

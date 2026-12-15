@@ -40,9 +40,11 @@ public final class BuilderDispatch {
 	public static int itemsToApply(ServerLevel level, CivServer civ, Village village, long tick,
 			ExecutionSettings settings) {
 		NearWork work = civ.nearWork().computeIfAbsent(village.id, id -> new NearWork());
+		Optional<Integer> dismantler = dismantler(level, civ, village);
 		List<Integer> idle = builders(village).stream()
 			.filter(c -> body(civ, village, c).filter(b -> b.task().isEmpty()).isPresent())
 			.map(c -> c.id)
+			.filter(id -> dismantler.map(d -> !d.equals(id)).orElse(true))
 			.toList();
 		Map<Integer, Integer> claims = work.assign(idle, village.backlog.size(), tick,
 			index -> alreadyDone(level, village, village.backlog.get(index)));
@@ -51,6 +53,20 @@ public final class BuilderDispatch {
 		int grace = NearWork.graceTicks(village.backlog.size(), settings.nearCatchUpThreshold(),
 			civ.builderGraceTicks(), civ.catchUpGraceTicks());
 		return work.ready(tick, grace);
+	}
+
+	private static Optional<Integer> dismantler(ServerLevel level, CivServer civ, Village village) {
+		List<Citizen> present = builders(village).stream()
+			.filter(c -> body(civ, village, c).isPresent())
+			.toList();
+		double reach = civ.builderReach();
+		if (present.size() < 2 || village.scaffolding.isEmpty()
+				|| ScaffoldingSupport.retired(level, village, reach).isEmpty()
+				|| present.stream().anyMatch(c -> body(civ, village, c)
+					.filter(b -> ScaffoldingSupport.standsAboveBuilding(level, village, reach, b)).isPresent())) {
+			return Optional.empty();
+		}
+		return Optional.of(present.get(present.size() - 1).id);
 	}
 
 	private static boolean alreadyDone(ServerLevel level, Village village, WorkItem item) {

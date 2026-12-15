@@ -71,6 +71,7 @@ public final class RealmRequests {
 			ActionResult done = action.apply(village);
 			if (done.ok()) {
 				civ.markDirty();
+				civ.viewSync().sync(player.level().getServer());
 			}
 			return done;
 		}).orElseGet(() -> BuildActions.fail("civilizations.message.no_village"));

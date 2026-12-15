@@ -1,12 +1,14 @@
 package io.github.suhass3106.civilizations.citizen;
 
 import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.citizen.goal.BuildTaskGoal;
 import io.github.suhass3106.civilizations.citizen.goal.FarmFieldGoal;
 import io.github.suhass3106.civilizations.citizen.goal.FleeHostilesGoal;
 import io.github.suhass3106.civilizations.citizen.goal.SleepInBedGoal;
 import io.github.suhass3106.civilizations.citizen.goal.StayInVillageGoal;
 import io.github.suhass3106.civilizations.citizen.goal.TeardownScaffoldingGoal;
+import io.github.suhass3106.civilizations.citizen.goal.YieldAtDoorwayGoal;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -16,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -31,6 +34,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -53,6 +57,7 @@ public class CitizenEntity extends Villager {
 	private int citizenId = -1;
 	private Job job = Job.IDLE;
 	private WorkItem task;
+	private BuildTaskGoal buildTaskGoal;
 	private long lastRestockDay = -1;
 
 	public CitizenEntity(EntityType<? extends Villager> type, Level level) {
@@ -149,9 +154,13 @@ public class CitizenEntity extends Villager {
 	@Override
 	public void tick() {
 		super.tick();
-		if (!level().isClientSide() && isBaby() && getAge() > HELD_BABY_AGE) {
+		if (level().isClientSide()) {
+			return;
+		}
+		if (isBaby() && getAge() > HELD_BABY_AGE) {
 			setAge(HELD_BABY_AGE);
 		}
+		DoorwayTraffic.update(this);
 	}
 
 	@Override
@@ -171,8 +180,11 @@ public class CitizenEntity extends Villager {
 	@Override
 	protected void registerGoals() {
 		goalSelector.addGoal(0, new FloatGoal(this));
+		goalSelector.addGoal(0, new OpenDoorGoal(this, true));
 		goalSelector.addGoal(1, new FleeHostilesGoal(this));
-		goalSelector.addGoal(2, new BuildTaskGoal(this));
+		goalSelector.addGoal(1, new YieldAtDoorwayGoal(this));
+		buildTaskGoal = new BuildTaskGoal(this);
+		goalSelector.addGoal(2, buildTaskGoal);
 		goalSelector.addGoal(2, new TeardownScaffoldingGoal(this));
 		goalSelector.addGoal(3, new SleepInBedGoal(this));
 		goalSelector.addGoal(4, new FarmFieldGoal(this));
@@ -181,6 +193,17 @@ public class CitizenEntity extends Villager {
 		goalSelector.addGoal(6, new LookAtTradingPlayerGoal(this));
 		goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.5));
 		goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
+	}
+
+	public List<BlockPos> intendedScaffolding() {
+		if (buildTaskGoal == null || !(level() instanceof ServerLevel server)) {
+			return List.of();
+		}
+		return buildTaskGoal.intendedScaffolding(server);
+	}
+
+	public Optional<Pos> plannedScaffoldColumn() {
+		return buildTaskGoal == null ? Optional.empty() : buildTaskGoal.plannedColumn();
 	}
 
 	public Optional<Village> village() {

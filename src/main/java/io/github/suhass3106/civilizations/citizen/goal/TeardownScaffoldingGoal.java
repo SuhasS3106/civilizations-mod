@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.world.Positions;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -50,8 +51,16 @@ public final class TeardownScaffoldingGoal extends Goal {
 			return false;
 		}
 		Optional<Village> village = body.village();
-		return village.filter(v -> v.status == Village.Status.RULED && v.backlog.isEmpty() && !v.scaffolding.isEmpty())
+		return village.filter(v -> v.status == Village.Status.RULED && !retired((ServerLevel) body.level(), v).isEmpty())
 			.isPresent();
+	}
+
+	private static Set<Pos> retired(ServerLevel level, Village village) {
+		if (village.scaffolding.isEmpty()) {
+			return Set.of();
+		}
+		double reach = CivServer.get(level.getServer()).builderReach();
+		return ScaffoldingSupport.retired(level, village, reach);
 	}
 
 	@Override
@@ -84,13 +93,14 @@ public final class TeardownScaffoldingGoal extends Goal {
 			return;
 		}
 		Village village = maybeVillage.get();
-		if (!village.backlog.isEmpty() || village.scaffolding.isEmpty()) {
+		Set<Pos> retired = retired(level, village);
+		if (retired.isEmpty()) {
 			return;
 		}
-		if (waitOrDescendElevatedBuilders(level, civ, village)) {
+		if (waitOrDescendElevatedBuilders(level, civ, village, retired)) {
 			return;
 		}
-		List<Pos> ordered = ScaffoldingSupport.sortedForTeardown(level, village.scaffolding);
+		List<Pos> ordered = ScaffoldingSupport.sortedForTeardown(level, retired);
 		if (ordered.isEmpty()) {
 			return;
 		}
@@ -133,9 +143,10 @@ public final class TeardownScaffoldingGoal extends Goal {
 		}
 	}
 
-	private boolean waitOrDescendElevatedBuilders(ServerLevel level, CivServer civ, Village village) {
-		if (isElevated(level, body, village)) {
-			waitOtherTicks = 0;
+	private boolean waitOrDescendElevatedBuilders(ServerLevel level, CivServer civ, Village village,
+			Set<Pos> retired) {
+		double reach = civ.builderReach();
+		if (isElevated(level, body, retired) || ScaffoldingSupport.standsAboveBuilding(level, village, reach, body)) {
 			if (selfDescendTicks < MAX_SELF_DESCEND_TICKS) {
 				selfDescendTicks++;
 				if (body.getNavigation().isDone()) {
@@ -161,7 +172,10 @@ public final class TeardownScaffoldingGoal extends Goal {
 			if (maybeBuilder.isEmpty() || maybeBuilder.get() == body) {
 				continue;
 			}
-			if (isElevated(level, maybeBuilder.get(), village)) {
+			if (ScaffoldingSupport.standsAboveBuilding(level, village, reach, maybeBuilder.get())) {
+				return true;
+			}
+			if (isElevated(level, maybeBuilder.get(), retired)) {
 				otherElevated = true;
 				break;
 			}
@@ -175,14 +189,17 @@ public final class TeardownScaffoldingGoal extends Goal {
 	}
 
 	private boolean tickEscapeBridge(ServerLevel level, CivServer civ, Village village) {
-		Optional<BlockPos> next = ScaffoldingSupport.nextEscapeBridgeBlock(level, body.blockPosition(), village.scaffolding);
+		double reach = civ.builderReach() + ScaffoldingSupport.BRIDGE_REACH_MARGIN;
+		Optional<ScaffoldingSupport.EscapeStep> next = ScaffoldingSupport.nextEscapeStep(level, body,
+			village.scaffolding, civ.builderReach());
 		if (next.isEmpty()) {
 			return false;
 		}
-		BlockPos pos = next.get();
-		double reach = civ.builderReach() + ScaffoldingSupport.BRIDGE_REACH_MARGIN;
+		BlockPos pos = next.get().place();
 		if (body.distanceToSqr(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5) > reach * reach) {
-			return false;
+			BlockPos stand = next.get().stand();
+			sinceSwing = 0;
+			return body.getNavigation().moveTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, SPEED);
 		}
 		body.getLookControl().setLookAt(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
 		sinceSwing++;
@@ -200,11 +217,13 @@ public final class TeardownScaffoldingGoal extends Goal {
 		return false;
 	}
 
-	private static boolean isElevated(ServerLevel level, CitizenEntity builder, Village village) {
-		if (ScaffoldingSupport.isTouchingScaffolding(level, builder)) {
+	private static boolean isElevated(ServerLevel level, CitizenEntity builder, Set<Pos> scaffolding) {
+		BlockPos feet = builder.blockPosition();
+		if (ScaffoldingSupport.isUpOnScaffolding(level, builder)
+				&& (scaffolding.contains(Positions.toPos(feet)) || scaffolding.contains(Positions.toPos(feet.below())))) {
 			return true;
 		}
-		for (Pos p : village.scaffolding) {
+		for (Pos p : scaffolding) {
 			double dx = builder.getX() - (p.x() + 0.5);
 			double dz = builder.getZ() - (p.z() + 0.5);
 			if (dx * dx + dz * dz <= ELEVATED_COLUMN_RADIUS_SQR) {
@@ -212,7 +231,7 @@ public final class TeardownScaffoldingGoal extends Goal {
 					continue;
 				}
 				BlockPos base = ScaffoldingSupport.columnBase(level, Positions.toBlockPos(p));
-				int baseY = Math.min(base.getY(), ScaffoldingSupport.columnBaseY(village.scaffolding, p.x(), p.z()));
+				int baseY = Math.min(base.getY(), ScaffoldingSupport.columnBaseY(scaffolding, p.x(), p.z()));
 				if (builder.getBlockY() > baseY + 1) {
 					return true;
 				}
@@ -222,7 +241,7 @@ public final class TeardownScaffoldingGoal extends Goal {
 	}
 
 	private boolean inTeardownRange(ServerLevel level, BlockPos targetPos, double reach) {
-		if (ScaffoldingSupport.isTouchingScaffolding(level, body) || !body.onGround()) {
+		if (ScaffoldingSupport.isUpOnScaffolding(level, body) || !body.onGround()) {
 			return false;
 		}
 		double dx = body.getX() - (targetPos.getX() + 0.5);

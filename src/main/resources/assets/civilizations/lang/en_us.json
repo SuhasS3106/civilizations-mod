@@ -77,6 +77,8 @@
 	"civilizations.invalid.station_busy": "a train is at this station",
 	"civilizations.command.overlay_on": "village overlay on",
 	"civilizations.command.overlay_off": "village overlay off",
+	"civilizations.command.builder_debug_on": "builder debug colours on (yellow: planned scaffolding)",
+	"civilizations.command.builder_debug_off": "builder debug colours off",
 	"civilizations.overlay.status": "%s | approval %s | coins %s | food %s | citizens %s | %s",
 	"civilizations.overlay.job": "job %s %s/%s",
 	"civilizations.overlay.no_job": "no job",

@@ -279,6 +279,11 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	@Override
+	public boolean isPauseScreen() {
+		return false;
+	}
+
+	@Override
 	public boolean keyPressed(KeyEvent event) {
 		if (CivKeys.ROYAL.matches(event)) {
 			onClose();

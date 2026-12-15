@@ -11,16 +11,22 @@ import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -34,6 +40,9 @@ public final class BuilderDispatchGameTest {
 	private static final int OFFSET_TALL_TOWER = 2400;
 	private static final int OFFSET_ATTIC_HOUSE = 2600;
 	private static final int OFFSET_OPEN_HOUSE = 2800;
+	private static final int OFFSET_TWO_BUILDERS = 3000;
+	private static final int OFFSET_DOORWAY = 3200;
+	private static final int OFFSET_DOOR = 3400;
 	private static final int HOUSE_MIN = 6;
 	private static final int HOUSE_MAX = 12;
 	private static final int HOUSE_DOOR_X = 9;
@@ -232,21 +241,30 @@ public final class BuilderDispatchGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 4000)
 	public void builderComesDownAfterRoofingOverAnAtticFloor(GameTestHelper context) {
-		roofHouse(context, OFFSET_ATTIC_HOUSE, 9148, true);
+		roofHouse(context, OFFSET_ATTIC_HOUSE, 9148, true, false);
 	}
 
 	@GameTest(setupTicks = 0, maxTicks = 5000)
 	public void builderKeepsScaffoldingOutOfAnOpenHouse(GameTestHelper context) {
-		roofHouse(context, OFFSET_OPEN_HOUSE, 9149, false);
+		roofHouse(context, OFFSET_OPEN_HOUSE, 9149, false, false);
 	}
 
-	private static void roofHouse(GameTestHelper context, int offset, int villageId, boolean atticFloor) {
+	@GameTest(setupTicks = 0, maxTicks = 5000)
+	public void twoBuildersShareTowersInsteadOfBuildingThemSideBySide(GameTestHelper context) {
+		roofHouse(context, OFFSET_TWO_BUILDERS, 9150, false, true);
+	}
+
+	private static void roofHouse(GameTestHelper context, int offset, int villageId, boolean atticFloor,
+			boolean secondBuilder) {
 		Fixture fixture = new Fixture(context, offset);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(villageId);
 			ServerPlayer player = fixture.player();
 			buildHouseShell(fixture, village, atticFloor);
 			CitizenEntity body = builder(fixture, village, fixture.at(3, 0, 9));
+			Optional<CitizenEntity> second = secondBuilder
+				? Optional.of(builder(fixture, village, fixture.at(3, 0, 10)))
+				: Optional.empty();
 			double floorY = body.getY();
 			for (int row = 0; row <= 3; row++) {
 				for (int x = HOUSE_MIN; x <= HOUSE_MAX; x++) {
@@ -257,10 +275,19 @@ public final class BuilderDispatchGameTest {
 				}
 			}
 			Set<BlockPos> columnsUsed = new HashSet<>();
+			Set<BlockPos> towers = new HashSet<>();
 			context.succeedWhen(() -> {
 				for (Pos p : village.scaffolding) {
 					columnsUsed.add(new BlockPos(p.x() - fixture.base.getX(), 0, p.z() - fixture.base.getZ()));
+					if (village.scaffolding.contains(new Pos(p.x(), p.y() + 1, p.z()))) {
+						towers.add(new BlockPos(p.x() - fixture.base.getX(), 0, p.z() - fixture.base.getZ()));
+					}
 				}
+				List<BlockPos> sideBySide = towers.stream()
+					.filter(a -> towers.stream().anyMatch(b -> !a.equals(b)
+						&& Math.abs(a.getX() - b.getX()) <= 1 && Math.abs(a.getZ() - b.getZ()) <= 1))
+					.toList();
+				context.assertTrue(sideBySide.isEmpty(), "towers side by side: " + sideBySide);
 				List<BlockPos> inside = columnsUsed.stream()
 					.filter(c -> c.getX() > HOUSE_MIN && c.getX() < HOUSE_MAX && c.getZ() > HOUSE_MIN && c.getZ() < HOUSE_MAX)
 					.toList();
@@ -269,9 +296,15 @@ public final class BuilderDispatchGameTest {
 					+ " body=" + body.blockPosition().subtract(fixture.base) + " columns=" + columnsUsed + " left="
 					+ village.backlog.stream().map(w -> (w.pos().x() - fixture.base.getX()) + "," + (w.pos().y() - fixture.base.getY())
 						+ "," + (w.pos().z() - fixture.base.getZ())).toList());
-				context.assertTrue(village.scaffolding.isEmpty(), "scaffolding torn down: " + village.scaffolding.size());
+				context.assertTrue(village.scaffolding.isEmpty(), "scaffolding torn down: " + village.scaffolding.stream()
+					.map(p -> new BlockPos(p.x(), p.y(), p.z()).subtract(fixture.base)).toList()
+					+ " body=" + body.blockPosition().subtract(fixture.base)
+					+ " second=" + second.map(o -> o.blockPosition().subtract(fixture.base)));
 				context.assertTrue(Math.abs(body.getY() - floorY) < 1.5,
 					"builder back on ground: " + body.blockPosition().subtract(fixture.base) + " columns=" + columnsUsed);
+				second.ifPresent(other -> context.assertTrue(Math.abs(other.getY() - floorY) < 1.5,
+					"second builder back on ground: " + other.blockPosition().subtract(fixture.base)));
+				second.ifPresent(Entity::discard);
 				finish(fixture, body, player);
 			});
 		});
@@ -296,6 +329,55 @@ public final class BuilderDispatchGameTest {
 		BlockPos origin = fixture.at(HOUSE_MIN, 0, HOUSE_MIN);
 		village.buildings.add(new Building(village.newId(), "civilizations:house", 1,
 			new Pos(origin.getX(), origin.getY(), origin.getZ()), 0, footprint, false, 1, 0));
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 400)
+	public void citizensPassEachOtherInADoorway(GameTestHelper context) {
+		crossDoorway(context, OFFSET_DOORWAY, 9151, false);
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 400)
+	public void citizensPassEachOtherThroughAClosedDoor(GameTestHelper context) {
+		crossDoorway(context, OFFSET_DOOR, 9152, true);
+	}
+
+	private static void crossDoorway(GameTestHelper context, int offset, int villageId, boolean door) {
+		Fixture fixture = new Fixture(context, offset);
+		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
+			Village village = fixture.ruled(villageId);
+			ServerPlayer player = fixture.player();
+			buildHouseShell(fixture, village, false);
+			if (door) {
+				BlockState lower = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.SOUTH);
+				fixture.level.setBlock(fixture.at(HOUSE_DOOR_X, 0, HOUSE_MAX),
+					lower.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER), 2);
+				fixture.level.setBlock(fixture.at(HOUSE_DOOR_X, 1, HOUSE_MAX),
+					lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), 2);
+			}
+			CitizenEntity inside = builder(fixture, village, fixture.at(HOUSE_DOOR_X, 0, HOUSE_MAX - 2));
+			CitizenEntity outside = builder(fixture, village, fixture.at(HOUSE_DOOR_X, 0, HOUSE_MAX + 2));
+			BlockPos out = fixture.at(HOUSE_DOOR_X, 0, HOUSE_MAX + 4);
+			BlockPos in = fixture.at(HOUSE_DOOR_X, 0, HOUSE_MAX - 4);
+			context.succeedWhen(() -> {
+				walkTowards(inside, out);
+				walkTowards(outside, in);
+				String where = " inside=" + inside.position().subtract(Vec3.atLowerCornerOf(fixture.base))
+					+ " outside=" + outside.position().subtract(Vec3.atLowerCornerOf(fixture.base));
+				context.assertTrue(inside.getZ() > HOUSE_MAX + fixture.base.getZ() + 1.5, "inside citizen went out:" + where);
+				context.assertTrue(outside.getZ() < HOUSE_MAX + fixture.base.getZ() - 1.5, "outside citizen went in:" + where);
+				inside.discard();
+				outside.discard();
+				player.discard();
+				fixture.forget();
+			});
+		});
+	}
+
+	private static void walkTowards(CitizenEntity body, BlockPos goal) {
+		BlockPos current = body.getNavigation().getTargetPos();
+		if (body.getNavigation().isDone() || current == null || !current.equals(goal)) {
+			body.getNavigation().moveTo(goal.getX() + 0.5, goal.getY(), goal.getZ() + 0.5, 0.6);
+		}
 	}
 
 	@GameTest(setupTicks = 0, maxTicks = 1400)
