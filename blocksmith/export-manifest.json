@@ -1,0 +1,7 @@
+{
+  "files": [
+    "assets/civilizations/textures/entity/train.png",
+    "java/io/github/suhass3106/civilizations/generated/TrainAnimations.java",
+    "java/io/github/suhass3106/civilizations/generated/TrainModel.java"
+  ]
+}

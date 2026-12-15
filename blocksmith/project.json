@@ -1,0 +1,9 @@
+{
+  "mod_id": "civilizations",
+  "target": {
+    "resources": "../src/main/resources",
+    "java": "../src/client/java",
+    "package": "io.github.suhass3106.civilizations.generated"
+  },
+  "style": {}
+}
