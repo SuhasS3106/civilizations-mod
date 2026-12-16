@@ -146,7 +146,9 @@ public final class RailBridgeGameTest {
 				for (BlockPos pos : hung) {
 					h.assertTrue(at(h, pos.getX(), pos.getY(), pos.getZ()).is(Blocks.LANTERN), "lantern fell at " + pos);
 				}
-				h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, box).isEmpty(), "item entity in the area");
+				List<ItemEntity> items = h.getLevel().getEntitiesOfClass(ItemEntity.class, box);
+				h.assertTrue(items.isEmpty(), "item entity in the area: " + items.stream()
+					.map(i -> i.getItem() + " at " + h.relativePos(i.blockPosition())).toList());
 			})
 			.thenSucceed();
 	}

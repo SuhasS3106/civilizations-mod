@@ -19,9 +19,11 @@ import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
@@ -78,6 +80,21 @@ class RailVoxelizerTest {
 		double s = lantern.x() + 0.5 + 40;
 		assertEquals(0, Math.floorMod((int) Math.floor(s), RailVoxelizer.LANTERN_EVERY));
 		assertTrue(placed.containsValue(RailVoxelizer.LOG));
+	}
+
+	@Test
+	void tunnelWallsHaveGlowstoneOnBothSidesBetweenTheRibs() {
+		Map<Pos, String> placed = placed(stamp(alongX(64.0), FakeRailTerrain.flat(80)).items());
+		List<Pos> glow = placed.entrySet().stream()
+			.filter(e -> e.getValue().equals(RailVoxelizer.GLOWSTONE))
+			.map(Map.Entry::getKey)
+			.toList();
+		assertEquals(3, glow.stream().filter(p -> p.z() == 5).count(), "left " + glow);
+		assertEquals(3, glow.stream().filter(p -> p.z() == 11).count(), "right " + glow);
+		for (Pos p : glow) {
+			assertEquals(RailVoxelizer.GLOW_PHASE, Math.floorMod(p.x() + 40, RailVoxelizer.RIB_EVERY));
+			assertEquals(64 + RailVoxelizer.GLOW_HEIGHT, p.y());
+		}
 	}
 
 	@Test
@@ -154,6 +171,42 @@ class RailVoxelizerTest {
 			}
 		}
 		assertTrue(wallIndex >= 0 && wallIndex < clearIndex, "wall " + wallIndex + " clear " + clearIndex);
+	}
+
+	@Test
+	void fluidInTheTunnelIsFilledWithStoneBeforeAnyDigging() {
+		FakeRailTerrain terrain = FakeRailTerrain.flat(75);
+		for (int x = 0; x < 16; x++) {
+			for (int z = 4; z <= 12; z++) {
+				for (int y = 64; y <= 65 + RailVoxelizer.CLEARANCE; y++) {
+					terrain.blocks.put(new Pos(x, y, z), FakeRailTerrain.WATER);
+				}
+			}
+		}
+		List<WorkItem> items = stamp(alongX(64.0), terrain).items();
+		Set<Pos> filled = new HashSet<>();
+		int lastFill = -1;
+		int firstDig = Integer.MAX_VALUE;
+		for (int i = 0; i < items.size(); i++) {
+			WorkItem item = items.get(i);
+			if (item.kind() == WorkKind.PLACE && item.targetBlock().equals(RailVoxelizer.STONE)) {
+				filled.add(item.pos());
+				lastFill = i;
+			}
+			if (item.kind() == WorkKind.CLEAR || item.kind() == WorkKind.REMOVE) {
+				firstDig = Math.min(firstDig, i);
+			}
+		}
+		assertTrue(lastFill >= 0 && lastFill < firstDig, "last fill " + lastFill + " first dig " + firstDig);
+		for (WorkItem item : items) {
+			if (item.kind() == WorkKind.REMOVE) {
+				assertEquals(RailVoxelizer.STONE, item.expectedBlock());
+				assertTrue(filled.contains(item.pos()), "removed but not filled: " + item.pos());
+			}
+		}
+		assertTrue(items.stream().anyMatch(i -> i.kind() == WorkKind.REMOVE), "no fluid cell is dug out");
+		assertTrue(items.stream().noneMatch(i -> i.kind() == WorkKind.CLEAR && FakeRailTerrain.WATER.equals(i.expectedBlock())),
+			"water is cleared without a fill");
 	}
 
 	@Test
