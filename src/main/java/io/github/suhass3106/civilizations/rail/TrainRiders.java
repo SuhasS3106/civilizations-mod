@@ -37,7 +37,7 @@ import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec3;
 
 public final class TrainRiders {
-	public static final double BEHIND_LAST_CAR = 4;
+	public static final double BEHIND_LAST_CAR = 4 * CarKind.SCALE;
 	private static final double STEP_DOWN = 1 / 16.0;
 
 	private final Map<UUID, RiderSpot> spots = new HashMap<>();

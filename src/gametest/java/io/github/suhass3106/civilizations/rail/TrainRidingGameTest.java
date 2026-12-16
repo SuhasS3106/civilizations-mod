@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.rail;
 
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.rail.train.CarInterior;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.RiderMode;
 import io.github.suhass3106.civilizations.sim.rail.train.RiderSpot;
@@ -68,7 +69,7 @@ public final class TrainRidingGameTest {
 				h.assertValueEqual(spot(h, player[0]).mode(), RiderMode.WALKING, "walking");
 			})
 			.thenIdle(2)
-			.thenExecute(() -> h.assertTrue(Math.abs(player[0].getY() - (line.y + 1)) < 0.05,
+			.thenExecute(() -> h.assertTrue(Math.abs(player[0].getY() - (line.y + CarInterior.FLOOR)) < 0.05,
 				"feet on the floor: " + (player[0].getY() - line.y)))
 			.thenSucceed();
 	}

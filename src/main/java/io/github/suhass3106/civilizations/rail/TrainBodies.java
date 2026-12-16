@@ -33,7 +33,8 @@ import net.minecraft.world.phys.Vec3;
 
 public final class TrainBodies {
 	private static final double PUSH = 0.3;
-	private static final double PUSH_REACH = 1.6;
+	private static final double PUSH_REACH = 1.6 * CarKind.SCALE;
+	private static final double PUSH_HEIGHT = 3 * CarKind.SCALE;
 
 	public record Car(int trainId, int carIndex) {
 	}
@@ -155,7 +156,7 @@ public final class TrainBodies {
 			return;
 		}
 		Vec3d nose = pose.toWorld(kind.length() / 2, 0, 0);
-		AABB box = new AABB(nose.x(), nose.y(), nose.z(), nose.x(), nose.y() + 3, nose.z()).inflate(PUSH_REACH, 0, PUSH_REACH);
+		AABB box = new AABB(nose.x(), nose.y(), nose.z(), nose.x(), nose.y() + PUSH_HEIGHT, nose.z()).inflate(PUSH_REACH, 0, PUSH_REACH);
 		Vec3d right = pose.toWorld(0, 0, 1).subtract(pose.position());
 		for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, box, e -> !e.isPassenger())) {
 			Vec3d off = new Vec3d(mob.getX(), mob.getY(), mob.getZ()).subtract(pose.position());

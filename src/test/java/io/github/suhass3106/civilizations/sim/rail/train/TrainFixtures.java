@@ -52,7 +52,7 @@ final class TrainFixtures {
 	private static void throat(CivWorldState state, int node, int direction, int village, int building, int track) {
 		double x = direction < 0 ? 0 : LINE;
 		RailEdge edge = new RailEdge(state.rail.newId(), EdgeKind.THROAT, node, node, List.of(CubicBezier3D.line(
-			new Vec3d(x, 64, 0), new Vec3d(x + direction * 40, 64, track * 4))));
+			new Vec3d(x, 64, 0), new Vec3d(x + direction * 55, 64, track * 4))));
 		edge.status = EdgeStatus.ACTIVE;
 		edge.builtDistance = edge.length();
 		edge.stationVillageId = village;

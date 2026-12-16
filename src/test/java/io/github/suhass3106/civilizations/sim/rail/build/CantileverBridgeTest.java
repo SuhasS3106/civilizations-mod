@@ -55,8 +55,8 @@ class CantileverBridgeTest {
 
 	@Test
 	void trussPeaksOverPiersAndAbutments() {
-		assertEquals(80, chord(27));
-		assertEquals(76, chord(4));
+		assertEquals(82, chord(27));
+		assertEquals(78, chord(4));
 	}
 
 	@Test

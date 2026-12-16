@@ -8,8 +8,8 @@ import java.util.TreeMap;
 
 public final class CantileverBridge {
 	public static final int PIER_SPACING = 28;
-	public static final int PEAK_AT_PIER = 10;
-	public static final int PEAK_AT_ABUTMENT = 6;
+	public static final int PEAK_AT_PIER = 12;
+	public static final int PEAK_AT_ABUTMENT = 8;
 	public static final int POST_EVERY = 4;
 	public static final int HAUNCH_DEPTH = 4;
 	public static final int MARGIN = BridgeSpan.HALF_WIDTH + 1;

@@ -66,8 +66,8 @@ CABIN = 51
 PLATFORM = 60
 FLOOR = -16
 EAVES = -47
-WINDOW_TOP = -38
-WINDOW_BOTTOM = -26
+WINDOW_TOP = -40
+WINDOW_BOTTOM = -24
 PIER = 4
 WINDOW = 10
 WINDOWS = 7
@@ -230,11 +230,8 @@ def clear_glass(name, faces):
         (x0, y0), (x1, y1) = region(name)[face]
         texture.line((x0, y0), (x1, y0), GLASS_LIGHT)
         texture.line((x0, y0), (x0, y1), GLASS_LIGHT)
-        texture.pixel(x1, y1, GLASS)
-        span = min(x1 - x0, y1 - y0)
-        texture.line((x0 + 2, y0 + 3), (x0 + 3, y0 + 2), GLASS_LIGHT)
-        if span >= 6:
-            texture.line((x0 + 2, y0 + 5), (x0 + 5, y0 + 2), GLASS_LIGHT)
+        if min(x1 - x0, y1 - y0) >= 6:
+            texture.line((x0 + 2, y0 + 4), (x0 + 4, y0 + 2), GLASS_LIGHT)
             texture.line((x1 - 3, y1 - 1), (x1 - 1, y1 - 3), GLASS_LIGHT)
 
 
@@ -299,7 +296,7 @@ for side in ("l", "r"):
         texture.line((x1, y0), (x1, y1), BRASS_DARK)
         texture.rect(*region(name)[in_face], WOOD)
     for k in range(WINDOWS):
-        clear_glass(f"glass_{side}_{k}", (out_face, in_face))
+        clear_glass(f"glass_{side}_{k}", (out_face,))
 
 for row in range(len(SEAT_ROWS)):
     for side in ("l", "r"):
@@ -318,7 +315,7 @@ for end in ("f", "b"):
         inside = "south" if end == "f" else "north"
         texture.rect(*region(part_name)[inside], WOOD)
     for side in ("l", "r"):
-        clear_glass(f"end_glass_{end}{side}", ("north", "south"))
+        clear_glass(f"end_glass_{end}{side}", (face,))
         (x0, y0), (x1, y1) = region(f"marker_{end}{side}")[face]
         texture.pixel(x0 + 1, y0 + 1, RED_LIGHT if end == "b" else LAMP_GLOW)
 

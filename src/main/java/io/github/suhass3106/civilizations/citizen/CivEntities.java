@@ -26,7 +26,7 @@ public final class CivEntities {
 
 	public static final EntityType<TrainEntity> TRAIN = Registry.register(BuiltInRegistries.ENTITY_TYPE,
 		TRAIN_KEY,
-		EntityType.Builder.<TrainEntity>of(TrainEntity::new, MobCategory.MISC).sized(2.125F, 3.1F).clientTrackingRange(10)
+		EntityType.Builder.<TrainEntity>of(TrainEntity::new, MobCategory.MISC).sized(3.2F, 5.3F).clientTrackingRange(10)
 			.updateInterval(1)
 			.build(TRAIN_KEY));
 

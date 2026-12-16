@@ -10,7 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 
 public final class RailColumns {
-	public static final double HALF_WIDTH = 1.5;
+	public static final double HALF_WIDTH = 2.5;
 	public static final double LINING_REACH = 1.0;
 	public static final int TUNNEL_GAP = 6;
 	public static final int BRIDGE_GAP = 4;

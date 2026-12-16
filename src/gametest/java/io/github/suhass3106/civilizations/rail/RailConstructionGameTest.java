@@ -22,8 +22,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class RailConstructionGameTest {
-	private static final int WAIT = 60;
-	private static final int CLEAR_HEIGHT = 8;
+	private static final int WAIT = 100;
+	private static final int CLEAR_HEIGHT = RailVoxelizer.CLEARANCE + 4;
 
 	private static CivServer civ(GameTestHelper h) {
 		return CivServer.get(h.getLevel().getServer());
@@ -189,14 +189,14 @@ public final class RailConstructionGameTest {
 		});
 	}
 
-	@GameTest(environment = "civilizations:rail_retire", setupTicks = 0, maxTicks = 200)
+	@GameTest(environment = "civilizations:rail_retire", setupTicks = 0, maxTicks = 300)
 	public void retiredThroatBedIsRemoved(GameTestHelper h) {
 		floor(h);
 		RailEdge edge = line(h, EdgeKind.THROAT);
 		BlockPos bed = bedAt(h, 8);
 		h.getLevel().setBlock(bed, CivBlocks.BALLAST_LAYER.defaultBlockState().setValue(LayerBlock.LAYERS, 5), 2);
 		civ(h).state().rail.retiredThroats.add(edge);
-		h.runAfterDelay(WAIT, () -> {
+		h.runAfterDelay(WAIT * 2, () -> {
 			try {
 				h.assertTrue(h.getLevel().getBlockState(bed).isAir(), "the old bed is still there");
 				h.assertFalse(civ(h).state().rail.retiredThroats.contains(edge), "the retired throat is kept");
@@ -246,7 +246,7 @@ public final class RailConstructionGameTest {
 		edge.builtDistance = edge.length();
 		ChunkIndex.reindex(edge);
 		civ(h).state().rail.edges.add(edge);
-		h.runAfterDelay(160, () -> {
+		h.runAfterDelay(240, () -> {
 			try {
 				h.assertFalse(civ(h).railWorkQueue().hasEdge(edge.id), "work queue not drained: " + edge.status);
 				for (int x = 6; x <= 24; x++) {

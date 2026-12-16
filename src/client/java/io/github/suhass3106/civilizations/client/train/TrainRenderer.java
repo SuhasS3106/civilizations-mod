@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.generated.CoachAnimations;
 import io.github.suhass3106.civilizations.generated.WagonAnimations;
+import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.train.TrainEntity;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -32,6 +33,7 @@ public class TrainRenderer extends EntityRenderer<TrainEntity, TrainRenderState>
 	private static final float PIXEL = 1 / 16F;
 	private static final float MODEL_CENTRE_Z = 9.5F;
 	private static final float MODEL_GROUND = 1.501F;
+	private static final float SCALE = (float) CarKind.SCALE;
 	private final TrainEntityModel locomotive;
 	private final CarModel coach;
 	private final CarModel wagon;
@@ -43,7 +45,7 @@ public class TrainRenderer extends EntityRenderer<TrainEntity, TrainRenderState>
 			CoachAnimations.IDLE, CoachAnimations.WALK, CoachAnimations.RUN);
 		this.wagon = new CarModel(context.bakeLayer(WAGON_LAYER),
 			WagonAnimations.IDLE, WagonAnimations.WALK, WagonAnimations.RUN);
-		this.shadowRadius = 1.5F;
+		this.shadowRadius = 1.5F * SCALE;
 	}
 
 	@Override
@@ -69,7 +71,7 @@ public class TrainRenderer extends EntityRenderer<TrainEntity, TrainRenderState>
 		poseStack.pushPose();
 		poseStack.mulPose(Axis.YP.rotationDegrees(180 - state.yaw));
 		poseStack.mulPose(Axis.XP.rotationDegrees(-state.pitch));
-		poseStack.scale(-1, -1, 1);
+		poseStack.scale(-SCALE, -SCALE, SCALE);
 		poseStack.translate(0, -MODEL_GROUND, 0);
 		int overlay = OverlayTexture.NO_OVERLAY;
 		switch (state.kind) {

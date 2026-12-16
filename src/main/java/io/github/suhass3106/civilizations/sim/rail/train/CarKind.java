@@ -5,14 +5,15 @@ public enum CarKind {
 	WAGON(6.0, 2.1),
 	COACH(8.0, 2.8);
 
-	public static final double HALF_WIDTH = 1.0625;
+	public static final double SCALE = 1.5;
+	public static final double HALF_WIDTH = 1.0625 * SCALE;
 
 	private final double length;
 	private final double halfWheelbase;
 
-	CarKind(double length, double halfWheelbase) {
-		this.length = length;
-		this.halfWheelbase = halfWheelbase;
+	CarKind(double modelLength, double modelHalfWheelbase) {
+		this.length = modelLength * SCALE;
+		this.halfWheelbase = modelHalfWheelbase * SCALE;
 	}
 
 	public double length() {

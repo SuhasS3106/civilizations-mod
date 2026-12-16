@@ -65,9 +65,9 @@ class RailVoxelizerTest {
 	void tunnelHasLiningAndALanternEvery10Blocks() {
 		RailEdge edge = alongX(64.0);
 		Map<Pos, String> placed = placed(stamp(edge, FakeRailTerrain.flat(80)).items());
-		assertEquals(RailVoxelizer.BRICKS, placed.get(new Pos(5, 68, 8)));
-		assertTrue(placed.containsKey(new Pos(5, 65, 10)));
-		assertTrue(placed.containsKey(new Pos(5, 65, 6)));
+		assertEquals(RailVoxelizer.BRICKS, placed.get(new Pos(5, 64 + RailVoxelizer.CLEARANCE, 8)));
+		assertTrue(placed.containsKey(new Pos(5, 65, 11)));
+		assertTrue(placed.containsKey(new Pos(5, 65, 5)));
 		long lanterns = placed.values().stream().filter(RailVoxelizer.HANGING_LANTERN::equals).count();
 		assertTrue(lanterns >= 1 && lanterns <= 2, "lanterns " + lanterns);
 		Pos lantern = placed.entrySet().stream()
@@ -117,7 +117,7 @@ class RailVoxelizerTest {
 	@Test
 	void gravelAboveTheClearanceIsLined() {
 		FakeRailTerrain terrain = FakeRailTerrain.flat(64);
-		Pos gravel = new Pos(5, 68, 8);
+		Pos gravel = new Pos(5, 64 + RailVoxelizer.CLEARANCE, 8);
 		terrain.blocks.put(gravel, "minecraft:gravel");
 		Map<Pos, String> placed = placed(stamp(alongX(64.0), terrain).items());
 		assertEquals(RailVoxelizer.BRICKS, placed.get(gravel));
@@ -126,7 +126,7 @@ class RailVoxelizerTest {
 	@Test
 	void waterBesideTheClearanceIsLined() {
 		FakeRailTerrain terrain = FakeRailTerrain.flat(64);
-		Pos water = new Pos(5, 65, 10);
+		Pos water = new Pos(5, 65, 11);
 		terrain.blocks.put(water, FakeRailTerrain.WATER);
 		Map<Pos, String> placed = placed(stamp(alongX(64.0), terrain).items());
 		assertEquals(RailVoxelizer.BRICKS, placed.get(water));
@@ -135,8 +135,8 @@ class RailVoxelizerTest {
 	@Test
 	void fluidAdjacentWallIsPlacedBeforeClearingInterior() {
 		FakeRailTerrain terrain = FakeRailTerrain.flat(75);
-		for (int y = 64; y <= 69; y++) {
-			terrain.blocks.put(new Pos(5, y, 5), FakeRailTerrain.WATER);
+		for (int y = 64; y <= 65 + RailVoxelizer.CLEARANCE; y++) {
+			terrain.blocks.put(new Pos(5, y, 4), FakeRailTerrain.WATER);
 		}
 		List<WorkItem> items = stamp(alongX(64.0), terrain).items();
 		int wallIndex = -1;
@@ -146,7 +146,7 @@ class RailVoxelizerTest {
 			if (item.pos().x() != 5) {
 				continue;
 			}
-			if (item.kind() == WorkKind.PLACE && item.pos().z() == 6 && item.pos().y() == 65) {
+			if (item.kind() == WorkKind.PLACE && item.pos().z() == 5 && item.pos().y() == 65) {
 				wallIndex = i;
 			}
 			if (item.kind() == WorkKind.CLEAR) {

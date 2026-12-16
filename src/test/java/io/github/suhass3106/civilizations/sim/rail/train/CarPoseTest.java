@@ -59,7 +59,8 @@ class CarPoseTest {
 		CarPose pose = CarPose.of(chain, 20, CarKind.COACH.halfWheelbase());
 		Vec3d centre = new Vec3d(0, 64, radius);
 		double inside = radius - pose.position().subtract(centre).length();
-		assertEquals(0.163, inside, 0.005);
+		double halfWheelbase = CarKind.COACH.halfWheelbase();
+		assertEquals(halfWheelbase * halfWheelbase / (2 * radius), inside, 0.005);
 	}
 
 	@Test

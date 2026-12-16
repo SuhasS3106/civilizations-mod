@@ -33,11 +33,11 @@ public final class RailVoxelizer {
 	public static final String DIRT = "minecraft:dirt";
 	public static final String STONE = "minecraft:stone";
 	public static final String AIR = "minecraft:air";
-	public static final int CLEARANCE = 4;
+	public static final int CLEARANCE = 6;
 	public static final int RIB_EVERY = 5;
 	public static final int LANTERN_EVERY = 10;
 	public static final int PIER_EVERY = 12;
-	private static final double WALL_REACH = 2.5;
+	private static final double WALL_REACH = 3.5;
 	private static final int WALKWAY = 2;
 	private static final int MAX_FLOOR_RISE = 64;
 	private static final double SNAP = 1e-6;

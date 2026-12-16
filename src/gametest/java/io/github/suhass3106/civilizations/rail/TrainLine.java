@@ -19,7 +19,7 @@ import net.minecraft.world.phys.AABB;
 
 final class TrainLine {
 	static final int FAR_X = 1 << 14;
-	static final double PLATFORM = 40;
+	static final double PLATFORM = 60;
 	static final double FRONT_CAR_CHUNK_OFFSET = 2;
 
 	final GameTestHelper h;
@@ -62,17 +62,21 @@ final class TrainLine {
 		train.platformEdgeId = platform.id;
 		network.trains.add(train);
 		ServerLevel level = h.getLevel();
+		int rearChunks = (int) Math.ceil(sum(cars) / 16);
 		level.setChunkForced(chunkX, chunkZ, true);
 		if (forceRearChunk) {
-			level.setChunkForced(chunkX - 1, chunkZ, true);
+			for (int back = 1; back <= rearChunks; back++) {
+				level.setChunkForced(chunkX - back, chunkZ, true);
+			}
 		}
 		TrainLine line = new TrainLine(h, platform, train, chunkX, chunkZ, y, z);
 		TestCleanup.onFinish(h, () -> {
 			network.trains.remove(train);
 			network.edges.remove(platform);
 			line.entities().forEach(TrainEntity::discard);
-			level.setChunkForced(chunkX, chunkZ, false);
-			level.setChunkForced(chunkX - 1, chunkZ, false);
+			for (int back = 0; back <= rearChunks; back++) {
+				level.setChunkForced(chunkX - back, chunkZ, false);
+			}
 		});
 		return line;
 	}

@@ -96,7 +96,9 @@ class RailColumnsTest {
 		List<Column> columns = RailColumns.of(alongX(64), ORIGIN, 0, 200, FakeRailTerrain.flat(68));
 		assertEquals(Set.of(ColumnCase.CUTTING), kinds(columns));
 		double widest = columns.stream().mapToDouble(c -> Math.abs(c.offset())).max().orElseThrow();
-		assertTrue(widest > 4.5 && widest <= 5.5 + 1e-9, "widest " + widest);
+		double depth = 4;
+		double limit = RailColumns.HALF_WIDTH + depth;
+		assertTrue(widest > limit - 1 && widest <= limit + 1e-9, "widest " + widest);
 	}
 
 	@Test
@@ -125,8 +127,8 @@ class RailColumnsTest {
 	@Test
 	void withoutASpanTheWidthIsUnchanged() {
 		List<Column> columns = RailColumns.of(CENTRED, ORIGIN, 0, 200, FakeRailTerrain.flat(64));
-		assertFalse(hasColumnAt(columns, 5));
-		assertFalse(hasColumnAt(columns, 11));
+		assertFalse(hasColumnAt(columns, 4));
+		assertFalse(hasColumnAt(columns, 12));
 	}
 
 	private static long key(int x, int z) {

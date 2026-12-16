@@ -136,6 +136,17 @@ Status on 2026-12-14, branch `main`.
 - **Game tests replaced by unit tests.** `seatFollowsThePitch` is `CarInteriorTest.spotFollowsThePitch`. `walkerStaysInsideOnTheTightestCurve` is covered by `CarPoseTest.coachOnTheTightestCurveSitsOnTheChord` and the aisle clamp. `drivenTrainWaitsUntilTheNotchIsAboveZero` is `TrainsTest.dockedTrainWaitsForTheNotch`.
 - **Plan 8 Task 5 merged into plan 11.** Riding was built at once with anchors (ADR 0034). A coach is boarded standing, not seated.
 - **Train turns at the platform.** A docked train lies with its front toward the node. At arrival the locomotive moves to the other end of the train (ADR 0033).
-- **Wagon has no model.** It is a plain box. The coach model is built in code (`CoachModel`) with plain colour textures.
+- **Wagon has no model.** Closed. The coach and the goods wagon are Blocksmith models (`blocksmith/entities/coach.py`, `wagon.py`) with wheel animations.
 - **A driver at notch 0 holds the line.** The train stays on the track until the driver raises the notch or leaves.
 - **Client prediction not checked.** `AnchorPrediction` and `AvatarRendererMixin` run only in the client. No test covers them.
+
+## Open items from the 1.5x train scale
+
+Status on 2026-12-16, branch `main`.
+
+- **Water can stay in a tunnel.** The work queue can clear one tunnel slice over several ticks. Two water sources next to a cleared cell can make a new source in that cell. The queue does not visit the cell again. The wider tunnel (5 by 6 blocks) makes this more frequent. `rail_construction_game_test_tunnel_through_lava_and_water_keeps_fluid_out` fails in about one run of four. Fix: clear the fluid cells of a slice in one tick, or check the slice for fluid again after the last clear.
+- **Rail construction is slower.** The bed is 5 blocks wide and the clearance is 6 blocks, so a tunnel has about 2.5 times more work per block of track. The rail work queue uses the shared block budget that is left after the villages. The budget is not changed.
+- **Old rail is too small.** Tunnels, cuttings and beds that were built before the change keep 3 by 4 blocks. A train clips through their walls and roof. Only new rail gets the new size.
+- **Station platforms fit fewer cars.** A train must be shorter than the shortest platform edge of its line. Each car is 1.5 times longer, so a station takes fewer cars than before.
+- **Station structures not checked.** The station templates were made for 2.1-block-wide trains. A 3.2-block-wide train can clip the platform edges.
+- **Rail game tests overlap for longer.** The rail construction tests now wait 100 ticks instead of 60. When they run together with the route planner tests, `rail_route_planner_game_test_planning_edges_resume_on_start` and `second_line_from_same_node_plans` sometimes end as `FAILED`. Both pass alone.

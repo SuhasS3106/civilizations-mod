@@ -8,14 +8,16 @@ import java.util.Set;
 
 public final class CarInterior {
 	public static final double WALK_SPEED = 0.215;
-	public static final double AISLE = 0.6;
-	public static final double END_GAP = 0.5;
-	public static final double CAB_FRONT = -0.8;
-	public static final double CAB_BACK = -1.9;
-	public static final double CAB_SIDE = 0.55;
-	public static final double SEAT_REACH = 1.5;
-	public static final double FLOOR = 1.0;
-	public static final double SEAT_DROP = 0.5;
+	public static final double AISLE = 0.6 * CarKind.SCALE;
+	public static final double END_GAP = 0.5 * CarKind.SCALE;
+	public static final double CAB_FRONT = -0.8 * CarKind.SCALE;
+	public static final double CAB_BACK = -1.9 * CarKind.SCALE;
+	public static final double CAB_SIDE = 0.55 * CarKind.SCALE;
+	public static final double SEAT_REACH = 1.5 * CarKind.SCALE;
+	public static final double ROW_PITCH = 1.0 * CarKind.SCALE;
+	public static final double FLOOR = 1.0 * CarKind.SCALE;
+	public static final double SEAT_HEIGHT = 0.5 * CarKind.SCALE;
+	public static final double SITTING_DEPTH = 1.0;
 
 	private CarInterior() {
 	}
@@ -29,7 +31,7 @@ public final class CarInterior {
 	}
 
 	public static Vec3d world(CarPose car, RiderSpot spot) {
-		double up = spot.mode() == RiderMode.SEATED ? FLOOR - SEAT_DROP : FLOOR;
+		double up = spot.mode() == RiderMode.SEATED ? FLOOR + SEAT_HEIGHT - SITTING_DEPTH : FLOOR;
 		return car.toWorld(spot.localX(), up, spot.localZ());
 	}
 
@@ -90,7 +92,7 @@ public final class CarInterior {
 		for (int i = 0; i < coachSeats; i++) {
 			int row = i % perSide;
 			double side = i < perSide ? -AISLE : AISLE;
-			seats.add(new double[] {row - (perSide - 1) / 2.0, side});
+			seats.add(new double[] {(row - (perSide - 1) / 2.0) * ROW_PITCH, side});
 		}
 		return seats;
 	}
