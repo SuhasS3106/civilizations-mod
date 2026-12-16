@@ -1,0 +1,7605 @@
+{
+  "id": "civilizations:wagon",
+  "rig": null,
+  "texture": {
+    "width": 1024,
+    "height": 1024
+  },
+  "bones": [
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        24,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -17,
+            -16,
+            -44
+          ],
+          "size": [
+            34,
+            3,
+            88
+          ],
+          "grow": [
+            0,
+            0,
+            0
+          ],
+          "mirror": false,
+          "uv": [
+            0,
+            0
+          ]
+        }
+      ],
+      "children": [
+        {
+          "name": "sole_l",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -17,
+                -13,
+                -44
+              ],
+              "size": [
+                2,
+                3,
+                88
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                376,
+                112
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "sole_r",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                15,
+                -13,
+                -44
+              ],
+              "size": [
+                2,
+                3,
+                88
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                776,
+                176
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "centre_sill",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                -13,
+                -44
+              ],
+              "size": [
+                8,
+                2,
+                88
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                588,
+                0
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "headstock_f",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -17,
+                -15,
+                -46
+              ],
+              "size": [
+                34,
+                5,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                698,
+                265
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "buffer_shank_fl",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -14,
+                -14,
+                -47
+              ],
+              "size": [
+                3,
+                3,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                236,
+                91
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "buffer_head_fl",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -15,
+                -15,
+                -48
+              ],
+              "size": [
+                5,
+                5,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                1004,
+                157
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "buffer_shank_fr",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                11,
+                -14,
+                -47
+              ],
+              "size": [
+                3,
+                3,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                236,
+                95
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "buffer_head_fr",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                10,
+                -15,
+                -48
+              ],
+              "size": [
+                5,
+                5,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                170,
+                188
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "coupler_f",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -2,
+                -13,
+                -47
+              ],
+              "size": [
+                4,
+                2,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                576,
+                174
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "headstock_b",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -17,
+                -15,
+                44
+              ],
+              "size": [
+                34,
+                5,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                770,
+                267
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "buffer_shank_bl",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -14,
+                -14,
+                46
+              ],
+              "size": [
+                3,
+                3,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                224,
+                100
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "buffer_head_bl",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -15,
+                -15,
+                47
+              ],
+              "size": [
+                5,
+                5,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                170,
+                194
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "buffer_shank_br",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                11,
+                -14,
+                46
+              ],
+              "size": [
+                3,
+                3,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                224,
+                104
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "buffer_head_br",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                10,
+                -15,
+                47
+              ],
+              "size": [
+                5,
+                5,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                532,
+                214
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "coupler_b",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -2,
+                -13,
+                46
+              ],
+              "size": [
+                4,
+                2,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                996,
+                236
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "axle_a",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -9,
+                -7,
+                -35
+              ],
+              "size": [
+                18,
+                2,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                510,
+                224
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "w_iron_al",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -12,
+                -13,
+                -39
+              ],
+              "size": [
+                1,
+                7,
+                10
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                556,
+                112
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "axlebox_al",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -13,
+                -9,
+                -36
+              ],
+              "size": [
+                2,
+                5,
+                4
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                224,
+                91
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "spring_al",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -13,
+                -10,
+                -42
+              ],
+              "size": [
+                2,
+                1,
+                16
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                188,
+                91
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "spring_leaf_al",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -13,
+                -11,
+                -39
+              ],
+              "size": [
+                2,
+                1,
+                10
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                556,
+                163
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "w_iron_ar",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                11,
+                -13,
+                -39
+              ],
+              "size": [
+                1,
+                7,
+                10
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                556,
+                129
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "axlebox_ar",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                11,
+                -9,
+                -36
+              ],
+              "size": [
+                2,
+                5,
+                4
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                232,
+                100
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "spring_ar",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                11,
+                -10,
+                -42
+              ],
+              "size": [
+                2,
+                1,
+                16
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                968,
+                148
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "spring_leaf_ar",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                11,
+                -11,
+                -39
+              ],
+              "size": [
+                2,
+                1,
+                10
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                968,
+                165
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "wheel_al",
+          "pivot": [
+            -9,
+            -6,
+            -34
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1,
+                -1.5,
+                -1.5
+              ],
+              "size": [
+                2,
+                3,
+                3
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                544,
+                214
+              ]
+            }
+          ],
+          "children": [
+            {
+              "name": "wheel_al_spoke_0",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    182,
+                    179
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_al_spoke_1",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                60,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    182,
+                    185
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_al_spoke_2",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                120,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    182,
+                    191
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_al_spoke_3",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                180,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    1018,
+                    238
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_al_spoke_4",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                240,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    770,
+                    244
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_al_spoke_5",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                300,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    1016,
+                    244
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_al_rim_0",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    540,
+                    232
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_al_rim_1",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                30,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    540,
+                    236
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_al_rim_2",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                60,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    510,
+                    238
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_al_rim_3",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                90,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    520,
+                    238
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_al_rim_4",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                120,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    530,
+                    238
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_al_rim_5",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                150,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    1008,
+                    238
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_al_rim_6",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                180,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    956,
+                    239
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_al_rim_7",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                210,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    966,
+                    239
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_al_rim_8",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                240,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    976,
+                    239
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_al_rim_9",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                270,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    986,
+                    239
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_al_rim_10",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                300,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    540,
+                    240
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_al_rim_11",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                330,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    764,
+                    240
+                  ]
+                }
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "wheel_ar",
+          "pivot": [
+            9,
+            -6,
+            -34
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1,
+                -1.5,
+                -1.5
+              ],
+              "size": [
+                2,
+                3,
+                3
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                510,
+                232
+              ]
+            }
+          ],
+          "children": [
+            {
+              "name": "wheel_ar_spoke_0",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    1020,
+                    244
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_ar_spoke_1",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                60,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    770,
+                    250
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_ar_spoke_2",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                120,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    1016,
+                    250
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_ar_spoke_3",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                180,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    1020,
+                    250
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_ar_spoke_4",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                240,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    986,
+                    251
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_ar_spoke_5",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                300,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    990,
+                    251
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_ar_rim_0",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    996,
+                    240
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_ar_rim_1",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                30,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    510,
+                    242
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_ar_rim_2",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                60,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    520,
+                    242
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_ar_rim_3",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                90,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    530,
+                    242
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_ar_rim_4",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                120,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    740,
+                    242
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_ar_rim_5",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                150,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    750,
+                    242
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_ar_rim_6",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                180,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    1006,
+                    242
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_ar_rim_7",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                210,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    956,
+                    243
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_ar_rim_8",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                240,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    966,
+                    243
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_ar_rim_9",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                270,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    976,
+                    243
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_ar_rim_10",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                300,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    986,
+                    243
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_ar_rim_11",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                330,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    540,
+                    244
+                  ]
+                }
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "brake_block_a",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -10,
+                -9,
+                -27
+              ],
+              "size": [
+                20,
+                2,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                188,
+                108
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "axle_b",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -9,
+                -7,
+                33
+              ],
+              "size": [
+                18,
+                2,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                510,
+                228
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "w_iron_bl",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -12,
+                -13,
+                29
+              ],
+              "size": [
+                1,
+                7,
+                10
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                556,
+                146
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "axlebox_bl",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -13,
+                -9,
+                32
+              ],
+              "size": [
+                2,
+                5,
+                4
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                1004,
+                148
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "spring_bl",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -13,
+                -10,
+                26
+              ],
+              "size": [
+                2,
+                1,
+                16
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                740,
+                178
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "spring_leaf_bl",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -13,
+                -11,
+                29
+              ],
+              "size": [
+                2,
+                1,
+                10
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                992,
+                165
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "w_iron_br",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                11,
+                -13,
+                29
+              ],
+              "size": [
+                1,
+                7,
+                10
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                510,
+                203
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "axlebox_br",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                11,
+                -9,
+                32
+              ],
+              "size": [
+                2,
+                5,
+                4
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                170,
+                179
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "spring_br",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                11,
+                -10,
+                26
+              ],
+              "size": [
+                2,
+                1,
+                16
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                740,
+                195
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "spring_leaf_br",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                11,
+                -11,
+                29
+              ],
+              "size": [
+                2,
+                1,
+                10
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                532,
+                203
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "wheel_bl",
+          "pivot": [
+            -9,
+            -6,
+            34
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1,
+                -1.5,
+                -1.5
+              ],
+              "size": [
+                2,
+                3,
+                3
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                520,
+                232
+              ]
+            }
+          ],
+          "children": [
+            {
+              "name": "wheel_bl_spoke_0",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    540,
+                    252
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_bl_spoke_1",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                60,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    544,
+                    252
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_bl_spoke_2",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                120,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    548,
+                    252
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_bl_spoke_3",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                180,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    552,
+                    252
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_bl_spoke_4",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                240,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    760,
+                    252
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_bl_spoke_5",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                300,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    764,
+                    252
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_bl_rim_0",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    760,
+                    244
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_bl_rim_1",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                30,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    996,
+                    244
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_bl_rim_2",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                60,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    510,
+                    246
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_bl_rim_3",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                90,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    520,
+                    246
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_bl_rim_4",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                120,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    530,
+                    246
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_bl_rim_5",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                150,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    740,
+                    246
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_bl_rim_6",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                180,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    750,
+                    246
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_bl_rim_7",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                210,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    1006,
+                    246
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_bl_rim_8",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                240,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    956,
+                    247
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_bl_rim_9",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                270,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    966,
+                    247
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_bl_rim_10",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                300,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    976,
+                    247
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_bl_rim_11",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                330,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    986,
+                    247
+                  ]
+                }
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "wheel_br",
+          "pivot": [
+            9,
+            -6,
+            34
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1,
+                -1.5,
+                -1.5
+              ],
+              "size": [
+                2,
+                3,
+                3
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                530,
+                232
+              ]
+            }
+          ],
+          "children": [
+            {
+              "name": "wheel_br_spoke_0",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    994,
+                    252
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_br_spoke_1",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                60,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    998,
+                    252
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_br_spoke_2",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                120,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    1002,
+                    252
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_br_spoke_3",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                180,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    510,
+                    254
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_br_spoke_4",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                240,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    514,
+                    254
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_br_spoke_5",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                300,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -5,
+                    -0.5
+                  ],
+                  "size": [
+                    1,
+                    5,
+                    1
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    518,
+                    254
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_br_rim_0",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    540,
+                    248
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_br_rim_1",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                30,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    760,
+                    248
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_br_rim_2",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                60,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    996,
+                    248
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_br_rim_3",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                90,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    510,
+                    250
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_br_rim_4",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                120,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    520,
+                    250
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_br_rim_5",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                150,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    530,
+                    250
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_br_rim_6",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                180,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    740,
+                    250
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_br_rim_7",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                210,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    750,
+                    250
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_br_rim_8",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                240,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    1006,
+                    250
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_br_rim_9",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                270,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    956,
+                    251
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_br_rim_10",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                300,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    966,
+                    251
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "wheel_br_rim_11",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                330,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -1,
+                    -6,
+                    -1.5
+                  ],
+                  "size": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    976,
+                    251
+                  ]
+                }
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "brake_block_b",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -10,
+                -9,
+                25
+              ],
+              "size": [
+                20,
+                2,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                510,
+                220
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "wall_l",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -16,
+                -44,
+                -42
+              ],
+              "size": [
+                2,
+                28,
+                84
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                244,
+                0
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "wall_r",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                14,
+                -44,
+                -42
+              ],
+              "size": [
+                2,
+                28,
+                84
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                416,
+                0
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "end_f",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -14,
+                -44,
+                -42
+              ],
+              "size": [
+                28,
+                28,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                956,
+                176
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "end_b",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -14,
+                -44,
+                40
+              ],
+              "size": [
+                28,
+                28,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                956,
+                206
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "top_rail_l",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -17,
+                -44,
+                -42
+              ],
+              "size": [
+                1,
+                2,
+                84
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                0,
+                179
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "bottom_rail_l",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -17,
+                -18,
+                -42
+              ],
+              "size": [
+                1,
+                2,
+                84
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                170,
+                200
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "stanchion_l_0",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -17,
+                -44,
+                -42
+              ],
+              "size": [
+                1,
+                28,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                1014,
+                0
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "stanchion_l_1",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -17,
+                -44,
+                -27.5
+              ],
+              "size": [
+                1,
+                28,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                1014,
+                30
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "stanchion_l_2",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -17,
+                -44,
+                -13
+              ],
+              "size": [
+                1,
+                28,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                1014,
+                60
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "stanchion_l_3",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -17,
+                -44,
+                11
+              ],
+              "size": [
+                1,
+                28,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                578,
+                112
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "stanchion_l_4",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -17,
+                -44,
+                26.5
+              ],
+              "size": [
+                1,
+                28,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                580,
+                142
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "stanchion_l_5",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -17,
+                -44,
+                40
+              ],
+              "size": [
+                1,
+                28,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                1016,
+                148
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "brace_l_0",
+          "pivot": [
+            -16.5,
+            -30,
+            -33.5
+          ],
+          "rotation": [
+            24.623564786163612,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -0.5,
+                -13.200378782444085,
+                -0.5
+              ],
+              "size": [
+                1,
+                26.40075756488817,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                776,
+                90
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "brace_l_1",
+          "pivot": [
+            -16.5,
+            -30,
+            -20
+          ],
+          "rotation": [
+            -26.56505117707799,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -0.5,
+                -13.416407864998739,
+                -0.5
+              ],
+              "size": [
+                1,
+                26.832815729997478,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                584,
+                112
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "brace_l_2",
+          "pivot": [
+            -16.5,
+            -30,
+            20
+          ],
+          "rotation": [
+            26.56505117707799,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -0.5,
+                -13.416407864998739,
+                -0.5
+              ],
+              "size": [
+                1,
+                26.832815729997478,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                776,
+                118
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "brace_l_3",
+          "pivot": [
+            -16.5,
+            -30,
+            33.5
+          ],
+          "rotation": [
+            -24.623564786163612,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -0.5,
+                -13.200378782444085,
+                -0.5
+              ],
+              "size": [
+                1,
+                26.40075756488817,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                776,
+                146
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "door_l",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -18,
+                -42,
+                -11
+              ],
+              "size": [
+                1,
+                25,
+                22
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                968,
+                0
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "door_track_l",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -18,
+                -44,
+                -23
+              ],
+              "size": [
+                1,
+                1,
+                46
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                510,
+                265
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "door_guide_l",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -18,
+                -17,
+                -13
+              ],
+              "size": [
+                1,
+                1,
+                26
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                968,
+                94
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "door_handle_l",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -19,
+                -32,
+                7
+              ],
+              "size": [
+                1,
+                5,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                522,
+                254
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "top_rail_r",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                16,
+                -44,
+                -42
+              ],
+              "size": [
+                1,
+                2,
+                84
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                340,
+                203
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "bottom_rail_r",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                16,
+                -18,
+                -42
+              ],
+              "size": [
+                1,
+                2,
+                84
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                0,
+                265
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "stanchion_r_0",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                16,
+                -44,
+                -42
+              ],
+              "size": [
+                1,
+                28,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                1016,
+                178
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "stanchion_r_1",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                16,
+                -44,
+                -27.5
+              ],
+              "size": [
+                1,
+                28,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                1016,
+                208
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "stanchion_r_2",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                16,
+                -44,
+                -13
+              ],
+              "size": [
+                1,
+                28,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                740,
+                212
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "stanchion_r_3",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                16,
+                -44,
+                11
+              ],
+              "size": [
+                1,
+                28,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                746,
+                212
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "stanchion_r_4",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                16,
+                -44,
+                26.5
+              ],
+              "size": [
+                1,
+                28,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                752,
+                212
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "stanchion_r_5",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                16,
+                -44,
+                40
+              ],
+              "size": [
+                1,
+                28,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                758,
+                212
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "brace_r_0",
+          "pivot": [
+            16.5,
+            -30,
+            -33.5
+          ],
+          "rotation": [
+            24.623564786163612,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -0.5,
+                -13.200378782444085,
+                -0.5
+              ],
+              "size": [
+                1,
+                26.40075756488817,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                764,
+                212
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "brace_r_1",
+          "pivot": [
+            16.5,
+            -30,
+            -20
+          ],
+          "rotation": [
+            -26.56505117707799,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -0.5,
+                -13.416407864998739,
+                -0.5
+              ],
+              "size": [
+                1,
+                26.832815729997478,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                768,
+                212
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "brace_r_2",
+          "pivot": [
+            16.5,
+            -30,
+            20
+          ],
+          "rotation": [
+            26.56505117707799,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -0.5,
+                -13.416407864998739,
+                -0.5
+              ],
+              "size": [
+                1,
+                26.832815729997478,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                772,
+                212
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "brace_r_3",
+          "pivot": [
+            16.5,
+            -30,
+            33.5
+          ],
+          "rotation": [
+            -24.623564786163612,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -0.5,
+                -13.200378782444085,
+                -0.5
+              ],
+              "size": [
+                1,
+                26.40075756488817,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                550,
+                224
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "door_r",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                17,
+                -42,
+                -11
+              ],
+              "size": [
+                1,
+                25,
+                22
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                968,
+                47
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "door_track_r",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                17,
+                -44,
+                -23
+              ],
+              "size": [
+                1,
+                1,
+                46
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                604,
+                265
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "door_guide_r",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                17,
+                -17,
+                -13
+              ],
+              "size": [
+                1,
+                1,
+                26
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                968,
+                121
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "door_handle_r",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                18,
+                -32,
+                7
+              ],
+              "size": [
+                1,
+                5,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                526,
+                254
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "ladder_rail_l",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                6,
+                -44,
+                42
+              ],
+              "size": [
+                1,
+                28,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                1020,
+                33
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "ladder_rail_r",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                12,
+                -44,
+                42
+              ],
+              "size": [
+                1,
+                28,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                1020,
+                62
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "ladder_rung_0",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                7,
+                -41,
+                42
+              ],
+              "size": [
+                5,
+                1,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                232,
+                109
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "ladder_rung_1",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                7,
+                -37,
+                42
+              ],
+              "size": [
+                5,
+                1,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                1004,
+                163
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "ladder_rung_2",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                7,
+                -33,
+                42
+              ],
+              "size": [
+                5,
+                1,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                360,
+                200
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "ladder_rung_3",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                7,
+                -29,
+                42
+              ],
+              "size": [
+                5,
+                1,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                740,
+                254
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "ladder_rung_4",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                7,
+                -25,
+                42
+              ],
+              "size": [
+                5,
+                1,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                956,
+                255
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "ladder_rung_5",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                7,
+                -21,
+                42
+              ],
+              "size": [
+                5,
+                1,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                968,
+                255
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "brake_staff",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -11,
+                -48,
+                -43
+              ],
+              "size": [
+                1,
+                32,
+                1
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                1020,
+                0
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "brake_wheel",
+          "pivot": [
+            -10.5,
+            -48,
+            -42.5
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1,
+                -0.5,
+                -1
+              ],
+              "size": [
+                2,
+                1,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                1014,
+                91
+              ]
+            }
+          ],
+          "children": [
+            {
+              "name": "brake_wheel_0",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -0.5,
+                    -3.5
+                  ],
+                  "size": [
+                    1,
+                    1,
+                    2
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    182,
+                    197
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "brake_wheel_1",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                45,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -0.5,
+                    -3.5
+                  ],
+                  "size": [
+                    1,
+                    1,
+                    2
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    530,
+                    254
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "brake_wheel_2",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                90,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -0.5,
+                    -3.5
+                  ],
+                  "size": [
+                    1,
+                    1,
+                    2
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    752,
+                    254
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "brake_wheel_3",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                135,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -0.5,
+                    -3.5
+                  ],
+                  "size": [
+                    1,
+                    1,
+                    2
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    1006,
+                    254
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "brake_wheel_4",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                180,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -0.5,
+                    -3.5
+                  ],
+                  "size": [
+                    1,
+                    1,
+                    2
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    980,
+                    255
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "brake_wheel_5",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                225,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -0.5,
+                    -3.5
+                  ],
+                  "size": [
+                    1,
+                    1,
+                    2
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    740,
+                    256
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "brake_wheel_6",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                270,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -0.5,
+                    -3.5
+                  ],
+                  "size": [
+                    1,
+                    1,
+                    2
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    746,
+                    256
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "brake_wheel_7",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                315,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -0.5,
+                    -0.5,
+                    -3.5
+                  ],
+                  "size": [
+                    1,
+                    1,
+                    2
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    768,
+                    256
+                  ]
+                }
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "roof_axis",
+          "pivot": [
+            0,
+            -8,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [],
+          "children": [
+            {
+              "name": "roof_0",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                -20
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -4,
+                    -40,
+                    -43
+                  ],
+                  "size": [
+                    8,
+                    2,
+                    86
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    780,
+                    0
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "roof_1",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                -10
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -4,
+                    -40,
+                    -43
+                  ],
+                  "size": [
+                    8,
+                    2,
+                    86
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    780,
+                    88
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "roof_2",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -4,
+                    -40,
+                    -43
+                  ],
+                  "size": [
+                    8,
+                    2,
+                    86
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    588,
+                    90
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "roof_3",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                10
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -4,
+                    -40,
+                    -43
+                  ],
+                  "size": [
+                    8,
+                    2,
+                    86
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    0,
+                    91
+                  ]
+                }
+              ],
+              "children": []
+            },
+            {
+              "name": "roof_4",
+              "pivot": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                20
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "cubes": [
+                {
+                  "origin": [
+                    -4,
+                    -40,
+                    -43
+                  ],
+                  "size": [
+                    8,
+                    2,
+                    86
+                  ],
+                  "grow": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "mirror": false,
+                  "uv": [
+                    188,
+                    112
+                  ]
+                }
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "roof_walk",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -3,
+                -49,
+                -43
+              ],
+              "size": [
+                6,
+                1,
+                86
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                556,
+                178
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "roof_walk_saddle_0",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                -48,
+                -31
+              ],
+              "size": [
+                8,
+                1,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                556,
+                174
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "roof_walk_saddle_1",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                -48,
+                -11
+              ],
+              "size": [
+                8,
+                1,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                340,
+                200
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "roof_walk_saddle_2",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                -48,
+                9
+              ],
+              "size": [
+                8,
+                1,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                956,
+                236
+              ]
+            }
+          ],
+          "children": []
+        },
+        {
+          "name": "roof_walk_saddle_3",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                -48,
+                29
+              ],
+              "size": [
+                8,
+                1,
+                2
+              ],
+              "grow": [
+                0,
+                0,
+                0
+              ],
+              "mirror": false,
+              "uv": [
+                976,
+                236
+              ]
+            }
+          ],
+          "children": []
+        }
+      ]
+    }
+  ]
+}

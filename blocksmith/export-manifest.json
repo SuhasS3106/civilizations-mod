@@ -1,7 +1,13 @@
 {
   "files": [
+    "assets/civilizations/textures/entity/coach.png",
     "assets/civilizations/textures/entity/train.png",
+    "assets/civilizations/textures/entity/wagon.png",
+    "java/io/github/suhass3106/civilizations/generated/CoachAnimations.java",
+    "java/io/github/suhass3106/civilizations/generated/CoachModel.java",
     "java/io/github/suhass3106/civilizations/generated/TrainAnimations.java",
-    "java/io/github/suhass3106/civilizations/generated/TrainModel.java"
+    "java/io/github/suhass3106/civilizations/generated/TrainModel.java",
+    "java/io/github/suhass3106/civilizations/generated/WagonAnimations.java",
+    "java/io/github/suhass3106/civilizations/generated/WagonModel.java"
   ]
 }
