@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.sim.rail.ChunkSpan;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.LineQuote;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
@@ -113,11 +114,21 @@ public final class RailCodecs {
 		return e;
 	}));
 
+	private static final Codec<LineQuote> QUOTE = RecordCodecBuilder.create(i -> i.group(
+		Codec.LONG.fieldOf("track").forGetter(LineQuote::track),
+		Codec.LONG.fieldOf("earthwork").forGetter(LineQuote::earthwork),
+		Codec.LONG.fieldOf("bridges").forGetter(LineQuote::bridges),
+		Codec.LONG.fieldOf("cantilevers").forGetter(LineQuote::cantilevers),
+		Codec.LONG.fieldOf("quotedAt").forGetter(LineQuote::quotedAt)
+	).apply(i, LineQuote::new));
+
 	public static final Codec<RailEdge> EDGE = RecordCodecBuilder.create(i -> i.group(
 		EDGE_CORE.forGetter(e -> e),
-		BRIDGE_SPAN.listOf().optionalFieldOf("bridges", List.of()).forGetter(e -> e.bridges)
-	).apply(i, (e, bridges) -> {
+		BRIDGE_SPAN.listOf().optionalFieldOf("bridges", List.of()).forGetter(e -> e.bridges),
+		QUOTE.optionalFieldOf("quote").forGetter(e -> Optional.ofNullable(e.quote))
+	).apply(i, (e, bridges, quote) -> {
 		e.bridges = List.copyOf(bridges);
+		e.quote = quote.orElse(null);
 		return e;
 	}));
 

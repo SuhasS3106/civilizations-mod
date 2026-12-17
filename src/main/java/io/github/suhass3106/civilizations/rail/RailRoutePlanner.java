@@ -111,7 +111,7 @@ public final class RailRoutePlanner {
 		if (outcome.fit == null) {
 			RailOrders.failed(state, edgeId, outcome.failure);
 		} else {
-			RailOrders.planned(state, edgeId, outcome.fit, civ.railSettings());
+			RailOrders.planned(state, edgeId, outcome.fit, civ.railSettings(), state.lastTick);
 		}
 		civ.markDirty();
 		state.villages.stream().filter(v -> v.id == villageId).findFirst()

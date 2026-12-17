@@ -429,7 +429,7 @@ public final class RailSection {
 		return switch (status) {
 			case ACTIVE -> "positive";
 			case BLOCKED, FAILED -> "negative";
-			case PLANNING, BUILDING -> "accent";
+			case PLANNING, BUILDING, QUOTED -> "accent";
 			case ABANDONED -> "ink_muted";
 		};
 	}

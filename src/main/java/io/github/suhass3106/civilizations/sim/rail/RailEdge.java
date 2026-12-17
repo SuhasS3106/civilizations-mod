@@ -27,6 +27,7 @@ public final class RailEdge {
 	public int platformTrack = NONE;
 	public long cost;
 	public List<BridgeSpan> bridges = List.of();
+	public LineQuote quote;
 	private RailSpline spline;
 
 	public RailEdge(int id, EdgeKind kind, int fromNode, int toNode, List<CubicBezier3D> segments) {
@@ -67,6 +68,7 @@ public final class RailEdge {
 		e.platformTrack = platformTrack;
 		e.cost = cost;
 		e.bridges = bridges;
+		e.quote = quote;
 		e.spline = spline;
 		return e;
 	}
@@ -90,12 +92,13 @@ public final class RailEdge {
 			&& stationLevel == e.stationLevel
 			&& platformTrack == e.platformTrack
 			&& cost == e.cost
-			&& bridges.equals(e.bridges);
+			&& bridges.equals(e.bridges)
+			&& Objects.equals(quote, e.quote);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, kind, fromNode, toNode, ownerVillageId, segments, status, builtDistance, chunkIndex,
-			stampedTo, blockedAt, stationVillageId, stationBuildingId, stationLevel, platformTrack, cost, bridges);
+			stampedTo, blockedAt, stationVillageId, stationBuildingId, stationLevel, platformTrack, cost, bridges, quote);
 	}
 }

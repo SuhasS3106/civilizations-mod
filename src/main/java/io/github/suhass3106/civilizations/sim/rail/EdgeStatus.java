@@ -6,5 +6,6 @@ public enum EdgeStatus {
 	BLOCKED,
 	ACTIVE,
 	ABANDONED,
-	FAILED
+	FAILED,
+	QUOTED
 }

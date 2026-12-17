@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.persist;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
@@ -13,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.LineQuote;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailNetworkTest;
@@ -95,6 +97,19 @@ class RailCodecsTest {
 		RailEdge loaded = RailCodecs.EDGE.parse(JsonOps.INSTANCE,
 			JsonParser.parseString("{\"id\":1,\"kind\":\"main\",\"fromNode\":1,\"toNode\":2}")).getOrThrow();
 		assertTrue(loaded.bridges.isEmpty());
+		assertNull(loaded.quote);
+	}
+
+	@Test
+	void quotedEdgeRoundTrips() {
+		RailNetwork n = new RailNetwork();
+		RailEdge edge = new RailEdge(n.newId(), EdgeKind.MAIN, 1, 2,
+			List.of(CubicBezier3D.line(new Vec3d(0, 64, 0), new Vec3d(200, 64, 0))));
+		edge.status = EdgeStatus.QUOTED;
+		edge.quote = new LineQuote(200, 30, 40, 5, 5000);
+		n.edges.add(edge);
+		assertEquals(n, roundTrip(JsonOps.INSTANCE, n));
+		assertEquals(n, roundTrip(NbtOps.INSTANCE, n));
 	}
 
 	@Test

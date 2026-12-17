@@ -124,28 +124,90 @@ public final class RailOrders {
 		return busy;
 	}
 
-	public static void planned(CivWorldState state, int edgeId, FitResult fit, RailSettings settings) {
+	public sealed interface ConfirmResult permits Confirmed, CannotPay, NotQuoted {
+	}
+
+	public record Confirmed(long cost) implements ConfirmResult {
+	}
+
+	public record CannotPay(long cost, long balance) implements ConfirmResult {
+	}
+
+	public record NotQuoted() implements ConfirmResult {
+	}
+
+	public static void planned(CivWorldState state, int edgeId, FitResult fit, RailSettings settings, long now) {
 		Optional<RailEdge> found = planningEdge(state, edgeId);
 		if (found.isEmpty()) {
 			return;
 		}
 		RailEdge edge = found.get();
-		Optional<Village> owner = Villages.byId(state, edge.ownerVillageId);
-		long cost = cost(fit, settings);
-		CoinsCost payment = new CoinsCost(cost);
-		if (owner.isEmpty() || !payment.canPay(owner.get())) {
-			state.rail.edges.remove(edge);
-			owner.ifPresent(v -> v.log("Cannot pay " + cost + " coins for the line"));
-			return;
-		}
-		payment.pay(owner.get());
-		edge.cost = cost;
+		LineQuote quote = quote(fit, settings, now);
+		edge.quote = quote;
+		edge.cost = quote.total();
 		edge.setSegments(fit.segments());
 		edge.bridges = fit.bridges();
 		ChunkIndex.reindex(edge);
+		edge.status = EdgeStatus.QUOTED;
+		Villages.byId(state, edge.ownerVillageId).ifPresent(v -> v.log("Line " + lineName(state, edge) + " planned: "
+			+ quote.total() + " crowns. Open the Rail panel to build it."));
+	}
+
+	public static ConfirmResult confirm(CivWorldState state, int edgeId, RailSettings settings) {
+		Optional<RailEdge> found = state.rail.edge(edgeId).filter(e -> e.status == EdgeStatus.QUOTED);
+		Optional<Village> owner = found.flatMap(e -> Villages.byId(state, e.ownerVillageId));
+		if (found.isEmpty() || owner.isEmpty()) {
+			return new NotQuoted();
+		}
+		RailEdge edge = found.get();
+		CoinsCost payment = new CoinsCost(edge.cost);
+		if (!payment.canPay(owner.get())) {
+			return new CannotPay(edge.cost, owner.get().treasury.balance());
+		}
+		payment.pay(owner.get());
 		edge.status = EdgeStatus.BUILDING;
 		RailProgress.assign(owner.get(), edge, settings);
-		owner.get().log("Line planned for " + cost + " coins");
+		owner.get().log("Line " + lineName(state, edge) + " paid: " + edge.cost + " crowns");
+		return new Confirmed(edge.cost);
+	}
+
+	public static List<RailEdge> expireQuotes(CivWorldState state, long now) {
+		List<RailEdge> expired = state.rail.edges.stream()
+			.filter(e -> e.status == EdgeStatus.QUOTED && e.quote != null && now >= e.quote.expiresAt())
+			.toList();
+		for (RailEdge edge : expired) {
+			Villages.byId(state, edge.ownerVillageId)
+				.ifPresent(v -> v.log("The quote for the line " + lineName(state, edge) + " expired"));
+			state.rail.edges.remove(edge);
+		}
+		if (!expired.isEmpty()) {
+			RailProgress.release(state);
+		}
+		return expired;
+	}
+
+	public static LineQuote quote(FitResult fit, RailSettings settings, long now) {
+		long track = rounded(fit.length() * settings.coinsPerBlock());
+		long earthwork = rounded(fit.earthwork() * settings.coinsPerEarthworkBlock());
+		long bridges = rounded(fit.bridgeLength() * settings.coinsPerBridgeBlock());
+		long cantilevers = rounded(fit.cantileverLength() * settings.coinsPerCantileverBlock());
+		long drift = cost(fit, settings) - (track + earthwork + bridges + cantilevers);
+		return new LineQuote(track + drift, earthwork, bridges, cantilevers, now);
+	}
+
+	private static long rounded(double coins) {
+		return (long) Math.ceil(coins - ROUNDING_SLACK);
+	}
+
+	public static String lineName(CivWorldState state, RailEdge edge) {
+		return villageName(state, edge.fromNode) + " → " + villageName(state, edge.toNode);
+	}
+
+	private static String villageName(CivWorldState state, int nodeId) {
+		return state.rail.node(nodeId)
+			.flatMap(n -> Villages.byId(state, n.villageId()))
+			.map(v -> v.name)
+			.orElse("?");
 	}
 
 	public static void failed(CivWorldState state, int edgeId, String reason) {

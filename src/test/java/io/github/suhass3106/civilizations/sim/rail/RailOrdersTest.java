@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders.Ordered;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders.Refused;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.Test;
 
 class RailOrdersTest {
 	private static final RailSettings SETTINGS = RailSettings.defaults();
+	private static final long NOW = 5000L;
 
 	private CivWorldState state;
 	private int nodeA;
@@ -116,23 +118,82 @@ class RailOrdersTest {
 	}
 
 	@Test
-	void plannedEdgeIsPaidAndBuilding() {
+	void plannedEdgeIsQuotedAndNotPaid() {
 		int id = order();
-		RailOrders.planned(state, id, fit(100, 30, 10), SETTINGS);
+		RailOrders.planned(state, id, fit(100, 30, 10), SETTINGS, NOW);
 		RailEdge edge = state.rail.edge(id).orElseThrow();
-		assertEquals(EdgeStatus.BUILDING, edge.status);
+		assertEquals(EdgeStatus.QUOTED, edge.status);
 		assertFalse(edge.segments.isEmpty());
+		assertEquals(new LineQuote(200, 30, 40, 0, NOW), edge.quote);
 		assertEquals(270, edge.cost);
+		assertEquals(1000, village(1).treasury.balance());
+		assertTrue(village(1).chronicle.getLast().contains("270"));
+	}
+
+	@Test
+	void confirmPaysAndStartsBuilding() {
+		int id = order();
+		RailOrders.planned(state, id, fit(100, 30, 10), SETTINGS, NOW);
+		assertEquals(new RailOrders.Confirmed(270), RailOrders.confirm(state, id, SETTINGS));
+		assertEquals(EdgeStatus.BUILDING, state.rail.edge(id).orElseThrow().status);
 		assertEquals(1000 - 270, village(1).treasury.balance());
 	}
 
 	@Test
-	void cannotPayRemovesTheEdge() {
+	void confirmTwicePaysOnce() {
 		int id = order();
-		RailOrders.planned(state, id, fit(1000, 0, 0), SETTINGS);
+		RailOrders.planned(state, id, fit(100, 30, 10), SETTINGS, NOW);
+		RailOrders.confirm(state, id, SETTINGS);
+		assertEquals(new RailOrders.NotQuoted(), RailOrders.confirm(state, id, SETTINGS));
+		assertEquals(1000 - 270, village(1).treasury.balance());
+	}
+
+	@Test
+	void cannotPayKeepsTheQuote() {
+		int id = order();
+		RailOrders.planned(state, id, fit(1000, 0, 0), SETTINGS, NOW);
+		assertEquals(new RailOrders.CannotPay(2000, 1000), RailOrders.confirm(state, id, SETTINGS));
+		assertEquals(EdgeStatus.QUOTED, state.rail.edge(id).orElseThrow().status);
+		assertEquals(1000, village(1).treasury.balance());
+	}
+
+	@Test
+	void confirmWhilePlanningIsNotQuoted() {
+		int id = order();
+		assertEquals(new RailOrders.NotQuoted(), RailOrders.confirm(state, id, SETTINGS));
+	}
+
+	@Test
+	void cancelOfAQuoteRemovesTheEdgeAndPaysNothing() {
+		int id = order();
+		RailOrders.planned(state, id, fit(100, 0, 0), SETTINGS, NOW);
+		RailOrders.cancel(state, id);
 		assertTrue(state.rail.edge(id).isEmpty());
 		assertEquals(1000, village(1).treasury.balance());
-		assertTrue(village(1).chronicle.getLast().contains("Cannot pay"));
+	}
+
+	@Test
+	void quoteExpiresAfterOneDay() {
+		int id = order();
+		RailOrders.planned(state, id, fit(100, 0, 0), SETTINGS, NOW);
+		assertTrue(RailOrders.expireQuotes(state, NOW + Simulation.DAY_TICKS - 1).isEmpty());
+		assertEquals(1, RailOrders.expireQuotes(state, NOW + Simulation.DAY_TICKS).size());
+		assertTrue(state.rail.edge(id).isEmpty());
+		assertTrue(village(1).chronicle.getLast().contains("expired"));
+	}
+
+	@Test
+	void expiryIgnoresBuildingLines() {
+		int id = order();
+		RailOrders.planned(state, id, fit(100, 0, 0), SETTINGS, NOW);
+		RailOrders.confirm(state, id, SETTINGS);
+		assertTrue(RailOrders.expireQuotes(state, NOW + 10 * Simulation.DAY_TICKS).isEmpty());
+	}
+
+	@Test
+	void quotedLineHoldsItsStations() {
+		RailOrders.planned(state, order(), fit(100, 0, 0), SETTINGS, NOW);
+		assertInstanceOf(Refused.class, RailOrders.order(state, 1, nodeB, nodeA));
 	}
 
 	@Test
@@ -148,7 +209,7 @@ class RailOrdersTest {
 	void plannedIsIgnoredWhenTheEdgeIsNotPlanning() {
 		int id = order();
 		RailOrders.failed(state, id, "no land route");
-		RailOrders.planned(state, id, fit(100, 0, 0), SETTINGS);
+		RailOrders.planned(state, id, fit(100, 0, 0), SETTINGS, NOW);
 		assertEquals(EdgeStatus.FAILED, state.rail.edge(id).orElseThrow().status);
 		assertEquals(1000, village(1).treasury.balance());
 	}
@@ -163,7 +224,8 @@ class RailOrdersTest {
 	@Test
 	void cancelAfterBuildingLeavesDeadTrack() {
 		int id = order();
-		RailOrders.planned(state, id, fit(100, 0, 0), SETTINGS);
+		RailOrders.planned(state, id, fit(100, 0, 0), SETTINGS, NOW);
+		RailOrders.confirm(state, id, SETTINGS);
 		RailEdge edge = state.rail.edge(id).orElseThrow();
 		edge.builtDistance = 40;
 		long before = village(1).treasury.balance();
@@ -180,7 +242,8 @@ class RailOrdersTest {
 
 	private RailEdge buildingEdgeWithSpans(double built, BridgeSpan... spans) {
 		int id = order();
-		RailOrders.planned(state, id, fit(200, 0, 0), SETTINGS);
+		RailOrders.planned(state, id, fit(200, 0, 0), SETTINGS, NOW);
+		RailOrders.confirm(state, id, SETTINGS);
 		RailEdge edge = state.rail.edge(id).orElseThrow();
 		edge.bridges = List.of(spans);
 		edge.builtDistance = built;
@@ -217,7 +280,7 @@ class RailOrdersTest {
 		int id = order();
 		List<BridgeSpan> spans = List.of(span(10, 40));
 		FitResult base = fit(100, 0, 0);
-		RailOrders.planned(state, id, new FitResult(base.segments(), 0, 0, 0, spans), SETTINGS);
+		RailOrders.planned(state, id, new FitResult(base.segments(), 0, 0, 0, spans), SETTINGS, NOW);
 		assertEquals(spans, state.rail.edge(id).orElseThrow().bridges);
 	}
 
