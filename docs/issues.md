@@ -157,3 +157,9 @@ Status on 2026-12-16, branch `main`.
 Status on 2026-12-17, branch `main`.
 
 - **Client mods load in game tests.** `build.gradle` adds every jar in `run/mods` to `runtimeOnly`. `runGameTest` also loads them. `xaerolib` (from `xaerominimap`) throws `Registry is not frozen yet!` in `serverStarting`, and the game test server stops before a test runs. Fix: add the `run/mods` jars only to the client run, not to the game test run.
+
+## Tight curves in the middle of a route
+
+Status on 2026-12-17, branch `rail-quote-and-lengthening`.
+
+- **Some "curve too tight" failures are not at a station.** A probe on flat test terrain gave 2 failures in 7 station pairs: two stations that both face north, 100 blocks apart, and two stations that both face east, 80 blocks apart on each axis. Only 19 of the 36 tight points were within 48 blocks of a station. The others are in the U-turn of the route. The longer station run-out (route lengthening plan) does not fix them. Possible fix: let the route search make wider turns (more straight cells after a turn) when a fit fails as "curve too tight", or make the fitter keep the turn waypoints of the grid path.
