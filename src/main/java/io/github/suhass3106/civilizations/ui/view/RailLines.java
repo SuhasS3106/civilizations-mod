@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.ui.view;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.LineQuote;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
@@ -69,7 +70,16 @@ public final class RailLines {
 		return new ViewPart.LineRow(edge.id, name(edge.fromNode, state, names), name(edge.toNode, state, names),
 			edge.status, edge.builtDistance, length, edge.cost, trains, village(state, edge.fromNode),
 			village(state, edge.toNode), open ? TrainDispatch.longestTrain(state.rail, edge) : 0,
-			open ? RailRules.maxTrains(state.rail, edge) : 0);
+			open ? RailRules.maxTrains(state.rail, edge) : 0, quote(state, edge));
+	}
+
+	private static Optional<ViewPart.QuoteRow> quote(CivWorldState state, RailEdge edge) {
+		if (edge.status != EdgeStatus.QUOTED || edge.quote == null) {
+			return Optional.empty();
+		}
+		LineQuote q = edge.quote;
+		return Optional.of(new ViewPart.QuoteRow(q.track(), q.earthwork(), q.bridges(), q.cantilevers(),
+			Math.max(0, q.expiresAt() - state.lastTick)));
 	}
 
 	private static int village(CivWorldState state, int nodeId) {

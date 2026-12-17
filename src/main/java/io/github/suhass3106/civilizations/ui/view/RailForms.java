@@ -13,6 +13,8 @@ public final class RailForms {
 		TOO_FAR
 	}
 
+	private static final long TICKS_PER_HOUR = 1000;
+
 	private RailForms() {
 	}
 
@@ -44,8 +46,26 @@ public final class RailForms {
 		return (int) Math.round(Math.hypot(a.x() - b.x(), a.z() - b.z()));
 	}
 
-	public static long estimate(ViewPart.StationRow a, ViewPart.StationRow b, ViewPart.RailTerms terms) {
-		return distance(a, b) * terms.coinsPerBlock();
+	public record QuotePart(String key, long crowns) {
+	}
+
+	public static List<QuotePart> quoteParts(ViewPart.QuoteRow quote) {
+		List<QuotePart> parts = new ArrayList<>();
+		addPart(parts, "track", quote.track());
+		addPart(parts, "earthwork", quote.earthwork());
+		addPart(parts, "bridges", quote.bridges());
+		addPart(parts, "cantilevers", quote.cantilevers());
+		return parts;
+	}
+
+	private static void addPart(List<QuotePart> parts, String name, long crowns) {
+		if (crowns != 0) {
+			parts.add(new QuotePart("civilizations.rail.part." + name, crowns));
+		}
+	}
+
+	public static long hoursLeft(long ticks) {
+		return (ticks + TICKS_PER_HOUR - 1) / TICKS_PER_HOUR;
 	}
 
 	public static Optional<LineProblem> problem(ViewPart.LinesPart part, ViewPart.StationRow from,

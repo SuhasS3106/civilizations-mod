@@ -17,7 +17,7 @@ class RailFormsTest {
 	private static final ViewPart.StationRow FAR = new ViewPart.StationRow(3, "Far", 1000, 0);
 
 	private static ViewPart.LineRow line(int from, int to, EdgeStatus status) {
-		return new ViewPart.LineRow(7, "", "", status, 0, 0, 0, List.of(), from, to, 45, 1);
+		return new ViewPart.LineRow(7, "", "", status, 0, 0, 0, List.of(), from, to, 45, 1, Optional.empty());
 	}
 
 	private static ViewPart.LinesPart part(ViewPart.LineRow... lines) {
@@ -37,9 +37,22 @@ class RailFormsTest {
 	}
 
 	@Test
-	void theEstimateUsesTheStraightDistance() {
+	void distanceIsTheStraightDistance() {
 		assertEquals(500, RailForms.distance(ALPHA, BETA));
-		assertEquals(1000, RailForms.estimate(ALPHA, BETA, TERMS));
+	}
+
+	@Test
+	void quotePartsSkipZeros() {
+		assertEquals(List.of(new RailForms.QuotePart("civilizations.rail.part.track", 1648),
+				new RailForms.QuotePart("civilizations.rail.part.earthwork", 860)),
+			RailForms.quoteParts(new ViewPart.QuoteRow(1648, 860, 0, 0, 1)));
+	}
+
+	@Test
+	void expiryRoundsUpToWholeHours() {
+		assertEquals(12, RailForms.hoursLeft(12_000));
+		assertEquals(1, RailForms.hoursLeft(1));
+		assertEquals(0, RailForms.hoursLeft(0));
 	}
 
 	@Test

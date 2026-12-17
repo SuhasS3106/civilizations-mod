@@ -345,6 +345,7 @@ public final class RealmPartCodec {
 		buf.writeVarInt(r.toVillageId());
 		buf.writeDouble(r.longestTrain());
 		buf.writeVarInt(r.maxTrains());
+		writeQuote(buf, r.quote());
 	}
 
 	private static ViewPart.LineRow readLine(FriendlyByteBuf buf) {
@@ -357,7 +358,26 @@ public final class RealmPartCodec {
 				int passengers = b.readVarInt();
 				List<CarKind> cars = readList(b, c -> c.readEnum(CarKind.class));
 				return new ViewPart.TrainRow(id, phase, food, cargo, passengers, cars, readAmounts(b));
-			}), buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readVarInt());
+			}), buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readVarInt(), readQuote(buf));
+	}
+
+	private static void writeQuote(FriendlyByteBuf buf, Optional<ViewPart.QuoteRow> quote) {
+		buf.writeBoolean(quote.isPresent());
+		quote.ifPresent(q -> {
+			buf.writeVarLong(q.track());
+			buf.writeVarLong(q.earthwork());
+			buf.writeVarLong(q.bridges());
+			buf.writeVarLong(q.cantilevers());
+			buf.writeVarLong(q.expiresInTicks());
+		});
+	}
+
+	private static Optional<ViewPart.QuoteRow> readQuote(FriendlyByteBuf buf) {
+		if (!buf.readBoolean()) {
+			return Optional.empty();
+		}
+		return Optional.of(new ViewPart.QuoteRow(buf.readVarLong(), buf.readVarLong(), buf.readVarLong(),
+			buf.readVarLong(), buf.readVarLong()));
 	}
 
 	private static void writeAmounts(FriendlyByteBuf buf, Map<String, Long> amounts) {

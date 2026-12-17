@@ -95,7 +95,13 @@ public sealed interface ViewPart {
 
 	record LineRow(int edgeId, String from, String to, EdgeStatus status, double builtDistance, double length,
 			long cost, List<TrainRow> trains, int fromVillageId, int toVillageId, double longestTrain,
-			int maxTrains) {
+			int maxTrains, Optional<QuoteRow> quote) {
+	}
+
+	record QuoteRow(long track, long earthwork, long bridges, long cantilevers, long expiresInTicks) {
+		public long total() {
+			return track + earthwork + bridges + cantilevers;
+		}
 	}
 
 	record StationRow(int villageId, String name, int x, int z) {

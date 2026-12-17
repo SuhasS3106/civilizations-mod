@@ -25,6 +25,7 @@ import java.util.TreeSet;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -163,6 +164,12 @@ public final class RailSection {
 				top.child(cancelButton(line, 54, refresh));
 			}
 			case PLANNING, BUILDING -> top.child(cancelButton(line, 112, refresh));
+			case QUOTED -> {
+				top.child(Sections.button(Component.translatable("civilizations.rail.build_quote", line.cost()), 70, 18,
+					() -> ClientPlayNetworking.send(new LineAction(line.edgeId(), LineVerb.BUILD))));
+				top.child(Sections.button(Component.translatable("civilizations.rail.discard"), 40, 18,
+					() -> ClientPlayNetworking.send(new LineAction(line.edgeId(), LineVerb.CANCEL))));
+			}
 			case ABANDONED -> {
 			}
 		}
@@ -184,7 +191,28 @@ public final class RailSection {
 		return cancel;
 	}
 
+	private static FlowLayout quoteDetail(Theme theme, ViewPart.LineRow line, ViewPart.QuoteRow quote) {
+		FlowLayout box = Sections.column(1);
+		box.padding(Insets.left(20));
+		box.child(Sections.text(theme, "ink", "civilizations.rail.quote_detail", Math.round(line.length()),
+			quote.total()));
+		MutableComponent parts = Component.empty();
+		for (RailForms.QuotePart part : RailForms.quoteParts(quote)) {
+			if (!parts.getSiblings().isEmpty()) {
+				parts.append(" · ");
+			}
+			parts.append(Component.translatable(part.key(), part.crowns()));
+		}
+		box.child(Sections.text(theme, "ink_muted", parts));
+		box.child(Sections.text(theme, "ink_muted", "civilizations.rail.quote_expires",
+			RailForms.hoursLeft(quote.expiresInTicks())));
+		return box;
+	}
+
 	private static FlowLayout detail(Theme theme, ViewPart.LineRow line) {
+		if (line.status() == EdgeStatus.QUOTED && line.quote().isPresent()) {
+			return quoteDetail(theme, line, line.quote().get());
+		}
 		FlowLayout row = Sections.fixedRow(INNER, 11, 6);
 		row.padding(Insets.left(20));
 		switch (line.status()) {
@@ -199,7 +227,7 @@ public final class RailSection {
 				line.trains().size(), line.maxTrains(), Math.round(line.length()), line.cost()));
 			case PLANNING -> row.child(Sections.text(theme, "ink_muted", "civilizations.rail.planning_detail"));
 			case FAILED -> row.child(Sections.text(theme, "negative", "civilizations.rail.failed_detail"));
-			case ABANDONED -> {
+			case ABANDONED, QUOTED -> {
 			}
 		}
 		return row;
@@ -396,12 +424,8 @@ public final class RailSection {
 		problem.ifPresentOrElse(
 			p -> card.child(Sections.text(theme, "negative",
 				"civilizations.rail.problem." + p.name().toLowerCase(Locale.ROOT))),
-			() -> {
-				card.child(Sections.text(theme, "ink_muted", "civilizations.rail.estimate",
-					RailForms.distance(from, to), RailForms.estimate(from, to, part.terms())));
-				card.child(Sections.cell(theme, "ink_muted",
-					Component.translatable("civilizations.rail.estimate_note"), INNER));
-			});
+			() -> card.child(Sections.cell(theme, "ink_muted",
+				Component.translatable("civilizations.rail.plan_note", RailForms.distance(from, to)), INNER)));
 		ButtonComponent order = Sections.button(Component.translatable("civilizations.rail.order"), 120, 20, () -> {
 			ClientPlayNetworking.send(new OrderLine(from.villageId(), to.villageId()));
 			page = Page.LINES;
