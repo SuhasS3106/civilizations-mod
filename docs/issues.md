@@ -158,11 +158,12 @@ Status on 2026-12-17, branch `main`.
 
 - **Client mods load in game tests.** `build.gradle` adds every jar in `run/mods` to `runtimeOnly`. `runGameTest` also loads them. `xaerolib` (from `xaerominimap`) throws `Registry is not frozen yet!` in `serverStarting`, and the game test server stops before a test runs. Fix: add the `run/mods` jars only to the client run, not to the game test run.
 
-## The fitter shortens detours
+## Arch detours are longer than the climb needs
 
-Status on 2026-12-17, branch `rail-quote-and-lengthening`.
+Status on 2026-12-17, branch `rail-arch-detours`.
 
-- **Most detour candidates fail.** The route search gives a detour path of about 600 to 700 blocks for a steep line. The spline fitter removes the sharpest point again and again until the curve is wide enough. Each removal cuts a corner of the detour, so the track gets shorter until it is too steep again. On flat test ramps (5 rises × 4 lengths), 0 to 7 of the 18 via candidates fit, and 17 of 19 steep ramps get at least one fit. A ramp that climbs 40 blocks in 200 blocks gets 1 fit, with 883 blocks of track. Real terrain was not measured. Possible fix: let the fitter keep the via point (like the bridge points in `fixed`), and make it widen the curve near the via instead of removing the via.
+- **Fixed: most detours failed.** The fitter set the track height from the ground under each point. On a detour the ground goes up and down, so the grade changed too fast, and the fitter said "too steep" even for track that was long enough. The fitter now tries an even climb from A to B when the ground heights fail. Steep lines also try arches (turn out, straight, turn back) before the grid via routes. On flat test ramps (6 rises × 4 lengths), 24 of 24 lines fit, in 165 ms or less each.
+- **Still open: the arches are long.** The shortest arch that fits is often about 2 times longer than the climb needs. For a climb of 24 blocks it is up to 2.8 times (713 blocks where 252 are enough). The shorter arches fail in the fitter. Real terrain was not measured.
 
 ## Tight curves in the middle of a route
 
