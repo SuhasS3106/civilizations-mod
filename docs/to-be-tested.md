@@ -294,3 +294,11 @@ Commit: see `git log` for `feat(rail): show the quote with Build and Discard in 
 - [ ] Press Discard on a quoted line. Expected: the row goes away and no crowns are paid.
 - [ ] Plan a line, then run `/civ sim advance 1 days`. Expected: the quote goes away and the rulers get "The quote for the line A → B expired".
 - [ ] Run `./gradlew runGameTest -PgameTestFilter=RailRoutePlannerGameTest` when the Xaero minimap jar is not in `run/mods`. Expected: all tests pass, including `buildOnAQuoteStartsConstruction` and `buildOnAMissingLineFails`.
+
+## Rail route lengthening
+
+Commit: see `git log` for `feat(rail): retry steep and tight lines with detours and longer run-outs`.
+
+- [ ] Plan a line between two stations on a hillside that failed with "too steep" before. Expected: the line gets a quote with a curved detour. Write down how the detour looks and how long it is. In unit tests on a flat ramp, the detour is about 2 times longer than the climb needs.
+- [ ] Plan a line between two stations that face the same way and failed with "curve too tight" before. Expected: in most cases the line gets a quote. Some lines still fail, because the tight curve is in the middle of the route (see "Tight curves in the middle of a route" in `docs/issues.md`).
+- [ ] Plan a hard line (steep, long). Expected: the server does not lag, and the quote arrives in about 30 seconds or less.
