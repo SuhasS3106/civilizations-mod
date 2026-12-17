@@ -59,13 +59,17 @@ public final class RailSplineFitter {
 	record Fixed(Vec3d direction, double flatY, double slopeY, boolean runStart) {
 	}
 
-	record Shaped(List<CubicBezier3D> segments, String failure, List<CubicBezier3D> tried) {
-		static Shaped failed(String reason, List<CubicBezier3D> tried) {
-			return new Shaped(null, reason, tried);
+	record Shaped(List<CubicBezier3D> segments, FailureKind kind, String failure, List<CubicBezier3D> tried) {
+		static Shaped fitted(List<CubicBezier3D> segments) {
+			return new Shaped(segments, null, null, segments);
+		}
+
+		static Shaped failed(FailureKind kind, String reason, List<CubicBezier3D> tried) {
+			return new Shaped(null, kind, reason, tried);
 		}
 
 		Shaped triedAs(List<CubicBezier3D> other) {
-			return new Shaped(segments, failure, other);
+			return new Shaped(segments, kind, failure, other);
 		}
 
 		boolean fits() {
@@ -88,7 +92,7 @@ public final class RailSplineFitter {
 		Shaped pass1 = fitPoints(basePoints(start, startOut, end, endOut, path), Map.of(), startOut, endOut, probe,
 			false);
 		if (!pass1.fits()) {
-			return new FitOutcome.Unfit(pass1.failure(), pass1.tried());
+			return new FitOutcome.Unfit(pass1.kind(), pass1.failure(), pass1.tried());
 		}
 		RailSpline spline = new RailSpline(pass1.segments());
 		List<LockedRun> runs = new ArrayList<>(BridgeRuns.resolve(BridgeRuns.stretches(spline, probe).stream()
@@ -111,7 +115,7 @@ public final class RailSplineFitter {
 
 	private static Shaped fitPoints(List<Vec3d> base, Map<Flat, Fixed> fixed, CardinalDir startOut,
 		CardinalDir endOut, TerrainProbe probe, boolean riverBlocksChords) {
-		Shaped last = Shaped.failed(CURVE_TOO_TIGHT, List.of());
+		Shaped last = Shaped.failed(FailureKind.CURVE_TOO_TIGHT, CURVE_TOO_TIGHT, List.of());
 		List<CubicBezier3D> firstTry = null;
 		for (double tolerance : TOLERANCES) {
 			List<Vec3d> points = simplify(base, tolerance, probe, fixed, riverBlocksChords);
@@ -119,7 +123,7 @@ public final class RailSplineFitter {
 			if (shaped.fits() && !crossesOcean(new RailSpline(shaped.segments()), probe)) {
 				return shaped;
 			}
-			last = shaped.fits() ? Shaped.failed(CROSSES_OCEAN, shaped.segments()) : shaped;
+			last = shaped.fits() ? Shaped.failed(FailureKind.OTHER, CROSSES_OCEAN, shaped.segments()) : shaped;
 			if (firstTry == null) {
 				firstTry = last.tried();
 			}
@@ -258,8 +262,9 @@ public final class RailSplineFitter {
 				if (heights == null) {
 					List<CubicBezier3D> ground = firstTry != null ? firstTry
 						: segments(points, startOut, endOut, runStarts(points, fixed));
-					return Shaped.failed(fixed.isEmpty() ? tooSteep(points, flatLength(points)) : BRIDGE_HEIGHTS,
-						ground);
+					return fixed.isEmpty()
+						? Shaped.failed(FailureKind.TOO_STEEP, tooSteep(points, flatLength(points)), ground)
+						: Shaped.failed(FailureKind.OTHER, BRIDGE_HEIGHTS, ground);
 				}
 				List<CubicBezier3D> segments = segments(withHeights(points, heights), startOut, endOut,
 					runStarts(points, fixed));
@@ -272,17 +277,17 @@ public final class RailSplineFitter {
 					break;
 				}
 				if (gradesAreGentle(spline)) {
-					return new Shaped(segments, null, segments);
+					return Shaped.fitted(segments);
 				}
 			}
 			if (!tooSharp) {
-				return Shaped.failed(tooSteep(points, spline.length()), firstTry);
+				return Shaped.failed(FailureKind.TOO_STEEP, tooSteep(points, spline.length()), firstTry);
 			}
 			if (!removeSharpest(points, probe, fixed, riverBlocksChords)) {
-				return Shaped.failed(CURVE_TOO_TIGHT, firstTry);
+				return Shaped.failed(FailureKind.CURVE_TOO_TIGHT, CURVE_TOO_TIGHT, firstTry);
 			}
 		}
-		return Shaped.failed(CURVE_TOO_TIGHT, firstTry);
+		return Shaped.failed(FailureKind.CURVE_TOO_TIGHT, CURVE_TOO_TIGHT, firstTry);
 	}
 
 	private static String tooSteep(List<Vec3d> points, double length) {

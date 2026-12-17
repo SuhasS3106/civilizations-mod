@@ -112,6 +112,7 @@ class RailSplineFitterTest {
 		FitOutcome outcome = RailSplineFitter.attempt(START, CardinalDir.EAST, end, CardinalDir.EAST,
 			List.of(new Waypoint(24, 8, 64, false)), FakeTerrain.flat(), Set.of(), 16);
 		assertEquals(RailSplineFitter.CURVE_TOO_TIGHT, ((FitOutcome.Unfit) outcome).reason());
+		assertEquals(FailureKind.CURVE_TOO_TIGHT, ((FitOutcome.Unfit) outcome).kind());
 	}
 
 	@Test
@@ -154,6 +155,7 @@ class RailSplineFitterTest {
 			FakeTerrain.flat(), Set.of(), 16);
 		String reason = ((FitOutcome.Unfit) outcome).reason();
 		assertTrue(reason.startsWith("too steep: climbs 40 blocks in 120 blocks of track, needs "), reason);
+		assertEquals(FailureKind.TOO_STEEP, ((FitOutcome.Unfit) outcome).kind());
 	}
 
 	@Test
@@ -164,6 +166,7 @@ class RailSplineFitterTest {
 		FitOutcome outcome = RailSplineFitter.attempt(START, CardinalDir.EAST, new Vec3d(104.5, 64, 168.5),
 			CardinalDir.NORTH, corner, probe, Set.of(), 16);
 		assertEquals(RailSplineFitter.CROSSES_OCEAN, ((FitOutcome.Unfit) outcome).reason());
+		assertEquals(FailureKind.OTHER, ((FitOutcome.Unfit) outcome).kind());
 	}
 
 	private static FitResult fitTo(Vec3d end, TerrainProbe probe, Set<Long> closedForFit) {

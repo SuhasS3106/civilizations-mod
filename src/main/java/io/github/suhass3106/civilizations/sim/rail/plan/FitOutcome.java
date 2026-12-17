@@ -8,7 +8,7 @@ public sealed interface FitOutcome permits FitOutcome.Fitted, FitOutcome.Unfit {
 	record Fitted(FitResult fit) implements FitOutcome {
 	}
 
-	record Unfit(String reason, List<CubicBezier3D> tried) implements FitOutcome {
+	record Unfit(FailureKind kind, String reason, List<CubicBezier3D> tried) implements FitOutcome {
 	}
 
 	default Optional<FitResult> fitIfAny() {
