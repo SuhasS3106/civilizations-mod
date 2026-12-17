@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.ToDoubleFunction;
 
 public final class LineSurvey {
 	public static final int BUDGET_FACTOR = 4;
@@ -41,6 +42,13 @@ public final class LineSurvey {
 
 	public static FitOutcome survey(TerrainProbe probe, Vec3d start, CardinalDir startOut, Vec3d end,
 		CardinalDir endOut, Set<Long> closed, SearchLimits limits, int cantileverMinLength) {
+		return survey(probe, start, startOut, end, endOut, closed, limits, cantileverMinLength,
+			fit -> fit.length() + fit.earthwork() + fit.bridgeLength() + fit.cantileverLength());
+	}
+
+	public static FitOutcome survey(TerrainProbe probe, Vec3d start, CardinalDir startOut, Vec3d end,
+		CardinalDir endOut, Set<Long> closed, SearchLimits limits, int cantileverMinLength,
+		ToDoubleFunction<FitResult> cost) {
 		Line line = new Line(probe, start, startOut, end, endOut, closed, limits, cantileverMinLength,
 			new NodeBudget((long) BUDGET_FACTOR * limits.maxNodes()));
 		FitOutcome outcome = line.attempt(1);
@@ -65,7 +73,7 @@ public final class LineSurvey {
 			}
 		}
 		if (kind(outcome) == FailureKind.TOO_STEEP) {
-			FitResult detour = bestDetour(line, bestRunOut);
+			FitResult detour = bestDetour(line, bestRunOut, cost);
 			if (detour != null) {
 				return new FitOutcome.Fitted(detour);
 			}
@@ -73,20 +81,16 @@ public final class LineSurvey {
 		return outcome;
 	}
 
-	private static FitResult bestDetour(Line line, int runOut) {
+	private static FitResult bestDetour(Line line, int runOut, ToDoubleFunction<FitResult> cost) {
 		double needed = RailSplineFitter.trackToClimb(Math.abs(line.end().y() - line.start().y())) * CLIMB_MARGIN;
 		FitResult best = null;
 		for (int[] via : candidates(line.start(), line.end(), needed)) {
 			if (line.attemptVia(via, runOut) instanceof FitOutcome.Fitted fitted
-				&& (best == null || routeCost(fitted.fit()) < routeCost(best))) {
+				&& (best == null || cost.applyAsDouble(fitted.fit()) < cost.applyAsDouble(best))) {
 				best = fitted.fit();
 			}
 		}
 		return best;
-	}
-
-	private static double routeCost(FitResult fit) {
-		return fit.length() + fit.earthwork() + fit.bridgeLength();
 	}
 
 	private static FailureKind kind(FitOutcome outcome) {

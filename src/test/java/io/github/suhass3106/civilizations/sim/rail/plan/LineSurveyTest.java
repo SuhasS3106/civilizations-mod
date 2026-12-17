@@ -40,6 +40,17 @@ class LineSurveyTest {
 	}
 
 	@Test
+	void detourRankingUsesTheGivenCost() {
+		FakeTerrain ramp = FakeTerrain.withHeight((x, z) -> 64 + Math.max(0, Math.min(30, x * 30 / 250)));
+		Vec3d end = new Vec3d(250.5, 94, 0.5);
+		FitResult shortest = ((FitOutcome.Fitted) LineSurvey.survey(ramp, START, CardinalDir.EAST, end,
+			CardinalDir.WEST, Set.of(), LIMITS, 16, FitResult::length)).fit();
+		FitResult longest = ((FitOutcome.Fitted) LineSurvey.survey(ramp, START, CardinalDir.EAST, end,
+			CardinalDir.WEST, Set.of(), LIMITS, 16, fit -> -fit.length())).fit();
+		assertTrue(longest.length() > shortest.length(), shortest.length() + " vs " + longest.length());
+	}
+
+	@Test
 	void impossibleClimbFailsWithTheNeededLength() {
 		SearchLimits shortLimits = new SearchLimits(200000, 300);
 		FakeTerrain ramp = FakeTerrain.withHeight((x, z) -> 64 + Math.max(0, Math.min(80, x / 2)));

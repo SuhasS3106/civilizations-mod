@@ -74,7 +74,7 @@ public final class RouteSearch {
 		int[] via = {viaX >> 4, viaZ >> 4};
 		int viaHeading = headingOf(out.endCell()[0] - via[0], out.endCell()[1] - via[1]);
 		Search first = new Search(probe, closedCells, limits, budget, out.startCell(), via, startOut.ordinal() * 2,
-			viaHeading);
+			viaHeading, 0, true);
 		if (!out.clear() || blocked(probe, closedCells, via)) {
 			return new NotFound(NO_ROUTE);
 		}
@@ -83,7 +83,7 @@ public final class RouteSearch {
 			return toVia;
 		}
 		Search second = new Search(probe, closedCells, limits, budget, via, out.endCell(), viaHeading,
-			endOut.opposite().ordinal() * 2);
+			endOut.opposite().ordinal() * 2, first.arrival.straightToGo(), false);
 		SearchResult fromVia = second.run();
 		if (!(fromVia instanceof Found secondLeg)) {
 			return fromVia;
@@ -131,7 +131,8 @@ public final class RouteSearch {
 		}
 
 		boolean clear() {
-			for (int k = 1; k < cells; k++) {
+			int last = cells > 1 ? cells : 0;
+			for (int k = 1; k <= last; k++) {
 				if (blocked(cellOf(start, startOut, k)) || blocked(cellOf(end, endOut, k))) {
 					return false;
 				}
@@ -187,10 +188,20 @@ public final class RouteSearch {
 		private final Map<Long, Cell> cells = new HashMap<>();
 		private final Map<State, Double> best = new HashMap<>();
 		private final Map<State, State> parent = new HashMap<>();
+		private final int startStraight;
+		private final boolean exactEnd;
 		private boolean truncated;
+		private State arrival;
 
 		Search(TerrainProbe probe, Set<Long> closed, SearchLimits limits, NodeBudget budget, int[] startCell,
 			int[] endCell, int startHeading, int endHeading) {
+			this(probe, closed, limits, budget, startCell, endCell, startHeading, endHeading, 0, false);
+		}
+
+		Search(TerrainProbe probe, Set<Long> closed, SearchLimits limits, NodeBudget budget, int[] startCell,
+			int[] endCell, int startHeading, int endHeading, int startStraight, boolean exactEnd) {
+			this.startStraight = startStraight;
+			this.exactEnd = exactEnd;
 			this.probe = probe;
 			this.closed = closed;
 			this.limits = limits;
@@ -209,22 +220,24 @@ public final class RouteSearch {
 
 		SearchResult run() {
 			PriorityQueue<Entry> open = new PriorityQueue<>();
-			State first = new State(startCell[0], startCell[1], startHeading, 0);
+			State first = new State(startCell[0], startCell[1], startHeading, startStraight);
 			best.put(first, 0.0);
 			open.add(new Entry(first, 0, heuristic(first), 0, false));
 			while (!open.isEmpty()) {
 				Entry entry = open.poll();
 				if (entry.finished) {
+					arrival = entry.state;
 					return new Found(pathTo(entry.state));
 				}
 				if (entry.cost > best.getOrDefault(entry.state, Double.MAX_VALUE)) {
 					continue;
 				}
 				if (isEnd(entry.state)) {
-					if (turnSteps(entry.state.heading, endHeading) > allowedTurn(entry.state)) {
+					int turn = turnSteps(entry.state.heading, endHeading);
+					if (turn > (exactEnd ? 0 : allowedTurn(entry.state))) {
 						continue;
 					}
-					double total = entry.cost + TURN_COST * turnSteps(entry.state.heading, endHeading);
+					double total = entry.cost + TURN_COST * turn;
 					open.add(new Entry(entry.state, total, total, entry.length, true));
 					continue;
 				}

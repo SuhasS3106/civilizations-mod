@@ -203,6 +203,41 @@ class RouteSearchTest {
 	}
 
 	@Test
+	void viaPathsKeepTurnsThreeCellsApart() {
+		List<int[]> vias = new java.util.ArrayList<>();
+		for (int x = -100; x <= 500; x += 37) {
+			for (int z = -300; z <= 300; z += 41) {
+				vias.add(new int[] {x, z});
+			}
+		}
+		int checked = 0;
+		for (int[] via : vias) {
+			SearchResult result = RouteSearch.findVia(FakeTerrain.flat(), START, CardinalDir.EAST, via[0], via[1], END,
+				CardinalDir.WEST, Set.of(), LIMITS, 1, unlimited());
+			if (!(result instanceof Found found)) {
+				continue;
+			}
+			checked++;
+			List<Waypoint> path = found.path();
+			int lastTurn = -10;
+			for (int i = 2; i < path.size(); i++) {
+				if (heading(path.get(i - 2), path.get(i - 1)) != heading(path.get(i - 1), path.get(i))) {
+					assertTrue(i - lastTurn >= 3, "via " + via[0] + "," + via[1] + ": turns at " + lastTurn + " and " + i);
+					lastTurn = i;
+				}
+			}
+		}
+		assertTrue(checked > vias.size() / 2, "paths checked: " + checked);
+	}
+
+	@Test
+	void closedLastRunOutCellFailsTheTry() {
+		Set<Long> closed = Set.of(new ChunkKey(3, 0).packed());
+		assertInstanceOf(NotFound.class, RouteSearch.find(FakeTerrain.flat(), START, CardinalDir.EAST, END,
+			CardinalDir.WEST, closed, LIMITS, 3, unlimited()));
+	}
+
+	@Test
 	void viaInOceanIsNotFound() {
 		FakeTerrain probe = FakeTerrain.withOcean((x, z) -> x >= 192 && x < 208 && z >= 160 && z < 176);
 		assertInstanceOf(NotFound.class, RouteSearch.findVia(probe, START, CardinalDir.EAST, 200, 160, END,

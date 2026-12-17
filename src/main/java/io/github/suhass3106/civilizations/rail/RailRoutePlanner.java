@@ -82,11 +82,9 @@ public final class RailRoutePlanner {
 		Set<Long> closed = RailClosedCells.of(state, from.get().id(), to.get().id());
 		NoiseTerrainProbe probe = new NoiseTerrainProbe(server.overworld());
 		RailSettings settings = civ.railSettings();
-		SearchLimits limits = new SearchLimits(settings.maxSearchNodes(), settings.maxRouteLength());
-		int cantileverMinLength = settings.cantileverMinLength();
 		try {
 			civ.planningExecutor().execute(() -> {
-				Outcome outcome = compute(probe, from.get(), to.get(), closed, limits, cantileverMinLength);
+				Outcome outcome = compute(probe, from.get(), to.get(), closed, settings);
 				server.execute(() -> finish(server, civ, edgeId, outcome));
 			});
 		} catch (RejectedExecutionException stopped) {
@@ -95,10 +93,11 @@ public final class RailRoutePlanner {
 	}
 
 	private static Outcome compute(TerrainProbe probe, RailNode from, RailNode to, Set<Long> closed,
-		SearchLimits limits, int cantileverMinLength) {
+		RailSettings settings) {
 		try {
+			SearchLimits limits = new SearchLimits(settings.maxSearchNodes(), settings.maxRouteLength());
 			FitOutcome fitted = LineSurvey.survey(probe, from.position(), from.outward(), to.position(),
-				to.outward(), closed, limits, cantileverMinLength);
+				to.outward(), closed, limits, settings.cantileverMinLength(), fit -> RailOrders.cost(fit, settings));
 			return switch (fitted) {
 				case FitOutcome.Fitted f -> new Outcome(f.fit(), null);
 				case FitOutcome.Unfit u -> new Outcome(null, u.reason());
