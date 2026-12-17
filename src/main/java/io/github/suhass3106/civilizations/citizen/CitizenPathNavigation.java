@@ -52,10 +52,11 @@ public final class CitizenPathNavigation extends GroundPathNavigation {
 		if (path != null && !path.isDone()) {
 			Node target = path.getNextNode();
 			BlockPos targetPos = target.asBlockPos();
-			boolean verticalOrScaffolding = target.y != mob.getBlockY()
+			boolean climbing = mob.onClimbable()
+				|| isTouchingScaffolding()
 				|| isScaffolding(targetPos)
 				|| isScaffolding(targetPos.below());
-			if (verticalOrScaffolding) {
+			if (climbing) {
 				Vec3 tempPos = getTempMobPos();
 				double dx = Math.abs(mob.getX() - (target.x + 0.5));
 				double dz = Math.abs(mob.getZ() - (target.z + 0.5));

@@ -27,6 +27,7 @@ public final class JobAssigner {
 			}
 		}
 
+		JobTargets.fit(village);
 		for (Job job : FILL_ORDER) {
 			int open = village.jobTargets.getOrDefault(job, 0) - filled.getOrDefault(job, 0);
 			for (Citizen c : free) {

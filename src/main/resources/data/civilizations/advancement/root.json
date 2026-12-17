@@ -1,0 +1,26 @@
+{
+  "criteria": {
+    "joined": {
+      "trigger": "minecraft:tick"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "background": "minecraft:gui/advancements/backgrounds/stone",
+    "description": {
+      "translate": "advancements.civilizations.root.description"
+    },
+    "icon": {
+      "id": "minecraft:bell"
+    },
+    "show_toast": false,
+    "title": {
+      "translate": "advancements.civilizations.root.title"
+    }
+  },
+  "requirements": [
+    [
+      "joined"
+    ]
+  ]
+}

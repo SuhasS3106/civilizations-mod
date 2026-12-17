@@ -142,7 +142,7 @@ public final class ViewSync {
 		ViewPart.MapPart map = civ.mapTiles().capture(player.level().getServer().overworld(), village);
 		long day = civ.state().lastTick / Simulation.DAY_TICKS;
 		return RealmViews.build(village, ERA, civ.config(), civ.definitions().all(), seatIsBell(civ, village),
-			citizens, map, day, RailLines.of(civ.state(), village.id));
+			citizens, map, day, RailLines.of(civ.state(), village.id, civ.railSettings()));
 	}
 
 	private static boolean seatIsBell(CivServer civ, Village village) {

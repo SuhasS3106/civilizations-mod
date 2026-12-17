@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.JobStage;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import java.util.ArrayList;
@@ -129,6 +130,16 @@ public final class RealmPartCodec {
 			case ViewPart.LinesPart l -> {
 				buf.writeByte(LINES);
 				writeList(buf, l.lines(), RealmPartCodec::writeLine);
+				writeList(buf, l.stations(), (b, s) -> {
+					b.writeVarInt(s.villageId());
+					b.writeUtf(s.name());
+					b.writeInt(s.x());
+					b.writeInt(s.z());
+				});
+				buf.writeVarLong(l.terms().coinsPerBlock());
+				buf.writeVarInt(l.terms().maxRouteLength());
+				buf.writeVarLong(l.terms().wagonItems());
+				buf.writeVarInt(l.terms().coachSeats());
 			}
 		}
 	}
@@ -155,7 +166,9 @@ public final class RealmPartCodec {
 				readList(buf, b -> new ViewPart.Marker(b.readInt(), b.readInt(), b.readEnum(Job.class))));
 			case MAP -> new ViewPart.MapPart(buf.readVarInt(), buf.readInt(), buf.readInt(), buf.readVarInt(),
 				buf.readByteArray());
-			case LINES -> new ViewPart.LinesPart(readList(buf, RealmPartCodec::readLine));
+			case LINES -> new ViewPart.LinesPart(readList(buf, RealmPartCodec::readLine),
+				readList(buf, b -> new ViewPart.StationRow(b.readVarInt(), b.readUtf(), b.readInt(), b.readInt())),
+				new ViewPart.RailTerms(buf.readVarLong(), buf.readVarInt(), buf.readVarLong(), buf.readVarInt()));
 			default -> throw new IllegalArgumentException("Unknown realm part tag " + tag);
 		};
 	}
@@ -323,12 +336,15 @@ public final class RealmPartCodec {
 			b.writeVarInt(t.trainId());
 			b.writeEnum(t.phase());
 			b.writeVarLong(t.food());
-			writeList(b, List.copyOf(t.cargo().entrySet()), (c, e) -> {
-				c.writeUtf(e.getKey());
-				c.writeVarLong(e.getValue());
-			});
+			writeAmounts(b, t.cargo());
 			b.writeVarInt(t.passengers());
+			writeList(b, t.cars(), FriendlyByteBuf::writeEnum);
+			writeAmounts(b, t.orders());
 		});
+		buf.writeVarInt(r.fromVillageId());
+		buf.writeVarInt(r.toVillageId());
+		buf.writeDouble(r.longestTrain());
+		buf.writeVarInt(r.maxTrains());
 	}
 
 	private static ViewPart.LineRow readLine(FriendlyByteBuf buf) {
@@ -337,10 +353,24 @@ public final class RealmPartCodec {
 				int id = b.readVarInt();
 				TrainPhase phase = b.readEnum(TrainPhase.class);
 				long food = b.readVarLong();
-				Map<String, Long> cargo = new TreeMap<>();
-				readList(b, c -> Map.entry(c.readUtf(), c.readVarLong())).forEach(e -> cargo.put(e.getKey(), e.getValue()));
-				return new ViewPart.TrainRow(id, phase, food, cargo, b.readVarInt());
-			}));
+				Map<String, Long> cargo = readAmounts(b);
+				int passengers = b.readVarInt();
+				List<CarKind> cars = readList(b, c -> c.readEnum(CarKind.class));
+				return new ViewPart.TrainRow(id, phase, food, cargo, passengers, cars, readAmounts(b));
+			}), buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readVarInt());
+	}
+
+	private static void writeAmounts(FriendlyByteBuf buf, Map<String, Long> amounts) {
+		writeList(buf, List.copyOf(amounts.entrySet()), (c, e) -> {
+			c.writeUtf(e.getKey());
+			c.writeVarLong(e.getValue());
+		});
+	}
+
+	private static Map<String, Long> readAmounts(FriendlyByteBuf buf) {
+		Map<String, Long> amounts = new TreeMap<>();
+		readList(buf, c -> Map.entry(c.readUtf(), c.readVarLong())).forEach(e -> amounts.put(e.getKey(), e.getValue()));
+		return amounts;
 	}
 
 	public static <T> void writeList(FriendlyByteBuf buf, List<T> list, BiConsumer<FriendlyByteBuf, T> writer) {

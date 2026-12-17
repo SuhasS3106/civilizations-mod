@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
 import io.github.suhass3106.civilizations.sim.construction.JobStage;
 import java.util.Arrays;
@@ -88,14 +89,22 @@ public sealed interface ViewPart {
 			implements ViewPart {
 	}
 
-	record TrainRow(int trainId, TrainPhase phase, long food, Map<String, Long> cargo, int passengers) {
+	record TrainRow(int trainId, TrainPhase phase, long food, Map<String, Long> cargo, int passengers,
+			List<CarKind> cars, Map<String, Long> orders) {
 	}
 
 	record LineRow(int edgeId, String from, String to, EdgeStatus status, double builtDistance, double length,
-			long cost, List<TrainRow> trains) {
+			long cost, List<TrainRow> trains, int fromVillageId, int toVillageId, double longestTrain,
+			int maxTrains) {
 	}
 
-	record LinesPart(List<LineRow> lines) implements ViewPart {
+	record StationRow(int villageId, String name, int x, int z) {
+	}
+
+	record RailTerms(long coinsPerBlock, int maxRouteLength, long wagonItems, int coachSeats) {
+	}
+
+	record LinesPart(List<LineRow> lines, List<StationRow> stations, RailTerms terms) implements ViewPart {
 	}
 
 	record MapPart(int revision, int minX, int minZ, int size, byte[] colours) implements ViewPart {

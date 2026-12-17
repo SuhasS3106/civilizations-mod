@@ -10,10 +10,20 @@ import io.github.suhass3106.civilizations.sim.debug.DebugActions;
 import io.github.suhass3106.civilizations.sim.reputation.Crowning;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.List;
+import io.github.suhass3106.civilizations.CivilizationsMod;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.Identifier;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 
 public final class CrowningFlow {
+	public static final Identifier CROWNED_ADVANCEMENT =
+		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "crowned");
+
 	private CrowningFlow() {
 	}
 
@@ -31,6 +41,7 @@ public final class CrowningFlow {
 		civ.simulation().registerLegacy(village, LegacyScan.pieces(level, village, civ));
 		Homes.assign(village);
 		civ.markDirty();
+		playFanfare(player);
 		return Either.right("annexed " + village.name + " (" + village.citizens.size() + " citizens, "
 			+ village.buildings.size() + " buildings)");
 	}
@@ -56,7 +67,21 @@ public final class CrowningFlow {
 		civ.simulation().registerLegacy(village, LegacyScan.pieces(level, village, civ));
 		Homes.assign(village);
 		civ.markDirty();
+		playFanfare(player);
+		awardCrowned(player);
 		return Either.right("crowned ruler of " + village.name + " (" + village.citizens.size() + " citizens, "
 			+ village.buildings.size() + " buildings)");
+	}
+
+	private static void awardCrowned(ServerPlayer player) {
+		AdvancementHolder crowned = player.level().getServer().getAdvancements().get(CROWNED_ADVANCEMENT);
+		if (crowned != null) {
+			player.getAdvancements().award(crowned, "crowned");
+		}
+	}
+
+	private static void playFanfare(ServerPlayer player) {
+		player.connection.send(new ClientboundSoundPacket(Holder.direct(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE),
+			SoundSource.MASTER, player.getX(), player.getY(), player.getZ(), 1.0F, 1.0F, player.getRandom().nextLong()));
 	}
 }

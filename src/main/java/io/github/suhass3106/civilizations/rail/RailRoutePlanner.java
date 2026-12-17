@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import io.github.suhass3106.civilizations.sim.rail.plan.FitOutcome;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitResult;
 import io.github.suhass3106.civilizations.sim.rail.plan.RailSplineFitter;
 import io.github.suhass3106.civilizations.sim.rail.plan.RouteSearch;
@@ -85,10 +86,12 @@ public final class RailRoutePlanner {
 			}
 			List<Waypoint> path =
 				((SearchResult.Found) result).path();
-			return RailSplineFitter.fit(from.position(), from.outward(), to.position(), to.outward(), path, probe,
-					closed, cantileverMinLength)
-				.map(fit -> new Outcome(fit, null))
-				.orElseGet(() -> new Outcome(null, "no curve fits the route"));
+			FitOutcome fitted = RailSplineFitter.attempt(from.position(), from.outward(), to.position(),
+				to.outward(), path, probe, closed, cantileverMinLength);
+			return switch (fitted) {
+				case FitOutcome.Fitted f -> new Outcome(f.fit(), null);
+				case FitOutcome.Unfit u -> new Outcome(null, u.reason());
+			};
 		} catch (RuntimeException broken) {
 			LOGGER.warn("The rail planner failed", broken);
 			return new Outcome(null, "planner error");

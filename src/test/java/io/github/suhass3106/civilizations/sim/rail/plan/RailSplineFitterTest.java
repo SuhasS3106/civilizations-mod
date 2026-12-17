@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.rail.BridgeSpan;
 import io.github.suhass3106.civilizations.sim.rail.BridgeStyle;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
+import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.StationGeometry;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -49,14 +50,14 @@ class RailSplineFitterTest {
 	}
 
 	@Test
-	void gradeNeverPassesOneInTen() {
+	void gradeNeverPassesTheMaxGrade() {
 		FakeTerrain probe = FakeTerrain.withHeight((x, z) -> x >= 120 && x < 280 ? 124 : 64);
 		RailSpline spline = spline(fitOver(probe).orElseThrow());
 		for (int s = 0; s < spline.length() - 1; s++) {
 			Vec3d a = spline.sampleAt(s);
 			Vec3d b = spline.sampleAt(s + 1);
 			double run = Math.hypot(b.x() - a.x(), b.z() - a.z());
-			assertTrue(Math.abs(b.y() - a.y()) <= 0.10 * run + 1e-6);
+			assertTrue(Math.abs(b.y() - a.y()) <= RailSplineFitter.MAX_GRADE * run + 1e-6);
 		}
 	}
 
@@ -103,6 +104,66 @@ class RailSplineFitterTest {
 		Optional<FitResult> fit = RailSplineFitter.fit(START, CardinalDir.EAST, end, CardinalDir.EAST,
 			List.of(new Waypoint(24, 8, 64, false)), FakeTerrain.flat());
 		assertTrue(fit.isEmpty());
+	}
+
+	@Test
+	void impossibleBendSaysTheCurveIsTooTight() {
+		Vec3d end = new Vec3d(0.5, 64, 8.5);
+		FitOutcome outcome = RailSplineFitter.attempt(START, CardinalDir.EAST, end, CardinalDir.EAST,
+			List.of(new Waypoint(24, 8, 64, false)), FakeTerrain.flat(), Set.of(), 16);
+		assertEquals(RailSplineFitter.CURVE_TOO_TIGHT, ((FitOutcome.Unfit) outcome).reason());
+	}
+
+	@Test
+	void routeThatMustTurnAQuarterFits() {
+		Vec3d end = new Vec3d(200.5, 64, -200.5);
+		SearchResult result = RouteSearch.find(FakeTerrain.flat(), START, CardinalDir.EAST, end, CardinalDir.SOUTH,
+			Set.of(), LIMITS);
+		FitOutcome outcome = RailSplineFitter.attempt(START, CardinalDir.EAST, end, CardinalDir.SOUTH,
+			((Found) result).path(), FakeTerrain.flat(), Set.of(), 16);
+		assertTrue(outcome instanceof FitOutcome.Fitted, outcome.toString());
+	}
+
+	@Test
+	void routeThatTurnsBesideAnObstacleFits() {
+		Vec3d end = new Vec3d(200.5, 64, -200.5);
+		FakeTerrain probe = FakeTerrain.withOcean((x, z) -> x >= 32 && x < 400 && z > -150 && z < 100);
+		SearchResult result = RouteSearch.find(probe, START, CardinalDir.NORTH, end, CardinalDir.WEST, Set.of(),
+			LIMITS);
+		FitOutcome outcome = RailSplineFitter.attempt(START, CardinalDir.NORTH, end, CardinalDir.WEST,
+			((Found) result).path(), probe, Set.of(), 16);
+		assertTrue(outcome instanceof FitOutcome.Fitted, outcome.toString());
+	}
+
+	@Test
+	void failedFitKeepsTheCurveItTried() {
+		Vec3d end = new Vec3d(0.5, 64, 8.5);
+		FitOutcome outcome = RailSplineFitter.attempt(START, CardinalDir.EAST, end, CardinalDir.EAST,
+			List.of(new Waypoint(24, 8, 64, false)), FakeTerrain.flat(), Set.of(), 16);
+		List<CubicBezier3D> tried = ((FitOutcome.Unfit) outcome).tried();
+		assertEquals(START, tried.getFirst().p0());
+		assertEquals(end, tried.getLast().p3());
+	}
+
+	@Test
+	void shortSteepPathSaysItIsTooSteep() {
+		Vec3d end = new Vec3d(120.5, 104, 0.5);
+		List<Waypoint> straight = List.of(new Waypoint(24, 0, 64, false), new Waypoint(56, 0, 64, false),
+			new Waypoint(88, 0, 64, false), new Waypoint(104, 0, 64, false));
+		FitOutcome outcome = RailSplineFitter.attempt(START, CardinalDir.EAST, end, CardinalDir.WEST, straight,
+			FakeTerrain.flat(), Set.of(), 16);
+		String reason = ((FitOutcome.Unfit) outcome).reason();
+		assertTrue(reason.startsWith("too steep: climbs 40 blocks in 120 blocks of track, needs "), reason);
+	}
+
+	@Test
+	void oceanInsideABendSaysTheCurveCrossesOcean() {
+		List<Waypoint> corner = List.of(new Waypoint(24, 0, 64, false), new Waypoint(104, 0, 64, false),
+			new Waypoint(104, 80, 64, false));
+		FakeTerrain probe = FakeTerrain.withOcean((x, z) -> x >= 70 && x < 103 && z >= 2 && z < 40);
+		FitOutcome outcome = RailSplineFitter.attempt(START, CardinalDir.EAST, new Vec3d(104.5, 64, 168.5),
+			CardinalDir.NORTH, corner, probe, Set.of(), 16);
+		assertEquals(RailSplineFitter.CROSSES_OCEAN, ((FitOutcome.Unfit) outcome).reason());
 	}
 
 	private static FitResult fitTo(Vec3d end, TerrainProbe probe, Set<Long> closedForFit) {
@@ -183,7 +244,7 @@ class RailSplineFitterTest {
 
 	private static RailSpline shaped(List<Vec3d> points, Map<RailSplineFitter.Flat, RailSplineFitter.Fixed> fixed) {
 		return new RailSpline(RailSplineFitter.shape(points, fixed, CardinalDir.EAST, CardinalDir.WEST,
-			FakeTerrain.flat(), true).orElseThrow());
+			FakeTerrain.flat(), true).segments());
 	}
 
 	private static double sOf(RailSpline spline, double x) {

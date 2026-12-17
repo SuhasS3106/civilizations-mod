@@ -13,6 +13,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 public final class PlacementValidator {
 	public enum Invalid {
@@ -27,10 +28,28 @@ public final class PlacementValidator {
 		BUSY,
 		OTHER_VILLAGE,
 		RAIL_RESERVED,
-		STATION_BUSY
+		STATION_BUSY,
+		TRACKS_BLOCKED
+	}
+
+	public record Blocker(Building building, boolean site) {
 	}
 
 	private PlacementValidator() {
+	}
+
+	public static List<Blocker> throatBlockers(Village own, Collection<Village> allVillages, Set<Pos> throatColumns) {
+		Set<Pos> columns = columns(throatColumns);
+		List<Blocker> blockers = new ArrayList<>();
+		Stream.concat(Stream.of(own), allVillages.stream().filter(v -> v.id != own.id)).forEach(v -> {
+			v.buildings.stream()
+				.filter(b -> overlaps(columns, b.footprint()))
+				.forEach(b -> blockers.add(new Blocker(b, false)));
+			v.constructionQueue.stream()
+				.filter(j -> overlaps(columns, j.target.footprint()))
+				.forEach(j -> blockers.add(new Blocker(j.target, true)));
+		});
+		return blockers;
 	}
 
 	public static boolean requirementsMet(Village village, LevelDefinition level) {
@@ -123,24 +142,13 @@ public final class PlacementValidator {
 		if (columns.isEmpty()) {
 			return problems;
 		}
-		if (hasBuildingOverlap(own, allVillages, columns)) {
-			problems.add(Invalid.OVERLAPS_BUILDING);
+		if (!throatBlockers(own, allVillages, columns).isEmpty()) {
+			problems.add(Invalid.TRACKS_BLOCKED);
 		}
 		if (RailReservations.blocked(rail, columns, own.id, RailEdge.NONE)) {
 			problems.add(Invalid.RAIL_RESERVED);
 		}
 		return problems;
-	}
-
-	private static boolean hasBuildingOverlap(Village own, Collection<Village> allVillages, Set<Pos> columns) {
-		if (own.buildings.stream().anyMatch(b -> overlaps(columns, b.footprint()))
-				|| own.constructionQueue.stream().anyMatch(j -> overlaps(columns, j.target.footprint()))) {
-			return true;
-		}
-		return allVillages.stream()
-			.filter(v -> v.id != own.id)
-			.anyMatch(v -> v.buildings.stream().anyMatch(b -> overlaps(columns, b.footprint()))
-				|| v.constructionQueue.stream().anyMatch(j -> overlaps(columns, j.target.footprint())));
 	}
 
 	private static boolean containsCentre(Set<Pos> columns, int buffer, Pos centre) {

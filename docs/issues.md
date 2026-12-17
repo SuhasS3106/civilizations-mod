@@ -26,7 +26,8 @@
 - **Old dead ACTIVE edges:** Old saves with dead track from cancelled lines keep status `ACTIVE` and no owner. New cancellations set `EdgeStatus.ABANDONED`, and old dead edges are not migrated.
 - **Chunk index after cancel:** Closed in plan 5. `ChunkIndex.reindex` runs in `RailOrders.cancel`.
 - **Chunk index after planning:** Closed in plan 5. `ChunkIndex.reindex` runs in `RailOrders.planned`.
-- **Fitter in tight bays:** `RailSplineFitter` can return no curve when a route must turn sharply around an ocean bay. The edge then becomes `FAILED` with the reason "no curve fits the route". A smoothing step for the knots can fix this.
+- **Fitter in tight bays:** `RailSplineFitter` can return no curve when a route must turn sharply around an ocean bay. The edge then becomes `FAILED` with the reason "curve too tight" or "curve crosses ocean". A smoothing step for the knots can fix this.
+- **Steep climb between near stations:** The route search does not know the grade limit. When two stations are close and at very different heights, it finds a short path and the fitter fails with "too steep". A test of a climb mode in `RouteSearch` (a minimum path length, gentle turns, no path near itself) on 2026-12-16 did not work: the search found no path, or a tight loop that the fitter cut too short because `removeSharpest` deletes corners. A fix needs corners rounded with a fixed radius (fillets) in the fitter first, or a steeper grade limit, or a spiral with a bridge over the own track.
 - **Planner on one level:** The planner always reads the overworld. A node in another dimension is not supported.
 - **Noise probe threads:** `NoiseTerrainProbe` calls the chunk generator from a pool thread. Check that this is safe for all generator types, for example modded ones.
 
@@ -150,3 +151,9 @@ Status on 2026-12-16, branch `main`.
 - **Station platforms fit fewer cars.** A train must be shorter than the shortest platform edge of its line. Each car is 1.5 times longer, so a station takes fewer cars than before.
 - **Station structures not checked.** The station templates were made for 2.1-block-wide trains. A 3.2-block-wide train can clip the platform edges.
 - **Rail game tests overlap for longer.** The rail construction tests now wait 100 ticks instead of 60. When they run together with the route planner tests, `rail_route_planner_game_test_planning_edges_resume_on_start` and `second_line_from_same_node_plans` sometimes end as `FAILED`. Both pass alone. In the same runs, `built_window_is_stamped_in_aloaded_chunk_with_no_player_near` and `chest_gives_blocked_and_resume_works_after_it_is_gone` sometimes get a line blocked at a position outside their own area, and `straight_river_gets_acantilever_bridge` sometimes finds an item entity. The cause is probably that the larger rail work of one test reaches into the area of a test next to it. Fix: give each rail construction test its own batch, or more space between the tests.
+
+## Game test server crashes on start
+
+Status on 2026-12-17, branch `main`.
+
+- **Client mods load in game tests.** `build.gradle` adds every jar in `run/mods` to `runtimeOnly`. `runGameTest` also loads them. `xaerolib` (from `xaerominimap`) throws `Registry is not frozen yet!` in `serverStarting`, and the game test server stops before a test runs. Fix: add the `run/mods` jars only to the client run, not to the game test run.

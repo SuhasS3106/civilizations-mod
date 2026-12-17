@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.network.CivPayloads.PlacementVerdict;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.placement.EntranceSide;
 import io.github.suhass3106.civilizations.world.Positions;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
@@ -35,6 +36,7 @@ public final class GhostRenderer {
 	private static final float DASH = 0.5F;
 	private static final float BLOCK_GROUND_OFFSET = 0.015F;
 	private static final float GROUND_OFFSET = 1.025F;
+	private static final float BLOCKER_HEIGHT = 6.0F;
 
 	private static final float ARROW_START = 0.5F;
 	private static final float ARROW_TIP = 1.5F;
@@ -88,8 +90,39 @@ public final class GhostRenderer {
 			dashedRectangle(p, consumer, bounds, start.buffer());
 			box(p, consumer, entrance, entranceColour);
 			outward.ifPresent(side -> arrow(p, consumer, entrance, side, entranceColour));
+			verdict.ifPresent(v -> {
+				int trackColour = v.problems().contains("TRACKS_BLOCKED") ? LINE_RED : LINE_WHITE;
+				areas(p, consumer, v.trackBoxes(), origin, 0, trackColour);
+				areas(p, consumer, v.blockerBoxes(), origin, BLOCKER_HEIGHT, LINE_RED);
+			});
 		});
 		pose.popPose();
+	}
+
+	private static void areas(PoseStack.Pose pose, VertexConsumer consumer, List<BlockPos> corners, BlockPos origin,
+			float height, int colour) {
+		for (int i = 0; i + 1 < corners.size(); i += 2) {
+			BlockPos min = corners.get(i);
+			BlockPos max = corners.get(i + 1);
+			float x0 = min.getX() - origin.getX();
+			float z0 = min.getZ() - origin.getZ();
+			float x1 = max.getX() + 1 - origin.getX();
+			float z1 = max.getZ() + 1 - origin.getZ();
+			float y0 = min.getY() - origin.getY() + GROUND_OFFSET;
+			float y1 = y0 + height;
+			for (float y : height > 0 ? new float[] {y0, y1} : new float[] {y0}) {
+				line(pose, consumer, x0, y, z0, x1, y, z0, colour);
+				line(pose, consumer, x1, y, z0, x1, y, z1, colour);
+				line(pose, consumer, x1, y, z1, x0, y, z1, colour);
+				line(pose, consumer, x0, y, z1, x0, y, z0, colour);
+			}
+			if (height > 0) {
+				line(pose, consumer, x0, y0, z0, x0, y1, z0, colour);
+				line(pose, consumer, x1, y0, z0, x1, y1, z0, colour);
+				line(pose, consumer, x1, y0, z1, x1, y1, z1, colour);
+				line(pose, consumer, x0, y0, z1, x0, y1, z1, colour);
+			}
+		}
 	}
 
 	private static void blocks(PoseStack.Pose pose, VertexConsumer consumer, float[] vertices, int fill) {

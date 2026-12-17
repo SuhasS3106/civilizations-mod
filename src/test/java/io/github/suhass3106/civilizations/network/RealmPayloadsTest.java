@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.BuildingCountRequirement;
@@ -60,7 +61,11 @@ class RealmPayloadsTest {
 		return RealmViews.build(v, "medieval", SimConfig.defaults(), definitions, true,
 			List.of(new ViewPart.Marker(2, 3, Job.BUILDER)), map, 3, new ViewPart.LinesPart(List.of(
 				new ViewPart.LineRow(4, "Alpha", "Beta", EdgeStatus.ACTIVE, 200, 200, 450, List.of(new ViewPart.TrainRow(9,
-					TrainPhase.CRUISING, 12, java.util.Map.of("minecraft:oak_log", 5L), 2))))));
+					TrainPhase.CRUISING, 12, java.util.Map.of("minecraft:oak_log", 5L), 2,
+					List.of(CarKind.LOCOMOTIVE, CarKind.WAGON), java.util.Map.of("minecraft:wheat", 32L))),
+					1, 2, 40.5, 3)),
+				List.of(new ViewPart.StationRow(1, "Alpha", 10, -20)),
+				new ViewPart.RailTerms(2, 4096, 256, 8)));
 	}
 
 	@Test

@@ -62,6 +62,15 @@ public final class PlacementHud {
 			colour = RED;
 		}
 		graphics.text(font, status, X, Y + 2 * LINE_HEIGHT, colour);
+		if (verdict.isPresent() && !session.armed()) {
+			int line = 3;
+			for (String problem : verdict.get().problems()) {
+				if (problem.startsWith(PlacementPayloadHandler.BLOCKER_PREFIX)) {
+					graphics.text(font, problem(problem), X, Y + line * LINE_HEIGHT, RED);
+					line++;
+				}
+			}
+		}
 	}
 
 	private static Component name(PlacementStart start) {
@@ -72,6 +81,14 @@ public final class PlacementHud {
 	static Component problem(String problem) {
 		if (problem.startsWith(PlacementPayloadHandler.MESSAGE_PREFIX)) {
 			return Component.literal(problem.substring(PlacementPayloadHandler.MESSAGE_PREFIX.length()));
+		}
+		if (problem.startsWith(PlacementPayloadHandler.BLOCKER_PREFIX)) {
+			String[] parts = problem.substring(PlacementPayloadHandler.BLOCKER_PREFIX.length()).split("\\|");
+			String id = parts[0];
+			Component name = Component.translatable("civilizations.building." + id.substring(id.indexOf(':') + 1));
+			return Component.translatable(Boolean.parseBoolean(parts[2])
+				? "civilizations.placement.blocker_site" : "civilizations.placement.blocker",
+				name, parts[1], parts[3], parts[4]);
 		}
 		return Component.translatable("civilizations.invalid." + problem.toLowerCase(Locale.ROOT));
 	}

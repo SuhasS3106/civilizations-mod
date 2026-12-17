@@ -31,6 +31,7 @@ public final class ScaffoldingSupport {
 	private static final int MAX_COLUMN_RING = 4;
 	private static final double OCCUPANCY_SCAN_RADIUS = 8.0;
 	private static final int ESCAPE_RADIUS = 12;
+	private static final double TEARDOWN_HOLD_RADIUS = 8.0;
 	private static final int MAX_ESCAPE_NODES = 6000;
 	private static final int MAX_REGION_STANDS = 800;
 	private static final int ROOF_SCAN_ABOVE_TARGET = 4;
@@ -82,6 +83,22 @@ public final class ScaffoldingSupport {
 	public static boolean standsAboveBuilding(ServerLevel level, Village village, double reach, CitizenEntity body) {
 		return ScaffoldPlan.current(level.getGameTime(), village, reach)
 			.aboveBuilding(body.getBlockX(), body.getBlockZ(), body.getBlockY());
+	}
+
+	public static boolean standsAboveBuildingNear(ServerLevel level, Village village, double reach,
+			CitizenEntity body, Set<Pos> scaffolding) {
+		return standsAboveBuilding(level, village, reach, body) && near(body, scaffolding, TEARDOWN_HOLD_RADIUS);
+	}
+
+	private static boolean near(CitizenEntity body, Set<Pos> cells, double radius) {
+		for (Pos p : cells) {
+			double dx = body.getX() - (p.x() + 0.5);
+			double dz = body.getZ() - (p.z() + 0.5);
+			if (dx * dx + dz * dz <= radius * radius) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public static Set<Pos> occupiedColumns(ServerLevel level, Village village, CitizenEntity self) {

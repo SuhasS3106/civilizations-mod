@@ -42,6 +42,9 @@ public final class TrainDispatch {
 		}
 		double longest = longestTrain(network, main);
 		double length = cars.stream().mapToDouble(CarKind::length).sum();
+		if (longest <= 0) {
+			return new Refused("A station on this line has no finished platform yet");
+		}
 		if (length > longest) {
 			return new Refused(String.format(Locale.ROOT,
 				"The train is %.1f blocks long. The longest train that fits the stations is %.1f blocks",

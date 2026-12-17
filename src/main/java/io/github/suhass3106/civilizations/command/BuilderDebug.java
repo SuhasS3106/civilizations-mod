@@ -19,11 +19,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class BuilderDebug {
 	private static final int PERIOD_TICKS = 5;
+	private static final float TARGET_PARTICLE_SCALE = 1.5F;
 	private static final int[] COLOURS = {
 		0xE53935, 0x1E88E5, 0x43A047, 0xD81B60, 0x00ACC1, 0x8E24AA,
 		0xFFFFFF, 0x212121, 0xF48FB1, 0x6D4C41, 0x1A237E, 0x00796B
@@ -58,8 +61,31 @@ public final class BuilderDebug {
 				continue;
 			}
 			Villages.nearest(civ.state(), Positions.toPos(player.blockPosition()))
-				.ifPresent(village -> ServerPlayNetworking.send(player, snapshot(civ, village)));
+				.map(village -> snapshot(civ, village))
+				.ifPresent(payload -> {
+					ServerPlayNetworking.send(player, payload);
+					outlineTargets(player, payload);
+				});
 		}
+	}
+
+	private static void outlineTargets(ServerPlayer player, BuilderDebugPayload payload) {
+		ServerLevel level = player.level();
+		for (Marker marker : payload.builders()) {
+			marker.target().ifPresent(pos -> outline(level, player, pos, new DustParticleOptions(marker.colour(),
+				TARGET_PARTICLE_SCALE)));
+		}
+	}
+
+	private static void outline(ServerLevel level, ServerPlayer player, BlockPos pos, DustParticleOptions dust) {
+		for (int corner = 0; corner < 8; corner++) {
+			double x = pos.getX() + (corner & 1);
+			double y = pos.getY() + ((corner >> 1) & 1);
+			double z = pos.getZ() + ((corner >> 2) & 1);
+			level.sendParticles(player, dust, true, true, x, y, z, 1, 0, 0, 0, 0);
+		}
+		level.sendParticles(player, dust, true, true, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+			1, 0, 0, 0, 0);
 	}
 
 	private static BuilderDebugPayload snapshot(CivServer civ, Village village) {

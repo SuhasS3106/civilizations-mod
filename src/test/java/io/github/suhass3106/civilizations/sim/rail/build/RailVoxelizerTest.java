@@ -101,16 +101,33 @@ class RailVoxelizerTest {
 	void bridgeHasAPierEvery12Blocks() {
 		Map<Pos, String> placed = placed(stamp(alongX(64.0), FakeRailTerrain.flat(54)).items());
 		List<Integer> pierXs = placed.entrySet().stream()
-			.filter(e -> e.getKey().y() == 54 && e.getValue().equals(RailVoxelizer.BRICKS))
+			.filter(e -> e.getKey().y() == 54 && BridgePier.PIER_BLOCKS.contains(e.getValue()))
 			.map(e -> e.getKey().x())
 			.distinct()
 			.sorted()
 			.toList();
 		assertFalse(pierXs.isEmpty());
 		for (int x : pierXs) {
-			assertEquals(0, Math.floorMod(x + 40, RailVoxelizer.PIER_EVERY));
+			int phase = Math.floorMod(x + 40, BridgePier.EVERY);
+			assertTrue(Math.min(phase, BridgePier.EVERY - phase) <= 2, "pier at x " + x);
 		}
 		assertTrue(placed.containsValue(RailVoxelizer.WALL));
+		assertTrue(placed.containsValue(BridgePier.ARCH_SLAB));
+	}
+
+	@Test
+	void pierCoversTheFullDeckWidth() {
+		Map<Pos, String> placed = placed(stamp(alongX(64.0), FakeRailTerrain.flat(54)).items());
+		int pierX = placed.keySet().stream()
+			.filter(p -> p.y() == 54 && Math.floorMod(p.x() + 40, BridgePier.EVERY) == 0)
+			.mapToInt(Pos::x)
+			.findFirst()
+			.orElseThrow();
+		long width = placed.entrySet().stream()
+			.filter(e -> e.getKey().x() == pierX && e.getKey().y() == 54
+				&& BridgePier.PIER_BLOCKS.contains(e.getValue()))
+			.count();
+		assertEquals(7, width);
 	}
 
 	@Test
@@ -119,16 +136,16 @@ class RailVoxelizerTest {
 		assertEquals(Optional.empty(), result.blockedAt());
 		Map<Pos, String> placed = placed(result.items());
 		int pierX = placed.keySet().stream()
-			.filter(p -> p.y() == 62 && placed.get(p).equals(RailVoxelizer.BRICKS) && p.z() == 8)
+			.filter(p -> p.y() == 62 && p.z() == 8 && Math.floorMod(p.x() + 40, BridgePier.EVERY) == 0)
 			.mapToInt(Pos::x)
 			.findFirst()
 			.orElseThrow();
 		long pierBlocks = placed.entrySet().stream()
 			.filter(e -> e.getKey().x() == pierX && e.getKey().z() == 8 && e.getKey().y() <= 62
-				&& e.getValue().equals(RailVoxelizer.BRICKS))
+				&& BridgePier.PIER_BLOCKS.contains(e.getValue()))
 			.count();
 		assertEquals(SETTINGS.maxPierHeight(), pierBlocks);
-		assertTrue(placed.containsValue(RailVoxelizer.ARCH));
+		assertTrue(placed.containsValue(BridgePier.ARCH_SLAB));
 	}
 
 	@Test
@@ -217,6 +234,18 @@ class RailVoxelizerTest {
 		VoxelResult result = stamp(alongX(64.0), terrain);
 		assertEquals(Optional.of(chest), result.blockedAt());
 		assertTrue(result.items().isEmpty());
+	}
+
+	@Test
+	void keptBlocksDoNotBlockAndAreNotTouched() {
+		FakeRailTerrain terrain = FakeRailTerrain.flat(64);
+		Pos sleeper = new Pos(5, 63, 8);
+		terrain.blocks.put(sleeper, "minecraft:chest[facing=north]");
+		VoxelResult result = RailVoxelizer.stamp(alongX(64.0), ORIGIN, 0, 200, terrain, SETTINGS,
+			pos -> pos.x() >= 0 && pos.x() < 10);
+		assertEquals(Optional.empty(), result.blockedAt());
+		assertTrue(result.items().stream().noneMatch(i -> i.pos().x() >= 0 && i.pos().x() < 10));
+		assertFalse(result.items().isEmpty());
 	}
 
 	@Test

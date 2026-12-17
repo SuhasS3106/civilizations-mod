@@ -17,6 +17,8 @@ import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.LabelComponent;
+import io.wispforest.owo.ui.component.TextBoxComponent;
+import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
@@ -252,6 +254,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		if (view.isEmpty() || body == null) {
 			return;
 		}
+		boolean typing = typing();
 		body.clearChildren();
 		RealmView v = view.get();
 		int content = bodyHeight() - BODY_CHROME;
@@ -261,8 +264,17 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 			case BUILD -> BuildSection.build(v, content, this::onClose, this::refill);
 			case TREASURY -> TreasurySection.build(v, content);
 			case APPROVAL -> ApprovalSection.build(v, content);
-			case RAIL -> RailSection.build(v, content);
+			case RAIL -> RailSection.build(v, content, this::refill);
 		});
+		if (typing && current == Section.BUILD) {
+			BuildSection.searchBox().ifPresent(box ->
+				uiAdapter.rootComponent.focusHandler().focus(box, UIComponent.FocusSource.MOUSE_CLICK));
+		}
+	}
+
+	private boolean typing() {
+		return uiAdapter != null && uiAdapter.rootComponent.focusHandler() != null
+			&& uiAdapter.rootComponent.focusHandler().focused() instanceof TextBoxComponent;
 	}
 
 	private boolean affectsCurrent(ViewPart part) {
@@ -274,7 +286,8 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 			case BUILD -> part instanceof ViewPart.BuildPart;
 			case TREASURY -> part instanceof ViewPart.TreasuryPart;
 			case APPROVAL -> part instanceof ViewPart.ApprovalPart;
-			case RAIL -> part instanceof ViewPart.LinesPart || part instanceof ViewPart.Header;
+			case RAIL -> part instanceof ViewPart.LinesPart || part instanceof ViewPart.Header
+				|| part instanceof ViewPart.TreasuryPart;
 		};
 	}
 
@@ -285,7 +298,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (CivKeys.ROYAL.matches(event)) {
+		if (CivKeys.ROYAL.matches(event) && !typing()) {
 			onClose();
 			return true;
 		}
@@ -298,6 +311,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		mapTerrain.close();
 		MapSpriteRegistry.clearCache();
 		BuildSection.disarm();
+		RailSection.reset();
 		ClientRealm.get().closeScreen();
 	}
 }

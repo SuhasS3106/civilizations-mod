@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.network.CivPayloads.PlacementQuery;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementStart;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementVerdict;
 import io.github.suhass3106.civilizations.network.CivPayloads.TemplateBlock;
+import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Villages;
@@ -33,6 +34,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public final class PlacementPayloadHandler {
 	public static final String MESSAGE_PREFIX = "MESSAGE:";
+	public static final String BLOCKER_PREFIX = "BLOCKER:";
+	private static final int MAX_BLOCKERS = 3;
 	public static final long MIN_TICKS_BETWEEN_QUERIES = 2;
 
 	private static final Map<UUID, Long> LAST_QUERY = new ConcurrentHashMap<>();
@@ -65,7 +68,18 @@ public final class PlacementPayloadHandler {
 		for (Invalid problem : result.problems()) {
 			problems.add(problem.name());
 		}
-		return Optional.of(new PlacementVerdict(query.origin(), query.rotation(), problems, result.overlapped().size()));
+		List<BlockPos> blockerBoxes = new ArrayList<>();
+		result.trackBlockers().stream().limit(MAX_BLOCKERS).forEach(blocker -> {
+			Building b = blocker.building();
+			List<Pos> corners = PlacementService.corners(b.footprint());
+			problems.add(BLOCKER_PREFIX + b.definitionId() + "|" + b.id() + "|" + blocker.site() + "|"
+				+ corners.get(0).x() + "|" + corners.get(0).z());
+			corners.forEach(c -> blockerBoxes.add(new BlockPos(c.x(), b.origin().y(), c.z())));
+		});
+		int y = query.origin().getY();
+		List<BlockPos> trackBoxes = result.trackBoxes().stream().map(p -> new BlockPos(p.x(), y, p.z())).toList();
+		return Optional.of(new PlacementVerdict(query.origin(), query.rotation(), problems, result.overlapped().size(),
+			trackBoxes, blockerBoxes));
 	}
 
 	public static PlacementEnd confirm(ServerPlayer player, PlacementConfirm confirm) {

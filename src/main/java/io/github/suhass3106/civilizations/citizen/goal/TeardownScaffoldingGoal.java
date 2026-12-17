@@ -146,7 +146,8 @@ public final class TeardownScaffoldingGoal extends Goal {
 	private boolean waitOrDescendElevatedBuilders(ServerLevel level, CivServer civ, Village village,
 			Set<Pos> retired) {
 		double reach = civ.builderReach();
-		if (isElevated(level, body, retired) || ScaffoldingSupport.standsAboveBuilding(level, village, reach, body)) {
+		if (isElevated(level, body, retired)
+				|| ScaffoldingSupport.standsAboveBuildingNear(level, village, reach, body, retired)) {
 			if (selfDescendTicks < MAX_SELF_DESCEND_TICKS) {
 				selfDescendTicks++;
 				if (body.getNavigation().isDone()) {
@@ -172,10 +173,8 @@ public final class TeardownScaffoldingGoal extends Goal {
 			if (maybeBuilder.isEmpty() || maybeBuilder.get() == body) {
 				continue;
 			}
-			if (ScaffoldingSupport.standsAboveBuilding(level, village, reach, maybeBuilder.get())) {
-				return true;
-			}
-			if (isElevated(level, maybeBuilder.get(), retired)) {
+			if (ScaffoldingSupport.standsAboveBuildingNear(level, village, reach, maybeBuilder.get(), retired)
+					|| isElevated(level, maybeBuilder.get(), retired)) {
 				otherElevated = true;
 				break;
 			}

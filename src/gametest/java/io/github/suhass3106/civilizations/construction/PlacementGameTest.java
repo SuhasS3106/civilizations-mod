@@ -281,7 +281,9 @@ public final class PlacementGameTest {
 			Building blocking = new Building(village.newId(), Building.HOUSE, 1, throatSpot, 0, Set.of(throatSpot), false, 2, 0);
 			village.buildings.add(blocking);
 			context.assertTrue(problems(PlacementService.evaluate(player, StationPorts.STATION, 1, origin, 0, false))
-				.contains(Invalid.OVERLAPS_BUILDING), "throat over building refused");
+				.contains(Invalid.TRACKS_BLOCKED), "throat over building refused");
+			context.assertTrue(PlacementService.evaluate(player, StationPorts.STATION, 1, origin, 0, false).right()
+				.orElseThrow().trackBlockers().size() == 1, "throat blocker is named");
 			context.assertTrue(PlacementService.confirm(player, StationPorts.STATION, 1, origin, 0, true).left().isPresent(),
 				"confirm refuses throat overlap even with demolishConfirmed");
 

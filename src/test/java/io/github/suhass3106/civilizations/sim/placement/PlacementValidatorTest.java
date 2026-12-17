@@ -209,7 +209,8 @@ class PlacementValidatorTest {
 		rail.nodes.add(other);
 		rail.reservedByNode.put(other.id(), Set.of(new Pos(50, 0, 10)));
 		assertTrue(PlacementValidator.validateThroat(v, List.of(v), rail, Set.of(new Pos(31, 0, 11)))
-			.contains(PlacementValidator.Invalid.OVERLAPS_BUILDING));
+			.contains(PlacementValidator.Invalid.TRACKS_BLOCKED));
+		assertEquals(1, PlacementValidator.throatBlockers(v, List.of(v), Set.of(new Pos(31, 0, 11))).size());
 		assertTrue(PlacementValidator.validateThroat(v, List.of(v), rail, Set.of(new Pos(50, 0, 10)))
 			.contains(PlacementValidator.Invalid.RAIL_RESERVED));
 		assertTrue(PlacementValidator.validateThroat(v, List.of(v), rail, Set.of(new Pos(80, 0, 80))).isEmpty());

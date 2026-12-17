@@ -43,6 +43,7 @@ public final class BuilderDispatchGameTest {
 	private static final int OFFSET_TWO_BUILDERS = 3000;
 	private static final int OFFSET_DOORWAY = 3200;
 	private static final int OFFSET_DOOR = 3400;
+	private static final int OFFSET_SEAL = 3600;
 	private static final int HOUSE_MIN = 6;
 	private static final int HOUSE_MAX = 12;
 	private static final int HOUSE_DOOR_X = 9;
@@ -305,6 +306,46 @@ public final class BuilderDispatchGameTest {
 				second.ifPresent(other -> context.assertTrue(Math.abs(other.getY() - floorY) < 1.5,
 					"second builder back on ground: " + other.blockPosition().subtract(fixture.base)));
 				second.ifPresent(Entity::discard);
+				finish(fixture, body, player);
+			});
+		});
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 1200)
+	public void blockThatWouldSealABuilderInIsPlacedLastAfterItLeaves(GameTestHelper context) {
+		Fixture fixture = new Fixture(context, OFFSET_SEAL);
+		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
+			Village village = fixture.ruled(9153);
+			ServerPlayer player = fixture.player();
+			buildHouseShell(fixture, village, false);
+			fixture.level.setBlock(fixture.at(HOUSE_DOOR_X, 0, HOUSE_MAX), Blocks.STONE.defaultBlockState(), 2);
+			fixture.level.setBlock(fixture.at(HOUSE_DOOR_X, 1, HOUSE_MAX), Blocks.STONE.defaultBlockState(), 2);
+			BlockPos gap = fixture.at(HOUSE_DOOR_X, 4, HOUSE_DOOR_X);
+			for (int x = HOUSE_MIN; x <= HOUSE_MAX; x++) {
+				for (int z = HOUSE_MIN; z <= HOUSE_MAX; z++) {
+					BlockPos roof = fixture.at(x, 4, z);
+					if (!roof.equals(gap)) {
+						fixture.level.setBlock(roof, Blocks.STONE.defaultBlockState(), 2);
+					}
+				}
+			}
+			CitizenEntity body = builder(fixture, village, fixture.at(HOUSE_DOOR_X, 0, HOUSE_DOOR_X));
+			body.setNoAi(true);
+			BlockPos elsewhere = fixture.at(2, 0, 2);
+			village.backlog.add(place(gap, STONE));
+			village.backlog.add(place(elsewhere, STONE));
+			boolean[] sealedFirst = {false};
+			context.succeedWhen(() -> {
+				if (fixture.level.getBlockState(gap).is(Blocks.STONE) && !fixture.level.getBlockState(elsewhere).is(Blocks.STONE)) {
+					sealedFirst[0] = true;
+				}
+				context.assertFalse(sealedFirst[0], "the sealing block was placed before the other work");
+				context.assertTrue(village.backlog.isEmpty(), "backlog applied: " + village.backlog.size());
+				context.assertTrue(fixture.level.getBlockState(gap).is(Blocks.STONE), "roof gap closed");
+				BlockPos where = body.blockPosition().subtract(fixture.base);
+				boolean inside = where.getX() >= HOUSE_MIN && where.getX() <= HOUSE_MAX
+					&& where.getZ() >= HOUSE_MIN && where.getZ() <= HOUSE_MAX;
+				context.assertFalse(inside, "builder left the house before it was sealed: " + where);
 				finish(fixture, body, player);
 			});
 		});

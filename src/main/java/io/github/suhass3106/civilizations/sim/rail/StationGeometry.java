@@ -71,7 +71,7 @@ public final class StationGeometry {
 		return min;
 	}
 
-	private static double radius(Vec3d p0, Vec3d p1, Vec3d p2) {
+	public static double radius(Vec3d p0, Vec3d p1, Vec3d p2) {
 		Vec3d a = p1.subtract(p0);
 		Vec3d b = p2.subtract(p1);
 		Vec3d c = p2.subtract(p0);

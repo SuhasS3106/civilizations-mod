@@ -11,13 +11,19 @@ import io.github.suhass3106.civilizations.ui.view.Meters;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.wispforest.owo.ui.component.ButtonComponent;
+import io.github.suhass3106.civilizations.ui.view.BuildingSearch;
 import io.wispforest.owo.ui.component.ItemComponent;
+import io.wispforest.owo.ui.component.LabelComponent;
+import io.wispforest.owo.ui.component.TextBoxComponent;
+import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.Sizing;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -33,14 +39,24 @@ public final class BuildSection {
 
 	private static final Set<Integer> ARMED = new HashSet<>();
 	private static final int ABOVE_LIST = 22;
+	private static final int ID_WIDTH = 30;
+	private static final int NAME_WIDTH = 100;
+	private static final int LEVEL_WIDTH = 41;
+	private static final int MAX_QUERY = 40;
+	private static final int SEARCH_HEIGHT = 24;
 
 	private static Page page = Page.CATALOGUE;
+	private static String query = "";
+	private static TextBoxComponent search;
+	private static LabelComponent shownCount;
 
 	private BuildSection() {
 	}
 
 	public static void disarm() {
 		ARMED.clear();
+		search = null;
+		shownCount = null;
 	}
 
 	public static void showCatalogue() {
@@ -53,12 +69,16 @@ public final class BuildSection {
 		FlowLayout root = Sections.column(4);
 		root.child(pages(theme, part.growth(), refresh));
 		FlowLayout list = Sections.column(page == Page.BUILDINGS ? 0 : 3);
+		int above = ABOVE_LIST;
 		switch (page) {
 			case CATALOGUE -> part.catalogue().forEach(entry -> list.child(catalogue(theme, entry, closeScreen)));
 			case QUEUE -> queue(theme, part, list);
-			case BUILDINGS -> buildings(theme, part.buildings(), list, refresh);
+			case BUILDINGS -> {
+				buildings(theme, part.buildings(), root, list, refresh);
+				above += SEARCH_HEIGHT;
+			}
 		}
-		root.child(Sections.scroll(height - ABOVE_LIST, list));
+		root.child(Sections.scroll(height - above, list));
 		return root;
 	}
 
@@ -173,18 +193,54 @@ public final class BuildSection {
 		return card;
 	}
 
-	private static void buildings(Theme theme, List<ViewPart.BuildingRow> buildings, FlowLayout list,
-			Runnable refresh) {
+	public static Optional<TextBoxComponent> searchBox() {
+		return page == Page.BUILDINGS ? Optional.ofNullable(search) : Optional.empty();
+	}
+
+	private static void buildings(Theme theme, List<ViewPart.BuildingRow> buildings, FlowLayout root,
+			FlowLayout list, Runnable refresh) {
+		FlowLayout rows = Sections.column(0);
+		FlowLayout bar = Sections.fixedRow(Sections.ROW_WIDTH, 20, 4);
+		bar.child(Sections.text(theme, "head", "civilizations.build.search"));
+		search = UIComponents.textBox(Sizing.fixed(160), query);
+		search.setMaxLength(MAX_QUERY);
+		search.onChanged().subscribe(text -> {
+			query = text;
+			fillBuildings(theme, buildings, rows, refresh);
+		});
+		bar.child(search);
+		LabelComponent count = Sections.cellRight(theme, "ink_muted", Component.empty(), 110);
+		bar.child(count);
+		root.child(bar);
 		FlowLayout headings = Sections.fixedRow(Sections.ROW_WIDTH, 12, 0);
 		headings.padding(Insets.left(22));
+		headings.child(Sections.cell(theme, "head", Component.translatable("civilizations.build.column.id"), ID_WIDTH));
 		headings.child(Sections.cell(theme, "head",
-			Component.translatable("civilizations.build.column.building"), 125));
+			Component.translatable("civilizations.build.column.building"), NAME_WIDTH));
 		headings.child(Sections.cell(theme, "head",
-			Component.translatable("civilizations.build.column.level"), 46));
+			Component.translatable("civilizations.build.column.level"), LEVEL_WIDTH));
 		list.child(headings);
 		list.child(Sections.rule(theme, Sections.ROW_WIDTH));
-		for (int i = 0; i < buildings.size(); i++) {
-			list.child(building(theme, buildings.get(i), i, refresh));
+		list.child(rows);
+		shownCount = count;
+		fillBuildings(theme, buildings, rows, refresh);
+	}
+
+	private static void fillBuildings(Theme theme, List<ViewPart.BuildingRow> buildings, FlowLayout rows,
+			Runnable refresh) {
+		rows.clearChildren();
+		List<ViewPart.BuildingRow> shown = buildings.stream()
+			.filter(b -> BuildingSearch.matches(b, Sections.buildingName(b.definitionId()).getString(), query))
+			.toList();
+		for (int i = 0; i < shown.size(); i++) {
+			rows.child(building(theme, shown.get(i), i, refresh));
+		}
+		if (shown.isEmpty()) {
+			rows.child(Sections.text(theme, "ink_muted", "civilizations.build.search_none", query));
+		}
+		if (shownCount != null) {
+			shownCount.text(Component.translatable("civilizations.build.search_count", shown.size(),
+				buildings.size()));
 		}
 	}
 
@@ -193,8 +249,9 @@ public final class BuildSection {
 		ItemComponent icon = Sections.icon(Sections.buildingItem(building.definitionId()), 16);
 		icon.margins(Insets.right(3));
 		row.child(icon);
-		row.child(Sections.cell(theme, "ink", Sections.buildingName(building.definitionId()), 125));
-		row.child(Sections.cell(theme, "ink", Component.literal(String.valueOf(building.level())), 46));
+		row.child(Sections.cell(theme, "ink_muted", Component.literal("#" + building.id()), ID_WIDTH));
+		row.child(Sections.cell(theme, "ink", Sections.buildingName(building.definitionId()), NAME_WIDTH));
+		row.child(Sections.cell(theme, "ink", Component.literal(String.valueOf(building.level())), LEVEL_WIDTH));
 		ButtonComponent upgrade = Sections.button(Component.translatable("civilizations.build.upgrade"), 64, 19,
 			() -> ClientPlayNetworking.send(new UpgradeRequest(building.id())));
 		upgrade.active(building.upgradable());

@@ -12,18 +12,22 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 
 public final class RailSplineFitter {
-	public static final double MAX_GRADE = 0.10;
+	public static final double MAX_GRADE = 0.15;
 	public static final double MIN_RADIUS = 24;
 	public static final double MAX_GRADE_CHANGE_PER_BLOCK = 0.0025;
 	public static final double LEAD_OUT = 16;
 	public static final double CUT_WEIGHT = 2.0;
 	public static final double FILL_WEIGHT = 1.0;
+	public static final String CURVE_TOO_TIGHT = "curve too tight";
+	public static final String CROSSES_OCEAN = "curve crosses ocean";
+	public static final String BRIDGE_HEIGHTS = "bridge heights do not meet";
 
 	private static final double[] TOLERANCES = {8, 4, 0};
 	private static final double[] GRADE_SCALES = {1.0, 0.85, 0.7, 0.55, 0.4};
@@ -55,6 +59,20 @@ public final class RailSplineFitter {
 	record Fixed(Vec3d direction, double flatY, double slopeY, boolean runStart) {
 	}
 
+	record Shaped(List<CubicBezier3D> segments, String failure, List<CubicBezier3D> tried) {
+		static Shaped failed(String reason, List<CubicBezier3D> tried) {
+			return new Shaped(null, reason, tried);
+		}
+
+		Shaped triedAs(List<CubicBezier3D> other) {
+			return new Shaped(segments, failure, other);
+		}
+
+		boolean fits() {
+			return segments != null;
+		}
+	}
+
 	public static Optional<FitResult> fit(Vec3d start, CardinalDir startOut, Vec3d end, CardinalDir endOut,
 		List<Waypoint> path, TerrainProbe probe) {
 		return fit(start, startOut, end, endOut, path, probe, Set.of(), DEFAULT_CANTILEVER_MIN_LENGTH);
@@ -62,36 +80,51 @@ public final class RailSplineFitter {
 
 	public static Optional<FitResult> fit(Vec3d start, CardinalDir startOut, Vec3d end, CardinalDir endOut,
 		List<Waypoint> path, TerrainProbe probe, Set<Long> closedCells, int cantileverMinLength) {
-		Optional<List<CubicBezier3D>> pass1 = fitPoints(basePoints(start, startOut, end, endOut, path), Map.of(),
-			startOut, endOut, probe, false);
-		if (pass1.isEmpty()) {
-			return Optional.empty();
+		return attempt(start, startOut, end, endOut, path, probe, closedCells, cantileverMinLength).fitIfAny();
+	}
+
+	public static FitOutcome attempt(Vec3d start, CardinalDir startOut, Vec3d end, CardinalDir endOut,
+		List<Waypoint> path, TerrainProbe probe, Set<Long> closedCells, int cantileverMinLength) {
+		Shaped pass1 = fitPoints(basePoints(start, startOut, end, endOut, path), Map.of(), startOut, endOut, probe,
+			false);
+		if (!pass1.fits()) {
+			return new FitOutcome.Unfit(pass1.failure(), pass1.tried());
 		}
-		RailSpline spline = new RailSpline(pass1.get());
+		RailSpline spline = new RailSpline(pass1.segments());
 		List<LockedRun> runs = new ArrayList<>(BridgeRuns.resolve(BridgeRuns.stretches(spline, probe).stream()
 			.flatMap(s -> BridgeRuns.align(s, spline, probe, closedCells, startOut, endOut).stream())
 			.toList()));
 		for (int drops = 0; drops <= MAX_RUN_DROPS && !runs.isEmpty(); drops++) {
-			Optional<List<CubicBezier3D>> pass2 = fitPoints(pass2Points(start, startOut, end, endOut, spline, probe,
-				runs), fixedPoints(runs), startOut, endOut, probe, true);
-			if (pass2.isPresent()) {
-				return Optional.of(measure(pass2.get(), probe, runs, cantileverMinLength));
+			Shaped pass2 = fitPoints(pass2Points(start, startOut, end, endOut, spline, probe, runs), fixedPoints(runs),
+				startOut, endOut, probe, true);
+			if (pass2.fits()) {
+				return new FitOutcome.Fitted(measure(pass2.segments(), probe, runs, cantileverMinLength));
 			}
 			runs.remove(runs.stream().min(Comparator.comparingDouble(LockedRun::length)).orElseThrow());
 		}
-		return Optional.of(measure(pass1.get(), probe, List.of(), cantileverMinLength));
+		return new FitOutcome.Fitted(measure(pass1.segments(), probe, List.of(), cantileverMinLength));
 	}
 
-	private static Optional<List<CubicBezier3D>> fitPoints(List<Vec3d> base, Map<Flat, Fixed> fixed,
-		CardinalDir startOut, CardinalDir endOut, TerrainProbe probe, boolean riverBlocksChords) {
+	public static double trackToClimb(double rise) {
+		return rise / MAX_GRADE + MAX_GRADE / MAX_GRADE_CHANGE_PER_BLOCK + 2 * LEAD_OUT;
+	}
+
+	private static Shaped fitPoints(List<Vec3d> base, Map<Flat, Fixed> fixed, CardinalDir startOut,
+		CardinalDir endOut, TerrainProbe probe, boolean riverBlocksChords) {
+		Shaped last = Shaped.failed(CURVE_TOO_TIGHT, List.of());
+		List<CubicBezier3D> firstTry = null;
 		for (double tolerance : TOLERANCES) {
 			List<Vec3d> points = simplify(base, tolerance, probe, fixed, riverBlocksChords);
-			Optional<List<CubicBezier3D>> segments = shape(points, fixed, startOut, endOut, probe, riverBlocksChords);
-			if (segments.isPresent() && !crossesOcean(new RailSpline(segments.get()), probe)) {
-				return segments;
+			Shaped shaped = shape(points, fixed, startOut, endOut, probe, riverBlocksChords);
+			if (shaped.fits() && !crossesOcean(new RailSpline(shaped.segments()), probe)) {
+				return shaped;
+			}
+			last = shaped.fits() ? Shaped.failed(CROSSES_OCEAN, shaped.segments()) : shaped;
+			if (firstTry == null) {
+				firstTry = last.tried();
 			}
 		}
-		return Optional.empty();
+		return last.triedAs(firstTry);
 	}
 
 	private static List<Vec3d> pass2Points(Vec3d start, CardinalDir startOut, Vec3d end, CardinalDir endOut,
@@ -213,32 +246,57 @@ public final class RailSplineFitter {
 		return true;
 	}
 
-	static Optional<List<CubicBezier3D>> shape(List<Vec3d> original, Map<Flat, Fixed> fixed, CardinalDir startOut,
-		CardinalDir endOut, TerrainProbe probe, boolean riverBlocksChords) {
+	static Shaped shape(List<Vec3d> original, Map<Flat, Fixed> fixed, CardinalDir startOut, CardinalDir endOut,
+		TerrainProbe probe, boolean riverBlocksChords) {
 		List<Vec3d> points = new ArrayList<>(original);
+		List<CubicBezier3D> firstTry = null;
 		for (int attempt = 0; attempt < RADIUS_TRIES; attempt++) {
 			boolean tooSharp = false;
+			RailSpline spline = null;
 			for (double scale : GRADE_SCALES) {
 				double[] heights = heights(points, scale, fixed);
 				if (heights == null) {
-					return Optional.empty();
+					List<CubicBezier3D> ground = firstTry != null ? firstTry
+						: segments(points, startOut, endOut, runStarts(points, fixed));
+					return Shaped.failed(fixed.isEmpty() ? tooSteep(points, flatLength(points)) : BRIDGE_HEIGHTS,
+						ground);
 				}
 				List<CubicBezier3D> segments = segments(withHeights(points, heights), startOut, endOut,
 					runStarts(points, fixed));
-				RailSpline spline = new RailSpline(segments);
+				if (firstTry == null) {
+					firstTry = segments;
+				}
+				spline = new RailSpline(segments);
 				if (StationGeometry.minRadius(spline, RADIUS_STEP) < MIN_RADIUS) {
 					tooSharp = true;
 					break;
 				}
 				if (gradesAreGentle(spline)) {
-					return Optional.of(segments);
+					return new Shaped(segments, null, segments);
 				}
 			}
-			if (!tooSharp || !removeSharpest(points, probe, fixed, riverBlocksChords)) {
-				return Optional.empty();
+			if (!tooSharp) {
+				return Shaped.failed(tooSteep(points, spline.length()), firstTry);
+			}
+			if (!removeSharpest(points, probe, fixed, riverBlocksChords)) {
+				return Shaped.failed(CURVE_TOO_TIGHT, firstTry);
 			}
 		}
-		return Optional.empty();
+		return Shaped.failed(CURVE_TOO_TIGHT, firstTry);
+	}
+
+	private static String tooSteep(List<Vec3d> points, double length) {
+		double rise = Math.abs(points.getLast().y() - points.getFirst().y());
+		return String.format(Locale.ROOT, "too steep: climbs %d blocks in %d blocks of track, needs %d",
+			Math.round(rise), Math.round(length), Math.round(trackToClimb(rise)));
+	}
+
+	private static double flatLength(List<Vec3d> points) {
+		double total = 0;
+		for (int i = 1; i < points.size(); i++) {
+			total += Math.hypot(points.get(i).x() - points.get(i - 1).x(), points.get(i).z() - points.get(i - 1).z());
+		}
+		return total;
 	}
 
 	private static List<Integer> runStarts(List<Vec3d> points, Map<Flat, Fixed> fixed) {

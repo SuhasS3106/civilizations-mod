@@ -1,0 +1,25 @@
+{
+  "parent": "civilizations:root",
+  "criteria": {
+    "crowned": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.civilizations.crowned.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "civilizations:crown"
+    },
+    "title": {
+      "translate": "advancements.civilizations.crowned.title"
+    }
+  },
+  "requirements": [
+    [
+      "crowned"
+    ]
+  ]
+}

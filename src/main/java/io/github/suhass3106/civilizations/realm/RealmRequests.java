@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.network.RealmPayloads.UpgradeRequest;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.JobAssigner;
+import io.github.suhass3106.civilizations.sim.JobTargets;
 import io.github.suhass3106.civilizations.sim.Taxes;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -50,9 +51,10 @@ public final class RealmRequests {
 			reply(c.player(), upgrade(c.player(), p)));
 		ServerPlayNetworking.registerGlobalReceiver(DemolishRequest.TYPE, (p, c) ->
 			reply(c.player(), demolish(c.player(), p)));
+		RailRequests.register();
 	}
 
-	private static void reply(ServerPlayer player, Optional<ActionResult> result) {
+	static void reply(ServerPlayer player, Optional<ActionResult> result) {
 		result.ifPresent(r -> ServerPlayNetworking.send(player, r));
 	}
 
@@ -62,7 +64,7 @@ public final class RealmRequests {
 		return last != null && now - last < MIN_TICKS_BETWEEN_REQUESTS;
 	}
 
-	private static Optional<ActionResult> withVillage(ServerPlayer player, Function<Village, ActionResult> action) {
+	static Optional<ActionResult> withVillage(ServerPlayer player, Function<Village, ActionResult> action) {
 		if (throttled(player)) {
 			return Optional.empty();
 		}
@@ -87,8 +89,7 @@ public final class RealmRequests {
 			if (request.job() == Job.TRADER) {
 				return BuildActions.fail("civilizations.message.trader_target_fixed");
 			}
-			int adults = (int) village.citizens.stream().filter(Citizen::livingAdult).count();
-			village.jobTargets.put(request.job(), Math.clamp(request.count(), 0, adults));
+			village.jobTargets.put(request.job(), JobTargets.clamp(village, request.job(), request.count()));
 			JobAssigner.assign(village);
 			return done();
 		});

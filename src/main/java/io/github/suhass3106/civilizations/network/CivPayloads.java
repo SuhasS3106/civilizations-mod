@@ -57,15 +57,21 @@ public final class CivPayloads {
 		}
 	}
 
-	public record PlacementVerdict(BlockPos origin, int rotation, List<String> problems, int overlapped)
-			implements CustomPacketPayload {
+	public record PlacementVerdict(BlockPos origin, int rotation, List<String> problems, int overlapped,
+			List<BlockPos> trackBoxes, List<BlockPos> blockerBoxes) implements CustomPacketPayload {
 		public static final Type<PlacementVerdict> TYPE = typeOf("placement_verdict");
 		public static final StreamCodec<RegistryFriendlyByteBuf, PlacementVerdict> CODEC = StreamCodec.composite(
 			BlockPos.STREAM_CODEC, PlacementVerdict::origin,
 			ByteBufCodecs.VAR_INT, PlacementVerdict::rotation,
 			ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), PlacementVerdict::problems,
 			ByteBufCodecs.VAR_INT, PlacementVerdict::overlapped,
+			BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list()), PlacementVerdict::trackBoxes,
+			BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list()), PlacementVerdict::blockerBoxes,
 			PlacementVerdict::new);
+
+		public PlacementVerdict(BlockPos origin, int rotation, List<String> problems, int overlapped) {
+			this(origin, rotation, problems, overlapped, List.of(), List.of());
+		}
 
 		@Override
 		public Type<PlacementVerdict> type() {
@@ -116,6 +122,7 @@ public final class CivPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(PlacementEnd.TYPE, PlacementEnd.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(RailSyncPayload.TYPE, RailSyncPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(BuilderDebugPayload.TYPE, BuilderDebugPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(RailDebugPayload.TYPE, RailDebugPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PlacementQuery.TYPE, PlacementQuery.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PlacementConfirm.TYPE, PlacementConfirm.CODEC);
 	}

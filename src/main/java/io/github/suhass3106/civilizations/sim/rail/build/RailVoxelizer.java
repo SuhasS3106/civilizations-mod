@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 public final class RailVoxelizer {
@@ -30,17 +31,15 @@ public final class RailVoxelizer {
 	public static final String LOG = "minecraft:spruce_log[axis=y]";
 	public static final String HANGING_LANTERN = "minecraft:lantern[hanging=true]";
 	public static final String STANDING_LANTERN = "minecraft:lantern[hanging=false]";
-	public static final String ARCH = "minecraft:stone_brick_stairs[half=top]";
 	public static final String DIRT = "minecraft:dirt";
 	public static final String STONE = "minecraft:stone";
 	public static final String AIR = "minecraft:air";
 	public static final int CLEARANCE = 6;
 	public static final int RIB_EVERY = 5;
-	public static final int LANTERN_EVERY = 10;
 	public static final String GLOWSTONE = "minecraft:glowstone";
 	public static final int GLOW_PHASE = 2;
 	public static final int GLOW_HEIGHT = 2;
-	public static final int PIER_EVERY = 12;
+	public static final int LANTERN_EVERY = 10;
 	private static final double WALL_REACH = 3.5;
 	private static final int WALKWAY = 2;
 	private static final int MAX_FLOOR_RISE = 64;
@@ -67,7 +66,12 @@ public final class RailVoxelizer {
 
 	public static VoxelResult stamp(RailEdge edge, ChunkKey chunk, double s0, double s1, RailTerrain terrain,
 			RailSettings settings) {
-		Plan plan = new Plan(terrain, lanternAnchors(edge.spline()), edge.bridges);
+		return stamp(edge, chunk, s0, s1, terrain, settings, pos -> false);
+	}
+
+	public static VoxelResult stamp(RailEdge edge, ChunkKey chunk, double s0, double s1, RailTerrain terrain,
+			RailSettings settings, Predicate<Pos> kept) {
+		Plan plan = new Plan(terrain, lanternAnchors(edge.spline()), edge.bridges, kept);
 		for (Column column : RailColumns.of(edge.spline(), edge.bridges, chunk, s0, s1, terrain)) {
 			plan.column(column, settings.maxPierHeight());
 			if (plan.blockedAt != null) {
@@ -165,14 +169,16 @@ public final class RailVoxelizer {
 		private final RailTerrain terrain;
 		private final Set<ColumnPos> lanternColumns;
 		private final List<BridgeSpan> spans;
+		private final Predicate<Pos> kept;
 		private final TreeMap<Integer, Slice> slices = new TreeMap<>();
 		private Slice slice;
 		Pos blockedAt;
 
-		Plan(RailTerrain terrain, Set<ColumnPos> lanternColumns, List<BridgeSpan> spans) {
+		Plan(RailTerrain terrain, Set<ColumnPos> lanternColumns, List<BridgeSpan> spans, Predicate<Pos> kept) {
 			this.terrain = terrain;
 			this.lanternColumns = lanternColumns;
 			this.spans = spans;
+			this.kept = kept;
 		}
 
 		void column(Column column, int maxPierHeight) {
@@ -197,6 +203,7 @@ public final class RailVoxelizer {
 				tunnelWall(x, z, b, sliceIndex);
 			} else if (away <= WALL_REACH && column.kind() == ColumnCase.BRIDGE) {
 				bridgeWall(x, z, b, sliceIndex);
+				pier(x, z, b, ground, sliceIndex, maxPierHeight);
 			} else if (away <= WALL_REACH) {
 				lineSides(x, z, b);
 			}
@@ -274,22 +281,14 @@ public final class RailVoxelizer {
 		}
 
 		private void pier(int x, int z, Bed b, int ground, int sliceIndex, int maxPierHeight) {
-			int top = b.layerY - 2;
-			int height = top - ground + 1;
-			int phase = Math.floorMod(sliceIndex, PIER_EVERY);
-			if (phase == 0) {
-				int bottom = Math.max(ground, top - maxPierHeight + 1);
-				for (int y = bottom; y <= top; y++) {
-					place(Stage.FILL, new Pos(x, y, z), BRICKS);
-				}
-			} else if ((phase == 1 || phase == PIER_EVERY - 1) && height > maxPierHeight) {
-				place(Stage.DECO, new Pos(x, top, z), ARCH);
-			}
+			BridgePier.blocks(sliceIndex, x, z, b.layerY - 2, ground, maxPierHeight)
+				.forEach((y, block) -> place(Stage.FILL, new Pos(x, y, z), block));
 		}
 
 		private void tunnelWall(int x, int z, Bed b, int sliceIndex) {
 			int roof = b.clearFrom + CLEARANCE;
 			boolean rib = Math.floorMod(sliceIndex, RIB_EVERY) == 0;
+			boolean glow = Math.floorMod(sliceIndex, RIB_EVERY) == GLOW_PHASE;
 			for (int y = b.layerY - 1; y < roof; y++) {
 				boolean inClearance = y >= b.clearFrom;
 				String block = rib && inClearance ? LOG : BRICKS;
@@ -302,7 +301,6 @@ public final class RailVoxelizer {
 		}
 
 		private void bridgeWall(int x, int z, Bed b, int sliceIndex) {
-			boolean glow = Math.floorMod(sliceIndex, RIB_EVERY) == GLOW_PHASE;
 			for (int y = b.layerY - 1; y < b.clearFrom; y++) {
 				place(Stage.BED, new Pos(x, y, z), BRICKS);
 			}
@@ -358,7 +356,7 @@ public final class RailVoxelizer {
 
 		private void clear(Pos pos) {
 			String current = terrain.blockAt(pos);
-			if (isAir(current) || !allowed(pos, current)) {
+			if (kept.test(pos) || isAir(current) || !allowed(pos, current)) {
 				return;
 			}
 			slice.clears.putIfAbsent(pos, current);
@@ -366,7 +364,7 @@ public final class RailVoxelizer {
 
 		private void place(Stage stage, Pos pos, String block) {
 			String current = terrain.blockAt(pos);
-			if (!isAir(current) && !allowed(pos, current)) {
+			if (kept.test(pos) || !isAir(current) && !allowed(pos, current)) {
 				return;
 			}
 			slice.places.put(pos, new Placement(stage, block));
@@ -384,6 +382,8 @@ public final class RailVoxelizer {
 
 		List<WorkItem> items() {
 			List<WorkItem> items = new ArrayList<>();
+			Set<Pos> prePlaced = new HashSet<>();
+			Set<Pos> displaced = new HashSet<>();
 			for (Slice s : slices.values()) {
 				s.places.entrySet().stream()
 					.filter(e -> solidLining(e.getValue().block()) && touchesFluid(e.getKey()))
@@ -391,20 +391,8 @@ public final class RailVoxelizer {
 					.sorted(Comparator.comparingInt(e -> e.getKey().y()))
 					.forEach(e -> {
 						prePlaced.add(e.getKey());
-			Set<Pos> prePlaced = new HashSet<>();
-			Set<Pos> displaced = new HashSet<>();
 						items.add(new WorkItem(WorkKind.PLACE, e.getKey(), e.getValue().block(), 1));
 					});
-				s.clears.entrySet().stream()
-					.filter(e -> !s.places.containsKey(e.getKey()))
-					.sorted(Comparator.comparingInt((Map.Entry<Pos, String> e) -> -e.getKey().y()))
-					.forEach(e -> items.add(displaced.contains(e.getKey())
-						? new WorkItem(WorkKind.REMOVE, e.getKey(), AIR, STONE, 1)
-						: new WorkItem(WorkKind.CLEAR, e.getKey(), AIR, e.getValue(), 1)));
-				for (Stage stage : Stage.values()) {
-					s.places.entrySet().stream()
-						.filter(e -> e.getValue().stage() == stage && !prePlaced.contains(e.getKey()))
-						.filter(e -> !terrain.blockAt(e.getKey()).equals(e.getValue().block()))
 			}
 			for (Slice s : slices.values()) {
 				Stream.concat(s.clears.keySet().stream(), s.places.keySet().stream())
@@ -417,6 +405,16 @@ public final class RailVoxelizer {
 					});
 			}
 			for (Slice s : slices.values()) {
+				s.clears.entrySet().stream()
+					.filter(e -> !s.places.containsKey(e.getKey()))
+					.sorted(Comparator.comparingInt((Map.Entry<Pos, String> e) -> -e.getKey().y()))
+					.forEach(e -> items.add(displaced.contains(e.getKey())
+						? new WorkItem(WorkKind.REMOVE, e.getKey(), AIR, STONE, 1)
+						: new WorkItem(WorkKind.CLEAR, e.getKey(), AIR, e.getValue(), 1)));
+				for (Stage stage : Stage.values()) {
+					s.places.entrySet().stream()
+						.filter(e -> e.getValue().stage() == stage && !prePlaced.contains(e.getKey()))
+						.filter(e -> !terrain.blockAt(e.getKey()).equals(e.getValue().block()))
 						.sorted(Comparator.comparingInt(e -> e.getKey().y()))
 						.forEach(e -> items.add(new WorkItem(WorkKind.PLACE, e.getKey(), e.getValue().block(), 1)));
 				}

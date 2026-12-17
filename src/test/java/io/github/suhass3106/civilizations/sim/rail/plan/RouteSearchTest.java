@@ -79,17 +79,47 @@ class RouteSearchTest {
 	@Test
 	void diagonalOnlyCrossingIsStillFound() {
 		FakeTerrain probe = FakeTerrain.withRiver((x, z) -> x >= 192 && x < 208);
+		Set<Long> closed = allClosedBut((cx, cz) -> cz == 0 && (cx <= 10 || cx >= 23)
+			|| cx == 11 && cz == 1 || cx == 12 && cz == 2 || cx == 13 && cz == 3
+			|| cz == 3 && cx >= 14 && cx <= 20 || cx == 21 && cz == 2 || cx == 22 && cz == 1);
+		List<Waypoint> path = path(find(probe, closed, LIMITS));
+		assertTrue(path.stream().anyMatch(w -> w.x() >> 4 == 12 && w.z() >> 4 == 2));
+	}
+
+	@Test
+	void turnsAreAtLeastThreeCellsApart() {
+		SearchResult result = RouteSearch.find(FakeTerrain.flat(), START, CardinalDir.EAST,
+			new Vec3d(400.5, 64, 32.5), CardinalDir.WEST, Set.of(), LIMITS);
+		List<Waypoint> path = path(result);
+		int lastTurn = -10;
+		for (int i = 2; i < path.size(); i++) {
+			if (heading(path.get(i - 2), path.get(i - 1)) != heading(path.get(i - 1), path.get(i))) {
+				assertTrue(i - lastTurn >= 3, "turns at steps " + lastTurn + " and " + i);
+				lastTurn = i;
+			}
+		}
+	}
+
+	private static int heading(Waypoint a, Waypoint b) {
+		return Integer.signum(b.x() - a.x()) * 3 + Integer.signum(b.z() - a.z());
+	}
+
+	@Test
+	void kinkAroundOneClosedCellIsRefused() {
+		Set<Long> closed = allClosedBut((cx, cz) -> cz == 0 && cx != 12 || cx == 12 && cz == 1);
+		assertTrue(find(FakeTerrain.flat(), closed, LIMITS) instanceof NotFound);
+	}
+
+	private static Set<Long> allClosedBut(java.util.function.BiPredicate<Integer, Integer> open) {
 		Set<Long> closed = new java.util.HashSet<>();
 		for (int cx = -15; cx <= 40; cx++) {
 			for (int cz = -16; cz <= 16; cz++) {
-				boolean open = cz == 0 && cx != 12 || cx == 12 && cz == 1;
-				if (!open) {
+				if (!open.test(cx, cz)) {
 					closed.add(new ChunkKey(cx, cz).packed());
 				}
 			}
 		}
-		List<Waypoint> path = path(find(probe, closed, LIMITS));
-		assertTrue(path.stream().anyMatch(w -> w.x() >> 4 == 12 && w.z() >> 4 == 1));
+		return closed;
 	}
 
 	@Test

@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.network;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -193,6 +194,67 @@ public final class RealmPayloads {
 		}
 	}
 
+	public record OrderLine(int fromVillageId, int toVillageId) implements CustomPacketPayload {
+		public static final Type<OrderLine> TYPE = typeOf("order_line");
+		public static final StreamCodec<RegistryFriendlyByteBuf, OrderLine> CODEC = StreamCodec.of(
+			(buf, p) -> {
+				buf.writeVarInt(p.fromVillageId());
+				buf.writeVarInt(p.toVillageId());
+			},
+			buf -> new OrderLine(buf.readVarInt(), buf.readVarInt()));
+
+		@Override
+		public Type<OrderLine> type() {
+			return TYPE;
+		}
+	}
+
+	public record LineAction(int edgeId, boolean cancel) implements CustomPacketPayload {
+		public static final Type<LineAction> TYPE = typeOf("line_action");
+		public static final StreamCodec<RegistryFriendlyByteBuf, LineAction> CODEC = StreamCodec.of(
+			(buf, p) -> {
+				buf.writeVarInt(p.edgeId());
+				buf.writeBoolean(p.cancel());
+			},
+			buf -> new LineAction(buf.readVarInt(), buf.readBoolean()));
+
+		@Override
+		public Type<LineAction> type() {
+			return TYPE;
+		}
+	}
+
+	public record BuyTrain(int edgeId, List<CarKind> cars) implements CustomPacketPayload {
+		public static final Type<BuyTrain> TYPE = typeOf("buy_train");
+		public static final StreamCodec<RegistryFriendlyByteBuf, BuyTrain> CODEC = StreamCodec.of(
+			(buf, p) -> {
+				buf.writeVarInt(p.edgeId());
+				RealmPartCodec.writeList(buf, p.cars(), FriendlyByteBuf::writeEnum);
+			},
+			buf -> new BuyTrain(buf.readVarInt(), RealmPartCodec.readList(buf, b -> b.readEnum(CarKind.class))));
+
+		@Override
+		public Type<BuyTrain> type() {
+			return TYPE;
+		}
+	}
+
+	public record SetTrainOrder(int trainId, String item, long count) implements CustomPacketPayload {
+		public static final Type<SetTrainOrder> TYPE = typeOf("set_train_order");
+		public static final StreamCodec<RegistryFriendlyByteBuf, SetTrainOrder> CODEC = StreamCodec.of(
+			(buf, p) -> {
+				buf.writeVarInt(p.trainId());
+				buf.writeUtf(p.item());
+				buf.writeVarLong(p.count());
+			},
+			buf -> new SetTrainOrder(buf.readVarInt(), buf.readUtf(), buf.readVarLong()));
+
+		@Override
+		public Type<SetTrainOrder> type() {
+			return TYPE;
+		}
+	}
+
 	public record CoronationOffer(int villageId, String name, int villagers, long grant)
 			implements CustomPacketPayload {
 		public static final Type<CoronationOffer> TYPE = typeOf("coronation_offer");
@@ -291,5 +353,9 @@ public final class RealmPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(BuildRequest.TYPE, BuildRequest.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(UpgradeRequest.TYPE, UpgradeRequest.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(DemolishRequest.TYPE, DemolishRequest.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(OrderLine.TYPE, OrderLine.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(LineAction.TYPE, LineAction.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(BuyTrain.TYPE, BuyTrain.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SetTrainOrder.TYPE, SetTrainOrder.CODEC);
 	}
 }

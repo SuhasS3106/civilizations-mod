@@ -47,8 +47,7 @@ public final class BlockApplier {
 		if (!target.get().getCollisionShape(level, pos).isEmpty()) {
 			moveCitizensOut(level, pos);
 		}
-		BlockState placed = Block.updateFromNeighbourShapes(target.get(), level, pos);
-		level.setBlock(pos, placed, SET_FLAGS);
+		level.setBlock(pos, shaped(level, pos, target.get()), SET_FLAGS);
 		village.ifPresent(v -> v.scaffolding.remove(item.pos()));
 		if (action.kind() == WorkApplication.Kind.SET_AND_CREDIT) {
 			village.ifPresent(v -> credit(v, action.credit()));
@@ -57,6 +56,12 @@ public final class BlockApplier {
 			boolean placing = item.kind() == WorkKind.PLACE || !target.get().isAir();
 			NearPacer.show(level, pos, placing ? target.get() : before, placing);
 		}
+	}
+
+	private static BlockState shaped(ServerLevel level, BlockPos pos, BlockState target) {
+		BlockState shaped = Block.updateFromNeighbourShapes(target, level, pos);
+		boolean partnerNotPlacedYet = shaped.isAir() && !target.isAir();
+		return partnerNotPlacedYet ? target : shaped;
 	}
 
 	private static void moveCitizensOut(ServerLevel level, BlockPos pos) {

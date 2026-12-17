@@ -41,6 +41,14 @@ public final class WorldExecutor {
 				continue;
 			}
 			boolean near = nearPlayer(level, next.pos(), civ.visibleRadius());
+			TrapGuard.Outcome guard = TrapGuard.checkHead(level, civ, village);
+			if (guard != TrapGuard.Outcome.CLEAR) {
+				BuilderDispatch.reset(civ, village);
+				civ.markDirty();
+			}
+			if (guard == TrapGuard.Outcome.HOLD) {
+				continue;
+			}
 			boolean dispatched = near && BuilderDispatch.hasBuilderBodies(civ, village);
 			int items;
 			if (dispatched) {
@@ -57,7 +65,7 @@ public final class WorldExecutor {
 			if (!near) {
 				items = Math.min(items, sharedBudget);
 			}
-			int applied = applyFront(level, village, items, near);
+			int applied = applyFront(level, civ, village, items, near);
 			if (dispatched) {
 				BuilderDispatch.applied(civ, village, applied);
 			}
@@ -71,11 +79,11 @@ public final class WorldExecutor {
 		RailConstructionService.drain(level, civ, Math.max(0, sharedBudget));
 	}
 
-	private static int applyFront(ServerLevel level, Village village, int count, boolean near) {
+	private static int applyFront(ServerLevel level, CivServer civ, Village village, int count, boolean near) {
 		int applied = 0;
 		while (applied < count && applied < village.backlog.size()) {
 			WorkItem item = village.backlog.get(applied);
-			if (!isLoaded(level, item.pos())) {
+			if (!isLoaded(level, item.pos()) || applied > 0 && TrapGuard.traps(level, civ, village, item)) {
 				break;
 			}
 			BlockApplier.apply(level, Optional.of(village), item, near);

@@ -24,6 +24,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -114,9 +116,10 @@ public final class RailConstructionService {
 			if (to - from <= DONE || !loaded(level, span.chunk()) || civ.railWorkQueue().has(edge.id, entry)) {
 				continue;
 			}
-			VoxelResult result = RailVoxelizer.stamp(edge, span.chunk(), from, to, terrain, civ.railSettings());
+			VoxelResult result = RailVoxelizer.stamp(edge, span.chunk(), from, to, terrain, civ.railSettings(),
+				stationArea(civ.state(), edge));
 			if (result.blockedAt().isPresent()) {
-				block(server, civ, edge, result.blockedAt().get());
+				block(server, civ, edge, result.blockedAt().get(), terrain);
 				return true;
 			}
 			civ.railWorkQueue().add(new Bucket(edge.id, entry, to, span.chunk(), new ArrayDeque<>(result.items()), false));
@@ -124,13 +127,14 @@ public final class RailConstructionService {
 		return false;
 	}
 
-	private static void block(MinecraftServer server, CivServer civ, RailEdge edge, Pos at) {
+	private static void block(MinecraftServer server, CivServer civ, RailEdge edge, Pos at, RailTerrain terrain) {
 		edge.status = EdgeStatus.BLOCKED;
 		edge.blockedAt = at;
 		civ.railWorkQueue().removeEdge(edge.id);
 		int villageId = ownerId(edge);
 		Villages.byId(civ.state(), villageId).ifPresent(v -> {
-			v.log("Line " + edge.id + " is blocked at " + at.x() + " " + at.y() + " " + at.z());
+			v.log("Line " + edge.id + " is blocked at " + at.x() + " " + at.y() + " " + at.z() + " by "
+				+ terrain.blockAt(at));
 			Notifications.tellRulers(server, civ.state(), villageId, Component.literal(v.chronicle.getLast()));
 		});
 	}
@@ -143,7 +147,11 @@ public final class RailConstructionService {
 					|| civ.railWorkQueue().has(edge.id, entry)) {
 				continue;
 			}
-			List<WorkItem> items = RailVoxelizer.bedOnly(edge, span.chunk(), span.sMin() - LEAD_IN, span.sMax(), terrain);
+			Predicate<Pos> station = stationArea(civ.state(), edge);
+			List<WorkItem> items = RailVoxelizer.bedOnly(edge, span.chunk(), span.sMin() - LEAD_IN, span.sMax(), terrain)
+				.stream()
+				.filter(item -> !station.test(item.pos()))
+				.toList();
 			civ.railWorkQueue().add(new Bucket(edge.id, entry, span.sMax(), span.chunk(), new ArrayDeque<>(items), true));
 		}
 	}
@@ -151,7 +159,7 @@ public final class RailConstructionService {
 	private static boolean recheck(CivServer civ, ServerLevel level, RailTerrain terrain, RailEdge edge,
 			Set<ChunkKey> loadedNow, boolean resume) {
 		Pos at = edge.blockedAt;
-		if (at == null) {
+		if (at == null || stationArea(civ.state(), edge).test(at)) {
 			return unblock(civ, edge);
 		}
 		ChunkKey chunk = ChunkKey.ofBlock(at.x(), at.z());
@@ -161,6 +169,23 @@ public final class RailConstructionService {
 		String block = terrain.blockAt(at);
 		boolean clear = block.equals(RailVoxelizer.AIR) || terrain.fluid(block) || terrain.removable(at, block);
 		return clear && unblock(civ, edge);
+	}
+
+	static Predicate<Pos> stationArea(CivWorldState state, RailEdge edge) {
+		if (edge.kind != EdgeKind.THROAT) {
+			return pos -> false;
+		}
+		Set<Long> columns = Villages.byId(state, edge.stationVillageId).stream()
+			.flatMap(v -> v.buildings.stream())
+			.filter(b -> b.id() == edge.stationBuildingId)
+			.flatMap(b -> b.footprint().stream())
+			.map(p -> column(p.x(), p.z()))
+			.collect(Collectors.toSet());
+		return pos -> columns.contains(column(pos.x(), pos.z()));
+	}
+
+	private static long column(int x, int z) {
+		return ((long) x << 32) | (z & 0xFFFFFFFFL);
 	}
 
 	private static boolean unblock(CivServer civ, RailEdge edge) {

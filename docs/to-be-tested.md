@@ -245,3 +245,41 @@ Commit: not committed yet (working tree of 2026-12-15).
 - [ ] Run `/civ debug builder` near a ruled village with 2 or more builders and a build in progress. Expected: each builder shows as one solid colour (no yellow). Its target block has a box in the same colour. Blocks where a builder plans scaffolding show yellow. Run the command again: all colours go away.
 - [ ] Build a two-storey house with 2 builders. Expected: a tower stays up while roof work near it remains, also when the builders wait for labour. A builder does not climb a tower that another builder is on.
 - [ ] Send two citizens through one door in opposite directions. Expected: one steps aside 2 blocks from the door and lets the other pass, then goes through.
+
+## Doors and builders that seal themselves in
+
+Commit: not committed yet (working tree of 2026-12-16).
+
+- [ ] Send 4 or more builders through one wooden door to a build site. Expected: the door opens once and stays open while builders are in it or walk to it. It closes when the last builder is 2 blocks away. It does not open and close quickly.
+- [ ] Build a town hall level 1 with 3 or more builders and watch the roof. Expected: no builder stays inside the roof or the attic. When the last roof block would close a builder in, the builders do other work first. Then the builder walks out, or goes out with a puff of smoke, and the block is placed.
+
+## Railways tab, job counts and building search
+
+Commit: not committed yet (working tree of 2026-12-15).
+
+- [ ] Rule a kingdom of 2 villages that each have a train station. Open the royal screen (J), tab Railways, press New line. Expected: both villages show under From and To. The card shows the distance and an estimated cost. Press Order line. Expected: the line shows as Planning, then Building with a progress bar.
+- [ ] Choose the same village for From and To. Expected: a red note and the Order line button is off. Order a line that exists. Expected: "These villages already have a line".
+- [ ] With only 1 station in the kingdom, open New line. Expected: a note says a second station is necessary.
+- [ ] On a building line, press Cancel, then Sure?. Expected: the line goes away or becomes abandoned track.
+- [ ] On an open line, press Buy a train. Add 2 wagons and 1 coach. Expected: the strip shows locomotive, wagon, wagon, coach, and the length text turns red when the train is longer than the platform. Press Buy train. Expected: the train shows under the line.
+- [ ] Load the save where Buy a train said "The longest train that fits the stations is 0.0 blocks". Go near each station. Expected: within a few seconds the blocked station tracks are no longer blocked and finish. The spruce-plank sleepers in the station floor stay. Then Buy a train works. On a new station, order a line after the builders finish the station floor. Expected: no station track is blocked at the station floor.
+- [ ] Place a train station. Expected: two long outlines on the ground at the sides of the ghost show where the station tracks go. Move the ghost so that an outline crosses a house or a construction site that is not built yet. Expected: the outlines turn red, a red box stands on the building, and the HUD says "In the way: House #N at x, z" (or "construction site of ..."). Move the ghost away. Expected: the outlines turn white and the box goes away.
+- [ ] Press Goods on a train. Press +16 on an item in the stockpile. Expected: "carry 16". Run `/civ rail train list`. Expected: the train orders show 16 of that item.
+- [ ] Citizens tab with 9 citizens: press + on Builder many times. Expected: Builder + Farmer never go above the adults that are not traders. Each box shows "working/wanted". Move the mouse slowly over all of the count, also the empty space at its left. Expected: the tooltip shows and the game does not crash. A save with old high targets shows fitted numbers after the next job assignment.
+- [ ] Build tab, page Your buildings. Expected: each row shows "#ID". Type "house" in Search. Expected: only houses show, and the count says "N of M shown". Type "#12". Expected: only building 12 shows. Type "j" in the box. Expected: the screen stays open. Wait for a sync while you type (a builder places a block). Expected: the box keeps focus and the text.
+
+## Rail planner failure reasons
+
+Commit: not committed yet (working tree of 2026-12-16).
+
+- [ ] In the save with Village 1 (y 97) and Village 2 (y 66), open the Railways tab and press Plan again on the failed line. Expected: chat says "Line failed:" and one of these reasons: "too steep: climbs N blocks in M blocks of track, needs K", "curve too tight", "curve crosses ocean", "no land route" or "route too long". Send the reason to Claude.
+
+## Coronation fanfare
+
+Commit: not committed yet (working tree of 2026-12-17).
+
+- [ ] Ring the bell of an unclaimed village and confirm the coronation. Expected: you hear the vanilla challenge-complete fanfare once. Other players do not hear it. A "Goal Reached! Long Live the King" toast with the crown icon shows, and chat announces the advancement.
+- [ ] Open the advancements screen (L). Expected: a "Civilizations" tab with a bell icon. "Long Live the King" is done.
+- [ ] Run `./gradlew runGameTest -PgameTestFilter=CrownedAdvancement` when the Xaero game test crash is fixed (see `docs/issues.md`). Expected: the test passes.
+- [ ] Run `/civ crown` in a vanilla village. Expected: the same fanfare plays.
+- [ ] As a ruler, annex a second village. Expected: the same fanfare plays.

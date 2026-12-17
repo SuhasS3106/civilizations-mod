@@ -1,0 +1,147 @@
+package io.github.suhass3106.civilizations.realm;
+
+import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
+import io.github.suhass3106.civilizations.network.RealmPayloads.BuyTrain;
+import io.github.suhass3106.civilizations.network.RealmPayloads.LineAction;
+import io.github.suhass3106.civilizations.network.RealmPayloads.OrderLine;
+import io.github.suhass3106.civilizations.network.RealmPayloads.SetTrainOrder;
+import io.github.suhass3106.civilizations.rail.RailRoutePlanner;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
+import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.RailOrders;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainDispatch;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
+import io.github.suhass3106.civilizations.ui.view.RailLines;
+import io.github.suhass3106.civilizations.world.CivServer;
+import java.util.List;
+import java.util.Optional;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+
+public final class RailRequests {
+	public static final int MAX_CARS = 24;
+	public static final long MAX_ORDER = 1_000_000;
+	private static final int MAX_ITEM_ID = 128;
+
+	private RailRequests() {
+	}
+
+	static void register() {
+		ServerPlayNetworking.registerGlobalReceiver(OrderLine.TYPE, (p, c) ->
+			RealmRequests.reply(c.player(), orderLine(c.player(), p)));
+		ServerPlayNetworking.registerGlobalReceiver(LineAction.TYPE, (p, c) ->
+			RealmRequests.reply(c.player(), lineAction(c.player(), p)));
+		ServerPlayNetworking.registerGlobalReceiver(BuyTrain.TYPE, (p, c) ->
+			RealmRequests.reply(c.player(), buyTrain(c.player(), p)));
+		ServerPlayNetworking.registerGlobalReceiver(SetTrainOrder.TYPE, (p, c) ->
+			RealmRequests.reply(c.player(), setTrainOrder(c.player(), p)));
+	}
+
+	public static Optional<ActionResult> orderLine(ServerPlayer player, OrderLine request) {
+		return RealmRequests.withVillage(player, village -> {
+			CivServer civ = CivServer.get(player.level().getServer());
+			if (!inRealm(civ.state(), village, request.fromVillageId())
+					|| !inRealm(civ.state(), village, request.toVillageId())) {
+				return BuildActions.fail("civilizations.message.rail_not_yours");
+			}
+			return switch (RailOrders.orderBetween(civ.state(), village.id, request.fromVillageId(),
+					request.toVillageId())) {
+				case RailOrders.Refused refused -> refused(refused.reason());
+				case RailOrders.Ordered ordered -> {
+					RailRoutePlanner.submit(player.level().getServer(), civ, ordered.edgeId());
+					yield ok("civilizations.message.line_ordered");
+				}
+			};
+		});
+	}
+
+	public static Optional<ActionResult> lineAction(ServerPlayer player, LineAction request) {
+		return RealmRequests.withVillage(player, village -> {
+			CivServer civ = CivServer.get(player.level().getServer());
+			Optional<RailEdge> edge = ownLine(civ.state(), village, request.edgeId());
+			if (edge.isEmpty()) {
+				return BuildActions.fail("civilizations.message.rail_not_yours");
+			}
+			if (request.cancel()) {
+				if (edge.get().status == EdgeStatus.ACTIVE) {
+					return BuildActions.fail("civilizations.message.line_open");
+				}
+				RailOrders.cancel(civ.state(), edge.get().id);
+				return ok("civilizations.message.line_cancelled");
+			}
+			if (edge.get().status != EdgeStatus.BLOCKED) {
+				return BuildActions.fail("civilizations.message.line_not_blocked");
+			}
+			civ.railResumes().add(edge.get().id);
+			return ok("civilizations.message.line_resumed");
+		});
+	}
+
+	public static Optional<ActionResult> buyTrain(ServerPlayer player, BuyTrain request) {
+		return RealmRequests.withVillage(player, village -> {
+			CivServer civ = CivServer.get(player.level().getServer());
+			Optional<RailEdge> edge = ownLine(civ.state(), village, request.edgeId());
+			if (edge.isEmpty()) {
+				return BuildActions.fail("civilizations.message.rail_not_yours");
+			}
+			if (request.cars().size() > MAX_CARS) {
+				return BuildActions.fail("civilizations.message.train_too_many_cars", String.valueOf(MAX_CARS));
+			}
+			return switch (TrainDispatch.buy(civ.state(), edge.get().ownerVillageId, edge.get().id, request.cars())) {
+				case TrainDispatch.Refused refused -> refused(refused.reason());
+				case TrainDispatch.Bought bought ->
+					new ActionResult(true, "civilizations.message.train_bought", List.of(String.valueOf(bought.trainId())));
+			};
+		});
+	}
+
+	public static Optional<ActionResult> setTrainOrder(ServerPlayer player, SetTrainOrder request) {
+		return RealmRequests.withVillage(player, village -> {
+			CivServer civ = CivServer.get(player.level().getServer());
+			Optional<TrainState> train = civ.state().rail.train(request.trainId())
+				.filter(t -> inRealm(civ.state(), village, t.villageId));
+			if (train.isEmpty()) {
+				return BuildActions.fail("civilizations.message.rail_not_yours");
+			}
+			if (!knownItem(request.item()) || request.count() < 0 || request.count() > MAX_ORDER) {
+				return BuildActions.fail("civilizations.message.bad_train_order");
+			}
+			if (request.count() == 0) {
+				train.get().orders.remove(request.item());
+			} else {
+				train.get().orders.put(request.item(), request.count());
+			}
+			return ok("civilizations.message.train_order_set");
+		});
+	}
+
+	private static Optional<RailEdge> ownLine(CivWorldState state, Village village, int edgeId) {
+		return state.rail.edge(edgeId)
+			.filter(e -> e.kind == EdgeKind.MAIN && inRealm(state, village, e.ownerVillageId));
+	}
+
+	private static boolean inRealm(CivWorldState state, Village village, int villageId) {
+		return RailLines.realm(state, village.id).contains(villageId);
+	}
+
+	private static boolean knownItem(String item) {
+		if (item.isEmpty() || item.length() > MAX_ITEM_ID) {
+			return false;
+		}
+		Identifier id = Identifier.tryParse(item);
+		return id != null && BuiltInRegistries.ITEM.containsKey(id);
+	}
+
+	private static ActionResult ok(String key) {
+		return new ActionResult(true, key, List.of());
+	}
+
+	private static ActionResult refused(String reason) {
+		return new ActionResult(false, "civilizations.message.rail_refused", List.of(reason));
+	}
+}

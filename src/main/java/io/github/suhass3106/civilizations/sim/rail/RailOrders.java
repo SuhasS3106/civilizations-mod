@@ -9,8 +9,11 @@ import io.github.suhass3106.civilizations.sim.rail.build.ChunkIndex;
 import io.github.suhass3106.civilizations.sim.rail.build.RailProgress;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitResult;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public final class RailOrders {
 	private static final double ROUNDING_SLACK = 1e-6;
@@ -58,6 +61,67 @@ public final class RailOrders {
 		edge.ownerVillageId = villageId;
 		network.edges.add(edge);
 		return new Ordered(edge.id);
+	}
+
+	public static OrderResult orderBetween(CivWorldState state, int ownerVillageId, int fromVillageId,
+			int toVillageId) {
+		if (fromVillageId == toVillageId) {
+			return new Refused("A line needs two different villages");
+		}
+		if (linked(state, fromVillageId, toVillageId)) {
+			return new Refused("These villages already have a line");
+		}
+		List<RailNode> from = stationNodes(state, fromVillageId);
+		List<RailNode> to = stationNodes(state, toVillageId);
+		if (from.isEmpty() || to.isEmpty()) {
+			return new Refused("Both villages need a train station");
+		}
+		Set<Integer> busy = busyNodes(state);
+		List<NodePair> pairs = new ArrayList<>();
+		for (RailNode a : from) {
+			for (RailNode b : to) {
+				int used = (busy.contains(a.id()) ? 1 : 0) + (busy.contains(b.id()) ? 1 : 0);
+				pairs.add(new NodePair(a.id(), b.id(), used, a.position().subtract(b.position()).length()));
+			}
+		}
+		NodePair best = pairs.stream()
+			.min(Comparator.comparingInt(NodePair::busy).thenComparingDouble(NodePair::distance))
+			.orElseThrow();
+		return order(state, ownerVillageId, best.from(), best.to());
+	}
+
+	private record NodePair(int from, int to, int busy, double distance) {
+	}
+
+	public static boolean linked(CivWorldState state, int villageA, int villageB) {
+		return state.rail.edges.stream()
+			.filter(e -> e.kind == EdgeKind.MAIN && e.status != EdgeStatus.FAILED && e.status != EdgeStatus.ABANDONED)
+			.anyMatch(e -> {
+				int a = villageOf(state, e.fromNode);
+				int b = villageOf(state, e.toNode);
+				return a == villageA && b == villageB || a == villageB && b == villageA;
+			});
+	}
+
+	public static List<RailNode> stationNodes(CivWorldState state, int villageId) {
+		return state.rail.nodes.stream()
+			.filter(n -> n.villageId() == villageId && n.stationBuildingId() != RailNode.NO_STATION)
+			.toList();
+	}
+
+	private static int villageOf(CivWorldState state, int nodeId) {
+		return state.rail.node(nodeId).map(RailNode::villageId).orElse(RailEdge.NONE);
+	}
+
+	private static Set<Integer> busyNodes(CivWorldState state) {
+		Set<Integer> busy = new HashSet<>();
+		state.rail.edges.stream()
+			.filter(e -> e.kind == EdgeKind.MAIN && e.status != EdgeStatus.FAILED && e.status != EdgeStatus.ABANDONED)
+			.forEach(e -> {
+				busy.add(e.fromNode);
+				busy.add(e.toNode);
+			});
+		return busy;
 	}
 
 	public static void planned(CivWorldState state, int edgeId, FitResult fit, RailSettings settings) {

@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.citizen.goal.BuildTaskGoal;
 import io.github.suhass3106.civilizations.citizen.goal.FarmFieldGoal;
 import io.github.suhass3106.civilizations.citizen.goal.FleeHostilesGoal;
+import io.github.suhass3106.civilizations.citizen.goal.PassDoorGoal;
 import io.github.suhass3106.civilizations.citizen.goal.SleepInBedGoal;
 import io.github.suhass3106.civilizations.citizen.goal.StayInVillageGoal;
 import io.github.suhass3106.civilizations.citizen.goal.TeardownScaffoldingGoal;
@@ -34,7 +35,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -161,6 +161,7 @@ public class CitizenEntity extends Villager {
 			setAge(HELD_BABY_AGE);
 		}
 		DoorwayTraffic.update(this);
+		DoorClosing.tick(level());
 	}
 
 	@Override
@@ -180,7 +181,7 @@ public class CitizenEntity extends Villager {
 	@Override
 	protected void registerGoals() {
 		goalSelector.addGoal(0, new FloatGoal(this));
-		goalSelector.addGoal(0, new OpenDoorGoal(this, true));
+		goalSelector.addGoal(0, new PassDoorGoal(this));
 		goalSelector.addGoal(1, new FleeHostilesGoal(this));
 		goalSelector.addGoal(1, new YieldAtDoorwayGoal(this));
 		buildTaskGoal = new BuildTaskGoal(this);

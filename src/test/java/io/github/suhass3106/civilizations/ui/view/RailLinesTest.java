@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
+import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
@@ -19,6 +20,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class RailLinesTest {
+	private static final RailSettings SETTINGS = RailSettings.defaults();
+
 	private static CivWorldState state() {
 		CivWorldState state = new CivWorldState();
 		for (int id = 1; id <= 3; id++) {
@@ -48,23 +51,45 @@ class RailLinesTest {
 
 	@Test
 	void onlyLinesOfTheKingdomAreListed() {
-		ViewPart.LinesPart part = RailLines.of(state(), 2);
+		ViewPart.LinesPart part = RailLines.of(state(), 2, SETTINGS);
 		assertEquals(1, part.lines().size());
 		assertEquals("V1", part.lines().get(0).from());
 		assertEquals("V2", part.lines().get(0).to());
 		assertEquals(250, part.lines().get(0).cost());
+		assertEquals(1, part.lines().get(0).fromVillageId());
+		assertEquals(2, part.lines().get(0).toVillageId());
 	}
 
 	@Test
 	void trainsAreListedUnderTheirLine() {
 		CivWorldState state = state();
 		RailEdge first = state.rail.edges.get(0);
-		TrainState train = new TrainState(state.rail.newId(), 1, first.id, first.fromNode, List.of(CarKind.LOCOMOTIVE));
+		TrainState train = new TrainState(state.rail.newId(), 1, first.id, first.fromNode,
+			List.of(CarKind.LOCOMOTIVE, CarKind.WAGON));
 		train.cargo.put("minecraft:oak_log", 4L);
+		train.orders.put("minecraft:wheat", 32L);
 		state.rail.trains.add(train);
-		ViewPart.LineRow row = RailLines.of(state, 1).lines().get(0);
-		assertEquals(1, row.trains().size());
-		assertEquals(train.id, row.trains().get(0).trainId());
-		assertEquals(4L, row.trains().get(0).cargo().get("minecraft:oak_log"));
+		ViewPart.TrainRow row = RailLines.of(state, 1, SETTINGS).lines().get(0).trains().get(0);
+		assertEquals(train.id, row.trainId());
+		assertEquals(4L, row.cargo().get("minecraft:oak_log"));
+		assertEquals(List.of(CarKind.LOCOMOTIVE, CarKind.WAGON), row.cars());
+		assertEquals(32L, row.orders().get("minecraft:wheat"));
+	}
+
+	@Test
+	void onlyKingdomVillagesWithAStationAreStations() {
+		CivWorldState state = state();
+		state.rail.nodes.add(new RailNode(state.rail.newId(), new Vec3d(110, 64, 20), CardinalDir.EAST, 1, 7));
+		state.rail.nodes.add(new RailNode(state.rail.newId(), new Vec3d(130, 64, 40), CardinalDir.WEST, 1, 7));
+		state.rail.nodes.add(new RailNode(state.rail.newId(), new Vec3d(300, 64, 0), CardinalDir.WEST, 3, 9));
+		List<ViewPart.StationRow> stations = RailLines.of(state, 1, SETTINGS).stations();
+		assertEquals(List.of(new ViewPart.StationRow(1, "V1", 120, 30)), stations);
+	}
+
+	@Test
+	void termsComeFromTheSettings() {
+		ViewPart.RailTerms terms = RailLines.of(state(), 1, SETTINGS).terms();
+		assertEquals(SETTINGS.coinsPerBlock(), terms.coinsPerBlock());
+		assertEquals(SETTINGS.maxRouteLength(), terms.maxRouteLength());
 	}
 }

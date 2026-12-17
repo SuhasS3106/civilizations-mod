@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.citizen.goal;
 
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
+import io.github.suhass3106.civilizations.citizen.SpawnSpots;
 import io.github.suhass3106.civilizations.construction.ScaffoldingSupport;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Pos;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -29,7 +31,12 @@ public final class BuildTaskGoal extends Goal {
 	private static final double CENTRE_PULL = 0.2;
 	private static final double MAX_CENTRE_STEP = 0.08;
 	private static final int MAX_TOWER_WAIT_TICKS = 100;
+	private static final int RESCUE_AFTER_TICKS = 120;
+	private static final double PROGRESS_STEP = 1.0;
+	private static final double RESCUE_REACH_MARGIN = 0.5;
 	private final CitizenEntity body;
+	private int ticksWithoutProgress;
+	private double closestDistance = Double.MAX_VALUE;
 	private int towerWaitTicks;
 	private int swings;
 	private int sinceSwing;
@@ -67,10 +74,12 @@ public final class BuildTaskGoal extends Goal {
 	public void stop() {
 		activeColumn = null;
 		climbColumn = null;
+		ticksWithoutProgress = 0;
 	}
 
 	private void reset() {
 		current = body.task().orElse(null);
+		closestDistance = current == null ? Double.MAX_VALUE : distanceTo(current);
 		swings = 0;
 		sinceSwing = 0;
 		recheckCooldown = 0;
@@ -96,7 +105,12 @@ public final class BuildTaskGoal extends Goal {
 		double reach = civ.builderReach();
 		if (body.distanceToSqr(x, y, z) <= reach * reach) {
 			activeColumn = null;
+			ticksWithoutProgress = 0;
 			swingAtTarget(civ, x, y + 0.5, z);
+			return;
+		}
+		if (stuck(item)) {
+			rescue(level, Positions.toBlockPos(item.pos()), reach);
 			return;
 		}
 		Optional<Village> village = body.village();
@@ -186,6 +200,33 @@ public final class BuildTaskGoal extends Goal {
 		}
 		recheckCooldown = RECHECK_TICKS;
 		body.getNavigation().moveTo(x, y, z, SPEED);
+	}
+
+	private boolean stuck(WorkItem item) {
+		double distance = distanceTo(item);
+		if (distance < closestDistance - PROGRESS_STEP) {
+			closestDistance = distance;
+			ticksWithoutProgress = 0;
+			return false;
+		}
+		ticksWithoutProgress++;
+		return ticksWithoutProgress >= RESCUE_AFTER_TICKS;
+	}
+
+	private double distanceTo(WorkItem item) {
+		return Math.sqrt(body.distanceToSqr(item.pos().x() + 0.5, item.pos().y(), item.pos().z() + 0.5));
+	}
+
+	private void rescue(ServerLevel level, BlockPos target, double reach) {
+		BlockPos spot = SpawnSpots.withinReach(level, target, body.getType(), reach - RESCUE_REACH_MARGIN)
+			.orElseGet(() -> SpawnSpots.near(level, target, body.getType(), target));
+		body.getNavigation().stop();
+		activeColumn = null;
+		climbColumn = null;
+		level.sendParticles(ParticleTypes.POOF, body.getX(), body.getY() + 1, body.getZ(), 8, 0.3, 0.5, 0.3, 0.02);
+		body.teleportTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+		ticksWithoutProgress = 0;
+		closestDistance = distanceTo(current);
 	}
 
 	private boolean waitForSharedTower(Set<Pos> occupied, BlockPos target, double reach) {
@@ -308,6 +349,7 @@ public final class BuildTaskGoal extends Goal {
 				return;
 			}
 			civ.markDirty();
+			ticksWithoutProgress = 0;
 			if (activeColumn.horizontal() || nextPos.getY() >= activeColumn.topBlockY()) {
 				activeColumn = null;
 			}

@@ -10,6 +10,7 @@ import net.minecraft.world.phys.AABB;
 public final class SpawnSpots {
 	static final int MAX_RING = 4;
 	private static final int[] FEET_OFFSETS = {0, 1, -1};
+	private static final double INDOOR_PENALTY = 1000.0;
 
 	private SpawnSpots() {
 	}
@@ -58,6 +59,34 @@ public final class SpawnSpots {
 			}
 		}
 		return Optional.empty();
+	}
+
+	public static Optional<BlockPos> withinReach(ServerLevel level, BlockPos target, EntityType<?> type, double reach) {
+		int radius = (int) Math.ceil(reach);
+		BlockPos best = null;
+		double bestScore = Double.MAX_VALUE;
+		for (int dx = -radius; dx <= radius; dx++) {
+			for (int dz = -radius; dz <= radius; dz++) {
+				for (int dy = -radius; dy <= radius; dy++) {
+					BlockPos spot = target.offset(dx, dy, dz);
+					double distance = dx * dx + dy * dy + dz * dz;
+					if (spot.equals(target) || distance > reach * reach || !standable(level, spot, type)) {
+						continue;
+					}
+					double score = level.canSeeSky(spot) ? distance : distance + INDOOR_PENALTY;
+					if (score < bestScore) {
+						bestScore = score;
+						best = spot;
+					}
+				}
+			}
+		}
+		return Optional.ofNullable(best);
+	}
+
+	private static boolean standable(ServerLevel level, BlockPos spot, EntityType<?> type) {
+		return level.getBlockState(spot.below()).isSolid()
+			&& level.noCollision(type.getSpawnAABB(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5));
 	}
 
 	private static BlockPos topAt(ServerLevel level, int x, int z) {

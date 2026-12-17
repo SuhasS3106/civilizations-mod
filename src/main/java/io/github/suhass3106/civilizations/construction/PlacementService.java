@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
 import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
+import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Blocker;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailReservations;
@@ -36,7 +37,7 @@ import net.minecraft.world.level.Level;
 
 public final class PlacementService {
 	public record Evaluation(Village village, PlacedTemplate site, List<Invalid> problems, List<Building> overlapped,
-			long cost) {
+			long cost, List<Pos> trackBoxes, List<Blocker> trackBlockers) {
 	}
 
 	private PlacementService() {
@@ -73,26 +74,44 @@ public final class PlacementService {
 		if (RailReservations.blocked(civ.state().rail, site.footprint(), village.id, RailEdge.NONE)) {
 			problems.add(Invalid.RAIL_RESERVED);
 		}
+		List<Pos> trackBoxes = List.of();
+		List<Blocker> trackBlockers = List.of();
 		if (StationPorts.STATION.equals(definitionId)) {
+			List<Set<Pos>> strips = stationThroatStrips(civ, definition.get(), rotation, origin);
+			Set<Pos> throat = new HashSet<>();
+			strips.forEach(throat::addAll);
 			for (Invalid problem : PlacementValidator.validateThroat(village, civ.state().villages, civ.state().rail,
-					stationThroatColumns(civ, definition.get(), rotation, origin))) {
+					throat)) {
 				if (!problems.contains(problem)) {
 					problems.add(problem);
 				}
 			}
+			trackBoxes = strips.stream().flatMap(strip -> corners(strip).stream()).toList();
+			trackBlockers = PlacementValidator.throatBlockers(village, civ.state().villages, throat);
 		}
 		return Either.right(new Evaluation(village, site, problems, overlapping(village, site.footprint()),
-			cost(levelDefinition)));
+			cost(levelDefinition), trackBoxes, trackBlockers));
 	}
 
-	private static Set<Pos> stationThroatColumns(CivServer civ, BuildingDefinition definition, int rotation,
+	public static List<Pos> corners(Set<Pos> columns) {
+		return List.of(
+			new Pos(columns.stream().mapToInt(Pos::x).min().orElse(0), 0, columns.stream().mapToInt(Pos::z).min().orElse(0)),
+			new Pos(columns.stream().mapToInt(Pos::x).max().orElse(0), 0, columns.stream().mapToInt(Pos::z).max().orElse(0)));
+	}
+
+	private static List<Set<Pos>> stationThroatStrips(CivServer civ, BuildingDefinition definition, int rotation,
 			BlockPos origin) {
 		return definition.level(StationRail.NODE_LEVEL)
 			.map(LevelDefinition::template)
 			.flatMap(id -> civ.templates().get(id, rotation))
-			.map(t -> StationGeometry.reservedColumns(StationGeometry.worldPorts(t.trackPorts(), Positions.toPos(origin))))
-			.orElse(Set.of());
+			.map(t -> StationGeometry.worldPorts(t.trackPorts(), Positions.toPos(origin)))
+			.map(ports -> StationGeometry.junctions(ports).stream()
+				.map(junction -> StationGeometry.reservedColumns(ports, junction))
+				.filter(strip -> !strip.isEmpty())
+				.toList())
+			.orElse(List.of());
 	}
+
 
 	public static Either<String, Integer> confirm(ServerPlayer player, String definitionId, int level, BlockPos origin,
 			int rotation, boolean demolishConfirmed) {
@@ -146,6 +165,7 @@ public final class PlacementService {
 			case OTHER_VILLAGE -> "the site overlaps another village";
 			case RAIL_RESERVED -> "the site is too close to the tracks of a train station";
 			case STATION_BUSY -> "a train is at this station";
+			case TRACKS_BLOCKED -> "the station tracks go through a building or a construction site";
 		};
 	}
 

@@ -22,13 +22,14 @@ public final class RouteSearch {
 	private static final int[] DZ = {-1, -1, 0, 1, 1, 1, 0, -1};
 	private static final double FREE_GRADE = 1.0 / 16;
 	private static final double MAX_GRADE = 0.10;
-	private static final double SLOPE_WEIGHT = 4;
-	private static final double EARTHWORK_WEIGHT = 6;
+	private static final double SLOPE_WEIGHT = 2;
+	private static final double EARTHWORK_WEIGHT = 1.5;
 	private static final double RIVER_COST = 64;
 	private static final double DIAGONAL_RIVER_COST = 48;
 	private static final double RIVER_TURN_COST = 16;
 	private static final double TURN_COST = 8;
-	private static final int MAX_TURN_STEPS = 2;
+	private static final int MAX_TURN_STEPS = 1;
+	private static final int STRAIGHT_AFTER_TURN = 2;
 	private static final int MIN_MARGIN_CELLS = 16;
 
 	private RouteSearch() {
@@ -37,7 +38,7 @@ public final class RouteSearch {
 	private record Cell(int groundY, boolean ocean, boolean river) {
 	}
 
-	private record State(int cx, int cz, int heading) {
+	private record State(int cx, int cz, int heading, int straightToGo) {
 	}
 
 	private record Entry(State state, double cost, double estimate, double length, boolean finished)
@@ -106,7 +107,7 @@ public final class RouteSearch {
 
 		SearchResult run() {
 			PriorityQueue<Entry> open = new PriorityQueue<>();
-			State first = new State(startCell[0], startCell[1], startHeading);
+			State first = new State(startCell[0], startCell[1], startHeading, 0);
 			best.put(first, 0.0);
 			open.add(new Entry(first, 0, heuristic(first), 0, false));
 			while (!open.isEmpty()) {
@@ -118,6 +119,9 @@ public final class RouteSearch {
 					continue;
 				}
 				if (isEnd(entry.state)) {
+					if (turnSteps(entry.state.heading, endHeading) > allowedTurn(entry.state)) {
+						continue;
+					}
 					double total = entry.cost + TURN_COST * turnSteps(entry.state.heading, endHeading);
 					open.add(new Entry(entry.state, total, total, entry.length, true));
 					continue;
@@ -132,10 +136,12 @@ public final class RouteSearch {
 
 		private void expand(Entry entry, PriorityQueue<Entry> open) {
 			State from = entry.state;
-			for (int step = -MAX_TURN_STEPS; step <= MAX_TURN_STEPS; step++) {
+			int allowed = allowedTurn(from);
+			for (int step = -allowed; step <= allowed; step++) {
 				int heading = Math.floorMod(from.heading + step, 8);
-				State to = new State(from.cx + DX[heading], from.cz + DZ[heading], heading);
-				if (!passable(to.cx, to.cz)) {
+				State to = new State(from.cx + DX[heading], from.cz + DZ[heading], heading,
+					step != 0 ? STRAIGHT_AFTER_TURN : Math.max(0, from.straightToGo - 1));
+				if (!passable(to.cx, to.cz) || !cornersClear(from, heading)) {
 					continue;
 				}
 				double distance = CELL * Math.sqrt(DX[heading] * DX[heading] + DZ[heading] * DZ[heading]);
@@ -151,6 +157,17 @@ public final class RouteSearch {
 					open.add(new Entry(to, cost, cost + heuristic(to), length, false));
 				}
 			}
+		}
+
+		private boolean cornersClear(State from, int heading) {
+			if (heading % 2 == 0) {
+				return true;
+			}
+			return !cell(from.cx + DX[heading], from.cz).ocean && !cell(from.cx, from.cz + DZ[heading]).ocean;
+		}
+
+		private static int allowedTurn(State state) {
+			return state.straightToGo > 0 ? 0 : MAX_TURN_STEPS;
 		}
 
 		private double stepCost(State from, State to, double distance, int turnSteps) {

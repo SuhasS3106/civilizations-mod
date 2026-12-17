@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.construction;
 
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
 import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.ExecutionBudget.ExecutionSettings;
 import io.github.suhass3106.civilizations.sim.construction.NearWork;
@@ -13,6 +14,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
@@ -60,10 +62,13 @@ public final class BuilderDispatch {
 			.filter(c -> body(civ, village, c).isPresent())
 			.toList();
 		double reach = civ.builderReach();
-		if (present.size() < 2 || village.scaffolding.isEmpty()
-				|| ScaffoldingSupport.retired(level, village, reach).isEmpty()
-				|| present.stream().anyMatch(c -> body(civ, village, c)
-					.filter(b -> ScaffoldingSupport.standsAboveBuilding(level, village, reach, b)).isPresent())) {
+		if (present.size() < 2 || village.scaffolding.isEmpty()) {
+			return Optional.empty();
+		}
+		Set<Pos> retired = ScaffoldingSupport.retired(level, village, reach);
+		if (retired.isEmpty() || present.stream().anyMatch(c -> body(civ, village, c)
+				.filter(b -> ScaffoldingSupport.standsAboveBuildingNear(level, village, reach, b, retired))
+				.isPresent())) {
 			return Optional.empty();
 		}
 		return Optional.of(present.get(present.size() - 1).id);

@@ -4,6 +4,9 @@ import io.github.suhass3106.civilizations.sim.Citizen;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -187,5 +190,28 @@ public final class CitizenEntityGameTest {
 		context.assertTrue(body.getVillagerData().type().is(net.minecraft.world.entity.npc.villager.VillagerType.PLAINS),
 			"plains");
 		context.succeed();
+	}
+
+	@GameTest(maxTicks = 60)
+	public void passedDoorStaysOpenWhileSomeoneIsInTheDoorway(GameTestHelper context) {
+		ServerLevel level = context.getLevel();
+		BlockPos door = context.absolutePos(new BlockPos(2, 1, 2));
+		BlockState lower = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.OPEN, true);
+		level.setBlock(door, lower.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER), 2);
+		level.setBlock(door.above(), lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), 2);
+		Villager body = EntityTypes.VILLAGER.spawn(level, context.absolutePos(new BlockPos(2, 1, 3)),
+			EntitySpawnReason.COMMAND);
+		body.setNoAi(true);
+		DoorClosing.remember(level, door);
+		context.runAfterDelay(5, () -> {
+			DoorClosing.tick(level);
+			context.assertTrue(level.getBlockState(door).getValue(DoorBlock.OPEN), "open while a citizen is in the doorway");
+			body.discard();
+		});
+		context.runAfterDelay(10, () -> {
+			DoorClosing.tick(level);
+			context.assertFalse(level.getBlockState(door).getValue(DoorBlock.OPEN), "closed once the doorway is clear");
+			context.succeed();
+		});
 	}
 }
