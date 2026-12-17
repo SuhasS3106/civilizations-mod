@@ -290,6 +290,8 @@ Commit: see `git log` for `feat(rail): show the quote with Build and Discard in 
 
 - [ ] Open the Rail panel, choose two villages with a station and press Plan line. Expected: the line shows "Planning", then "Quoted" with the total, the parts that are not zero, and "Quote expires in 24 hours". The treasury does not change.
 - [ ] Look at the route of a quoted line in the world. Write down if it shows as a ghost or not.
+- [ ] Look at the "Build for N" button on a line that costs 1,000 crowns or more. Expected: all of the text shows. If the text is cut, make the button wider or the text shorter.
+- [ ] Wait until a quote expires with the Rail panel open, then press Build. Expected: the message "The line has no quote to build. The quote may have expired. Plan the line again", and no crowns are paid.
 - [ ] Press Build for N with enough crowns. Expected: construction starts and the treasury drops by N. With too few crowns, expected: the message "Needs N crowns, the village has M", and the line stays quoted.
 - [ ] Press Discard on a quoted line. Expected: the row goes away and no crowns are paid.
 - [ ] Plan a line, then run `/civ sim advance 1 days`. Expected: the quote goes away and the rulers get "The quote for the line A → B expired".
