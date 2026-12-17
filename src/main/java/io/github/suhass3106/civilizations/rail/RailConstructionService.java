@@ -13,6 +13,8 @@ import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
+import io.github.suhass3106.civilizations.sim.rail.RailSpline;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.build.ChunkIndex;
 import io.github.suhass3106.civilizations.sim.rail.build.RailProgress;
 import io.github.suhass3106.civilizations.sim.rail.build.RailTerrain;
@@ -20,6 +22,7 @@ import io.github.suhass3106.civilizations.sim.rail.build.RailVoxelizer;
 import io.github.suhass3106.civilizations.sim.rail.build.VoxelResult;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -36,6 +39,8 @@ import net.minecraft.server.level.ServerLevel;
 public final class RailConstructionService {
 	private static final double DONE = 1e-9;
 	private static final double LEAD_IN = 1.0;
+	private static final double THROAT_REACH = 4.5;
+	private static final double THROAT_SAMPLE_STEP = 0.5;
 
 	private RailConstructionService() {
 	}
@@ -117,7 +122,7 @@ public final class RailConstructionService {
 				continue;
 			}
 			VoxelResult result = RailVoxelizer.stamp(edge, span.chunk(), from, to, terrain, civ.railSettings(),
-				stationArea(civ.state(), edge));
+				keptArea(civ.state(), edge));
 			if (result.blockedAt().isPresent()) {
 				block(server, civ, edge, result.blockedAt().get(), terrain);
 				return true;
@@ -147,7 +152,7 @@ public final class RailConstructionService {
 					|| civ.railWorkQueue().has(edge.id, entry)) {
 				continue;
 			}
-			Predicate<Pos> station = stationArea(civ.state(), edge);
+			Predicate<Pos> station = keptArea(civ.state(), edge);
 			List<WorkItem> items = RailVoxelizer.bedOnly(edge, span.chunk(), span.sMin() - LEAD_IN, span.sMax(), terrain)
 				.stream()
 				.filter(item -> !station.test(item.pos()))
@@ -159,7 +164,7 @@ public final class RailConstructionService {
 	private static boolean recheck(CivServer civ, ServerLevel level, RailTerrain terrain, RailEdge edge,
 			Set<ChunkKey> loadedNow, boolean resume) {
 		Pos at = edge.blockedAt;
-		if (at == null || stationArea(civ.state(), edge).test(at)) {
+		if (at == null || keptArea(civ.state(), edge).test(at)) {
 			return unblock(civ, edge);
 		}
 		ChunkKey chunk = ChunkKey.ofBlock(at.x(), at.z());
@@ -171,10 +176,30 @@ public final class RailConstructionService {
 		return clear && unblock(civ, edge);
 	}
 
-	static Predicate<Pos> stationArea(CivWorldState state, RailEdge edge) {
-		if (edge.kind != EdgeKind.THROAT) {
-			return pos -> false;
+	static Predicate<Pos> keptArea(CivWorldState state, RailEdge edge) {
+		return edge.kind == EdgeKind.THROAT ? stationArea(state, edge) : throatsAtEnds(state, edge);
+	}
+
+	private static Predicate<Pos> throatsAtEnds(CivWorldState state, RailEdge edge) {
+		List<Vec3d> samples = state.rail.edges.stream()
+			.filter(e -> e.kind == EdgeKind.THROAT && !e.segments.isEmpty())
+			.filter(e -> e.fromNode == edge.fromNode || e.fromNode == edge.toNode)
+			.flatMap(e -> samples(e.spline()).stream())
+			.toList();
+		return pos -> samples.stream().anyMatch(s -> Math.hypot(pos.x() + 0.5 - s.x(), pos.z() + 0.5 - s.z())
+			<= THROAT_REACH);
+	}
+
+	private static List<Vec3d> samples(RailSpline spline) {
+		List<Vec3d> result = new ArrayList<>();
+		for (double s = 0; s < spline.length(); s += THROAT_SAMPLE_STEP) {
+			result.add(spline.sampleAt(s));
 		}
+		result.add(spline.sampleAt(spline.length()));
+		return result;
+	}
+
+	private static Predicate<Pos> stationArea(CivWorldState state, RailEdge edge) {
 		Set<Long> columns = Villages.byId(state, edge.stationVillageId).stream()
 			.flatMap(v -> v.buildings.stream())
 			.filter(b -> b.id() == edge.stationBuildingId)
