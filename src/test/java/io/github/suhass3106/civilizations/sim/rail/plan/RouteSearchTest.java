@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.rail.plan;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
@@ -146,6 +147,72 @@ class RouteSearchTest {
 	void tooManyNodesStops() {
 		assertEquals(new NotFound("route too long"),
 			find(FakeTerrain.flat(), Set.of(), new SearchLimits(10, 4096)));
+	}
+
+	private static NodeBudget unlimited() {
+		return new NodeBudget(Long.MAX_VALUE);
+	}
+
+	@Test
+	void runOutOfOneGivesTheSamePathAsToday() {
+		SearchResult runOut = RouteSearch.find(FakeTerrain.flat(), START, CardinalDir.EAST, END, CardinalDir.WEST,
+			Set.of(), LIMITS, 1, unlimited());
+		assertEquals(find(FakeTerrain.flat(), Set.of(), LIMITS), runOut);
+	}
+
+	@Test
+	void runOutOfThreeGoesStraightForThreeCells() {
+		List<Waypoint> path = path(RouteSearch.find(FakeTerrain.flat(), START, CardinalDir.EAST,
+			new Vec3d(0.5, 64, 400.5), CardinalDir.NORTH, Set.of(), LIMITS, 3, unlimited()));
+		for (int i = 0; i < 3; i++) {
+			assertEquals(i + 1, path.get(i).x() >> 4);
+			assertEquals(0, path.get(i).z() >> 4);
+		}
+		for (int i = 1; i <= 3; i++) {
+			assertEquals(0, path.get(path.size() - i).x() >> 4);
+			assertEquals(25 - i, path.get(path.size() - i).z() >> 4);
+		}
+	}
+
+	@Test
+	void closedRunOutCellFailsTheTry() {
+		Set<Long> closed = Set.of(new ChunkKey(2, 0).packed());
+		assertInstanceOf(NotFound.class, RouteSearch.find(FakeTerrain.flat(), START, CardinalDir.EAST, END,
+			CardinalDir.WEST, closed, LIMITS, 3, unlimited()));
+	}
+
+	@Test
+	void viaPathPassesTheViaCellOnce() {
+		List<Waypoint> path = path(RouteSearch.findVia(FakeTerrain.flat(), START, CardinalDir.EAST, 200, 160, END,
+			CardinalDir.WEST, Set.of(), LIMITS, 1, unlimited()));
+		assertEquals(1, path.stream().filter(w -> w.x() >> 4 == 12 && w.z() >> 4 == 10).count());
+		assertTrue(length(path) > 400);
+	}
+
+	@Test
+	void viaPathHasNoSharpTurnAtTheVia() {
+		List<Waypoint> path = path(RouteSearch.findVia(FakeTerrain.flat(), START, CardinalDir.EAST, 200, 160, END,
+			CardinalDir.WEST, Set.of(), LIMITS, 1, unlimited()));
+		for (int i = 1; i < path.size() - 1; i++) {
+			double ax = path.get(i).x() - path.get(i - 1).x();
+			double az = path.get(i).z() - path.get(i - 1).z();
+			double bx = path.get(i + 1).x() - path.get(i).x();
+			double bz = path.get(i + 1).z() - path.get(i).z();
+			assertTrue(ax * bx + az * bz > 0, "turn of 90 degrees or more at " + path.get(i));
+		}
+	}
+
+	@Test
+	void viaInOceanIsNotFound() {
+		FakeTerrain probe = FakeTerrain.withOcean((x, z) -> x >= 192 && x < 208 && z >= 160 && z < 176);
+		assertInstanceOf(NotFound.class, RouteSearch.findVia(probe, START, CardinalDir.EAST, 200, 160, END,
+			CardinalDir.WEST, Set.of(), LIMITS, 1, unlimited()));
+	}
+
+	@Test
+	void emptyBudgetFailsWithTheBudgetReason() {
+		assertEquals(new NotFound(RouteSearch.OUT_OF_BUDGET), RouteSearch.find(FakeTerrain.flat(), START,
+			CardinalDir.EAST, END, CardinalDir.WEST, Set.of(), LIMITS, 1, new NodeBudget(10)));
 	}
 
 	@Test

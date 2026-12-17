@@ -17,6 +17,9 @@ public final class RouteSearch {
 	public static final int CELL = 16;
 	public static final String NO_ROUTE = "no land route";
 	public static final String TOO_LONG = "route too long";
+	public static final String OUT_OF_BUDGET = "planning budget used up";
+
+	private static final int FREE_HEADING = -1;
 
 	private static final int[] DX = {0, 1, 1, 1, 0, -1, -1, -1};
 	private static final int[] DZ = {-1, -1, 0, 1, 1, 1, 0, -1};
@@ -51,15 +54,108 @@ public final class RouteSearch {
 
 	public static SearchResult find(TerrainProbe probe, Vec3d start, CardinalDir startOut, Vec3d end,
 		CardinalDir endOut, Set<Long> closedCells, SearchLimits limits) {
-		Search search = new Search(probe, closedCells, limits, cellOf(start, startOut), cellOf(end, endOut),
-			startOut.ordinal() * 2, endOut.opposite().ordinal() * 2);
-		return search.run();
+		return find(probe, start, startOut, end, endOut, closedCells, limits, 1, new NodeBudget(Long.MAX_VALUE));
 	}
 
-	private static int[] cellOf(Vec3d node, CardinalDir out) {
-		int x = (int) Math.floor(node.x() + out.dx() * CELL);
-		int z = (int) Math.floor(node.z() + out.dz() * CELL);
+	public static SearchResult find(TerrainProbe probe, Vec3d start, CardinalDir startOut, Vec3d end,
+		CardinalDir endOut, Set<Long> closedCells, SearchLimits limits, int runOutCells, NodeBudget budget) {
+		RunOut out = new RunOut(probe, closedCells, start, startOut, end, endOut, runOutCells);
+		if (!out.clear()) {
+			return new NotFound(NO_ROUTE);
+		}
+		Search search = new Search(probe, closedCells, limits, budget, out.startCell(), out.endCell(),
+			startOut.ordinal() * 2, endOut.opposite().ordinal() * 2);
+		SearchResult result = search.run();
+		return result instanceof Found found ? new Found(out.wrap(found.path())) : result;
+	}
+
+	public static SearchResult findVia(TerrainProbe probe, Vec3d start, CardinalDir startOut, int viaX, int viaZ,
+		Vec3d end, CardinalDir endOut, Set<Long> closedCells, SearchLimits limits, int runOutCells,
+		NodeBudget budget) {
+		RunOut out = new RunOut(probe, closedCells, start, startOut, end, endOut, runOutCells);
+		int[] via = {viaX >> 4, viaZ >> 4};
+		Search first = new Search(probe, closedCells, limits, budget, out.startCell(), via, startOut.ordinal() * 2,
+			FREE_HEADING);
+		if (!out.clear() || blocked(probe, closedCells, via)) {
+			return new NotFound(NO_ROUTE);
+		}
+		SearchResult toVia = first.run();
+		if (!(toVia instanceof Found firstLeg)) {
+			return toVia;
+		}
+		Search second = new Search(probe, closedCells, limits, budget, via, out.endCell(), first.lastHeading,
+			endOut.opposite().ordinal() * 2);
+		SearchResult fromVia = second.run();
+		if (!(fromVia instanceof Found secondLeg)) {
+			return fromVia;
+		}
+		List<Waypoint> path = new ArrayList<>(firstLeg.path());
+		path.addAll(secondLeg.path().subList(1, secondLeg.path().size()));
+		if (length(path) > limits.maxLength()) {
+			return new NotFound(TOO_LONG);
+		}
+		return new Found(out.wrap(path));
+	}
+
+	private static double length(List<Waypoint> path) {
+		double total = 0;
+		for (int i = 1; i < path.size(); i++) {
+			total += Math.hypot(path.get(i).x() - path.get(i - 1).x(), path.get(i).z() - path.get(i - 1).z());
+		}
+		return total;
+	}
+
+	private static boolean blocked(TerrainProbe probe, Set<Long> closed, int[] cell) {
+		return closed.contains(new ChunkKey(cell[0], cell[1]).packed())
+			|| probe.ocean(centre(cell[0]), centre(cell[1]));
+	}
+
+	private static int[] cellOf(Vec3d node, CardinalDir out, int cells) {
+		int x = (int) Math.floor(node.x() + out.dx() * CELL * cells);
+		int z = (int) Math.floor(node.z() + out.dz() * CELL * cells);
 		return new int[] {x >> 4, z >> 4};
+	}
+
+	private record RunOut(TerrainProbe probe, Set<Long> closed, Vec3d start, CardinalDir startOut, Vec3d end,
+		CardinalDir endOut, int cells) {
+		int[] startCell() {
+			return cellOf(start, startOut, cells);
+		}
+
+		int[] endCell() {
+			return cellOf(end, endOut, cells);
+		}
+
+		boolean clear() {
+			for (int k = 1; k < cells; k++) {
+				if (blocked(cellOf(start, startOut, k)) || blocked(cellOf(end, endOut, k))) {
+					return false;
+				}
+			}
+			return true;
+		}
+
+		private boolean blocked(int[] cell) {
+			return RouteSearch.blocked(probe, closed, cell);
+		}
+
+		List<Waypoint> wrap(List<Waypoint> path) {
+			List<Waypoint> result = new ArrayList<>();
+			for (int k = 1; k < cells; k++) {
+				result.add(waypoint(cellOf(start, startOut, k)));
+			}
+			result.addAll(path);
+			for (int k = cells - 1; k >= 1; k--) {
+				result.add(waypoint(cellOf(end, endOut, k)));
+			}
+			return result;
+		}
+
+		private Waypoint waypoint(int[] cell) {
+			int x = centre(cell[0]);
+			int z = centre(cell[1]);
+			return new Waypoint(x, z, probe.groundY(x, z), probe.river(x, z));
+		}
 	}
 
 	private static int centre(int cell) {
@@ -75,6 +171,7 @@ public final class RouteSearch {
 		private final TerrainProbe probe;
 		private final Set<Long> closed;
 		private final SearchLimits limits;
+		private final NodeBudget budget;
 		private final int[] startCell;
 		private final int[] endCell;
 		private final int startHeading;
@@ -87,12 +184,14 @@ public final class RouteSearch {
 		private final Map<State, Double> best = new HashMap<>();
 		private final Map<State, State> parent = new HashMap<>();
 		private boolean truncated;
+		private int lastHeading;
 
-		Search(TerrainProbe probe, Set<Long> closed, SearchLimits limits, int[] startCell, int[] endCell,
-			int startHeading, int endHeading) {
+		Search(TerrainProbe probe, Set<Long> closed, SearchLimits limits, NodeBudget budget, int[] startCell,
+			int[] endCell, int startHeading, int endHeading) {
 			this.probe = probe;
 			this.closed = closed;
 			this.limits = limits;
+			this.budget = budget;
 			this.startCell = startCell;
 			this.endCell = endCell;
 			this.startHeading = startHeading;
@@ -113,12 +212,17 @@ public final class RouteSearch {
 			while (!open.isEmpty()) {
 				Entry entry = open.poll();
 				if (entry.finished) {
+					lastHeading = entry.state.heading;
 					return new Found(pathTo(entry.state));
 				}
 				if (entry.cost > best.getOrDefault(entry.state, Double.MAX_VALUE)) {
 					continue;
 				}
 				if (isEnd(entry.state)) {
+					if (endHeading == FREE_HEADING) {
+						open.add(new Entry(entry.state, entry.cost, entry.cost, entry.length, true));
+						continue;
+					}
 					if (turnSteps(entry.state.heading, endHeading) > allowedTurn(entry.state)) {
 						continue;
 					}
@@ -128,6 +232,9 @@ public final class RouteSearch {
 				}
 				if (best.size() > limits.maxNodes()) {
 					return new NotFound(TOO_LONG);
+				}
+				if (!budget.spend()) {
+					return new NotFound(OUT_OF_BUDGET);
 				}
 				expand(entry, open);
 			}
