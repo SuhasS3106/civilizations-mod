@@ -158,6 +158,12 @@ Status on 2026-12-17, branch `main`.
 
 - **Client mods load in game tests.** `build.gradle` adds every jar in `run/mods` to `runtimeOnly`. `runGameTest` also loads them. `xaerolib` (from `xaerominimap`) throws `Registry is not frozen yet!` in `serverStarting`, and the game test server stops before a test runs. Fix: add the `run/mods` jars only to the client run, not to the game test run.
 
+## The fitter shortens detours
+
+Status on 2026-12-17, branch `rail-quote-and-lengthening`.
+
+- **Most detour candidates fail.** The route search gives a detour path of about 600 to 700 blocks for a steep line. The spline fitter removes the sharpest point again and again until the curve is wide enough. Each removal cuts a corner of the detour, so the track gets shorter until it is too steep again. On flat test ramps (5 rises × 4 lengths), 0 to 7 of the 18 via candidates fit, and 17 of 19 steep ramps get at least one fit. A ramp that climbs 40 blocks in 200 blocks gets 1 fit, with 883 blocks of track. Real terrain was not measured. Possible fix: let the fitter keep the via point (like the bridge points in `fixed`), and make it widen the curve near the via instead of removing the via.
+
 ## Tight curves in the middle of a route
 
 Status on 2026-12-17, branch `rail-quote-and-lengthening`.
