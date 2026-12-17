@@ -51,6 +51,17 @@ class LineSurveyTest {
 	}
 
 	@Test
+	void explainSaysWhichTryFitted() {
+		LineSurvey.Survey flat = LineSurvey.explain(FakeTerrain.flat(), START, CardinalDir.EAST,
+			new Vec3d(400.5, 64, 0.5), CardinalDir.WEST, Set.of(), LIMITS, 16, FitResult::length);
+		LineSurvey.Survey steep = LineSurvey.explain(RAMP, START, CardinalDir.EAST, new Vec3d(200.5, 104, 0.5),
+			CardinalDir.WEST, Set.of(), LIMITS, 16, FitResult::length);
+		assertEquals("first try", flat.how());
+		assertEquals("arch to one side", steep.how());
+		assertInstanceOf(FitOutcome.Fitted.class, steep.outcome());
+	}
+
+	@Test
 	void steepRampGetsAnArchNoLongerThanTwiceTheNeed() {
 		Vec3d end = new Vec3d(200.5, 104, 0.5);
 		FitResult fit = assertInstanceOf(FitOutcome.Fitted.class, LineSurvey.survey(RAMP, START, CardinalDir.EAST,

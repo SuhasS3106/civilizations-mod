@@ -61,21 +61,30 @@ public final class LineSurvey {
 			fit -> fit.length() + fit.earthwork() + fit.bridgeLength() + fit.cantileverLength());
 	}
 
+	public record Survey(FitOutcome outcome, String how) {
+	}
+
 	public static FitOutcome survey(TerrainProbe probe, Vec3d start, CardinalDir startOut, Vec3d end,
+		CardinalDir endOut, Set<Long> closed, SearchLimits limits, int cantileverMinLength,
+		ToDoubleFunction<FitResult> cost) {
+		return explain(probe, start, startOut, end, endOut, closed, limits, cantileverMinLength, cost).outcome();
+	}
+
+	public static Survey explain(TerrainProbe probe, Vec3d start, CardinalDir startOut, Vec3d end,
 		CardinalDir endOut, Set<Long> closed, SearchLimits limits, int cantileverMinLength,
 		ToDoubleFunction<FitResult> cost) {
 		Line line = new Line(probe, start, startOut, end, endOut, closed, limits, cantileverMinLength,
 			new NodeBudget((long) BUDGET_FACTOR * limits.maxNodes()));
 		FitOutcome outcome = line.attempt(1);
 		if (outcome instanceof FitOutcome.Fitted) {
-			return outcome;
+			return new Survey(outcome, "first try");
 		}
 		int bestRunOut = 1;
 		if (kind(outcome) == FailureKind.CURVE_TOO_TIGHT) {
 			for (int runOut : LONGER_RUN_OUTS) {
 				FitOutcome longer = line.attempt(runOut);
 				if (longer instanceof FitOutcome.Fitted) {
-					return longer;
+					return new Survey(longer, "straight run-out of " + runOut + " cells at each station");
 				}
 				if (kind(longer) == FailureKind.OTHER) {
 					break;
@@ -88,20 +97,21 @@ public final class LineSurvey {
 			}
 		}
 		if (kind(outcome) == FailureKind.TOO_STEEP) {
-			FitResult detour = bestDetour(line, bestRunOut, cost);
-			if (detour != null) {
-				return new FitOutcome.Fitted(detour);
+			double needed = RailSplineFitter.trackToClimb(Math.abs(end.y() - start.y())) * CLIMB_MARGIN;
+			FitResult arch = bestArch(line, needed, cost);
+			if (arch != null) {
+				return new Survey(new FitOutcome.Fitted(arch), "arch to one side");
 			}
+			FitResult detour = bestDetour(line, bestRunOut, cost, needed);
+			if (detour != null) {
+				return new Survey(new FitOutcome.Fitted(detour), "detour through a via point");
+			}
+			return new Survey(outcome, "first try; no arch or detour fits");
 		}
-		return outcome;
+		return new Survey(outcome, "first try");
 	}
 
-	private static FitResult bestDetour(Line line, int runOut, ToDoubleFunction<FitResult> cost) {
-		double needed = RailSplineFitter.trackToClimb(Math.abs(line.end().y() - line.start().y())) * CLIMB_MARGIN;
-		FitResult arch = bestArch(line, needed, cost);
-		if (arch != null) {
-			return arch;
-		}
+	private static FitResult bestDetour(Line line, int runOut, ToDoubleFunction<FitResult> cost, double needed) {
 		FitResult best = null;
 		for (int[] via : candidates(line.start(), line.end(), needed)) {
 			if (line.attemptVia(via, runOut) instanceof FitOutcome.Fitted fitted

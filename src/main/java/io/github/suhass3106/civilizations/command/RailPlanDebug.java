@@ -4,9 +4,11 @@ import io.github.suhass3106.civilizations.rail.NoiseTerrainProbe;
 import io.github.suhass3106.civilizations.rail.RailClosedCells;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
+import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitOutcome;
+import io.github.suhass3106.civilizations.sim.rail.plan.LineSurvey;
 import io.github.suhass3106.civilizations.sim.rail.plan.PlanTrace;
 import io.github.suhass3106.civilizations.sim.rail.plan.RailSplineFitter;
 import io.github.suhass3106.civilizations.sim.rail.plan.RouteSearch;
@@ -88,11 +90,15 @@ public final class RailPlanDebug {
 			return new Result("route search failed: " + notFound.reason(), List.of(), Optional.empty());
 		}
 		List<Waypoint> cells = ((SearchResult.Found) search).path();
-		FitOutcome outcome = RailSplineFitter.attempt(from.position(), from.outward(), to.position(), to.outward(),
-			cells, probe, closed, settings.cantileverMinLength());
+		LineSurvey.Survey survey = LineSurvey.explain(probe, from.position(), from.outward(), to.position(),
+			to.outward(), closed, new SearchLimits(settings.maxSearchNodes(), settings.maxRouteLength()),
+			settings.cantileverMinLength(), fit -> RailOrders.cost(fit, settings));
+		FitOutcome outcome = survey.outcome();
 		String verdict = switch (outcome) {
-			case FitOutcome.Fitted fitted -> "the curve fits";
-			case FitOutcome.Unfit unfit -> "failed: " + unfit.reason();
+			case FitOutcome.Fitted fitted -> "the curve fits (" + survey.how() + "), "
+				+ Math.round(fitted.fit().length()) + " blocks, " + RailOrders.cost(fitted.fit(), settings)
+				+ " crowns";
+			case FitOutcome.Unfit unfit -> "failed: " + unfit.reason() + " (" + survey.how() + ")";
 		};
 		List<CubicBezier3D> curve = switch (outcome) {
 			case FitOutcome.Fitted fitted -> fitted.fit().segments();
