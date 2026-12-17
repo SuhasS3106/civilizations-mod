@@ -283,3 +283,14 @@ Commit: not committed yet (working tree of 2026-12-17).
 - [ ] Run `./gradlew runGameTest -PgameTestFilter=CrownedAdvancement` when the Xaero game test crash is fixed (see `docs/issues.md`). Expected: the test passes.
 - [ ] Run `/civ crown` in a vanilla village. Expected: the same fanfare plays.
 - [ ] As a ruler, annex a second village. Expected: the same fanfare plays.
+
+## Rail line quotes
+
+Commit: see `git log` for `feat(rail): show the quote with Build and Discard in the Rail panel`.
+
+- [ ] Open the Rail panel, choose two villages with a station and press Plan line. Expected: the line shows "Planning", then "Quoted" with the total, the parts that are not zero, and "Quote expires in 24 hours". The treasury does not change.
+- [ ] Look at the route of a quoted line in the world. Write down if it shows as a ghost or not.
+- [ ] Press Build for N with enough crowns. Expected: construction starts and the treasury drops by N. With too few crowns, expected: the message "Needs N crowns, the village has M", and the line stays quoted.
+- [ ] Press Discard on a quoted line. Expected: the row goes away and no crowns are paid.
+- [ ] Plan a line, then run `/civ sim advance 1 days`. Expected: the quote goes away and the rulers get "The quote for the line A → B expired".
+- [ ] Run `./gradlew runGameTest -PgameTestFilter=RailRoutePlannerGameTest` when the Xaero minimap jar is not in `run/mods`. Expected: all tests pass, including `buildOnAQuoteStartsConstruction` and `buildOnAMissingLineFails`.
