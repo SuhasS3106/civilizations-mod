@@ -51,6 +51,38 @@ class LineSurveyTest {
 	}
 
 	@Test
+	void steepRampGetsAnArchNoLongerThanTwiceTheNeed() {
+		Vec3d end = new Vec3d(200.5, 104, 0.5);
+		FitResult fit = assertInstanceOf(FitOutcome.Fitted.class, LineSurvey.survey(RAMP, START, CardinalDir.EAST,
+			end, CardinalDir.WEST, Set.of(), LIMITS, 16)).fit();
+		assertTrue(fit.length() <= 2 * RailSplineFitter.trackToClimb(40), "length " + fit.length());
+	}
+
+	private static Set<Long> sidesClosed() {
+		Set<Long> closed = new java.util.HashSet<>();
+		for (int cx = -20; cx <= 34; cx++) {
+			for (int cz = 2; cz <= 40; cz++) {
+				closed.add(new io.github.suhass3106.civilizations.sim.rail.ChunkKey(cx, cz).packed());
+				closed.add(new io.github.suhass3106.civilizations.sim.rail.ChunkKey(cx, -cz - 1).packed());
+			}
+		}
+		return closed;
+	}
+
+	@Test
+	void archThroughAClosedCellIsNotUsed() {
+		Vec3d end = new Vec3d(200.5, 104, 0.5);
+		FitOutcome outcome = LineSurvey.survey(RAMP, START, CardinalDir.EAST, end, CardinalDir.WEST, sidesClosed(),
+			LIMITS, 16);
+		if (outcome instanceof FitOutcome.Fitted fitted) {
+			for (io.github.suhass3106.civilizations.sim.rail.CubicBezier3D segment : fitted.fit().segments()) {
+				int cz = (int) Math.floor(segment.p0().z()) >> 4;
+				assertTrue(cz >= -2 && cz <= 1, "segment start in a closed cell: " + segment.p0());
+			}
+		}
+	}
+
+	@Test
 	void impossibleClimbFailsWithTheNeededLength() {
 		SearchLimits shortLimits = new SearchLimits(200000, 300);
 		FakeTerrain ramp = FakeTerrain.withHeight((x, z) -> 64 + Math.max(0, Math.min(80, x / 2)));
@@ -74,7 +106,7 @@ class LineSurveyTest {
 	void budgetExhaustionKeepsTheSteepReason() {
 		SearchLimits tiny = new SearchLimits(400, 4096);
 		FitOutcome outcome = LineSurvey.survey(RAMP, START, CardinalDir.EAST, new Vec3d(200.5, 104, 0.5),
-			CardinalDir.WEST, Set.of(), tiny, 16);
+			CardinalDir.WEST, sidesClosed(), tiny, 16);
 		FitOutcome.Unfit unfit = assertInstanceOf(FitOutcome.Unfit.class, outcome);
 		assertEquals(FailureKind.TOO_STEEP, unfit.kind());
 	}

@@ -263,7 +263,8 @@ public final class RailSplineFitter {
 					List<CubicBezier3D> ground = firstTry != null ? firstTry
 						: segments(points, startOut, endOut, runStarts(points, fixed));
 					return fixed.isEmpty()
-						? Shaped.failed(FailureKind.TOO_STEEP, tooSteep(points, flatLength(points)), ground)
+						? evenClimb(points, fixed, startOut, endOut).map(Shaped::fitted).orElse(
+							Shaped.failed(FailureKind.TOO_STEEP, tooSteep(points, flatLength(points)), ground))
 						: Shaped.failed(FailureKind.OTHER, BRIDGE_HEIGHTS, ground);
 				}
 				List<CubicBezier3D> segments = segments(withHeights(points, heights), startOut, endOut,
@@ -281,13 +282,73 @@ public final class RailSplineFitter {
 				}
 			}
 			if (!tooSharp) {
-				return Shaped.failed(FailureKind.TOO_STEEP, tooSteep(points, spline.length()), firstTry);
+				Optional<List<CubicBezier3D>> even = evenClimb(points, fixed, startOut, endOut);
+				return even.map(Shaped::fitted)
+					.orElse(Shaped.failed(FailureKind.TOO_STEEP, tooSteep(points, spline.length()), firstTry));
 			}
 			if (!removeSharpest(points, probe, fixed, riverBlocksChords)) {
 				return Shaped.failed(FailureKind.CURVE_TOO_TIGHT, CURVE_TOO_TIGHT, firstTry);
 			}
 		}
 		return Shaped.failed(FailureKind.CURVE_TOO_TIGHT, CURVE_TOO_TIGHT, firstTry);
+	}
+
+	private static Optional<List<CubicBezier3D>> evenClimb(List<Vec3d> points, Map<Flat, Fixed> fixed,
+		CardinalDir startOut, CardinalDir endOut) {
+		if (!fixed.isEmpty() || points.size() < 4) {
+			return Optional.empty();
+		}
+		for (double scale : GRADE_SCALES) {
+			double[] heights = evenHeights(points, MAX_GRADE_CHANGE_PER_BLOCK * scale);
+			if (heights == null) {
+				return Optional.empty();
+			}
+			List<CubicBezier3D> segments = segments(withHeights(points, heights), startOut, endOut, runStarts(points,
+				fixed));
+			RailSpline spline = new RailSpline(segments);
+			if (StationGeometry.minRadius(spline, RADIUS_STEP) >= MIN_RADIUS && gradesAreGentle(spline)) {
+				return Optional.of(segments);
+			}
+		}
+		return Optional.empty();
+	}
+
+	private static double[] evenHeights(List<Vec3d> points, double change) {
+		int n = points.size();
+		double[] along = new double[n];
+		for (int i = 1; i < n; i++) {
+			along[i] = along[i - 1] + Math.hypot(points.get(i).x() - points.get(i - 1).x(),
+				points.get(i).z() - points.get(i - 1).z());
+		}
+		double from = points.getFirst().y();
+		double rise = points.getLast().y() - from;
+		double span = along[n - 2] - along[1];
+		double discriminant = span * span - 4 * Math.abs(rise) / change;
+		if (discriminant < 0) {
+			return null;
+		}
+		double grade = (span - Math.sqrt(discriminant)) * change / 2;
+		if (grade > MAX_GRADE) {
+			return null;
+		}
+		double ramp = grade / change;
+		double[] y = new double[n];
+		for (int i = 0; i < n; i++) {
+			double u = Math.max(0, Math.min(span, along[i] - along[1]));
+			y[i] = from + Math.signum(rise) * climbed(u, span, grade, change, ramp);
+		}
+		return y;
+	}
+
+	private static double climbed(double u, double span, double grade, double change, double ramp) {
+		if (u < ramp) {
+			return change * u * u / 2;
+		}
+		if (u > span - ramp) {
+			double left = span - u;
+			return grade * (span - ramp) - change * left * left / 2;
+		}
+		return change * ramp * ramp / 2 + grade * (u - ramp);
 	}
 
 	private static String tooSteep(List<Vec3d> points, double length) {
