@@ -67,19 +67,38 @@ public final class RailRequests {
 			if (edge.isEmpty()) {
 				return BuildActions.fail("civilizations.message.rail_not_yours");
 			}
-			if (request.cancel()) {
-				if (edge.get().status == EdgeStatus.ACTIVE) {
-					return BuildActions.fail("civilizations.message.line_open");
-				}
-				RailOrders.cancel(civ.state(), edge.get().id);
-				return ok("civilizations.message.line_cancelled");
-			}
-			if (edge.get().status != EdgeStatus.BLOCKED) {
-				return BuildActions.fail("civilizations.message.line_not_blocked");
-			}
-			civ.railResumes().add(edge.get().id);
-			return ok("civilizations.message.line_resumed");
+			return switch (request.verb()) {
+				case CANCEL -> cancel(civ, edge.get());
+				case RESUME -> resume(civ, edge.get());
+				case BUILD -> build(civ, edge.get());
+			};
 		});
+	}
+
+	private static ActionResult cancel(CivServer civ, RailEdge edge) {
+		if (edge.status == EdgeStatus.ACTIVE) {
+			return BuildActions.fail("civilizations.message.line_open");
+		}
+		RailOrders.cancel(civ.state(), edge.id);
+		return ok("civilizations.message.line_cancelled");
+	}
+
+	private static ActionResult resume(CivServer civ, RailEdge edge) {
+		if (edge.status != EdgeStatus.BLOCKED) {
+			return BuildActions.fail("civilizations.message.line_not_blocked");
+		}
+		civ.railResumes().add(edge.id);
+		return ok("civilizations.message.line_resumed");
+	}
+
+	private static ActionResult build(CivServer civ, RailEdge edge) {
+		return switch (RailOrders.confirm(civ.state(), edge.id, civ.railSettings())) {
+			case RailOrders.Confirmed confirmed ->
+				new ActionResult(true, "civilizations.message.line_building", List.of(String.valueOf(confirmed.cost())));
+			case RailOrders.CannotPay cannot -> BuildActions.fail("civilizations.message.line_cannot_pay",
+				String.valueOf(cannot.cost()), String.valueOf(cannot.balance()));
+			case RailOrders.NotQuoted notQuoted -> BuildActions.fail("civilizations.message.line_not_quoted");
+		};
 	}
 
 	public static Optional<ActionResult> buyTrain(ServerPlayer player, BuyTrain request) {

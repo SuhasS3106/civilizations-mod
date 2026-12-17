@@ -26,7 +26,9 @@ import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.netty.buffer.Unpooled;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import org.junit.jupiter.api.Test;
 
 class RealmPayloadsTest {
@@ -66,6 +68,17 @@ class RealmPayloadsTest {
 					1, 2, 40.5, 3)),
 				List.of(new ViewPart.StationRow(1, "Alpha", 10, -20)),
 				new ViewPart.RailTerms(2, 4096, 256, 8)));
+	}
+
+	@Test
+	void lineActionRoundTripsEachVerb() {
+		for (RealmPayloads.LineVerb verb : RealmPayloads.LineVerb.values()) {
+			RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+			RealmPayloads.LineAction action = new RealmPayloads.LineAction(17, verb);
+			RealmPayloads.LineAction.CODEC.encode(buf, action);
+			assertEquals(action, RealmPayloads.LineAction.CODEC.decode(buf));
+			assertEquals(0, buf.readableBytes());
+		}
 	}
 
 	@Test

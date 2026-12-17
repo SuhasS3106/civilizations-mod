@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.client.screen.Sections;
 import io.github.suhass3106.civilizations.client.theme.Theme;
 import io.github.suhass3106.civilizations.network.RealmPayloads.BuyTrain;
 import io.github.suhass3106.civilizations.network.RealmPayloads.LineAction;
+import io.github.suhass3106.civilizations.network.RealmPayloads.LineVerb;
 import io.github.suhass3106.civilizations.network.RealmPayloads.OrderLine;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetTrainOrder;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
@@ -158,7 +159,7 @@ public final class RailSection {
 				() -> ClientPlayNetworking.send(new OrderLine(line.fromVillageId(), line.toVillageId()))));
 			case BLOCKED -> {
 				top.child(Sections.button(Component.translatable("civilizations.rail.resume"), 54, 18,
-					() -> ClientPlayNetworking.send(new LineAction(line.edgeId(), false))));
+					() -> ClientPlayNetworking.send(new LineAction(line.edgeId(), LineVerb.RESUME))));
 				top.child(cancelButton(line, 54, refresh));
 			}
 			case PLANNING, BUILDING -> top.child(cancelButton(line, 112, refresh));
@@ -173,7 +174,7 @@ public final class RailSection {
 			confirm ? "civilizations.rail.cancel_confirm" : "civilizations.rail.cancel"), width, 18, () -> {
 				if (confirm) {
 					armed = NONE;
-					ClientPlayNetworking.send(new LineAction(line.edgeId(), true));
+					ClientPlayNetworking.send(new LineAction(line.edgeId(), LineVerb.CANCEL));
 				} else {
 					armed = line.edgeId();
 				}

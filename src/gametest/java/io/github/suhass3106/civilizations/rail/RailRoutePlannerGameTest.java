@@ -1,7 +1,12 @@
 package io.github.suhass3106.civilizations.rail;
 
+import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
+import io.github.suhass3106.civilizations.network.RealmPayloads.LineAction;
+import io.github.suhass3106.civilizations.network.RealmPayloads.LineVerb;
+import io.github.suhass3106.civilizations.realm.RailRequests;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
@@ -14,11 +19,14 @@ import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.MockPlayers;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executor;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
 
 public final class RailRoutePlannerGameTest {
 	private static final int Z = 30_000;
@@ -85,7 +93,7 @@ public final class RailRoutePlannerGameTest {
 	}
 
 	@GameTest(environment = "civilizations:rail_plan", setupTicks = 0)
-	public void planOnFlatGroundBecomesBuilding(GameTestHelper h) {
+	public void planOnFlatGroundBecomesQuoted(GameTestHelper h) {
 		Executor old = civ(h).planningExecutor();
 		civ(h).setPlanningExecutor(Runnable::run);
 		Line line = orderLine(h, 9301, 1_000);
@@ -93,17 +101,63 @@ public final class RailRoutePlannerGameTest {
 		h.runAfterDelay(5, () -> {
 			try {
 				RailEdge edge = edge(h, line);
-				h.assertValueEqual(edge.status, EdgeStatus.BUILDING, "status");
+				h.assertValueEqual(edge.status, EdgeStatus.QUOTED, "status");
 				h.assertTrue(!edge.segments.isEmpty(), "segments");
-				long balance = civ(h).state().villages.stream().filter(v -> v.id == line.villageA).findFirst()
-					.orElseThrow().treasury.balance();
-				h.assertTrue(balance < COINS, "the village paid");
+				h.assertTrue(edge.quote != null && edge.quote.total() == edge.cost, "quote");
+				h.assertValueEqual(balance(h, line.villageA), COINS, "the village did not pay");
 				h.succeed();
 			} finally {
 				civ(h).setPlanningExecutor(old);
 				cleanUp(h, line);
 			}
 		});
+	}
+
+	private static long balance(GameTestHelper h, int villageId) {
+		return civ(h).state().villages.stream().filter(v -> v.id == villageId).findFirst()
+			.orElseThrow().treasury.balance();
+	}
+
+	@GameTest(environment = "civilizations:rail_quote", setupTicks = 0)
+	public void buildOnAQuoteStartsConstruction(GameTestHelper h) {
+		Executor old = civ(h).planningExecutor();
+		civ(h).setPlanningExecutor(Runnable::run);
+		Line line = orderLine(h, 9307, 5_000);
+		ServerPlayer player = MockPlayers.make(h);
+		civ(h).state().kingdoms.stream().filter(k -> k.id == line.villageA).findFirst().orElseThrow()
+			.rulers.add(new PlayerRef(player.getUUID()));
+		RailRoutePlanner.submit(h.getLevel().getServer(), civ(h), line.edgeId);
+		h.runAfterDelay(5, () -> {
+			try {
+				h.assertValueEqual(edge(h, line).status, EdgeStatus.QUOTED, "quoted first");
+				Optional<ActionResult> result = RailRequests.lineAction(player, new LineAction(line.edgeId, LineVerb.BUILD));
+				h.assertTrue(result.isPresent() && result.get().ok(), "build accepted");
+				h.assertValueEqual(edge(h, line).status, EdgeStatus.BUILDING, "status");
+				h.assertValueEqual(balance(h, line.villageA), COINS - edge(h, line).cost, "the village paid");
+				h.succeed();
+			} finally {
+				civ(h).setPlanningExecutor(old);
+				cleanUp(h, line);
+				MockPlayers.leaveAll(h.getLevel().getServer());
+			}
+		});
+	}
+
+	@GameTest(setupTicks = 0)
+	public void buildOnAMissingLineFails(GameTestHelper h) {
+		Line line = orderLine(h, 9309, 7_000);
+		ServerPlayer player = MockPlayers.make(h);
+		civ(h).state().kingdoms.stream().filter(k -> k.id == line.villageA).findFirst().orElseThrow()
+			.rulers.add(new PlayerRef(player.getUUID()));
+		try {
+			Optional<ActionResult> result = RailRequests.lineAction(player, new LineAction(987_654, LineVerb.BUILD));
+			h.assertTrue(result.isPresent() && !result.get().ok(), "build refused");
+			h.assertValueEqual(balance(h, line.villageA), COINS, "no payment");
+			h.succeed();
+		} finally {
+			cleanUp(h, line);
+			MockPlayers.leaveAll(h.getLevel().getServer());
+		}
 	}
 
 	@GameTest(environment = "civilizations:rail_late", setupTicks = 0)
@@ -133,7 +187,7 @@ public final class RailRoutePlannerGameTest {
 		RailRoutePlanner.resume(h.getLevel().getServer());
 		h.runAfterDelay(5, () -> {
 			try {
-				h.assertValueEqual(edge(h, line).status, EdgeStatus.BUILDING, "status");
+				h.assertValueEqual(edge(h, line).status, EdgeStatus.QUOTED, "status");
 				h.succeed();
 			} finally {
 				civ(h).setPlanningExecutor(old);
@@ -160,12 +214,12 @@ public final class RailRoutePlannerGameTest {
 		int first = ((RailOrders.Ordered) RailOrders.order(civ(h).state(), a.id, nodeA, nodeB)).edgeId();
 		RailRoutePlanner.submit(h.getLevel().getServer(), civ(h), first);
 		h.runAfterDelay(5, () -> {
-			h.assertValueEqual(civ(h).state().rail.edge(first).orElseThrow().status, EdgeStatus.BUILDING, "first");
+			h.assertValueEqual(civ(h).state().rail.edge(first).orElseThrow().status, EdgeStatus.QUOTED, "first");
 			int second = ((RailOrders.Ordered) RailOrders.order(civ(h).state(), a.id, nodeA, nodeC)).edgeId();
 			RailRoutePlanner.submit(h.getLevel().getServer(), civ(h), second);
 			h.runAfterDelay(5, () -> {
 				try {
-					h.assertValueEqual(civ(h).state().rail.edge(second).orElseThrow().status, EdgeStatus.BUILDING, "second");
+					h.assertValueEqual(civ(h).state().rail.edge(second).orElseThrow().status, EdgeStatus.QUOTED, "second");
 					h.succeed();
 				} finally {
 					civ(h).setPlanningExecutor(old);

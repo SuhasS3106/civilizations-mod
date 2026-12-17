@@ -23,12 +23,14 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.RejectedExecutionException;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
 
 public final class RailRoutePlanner {
 	private static final Logger LOGGER = LogUtils.getLogger();
+	private static final int EXPIRY_CHECK_TICKS = 100;
 
 	private RailRoutePlanner() {
 	}
@@ -38,6 +40,25 @@ public final class RailRoutePlanner {
 
 	public static void register() {
 		ServerLifecycleEvents.SERVER_STARTED.register(RailRoutePlanner::resume);
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			if (server.getTickCount() % EXPIRY_CHECK_TICKS == 0) {
+				expireQuotes(server);
+			}
+		});
+	}
+
+	public static void expireQuotes(MinecraftServer server) {
+		CivServer civ = CivServer.get(server);
+		CivWorldState state = civ.state();
+		List<RailEdge> expired = RailOrders.expireQuotes(state, state.lastTick);
+		if (expired.isEmpty()) {
+			return;
+		}
+		civ.markDirty();
+		for (RailEdge edge : expired) {
+			Notifications.tellRulers(server, state, edge.ownerVillageId,
+				Component.literal("The quote for the line " + RailOrders.lineName(state, edge) + " expired"));
+		}
 	}
 
 	public static void resume(MinecraftServer server) {
