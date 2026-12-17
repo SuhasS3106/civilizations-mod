@@ -60,7 +60,7 @@
 	"civilizations.message.line_ordered": "Surveyors are planning the route. Planning is free",
 	"civilizations.message.line_building": "Construction starts. %s crowns paid",
 	"civilizations.message.line_cannot_pay": "Needs %s crowns, the village has %s",
-	"civilizations.message.line_not_quoted": "The line has no quote to build",
+	"civilizations.message.line_not_quoted": "The line has no quote to build. The quote may have expired. Plan the line again",
 	"civilizations.message.line_open": "An open line cannot be cancelled",
 	"civilizations.message.line_cancelled": "Line cancelled",
 	"civilizations.message.line_not_blocked": "The line is not blocked",

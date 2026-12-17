@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.realm;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
 import io.github.suhass3106.civilizations.network.RealmPayloads.BuyTrain;
 import io.github.suhass3106.civilizations.network.RealmPayloads.LineAction;
+import io.github.suhass3106.civilizations.network.RealmPayloads.LineVerb;
 import io.github.suhass3106.civilizations.network.RealmPayloads.OrderLine;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetTrainOrder;
 import io.github.suhass3106.civilizations.rail.RailRoutePlanner;
@@ -63,6 +64,9 @@ public final class RailRequests {
 	public static Optional<ActionResult> lineAction(ServerPlayer player, LineAction request) {
 		return RealmRequests.withVillage(player, village -> {
 			CivServer civ = CivServer.get(player.level().getServer());
+			if (request.verb() == LineVerb.BUILD && civ.state().rail.edge(request.edgeId()).isEmpty()) {
+				return BuildActions.fail("civilizations.message.line_not_quoted");
+			}
 			Optional<RailEdge> edge = ownLine(civ.state(), village, request.edgeId());
 			if (edge.isEmpty()) {
 				return BuildActions.fail("civilizations.message.rail_not_yours");
@@ -92,7 +96,7 @@ public final class RailRequests {
 	}
 
 	private static ActionResult build(CivServer civ, RailEdge edge) {
-		return switch (RailOrders.confirm(civ.state(), edge.id, civ.railSettings())) {
+		return switch (RailOrders.confirm(civ.state(), edge.id, civ.railSettings(), civ.state().lastTick)) {
 			case RailOrders.Confirmed confirmed ->
 				new ActionResult(true, "civilizations.message.line_building", List.of(String.valueOf(confirmed.cost())));
 			case RailOrders.CannotPay cannot -> BuildActions.fail("civilizations.message.line_cannot_pay",

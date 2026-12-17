@@ -153,8 +153,9 @@ public final class RailOrders {
 			+ quote.total() + " crowns. Open the Rail panel to build it."));
 	}
 
-	public static ConfirmResult confirm(CivWorldState state, int edgeId, RailSettings settings) {
-		Optional<RailEdge> found = state.rail.edge(edgeId).filter(e -> e.status == EdgeStatus.QUOTED);
+	public static ConfirmResult confirm(CivWorldState state, int edgeId, RailSettings settings, long now) {
+		Optional<RailEdge> found = state.rail.edge(edgeId)
+			.filter(e -> e.status == EdgeStatus.QUOTED && e.quote != null && now < e.quote.expiresAt());
 		Optional<Village> owner = found.flatMap(e -> Villages.byId(state, e.ownerVillageId));
 		if (found.isEmpty() || owner.isEmpty()) {
 			return new NotQuoted();

@@ -152,6 +152,7 @@ public final class RailRoutePlannerGameTest {
 		try {
 			Optional<ActionResult> result = RailRequests.lineAction(player, new LineAction(987_654, LineVerb.BUILD));
 			h.assertTrue(result.isPresent() && !result.get().ok(), "build refused");
+			h.assertValueEqual(result.get().messageKey(), "civilizations.message.line_not_quoted", "message");
 			h.assertValueEqual(balance(h, line.villageA), COINS, "no payment");
 			h.succeed();
 		} finally {
