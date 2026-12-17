@@ -165,7 +165,7 @@ public final class RailSection {
 			}
 			case PLANNING, BUILDING -> top.child(cancelButton(line, 112, refresh));
 			case QUOTED -> {
-				top.child(Sections.button(Component.translatable("civilizations.rail.build_quote", line.cost()), 70, 18,
+				top.child(Sections.button(Component.translatable("civilizations.rail.build_quote"), 70, 18,
 					() -> ClientPlayNetworking.send(new LineAction(line.edgeId(), LineVerb.BUILD))));
 				top.child(Sections.button(Component.translatable("civilizations.rail.discard"), 40, 18,
 					() -> ClientPlayNetworking.send(new LineAction(line.edgeId(), LineVerb.CANCEL))));
