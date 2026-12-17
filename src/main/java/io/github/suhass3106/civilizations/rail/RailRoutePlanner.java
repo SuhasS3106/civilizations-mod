@@ -11,12 +11,9 @@ import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitOutcome;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitResult;
-import io.github.suhass3106.civilizations.sim.rail.plan.RailSplineFitter;
-import io.github.suhass3106.civilizations.sim.rail.plan.RouteSearch;
+import io.github.suhass3106.civilizations.sim.rail.plan.LineSurvey;
 import io.github.suhass3106.civilizations.sim.rail.plan.SearchLimits;
-import io.github.suhass3106.civilizations.sim.rail.plan.SearchResult;
 import io.github.suhass3106.civilizations.sim.rail.plan.TerrainProbe;
-import io.github.suhass3106.civilizations.sim.rail.plan.Waypoint;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.List;
 import java.util.Optional;
@@ -100,15 +97,8 @@ public final class RailRoutePlanner {
 	private static Outcome compute(TerrainProbe probe, RailNode from, RailNode to, Set<Long> closed,
 		SearchLimits limits, int cantileverMinLength) {
 		try {
-			SearchResult result = RouteSearch.find(probe, from.position(), from.outward(), to.position(),
-				to.outward(), closed, limits);
-			if (result instanceof SearchResult.NotFound notFound) {
-				return new Outcome(null, notFound.reason());
-			}
-			List<Waypoint> path =
-				((SearchResult.Found) result).path();
-			FitOutcome fitted = RailSplineFitter.attempt(from.position(), from.outward(), to.position(),
-				to.outward(), path, probe, closed, cantileverMinLength);
+			FitOutcome fitted = LineSurvey.survey(probe, from.position(), from.outward(), to.position(),
+				to.outward(), closed, limits, cantileverMinLength);
 			return switch (fitted) {
 				case FitOutcome.Fitted f -> new Outcome(f.fit(), null);
 				case FitOutcome.Unfit u -> new Outcome(null, u.reason());

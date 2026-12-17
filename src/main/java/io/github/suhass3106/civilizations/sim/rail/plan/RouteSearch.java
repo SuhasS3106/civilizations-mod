@@ -19,8 +19,6 @@ public final class RouteSearch {
 	public static final String TOO_LONG = "route too long";
 	public static final String OUT_OF_BUDGET = "planning budget used up";
 
-	private static final int FREE_HEADING = -1;
-
 	private static final int[] DX = {0, 1, 1, 1, 0, -1, -1, -1};
 	private static final int[] DZ = {-1, -1, 0, 1, 1, 1, 0, -1};
 	private static final double FREE_GRADE = 1.0 / 16;
@@ -74,8 +72,9 @@ public final class RouteSearch {
 		NodeBudget budget) {
 		RunOut out = new RunOut(probe, closedCells, start, startOut, end, endOut, runOutCells);
 		int[] via = {viaX >> 4, viaZ >> 4};
+		int viaHeading = headingOf(out.endCell()[0] - via[0], out.endCell()[1] - via[1]);
 		Search first = new Search(probe, closedCells, limits, budget, out.startCell(), via, startOut.ordinal() * 2,
-			FREE_HEADING);
+			viaHeading);
 		if (!out.clear() || blocked(probe, closedCells, via)) {
 			return new NotFound(NO_ROUTE);
 		}
@@ -83,7 +82,7 @@ public final class RouteSearch {
 		if (!(toVia instanceof Found firstLeg)) {
 			return toVia;
 		}
-		Search second = new Search(probe, closedCells, limits, budget, via, out.endCell(), first.lastHeading,
+		Search second = new Search(probe, closedCells, limits, budget, via, out.endCell(), viaHeading,
 			endOut.opposite().ordinal() * 2);
 		SearchResult fromVia = second.run();
 		if (!(fromVia instanceof Found secondLeg)) {
@@ -103,6 +102,11 @@ public final class RouteSearch {
 			total += Math.hypot(path.get(i).x() - path.get(i - 1).x(), path.get(i).z() - path.get(i - 1).z());
 		}
 		return total;
+	}
+
+	private static int headingOf(int dx, int dz) {
+		double clockwiseFromNorth = Math.atan2(dx, -dz);
+		return Math.floorMod((int) Math.round(clockwiseFromNorth / (Math.PI / 4)), 8);
 	}
 
 	private static boolean blocked(TerrainProbe probe, Set<Long> closed, int[] cell) {
@@ -184,7 +188,6 @@ public final class RouteSearch {
 		private final Map<State, Double> best = new HashMap<>();
 		private final Map<State, State> parent = new HashMap<>();
 		private boolean truncated;
-		private int lastHeading;
 
 		Search(TerrainProbe probe, Set<Long> closed, SearchLimits limits, NodeBudget budget, int[] startCell,
 			int[] endCell, int startHeading, int endHeading) {
@@ -212,17 +215,12 @@ public final class RouteSearch {
 			while (!open.isEmpty()) {
 				Entry entry = open.poll();
 				if (entry.finished) {
-					lastHeading = entry.state.heading;
 					return new Found(pathTo(entry.state));
 				}
 				if (entry.cost > best.getOrDefault(entry.state, Double.MAX_VALUE)) {
 					continue;
 				}
 				if (isEnd(entry.state)) {
-					if (endHeading == FREE_HEADING) {
-						open.add(new Entry(entry.state, entry.cost, entry.cost, entry.length, true));
-						continue;
-					}
 					if (turnSteps(entry.state.heading, endHeading) > allowedTurn(entry.state)) {
 						continue;
 					}
