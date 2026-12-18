@@ -28,6 +28,9 @@ public final class RailRules {
 	}
 
 	public static Optional<RailEdge> farThroat(RailNetwork network, RailEdge near) {
+		if (near.stationBuildingId == RailEdge.NONE || near.platformTrack == RailEdge.NONE) {
+			return Optional.empty();
+		}
 		return network.edges.stream()
 			.filter(e -> e.kind == EdgeKind.THROAT && e.status == EdgeStatus.ACTIVE && e.id != near.id
 				&& e.stationVillageId == near.stationVillageId && e.stationBuildingId == near.stationBuildingId
