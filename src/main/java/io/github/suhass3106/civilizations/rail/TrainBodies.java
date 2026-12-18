@@ -1,7 +1,6 @@
 package io.github.suhass3106.civilizations.rail;
 
 import io.github.suhass3106.civilizations.citizen.CivEntities;
-import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
@@ -57,17 +56,17 @@ public final class TrainBodies {
 		if (train.platformEdgeId == TrainState.NONE) {
 			return Optional.empty();
 		}
-		return TrainDispatch.chain(network, List.of(new DirectedEdge(train.platformEdgeId, true)));
+		return TrainDispatch.chain(network, TrainDispatch.dockedParts(network, train));
 	}
 
-	public static double front(TrainState train) {
-		return train.route.isEmpty() ? train.length() : train.distance;
+	public static double front(RailNetwork network, TrainState train) {
+		return train.route.isEmpty() ? TrainDispatch.dockedFront(network, train) : train.distance;
 	}
 
 	public static Optional<Placed> place(RailNetwork network, TrainState train, int carIndex) {
 		return chain(network, train).map(chain -> {
 			CarKind kind = train.cars.get(carIndex);
-			double ahead = front(train) - train.distance;
+			double ahead = front(network, train) - train.distance;
 			double s = train.carCentre(carIndex) + ahead;
 			return new Placed(CarPose.of(chain, s, kind.halfWheelbase()), kind, chain);
 		});

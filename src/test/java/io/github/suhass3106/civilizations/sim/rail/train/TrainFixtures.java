@@ -18,6 +18,8 @@ final class TrainFixtures {
 	static final int STATION_A = 10;
 	static final int STATION_B = 20;
 	static final double LINE = 200;
+	static final double PORT = 55;
+	static final double PLATFORM_HALF = 15;
 
 	private TrainFixtures() {
 	}
@@ -49,6 +51,43 @@ final class TrainFixtures {
 		return state;
 	}
 
+	static CivWorldState centredState(int platformsA, int platformsB) {
+		CivWorldState state = state(0, 0);
+		int nodeA = state.rail.nodes.get(0).id();
+		int nodeB = state.rail.nodes.get(1).id();
+		int farA = state.rail.newId();
+		int farB = state.rail.newId();
+		state.rail.nodes.add(new RailNode(farA, new Vec3d(-2 * PORT - PLATFORM_HALF * 2, 64, 0), CardinalDir.EAST, A,
+			STATION_A));
+		state.rail.nodes.add(new RailNode(farB, new Vec3d(LINE + 2 * PORT + PLATFORM_HALF * 2, 64, 0), CardinalDir.WEST,
+			B, STATION_B));
+		for (int i = 0; i < platformsA; i++) {
+			centredThroat(state, nodeA, 0, -1, A, STATION_A, i);
+			centredThroat(state, farA, -2 * PORT - PLATFORM_HALF * 2, 1, A, STATION_A, i);
+		}
+		for (int i = 0; i < platformsB; i++) {
+			centredThroat(state, nodeB, LINE, 1, B, STATION_B, i);
+			centredThroat(state, farB, LINE + 2 * PORT + PLATFORM_HALF * 2, -1, B, STATION_B, i);
+		}
+		return state;
+	}
+
+	private static void centredThroat(CivWorldState state, int node, double nodeX, int direction, int village,
+			int building, int track) {
+		double port = nodeX + direction * PORT;
+		double middle = port + direction * PLATFORM_HALF;
+		double z = track * 4;
+		RailEdge edge = new RailEdge(state.rail.newId(), EdgeKind.THROAT, node, node, List.of(
+			CubicBezier3D.line(new Vec3d(nodeX, 64, 0), new Vec3d(port, 64, z)),
+			CubicBezier3D.line(new Vec3d(port, 64, z), new Vec3d(middle, 64, z))));
+		edge.status = EdgeStatus.ACTIVE;
+		edge.builtDistance = edge.length();
+		edge.stationVillageId = village;
+		edge.stationBuildingId = building;
+		edge.platformTrack = track;
+		state.rail.edges.add(edge);
+	}
+
 	private static void throat(CivWorldState state, int node, int direction, int village, int building, int track) {
 		double x = direction < 0 ? 0 : LINE;
 		RailEdge edge = new RailEdge(state.rail.newId(), EdgeKind.THROAT, node, node, List.of(CubicBezier3D.line(
@@ -66,8 +105,11 @@ final class TrainFixtures {
 	}
 
 	static int buy(CivWorldState state) {
-		TrainDispatch.PurchaseResult result = TrainDispatch.buy(state, A, main(state).id,
-			List.of(CarKind.LOCOMOTIVE, CarKind.WAGON, CarKind.COACH));
+		return buy(state, List.of(CarKind.LOCOMOTIVE, CarKind.WAGON, CarKind.COACH));
+	}
+
+	static int buy(CivWorldState state, List<CarKind> cars) {
+		TrainDispatch.PurchaseResult result = TrainDispatch.buy(state, A, main(state).id, cars);
 		return ((TrainDispatch.Bought) result).trainId();
 	}
 }

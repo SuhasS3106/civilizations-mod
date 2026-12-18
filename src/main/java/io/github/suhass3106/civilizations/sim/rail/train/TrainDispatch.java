@@ -47,7 +47,7 @@ public final class TrainDispatch {
 		}
 		if (length > longest) {
 			return new Refused(String.format(Locale.ROOT,
-				"The train is %.1f blocks long. The longest train that fits the stations is %.1f blocks",
+				"The train is %.1f blocks long. The longest train that fits the platforms is %.1f blocks",
 				length, longest));
 		}
 		long onLine = network.trains.stream().filter(t -> t.mainEdgeId == mainEdgeId).count();
@@ -60,17 +60,53 @@ public final class TrainDispatch {
 		}
 		TrainState train = new TrainState(network.newId(), villageId, mainEdgeId, main.fromNode, cars);
 		train.platformEdgeId = platform.get().id;
-		network.edgeHolder.put(platform.get().id, train.id);
+		RailRules.hold(network, platform.get(), train.id);
 		network.trains.add(train);
 		return new Bought(train.id);
 	}
 
 	public static double longestTrain(RailNetwork network, RailEdge main) {
-		return Stream.concat(RailRules.platformEdges(network, main.fromNode).stream(),
+		double locomotive = CarKind.LOCOMOTIVE.length();
+		return Math.max(0, Stream.concat(RailRules.platformEdges(network, main.fromNode).stream(),
 				RailRules.platformEdges(network, main.toNode).stream())
-			.mapToDouble(e -> e.length() - NODE_MARGIN)
+			.mapToDouble(near -> RailRules.farThroat(network, near)
+				.map(far -> Math.min(locomotive + RailRules.platformLength(near) + RailRules.platformLength(far),
+					2 * (Math.min(near.length(), far.length()) - NODE_MARGIN) - locomotive))
+				.orElse(near.length() - NODE_MARGIN))
 			.min()
-			.orElse(0);
+			.orElse(0));
+	}
+
+	public static List<DirectedEdge> dockedParts(RailNetwork network, TrainState train) {
+		Optional<RailEdge> near = network.edge(train.platformEdgeId);
+		if (near.isEmpty()) {
+			return List.of();
+		}
+		Optional<RailEdge> far = RailRules.farThroat(network, near.get());
+		return far.isPresent()
+			? List.of(new DirectedEdge(far.get().id, false), new DirectedEdge(near.get().id, true))
+			: List.of(new DirectedEdge(near.get().id, true));
+	}
+
+	public static List<DirectedEdge> arrivalParts(RailNetwork network, RailEdge near) {
+		Optional<RailEdge> far = RailRules.farThroat(network, near);
+		return far.isPresent()
+			? List.of(new DirectedEdge(near.id, false), new DirectedEdge(far.get().id, true))
+			: List.of(new DirectedEdge(near.id, false));
+	}
+
+	public static double dockedFront(RailNetwork network, TrainState train) {
+		return network.edge(train.platformEdgeId)
+			.flatMap(near -> RailRules.farThroat(network, near))
+			.map(far -> far.length() + train.dockOffset())
+			.orElse(train.length());
+	}
+
+	public static double stopDistance(RailNetwork network, TrainState train, RouteChain chain) {
+		int last = train.route.size() - 1;
+		boolean docksCentred = train.route.get(last).reversed()
+			&& network.edge(train.route.get(last).edgeId()).filter(e -> e.kind == EdgeKind.THROAT).isPresent();
+		return docksCentred ? Math.min(chain.length(), chain.startOf(last) + train.dockOffset()) : chain.length();
 	}
 
 	public static int otherNode(RailEdge main, int node) {
@@ -87,12 +123,12 @@ public final class TrainDispatch {
 			return false;
 		}
 		network.edgeHolder.put(main.get().id, train.id);
-		network.edgeHolder.put(destination.get().id, train.id);
-		train.route = new ArrayList<>(List.of(
-			new DirectedEdge(train.platformEdgeId, true),
-			new DirectedEdge(main.get().id, train.atNode != main.get().fromNode),
-			new DirectedEdge(destination.get().id, false)));
-		train.distance = train.length();
+		RailRules.hold(network, destination.get(), train.id);
+		List<DirectedEdge> route = new ArrayList<>(dockedParts(network, train));
+		route.add(new DirectedEdge(main.get().id, train.atNode != main.get().fromNode));
+		route.addAll(arrivalParts(network, destination.get()));
+		train.route = route;
+		train.distance = dockedFront(network, train);
 		train.velocity = 0;
 		train.phase = TrainPhase.DEPARTING;
 		train.phaseTicks = 0;

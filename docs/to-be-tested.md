@@ -311,3 +311,12 @@ Commit: see `git log` for `fix(rail): a low bridge span is a solid viaduct wall`
 
 - [ ] Build a line with a low bridge (deck less than 8 blocks above the ground), for example next to a station wall. Expected: there is no open gap under the deck. The span is a solid wall of stone bricks from the ground to the deck.
 - [ ] Build a line with a high bridge (8 blocks or more above the ground). Expected: the arches between the piers are still there.
+
+## Docked train centred on the platform
+
+Commit: see `git log` for `fix(rail): a docked train has its coaches on the platform`.
+
+- [ ] Ride or watch a train arrive at a level 1 station. Expected: the coaches stand on the platform, centred on its middle. The locomotive stands beyond the platform end.
+- [ ] Wait until the train departs again. Expected: the locomotive leaves first toward the main line. The train does not jump or flip during the dwell, except that the locomotive changes ends once at docking.
+- [ ] Try to buy a train with 3 coaches at a level 1 station. Expected: the purchase is refused, and the message gives the longest train length that fits the platforms.
+- [ ] Run two lines that end at the two ends of one station. Expected: both lines use the same platform tracks, and a train waits when the platform track is busy.

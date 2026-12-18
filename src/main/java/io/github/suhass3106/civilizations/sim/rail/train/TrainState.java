@@ -40,6 +40,14 @@ public final class TrainState {
 		return cars.stream().mapToDouble(CarKind::length).sum();
 	}
 
+	public double coachesLength() {
+		return length() - cars.get(0).length();
+	}
+
+	public double dockOffset() {
+		return cars.get(0).length() + coachesLength() / 2;
+	}
+
 	public double carCentre(int carIndex) {
 		double ahead = cars.subList(0, carIndex).stream().mapToDouble(CarKind::length).sum();
 		return distance - ahead - cars.get(carIndex).length() / 2;

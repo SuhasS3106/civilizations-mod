@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.rail.train.CarPose;
 import io.github.suhass3106.civilizations.sim.rail.train.RailRules;
 import io.github.suhass3106.civilizations.sim.rail.train.RiderMode;
 import io.github.suhass3106.civilizations.sim.rail.train.RiderSpot;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainDispatch;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainMotion;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
@@ -207,7 +208,8 @@ public final class TrainRiders {
 		if (train.route.isEmpty()) {
 			return 0;
 		}
-		double end = TrainBodies.chain(network, train).map(c -> c.length()).orElse(train.distance);
+		double end = TrainBodies.chain(network, train).map(c -> TrainDispatch.stopDistance(network, train, c))
+			.orElse(train.distance);
 		return Math.max(0, Math.min(end, train.maxDistance) - train.distance);
 	}
 
@@ -236,7 +238,7 @@ public final class TrainRiders {
 		}
 		Optional<TrainState> train = civ.state().rail.train(spot.trainId());
 		train.flatMap(t -> TrainBodies.chain(civ.state().rail, t).map(chain -> {
-			double s = TrainBodies.front(t) - t.length() - BEHIND_LAST_CAR;
+			double s = TrainBodies.front(civ.state().rail, t) - t.length() - BEHIND_LAST_CAR;
 			return CarPose.pointAt(chain, s);
 		})).ifPresent(p -> anchor.dismountAt(new Vec3(p.x(), p.y() + STEP_DOWN, p.z())));
 		player.stopRiding();
