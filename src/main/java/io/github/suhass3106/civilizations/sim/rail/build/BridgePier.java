@@ -27,16 +27,14 @@ public final class BridgePier {
 		int fromPier = Math.min(phase, EVERY - phase);
 		int height = top - ground + 1;
 		int bottom = Math.max(ground, top - maxHeight + 1);
-		if (fromPier <= HALF_THICKNESS) {
+		if (fromPier <= HALF_THICKNESS || height < MIN_ARCH_HEIGHT) {
 			stack(column, x, z, bottom, top);
 			return column;
 		}
 		if (fromPier == FOOTING_REACH && bottom == ground) {
 			stack(column, x, z, ground, Math.min(top, ground + FOOTING_HEIGHT - 1));
 		}
-		if (height >= MIN_ARCH_HEIGHT) {
-			arch(column, x, z, top, ARCH_HALVES[Math.min(fromPier - FOOTING_REACH, ARCH_HALVES.length - 1)]);
-		}
+		arch(column, x, z, top, ARCH_HALVES[Math.min(fromPier - FOOTING_REACH, ARCH_HALVES.length - 1)]);
 		return column;
 	}
 

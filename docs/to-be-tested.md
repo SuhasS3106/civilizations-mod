@@ -304,3 +304,10 @@ Commit: see `git log` for `feat(rail): retry steep and tight lines with detours 
 - [ ] Plan a line between two stations on a hillside that failed with "too steep" before. Expected: the line gets a quote with an arch to one side (turn out, straight, turn back). Write down how the arch looks, how long it is, and how many cuttings and embankments it needs. In unit tests on a flat ramp, the arch is about 2 times longer than the climb needs.
 - [ ] Plan a line between two stations that face the same way and failed with "curve too tight" before. Expected: in most cases the line gets a quote. Some lines still fail, because the tight curve is in the middle of the route (see "Tight curves in the middle of a route" in `docs/issues.md`).
 - [ ] Plan a hard line (steep, long). Expected: the server does not lag, and the quote arrives in about 30 seconds or less.
+
+## Low bridge span is a solid wall
+
+Commit: see `git log` for `fix(rail): a low bridge span is a solid viaduct wall`.
+
+- [ ] Build a line with a low bridge (deck less than 8 blocks above the ground), for example next to a station wall. Expected: there is no open gap under the deck. The span is a solid wall of stone bricks from the ground to the deck.
+- [ ] Build a line with a high bridge (8 blocks or more above the ground). Expected: the arches between the piers are still there.

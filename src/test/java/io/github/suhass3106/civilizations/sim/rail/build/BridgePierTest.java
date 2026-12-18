@@ -41,8 +41,12 @@ class BridgePierTest {
 	}
 
 	@Test
-	void lowBridgeHasNoArch() {
-		assertTrue(BridgePier.blocks(6, 0, 0, 64, 61, MAX_HEIGHT).isEmpty());
+	void lowBridgeIsASolidWallBetweenPiers() {
+		for (int slice = 0; slice < BridgePier.EVERY; slice++) {
+			Map<Integer, String> column = BridgePier.blocks(slice, 0, 0, 64, 61, MAX_HEIGHT);
+			assertEquals(4, column.size(), "slice " + slice);
+			assertTrue(column.values().stream().allMatch(BridgePier.PIER_BLOCKS::contains));
+		}
 	}
 
 	@Test
