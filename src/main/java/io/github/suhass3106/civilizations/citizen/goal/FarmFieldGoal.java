@@ -83,7 +83,7 @@ public final class FarmFieldGoal extends Goal {
 			return Optional.empty();
 		}
 		List<Building> fields = village.get().buildings.stream()
-			.filter(b -> b.definitionId().equals(Building.WHEAT_FIELD))
+			.filter(Building::isField)
 			.sorted(Comparator.comparingInt(Building::id)).toList();
 		if (fields.isEmpty()) {
 			return Optional.empty();

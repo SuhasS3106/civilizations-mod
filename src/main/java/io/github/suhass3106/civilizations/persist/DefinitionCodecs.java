@@ -52,6 +52,7 @@ public final class DefinitionCodecs {
 
 	public static final Codec<LevelDefinition> LEVEL = RecordCodecBuilder.create(i -> i.group(
 		Codec.STRING.fieldOf("template").forGetter(LevelDefinition::template),
+		Codec.STRING.listOf().optionalFieldOf("variants", List.of()).forGetter(LevelDefinition::variants),
 		COST.listOf().optionalFieldOf("cost", List.of()).forGetter(LevelDefinition::cost),
 		REQUIREMENT.listOf().optionalFieldOf("requires", List.of()).forGetter(LevelDefinition::requires),
 		EFFECTS.optionalFieldOf("effects", Effects.NONE).forGetter(LevelDefinition::effects)

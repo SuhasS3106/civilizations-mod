@@ -76,8 +76,10 @@ public final class BuildingDefinitionsGameTest {
 		for (String id : SLICE_IDS) {
 			BuildingDefinition definition = civ.definitions().get(id).orElseThrow();
 			for (LevelDefinition level : definition.levels()) {
-				context.assertTrue(civ.templates().get(level.template(), 0).isPresent(),
-					"template " + level.template() + " of " + definition.id() + " loads");
+				for (String template : level.templates()) {
+					context.assertTrue(civ.templates().get(template, 0).isPresent(),
+						"template " + template + " of " + definition.id() + " loads");
+				}
 			}
 		}
 		context.succeed();

@@ -1,0 +1,13 @@
+{
+  "id": "civilizations:large_field",
+  "category": "food",
+  "levels": [
+    {
+      "template": "civilizations:large_field/level_1",
+      "cost": [ { "type": "civilizations:coins", "amount": 60 } ],
+      "requires": [],
+      "effects": { "job_slots": 4, "food_per_day": 40 }
+    }
+  ],
+  "buffer": 2
+}

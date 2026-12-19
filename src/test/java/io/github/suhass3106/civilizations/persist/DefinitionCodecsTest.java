@@ -7,10 +7,12 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
+import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.construction.BuildingCountRequirement;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
 import io.github.suhass3106.civilizations.sim.construction.Cost;
+import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -20,7 +22,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class DefinitionCodecsTest {
-	private static final List<String> SLICE_FILES = List.of("town_hall", "house", "wheat_field", "storehouse", "warehouse", "train_station");
+	private static final List<String> SLICE_FILES = List.of("town_hall", "house", "wheat_field", "storehouse", "warehouse", "train_station",
+		"large_field");
 
 	private static JsonElement resource(String name) throws IOException {
 		try (InputStream stream = DefinitionCodecsTest.class.getResourceAsStream("/data/civilizations/civ_building/" + name + ".json")) {
@@ -54,6 +57,33 @@ class DefinitionCodecsTest {
 		for (String name : SLICE_FILES) {
 			assertEquals("civilizations:" + name, decode(name).id());
 		}
+	}
+
+	@Test
+	void variantsFollowTheTemplate() {
+		JsonElement json = JsonParser.parseString(
+			"{\"template\":\"civilizations:house/level_1\",\"variants\":[\"civilizations:house/level_1_b\"]}");
+		LevelDefinition level = DefinitionCodecs.LEVEL.parse(JsonOps.INSTANCE, json).getOrThrow();
+		assertEquals("civilizations:house/level_1", level.template());
+		assertEquals(List.of("civilizations:house/level_1", "civilizations:house/level_1_b"), level.templates());
+		JsonElement encoded = DefinitionCodecs.LEVEL.encodeStart(JsonOps.INSTANCE, level).getOrThrow();
+		assertEquals(level, DefinitionCodecs.LEVEL.parse(JsonOps.INSTANCE, encoded).getOrThrow());
+	}
+
+	@Test
+	void levelWithNoVariantsHasOneTemplate() {
+		JsonElement json = JsonParser.parseString("{\"template\":\"civilizations:house/level_1\"}");
+		assertEquals(List.of("civilizations:house/level_1"),
+			DefinitionCodecs.LEVEL.parse(JsonOps.INSTANCE, json).getOrThrow().templates());
+	}
+
+	@Test
+	void largeFieldFeedsTwentyCitizens() throws IOException {
+		BuildingDefinition field = decode("large_field");
+		assertEquals(2, field.buffer());
+		assertEquals(List.of(new CoinsCost(60)), field.levels().getFirst().cost());
+		assertEquals(4, field.levels().getFirst().effects().jobSlots());
+		assertEquals(20, field.levels().getFirst().effects().foodPerDay() / SimConfig.defaults().foodPerCitizen());
 	}
 
 	@Test

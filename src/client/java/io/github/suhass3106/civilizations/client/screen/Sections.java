@@ -174,6 +174,7 @@ public final class Sections {
 		return switch (shortId(definitionId)) {
 			case "house" -> Items.OAK_DOOR;
 			case "wheat_field" -> Items.WHEAT;
+			case "large_field" -> Items.HAY_BLOCK;
 			case "storehouse" -> Items.CHEST;
 			case "warehouse" -> Items.BARREL;
 			case "train_station" -> Items.RAIL;

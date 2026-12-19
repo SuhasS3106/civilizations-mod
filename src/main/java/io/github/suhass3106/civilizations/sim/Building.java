@@ -17,8 +17,15 @@ public record Building(
 	public static final String HOUSE = "civilizations:house";
 	public static final String TOWN_HALL = "civilizations:town_hall";
 	public static final String STOREHOUSE = "civilizations:storehouse";
+	public static final String LARGE_FIELD = "civilizations:large_field";
+	public static final String WAREHOUSE = "civilizations:warehouse";
+	public static final String TRAIN_STATION = "civilizations:train_station";
 
 	public Building {
 		footprint = Set.copyOf(footprint);
+	}
+
+	public boolean isField() {
+		return definitionId.equals(WHEAT_FIELD) || definitionId.equals(LARGE_FIELD);
 	}
 }
