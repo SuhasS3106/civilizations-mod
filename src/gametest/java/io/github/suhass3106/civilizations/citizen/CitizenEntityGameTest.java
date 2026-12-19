@@ -104,6 +104,22 @@ public final class CitizenEntityGameTest {
 	}
 
 	@GameTest
+	public void armorerSellsArmour(GameTestHelper context) {
+		Citizen record = record(Job.TRADER);
+		record.profession = "minecraft:armorer";
+		CitizenEntity body = spawn(context, 2, 2);
+		body.show(record);
+		context.assertTrue(body.getVillagerData().profession().is(VillagerProfession.ARMORER), "armorer");
+		context.assertValueEqual(body.getVillagerData().level(), 1, "level");
+		context.assertTrue(!body.getOffers().isEmpty(), "offers");
+		TradeData stored = TradeData.decode(TradeData.of(body).encode(context.getLevel().registryAccess()),
+			context.getLevel().registryAccess()).orElseThrow();
+		context.assertValueEqual(stored.profession(), "minecraft:armorer", "stored profession");
+		context.assertTrue(sameOffers(body.getOffers(), stored.offers()), "stored offers");
+		context.succeed();
+	}
+
+	@GameTest
 	public void offersSurviveJobChange(GameTestHelper context) {
 		ServerLevel level = context.getLevel();
 		Villager villager = librarian(context);

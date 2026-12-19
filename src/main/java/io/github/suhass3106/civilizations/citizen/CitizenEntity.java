@@ -116,7 +116,7 @@ public class CitizenEntity extends Villager {
 			data = current.withType(type);
 		} else {
 			String profession = CitizenLooks.profession(job, record.child, record.nitwit,
-				trade.map(TradeData::profession));
+				trade.map(TradeData::profession).or(() -> Optional.ofNullable(record.profession)));
 			data = current.withType(type)
 				.withProfession(resolve(server, Registries.VILLAGER_PROFESSION, profession, VillagerProfession.NONE))
 				.withLevel(trade.map(TradeData::level).orElse(1));

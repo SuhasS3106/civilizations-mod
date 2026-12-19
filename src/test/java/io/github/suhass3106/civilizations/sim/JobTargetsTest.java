@@ -27,7 +27,7 @@ class JobTargetsTest {
 	void workingTradersAreNotFreeForOtherJobs() {
 		Village v = village(5, 0);
 		Citizen trader = v.citizens.get(0);
-		trader.tradeData = "{xp:1}";
+		trader.profession = "minecraft:mason";
 		v.jobTargets.put(Job.TRADER, 4);
 		JobAssigner.assign(v);
 		assertEquals(4, JobTargets.clamp(v, Job.FARMER, 9));

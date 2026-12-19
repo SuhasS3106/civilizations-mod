@@ -100,7 +100,9 @@ public final class VillagerConversion {
 		citizen.variant = data.type().unwrapKey().map(key -> key.identifier().toString())
 			.orElse("minecraft:plains");
 		if (employed) {
-			citizen.tradeData = TradeData.of(villager).encode(level.registryAccess());
+			TradeData trade = TradeData.of(villager);
+			citizen.profession = trade.profession();
+			citizen.tradeData = trade.encode(level.registryAccess());
 		}
 		if (villager.isBaby()) {
 			citizen.childDaysLeft = config.childGrowthDays();

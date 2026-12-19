@@ -55,6 +55,7 @@ class StateCodecsTest {
 		worker.homeBuildingId = 5;
 		worker.variant = "minecraft:desert";
 		worker.tradeData = "{xp:3}";
+		worker.profession = "minecraft:mason";
 		worker.childDaysLeft = 2;
 		worker.railEdgeId = 7;
 		Citizen kid = new Citizen(2, "Bo", true, false);
@@ -87,6 +88,9 @@ class StateCodecsTest {
 		village.autoGrowth = true;
 		village.need = io.github.suhass3106.civilizations.sim.growth.Need.BEDS;
 		village.growthJobId = 8;
+		village.siteKey = "s:0:-1:2";
+		village.guaranteedProfessions.add("minecraft:armorer");
+		village.missingSince.put("minecraft:armorer", 12L);
 		Kingdom kingdom = new Kingdom(1);
 		kingdom.rulers.add(ruler);
 		kingdom.governance = "republic";

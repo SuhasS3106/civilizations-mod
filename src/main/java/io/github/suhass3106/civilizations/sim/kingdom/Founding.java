@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.JobAssigner;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.NameGenerator;
+import io.github.suhass3106.civilizations.sim.Professions;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -76,7 +77,8 @@ public final class Founding {
 		}
 		Simulation.applyEffects(village, config);
 		populate(village, variant(site.biome()), config);
-		setTargets(village, site.capital());
+		village.guaranteedProfessions.addAll(Professions.guaranteed(site.capital(), site.seed()));
+		giveWork(village, site.capital());
 		Homes.assign(village);
 		JobAssigner.assign(village);
 		village.treasury.deposit(site.capital() ? 600 : 200);
@@ -99,9 +101,12 @@ public final class Founding {
 		}
 	}
 
-	private static void setTargets(Village village, boolean capital) {
+	private static void giveWork(Village village, boolean capital) {
 		int adults = (int) village.citizens.stream().filter(Citizen::livingAdult).count();
-		int traders = Math.min(adults, capital ? 13 : 6);
+		int traders = Math.min(adults, village.guaranteedProfessions.size());
+		for (int i = 0; i < traders; i++) {
+			village.citizens.get(i).profession = village.guaranteedProfessions.get(i);
+		}
 		int guards = Math.ceilDiv(village.citizens.size(), PEOPLE_PER_GUARD);
 		int left = Math.max(0, adults - traders - guards);
 		int farmers = Math.min(left, village.buildings.stream().filter(Building::isField).mapToInt(Building::jobSlots).sum());

@@ -13,6 +13,7 @@ public final class Citizen {
 	public boolean dead;
 	public boolean striking;
 	public String variant = "minecraft:plains";
+	public String profession;
 	public String tradeData;
 	public int childDaysLeft;
 	public Integer railEdgeId;
@@ -52,6 +53,7 @@ public final class Citizen {
 		c.dead = dead;
 		c.striking = striking;
 		c.variant = variant;
+		c.profession = profession;
 		c.tradeData = tradeData;
 		c.childDaysLeft = childDaysLeft;
 		c.railEdgeId = railEdgeId;
@@ -71,6 +73,7 @@ public final class Citizen {
 			&& dead == c.dead
 			&& striking == c.striking
 			&& variant.equals(c.variant)
+			&& Objects.equals(profession, c.profession)
 			&& Objects.equals(tradeData, c.tradeData)
 			&& childDaysLeft == c.childDaysLeft
 			&& Objects.equals(railEdgeId, c.railEdgeId);
@@ -78,7 +81,7 @@ public final class Citizen {
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(id, name, job, jobOverride, homeBuildingId, child, nitwit, dead, striking, variant, tradeData, childDaysLeft,
-			railEdgeId);
+		return Objects.hash(id, name, job, jobOverride, homeBuildingId, child, nitwit, dead, striking, variant, profession, tradeData,
+			childDaysLeft, railEdgeId);
 	}
 }

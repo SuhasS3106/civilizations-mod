@@ -105,9 +105,10 @@ public final class StateCodecs {
 		Codec.STRING.optionalFieldOf("variant", "minecraft:plains").forGetter(c -> c.variant),
 		Codec.STRING.optionalFieldOf("trade_data").forGetter(c -> Optional.ofNullable(c.tradeData)),
 		Codec.INT.optionalFieldOf("child_days_left", 0).forGetter(c -> c.childDaysLeft),
-		Codec.INT.optionalFieldOf("rail_edge_id").forGetter(c -> Optional.ofNullable(c.railEdgeId))
+		Codec.INT.optionalFieldOf("rail_edge_id").forGetter(c -> Optional.ofNullable(c.railEdgeId)),
+		Codec.STRING.optionalFieldOf("profession").forGetter(c -> Optional.ofNullable(c.profession))
 	).apply(i, (id, name, child, nitwit, job, jobOverride, home, dead, striking, variant, tradeData, childDays,
-			railEdge) -> {
+			railEdge, profession) -> {
 		Citizen c = new Citizen(id, name, child, nitwit);
 		c.job = job;
 		c.jobOverride = jobOverride.orElse(null);
@@ -115,6 +116,7 @@ public final class StateCodecs {
 		c.dead = dead;
 		c.striking = striking;
 		c.variant = variant;
+		c.profession = profession.orElse(null);
 		c.tradeData = tradeData.orElse(null);
 		c.childDaysLeft = childDays;
 		c.railEdgeId = railEdge.orElse(null);
@@ -196,11 +198,12 @@ public final class StateCodecs {
 
 	private record VillageCore(int id, String name, Pos centre, long seed, int buildRadius,
 			double taxRate, long food, int nextId, boolean autoGrowth, Optional<Need> need,
-			Optional<Integer> growthJob, Optional<String> siteKey) {
+			Optional<Integer> growthJob, Optional<String> siteKey, List<String> guaranteedProfessions,
+			Map<String, Long> missingSince) {
 		static VillageCore of(Village v) {
 			return new VillageCore(v.id, v.name, v.centre, v.seed, v.buildRadius, v.taxRate, v.food,
 				v.nextId, v.autoGrowth, Optional.ofNullable(v.need), Optional.ofNullable(v.growthJobId),
-				Optional.ofNullable(v.siteKey));
+				Optional.ofNullable(v.siteKey), v.guaranteedProfessions, v.missingSince);
 		}
 	}
 
@@ -229,7 +232,11 @@ public final class StateCodecs {
 		Codec.BOOL.optionalFieldOf("auto_growth", false).forGetter(VillageCore::autoGrowth),
 		enumCodec(Need.class).optionalFieldOf("need").forGetter(VillageCore::need),
 		Codec.INT.optionalFieldOf("growth_job").forGetter(VillageCore::growthJob),
-		Codec.STRING.optionalFieldOf("site_key").forGetter(VillageCore::siteKey)
+		Codec.STRING.optionalFieldOf("site_key").forGetter(VillageCore::siteKey),
+		Codec.STRING.listOf().optionalFieldOf("guaranteed_professions", List.of())
+			.forGetter(VillageCore::guaranteedProfessions),
+		Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("missing_since", Map.of())
+			.forGetter(VillageCore::missingSince)
 	).apply(i, VillageCore::new));
 
 	private static final MapCodec<VillageHoldings> VILLAGE_HOLDINGS = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -265,6 +272,8 @@ public final class StateCodecs {
 		v.need = core.need().orElse(null);
 		v.growthJobId = core.growthJob().orElse(null);
 		v.siteKey = core.siteKey().orElse(null);
+		v.guaranteedProfessions.addAll(core.guaranteedProfessions());
+		v.missingSince.putAll(core.missingSince());
 		v.reputation.putAll(holdings.reputation());
 		v.lastContact.putAll(holdings.lastContact());
 		v.heroes.addAll(holdings.heroes());

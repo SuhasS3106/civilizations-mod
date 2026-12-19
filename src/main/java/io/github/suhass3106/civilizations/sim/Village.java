@@ -49,6 +49,8 @@ public final class Village {
 	public Need need;
 	public Integer growthJobId;
 	public String siteKey;
+	public final List<String> guaranteedProfessions = new ArrayList<>();
+	public final Map<String, Long> missingSince = new TreeMap<>();
 
 	public Village(int id, String name, Pos centre, long seed) {
 		this.id = id;
@@ -100,6 +102,8 @@ public final class Village {
 		v.need = need;
 		v.growthJobId = growthJobId;
 		v.siteKey = siteKey;
+		v.guaranteedProfessions.addAll(guaranteedProfessions);
+		v.missingSince.putAll(missingSince);
 		return v;
 	}
 
@@ -132,11 +136,13 @@ public final class Village {
 			&& autoGrowth == v.autoGrowth
 			&& need == v.need
 			&& Objects.equals(growthJobId, v.growthJobId)
-			&& Objects.equals(siteKey, v.siteKey);
+			&& Objects.equals(siteKey, v.siteKey)
+			&& guaranteedProfessions.equals(v.guaranteedProfessions)
+			&& missingSince.equals(v.missingSince);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(id, name, centre, citizens, buildings, seed, nextId, siteKey);
+		return Objects.hash(id, name, centre, citizens, buildings, seed, nextId, siteKey, guaranteedProfessions, missingSince);
 	}
 }

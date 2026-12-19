@@ -80,6 +80,7 @@ public final class Simulation {
 				continuousStep(state, v);
 				if (tick % DAY_TICKS == 0) {
 					refreshRadius(v, config);
+					Professions.restore(v, tick / DAY_TICKS, kingdomSettings.lostProfessionDays());
 					DailyStep.run(v, config, new NameGenerator(v.seed), tick / DAY_TICKS);
 				}
 			}

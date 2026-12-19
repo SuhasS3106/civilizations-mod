@@ -61,10 +61,10 @@ class JobAssignerTest {
 	}
 
 	@Test
-	void onlyCitizensWithTradeDataFillTraderSlots() {
+	void onlyCitizensWithAProfessionFillTraderSlots() {
 		Citizen plain = adult(1);
 		Citizen seller = adult(2);
-		seller.tradeData = "{xp:3}";
+		seller.profession = "minecraft:mason";
 		Village v = village(plain, seller);
 		v.jobTargets.put(Job.TRADER, 2);
 		JobAssigner.assign(v);

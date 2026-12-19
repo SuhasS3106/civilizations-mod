@@ -48,6 +48,8 @@ public final class TrainPassengers {
 			Citizen old = passenger.citizen();
 			Citizen arrived = new Citizen(destination.newId(), old.name, old.child, old.nitwit);
 			arrived.variant = old.variant;
+			arrived.profession = old.profession;
+			arrived.tradeData = old.tradeData;
 			arrived.job = Job.IDLE;
 			arrived.homeBuildingId = null;
 			destination.citizens.add(arrived);

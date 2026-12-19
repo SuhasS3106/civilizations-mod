@@ -13,7 +13,7 @@ public final class JobAssigner {
 	public static void assign(Village village) {
 		EnumMap<Job, Integer> filled = new EnumMap<>(Job.class);
 		List<Citizen> free = village.citizens.stream()
-			.sorted(Comparator.comparingInt(c -> c.id))
+			.sorted(Comparator.comparing((Citizen c) -> c.profession != null).thenComparingInt(c -> c.id))
 			.toList();
 
 		for (Citizen c : free) {
@@ -43,6 +43,6 @@ public final class JobAssigner {
 	}
 
 	public static boolean allowed(Citizen citizen, Job job) {
-		return job != Job.TRADER || citizen.tradeData != null;
+		return job != Job.TRADER || citizen.profession != null;
 	}
 }

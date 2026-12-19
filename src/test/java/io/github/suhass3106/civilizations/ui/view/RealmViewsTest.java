@@ -142,7 +142,7 @@ class RealmViewsTest {
 		Village v = village();
 		Citizen plain = new Citizen(v.newId(), "P", false, false);
 		Citizen trader = new Citizen(v.newId(), "T", false, false);
-		trader.tradeData = "data";
+		trader.profession = "minecraft:mason";
 		v.citizens.add(plain);
 		v.citizens.add(trader);
 		List<ViewPart.CitizenRow> rows = view(v).citizens().rows();
