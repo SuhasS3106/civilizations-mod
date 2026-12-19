@@ -6,13 +6,13 @@ This file is the one shared place for the progress of all seven plans. Read it b
 
 ## Status
 
-**Now:** plan 1 is complete and the prototype passes. It waits for the author to approve the look of the slopes (`docs/design/flat-pad-*.png`).
+**Now:** plan 1 is complete and the prototype passes. The author refused the first look and accepted the wide blend (`docs/design/flat-pad-*.png`).
 
 **Next:** plan 2, Task 1.
 
 | # | Plan | Spec step | Gives | Needs | Tasks | Status |
 |---|---|---|---|---|---|---|
-| 1 | [Flat ground](2026-12-19-factions-01-flat-ground.md) | 1a | Flat pads with slopes in real terrain, with measured cost | none | 5 / 5 | In review |
+| 1 | [Flat ground](2026-12-19-factions-01-flat-ground.md) | 1a | Flat pads with slopes in real terrain, with measured cost | none | 5 / 5 | Done |
 | 2 | [Settlement layout](2026-12-19-factions-02-settlement-layout.md) | 1a | Sites and layouts from the seed, new templates | none | 0 / 3 | Not started |
 | 3 | [Settlement generation](2026-12-19-factions-03-settlement-generation.md) | 1a | Capitals, villages and roads in the world | 1, 2 | 0 / 4 | Not started |
 | 4 | [Living settlements](2026-12-19-factions-04-living-settlements.md) | 1a | Citizens from the start, traders, building staff | 3 | 0 / 5 | Not started |
@@ -181,15 +181,17 @@ Decisions that are different from the spec, or that the spec does not contain. T
 13. **The free margin of a pad is 8 blocks, and it goes 20 blocks down.** Plan 1 had 3 and 4 blocks. Tree crowns, lakes and dungeons reached the pad. Ores are permitted.
 14. **No structure can have a piece in the top 12 blocks of a pad.** A mineshaft made holes below a pad.
 15. **In a cut, the biome comes from the natural surface.** If not, a deep cut gets an underground biome.
+16. **A pad blends into the land across 192 blocks, after a wavy edge of 0 to 48 blocks.** Plan 1 had a slope of 8 to 64 blocks with a straight edge, and it looked like a cut square. The free margin of ruling 13 starts at the wavy edge.
 
 ## Found during the work
 
 Write new facts here: names in Minecraft 26.2, test problems, measured times.
 
-- Generation time with pads: 17, 12 and 13 percent more for each chunk (seeds 1, 2 and 3). The limit is 25 percent.
+- Generation time with pads: 14, 2 and 1 percent more for each chunk (seeds 1, 2 and 3). The limit is 25 percent. The largest cost is `getBaseHeight`, so do not call it more frequently than one time for each 16 blocks.
 - The vanilla feature step runs on one thread. Thus, one test seed generates approximately 30 chunks in one second.
 - A grove has powder snow on its surface. Do not put a settlement there. It is not in the farmland list of plan 3.
 - A pad on a river fills the river. Plan 2 accepts a site with a river in its area. Examine this in plan 3.
-- The minimum slope of 8 blocks gives a step of 3 blocks where a natural cliff touches a pad (seed 2). A road in plan 3 with a slope of 3 blocks can have larger steps.
+- A slope of 8 blocks gave a step of 3 blocks where a natural cliff touched a pad (seed 2). The wide blend removed it. A road in plan 3 with a slope of 3 blocks can have such steps.
+- The test client did not close one time in three screenshot runs. It stopped at "Stopping singleplayer server". The cause is not known.
 - `getBaseHeight` and `getBaseColumn` give the natural ground, not the pad. `NoiseTerrainProbe` uses them, so plan 3 must correct it.
 - `runGameTest` did not start when the Xaero minimap was in `run/mods`. The task now ignores that folder.

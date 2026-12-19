@@ -100,7 +100,7 @@ Rules:
 - Connect the settlements of one kingdom with a minimum spanning tree by distance. Each road goes from the nearest `Exit` of one to the nearest `Exit` of the other.
 - Use A* on an 8-block grid. Cost: distance, plus 4 for each block of height difference, plus 6 in a river cell. Ocean cells and pads of other settlements are closed. No route gives no road, and that is a correct result.
 - Make the line smooth, 3 blocks wide. The height changes by at most 1 block for each 2 blocks of length. A column is a bridge when the ground is more than 3 blocks lower or is water: oak planks at road height, with fences at the two sides and a log pillar each 8 blocks.
-- The ground beside the road gets a slope of 3 blocks. Use a narrow pad in `GroundShape` with `MIN_SLOPE = 3` for roads.
+- The ground beside the road gets a slope of 3 blocks. `GroundShape` has one blend width for all pads (192 blocks and a wavy edge of up to 48 blocks), so give each pad its own width first. A road uses 3 blocks and no wavy edge.
 - `keepsFree` is true on a road with 2 blocks on each side.
 
 - [ ] **Step 1: Write the failing tests:** `allSettlementsAreConnected` on flat land, `riverGetsABridge`, `oceanHasNoRoad`, `gradeIsAtMostOneInTwo` on hills, `roadDoesNotCrossAnotherPad`, `roadsAreDeterministic`.
