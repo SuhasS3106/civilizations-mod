@@ -47,7 +47,8 @@ Details:
 
 - `GeneratorSampler.land` reads `biomeSource.getNoiseBiome` at the natural surface. Order: ocean tag, river tag, then the four new tags, then `OTHER`.
 - Farmland: plains, sunflower plains, meadow, savanna, savanna plateau, desert, snowy plains, taiga, snowy taiga. Forest: forest, flower forest, birch forest, old growth birch forest, dark forest, pale garden, old growth pine taiga, old growth spruce taiga. Jungle: jungle, sparse jungle, bamboo jungle. Rocky: the three badlands, windswept hills, windswept gravelly hills, stony shore, jagged peaks, frozen peaks, stony peaks.
-- `GeneratorTemplates implements TemplateShapes`. It loads templates with the `StructureTemplateManager` of the server, through `TemplateLoader`.
+- `GeneratorTemplates implements TemplateShapes`. It loads templates with the `StructureTemplateManager` of the server, through `TemplateLoader`. `templates(definitionId, level)` gives `LevelDefinition.templates()`, and `buffer(definitionId)` gives the buffer of the definition. `get` throws an error with the template id when a file is missing. The author supplies the files in `docs/template-dimensions.md`. Without the large field, no settlement can generate. Without the wall, corner and gate, no capital can generate.
+- `SettlementPlan.square()` is the central square. It is not in `streets()`. `Street`, `Plot`, `WallPart`, `Plant` and `Exit` are nested in `SettlementPlan`.
 - The pad of a settlement is its square with half side `HALF_VILLAGE` or `HALF_CAPITAL`.
 - `NoiseTerrainProbe` gets its ground height from the vanilla noise. In an area with a shape, it must return the shaped height. If it does not, a rail line goes into a buried or floating position at a settlement.
 

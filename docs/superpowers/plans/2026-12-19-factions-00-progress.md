@@ -6,14 +6,14 @@ This file is the one shared place for the progress of all seven plans. Read it b
 
 ## Status
 
-**Now:** plan 1 is complete and the prototype passes. The author refused the first look and accepted the wide blend (`docs/design/flat-pad-*.png`).
+**Now:** plan 1 is complete. The code of plan 2 is complete on the branch `factions-02-settlement-layout`. The author must look at `docs/design/settlement-layouts.md`. The author also makes four structures: large field, wall, wall corner and gate (`docs/template-dimensions.md`).
 
-**Next:** plan 2, Task 1.
+**Next:** plan 3, Task 1. Its checks in a real world need the four structures.
 
 | # | Plan | Spec step | Gives | Needs | Tasks | Status |
 |---|---|---|---|---|---|---|
 | 1 | [Flat ground](2026-12-19-factions-01-flat-ground.md) | 1a | Flat pads with slopes in real terrain, with measured cost | none | 5 / 5 | Done |
-| 2 | [Settlement layout](2026-12-19-factions-02-settlement-layout.md) | 1a | Sites and layouts from the seed, new templates | none | 0 / 3 | Not started |
+| 2 | [Settlement layout](2026-12-19-factions-02-settlement-layout.md) | 1a | Sites and layouts from the seed, new templates | none | 3 / 3 | In review |
 | 3 | [Settlement generation](2026-12-19-factions-03-settlement-generation.md) | 1a | Capitals, villages and roads in the world | 1, 2 | 0 / 4 | Not started |
 | 4 | [Living settlements](2026-12-19-factions-04-living-settlements.md) | 1a | Citizens from the start, traders, building staff | 3 | 0 / 5 | Not started |
 | 5 | [Kingdoms and territory](2026-12-19-factions-05-kingdoms-territory.md) | 1b | Borders, reputation, guards, raids, crown, map | 4 | 0 / 6 | Not started |
@@ -38,9 +38,9 @@ Set a box when the task is committed and its tests pass. Put the commit after th
 - [x] 1.5 Decision (ADR 0039)
 
 **Plan 2: Settlement layout**
-- [ ] 2.1 Settlement sites
-- [ ] 2.2 New templates
-- [ ] 2.3 Settlement layout
+- [x] 2.1 Settlement sites (d552627)
+- [x] 2.2 New templates (b47c233): variants, definition and size check. The author makes the structures.
+- [x] 2.3 Settlement layout (the commit that sets this box)
 
 **Plan 3: Settlement generation**
 - [ ] 3.1 World plan in the generator
@@ -182,6 +182,14 @@ Decisions that are different from the spec, or that the spec does not contain. T
 14. **No structure can have a piece in the top 12 blocks of a pad.** A mineshaft made holes below a pad.
 15. **In a cut, the biome comes from the natural surface.** If not, a deep cut gets an underground biome.
 16. **A pad blends into the land across 192 blocks, after a wavy edge of 0 to 48 blocks.** Plan 1 had a slope of 8 to 64 blocks with a straight edge, and it looked like a cut square. The free margin of ruling 13 starts at the wavy edge.
+17. **The author makes all structures.** Plan 2 made no template files. The tests use simple boxes with the agreed sizes until the files exist. `docs/template-dimensions.md` has the sizes and the rules. This applies also to the structures of plan 6.
+18. **`TemplateShapes` has `buffer(definitionId)`, and `SettlementPlan` has `square()`.** The plan did not say where the buffer comes from. The square is not a street, but plan 3 must place it.
+19. **The square of a capital is 27 × 27.** The entrance of the level 3 town hall does not reach a square of 25 × 25 beside a main street. The size comes from the template.
+20. **The station is parallel to the wall, with its front to the outside.** Plan 2 said that the tracks point away from the centre. Then one throat goes through the wall. The area of the throats is kept free from the level 1 tracks to the level 5 junctions. A street goes around it to the station.
+21. **Large fields are beside the outer part of the main streets.** They need no streets of their own.
+22. **Side streets leave only one of the two main streets.** Thus, they never cross. A side street with no building is removed, and a long one stops after its last building.
+23. **The buffer of a plot applies to other plots only.** It does not apply to streets or to the wall.
+24. **Plants of the square are just outside its edge,** because flowers do not stay on path blocks.
 
 ## Found during the work
 

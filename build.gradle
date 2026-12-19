@@ -127,6 +127,13 @@ tasks.register('bakeTemplates', JavaExec) {
 	args 'src/main/templates', 'src/main/resources/data/civilizations/structure'
 }
 
+tasks.register('printSettlements', JavaExec) {
+	dependsOn 'testClasses'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'io.github.suhass3106.civilizations.sim.world.PlanPrinter'
+	args 'docs/design/settlement-layouts.md', providers.gradleProperty('seed').getOrElse('1')
+}
+
 tasks.register('generateLayerModels', JavaExec) {
 	dependsOn 'testClasses'
 	classpath = sourceSets.test.runtimeClasspath

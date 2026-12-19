@@ -158,6 +158,15 @@ Status on 2026-12-19, branch `main`.
 
 - **Fixed: client mods loaded in game tests.** `build.gradle` adds every jar in `run/mods` to `runtimeOnly`. `xaerolib` (from `xaerominimap`) stopped the game test server before a test ran. `runGameTest` now removes the `run/mods` jars from its classpath.
 
+## Settlement layout
+
+Status on 2026-12-19, branch `factions-02-settlement-layout`.
+
+- **The large field has no structure.** The Build screen shows "Large field", but an order says that the template is missing until the author supplies it (`docs/template-dimensions.md`). Automatic growth skips it.
+- **A placed building does not remember its variant.** `PlacementService`, `SeatLocator` and `BuildActions` read `LevelDefinition.template()`, so they use the first model for demolition and for the seat. No level has variants now. Correct this before the first variant is added: plan 4 makes the buildings from the plan, so the building must keep its template id.
+- **A station upgrade needs new streets.** A higher station level grows away from the capital. It covers the street in front of it, and it goes out of the 112 blocks. The player must build a new street and have sufficient build radius.
+- **One throat of a station goes out of the area.** With the level 5 station, the outer junction is approximately 24 blocks outside the 112 blocks. Nothing is there in the plan. The roads of plan 3 must not cross it.
+
 ## Arch detours are longer than the climb needs
 
 Status on 2026-12-17, branch `rail-arch-detours`.
