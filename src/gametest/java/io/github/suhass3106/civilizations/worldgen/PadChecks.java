@@ -20,7 +20,7 @@ final class PadChecks {
 	private static final List<Role> GROUND_ROLES = List.of(Role.HILLS, Role.MOUNTAIN, Role.RIVER, Role.CAVE);
 	private static final List<Role> TIMED_ROLES = List.of(Role.AREA_1, Role.AREA_2);
 	private static final int EDGE = 4;
-	private static final int MAX_STEP = 3;
+	private static final int MAX_STEP = 2;
 	private static final int WARM_UP_RADIUS = 47;
 	private static final int TIMED_RADIUS = 111;
 	private static final int TIMED_CHUNKS = 2 * 14 * 14;

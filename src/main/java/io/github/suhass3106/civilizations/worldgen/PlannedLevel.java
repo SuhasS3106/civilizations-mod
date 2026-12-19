@@ -24,8 +24,9 @@ public final class PlannedLevel {
 	private static final int AQUIFER_REACH = 80;
 	private static final int FREE_MARGIN = 8;
 	private static final int FREE_DEPTH = 20;
-	private static final int STRUCTURE_CHUNKS = 10;
-	private static final int GRID = 8;
+	private static final int STRUCTURE_REACH = 160;
+	private static final int GRID = 16;
+	private static final int QUARTS = 4;
 	private static final int MAX_GRID_HEIGHTS = 65536;
 
 	private final GroundPlan ground;
@@ -55,7 +56,7 @@ public final class PlannedLevel {
 	}
 
 	public Optional<GroundShape> shape(ChunkPos chunk) {
-		List<GroundPad> pads = ground.padsNear(chunk, GroundShape.MAX_SLOPE + AQUIFER_REACH);
+		List<GroundPad> pads = ground.padsNear(chunk, GroundShape.REACH + AQUIFER_REACH);
 		return pads.isEmpty() ? Optional.empty() : Optional.of(new GroundShape(pads, this::naturalY));
 	}
 
@@ -65,12 +66,12 @@ public final class PlannedLevel {
 
 	public boolean keepsFree(int x, int y, int z) {
 		ChunkPos chunk = new ChunkPos(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
-		return ground.padsNear(chunk, FREE_MARGIN).stream()
-			.anyMatch(pad -> pad.distance(x, z) <= FREE_MARGIN && y >= pad.surfaceY() - FREE_DEPTH);
+		return ground.padsNear(chunk, FREE_MARGIN + GroundShape.APRON).stream()
+			.anyMatch(pad -> pad.distance(x, z) <= FREE_MARGIN + GroundShape.apron(x, z) && y >= pad.surfaceY() - FREE_DEPTH);
 	}
 
 	public boolean breaksPad(StructureStart start) {
-		List<GroundPad> pads = ground.padsNear(start.getChunkPos(), STRUCTURE_CHUNKS * 16);
+		List<GroundPad> pads = ground.padsNear(start.getChunkPos(), STRUCTURE_REACH);
 		return pads.stream().anyMatch(pad -> start.getPieces().stream()
 			.map(StructurePiece::getBoundingBox)
 			.anyMatch(box -> box.maxY() >= pad.surfaceY() - GroundShape.SOLID_DEPTH
@@ -83,23 +84,31 @@ public final class PlannedLevel {
 		if (shape.isEmpty()) {
 			return natural;
 		}
-		return (quartX, quartY, quartZ, sampler) -> natural.getNoiseBiome(
-			quartX, quartY + cutDepth(shape.get(), quartX, quartY, quartZ), quartZ, sampler);
+		Cut[] cuts = new Cut[QUARTS * QUARTS];
+		for (int index = 0; index < cuts.length; index++) {
+			cuts[index] = cut(shape.get(), chunk.getMinBlockX() + QuartPos.toBlock(index / QUARTS),
+				chunk.getMinBlockZ() + QuartPos.toBlock(index % QUARTS));
+		}
+		return (quartX, quartY, quartZ, sampler) -> {
+			Cut cut = cuts[Math.floorMod(quartX, QUARTS) * QUARTS + Math.floorMod(quartZ, QUARTS)];
+			int lift = QuartPos.toBlock(quartY) >= cut.bottomY() ? cut.quarts() : 0;
+			return natural.getNoiseBiome(quartX, quartY + lift, quartZ, sampler);
+		};
 	}
 
-	private int cutDepth(GroundShape shape, int quartX, int quartY, int quartZ) {
-		int x = QuartPos.toBlock(quartX);
-		int z = QuartPos.toBlock(quartZ);
+	private record Cut(double bottomY, int quarts) {
+		private static final Cut NONE = new Cut(0, 0);
+	}
+
+	private Cut cut(GroundShape shape, int x, int z) {
 		return shape.at(x, z)
-			.filter(column -> QuartPos.toBlock(quartY) >= column.surfaceY() - FREE_DEPTH)
-			.map(column -> Math.max(0, QuartPos.fromBlock(Mth.ceil(naturalY(x, z) - column.surfaceY()))))
-			.orElse(0);
+			.map(column -> new Cut(column.surfaceY() - FREE_DEPTH,
+				Math.max(0, QuartPos.fromBlock(Mth.ceil(naturalY(x, z) - column.surfaceY())))))
+			.orElse(Cut.NONE);
 	}
 
 	public boolean replacesStructures(ChunkPos chunk) {
-		return ground.padsNear(chunk, STRUCTURE_CHUNKS * 16).stream().anyMatch(pad ->
-			Math.abs(SectionPos.blockToSectionCoord(pad.centreX()) - chunk.x()) <= STRUCTURE_CHUNKS
-				&& Math.abs(SectionPos.blockToSectionCoord(pad.centreZ()) - chunk.z()) <= STRUCTURE_CHUNKS);
+		return !ground.padsNear(chunk, GroundShape.REACH).isEmpty();
 	}
 
 	public int naturalY(int x, int z) {

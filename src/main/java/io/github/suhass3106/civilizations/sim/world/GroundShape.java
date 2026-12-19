@@ -5,10 +5,13 @@ import java.util.Optional;
 import java.util.function.IntBinaryOperator;
 
 public final class GroundShape {
-	public static final int MIN_SLOPE = 8;
-	public static final int MAX_SLOPE = 64;
+	public static final int APRON = 48;
+	public static final int BLEND = 192;
+	public static final int REACH = APRON + BLEND;
 	public static final int SOLID_DEPTH = 12;
 	public static final double STRENGTH = 4.0;
+
+	private static final int APRON_SCALE = 64;
 
 	private final List<GroundPad> pads;
 	private final IntBinaryOperator naturalY;
@@ -21,27 +24,34 @@ public final class GroundShape {
 		this.naturalY = naturalY;
 	}
 
+	public static double apron(int x, int z) {
+		return APRON * SmoothNoise.at(x, z, APRON_SCALE);
+	}
+
 	public Optional<Column> at(int x, int z) {
-		GroundPad nearest = null;
-		double nearestT = 1;
-		int natural = 0;
+		double naturalShare = 1;
+		double pull = 0;
+		double pulledY = 0;
 		for (GroundPad pad : pads) {
 			double distance = pad.distance(x, z);
-			if (distance >= MAX_SLOPE) {
+			if (distance >= REACH) {
 				continue;
 			}
-			natural = naturalY.applyAsInt(x, z);
-			double t = distance / Math.clamp(2L * Math.abs(pad.surfaceY() - natural), MIN_SLOPE, MAX_SLOPE);
-			if (t < nearestT) {
-				nearest = pad;
-				nearestT = t;
+			double share = SmoothNoise.smooth(Math.clamp((distance - apron(x, z)) / BLEND, 0, 1));
+			if (share == 0) {
+				return Optional.of(new Column(pad.surfaceY(), 1));
 			}
+			double padPull = (1 - share) / share;
+			naturalShare *= share;
+			pull += padPull;
+			pulledY += padPull * pad.surfaceY();
 		}
-		if (nearest == null) {
+		if (pull == 0) {
 			return Optional.empty();
 		}
-		double s = nearestT * nearestT * (3 - 2 * nearestT);
-		return Optional.of(new Column(nearest.surfaceY() + (natural - nearest.surfaceY()) * s, 1 - s));
+		double padY = pulledY / pull;
+		double surfaceY = padY + (naturalY.applyAsInt(x, z) - padY) * naturalShare;
+		return Optional.of(new Column(surfaceY, 1 - naturalShare));
 	}
 
 	public static double density(Column column, int y) {

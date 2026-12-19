@@ -4,10 +4,23 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.function.IntBinaryOperator;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 class GroundShapeTest {
 	private static final GroundPad PAD = new GroundPad(0, 0, 40, 40, 70);
+
+	private static double surface(GroundShape shape, IntBinaryOperator natural, int x, int z) {
+		return shape.at(x, z).map(GroundShape.Column::surfaceY).orElse((double) natural.applyAsInt(x, z));
+	}
+
+	private static double largestStep(List<GroundPad> pads, IntBinaryOperator natural) {
+		GroundShape shape = new GroundShape(pads, natural);
+		return IntStream.range(-300, 500)
+			.mapToDouble(x -> Math.abs(surface(shape, natural, x + 1, 7) - surface(shape, natural, x, 7)))
+			.max().orElseThrow();
+	}
 
 	@Test
 	void distanceIsZeroInsideAndEuclideanOutside() {
@@ -25,29 +38,38 @@ class GroundShapeTest {
 	}
 
 	@Test
-	void slopeWidthGrowsWithTheHeightDifference() {
-		assertTrue(new GroundShape(List.of(PAD), (x, z) -> 72).at(40 + 8, 0).isEmpty());
-		assertTrue(new GroundShape(List.of(PAD), (x, z) -> 90).at(40 + 39, 0).isPresent());
-		assertTrue(new GroundShape(List.of(PAD), (x, z) -> 90).at(40 + 40, 0).isEmpty());
-		assertTrue(new GroundShape(List.of(PAD), (x, z) -> 200).at(40 + 64, 0).isEmpty());
-	}
-
-	@Test
-	void slopeNeverSteps() {
+	void blendEndsAtItsReach() {
 		GroundShape shape = new GroundShape(List.of(PAD), (x, z) -> 100);
-		double last = 70;
-		for (int x = 41; x < 100; x++) {
-			double next = shape.at(x, 0).orElseThrow().surfaceY();
-			assertTrue(next >= last && next - last <= 1.0);
-			last = next;
-		}
+		assertTrue(shape.at(40 + GroundShape.BLEND - 1, 0).isPresent());
+		assertTrue(shape.at(40 + GroundShape.REACH, 0).isEmpty());
 	}
 
 	@Test
-	void overlappingSlopesUseTheNearestPad() {
-		GroundShape shape = new GroundShape(List.of(PAD, new GroundPad(120, 0, 40, 40, 70)), (x, z) -> 110);
-		assertEquals(shape.at(50, 0), new GroundShape(List.of(PAD), (x, z) -> 110).at(50, 0));
-		assertEquals(shape.at(59, 0).orElseThrow().surfaceY(), shape.at(61, 0).orElseThrow().surfaceY(), 1e-9);
+	void blendIsGentle() {
+		assertTrue(largestStep(List.of(PAD), (x, z) -> 100) <= 1);
+	}
+
+	@Test
+	void naturalCliffAtThePadIsSoftened() {
+		assertTrue(largestStep(List.of(PAD), (x, z) -> Math.clamp(97 - 3 * (x - 40), 73, 97)) <= 1);
+	}
+
+	@Test
+	void padsWithDifferentHeightsBlend() {
+		List<GroundPad> pads = List.of(PAD, new GroundPad(256, 0, 40, 40, 90));
+		assertTrue(largestStep(pads, (x, z) -> 100) <= 1);
+		GroundShape shape = new GroundShape(pads, (x, z) -> 100);
+		assertEquals(70, shape.at(40, 0).orElseThrow().surfaceY());
+		assertEquals(90, shape.at(216, 0).orElseThrow().surfaceY());
+	}
+
+	@Test
+	void outlineIsNotStraight() {
+		GroundShape shape = new GroundShape(List.of(new GroundPad(0, 0, 112, 112, 70)), (x, z) -> 100);
+		IntStream edge = IntStream.rangeClosed(-112, 112).map(z ->
+			IntStream.range(112, 260).filter(x -> shape.at(x, z).orElseThrow().surfaceY() >= 71).findFirst().orElseThrow());
+		var range = edge.summaryStatistics();
+		assertTrue(range.getMax() - range.getMin() >= 10, range.toString());
 	}
 
 	@Test
