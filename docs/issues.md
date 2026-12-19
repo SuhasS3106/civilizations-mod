@@ -171,6 +171,7 @@ Status on 2026-12-19, branch `factions-02-settlement-layout`.
 
 Status on 2026-12-19, branch `factions-03-settlement-generation`.
 
+- **A layout that does not fit stops the generation of a chunk.** `WorldPlan.create` tries one village and one capital when the server starts. If a new template fits there, but not with the seed of a different settlement, `WorldPlan` throws an error during generation. The unit tests use 50 seeds for each type. After a change of a template size, run `SettlementPlannerTest` before you play.
 - **The plan has no version.** A change to the plan code or to a template moves settlements in an old world (ADR 0040). Add a version number to the world before the first release.
 - **`/civ world locate` can stop the server for some seconds.** It calculates each new cell on the server thread, and one cell takes approximately 0.5 seconds. In a large ocean it can read up to 169 cells. Move the search to a worker thread if players get this command.
 - **Railways and roads do not know each other.** A railway of a player can cross a planned road at each height. The route planner of the railway sees the ground of the road, but not a bridge.
