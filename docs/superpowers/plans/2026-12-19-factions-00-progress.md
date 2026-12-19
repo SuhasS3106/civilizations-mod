@@ -6,13 +6,13 @@ This file is the one shared place for the progress of all seven plans. Read it b
 
 ## Status
 
-**Now:** no task is started. The plans wait for the review of the author.
+**Now:** plan 1, Task 2.
 
-**Next:** plan 1, Task 1.
+**Next:** plan 1, Task 3.
 
 | # | Plan | Spec step | Gives | Needs | Tasks | Status |
 |---|---|---|---|---|---|---|
-| 1 | [Flat ground](2026-12-19-factions-01-flat-ground.md) | 1a | Flat pads with slopes in real terrain, with measured cost | none | 0 / 5 | Not started |
+| 1 | [Flat ground](2026-12-19-factions-01-flat-ground.md) | 1a | Flat pads with slopes in real terrain, with measured cost | none | 1 / 5 | In progress |
 | 2 | [Settlement layout](2026-12-19-factions-02-settlement-layout.md) | 1a | Sites and layouts from the seed, new templates | none | 0 / 3 | Not started |
 | 3 | [Settlement generation](2026-12-19-factions-03-settlement-generation.md) | 1a | Capitals, villages and roads in the world | 1, 2 | 0 / 4 | Not started |
 | 4 | [Living settlements](2026-12-19-factions-04-living-settlements.md) | 1a | Citizens from the start, traders, building staff | 3 | 0 / 5 | Not started |
@@ -31,7 +31,7 @@ Plans 1 and 2 can run at the same time, because they do not change the same file
 Set a box when the task is committed and its tests pass. Put the commit after the name.
 
 **Plan 1: Flat ground**
-- [ ] 1.1 The shape of a pad
+- [x] 1.1 The shape of a pad (`feat(world): shape of a flat pad with slopes`)
 - [ ] 1.2 Connect the shape to the noise step
 - [ ] 1.3 Keep carvers and features off the pad
 - [ ] 1.4 Check on a real world
