@@ -24,12 +24,4 @@ public final class GroundPlanGameTest {
 		context.assertTrue(plan.padsNear(new ChunkPos(-2, 0), 16).isEmpty(), "the pad is 17 blocks away");
 		context.succeed();
 	}
-
-	@GameTest
-	public void padsAreReadFromText(GameTestHelper context) {
-		context.assertTrue(GroundPlan.parse("1,-2,3,4,70;5,6,7,8,90").padsNear(new ChunkPos(0, 0), 64)
-			.equals(List.of(new GroundPad(1, -2, 3, 4, 70), new GroundPad(5, 6, 7, 8, 90))), "both pads are read");
-		context.assertTrue(GroundPlan.parse("") == GroundPlan.NONE, "no text is no plan");
-		context.succeed();
-	}
 }

@@ -1,0 +1,73 @@
+package io.github.suhass3106.civilizations.worldgen;
+
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
+import io.github.suhass3106.civilizations.sim.world.Land;
+import io.github.suhass3106.civilizations.sim.world.WorldSampler;
+import net.minecraft.core.Holder;
+import net.minecraft.core.QuartPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.RandomState;
+
+public final class GeneratorSampler implements WorldSampler {
+	private static final int GRID = 16;
+	private static final int MAX_GRID_HEIGHTS = 65536;
+
+	private final NoiseBasedChunkGenerator generator;
+	private final LevelHeightAccessor heights;
+	private final RandomState state;
+	private final Cache<Long, Integer> gridHeights = CacheBuilder.newBuilder().maximumSize(MAX_GRID_HEIGHTS).build();
+
+	public GeneratorSampler(NoiseBasedChunkGenerator generator, LevelHeightAccessor heights, RandomState state) {
+		this.generator = generator;
+		this.heights = heights;
+		this.state = state;
+	}
+
+	@Override
+	public Land land(int x, int z) {
+		return LandTags.land(surfaceBiome(x, z));
+	}
+
+	@Override
+	public String biome(int x, int z) {
+		return surfaceBiome(x, z).getRegisteredName();
+	}
+
+	@Override
+	public int seaLevel() {
+		return generator.getSeaLevel();
+	}
+
+	@Override
+	public int naturalY(int x, int z) {
+		int gridX = Math.floorDiv(x, GRID);
+		int gridZ = Math.floorDiv(z, GRID);
+		double alongX = Math.floorMod(x, GRID) / (double) GRID;
+		double alongZ = Math.floorMod(z, GRID) / (double) GRID;
+		return (int) Math.round(Mth.lerp2(alongX, alongZ,
+			gridHeight(gridX, gridZ), gridHeight(gridX + 1, gridZ),
+			gridHeight(gridX, gridZ + 1), gridHeight(gridX + 1, gridZ + 1)));
+	}
+
+	private Holder<Biome> surfaceBiome(int x, int z) {
+		return generator.getBiomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(heights.getMaxY()),
+			QuartPos.fromBlock(z), state.sampler());
+	}
+
+	private int gridHeight(int gridX, int gridZ) {
+		long key = ChunkPos.pack(gridX, gridZ);
+		Integer known = gridHeights.getIfPresent(key);
+		if (known != null) {
+			return known;
+		}
+		int height = generator.getBaseHeight(gridX * GRID, gridZ * GRID, Heightmap.Types.OCEAN_FLOOR_WG, heights, state) - 1;
+		gridHeights.put(key, height);
+		return height;
+	}
+}

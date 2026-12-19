@@ -19,7 +19,7 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 
 final class PadSites {
-	enum Role { HILLS, MOUNTAIN, RIVER, CAVE, WARM_UP, AREA_1, AREA_2 }
+	enum Role { HILLS, MOUNTAIN, RIVER, CAVE }
 
 	private static final int HALF = 40;
 	private static final int FIRST_RADIUS = 1024;
@@ -31,21 +31,21 @@ final class PadSites {
 	private final ServerLevel level;
 	private final RandomState state;
 	private final NoiseBasedChunkGenerator generator;
-	private final PlannedLevel natural;
+	private final GeneratorSampler natural;
 	private final Map<Role, GroundPad> pads = new EnumMap<>(Role.class);
 
 	private PadSites(ServerLevel level) {
 		this.level = level;
 		this.state = level.getChunkSource().randomState();
 		this.generator = (NoiseBasedChunkGenerator) level.getChunkSource().getGenerator();
-		this.natural = new PlannedLevel(GroundPlan.NONE, generator, level, state);
+		this.natural = new GeneratorSampler(generator, level, state);
 	}
 
 	static Map<Role, GroundPad> plan(ServerLevel level) {
 		PadSites sites = new PadSites(level);
 		sites.search();
 		Collection<GroundPad> found = sites.pads.values();
-		new PlannedLevel(GroundPlan.of(List.copyOf(found)), sites.generator, level, sites.state).attach();
+		new PlannedLevel(GroundPlan.of(List.copyOf(found)), sites.natural).attach(sites.state);
 		return sites.pads;
 	}
 

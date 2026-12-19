@@ -42,7 +42,8 @@
 			"io.github.suhass3106.civilizations.village.CoronationGameTest",
 			"io.github.suhass3106.civilizations.realm.NotificationsGameTest",
 			"io.github.suhass3106.civilizations.train.TrainEntityGameTest",
-			"io.github.suhass3106.civilizations.worldgen.GroundPlanGameTest"
+			"io.github.suhass3106.civilizations.worldgen.GroundPlanGameTest",
+			"io.github.suhass3106.civilizations.worldgen.LandTagsGameTest"
 		]
 	},
 	"mixins": ["civilizations-gametest.mixins.json"],

@@ -43,7 +43,7 @@ Set a box when the task is committed and its tests pass. Put the commit after th
 - [x] 2.3 Settlement layout (the commit that sets this box)
 
 **Plan 3: Settlement generation**
-- [ ] 3.1 World plan in the generator
+- [x] 3.1 World plan in the generator (the commit that sets this box)
 - [ ] 3.2 Place the blocks
 - [ ] 3.3 Roads between settlements
 - [ ] 3.4 Start position, commands and look
@@ -190,6 +190,11 @@ Decisions that are different from the spec, or that the spec does not contain. T
 22. **Side streets leave only one of the two main streets.** Thus, they never cross. A side street with no building is removed, and a long one stops after its last building.
 23. **The buffer of a plot applies to other plots only.** It does not apply to streets or to the wall.
 24. **Plants of the square are just outside its edge,** because flowers do not stay on path blocks.
+25. **A world with a missing structure gets no settlements.** `WorldPlan.create` makes one trial village and one trial capital when the server starts. If a template is missing or does not fit, it writes an error with the name in the log, and the world has no plan. The alternative is a crash in world generation. Vanilla villages are removed in both cases.
+26. **`bakeStandIns` makes simple boxes for the missing structures.** Only `runWorldgenCheck` uses them. They are in `build/`, not in the mod. A file of the author always has priority.
+27. **The generator reads the land type high above the ground,** not at the surface. The surface biome is the same, and no height is necessary.
+28. **A site reads 25 heights, not 81.** One cell took 2 seconds before and takes approximately 0.5 seconds now. The land type still uses 81 points.
+29. **The pad checks run in their own dimension** (`civilizations-gametest:pads`), because the overworld has the world plan. The property `civilizations.testPads` does not exist any more.
 
 ## Found during the work
 

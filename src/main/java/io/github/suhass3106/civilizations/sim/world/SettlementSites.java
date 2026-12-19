@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 
 public final class SettlementSites {
 	public static final int CELL = 1536;
@@ -20,6 +21,10 @@ public final class SettlementSites {
 	private static final int GRID_STEP = 28;
 	private static final int GRID_POINTS = 81;
 	private static final int MAX_OCEAN_POINTS = GRID_POINTS / 4;
+	private static final int HEIGHT_GRID = 16;
+	private static final int HEIGHT_HALF = 96;
+	private static final int HEIGHT_STEP = 48;
+	private static final int HEIGHT_POINTS = 25;
 	private static final int MIN_SITES = 2;
 	private static final int MIN_VILLAGES = 4;
 
@@ -47,13 +52,36 @@ public final class SettlementSites {
 		for (int cellX = Math.floorDiv(x - radius, CELL); cellX <= Math.floorDiv(x + radius, CELL); cellX++) {
 			for (int cellZ = Math.floorDiv(z - radius, CELL); cellZ <= Math.floorDiv(z + radius, CELL); cellZ++) {
 				for (SettlementSite site : inCell(cellX, cellZ)) {
-					if (Math.hypot(site.x() - x, site.z() - z) <= radius) {
+					if (distance(site, x, z) <= radius) {
 						found.add(site);
 					}
 				}
 			}
 		}
 		return found;
+	}
+
+	public Optional<SettlementSite> nearest(int x, int z, int maxCells, Predicate<SettlementSite> wanted) {
+		int centreX = Math.floorDiv(x, CELL);
+		int centreZ = Math.floorDiv(z, CELL);
+		SettlementSite best = null;
+		for (int ring = 0; ring <= maxCells && (best == null || distance(best, x, z) > (ring - 1) * CELL); ring++) {
+			for (int cellX = centreX - ring; cellX <= centreX + ring; cellX++) {
+				int step = Math.abs(cellX - centreX) == ring ? 1 : Math.max(1, 2 * ring);
+				for (int cellZ = centreZ - ring; cellZ <= centreZ + ring; cellZ += step) {
+					for (SettlementSite site : inCell(cellX, cellZ)) {
+						if (wanted.test(site) && (best == null || distance(site, x, z) < distance(best, x, z))) {
+							best = site;
+						}
+					}
+				}
+			}
+		}
+		return Optional.ofNullable(best);
+	}
+
+	private static double distance(SettlementSite site, int x, int z) {
+		return Math.hypot(site.x() - x, site.z() - z);
 	}
 
 	private List<SettlementSite> select(Cell cell) {
@@ -120,15 +148,17 @@ public final class SettlementSites {
 	}
 
 	private Ground ground(int x, int z) {
-		int[] heights = new int[GRID_POINTS];
+		int[] heights = new int[HEIGHT_POINTS];
 		int count = 0;
-		for (int dx = -GRID_HALF; dx <= GRID_HALF; dx += GRID_STEP) {
-			for (int dz = -GRID_HALF; dz <= GRID_HALF; dz += GRID_STEP) {
-				heights[count++] = sampler.naturalY(x + dx, z + dz);
+		int nearX = Math.floorDiv(x, HEIGHT_GRID) * HEIGHT_GRID;
+		int nearZ = Math.floorDiv(z, HEIGHT_GRID) * HEIGHT_GRID;
+		for (int dx = -HEIGHT_HALF; dx <= HEIGHT_HALF; dx += HEIGHT_STEP) {
+			for (int dz = -HEIGHT_HALF; dz <= HEIGHT_HALF; dz += HEIGHT_STEP) {
+				heights[count++] = sampler.naturalY(nearX + dx, nearZ + dz);
 			}
 		}
 		Arrays.sort(heights);
-		int median = heights[GRID_POINTS / 2];
+		int median = heights[HEIGHT_POINTS / 2];
 		long roughness = Arrays.stream(heights).mapToLong(y -> Math.abs(y - median)).sum();
 		return new Ground(x, z, Math.max(median, sampler.seaLevel() + 2), roughness);
 	}

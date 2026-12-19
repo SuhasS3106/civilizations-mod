@@ -1,7 +1,8 @@
 package io.github.suhass3106.civilizations.mixin;
 
-import io.github.suhass3106.civilizations.worldgen.GroundPlan;
+import io.github.suhass3106.civilizations.worldgen.GeneratorSampler;
 import io.github.suhass3106.civilizations.worldgen.PlannedLevel;
+import io.github.suhass3106.civilizations.worldgen.WorldPlan;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -30,8 +31,8 @@ public abstract class ChunkMapMixin {
 	@Inject(method = "<init>", at = @At("TAIL"))
 	private void civilizations$planOverworld(CallbackInfo callback) {
 		if (level.dimension() == Level.OVERWORLD && generator() instanceof NoiseBasedChunkGenerator noise) {
-			GroundPlan ground = GroundPlan.parse(System.getProperty(PlannedLevel.TEST_PADS_PROPERTY, ""));
-			new PlannedLevel(ground, noise, level, randomState).attach();
+			GeneratorSampler sampler = new GeneratorSampler(noise, level, randomState);
+			new PlannedLevel(WorldPlan.create(level, sampler), sampler).attach(randomState);
 		}
 	}
 }

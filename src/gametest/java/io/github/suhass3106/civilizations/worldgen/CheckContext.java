@@ -7,19 +7,24 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 public record CheckContext(ServerLevel level, String name, List<String> report) {
-	private static final ResourceKey<Level> NATURAL = ResourceKey.create(Registries.DIMENSION,
-		Identifier.fromNamespaceAndPath("civilizations-gametest", "natural"));
-
 	public ServerLevel natural() {
-		ServerLevel natural = level.getServer().getLevel(NATURAL);
-		if (natural == null) {
-			throw new IllegalStateException("The natural dimension is missing");
+		return dimension("natural");
+	}
+
+	public ServerLevel pads() {
+		return dimension("pads");
+	}
+
+	private ServerLevel dimension(String path) {
+		ServerLevel dimension = level.getServer().getLevel(ResourceKey.create(Registries.DIMENSION,
+			Identifier.fromNamespaceAndPath("civilizations-gametest", path)));
+		if (dimension == null) {
+			throw new IllegalStateException("The dimension " + path + " is missing");
 		}
-		return natural;
+		return dimension;
 	}
 
 	public void generate(int x, int z, int radius) {

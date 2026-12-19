@@ -6,8 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
@@ -46,6 +48,35 @@ class SettlementSitesTest {
 		SettlementSites shared = new SettlementSites(SEED, new FakeSampler());
 		List<SettlementSite> expected = new SettlementSites(SEED, new FakeSampler()).inCell(2, -1);
 		assertTrue(IntStream.range(0, 64).parallel().allMatch(i -> shared.inCell(2, -1).equals(expected)));
+	}
+
+	@Test
+	void nearestAgreesWithAFullSearch() {
+		SettlementSites sites = new SettlementSites(SEED, new FakeSampler());
+		for (int[] at : new int[][] {{0, 0}, {1500, -20}, {-700, 900}, {3000, 3000}}) {
+			for (boolean capital : new boolean[] {true, false}) {
+				SettlementSite expected = cells(sites, -4, 5).stream().filter(site -> site.capital() == capital)
+					.min(Comparator.comparingDouble(site -> Math.hypot(site.x() - at[0], site.z() - at[1]))).orElseThrow();
+				assertEquals(expected, sites.nearest(at[0], at[1], 6, site -> site.capital() == capital).orElseThrow());
+			}
+		}
+	}
+
+	@Test
+	void nearestFindsNothingInAnOcean() {
+		SettlementSites sites = new SettlementSites(SEED, new FakeSampler().land((x, z) -> Land.OCEAN));
+		assertTrue(sites.nearest(0, 0, 2, site -> true).isEmpty());
+	}
+
+	@Test
+	void aCellReadsFewHeights() {
+		Set<Long> columns = new HashSet<>();
+		new SettlementSites(SEED, new FakeSampler().height((x, z) -> {
+			assertEquals(0, Math.floorMod(x, 16) + Math.floorMod(z, 16));
+			columns.add((long) x << 32 | z & 0xFFFFFFFFL);
+			return 70;
+		})).inCell(0, 0);
+		assertTrue(columns.size() <= 900, "columns " + columns.size());
 	}
 
 	@Test

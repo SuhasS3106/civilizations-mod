@@ -24,6 +24,7 @@ public final class WorldgenCheck implements ModInitializer {
 	public void onInitialize() {
 		if (Boolean.getBoolean("civilizations.worldgenCheck")) {
 			PadChecks.register();
+			SettlementChecks.register();
 			ServerLifecycleEvents.SERVER_STARTED.register(WorldgenCheck::run);
 		}
 	}

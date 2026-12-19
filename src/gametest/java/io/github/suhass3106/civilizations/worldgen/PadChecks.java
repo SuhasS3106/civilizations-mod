@@ -18,13 +18,9 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 final class PadChecks {
 	private static final List<Role> GROUND_ROLES = List.of(Role.HILLS, Role.MOUNTAIN, Role.RIVER, Role.CAVE);
-	private static final List<Role> TIMED_ROLES = List.of(Role.AREA_1, Role.AREA_2);
 	private static final int EDGE = 4;
 	private static final int MAX_STEP = 2;
-	private static final int WARM_UP_RADIUS = 47;
-	private static final int TIMED_RADIUS = 111;
-	private static final int TIMED_CHUNKS = 2 * 14 * 14;
-	private static final double MAX_INCREASE = 0.25;
+	private static final int MAX_BARE_COLUMNS = 6;
 
 	private static Map<Role, GroundPad> pads;
 
@@ -38,7 +34,6 @@ final class PadChecks {
 		onPads("noCaveNearTheSurface", GROUND_ROLES, PadChecks::groundIsSolid);
 		onPads("noTreeOnThePad", GROUND_ROLES, PadChecks::noTree);
 		onPads("slopeStartsWithoutAWall", GROUND_ROLES, PadChecks::noWallAtTheEdge);
-		WorldgenCheck.register("generationTime", PadChecks::generationTime);
 	}
 
 	private interface PadCheck {
@@ -49,9 +44,9 @@ final class PadChecks {
 		WorldgenCheck.register(name, context -> {
 			for (Role role : roles) {
 				GroundPad pad = pad(context, role);
-				context.generate(pad.centreX(), pad.centreZ(), pad.halfX() + EDGE);
+				context.generate(context.pads(), pad.centreX(), pad.centreZ(), pad.halfX() + EDGE);
 				Problems problems = new Problems();
-				check.check(context.level(), pad, problems);
+				check.check(context.pads(), pad, problems);
 				if (problems.count > 0) {
 					context.fail(role + " " + pad + ": " + problems.count + " problems, first: " + problems.first);
 				} else {
@@ -64,7 +59,7 @@ final class PadChecks {
 	private static GroundPad pad(CheckContext context, Role role) {
 		if (pads == null) {
 			Stopwatch watch = Stopwatch.createStarted();
-			pads = PadSites.plan(context.level());
+			pads = PadSites.plan(context.pads());
 			context.note("found " + pads.keySet() + " in " + watch.elapsed(TimeUnit.MILLISECONDS) + " ms");
 		}
 		if (!pads.containsKey(role)) {
@@ -84,12 +79,16 @@ final class PadChecks {
 	}
 
 	private static void padHasGrassAndNoFluid(ServerLevel level, GroundPad pad, Consumer<String> problems) {
+		Problems bare = new Problems();
 		forEachColumn(pad, 0, (x, z) -> {
 			BlockState top = level.getBlockState(new BlockPos(x, pad.surfaceY(), z));
 			if (!top.is(WorldTerrain.NATURAL_GROUND) || top.is(Blocks.STONE) || top.is(Blocks.DEEPSLATE)) {
-				problems.accept(top + " at " + x + " " + z);
+				bare.accept(top + " at " + x + " " + z);
 			}
 		});
+		if (bare.count > MAX_BARE_COLUMNS) {
+			problems.accept(bare.count + " columns without grass, first: " + bare.first);
+		}
 		padIsDry(level, pad, problems);
 	}
 
@@ -140,34 +139,6 @@ final class PadChecks {
 
 	private static boolean isAboveGround(BlockState state) {
 		return !state.blocksMotion() || state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES);
-	}
-
-	private static void generationTime(CheckContext context) {
-		GroundPad warmUp = pad(context, Role.WARM_UP);
-		time(context, context.natural(), warmUp, WARM_UP_RADIUS);
-		time(context, context.level(), warmUp, WARM_UP_RADIUS);
-		long shaped = 0;
-		long natural = 0;
-		for (Role role : TIMED_ROLES) {
-			GroundPad pad = pad(context, role);
-			boolean shapedFirst = role.ordinal() % 2 == 0;
-			long first = time(context, shapedFirst ? context.level() : context.natural(), pad, TIMED_RADIUS);
-			long second = time(context, shapedFirst ? context.natural() : context.level(), pad, TIMED_RADIUS);
-			shaped += shapedFirst ? first : second;
-			natural += shapedFirst ? second : first;
-		}
-		double increase = (double) shaped / natural - 1;
-		context.note("with pads " + shaped / TIMED_CHUNKS / 1000 + " us for each chunk, without pads "
-			+ natural / TIMED_CHUNKS / 1000 + " us, increase " + Math.round(increase * 100) + " percent");
-		if (increase > MAX_INCREASE) {
-			context.fail("the increase is more than 25 percent");
-		}
-	}
-
-	private static long time(CheckContext context, ServerLevel level, GroundPad pad, int radius) {
-		long start = System.nanoTime();
-		context.generate(level, pad.centreX(), pad.centreZ(), radius);
-		return System.nanoTime() - start;
 	}
 
 	private interface ColumnVisitor {

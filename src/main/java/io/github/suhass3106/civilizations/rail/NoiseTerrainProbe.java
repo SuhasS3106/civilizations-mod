@@ -1,10 +1,14 @@
 package io.github.suhass3106.civilizations.rail;
 
 import io.github.suhass3106.civilizations.sim.rail.plan.TerrainProbe;
+import io.github.suhass3106.civilizations.worldgen.PlannedLevel;
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
@@ -50,7 +54,15 @@ public final class NoiseTerrainProbe implements TerrainProbe {
 		return columns.computeIfAbsent((x & 0xFFFFFFFFL) | ((long) z << 32), key -> {
 			int y = generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heights, randomState);
 			var biome = biomeSource.getNoiseBiome(x >> 2, y >> 2, z >> 2, sampler);
-			return new Column(y, biome.is(BiomeTags.IS_OCEAN), biome.is(BiomeTags.IS_RIVER));
+			return new Column(shapedY(x, z, y), biome.is(BiomeTags.IS_OCEAN), biome.is(BiomeTags.IS_RIVER));
 		});
+	}
+
+	private int shapedY(int x, int z, int naturalY) {
+		return PlannedLevel.of(randomState)
+			.flatMap(planned -> planned.shape(ChunkPos.containing(new BlockPos(x, 0, z))))
+			.flatMap(shape -> shape.at(x, z))
+			.map(column -> Math.max(Mth.floor(column.surfaceY()) + 1, generator.getSeaLevel()))
+			.orElse(naturalY);
 	}
 }

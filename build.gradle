@@ -89,7 +89,23 @@ loom {
 	}
 }
 
+def standIns = layout.buildDirectory.dir('stand-ins')
+
+tasks.register('bakeStandIns', JavaExec) {
+	dependsOn 'testClasses'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'io.github.suhass3106.civilizations.tools.StandInTemplates'
+	args standIns.get().asFile.absolutePath
+	inputs.dir 'src/main/resources/data/civilizations/structure'
+	inputs.files sourceSets.test.output
+	outputs.dir standIns
+	doFirst {
+		standIns.get().asFile.deleteDir()
+	}
+}
+
 tasks.named('runWorldgenCheck') {
+	dependsOn 'bakeStandIns'
 	classpath = withoutLocalMods(classpath)
 	doFirst {
 		def runDirectory = layout.buildDirectory.dir("run/worldgenCheck/${checkSeed}").get().asFile
@@ -99,6 +115,10 @@ tasks.named('runWorldgenCheck') {
 		copy {
 			from 'src/gametest/worldgen-check-datapack'
 			into new File(world, 'datapacks/natural')
+		}
+		copy {
+			from standIns
+			into new File(world, 'datapacks/natural/data/civilizations/structure')
 		}
 		new File(runDirectory, 'eula.txt').text = 'eula=true\n'
 		new File(runDirectory, 'server.properties').text = """\

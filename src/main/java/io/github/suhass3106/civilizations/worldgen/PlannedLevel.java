@@ -1,53 +1,39 @@
 package io.github.suhass3106.civilizations.worldgen;
 
-import com.google.common.cache.Cache;
-import com.google.common.cache.CacheBuilder;
 import io.github.suhass3106.civilizations.sim.world.GroundPad;
 import io.github.suhass3106.civilizations.sim.world.GroundShape;
+import io.github.suhass3106.civilizations.sim.world.WorldSampler;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.BiomeResolver;
-import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 
 public final class PlannedLevel {
-	public static final String TEST_PADS_PROPERTY = "civilizations.testPads";
-
 	private static final int AQUIFER_REACH = 80;
 	private static final int FREE_MARGIN = 8;
 	private static final int FREE_DEPTH = 20;
 	private static final int STRUCTURE_REACH = 160;
-	private static final int GRID = 16;
 	private static final int QUARTS = 4;
-	private static final int MAX_GRID_HEIGHTS = 65536;
 
 	private final GroundPlan ground;
-	private final NoiseBasedChunkGenerator generator;
-	private final LevelHeightAccessor heights;
-	private final RandomState state;
-	private final Cache<Long, Integer> gridHeights = CacheBuilder.newBuilder().maximumSize(MAX_GRID_HEIGHTS).build();
+	private final WorldSampler sampler;
 
-	public PlannedLevel(GroundPlan ground, NoiseBasedChunkGenerator generator, LevelHeightAccessor heights,
-			RandomState state) {
+	public PlannedLevel(GroundPlan ground, WorldSampler sampler) {
 		this.ground = ground;
-		this.generator = generator;
-		this.heights = heights;
-		this.state = state;
+		this.sampler = sampler;
 	}
 
 	public static Optional<PlannedLevel> of(RandomState state) {
 		return Optional.ofNullable(((PlannedRandomState) (Object) state).civ$planned());
 	}
 
-	public void attach() {
+	public void attach(RandomState state) {
 		((PlannedRandomState) (Object) state).civ$plan(this);
 	}
 
@@ -57,7 +43,7 @@ public final class PlannedLevel {
 
 	public Optional<GroundShape> shape(ChunkPos chunk) {
 		List<GroundPad> pads = ground.padsNear(chunk, GroundShape.REACH + AQUIFER_REACH);
-		return pads.isEmpty() ? Optional.empty() : Optional.of(new GroundShape(pads, this::naturalY));
+		return pads.isEmpty() ? Optional.empty() : Optional.of(new GroundShape(pads, sampler::naturalY));
 	}
 
 	public boolean touchesPad(ChunkPos chunk) {
@@ -103,32 +89,11 @@ public final class PlannedLevel {
 	private Cut cut(GroundShape shape, int x, int z) {
 		return shape.at(x, z)
 			.map(column -> new Cut(column.surfaceY() - FREE_DEPTH,
-				Math.max(0, QuartPos.fromBlock(Mth.ceil(naturalY(x, z) - column.surfaceY())))))
+				Math.max(0, QuartPos.fromBlock(Mth.ceil(sampler.naturalY(x, z) - column.surfaceY())))))
 			.orElse(Cut.NONE);
 	}
 
 	public boolean replacesStructures(ChunkPos chunk) {
 		return !ground.padsNear(chunk, GroundShape.REACH).isEmpty();
-	}
-
-	public int naturalY(int x, int z) {
-		int gridX = Math.floorDiv(x, GRID);
-		int gridZ = Math.floorDiv(z, GRID);
-		double alongX = Math.floorMod(x, GRID) / (double) GRID;
-		double alongZ = Math.floorMod(z, GRID) / (double) GRID;
-		return (int) Math.round(Mth.lerp2(alongX, alongZ,
-			gridHeight(gridX, gridZ), gridHeight(gridX + 1, gridZ),
-			gridHeight(gridX, gridZ + 1), gridHeight(gridX + 1, gridZ + 1)));
-	}
-
-	private int gridHeight(int gridX, int gridZ) {
-		long key = ChunkPos.pack(gridX, gridZ);
-		Integer known = gridHeights.getIfPresent(key);
-		if (known != null) {
-			return known;
-		}
-		int height = generator.getBaseHeight(gridX * GRID, gridZ * GRID, Heightmap.Types.OCEAN_FLOOR_WG, heights, state) - 1;
-		gridHeights.put(key, height);
-		return height;
 	}
 }
