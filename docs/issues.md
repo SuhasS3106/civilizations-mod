@@ -154,9 +154,9 @@ Status on 2026-12-16, branch `main`.
 
 ## Game test server crashes on start
 
-Status on 2026-12-17, branch `main`.
+Status on 2026-12-19, branch `main`.
 
-- **Client mods load in game tests.** `build.gradle` adds every jar in `run/mods` to `runtimeOnly`. `runGameTest` also loads them. `xaerolib` (from `xaerominimap`) throws `Registry is not frozen yet!` in `serverStarting`, and the game test server stops before a test runs. Fix: add the `run/mods` jars only to the client run, not to the game test run.
+- **Fixed: client mods loaded in game tests.** `build.gradle` adds every jar in `run/mods` to `runtimeOnly`. `xaerolib` (from `xaerominimap`) stopped the game test server before a test ran. `runGameTest` now removes the `run/mods` jars from its classpath.
 
 ## Arch detours are longer than the climb needs
 

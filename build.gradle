@@ -52,7 +52,11 @@ fabricApi {
 	}
 }
 
+def localMods = file('run/mods').toPath()
+def withoutLocalMods = { FileCollection files -> files.filter { !it.toPath().startsWith(localMods) } }
+
 tasks.named('runGameTest') {
+	classpath = withoutLocalMods(classpath)
 	if (project.hasProperty('gameTestFilter')) {
 		systemProperty 'fabric-api.gametest.filter', project.property('gameTestFilter')
 	}
