@@ -4,12 +4,15 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import io.github.suhass3106.civilizations.worldgen.PlannedLevel;
+import io.github.suhass3106.civilizations.worldgen.SettlementDecorator;
+import io.github.suhass3106.civilizations.worldgen.WorldPlan;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.GenerationStep;
@@ -20,6 +23,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ChunkGenerator.class)
@@ -33,6 +37,12 @@ public abstract class ChunkGeneratorMixin {
 				&& PlannedLevel.of(state).filter(planned -> planned.replacesStructures(source)).isPresent()) {
 			callback.setReturnValue(false);
 		}
+	}
+
+	@Inject(method = "applyBiomeDecoration", at = @At("HEAD"))
+	private void civilizations$placeSettlements(WorldGenLevel level, ChunkAccess chunk, StructureManager structures,
+			CallbackInfo callback) {
+		WorldPlan.of(level.getLevel()).ifPresent(world -> SettlementDecorator.decorate(level, chunk, world));
 	}
 
 	@WrapOperation(method = "tryGenerateStructure", at = @At(value = "INVOKE",

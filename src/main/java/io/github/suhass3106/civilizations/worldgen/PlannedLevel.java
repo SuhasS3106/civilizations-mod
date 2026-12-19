@@ -5,16 +5,24 @@ import io.github.suhass3106.civilizations.sim.world.GroundShape;
 import io.github.suhass3106.civilizations.sim.world.WorldSampler;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.OreFeature;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 
 public final class PlannedLevel {
+	private static final Set<Feature<?>> PLANTS = Set.of(Feature.TREE, Feature.SIMPLE_BLOCK, Feature.BLOCK_COLUMN,
+		Feature.RANDOM_SELECTOR, Feature.WEIGHTED_RANDOM_SELECTOR, Feature.SIMPLE_RANDOM_SELECTOR,
+		Feature.RANDOM_BOOLEAN_SELECTOR, Feature.SEQUENCE);
+	private static final int CROWN_RADIUS = 4;
 	private static final int AQUIFER_REACH = 80;
 	private static final int FREE_MARGIN = 8;
 	private static final int FREE_DEPTH = 20;
@@ -50,10 +58,18 @@ public final class PlannedLevel {
 		return !ground.padsNear(chunk, 0).isEmpty();
 	}
 
-	public boolean keepsFree(int x, int y, int z) {
+	private boolean keepsFree(int x, int y, int z) {
 		ChunkPos chunk = new ChunkPos(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
 		return ground.padsNear(chunk, FREE_MARGIN + GroundShape.APRON).stream()
 			.anyMatch(pad -> pad.distance(x, z) <= FREE_MARGIN + GroundShape.apron(x, z) && y >= pad.surfaceY() - FREE_DEPTH);
+	}
+
+	public boolean refuses(Feature<?> feature, BlockPos origin) {
+		if (feature instanceof OreFeature || !keepsFree(origin.getX(), origin.getY(), origin.getZ())) {
+			return false;
+		}
+		return !PLANTS.contains(feature)
+			|| !ground.hasRoomForPlant(origin.getX(), origin.getZ(), feature == Feature.TREE ? CROWN_RADIUS : 0);
 	}
 
 	public boolean breaksPad(StructureStart start) {

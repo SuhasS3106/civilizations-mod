@@ -9,6 +9,10 @@ public interface GroundPlan {
 
 	List<GroundPad> padsNear(ChunkPos chunk, int reach);
 
+	default boolean hasRoomForPlant(int x, int z, int radius) {
+		return false;
+	}
+
 	static GroundPlan of(List<GroundPad> pads) {
 		List<GroundPad> all = List.copyOf(pads);
 		return (chunk, reach) -> all.stream().filter(pad -> distance(pad, chunk) <= reach).toList();

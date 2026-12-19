@@ -47,11 +47,7 @@ final class PadChecks {
 				context.generate(context.pads(), pad.centreX(), pad.centreZ(), pad.halfX() + EDGE);
 				Problems problems = new Problems();
 				check.check(context.pads(), pad, problems);
-				if (problems.count > 0) {
-					context.fail(role + " " + pad + ": " + problems.count + " problems, first: " + problems.first);
-				} else {
-					context.note(role + " " + pad + " is correct");
-				}
+				problems.report(context, role + " " + pad);
 			}
 		});
 	}
@@ -86,8 +82,8 @@ final class PadChecks {
 				bare.accept(top + " at " + x + " " + z);
 			}
 		});
-		if (bare.count > MAX_BARE_COLUMNS) {
-			problems.accept(bare.count + " columns without grass, first: " + bare.first);
+		if (bare.count() > MAX_BARE_COLUMNS) {
+			problems.accept(bare.count() + " columns without grass, first: " + bare.first());
 		}
 		padIsDry(level, pad, problems);
 	}
@@ -154,17 +150,5 @@ final class PadChecks {
 	private static void forEachBlock(GroundPad pad, int fromDepth, int toDepth, Consumer<BlockPos> visitor) {
 		forEachColumn(pad, 0, (x, z) -> IntStream.rangeClosed(pad.surfaceY() + fromDepth, pad.surfaceY() + toDepth)
 			.forEach(y -> visitor.accept(new BlockPos(x, y, z))));
-	}
-
-	private static final class Problems implements Consumer<String> {
-		private int count;
-		private String first;
-
-		@Override
-		public void accept(String problem) {
-			if (count++ == 0) {
-				first = problem;
-			}
-		}
 	}
 }

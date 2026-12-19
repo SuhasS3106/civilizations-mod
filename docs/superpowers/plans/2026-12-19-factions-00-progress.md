@@ -44,7 +44,7 @@ Set a box when the task is committed and its tests pass. Put the commit after th
 
 **Plan 3: Settlement generation**
 - [x] 3.1 World plan in the generator (the commit that sets this box)
-- [ ] 3.2 Place the blocks
+- [x] 3.2 Place the blocks (the commit that sets this box)
 - [ ] 3.3 Roads between settlements
 - [ ] 3.4 Start position, commands and look
 
@@ -195,12 +195,18 @@ Decisions that are different from the spec, or that the spec does not contain. T
 27. **The generator reads the land type high above the ground,** not at the surface. The surface biome is the same, and no height is necessary.
 28. **A site reads 25 heights, not 81.** One cell took 2 seconds before and takes approximately 0.5 seconds now. The land type still uses 81 points.
 29. **The pad checks run in their own dimension** (`civilizations-gametest:pads`), because the overworld has the world plan. The property `civilizations.testPads` does not exist any more.
+30. **Only plants can generate in the free ground of a settlement.** Lakes, dungeons, boulders and fallen trees stay off the full pad, as in plan 1. A tree keeps 4 more blocks of distance than grass or a flower, because its crown is wide.
+31. **The road scan follows a street under a roof** (`WorldRoads.addRoofedPaths`). If not, a gate cuts the station and the fields from the network, because the scan sees the top of the gate. It does not go into the footprint of a building.
+32. **`PlantPalette` also has the soil and the street block.** The soil goes below each plant, because the natural ground can have bare stone.
+33. **`generationTime` compares settlements with the dimension without a plan.** It no longer uses the test pads.
 
 ## Found during the work
 
 Write new facts here: names in Minecraft 26.2, test problems, measured times.
 
 - Generation time with pads: 14, 2 and 1 percent more for each chunk (seeds 1, 2 and 3). The limit is 25 percent. The largest cost is `getBaseHeight`, so do not call it more frequently than one time for each 16 blocks.
+- Generation time with settlements (one village and one capital, seed 1): 7 percent more.
+- On Windows, `gradlew.bat` reads `|` in `-PworldgenCheckFilter` as a pipe. Use character classes, for example `[sn][eto].*`.
 - The vanilla feature step runs on one thread. Thus, one test seed generates approximately 30 chunks in one second.
 - A grove has powder snow on its surface. Do not put a settlement there. It is not in the farmland list of plan 3.
 - A pad on a river fills the river. Plan 2 accepts a site with a river in its area. Examine this in plan 3.

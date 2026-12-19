@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import org.slf4j.Logger;
@@ -37,6 +38,8 @@ public final class WorldPlan implements GroundPlan {
 	private final Cache<Near, List<SettlementSite>> near = CacheBuilder.newBuilder().maximumSize(MAX_CHUNKS).build();
 	private final Cache<SiteKey, SettlementPlan> settlements =
 		CacheBuilder.newBuilder().maximumSize(MAX_SETTLEMENTS).build();
+
+	private final Cache<SiteKey, TakenGround> taken = CacheBuilder.newBuilder().maximumSize(MAX_SETTLEMENTS).build();
 
 	public WorldPlan(long seed, WorldSampler sampler, TemplateShapes shapes) {
 		this.sampler = sampler;
@@ -70,6 +73,12 @@ public final class WorldPlan implements GroundPlan {
 	@Override
 	public List<GroundPad> padsNear(ChunkPos chunk, int reach) {
 		return sitesNear(chunk, reach).stream().map(WorldPlan::pad).toList();
+	}
+
+	@Override
+	public boolean hasRoomForPlant(int x, int z, int radius) {
+		return sitesNear(ChunkPos.containing(new BlockPos(x, 0, z)), TakenGround.EDGE + radius).stream().noneMatch(site ->
+			cached(taken, site.key(), () -> new TakenGround(settlement(site.key()), shapes)).near(x, z, radius));
 	}
 
 	public SettlementSites sites() {

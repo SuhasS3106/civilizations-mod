@@ -4,6 +4,8 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.placement.RoadNetwork;
 import io.github.suhass3106.civilizations.world.CivServer;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -63,6 +65,31 @@ public final class WorldRoads {
 				}
 			}
 		}
+		addRoofedPaths(level, terrain, village, reserved, paths);
 		return paths;
+	}
+
+	private void addRoofedPaths(ServerLevel level, WorldTerrain terrain, Village village, Set<Pos> reserved,
+			Set<Pos> paths) {
+		Set<Pos> closed = new HashSet<>(reserved);
+		village.buildings.forEach(building ->
+			building.footprint().forEach(column -> closed.add(new Pos(column.x(), 0, column.z()))));
+		Deque<Pos> frontier = new ArrayDeque<>(paths);
+		while (!frontier.isEmpty()) {
+			for (Pos next : frontier.poll().neighbours4()) {
+				if (!paths.contains(next) && !closed.contains(new Pos(next.x(), 0, next.z()))
+						&& next.horizontalDistance(village.centre) <= village.buildRadius + SCAN_MARGIN
+						&& isOpenPath(level, terrain, next)) {
+					paths.add(next);
+					frontier.add(next);
+				}
+			}
+		}
+	}
+
+	private boolean isOpenPath(ServerLevel level, WorldTerrain terrain, Pos pos) {
+		return level.getChunkSource().getChunkNow(pos.x() >> 4, pos.z() >> 4) != null
+			&& terrain.blockAt(pos.offset(0, 1, 0)).equals(BlockStrings.AIR)
+			&& pathBlocks.contains(BlockStrings.id(terrain.blockAt(pos)));
 	}
 }

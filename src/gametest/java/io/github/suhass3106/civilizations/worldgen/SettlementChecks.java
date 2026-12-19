@@ -1,13 +1,49 @@
 package io.github.suhass3106.civilizations.worldgen;
 
+import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.construction.BlockStrings;
+import io.github.suhass3106.civilizations.construction.WorldRoads;
 import io.github.suhass3106.civilizations.rail.NoiseTerrainProbe;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.Template;
+import io.github.suhass3106.civilizations.sim.placement.RoadNetwork;
+import io.github.suhass3106.civilizations.sim.world.GroundPad;
+import io.github.suhass3106.civilizations.sim.world.SettlementPlan;
+import io.github.suhass3106.civilizations.sim.world.SettlementPlan.Plot;
+import io.github.suhass3106.civilizations.sim.world.SettlementPlan.Street;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
+import io.github.suhass3106.civilizations.world.Positions;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.StructureTags;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 final class SettlementChecks {
 	private static final int VILLAGE_SEARCH_CHUNKS = 100;
 	private static final int SEARCH_CELLS = 6;
+	private static final int HEADROOM = 3;
+	private static final int TREE_HEIGHT = 20;
+	private static final int TIMED_DISTANCE = 4000;
+	private static final int WARM_UP_RADIUS = 47;
+	private static final int TIMED_RADIUS = 87;
+	private static final double MAX_INCREASE = 0.25;
+
+	private static final Map<Boolean, SettlementPlan> GENERATED = new HashMap<>();
+
+	private interface SettlementCheck {
+		void check(ServerLevel level, WorldPlan world, SettlementPlan plan, Problems problems);
+	}
 
 	private SettlementChecks() {
 	}
@@ -15,25 +51,53 @@ final class SettlementChecks {
 	static void register() {
 		WorldgenCheck.register("noVanillaVillage", SettlementChecks::noVanillaVillage);
 		WorldgenCheck.register("railProbeSeesThePad", SettlementChecks::railProbeSeesThePad);
+		onSettlements("settlementMatchesItsPlan", SettlementChecks::matchesItsPlan);
+		onSettlements("noNaturalTreeInAPlot", SettlementChecks::noNaturalTree);
+		onSettlements("streetsFormOneNetwork", SettlementChecks::oneNetwork);
+		onSettlements("noFluidOnStreets", SettlementChecks::dryStreets);
+		WorldgenCheck.register("generationTime", SettlementChecks::generationTime);
+	}
+
+	private static void onSettlements(String name, SettlementCheck check) {
+		WorldgenCheck.register(name, context -> {
+			for (boolean capital : new boolean[] {false, true}) {
+				SettlementPlan plan = GENERATED.computeIfAbsent(capital, key -> generate(context, capital));
+				Problems problems = new Problems();
+				check.check(context.level(), plan(context), plan, problems);
+				problems.report(context, plan.site().toString());
+			}
+		});
+	}
+
+	private static SettlementPlan generate(CheckContext context, boolean capital) {
+		SettlementPlan plan = plan(context).settlement(site(context, capital, 0, 0).key());
+		List<ChunkPos> chunks = new ArrayList<>(chunks(plan));
+		Collections.shuffle(chunks, new Random(plan.site().seed()));
+		context.generate(context.level(), chunks);
+		return plan;
+	}
+
+	private static List<ChunkPos> chunks(SettlementPlan plan) {
+		GroundPad pad = WorldPlan.pad(plan.site());
+		return CheckContext.chunks(pad.centreX(), pad.centreZ(), pad.halfX());
 	}
 
 	private static WorldPlan plan(CheckContext context) {
 		return WorldPlan.of(context.level()).orElseThrow(() -> new IllegalStateException("The overworld has no plan"));
 	}
 
-	private static SettlementSite site(CheckContext context, boolean capital) {
-		return plan(context).sites().nearest(0, 0, SEARCH_CELLS, site -> site.capital() == capital)
-			.orElseThrow(() -> new IllegalStateException("No settlement near the origin"));
+	private static SettlementSite site(CheckContext context, boolean capital, int x, int z) {
+		return plan(context).sites().nearest(x, z, SEARCH_CELLS, site -> site.capital() == capital)
+			.orElseThrow(() -> new IllegalStateException("No settlement near " + x + " " + z));
 	}
 
 	private static void railProbeSeesThePad(CheckContext context) {
 		for (boolean capital : new boolean[] {false, true}) {
-			SettlementSite site = site(context, capital);
+			SettlementSite site = site(context, capital, 0, 0);
 			int groundY = new NoiseTerrainProbe(context.level()).groundY(site.x() + 60, site.z() - 60);
 			if (groundY != site.surfaceY() + 1) {
 				context.fail(site + " has the ground at " + groundY);
 			}
-			context.note(site.toString());
 		}
 	}
 
@@ -43,8 +107,87 @@ final class SettlementChecks {
 		if (village != null) {
 			context.fail("a village at " + village.toShortString());
 		}
-		if (WorldPlan.of(context.level()).isEmpty()) {
-			context.fail("the overworld has no world plan");
+	}
+
+	private static void matchesItsPlan(ServerLevel level, WorldPlan world, SettlementPlan plan, Problems problems) {
+		for (ChunkPos chunk : chunks(plan)) {
+			PlanBlocks.blocks(plan, world.shapes(), chunk).forEach((pos, block) -> {
+				BlockState wanted = BlockStrings.parse(block).orElseThrow();
+				BlockState found = level.getBlockState(Positions.toBlockPos(pos));
+				boolean snowed = wanted.is(Blocks.GRASS_BLOCK) && found.is(Blocks.GRASS_BLOCK)
+					|| wanted.is(Blocks.WATER) && found.is(Blocks.ICE);
+				if (found != wanted && !snowed) {
+					problems.accept(found + " and not " + block + " at " + pos);
+				}
+			});
 		}
+	}
+
+	private static void noNaturalTree(ServerLevel level, WorldPlan world, SettlementPlan plan, Problems problems) {
+		Map<Pos, String> wanted = new HashMap<>();
+		chunks(plan).forEach(chunk -> wanted.putAll(PlanBlocks.blocks(plan, world.shapes(), chunk)));
+		for (Plot plot : plan.plots()) {
+			for (Pos column : world.shapes().get(plot.templateId(), plot.rotation()).footprint()) {
+				for (int dy = 1; dy <= TREE_HEIGHT; dy++) {
+					Pos pos = plot.origin().offset(column.x(), dy, column.z());
+					BlockState state = level.getBlockState(Positions.toBlockPos(pos));
+					if ((state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES)) && !wanted.containsKey(pos)) {
+						problems.accept(state + " at " + pos + " in " + plot);
+					}
+				}
+			}
+		}
+	}
+
+	private static void oneNetwork(ServerLevel level, WorldPlan world, SettlementPlan plan, Problems problems) {
+		Village village = new Village(1, "check", plan.bell(), 0);
+		village.buildRadius = WorldPlan.pad(plan.site()).halfX();
+		Set<Pos> network = new WorldRoads(Set.copyOf(CivilizationsMod.CONFIG.pathBlocks())).network(level, village);
+		for (Plot plot : plan.plots()) {
+			Template template = world.shapes().get(plot.templateId(), plot.rotation());
+			Pos entrance = template.entrance().offset(plot.origin().x(), plot.origin().y(), plot.origin().z());
+			if (!RoadNetwork.touches(entrance, network)) {
+				problems.accept("no street at " + entrance + " of " + plot);
+			}
+		}
+	}
+
+	private static void dryStreets(ServerLevel level, WorldPlan world, SettlementPlan plan, Problems problems) {
+		for (Street street : plan.streets()) {
+			BlockPos.betweenClosed(street.minX(), plan.site().surfaceY(), street.minZ(),
+				street.maxX(), plan.site().surfaceY() + HEADROOM, street.maxZ()).forEach(pos -> {
+					if (!level.getFluidState(pos).isEmpty()) {
+						problems.accept(level.getBlockState(pos) + " at " + pos.toShortString());
+					}
+				});
+		}
+	}
+
+	private static void generationTime(CheckContext context) {
+		SettlementSite warmUp = site(context, false, 0, TIMED_DISTANCE);
+		time(context.natural(), context, warmUp, WARM_UP_RADIUS);
+		time(context.level(), context, warmUp, WARM_UP_RADIUS);
+		SettlementSite village = site(context, false, -TIMED_DISTANCE, 0);
+		SettlementSite capital = site(context, true, TIMED_DISTANCE, 0);
+		long planStart = System.nanoTime();
+		plan(context).settlement(village.key());
+		plan(context).settlement(capital.key());
+		context.note("two plans in " + (System.nanoTime() - planStart) / 1_000_000 + " ms");
+		long natural = time(context.natural(), context, village, TIMED_RADIUS);
+		long settled = time(context.level(), context, village, TIMED_RADIUS);
+		settled += time(context.level(), context, capital, TIMED_RADIUS);
+		natural += time(context.natural(), context, capital, TIMED_RADIUS);
+		double increase = (double) settled / natural - 1;
+		context.note("with settlements " + settled / 1_000_000 + " ms, without " + natural / 1_000_000
+			+ " ms, increase " + Math.round(increase * 100) + " percent");
+		if (increase > MAX_INCREASE) {
+			context.fail("the increase is more than 25 percent");
+		}
+	}
+
+	private static long time(ServerLevel level, CheckContext context, SettlementSite site, int radius) {
+		long start = System.nanoTime();
+		context.generate(level, site.x(), site.z(), radius);
+		return System.nanoTime() - start;
 	}
 }

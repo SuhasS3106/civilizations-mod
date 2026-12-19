@@ -130,7 +130,7 @@ public class CivConfigModel {
 	@RangeConstraint(min = 1, max = 64)
 	public int withdrawStack = 64;
 	public List<String> pathBlocks = List.of("minecraft:dirt_path", "minecraft:gravel", "minecraft:cobblestone",
-		"minecraft:mossy_cobblestone", "minecraft:stone_bricks");
+		"minecraft:mossy_cobblestone", "minecraft:stone_bricks", "minecraft:smooth_sandstone");
 	@RangeConstraint(min = 1, max = 512)
 	public int visibleRadius = 48;
 	@RangeConstraint(min = 1, max = 1200)

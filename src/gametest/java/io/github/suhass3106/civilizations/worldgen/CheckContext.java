@@ -32,7 +32,14 @@ public record CheckContext(ServerLevel level, String name, List<String> report) 
 	}
 
 	public void generate(ServerLevel target, int x, int z, int radius) {
-		List<ChunkPos> chunks = ChunkPos.rangeClosed(chunkAt(x - radius, z - radius), chunkAt(x + radius, z + radius)).toList();
+		generate(target, chunks(x, z, radius));
+	}
+
+	public static List<ChunkPos> chunks(int x, int z, int radius) {
+		return ChunkPos.rangeClosed(chunkAt(x - radius, z - radius), chunkAt(x + radius, z + radius)).toList();
+	}
+
+	public void generate(ServerLevel target, List<ChunkPos> chunks) {
 		chunks.forEach(chunk -> target.getChunkSource().getChunkFuture(chunk.x(), chunk.z(), ChunkStatus.FULL, true));
 		chunks.forEach(chunk -> target.getChunkSource().getChunk(chunk.x(), chunk.z(), ChunkStatus.FULL, true));
 	}
