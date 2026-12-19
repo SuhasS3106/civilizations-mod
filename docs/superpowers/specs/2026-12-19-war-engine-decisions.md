@@ -68,6 +68,10 @@ Players must be free to use any tactic or strategy with their friends. The rules
 - To take a settlement: defeat the defenders, then hold the town hall for one full day.
 - Settlements are taken one at a time. The loss of a capital hurts approval and the war score, but does not end the war.
 - A captured settlement starts with low approval and can rebel.
+- **Flag settlements** (part 1, section 6.6) can be attacked at any time, also in peace. The attacker that captures one gets the settlement and all its land. The flag is not destroyed.
+  - Before the town hall is complete: the attacker captures it at the flag, immediately after the defenders lose (proposal).
+  - After the town hall is complete: the usual rule applies, with one full day (proposal).
+- An attack in peace starts a war. A flag that takes land from another kingdom makes its owner the aggressor in that war.
 - A war ends by a peace agreement or by total conquest. The war score limits the demands: land, coins, resources or full surrender.
 
 ## Defeat
