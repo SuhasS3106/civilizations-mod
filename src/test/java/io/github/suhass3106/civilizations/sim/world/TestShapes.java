@@ -15,7 +15,7 @@ import java.util.Set;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 
-final class TestShapes implements TemplateShapes {
+public final class TestShapes implements TemplateShapes {
 	private static final String NAMESPACE = "civilizations:";
 	private static final String RAIL = "minecraft:rail[shape=";
 

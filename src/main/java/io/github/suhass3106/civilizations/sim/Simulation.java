@@ -38,7 +38,7 @@ public final class Simulation {
 
 	public void registerLegacy(Village village, List<LegacyBuildings.LegacyPiece> pieces) {
 		LegacyBuildings.register(village, pieces);
-		applyEffects(village);
+		applyEffects(village, config);
 	}
 
 	public boolean finishJob(Village village, int jobId) {
@@ -79,7 +79,7 @@ public final class Simulation {
 			for (Village v : all) {
 				continuousStep(state, v);
 				if (tick % DAY_TICKS == 0) {
-					refreshRadius(v);
+					refreshRadius(v, config);
 					DailyStep.run(v, config, new NameGenerator(v.seed), tick / DAY_TICKS);
 				}
 			}
@@ -120,18 +120,18 @@ public final class Simulation {
 				.filter(c -> Integer.valueOf(id).equals(c.homeBuildingId))
 				.forEach(c -> c.homeBuildingId = null);
 		}
-		applyEffects(village);
+		applyEffects(village, config);
 		Homes.assign(village);
 		village.log(job.target.definitionId() + (job.type == ConstructionJob.Type.DEMOLISH ? " demolished" : " finished"));
 	}
 
-	private void refreshRadius(Village village) {
+	private static void refreshRadius(Village village, SimConfig config) {
 		int radius = village.buildingEffects.values().stream().mapToInt(Effects::buildRadius).max().orElse(0);
 		village.buildRadius = Math.max(config.initialBuildRadius(), radius);
 	}
 
-	private void applyEffects(Village village) {
-		refreshRadius(village);
+	public static void applyEffects(Village village, SimConfig config) {
+		refreshRadius(village, config);
 		long storage = village.buildingEffects.values().stream().mapToLong(Effects::storage).sum();
 		village.stockpile.setCapacity(config.stockpileBaseCapacity() + storage);
 	}

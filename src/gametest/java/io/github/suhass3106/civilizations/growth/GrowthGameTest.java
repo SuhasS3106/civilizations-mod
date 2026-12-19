@@ -78,7 +78,7 @@ public final class GrowthGameTest {
 	}
 
 	@GameTest(setupTicks = 0)
-	public void unloadedAreaWaits(GameTestHelper context) {
+	public void growthWaitsForGeneratedChunks(GameTestHelper context) {
 		GrowthSite site = new GrowthSite(context, 9304, 200);
 		try {
 			Village far = new Village(9305, "Far", new Pos(site.base.getX() + 40000, site.floorY + 1, site.base.getZ()), 1L);
@@ -93,6 +93,8 @@ public final class GrowthGameTest {
 				context.assertValueEqual(result, "area not loaded", "result");
 				context.assertValueEqual(far.constructionQueue.size(), 0, "jobs");
 				context.assertValueEqual(far.need, Need.BEDS, "need unchanged");
+				context.assertTrue(site.level.getChunkSource().getChunkNow(far.centre.x() >> 4, far.centre.z() >> 4) == null,
+					"the chunk is still not generated");
 			} finally {
 				site.civ.state().villages.remove(far);
 			}

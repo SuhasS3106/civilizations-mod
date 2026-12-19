@@ -34,6 +34,10 @@ public final class Kingdoms {
 		return kingdom;
 	}
 
+	public static int nextVillageId(CivWorldState state) {
+		return state.villages.stream().mapToInt(v -> v.id).max().orElse(0) + 1;
+	}
+
 	public static void addVillage(CivWorldState state, Kingdom kingdom, Village village) {
 		if (kingdom.villageIds.contains(village.id)) {
 			return;

@@ -39,8 +39,15 @@ public final class WorldgenCheck implements ModInitializer {
 				run(new CheckContext(server.overworld(), name, report), check);
 			}
 		});
-		write(Path.of(System.getProperty("civilizations.worldgenCheck.report")), report);
-		server.halt(false);
+		Runnable done = () -> {
+			write(Path.of(System.getProperty("civilizations.worldgenCheck.report")), report);
+			server.halt(false);
+		};
+		if (LivingCheck.NAME.matches(filter)) {
+			LivingCheck.start(new CheckContext(server.overworld(), LivingCheck.NAME, report), done);
+		} else {
+			done.run();
+		}
 	}
 
 	private static void run(CheckContext context, Consumer<CheckContext> check) {

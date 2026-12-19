@@ -10,14 +10,14 @@ This file is the one shared place for the progress of all seven plans. Read it b
 
 Plan 4 is in progress on the branch `factions-04-living-settlements`.
 
-**Next:** plan 4, Task 2. Its checks in a real world need the four structures. The automatic checks use stand-ins.
+**Next:** plan 4, Task 3. Its checks in a real world need the four structures. The automatic checks use stand-ins.
 
 | # | Plan | Spec step | Gives | Needs | Tasks | Status |
 |---|---|---|---|---|---|---|
 | 1 | [Flat ground](2026-12-19-factions-01-flat-ground.md) | 1a | Flat pads with slopes in real terrain, with measured cost | none | 5 / 5 | Done |
 | 2 | [Settlement layout](2026-12-19-factions-02-settlement-layout.md) | 1a | Sites and layouts from the seed, new templates | none | 3 / 3 | In review |
 | 3 | [Settlement generation](2026-12-19-factions-03-settlement-generation.md) | 1a | Capitals, villages and roads in the world | 1, 2 | 4 / 4 | In review |
-| 4 | [Living settlements](2026-12-19-factions-04-living-settlements.md) | 1a | Citizens from the start, traders, building staff | 3 | 1 / 5 | In progress |
+| 4 | [Living settlements](2026-12-19-factions-04-living-settlements.md) | 1a | Citizens from the start, traders, building staff | 3 | 2 / 5 | In progress |
 | 5 | [Kingdoms and territory](2026-12-19-factions-05-kingdoms-territory.md) | 1b | Borders, reputation, guards, raids, crown, map | 4 | 0 / 6 | Not started |
 | 6 | [Resources and logistics](2026-12-19-factions-06-resources-logistics.md) | 1c | Outposts, camps, links, refinery, services, station towns | 5 | 0 / 8 | Not started |
 | 7 | [Flags and politics](2026-12-19-factions-07-flags-politics.md) | 1d | Flags, NPC kings, relations, annexation, revolt | 5, 6 | 0 / 7 | Not started |
@@ -52,7 +52,7 @@ Set a box when the task is committed and its tests pass. Put the commit after th
 
 **Plan 4: Living settlements**
 - [x] 4.1 Every village has a kingdom (the commit that sets this box)
-- [ ] 4.2 Activate a kingdom from the plan
+- [x] 4.2 Activate a kingdom from the plan (the commit that sets this box)
 - [ ] 4.3 Traders
 - [ ] 4.4 Remove legacy code and limit bodies
 - [ ] 4.5 Building staff
@@ -218,6 +218,10 @@ Decisions that are different from the spec, or that the spec does not contain. T
 48. **The crown does not change the citizens.** The conversion of vanilla villagers at the crowning and `LegacyScan` are removed in Task 4.1, not in Task 4.4. Vanilla villagers that arrive later still become citizens.
 49. **A raid that is defended raises the approval of NPC villages also,** because all villages run in the simulation.
 50. **The first village that is added to a kingdom is its capital** (`Kingdoms.addVillage`).
+51. **The signature is `Founding.found(state, plans, shapes, levels, config)`.** `levels` is a `Function<Plot, LevelDefinition>`. The cell comes from the site of the first plan. `Founding.founded(state, siteKey)` finds the kingdom of a cell.
+52. **`KingdomActivation` examines one cell at a time,** always the cell that is nearest to a player. Thus, a player who teleports does not wait for far cells. It reads each cell one time to find its capital, and founds the kingdom only if the capital is in range.
+53. **Settlements have names also** (`names/settlements.txt`, `KingdomNames.settlement`). The spec wants settlements by name on the map, but plan 4 gave only kingdom names.
+54. **The colour of a kingdom comes from the position of its cell** in a pattern of 4 × 4 colours. Thus, neighbours always have different colours, also on a diagonal.
 
 ## Found during the work
 
@@ -235,4 +239,5 @@ Write new facts here: names in Minecraft 26.2, test problems, measured times.
 - The test client did not close one time in three screenshot runs. It stopped at "Stopping singleplayer server". The cause is not known.
 - `getBaseHeight` and `getBaseColumn` give the natural ground, not the pad. `NoiseTerrainProbe` uses them, so plan 3 must correct it.
 - Game tests can run in parallel. Give each run its own folder: `runGameTest "-PgameTestPart=-a" "-PgameTestFilter=civilizations-gametest:a*"`. The full suite in five parallel runs takes 75 seconds. Run `rail_construction*` and `rail_route*` in different parts.
+- `WorldgenCheck` runs `activeSettlementIsAlive` last, because it needs real server ticks. A mock player has no connection that ticks, so the test must call `getChunkSource().move(player)` after a teleport.
 - `runGameTest` did not start when the Xaero minimap was in `run/mods`. The task now ignores that folder.

@@ -196,10 +196,11 @@ public final class StateCodecs {
 
 	private record VillageCore(int id, String name, Pos centre, long seed, int buildRadius,
 			double taxRate, long food, int nextId, boolean autoGrowth, Optional<Need> need,
-			Optional<Integer> growthJob) {
+			Optional<Integer> growthJob, Optional<String> siteKey) {
 		static VillageCore of(Village v) {
 			return new VillageCore(v.id, v.name, v.centre, v.seed, v.buildRadius, v.taxRate, v.food,
-				v.nextId, v.autoGrowth, Optional.ofNullable(v.need), Optional.ofNullable(v.growthJobId));
+				v.nextId, v.autoGrowth, Optional.ofNullable(v.need), Optional.ofNullable(v.growthJobId),
+				Optional.ofNullable(v.siteKey));
 		}
 	}
 
@@ -227,7 +228,8 @@ public final class StateCodecs {
 		Codec.INT.optionalFieldOf("nextId", 1).forGetter(VillageCore::nextId),
 		Codec.BOOL.optionalFieldOf("auto_growth", false).forGetter(VillageCore::autoGrowth),
 		enumCodec(Need.class).optionalFieldOf("need").forGetter(VillageCore::need),
-		Codec.INT.optionalFieldOf("growth_job").forGetter(VillageCore::growthJob)
+		Codec.INT.optionalFieldOf("growth_job").forGetter(VillageCore::growthJob),
+		Codec.STRING.optionalFieldOf("site_key").forGetter(VillageCore::siteKey)
 	).apply(i, VillageCore::new));
 
 	private static final MapCodec<VillageHoldings> VILLAGE_HOLDINGS = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -262,6 +264,7 @@ public final class StateCodecs {
 		v.autoGrowth = core.autoGrowth();
 		v.need = core.need().orElse(null);
 		v.growthJobId = core.growthJob().orElse(null);
+		v.siteKey = core.siteKey().orElse(null);
 		v.reputation.putAll(holdings.reputation());
 		v.lastContact.putAll(holdings.lastContact());
 		v.heroes.addAll(holdings.heroes());

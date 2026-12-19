@@ -9,8 +9,7 @@ import java.util.List;
 import java.util.SplittableRandom;
 
 public final class NameGenerator {
-	private static final String RESOURCE = "/data/civilizations/names/medieval.txt";
-	private static final List<String> NAMES = load();
+	private static final List<String> NAMES = load("medieval");
 
 	private final long seed;
 
@@ -22,15 +21,16 @@ public final class NameGenerator {
 		return NAMES.get(new SplittableRandom(seed * 31 + citizenId).nextInt(NAMES.size()));
 	}
 
-	private static List<String> load() {
-		try (InputStream in = NameGenerator.class.getResourceAsStream(RESOURCE)) {
+	public static List<String> load(String list) {
+		String resource = "/data/civilizations/names/" + list + ".txt";
+		try (InputStream in = NameGenerator.class.getResourceAsStream(resource)) {
 			if (in == null) {
-				throw new IllegalStateException("missing " + RESOURCE);
+				throw new IllegalStateException("missing " + resource);
 			}
 			try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
 				List<String> names = reader.lines().map(String::strip).filter(s -> !s.isEmpty()).toList();
 				if (names.isEmpty()) {
-					throw new IllegalStateException("empty " + RESOURCE);
+					throw new IllegalStateException("empty " + resource);
 				}
 				return names;
 			}

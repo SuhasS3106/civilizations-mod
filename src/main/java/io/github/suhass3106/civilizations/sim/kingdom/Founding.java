@@ -1,0 +1,125 @@
+package io.github.suhass3106.civilizations.sim.kingdom;
+
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.DailyStep;
+import io.github.suhass3106.civilizations.sim.Homes;
+import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.JobAssigner;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.NameGenerator;
+import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.world.SettlementPlan;
+import io.github.suhass3106.civilizations.sim.world.SettlementPlan.Plot;
+import io.github.suhass3106.civilizations.sim.world.SettlementSite;
+import io.github.suhass3106.civilizations.sim.world.SiteKey;
+import io.github.suhass3106.civilizations.sim.world.TemplateShapes;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
+
+public final class Founding {
+	private static final double CHILDREN = 0.15;
+	private static final int PEOPLE_PER_GUARD = 10;
+	private static final int FOOD_DAYS = 5;
+	private static final double APPROVAL = 60;
+
+	private Founding() {
+	}
+
+	public static Optional<Kingdom> founded(CivWorldState state, SiteKey cell) {
+		String text = cellText(cell);
+		return state.kingdoms.stream().filter(k -> text.equals(k.siteCell)).findFirst();
+	}
+
+	private static String cellText(SiteKey cell) {
+		return cell.cellX() + ":" + cell.cellZ();
+	}
+
+	public static Kingdom found(CivWorldState state, List<SettlementPlan> plans, TemplateShapes shapes,
+			Function<Plot, LevelDefinition> levels, SimConfig config) {
+		SettlementSite capital = plans.getFirst().site();
+		return founded(state, capital.key()).orElseGet(() -> {
+			Kingdom kingdom = Kingdoms.create(state, KingdomNames.kingdom(state, capital.seed()),
+				KingdomNames.colour(capital.key().cellX(), capital.key().cellZ()));
+			kingdom.siteCell = cellText(capital.key());
+			for (SettlementPlan plan : plans) {
+				Village village = settle(Kingdoms.nextVillageId(state), plan, shapes, levels, config);
+				state.villages.add(village);
+				Kingdoms.addVillage(state, kingdom, village);
+				if (plan.site().capital()) {
+					kingdom.npcKingId = village.citizens.stream()
+						.filter(c -> c.livingAdult() && c.job == Job.IDLE).findFirst().map(c -> c.id).orElse(null);
+				}
+			}
+			return kingdom;
+		});
+	}
+
+	private static Village settle(int id, SettlementPlan plan, TemplateShapes shapes,
+			Function<Plot, LevelDefinition> levels, SimConfig config) {
+		SettlementSite site = plan.site();
+		Village village = new Village(id, KingdomNames.settlement(site.seed()), plan.bell(), site.seed());
+		village.siteKey = site.key().text();
+		for (Plot plot : plan.plots()) {
+			Effects effects = levels.apply(plot).effects();
+			Building building = new Building(village.newId(), plot.definitionId(), plot.level(), plot.origin(),
+				plot.rotation(), shapes.get(plot.templateId(), plot.rotation()).at(plot.origin()).footprint(), false,
+				effects.beds(), effects.jobSlots());
+			village.buildings.add(building);
+			village.buildingEffects.put(building.id(), effects);
+		}
+		Simulation.applyEffects(village, config);
+		populate(village, variant(site.biome()), config);
+		setTargets(village, site.capital());
+		Homes.assign(village);
+		JobAssigner.assign(village);
+		village.treasury.deposit(site.capital() ? 600 : 200);
+		village.food = FOOD_DAYS * DailyStep.foodConsumption(village, config);
+		village.approval.set(APPROVAL);
+		village.autoGrowth = true;
+		return village;
+	}
+
+	private static void populate(Village village, String variant, SimConfig config) {
+		int people = village.buildings.stream().mapToInt(Building::beds).sum();
+		long adults = people - Math.round(CHILDREN * people);
+		NameGenerator names = new NameGenerator(village.seed);
+		for (int i = 0; i < people; i++) {
+			int id = village.newId();
+			Citizen citizen = new Citizen(id, names.forCitizen(id), i >= adults, false);
+			citizen.childDaysLeft = citizen.child ? config.childGrowthDays() : 0;
+			citizen.variant = variant;
+			village.citizens.add(citizen);
+		}
+	}
+
+	private static void setTargets(Village village, boolean capital) {
+		int adults = (int) village.citizens.stream().filter(Citizen::livingAdult).count();
+		int traders = Math.min(adults, capital ? 13 : 6);
+		int guards = Math.ceilDiv(village.citizens.size(), PEOPLE_PER_GUARD);
+		int left = Math.max(0, adults - traders - guards);
+		int farmers = Math.min(left, village.buildings.stream().filter(Building::isField).mapToInt(Building::jobSlots).sum());
+		village.jobTargets.put(Job.TRADER, traders);
+		village.jobTargets.put(Job.FARMER, farmers);
+		village.jobTargets.put(Job.BUILDER, Math.min(left - farmers, capital ? 6 : 2));
+	}
+
+	private static String variant(String biome) {
+		String name = biome.substring(biome.indexOf(':') + 1);
+		if (name.startsWith("snowy")) {
+			return "minecraft:snow";
+		}
+		for (String variant : List.of("savanna", "desert", "taiga")) {
+			if (name.startsWith(variant)) {
+				return "minecraft:" + variant;
+			}
+		}
+		return "minecraft:plains";
+	}
+}

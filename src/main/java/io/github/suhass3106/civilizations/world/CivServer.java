@@ -73,6 +73,7 @@ public final class CivServer {
 	private final CitizenBodies bodies = new CitizenBodies();
 	private final ViewSync viewSync = new ViewSync();
 	private final MapTiles mapTiles = new MapTiles();
+	private final KingdomActivation kingdomActivation = new KingdomActivation();
 	private final ExecutorService planningPool = newPlanningPool();
 	private final AtomicBoolean planningStopped = new AtomicBoolean();
 	private volatile Executor planningExecutor = planningPool;
@@ -144,6 +145,10 @@ public final class CivServer {
 
 	public MapTiles mapTiles() {
 		return mapTiles;
+	}
+
+	KingdomActivation kingdomActivation() {
+		return kingdomActivation;
 	}
 
 	public static Optional<CivServer> find(MinecraftServer server) {

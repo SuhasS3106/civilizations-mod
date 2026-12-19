@@ -31,6 +31,7 @@ import io.github.suhass3106.civilizations.village.HeroWatcher;
 import io.github.suhass3106.civilizations.village.VillagerConversion;
 import io.github.suhass3106.civilizations.village.ReputationListeners;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.KingdomActivation;
 import io.github.suhass3106.civilizations.world.TimeDriver;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
@@ -61,6 +62,7 @@ public final class CivilizationsMod implements ModInitializer {
 		Coronation.register();
 		Notifications.register();
 		CivServer.register();
+		KingdomActivation.register();
 		TimeDriver.register();
 		TrainBodies.register();
 		TrainRiders.register();

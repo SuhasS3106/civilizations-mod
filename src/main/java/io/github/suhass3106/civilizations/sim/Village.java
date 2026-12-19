@@ -48,6 +48,7 @@ public final class Village {
 	public boolean autoGrowth;
 	public Need need;
 	public Integer growthJobId;
+	public String siteKey;
 
 	public Village(int id, String name, Pos centre, long seed) {
 		this.id = id;
@@ -98,6 +99,7 @@ public final class Village {
 		v.autoGrowth = autoGrowth;
 		v.need = need;
 		v.growthJobId = growthJobId;
+		v.siteKey = siteKey;
 		return v;
 	}
 
@@ -129,11 +131,12 @@ public final class Village {
 			&& nextId == v.nextId
 			&& autoGrowth == v.autoGrowth
 			&& need == v.need
-			&& Objects.equals(growthJobId, v.growthJobId);
+			&& Objects.equals(growthJobId, v.growthJobId)
+			&& Objects.equals(siteKey, v.siteKey);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(id, name, centre, citizens, buildings, seed, nextId);
+		return Objects.hash(id, name, centre, citizens, buildings, seed, nextId, siteKey);
 	}
 }
