@@ -40,7 +40,7 @@
 **Interfaces:**
 - Consumes: `SettlementSites`, `SettlementPlanner`, `GroundPad`, `PlannedLevel`.
 - Produces:
-  - `final class WorldPlan implements GroundPlan`: `SettlementSites sites()`, `SettlementPlan settlement(SiteKey key)` (cached), `List<SettlementPlan> touching(ChunkPos chunk)`, `WorldSampler sampler()`.
+  - `final class WorldPlan implements GroundPlan`: `List<GroundPad> padsNear(ChunkPos chunk, int reach)` (cached, because it runs for each feature), `SettlementSites sites()`, `SettlementPlan settlement(SiteKey key)` (cached), `List<SettlementPlan> touching(ChunkPos chunk)`, `WorldSampler sampler()`.
   - `static Optional<WorldPlan> WorldPlan.of(ServerLevel level)`.
 
 Details:

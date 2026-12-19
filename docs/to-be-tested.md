@@ -320,3 +320,12 @@ Commit: see `git log` for `fix(rail): a docked train has its coaches on the plat
 - [ ] Wait until the train departs again. Expected: the locomotive leaves first toward the main line. The train does not jump or flip during the dwell, except that the locomotive changes ends once at docking.
 - [ ] Try to buy a train with 3 coaches at a level 1 station. Expected: the purchase is refused, and the message gives the longest train length that fits the platforms.
 - [ ] Run two lines that end at the two ends of one station. Expected: both lines use the same platform tracks, and a train waits when the platform track is busy.
+
+## Flat pads in the terrain
+
+Commit: see `git log` for `feat(worldgen): flat pads with slopes`. Pictures: `docs/design/flat-pad-*.png`.
+
+Pads appear only with a test property until plan 3. In PowerShell, set `$env:JAVA_TOOL_OPTIONS = '-Dcivilizations.testPads=-384,-1344,40,40,68;-1664,-736,40,40,87;544,1024,40,40,65'`, then run `./gradlew.bat runClient`. Remove the variable after the test. Make a new normal world with the seed `1`.
+
+- [ ] Go to `-384 70 -1344` (hills), `-1664 89 -736` (mountain) and `544 67 1024` (river). Expected: the ground is flat, with grass and no water. The slopes around it look natural.
+- [ ] Plant a sapling on a pad and use bone meal. Expected: a tree grows.

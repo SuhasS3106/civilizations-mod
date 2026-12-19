@@ -6,13 +6,13 @@ This file is the one shared place for the progress of all seven plans. Read it b
 
 ## Status
 
-**Now:** plan 1, Task 2.
+**Now:** plan 1 is complete and the prototype passes. It waits for the author to approve the look of the slopes (`docs/design/flat-pad-*.png`).
 
-**Next:** plan 1, Task 3.
+**Next:** plan 2, Task 1.
 
 | # | Plan | Spec step | Gives | Needs | Tasks | Status |
 |---|---|---|---|---|---|---|
-| 1 | [Flat ground](2026-12-19-factions-01-flat-ground.md) | 1a | Flat pads with slopes in real terrain, with measured cost | none | 1 / 5 | In progress |
+| 1 | [Flat ground](2026-12-19-factions-01-flat-ground.md) | 1a | Flat pads with slopes in real terrain, with measured cost | none | 5 / 5 | In review |
 | 2 | [Settlement layout](2026-12-19-factions-02-settlement-layout.md) | 1a | Sites and layouts from the seed, new templates | none | 0 / 3 | Not started |
 | 3 | [Settlement generation](2026-12-19-factions-03-settlement-generation.md) | 1a | Capitals, villages and roads in the world | 1, 2 | 0 / 4 | Not started |
 | 4 | [Living settlements](2026-12-19-factions-04-living-settlements.md) | 1a | Citizens from the start, traders, building staff | 3 | 0 / 5 | Not started |
@@ -31,11 +31,11 @@ Plans 1 and 2 can run at the same time, because they do not change the same file
 Set a box when the task is committed and its tests pass. Put the commit after the name.
 
 **Plan 1: Flat ground**
-- [x] 1.1 The shape of a pad (`feat(world): shape of a flat pad with slopes`)
-- [ ] 1.2 Connect the shape to the noise step
-- [ ] 1.3 Keep carvers and features off the pad
-- [ ] 1.4 Check on a real world
-- [ ] 1.5 Decision
+- [x] 1.1 The shape of a pad (098265d)
+- [x] 1.2 Connect the shape to the noise step (9b29b7d)
+- [x] 1.3 Keep carvers and features off the pad (9b29b7d)
+- [x] 1.4 Check on a real world (e7350d3)
+- [x] 1.5 Decision (ADR 0039)
 
 **Plan 2: Settlement layout**
 - [ ] 2.1 Settlement sites
@@ -176,9 +176,20 @@ Decisions that are different from the spec, or that the spec does not contain. T
 8. **An exile can pay a fine at 4 times the price.** The spec does not say how an exile ends.
 9. **Old worlds are refused** with a clear message, because the save schema changes.
 10. **All staff numbers and goods costs are first values.** The author decides the staff numbers.
+11. **`GroundPlan.padsNear(ChunkPos chunk, int reach)` has a reach in blocks.** Carvers, density, features and structures need different distances. It runs for each feature, so `WorldPlan` must cache its answer.
+12. **`PlannedLevel.shape` returns an `Optional` and is not cached.** The natural heights are cached. The shape covers 80 blocks more than the slope, because aquifers read the surface of chunks that far away.
+13. **The free margin of a pad is 8 blocks, and it goes 20 blocks down.** Plan 1 had 3 and 4 blocks. Tree crowns, lakes and dungeons reached the pad. Ores are permitted.
+14. **No structure can have a piece in the top 12 blocks of a pad.** A mineshaft made holes below a pad.
+15. **In a cut, the biome comes from the natural surface.** If not, a deep cut gets an underground biome.
 
 ## Found during the work
 
 Write new facts here: names in Minecraft 26.2, test problems, measured times.
 
-- None yet.
+- Generation time with pads: 17, 12 and 13 percent more for each chunk (seeds 1, 2 and 3). The limit is 25 percent.
+- The vanilla feature step runs on one thread. Thus, one test seed generates approximately 30 chunks in one second.
+- A grove has powder snow on its surface. Do not put a settlement there. It is not in the farmland list of plan 3.
+- A pad on a river fills the river. Plan 2 accepts a site with a river in its area. Examine this in plan 3.
+- The minimum slope of 8 blocks gives a step of 3 blocks where a natural cliff touches a pad (seed 2). A road in plan 3 with a slope of 3 blocks can have larger steps.
+- `getBaseHeight` and `getBaseColumn` give the natural ground, not the pad. `NoiseTerrainProbe` uses them, so plan 3 must correct it.
+- `runGameTest` did not start when the Xaero minimap was in `run/mods`. The task now ignores that folder.
