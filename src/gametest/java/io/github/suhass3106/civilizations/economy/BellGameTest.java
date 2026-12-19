@@ -41,7 +41,6 @@ public final class BellGameTest {
 		CivWorldState state = CivServer.get(context.getLevel().getServer()).state();
 		BlockPos bell = context.absolutePos(BELL);
 		Village village = new Village(9000, "Test village", new Pos(bell.getX(), bell.getY(), bell.getZ()), 1L);
-		village.status = Village.Status.RULED;
 		village.treasury.deposit(treasury);
 		Kingdom kingdom = new Kingdom(9000);
 		kingdom.rulers.add(new PlayerRef(player.getUUID()));
@@ -240,7 +239,6 @@ public final class BellGameTest {
 		ServerPlayer player = mockPlayer(context);
 		CivWorldState state = CivServer.get(context.getLevel().getServer()).state();
 		Village first = new Village(9001, "First village", new Pos(100000, 64, 100000), 1L);
-		first.status = Village.Status.RULED;
 		state.villages.add(first);
 		Village second = rule(context, player, 100);
 		Kingdom kingdom = state.kingdoms.stream().filter(k -> k.id == 9000).findFirst().orElseThrow();

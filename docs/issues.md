@@ -106,7 +106,7 @@ Builders walked up the roof slope while the rows went on. The finished roof cut 
 
 ## Config file keeps old defaults
 
-owo writes `config/civilizations.json5` with the defaults of the first run. A player who ran the game before the 64 block radius change keeps `initialBuildRadius` and `discoveryRadius` at 32 until the file is edited or deleted. The game test run writes its own config with `discoveryRadius` 32, because the test sites are less than 64 blocks apart.
+owo writes `config/civilizations.json5` with the defaults of the first run. A player who ran the game before the 64 block radius change keeps `initialBuildRadius` at 32 until the file is edited or deleted. The game test run deletes its config first, thus it uses the defaults.
 
 ## Full game test run hang: fixed (2026-12-13)
 

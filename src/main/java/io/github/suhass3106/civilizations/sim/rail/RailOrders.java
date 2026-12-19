@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.rail.build.ChunkIndex;
 import io.github.suhass3106.civilizations.sim.rail.build.RailProgress;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitResult;
@@ -44,7 +45,7 @@ public final class RailOrders {
 			return new Refused("A line can connect only nodes with a station");
 		}
 		Optional<Village> owner = Villages.byId(state, villageId);
-		if (owner.isEmpty() || owner.get().status != Village.Status.RULED) {
+		if (owner.isEmpty() || !Kingdoms.playerRules(state, owner.get())) {
 			return new Refused("The village is not ruled");
 		}
 		if (!sameKingdom(state, villageId, from.get().villageId(), to.get().villageId())) {
@@ -260,7 +261,7 @@ public final class RailOrders {
 	}
 
 	private static boolean sameKingdom(CivWorldState state, int... villageIds) {
-		Optional<Kingdom> first = kingdomOf(state, villageIds[0]);
+		Optional<Kingdom> first = Kingdoms.of(state, villageIds[0]);
 		if (first.isEmpty()) {
 			return false;
 		}
@@ -270,10 +271,6 @@ public final class RailOrders {
 			}
 		}
 		return true;
-	}
-
-	private static Optional<Kingdom> kingdomOf(CivWorldState state, int villageId) {
-		return state.kingdoms.stream().filter(k -> k.villageIds.contains(villageId)).findFirst();
 	}
 
 	private static List<CubicBezier3D> cutAt(RailSpline spline, double distance) {

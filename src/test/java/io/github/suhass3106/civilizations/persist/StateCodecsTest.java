@@ -35,7 +35,6 @@ class StateCodecsTest {
 		PlayerRef ruler = new PlayerRef(UUID.fromString("00000000-0000-0000-0000-000000000001"));
 		PlayerRef hero = new PlayerRef(UUID.fromString("00000000-0000-0000-0000-000000000002"));
 		Village village = new Village(3, "Oakford", new Pos(10, 64, -20), 99L);
-		village.status = Village.Status.RULED;
 		village.buildRadius = 24;
 		village.reputation.put(ruler, 12);
 		village.reputation.put(hero, -3);
@@ -93,6 +92,11 @@ class StateCodecsTest {
 		kingdom.governance = "republic";
 		kingdom.era = "iron";
 		kingdom.villageIds.add(3);
+		kingdom.name = "Ashmark";
+		kingdom.colour = 4;
+		kingdom.npcKingId = 2;
+		kingdom.capitalId = 3;
+		kingdom.siteCell = "-1:2";
 		CivWorldState state = new CivWorldState();
 		state.kingdoms.add(kingdom);
 		state.villages.add(village);
@@ -139,11 +143,10 @@ class StateCodecsTest {
 	@Test
 	void missingOptionalFieldsUseDefaults() {
 		JsonElement json = JsonParser.parseString(
-			"{\"schemaVersion\":1,\"villages\":[{\"id\":1,\"name\":\"A\",\"centre\":[0,64,0],\"seed\":7}]}");
+			"{\"schemaVersion\":2,\"villages\":[{\"id\":1,\"name\":\"A\",\"centre\":[0,64,0],\"seed\":7}]}");
 		CivWorldState state = StateCodecs.STATE.parse(JsonOps.INSTANCE, json).getOrThrow();
 		assertEquals(1, state.villages.size());
 		Village village = state.villages.get(0);
-		assertEquals(Village.Status.UNCLAIMED, village.status);
 		assertTrue(village.backlog.isEmpty());
 		assertEquals(1, village.nextId);
 		assertEquals(false, village.autoGrowth);
@@ -153,8 +156,32 @@ class StateCodecsTest {
 
 	@Test
 	void newerSchemaIsRejected() {
-		JsonElement json = JsonParser.parseString("{\"schemaVersion\":2}");
+		JsonElement json = JsonParser.parseString("{\"schemaVersion\":3}");
 		assertTrue(StateCodecs.STATE.parse(JsonOps.INSTANCE, json).result().isEmpty());
+	}
+
+	@Test
+	void schemaOneIsRefused() {
+		JsonElement json = JsonParser.parseString("{\"schemaVersion\":1}");
+		assertEquals("This world is from an older version of Civilizations. Make a new world.",
+			StateCodecs.STATE.parse(JsonOps.INSTANCE, json).error().orElseThrow().message());
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void kingdomRoundTrips() {
+		Kingdom kingdom = fullState().kingdoms.get(0);
+		DynamicOps<Object> json = (DynamicOps<Object>) (DynamicOps<?>) JsonOps.INSTANCE;
+		DynamicOps<Object> nbt = (DynamicOps<Object>) (DynamicOps<?>) NbtOps.INSTANCE;
+		for (DynamicOps<Object> ops : List.of(json, nbt)) {
+			Kingdom loaded = roundTrip(StateCodecs.KINGDOM, ops, kingdom);
+			assertEquals("Ashmark", loaded.name);
+			assertEquals(4, loaded.colour);
+			assertEquals(2, loaded.npcKingId);
+			assertEquals(3, loaded.capitalId);
+			assertEquals("-1:2", loaded.siteCell);
+			assertEquals(kingdom, loaded);
+		}
 	}
 
 	@Test
@@ -167,13 +194,13 @@ class StateCodecsTest {
 	@Test
 	void negativeTreasuryGivesAnErrorResult() {
 		JsonElement json = JsonParser.parseString(
-			"{\"schemaVersion\":1,\"villages\":[{\"id\":1,\"name\":\"A\",\"centre\":[0,64,0],\"seed\":7,\"treasury\":-5}]}");
+			"{\"schemaVersion\":2,\"villages\":[{\"id\":1,\"name\":\"A\",\"centre\":[0,64,0],\"seed\":7,\"treasury\":-5}]}");
 		assertTrue(StateCodecs.STATE.parse(JsonOps.INSTANCE, json).error().isPresent());
 	}
 
 	@Test
 	void strictDecodingRefusesAnUnknownEnumEvenWhenPartlyReadable() {
-		JsonElement json = JsonParser.parseString("{\"schemaVersion\":1,\"villages\":["
+		JsonElement json = JsonParser.parseString("{\"schemaVersion\":2,\"villages\":["
 			+ "{\"id\":1,\"name\":\"A\",\"centre\":[0,64,0],\"seed\":7,"
 			+ "\"citizens\":[{\"id\":1,\"name\":\"Ann\",\"job\":\"wizard\"}]},"
 			+ "{\"id\":2,\"name\":\"B\",\"centre\":[5,64,0],\"seed\":8}]}");
@@ -183,9 +210,9 @@ class StateCodecsTest {
 	}
 
 	@Test
-	void strictDecodingRefusesABadOptionalStatus() {
-		JsonElement json = JsonParser.parseString("{\"schemaVersion\":1,\"villages\":["
-			+ "{\"id\":1,\"name\":\"A\",\"centre\":[0,64,0],\"seed\":7,\"status\":\"emperor\"}]}");
+	void strictDecodingRefusesABadOptionalNeed() {
+		JsonElement json = JsonParser.parseString("{\"schemaVersion\":2,\"villages\":["
+			+ "{\"id\":1,\"name\":\"A\",\"centre\":[0,64,0],\"seed\":7,\"need\":\"fame\"}]}");
 		var strict = StateCodecs.strict(StateCodecs.STATE).parse(JsonOps.INSTANCE, json);
 		assertTrue(strict.resultOrPartial(message -> { }).isEmpty());
 	}

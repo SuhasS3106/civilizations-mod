@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.ForcedChunks;
+import io.github.suhass3106.civilizations.world.TestKingdoms;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -41,13 +42,12 @@ public final class GrowthSite {
 			}
 		}
 		village = new Village(id, "Growth " + id, new Pos(base.getX(), floorY + 1, base.getZ()), 1L);
-		village.status = Village.Status.RULED;
 		village.buildRadius = RADIUS;
 		village.autoGrowth = true;
 		village.treasury.deposit(treasury);
 		village.buildings.add(new Building(village.newId(), Building.TOWN_HALL, 1,
 			new Pos(base.getX(), floorY, base.getZ()), 0, Set.of(), false, 0, 0));
-		civ.state().villages.add(village);
+		TestKingdoms.ruled(civ.state(), village);
 		civ.roads().clear();
 	}
 
@@ -67,8 +67,7 @@ public final class GrowthSite {
 	}
 
 	public void close() {
-		civ.state().villages.remove(village);
-		civ.state().kingdoms.removeIf(k -> k.villageIds.contains(village.id));
+		TestKingdoms.remove(civ.state(), village);
 		civ.roads().clear();
 	}
 }

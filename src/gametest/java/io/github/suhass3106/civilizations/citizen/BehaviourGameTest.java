@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TestCleanup;
+import io.github.suhass3106.civilizations.world.TestKingdoms;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
@@ -92,7 +93,7 @@ public final class BehaviourGameTest {
 	}
 
 	private static void forget(GameTestHelper context, Village village) {
-		CivServer.get(context.getLevel().getServer()).state().villages.remove(village);
+		TestKingdoms.remove(CivServer.get(context.getLevel().getServer()).state(), village);
 	}
 
 	private static double horizontal(CitizenEntity body, Village village) {

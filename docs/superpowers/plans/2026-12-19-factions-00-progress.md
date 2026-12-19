@@ -8,14 +8,16 @@ This file is the one shared place for the progress of all seven plans. Read it b
 
 **Now:** plan 1 is complete. The code of plans 2 and 3 is complete on the branch `factions-03-settlement-generation`. The author must make four structures: large field, wall, wall corner and gate (`docs/template-dimensions.md`). Without them, a real world gets no settlements. After that, the author must do the checks in `docs/to-be-tested.md`, section "Settlements in a new world".
 
-**Next:** plan 4, Task 1. Its checks in a real world need the four structures. The automatic checks use stand-ins.
+Plan 4 is in progress on the branch `factions-04-living-settlements`.
+
+**Next:** plan 4, Task 2. Its checks in a real world need the four structures. The automatic checks use stand-ins.
 
 | # | Plan | Spec step | Gives | Needs | Tasks | Status |
 |---|---|---|---|---|---|---|
 | 1 | [Flat ground](2026-12-19-factions-01-flat-ground.md) | 1a | Flat pads with slopes in real terrain, with measured cost | none | 5 / 5 | Done |
 | 2 | [Settlement layout](2026-12-19-factions-02-settlement-layout.md) | 1a | Sites and layouts from the seed, new templates | none | 3 / 3 | In review |
 | 3 | [Settlement generation](2026-12-19-factions-03-settlement-generation.md) | 1a | Capitals, villages and roads in the world | 1, 2 | 4 / 4 | In review |
-| 4 | [Living settlements](2026-12-19-factions-04-living-settlements.md) | 1a | Citizens from the start, traders, building staff | 3 | 0 / 5 | Not started |
+| 4 | [Living settlements](2026-12-19-factions-04-living-settlements.md) | 1a | Citizens from the start, traders, building staff | 3 | 1 / 5 | In progress |
 | 5 | [Kingdoms and territory](2026-12-19-factions-05-kingdoms-territory.md) | 1b | Borders, reputation, guards, raids, crown, map | 4 | 0 / 6 | Not started |
 | 6 | [Resources and logistics](2026-12-19-factions-06-resources-logistics.md) | 1c | Outposts, camps, links, refinery, services, station towns | 5 | 0 / 8 | Not started |
 | 7 | [Flags and politics](2026-12-19-factions-07-flags-politics.md) | 1d | Flags, NPC kings, relations, annexation, revolt | 5, 6 | 0 / 7 | Not started |
@@ -49,7 +51,7 @@ Set a box when the task is committed and its tests pass. Put the commit after th
 - [x] 3.4 Start position, commands and look (the commit that sets this box). The author must still look at the result.
 
 **Plan 4: Living settlements**
-- [ ] 4.1 Every village has a kingdom
+- [x] 4.1 Every village has a kingdom (the commit that sets this box)
 - [ ] 4.2 Activate a kingdom from the plan
 - [ ] 4.3 Traders
 - [ ] 4.4 Remove legacy code and limit bodies
@@ -210,6 +212,12 @@ Decisions that are different from the spec, or that the spec does not contain. T
 42. **The player starts 27 blocks outside a village,** at the exit that is nearest to the natural start of Minecraft. Minecraft then searches for a dry block from there and places the bonus chest.
 43. **The search for a settlement stops after 6 cells.** This applies to the start position and to `/civ world`. If there is no settlement, the start position does not change.
 44. **`/civ world locate` gives the position beside the bell.** A click on it puts a teleport command in the chat box.
+45. **The crown needs sufficient reputation in one village of the kingdom,** not in all of them (spec 6.4). The crown gives all villages of the kingdom.
+46. **`discoveryRadius` does not exist any more.** A reputation event applies to the village that has the position in its build radius. A bell outside all villages does not make a village.
+47. **`/civ kingdom annex` is removed until plan 7,** which makes the annexation.
+48. **The crown does not change the citizens.** The conversion of vanilla villagers at the crowning and `LegacyScan` are removed in Task 4.1, not in Task 4.4. Vanilla villagers that arrive later still become citizens.
+49. **A raid that is defended raises the approval of NPC villages also,** because all villages run in the simulation.
+50. **The first village that is added to a kingdom is its capital** (`Kingdoms.addVillage`).
 
 ## Found during the work
 
@@ -226,4 +234,5 @@ Write new facts here: names in Minecraft 26.2, test problems, measured times.
 - A slope of 8 blocks gave a step of 3 blocks where a natural cliff touched a pad (seed 2). The wide blend removed it. A road in plan 3 with a slope of 3 blocks can have such steps.
 - The test client did not close one time in three screenshot runs. It stopped at "Stopping singleplayer server". The cause is not known.
 - `getBaseHeight` and `getBaseColumn` give the natural ground, not the pad. `NoiseTerrainProbe` uses them, so plan 3 must correct it.
+- Game tests can run in parallel. Give each run its own folder: `runGameTest "-PgameTestPart=-a" "-PgameTestFilter=civilizations-gametest:a*"`. The full suite in five parallel runs takes 75 seconds. Run `rail_construction*` and `rail_route*` in different parts.
 - `runGameTest` did not start when the Xaero minimap was in `run/mods`. The task now ignores that folder.

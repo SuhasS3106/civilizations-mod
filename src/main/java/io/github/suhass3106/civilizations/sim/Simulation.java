@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim;
 
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.train.Trains;
 import io.github.suhass3106.civilizations.sim.rail.build.RailProgress;
@@ -15,15 +16,17 @@ public final class Simulation {
 
 	private final SimConfig config;
 	private final RailSettings railSettings;
+	private final KingdomSettings kingdomSettings;
 	private double labourMultiplier = 1.0;
 
 	public Simulation(SimConfig config) {
-		this(config, RailSettings.defaults());
+		this(config, RailSettings.defaults(), KingdomSettings.defaults());
 	}
 
-	public Simulation(SimConfig config, RailSettings railSettings) {
+	public Simulation(SimConfig config, RailSettings railSettings, KingdomSettings kingdomSettings) {
 		this.config = config;
 		this.railSettings = railSettings;
+		this.kingdomSettings = kingdomSettings;
 	}
 
 	public void setLabourMultiplier(double multiplier) {
@@ -59,10 +62,6 @@ public final class Simulation {
 		if (toTick <= state.lastTick) {
 			return;
 		}
-		List<Village> ruled = state.villages.stream()
-			.filter(v -> v.status == Village.Status.RULED)
-			.sorted(Comparator.comparingInt(v -> v.id))
-			.toList();
 		List<Village> all = state.villages.stream()
 			.sorted(Comparator.comparingInt(v -> v.id))
 			.toList();
@@ -77,7 +76,7 @@ public final class Simulation {
 			Trains.advance(state, trainTick, tick, config, railSettings, live);
 			trainTick = tick;
 			RailProgress.release(state);
-			for (Village v : ruled) {
+			for (Village v : all) {
 				continuousStep(state, v);
 				if (tick % DAY_TICKS == 0) {
 					refreshRadius(v);

@@ -18,8 +18,7 @@ public final class RaidOutcomes {
 			return;
 		}
 		CivServer civ = CivServer.get(level.getServer());
-		Villages.containing(civ.state(), Positions.toPos(centre), 0)
-			.filter(village -> village.status == Village.Status.RULED)
+		Villages.containing(civ.state(), Positions.toPos(centre))
 			.ifPresent(village -> {
 				VillageEvents.raidDefended(village, civ.config());
 				civ.markDirty();

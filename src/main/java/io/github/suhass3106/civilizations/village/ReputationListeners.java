@@ -3,7 +3,6 @@ package io.github.suhass3106.civilizations.village;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Simulation;
-import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import io.github.suhass3106.civilizations.sim.reputation.ReputationEvent;
@@ -17,8 +16,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.golem.IronGolem;
-import net.minecraft.world.entity.ai.village.poi.PoiManager;
-import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -41,8 +38,7 @@ public final class ReputationListeners {
 		}
 		CivServer civ = CivServer.get(level.getServer());
 		CivWorldState state = civ.state();
-		int radius = civ.discoveryRadius();
-		villageAt(level, state, where, radius).ifPresent(found -> {
+		Villages.containing(state, Positions.toPos(where)).ifPresent(found -> {
 			long day = state.lastTick / Simulation.DAY_TICKS;
 			Reputation.apply(found, new PlayerRef(player.getUUID()), civ.reputationAmounts().amount(event), day);
 			civ.markDirty();
@@ -61,17 +57,6 @@ public final class ReputationListeners {
 		if (golem.level() instanceof ServerLevel level) {
 			record(level, player, golem.blockPosition(), ReputationEvent.GOLEM_REPAIR);
 		}
-	}
-
-	public static Optional<Village> villageAt(ServerLevel level, CivWorldState state, BlockPos where, int radius) {
-		return Villages.containing(state, Positions.toPos(where), radius)
-			.or(() -> discoverFromBell(level, state, where, radius));
-	}
-
-	private static Optional<Village> discoverFromBell(ServerLevel level, CivWorldState state, BlockPos where, int radius) {
-		return level.getPoiManager()
-			.findClosest(holder -> holder.is(PoiTypes.MEETING), where, radius, PoiManager.Occupancy.ANY)
-			.map(bell -> Villages.discover(state, Positions.toPos(bell), level.getSeed() ^ bell.asLong(), radius));
 	}
 
 	private static void afterDeath(LivingEntity victim, DamageSource source) {

@@ -28,7 +28,6 @@ public final class NotificationsGameTest {
 		CivWorldState state = CivServer.get(context.getLevel().getServer()).state();
 		BlockPos base = context.absolutePos(BlockPos.ZERO);
 		Village village = new Village(VILLAGE_ID, "Toast village", new Pos(base.getX(), base.getY(), base.getZ()), 1L);
-		village.status = Village.Status.RULED;
 		Kingdom kingdom = new Kingdom(VILLAGE_ID);
 		kingdom.rulers.add(new PlayerRef(player.getUUID()));
 		kingdom.villageIds.add(village.id);
@@ -117,7 +116,7 @@ public final class NotificationsGameTest {
 		ServerPlayer player = MockPlayers.make(context);
 		MinecraftServer server = context.getLevel().getServer();
 		Notifications.reset();
-		Village village = rule(context, player);
+		rule(context, player);
 		List<CustomPacketPayload> sent = record(context);
 		try {
 			Notifications.run(server, List.of(player), 1000);
@@ -129,7 +128,6 @@ public final class NotificationsGameTest {
 			hints = sent.stream().filter(HintToast.class::isInstance).map(p -> ((HintToast) p).hintId()).toList();
 			context.assertValueEqual(hints, List.of("open_screen", "build_town_hall"), "hints after the gap");
 			context.assertTrue(HintsSeen.of(player).contains("build_town_hall"), "the hint is stored");
-			context.assertTrue(village.status == Village.Status.RULED, "village still ruled");
 		} finally {
 			forget(context);
 		}

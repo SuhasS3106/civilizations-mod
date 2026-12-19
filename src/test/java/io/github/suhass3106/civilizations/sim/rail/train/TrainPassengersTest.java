@@ -2,13 +2,10 @@ package io.github.suhass3106.civilizations.sim.rail.train;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
-import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Job;
-import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
@@ -22,7 +19,6 @@ class TrainPassengersTest {
 
 	private static Village village(int id, int x, int idle) {
 		Village v = new Village(id, "V" + id, new Pos(x, 64, 0), id);
-		v.status = Village.Status.RULED;
 		for (int i = 0; i < idle; i++) {
 			Citizen c = new Citizen(v.newId(), "C" + id + "-" + i, false, false);
 			c.job = Job.IDLE;
@@ -88,39 +84,5 @@ class TrainPassengersTest {
 		assertEquals(rider.name, arrived.name);
 		assertNull(arrived.homeBuildingId);
 		assertEquals(0, train.passengers.size());
-	}
-
-	private static CivWorldState kingdomOf(Village... villages) {
-		CivWorldState state = new CivWorldState();
-		Kingdom kingdom = new Kingdom(1);
-		for (Village v : villages) {
-			state.villages.add(v);
-			kingdom.villageIds.add(v.id);
-		}
-		state.kingdoms.add(kingdom);
-		return state;
-	}
-
-	@Test
-	void citizensReturnToTheOriginWhenTheDestinationIsGone() {
-		Village origin = village(1, 0, 0);
-		Village gone = village(2, 100, 0);
-		gone.status = Village.Status.UNCLAIMED;
-		CivWorldState state = kingdomOf(origin, gone, village(3, 10, 0));
-		Passenger passenger = new Passenger(1, new Citizen(5, "P", false, false));
-		assertSame(origin, TrainPassengers.fallback(state, passenger, gone));
-	}
-
-	@Test
-	void citizensFallBackToTheNearestRuledVillage() {
-		Village origin = village(1, 0, 0);
-		Village gone = village(2, 100, 0);
-		origin.status = Village.Status.UNCLAIMED;
-		gone.status = Village.Status.UNCLAIMED;
-		Village near = village(3, 20, 0);
-		Village far = village(4, 500, 0);
-		CivWorldState state = kingdomOf(origin, gone, far, near);
-		Passenger passenger = new Passenger(1, new Citizen(5, "P", false, false));
-		assertSame(near, TrainPassengers.fallback(state, passenger, gone));
 	}
 }

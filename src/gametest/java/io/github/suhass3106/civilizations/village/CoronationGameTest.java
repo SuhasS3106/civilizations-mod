@@ -4,13 +4,16 @@ import io.github.suhass3106.civilizations.network.RealmPayloads.CoronationConfir
 import io.github.suhass3106.civilizations.network.RealmPayloads.CoronationOffer;
 import io.github.suhass3106.civilizations.network.RealmPayloads.CoronationResult;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ReputationView;
+import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.MockPlayers;
+import io.github.suhass3106.civilizations.world.TestKingdoms;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -44,12 +47,16 @@ public final class CoronationGameTest {
 		return player;
 	}
 
-	private static Village unclaimed(GameTestHelper context, ServerPlayer player, int reputation) {
+	private static CivWorldState state(GameTestHelper context) {
+		return CivServer.get(context.getLevel().getServer()).state();
+	}
+
+	private static Village npcVillage(GameTestHelper context, ServerPlayer player, int reputation) {
 		context.setBlock(BELL, Blocks.BELL);
 		BlockPos bell = context.absolutePos(BELL);
 		Village village = new Village(VILLAGE_ID, "Crown village", new Pos(bell.getX(), bell.getY(), bell.getZ()), 1L);
 		village.reputation.put(new PlayerRef(player.getUUID()), reputation);
-		CivServer.get(context.getLevel().getServer()).state().villages.add(village);
+		TestKingdoms.npc(state(context), village);
 		return village;
 	}
 
@@ -80,7 +87,7 @@ public final class CoronationGameTest {
 	@GameTest(setupTicks = 0)
 	public void eligibleBellUseOffersTheCrown(GameTestHelper context) {
 		ServerPlayer player = player(context);
-		Village village = unclaimed(context, player, 100);
+		Village village = npcVillage(context, player, 100);
 		List<CustomPacketPayload> sent = record(context);
 		try {
 			context.assertTrue(useBell(context, player) == InteractionResult.SUCCESS, "the bell use succeeds");
@@ -95,7 +102,7 @@ public final class CoronationGameTest {
 	@GameTest(setupTicks = 0)
 	public void ineligibleBellUseRings(GameTestHelper context) {
 		ServerPlayer player = player(context);
-		unclaimed(context, player, 0);
+		npcVillage(context, player, 0);
 		List<CustomPacketPayload> sent = record(context);
 		try {
 			context.assertTrue(useBell(context, player) == InteractionResult.PASS, "the bell rings");
@@ -107,17 +114,18 @@ public final class CoronationGameTest {
 	}
 
 	@GameTest(setupTicks = 0)
-	public void confirmCrownsAndConverts(GameTestHelper context) {
+	public void confirmChangesOnlyTheKing(GameTestHelper context) {
 		ServerPlayer player = player(context);
-		Village village = unclaimed(context, player, 100);
+		Village village = npcVillage(context, player, 100);
+		village.citizens.add(new Citizen(village.newId(), "Ann", false, false));
 		record(context);
 		try {
-			EntityTypes.VILLAGER.spawn(context.getLevel(), context.absolutePos(new BlockPos(3, 1, 3)),
-				EntitySpawnReason.COMMAND);
+			Kingdom kingdom = Kingdoms.of(state(context), village.id).orElseThrow();
 			CoronationResult result = Coronation.confirm(player, new CoronationConfirm(village.id));
 			context.assertTrue(result.ok(), "the crowning succeeds: " + result.message());
-			context.assertTrue(village.status == Village.Status.RULED, "the village is ruled");
-			context.assertTrue(!village.citizens.isEmpty(), "the villager became a citizen");
+			context.assertValueEqual(kingdom.rulers, List.of(new PlayerRef(player.getUUID())), "rulers");
+			context.assertTrue(Kingdoms.of(state(context), village.id).orElseThrow() == kingdom, "the same kingdom");
+			context.assertValueEqual(village.citizens.size(), 1, "citizens");
 		} finally {
 			forget(context);
 		}
@@ -127,7 +135,7 @@ public final class CoronationGameTest {
 	@GameTest(setupTicks = 0)
 	public void confirmAfterReputationDropIsRefused(GameTestHelper context) {
 		ServerPlayer player = player(context);
-		Village village = unclaimed(context, player, 100);
+		Village village = npcVillage(context, player, 100);
 		List<CustomPacketPayload> sent = record(context);
 		try {
 			Villager villager = EntityTypes.VILLAGER.spawn(context.getLevel(),
@@ -137,7 +145,7 @@ public final class CoronationGameTest {
 			village.reputation.put(new PlayerRef(player.getUUID()), 0);
 			CoronationResult result = Coronation.confirm(player, new CoronationConfirm(village.id));
 			context.assertTrue(!result.ok(), "the confirm is refused");
-			context.assertTrue(village.status == Village.Status.UNCLAIMED, "the village is not ruled");
+			context.assertTrue(!Kingdoms.playerRules(state(context), village), "the village has no player king");
 			context.assertTrue(village.citizens.isEmpty(), "no citizen record");
 			context.assertTrue(villager != null && villager.isAlive() && villager.getType() == EntityTypes.VILLAGER,
 				"the villager is unchanged");
@@ -150,14 +158,14 @@ public final class CoronationGameTest {
 	@GameTest(setupTicks = 0)
 	public void confirmFromFarIsRefused(GameTestHelper context) {
 		ServerPlayer player = player(context);
-		Village village = unclaimed(context, player, 100);
+		Village village = npcVillage(context, player, 100);
 		record(context);
 		try {
 			player.setPos(player.getX() + 100, player.getY(), player.getZ());
 			CoronationResult result = Coronation.confirm(player, new CoronationConfirm(village.id));
 			context.assertTrue(!result.ok(), "the confirm is refused");
 			context.assertValueEqual(result.message(), "civilizations.message.too_far", "reason");
-			context.assertTrue(village.status == Village.Status.UNCLAIMED, "the village is not ruled");
+			context.assertTrue(!Kingdoms.playerRules(state(context), village), "the village has no player king");
 		} finally {
 			forget(context);
 		}
@@ -167,12 +175,11 @@ public final class CoronationGameTest {
 	@GameTest(setupTicks = 0)
 	public void confirmWhileRulingAnotherIsRefused(GameTestHelper context) {
 		ServerPlayer player = player(context);
-		Village village = unclaimed(context, player, 100);
+		Village village = npcVillage(context, player, 100);
 		record(context);
 		try {
 			CivWorldState state = CivServer.get(context.getLevel().getServer()).state();
 			Village other = new Village(OTHER_ID, "Other village", new Pos(0, 64, 0), 2L);
-			other.status = Village.Status.RULED;
 			Kingdom kingdom = new Kingdom(OTHER_ID);
 			kingdom.rulers.add(new PlayerRef(player.getUUID()));
 			kingdom.villageIds.add(other.id);
@@ -180,7 +187,7 @@ public final class CoronationGameTest {
 			state.kingdoms.add(kingdom);
 			CoronationResult result = Coronation.confirm(player, new CoronationConfirm(village.id));
 			context.assertTrue(!result.ok(), "the confirm is refused");
-			context.assertTrue(village.status == Village.Status.UNCLAIMED, "the village is not ruled");
+			context.assertTrue(!Kingdoms.playerRules(state(context), village), "the village has no player king");
 		} finally {
 			forget(context);
 		}
@@ -190,7 +197,7 @@ public final class CoronationGameTest {
 	@GameTest(setupTicks = 0)
 	public void reputationViewForNearestVillage(GameTestHelper context) {
 		ServerPlayer player = player(context);
-		unclaimed(context, player, 40);
+		npcVillage(context, player, 40);
 		List<CustomPacketPayload> sent = record(context);
 		try {
 			CivServer.get(context.getLevel().getServer()).viewSync().open(player);

@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.ui.view;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.LineQuote;
@@ -40,9 +41,7 @@ public final class RailLines {
 	}
 
 	public static Set<Integer> realm(CivWorldState state, int villageId) {
-		return state.kingdoms.stream()
-			.filter(k -> k.villageIds.contains(villageId))
-			.findFirst()
+		return Kingdoms.of(state, villageId)
 			.map(k -> k.villageIds)
 			.<Set<Integer>>map(Set::copyOf)
 			.orElse(Set.of(villageId));

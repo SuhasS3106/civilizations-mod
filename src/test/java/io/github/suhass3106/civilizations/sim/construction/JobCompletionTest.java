@@ -20,7 +20,6 @@ class JobCompletionTest {
 	private static CivWorldState world(ConstructionJob job) {
 		CivWorldState s = new CivWorldState();
 		Village v = new Village(1, "Ashford", new Pos(0, 64, 0), 1L);
-		v.status = Village.Status.RULED;
 		Citizen builder = new Citizen(v.newId(), "B", false, false);
 		builder.jobOverride = Job.BUILDER;
 		builder.job = Job.BUILDER;
@@ -148,10 +147,8 @@ class JobCompletionTest {
 		Simulation sim = new Simulation(SimConfig.defaults());
 		CivWorldState s = new CivWorldState();
 		Village stale = new Village(1, "Old", new Pos(0, 64, 0), 1L);
-		stale.status = Village.Status.RULED;
 		stale.buildRadius = 10;
 		Village withHall = new Village(2, "Hall", new Pos(500, 64, 0), 1L);
-		withHall.status = Village.Status.RULED;
 		withHall.buildRadius = 10;
 		withHall.buildingEffects.put(5, new Effects(0, 0, 0, 200, true, 0));
 		s.villages.add(stale);

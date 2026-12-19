@@ -34,13 +34,6 @@ class HintsTest {
 	}
 
 	@Test
-	void noHintForUnclaimed() {
-		Village v = RealmViewsTest.village();
-		v.status = Village.Status.UNCLAIMED;
-		assertEquals(Optional.empty(), Hints.next(v, Set.of()));
-	}
-
-	@Test
 	void growthHintAfterFirstGrowthJob() {
 		Village v = RealmViewsTest.village();
 		Set<String> seen = Set.of("open_screen", "build_town_hall", "seat_moved", "houses_and_field", "upgrade_town_hall");

@@ -14,7 +14,6 @@ class DailyStepTest {
 
 	private static Village village() {
 		Village v = new Village(1, "Ashford", new Pos(0, 64, 0), 42L);
-		v.status = Village.Status.RULED;
 		return v;
 	}
 

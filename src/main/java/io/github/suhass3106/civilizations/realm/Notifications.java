@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.ui.view.BuildingChanges;
 import io.github.suhass3106.civilizations.ui.view.Hints;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -40,8 +41,7 @@ public final class Notifications {
 	}
 
 	public static void tellRulers(MinecraftServer server, CivWorldState state, int villageId, Component message) {
-		state.kingdoms.stream()
-			.filter(k -> k.villageIds.contains(villageId))
+		Kingdoms.of(state, villageId).stream()
 			.flatMap(k -> k.rulers.stream())
 			.map(ruler -> server.getPlayerList().getPlayer(ruler.id()))
 			.filter(Objects::nonNull)
@@ -56,7 +56,7 @@ public final class Notifications {
 	public static void run(MinecraftServer server, Collection<ServerPlayer> players, long now) {
 		CivServer civ = CivServer.get(server);
 		for (Village village : civ.state().villages) {
-			if (village.status != Village.Status.RULED) {
+			if (!Kingdoms.playerRules(civ.state(), village)) {
 				continue;
 			}
 			Map<Integer, BuildingChanges.Seen> before = SNAPSHOTS.get(village.id);

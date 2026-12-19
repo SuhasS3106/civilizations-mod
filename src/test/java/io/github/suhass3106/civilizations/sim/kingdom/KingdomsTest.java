@@ -1,0 +1,102 @@
+package io.github.suhass3106.civilizations.sim.kingdom;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Village;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class KingdomsTest {
+	private final CivWorldState state = new CivWorldState();
+	private final PlayerRef player = new PlayerRef(new UUID(0, 1));
+
+	private Village village(int id) {
+		Village v = new Village(id, "V" + id, new Pos(id * 1000, 64, 0), id);
+		state.villages.add(v);
+		return v;
+	}
+
+	@Test
+	void villageBelongsToOneKingdom() {
+		Village v = village(1);
+		Village stays = village(2);
+		Kingdom old = Kingdoms.create(state, "Arden", 1);
+		Kingdom next = Kingdoms.create(state, "Brand", 2);
+		Kingdoms.addVillage(state, old, v);
+		Kingdoms.addVillage(state, old, stays);
+		Kingdoms.addVillage(state, next, v);
+		assertEquals(List.of(2), old.villageIds);
+		assertEquals(List.of(1), next.villageIds);
+		assertSame(next, Kingdoms.of(state, 1).orElseThrow());
+	}
+
+	@Test
+	void addingAVillageTwiceListsItOnce() {
+		Village v = village(1);
+		Kingdom kingdom = Kingdoms.create(state, "Arden", 1);
+		Kingdoms.addVillage(state, kingdom, v);
+		Kingdoms.addVillage(state, kingdom, v);
+		assertEquals(List.of(1), kingdom.villageIds);
+	}
+
+	@Test
+	void theFirstVillageIsTheCapitalUntilItLeaves() {
+		Kingdom kingdom = Kingdoms.create(state, "Arden", 1);
+		Village first = village(1);
+		Kingdoms.addVillage(state, kingdom, first);
+		Kingdoms.addVillage(state, kingdom, village(2));
+		kingdom.npcKingId = 5;
+		assertEquals(1, kingdom.capitalId);
+		Kingdoms.addVillage(state, Kingdoms.create(state, "Brand", 2), first);
+		assertEquals(2, kingdom.capitalId);
+		assertEquals(null, kingdom.npcKingId);
+	}
+
+	@Test
+	void kingdomsGetTheirOwnIds() {
+		Kingdom first = Kingdoms.create(state, "Arden", 1);
+		Kingdom second = Kingdoms.create(state, "Brand", 2);
+		assertTrue(first.id != second.id);
+		assertSame(second, Kingdoms.byId(state, second.id).orElseThrow());
+		assertEquals("Brand", second.name);
+		assertEquals(2, second.colour);
+		assertEquals(Optional.empty(), Kingdoms.byId(state, 99));
+	}
+
+	@Test
+	void npcVillageRunsInTheSimulation() {
+		Village v = village(1);
+		v.citizens.add(new Citizen(v.newId(), "Idle", false, false));
+		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), false, 1, 0));
+		Kingdoms.addVillage(state, Kingdoms.create(state, "Arden", 1), v);
+		new Simulation(SimConfig.defaults()).advance(state, Simulation.DAY_TICKS);
+		assertTrue(v.ledger.getLast().taxes() > 0);
+	}
+
+	@Test
+	void npcVillageIsNotRuledByAPlayer() {
+		Village v = village(1);
+		assertFalse(Kingdoms.playerRules(state, v));
+		Kingdom kingdom = Kingdoms.create(state, "Arden", 1);
+		Kingdoms.addVillage(state, kingdom, v);
+		assertFalse(Kingdoms.playerRules(state, v));
+		assertEquals(Optional.empty(), Kingdoms.ruledBy(state, player));
+		kingdom.rulers.add(player);
+		assertTrue(Kingdoms.playerRules(state, v));
+		assertSame(kingdom, Kingdoms.ruledBy(state, player).orElseThrow());
+	}
+}

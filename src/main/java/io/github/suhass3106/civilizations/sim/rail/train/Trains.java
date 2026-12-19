@@ -123,8 +123,7 @@ public final class Trains {
 
 	private static Optional<Village> stationVillage(CivWorldState state, int edgeId) {
 		return state.rail.edge(edgeId)
-			.flatMap(e -> TrainPassengers.village(state, e.stationVillageId))
-			.filter(v -> v.status == Village.Status.RULED);
+			.flatMap(e -> TrainPassengers.village(state, e.stationVillageId));
 	}
 
 	private static int load(CivWorldState state, TrainState train, SimConfig config, RailSettings settings) {
@@ -142,13 +141,8 @@ public final class Trains {
 		if (destination.isPresent()) {
 			return TrainCargo.unload(destination.get(), train) + TrainPassengers.alight(destination.get(), train);
 		}
-		Village gone = state.rail.edge(train.route.get(train.route.size() - 1).edgeId())
-			.flatMap(e -> TrainPassengers.village(state, e.stationVillageId))
-			.orElse(null);
 		for (Passenger passenger : List.copyOf(train.passengers)) {
-			Village home = gone == null
-				? TrainPassengers.village(state, passenger.originVillageId()).orElse(null)
-				: TrainPassengers.fallback(state, passenger, gone);
+			Village home = TrainPassengers.village(state, passenger.originVillageId()).orElse(null);
 			if (home != null) {
 				TrainState single = new TrainState(train.id, train.villageId, train.mainEdgeId, train.atNode, train.cars);
 				single.passengers.add(passenger);

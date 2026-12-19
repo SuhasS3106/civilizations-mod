@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.TestKingdoms;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -165,7 +166,7 @@ public final class CitizenEntityGameTest {
 				.filter(b -> b.villageId() == village.id).toList();
 			context.assertValueEqual(found.size(), 2, "citizens ");
 			context.assertTrue(found.stream().noneMatch(CitizenEntity::isBaby), "no baby");
-			CivServer.get(level.getServer()).state().villages.remove(village);
+			TestKingdoms.remove(CivServer.get(level.getServer()).state(), village);
 			context.succeed();
 		});
 	}

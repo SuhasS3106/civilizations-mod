@@ -26,7 +26,6 @@ class GrowthNeedsTest {
 
 	private Village ruledVillage() {
 		Village v = new Village(1, "Ashford", new Pos(0, 64, 0), 1L);
-		v.status = Village.Status.RULED;
 		v.autoGrowth = true;
 		v.buildings.add(new Building(v.newId(), Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0));
 		return v;
@@ -208,12 +207,5 @@ class GrowthNeedsTest {
 		assertFalse(GrowthNeeds.affordable(v, level, config));
 		v.treasury.deposit(10);
 		assertTrue(GrowthNeeds.affordable(v, level, config));
-	}
-
-	@Test
-	void unclaimedNeverGrows() {
-		Village v = fedVillage(0);
-		v.status = Village.Status.UNCLAIMED;
-		assertEquals(Optional.empty(), GrowthNeeds.need(v, config));
 	}
 }

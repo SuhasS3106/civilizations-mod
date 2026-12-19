@@ -5,11 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders.Ordered;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders.Refused;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -21,10 +23,10 @@ class RailOrdersBetweenTest {
 		state = new CivWorldState();
 		Kingdom home = new Kingdom(1);
 		home.villageIds.addAll(List.of(1, 2, 3));
+		home.rulers.add(new PlayerRef(new UUID(0, 1)));
 		state.kingdoms.add(home);
 		for (int id = 1; id <= 3; id++) {
 			Village village = new Village(id, "V" + id, new Pos(id * 1000, 64, 0), id);
-			village.status = Village.Status.RULED;
 			state.villages.add(village);
 		}
 	}

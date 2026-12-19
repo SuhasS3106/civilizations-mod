@@ -27,7 +27,6 @@ public final class ViewSyncGameTest {
 		CivWorldState state = CivServer.get(context.getLevel().getServer()).state();
 		BlockPos centre = context.absolutePos(BlockPos.ZERO);
 		Village village = new Village(VILLAGE_ID, "Sync village", new Pos(centre.getX(), centre.getY(), centre.getZ()), 1L);
-		village.status = Village.Status.RULED;
 		village.buildRadius = 8;
 		Kingdom kingdom = new Kingdom(VILLAGE_ID);
 		kingdom.rulers.add(new PlayerRef(player.getUUID()));

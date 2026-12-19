@@ -1,6 +1,5 @@
 package io.github.suhass3106.civilizations.village;
 
-import io.github.suhass3106.civilizations.citizen.CitizenBodies;
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
 import io.github.suhass3106.civilizations.citizen.CivEntities;
 import io.github.suhass3106.civilizations.citizen.TradeData;
@@ -12,7 +11,6 @@ import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -30,9 +28,6 @@ public final class VillagerConversion {
 	private static final int ARRIVAL_INTERVAL = 20;
 
 	private VillagerConversion() {
-	}
-
-	public record Pending(Villager villager, Citizen record) {
 	}
 
 	public static void register() {
@@ -53,31 +48,15 @@ public final class VillagerConversion {
 			}));
 	}
 
-	public static List<Pending> prepare(ServerLevel level, Village village, SimConfig config, int radius) {
-		List<Villager> villagers = nearbyVillagers(level, village, radius);
-		NameGenerator names = new NameGenerator(village.seed);
-		List<Pending> pending = new ArrayList<>();
-		for (int i = 0; i < villagers.size(); i++) {
-			pending.add(new Pending(villagers.get(i), record(level, villagers.get(i), village.nextId + i, names, config)));
-		}
-		return pending;
-	}
-
-	public static void replace(ServerLevel level, Village village, List<Pending> pending) {
-		CitizenBodies bodies = CivServer.get(level.getServer()).bodies();
-		for (Pending p : pending) {
-			if (!p.villager().isAlive()) {
-				continue;
-			}
-			CitizenEntity body = p.villager().convertTo(CivEntities.CITIZEN,
-				ConversionParams.single(p.villager(), true, true), converted -> {
-					converted.bind(village.id, p.record().id);
-					converted.setPersistenceRequired();
-				});
-			if (body != null) {
-				bodies.registerBody(body);
-				body.show(p.record());
-			}
+	private static void replace(CivServer civ, Village village, Villager villager, Citizen record) {
+		CitizenEntity body = villager.convertTo(CivEntities.CITIZEN,
+			ConversionParams.single(villager, true, true), converted -> {
+				converted.bind(village.id, record.id);
+				converted.setPersistenceRequired();
+			});
+		if (body != null) {
+			civ.bodies().registerBody(body);
+			body.show(record);
 		}
 	}
 
@@ -88,14 +67,13 @@ public final class VillagerConversion {
 		CivServer civ = CivServer.get(server);
 		ServerLevel level = server.overworld();
 		for (Village village : civ.state().villages.stream()
-				.filter(v -> v.status == Village.Status.RULED)
 				.sorted(Comparator.comparingInt(v -> v.id)).toList()) {
 			List<Villager> arrivals = nearbyVillagers(level, village, village.buildRadius);
 			NameGenerator names = new NameGenerator(village.seed);
 			for (Villager villager : arrivals) {
 				Citizen record = record(level, villager, village.nextId, names, civ.config());
 				CitizenArrival.admit(village, record);
-				replace(level, village, List.of(new Pending(villager, record)));
+				replace(civ, village, villager, record);
 				civ.markDirty();
 			}
 		}

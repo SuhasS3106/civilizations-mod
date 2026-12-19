@@ -22,7 +22,6 @@ public final class StationRailGameTest {
 
 	private static Village village(GameTestHelper h, int id, Pos centre) {
 		Village village = new Village(id, "Rail " + id, centre, 1L);
-		village.status = Village.Status.RULED;
 		civ(h).state().villages.add(village);
 		return village;
 	}

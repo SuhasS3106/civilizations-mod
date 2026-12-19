@@ -29,7 +29,6 @@ class RailProgressTest {
 	void setUp() {
 		state = new CivWorldState();
 		village = new Village(1, "V", new Pos(0, 64, 0), 1);
-		village.status = Village.Status.RULED;
 		for (int i = 0; i < 4; i++) {
 			Citizen c = new Citizen(village.newId(), "B" + i, false, false);
 			c.job = Job.BUILDER;
@@ -94,14 +93,6 @@ class RailProgressTest {
 		state.rail.edges.clear();
 		RailProgress.release(state);
 		assertNull(village.citizens.get(0).railEdgeId);
-	}
-
-	@Test
-	void assignmentIsClearedWhenTheVillageIsNotRuled() {
-		RailProgress.assign(village, edge, SETTINGS);
-		village.status = Village.Status.UNCLAIMED;
-		RailProgress.release(state);
-		assertEquals(List.of(), village.citizens.stream().filter(c -> c.railEdgeId != null).toList());
 	}
 
 	@Test

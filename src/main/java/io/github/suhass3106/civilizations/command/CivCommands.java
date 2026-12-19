@@ -33,7 +33,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.arguments.IdentifierArgument;
-import net.minecraft.server.level.ServerLevel;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.JobAssigner;
@@ -43,8 +42,8 @@ import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.debug.DebugActions;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.village.CrowningFlow;
-import io.github.suhass3106.civilizations.village.ReputationListeners;
 import net.minecraft.core.BlockPos;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
@@ -93,8 +92,6 @@ public final class CivCommands {
 			.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
 			.then(reputation())
 			.then(crown())
-			.then(Commands.literal("kingdom").then(Commands.literal("annex")
-				.executes(context -> onVillage(context, false, false, CivCommands::annexVillage))))
 			.then(treasury())
 			.then(sim())
 			.then(build())
@@ -143,7 +140,7 @@ public final class CivCommands {
 	}
 
 	private static Component buyTrain(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
-		requireRuled(village);
+		requireRuled(civ, village);
 		List<CarKind> cars;
 		try {
 			cars = TrainDispatch.parseCars(StringArgumentType.getString(context, "cars"));
@@ -206,7 +203,7 @@ public final class CivCommands {
 	}
 
 	private static Component orderLine(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
-		requireRuled(village);
+		requireRuled(civ, village);
 		int from = IntegerArgumentType.getInteger(context, "fromNode");
 		int to = IntegerArgumentType.getInteger(context, "toNode");
 		return switch (RailOrders.order(civ.state(), village.id, from, to)) {
@@ -227,8 +224,8 @@ public final class CivCommands {
 
 	private static LiteralArgumentBuilder<CommandSourceStack> growth() {
 		return Commands.literal("growth")
-			.then(villageLiteral("on", (context, civ, village) -> setGrowth(village, true)))
-			.then(villageLiteral("off", (context, civ, village) -> setGrowth(village, false)))
+			.then(villageLiteral("on", (context, civ, village) -> setGrowth(civ, village, true)))
+			.then(villageLiteral("off", (context, civ, village) -> setGrowth(civ, village, false)))
 			.then(villageLiteral("status", CivCommands::growthStatus))
 			.then(villageLiteral("now", CivCommands::growNow));
 	}
@@ -239,20 +236,20 @@ public final class CivCommands {
 			.then(villageArgument().executes(context -> onVillage(context, true, action)));
 	}
 
-	private static void requireRuled(Village village) {
-		if (village.status != Village.Status.RULED) {
+	private static void requireRuled(CivServer civ, Village village) {
+		if (!Kingdoms.playerRules(civ.state(), village)) {
 			throw new Refusal(Component.translatable("civilizations.command.growth_unclaimed", village.name));
 		}
 	}
 
-	private static Component setGrowth(Village village, boolean on) {
-		requireRuled(village);
+	private static Component setGrowth(CivServer civ, Village village, boolean on) {
+		requireRuled(civ, village);
 		village.autoGrowth = on;
 		return Component.translatable(on ? "civilizations.command.growth_on" : "civilizations.command.growth_off");
 	}
 
 	private static Component growthStatus(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
-		requireRuled(village);
+		requireRuled(civ, village);
 		return Component.translatable("civilizations.command.growth_status",
 			village.autoGrowth ? "on" : "off",
 			village.need == null ? "none" : village.need.name().toLowerCase(Locale.ROOT),
@@ -261,7 +258,7 @@ public final class CivCommands {
 	}
 
 	private static Component growNow(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
-		requireRuled(village);
+		requireRuled(civ, village);
 		village.need = GrowthNeeds.need(village, civ.config()).orElse(null);
 		if (village.need == null) {
 			return Component.translatable("civilizations.command.growth_nothing");
@@ -303,24 +300,12 @@ public final class CivCommands {
 
 	private static Component crownVillage(CommandContext<CommandSourceStack> context, CivServer civ, Village village)
 			throws CommandSyntaxException {
-		CommandSourceStack source = context.getSource();
-		ServerLevel level = source.getServer().overworld();
-		return CrowningFlow.crown(level, source.getPlayerOrException(), village, true).map(
-			message -> {
-				throw new Refusal(Component.literal(String.valueOf(message)));
-			},
-			text -> Component.translatable("civilizations.command.crowned", village.name, village.citizens.size(),
-				village.buildings.size()));
-	}
-
-	private static Component annexVillage(CommandContext<CommandSourceStack> context, CivServer civ, Village village)
-			throws CommandSyntaxException {
-		CommandSourceStack source = context.getSource();
-		return CrowningFlow.annex(source.getServer().overworld(), source.getPlayerOrException(), village).map(
+		return CrowningFlow.crown(context.getSource().getPlayerOrException(), village, true).map(
 			message -> {
 				throw new Refusal(Component.literal(message));
 			},
-			Component::literal);
+			text -> Component.translatable("civilizations.command.crowned", village.name, village.citizens.size(),
+				village.buildings.size()));
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> treasury() {
@@ -640,8 +625,8 @@ public final class CivCommands {
 		Optional<Village> ruled = player == null || !ruledFirst
 			? Optional.empty()
 			: Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID()), Positions.toPos(player.blockPosition()));
-		return ruled.or(() -> ReputationListeners.villageAt(
-			source.getLevel(), civ.state(), BlockPos.containing(source.getPosition()), civ.discoveryRadius()));
+		return ruled.or(() -> Villages.containing(
+			civ.state(), Positions.toPos(BlockPos.containing(source.getPosition()))));
 	}
 
 	private static int reply(CommandSourceStack source, Component message) {

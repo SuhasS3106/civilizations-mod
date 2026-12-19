@@ -23,6 +23,7 @@ import io.github.suhass3106.civilizations.world.MockPlayers;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.Executor;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -31,6 +32,8 @@ import net.minecraft.server.level.ServerPlayer;
 public final class RailRoutePlannerGameTest {
 	private static final int Z = 30_000;
 	private static final long COINS = 1_000_000;
+
+	private static final PlayerRef RULER = new PlayerRef(new UUID(0, 78));
 
 	private record Line(int villageA, int villageB, int edgeId) {
 	}
@@ -41,7 +44,6 @@ public final class RailRoutePlannerGameTest {
 
 	private static Village village(GameTestHelper h, int id, int x) {
 		Village village = new Village(id, "Planner " + id, new Pos(x, 64, Z), 1L);
-		village.status = Village.Status.RULED;
 		village.treasury.deposit(COINS);
 		village.buildings.add(new Building(1, StationPorts.STATION, 1, village.centre, 0, Set.of(), false, 0, 0));
 		civ(h).state().villages.add(village);
@@ -62,6 +64,7 @@ public final class RailRoutePlannerGameTest {
 		Village b = village(h, villageB, baseX + 200);
 		Kingdom kingdom = new Kingdom(villageA);
 		kingdom.villageIds.addAll(List.of(a.id, b.id));
+		kingdom.rulers.add(RULER);
 		civ(h).state().kingdoms.add(kingdom);
 		int nodeA = node(h, a.id, baseX, CardinalDir.EAST);
 		int nodeB = node(h, b.id, baseX + 200, CardinalDir.WEST);
@@ -206,6 +209,7 @@ public final class RailRoutePlannerGameTest {
 		Village c = village(h, 9313, 4_200);
 		Kingdom kingdom = new Kingdom(9311);
 		kingdom.villageIds.addAll(List.of(a.id, b.id, c.id));
+		kingdom.rulers.add(RULER);
 		civ(h).state().kingdoms.add(kingdom);
 		int nodeA = node(h, a.id, 4_000, CardinalDir.EAST);
 		int nodeB = node(h, b.id, 4_200, CardinalDir.WEST);
@@ -244,6 +248,7 @@ public final class RailRoutePlannerGameTest {
 		Village v2 = village(h, 9322, 6_000);
 		Kingdom kingdom = new Kingdom(9321);
 		kingdom.villageIds.addAll(List.of(v1.id, v2.id));
+		kingdom.rulers.add(RULER);
 		civ(h).state().kingdoms.add(kingdom);
 		RailNode barrierA = new RailNode(rail.newId(), new Vec3d(6_000 - span, 64, Z + 0.5), CardinalDir.EAST, v1.id, 1);
 		RailNode barrierB = new RailNode(rail.newId(), new Vec3d(6_000 + span, 64, Z + 0.5), CardinalDir.WEST, v2.id, 1);

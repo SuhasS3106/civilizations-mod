@@ -12,7 +12,6 @@ class DailyAccountTest {
 
 	private Village village() {
 		Village v = new Village(1, "Ashford", new Pos(0, 64, 0), 42L);
-		v.status = Village.Status.RULED;
 		for (int i = 0; i < 2; i++) {
 			Citizen builder = new Citizen(v.newId(), "B" + i, false, false);
 			builder.job = Job.BUILDER;
@@ -40,7 +39,6 @@ class DailyAccountTest {
 	@Test
 	void paysOnlyWhatItHas() {
 		Village v = new Village(1, "Ashford", new Pos(0, 64, 0), 42L);
-		v.status = Village.Status.RULED;
 		Citizen worker = new Citizen(v.newId(), "W", false, false);
 		worker.job = Job.BUILDER;
 		worker.striking = false;

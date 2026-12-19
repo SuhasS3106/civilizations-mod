@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Objects;
 
 public final class CivWorldState {
-	public static final int SCHEMA_VERSION = 1;
+	public static final int SCHEMA_VERSION = 2;
 
 	public int schemaVersion = SCHEMA_VERSION;
 	public final List<Kingdom> kingdoms = new ArrayList<>();

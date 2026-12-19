@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.TestKingdoms;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -29,7 +30,7 @@ public final class CitizenCommandsGameTest {
 	}
 
 	private static void forget(GameTestHelper context, Village village) {
-		CivServer.get(context.getLevel().getServer()).state().villages.remove(village);
+		TestKingdoms.remove(CivServer.get(context.getLevel().getServer()).state(), village);
 	}
 
 	@GameTest(setupTicks = 0)

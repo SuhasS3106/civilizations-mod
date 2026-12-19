@@ -13,7 +13,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
-import java.util.List;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -25,13 +25,19 @@ class DebugActionsTest {
 		return new Village(1, "Ashford", new Pos(0, 64, 0), 3L);
 	}
 
+	private static Kingdom kingdomWith(CivWorldState s, Village v) {
+		s.villages.add(v);
+		Kingdom kingdom = Kingdoms.create(s, v.name, 0);
+		Kingdoms.addVillage(s, kingdom, v);
+		return kingdom;
+	}
+
 	@Test
 	void crownWorksWithoutReputation() {
 		CivWorldState s = new CivWorldState();
 		Village v = village();
-		s.villages.add(v);
-		Kingdom k = DebugActions.crown(s, v, player, List.of(), config);
-		assertEquals(Village.Status.RULED, v.status);
+		Kingdom k = kingdomWith(s, v);
+		DebugActions.crown(s, v, player, config);
 		assertTrue(k.rulers.contains(player));
 		assertTrue(v.reputation.get(player) >= config.reputationThreshold());
 	}
@@ -40,24 +46,24 @@ class DebugActionsTest {
 	void crownTwiceThrows() {
 		CivWorldState s = new CivWorldState();
 		Village v = village();
-		s.villages.add(v);
-		DebugActions.crown(s, v, player, List.of(), config);
-		assertThrows(IllegalStateException.class, () -> DebugActions.crown(s, v, player, List.of(), config));
+		kingdomWith(s, v);
+		DebugActions.crown(s, v, player, config);
+		assertThrows(IllegalStateException.class, () -> DebugActions.crown(s, v, player, config));
 	}
 
 	@Test
 	void refusedCrownLeavesReputationUnchanged() {
 		CivWorldState s = new CivWorldState();
 		Village ruled = village();
-		s.villages.add(ruled);
-		DebugActions.crown(s, ruled, player, List.of(), config);
+		kingdomWith(s, ruled);
+		DebugActions.crown(s, ruled, player, config);
 		DebugActions.setReputation(ruled, player, 7, 0);
-		assertThrows(IllegalStateException.class, () -> DebugActions.crown(s, ruled, player, List.of(), config));
+		assertThrows(IllegalStateException.class, () -> DebugActions.crown(s, ruled, player, config));
 		assertEquals(7, ruled.reputation.get(player));
 
 		Village other = new Village(2, "Brook", new Pos(500, 64, 0), 4L);
-		s.villages.add(other);
-		assertThrows(IllegalStateException.class, () -> DebugActions.crown(s, other, player, List.of(), config));
+		kingdomWith(s, other);
+		assertThrows(IllegalStateException.class, () -> DebugActions.crown(s, other, player, config));
 		assertTrue(!other.reputation.containsKey(player));
 	}
 

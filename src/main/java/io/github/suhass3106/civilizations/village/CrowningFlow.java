@@ -1,21 +1,19 @@
 package io.github.suhass3106.civilizations.village;
 
 import com.mojang.datafixers.util.Either;
-import io.github.suhass3106.civilizations.construction.LegacyScan;
-import io.github.suhass3106.civilizations.sim.Citizen;
-import io.github.suhass3106.civilizations.sim.Homes;
+import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.debug.DebugActions;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.reputation.Crowning;
 import io.github.suhass3106.civilizations.world.CivServer;
-import java.util.List;
-import io.github.suhass3106.civilizations.CivilizationsMod;
+import java.util.Optional;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -27,50 +25,26 @@ public final class CrowningFlow {
 	private CrowningFlow() {
 	}
 
-	public static Either<String, String> annex(ServerLevel level, ServerPlayer player, Village village) {
-		CivServer civ = CivServer.get(level.getServer());
-		List<VillagerConversion.Pending> pending = VillagerConversion.prepare(level, village, civ.config(),
-			civ.discoveryRadius());
-		try {
-			Crowning.annex(civ.state(), village, new PlayerRef(player.getUUID()),
-				pending.stream().map(VillagerConversion.Pending::record).toList(), civ.config());
-		} catch (IllegalStateException refused) {
-			return Either.left(refused.getMessage());
-		}
-		VillagerConversion.replace(level, village, pending);
-		civ.simulation().registerLegacy(village, LegacyScan.pieces(level, village, civ));
-		Homes.assign(village);
-		civ.markDirty();
-		playFanfare(player);
-		return Either.right("annexed " + village.name + " (" + village.citizens.size() + " citizens, "
-			+ village.buildings.size() + " buildings)");
-	}
-
-	public static Either<String, String> crown(ServerLevel level, ServerPlayer player, Village village,
-			boolean skipEligibility) {
-		CivServer civ = CivServer.get(level.getServer());
+	public static Either<String, String> crown(ServerPlayer player, Village village, boolean skipEligibility) {
+		CivServer civ = CivServer.get(player.level().getServer());
 		PlayerRef ruler = new PlayerRef(player.getUUID());
-		List<VillagerConversion.Pending> pending = VillagerConversion.prepare(level, village, civ.config(),
-			civ.discoveryRadius());
-		List<Citizen> records = pending.stream()
-			.map(VillagerConversion.Pending::record).toList();
+		Optional<Kingdom> kingdom = Kingdoms.of(civ.state(), village.id);
+		if (kingdom.isEmpty()) {
+			return Either.left(village.name + " has no kingdom");
+		}
 		try {
 			if (skipEligibility) {
-				DebugActions.crown(civ.state(), village, ruler, records, civ.config());
+				DebugActions.crown(civ.state(), village, ruler, civ.config());
 			} else {
-				Crowning.crown(civ.state(), village, ruler, records, civ.config());
+				Crowning.crown(civ.state(), kingdom.get(), ruler, civ.config());
 			}
 		} catch (IllegalStateException refused) {
 			return Either.left(refused.getMessage());
 		}
-		VillagerConversion.replace(level, village, pending);
-		civ.simulation().registerLegacy(village, LegacyScan.pieces(level, village, civ));
-		Homes.assign(village);
 		civ.markDirty();
 		playFanfare(player);
 		awardCrowned(player);
-		return Either.right("crowned ruler of " + village.name + " (" + village.citizens.size() + " citizens, "
-			+ village.buildings.size() + " buildings)");
+		return Either.right("crowned ruler of " + kingdom.get().name);
 	}
 
 	private static void awardCrowned(ServerPlayer player) {

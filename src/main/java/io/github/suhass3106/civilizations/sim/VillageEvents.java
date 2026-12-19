@@ -5,9 +5,6 @@ public final class VillageEvents {
 	}
 
 	public static void raidDefended(Village village, SimConfig config) {
-		if (village.status != Village.Status.RULED) {
-			return;
-		}
 		village.approval.addEvent("raid_defended", config.raidDefendedApproval(), config);
 		village.log("raid defended");
 	}

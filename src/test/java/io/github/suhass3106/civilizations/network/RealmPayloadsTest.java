@@ -43,7 +43,6 @@ class RealmPayloadsTest {
 				new LevelDefinition("hall2", List.of(new CoinsCost(100)),
 					List.of(new BuildingCountRequirement(Building.HOUSE, 2)), new Effects(0, 0, 0, 60, true, 0))), 2));
 		Village v = new Village(1, "Ashford", new Pos(0, 64, 0), 42L);
-		v.status = Village.Status.RULED;
 		v.buildRadius = 40;
 		v.treasury.deposit(200);
 		Building house = new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0,

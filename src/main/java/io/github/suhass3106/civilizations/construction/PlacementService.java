@@ -140,9 +140,6 @@ public final class PlacementService {
 
 	public static Map<Pos, String> blocksOf(ServerLevel level, Village village, Building building) {
 		CivServer civ = CivServer.get(level.getServer());
-		if (building.legacy()) {
-			return LegacyScan.blocks(level, building, civ.roads().network(level, village));
-		}
 		return civ.definitions().get(building.definitionId())
 			.flatMap(definition -> definition.level(building.level()))
 			.map(LevelDefinition::template)

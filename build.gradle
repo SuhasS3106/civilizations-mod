@@ -55,17 +55,21 @@ fabricApi {
 def localMods = file('run/mods').toPath()
 def withoutLocalMods = { FileCollection files -> files.filter { !it.toPath().startsWith(localMods) } }
 
+def gameTestRun = "build/run/gameTest${project.findProperty('gameTestPart') ?: ''}"
+
+loom.runs.named('gameTest') {
+	runDir gameTestRun
+}
+
 tasks.named('runGameTest') {
 	classpath = withoutLocalMods(classpath)
 	if (project.hasProperty('gameTestFilter')) {
 		systemProperty 'fabric-api.gametest.filter', project.property('gameTestFilter')
 	}
 	doFirst {
-		def runDirectory = layout.buildDirectory.dir('run/gameTest').get().asFile
+		def runDirectory = file(gameTestRun)
 		new File(runDirectory, 'world').deleteDir()
-		def configFile = new File(runDirectory, 'config/civilizations.json5')
-		configFile.parentFile.mkdirs()
-		configFile.text = '{ "discoveryRadius": 32 }\n'
+		new File(runDirectory, 'config/civilizations.json5').delete()
 		runDirectory.mkdirs()
 		new File(runDirectory, 'eula.txt').text = 'eula=true\n'
 	}

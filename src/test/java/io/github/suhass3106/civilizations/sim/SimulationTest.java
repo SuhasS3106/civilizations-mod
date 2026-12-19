@@ -27,7 +27,6 @@ class SimulationTest {
 	private static CivWorldState busyWorld() {
 		CivWorldState s = new CivWorldState();
 		Village v = new Village(1, "Ashford", new Pos(0, 64, 0), 99L);
-		v.status = Village.Status.RULED;
 		for (int i = 0; i < 4; i++) {
 			v.citizens.add(new Citizen(v.newId(), "C" + i, false, false));
 		}
@@ -52,7 +51,6 @@ class SimulationTest {
 	private static CivWorldState quietWorld() {
 		CivWorldState s = new CivWorldState();
 		Village v = new Village(1, "Quiet", new Pos(0, 64, 0), 1L);
-		v.status = Village.Status.RULED;
 		v.citizens.add(new Citizen(v.newId(), "Idle", false, false));
 		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), true, 1, 0));
 		s.villages.add(v);
@@ -62,7 +60,6 @@ class SimulationTest {
 	private static CivWorldState unhappyWorld() {
 		CivWorldState s = new CivWorldState();
 		Village v = new Village(1, "Unhappy", new Pos(0, 64, 0), 5L);
-		v.status = Village.Status.RULED;
 		v.taxRate = Taxes.MAX_TAX_RATE;
 		for (int i = 0; i < 6; i++) {
 			v.citizens.add(new Citizen(v.newId(), "C" + i, false, false));
@@ -107,7 +104,6 @@ class SimulationTest {
 	private static CivWorldState growingWorld() {
 		CivWorldState s = new CivWorldState();
 		Village v = new Village(1, "Grow", new Pos(0, 64, 0), 7L);
-		v.status = Village.Status.RULED;
 		v.autoGrowth = true;
 		v.buildings.add(new Building(v.newId(), Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0));
 		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), false, 2, 0));
@@ -170,7 +166,6 @@ class SimulationTest {
 	@Test
 	void legacyBuildingsApplyStorageAndRadius() {
 		Village v = new Village(1, "Ashford", new Pos(0, 64, 0), 99L);
-		v.status = Village.Status.RULED;
 		Effects effects = new Effects(0, 0, 0, 80, false, 100);
 		Pos origin = new Pos(3, 64, 3);
 		sim.registerLegacy(v, List.of(new LegacyBuildings.LegacyPiece("civilizations:storehouse", origin, Set.of(origin), effects)));
@@ -293,7 +288,6 @@ class SimulationTest {
 	private static CivWorldState builderWorld(int jobs) {
 		CivWorldState s = new CivWorldState();
 		Village v = new Village(1, "Builders", new Pos(0, 64, 0), 1L);
-		v.status = Village.Status.RULED;
 		v.citizens.add(new Citizen(v.newId(), "B", false, false));
 		v.jobTargets.put(Job.BUILDER, 1);
 		for (int j = 1; j <= jobs; j++) {
@@ -344,13 +338,5 @@ class SimulationTest {
 		assertEquals(10, v.backlog.size());
 		assertEquals(1, v.buildings.size());
 		assertFalse(sim.finishJob(v, 999));
-	}
-
-	@Test
-	void unclaimedVillagesDoNotRun() {
-		CivWorldState s = quietWorld();
-		s.villages.get(0).status = Village.Status.UNCLAIMED;
-		sim.advance(s, 3 * DAY);
-		assertEquals(0, s.villages.get(0).treasury.balance());
 	}
 }

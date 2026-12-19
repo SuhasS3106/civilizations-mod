@@ -35,7 +35,6 @@ public final class RealmRequestsGameTest {
 	private static Village rule(GameTestHelper context, ServerPlayer player, Pos centre) {
 		CivWorldState state = CivServer.get(context.getLevel().getServer()).state();
 		Village village = new Village(VILLAGE_ID, "Request village", centre, 1L);
-		village.status = Village.Status.RULED;
 		village.treasury.deposit(1000);
 		Kingdom kingdom = new Kingdom(VILLAGE_ID);
 		kingdom.rulers.add(new PlayerRef(player.getUUID()));

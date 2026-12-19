@@ -24,7 +24,6 @@ public final class RailBuildersGameTest {
 		CivServer civ = CivServer.get(h.getLevel().getServer());
 		BlockPos base = h.absolutePos(BlockPos.ZERO);
 		Village village = new Village(VILLAGE_ID, "Camp", new Pos(base.getX(), base.getY(), base.getZ()), 1L);
-		village.status = Village.Status.RULED;
 		Citizen builder = new Citizen(village.newId(), "Builder", false, false);
 		builder.job = Job.BUILDER;
 		village.citizens.add(builder);

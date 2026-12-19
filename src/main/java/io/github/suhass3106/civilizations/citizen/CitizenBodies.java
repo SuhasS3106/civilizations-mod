@@ -57,7 +57,7 @@ public final class CitizenBodies {
 	}
 
 	private static Optional<Citizen> record(CivServer civ, int villageId, int citizenId) {
-		return Villages.byId(civ.state(), villageId).filter(v -> v.status == Village.Status.RULED)
+		return Villages.byId(civ.state(), villageId)
 			.flatMap(v -> v.citizens.stream().filter(c -> c.id == citizenId).findFirst());
 	}
 
@@ -188,7 +188,6 @@ public final class CitizenBodies {
 
 	private void respawn(CivServer civ, ServerLevel level) {
 		List<Village> villages = civ.state().villages.stream()
-			.filter(v -> v.status == Village.Status.RULED)
 			.sorted(Comparator.comparingInt(v -> v.id))
 			.toList();
 		for (Village village : villages) {

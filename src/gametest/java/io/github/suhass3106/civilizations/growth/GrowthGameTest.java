@@ -82,7 +82,6 @@ public final class GrowthGameTest {
 		GrowthSite site = new GrowthSite(context, 9304, 200);
 		try {
 			Village far = new Village(9305, "Far", new Pos(site.base.getX() + 40000, site.floorY + 1, site.base.getZ()), 1L);
-			far.status = Village.Status.RULED;
 			far.buildRadius = RADIUS;
 			far.autoGrowth = true;
 			far.treasury.deposit(200);

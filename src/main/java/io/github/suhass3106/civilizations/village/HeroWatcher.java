@@ -40,7 +40,7 @@ public final class HeroWatcher {
 
 	private static void markHero(CivServer civ, ServerPlayer player) {
 		Optional<Village> found = Villages.containing(
-			civ.state(), Positions.toPos(player.blockPosition()), civ.discoveryRadius());
+			civ.state(), Positions.toPos(player.blockPosition()));
 		if (found.isPresent() && found.get().heroes.add(new PlayerRef(player.getUUID()))) {
 			civ.markDirty();
 		}

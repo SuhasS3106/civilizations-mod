@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.reputation.ReputationEvent;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -45,7 +46,6 @@ public final class TimeDriverGameTest {
 
 	private static Village ruledVillageWithTwoBuilders(int id) {
 		Village village = new Village(id, "Ashford", new Pos(0, 64, 0), 42L);
-		village.status = Village.Status.RULED;
 		village.taxRate = 1.0;
 		for (int i = 0; i < 2; i++) {
 			Citizen builder = new Citizen(village.newId(), "Builder " + i, false, false);
@@ -283,7 +283,7 @@ public final class TimeDriverGameTest {
 		context.assertValueEqual(amounts.amount(ReputationEvent.KILL_VILLAGER), -50, "kill villager");
 		context.assertValueEqual(amounts.amount(ReputationEvent.KILL_GOLEM), -30, "kill golem");
 		context.assertValueEqual(amounts.amount(ReputationEvent.TAKE_FROM_CONTAINER), -5, "take from container");
-		context.assertValueEqual(civ.discoveryRadius(), 32, "discovery radius");
+		context.assertValueEqual(civ.kingdomSettings(), KingdomSettings.defaults(), "kingdom settings");
 		context.assertValueEqual(civ.withdrawStack(), 64, "withdraw stack");
 		context.succeed();
 	}

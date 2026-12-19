@@ -194,11 +194,11 @@ public final class StateCodecs {
 		Codec.LONG.fieldOf("foodEaten").forGetter(DayAccount::foodEaten)
 	).apply(i, DayAccount::new));
 
-	private record VillageCore(int id, String name, Pos centre, long seed, Village.Status status, int buildRadius,
+	private record VillageCore(int id, String name, Pos centre, long seed, int buildRadius,
 			double taxRate, long food, int nextId, boolean autoGrowth, Optional<Need> need,
 			Optional<Integer> growthJob) {
 		static VillageCore of(Village v) {
-			return new VillageCore(v.id, v.name, v.centre, v.seed, v.status, v.buildRadius, v.taxRate, v.food,
+			return new VillageCore(v.id, v.name, v.centre, v.seed, v.buildRadius, v.taxRate, v.food,
 				v.nextId, v.autoGrowth, Optional.ofNullable(v.need), Optional.ofNullable(v.growthJobId));
 		}
 	}
@@ -221,8 +221,6 @@ public final class StateCodecs {
 		Codec.STRING.fieldOf("name").forGetter(VillageCore::name),
 		POS.fieldOf("centre").forGetter(VillageCore::centre),
 		Codec.LONG.fieldOf("seed").forGetter(VillageCore::seed),
-		enumCodec(Village.Status.class).optionalFieldOf("status", Village.Status.UNCLAIMED)
-			.forGetter(VillageCore::status),
 		Codec.INT.optionalFieldOf("buildRadius", 0).forGetter(VillageCore::buildRadius),
 		Codec.DOUBLE.optionalFieldOf("taxRate", 1.0).forGetter(VillageCore::taxRate),
 		Codec.LONG.optionalFieldOf("food", 0L).forGetter(VillageCore::food),
@@ -257,7 +255,6 @@ public final class StateCodecs {
 
 	private static Village assemble(VillageCore core, VillageHoldings holdings) {
 		Village v = new Village(core.id(), core.name(), core.centre(), core.seed());
-		v.status = core.status();
 		v.buildRadius = core.buildRadius();
 		v.taxRate = core.taxRate();
 		v.food = core.food();
@@ -293,13 +290,23 @@ public final class StateCodecs {
 		PLAYER.listOf().optionalFieldOf("rulers", List.of()).forGetter(k -> k.rulers),
 		Codec.STRING.optionalFieldOf("governance", "monarchy").forGetter(k -> k.governance),
 		Codec.STRING.optionalFieldOf("era", "medieval").forGetter(k -> k.era),
-		Codec.INT.listOf().optionalFieldOf("villageIds", List.of()).forGetter(k -> k.villageIds)
-	).apply(i, (id, rulers, governance, era, villageIds) -> {
+		Codec.INT.listOf().optionalFieldOf("villageIds", List.of()).forGetter(k -> k.villageIds),
+		Codec.STRING.optionalFieldOf("name", "").forGetter(k -> k.name),
+		Codec.INT.optionalFieldOf("colour", 0).forGetter(k -> k.colour),
+		Codec.INT.optionalFieldOf("npc_king_id").forGetter(k -> Optional.ofNullable(k.npcKingId)),
+		Codec.INT.optionalFieldOf("capital_id", 0).forGetter(k -> k.capitalId),
+		Codec.STRING.optionalFieldOf("site_cell").forGetter(k -> Optional.ofNullable(k.siteCell))
+	).apply(i, (id, rulers, governance, era, villageIds, name, colour, npcKing, capital, siteCell) -> {
 		Kingdom k = new Kingdom(id);
 		k.rulers.addAll(rulers);
 		k.governance = governance;
 		k.era = era;
 		k.villageIds.addAll(villageIds);
+		k.name = name;
+		k.colour = colour;
+		k.npcKingId = npcKing.orElse(null);
+		k.capitalId = capital;
+		k.siteCell = siteCell.orElse(null);
 		return k;
 	}));
 
@@ -319,7 +326,13 @@ public final class StateCodecs {
 		return s;
 	}));
 
+	public static final String OLD_WORLD =
+		"This world is from an older version of Civilizations. Make a new world.";
+
 	private static DataResult<CivWorldState> checkVersion(CivWorldState state) {
+		if (state.schemaVersion < CivWorldState.SCHEMA_VERSION) {
+			return DataResult.error(() -> OLD_WORLD);
+		}
 		if (state.schemaVersion > CivWorldState.SCHEMA_VERSION) {
 			return DataResult.error(() -> "Save was written by a newer version: schema " + state.schemaVersion);
 		}

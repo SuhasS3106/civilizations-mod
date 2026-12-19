@@ -37,7 +37,6 @@ class RealmViewsTest {
 
 	static Village village() {
 		Village v = new Village(1, "Ashford", new Pos(0, 64, 0), 42L);
-		v.status = Village.Status.RULED;
 		v.buildRadius = 40;
 		v.treasury.deposit(200);
 		return v;

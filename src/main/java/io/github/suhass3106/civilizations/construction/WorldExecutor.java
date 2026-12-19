@@ -28,7 +28,7 @@ public final class WorldExecutor {
 		ServerLevel level = server.overworld();
 		int sharedBudget = civ.executionSettings().catchUpPerTick();
 		List<Village> villages = civ.state().villages.stream()
-			.filter(v -> v.status == Village.Status.RULED && (!v.backlog.isEmpty() || !v.scaffolding.isEmpty()))
+			.filter(v -> !v.backlog.isEmpty() || !v.scaffolding.isEmpty())
 			.sorted(Comparator.comparingInt(v -> v.id))
 			.toList();
 		for (Village village : villages) {

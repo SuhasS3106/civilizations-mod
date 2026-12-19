@@ -50,7 +50,6 @@ class ConstructionOrdersTest {
 
 	private static Village village() {
 		Village v = new Village(1, "Ashford", new Pos(0, Y, 0), 1L);
-		v.status = Village.Status.RULED;
 		v.buildRadius = 48;
 		v.treasury.deposit(200);
 		return v;

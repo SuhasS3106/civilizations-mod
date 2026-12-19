@@ -10,9 +10,18 @@ public final class Kingdom {
 	public String governance = "monarchy";
 	public String era = "medieval";
 	public final List<Integer> villageIds = new ArrayList<>();
+	public String name = "";
+	public int colour;
+	public Integer npcKingId;
+	public int capitalId;
+	public String siteCell;
 
 	public Kingdom(int id) {
 		this.id = id;
+	}
+
+	public boolean playerRuled() {
+		return !rulers.isEmpty();
 	}
 
 	public Kingdom copy() {
@@ -21,6 +30,11 @@ public final class Kingdom {
 		k.governance = governance;
 		k.era = era;
 		k.villageIds.addAll(villageIds);
+		k.name = name;
+		k.colour = colour;
+		k.npcKingId = npcKingId;
+		k.capitalId = capitalId;
+		k.siteCell = siteCell;
 		return k;
 	}
 
@@ -31,11 +45,16 @@ public final class Kingdom {
 			&& rulers.equals(k.rulers)
 			&& governance.equals(k.governance)
 			&& era.equals(k.era)
-			&& villageIds.equals(k.villageIds);
+			&& villageIds.equals(k.villageIds)
+			&& name.equals(k.name)
+			&& colour == k.colour
+			&& Objects.equals(npcKingId, k.npcKingId)
+			&& capitalId == k.capitalId
+			&& Objects.equals(siteCell, k.siteCell);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(id, rulers, governance, era, villageIds);
+		return Objects.hash(id, rulers, governance, era, villageIds, name, colour, npcKingId, capitalId, siteCell);
 	}
 }

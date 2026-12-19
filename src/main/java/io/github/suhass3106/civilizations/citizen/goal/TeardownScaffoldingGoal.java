@@ -51,7 +51,7 @@ public final class TeardownScaffoldingGoal extends Goal {
 			return false;
 		}
 		Optional<Village> village = body.village();
-		return village.filter(v -> v.status == Village.Status.RULED && !retired((ServerLevel) body.level(), v).isEmpty())
+		return village.filter(v -> !retired((ServerLevel) body.level(), v).isEmpty())
 			.isPresent();
 	}
 

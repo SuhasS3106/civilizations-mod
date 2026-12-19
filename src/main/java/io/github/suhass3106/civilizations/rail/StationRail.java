@@ -43,7 +43,6 @@ public final class StationRail {
 		RailNetwork network = civ.state().rail;
 		boolean changed = false;
 		List<Village> ruled = civ.state().villages.stream()
-			.filter(v -> v.status == Village.Status.RULED)
 			.sorted(Comparator.comparingInt(v -> v.id))
 			.toList();
 		for (Village village : ruled) {

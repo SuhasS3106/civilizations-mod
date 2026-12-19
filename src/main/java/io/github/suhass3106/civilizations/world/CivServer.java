@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.rail.TrainBodies;
 import io.github.suhass3106.civilizations.realm.MapTiles;
 import io.github.suhass3106.civilizations.realm.ViewSync;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.SimClock;
@@ -46,7 +47,7 @@ public final class CivServer {
 	private final SimConfig config;
 	private final RailSettings railSettings;
 	private final ReputationAmounts reputationAmounts;
-	private final int discoveryRadius;
+	private final KingdomSettings kingdomSettings;
 	private final int withdrawStack;
 	private final int overlayMaxParticlesPerTick;
 	private final Simulation simulation;
@@ -90,10 +91,10 @@ public final class CivServer {
 		this.config = ConfigMapping.simConfig(settings);
 		this.railSettings = ConfigMapping.railSettings(settings);
 		this.reputationAmounts = ConfigMapping.reputationAmounts(settings);
-		this.discoveryRadius = settings.discoveryRadius();
+		this.kingdomSettings = ConfigMapping.kingdomSettings(settings);
 		this.withdrawStack = settings.withdrawStack();
 		this.overlayMaxParticlesPerTick = settings.overlayMaxParticlesPerTick();
-		this.simulation = new Simulation(config, railSettings);
+		this.simulation = new Simulation(config, railSettings, kingdomSettings);
 	}
 
 	public static void register() {
@@ -261,8 +262,8 @@ public final class CivServer {
 		return reputationAmounts;
 	}
 
-	public int discoveryRadius() {
-		return discoveryRadius;
+	public KingdomSettings kingdomSettings() {
+		return kingdomSettings;
 	}
 
 	public int overlayMaxParticlesPerTick() {

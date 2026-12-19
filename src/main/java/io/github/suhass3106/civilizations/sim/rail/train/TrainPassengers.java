@@ -6,7 +6,6 @@ import io.github.suhass3106.civilizations.sim.DailyStep;
 import io.github.suhass3106.civilizations.sim.Homes;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.JobAssigner;
-import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import java.util.Comparator;
@@ -59,25 +58,6 @@ public final class TrainPassengers {
 			JobAssigner.assign(destination);
 		}
 		return count;
-	}
-
-	public static Village fallback(CivWorldState state, Passenger passenger, Village gone) {
-		Optional<Village> origin = village(state, passenger.originVillageId());
-		if (origin.filter(v -> v.status == Village.Status.RULED).isPresent()) {
-			return origin.get();
-		}
-		Optional<Kingdom> kingdom = state.kingdoms.stream()
-			.filter(k -> k.villageIds.contains(passenger.originVillageId()))
-			.findFirst();
-		Optional<Village> nearest = state.villages.stream()
-			.filter(v -> v.status == Village.Status.RULED && v.id != gone.id)
-			.filter(v -> kingdom.map(k -> k.villageIds.contains(v.id)).orElse(false))
-			.min(Comparator.<Village>comparingDouble(v -> distance(v, origin.orElse(gone))).thenComparingInt(v -> v.id));
-		return nearest.or(() -> origin).orElse(gone);
-	}
-
-	private static double distance(Village a, Village b) {
-		return Math.hypot(a.centre.x() - b.centre.x(), a.centre.z() - b.centre.z());
 	}
 
 	public static Optional<Village> village(CivWorldState state, int id) {

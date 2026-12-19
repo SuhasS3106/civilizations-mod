@@ -8,12 +8,12 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.Optional;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class Coronation {
@@ -28,26 +28,22 @@ public final class Coronation {
 	}
 
 	public static boolean offer(ServerPlayer player, BlockPos bell) {
-		ServerLevel level = player.level().getServer().overworld();
-		CivServer civ = CivServer.get(level.getServer());
+		CivServer civ = CivServer.get(player.level().getServer());
 		Optional<Village> village = civ.state().villages.stream()
-			.filter(v -> v.status == Village.Status.UNCLAIMED
-				&& v.centre.equals(new Pos(bell.getX(), bell.getY(), bell.getZ())))
+			.filter(v -> v.centre.equals(new Pos(bell.getX(), bell.getY(), bell.getZ())))
 			.findFirst();
 		if (village.isEmpty() || !canCrown(civ, player, village.get())) {
 			return false;
 		}
-		int villagers = VillagerConversion.prepare(level, village.get(), civ.config(), civ.discoveryRadius()).size();
-		civ.viewSync().send(player, new CoronationOffer(village.get().id, village.get().name, villagers,
+		int citizens = (int) village.get().citizens.stream().filter(c -> !c.dead).count();
+		civ.viewSync().send(player, new CoronationOffer(village.get().id, village.get().name, citizens,
 			civ.config().coronationGrant()));
 		return true;
 	}
 
 	public static CoronationResult confirm(ServerPlayer player, CoronationConfirm confirm) {
-		ServerLevel level = player.level().getServer().overworld();
-		CivServer civ = CivServer.get(level.getServer());
-		Optional<Village> found = Villages.byId(civ.state(), confirm.villageId())
-			.filter(v -> v.status == Village.Status.UNCLAIMED);
+		CivServer civ = CivServer.get(player.level().getServer());
+		Optional<Village> found = Villages.byId(civ.state(), confirm.villageId());
 		if (found.isEmpty()) {
 			return new CoronationResult(false, "civilizations.message.no_such_village");
 		}
@@ -59,12 +55,14 @@ public final class Coronation {
 		if (!canCrown(civ, player, village)) {
 			return new CoronationResult(false, "civilizations.message.cannot_crown");
 		}
-		Either<String, String> result = CrowningFlow.crown(level, player, village, false);
+		Either<String, String> result = CrowningFlow.crown(player, village, false);
 		return result.map(message -> new CoronationResult(false, message), message -> new CoronationResult(true, message));
 	}
 
 	private static boolean canCrown(CivServer civ, ServerPlayer player, Village village) {
 		PlayerRef ref = new PlayerRef(player.getUUID());
-		return Villages.ruledBy(civ.state(), ref).isEmpty() && Reputation.eligible(village, ref, civ.config());
+		return Kingdoms.of(civ.state(), village.id).filter(k -> !k.playerRuled()).isPresent()
+			&& Kingdoms.ruledBy(civ.state(), ref).isEmpty()
+			&& Reputation.eligible(village, ref, civ.config());
 	}
 }

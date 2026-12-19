@@ -19,17 +19,11 @@ import java.util.Set;
 import java.util.TreeMap;
 
 public final class Village {
-	public enum Status {
-		UNCLAIMED,
-		RULED
-	}
-
 	public static final int CHRONICLE_SIZE = 20;
 	public static final int LEDGER_DAYS = 7;
 
 	public final int id;
 	public final String name;
-	public Status status = Status.UNCLAIMED;
 	public Pos centre;
 	public int buildRadius;
 	public final Map<PlayerRef, Integer> reputation = new HashMap<>();
@@ -82,7 +76,6 @@ public final class Village {
 
 	public Village copy() {
 		Village v = new Village(id, name, centre, seed);
-		v.status = status;
 		v.buildRadius = buildRadius;
 		v.reputation.putAll(reputation);
 		v.lastContact.putAll(lastContact);
@@ -113,7 +106,6 @@ public final class Village {
 		return o instanceof Village v
 			&& id == v.id
 			&& name.equals(v.name)
-			&& status == v.status
 			&& Objects.equals(centre, v.centre)
 			&& buildRadius == v.buildRadius
 			&& reputation.equals(v.reputation)
@@ -142,6 +134,6 @@ public final class Village {
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(id, name, status, centre, citizens, buildings, seed, nextId);
+		return Objects.hash(id, name, centre, citizens, buildings, seed, nextId);
 	}
 }

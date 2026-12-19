@@ -21,10 +21,9 @@ public final class HeroGameTest {
 	private static final BlockPos CENTRE = new BlockPos(2, 1, 2);
 	private static final int FAR = 1000;
 
-	private static Village village(GameTestHelper context, Village.Status status) {
+	private static Village village(GameTestHelper context) {
 		BlockPos bell = context.absolutePos(CENTRE);
 		Village village = new Village(9200, "Hero village", new Pos(bell.getX(), bell.getY(), bell.getZ()), 1L);
-		village.status = status;
 		village.buildRadius = 40;
 		CivServer.get(context.getLevel().getServer()).state().villages.add(village);
 		return village;
@@ -45,7 +44,7 @@ public final class HeroGameTest {
 	@GameTest(setupTicks = 0)
 	public void heroEffectMakesPlayerEligible(GameTestHelper context) {
 		CivServer civ = CivServer.get(context.getLevel().getServer());
-		Village village = village(context, Village.Status.UNCLAIMED);
+		Village village = village(context);
 		try {
 			ServerPlayer player = hero(context, Vec3.atBottomCenterOf(context.absolutePos(CENTRE)));
 			HeroWatcher.markIfHero(civ, player);
@@ -62,7 +61,7 @@ public final class HeroGameTest {
 	@GameTest(setupTicks = 0)
 	public void heroOutsideVillageIsIgnored(GameTestHelper context) {
 		CivServer civ = CivServer.get(context.getLevel().getServer());
-		Village village = village(context, Village.Status.UNCLAIMED);
+		Village village = village(context);
 		try {
 			ServerPlayer player = hero(context, Vec3.atBottomCenterOf(context.absolutePos(CENTRE).offset(FAR, 0, FAR)));
 			HeroWatcher.markIfHero(civ, player);
@@ -76,7 +75,7 @@ public final class HeroGameTest {
 	@GameTest(setupTicks = 0)
 	public void heroInOtherDimensionIsIgnored(GameTestHelper context) {
 		CivServer civ = CivServer.get(context.getLevel().getServer());
-		Village village = village(context, Village.Status.UNCLAIMED);
+		Village village = village(context);
 		try {
 			ServerPlayer player = hero(context, Vec3.atBottomCenterOf(context.absolutePos(CENTRE)));
 			ServerLevel nether = context.getLevel().getServer().getLevel(Level.NETHER);
@@ -92,7 +91,7 @@ public final class HeroGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void raidVictoryOnlyOnce(GameTestHelper context) {
-		Village village = village(context, Village.Status.RULED);
+		Village village = village(context);
 		try {
 			RaidOutcomes.victory(context.getLevel(), context.absolutePos(CENTRE));
 			double first = village.approval.events().get("raid_defended").amount();

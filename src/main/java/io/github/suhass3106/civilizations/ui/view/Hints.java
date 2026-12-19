@@ -12,9 +12,6 @@ public final class Hints {
 	}
 
 	public static Optional<String> next(Village village, Set<String> seen) {
-		if (village.status != Village.Status.RULED) {
-			return Optional.empty();
-		}
 		boolean townHall = hasOwn(village, Building.TOWN_HALL);
 		boolean townHallQueued = village.constructionQueue.stream()
 			.anyMatch(j -> j.target.definitionId().equals(Building.TOWN_HALL));

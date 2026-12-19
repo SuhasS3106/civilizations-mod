@@ -42,7 +42,6 @@ public final class RailProgress {
 
 	public static void release(CivWorldState state) {
 		for (Village village : state.villages) {
-			boolean ruled = village.status == Village.Status.RULED;
 			for (Citizen citizen : village.citizens) {
 				if (citizen.railEdgeId == null) {
 					continue;
@@ -50,7 +49,7 @@ public final class RailProgress {
 				boolean building = state.rail.edge(citizen.railEdgeId)
 					.filter(e -> e.status == EdgeStatus.BUILDING)
 					.isPresent();
-				if (!ruled || !building) {
+				if (!building) {
 					citizen.railEdgeId = null;
 				}
 			}

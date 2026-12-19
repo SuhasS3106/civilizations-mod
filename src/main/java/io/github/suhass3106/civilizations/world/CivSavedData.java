@@ -1,14 +1,20 @@
 package io.github.suhass3106.civilizations.world;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.persist.StateCodecs;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.SimClock;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -64,10 +70,21 @@ public final class CivSavedData extends SavedData {
 		}
 		Path file = saveFile(dataFolder);
 		if (Files.exists(file)) {
-			LOGGER.error("Cannot read the saved civilizations state in {}. The file stays unchanged.", file);
-			throw new IllegalStateException("Cannot read the saved civilizations state in " + file
-				+ ". Fix or move the file. The mod does not replace it with an empty state.");
+			String problem = problem(file);
+			LOGGER.error("Cannot read the saved civilizations state in {}. The file stays unchanged. {}", file, problem);
+			throw new IllegalStateException(problem + " The file " + file + " stays unchanged.");
 		}
 		return storage.computeIfAbsent(TYPE);
+	}
+
+	public static String problem(Path file) {
+		try {
+			CompoundTag root = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
+			return CODEC.parse(NbtOps.INSTANCE, root.getCompoundOrEmpty("data")).error()
+				.map(DataResult.Error::message)
+				.orElse("Cannot read the saved civilizations state.");
+		} catch (IOException unreadable) {
+			return "Cannot read the saved civilizations state: " + unreadable.getMessage();
+		}
 	}
 }

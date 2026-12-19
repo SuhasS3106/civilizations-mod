@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.commands.CommandSourceStack;
@@ -79,10 +80,10 @@ public final class GrowthCommandsGameTest {
 	}
 
 	@GameTest(setupTicks = 0)
-	public void unclaimedVillageIsRefused(GameTestHelper context) throws CommandSyntaxException {
+	public void villageOfAnNpcKingdomIsRefused(GameTestHelper context) throws CommandSyntaxException {
 		GrowthSite site = new GrowthSite(context, 9505, 0);
+		Kingdoms.of(site.civ.state(), site.village.id).orElseThrow().rulers.clear();
 		try {
-			site.village.status = Village.Status.UNCLAIMED;
 			site.village.autoGrowth = false;
 			context.assertValueEqual(run(context, "civ growth on 9505"), 0, "result");
 			context.assertTrue(!site.village.autoGrowth, "growth stays off");

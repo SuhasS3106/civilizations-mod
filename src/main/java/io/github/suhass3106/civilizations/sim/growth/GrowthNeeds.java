@@ -18,8 +18,7 @@ public final class GrowthNeeds {
 	}
 
 	public static boolean allowed(Village v, SimConfig c) {
-		return v.status == Village.Status.RULED
-			&& v.autoGrowth
+		return v.autoGrowth
 			&& v.buildings.stream().anyMatch(b -> Building.TOWN_HALL.equals(b.definitionId()) && !b.legacy())
 			&& (v.growthJobId == null || v.constructionQueue.stream().noneMatch(j -> j.id == v.growthJobId))
 			&& v.approval.value() >= c.strikeThreshold();

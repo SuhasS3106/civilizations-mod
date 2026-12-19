@@ -1,12 +1,12 @@
 package io.github.suhass3106.civilizations.construction;
 
-import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.ForcedChunks;
+import io.github.suhass3106.civilizations.world.TestKingdoms;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -63,25 +63,18 @@ final class Fixture {
 	}
 
 	Village rule(ServerPlayer player, int id, long treasury) {
-		CivWorldState state = civ.state();
 		village = new Village(id, "Test village " + id, new Pos(base.getX(), floorY + 1, base.getZ()), 1L);
-		village.status = Village.Status.RULED;
 		village.buildRadius = 40;
 		village.treasury.deposit(treasury);
-		kingdom = new Kingdom(id);
-		kingdom.rulers.add(new PlayerRef(player.getUUID()));
-		kingdom.villageIds.add(id);
-		state.villages.add(village);
-		state.kingdoms.add(kingdom);
+		kingdom = TestKingdoms.ruled(civ.state(), village, new PlayerRef(player.getUUID()));
 		civ.roads().clear();
 		return village;
 	}
 
 	Village ruled(int id) {
 		village = new Village(id, "Test village " + id, new Pos(base.getX(), floorY + 1, base.getZ()), 1L);
-		village.status = Village.Status.RULED;
 		village.buildRadius = 40;
-		civ.state().villages.add(village);
+		kingdom = TestKingdoms.ruled(civ.state(), village);
 		civ.roads().clear();
 		return village;
 	}
@@ -111,8 +104,7 @@ final class Fixture {
 
 	void forget() {
 		if (village != null) {
-			civ.state().villages.remove(village);
-			civ.state().kingdoms.remove(kingdom);
+			TestKingdoms.remove(civ.state(), village);
 		}
 	}
 

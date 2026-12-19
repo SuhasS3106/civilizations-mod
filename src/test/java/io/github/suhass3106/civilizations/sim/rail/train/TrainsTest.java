@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import org.junit.jupiter.api.Test;
@@ -45,7 +46,7 @@ class TrainsTest {
 		a.rail.train(buy(a)).orElseThrow().orders.put("minecraft:oak_log", 20L);
 		a.villages.get(0).stockpile.add("minecraft:oak_log", 100);
 		CivWorldState b = a.copy();
-		Simulation simulation = new Simulation(CONFIG, SETTINGS);
+		Simulation simulation = new Simulation(CONFIG, SETTINGS, KingdomSettings.defaults());
 		simulation.advance(a, 24000);
 		for (long t = 100; t <= 24000; t += 100) {
 			simulation.advance(b, t);
@@ -122,8 +123,8 @@ class TrainsTest {
 		buy(a);
 		CivWorldState b = a.copy();
 		b.rail.trains.get(0).driverNotch = 0;
-		new Simulation(CONFIG, SETTINGS).advance(a, 2000);
-		new Simulation(CONFIG, SETTINGS).advance(b, 2000);
+		new Simulation(CONFIG, SETTINGS, KingdomSettings.defaults()).advance(a, 2000);
+		new Simulation(CONFIG, SETTINGS, KingdomSettings.defaults()).advance(b, 2000);
 		assertEquals(a.rail, b.rail);
 	}
 }

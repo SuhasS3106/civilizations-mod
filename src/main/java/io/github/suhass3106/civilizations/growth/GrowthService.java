@@ -47,7 +47,7 @@ public final class GrowthService {
 		CivServer civ = CivServer.get(server);
 		ServerLevel level = server.overworld();
 		List<Village> villages = civ.state().villages.stream()
-			.filter(v -> v.status == Village.Status.RULED && v.need != null && v.growthJobId == null)
+			.filter(v -> v.need != null && v.growthJobId == null)
 			.sorted(Comparator.comparingInt(v -> v.id))
 			.toList();
 		for (Village village : villages) {

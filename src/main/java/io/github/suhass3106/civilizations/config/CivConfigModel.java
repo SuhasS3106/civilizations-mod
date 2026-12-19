@@ -123,8 +123,12 @@ public class CivConfigModel {
 	@Nest
 	public Reputation reputation = new Reputation();
 
-	@RangeConstraint(min = 0, max = 512)
-	public int discoveryRadius = 64;
+	@RangeConstraint(min = 0, max = 100000)
+	public int activationDistance = 4000;
+	@RangeConstraint(min = 0, max = 1000)
+	public int bodyLimit = 80;
+	@RangeConstraint(min = 0, max = 365)
+	public int lostProfessionDays = 3;
 	@RangeConstraint(min = 1, max = 100000)
 	public int overlayMaxParticlesPerTick = 256;
 	@RangeConstraint(min = 1, max = 64)

@@ -9,9 +9,9 @@ import io.github.suhass3106.civilizations.sim.NameGenerator;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.reputation.Crowning;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
-import java.util.List;
 
 public final class DebugActions {
 	private DebugActions() {
@@ -26,12 +26,13 @@ public final class DebugActions {
 		Reputation.apply(village, player, amount, day);
 	}
 
-	public static Kingdom crown(CivWorldState state, Village village, PlayerRef player, List<Citizen> converted,
-			SimConfig config) {
+	public static void crown(CivWorldState state, Village village, PlayerRef player, SimConfig config) {
+		Kingdom kingdom = Kingdoms.of(state, village.id)
+			.orElseThrow(() -> new IllegalStateException(village.name + " has no kingdom"));
 		Integer previous = village.reputation.get(player);
 		village.reputation.put(player, Math.max(previous == null ? 0 : previous, config.reputationThreshold()));
 		try {
-			return Crowning.crown(state, village, player, converted, config);
+			Crowning.crown(state, kingdom, player, config);
 		} catch (IllegalStateException refused) {
 			if (previous == null) {
 				village.reputation.remove(player);

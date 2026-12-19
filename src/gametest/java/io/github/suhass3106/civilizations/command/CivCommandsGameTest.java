@@ -22,9 +22,9 @@ import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
-import io.github.suhass3106.civilizations.village.VillagerConversion;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.world.CivServer;
-import java.util.Comparator;
+import io.github.suhass3106.civilizations.world.TestKingdoms;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -35,12 +35,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
-import net.minecraft.world.entity.ai.village.poi.PoiManager;
-import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.npc.villager.Villager;
-import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.clock.WorldClocks;
 import net.minecraft.world.phys.Vec3;
@@ -68,14 +63,13 @@ public final class CivCommandsGameTest {
 	private static Village villageAtCentre(GameTestHelper context, int id) {
 		BlockPos centre = context.absolutePos(CENTRE);
 		Village village = new Village(id, "Test village " + id, new Pos(centre.getX(), centre.getY(), centre.getZ()), 7L);
-		civ(context).state().villages.add(village);
+		village.buildRadius = civ(context).config().initialBuildRadius();
+		TestKingdoms.npc(civ(context).state(), village);
 		return village;
 	}
 
 	private static Village ruledVillageWithBuilders(GameTestHelper context, int id) {
 		Village village = villageAtCentre(context, id);
-		village.status = Village.Status.RULED;
-		village.buildRadius = civ(context).config().initialBuildRadius();
 		for (int i = 0; i < 2; i++) {
 			Citizen builder = new Citizen(village.newId(), "Builder " + i, false, false);
 			builder.job = Job.BUILDER;
@@ -86,9 +80,7 @@ public final class CivCommandsGameTest {
 	}
 
 	private static void forget(GameTestHelper context, Village village) {
-		CivWorldState state = civ(context).state();
-		state.villages.remove(village);
-		state.kingdoms.removeIf(kingdom -> kingdom.villageIds.contains(village.id));
+		TestKingdoms.remove(civ(context).state(), village);
 	}
 
 	private static int run(GameTestHelper context, CommandSourceStack source, String command) throws CommandSyntaxException {
@@ -115,7 +107,7 @@ public final class CivCommandsGameTest {
 		Village village = villageAtCentre(context, FIRST_ID);
 		try {
 			run(context, gamemaster(player), "civ crown");
-			context.assertTrue(village.status == Village.Status.RULED, "the village is ruled");
+			context.assertTrue(Kingdoms.playerRules(civ(context).state(), village), "the village is ruled");
 			context.assertValueEqual(village.treasury.balance(), civ(context).config().coronationGrant(), "treasury after crowning");
 			context.assertTrue(
 				civ(context).state().kingdoms.stream().anyMatch(k -> k.rulers.contains(new PlayerRef(player.getUUID()))),
@@ -130,44 +122,15 @@ public final class CivCommandsGameTest {
 	}
 
 	@GameTest(setupTicks = 0)
-	public void crownDiscoversTheVillageFromItsBell(GameTestHelper context) {
-		context.setBlock(CENTRE, Blocks.BELL);
+	public void crownAtABellOutsideAllVillagesChangesNothing(GameTestHelper context) throws CommandSyntaxException {
 		ServerPlayer player = player(context);
-		context.startSequence()
-			.thenWaitUntil(() -> context.assertTrue(
-				context.getLevel().getPoiManager()
-					.findClosest(holder -> holder.is(PoiTypes.MEETING), context.absolutePos(CENTRE), 1, PoiManager.Occupancy.ANY)
-					.isPresent(),
-				"the bell point of interest exists"))
-			.thenExecute(() -> crownFromBell(context, player))
-			.thenSucceed();
-	}
-
-	private static void crownFromBell(GameTestHelper context, ServerPlayer player) {
-		BlockPos bell = context.absolutePos(CENTRE);
-		Pos centre = new Pos(bell.getX(), bell.getY(), bell.getZ());
-		try {
-			context.assertValueEqual(civ(context).state().villages.stream().filter(v -> v.centre.equals(centre)).count(), 0L,
-				"villages known before the command");
-			int result = runUnchecked(context, gamemaster(player), "civ crown");
-			context.assertValueEqual(result, 1, "crown result");
-			context.assertTrue(
-				civ(context).state().villages.stream()
-					.anyMatch(v -> v.centre.equals(centre) && v.status == Village.Status.RULED),
-				"the village at the bell is ruled");
-		} finally {
-			CivWorldState state = civ(context).state();
-			state.villages.removeIf(v -> v.centre.equals(centre));
-			state.kingdoms.removeIf(kingdom -> kingdom.rulers.contains(new PlayerRef(player.getUUID())));
-		}
-	}
-
-	private static int runUnchecked(GameTestHelper context, CommandSourceStack source, String command) {
-		try {
-			return run(context, source, command);
-		} catch (CommandSyntaxException failure) {
-			throw new IllegalStateException(failure);
-		}
+		BlockPos bell = context.absolutePos(CENTRE).offset(0, 0, 5000);
+		player.setPos(Vec3.atBottomCenterOf(bell));
+		context.getLevel().setBlockAndUpdate(bell, Blocks.BELL.defaultBlockState());
+		CivWorldState before = civ(context).state().copy();
+		context.assertValueEqual(run(context, gamemaster(player), "civ crown"), 0, "crown result");
+		context.assertValueEqual(civ(context).state(), before, "state after the refused command");
+		context.succeed();
 	}
 
 	@GameTest(setupTicks = 0)
@@ -318,7 +281,6 @@ public final class CivCommandsGameTest {
 	public void citizenReportDoesNotLoadChunks(GameTestHelper context) {
 		BlockPos far = context.absolutePos(new BlockPos(6000, 1, 6000));
 		Village village = new Village(FIRST_ID + 17, "Far village", new Pos(far.getX(), far.getY(), far.getZ()), 7L);
-		village.status = Village.Status.RULED;
 		civ(context).state().villages.add(village);
 		try {
 			Citizen citizen = new Citizen(village.newId(), "Far", false, false);
@@ -329,41 +291,6 @@ public final class CivCommandsGameTest {
 				"the chunk stays unloaded");
 		} finally {
 			forget(context, village);
-		}
-		context.succeed();
-	}
-
-	@GameTest(setupTicks = 0)
-	public void villagerRecordsFollowEntityIdAndProfession(GameTestHelper context) {
-		Village village = villageAtCentre(context, FIRST_ID + 6);
-		village.nextId = 5;
-		Villager adult = context.spawn(EntityTypes.VILLAGER, CENTRE);
-		Villager baby = context.spawn(EntityTypes.VILLAGER, CENTRE);
-		baby.setBaby(true);
-		Villager nitwit = context.spawn(EntityTypes.VILLAGER, CENTRE);
-		nitwit.setVillagerData(nitwit.getVillagerData()
-			.withProfession(context.getLevel().registryAccess(), VillagerProfession.NITWIT));
-		Villager farmer = context.spawn(EntityTypes.VILLAGER, CENTRE);
-		farmer.setVillagerData(farmer.getVillagerData()
-			.withProfession(context.getLevel().registryAccess(), VillagerProfession.FARMER));
-		try {
-			List<Citizen> records = VillagerConversion.prepare(context.getLevel(), village, civ(context).config(), 16).stream()
-				.map(VillagerConversion.Pending::record).toList();
-			context.assertValueEqual(records.size(), 4, "record count");
-			List<Villager> byId = List.of(adult, baby, nitwit, farmer).stream()
-				.sorted(Comparator.comparingInt(Villager::getId)).toList();
-			for (int i = 0; i < records.size(); i++) {
-				Villager villager = byId.get(i);
-				Citizen record = records.get(i);
-				context.assertValueEqual(record.id, 5 + i, "record id");
-				context.assertValueEqual(record.child, villager == baby, "child flag");
-				context.assertValueEqual(record.nitwit, villager == nitwit, "nitwit flag");
-				context.assertValueEqual(record.job, villager == farmer ? Job.TRADER : Job.IDLE, "record job");
-			}
-			context.assertValueEqual(village.nextId, 5, "village id counter is untouched");
-		} finally {
-			forget(context, village);
-			List.of(adult, baby, nitwit, farmer).forEach(Villager::discard);
 		}
 		context.succeed();
 	}
@@ -486,13 +413,14 @@ public final class CivCommandsGameTest {
 		Village second = null;
 		try {
 			run(context, gamemaster(player), "civ crown " + first.id);
-			context.assertTrue(first.status == Village.Status.RULED, "the first village is ruled");
+			context.assertTrue(Kingdoms.playerRules(civ(context).state(), first), "the first village is ruled");
 			player.setPos(player.getX() + 100, player.getY(), player.getZ());
 			BlockPos here = player.blockPosition();
 			second = new Village(FIRST_ID + 14, "Test village second", new Pos(here.getX(), here.getY(), here.getZ()), 7L);
-			civ(context).state().villages.add(second);
+			second.buildRadius = 20;
+			TestKingdoms.npc(civ(context).state(), second);
 			context.assertValueEqual(run(context, gamemaster(player), "civ crown"), 0, "result");
-			context.assertTrue(second.status == Village.Status.UNCLAIMED, "the second village is still unclaimed");
+			context.assertTrue(!Kingdoms.playerRules(civ(context).state(), second), "the second village has no player king");
 		} finally {
 			forget(context, first);
 			if (second != null) {
@@ -533,7 +461,7 @@ public final class CivCommandsGameTest {
 				thrown = true;
 			}
 			context.assertTrue(thrown, "the command is not available");
-			context.assertTrue(village.status == Village.Status.UNCLAIMED, "the village is still unclaimed");
+			context.assertTrue(!Kingdoms.playerRules(civ(context).state(), village), "the village has no player king");
 		} finally {
 			forget(context, village);
 		}

@@ -30,7 +30,7 @@ class RailCodecsTest {
 	}
 
 	private static CivWorldState parseEmpty() {
-		return StateCodecs.STATE.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"schemaVersion\":1}")).getOrThrow();
+		return StateCodecs.STATE.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"schemaVersion\":2}")).getOrThrow();
 	}
 
 	@Test
