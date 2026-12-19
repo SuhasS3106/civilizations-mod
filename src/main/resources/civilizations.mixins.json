@@ -5,9 +5,15 @@
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
 		"AbstractVillagerMixin",
+		"ChunkGeneratorMixin",
+		"ChunkMapMixin",
+		"ConfiguredFeatureMixin",
 		"IronGolemMixin",
+		"NoiseBasedChunkGeneratorMixin",
+		"NoiseChunkMixin",
 		"PlayerMixin",
 		"RaidMixin",
+		"RandomStateMixin",
 		"ServerPlayerMixin"
 	],
 	"injectors": {
