@@ -19,7 +19,7 @@ final class TakenGround {
 	private final int size;
 
 	TakenGround(SettlementPlan plan, TemplateShapes shapes) {
-		GroundPad pad = WorldPlan.pad(plan.site());
+		GroundPad pad = plan.site().pad();
 		minX = pad.centreX() - pad.halfX() - EDGE;
 		minZ = pad.centreZ() - pad.halfZ() - EDGE;
 		size = 2 * (pad.halfX() + EDGE) + 1;

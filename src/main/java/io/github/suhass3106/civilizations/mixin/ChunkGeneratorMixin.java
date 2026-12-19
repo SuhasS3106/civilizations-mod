@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import io.github.suhass3106.civilizations.worldgen.PlannedLevel;
+import io.github.suhass3106.civilizations.worldgen.RoadDecorator;
 import io.github.suhass3106.civilizations.worldgen.SettlementDecorator;
 import io.github.suhass3106.civilizations.worldgen.WorldPlan;
 import net.minecraft.core.RegistryAccess;
@@ -40,15 +41,18 @@ public abstract class ChunkGeneratorMixin {
 	}
 
 	@Inject(method = "applyBiomeDecoration", at = @At("HEAD"))
-	private void civilizations$placeSettlements(WorldGenLevel level, ChunkAccess chunk, StructureManager structures,
+	private void civilizations$placeThePlan(WorldGenLevel level, ChunkAccess chunk, StructureManager structures,
 			CallbackInfo callback) {
-		WorldPlan.of(level.getLevel()).ifPresent(world -> SettlementDecorator.decorate(level, chunk, world));
+		WorldPlan.of(level.getLevel()).ifPresent(world -> {
+			SettlementDecorator.decorate(level, chunk, world);
+			RoadDecorator.decorate(level, chunk, world);
+		});
 	}
 
 	@WrapOperation(method = "tryGenerateStructure", at = @At(value = "INVOKE",
 		target = "Lnet/minecraft/world/level/levelgen/structure/StructureStart;isValid()Z"))
 	private boolean civilizations$keepPadsWhole(StructureStart start, Operation<Boolean> valid,
 			@Local(argsOnly = true) RandomState state) {
-		return valid.call(start) && PlannedLevel.of(state).filter(planned -> planned.breaksPad(start)).isEmpty();
+		return valid.call(start) && PlannedLevel.of(state).filter(planned -> planned.breaksPlan(start)).isEmpty();
 	}
 }

@@ -45,7 +45,7 @@ Set a box when the task is committed and its tests pass. Put the commit after th
 **Plan 3: Settlement generation**
 - [x] 3.1 World plan in the generator (the commit that sets this box)
 - [x] 3.2 Place the blocks (the commit that sets this box)
-- [ ] 3.3 Roads between settlements
+- [x] 3.3 Roads between settlements (the commit that sets this box)
 - [ ] 3.4 Start position, commands and look
 
 **Plan 4: Living settlements**
@@ -199,6 +199,14 @@ Decisions that are different from the spec, or that the spec does not contain. T
 31. **The road scan follows a street under a roof** (`WorldRoads.addRoofedPaths`). If not, a gate cuts the station and the fields from the network, because the scan sees the top of the gate. It does not go into the footprint of a building.
 32. **`PlantPalette` also has the soil and the street block.** The soil goes below each plant, because the natural ground can have bare stone.
 33. **`generationTime` compares settlements with the dimension without a plan.** It no longer uses the test pads.
+34. **`RoadPlan` has two lists.** `line` is the centre line, in order. `columns` has each column of the road. A `RoadColumn` has a `Part` (`PATH`, `DECK`, `RAIL`, `PILLAR`) and the method `bridge()`.
+35. **A bridge is 5 blocks wide.** The fences are outside the 3 blocks of the road. If not, only 1 block is free to walk.
+36. **The height of a road is between two lines:** the lowest line above the ground and the highest line below the ground, with the same grade. Thus, a road cuts a hill and fills a valley by the same amount. If two settlements have a height difference that is too large for the length, there is no road.
+37. **Each exit has at most one road, and roads do not cross.** If the shortest connection is not possible, the planner tries the next one.
+38. **A road stays 80 blocks or more inside its cell.** Thus, a chunk reads the roads of one cell only, and one cell does not read its neighbours. Roads between kingdoms do not exist in this plan.
+39. **A road keeps 40 blocks of distance from the corners of a settlement,** because the track of a station goes 24 blocks out of a capital.
+40. **Features that are not plants stay 16 blocks away from a road.** A lake can be 16 blocks wide. Plants keep 2 blocks of distance, and trees keep 4.
+41. **`WorldSampler` has `roughY`.** It reads only the depth function of the generator, so it is approximate and very fast. The search for a route uses it. The line of the road uses `naturalY`. With `naturalY` in the search, the roads of one cell took approximately 2.7 seconds.
 
 ## Found during the work
 

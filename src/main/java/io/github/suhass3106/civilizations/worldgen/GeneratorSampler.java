@@ -10,11 +10,13 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 
 public final class GeneratorSampler implements WorldSampler {
+	private static final int DEPTH_SPAN = 64;
 	private static final int GRID = 16;
 	private static final int MAX_GRID_HEIGHTS = 65536;
 
@@ -53,6 +55,17 @@ public final class GeneratorSampler implements WorldSampler {
 		return (int) Math.round(Mth.lerp2(alongX, alongZ,
 			gridHeight(gridX, gridZ), gridHeight(gridX + 1, gridZ),
 			gridHeight(gridX, gridZ + 1), gridHeight(gridX + 1, gridZ + 1)));
+	}
+
+	@Override
+	public int roughY(int x, int z) {
+		double atZero = depth(x, 0, z);
+		double perBlock = (atZero - depth(x, DEPTH_SPAN, z)) / DEPTH_SPAN;
+		return perBlock > 0 ? (int) Math.round(atZero / perBlock) : seaLevel();
+	}
+
+	private double depth(int x, int y, int z) {
+		return state.router().depth().compute(new DensityFunction.SinglePointContext(x, y, z));
 	}
 
 	private Holder<Biome> surfaceBiome(int x, int z) {

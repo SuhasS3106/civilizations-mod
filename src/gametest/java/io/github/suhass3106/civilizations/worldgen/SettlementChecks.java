@@ -78,7 +78,7 @@ final class SettlementChecks {
 	}
 
 	private static List<ChunkPos> chunks(SettlementPlan plan) {
-		GroundPad pad = WorldPlan.pad(plan.site());
+		GroundPad pad = plan.site().pad();
 		return CheckContext.chunks(pad.centreX(), pad.centreZ(), pad.halfX());
 	}
 
@@ -86,7 +86,7 @@ final class SettlementChecks {
 		return WorldPlan.of(context.level()).orElseThrow(() -> new IllegalStateException("The overworld has no plan"));
 	}
 
-	private static SettlementSite site(CheckContext context, boolean capital, int x, int z) {
+	static SettlementSite site(CheckContext context, boolean capital, int x, int z) {
 		return plan(context).sites().nearest(x, z, SEARCH_CELLS, site -> site.capital() == capital)
 			.orElseThrow(() -> new IllegalStateException("No settlement near " + x + " " + z));
 	}
@@ -141,7 +141,7 @@ final class SettlementChecks {
 
 	private static void oneNetwork(ServerLevel level, WorldPlan world, SettlementPlan plan, Problems problems) {
 		Village village = new Village(1, "check", plan.bell(), 0);
-		village.buildRadius = WorldPlan.pad(plan.site()).halfX();
+		village.buildRadius = plan.site().pad().halfX();
 		Set<Pos> network = new WorldRoads(Set.copyOf(CivilizationsMod.CONFIG.pathBlocks())).network(level, village);
 		for (Plot plot : plan.plots()) {
 			Template template = world.shapes().get(plot.templateId(), plot.rotation());
@@ -173,6 +173,11 @@ final class SettlementChecks {
 		plan(context).settlement(village.key());
 		plan(context).settlement(capital.key());
 		context.note("two plans in " + (System.nanoTime() - planStart) / 1_000_000 + " ms");
+		for (SettlementSite site : List.of(village, capital)) {
+			long roadStart = System.nanoTime();
+			int roads = plan(context).roads(site.key().cellX(), site.key().cellZ()).size();
+			context.note(roads + " roads in " + (System.nanoTime() - roadStart) / 1_000_000 + " ms");
+		}
 		long natural = time(context.natural(), context, village, TIMED_RADIUS);
 		long settled = time(context.level(), context, village, TIMED_RADIUS);
 		settled += time(context.level(), context, capital, TIMED_RADIUS);

@@ -6,6 +6,9 @@ import com.google.common.util.concurrent.UncheckedExecutionException;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.construction.Templates;
 import io.github.suhass3106.civilizations.sim.world.GroundPad;
+import io.github.suhass3106.civilizations.sim.world.RoadPlan;
+import io.github.suhass3106.civilizations.sim.world.RoadPlan.RoadColumn;
+import io.github.suhass3106.civilizations.sim.world.RoadPlanner;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlan;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlanner;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
@@ -13,10 +16,13 @@ import io.github.suhass3106.civilizations.sim.world.SettlementSites;
 import io.github.suhass3106.civilizations.sim.world.SiteKey;
 import io.github.suhass3106.civilizations.sim.world.TemplateShapes;
 import io.github.suhass3106.civilizations.sim.world.WorldSampler;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -29,7 +35,16 @@ public final class WorldPlan implements GroundPlan {
 	private static final int MAX_SETTLEMENTS = 256;
 	private static final int CHUNK = 16;
 
+	private static final int CHUNK_BITS = 4;
+	private static final int MAX_ROAD_CELLS = 64;
+
 	private record Near(ChunkPos chunk, int reach) {
+	}
+
+	private record Cell(int x, int z) {
+	}
+
+	private record CellRoads(List<RoadPlan> plans, Map<ChunkPos, List<RoadColumn>> columns) {
 	}
 
 	private final WorldSampler sampler;
@@ -38,7 +53,7 @@ public final class WorldPlan implements GroundPlan {
 	private final Cache<Near, List<SettlementSite>> near = CacheBuilder.newBuilder().maximumSize(MAX_CHUNKS).build();
 	private final Cache<SiteKey, SettlementPlan> settlements =
 		CacheBuilder.newBuilder().maximumSize(MAX_SETTLEMENTS).build();
-
+	private final Cache<Cell, CellRoads> roads = CacheBuilder.newBuilder().maximumSize(MAX_ROAD_CELLS).build();
 	private final Cache<SiteKey, TakenGround> taken = CacheBuilder.newBuilder().maximumSize(MAX_SETTLEMENTS).build();
 
 	public WorldPlan(long seed, WorldSampler sampler, TemplateShapes shapes) {
@@ -72,7 +87,7 @@ public final class WorldPlan implements GroundPlan {
 
 	@Override
 	public List<GroundPad> padsNear(ChunkPos chunk, int reach) {
-		return sitesNear(chunk, reach).stream().map(WorldPlan::pad).toList();
+		return sitesNear(chunk, reach).stream().map(SettlementSite::pad).toList();
 	}
 
 	@Override
@@ -102,15 +117,51 @@ public final class WorldPlan implements GroundPlan {
 		return sitesNear(chunk, 0).stream().map(site -> settlement(site.key())).toList();
 	}
 
-	public static GroundPad pad(SettlementSite site) {
-		int half = site.capital() ? SettlementPlanner.HALF_CAPITAL : SettlementPlanner.HALF_VILLAGE;
-		return new GroundPad(site.x(), site.z(), half, half, site.surfaceY());
+	public List<RoadPlan> roads(int cellX, int cellZ) {
+		return cellRoads(cellX, cellZ).plans();
+	}
+
+	@Override
+	public List<RoadColumn> roadColumns(int minX, int minZ, int maxX, int maxZ) {
+		List<RoadColumn> found = new ArrayList<>();
+		for (int cellX = firstCell(minX); cellX <= lastCell(maxX); cellX++) {
+			for (int cellZ = firstCell(minZ); cellZ <= lastCell(maxZ); cellZ++) {
+				Map<ChunkPos, List<RoadColumn>> columns = cellRoads(cellX, cellZ).columns();
+				for (int x = minX >> CHUNK_BITS; x <= maxX >> CHUNK_BITS; x++) {
+					for (int z = minZ >> CHUNK_BITS; z <= maxZ >> CHUNK_BITS; z++) {
+						for (RoadColumn column : columns.getOrDefault(new ChunkPos(x, z), List.of())) {
+							if (column.x() >= minX && column.x() <= maxX && column.z() >= minZ && column.z() <= maxZ) {
+								found.add(column);
+							}
+						}
+					}
+				}
+			}
+		}
+		return found;
+	}
+
+	private static int firstCell(int min) {
+		return Math.floorDiv(min + RoadPlanner.FREE_BORDER, SettlementSites.CELL);
+	}
+
+	private static int lastCell(int max) {
+		return Math.floorDiv(max - RoadPlanner.FREE_BORDER, SettlementSites.CELL);
+	}
+
+	private CellRoads cellRoads(int cellX, int cellZ) {
+		return cached(roads, new Cell(cellX, cellZ), () -> {
+			List<RoadPlan> plans = RoadPlanner.plan(
+				sites.inCell(cellX, cellZ).stream().map(site -> settlement(site.key())).toList(), sampler);
+			return new CellRoads(plans, plans.stream().flatMap(plan -> plan.columns().stream())
+				.collect(Collectors.groupingBy(column -> new ChunkPos(column.x() >> CHUNK_BITS, column.z() >> CHUNK_BITS))));
+		});
 	}
 
 	private List<SettlementSite> sitesNear(ChunkPos chunk, int reach) {
 		return cached(near, new Near(chunk, reach), () -> sites
 			.near(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), 2 * (SettlementPlanner.HALF_CAPITAL + CHUNK) + reach)
-			.stream().filter(site -> GroundPlan.distance(pad(site), chunk) <= reach).toList());
+			.stream().filter(site -> GroundPlan.distance(site.pad(), chunk) <= reach).toList());
 	}
 
 	private static <K, V> V cached(Cache<K, V> cache, K key, Callable<V> loader) {

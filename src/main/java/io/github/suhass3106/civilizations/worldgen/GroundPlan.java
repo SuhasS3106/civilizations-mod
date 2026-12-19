@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.worldgen;
 
 import io.github.suhass3106.civilizations.sim.world.GroundPad;
+import io.github.suhass3106.civilizations.sim.world.RoadPlan.RoadColumn;
 import java.util.List;
 import net.minecraft.world.level.ChunkPos;
 
@@ -11,6 +12,15 @@ public interface GroundPlan {
 
 	default boolean hasRoomForPlant(int x, int z, int radius) {
 		return false;
+	}
+
+	default List<RoadColumn> roadColumns(int minX, int minZ, int maxX, int maxZ) {
+		return List.of();
+	}
+
+	default List<RoadColumn> roadColumns(ChunkPos chunk, int reach) {
+		return roadColumns(chunk.getMinBlockX() - reach, chunk.getMinBlockZ() - reach,
+			chunk.getMaxBlockX() + reach, chunk.getMaxBlockZ() + reach);
 	}
 
 	static GroundPlan of(List<GroundPad> pads) {

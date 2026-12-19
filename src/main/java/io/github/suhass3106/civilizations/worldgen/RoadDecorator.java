@@ -1,0 +1,73 @@
+package io.github.suhass3106.civilizations.worldgen;
+
+import io.github.suhass3106.civilizations.construction.BlockStrings;
+import io.github.suhass3106.civilizations.sim.world.RoadPlan.Part;
+import io.github.suhass3106.civilizations.sim.world.RoadPlan.RoadColumn;
+import java.util.Set;
+import java.util.stream.Collectors;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CrossCollisionBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+
+public final class RoadDecorator {
+	private static final int UPDATE = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+	private static final int CLEARANCE = 5;
+
+	private RoadDecorator() {
+	}
+
+	public static void decorate(WorldGenLevel level, ChunkAccess chunk, WorldPlan world) {
+		Set<BlockPos> rails = world.roadColumns(chunk.getPos(), 1).stream()
+			.filter(column -> column.part() == Part.RAIL).map(RoadDecorator::position).collect(Collectors.toSet());
+		for (RoadColumn column : world.roadColumns(chunk.getPos(), 0)) {
+			BlockPos pos = position(column);
+			level.setBlock(pos, surface(world, column), UPDATE);
+			clear(level, pos);
+			if (column.part() == Part.RAIL) {
+				level.setBlock(pos.above(), fence(pos, rails), UPDATE);
+			}
+			if (column.part() == Part.PILLAR) {
+				pillar(level, pos.below());
+			}
+		}
+	}
+
+	private static BlockPos position(RoadColumn column) {
+		return new BlockPos(column.x(), column.y(), column.z());
+	}
+
+	private static BlockState fence(BlockPos pos, Set<BlockPos> rails) {
+		return Blocks.OAK_FENCE.defaultBlockState()
+			.setValue(CrossCollisionBlock.NORTH, rails.contains(pos.north()))
+			.setValue(CrossCollisionBlock.EAST, rails.contains(pos.east()))
+			.setValue(CrossCollisionBlock.SOUTH, rails.contains(pos.south()))
+			.setValue(CrossCollisionBlock.WEST, rails.contains(pos.west()));
+	}
+
+	private static BlockState surface(WorldPlan world, RoadColumn column) {
+		if (column.bridge()) {
+			return Blocks.OAK_PLANKS.defaultBlockState();
+		}
+		return BlockStrings.parse(PlantPalette.of(world.sampler().biome(column.x(), column.z())).street()).orElseThrow();
+	}
+
+	private static void clear(WorldGenLevel level, BlockPos surface) {
+		for (int dy = 1; dy <= CLEARANCE; dy++) {
+			if (!level.getBlockState(surface.above(dy)).isAir()) {
+				level.setBlock(surface.above(dy), Blocks.AIR.defaultBlockState(), UPDATE);
+			}
+		}
+	}
+
+	private static void pillar(WorldGenLevel level, BlockPos top) {
+		BlockPos.MutableBlockPos pos = top.mutable();
+		while (pos.getY() > level.getMinY() && level.getBlockState(pos).canBeReplaced()) {
+			level.setBlock(pos, Blocks.OAK_LOG.defaultBlockState(), UPDATE);
+			pos.move(0, -1, 0);
+		}
+	}
+}

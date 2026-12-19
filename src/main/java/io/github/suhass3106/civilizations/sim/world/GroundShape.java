@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim.world;
 
+import io.github.suhass3106.civilizations.sim.world.RoadPlan.RoadColumn;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.IntBinaryOperator;
@@ -10,17 +11,24 @@ public final class GroundShape {
 	public static final int REACH = APRON + BLEND;
 	public static final int SOLID_DEPTH = 12;
 	public static final double STRENGTH = 4.0;
+	public static final int ROAD_SLOPE = 3;
 
 	private static final int APRON_SCALE = 64;
 
 	private final List<GroundPad> pads;
+	private final List<RoadColumn> paths;
 	private final IntBinaryOperator naturalY;
 
 	public record Column(double surfaceY, double weight) {
 	}
 
 	public GroundShape(List<GroundPad> pads, IntBinaryOperator naturalY) {
+		this(pads, List.of(), naturalY);
+	}
+
+	public GroundShape(List<GroundPad> pads, List<RoadColumn> roads, IntBinaryOperator naturalY) {
 		this.pads = List.copyOf(pads);
+		this.paths = roads.stream().filter(column -> !column.bridge()).toList();
 		this.naturalY = naturalY;
 	}
 
@@ -29,6 +37,29 @@ public final class GroundShape {
 	}
 
 	public Optional<Column> at(int x, int z) {
+		Optional<Column> padGround = padGround(x, z);
+		RoadColumn path = null;
+		double nearest = ROAD_SLOPE + 1;
+		for (RoadColumn column : paths) {
+			double distance = Math.hypot(column.x() - x, column.z() - z);
+			if (distance < nearest) {
+				nearest = distance;
+				path = column;
+			}
+		}
+		if (path == null) {
+			return padGround;
+		}
+		double share = SmoothNoise.smooth(nearest / (ROAD_SLOPE + 1));
+		if (share == 0) {
+			return Optional.of(new Column(path.y(), 1));
+		}
+		Column beside = padGround.orElseGet(() -> new Column(naturalY.applyAsInt(x, z), 0));
+		return Optional.of(new Column(path.y() + (beside.surfaceY() - path.y()) * share,
+			1 - (1 - beside.weight()) * share));
+	}
+
+	private Optional<Column> padGround(int x, int z) {
 		double naturalShare = 1;
 		double pull = 0;
 		double pulledY = 0;

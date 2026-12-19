@@ -9,6 +9,7 @@ final class FakeSampler implements WorldSampler {
 
 	private LandAt land = (x, z) -> Land.FARMLAND;
 	private IntBinaryOperator height = (x, z) -> 70;
+	private IntBinaryOperator rough = (x, z) -> height.applyAsInt(x, z);
 
 	FakeSampler land(LandAt value) {
 		land = value;
@@ -18,6 +19,16 @@ final class FakeSampler implements WorldSampler {
 	FakeSampler height(IntBinaryOperator value) {
 		height = value;
 		return this;
+	}
+
+	FakeSampler rough(IntBinaryOperator value) {
+		rough = value;
+		return this;
+	}
+
+	@Override
+	public int roughY(int x, int z) {
+		return rough.applyAsInt(x, z);
 	}
 
 	@Override

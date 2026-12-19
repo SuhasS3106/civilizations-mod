@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.worldgen;
 
 import io.github.suhass3106.civilizations.sim.world.GroundPad;
 import io.github.suhass3106.civilizations.sim.world.GroundShape;
+import io.github.suhass3106.civilizations.sim.world.RoadPlan.RoadColumn;
 import io.github.suhass3106.civilizations.sim.world.WorldSampler;
 import java.util.List;
 import java.util.Optional;
@@ -23,6 +24,8 @@ public final class PlannedLevel {
 		Feature.RANDOM_SELECTOR, Feature.WEIGHTED_RANDOM_SELECTOR, Feature.SIMPLE_RANDOM_SELECTOR,
 		Feature.RANDOM_BOOLEAN_SELECTOR, Feature.SEQUENCE);
 	private static final int CROWN_RADIUS = 4;
+	private static final int ROAD_MARGIN = 2;
+	private static final int LAKE_MARGIN = 16;
 	private static final int AQUIFER_REACH = 80;
 	private static final int FREE_MARGIN = 8;
 	private static final int FREE_DEPTH = 20;
@@ -51,11 +54,14 @@ public final class PlannedLevel {
 
 	public Optional<GroundShape> shape(ChunkPos chunk) {
 		List<GroundPad> pads = ground.padsNear(chunk, GroundShape.REACH + AQUIFER_REACH);
-		return pads.isEmpty() ? Optional.empty() : Optional.of(new GroundShape(pads, sampler::naturalY));
+		List<RoadColumn> roads = ground.roadColumns(chunk, AQUIFER_REACH);
+		return pads.isEmpty() && roads.isEmpty() ? Optional.empty()
+			: Optional.of(new GroundShape(pads, roads, sampler::naturalY));
 	}
 
-	public boolean touchesPad(ChunkPos chunk) {
-		return !ground.padsNear(chunk, 0).isEmpty();
+	public boolean touchesPlan(ChunkPos chunk) {
+		return !ground.padsNear(chunk, 0).isEmpty()
+			|| ground.roadColumns(chunk, GroundShape.ROAD_SLOPE).stream().anyMatch(column -> !column.bridge());
 	}
 
 	private boolean keepsFree(int x, int y, int z) {
@@ -65,16 +71,31 @@ public final class PlannedLevel {
 	}
 
 	public boolean refuses(Feature<?> feature, BlockPos origin) {
-		if (feature instanceof OreFeature || !keepsFree(origin.getX(), origin.getY(), origin.getZ())) {
+		if (feature instanceof OreFeature) {
 			return false;
 		}
-		return !PLANTS.contains(feature)
-			|| !ground.hasRoomForPlant(origin.getX(), origin.getZ(), feature == Feature.TREE ? CROWN_RADIUS : 0);
+		if (blocksRoad(feature, origin)) {
+			return true;
+		}
+		return keepsFree(origin.getX(), origin.getY(), origin.getZ()) && (!PLANTS.contains(feature)
+			|| !ground.hasRoomForPlant(origin.getX(), origin.getZ(), feature == Feature.TREE ? CROWN_RADIUS : 0));
 	}
 
-	public boolean breaksPad(StructureStart start) {
+	private boolean blocksRoad(Feature<?> feature, BlockPos origin) {
+		int margin = !PLANTS.contains(feature) ? LAKE_MARGIN : feature == Feature.TREE ? CROWN_RADIUS : ROAD_MARGIN;
+		return hasRoad(origin.getX() - margin, origin.getZ() - margin, origin.getX() + margin, origin.getZ() + margin,
+			origin.getY() + FREE_DEPTH);
+	}
+
+	private boolean hasRoad(int minX, int minZ, int maxX, int maxZ, int maxY) {
+		return ground.roadColumns(minX, minZ, maxX, maxZ).stream().anyMatch(column -> column.y() <= maxY);
+	}
+
+	public boolean breaksPlan(StructureStart start) {
 		List<GroundPad> pads = ground.padsNear(start.getChunkPos(), STRUCTURE_REACH);
-		return pads.stream().anyMatch(pad -> start.getPieces().stream()
+		return start.getPieces().stream().map(StructurePiece::getBoundingBox).anyMatch(box ->
+			hasRoad(box.minX(), box.minZ(), box.maxX(), box.maxZ(), box.maxY() + GroundShape.SOLID_DEPTH))
+			|| pads.stream().anyMatch(pad -> start.getPieces().stream()
 			.map(StructurePiece::getBoundingBox)
 			.anyMatch(box -> box.maxY() >= pad.surfaceY() - GroundShape.SOLID_DEPTH
 				&& box.intersects(pad.centreX() - pad.halfX(), pad.centreZ() - pad.halfZ(),

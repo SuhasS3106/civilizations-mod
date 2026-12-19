@@ -7,5 +7,7 @@ public interface WorldSampler {
 
 	int naturalY(int x, int z);
 
+	int roughY(int x, int z);
+
 	int seaLevel();
 }

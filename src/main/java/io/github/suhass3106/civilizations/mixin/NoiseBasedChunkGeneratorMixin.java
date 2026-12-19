@@ -44,7 +44,7 @@ public abstract class NoiseBasedChunkGeneratorMixin {
 	@Inject(method = "applyCarvers", at = @At("HEAD"), cancellable = true)
 	private void civilizations$keepCarversOffPads(WorldGenRegion region, long seed, RandomState state,
 			BiomeManager biomes, StructureManager structures, ChunkAccess chunk, CallbackInfo callback) {
-		if (PlannedLevel.of(state).filter(planned -> planned.touchesPad(chunk.getPos())).isPresent()) {
+		if (PlannedLevel.of(state).filter(planned -> planned.touchesPlan(chunk.getPos())).isPresent()) {
 			callback.cancel();
 		}
 	}

@@ -3,6 +3,8 @@ package io.github.suhass3106.civilizations.sim.world;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.suhass3106.civilizations.sim.world.RoadPlan.Part;
+import io.github.suhass3106.civilizations.sim.world.RoadPlan.RoadColumn;
 import java.util.List;
 import java.util.function.IntBinaryOperator;
 import java.util.stream.IntStream;
@@ -70,6 +72,34 @@ class GroundShapeTest {
 			IntStream.range(112, 260).filter(x -> shape.at(x, z).orElseThrow().surfaceY() >= 71).findFirst().orElseThrow());
 		var range = edge.summaryStatistics();
 		assertTrue(range.getMax() - range.getMin() >= 10, range.toString());
+	}
+
+	@Test
+	void roadHasANarrowSlope() {
+		GroundShape shape = new GroundShape(List.of(), List.of(new RoadColumn(0, 0, 80, Part.PATH)), (x, z) -> 100);
+		assertEquals(new GroundShape.Column(80, 1), shape.at(0, 0).orElseThrow());
+		double last = 80;
+		for (int x = 1; x <= GroundShape.ROAD_SLOPE; x++) {
+			GroundShape.Column column = shape.at(x, 0).orElseThrow();
+			assertTrue(column.surfaceY() > last && column.surfaceY() < 100 && column.weight() < 1, column.toString());
+			last = column.surfaceY();
+		}
+		assertTrue(shape.at(GroundShape.ROAD_SLOPE + 1, 0).isEmpty());
+	}
+
+	@Test
+	void bridgeDoesNotChangeTheGround() {
+		GroundShape shape = new GroundShape(List.of(), List.of(new RoadColumn(0, 0, 80, Part.DECK)), (x, z) -> 60);
+		assertTrue(shape.at(0, 0).isEmpty());
+	}
+
+	@Test
+	void roadNearAPadSlopesToTheGroundOfThePad() {
+		GroundShape pad = new GroundShape(List.of(PAD), (x, z) -> 100);
+		GroundShape both = new GroundShape(List.of(PAD), List.of(new RoadColumn(140, 0, 75, Part.PATH)), (x, z) -> 100);
+		assertEquals(75, both.at(140, 0).orElseThrow().surfaceY());
+		assertEquals(pad.at(150, 0), both.at(150, 0));
+		assertTrue(both.at(142, 0).orElseThrow().surfaceY() < pad.at(142, 0).orElseThrow().surfaceY());
 	}
 
 	@Test
