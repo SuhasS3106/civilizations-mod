@@ -102,6 +102,7 @@ public final class CivCommands {
 			.then(approval())
 			.then(growth())
 			.then(rail())
+			.then(WorldPlanCommands.world())
 			.then(debug()));
 	}
 

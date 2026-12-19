@@ -1,0 +1,74 @@
+package io.github.suhass3106.civilizations.command;
+
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import io.github.suhass3106.civilizations.sim.world.SettlementSite;
+import io.github.suhass3106.civilizations.sim.world.SettlementSites;
+import io.github.suhass3106.civilizations.worldgen.WorldPlan;
+import java.util.Locale;
+import java.util.Optional;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.server.level.ServerLevel;
+
+public final class WorldPlanCommands {
+	private static final int BESIDE_THE_BELL = 2;
+
+	private WorldPlanCommands() {
+	}
+
+	static LiteralArgumentBuilder<CommandSourceStack> world() {
+		return Commands.literal("world")
+			.then(Commands.literal("here").executes(context -> answer(context.getSource(),
+				here(context.getSource().getLevel(), BlockPos.containing(context.getSource().getPosition())))))
+			.then(Commands.literal("locate")
+				.then(locate("capital", true))
+				.then(locate("village", false)));
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> locate(String name, boolean capital) {
+		return Commands.literal(name).executes(context -> answer(context.getSource(),
+			locate(context.getSource().getLevel(), BlockPos.containing(context.getSource().getPosition()), capital)));
+	}
+
+	public static Optional<Component> here(ServerLevel level, BlockPos from) {
+		return WorldPlan.of(level).map(world -> Component.translatable("civilizations.command.world_here",
+			Math.floorDiv(from.getX(), SettlementSites.CELL), Math.floorDiv(from.getZ(), SettlementSites.CELL),
+			world.sampler().land(from.getX(), from.getZ()).name().toLowerCase(Locale.ROOT),
+			world.sites().nearest(from.getX(), from.getZ(), WorldPlan.SEARCH_CELLS, site -> true)
+				.map(site -> describe(site, from))
+				.orElseGet(() -> Component.translatable("civilizations.command.world_nothing_near"))));
+	}
+
+	public static Optional<Component> locate(ServerLevel level, BlockPos from, boolean capital) {
+		return WorldPlan.of(level).flatMap(world -> world.sites()
+			.nearest(from.getX(), from.getZ(), WorldPlan.SEARCH_CELLS, site -> site.capital() == capital))
+			.map(site -> describe(site, from));
+	}
+
+	private static Component describe(SettlementSite site, BlockPos from) {
+		int x = site.x() + BESIDE_THE_BELL;
+		int y = site.surfaceY() + 1;
+		Component link = ComponentUtils.wrapInSquareBrackets(Component.translatable("chat.coordinates", x, y, site.z()))
+			.withStyle(style -> style.withColor(ChatFormatting.GREEN)
+				.withClickEvent(new ClickEvent.SuggestCommand("/tp @s " + x + " " + y + " " + site.z()))
+				.withHoverEvent(new HoverEvent.ShowText(Component.translatable("chat.coordinates.tooltip"))));
+		return Component.translatable(site.capital()
+			? "civilizations.command.world_capital" : "civilizations.command.world_village", link,
+			Math.round(Math.hypot(site.x() - from.getX(), site.z() - from.getZ())));
+	}
+
+	private static int answer(CommandSourceStack source, Optional<Component> found) {
+		if (found.isEmpty()) {
+			source.sendFailure(Component.translatable("civilizations.command.world_nothing_near"));
+			return 0;
+		}
+		source.sendSuccess(found::get, false);
+		return 1;
+	}
+}

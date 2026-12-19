@@ -17,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.world.SiteKey;
 import io.github.suhass3106.civilizations.sim.world.TemplateShapes;
 import io.github.suhass3106.civilizations.sim.world.WorldSampler;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -30,6 +31,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public final class WorldPlan implements GroundPlan {
+	public static final int SEARCH_CELLS = 6;
+
+	private static final int START_DISTANCE = 27;
 	private static final Logger LOGGER = LoggerFactory.getLogger(WorldPlan.class);
 	private static final int MAX_CHUNKS = 16384;
 	private static final int MAX_SETTLEMENTS = 256;
@@ -60,6 +64,13 @@ public final class WorldPlan implements GroundPlan {
 		this.sampler = sampler;
 		this.shapes = shapes;
 		this.sites = new SettlementSites(seed, sampler);
+	}
+
+	public Optional<BlockPos> startNear(BlockPos natural) {
+		return sites.nearest(natural.getX(), natural.getZ(), SEARCH_CELLS, site -> !site.capital())
+			.flatMap(site -> settlement(site.key()).exits().stream()
+				.map(exit -> new BlockPos(exit.x() + exit.dx() * START_DISTANCE, 0, exit.z() + exit.dz() * START_DISTANCE))
+				.min(Comparator.comparingDouble(natural::distSqr)));
 	}
 
 	public static GroundPlan create(ServerLevel level, WorldSampler sampler) {

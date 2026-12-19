@@ -26,6 +26,7 @@ public final class WorldgenCheck implements ModInitializer {
 			PadChecks.register();
 			SettlementChecks.register();
 			RoadChecks.register();
+			StartChecks.register();
 			ServerLifecycleEvents.SERVER_STARTED.register(WorldgenCheck::run);
 		}
 	}

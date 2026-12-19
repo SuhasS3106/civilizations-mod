@@ -26,16 +26,33 @@ A filter that matches no test makes the run fail with "found no tests".
 The game test world is flat, so a game test cannot check terrain. `runWorldgenCheck` starts a dedicated server with a normal world in `build/run/worldgenCheck/<seed>`. It deletes the old world first. The checks find their own sites, generate the chunks, and write `build/worldgen-check/<seed>.txt`. The Gradle task fails if a line starts with `FAIL`.
 
 - The default seed is 1. Use the seeds 1, 2 and 3 for a change to the terrain.
-- `-PworldgenCheckFilter=<regex>` selects checks by name. The regex must match the full name.
-- Runs with different seeds can run at the same time. Compile first with `./gradlew.bat gametestClasses`.
+- `-PworldgenCheckFilter=<regex>` selects checks by name. The regex must match the full name. Do not use `|` in it: `gradlew.bat` reads it as a pipe. Use character classes, for example `[sn][eto][tNFrV].*` for the settlement checks.
+- Runs with different seeds can run at the same time. Compile first with `./gradlew.bat gametestClasses testClasses bakeStandIns`. Do not run more than four at the same time.
 - Run `generationTime` alone. Other work on the computer changes its result.
-- The data pack in `src/gametest/worldgen-check-datapack` adds the dimension `civilizations-gametest:natural`. It has the same seed as the overworld and no pads. `generationTime` generates the same chunks in the two dimensions.
+- The data pack in `src/gametest/worldgen-check-datapack` adds two dimensions with the same seed as the overworld. `civilizations-gametest:natural` has no plan. `generationTime` generates the same chunks in it and in the overworld. `civilizations-gametest:pads` has only the test pads of `PadSites`.
+- The author did not make all structures yet. The task `bakeStandIns` makes simple boxes for the missing ones, with the sizes in `docs/template-dimensions.md`. Only `runWorldgenCheck` uses them.
 - To add a check, call `WorldgenCheck.register` with a name and a function.
 
 | Run | Time |
 |---|---|
-| One seed, without `generationTime`: `"-PworldgenCheckFilter=(?!generationTime).*"` | approximately 40 seconds |
-| One seed, only `generationTime` | approximately 60 seconds |
+| Three seeds at the same time, without `generationTime`: `"-PworldgenCheckFilter=(?!generationTime).*"` | approximately 2 minutes |
+| Three seeds at the same time, only `roadIsWalkable` | approximately 60 seconds |
+| One seed, only `generationTime` | approximately 80 seconds |
+
+Result of `spawnIsNearAVillage` on 2026-12-19. The time is the start of the server with a new world, with four servers at the same time.
+
+| Seed | Distance from the village centre | All starts |
+|---|---|---|
+| 1 | 122 blocks | 13 to 29 seconds |
+| 2 | 109 blocks | |
+| 3 | 121 blocks | |
+| 4 | 121 blocks | |
+| 5 | 102 blocks | |
+| 6 | 113 blocks | |
+| 7 | 109 blocks | |
+| 8 | 100 blocks | |
+| 9 | 93 blocks | |
+| 10 | 112 blocks | |
 
 ## Rule
 

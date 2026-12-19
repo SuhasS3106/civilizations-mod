@@ -325,7 +325,24 @@ Commit: see `git log` for `fix(rail): a docked train has its coaches on the plat
 
 Commit: see `git log` for `feat(worldgen): flat pads with slopes`. Pictures: `docs/design/flat-pad-*.png`.
 
-Pads appear only with a test property until plan 3. In PowerShell, set `$env:JAVA_TOOL_OPTIONS = '-Dcivilizations.testPads=-384,-1344,40,40,68;-1664,-736,40,40,87;544,1024,40,40,65'`, then run `./gradlew.bat runClient`. Remove the variable after the test. Make a new normal world with the seed `1`.
+The property `civilizations.testPads` does not exist any more. Each settlement of a new world is on a pad. See "Settlements in a new world".
 
-- [ ] Go to `-384 70 -1344` (hills), `-1664 89 -736` (mountain) and `544 67 1024` (river). Expected: the ground is flat, with grass and no water. The slopes around it look natural.
-- [ ] Plant a sapling on a pad and use bone meal. Expected: a tree grows.
+- [ ] Plant a sapling in a settlement and use bone meal. Expected: a tree grows.
+
+## Settlements in a new world
+
+Commits: see `git log` for `feat(worldgen)`.
+
+**A world gets settlements only when these four structures exist:** large field, wall, wall corner and gate (`docs/template-dimensions.md`). If one is missing, the log has "This world gets no settlements". Make a new normal world. An old world does not change in the chunks that exist.
+
+Do these checks on the seeds 1 to 10. Use `/civ world locate capital`, `/civ world locate village` and click the green coordinates.
+
+- [ ] Make a new world. Expected: you start 90 to 140 blocks from a village, on dry ground, and you can see the village.
+- [ ] Look at one capital. Expected: the wall is closed, each main street goes through a gate, and no building is in a street or in the wall.
+- [ ] Look at one village. Expected: each building has a street at its entrance. Trees, bushes and flowers are in the free areas. No natural tree is in a building.
+- [ ] Look at the slopes around the two settlements. Expected: they look natural, with no straight edge.
+- [ ] Follow one road from a village to the next settlement. Expected: you can walk all of it without a jump of 2 blocks. Write down where the sides of a cut or a fill look too steep. The slope beside a road is only 3 blocks wide.
+- [ ] Look at one bridge. Expected: oak planks, fences at the two sides and log pillars. A boat can go below it only if the bridge is high.
+- [ ] Find a settlement in a desert and one in snow. Expected: the street, the plants and the road fit the land.
+- [ ] Use `/civ world here`. Expected: the cell, the land type and the nearest settlement.
+- [ ] Fly fast to a new area. Expected: no long pause. One new area of 1536 blocks needs approximately 1 second for its plan.

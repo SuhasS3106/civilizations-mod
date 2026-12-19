@@ -123,7 +123,7 @@ Rules:
 
 - Road: one load for each day, with at most `max(16, 128 - length / 20)` units. The time is `length / 0.1` ticks. The path is stored. A changed block on the path in a loaded chunk sets `BROKEN` and starts a new search. Unloaded chunks count as they were.
 - The search uses path blocks, planned roads of plan 3 and bridge planks. It steps at most 1 block up or down. Its limit is 60,000 blocks.
-- There is no automatic road. The player places path blocks, or uses the new order "Build road" for a link with `NO_ROUTE`. The order costs 1 coin for 2 blocks, uses `RoadPlanner` (plan 3), and makes backlog items for the builders of the parent.
+- There is no automatic road. The player places path blocks, or uses the new order "Build road" for a link with `NO_ROUTE`. The order costs 1 coin for 2 blocks, uses `RoadPlanner` (plan 3; its signature is `RoadPlanner.plan(List<SettlementPlan>, WorldSampler)`, so this task must add a method for two points), and makes backlog items for the builders of the parent.
 - Rail: a station at each end and a line between them. If a train runs, the link is `WORKING`. `TrainCargo.load` takes all goods of an `OUTPOST` without an order. Food goes the other way with the current reserve rule.
 - If both links work, rail has priority. The road takes the rest.
 - A shipment that finds a full stockpile waits at the parent and comes in later. A camp sends nothing while a shipment waits.

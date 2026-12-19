@@ -6,15 +6,15 @@ This file is the one shared place for the progress of all seven plans. Read it b
 
 ## Status
 
-**Now:** plan 1 is complete. The code of plan 2 is complete on the branch `factions-02-settlement-layout`. The author must look at `docs/design/settlement-layouts.md`. The author also makes four structures: large field, wall, wall corner and gate (`docs/template-dimensions.md`).
+**Now:** plan 1 is complete. The code of plans 2 and 3 is complete on the branch `factions-03-settlement-generation`. The author must make four structures: large field, wall, wall corner and gate (`docs/template-dimensions.md`). Without them, a real world gets no settlements. After that, the author must do the checks in `docs/to-be-tested.md`, section "Settlements in a new world".
 
-**Next:** plan 3, Task 1. Its checks in a real world need the four structures.
+**Next:** plan 4, Task 1. Its checks in a real world need the four structures. The automatic checks use stand-ins.
 
 | # | Plan | Spec step | Gives | Needs | Tasks | Status |
 |---|---|---|---|---|---|---|
 | 1 | [Flat ground](2026-12-19-factions-01-flat-ground.md) | 1a | Flat pads with slopes in real terrain, with measured cost | none | 5 / 5 | Done |
 | 2 | [Settlement layout](2026-12-19-factions-02-settlement-layout.md) | 1a | Sites and layouts from the seed, new templates | none | 3 / 3 | In review |
-| 3 | [Settlement generation](2026-12-19-factions-03-settlement-generation.md) | 1a | Capitals, villages and roads in the world | 1, 2 | 0 / 4 | Not started |
+| 3 | [Settlement generation](2026-12-19-factions-03-settlement-generation.md) | 1a | Capitals, villages and roads in the world | 1, 2 | 4 / 4 | In review |
 | 4 | [Living settlements](2026-12-19-factions-04-living-settlements.md) | 1a | Citizens from the start, traders, building staff | 3 | 0 / 5 | Not started |
 | 5 | [Kingdoms and territory](2026-12-19-factions-05-kingdoms-territory.md) | 1b | Borders, reputation, guards, raids, crown, map | 4 | 0 / 6 | Not started |
 | 6 | [Resources and logistics](2026-12-19-factions-06-resources-logistics.md) | 1c | Outposts, camps, links, refinery, services, station towns | 5 | 0 / 8 | Not started |
@@ -46,7 +46,7 @@ Set a box when the task is committed and its tests pass. Put the commit after th
 - [x] 3.1 World plan in the generator (the commit that sets this box)
 - [x] 3.2 Place the blocks (the commit that sets this box)
 - [x] 3.3 Roads between settlements (the commit that sets this box)
-- [ ] 3.4 Start position, commands and look
+- [x] 3.4 Start position, commands and look (the commit that sets this box). The author must still look at the result.
 
 **Plan 4: Living settlements**
 - [ ] 4.1 Every village has a kingdom
@@ -207,6 +207,9 @@ Decisions that are different from the spec, or that the spec does not contain. T
 39. **A road keeps 40 blocks of distance from the corners of a settlement,** because the track of a station goes 24 blocks out of a capital.
 40. **Features that are not plants stay 16 blocks away from a road.** A lake can be 16 blocks wide. Plants keep 2 blocks of distance, and trees keep 4.
 41. **`WorldSampler` has `roughY`.** It reads only the depth function of the generator, so it is approximate and very fast. The search for a route uses it. The line of the road uses `naturalY`. With `naturalY` in the search, the roads of one cell took approximately 2.7 seconds.
+42. **The player starts 27 blocks outside a village,** at the exit that is nearest to the natural start of Minecraft. Minecraft then searches for a dry block from there and places the bonus chest.
+43. **The search for a settlement stops after 6 cells.** This applies to the start position and to `/civ world`. If there is no settlement, the start position does not change.
+44. **`/civ world locate` gives the position beside the bell.** A click on it puts a teleport command in the chat box.
 
 ## Found during the work
 
@@ -214,6 +217,8 @@ Write new facts here: names in Minecraft 26.2, test problems, measured times.
 
 - Generation time with pads: 14, 2 and 1 percent more for each chunk (seeds 1, 2 and 3). The limit is 25 percent. The largest cost is `getBaseHeight`, so do not call it more frequently than one time for each 16 blocks.
 - Generation time with settlements (one village and one capital, seed 1): 7 percent more.
+- Generation time with settlements and roads (seed 1): 2 percent more for each chunk. The roads of one cell take approximately 0.5 seconds more, one time.
+- The full `runGameTest` is slow when drive E: (a hard disk) is slow. It writes its world to `build/run/gameTest`. If tests fail after a long stall, first measure the disk, then run the failed tests alone.
 - On Windows, `gradlew.bat` reads `|` in `-PworldgenCheckFilter` as a pipe. Use character classes, for example `[sn][eto].*`.
 - The vanilla feature step runs on one thread. Thus, one test seed generates approximately 30 chunks in one second.
 - A grove has powder snow on its surface. Do not put a settlement there. It is not in the farmland list of plan 3.

@@ -9,6 +9,7 @@
 		"ChunkMapMixin",
 		"ConfiguredFeatureMixin",
 		"IronGolemMixin",
+		"MinecraftServerMixin",
 		"NoiseBasedChunkGeneratorMixin",
 		"NoiseChunkMixin",
 		"PlayerMixin",

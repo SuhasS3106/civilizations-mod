@@ -167,6 +167,15 @@ Status on 2026-12-19, branch `factions-02-settlement-layout`.
 - **A station upgrade needs new streets.** A higher station level grows away from the capital. It covers the street in front of it, and it goes out of the 112 blocks. The player must build a new street and have sufficient build radius.
 - **One throat of a station goes out of the area.** With the level 5 station, the outer junction is approximately 24 blocks outside the 112 blocks. Nothing is there in the plan. The roads of plan 3 must not cross it.
 
+## Settlement generation
+
+Status on 2026-12-19, branch `factions-03-settlement-generation`.
+
+- **The plan has no version.** A change to the plan code or to a template moves settlements in an old world (ADR 0040). Add a version number to the world before the first release.
+- **`/civ world locate` can stop the server for some seconds.** It calculates each new cell on the server thread, and one cell takes approximately 0.5 seconds. In a large ocean it can read up to 169 cells. Move the search to a worker thread if players get this command.
+- **Railways and roads do not know each other.** A railway of a player can cross a planned road at each height. The route planner of the railway sees the ground of the road, but not a bridge.
+- **The slopes beside a road are steep.** The slope is 3 blocks wide, as the plan says. In a deep cut it looks like a wall. Examine this after the author looks at the roads (`docs/to-be-tested.md`).
+
 ## Arch detours are longer than the climb needs
 
 Status on 2026-12-17, branch `rail-arch-detours`.
