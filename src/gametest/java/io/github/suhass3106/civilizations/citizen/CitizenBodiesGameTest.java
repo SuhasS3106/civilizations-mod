@@ -136,7 +136,7 @@ public final class CitizenBodiesGameTest {
 			Pos origin = new Pos(head.getX() - 1, head.getY(), head.getZ() - 1);
 			Set<Pos> footprint = Set.of(new Pos(head.getX(), head.getY(), head.getZ()),
 				new Pos(foot.getX(), foot.getY(), foot.getZ()));
-			village.buildings.add(new Building(village.newId(), Building.HOUSE, 1, origin, 0, footprint, false, 1, 0));
+			village.buildings.add(new Building(village.newId(), Building.HOUSE, 1, origin, 0, footprint, 1, 0));
 			citizen.homeBuildingId = village.buildings.get(village.buildings.size() - 1).id();
 		});
 		context.runAfterDelay(100, () -> context.succeedWhen(() -> {

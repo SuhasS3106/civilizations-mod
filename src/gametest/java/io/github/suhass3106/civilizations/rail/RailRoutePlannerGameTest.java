@@ -45,7 +45,7 @@ public final class RailRoutePlannerGameTest {
 	private static Village village(GameTestHelper h, int id, int x) {
 		Village village = new Village(id, "Planner " + id, new Pos(x, 64, Z), 1L);
 		village.treasury.deposit(COINS);
-		village.buildings.add(new Building(1, StationPorts.STATION, 1, village.centre, 0, Set.of(), false, 0, 0));
+		village.buildings.add(new Building(1, StationPorts.STATION, 1, village.centre, 0, Set.of(), 0, 0));
 		civ(h).state().villages.add(village);
 		return village;
 	}

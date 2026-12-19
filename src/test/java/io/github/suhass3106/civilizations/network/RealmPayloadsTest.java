@@ -46,10 +46,10 @@ class RealmPayloadsTest {
 		v.buildRadius = 40;
 		v.treasury.deposit(200);
 		Building house = new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0,
-			Set.of(new Pos(5, 64, 5), new Pos(6, 64, 6)), false, 4, 0);
+			Set.of(new Pos(5, 64, 5), new Pos(6, 64, 6)), 4, 0);
 		v.buildings.add(house);
 		v.buildings.add(new Building(v.newId(), Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0,
-			Set.of(new Pos(0, 64, 0)), false, 0, 0));
+			Set.of(new Pos(0, 64, 0)), 0, 0));
 		Citizen citizen = new Citizen(v.newId(), "Ada", false, false);
 		citizen.job = Job.BUILDER;
 		v.citizens.add(citizen);

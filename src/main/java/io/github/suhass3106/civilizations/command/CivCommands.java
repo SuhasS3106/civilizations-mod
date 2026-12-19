@@ -426,7 +426,7 @@ public final class CivCommands {
 	private static Component listBuildings(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
 		List<String> lines = new ArrayList<>();
 		for (Building b : village.buildings) {
-			lines.add("#" + b.id() + " " + b.definitionId() + " L" + b.level() + (b.legacy() ? " legacy" : ""));
+			lines.add("#" + b.id() + " " + b.definitionId() + " L" + b.level());
 		}
 		for (ConstructionJob job : village.constructionQueue) {
 			lines.add("job " + job.id + " " + job.type + " " + job.nextIndex() + "/" + job.items().size());

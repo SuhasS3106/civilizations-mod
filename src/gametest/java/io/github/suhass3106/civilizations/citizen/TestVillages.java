@@ -62,7 +62,7 @@ final class TestVillages {
 		village.food = 1_000_000_000L;
 		village.taxRate = 0;
 		village.jobTargets.put(Job.BUILDER, 100);
-		village.buildings.add(new Building(village.newId(), Building.HOUSE, 1, centre, 0, Set.of(), false, 1000, 0));
+		village.buildings.add(new Building(village.newId(), Building.HOUSE, 1, centre, 0, Set.of(), 1000, 0));
 		TestKingdoms.npc(CivServer.get(server).state(), village);
 		return village;
 	}

@@ -113,13 +113,11 @@ public final class RealmViews {
 			: definition.level(building.level() + 1);
 		Optional<ViewPart.NextLevel> next = nextLevel.map(level ->
 			new ViewPart.NextLevel(cost(level), requirements(village, level), affordable(village, level)));
-		boolean upgradable = !building.legacy()
-			&& !busy
+		boolean upgradable = !busy
 			&& nextLevel.isPresent()
 			&& PlacementValidator.requirementsMet(village, nextLevel.get())
 			&& affordable(village, nextLevel.get());
-		return new ViewPart.BuildingRow(building.id(), building.definitionId(), building.level(), building.legacy(),
-			busy, next, upgradable);
+		return new ViewPart.BuildingRow(building.id(), building.definitionId(), building.level(), busy, next, upgradable);
 	}
 
 	private static long cost(LevelDefinition level) {

@@ -34,7 +34,7 @@ public final class Hints {
 	}
 
 	private static boolean hasOwn(Village village, String definitionId) {
-		return village.buildings.stream().anyMatch(b -> !b.legacy() && b.definitionId().equals(definitionId));
+		return village.buildings.stream().anyMatch(b -> b.definitionId().equals(definitionId));
 	}
 
 	private static Optional<String> pick(Set<String> seen, String id, boolean rule) {

@@ -369,7 +369,7 @@ public final class BuilderDispatchGameTest {
 		}
 		BlockPos origin = fixture.at(HOUSE_MIN, 0, HOUSE_MIN);
 		village.buildings.add(new Building(village.newId(), "civilizations:house", 1,
-			new Pos(origin.getX(), origin.getY(), origin.getZ()), 0, footprint, false, 1, 0));
+			new Pos(origin.getX(), origin.getY(), origin.getZ()), 0, footprint, 1, 0));
 	}
 
 	@GameTest(setupTicks = 0, maxTicks = 400)

@@ -52,8 +52,8 @@ public sealed interface ViewPart {
 	record NextLevel(long cost, List<RequirementRow> requirements, boolean affordable) {
 	}
 
-	record BuildingRow(int id, String definitionId, int level, boolean legacy, boolean busy,
-			Optional<NextLevel> next, boolean upgradable) {
+	record BuildingRow(int id, String definitionId, int level, boolean busy, Optional<NextLevel> next,
+			boolean upgradable) {
 	}
 
 	record GrowthRow(boolean on, Optional<Need> need, Optional<Integer> jobId, long reserve) {

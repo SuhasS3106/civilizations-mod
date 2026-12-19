@@ -39,7 +39,7 @@ class JobCompletionTest {
 
 	@Test
 	void finishedBuildIsRegisteredWithEffects() {
-		Building hall = new Building(5, Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0);
+		Building hall = new Building(5, Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
 		ConstructionJob job = new ConstructionJob(1, ConstructionJob.Type.BUILD, hall, new Effects(0, 0, 0, 80, true, 0), items(3));
 		CivWorldState s = world(job);
 		new Simulation(SimConfig.defaults()).advance(s, 20 * 20);
@@ -52,8 +52,8 @@ class JobCompletionTest {
 
 	@Test
 	void upgradeKeepsOldLevelUntilDone() {
-		Building level1 = new Building(5, Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0);
-		Building level2 = new Building(5, Building.TOWN_HALL, 2, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0);
+		Building level1 = new Building(5, Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
+		Building level2 = new Building(5, Building.TOWN_HALL, 2, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
 		ConstructionJob job = new ConstructionJob(1, ConstructionJob.Type.UPGRADE, level2, new Effects(0, 0, 0, 64, false, 0), items(500));
 		CivWorldState s = world(job);
 		Village v = s.villages.get(0);
@@ -69,7 +69,7 @@ class JobCompletionTest {
 
 	@Test
 	void demolitionRemovesTheBuilding() {
-		Building house = new Building(5, Building.HOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), false, 2, 0);
+		Building house = new Building(5, Building.HOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), 2, 0);
 		ConstructionJob job = new ConstructionJob(1, ConstructionJob.Type.DEMOLISH, house, Effects.NONE, items(2));
 		CivWorldState s = world(job);
 		s.villages.get(0).buildings.add(house);
@@ -79,7 +79,7 @@ class JobCompletionTest {
 
 	@Test
 	void finishedJobItemsWaitInBacklog() {
-		Building hall = new Building(5, Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0);
+		Building hall = new Building(5, Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
 		List<WorkItem> work = items(3);
 		CivWorldState s = world(new ConstructionJob(1, ConstructionJob.Type.BUILD, hall, Effects.NONE, work));
 		new Simulation(SimConfig.defaults()).advance(s, 20 * 20);
@@ -89,7 +89,7 @@ class JobCompletionTest {
 	@Test
 	void rebuildingStorehouseDoesNotStackCapacity() {
 		Simulation sim = new Simulation(SimConfig.defaults());
-		Building store = new Building(5, Building.STOREHOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0);
+		Building store = new Building(5, Building.STOREHOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
 		Effects storage = new Effects(0, 0, 0, 0, false, 512);
 		CivWorldState s = world(new ConstructionJob(1, ConstructionJob.Type.BUILD, store, storage, items(1)));
 		Village v = s.villages.get(0);
@@ -105,8 +105,8 @@ class JobCompletionTest {
 	@Test
 	void upgradeReplacesStorageInsteadOfAdding() {
 		Simulation sim = new Simulation(SimConfig.defaults());
-		Building level1 = new Building(5, Building.STOREHOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0);
-		Building level2 = new Building(5, Building.STOREHOUSE, 2, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0);
+		Building level1 = new Building(5, Building.STOREHOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
+		Building level2 = new Building(5, Building.STOREHOUSE, 2, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
 		CivWorldState s = world(new ConstructionJob(1, ConstructionJob.Type.BUILD, level1, new Effects(0, 0, 0, 0, false, 512), items(1)));
 		Village v = s.villages.get(0);
 		sim.advance(s, 100);
@@ -118,7 +118,7 @@ class JobCompletionTest {
 	@Test
 	void capacityDropTrimsStock() {
 		Simulation sim = new Simulation(SimConfig.defaults());
-		Building store = new Building(5, Building.STOREHOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0);
+		Building store = new Building(5, Building.STOREHOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
 		CivWorldState s = world(new ConstructionJob(1, ConstructionJob.Type.BUILD, store, new Effects(0, 0, 0, 0, false, 512), items(1)));
 		Village v = s.villages.get(0);
 		sim.advance(s, 100);
@@ -131,7 +131,7 @@ class JobCompletionTest {
 	@Test
 	void demolishedTownHallShrinksRadius() {
 		Simulation sim = new Simulation(SimConfig.defaults());
-		Building hall = new Building(5, Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0);
+		Building hall = new Building(5, Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
 		CivWorldState s = world(new ConstructionJob(1, ConstructionJob.Type.BUILD, hall, new Effects(0, 0, 0, 80, true, 0), items(1)));
 		Village v = s.villages.get(0);
 		v.buildRadius = SimConfig.defaults().initialBuildRadius();
@@ -160,7 +160,7 @@ class JobCompletionTest {
 
 	@Test
 	void storehouseRaisesCapacity() {
-		Building store = new Building(5, Building.STOREHOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0);
+		Building store = new Building(5, Building.STOREHOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
 		ConstructionJob job = new ConstructionJob(1, ConstructionJob.Type.BUILD, store, new Effects(0, 0, 0, 0, false, 512), items(1));
 		CivWorldState s = world(job);
 		new Simulation(SimConfig.defaults()).advance(s, 20 * 5);

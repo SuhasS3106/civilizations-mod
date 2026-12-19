@@ -8,9 +8,8 @@ public final class DailyAccount {
 		long taxes = Taxes.daily(village, config);
 		long levy = config.tradeLevyPerTrader() * DailyStep.count(village, Job.TRADER);
 		long employed = village.citizens.stream().filter(c -> c.livingAdult() && c.employed()).count();
-		long upkeepBuildings = village.buildings.stream().filter(b -> !b.legacy()).count();
 		long wagesOwed = employed * config.wagePerEmployed();
-		long upkeepOwed = upkeepBuildings * config.upkeepPerBuilding();
+		long upkeepOwed = village.buildings.size() * config.upkeepPerBuilding();
 		long available = saturatingAdd(village.treasury.balance(), saturatingAdd(taxes, levy));
 		long paid = Math.min(saturatingAdd(wagesOwed, upkeepOwed), available);
 		return new DayAccount(day, taxes, levy, wagesOwed, upkeepOwed, paid,

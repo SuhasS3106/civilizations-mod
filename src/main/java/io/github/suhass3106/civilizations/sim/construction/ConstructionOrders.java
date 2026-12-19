@@ -60,7 +60,7 @@ public final class ConstructionOrders {
 		List<WorkItem> items = ConstructionPlanner.planNew(
 			site.blocks(), site.footprint(), definition.buffer(), origin.y(), network, protectedArea, terrain);
 		Effects effects = levelDefinition.effects();
-		Building target = new Building(village.newId(), definition.id(), level, origin, rotation, site.footprint(), false,
+		Building target = new Building(village.newId(), definition.id(), level, origin, rotation, site.footprint(),
 			effects.beds(), effects.jobSlots());
 		ConstructionJob job = new ConstructionJob(village.newId(), ConstructionJob.Type.BUILD, target, effects, items);
 		village.constructionQueue.add(job);
@@ -72,7 +72,7 @@ public final class ConstructionOrders {
 	public static Result upgrade(Village village, Building building, BuildingDefinition definition, PlacedTemplate from,
 			PlacedTemplate to, TerrainView terrain, Set<Pos> network, Collection<Village> allVillages,
 			SimConfig config, RailNetwork rail) {
-		if (building.legacy() || building.level() >= definition.levels().size()) {
+		if (building.level() >= definition.levels().size()) {
 			return new Rejected(List.of(Invalid.NOT_UPGRADABLE));
 		}
 		List<Invalid> problems = new ArrayList<>();
@@ -92,7 +92,7 @@ public final class ConstructionOrders {
 			otherFootprints(village, List.of(building)), terrain);
 		Effects effects = next.effects();
 		Building target = new Building(building.id(), definition.id(), building.level() + 1, building.origin(),
-			building.rotation(), to.footprint(), false, effects.beds(), effects.jobSlots());
+			building.rotation(), to.footprint(), effects.beds(), effects.jobSlots());
 		ConstructionJob job = new ConstructionJob(village.newId(), ConstructionJob.Type.UPGRADE, target, effects, items);
 		village.constructionQueue.add(job);
 		village.log(definition.id() + " upgrade ordered");

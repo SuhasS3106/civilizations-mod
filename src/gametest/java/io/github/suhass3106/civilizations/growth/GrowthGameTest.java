@@ -85,7 +85,7 @@ public final class GrowthGameTest {
 			far.buildRadius = RADIUS;
 			far.autoGrowth = true;
 			far.treasury.deposit(200);
-			far.buildings.add(new Building(far.newId(), Building.TOWN_HALL, 1, far.centre, 0, Set.of(), false, 0, 0));
+			far.buildings.add(new Building(far.newId(), Building.TOWN_HALL, 1, far.centre, 0, Set.of(), 0, 0));
 			far.need = Need.BEDS;
 			site.civ.state().villages.add(far);
 			try {
@@ -134,7 +134,7 @@ public final class GrowthGameTest {
 				}
 			}
 			site.village.buildings.add(new Building(site.village.newId(), Building.HOUSE, 1,
-				new Pos(site.base.getX(), site.floorY + 1, site.base.getZ()), 0, everything, true, 1, 0));
+				new Pos(site.base.getX(), site.floorY + 1, site.base.getZ()), 0, everything, 1, 0));
 			site.village.need = Need.BEDS;
 			long start = System.nanoTime();
 			String result = GrowthService.runNow(site.level, site.village);

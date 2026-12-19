@@ -70,7 +70,7 @@ public final class GrowthCommandsGameTest {
 		try {
 			site.road(2, 16);
 			site.village.buildings.add(new Building(site.village.newId(), Building.HOUSE, 1,
-				new Pos(site.base.getX() + 30, site.floorY, site.base.getZ()), 0, Set.of(), true, 20, 0));
+				new Pos(site.base.getX() + 30, site.floorY, site.base.getZ()), 0, Set.of(), 20, 0));
 			context.assertValueEqual(run(context, "civ growth now 9504"), 1, "result");
 			context.assertValueEqual(site.village.constructionQueue.size(), 0, "jobs");
 		} finally {

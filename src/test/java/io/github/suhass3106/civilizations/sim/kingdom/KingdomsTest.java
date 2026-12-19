@@ -81,7 +81,7 @@ class KingdomsTest {
 	void npcVillageRunsInTheSimulation() {
 		Village v = village(1);
 		v.citizens.add(new Citizen(v.newId(), "Idle", false, false));
-		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), false, 1, 0));
+		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), 1, 0));
 		Kingdoms.addVillage(state, Kingdoms.create(state, "Arden", 1), v);
 		new Simulation(SimConfig.defaults()).advance(state, Simulation.DAY_TICKS);
 		assertTrue(v.ledger.getLast().taxes() > 0);

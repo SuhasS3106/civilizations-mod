@@ -6,7 +6,7 @@ Each item has steps, an expected result and the commit SHA.
 
 Commit: see `git log` for `test(construction): stabilise executor game tests`.
 
-- [ ] Find a vanilla village. Run `/civ crown`. Expected: the reply counts citizens and legacy buildings.  
+- [ ] Find a vanilla village. Run `/civ crown`. Expected: the reply counts citizens and buildings.  
 - [ ] Run `/civ citizen spawn builder` twice. Run `/civ build place civilizations:town_hall`. Put the entrance on a village path and confirm. Expected: plants and logs go first, then the ground levels, then the walls rise from the bottom, torches and doors last.  
 Tested: The spwan builder command works (although i dont know know where the builders went.) and the build townhall command might be bugged because im not able to build it even though i cleared out a region and its near the path. check this
 
@@ -55,7 +55,6 @@ Commits: see `git log` for T1 to T6 (`feat(village): approval event for a defend
 - [ ] Put a building JSON with `"buffer": -1` in a datapack. Run `/reload`. Expected: a log line names the bad file. The other buildings load. The server keeps running.
 - [ ] Note the treasury. Run `/civ sim advance 1 days`. Expected: the treasury changes by taxes plus levy minus wages and upkeep, as before the ledger.
 - [ ] Put an old `civilizations.json5` that has `foodPerFarmerField` in the config folder. Start the game. Expected: the game starts and the log shows no error for that key.
-- [ ] Run `/civ crown` in a generated village that has a storehouse. Expected: the stockpile capacity and the build radius include the legacy buildings at once.
 
 ## Queue 5
 

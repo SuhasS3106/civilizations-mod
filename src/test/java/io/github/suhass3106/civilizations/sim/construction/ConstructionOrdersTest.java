@@ -82,7 +82,7 @@ class ConstructionOrdersTest {
 	}
 
 	private static Building oldHouse(Village v, Set<Pos> footprint) {
-		Building b = new Building(v.newId(), Building.HOUSE, 1, new Pos(5, Y, 2), 0, footprint, true, 2, 0);
+		Building b = new Building(v.newId(), Building.HOUSE, 1, new Pos(5, Y, 2), 0, footprint, 2, 0);
 		v.buildings.add(b);
 		return b;
 	}
@@ -152,7 +152,7 @@ class ConstructionOrdersTest {
 	}
 
 	private static Building hall(Village v, int level, PlacedTemplate placed) {
-		Building b = new Building(v.newId(), Building.TOWN_HALL, level, new Pos(4, Y, 1), 0, placed.footprint(), false, 0, 0);
+		Building b = new Building(v.newId(), Building.TOWN_HALL, level, new Pos(4, Y, 1), 0, placed.footprint(), 0, 0);
 		v.buildings.add(b);
 		return b;
 	}
@@ -178,14 +178,10 @@ class ConstructionOrdersTest {
 	}
 
 	@Test
-	void legacyAndMaxLevelAreNotUpgradable() {
+	void maxLevelIsNotUpgradable() {
 		Village v = village();
 		PlacedTemplate placed = site(4, 1, 3);
-		Building legacy = oldHouse(v, placed.footprint());
-		assertEquals(List.of(Invalid.NOT_UPGRADABLE),
-			assertInstanceOf(Rejected.class, ConstructionOrders.upgrade(
-				v, legacy, HOUSE, placed, placed, terrain, road(), List.of(v), CONFIG, new RailNetwork())).problems());
-		Building top = new Building(v.newId(), Building.TOWN_HALL, 2, new Pos(20, Y, 20), 0, Set.of(), false, 0, 0);
+		Building top = new Building(v.newId(), Building.TOWN_HALL, 2, new Pos(20, Y, 20), 0, Set.of(), 0, 0);
 		assertEquals(List.of(Invalid.NOT_UPGRADABLE),
 			assertInstanceOf(Rejected.class, ConstructionOrders.upgrade(
 				v, top, TOWN_HALL, placed, placed, terrain, road(), List.of(v), CONFIG, new RailNetwork())).problems());

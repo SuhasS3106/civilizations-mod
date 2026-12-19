@@ -68,14 +68,14 @@ class StateCodecsTest {
 		village.citizens.addAll(List.of(worker, kid, nitwit, striker, departed));
 		village.jobTargets.put(Job.FARMER, 2);
 		village.jobTargets.put(Job.BUILDER, 1);
-		Building legacy = new Building(5, Building.HOUSE, 2, new Pos(1, 64, 1), 1,
-			Set.of(new Pos(1, 64, 1), new Pos(2, 64, 1)), true, 4, 0);
-		village.buildings.add(legacy);
+		Building house = new Building(5, Building.HOUSE, 2, new Pos(1, 64, 1), 1,
+			Set.of(new Pos(1, 64, 1), new Pos(2, 64, 1)), 4, 0);
+		village.buildings.add(house);
 		Effects effects = new Effects(4, 1, 2, 8, true, 30);
 		WorkItem placed = new WorkItem(WorkKind.PLACE, new Pos(1, 65, 1), "minecraft:oak_planks",
 			"minecraft:air", 1.5);
 		WorkItem cleared = new WorkItem(WorkKind.CLEAR, new Pos(2, 65, 1), "minecraft:air", 0.5);
-		ConstructionJob job = new ConstructionJob(8, ConstructionJob.Type.UPGRADE, legacy, effects,
+		ConstructionJob job = new ConstructionJob(8, ConstructionJob.Type.UPGRADE, house, effects,
 			List.of(placed, cleared));
 		job.addLabour(1.75);
 		village.constructionQueue.add(job);

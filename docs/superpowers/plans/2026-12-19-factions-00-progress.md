@@ -8,16 +8,16 @@ This file is the one shared place for the progress of all seven plans. Read it b
 
 **Now:** plan 1 is complete. The code of plans 2 and 3 is complete on the branch `factions-03-settlement-generation`. The author must make four structures: large field, wall, wall corner and gate (`docs/template-dimensions.md`). Without them, a real world gets no settlements. After that, the author must do the checks in `docs/to-be-tested.md`, section "Settlements in a new world".
 
-Plan 4 is in progress on the branch `factions-04-living-settlements`.
+Plan 4 is in progress. Tasks 1 to 4 are complete and are in `main`. The branch was `factions-04-living-settlements`. The final review of plan 4 is not done. Do it after Task 5.
 
-**Next:** plan 4, Task 4. Its checks in a real world need the four structures. The automatic checks use stand-ins.
+**Next:** plan 4, Task 5. Its checks in a real world need the four structures. The automatic checks use stand-ins.
 
 | # | Plan | Spec step | Gives | Needs | Tasks | Status |
 |---|---|---|---|---|---|---|
 | 1 | [Flat ground](2026-12-19-factions-01-flat-ground.md) | 1a | Flat pads with slopes in real terrain, with measured cost | none | 5 / 5 | Done |
 | 2 | [Settlement layout](2026-12-19-factions-02-settlement-layout.md) | 1a | Sites and layouts from the seed, new templates | none | 3 / 3 | In review |
 | 3 | [Settlement generation](2026-12-19-factions-03-settlement-generation.md) | 1a | Capitals, villages and roads in the world | 1, 2 | 4 / 4 | In review |
-| 4 | [Living settlements](2026-12-19-factions-04-living-settlements.md) | 1a | Citizens from the start, traders, building staff | 3 | 3 / 5 | In progress |
+| 4 | [Living settlements](2026-12-19-factions-04-living-settlements.md) | 1a | Citizens from the start, traders, building staff | 3 | 4 / 5 | In progress |
 | 5 | [Kingdoms and territory](2026-12-19-factions-05-kingdoms-territory.md) | 1b | Borders, reputation, guards, raids, crown, map | 4 | 0 / 6 | Not started |
 | 6 | [Resources and logistics](2026-12-19-factions-06-resources-logistics.md) | 1c | Outposts, camps, links, refinery, services, station towns | 5 | 0 / 8 | Not started |
 | 7 | [Flags and politics](2026-12-19-factions-07-flags-politics.md) | 1d | Flags, NPC kings, relations, annexation, revolt | 5, 6 | 0 / 7 | Not started |
@@ -54,7 +54,7 @@ Set a box when the task is committed and its tests pass. Put the commit after th
 - [x] 4.1 Every village has a kingdom (the commit that sets this box)
 - [x] 4.2 Activate a kingdom from the plan (the commit that sets this box)
 - [x] 4.3 Traders (the commit that sets this box)
-- [ ] 4.4 Remove legacy code and limit bodies
+- [x] 4.4 Remove legacy code and limit bodies (the commit that sets this box)
 - [ ] 4.5 Building staff
 
 **Plan 5: Kingdoms and territory**
@@ -225,6 +225,9 @@ Decisions that are different from the spec, or that the spec does not contain. T
 55. **There is no `TraderTrades`.** A body with the job `TRADER` and a profession makes its own offers, and `CitizenBodies` saves them. The game test is `CitizenEntityGameTest.armorerSellsArmour`.
 56. **Other jobs take citizens without a profession first.** If not, the builders take the armorer. If nobody is idle, a worker learns a lost profession. The idle adult with the highest id learns first, because the NPC king is the idle adult with the lowest id.
 57. **A citizen who moves by train keeps the profession and the offers.**
+58. **The body limit applies only when a player is in the overworld.** With no player, only forced chunks have bodies, and all their citizens keep one. A body that is past the limit goes away with no effect. Its offers are saved first.
+59. **All buildings cost upkeep now.** Before, legacy buildings cost nothing.
+60. **Design for Task 5 (no code yet): too few staff must not make the stockpile capacity smaller,** because `Stockpile.setCapacity` deletes the goods that do not fit. Limit only the new goods that trains bring (`TrainCargo.unload`).
 
 ## Found during the work
 

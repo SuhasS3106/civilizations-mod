@@ -15,6 +15,7 @@ import net.minecraft.world.entity.ConversionParams;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.monster.zombie.ZombieVillager;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.phys.AABB;
@@ -96,6 +97,24 @@ public final class ConversionGameTest {
 				.orElseThrow(() -> new IllegalStateException("jobs " + village.citizens.stream().map(c -> c.name + c.job + c.child).toList() + village.jobTargets));
 			context.assertValueEqual(village.jobTargets.get(Job.TRADER), 1, "trader target");
 			context.assertTrue(record.tradeData != null, "trade data");
+			bodies(context, village).forEach(Entity::discard);
+			forget(context, village);
+			context.succeed();
+		});
+	}
+
+	@GameTest(setupTicks = 20, maxTicks = 100)
+	public void curedVillagerJoinsAnNpcVillage(GameTestHelper context) {
+		Village village = village(context, FIRST_ID + 7);
+		village.buildRadius = 2;
+		ZombieVillager zombie = EntityTypes.ZOMBIE_VILLAGER.spawn(context.getLevel(), centre(context), EntitySpawnReason.COMMAND);
+		zombie.convertTo(EntityTypes.VILLAGER, ConversionParams.single(zombie, false, false), cured -> {
+		});
+		context.runAfterDelay(45, () -> {
+			context.assertTrue(CivServer.get(context.getLevel().getServer()).state().kingdoms.stream()
+				.anyMatch(k -> k.villageIds.contains(village.id) && k.rulers.isEmpty()), "an NPC kingdom");
+			context.assertValueEqual(village.citizens.size(), 1, "citizens");
+			context.assertValueEqual(bodies(context, village).size(), 1, "bodies");
 			bodies(context, village).forEach(Entity::discard);
 			forget(context, village);
 			context.succeed();

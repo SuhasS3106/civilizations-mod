@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 class BuildingTest {
 	private static Building building(String definitionId) {
-		return new Building(1, definitionId, 1, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0);
+		return new Building(1, definitionId, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
 	}
 
 	@Test

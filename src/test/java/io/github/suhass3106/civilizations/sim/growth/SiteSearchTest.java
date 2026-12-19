@@ -104,7 +104,7 @@ class SiteSearchTest {
 				blocked.add(new Pos(x, 64, z));
 			}
 		}
-		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(3, 64, 1), 0, blocked, false, 2, 0));
+		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(3, 64, 1), 0, blocked, 2, 0));
 		SiteSearch.Site site = SiteSearch.find(v, LEVEL, BUFFER, rotations(), road(12), 2000).orElseThrow();
 		assertTrue(site.placed().footprint().stream().noneMatch(p -> p.x() >= 3 && p.x() <= 5));
 		assertTrue(site.placed().entrance().x() > 5);
@@ -117,7 +117,7 @@ class SiteSearchTest {
 		SiteSearch.Site first = SiteSearch.find(own, LEVEL, BUFFER, rotations(), network, 2000).orElseThrow();
 		Village other = new Village(2, "Birchwood", new Pos(500, 65, 500), 2L);
 		other.buildings.add(new Building(other.newId(), Building.HOUSE, 1, first.origin(), 0,
-			first.placed().footprint(), false, 2, 0));
+			first.placed().footprint(), 2, 0));
 		SiteSearch.Site next = SiteSearch.find(own, LEVEL, BUFFER, rotations(), network, 2000, List.of(own, other))
 			.orElseThrow();
 		assertTrue(columns(next.placed().footprint()).stream().noneMatch(columns(first.placed().footprint())::contains));

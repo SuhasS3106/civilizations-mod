@@ -70,7 +70,7 @@ public final class Founding {
 		for (Plot plot : plan.plots()) {
 			Effects effects = levels.apply(plot).effects();
 			Building building = new Building(village.newId(), plot.definitionId(), plot.level(), plot.origin(),
-				plot.rotation(), shapes.get(plot.templateId(), plot.rotation()).at(plot.origin()).footprint(), false,
+				plot.rotation(), shapes.get(plot.templateId(), plot.rotation()).at(plot.origin()).footprint(),
 				effects.beds(), effects.jobSlots());
 			village.buildings.add(building);
 			village.buildingEffects.put(building.id(), effects);

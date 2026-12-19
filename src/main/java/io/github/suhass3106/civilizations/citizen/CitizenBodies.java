@@ -1,9 +1,12 @@
 package io.github.suhass3106.civilizations.citizen;
 
 import io.github.suhass3106.civilizations.rail.RailCamps;
+import io.github.suhass3106.civilizations.sim.BodyLimit;
+import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Homes;
 import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
@@ -16,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -123,11 +127,35 @@ public final class CitizenBodies {
 		}
 		CivServer civ = CivServer.get(server);
 		ServerLevel level = server.overworld();
-		civ.bodies().syncBodies(civ, level);
-		civ.bodies().respawn(civ, level);
+		Set<Long> selected = civ.bodies().select(civ, level);
+		civ.bodies().syncBodies(civ, level, selected);
+		civ.bodies().respawn(civ, level, selected);
 	}
 
-	private void syncBodies(CivServer civ, ServerLevel level) {
+	private Set<Long> select(CivServer civ, ServerLevel level) {
+		List<BodyLimit.Candidate> candidates = new ArrayList<>();
+		for (Village village : civ.state().villages) {
+			for (Citizen citizen : village.citizens) {
+				if (!citizen.dead) {
+					long key = key(village.id, citizen.id);
+					candidates.add(new BodyLimit.Candidate(key, position(level, village, citizen, bodies.get(key))));
+				}
+			}
+		}
+		List<Pos> players = level.players().stream().map(p -> Positions.toPos(p.blockPosition())).toList();
+		return BodyLimit.select(candidates, players, bodies.keySet(), civ.kingdomSettings().bodyLimit());
+	}
+
+	private static Pos position(ServerLevel level, Village village, Citizen citizen, CitizenEntity body) {
+		if (body != null) {
+			return Positions.toPos(body.blockPosition());
+		}
+		return railEdge(level, citizen).map(edge -> Positions.toPos(RailCamps.spot(level, edge)))
+			.or(() -> CitizenBeds.home(village, citizen).map(Building::origin))
+			.orElse(village.centre);
+	}
+
+	private void syncBodies(CivServer civ, ServerLevel level, Set<Long> selected) {
 		for (CitizenEntity body : new ArrayList<>(bodies.values())) {
 			Optional<Citizen> record = record(civ, body.villageId(), body.citizenId());
 			if (record.isEmpty() || record.get().dead) {
@@ -135,7 +163,8 @@ public final class CitizenBodies {
 				body.discard();
 				continue;
 			}
-			if (outOfPlace(civ, level, body, record.get())) {
+			if (!selected.contains(key(body.villageId(), body.citizenId()))
+					|| outOfPlace(civ, level, body, record.get())) {
 				body.discard();
 				continue;
 			}
@@ -186,14 +215,14 @@ public final class CitizenBodies {
 		}
 	}
 
-	private void respawn(CivServer civ, ServerLevel level) {
+	private void respawn(CivServer civ, ServerLevel level, Set<Long> selected) {
 		List<Village> villages = civ.state().villages.stream()
 			.sorted(Comparator.comparingInt(v -> v.id))
 			.toList();
 		for (Village village : villages) {
 			for (Citizen citizen : village.citizens) {
 				long key = key(village.id, citizen.id);
-				if (citizen.dead || bodies.containsKey(key)) {
+				if (citizen.dead || bodies.containsKey(key) || !selected.contains(key)) {
 					missingTicks.remove(key);
 					continue;
 				}

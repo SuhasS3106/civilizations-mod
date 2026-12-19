@@ -27,7 +27,7 @@ class GrowthNeedsTest {
 	private Village ruledVillage() {
 		Village v = new Village(1, "Ashford", new Pos(0, 64, 0), 1L);
 		v.autoGrowth = true;
-		v.buildings.add(new Building(v.newId(), Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0));
+		v.buildings.add(new Building(v.newId(), Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0));
 		return v;
 	}
 
@@ -38,11 +38,11 @@ class GrowthNeedsTest {
 	}
 
 	private void addBeds(Village v, int beds) {
-		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), false, beds, 0));
+		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), beds, 0));
 	}
 
 	private void addField(Village v, int foodPerDay) {
-		Building field = new Building(v.newId(), Building.WHEAT_FIELD, 1, new Pos(9, 64, 9), 0, Set.of(), false, 0, 2);
+		Building field = new Building(v.newId(), Building.WHEAT_FIELD, 1, new Pos(9, 64, 9), 0, Set.of(), 0, 2);
 		v.buildings.add(field);
 		v.buildingEffects.put(field.id(), new Effects(0, 2, foodPerDay, 0, false, 0));
 	}
@@ -120,14 +120,6 @@ class GrowthNeedsTest {
 	}
 
 	@Test
-	void legacyTownHallDoesNotCount() {
-		Village v = fedVillage(0);
-		v.buildings.removeIf(b -> b.definitionId().equals(Building.TOWN_HALL));
-		v.buildings.add(new Building(v.newId(), Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), true, 0, 0));
-		assertFalse(GrowthNeeds.allowed(v, config));
-	}
-
-	@Test
 	void noGrowthWhenOff() {
 		Village v = fedVillage(0);
 		v.autoGrowth = false;
@@ -146,7 +138,7 @@ class GrowthNeedsTest {
 	@Test
 	void oneGrowthJobAtATime() {
 		Village v = fedVillage(0);
-		Building target = new Building(v.newId(), Building.HOUSE, 1, new Pos(20, 64, 20), 0, Set.of(), false, 4, 0);
+		Building target = new Building(v.newId(), Building.HOUSE, 1, new Pos(20, 64, 20), 0, Set.of(), 4, 0);
 		ConstructionJob job = new ConstructionJob(v.newId(), ConstructionJob.Type.BUILD, target, Effects.NONE, List.of());
 		v.constructionQueue.add(job);
 		v.growthJobId = job.id;

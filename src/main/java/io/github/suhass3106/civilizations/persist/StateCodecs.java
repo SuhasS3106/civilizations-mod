@@ -131,7 +131,6 @@ public final class StateCodecs {
 		Codec.INT.optionalFieldOf("rotation", 0).forGetter(Building::rotation),
 		setOf(POS, Comparator.comparingInt(Pos::x).thenComparingInt(Pos::y).thenComparingInt(Pos::z))
 			.optionalFieldOf("footprint", Set.of()).forGetter(Building::footprint),
-		Codec.BOOL.optionalFieldOf("legacy", false).forGetter(Building::legacy),
 		Codec.INT.optionalFieldOf("beds", 0).forGetter(Building::beds),
 		Codec.INT.optionalFieldOf("jobSlots", 0).forGetter(Building::jobSlots)
 	).apply(i, Building::new));

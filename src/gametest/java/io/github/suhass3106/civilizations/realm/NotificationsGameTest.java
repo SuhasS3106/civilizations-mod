@@ -52,7 +52,7 @@ public final class NotificationsGameTest {
 	}
 
 	private static Building building(Village village, String id, int level) {
-		return new Building(village.newId(), id, level, new Pos(1, 64, 1), 0, Set.of(), false, 0, 0);
+		return new Building(village.newId(), id, level, new Pos(1, 64, 1), 0, Set.of(), 0, 0);
 	}
 
 	private static long toasts(List<CustomPacketPayload> sent) {
@@ -99,7 +99,7 @@ public final class NotificationsGameTest {
 			Notifications.run(server, List.of(player), 0);
 			village.buildings.remove(house);
 			village.buildings.remove(hall);
-			village.buildings.add(new Building(hall.id(), Building.TOWN_HALL, 2, hall.origin(), 0, Set.of(), false, 0, 0));
+			village.buildings.add(new Building(hall.id(), Building.TOWN_HALL, 2, hall.origin(), 0, Set.of(), 0, 0));
 			Notifications.run(server, List.of(player), 20);
 			List<String> kinds = sent.stream().filter(BuildingToast.class::isInstance)
 				.map(p -> ((BuildingToast) p).kind()).toList();

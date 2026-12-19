@@ -26,17 +26,13 @@ class DailyStepTest {
 	}
 
 	private static void house(Village v, int beds) {
-		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), false, beds, 0));
+		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), beds, 0));
 	}
 
 	private static final Effects FIELD_EFFECTS = new Effects(0, 2, 12, 0, false, 0);
 
 	private static Building field(Village v) {
-		return field(v, false);
-	}
-
-	private static Building field(Village v, boolean legacy) {
-		Building b = new Building(v.newId(), Building.WHEAT_FIELD, 1, new Pos(9, 64, 9), 0, Set.of(), legacy, 0, 2);
+		Building b = new Building(v.newId(), Building.WHEAT_FIELD, 1, new Pos(9, 64, 9), 0, Set.of(), 0, 2);
 		v.buildings.add(b);
 		v.buildingEffects.put(b.id(), FIELD_EFFECTS);
 		return b;
@@ -79,14 +75,6 @@ class DailyStepTest {
 		field(v);
 		field(v);
 		assertEquals(18, DailyStep.foodProduction(v, config));
-	}
-
-	@Test
-	void legacyFieldCounts() {
-		Village v = village();
-		farmers(v, 2);
-		field(v, true);
-		assertEquals(12, DailyStep.foodProduction(v, config));
 	}
 
 	@Test

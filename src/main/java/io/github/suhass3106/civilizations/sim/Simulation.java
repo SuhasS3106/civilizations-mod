@@ -36,11 +36,6 @@ public final class Simulation {
 		labourMultiplier = multiplier;
 	}
 
-	public void registerLegacy(Village village, List<LegacyBuildings.LegacyPiece> pieces) {
-		LegacyBuildings.register(village, pieces);
-		applyEffects(village, config);
-	}
-
 	public boolean finishJob(Village village, int jobId) {
 		for (int i = 0; i < village.constructionQueue.size(); i++) {
 			ConstructionJob job = village.constructionQueue.get(i);

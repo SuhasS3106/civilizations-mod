@@ -9,7 +9,6 @@ public record Building(
 	Pos origin,
 	int rotation,
 	Set<Pos> footprint,
-	boolean legacy,
 	int beds,
 	int jobSlots
 ) {

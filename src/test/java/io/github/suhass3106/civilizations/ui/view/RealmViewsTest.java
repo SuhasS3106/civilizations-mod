@@ -42,16 +42,16 @@ class RealmViewsTest {
 		return v;
 	}
 
-	static Building house(Village v, boolean legacy) {
+	static Building house(Village v) {
 		Building b = new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0,
-			Set.of(new Pos(5, 64, 5), new Pos(6, 64, 6)), legacy, 4, 0);
+			Set.of(new Pos(5, 64, 5), new Pos(6, 64, 6)), 4, 0);
 		v.buildings.add(b);
 		return b;
 	}
 
 	static Building townHall(Village v) {
 		Building b = new Building(v.newId(), Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0,
-			Set.of(new Pos(0, 64, 0)), false, 0, 0);
+			Set.of(new Pos(0, 64, 0)), 0, 0);
 		v.buildings.add(b);
 		return b;
 	}
@@ -68,7 +68,7 @@ class RealmViewsTest {
 	@Test
 	void buildChangesNothing() {
 		Village v = village();
-		Building b = house(v, false);
+		Building b = house(v);
 		townHall(v);
 		Citizen c = new Citizen(v.newId(), "A", false, false);
 		c.job = Job.BUILDER;
@@ -108,7 +108,7 @@ class RealmViewsTest {
 	@Test
 	void headerNumbers() {
 		Village v = village();
-		Building b = house(v, false);
+		Building b = house(v);
 		Citizen c = new Citizen(v.newId(), "A", false, false);
 		v.citizens.add(c);
 		v.constructionQueue.add(new ConstructionJob(9, ConstructionJob.Type.BUILD, b, Effects.NONE,
@@ -167,16 +167,6 @@ class RealmViewsTest {
 	}
 
 	@Test
-	void legacyIsNotUpgradable() {
-		Village v = village();
-		Building hall = new Building(v.newId(), Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), true, 0, 0);
-		v.buildings.add(hall);
-		house(v, true);
-		house(v, true);
-		assertFalse(view(v).build().buildings().get(0).upgradable());
-	}
-
-	@Test
 	void busyBuildingIsMarked() {
 		Village v = village();
 		Building hall = townHall(v);
@@ -188,12 +178,12 @@ class RealmViewsTest {
 	void upgradeShowsMissingRequirement() {
 		Village v = village();
 		townHall(v);
-		house(v, false);
+		house(v);
 		ViewPart.BuildingRow row = view(v).build().buildings().stream()
 			.filter(b -> b.definitionId().equals(Building.TOWN_HALL)).findFirst().orElseThrow();
 		assertEquals(List.of(new ViewPart.RequirementRow(Building.HOUSE, 2, 1)), row.next().orElseThrow().requirements());
 		assertFalse(row.upgradable());
-		house(v, false);
+		house(v);
 		ViewPart.BuildingRow after = view(v).build().buildings().stream()
 			.filter(b -> b.definitionId().equals(Building.TOWN_HALL)).findFirst().orElseThrow();
 		assertTrue(after.upgradable());

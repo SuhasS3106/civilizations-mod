@@ -266,7 +266,6 @@ public final class RealmPartCodec {
 		buf.writeVarInt(r.id());
 		buf.writeUtf(r.definitionId());
 		buf.writeVarInt(r.level());
-		buf.writeBoolean(r.legacy());
 		buf.writeBoolean(r.busy());
 		writeOptional(buf, r.next(), (b, n) -> {
 			b.writeVarLong(n.cost());
@@ -278,7 +277,7 @@ public final class RealmPartCodec {
 
 	private static ViewPart.BuildingRow readBuildingRow(FriendlyByteBuf buf) {
 		return new ViewPart.BuildingRow(buf.readVarInt(), buf.readUtf(), buf.readVarInt(), buf.readBoolean(),
-			buf.readBoolean(), readOptional(buf, b -> new ViewPart.NextLevel(b.readVarLong(),
+			readOptional(buf, b -> new ViewPart.NextLevel(b.readVarLong(),
 				readList(b, RealmPartCodec::readRequirement), b.readBoolean())),
 			buf.readBoolean());
 	}

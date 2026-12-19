@@ -111,7 +111,7 @@ public final class BehaviourGameTest {
 		Set<Pos> footprint = new HashSet<>();
 		footprint.add(new Pos(head.getX(), head.getY(), head.getZ()));
 		village.buildings.add(new Building(village.newId(), Building.HOUSE, 1,
-			new Pos(head.getX() - 1, head.getY(), head.getZ() - 1), 0, footprint, false, 1, 0));
+			new Pos(head.getX() - 1, head.getY(), head.getZ() - 1), 0, footprint, 1, 0));
 		citizen.homeBuildingId = village.buildings.get(village.buildings.size() - 1).id();
 	}
 
@@ -240,7 +240,7 @@ public final class BehaviourGameTest {
 					}
 				}
 				village.buildings.add(new Building(village.newId(), Building.WHEAT_FIELD, 1,
-					new Pos(corner.getX(), corner.getY(), corner.getZ()), 0, footprint, false, 0, 1));
+					new Pos(corner.getX(), corner.getY(), corner.getZ()), 0, footprint, 0, 1));
 				bodyRef.set(body(context, village, citizen, 8, 8));
 			})
 			.thenExecuteAfter(400, () -> {

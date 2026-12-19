@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 class BuildingSearchTest {
 	private static final ViewPart.BuildingRow HOUSE = new ViewPart.BuildingRow(12, "civilizations:house", 2, false,
-		false, Optional.empty(), true);
+		Optional.empty(), true);
 
 	@Test
 	void anEmptyQueryMatchesEverything() {

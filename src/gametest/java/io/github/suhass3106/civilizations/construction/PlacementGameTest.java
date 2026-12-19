@@ -168,7 +168,7 @@ public final class PlacementGameTest {
 					footprint.add(new Pos(fixture.base.getX() + x, fixture.floorY, fixture.base.getZ() + z));
 				}
 			}
-			other.buildings.add(new Building(other.newId(), Building.HOUSE, 1, Positions.toPos(origin), 0, footprint, false, 2, 0));
+			other.buildings.add(new Building(other.newId(), Building.HOUSE, 1, Positions.toPos(origin), 0, footprint, 2, 0));
 			fixture.civ.state().villages.add(other);
 			context.assertTrue(problems(PlacementService.evaluate(player, HOUSE, 1, origin, 0, false))
 				.contains(Invalid.OTHER_VILLAGE), "evaluation names the other village");
@@ -246,7 +246,7 @@ public final class PlacementGameTest {
 				StationGeometry.worldPorts(lvl5Template.trackPorts(), Positions.toPos(origin)));
 			Pos firstCol = throat.iterator().next();
 			Pos throatSpot = new Pos(firstCol.x(), fixture.floorY, firstCol.z());
-			Building blocking = new Building(village.newId(), Building.HOUSE, 1, throatSpot, 0, Set.of(throatSpot), false, 2, 0);
+			Building blocking = new Building(village.newId(), Building.HOUSE, 1, throatSpot, 0, Set.of(throatSpot), 2, 0);
 			village.buildings.add(blocking);
 			context.assertTrue(problems(PlacementService.evaluate(player, StationPorts.STATION, 1, origin, 0, false))
 				.contains(Invalid.TRACKS_BLOCKED), "throat over building refused");

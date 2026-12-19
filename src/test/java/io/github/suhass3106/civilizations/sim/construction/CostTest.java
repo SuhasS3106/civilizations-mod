@@ -27,7 +27,7 @@ class CostTest {
 	}
 
 	private static void addHouse(Village v) {
-		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), false, 2, 0));
+		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), 2, 0));
 	}
 
 	@Test

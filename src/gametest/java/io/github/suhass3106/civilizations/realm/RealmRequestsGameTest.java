@@ -69,7 +69,7 @@ public final class RealmRequestsGameTest {
 				footprint.add(new Pos(origin.x() + x, origin.y(), origin.z() + z));
 			}
 		}
-		Building hall = new Building(village.newId(), Building.TOWN_HALL, 1, origin, 0, footprint, false, 0, 0);
+		Building hall = new Building(village.newId(), Building.TOWN_HALL, 1, origin, 0, footprint, 0, 0);
 		village.buildings.add(hall);
 		return hall;
 	}

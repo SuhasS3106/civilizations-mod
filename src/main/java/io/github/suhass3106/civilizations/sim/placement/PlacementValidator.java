@@ -95,7 +95,7 @@ public final class PlacementValidator {
 
 	public static List<Invalid> validateUpgrade(Village village, Building building, BuildingDefinition definition,
 			Set<Pos> newFootprint, Pos entrance, Set<Pos> network, Collection<Village> allVillages) {
-		if (building.legacy() || building.level() >= definition.levels().size()) {
+		if (building.level() >= definition.levels().size()) {
 			return List.of(Invalid.NOT_UPGRADABLE);
 		}
 		List<Invalid> problems = new ArrayList<>();

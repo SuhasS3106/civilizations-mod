@@ -214,7 +214,7 @@ public final class CivCommandsGameTest {
 		Village village = ruledVillageWithBuilders(context, FIRST_ID + 3);
 		try {
 			Pos origin = village.centre.offset(4, 0, 4);
-			Building house = new Building(1, Building.HOUSE, 1, origin, 0, Set.of(origin, origin.offset(1, 0, 0)), false, 2, 0);
+			Building house = new Building(1, Building.HOUSE, 1, origin, 0, Set.of(origin, origin.offset(1, 0, 0)), 2, 0);
 			WorkItem item = new WorkItem(WorkKind.PLACE, origin, "minecraft:oak_planks", 5.0);
 			village.constructionQueue.add(new ConstructionJob(3, ConstructionJob.Type.BUILD, house, Effects.NONE, List.of(item)));
 			context.assertValueEqual(run(context, gamemaster(player), "civ build finish 77"), 0, "result for a missing job");
@@ -302,7 +302,7 @@ public final class CivCommandsGameTest {
 		CivServer civ = civ(context);
 		try {
 			Pos origin = village.centre.offset(4, 0, 4);
-			Building house = new Building(1, Building.HOUSE, 1, origin, 0, Set.of(origin, origin.offset(1, 0, 0)), false, 2, 0);
+			Building house = new Building(1, Building.HOUSE, 1, origin, 0, Set.of(origin, origin.offset(1, 0, 0)), 2, 0);
 			village.buildings.add(house);
 			WorkItem item = new WorkItem(WorkKind.PLACE, origin, "minecraft:oak_planks", 5.0);
 			village.constructionQueue.add(new ConstructionJob(3, ConstructionJob.Type.BUILD, house, Effects.NONE, List.of(item)));
@@ -439,7 +439,7 @@ public final class CivCommandsGameTest {
 			for (int i = 0; i < 400; i++) {
 				row.add(village.centre.offset(i, 0, 0));
 			}
-			village.buildings.add(new Building(1, Building.HOUSE, 1, village.centre, 0, row, false, 2, 0));
+			village.buildings.add(new Building(1, Building.HOUSE, 1, village.centre, 0, row, 2, 0));
 			int emitted = DebugOverlay.renderFor(civ(context), player);
 			context.assertValueEqual(emitted, civ(context).overlayMaxParticlesPerTick(), "particles in one tick");
 		} finally {

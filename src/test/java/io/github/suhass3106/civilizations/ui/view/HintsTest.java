@@ -38,7 +38,7 @@ class HintsTest {
 		Village v = RealmViewsTest.village();
 		Set<String> seen = Set.of("open_screen", "build_town_hall", "seat_moved", "houses_and_field", "upgrade_town_hall");
 		RealmViewsTest.townHall(v);
-		RealmViewsTest.house(v, false);
+		RealmViewsTest.house(v);
 		v.autoGrowth = true;
 		assertEquals(Optional.empty(), Hints.next(v, seen));
 		v.growthJobId = 4;
@@ -53,8 +53,8 @@ class HintsTest {
 		RealmViewsTest.townHall(v);
 		Set<String> seen = Set.of("open_screen", "build_town_hall", "seat_moved");
 		assertEquals(Optional.of("houses_and_field"), Hints.next(v, seen));
-		RealmViewsTest.house(v, false);
-		RealmViewsTest.house(v, false);
+		RealmViewsTest.house(v);
+		RealmViewsTest.house(v);
 		assertEquals(Optional.of("upgrade_town_hall"), Hints.next(v, seen));
 	}
 }

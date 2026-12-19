@@ -36,7 +36,7 @@ public final class BuildCommandsGameTest {
 			}
 		}
 		Building building = new Building(fixture.village.newId(), definition, level,
-			new Pos(origin.getX(), origin.getY(), origin.getZ()), 0, footprint, false, effects.beds(), effects.jobSlots());
+			new Pos(origin.getX(), origin.getY(), origin.getZ()), 0, footprint, effects.beds(), effects.jobSlots());
 		fixture.village.buildings.add(building);
 		fixture.village.buildingEffects.put(building.id(), effects);
 		return building;

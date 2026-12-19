@@ -32,8 +32,8 @@ class SimulationTest {
 		}
 		v.jobTargets.put(Job.FARMER, 2);
 		v.jobTargets.put(Job.BUILDER, 1);
-		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), false, 8, 0));
-		Building field = new Building(v.newId(), Building.WHEAT_FIELD, 1, new Pos(9, 64, 9), 0, Set.of(), false, 0, 2);
+		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), 8, 0));
+		Building field = new Building(v.newId(), Building.WHEAT_FIELD, 1, new Pos(9, 64, 9), 0, Set.of(), 0, 2);
 		v.buildings.add(field);
 		v.buildingEffects.put(field.id(), new Effects(0, 2, 12, 0, false, 0));
 		v.treasury.deposit(50);
@@ -41,7 +41,7 @@ class SimulationTest {
 		for (int i = 0; i < 3000; i++) {
 			work.add(new WorkItem(WorkKind.PLACE, new Pos(i % 50, 65 + i / 50, 20), "minecraft:stone", 1));
 		}
-		Building hall = new Building(v.newId(), Building.TOWN_HALL, 1, new Pos(0, 64, 20), 0, Set.of(), false, 0, 0);
+		Building hall = new Building(v.newId(), Building.TOWN_HALL, 1, new Pos(0, 64, 20), 0, Set.of(), 0, 0);
 		v.constructionQueue.add(new ConstructionJob(1, ConstructionJob.Type.BUILD, hall, new Effects(0, 0, 0, 80, true, 0), work));
 		JobAssigner.assign(v);
 		s.villages.add(v);
@@ -52,7 +52,7 @@ class SimulationTest {
 		CivWorldState s = new CivWorldState();
 		Village v = new Village(1, "Quiet", new Pos(0, 64, 0), 1L);
 		v.citizens.add(new Citizen(v.newId(), "Idle", false, false));
-		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), true, 1, 0));
+		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), 1, 0));
 		s.villages.add(v);
 		return s;
 	}
@@ -105,9 +105,9 @@ class SimulationTest {
 		CivWorldState s = new CivWorldState();
 		Village v = new Village(1, "Grow", new Pos(0, 64, 0), 7L);
 		v.autoGrowth = true;
-		v.buildings.add(new Building(v.newId(), Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0));
-		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), false, 2, 0));
-		Building field = new Building(v.newId(), Building.WHEAT_FIELD, 1, new Pos(9, 64, 9), 0, Set.of(), false, 0, 2);
+		v.buildings.add(new Building(v.newId(), Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0));
+		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), 2, 0));
+		Building field = new Building(v.newId(), Building.WHEAT_FIELD, 1, new Pos(9, 64, 9), 0, Set.of(), 0, 2);
 		v.buildings.add(field);
 		v.buildingEffects.put(field.id(), new Effects(0, 2, 100, 0, false, 0));
 		for (int i = 0; i < 2; i++) {
@@ -164,11 +164,10 @@ class SimulationTest {
 	}
 
 	@Test
-	void legacyBuildingsApplyStorageAndRadius() {
+	void effectsSetStorageAndRadius() {
 		Village v = new Village(1, "Ashford", new Pos(0, 64, 0), 99L);
-		Effects effects = new Effects(0, 0, 0, 80, false, 100);
-		Pos origin = new Pos(3, 64, 3);
-		sim.registerLegacy(v, List.of(new LegacyBuildings.LegacyPiece("civilizations:storehouse", origin, Set.of(origin), effects)));
+		v.buildingEffects.put(3, new Effects(0, 0, 0, 80, false, 100));
+		Simulation.applyEffects(v, SimConfig.defaults());
 		assertEquals(80, v.buildRadius);
 		assertEquals(SimConfig.defaults().stockpileBaseCapacity() + 100, v.stockpile.capacity());
 	}
@@ -239,7 +238,7 @@ class SimulationTest {
 		sim.advance(s, DAY - 1);
 		assertEquals(0, s.villages.get(0).treasury.balance());
 		sim.advance(s, DAY);
-		assertEquals(2, s.villages.get(0).treasury.balance());
+		assertEquals(1, s.villages.get(0).treasury.balance());
 	}
 
 	@Test
@@ -247,7 +246,7 @@ class SimulationTest {
 		CivWorldState s = quietWorld();
 		sim.advance(s, 23000);
 		sim.advance(s, 49000);
-		assertEquals(4, s.villages.get(0).treasury.balance());
+		assertEquals(2, s.villages.get(0).treasury.balance());
 	}
 
 	@Test
@@ -255,7 +254,7 @@ class SimulationTest {
 		CivWorldState s = quietWorld();
 		sim.advanceAtMostOneDay(s, 10 * DAY);
 		assertEquals(DAY, s.lastTick);
-		assertEquals(2, s.villages.get(0).treasury.balance());
+		assertEquals(1, s.villages.get(0).treasury.balance());
 	}
 
 	@Test
@@ -295,7 +294,7 @@ class SimulationTest {
 			for (int i = 0; i < 10; i++) {
 				work.add(new WorkItem(WorkKind.PLACE, new Pos(i, 65, j), "minecraft:stone", 1));
 			}
-			Building target = new Building(v.newId(), Building.HOUSE, 1, new Pos(0, 64, 10 * j), 0, Set.of(), false, 2, 0);
+			Building target = new Building(v.newId(), Building.HOUSE, 1, new Pos(0, 64, 10 * j), 0, Set.of(), 2, 0);
 			v.constructionQueue.add(new ConstructionJob(j, ConstructionJob.Type.BUILD, target, Effects.NONE, work));
 		}
 		JobAssigner.assign(v);

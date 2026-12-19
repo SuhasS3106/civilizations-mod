@@ -59,7 +59,7 @@ public final class BuildActions {
 		if (definition.isEmpty()) {
 			return fail("civilizations.command.unknown_definition", building.definitionId());
 		}
-		if (building.legacy() || building.level() >= definition.get().levels().size()) {
+		if (building.level() >= definition.get().levels().size()) {
 			return invalid(Invalid.NOT_UPGRADABLE);
 		}
 		Optional<PlacedTemplate> from = placed(civ, definition.get(), building.level(), building);

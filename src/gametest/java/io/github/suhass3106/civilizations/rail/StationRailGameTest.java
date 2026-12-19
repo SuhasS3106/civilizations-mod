@@ -28,7 +28,7 @@ public final class StationRailGameTest {
 
 	private static void setStation(Village village, int level) {
 		village.buildings.removeIf(b -> b.id() == STATION_ID);
-		village.buildings.add(new Building(STATION_ID, StationPorts.STATION, level, village.centre, 0, Set.of(), false,
+		village.buildings.add(new Building(STATION_ID, StationPorts.STATION, level, village.centre, 0, Set.of(),
 			0, 0));
 	}
 

@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 class BuildingChangesTest {
 	private static Building building(int id, String definition, int level) {
-		return new Building(id, definition, level, new Pos(0, 64, 0), 0, Set.of(), false, 0, 0);
+		return new Building(id, definition, level, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
 	}
 
 	@Test

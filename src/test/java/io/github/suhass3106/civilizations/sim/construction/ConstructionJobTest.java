@@ -16,7 +16,7 @@ class ConstructionJobTest {
 	}
 
 	static ConstructionJob job(ConstructionJob.Type type, List<WorkItem> items) {
-		Building target = new Building(7, Building.HOUSE, 1, new Pos(0, 64, 0), 0, Set.of(new Pos(0, 64, 0)), false, 2, 0);
+		Building target = new Building(7, Building.HOUSE, 1, new Pos(0, 64, 0), 0, Set.of(new Pos(0, 64, 0)), 2, 0);
 		return new ConstructionJob(1, type, target, Effects.NONE, items);
 	}
 

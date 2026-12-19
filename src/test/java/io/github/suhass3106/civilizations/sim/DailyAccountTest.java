@@ -20,7 +20,7 @@ class DailyAccountTest {
 		Citizen trader = new Citizen(v.newId(), "T", false, false);
 		trader.job = Job.TRADER;
 		v.citizens.add(trader);
-		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), false, 8, 0));
+		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), 8, 0));
 		v.buildingEffects.put(1, Effects.NONE);
 		v.treasury.deposit(50);
 		return v;

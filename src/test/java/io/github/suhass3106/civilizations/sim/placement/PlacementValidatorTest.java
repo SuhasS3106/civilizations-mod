@@ -80,7 +80,7 @@ class PlacementValidatorTest {
 	@Test
 	void overlapNeedsDemolishConfirm() {
 		Village v = village();
-		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(4, 64, 1), 0, footprint(4, 1), true, 2, 0));
+		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(4, 64, 1), 0, footprint(4, 1), 2, 0));
 		Pos entrance = new Pos(5, 65, 1);
 		assertEquals(List.of(PlacementValidator.Invalid.OVERLAPS_BUILDING),
 			PlacementValidator.validate(v, HOUSE, footprint(5, 2), entrance, network(), 2, false));
@@ -90,7 +90,7 @@ class PlacementValidatorTest {
 	@Test
 	void overlappingAJobIsInvalid() {
 		Village v = village();
-		Building planned = new Building(v.newId(), Building.HOUSE, 1, new Pos(4, 64, 1), 0, footprint(4, 1), false, 2, 0);
+		Building planned = new Building(v.newId(), Building.HOUSE, 1, new Pos(4, 64, 1), 0, footprint(4, 1), 2, 0);
 		v.constructionQueue.add(new ConstructionJob(1, ConstructionJob.Type.BUILD, planned, Effects.NONE, List.of()));
 		assertTrue(PlacementValidator.validate(v, HOUSE, footprint(5, 2), new Pos(5, 65, 1), network(), 2, true)
 			.contains(PlacementValidator.Invalid.OVERLAPS_JOB));
@@ -114,7 +114,7 @@ class PlacementValidatorTest {
 		List.of(HOUSE, HOUSE), 2);
 
 	private static Building houseAt(Village v, int x, int z) {
-		Building b = new Building(v.newId(), Building.HOUSE, 1, new Pos(x, 64, z), 0, footprint(x, z), false, 2, 0);
+		Building b = new Building(v.newId(), Building.HOUSE, 1, new Pos(x, 64, z), 0, footprint(x, z), 2, 0);
 		v.buildings.add(b);
 		return b;
 	}
@@ -148,7 +148,7 @@ class PlacementValidatorTest {
 		Village v = village();
 		Building b = houseAt(v, 4, 1);
 		Village n = neighbour();
-		n.buildings.add(new Building(n.newId(), Building.HOUSE, 1, new Pos(7, 64, 1), 0, footprint(7, 1), false, 2, 0));
+		n.buildings.add(new Building(n.newId(), Building.HOUSE, 1, new Pos(7, 64, 1), 0, footprint(7, 1), 2, 0));
 		assertEquals(List.of(PlacementValidator.Invalid.OTHER_VILLAGE), PlacementValidator.validateUpgrade(v, b,
 			HOUSE_DEFINITION, footprint(5, 1), new Pos(5, 65, 1), network(), List.of(v, n)));
 	}
@@ -156,14 +156,14 @@ class PlacementValidatorTest {
 	@Test
 	void footprintOverAnotherVillagesBuildingIsRefused() {
 		Village n = neighbour();
-		n.buildings.add(new Building(n.newId(), Building.HOUSE, 1, new Pos(4, 64, 1), 0, footprint(4, 1), false, 2, 0));
+		n.buildings.add(new Building(n.newId(), Building.HOUSE, 1, new Pos(4, 64, 1), 0, footprint(4, 1), 2, 0));
 		assertTrue(PlacementValidator.overlapsOtherVillage(village(), List.of(village(), n), footprint(5, 2), 2));
 	}
 
 	@Test
 	void footprintOverAnotherVillagesJobIsRefused() {
 		Village n = neighbour();
-		Building planned = new Building(n.newId(), Building.HOUSE, 1, new Pos(4, 64, 1), 0, footprint(4, 1), false, 2, 0);
+		Building planned = new Building(n.newId(), Building.HOUSE, 1, new Pos(4, 64, 1), 0, footprint(4, 1), 2, 0);
 		n.constructionQueue.add(new ConstructionJob(1, ConstructionJob.Type.BUILD, planned, Effects.NONE, List.of()));
 		assertTrue(PlacementValidator.overlapsOtherVillage(village(), List.of(village(), n), footprint(5, 2), 2));
 	}
@@ -178,7 +178,7 @@ class PlacementValidatorTest {
 	@Test
 	void ownBuildingsAreNotAnotherVillage() {
 		Village own = village();
-		own.buildings.add(new Building(own.newId(), Building.HOUSE, 1, new Pos(4, 64, 1), 0, footprint(4, 1), false, 2, 0));
+		own.buildings.add(new Building(own.newId(), Building.HOUSE, 1, new Pos(4, 64, 1), 0, footprint(4, 1), 2, 0));
 		assertTrue(!PlacementValidator.overlapsOtherVillage(own, List.of(own), footprint(5, 2), 2));
 	}
 
@@ -193,7 +193,7 @@ class PlacementValidatorTest {
 	@Test
 	void levelTwoNeedsTwoHouses() {
 		Village v = village();
-		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(30, 64, 30), 0, Set.of(new Pos(30, 64, 30)), false, 2, 0));
+		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(30, 64, 30), 0, Set.of(new Pos(30, 64, 30)), 2, 0));
 		LevelDefinition hallLevel2 = new LevelDefinition("civilizations:town_hall/level_2", List.of(new CoinsCost(120)),
 			List.of(new BuildingCountRequirement(Building.HOUSE, 2)), new Effects(0, 0, 0, 64, false, 0));
 		assertEquals(List.of(PlacementValidator.Invalid.REQUIREMENTS),

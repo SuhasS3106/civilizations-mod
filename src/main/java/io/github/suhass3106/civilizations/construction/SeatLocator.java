@@ -13,7 +13,7 @@ public final class SeatLocator {
 
 	public static Pos seat(CivServer civ, Village village) {
 		return village.buildings.stream()
-			.filter(b -> !b.legacy() && b.definitionId().equals(Building.TOWN_HALL))
+			.filter(b -> b.definitionId().equals(Building.TOWN_HALL))
 			.findFirst()
 			.flatMap(b -> ledger(civ, b))
 			.orElse(village.centre);

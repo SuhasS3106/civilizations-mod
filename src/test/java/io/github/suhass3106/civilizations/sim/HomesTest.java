@@ -12,7 +12,7 @@ class HomesTest {
 	}
 
 	private static void house(Village v, int id, int beds) {
-		v.buildings.add(new Building(id, Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), false, beds, 0));
+		v.buildings.add(new Building(id, Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), beds, 0));
 	}
 
 	private static Citizen citizen(Village v, int id) {

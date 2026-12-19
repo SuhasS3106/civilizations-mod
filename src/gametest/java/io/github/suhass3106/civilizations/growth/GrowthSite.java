@@ -46,7 +46,7 @@ public final class GrowthSite {
 		village.autoGrowth = true;
 		village.treasury.deposit(treasury);
 		village.buildings.add(new Building(village.newId(), Building.TOWN_HALL, 1,
-			new Pos(base.getX(), floorY, base.getZ()), 0, Set.of(), false, 0, 0));
+			new Pos(base.getX(), floorY, base.getZ()), 0, Set.of(), 0, 0));
 		TestKingdoms.ruled(civ.state(), village);
 		civ.roads().clear();
 	}
