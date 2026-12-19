@@ -1,0 +1,184 @@
+# Factions and territory: plan index and progress
+
+**Spec:** `docs/superpowers/specs/2026-12-19-factions-territory-design.md`
+
+This file is the one shared place for the progress of all seven plans. Read it before you start a task. Update it in the same commit that completes a task.
+
+## Status
+
+**Now:** no task is started. The plans wait for the review of the author.
+
+**Next:** plan 1, Task 1.
+
+| # | Plan | Spec step | Gives | Needs | Tasks | Status |
+|---|---|---|---|---|---|---|
+| 1 | [Flat ground](2026-12-19-factions-01-flat-ground.md) | 1a | Flat pads with slopes in real terrain, with measured cost | none | 0 / 5 | Not started |
+| 2 | [Settlement layout](2026-12-19-factions-02-settlement-layout.md) | 1a | Sites and layouts from the seed, new templates | none | 0 / 3 | Not started |
+| 3 | [Settlement generation](2026-12-19-factions-03-settlement-generation.md) | 1a | Capitals, villages and roads in the world | 1, 2 | 0 / 4 | Not started |
+| 4 | [Living settlements](2026-12-19-factions-04-living-settlements.md) | 1a | Citizens from the start, traders, building staff | 3 | 0 / 5 | Not started |
+| 5 | [Kingdoms and territory](2026-12-19-factions-05-kingdoms-territory.md) | 1b | Borders, reputation, guards, raids, crown, map | 4 | 0 / 6 | Not started |
+| 6 | [Resources and logistics](2026-12-19-factions-06-resources-logistics.md) | 1c | Outposts, camps, links, refinery, services, station towns | 5 | 0 / 8 | Not started |
+| 7 | [Flags and politics](2026-12-19-factions-07-flags-politics.md) | 1d | Flags, NPC kings, relations, annexation, revolt | 5, 6 | 0 / 7 | Not started |
+
+Use these values for the status: `Not started`, `In progress`, `Blocked`, `In review`, `Done`.
+
+Plans 1 and 2 can run at the same time, because they do not change the same files. All other plans run in order.
+
+**Stop point.** Plan 1 is a prototype of the largest risk. If it fails, stop and ask the author. Do not start plan 3.
+
+## Task list
+
+Set a box when the task is committed and its tests pass. Put the commit after the name.
+
+**Plan 1: Flat ground**
+- [ ] 1.1 The shape of a pad
+- [ ] 1.2 Connect the shape to the noise step
+- [ ] 1.3 Keep carvers and features off the pad
+- [ ] 1.4 Check on a real world
+- [ ] 1.5 Decision
+
+**Plan 2: Settlement layout**
+- [ ] 2.1 Settlement sites
+- [ ] 2.2 New templates
+- [ ] 2.3 Settlement layout
+
+**Plan 3: Settlement generation**
+- [ ] 3.1 World plan in the generator
+- [ ] 3.2 Place the blocks
+- [ ] 3.3 Roads between settlements
+- [ ] 3.4 Start position, commands and look
+
+**Plan 4: Living settlements**
+- [ ] 4.1 Every village has a kingdom
+- [ ] 4.2 Activate a kingdom from the plan
+- [ ] 4.3 Traders
+- [ ] 4.4 Remove legacy code and limit bodies
+- [ ] 4.5 Building staff
+
+**Plan 5: Kingdoms and territory**
+- [ ] 5.1 Districts
+- [ ] 5.2 Reputation for each kingdom
+- [ ] 5.3 Guards and hostile citizens
+- [ ] 5.4 Raids and the crown
+- [ ] 5.5 Map, names and screens
+- [ ] 5.6 Commands and measurement
+
+**Plan 6: Resources and logistics**
+- [ ] 6.1 Goods and costs
+- [ ] 6.2 Outposts and claims
+- [ ] 6.3 Camps
+- [ ] 6.4 Links
+- [ ] 6.5 Refinery and energy
+- [ ] 6.6 Public services
+- [ ] 6.7 Station towns
+- [ ] 6.8 Screens and play test
+
+**Plan 7: Flags and politics**
+- [ ] 7.1 Make the flag
+- [ ] 7.2 Plant the flag
+- [ ] 7.3 Relations and personality
+- [ ] 7.4 NPC kings
+- [ ] 7.5 Annexation
+- [ ] 7.6 Revolt and exile
+- [ ] 7.7 Diplomacy screen and final check
+
+## How to update this file
+
+When you complete a task:
+
+1. Set its box and write the commit.
+2. Change the number and the status in the table.
+3. Change "Now" and "Next".
+4. If the plan was wrong or silent, write your decision in "Rulings". Later plans must follow it.
+5. If a signature is different from the plan, correct the later plans that use it, in the same commit.
+
+If you stop in the middle of a task, write under "Now" which step is complete, what fails, and what you know about the cause.
+
+## Shared rules
+
+These rules apply to each task of each plan.
+
+**Code**
+- No comments in Java code. `config/checkstyle/comment-baseline.txt` must never increase.
+- The simulation core (`sim/`) has no Minecraft imports. `CoreIsolationTest` examines this.
+- Use tabs. Follow the style of the near code.
+- Each new field of a saved class goes into its copy, `equals` and `hashCode`, and into the codec with `optionalFieldOf` and a default. Add it to `StateCodecsTest`.
+- Each configuration value is in `CivConfigModel`. `CivConfigModelTest` examines this.
+- Never load or force a chunk for the work of the mod. Far work waits, or it is numbers only.
+- World generation code runs on worker threads. It uses no server state.
+- Each text that the player sees is in `en_us.json`.
+
+**Tests**
+- Write the failing test first, and run it to see it fail.
+- Unit tests: `./gradlew.bat test --tests '*Name'`. Full check without the game tests: `./gradlew.bat build`.
+- Game tests: `./gradlew.bat runGameTest "-PgameTestFilter=civilizations-gametest:<class_in_snake_case>*"`. Run them in the background and continue with other work.
+- Put each new game test class in `src/gametest/resources/fabric.mod.json`.
+- A test that changes the clock or the settings needs its own environment (ADR 0009).
+- Use `TestVillages.floor` and `ForcedChunks.force`. Do not release forced chunks (ADR 0013).
+- The game test world is flat. Terrain is tested with `runWorldgenCheck` (plan 1, Task 4).
+
+**Documents and commits**
+- Write documents in Simplified Technical English.
+- One commit or more for each task. No attribution lines in commits.
+- Put manual checks in `docs/to-be-tested.md` and open problems in `docs/issues.md`.
+
+## ADRs written by the plans
+
+| ADR | Plan |
+|---|---|
+| `0039-ground-pads-in-the-density-step.md` | 1 |
+| `0040-settlements-are-not-structures.md` | 3 |
+| `0041-districts-are-calculated-not-stored.md` | 5 |
+| `0042-an-outpost-is-a-village.md` | 6 |
+| `0043-the-flag-is-crafted-by-a-menu-hook.md` | 7 |
+
+## Where each part of the spec is
+
+| Spec section | Task |
+|---|---|
+| 4.1 Sites | 2.1, 3.1 |
+| 4.2 Districts, 4.3 resource lands, 4.4 first owner | 5.1 |
+| 4.5 Start position | 3.4 |
+| 4.6 Active kingdoms | 4.2 |
+| 5.1 One plan, 5.2 layout | 2.3, 3.2, 3.3 |
+| 5.3 Flat ground | 1.1 to 1.5 |
+| 5.4 Templates | 2.2, 6.2, 6.3, 6.5 |
+| 5.5 Citizens and traders | 4.2, 4.3, 4.4, 7.2 |
+| 5.6 Raids | 5.4 |
+| 5.7 Building staff | 4.5 |
+| 6.1 Data | 4.1, 5.2, 5.5, 7.3 |
+| 6.2 Reputation, 6.3 guards, 6.4 first crown | 5.2, 5.3, 5.4 |
+| 6.5 Annexation | 7.5 |
+| 6.6 Flag | 7.1, 7.2 |
+| 6.7 NPC kingdoms | 7.3, 7.4 |
+| 6.8 Identity | 5.5 |
+| 7.1 Public services | 6.6 |
+| 7.2 Revolt | 5.2 (ruler hurts citizens), 7.6 |
+| 8.1 Goods | 6.1 |
+| 8.2 Claims | 6.2 |
+| 8.3 Camps and transport | 6.3, 6.4 |
+| 8.4 Station towns | 6.7 |
+| 8.5 Refinery | 6.5 |
+| 9 User interface | 5.5, 6.8, 7.7 |
+| 11 Measurements | 1.4, 5.6, 7.7 |
+
+## Rulings
+
+Decisions that are different from the spec, or that the spec does not contain. The author can change them in the review.
+
+1. **Settlements are not Minecraft structures.** The spec talks about structure pieces and their limit of 8 chunks. Plan 3 writes the blocks of each chunk directly from the plan. This has fewer limits. The size of 112 blocks stays. Vanilla `/locate` does not find the settlements, so plan 3 adds `/civ world locate`.
+2. **The flag is not a recipe file.** The spec asks for a new recipe type. A Minecraft recipe does not know its player. Thus, plan 7 uses the crafting table menu. The result is the same for the player, but the recipe book does not show the flag. The royal screen shows the layout.
+3. **The road bridge is not a template.** Its length changes with the river. `RoadDecorator` makes it from blocks.
+4. **An outpost is a `Village` with a different kind.** Thus, stations, trains and citizens operate there with the current code.
+5. **No road appears by itself at an outpost.** The player makes it by hand or orders it for coins.
+6. **A large resource biome is divided in areas of approximately 512 × 512 blocks.** The spec gives no size.
+7. **Iron golems need code.** Vanilla golems come only from villager brains, and citizens have none. Plan 5 supplies them.
+8. **An exile can pay a fine at 4 times the price.** The spec does not say how an exile ends.
+9. **Old worlds are refused** with a clear message, because the save schema changes.
+10. **All staff numbers and goods costs are first values.** The author decides the staff numbers.
+
+## Found during the work
+
+Write new facts here: names in Minecraft 26.2, test problems, measured times.
+
+- None yet.
