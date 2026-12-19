@@ -7,6 +7,7 @@
 | `./gradlew.bat build` | Compile, run unit tests, run Checkstyle. Gradle skips the tasks that are up to date. |
 | `./gradlew.bat runGameTest "-PgameTestFilter=civilizations-gametest:behaviour*"` | Run only the game tests that match the filter. |
 | `./gradlew.bat runGameTest` | Run all game tests. |
+| `./gradlew.bat runWorldgenCheck -Pseed=1` | Check the generated terrain in a real world with the seed 1. |
 
 ## The filter
 
@@ -19,6 +20,22 @@ Examples:
 - `civilizations-gametest:*flees*` runs one test.
 
 A filter that matches no test makes the run fail with "found no tests".
+
+## The world generation check
+
+The game test world is flat, so a game test cannot check terrain. `runWorldgenCheck` starts a dedicated server with a normal world in `build/run/worldgenCheck/<seed>`. It deletes the old world first. The checks find their own sites, generate the chunks, and write `build/worldgen-check/<seed>.txt`. The Gradle task fails if a line starts with `FAIL`.
+
+- The default seed is 1. Use the seeds 1, 2 and 3 for a change to the terrain.
+- `-PworldgenCheckFilter=<regex>` selects checks by name. The regex must match the full name.
+- Runs with different seeds can run at the same time. Compile first with `./gradlew.bat gametestClasses`.
+- Run `generationTime` alone. Other work on the computer changes its result.
+- The data pack in `src/gametest/worldgen-check-datapack` adds the dimension `civilizations-gametest:natural`. It has the same seed as the overworld and no pads. `generationTime` generates the same chunks in the two dimensions.
+- To add a check, call `WorldgenCheck.register` with a name and a function.
+
+| Run | Time |
+|---|---|
+| One seed, without `generationTime`: `"-PworldgenCheckFilter=(?!generationTime).*"` | approximately 40 seconds |
+| One seed, only `generationTime` | approximately 60 seconds |
 
 ## Rule
 

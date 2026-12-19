@@ -1,0 +1,65 @@
+package io.github.suhass3106.civilizations.worldgen;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.minecraft.server.MinecraftServer;
+
+public final class WorldgenCheck implements ModInitializer {
+	private static final Map<String, Consumer<CheckContext>> CHECKS = new LinkedHashMap<>();
+
+	public static void register(String name, Consumer<CheckContext> check) {
+		CHECKS.put(name, check);
+	}
+
+	@Override
+	public void onInitialize() {
+		if (Boolean.getBoolean("civilizations.worldgenCheck")) {
+			PadChecks.register();
+			ServerLifecycleEvents.SERVER_STARTED.register(WorldgenCheck::run);
+		}
+	}
+
+	private static void run(MinecraftServer server) {
+		List<String> report = new ArrayList<>();
+		String filter = System.getProperty("civilizations.worldgenCheck.filter", ".*");
+		CHECKS.forEach((name, check) -> {
+			if (name.matches(filter)) {
+				run(new CheckContext(server.overworld(), name, report), check);
+			}
+		});
+		write(Path.of(System.getProperty("civilizations.worldgenCheck.report")), report);
+		server.halt(false);
+	}
+
+	private static void run(CheckContext context, Consumer<CheckContext> check) {
+		int before = context.report().size();
+		long start = System.nanoTime();
+		try {
+			check.accept(context);
+		} catch (RuntimeException e) {
+			context.fail(e.toString());
+		}
+		boolean passed = context.report().stream().skip(before).noneMatch(line -> line.startsWith("FAIL"));
+		if (passed) {
+			context.report().add("PASS " + context.name() + " (" + (System.nanoTime() - start) / 1_000_000 + " ms)");
+		}
+	}
+
+	private static void write(Path file, List<String> report) {
+		try {
+			Files.createDirectories(file.getParent());
+			Files.write(file, report);
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+}

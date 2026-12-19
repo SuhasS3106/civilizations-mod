@@ -1,0 +1,7 @@
+{
+	"pack": {
+		"description": "An overworld without pads, to compare with",
+		"min_format": [107, 1],
+		"max_format": [107, 1]
+	}
+}

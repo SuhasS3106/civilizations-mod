@@ -71,6 +71,55 @@ tasks.named('runGameTest') {
 	}
 }
 
+def checkSeed = project.findProperty('seed') ?: '1'
+def checkReport = layout.buildDirectory.file("worldgen-check/${checkSeed}.txt").get().asFile
+
+loom {
+	runs {
+		worldgenCheck {
+			server()
+			source sourceSets.gametest
+			runDir "build/run/worldgenCheck/${checkSeed}"
+			ideConfigGenerated false
+			programArg 'nogui'
+			property 'civilizations.worldgenCheck', 'true'
+			property 'civilizations.worldgenCheck.report', checkReport.absolutePath
+			property 'civilizations.worldgenCheck.filter', (project.findProperty('worldgenCheckFilter') ?: '.*').toString()
+		}
+	}
+}
+
+tasks.named('runWorldgenCheck') {
+	classpath = withoutLocalMods(classpath)
+	doFirst {
+		def runDirectory = layout.buildDirectory.dir("run/worldgenCheck/${checkSeed}").get().asFile
+		def world = new File(runDirectory, 'world')
+		world.deleteDir()
+		checkReport.delete()
+		copy {
+			from 'src/gametest/worldgen-check-datapack'
+			into new File(world, 'datapacks/natural')
+		}
+		new File(runDirectory, 'eula.txt').text = 'eula=true\n'
+		new File(runDirectory, 'server.properties').text = """\
+			level-type=minecraft:normal
+			level-seed=${checkSeed}
+			server-ip=127.0.0.1
+			server-port=0
+			max-tick-time=-1
+			""".stripIndent()
+	}
+	doLast {
+		if (!checkReport.exists()) {
+			throw new GradleException('The worldgen check wrote no report')
+		}
+		println checkReport.text
+		if (checkReport.readLines().any { it.startsWith('FAIL') }) {
+			throw new GradleException("The worldgen check failed for seed ${checkSeed}")
+		}
+	}
+}
+
 tasks.register('bakeTemplates', JavaExec) {
 	dependsOn 'testClasses'
 	classpath = sourceSets.test.runtimeClasspath
