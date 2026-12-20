@@ -97,17 +97,18 @@ public final class WorldExecutor {
 		if (village.scaffolding.isEmpty() || sharedBudget <= 0) {
 			return sharedBudget;
 		}
-		Pos sample = village.scaffolding.iterator().next();
-		if (!isLoaded(level, sample)) {
+		Set<Pos> retired = ScaffoldingSupport.retired(level, village, civ.builderReach()).stream()
+			.filter(pos -> isLoaded(level, pos))
+			.collect(java.util.stream.Collectors.toSet());
+		if (retired.isEmpty()) {
 			return sharedBudget;
 		}
-		boolean near = nearPlayer(level, sample, civ.visibleRadius());
+		boolean near = retired.stream().anyMatch(pos -> nearPlayer(level, pos, civ.visibleRadius()));
 		if (near && BuilderDispatch.hasBuilderBodies(civ, village)) {
 			return sharedBudget;
 		}
 		BuilderDispatch.reset(civ, village);
 		int removed = 0;
-		Set<Pos> retired = ScaffoldingSupport.retired(level, village, civ.builderReach());
 		for (Pos pos : ScaffoldingSupport.sortedForTeardown(level, retired)) {
 			if (removed >= sharedBudget) {
 				break;
