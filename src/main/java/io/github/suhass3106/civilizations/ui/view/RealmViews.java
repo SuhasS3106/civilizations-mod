@@ -76,7 +76,7 @@ public final class RealmViews {
 			map,
 			lines,
 			territory,
-			kingdoms);
+			kingdoms, ResourcesViews.resources(state, village));
 	}
 
 	public static ViewPart.KingdomsPart kingdoms(CivWorldState state, PlayerRef viewer, Set<Integer> knownIds,

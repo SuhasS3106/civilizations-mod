@@ -12,9 +12,11 @@ public record RealmView(
 	ViewPart.MapPart map,
 	ViewPart.LinesPart lines,
 	ViewPart.TerritoryPart territory,
-	ViewPart.KingdomsPart kingdoms
+	ViewPart.KingdomsPart kingdoms,
+	ViewPart.ResourcesPart resources
 ) {
 	public List<ViewPart> parts() {
-		return List.of(header, citizens, build, treasury, approval, markers, map, lines, territory, kingdoms);
+		return List.of(header, citizens, build, treasury, approval, markers, map, lines, territory, kingdoms,
+			resources);
 	}
 }

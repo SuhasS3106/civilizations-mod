@@ -43,6 +43,7 @@ public final class RealmModel {
 		lines = null;
 		territory = null;
 		kingdoms = null;
+		resources = null;
 	}
 
 	public long version() {
@@ -52,11 +53,11 @@ public final class RealmModel {
 	public Optional<RealmView> view() {
 		if (!open || header == null || citizens == null || build == null || treasury == null
 			|| approval == null || markers == null || map == null || lines == null
-			|| territory == null || kingdoms == null) {
+			|| territory == null || kingdoms == null || resources == null) {
 			return Optional.empty();
 		}
 		return Optional.of(new RealmView(header, citizens, build, treasury, approval, markers, map, lines,
-			territory, kingdoms));
+			territory, kingdoms, resources));
 	}
 
 	private void store(ViewPart part) {
