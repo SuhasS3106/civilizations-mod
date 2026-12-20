@@ -5,13 +5,18 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FlagsTest {
 	private static final PlayerRef PLAYER = new PlayerRef(new UUID(0, 1));
@@ -135,5 +140,40 @@ class FlagsTest {
 		FlagResult.Planted planted = assertInstanceOf(FlagResult.Planted.class,
 			Flags.plant(state, order(new Pos(400, 64, 0), null, town.id, 16)));
 		assertEquals(Flags.preview(new Pos(400, 64, 0)), planted.preview());
+	}
+
+	@Test
+	void newSettlersAdvanceNextIdAndTakenAdultsClearOldReferences() {
+		CivWorldState kinglessState = new CivWorldState();
+		Flags.plant(kinglessState, order(new Pos(400, 64, 0), null, null, 64));
+		Village kinglessFlag = kinglessState.villages.get(0);
+		Set<Integer> ids = new HashSet<>();
+		kinglessFlag.citizens.forEach(c -> ids.add(c.id));
+		assertTrue(ids.add(kinglessFlag.newId()));
+
+		CivWorldState kingState = new CivWorldState();
+		Village town = town(kingState, 10);
+		for (Citizen c : town.citizens) {
+			c.homeBuildingId = 10;
+			c.workplaceId = 20;
+			c.workplaceOverride = 30;
+			c.railEdgeId = 40;
+			c.job = Job.BUILDER;
+			c.jobOverride = Job.BUILDER;
+		}
+		ruledBy(kingState, town, PLAYER);
+		Flags.plant(kingState, order(new Pos(400, 64, 0), null, town.id, 16));
+		Village kingFlag = kingState.villages.get(1);
+		Set<Integer> movedIds = new HashSet<>();
+		for (Citizen c : kingFlag.citizens) {
+			assertTrue(movedIds.add(c.id));
+			assertNull(c.homeBuildingId);
+			assertNull(c.workplaceId);
+			assertNull(c.workplaceOverride);
+			assertNull(c.railEdgeId);
+			assertNull(c.jobOverride);
+			assertEquals(Job.IDLE, c.job);
+		}
+		assertTrue(movedIds.add(kingFlag.newId()));
 	}
 }

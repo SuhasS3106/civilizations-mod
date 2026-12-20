@@ -48,7 +48,11 @@ public final class Citizen {
 	}
 
 	public Citizen copy() {
-		Citizen c = new Citizen(id, name, child, nitwit);
+		return copyWithId(id);
+	}
+
+	public Citizen copyWithId(int newId) {
+		Citizen c = new Citizen(newId, name, child, nitwit);
 		c.job = job;
 		c.jobOverride = jobOverride;
 		c.homeBuildingId = homeBuildingId;

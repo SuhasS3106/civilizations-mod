@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.kingdom;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.FlagSite;
+import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
@@ -54,15 +55,12 @@ public final class Flags {
 			return new FlagResult.Refused("A flag must stand 400 blocks from every settlement and flag.");
 		}
 		Optional<Kingdom> ruled = bound.isPresent() ? bound : Kingdoms.ruledBy(state, order.player());
-		List<Citizen> settlers;
+		Optional<Village> source = Optional.empty();
 		if (ruled.isPresent()) {
-			Optional<Village> source = source(state, ruled.get(), order.sourceVillageId());
+			source = source(state, ruled.get(), order.sourceVillageId());
 			if (source.isEmpty()) {
 				return new FlagResult.Refused("No settlement of yours has 10 adults to send.");
 			}
-			settlers = takeAdults(source.get(), SETTLERS);
-		} else {
-			settlers = newSettlers(state, order.seed());
 		}
 		Kingdom kingdom = ruled.orElseGet(() -> {
 			Kingdom created = Kingdoms.create(state, "Kingdom " + (state.kingdoms.size() + 1), 0);
@@ -70,6 +68,9 @@ public final class Flags {
 			return created;
 		});
 		Village village = new Village(Kingdoms.nextVillageId(state), "Flag " + order.seed(), order.pos(), order.seed());
+		List<Citizen> settlers = source.isPresent()
+			? takeAdults(source.get(), village, SETTLERS)
+			: newSettlers(village, order.seed());
 		state.villages.add(village);
 		settlers.forEach(village.citizens::add);
 		fund(village, order.perSlot());
@@ -99,24 +100,31 @@ public final class Flags {
 			.findFirst();
 	}
 
-	private static List<Citizen> takeAdults(Village village, int count) {
+	private static List<Citizen> takeAdults(Village source, Village target, int count) {
 		List<Citizen> taken = new ArrayList<>();
-		for (Citizen c : new ArrayList<>(village.citizens)) {
+		for (Citizen c : new ArrayList<>(source.citizens)) {
 			if (taken.size() == count) {
 				break;
 			}
 			if (c.livingAdult()) {
-				village.citizens.remove(c);
-				taken.add(c);
+				source.citizens.remove(c);
+				Citizen moved = c.copyWithId(target.newId());
+				moved.homeBuildingId = null;
+				moved.workplaceId = null;
+				moved.workplaceOverride = null;
+				moved.railEdgeId = null;
+				moved.job = Job.IDLE;
+				moved.jobOverride = null;
+				taken.add(moved);
 			}
 		}
 		return taken;
 	}
 
-	private static List<Citizen> newSettlers(CivWorldState state, long seed) {
+	private static List<Citizen> newSettlers(Village village, long seed) {
 		List<Citizen> settlers = new ArrayList<>();
 		for (int i = 0; i < SETTLERS; i++) {
-			settlers.add(new Citizen(i + 1, "Settler " + (seed + i), false, false));
+			settlers.add(new Citizen(village.newId(), "Settler " + (seed + i), false, false));
 		}
 		return settlers;
 	}

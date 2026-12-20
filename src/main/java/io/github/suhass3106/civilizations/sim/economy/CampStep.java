@@ -52,11 +52,13 @@ public final class CampStep {
 				.toList();
 			for (Citizen c : idle) {
 				parent.citizens.remove(c);
-				c.homeBuildingId = null;
-				c.workplaceId = null;
-				c.jobOverride = Job.CAMP_WORKER;
-				c.workplaceOverride = building.id();
-				outpost.citizens.add(c);
+				Citizen moved = c.copyWithId(outpost.newId());
+				moved.homeBuildingId = null;
+				moved.workplaceId = null;
+				moved.railEdgeId = null;
+				moved.jobOverride = Job.CAMP_WORKER;
+				moved.workplaceOverride = building.id();
+				outpost.citizens.add(moved);
 			}
 		}
 	}

@@ -164,8 +164,12 @@ public final class Claims {
 
 	static void moveCitizen(Citizen citizen, Village from, Village to) {
 		from.citizens.remove(citizen);
-		citizen.homeBuildingId = null;
-		citizen.workplaceId = null;
-		to.citizens.add(citizen);
+		Citizen moved = citizen.copyWithId(to.newId());
+		moved.homeBuildingId = null;
+		moved.workplaceId = null;
+		moved.workplaceOverride = null;
+		moved.railEdgeId = null;
+		moved.jobOverride = null;
+		to.citizens.add(moved);
 	}
 }
