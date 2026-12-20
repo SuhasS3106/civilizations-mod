@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Input;
@@ -27,6 +28,7 @@ public final class AnchorPrediction {
 
 	public static void register() {
 		TrainAnchor.clientTick = AnchorPrediction::tick;
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> predicted = null);
 	}
 
 	private static void tick(TrainAnchor anchor) {

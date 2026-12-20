@@ -49,6 +49,10 @@ public final class ScaffoldPlan {
 		}
 	}
 
+	public static void clear() {
+		CACHE.clear();
+	}
+
 	public static ScaffoldPlan current(long tick, Village village, double reach) {
 		int signature = signature(village);
 		Cached cached = CACHE.get(village.id);

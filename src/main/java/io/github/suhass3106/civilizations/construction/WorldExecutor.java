@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -21,6 +22,7 @@ public final class WorldExecutor {
 
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(WorldExecutor::tick);
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> ScaffoldPlan.clear());
 	}
 
 	public static void tick(MinecraftServer server) {

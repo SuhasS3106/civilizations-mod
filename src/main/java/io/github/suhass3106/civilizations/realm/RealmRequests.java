@@ -34,6 +34,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.server.level.ServerPlayer;
@@ -74,6 +76,9 @@ public final class RealmRequests {
 			reply(c.player(), setBanner(c.player(), p)));
 		ServerPlayNetworking.registerGlobalReceiver(PayFine.TYPE, (p, c) ->
 			reply(c.player(), payFine(c.player(), p)));
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+			LAST_REQUEST.remove(handler.player.getUUID()));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> LAST_REQUEST.clear());
 		RailRequests.register();
 	}
 
@@ -84,7 +89,7 @@ public final class RealmRequests {
 	private static boolean throttled(ServerPlayer player) {
 		long now = player.level().getGameTime();
 		Long last = LAST_REQUEST.put(player.getUUID(), now);
-		return last != null && now - last < MIN_TICKS_BETWEEN_REQUESTS;
+		return last != null && now >= last && now - last < MIN_TICKS_BETWEEN_REQUESTS;
 	}
 
 	static Optional<ActionResult> withVillage(ServerPlayer player, Function<Village, ActionResult> action) {

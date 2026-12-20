@@ -25,6 +25,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
@@ -49,12 +51,15 @@ public final class PlacementPayloadHandler {
 		});
 		ServerPlayNetworking.registerGlobalReceiver(PlacementConfirm.TYPE, (confirm, context) ->
 			ServerPlayNetworking.send(context.player(), confirm(context.player(), confirm)));
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+			LAST_QUERY.remove(handler.player.getUUID()));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> LAST_QUERY.clear());
 	}
 
 	public static Optional<PlacementVerdict> answer(ServerPlayer player, PlacementQuery query) {
 		long now = player.level().getGameTime();
 		Long last = LAST_QUERY.put(player.getUUID(), now);
-		if (last != null && now - last < MIN_TICKS_BETWEEN_QUERIES) {
+		if (last != null && now >= last && now - last < MIN_TICKS_BETWEEN_QUERIES) {
 			return Optional.empty();
 		}
 		Either<String, PlacementService.Evaluation> evaluation = PlacementService.evaluate(
