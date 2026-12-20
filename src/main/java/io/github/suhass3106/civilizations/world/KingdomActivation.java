@@ -89,6 +89,7 @@ public final class KingdomActivation {
 				server.execute(() -> finish(server, civ, world, cell, plans));
 			});
 		} catch (RejectedExecutionException stopped) {
+			working = false;
 			LOGGER.debug("The planning pool is stopped");
 		}
 	}
@@ -108,14 +109,26 @@ public final class KingdomActivation {
 		if (civ.planningStopped().get()) {
 			return;
 		}
-		boolean capitalKnown = capitals.put(cell, plans.stream().findFirst().map(SettlementPlan::site)) != null;
-		if (capitalKnown && !plans.isEmpty()) {
+		Optional<SettlementSite> capital = plans.stream().findFirst().map(SettlementPlan::site);
+		capitals.put(cell, capital);
+		if (capital.isPresent()
+				&& withinRadius(server, civ, capital.get())
+				&& Founding.founded(civ.state(), cell).isEmpty()) {
 			Kingdom kingdom = Founding.found(civ.state(), plans, world.shapes(),
 				plot -> civ.definitions().get(plot.definitionId()).flatMap(d -> d.level(plot.level())).orElseThrow(),
 				civ.config());
 			civ.markDirty();
 			LOGGER.info("The kingdom {} is active with {} settlements", kingdom.name, kingdom.villageIds.size());
 		}
-		step(server, civ);
+	}
+
+	private static boolean withinRadius(MinecraftServer server, CivServer civ, SettlementSite capital) {
+		int radius = civ.kingdomSettings().activationDistance();
+		for (ServerPlayer player : server.overworld().players()) {
+			if (Math.hypot(capital.x() - player.getBlockX(), capital.z() - player.getBlockZ()) <= radius) {
+				return true;
+			}
+		}
+		return false;
 	}
 }
