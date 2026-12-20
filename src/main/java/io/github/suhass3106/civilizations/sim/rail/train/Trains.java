@@ -157,16 +157,20 @@ public final class Trains {
 		if (destination.isPresent()) {
 			return TrainCargo.unload(destination.get(), train) + TrainPassengers.alight(destination.get(), train);
 		}
+		Optional<Village> trainHome = TrainPassengers.village(state, train.villageId);
+		int unloaded = trainHome.map(home -> TrainCargo.unload(home, train)).orElse(0);
 		for (Passenger passenger : List.copyOf(train.passengers)) {
 			Village home = TrainPassengers.village(state, passenger.originVillageId()).orElse(null);
 			if (home != null) {
 				TrainState single = new TrainState(train.id, train.villageId, train.mainEdgeId, train.atNode, train.cars);
 				single.passengers.add(passenger);
-				TrainPassengers.alight(home, single);
-				train.passengers.remove(passenger);
+				unloaded += TrainPassengers.alight(home, single);
+			} else {
+				trainHome.ifPresent(v -> v.log("lost passenger " + passenger.citizen().name + " with missing home village"));
 			}
+			train.passengers.remove(passenger);
 		}
-		return 0;
+		return unloaded;
 	}
 
 	private static int nearPlatformId(RailNetwork network, TrainState train) {

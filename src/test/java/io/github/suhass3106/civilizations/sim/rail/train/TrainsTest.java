@@ -121,6 +121,48 @@ class TrainsTest {
 	}
 
 	@Test
+	void missingDestinationUnloadsCargoHomeAndClearsLostPassengers() {
+		CivWorldState state = state(1, 1);
+		TrainState train = state.rail.train(buy(state)).orElseThrow();
+		io.github.suhass3106.civilizations.sim.Village home = state.villages.get(0);
+		io.github.suhass3106.civilizations.sim.Village dest = state.villages.get(1);
+		long homeFoodBefore = home.food;
+		train.food = 25;
+		train.cargo.put("minecraft:oak_log", 40L);
+		train.passengers.add(new Passenger(home.id,
+			new io.github.suhass3106.civilizations.sim.Citizen(99, "Returner", false, false)));
+		train.passengers.add(new Passenger(9999,
+			new io.github.suhass3106.civilizations.sim.Citizen(100, "Stranded", false, false)));
+
+		long t = 0;
+		while (train.phase != TrainPhase.ACCELERATING) {
+			tick(state, t, t + 1);
+			t++;
+		}
+		state.villages.remove(dest);
+		for (int i = 0; i < 3000 && train.phase != TrainPhase.ARRIVING; i++) {
+			tick(state, t, t + 1);
+			t++;
+		}
+		assertEquals(TrainPhase.ARRIVING, train.phase);
+		int arrivingTicks = 0;
+		while (train.phase == TrainPhase.ARRIVING && arrivingTicks < 500) {
+			tick(state, t, t + 1);
+			t++;
+			arrivingTicks++;
+		}
+		assertEquals(TrainPhase.DOCKED, train.phase);
+		assertTrue(arrivingTicks > SETTINGS.bellTicks() + 1);
+		assertEquals(0, train.food);
+		assertTrue(train.cargo.isEmpty());
+		assertEquals(homeFoodBefore + 25, home.food);
+		assertEquals(40L, home.stockpile.count("minecraft:oak_log"));
+		assertTrue(train.passengers.isEmpty());
+		assertTrue(home.citizens.stream().anyMatch(c -> c.name.equals("Returner")));
+		assertTrue(home.citizens.stream().noneMatch(c -> c.name.equals("Stranded")));
+	}
+
+	@Test
 	void dockedTrainWaitsForTheNotch() {
 		CivWorldState state = state(1, 1);
 		TrainState train = state.rail.train(buy(state)).orElseThrow();
