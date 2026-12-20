@@ -60,8 +60,12 @@ public final class MapSpriteRegistry {
 	}
 
 	public static Sprite citizen(Job job) {
-		return new Sprite(id("textures/gui/map/citizens/" + job.name().toLowerCase(Locale.ROOT) + ".png"),
-			null, CITIZEN_SIZE, CITIZEN_SIZE);
+		Identifier texture = id("textures/gui/map/citizens/" + job.name().toLowerCase(Locale.ROOT) + ".png");
+		Minecraft mc = Minecraft.getInstance();
+		if (mc != null && mc.getResourceManager() != null && mc.getResourceManager().getResource(texture).isEmpty()) {
+			texture = id("textures/gui/map/citizens/idle.png");
+		}
+		return new Sprite(texture, null, CITIZEN_SIZE, CITIZEN_SIZE);
 	}
 
 	public static void clearCache() {

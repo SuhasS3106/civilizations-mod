@@ -88,6 +88,8 @@ class FoundingTest {
 			int slots = village.buildings.stream().filter(Building::isField).mapToInt(Building::jobSlots).sum();
 			boolean capital = village.id == kingdom.capitalId;
 			assertEquals(slots, village.citizens.stream().filter(c -> c.job == Job.FARMER).count());
+			assertEquals(io.github.suhass3106.civilizations.sim.Staffing.required(village),
+				village.citizens.stream().filter(c -> c.job == Job.STAFF).count());
 			assertEquals(capital ? 6 : 2, village.citizens.stream().filter(c -> c.job == Job.BUILDER).count());
 			assertEquals(village.guaranteedProfessions,
 				village.citizens.stream().filter(c -> c.job == Job.TRADER).map(c -> c.profession).toList());

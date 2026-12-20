@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.rail.train;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Staffing;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
@@ -49,7 +50,8 @@ public final class Trains {
 			case DEPARTING -> {
 				if (train.phaseTicks == 0) {
 					int loaded = load(state, train, config, settings);
-					train.phaseTicks = settings.bellTicks() + loaded / settings.itemsPerDwellTick() + 1;
+					double rate = settings.itemsPerDwellTick() * Math.max(0.25, stationRatio(state, train));
+					train.phaseTicks = settings.bellTicks() + (int) Math.floor(loaded / rate) + 1;
 				}
 				if (--train.phaseTicks <= 0) {
 					train.phase = TrainPhase.ACCELERATING;
@@ -124,6 +126,16 @@ public final class Trains {
 	private static Optional<Village> stationVillage(CivWorldState state, int edgeId) {
 		return state.rail.edge(edgeId)
 			.flatMap(e -> TrainPassengers.village(state, e.stationVillageId));
+	}
+
+	private static double stationRatio(CivWorldState state, TrainState train) {
+		if (train.route.isEmpty()) {
+			return 1.0;
+		}
+		return state.rail.edge(train.route.get(0).edgeId())
+			.flatMap(edge -> TrainPassengers.village(state, edge.stationVillageId)
+				.map(village -> Staffing.ratio(village, edge.stationBuildingId)))
+			.orElse(1.0);
 	}
 
 	private static int load(CivWorldState state, TrainState train, SimConfig config, RailSettings settings) {

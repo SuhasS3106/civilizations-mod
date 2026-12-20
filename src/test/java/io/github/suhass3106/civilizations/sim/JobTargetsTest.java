@@ -62,4 +62,15 @@ class JobTargetsTest {
 		JobAssigner.assign(v);
 		assertEquals(1, v.jobTargets.get(Job.FARMER));
 	}
+
+	@Test
+	void staffTargetSharesFreeAdultsWithBuilderAndFarmer() {
+		Village v = village(6, 0);
+		v.jobTargets.put(Job.BUILDER, 2);
+		v.jobTargets.put(Job.FARMER, 1);
+		assertEquals(3, JobTargets.clamp(v, Job.STAFF, 5));
+		v.jobTargets.put(Job.STAFF, 5);
+		JobTargets.fit(v);
+		assertEquals(3, v.jobTargets.get(Job.STAFF));
+	}
 }

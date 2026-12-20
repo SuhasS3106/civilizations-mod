@@ -28,6 +28,7 @@ public final class CitizenSchedule {
 		if (child || striking || job == Job.IDLE) {
 			return Activity.IDLE;
 		}
-		return t >= WORK_START && t < WORK_END ? Activity.WORK : Activity.IDLE;
+		long end = job == Job.STAFF ? NIGHT_START : WORK_END;
+		return t >= WORK_START && t < end ? Activity.WORK : Activity.IDLE;
 	}
 }

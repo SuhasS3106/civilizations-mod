@@ -25,7 +25,8 @@ public final class DefinitionCodecs {
 		Codec.INT.optionalFieldOf("food_per_day", 0).forGetter(Effects::foodPerDay),
 		Codec.INT.optionalFieldOf("build_radius", 0).forGetter(Effects::buildRadius),
 		Codec.BOOL.optionalFieldOf("seat_of_government", false).forGetter(Effects::seatOfGovernment),
-		Codec.INT.optionalFieldOf("storage", 0).forGetter(Effects::storage)
+		Codec.INT.optionalFieldOf("storage", 0).forGetter(Effects::storage),
+		Codec.INT.optionalFieldOf("staff", 0).forGetter(Effects::staff)
 	).apply(i, Effects::new));
 
 	private static final MapCodec<CoinsCost> COINS_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(

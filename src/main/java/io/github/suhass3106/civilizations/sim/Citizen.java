@@ -17,6 +17,8 @@ public final class Citizen {
 	public String tradeData;
 	public int childDaysLeft;
 	public Integer railEdgeId;
+	public Integer workplaceId;
+	public Integer workplaceOverride;
 
 	public Citizen(int id, String name, boolean child, boolean nitwit) {
 		this.id = id;
@@ -57,6 +59,8 @@ public final class Citizen {
 		c.tradeData = tradeData;
 		c.childDaysLeft = childDaysLeft;
 		c.railEdgeId = railEdgeId;
+		c.workplaceId = workplaceId;
+		c.workplaceOverride = workplaceOverride;
 		return c;
 	}
 
@@ -76,12 +80,14 @@ public final class Citizen {
 			&& Objects.equals(profession, c.profession)
 			&& Objects.equals(tradeData, c.tradeData)
 			&& childDaysLeft == c.childDaysLeft
-			&& Objects.equals(railEdgeId, c.railEdgeId);
+			&& Objects.equals(railEdgeId, c.railEdgeId)
+			&& Objects.equals(workplaceId, c.workplaceId)
+			&& Objects.equals(workplaceOverride, c.workplaceOverride);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, name, job, jobOverride, homeBuildingId, child, nitwit, dead, striking, variant, profession, tradeData,
-			childDaysLeft, railEdgeId);
+			childDaysLeft, railEdgeId, workplaceId, workplaceOverride);
 	}
 }

@@ -39,9 +39,10 @@ public final class BuildSection {
 
 	private static final Set<Integer> ARMED = new HashSet<>();
 	private static final int ABOVE_LIST = 22;
-	private static final int ID_WIDTH = 30;
-	private static final int NAME_WIDTH = 100;
-	private static final int LEVEL_WIDTH = 41;
+	private static final int ID_WIDTH = 26;
+	private static final int NAME_WIDTH = 78;
+	private static final int LEVEL_WIDTH = 24;
+	private static final int STAFF_WIDTH = 56;
 	private static final int MAX_QUERY = 40;
 	private static final int SEARCH_HEIGHT = 24;
 
@@ -219,6 +220,8 @@ public final class BuildSection {
 			Component.translatable("civilizations.build.column.building"), NAME_WIDTH));
 		headings.child(Sections.cell(theme, "head",
 			Component.translatable("civilizations.build.column.level"), LEVEL_WIDTH));
+		headings.child(Sections.cell(theme, "head",
+			Component.translatable("civilizations.build.column.staff"), STAFF_WIDTH));
 		list.child(headings);
 		list.child(Sections.rule(theme, Sections.ROW_WIDTH));
 		list.child(rows);
@@ -252,16 +255,22 @@ public final class BuildSection {
 		row.child(Sections.cell(theme, "ink_muted", Component.literal("#" + building.id()), ID_WIDTH));
 		row.child(Sections.cell(theme, "ink", Sections.buildingName(building.definitionId()), NAME_WIDTH));
 		row.child(Sections.cell(theme, "ink", Component.literal(String.valueOf(building.level())), LEVEL_WIDTH));
+		Component staffText = building.staffRequired() > 0 || building.staffWorking() > 0
+			? Component.translatable("civilizations.build.staff", building.staffWorking(), building.staffRequired())
+			: Component.empty();
+		String staffToken = building.staffWorking() < building.staffRequired() ? "negative" : "ink_muted";
+		row.child(Sections.cell(theme, staffToken, staffText, STAFF_WIDTH));
 		ButtonComponent upgrade = Sections.button(Component.translatable("civilizations.build.upgrade"), 64, 19,
 			() -> ClientPlayNetworking.send(new UpgradeRequest(building.id())));
 		upgrade.active(building.upgradable());
-		building.next().ifPresent(next -> upgrade.tooltip(
-			Component.translatable("civilizations.build.upgrade_cost", next.cost())));
-		upgrade.margins(Insets.right(8));
+		building.next().ifPresent(next -> upgrade.tooltip(next.staff() > 0
+			? Component.translatable("civilizations.build.upgrade_cost_staff", next.cost(), next.staff())
+			: Component.translatable("civilizations.build.upgrade_cost", next.cost())));
+		upgrade.margins(Insets.right(4));
 		row.child(upgrade);
 		boolean armed = ARMED.contains(building.id());
 		ButtonComponent demolish = Sections.button(Component.translatable(
-			armed ? "civilizations.build.demolish_confirm" : "civilizations.build.demolish"), 72, 19, () -> {
+			armed ? "civilizations.build.demolish_confirm" : "civilizations.build.demolish"), 68, 19, () -> {
 				if (armed) {
 					ARMED.remove(building.id());
 					ClientPlayNetworking.send(new DemolishRequest(building.id()));

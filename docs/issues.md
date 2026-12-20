@@ -188,3 +188,10 @@ Status on 2026-12-17, branch `rail-arch-detours`.
 Status on 2026-12-17, branch `rail-quote-and-lengthening`.
 
 - **Some "curve too tight" failures are not at a station.** A probe on flat test terrain gave 2 failures in 7 station pairs: two stations that both face north, 100 blocks apart, and two stations that both face east, 80 blocks apart on each axis. Only 19 of the 36 tight points were within 48 blocks of a station. The others are in the U-turn of the route. The longer station run-out (route lengthening plan) does not fix them. Possible fix: let the route search make wider turns (more straight cells after a turn) when a fit fails as "curve too tight", or make the fitter keep the turn waypoints of the grid path.
+
+## Plan 4 final review (living settlements)
+
+Status on 2026-12-20, branch `main`.
+
+- **`citizen_bodies_game_test` fails when run together with tests that add mock players at `(0, 0, 0)`.** When `c*` runs in one server, `civ_commands_game_test` puts mock players at `(0, 0, 0)` while `citizen_bodies_game_test` runs at `(12.9M, -59, 710k)`. `CitizenBodies` keeps at most 80 bodies nearest to overworld players, so bodies far away can be discarded or skipped, failing `tradeUsesSurviveJobChange` and `missingBodyRespawnsAfterDelay`. All 7 tests in `citizen_bodies*` pass when run alone. Fix: give `citizen_bodies_game_test` its own test environment or keep mock players out of shared batches.
+- **No dedicated map icon or UI control for `workplaceOverride`.** `MapSpriteRegistry.citizen` falls back to `idle.png` for `Job.STAFF` until `staff.png` exists. `Citizen.workplaceOverride` is saved and used by `Staffing`, with no screen control or command to set it yet.

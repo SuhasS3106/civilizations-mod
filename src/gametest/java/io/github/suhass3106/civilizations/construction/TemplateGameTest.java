@@ -139,4 +139,62 @@ public final class TemplateGameTest {
 		}
 		context.succeed();
 	}
+
+	@GameTest(setupTicks = 0)
+	public void twoStaffMarkersAreRead(GameTestHelper context) {
+		net.minecraft.nbt.CompoundTag root = new net.minecraft.nbt.CompoundTag();
+		net.minecraft.nbt.ListTag size = new net.minecraft.nbt.ListTag();
+		size.add(net.minecraft.nbt.IntTag.valueOf(5));
+		size.add(net.minecraft.nbt.IntTag.valueOf(3));
+		size.add(net.minecraft.nbt.IntTag.valueOf(5));
+		root.put("size", size);
+
+		net.minecraft.nbt.ListTag palette = new net.minecraft.nbt.ListTag();
+		net.minecraft.nbt.CompoundTag stone = new net.minecraft.nbt.CompoundTag();
+		stone.putString("Name", "minecraft:stone");
+		palette.add(stone);
+		net.minecraft.nbt.CompoundTag marker = new net.minecraft.nbt.CompoundTag();
+		marker.putString("Name", "minecraft:structure_block");
+		net.minecraft.nbt.CompoundTag props = new net.minecraft.nbt.CompoundTag();
+		props.putString("mode", "data");
+		marker.put("Properties", props);
+		palette.add(marker);
+		root.put("palette", palette);
+
+		net.minecraft.nbt.ListTag blocks = new net.minecraft.nbt.ListTag();
+		blocks.add(nbtBlock(2, 0, 2, 0, null));
+		blocks.add(nbtBlock(2, 1, 4, 1, "entrance"));
+		blocks.add(nbtBlock(1, 1, 1, 1, "staff"));
+		blocks.add(nbtBlock(3, 1, 2, 1, "staff"));
+		root.put("blocks", blocks);
+		root.put("entities", new net.minecraft.nbt.ListTag());
+
+		net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate structure =
+			new net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate();
+		structure.load(context.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK), root);
+		Template template = TemplateLoader.convert(structure, "civilizations:staff_markers/level_1", 0).orElseThrow();
+		context.assertValueEqual(template.staffSpots().size(), 2, "two staff markers read");
+		for (Pos spot : template.staffSpots()) {
+			context.assertTrue(!template.blocks().containsKey(spot), "staff marker replaced with air at " + spot);
+		}
+		context.succeed();
+	}
+
+	private static net.minecraft.nbt.CompoundTag nbtBlock(int x, int y, int z, int state, String metadata) {
+		net.minecraft.nbt.CompoundTag block = new net.minecraft.nbt.CompoundTag();
+		net.minecraft.nbt.ListTag pos = new net.minecraft.nbt.ListTag();
+		pos.add(net.minecraft.nbt.IntTag.valueOf(x));
+		pos.add(net.minecraft.nbt.IntTag.valueOf(y));
+		pos.add(net.minecraft.nbt.IntTag.valueOf(z));
+		block.put("pos", pos);
+		block.putInt("state", state);
+		if (metadata != null) {
+			net.minecraft.nbt.CompoundTag nbt = new net.minecraft.nbt.CompoundTag();
+			nbt.putString("id", "minecraft:structure_block");
+			nbt.putString("mode", "DATA");
+			nbt.putString("metadata", metadata);
+			block.put("nbt", nbt);
+		}
+		return block;
+	}
 }

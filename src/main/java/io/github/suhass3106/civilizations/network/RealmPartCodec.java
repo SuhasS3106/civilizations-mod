@@ -226,11 +226,12 @@ public final class RealmPartCodec {
 		buf.writeVarInt(e.buildRadius());
 		buf.writeBoolean(e.seatOfGovernment());
 		buf.writeVarInt(e.storage());
+		buf.writeVarInt(e.staff());
 	}
 
 	private static Effects readEffects(FriendlyByteBuf buf) {
 		return new Effects(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(),
-			buf.readVarInt());
+			buf.readVarInt(), buf.readVarInt());
 	}
 
 	private static void writeCatalogueEntry(FriendlyByteBuf buf, ViewPart.CatalogueEntry e) {
@@ -267,18 +268,22 @@ public final class RealmPartCodec {
 		buf.writeUtf(r.definitionId());
 		buf.writeVarInt(r.level());
 		buf.writeBoolean(r.busy());
+		buf.writeVarInt(r.staffWorking());
+		buf.writeVarInt(r.staffRequired());
 		writeOptional(buf, r.next(), (b, n) -> {
 			b.writeVarLong(n.cost());
 			writeList(b, n.requirements(), RealmPartCodec::writeRequirement);
 			b.writeBoolean(n.affordable());
+			b.writeVarInt(n.staff());
 		});
 		buf.writeBoolean(r.upgradable());
 	}
 
 	private static ViewPart.BuildingRow readBuildingRow(FriendlyByteBuf buf) {
 		return new ViewPart.BuildingRow(buf.readVarInt(), buf.readUtf(), buf.readVarInt(), buf.readBoolean(),
+			buf.readVarInt(), buf.readVarInt(),
 			readOptional(buf, b -> new ViewPart.NextLevel(b.readVarLong(),
-				readList(b, RealmPartCodec::readRequirement), b.readBoolean())),
+				readList(b, RealmPartCodec::readRequirement), b.readBoolean(), b.readVarInt())),
 			buf.readBoolean());
 	}
 

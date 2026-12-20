@@ -4,5 +4,6 @@ public enum Job {
 	BUILDER,
 	FARMER,
 	TRADER,
-	IDLE
+	IDLE,
+	STAFF
 }

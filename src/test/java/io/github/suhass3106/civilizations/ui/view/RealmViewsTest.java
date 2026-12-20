@@ -31,9 +31,9 @@ class RealmViewsTest {
 		new BuildingDefinition(Building.HOUSE, "housing", List.of(
 			new LevelDefinition("house", List.of(new CoinsCost(30)), List.of(), new Effects(4, 0, 0, 0, false, 0))), 1),
 		new BuildingDefinition(Building.TOWN_HALL, "government", List.of(
-			new LevelDefinition("hall", List.of(new CoinsCost(50)), List.of(), new Effects(0, 0, 0, 40, true, 0)),
+			new LevelDefinition("hall", List.of(new CoinsCost(50)), List.of(), new Effects(0, 0, 0, 40, true, 0, 2)),
 			new LevelDefinition("hall2", List.of(new CoinsCost(100)),
-				List.of(new BuildingCountRequirement(Building.HOUSE, 2)), new Effects(0, 0, 0, 60, true, 0))), 2));
+				List.of(new BuildingCountRequirement(Building.HOUSE, 2)), new Effects(0, 0, 0, 60, true, 0, 5))), 2));
 
 	static Village village() {
 		Village v = new Village(1, "Ashford", new Pos(0, 64, 0), 42L);
@@ -187,5 +187,22 @@ class RealmViewsTest {
 		ViewPart.BuildingRow after = view(v).build().buildings().stream()
 			.filter(b -> b.definitionId().equals(Building.TOWN_HALL)).findFirst().orElseThrow();
 		assertTrue(after.upgradable());
+	}
+
+	@Test
+	void upgradeShowsItsStaff() {
+		Village v = village();
+		Building hall = townHall(v);
+		v.buildingEffects.put(hall.id(), new Effects(0, 0, 0, 40, true, 0, 2));
+		Citizen staff = new Citizen(v.newId(), "S", false, false);
+		staff.job = Job.STAFF;
+		staff.workplaceId = hall.id();
+		v.citizens.add(staff);
+
+		ViewPart.BuildingRow row = view(v).build().buildings().stream()
+			.filter(b -> b.definitionId().equals(Building.TOWN_HALL)).findFirst().orElseThrow();
+		assertEquals(1, row.staffWorking());
+		assertEquals(2, row.staffRequired());
+		assertEquals(5, row.next().orElseThrow().staff());
 	}
 }

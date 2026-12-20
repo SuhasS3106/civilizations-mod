@@ -6,7 +6,7 @@
       "template": "civilizations:storehouse/level_1",
       "cost": [ { "type": "civilizations:coins", "amount": 40 } ],
       "requires": [],
-      "effects": { "storage": 512 }
+      "effects": { "storage": 512, "staff": 1 }
     }
   ],
   "buffer": 2

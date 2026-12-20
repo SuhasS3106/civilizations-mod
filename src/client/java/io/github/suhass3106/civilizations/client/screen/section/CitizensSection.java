@@ -18,15 +18,13 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.network.chat.Component;
 
 public final class CitizensSection {
-	private static final List<Job> TARGET_JOBS = List.of(Job.BUILDER, Job.FARMER);
-	private static final int TARGET_WIDTH = 123;
-	private static final int TRADER_WIDTH = Sections.WIDTH - 2 * TARGET_WIDTH - 16;
+	private static final int BOX_WIDTH = (Sections.WIDTH - 8) / 2;
 	private static final int FACE_SPACE = 8;
 	private static final int NAME_WIDTH = 94;
 	private static final int JOB_WIDTH = 74;
 	private static final int MOOD_WIDTH = 94;
 	private static final int BUTTON_WIDTH = 60;
-	private static final int ABOVE_LIST = 57;
+	private static final int ABOVE_LIST = 84;
 
 	private CitizensSection() {
 	}
@@ -35,12 +33,14 @@ public final class CitizensSection {
 		Theme theme = Theme.forEra(view.header().era());
 		ViewPart.CitizensPart part = view.citizens();
 		FlowLayout root = Sections.column(3);
-		FlowLayout targets = Sections.row(8);
-		for (Job job : TARGET_JOBS) {
-			targets.child(target(theme, part, job));
-		}
-		targets.child(traders(theme, part));
-		root.child(targets);
+		FlowLayout topTargets = Sections.row(8);
+		topTargets.child(target(theme, part, Job.BUILDER));
+		topTargets.child(target(theme, part, Job.FARMER));
+		root.child(topTargets);
+		FlowLayout bottomTargets = Sections.row(8);
+		bottomTargets.child(target(theme, part, Job.STAFF));
+		bottomTargets.child(traders(theme, part));
+		root.child(bottomTargets);
 		root.child(idle(theme, part));
 		root.child(headings(theme));
 		root.child(Sections.rule(theme, Sections.WIDTH));
@@ -56,14 +56,14 @@ public final class CitizensSection {
 	private static FlowLayout target(Theme theme, ViewPart.CitizensPart part, Job job) {
 		int count = part.targets().getOrDefault(job, 0);
 		long working = working(part, job);
-		FlowLayout box = Sections.fixedRow(TARGET_WIDTH, 24, 3);
+		FlowLayout box = Sections.fixedRow(BOX_WIDTH, 24, 5);
 		box.surface(Sections.boxed(theme, "card", "edge"));
 		box.padding(Insets.left(5));
-		box.child(Sections.cell(theme, "ink", jobName(job), 42));
+		box.child(Sections.cell(theme, "ink", jobName(job), 52));
 		box.child(Sections.button(Component.literal("-"), 16, 16,
 			() -> ClientPlayNetworking.send(new SetJobTarget(job, Math.max(0, count - 1)))));
 		LabelComponent amount = Sections.cellRight(theme, working < count ? "negative" : "ink",
-			Component.translatable("civilizations.citizens.working_of", working, count), 26);
+			Component.translatable("civilizations.citizens.working_of", working, count), 42);
 		FlowLayout amountBox = Sections.row(0);
 		amountBox.child(amount);
 		amountBox.tooltip(Component.translatable("civilizations.citizens.working_tooltip", working, count));
@@ -74,12 +74,12 @@ public final class CitizensSection {
 	}
 
 	private static FlowLayout traders(Theme theme, ViewPart.CitizensPart part) {
-		FlowLayout box = Sections.fixedRow(TRADER_WIDTH, 24, 0);
+		FlowLayout box = Sections.fixedRow(BOX_WIDTH, 24, 0);
 		box.surface(Sections.boxed(theme, "card", "edge"));
 		box.padding(Insets.left(5));
-		box.child(Sections.cell(theme, "ink", jobName(Job.TRADER), 40));
+		box.child(Sections.cell(theme, "ink", jobName(Job.TRADER), 52));
 		box.child(Sections.cellRight(theme, "ink_muted",
-			Component.translatable("civilizations.citizens.fixed", working(part, Job.TRADER)), TRADER_WIDTH - 52));
+			Component.translatable("civilizations.citizens.fixed", working(part, Job.TRADER)), BOX_WIDTH - 64));
 		return box;
 	}
 

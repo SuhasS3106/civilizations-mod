@@ -118,4 +118,17 @@ class JobAssignerTest {
 		assertEquals(Job.BUILDER, nitwit.job);
 		assertEquals(Job.TRADER, nitwit.jobOverride);
 	}
+
+	@Test
+	void staffTargetAssignsStaffJobAndWorkplace() {
+		Village v = village(adult(1), adult(2));
+		Building hall = new Building(1, Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, java.util.Set.of(), 0, 0);
+		v.buildings.add(hall);
+		v.buildingEffects.put(hall.id(), new io.github.suhass3106.civilizations.sim.construction.Effects(0, 0, 0, 80, true, 0, 2));
+		v.jobTargets.put(Job.STAFF, 2);
+		JobAssigner.assign(v);
+		assertEquals(2, count(v, Job.STAFF));
+		assertEquals(hall.id(), v.citizens.get(0).workplaceId);
+		assertEquals(hall.id(), v.citizens.get(1).workplaceId);
+	}
 }

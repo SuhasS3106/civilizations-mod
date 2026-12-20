@@ -345,3 +345,12 @@ Do these checks on the seeds 1 to 10. Use `/civ world locate capital`, `/civ wor
 - [ ] Find a settlement in a desert and one in snow. Expected: the street, the plants and the road fit the land.
 - [ ] Use `/civ world here`. Expected: the cell, the land type and the nearest settlement.
 - [ ] Fly fast to a new area. Expected: no long pause. One new area of 1536 blocks needs approximately 1 second for its plan.
+
+## Building staff (plan 4, task 5)
+
+Commit: see `git log` for `feat(citizen): building staff`.
+
+- [ ] Crown a village with a town hall. Set the `Staff` target to 2 or more in the Citizens tab. Watch the town hall during the day (work hours). Expected: the staff walk inside the town hall and move to a different spot every 10 to 30 seconds.
+- [ ] Wait until night. Expected: the town hall is empty and the staff go to their beds.
+- [ ] Open the Build tab, Your buildings. Expected: each building that uses staff shows `Staff X / Y`, and the tooltip of the Upgrade button shows `Needs N staff`.
+- [ ] Set the `Staff` target to 0 while a storehouse holds goods. Expected: the stored goods stay in the stockpile, and a train that arrives unloads no new cargo there.

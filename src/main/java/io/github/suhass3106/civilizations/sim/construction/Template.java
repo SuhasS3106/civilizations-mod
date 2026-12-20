@@ -10,15 +10,21 @@ import java.util.Optional;
 import java.util.Set;
 
 public record Template(String id, Map<Pos, String> blocks, Set<Pos> footprint, Pos entrance, Optional<Pos> ledger,
-		List<TrackPort> trackPorts) {
+		List<TrackPort> trackPorts, List<Pos> staffSpots) {
 	public Template {
 		blocks = Map.copyOf(blocks);
 		footprint = Set.copyOf(footprint);
 		trackPorts = List.copyOf(trackPorts);
+		staffSpots = List.copyOf(staffSpots);
 	}
 
 	public Template(String id, Map<Pos, String> blocks, Set<Pos> footprint, Pos entrance, Optional<Pos> ledger) {
-		this(id, blocks, footprint, entrance, ledger, List.of());
+		this(id, blocks, footprint, entrance, ledger, List.of(), List.of());
+	}
+
+	public Template(String id, Map<Pos, String> blocks, Set<Pos> footprint, Pos entrance, Optional<Pos> ledger,
+			List<TrackPort> trackPorts) {
+		this(id, blocks, footprint, entrance, ledger, trackPorts, List.of());
 	}
 
 	public PlacedTemplate at(Pos origin) {

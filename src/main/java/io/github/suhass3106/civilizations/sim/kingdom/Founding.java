@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.NameGenerator;
 import io.github.suhass3106.civilizations.sim.Professions;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Staffing;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
@@ -110,9 +111,12 @@ public final class Founding {
 		int guards = Math.ceilDiv(village.citizens.size(), PEOPLE_PER_GUARD);
 		int left = Math.max(0, adults - traders - guards);
 		int farmers = Math.min(left, village.buildings.stream().filter(Building::isField).mapToInt(Building::jobSlots).sum());
+		int staff = Math.min(left - farmers, Staffing.required(village));
+		int builders = Math.min(left - farmers - staff, capital ? 6 : 2);
 		village.jobTargets.put(Job.TRADER, traders);
 		village.jobTargets.put(Job.FARMER, farmers);
-		village.jobTargets.put(Job.BUILDER, Math.min(left - farmers, capital ? 6 : 2));
+		village.jobTargets.put(Job.STAFF, staff);
+		village.jobTargets.put(Job.BUILDER, builders);
 	}
 
 	private static String variant(String biome) {

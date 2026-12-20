@@ -10,11 +10,13 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Mood;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Staffing;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.BuildingCountRequirement;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.JobStage;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Requirement;
@@ -112,12 +114,18 @@ public final class RealmViews {
 			? Optional.empty()
 			: definition.level(building.level() + 1);
 		Optional<ViewPart.NextLevel> next = nextLevel.map(level ->
-			new ViewPart.NextLevel(cost(level), requirements(village, level), affordable(village, level)));
+			new ViewPart.NextLevel(cost(level), requirements(village, level), affordable(village, level),
+				level.effects().staff()));
 		boolean upgradable = !busy
 			&& nextLevel.isPresent()
 			&& PlacementValidator.requirementsMet(village, nextLevel.get())
 			&& affordable(village, nextLevel.get());
-		return new ViewPart.BuildingRow(building.id(), building.definitionId(), building.level(), busy, next, upgradable);
+		Effects currentEffects = village.buildingEffects.get(building.id());
+		int staffRequired = currentEffects != null ? currentEffects.staff()
+			: definition == null ? 0 : definition.level(building.level()).map(l -> l.effects().staff()).orElse(0);
+		int staffWorking = Staffing.working(village, building.id());
+		return new ViewPart.BuildingRow(building.id(), building.definitionId(), building.level(), busy,
+			staffWorking, staffRequired, next, upgradable);
 	}
 
 	private static long cost(LevelDefinition level) {

@@ -24,6 +24,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 
 public final class TemplateLoader {
 	public static final String ENTRANCE_METADATA = "entrance";
+	public static final String STAFF_METADATA = "staff";
 
 	private TemplateLoader() {
 	}
@@ -36,7 +37,7 @@ public final class TemplateLoader {
 		return manager.get(identifier).flatMap(structure -> convert(structure, id, rotation));
 	}
 
-	private static Optional<Template> convert(StructureTemplate structure, String id, int rotation) {
+	static Optional<Template> convert(StructureTemplate structure, String id, int rotation) {
 		CompoundTag saved = structure.save(new CompoundTag());
 		ListTag paletteTag = saved.getListOrEmpty("palette");
 		List<BlockState> palette = new ArrayList<>();
@@ -46,6 +47,7 @@ public final class TemplateLoader {
 		ListTag blocks = saved.getListOrEmpty("blocks");
 		Map<Pos, String> placed = new HashMap<>();
 		List<Pos> entrances = new ArrayList<>();
+		List<Pos> staffSpots = new ArrayList<>();
 		Pos ledger = null;
 		for (int i = 0; i < blocks.size(); i++) {
 			CompoundTag block = blocks.getCompoundOrEmpty(i);
@@ -53,9 +55,14 @@ public final class TemplateLoader {
 			Pos position = Positions.toPos(TemplateTransform.rotate(
 				new BlockPos(raw.getIntOr(0, 0), raw.getIntOr(1, 0), raw.getIntOr(2, 0)), rotation));
 			BlockState state = palette.get(block.getIntOr("state", 0));
-			boolean entrance = ENTRANCE_METADATA.equals(block.getCompoundOrEmpty("nbt").getStringOr("metadata", ""));
+			String metadata = block.getCompoundOrEmpty("nbt").getStringOr("metadata", "");
+			boolean entrance = ENTRANCE_METADATA.equals(metadata);
 			if (entrance) {
 				entrances.add(position);
+			}
+			if (STAFF_METADATA.equals(metadata)) {
+				staffSpots.add(position);
+				continue;
 			}
 			if (entrance && state.is(Blocks.STRUCTURE_BLOCK)) {
 				continue;
@@ -72,6 +79,6 @@ public final class TemplateLoader {
 		}
 		Set<Pos> footprint = TemplateTransform.footprint(structure.getSize(), rotation);
 		return Optional.of(new Template(id, placed, footprint, entrances.get(0), Optional.ofNullable(ledger),
-			TrackPorts.find(placed, footprint)));
+			TrackPorts.find(placed, footprint), staffSpots));
 	}
 }

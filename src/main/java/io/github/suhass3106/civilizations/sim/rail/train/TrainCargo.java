@@ -1,8 +1,11 @@
 package io.github.suhass3106.civilizations.sim.rail.train;
 
+import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.DailyStep;
 import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Staffing;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import java.util.ArrayList;
 import java.util.Map;
@@ -40,16 +43,33 @@ public final class TrainCargo {
 		long moved = train.food;
 		destination.food += train.food;
 		train.food = 0;
+		double ratio = storageRatio(destination);
 		for (String item : new ArrayList<>(train.cargo.keySet())) {
 			long amount = train.cargo.get(item);
-			long rest = destination.stockpile.add(item, amount);
-			moved += amount - rest;
-			if (rest > 0) {
-				train.cargo.put(item, rest);
+			long allowed = ratio >= 1.0 ? amount : (long) (amount * ratio);
+			long rest = destination.stockpile.add(item, allowed);
+			long accepted = allowed - rest;
+			moved += accepted;
+			long leftOnTrain = amount - accepted;
+			if (leftOnTrain > 0) {
+				train.cargo.put(item, leftOnTrain);
 			} else {
 				train.cargo.remove(item);
 			}
 		}
 		return (int) Math.min(Integer.MAX_VALUE, moved);
+	}
+
+	private static double storageRatio(Village village) {
+		long totalStorage = 0;
+		double staffedStorage = 0;
+		for (Building b : village.buildings) {
+			Effects effects = village.buildingEffects.get(b.id());
+			if (effects != null && effects.storage() > 0) {
+				totalStorage += effects.storage();
+				staffedStorage += effects.storage() * Staffing.ratio(village, b.id());
+			}
+		}
+		return totalStorage == 0 ? 1.0 : staffedStorage / totalStorage;
 	}
 }

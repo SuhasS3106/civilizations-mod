@@ -89,4 +89,25 @@ class TrainCargoTest {
 		assertEquals(10, destination.stockpile.total());
 		assertEquals(Map.of(LOG, 15L), train.cargo);
 	}
+
+	@Test
+	void unstaffedStorehouseKeepsStoredGoodsAndBlocksIncomingCargo() {
+		Village destination = village(2, 0, 0);
+		io.github.suhass3106.civilizations.sim.Building storehouse =
+			new io.github.suhass3106.civilizations.sim.Building(
+				destination.newId(), io.github.suhass3106.civilizations.sim.Building.STOREHOUSE, 1,
+				new Pos(0, 64, 0), 0, java.util.Set.of(), 0, 0);
+		destination.buildings.add(storehouse);
+		destination.buildingEffects.put(storehouse.id(),
+			new io.github.suhass3106.civilizations.sim.construction.Effects(0, 0, 0, 0, false, 512, 1));
+		io.github.suhass3106.civilizations.sim.Simulation.applyEffects(destination, CONFIG);
+		destination.stockpile.add(LOG, 100);
+
+		TrainState train = train(1);
+		train.cargo.put(LOG, 20L);
+		TrainCargo.unload(destination, train);
+
+		assertEquals(100, destination.stockpile.total());
+		assertEquals(Map.of(LOG, 20L), train.cargo);
+	}
 }

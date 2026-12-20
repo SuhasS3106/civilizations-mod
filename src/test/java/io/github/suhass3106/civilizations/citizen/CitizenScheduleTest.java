@@ -37,4 +37,12 @@ class CitizenScheduleTest {
 	void dayTimeWrapsAfterManyDays() {
 		assertEquals(Activity.SLEEP, CitizenSchedule.activity(24000L * 5 + 13000, Job.BUILDER, false, false, false));
 	}
+
+	@Test
+	void staffWorkUntilEvening() {
+		assertEquals(Activity.WORK, CitizenSchedule.activity(2000, Job.STAFF, false, false, false));
+		assertEquals(Activity.WORK, CitizenSchedule.activity(10000, Job.STAFF, false, false, false));
+		assertEquals(Activity.SLEEP, CitizenSchedule.activity(12000, Job.STAFF, false, false, false));
+		assertEquals(Activity.IDLE, CitizenSchedule.activity(1000, Job.STAFF, false, false, false));
+	}
 }

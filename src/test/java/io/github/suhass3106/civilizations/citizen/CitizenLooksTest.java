@@ -37,4 +37,9 @@ class CitizenLooksTest {
 	void idleIsNone() {
 		assertEquals("minecraft:none", CitizenLooks.profession(Job.IDLE, false, false, Optional.empty()));
 	}
+
+	@Test
+	void staffHasProfessionLook() {
+		assertEquals("minecraft:librarian", CitizenLooks.profession(Job.STAFF, false, false, Optional.empty()));
+	}
 }

@@ -6,31 +6,31 @@
       "template": "civilizations:train_station/level_1",
       "cost": [ { "type": "civilizations:coins", "amount": 200 } ],
       "requires": [ { "type": "civilizations:building_count", "building": "civilizations:town_hall", "min": 1 } ],
-      "effects": {}
+      "effects": { "staff": 2 }
     },
     {
       "template": "civilizations:train_station/level_2",
       "cost": [ { "type": "civilizations:coins", "amount": 400 } ],
       "requires": [ { "type": "civilizations:building_count", "building": "civilizations:house", "min": 4 } ],
-      "effects": {}
+      "effects": { "staff": 3 }
     },
     {
       "template": "civilizations:train_station/level_3",
       "cost": [ { "type": "civilizations:coins", "amount": 800 } ],
       "requires": [ { "type": "civilizations:building_count", "building": "civilizations:house", "min": 6 } ],
-      "effects": {}
+      "effects": { "staff": 5 }
     },
     {
       "template": "civilizations:train_station/level_4",
       "cost": [ { "type": "civilizations:coins", "amount": 1600 } ],
       "requires": [ { "type": "civilizations:building_count", "building": "civilizations:house", "min": 8 } ],
-      "effects": {}
+      "effects": { "staff": 8 }
     },
     {
       "template": "civilizations:train_station/level_5",
       "cost": [ { "type": "civilizations:coins", "amount": 3200 } ],
       "requires": [ { "type": "civilizations:building_count", "building": "civilizations:house", "min": 10 } ],
-      "effects": {}
+      "effects": { "staff": 12 }
     }
   ],
   "buffer": 3

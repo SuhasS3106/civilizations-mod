@@ -49,11 +49,11 @@ public sealed interface ViewPart {
 	record JobRow(int id, String type, String definitionId, int level, JobStage stage, int next, int total) {
 	}
 
-	record NextLevel(long cost, List<RequirementRow> requirements, boolean affordable) {
+	record NextLevel(long cost, List<RequirementRow> requirements, boolean affordable, int staff) {
 	}
 
-	record BuildingRow(int id, String definitionId, int level, boolean busy, Optional<NextLevel> next,
-			boolean upgradable) {
+	record BuildingRow(int id, String definitionId, int level, boolean busy, int staffWorking, int staffRequired,
+			Optional<NextLevel> next, boolean upgradable) {
 	}
 
 	record GrowthRow(boolean on, Optional<Need> need, Optional<Integer> jobId, long reserve) {

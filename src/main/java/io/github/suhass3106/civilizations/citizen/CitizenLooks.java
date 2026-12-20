@@ -17,6 +17,7 @@ public final class CitizenLooks {
 			case TRADER -> tradeProfession.orElse(NONE);
 			case BUILDER -> "minecraft:mason";
 			case FARMER -> "minecraft:farmer";
+			case STAFF -> "minecraft:librarian";
 			case IDLE -> nitwit ? "minecraft:nitwit" : NONE;
 		};
 	}

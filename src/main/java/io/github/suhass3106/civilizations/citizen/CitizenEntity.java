@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.citizen.goal.PassDoorGoal;
 import io.github.suhass3106.civilizations.citizen.goal.SleepInBedGoal;
 import io.github.suhass3106.civilizations.citizen.goal.StayInVillageGoal;
 import io.github.suhass3106.civilizations.citizen.goal.TeardownScaffoldingGoal;
+import io.github.suhass3106.civilizations.citizen.goal.WorkInBuildingGoal;
 import io.github.suhass3106.civilizations.citizen.goal.YieldAtDoorwayGoal;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
@@ -189,6 +190,7 @@ public class CitizenEntity extends Villager {
 		goalSelector.addGoal(2, new TeardownScaffoldingGoal(this));
 		goalSelector.addGoal(3, new SleepInBedGoal(this));
 		goalSelector.addGoal(4, new FarmFieldGoal(this));
+		goalSelector.addGoal(4, new WorkInBuildingGoal(this));
 		goalSelector.addGoal(5, new StayInVillageGoal(this));
 		goalSelector.addGoal(6, new TradeWithPlayerGoal(this));
 		goalSelector.addGoal(6, new LookAtTradingPlayerGoal(this));

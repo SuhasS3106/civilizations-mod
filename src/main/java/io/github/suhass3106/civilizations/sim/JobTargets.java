@@ -3,7 +3,7 @@ package io.github.suhass3106.civilizations.sim;
 import java.util.List;
 
 public final class JobTargets {
-	private static final List<Job> CHOSEN = List.of(Job.BUILDER, Job.FARMER);
+	private static final List<Job> CHOSEN = List.of(Job.BUILDER, Job.FARMER, Job.STAFF);
 
 	private JobTargets() {
 	}

@@ -106,9 +106,11 @@ public final class StateCodecs {
 		Codec.STRING.optionalFieldOf("trade_data").forGetter(c -> Optional.ofNullable(c.tradeData)),
 		Codec.INT.optionalFieldOf("child_days_left", 0).forGetter(c -> c.childDaysLeft),
 		Codec.INT.optionalFieldOf("rail_edge_id").forGetter(c -> Optional.ofNullable(c.railEdgeId)),
-		Codec.STRING.optionalFieldOf("profession").forGetter(c -> Optional.ofNullable(c.profession))
+		Codec.STRING.optionalFieldOf("profession").forGetter(c -> Optional.ofNullable(c.profession)),
+		Codec.INT.optionalFieldOf("workplace_id").forGetter(c -> Optional.ofNullable(c.workplaceId)),
+		Codec.INT.optionalFieldOf("workplace_override").forGetter(c -> Optional.ofNullable(c.workplaceOverride))
 	).apply(i, (id, name, child, nitwit, job, jobOverride, home, dead, striking, variant, tradeData, childDays,
-			railEdge, profession) -> {
+			railEdge, profession, workplaceId, workplaceOverride) -> {
 		Citizen c = new Citizen(id, name, child, nitwit);
 		c.job = job;
 		c.jobOverride = jobOverride.orElse(null);
@@ -120,6 +122,8 @@ public final class StateCodecs {
 		c.tradeData = tradeData.orElse(null);
 		c.childDaysLeft = childDays;
 		c.railEdgeId = railEdge.orElse(null);
+		c.workplaceId = workplaceId.orElse(null);
+		c.workplaceOverride = workplaceOverride.orElse(null);
 		return c;
 	}));
 

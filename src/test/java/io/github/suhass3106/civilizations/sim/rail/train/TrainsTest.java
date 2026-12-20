@@ -127,4 +127,40 @@ class TrainsTest {
 		new Simulation(CONFIG, SETTINGS, KingdomSettings.defaults()).advance(b, 2000);
 		assertEquals(a.rail, b.rail);
 	}
+
+	@Test
+	void stationLoadsSlowlyWithoutStaff() {
+		CivWorldState staffed = state(1, 1);
+		staffed.villages.get(0).stockpile.add("minecraft:oak_log", 256);
+		TrainState fastTrain = staffed.rail.train(buy(staffed)).orElseThrow();
+		fastTrain.orders.put("minecraft:oak_log", 256L);
+
+		CivWorldState unstaffed = staffed.copy();
+		io.github.suhass3106.civilizations.sim.Village origin = unstaffed.villages.get(0);
+		origin.buildings.add(new io.github.suhass3106.civilizations.sim.Building(
+			TrainFixtures.STATION_A, io.github.suhass3106.civilizations.sim.Building.TRAIN_STATION, 1,
+			new io.github.suhass3106.civilizations.sim.Pos(0, 64, 0), 0, java.util.Set.of(), 0, 0));
+		origin.buildingEffects.put(TrainFixtures.STATION_A,
+			new io.github.suhass3106.civilizations.sim.construction.Effects(0, 0, 0, 0, false, 0, 2));
+
+		int fastTicks = departingTicksFor(staffed, fastTrain);
+		int slowTicks = departingTicksFor(unstaffed, unstaffed.rail.trains.get(0));
+		assertTrue(slowTicks > fastTicks, "expected slower loading: slow=" + slowTicks + " fast=" + fastTicks);
+		assertEquals((fastTicks - SETTINGS.bellTicks() - 1) * 4, slowTicks - SETTINGS.bellTicks() - 1);
+	}
+
+	private static int departingTicksFor(CivWorldState state, TrainState train) {
+		long t = 0;
+		while (train.phase != TrainPhase.DEPARTING) {
+			tick(state, t, t + 1);
+			t++;
+		}
+		int ticks = 0;
+		while (train.phase == TrainPhase.DEPARTING) {
+			tick(state, t, t + 1);
+			t++;
+			ticks++;
+		}
+		return ticks;
+	}
 }
