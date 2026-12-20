@@ -26,6 +26,7 @@ import io.github.suhass3106.civilizations.rail.TrainRiders;
 import io.github.suhass3106.civilizations.realm.Notifications;
 import io.github.suhass3106.civilizations.realm.RealmRequests;
 import io.github.suhass3106.civilizations.realm.ViewSync;
+import io.github.suhass3106.civilizations.village.BellTickets;
 import io.github.suhass3106.civilizations.village.Coronation;
 import io.github.suhass3106.civilizations.village.HeroWatcher;
 import io.github.suhass3106.civilizations.village.VillagerConversion;
@@ -71,6 +72,7 @@ public final class CivilizationsMod implements ModInitializer {
 		WorldExecutor.register();
 		ReputationListeners.register();
 		HeroWatcher.register();
+		BellTickets.register();
 		GrowthService.register();
 		StationRail.register();
 		RailRoutePlanner.register();

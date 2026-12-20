@@ -141,6 +141,8 @@ public class CivConfigModel {
 	public int hostileThreshold = -60;
 	@RangeConstraint(min = 0, max = 1000)
 	public int finePerPoint = 2;
+	@RangeConstraint(min = 0, max = 10000)
+	public int raidReputation = 100;
 	@RangeConstraint(min = 1, max = 100000)
 	public int overlayMaxParticlesPerTick = 256;
 	@RangeConstraint(min = 1, max = 64)

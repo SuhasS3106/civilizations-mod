@@ -4,6 +4,7 @@ import com.mojang.datafixers.util.Either;
 import io.github.suhass3106.civilizations.network.RealmPayloads.CoronationConfirm;
 import io.github.suhass3106.civilizations.network.RealmPayloads.CoronationOffer;
 import io.github.suhass3106.civilizations.network.RealmPayloads.CoronationResult;
+import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -35,8 +36,17 @@ public final class Coronation {
 		if (village.isEmpty() || !canCrown(civ, player, village.get())) {
 			return false;
 		}
-		int citizens = (int) village.get().citizens.stream().filter(c -> !c.dead).count();
-		civ.viewSync().send(player, new CoronationOffer(village.get().id, village.get().name, citizens,
+		Optional<Kingdom> kingdom = Kingdoms.of(civ.state(), village.get().id);
+		if (kingdom.isEmpty()) {
+			return false;
+		}
+		int settlements = kingdom.get().villageIds.size();
+		int citizens = kingdom.get().villageIds.stream()
+			.map(id -> Villages.byId(civ.state(), id))
+			.flatMap(Optional::stream)
+			.mapToInt(v -> (int) v.citizens.stream().filter(c -> !c.dead).count())
+			.sum();
+		civ.viewSync().send(player, new CoronationOffer(village.get().id, kingdom.get().name, settlements, citizens,
 			civ.config().coronationGrant()));
 		return true;
 	}

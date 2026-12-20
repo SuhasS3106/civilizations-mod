@@ -92,7 +92,11 @@ public final class CoronationGameTest {
 		try {
 			context.assertTrue(useBell(context, player) == InteractionResult.SUCCESS, "the bell use succeeds");
 			context.assertValueEqual(offers(sent), 1L, "offers sent");
-			context.assertValueEqual(((CoronationOffer) sent.get(0)).villageId(), village.id, "offered village");
+			CoronationOffer offer = (CoronationOffer) sent.get(0);
+			context.assertValueEqual(offer.villageId(), village.id, "offered village");
+			context.assertValueEqual(offer.name(), Kingdoms.of(state(context), village.id).orElseThrow().name,
+				"offered kingdom name");
+			context.assertValueEqual(offer.settlements(), 1, "offered settlement count");
 		} finally {
 			forget(context);
 		}
@@ -207,6 +211,58 @@ public final class CoronationGameTest {
 			context.assertValueEqual(view.threshold(), 100, "threshold");
 			context.assertTrue(!view.eligible(), "not eligible");
 			context.assertValueEqual(view.amounts().size(), 3, "gain amounts");
+		} finally {
+			forget(context);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void crownAtAnyBell(GameTestHelper context) {
+		ServerPlayer player = player(context);
+		Village capital = new Village(VILLAGE_ID, "Capital", new Pos(0, 64, 0), 1L);
+		Kingdom kingdom = TestKingdoms.npc(state(context), capital);
+		context.setBlock(BELL, Blocks.BELL);
+		BlockPos bell = context.absolutePos(BELL);
+		Village outpost = new Village(OTHER_ID, "Outpost", new Pos(bell.getX(), bell.getY(), bell.getZ()), 2L);
+		state(context).villages.add(outpost);
+		Kingdoms.addVillage(state(context), kingdom, outpost);
+		kingdom.heroes.add(new PlayerRef(player.getUUID()));
+		List<CustomPacketPayload> sent = record(context);
+		try {
+			context.assertTrue(useBell(context, player) == InteractionResult.SUCCESS, "outpost bell offers crown");
+			context.assertValueEqual(offers(sent), 1L, "offers sent");
+			CoronationOffer offer = (CoronationOffer) sent.get(0);
+			context.assertValueEqual(offer.name(), kingdom.name, "kingdom name");
+			context.assertValueEqual(offer.settlements(), 2, "settlement count");
+			CoronationResult result = Coronation.confirm(player, new CoronationConfirm(outpost.id));
+			context.assertTrue(result.ok(), "confirm at outpost bell succeeds: " + result.message());
+			context.assertTrue(Kingdoms.playerRules(state(context), capital), "player rules capital");
+			context.assertTrue(Kingdoms.playerRules(state(context), outpost), "player rules outpost");
+		} finally {
+			forget(context);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void secondHeroIsRefused(GameTestHelper context) {
+		ServerPlayer first = player(context);
+		Village village = npcVillage(context, first, 100);
+		ServerPlayer second = MockPlayers.make(context);
+		second.setGameMode(GameType.SURVIVAL);
+		second.setPos(Vec3.atBottomCenterOf(context.absolutePos(PLAYER_SPOT)));
+		Kingdom kingdom = Kingdoms.of(state(context), village.id).orElseThrow();
+		kingdom.heroes.add(new PlayerRef(first.getUUID()));
+		kingdom.heroes.add(new PlayerRef(second.getUUID()));
+		List<CustomPacketPayload> sent = record(context);
+		try {
+			context.assertTrue(Coronation.confirm(first, new CoronationConfirm(village.id)).ok(), "first hero crowned");
+			context.assertTrue(useBell(context, second) == InteractionResult.PASS, "second hero gets no offer");
+			context.assertValueEqual(offers(sent), 0L, "no offer sent to second hero");
+			CoronationResult refused = Coronation.confirm(second, new CoronationConfirm(village.id));
+			context.assertTrue(!refused.ok(), "second hero confirm is refused");
+			context.assertValueEqual(kingdom.rulers, List.of(new PlayerRef(first.getUUID())), "only first ruler");
 		} finally {
 			forget(context);
 		}

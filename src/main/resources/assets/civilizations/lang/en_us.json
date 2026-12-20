@@ -289,6 +289,7 @@
 	"civilizations.reputation.golem_repair": "Repairing golems",
 	"civilizations.reputation.surface_mob_kill": "Killing mobs near the village",
 	"civilizations.coronation.title": "Coronation",
+	"civilizations.coronation.settlements": "Settlements: %s",
 	"civilizations.coronation.villagers": "Villagers: %s",
 	"civilizations.coronation.grant": "Grant: %s crowns",
 	"civilizations.coronation.confirm": "Be crowned",

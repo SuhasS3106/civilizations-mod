@@ -261,17 +261,19 @@ public final class RealmPayloads {
 		}
 	}
 
-	public record CoronationOffer(int villageId, String name, int villagers, long grant)
+	public record CoronationOffer(int villageId, String name, int settlements, int villagers, long grant)
 			implements CustomPacketPayload {
 		public static final Type<CoronationOffer> TYPE = typeOf("coronation_offer");
 		public static final StreamCodec<RegistryFriendlyByteBuf, CoronationOffer> CODEC = StreamCodec.of(
 			(buf, p) -> {
 				buf.writeVarInt(p.villageId());
 				buf.writeUtf(p.name());
+				buf.writeVarInt(p.settlements());
 				buf.writeVarInt(p.villagers());
 				buf.writeVarLong(p.grant());
 			},
-			buf -> new CoronationOffer(buf.readVarInt(), buf.readUtf(), buf.readVarInt(), buf.readVarLong()));
+			buf -> new CoronationOffer(buf.readVarInt(), buf.readUtf(), buf.readVarInt(), buf.readVarInt(),
+				buf.readVarLong()));
 
 		@Override
 		public Type<CoronationOffer> type() {

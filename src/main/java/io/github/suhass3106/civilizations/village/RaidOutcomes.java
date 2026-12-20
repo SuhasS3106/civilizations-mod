@@ -23,5 +23,6 @@ public final class RaidOutcomes {
 				VillageEvents.raidDefended(village, civ.config());
 				civ.markDirty();
 			});
+		HeroWatcher.onRaidVictory(civ, level);
 	}
 }

@@ -12,10 +12,12 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CrowningTest {
 	private final SimConfig config = SimConfig.defaults();
@@ -80,6 +82,62 @@ class CrowningTest {
 		kingdom.heroes.add(other);
 		Crowning.crown(state, kingdom, player, config);
 		assertThrows(IllegalStateException.class, () -> Crowning.crown(state, kingdom, other, config));
+		assertEquals(List.of(player), kingdom.rulers);
+	}
+
+	@Test
+	void crownTakesAllSettlements() {
+		Kingdom kingdom = kingdom(1, 2, 3);
+		kingdom.heroes.add(player);
+
+		Crowning.crown(state, kingdom, player, config);
+
+		assertTrue(Kingdoms.playerRules(state, village(1)));
+		assertTrue(Kingdoms.playerRules(state, village(2)));
+		assertTrue(Kingdoms.playerRules(state, village(3)));
+		assertEquals(kingdom, Kingdoms.ruledBy(state, player).orElseThrow());
+	}
+
+	@Test
+	void oldKingBecomesACitizen() {
+		Kingdom kingdom = kingdom(1, 2);
+		Citizen king = village(1).citizens.get(0);
+		kingdom.npcKingId = king.id;
+		kingdom.heroes.add(player);
+
+		Crowning.crown(state, kingdom, player, config);
+
+		assertNull(kingdom.npcKingId);
+		assertTrue(village(1).citizens.contains(king));
+		assertFalse(king.dead);
+	}
+
+	@Test
+	void rulerWithAKingdomGetsReputationOnly() {
+		Kingdom owned = kingdom(1);
+		Kingdom other = kingdom(2);
+		owned.reputation.put(player, config.reputationThreshold());
+		Crowning.crown(state, owned, player, config);
+		KingdomSettings settings = KingdomSettings.defaults();
+
+		boolean changed = Crowning.grantHero(state, other, player, settings, 5L);
+
+		assertTrue(changed);
+		assertFalse(other.heroes.contains(player));
+		assertEquals(settings.raidReputation(), other.reputation.get(player));
+		assertFalse(Crowning.grantHero(state, owned, player, settings, 5L));
+		assertFalse(owned.heroes.contains(player));
+	}
+
+	@Test
+	void secondHeroIsRefused() {
+		Kingdom kingdom = kingdom(1, 2);
+		PlayerRef second = new PlayerRef(new UUID(0, 2));
+		kingdom.heroes.add(player);
+		kingdom.heroes.add(second);
+		Crowning.crown(state, kingdom, player, config);
+
+		assertThrows(IllegalStateException.class, () -> Crowning.crown(state, kingdom, second, config));
 		assertEquals(List.of(player), kingdom.rulers);
 	}
 }
