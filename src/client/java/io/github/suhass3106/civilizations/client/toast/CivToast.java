@@ -9,6 +9,7 @@ import io.wispforest.owo.ui.base.BaseOwoToast;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.Size;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import java.time.Duration;
@@ -20,9 +21,11 @@ public final class CivToast extends BaseOwoToast<FlowLayout> {
 	private static final int WIDTH = 200;
 	private static final int TEXT_INSET = 12;
 	private static final long SHOWN_MILLIS = Duration.ofSeconds(5).toMillis();
+	private static final int LAYOUT_MAX_HEIGHT = 1024;
 
 	private CivToast(Component text) {
 		super(() -> content(text), shownFor(SHOWN_MILLIS));
+		rootComponent.inflate(Size.of(WIDTH, LAYOUT_MAX_HEIGHT));
 	}
 
 	private static VisibilityPredicate<FlowLayout> shownFor(long millis) {
