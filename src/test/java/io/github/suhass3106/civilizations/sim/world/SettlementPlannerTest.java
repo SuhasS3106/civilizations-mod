@@ -18,13 +18,16 @@ import io.github.suhass3106.civilizations.sim.world.SettlementPlan.PlantKind;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlan.Plot;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlan.Street;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlan.WallPart;
+import io.github.suhass3106.civilizations.worldgen.PlanBlocks;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import net.minecraft.world.level.ChunkPos;
 import org.junit.jupiter.api.Test;
 
 class SettlementPlannerTest {
@@ -110,18 +113,36 @@ class SettlementPlannerTest {
 
 	private static void assertNoOverlap(TestShapes shapes, SettlementPlan plan, String name) {
 		Set<Pos> streets = streetColumns(plan, 0);
+		Set<Pos> roadStreets = new HashSet<>();
+		plan.streets().forEach(s -> addStreet(roadStreets, s, 0));
+		Set<Pos> squareCols = new HashSet<>();
+		addStreet(squareCols, plan.square(), 0);
 		Set<Pos> wall = wallColumns(plan, true);
 		List<Set<Pos>> footprints = new ArrayList<>();
 		for (Plot plot : plan.plots()) {
 			Set<Pos> columns = columns(shapes, plot.templateId(), plot.origin(), plot.rotation());
-			assertFalse(overlap(columns, streets), name + " street under " + plot);
+			if (plot.definitionId().equals(Building.TOWN_SQUARE)) {
+				assertTrue(squareCols.containsAll(columns), name + " town_square outside square " + plot);
+				assertFalse(overlap(columns, roadStreets), name + " road street under " + plot);
+			} else {
+				assertFalse(overlap(columns, streets), name + " street under " + plot);
+			}
 			assertFalse(overlap(columns, wall), name + " wall in " + plot);
 			footprints.add(columns);
 		}
 		for (int i = 0; i < footprints.size(); i++) {
 			Set<Pos> buffered = grown(footprints.get(i), shapes.buffer(plan.plots().get(i).definitionId()));
 			for (int j = 0; j < footprints.size(); j++) {
-				assertFalse(i != j && overlap(buffered, footprints.get(j)),
+				if (i == j) {
+					continue;
+				}
+				if (plan.plots().get(i).definitionId().equals(Building.TOWN_SQUARE)
+						|| plan.plots().get(j).definitionId().equals(Building.TOWN_SQUARE)) {
+					assertFalse(overlap(footprints.get(i), footprints.get(j)),
+						name + " " + plan.plots().get(i) + " " + plan.plots().get(j));
+					continue;
+				}
+				assertFalse(overlap(buffered, footprints.get(j)),
 					name + " " + plan.plots().get(i) + " " + plan.plots().get(j));
 			}
 		}
@@ -135,6 +156,7 @@ class SettlementPlannerTest {
 			Set<Pos> all = streetColumns(plan, 0);
 			plan.plots().forEach(plot -> all.addAll(columns(plot)));
 			plan.plants().forEach(plant -> all.add(plant.pos()));
+			all.addAll(plan.lamps());
 			all.addAll(wallColumns(plan, true));
 			for (Pos p : all) {
 				assertTrue(Math.abs(p.x() - X) <= half && Math.abs(p.z() - Z) <= half, name + " " + p);
@@ -145,10 +167,11 @@ class SettlementPlannerTest {
 	@Test
 	void groundPartsAreAtTheSurface() {
 		forEachPlan(SHAPES, (plan, name) -> {
-			assertEquals(new Pos(X, Y + 1, Z), plan.bell());
+			assertEquals(new Pos(X, Y + 2, Z), plan.bell());
 			assertTrue(plan.plots().stream().allMatch(p -> p.origin().y() == Y), name);
 			assertTrue(plan.wall().stream().allMatch(p -> p.origin().y() == Y), name);
 			assertTrue(plan.plants().stream().allMatch(p -> p.pos().y() == Y + 1), name);
+			assertTrue(plan.lamps().stream().allMatch(l -> l.y() == Y + 1), name);
 		});
 	}
 
@@ -189,14 +212,16 @@ class SettlementPlannerTest {
 	}
 
 	@Test
-	void mainStreetsEndAtTheExits() {
+	void mainStreetsAreTrimmedAndConnectedExitsReachTheEdge() {
 		forEachPlan(SHAPES, (plan, name) -> {
 			int half = plan.site().capital() ? SettlementPlanner.HALF_CAPITAL : SettlementPlanner.HALF_VILLAGE;
 			assertEquals(Set.of(new Exit(X + half, Z, 1, 0), new Exit(X - half, Z, -1, 0),
 				new Exit(X, Z + half, 0, 1), new Exit(X, Z - half, 0, -1)), Set.copyOf(plan.exits()), name);
-			assertEquals(4, plan.streets().stream().filter(Street::main).count());
-			Set<Pos> streets = streetColumns(plan, 0);
-			assertTrue(plan.exits().stream().allMatch(e -> streets.contains(new Pos(e.x(), 0, e.z()))), name);
+			assertTrue(plan.streets().stream().filter(Street::main).count() <= 4, name);
+			SettlementPlan connected = plan.withConnectedExits(Set.of(CardinalDir.NORTH, CardinalDir.EAST));
+			Set<Pos> connectedStreets = streetColumns(connected, 0);
+			assertTrue(connectedStreets.contains(new Pos(X, 0, Z - half)), name);
+			assertTrue(connectedStreets.contains(new Pos(X + half, 0, Z)), name);
 		});
 	}
 
@@ -225,7 +250,7 @@ class SettlementPlannerTest {
 				plots(plan, Building.TOWN_HALL).stream().map(Plot::level).toList(), name);
 			assertEquals(1, plots(plan, Building.STOREHOUSE).size(), name);
 			assertEquals(capital ? 1 : 0, plots(plan, Building.WAREHOUSE).size(), name);
-			assertEquals(capital ? 1 : 0, plots(plan, Building.TRAIN_STATION).size(), name);
+			assertEquals(0, plots(plan, Building.TRAIN_STATION).size(), name);
 		});
 	}
 
@@ -301,30 +326,38 @@ class SettlementPlannerTest {
 	}
 
 	@Test
-	void stationThroatIsFree() {
-		forEachPlan(SHAPES, (plan, name) -> {
-			for (Plot station : plots(plan, Building.TRAIN_STATION)) {
-				List<WorldPort> largest = ports(station, 5);
-				Set<Pos> reserved = StationGeometry.reservedColumns(largest);
-				Set<Pos> track = new HashSet<>(reserved);
-				List<WorldPort> current = ports(station, 1);
-				for (var node : StationGeometry.junctions(largest)) {
-					track.addAll(StationGeometry.reservedColumns(current, node).stream()
-						.filter(p -> between(p, node.position().x(), node.position().z(), current)).toList());
-				}
-				assertFalse(track.isEmpty());
-				Set<Pos> used = streetColumns(plan, 0);
-				plan.plots().stream().filter(p -> p != station).forEach(p -> used.addAll(columns(p)));
-				used.addAll(wallColumns(plan, true));
-				plan.plants().forEach(p -> used.add(new Pos(p.pos().x(), 0, p.pos().z())));
-				assertFalse(overlap(track, used), name);
+	void stationSiteValidatesFullThroatAndReservesClearance() {
+		ShapeBook book = new ShapeBook(SHAPES);
+		assertThrows(IllegalStateException.class, () -> StationSite.outside(book, CardinalDir.SOUTH, 60, 80));
+		StationSite site = StationSite.outside(book, CardinalDir.SOUTH, 60, 160);
+		Pos origin = site.shape().originFor(site.area());
+		List<WorldPort> largest = StationGeometry.worldPorts(
+			SHAPES.get(Building.TRAIN_STATION + "/level_5", site.shape().rotation()).trackPorts(), origin);
+		List<WorldPort> levelOne = StationGeometry.worldPorts(
+			SHAPES.get(Building.TRAIN_STATION + "/level_1", site.shape().rotation()).trackPorts(), origin);
+		Set<Pos> reserved = new HashSet<>(StationGeometry.reservedColumns(largest));
+		for (var node : StationGeometry.junctions(largest)) {
+			reserved.addAll(StationGeometry.reservedColumns(levelOne, node).stream()
+				.filter(p -> between(p, node.position().x(), node.position().z(), levelOne)).toList());
+		}
+		Set<Pos> covered = new HashSet<>();
+		for (int x = site.area().minX(); x <= site.area().maxX(); x++) {
+			for (int z = site.area().minZ(); z <= site.area().maxZ(); z++) {
+				covered.add(new Pos(x, 0, z));
 			}
-		});
-	}
-
-	private static List<WorldPort> ports(Plot station, int level) {
-		return StationGeometry.worldPorts(
-			SHAPES.get(Building.TRAIN_STATION + "/level_" + level, station.rotation()).trackPorts(), station.origin());
+		}
+		for (Area throat : site.tracks()) {
+			assertTrue(Area.square(160).contains(throat), "throat inside bounds: " + throat);
+			for (int x = throat.minX(); x <= throat.maxX(); x++) {
+				for (int z = throat.minZ(); z <= throat.maxZ(); z++) {
+					covered.add(new Pos(x, 0, z));
+				}
+			}
+		}
+		for (Pos col : reserved) {
+			assertTrue(covered.contains(col), "missing reserved column " + col);
+		}
+		assertTrue(site.tracks().stream().allMatch(t -> !t.intersects(site.area())));
 	}
 
 	private static boolean between(Pos column, double nodeX, double nodeZ, List<WorldPort> current) {
@@ -345,7 +378,7 @@ class SettlementPlannerTest {
 			Set<Pos> footprints = new HashSet<>();
 			plan.plots().forEach(p -> footprints.addAll(columns(p)));
 			solid.addAll(footprints);
-			Set<Pos> nearHouses = grown(footprints, 3);
+			Set<Pos> nearHouses = grown(footprints, GreenerySettings.DEFAULT.treeClearance());
 			Set<Pos> seen = new HashSet<>();
 			for (Plant plant : plan.plants()) {
 				Pos column = new Pos(plant.pos().x(), 0, plant.pos().z());
@@ -414,5 +447,75 @@ class SettlementPlannerTest {
 			assertEquals(plan, SettlementPlanner.plan(plan.site(), new TestShapes()), name));
 		assertFalse(SettlementPlanner.plan(site(false, 1), SHAPES).plots()
 			.equals(SettlementPlanner.plan(site(false, 2), SHAPES).plots()));
+	}
+
+	@Test
+	void wallScalesWithSettlementSizeInsteadOfFixedRing() {
+		Set<Integer> wallSpans = new HashSet<>();
+		for (long seed = 0; seed < SEEDS; seed++) {
+			SettlementPlan plan = SettlementPlanner.plan(site(true, seed), SHAPES);
+			int maxCoord = plan.wall().stream().flatMap(w -> columns(w.templateId(), w.origin(), w.rotation()).stream())
+				.mapToInt(p -> Math.max(Math.abs(p.x() - X), Math.abs(p.z() - Z))).max().orElseThrow();
+			assertTrue(maxCoord < 76, "capital wall should be tighter than old 76-half ring: " + maxCoord);
+			wallSpans.add(maxCoord);
+		}
+		assertTrue(wallSpans.size() >= 3, "wall spans should vary proportionally: " + wallSpans);
+	}
+
+	@Test
+	void greenerySettingsControlDensityClearanceAndDisabling() {
+		SettlementSite site = site(true, 7);
+		SettlementPlan disabled = SettlementPlanner.plan(site, SHAPES, new GreenerySettings(false, 1.0, 1.0, 1.0, 2));
+		assertTrue(disabled.plants().isEmpty());
+
+		SettlementPlan sparse = SettlementPlanner.plan(site, SHAPES, new GreenerySettings(true, 0.3, 0.3, 0.3, 4));
+		SettlementPlan lush = SettlementPlanner.plan(site, SHAPES, new GreenerySettings(true, 2.5, 2.5, 2.5, 2));
+		assertTrue(lush.plants().stream().filter(p -> p.kind() == PlantKind.TREE).count()
+			> sparse.plants().stream().filter(p -> p.kind() == PlantKind.TREE).count());
+		assertTrue(lush.plants().stream().filter(p -> p.kind() == PlantKind.BUSH).count()
+			> sparse.plants().stream().filter(p -> p.kind() == PlantKind.BUSH).count());
+		assertTrue(lush.plants().stream().filter(p -> p.kind() == PlantKind.FLOWER).count()
+			> sparse.plants().stream().filter(p -> p.kind() == PlantKind.FLOWER).count());
+
+		Set<Pos> sparseNear = new HashSet<>();
+		sparse.plots().forEach(p -> sparseNear.addAll(grown(columns(p), 4)));
+		assertTrue(sparse.plants().stream()
+			.filter(p -> p.kind() == PlantKind.TREE)
+			.noneMatch(p -> sparseNear.contains(new Pos(p.pos().x(), 0, p.pos().z()))));
+	}
+
+	@Test
+	void townSquareBellMatchesAndLampsAvoidObstacles() {
+		forEachPlan(SHAPES, (plan, name) -> {
+			boolean capital = plan.site().capital();
+			int beds = plots(plan, Building.HOUSE).size() * SettlementPlanner.BEDS_PER_HOUSE;
+			Plot squarePlot = plots(plan, Building.TOWN_SQUARE).getFirst();
+			assertEquals(capital ? 4 : beds >= 40 ? 2 : 1, squarePlot.level(), name);
+
+			Map<Pos, String> centreBlocks = PlanBlocks.blocks(plan, SHAPES, new ChunkPos(X >> 4, Z >> 4));
+			assertTrue(centreBlocks.getOrDefault(plan.bell(), "").startsWith("minecraft:bell"), name);
+
+			assertFalse(plan.lamps().isEmpty(), name + " should have roadside lamps");
+			Set<Pos> streets = streetColumns(plan, 0);
+			Set<Pos> wall = wallColumns(plan, true);
+			Set<Pos> buildings = new HashSet<>();
+			plan.plots().forEach(p -> buildings.addAll(columns(p)));
+			Set<Pos> plants = new HashSet<>();
+			plan.plants().forEach(p -> plants.add(new Pos(p.pos().x(), 0, p.pos().z())));
+
+			List<Pos> lamps = plan.lamps();
+			for (int i = 0; i < lamps.size(); i++) {
+				Pos col = new Pos(lamps.get(i).x(), 0, lamps.get(i).z());
+				assertFalse(streets.contains(col), name + " lamp on street: " + col);
+				assertFalse(buildings.contains(col), name + " lamp on building: " + col);
+				assertFalse(wall.contains(col), name + " lamp on wall: " + col);
+				assertFalse(plants.contains(col), name + " lamp on plant: " + col);
+				for (int j = i + 1; j < lamps.size(); j++) {
+					int dist = Math.max(Math.abs(lamps.get(i).x() - lamps.get(j).x()),
+						Math.abs(lamps.get(i).z() - lamps.get(j).z()));
+					assertTrue(dist >= 7, name + " lamps too close: " + lamps.get(i) + " vs " + lamps.get(j));
+				}
+			}
+		});
 	}
 }

@@ -92,7 +92,7 @@ public final class TerritoryService {
 		}
 		Territory active = ensureTerritory(civ, view.get());
 		try {
-			civ.planningExecutor().execute(() -> {
+			civ.territoryExecutor().execute(() -> {
 				try {
 					for (int dz = 0; dz < size; dz++) {
 						for (int dx = 0; dx < size; dx++) {
@@ -156,7 +156,7 @@ public final class TerritoryService {
 	private void schedule(CivServer civ, WorldPlanView view, long key, int chunkX, int chunkZ) {
 		Territory active = ensureTerritory(civ, view);
 		try {
-			civ.planningExecutor().execute(() -> {
+			civ.territoryExecutor().execute(() -> {
 				try {
 					chunkCache.put(key, active.at(chunkX, chunkZ));
 				} catch (RuntimeException broken) {

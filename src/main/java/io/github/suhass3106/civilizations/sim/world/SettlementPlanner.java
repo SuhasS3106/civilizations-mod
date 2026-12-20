@@ -13,8 +13,8 @@ import java.util.SplittableRandom;
 import java.util.stream.Stream;
 
 public final class SettlementPlanner {
-	public static final int HALF_VILLAGE = 80;
-	public static final int HALF_CAPITAL = 112;
+	public static final int HALF_VILLAGE = 64;
+	public static final int HALF_CAPITAL = 96;
 
 	static final int BEDS_PER_HOUSE = 3;
 
@@ -30,6 +30,10 @@ public final class SettlementPlanner {
 	}
 
 	public static SettlementPlan plan(SettlementSite site, TemplateShapes shapes) {
+		return plan(site, shapes, GreenerySettings.DEFAULT);
+	}
+
+	public static SettlementPlan plan(SettlementSite site, TemplateShapes shapes, GreenerySettings greenery) {
 		SplittableRandom random = new SplittableRandom(site.seed());
 		int fewest = site.capital() ? 30 : 10;
 		int most = site.capital() ? 40 : 15;
@@ -51,7 +55,7 @@ public final class SettlementPlanner {
 		if (houses(best) < wanted) {
 			best = layout(site, book, houses(best), bestSeed);
 		}
-		return assemble(site, best, random.split());
+		return assemble(site, best, random.split(), greenery);
 	}
 
 	private static SettlementLayout layout(SettlementSite site, ShapeBook book, int houses, long seed) {
@@ -62,7 +66,8 @@ public final class SettlementPlanner {
 		return layout.count(Building.HOUSE);
 	}
 
-	private static SettlementPlan assemble(SettlementSite site, SettlementLayout layout, SplittableRandom random) {
+	private static SettlementPlan assemble(SettlementSite site, SettlementLayout layout, SplittableRandom random,
+			GreenerySettings greenery) {
 		List<Street> streets = layout.lines().stream()
 			.map(line -> street(site, line.area(), line.kind() == StreetGrid.Kind.MAIN)).toList();
 		List<Plot> plots = layout.placed().stream().filter(p -> !p.park())
@@ -71,13 +76,14 @@ public final class SettlementPlanner {
 		List<WallPart> wall = layout.wall().stream()
 			.map(p -> new WallPart(p.shape().templateId(), inWorld(site, p.shape().originFor(p.area())),
 				p.shape().rotation())).toList();
-		List<Plant> plants = Greenery.plants(layout, random).entrySet().stream()
+		List<Plant> plants = Greenery.plants(layout, random, greenery).entrySet().stream()
 			.map(e -> new Plant(inWorld(site, e.getKey()), e.getValue())).toList();
+		List<Pos> lamps = layout.lamps().stream().map(lamp -> inWorld(site, lamp)).toList();
 		int half = layout.whole().maxX();
 		List<Exit> exits = Stream.of(CardinalDir.values())
 			.map(out -> new Exit(site.x() + out.dx() * half, site.z() + out.dz() * half, out.dx(), out.dz())).toList();
-		return new SettlementPlan(site, inWorld(site, new Pos(0, 1, 0)), street(site, layout.square(), true),
-			streets, plots, wall, plants, exits);
+		return new SettlementPlan(site, inWorld(site, new Pos(0, 2, 0)), street(site, layout.square(), true),
+			streets, plots, wall, plants, exits, lamps);
 	}
 
 	private static Street street(SettlementSite site, Area local, boolean main) {

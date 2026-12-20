@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.world.RoadPlan.RoadColumn;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -26,7 +27,7 @@ public final class RoadDecorator {
 		for (RoadColumn column : world.roadColumns(chunk.getPos(), 0)) {
 			BlockPos pos = position(column);
 			level.setBlock(pos, surface(world, column), UPDATE);
-			clear(level, pos);
+			clear(level, chunk.getPos(), pos);
 			if (column.part() == Part.RAIL) {
 				level.setBlock(pos.above(), fence(pos, rails), UPDATE);
 			}
@@ -55,10 +56,14 @@ public final class RoadDecorator {
 		return BlockStrings.parse(PlantPalette.of(world.sampler().biome(column.x(), column.z())).street()).orElseThrow();
 	}
 
-	private static void clear(WorldGenLevel level, BlockPos surface) {
+	private static void clear(WorldGenLevel level, ChunkPos chunk, BlockPos surface) {
 		for (int dy = 1; dy <= CLEARANCE; dy++) {
-			if (!level.getBlockState(surface.above(dy)).isAir()) {
-				level.setBlock(surface.above(dy), Blocks.AIR.defaultBlockState(), UPDATE);
+			BlockPos pos = surface.above(dy);
+			BlockState state = level.getBlockState(pos);
+			if (SettlementDecorator.isTreeBlock(state)) {
+				SettlementDecorator.clearWholeTree(level, chunk, pos, surface.getY() + 1, surface.getY() + 20, null);
+			} else if (!state.isAir()) {
+				level.setBlock(pos, Blocks.AIR.defaultBlockState(), UPDATE);
 			}
 		}
 	}

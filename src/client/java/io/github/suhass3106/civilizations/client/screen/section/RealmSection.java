@@ -12,10 +12,14 @@ import io.github.suhass3106.civilizations.ui.view.Meters;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.container.UIContainers;
+import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import java.util.List;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -25,7 +29,7 @@ public final class RealmSection {
 	private static final int LEFT_WIDTH = 86;
 	private static final int RIGHT_WIDTH = 94;
 	private static final int GAP = 6;
-	private static final int CHRONICLE_LINES = 4;
+	private static final int CHRONICLE_LINES = 8;
 	private static final int DAYS = 7;
 
 	private RealmSection() {
@@ -33,66 +37,102 @@ public final class RealmSection {
 
 	public static FlowLayout build(RealmView view, int height, MapTerrainTexture terrainTexture,
 			MapCameraState camera) {
+		return build(view, Sections.WIDTH, height, terrainTexture, camera);
+	}
+
+	public static FlowLayout build(RealmView view, int width, int height, MapTerrainTexture terrainTexture,
+			MapCameraState camera) {
 		Theme theme = Theme.forEra(view.header().era());
-		FlowLayout root = Sections.fixedRow(Sections.WIDTH, height, GAP);
-		root.child(left(view, theme, height));
-		int mapSide = Math.min(MAX_MAP_SIDE, height);
+		int gap = width >= Sections.WIDTH ? GAP : Math.max(3, Math.min(GAP, width / 50));
+		int leftWidth = width >= Sections.WIDTH ? LEFT_WIDTH : Math.max(68, width * LEFT_WIDTH / Sections.WIDTH);
+		int rightWidth = width >= Sections.WIDTH ? RIGHT_WIDTH : Math.max(76, width * RIGHT_WIDTH / Sections.WIDTH);
+		int mapSide = Math.max(48, Math.min(MAX_MAP_SIDE, Math.min(height, width - leftWidth - rightWidth - 2 * gap)));
+		FlowLayout root = Sections.fixedRow(width, height, gap);
+		root.child(left(view, theme, leftWidth, height));
 		root.child(new MapComponent(mapSide, view.map(), view.markers(), view.build(), view.territory(),
 			view.resources().links(), theme, terrainTexture, camera));
-		root.child(right(view, theme, height));
+		root.child(right(view, theme, rightWidth, height));
 		root.verticalAlignment(VerticalAlignment.CENTER);
 		return root;
 	}
 
-	private static FlowLayout left(RealmView view, Theme theme, int height) {
+	private static FlowLayout left(RealmView view, Theme theme, int width, int height) {
 		ViewPart.Header header = view.header();
-		int inner = LEFT_WIDTH - 10;
-		FlowLayout card = Sections.card(theme, LEFT_WIDTH, height);
-		card.child(Sections.cell(theme, "head", Component.literal(header.villageName()), inner));
+		int inner = width - 10;
+		FlowLayout card = Sections.card(theme, width, height);
+		card.allowOverflow(false);
+		int usedHeight = 10;
+		Component name = Component.literal(header.villageName());
+		card.child(Sections.cell(theme, "head", name, inner));
+		usedHeight += textHeight(name, inner) + 2;
 		if (header.settlements().size() > 1) {
 			card.child(settlementSwitcher(header, inner));
+			usedHeight += 18;
 		}
-		header.stage().ifPresent(stage -> card.child(Sections.text(theme, "ink_muted",
-			"civilizations.stage." + stage.name().toLowerCase(Locale.ROOT))));
+		if (header.stage().isPresent()) {
+			Component stageText = Component.translatable(
+				"civilizations.stage." + header.stage().get().name().toLowerCase(Locale.ROOT));
+			card.child(Sections.cell(theme, "ink_muted", stageText, inner));
+			usedHeight += textHeight(stageText, inner) + 2;
+		}
 		int approval = (int) Math.round(header.approval());
 		Meters.Tier tier = Meters.approvalTier(header.approval(), view.approval().strikeThreshold());
-		card.child(Sections.text(theme, "ink", "civilizations.realm.approval", approval));
+		Component approvalText = Component.translatable("civilizations.realm.approval", approval);
+		card.child(Sections.cell(theme, "ink", approvalText, inner));
+		usedHeight += textHeight(approvalText, inner) + 2;
 		card.child(Sections.bar(theme, inner, 5, Meters.percent(approval, 100), Sections.tierToken(tier)));
-		card.child(Sections.text(theme, "head", "civilizations.realm.news"));
+		usedHeight += 7;
+		Component newsHead = Component.translatable("civilizations.realm.news");
+		card.child(Sections.cell(theme, "head", newsHead, inner));
+		usedHeight += textHeight(newsHead, inner) + 2;
+		FlowLayout news = Sections.column(2);
 		int from = Math.max(0, header.chronicle().size() - CHRONICLE_LINES);
 		for (String entry : header.chronicle().subList(from, header.chronicle().size())) {
 			String text = ChronicleText.format(entry,
 				id -> Component.translatable("civilizations.building." + Sections.shortId(id)).getString());
-			card.child(Sections.cell(theme, "ink_muted", Component.literal(text), inner));
+			news.child(Sections.cell(theme, "ink_muted", Component.literal(text), inner));
 		}
+		int newsHeight = Math.max(18, height - usedHeight);
+		card.child(UIContainers.verticalScroll(Sizing.fixed(inner), Sizing.fixed(newsHeight), news));
 		return card;
 	}
 
-	private static FlowLayout right(RealmView view, Theme theme, int height) {
+	private static int textHeight(Component text, int width) {
+		Font font = Minecraft.getInstance().font;
+		return Math.max(1, font.split(text, width).size()) * font.lineHeight;
+	}
+
+	private static FlowLayout right(RealmView view, Theme theme, int width, int height) {
 		ViewPart.Header header = view.header();
 		ViewPart.TreasuryPart treasury = view.treasury();
-		int inner = RIGHT_WIDTH - 10;
-		FlowLayout card = Sections.card(theme, RIGHT_WIDTH, height);
+		int inner = width - 10;
+		boolean compact = height < 136;
+		FlowLayout card = Sections.card(theme, width, height);
+		card.gap(compact ? 1 : 2);
 		card.child(stat(theme, Items.GOLD_INGOT,
-			Component.literal(String.format(Locale.ROOT, "%,d", header.coins())), "crowns"));
+			Component.literal(String.format(Locale.ROOT, "%,d", header.coins())), "crowns", compact));
 		int food = Meters.percent(treasury.forecast().foodProduced(), treasury.forecast().foodEaten());
-		card.child(stat(theme, Items.WHEAT, Component.literal(food + "%"), "food"));
+		card.child(stat(theme, Items.WHEAT, Component.literal(food + "%"), "food", compact));
 		card.child(Sections.bar(theme, inner, 5, food, food >= 100 ? "positive" : "negative"));
 		int beds = Meters.percent(header.living(), header.beds());
 		card.child(stat(theme, Items.OAK_DOOR,
-			Component.literal(header.living() + " / " + header.beds()), "people"));
+			Component.literal(header.living() + " / " + header.beds()), "people", compact));
 		card.child(Sections.bar(theme, inner, 5, beds, beds >= 100 ? "negative" : "positive"));
 		card.child(Sections.text(theme, "head", "civilizations.realm.ledger"));
+		int fixedHeight = compact ? 89 : 98;
+		int chartHalf = Math.clamp((height - fixedHeight - 1) / 2, 6, 16);
+		int barWidth = width >= RIGHT_WIDTH ? 8 : Math.max(4, (inner - (DAYS - 1) * 2) / DAYS);
+		int barGap = width >= RIGHT_WIDTH ? 4 : Math.max(2, (inner - DAYS * barWidth) / (DAYS - 1));
 		List<DayAccount> ledger = treasury.ledger();
 		card.child(Sections.chart(theme, ledger.subList(Math.max(0, ledger.size() - DAYS), ledger.size()),
-			8, 4, 16, false));
+			barWidth, barGap, chartHalf, false));
 		return card;
 	}
 
-	private static FlowLayout stat(Theme theme, Item item, Component value, String key) {
+	private static FlowLayout stat(Theme theme, Item item, Component value, String key, boolean compact) {
 		FlowLayout row = Sections.row(5);
 		row.child(Sections.icon(item, 16));
-		FlowLayout words = Sections.column(1);
+		FlowLayout words = Sections.column(compact ? 0 : 1);
 		words.child(Sections.text(theme, "ink", value));
 		words.child(Sections.text(theme, "ink_muted", "civilizations.realm.stat." + key));
 		row.child(words);

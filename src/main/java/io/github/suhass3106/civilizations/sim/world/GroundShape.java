@@ -6,14 +6,14 @@ import java.util.Optional;
 import java.util.function.IntBinaryOperator;
 
 public final class GroundShape {
-	public static final int APRON = 48;
+	public static final int APRON = 20;
 	public static final int BLEND = 192;
 	public static final int REACH = APRON + BLEND;
 	public static final int SOLID_DEPTH = 12;
 	public static final double STRENGTH = 4.0;
 	public static final int ROAD_SLOPE = 3;
 
-	private static final int APRON_SCALE = 64;
+	private static final int APRON_SCALE = 48;
 
 	private final List<GroundPad> pads;
 	private final List<RoadColumn> paths;

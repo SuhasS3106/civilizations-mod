@@ -29,4 +29,14 @@ public record PlantPalette(String log, String leaves, List<String> flowers, Stri
 	public boolean hasLeaves() {
 		return !leaves.equals(AIR);
 	}
+
+	public String fence() {
+		if (log.contains("spruce")) {
+			return "minecraft:spruce_fence";
+		}
+		if (log.contains("acacia")) {
+			return "minecraft:acacia_fence";
+		}
+		return "minecraft:oak_fence";
+	}
 }

@@ -3,13 +3,18 @@ package io.github.suhass3106.civilizations.command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.sim.world.SettlementSites;
+import io.github.suhass3106.civilizations.worldgen.LandTags;
 import io.github.suhass3106.civilizations.worldgen.WorldPlan;
 import java.util.Locale;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
@@ -32,8 +37,20 @@ public final class WorldPlanCommands {
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> locate(String name, boolean capital) {
-		return Commands.literal(name).executes(context -> answer(context.getSource(),
-			locate(context.getSource().getLevel(), BlockPos.containing(context.getSource().getPosition()), capital)));
+		return Commands.literal(name)
+			.executes(context -> answer(context.getSource(),
+				locate(context.getSource().getLevel(), BlockPos.containing(context.getSource().getPosition()), capital)))
+			.then(Commands.argument("biome", IdentifierArgument.id())
+				.suggests((context, builder) -> SharedSuggestionProvider.suggestResource(
+					context.getSource().getLevel().registryAccess().lookupOrThrow(Registries.BIOME)
+						.get(LandTags.FARMLAND)
+						.map(holders -> holders.stream().map(Holder::unwrapKey).flatMap(Optional::stream)
+							.map(key -> key.identifier()))
+						.orElseGet(java.util.stream.Stream::empty),
+					builder))
+				.executes(context -> answer(context.getSource(),
+					locate(context.getSource().getLevel(), BlockPos.containing(context.getSource().getPosition()),
+						capital, IdentifierArgument.getId(context, "biome").toString()))));
 	}
 
 	public static Optional<Component> here(ServerLevel level, BlockPos from) {
@@ -46,17 +63,26 @@ public final class WorldPlanCommands {
 	}
 
 	public static Optional<Component> locate(ServerLevel level, BlockPos from, boolean capital) {
+		return locate(level, from, capital, null);
+	}
+
+	public static Optional<Component> locate(ServerLevel level, BlockPos from, boolean capital, String biome) {
 		return WorldPlan.of(level).flatMap(world -> world.sites()
-			.nearest(from.getX(), from.getZ(), WorldPlan.SEARCH_CELLS, site -> site.capital() == capital))
+			.nearest(from.getX(), from.getZ(), WorldPlan.SEARCH_CELLS,
+				site -> site.capital() == capital && (biome == null || site.biome().equals(biome))))
 			.map(site -> describe(site, from));
 	}
 
+	public static BlockPos locatePos(SettlementSite site) {
+		return new BlockPos(site.x() + BESIDE_THE_BELL, site.surfaceY() + 1, site.z());
+	}
+
 	private static Component describe(SettlementSite site, BlockPos from) {
-		int x = site.x() + BESIDE_THE_BELL;
-		int y = site.surfaceY() + 1;
-		Component link = ComponentUtils.wrapInSquareBrackets(Component.translatable("chat.coordinates", x, y, site.z()))
+		BlockPos pos = locatePos(site);
+		Component link = ComponentUtils.wrapInSquareBrackets(
+				Component.translatable("chat.coordinates", pos.getX(), pos.getY(), pos.getZ()))
 			.withStyle(style -> style.withColor(ChatFormatting.GREEN)
-				.withClickEvent(new ClickEvent.SuggestCommand("/tp @s " + x + " " + y + " " + site.z()))
+				.withClickEvent(new ClickEvent.SuggestCommand("/tp @s " + pos.getX() + " " + pos.getY() + " " + pos.getZ()))
 				.withHoverEvent(new HoverEvent.ShowText(Component.translatable("chat.coordinates.tooltip"))));
 		return Component.translatable(site.capital()
 			? "civilizations.command.world_capital" : "civilizations.command.world_village", link,

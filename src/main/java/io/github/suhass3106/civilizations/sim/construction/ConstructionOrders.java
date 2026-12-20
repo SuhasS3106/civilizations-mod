@@ -111,11 +111,14 @@ public final class ConstructionOrders {
 		LevelDefinition next = definition.levels().get(building.level());
 		payLevel(village, next);
 
+		Pos targetOrigin = building.definitionId().equals(Building.TOWN_SQUARE)
+			? shiftedOrigin(building.origin(), from.footprint(), to.footprint())
+			: building.origin();
 		List<WorkItem> items = ConstructionPlanner.planUpgrade(from.blocks(), to.blocks(), to.footprint(),
-			from.footprint(), definition.buffer(), building.origin().y(), network,
+			from.footprint(), definition.buffer(), targetOrigin.y(), network,
 			otherFootprints(village, List.of(building)), terrain);
 		Effects effects = next.effects();
-		Building target = new Building(building.id(), definition.id(), building.level() + 1, building.origin(),
+		Building target = new Building(building.id(), definition.id(), building.level() + 1, targetOrigin,
 			building.rotation(), to.footprint(), effects.beds(), effects.jobSlots());
 		ConstructionJob job = new ConstructionJob(village.newId(), ConstructionJob.Type.UPGRADE, target, effects, items);
 		village.constructionQueue.add(job);
@@ -150,6 +153,15 @@ public final class ConstructionOrders {
 		village.constructionQueue.add(job);
 		village.log(building.definitionId() + " demolition ordered");
 		return job.id;
+	}
+
+	private static Pos shiftedOrigin(Pos origin, Set<Pos> from, Set<Pos> to) {
+		if (from.isEmpty() || to.isEmpty()) {
+			return origin;
+		}
+		int dx = to.stream().mapToInt(Pos::x).min().orElse(0) - from.stream().mapToInt(Pos::x).min().orElse(0);
+		int dz = to.stream().mapToInt(Pos::z).min().orElse(0) - from.stream().mapToInt(Pos::z).min().orElse(0);
+		return origin.offset(dx, 0, dz);
 	}
 
 	private static void payLevel(Village village, LevelDefinition level) {

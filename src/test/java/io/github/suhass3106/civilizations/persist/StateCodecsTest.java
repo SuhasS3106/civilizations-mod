@@ -9,6 +9,7 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
+import io.github.suhass3106.civilizations.realm.KingdomKnowledge;
 import io.github.suhass3106.civilizations.sim.Approval;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
@@ -278,5 +279,15 @@ class StateCodecsTest {
 		SimClock clock = new SimClock(500, 1200, true, true);
 		DynamicOps<Object> ops = (DynamicOps<Object>) (DynamicOps<?>) JsonOps.INSTANCE;
 		assertEquals(clock, roundTrip(StateCodecs.CLOCK, ops, clock));
+	}
+
+	@Test
+	void exploredSetsStayMutableAfterDecoding() {
+		CivWorldState state = fullState();
+		PlayerRef explorer = state.explored.keySet().iterator().next();
+		JsonElement encoded = StateCodecs.STATE.encodeStart(JsonOps.INSTANCE, state).getOrThrow();
+		CivWorldState loaded = StateCodecs.STATE.parse(JsonOps.INSTANCE, encoded).getOrThrow();
+		assertTrue(KingdomKnowledge.markExplored(loaded, explorer, "9,9"));
+		assertTrue(loaded.explored.get(explorer).contains("9,9"));
 	}
 }

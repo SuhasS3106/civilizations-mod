@@ -1,0 +1,8 @@
+{
+    "type":  "minecraft:igloo",
+    "biomes":  "minecraft:taiga",
+    "spawn_overrides":  {
+
+                        },
+    "step":  "surface_structures"
+}

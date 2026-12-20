@@ -1,0 +1,14 @@
+{
+    "values":  [
+                   "civilizations:village",
+                   "civilizations:village_plains",
+                   "civilizations:village_sunflower_plains",
+                   "civilizations:village_meadow",
+                   "civilizations:village_savanna",
+                   "civilizations:village_savanna_plateau",
+                   "civilizations:village_desert",
+                   "civilizations:village_snowy_plains",
+                   "civilizations:village_taiga",
+                   "civilizations:village_snowy_taiga"
+               ]
+}

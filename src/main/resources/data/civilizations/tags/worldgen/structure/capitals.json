@@ -1,0 +1,14 @@
+{
+    "values":  [
+                   "civilizations:capital",
+                   "civilizations:capital_plains",
+                   "civilizations:capital_sunflower_plains",
+                   "civilizations:capital_meadow",
+                   "civilizations:capital_savanna",
+                   "civilizations:capital_savanna_plateau",
+                   "civilizations:capital_desert",
+                   "civilizations:capital_snowy_plains",
+                   "civilizations:capital_taiga",
+                   "civilizations:capital_snowy_taiga"
+               ]
+}

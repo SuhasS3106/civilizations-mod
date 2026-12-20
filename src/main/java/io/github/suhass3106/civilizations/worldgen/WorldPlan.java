@@ -6,15 +6,19 @@ import com.google.common.util.concurrent.UncheckedExecutionException;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.config.ConfigMapping;
 import io.github.suhass3106.civilizations.construction.Templates;
+import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.NpcResourceLand;
+import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.world.FirstOwners;
+import io.github.suhass3106.civilizations.sim.world.GreenerySettings;
 import io.github.suhass3106.civilizations.sim.world.GroundPad;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands;
 import io.github.suhass3106.civilizations.sim.world.RoadPlan;
 import io.github.suhass3106.civilizations.sim.world.RoadPlan.RoadColumn;
 import io.github.suhass3106.civilizations.sim.world.RoadPlanner;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlan;
+import io.github.suhass3106.civilizations.sim.world.SettlementPlan.Exit;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlanner;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.sim.world.SettlementSites;
@@ -24,9 +28,11 @@ import io.github.suhass3106.civilizations.sim.world.WorldPlanView;
 import io.github.suhass3106.civilizations.sim.world.WorldSampler;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.stream.Collectors;
@@ -63,7 +69,10 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 	private final SettlementSites sites;
 	private final ResourceLands lands;
 	private final FirstOwners firstOwners;
+	private final GreenerySettings greenery;
 	private final Cache<Near, List<SettlementSite>> near = CacheBuilder.newBuilder().maximumSize(MAX_CHUNKS).build();
+	private final Cache<SiteKey, SettlementPlan> baseSettlements =
+		CacheBuilder.newBuilder().maximumSize(MAX_SETTLEMENTS).build();
 	private final Cache<SiteKey, SettlementPlan> settlements =
 		CacheBuilder.newBuilder().maximumSize(MAX_SETTLEMENTS).build();
 	private final Cache<Cell, CellRoads> roads = CacheBuilder.newBuilder().maximumSize(MAX_ROAD_CELLS).build();
@@ -75,12 +84,18 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 
 	public WorldPlan(long seed, WorldSampler sampler, TemplateShapes shapes, boolean npcOwnsResourceLand,
 			KingdomSettings settings) {
+		this(seed, sampler, shapes, npcOwnsResourceLand, settings, GreenerySettings.DEFAULT);
+	}
+
+	public WorldPlan(long seed, WorldSampler sampler, TemplateShapes shapes, boolean npcOwnsResourceLand,
+			KingdomSettings settings, GreenerySettings greenery) {
 		this.seed = seed;
 		this.sampler = sampler;
 		this.shapes = shapes;
 		this.sites = new SettlementSites(seed, sampler);
 		this.lands = new ResourceLands(seed, sampler, sites);
 		this.firstOwners = new FirstOwners(seed, sites, lands, npcOwnsResourceLand, settings);
+		this.greenery = greenery;
 	}
 
 	public Optional<BlockPos> startNear(BlockPos natural) {
@@ -92,9 +107,10 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 
 	public static GroundPlan create(ServerLevel level, WorldSampler sampler) {
 		TemplateShapes shapes = new GeneratorTemplates(new Templates(level.getServer()), CivilizationsMod.DEFINITIONS.all());
+		GreenerySettings greenery = ConfigMapping.greenerySettings(CivilizationsMod.CONFIG);
 		try {
-			SettlementPlanner.plan(sample(false), shapes);
-			SettlementPlanner.plan(sample(true), shapes);
+			SettlementPlanner.plan(sample(false), shapes, greenery);
+			SettlementPlanner.plan(sample(true), shapes, greenery);
 		} catch (IllegalStateException e) {
 			LOGGER.error("This world gets no settlements: {}", e.getMessage());
 			return GroundPlan.NONE;
@@ -102,7 +118,7 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 		KingdomSettings settings = ConfigMapping.kingdomSettings(CivilizationsMod.CONFIG);
 		boolean npcOwns = settings.npcOwnsResourceLand() == NpcResourceLand.ON
 			|| (settings.npcOwnsResourceLand() == NpcResourceLand.AUTO && !level.getServer().isDedicatedServer());
-		return new WorldPlan(level.getSeed(), sampler, shapes, npcOwns, settings);
+		return new WorldPlan(level.getSeed(), sampler, shapes, npcOwns, settings, greenery);
 	}
 
 	private static SettlementSite sample(boolean capital) {
@@ -155,9 +171,45 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 		return shapes;
 	}
 
+	private SettlementPlan baseSettlement(SiteKey key) {
+		return cached(baseSettlements, key, () -> SettlementPlanner.plan(sites.inCell(key.cellX(), key.cellZ()).stream()
+			.filter(site -> site.key().equals(key)).findFirst().orElseThrow(), shapes, greenery));
+	}
+
 	public SettlementPlan settlement(SiteKey key) {
-		return cached(settlements, key, () -> SettlementPlanner.plan(sites.inCell(key.cellX(), key.cellZ()).stream()
-			.filter(site -> site.key().equals(key)).findFirst().orElseThrow(), shapes));
+		return cached(settlements, key, () -> {
+			SettlementPlan base = baseSettlement(key);
+			return base.withConnectedExits(connectedExits(base, roads(key.cellX(), key.cellZ())));
+		});
+	}
+
+	private static Set<CardinalDir> connectedExits(SettlementPlan plan, List<RoadPlan> cellRoads) {
+		Set<CardinalDir> connected = EnumSet.noneOf(CardinalDir.class);
+		SiteKey key = plan.site().key();
+		for (RoadPlan road : cellRoads) {
+			if (road.line().isEmpty()) {
+				continue;
+			}
+			if (road.from().equals(key)) {
+				addMatchingExit(plan, road.line().getFirst().x(), road.line().getFirst().z(), connected);
+			}
+			if (road.to().equals(key)) {
+				addMatchingExit(plan, road.line().getLast().x(), road.line().getLast().z(), connected);
+			}
+		}
+		return connected;
+	}
+
+	private static void addMatchingExit(SettlementPlan plan, int x, int z, Set<CardinalDir> connected) {
+		for (Exit exit : plan.exits()) {
+			if (exit.x() == x && exit.z() == z) {
+				for (CardinalDir dir : CardinalDir.values()) {
+					if (dir.dx() == exit.dx() && dir.dz() == exit.dz()) {
+						connected.add(dir);
+					}
+				}
+			}
+		}
 	}
 
 	public List<SettlementPlan> touching(ChunkPos chunk) {
@@ -199,7 +251,7 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 	private CellRoads cellRoads(int cellX, int cellZ) {
 		return cached(roads, new Cell(cellX, cellZ), () -> {
 			List<RoadPlan> plans = RoadPlanner.plan(
-				sites.inCell(cellX, cellZ).stream().map(site -> settlement(site.key())).toList(), sampler);
+				sites.inCell(cellX, cellZ).stream().map(site -> baseSettlement(site.key())).toList(), sampler);
 			return new CellRoads(plans, plans.stream().flatMap(plan -> plan.columns().stream())
 				.collect(Collectors.groupingBy(column -> new ChunkPos(column.x() >> CHUNK_BITS, column.z() >> CHUNK_BITS))));
 		});

@@ -23,7 +23,8 @@ public final class BuildingDefinitionsGameTest {
 		"civilizations:wheat_field",
 		"civilizations:storehouse",
 		"civilizations:warehouse",
-		"civilizations:train_station"
+		"civilizations:train_station",
+		"civilizations:town_square"
 	);
 
 	private static BuildingDefinition definition(String id) {

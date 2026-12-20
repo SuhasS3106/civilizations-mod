@@ -19,7 +19,7 @@ public abstract class ConfiguredFeatureMixin {
 			BlockPos origin, CallbackInfoReturnable<Boolean> callback) {
 		if (level instanceof WorldGenRegion region
 				&& PlannedLevel.of(region.getLevel().getChunkSource().randomState())
-					.filter(planned -> planned.refuses(((ConfiguredFeature<?, ?>) (Object) this).feature(), origin))
+					.filter(planned -> planned.refuses((ConfiguredFeature<?, ?>) (Object) this, origin))
 					.isPresent()) {
 			callback.setReturnValue(false);
 		}

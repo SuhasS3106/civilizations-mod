@@ -29,6 +29,7 @@ final class TakenGround {
 			takeTemplate(shapes, plot.templateId(), plot.rotation(), plot.origin(), shapes.buffer(plot.definitionId())));
 		plan.wall().forEach(wall -> takeTemplate(shapes, wall.templateId(), wall.rotation(), wall.origin(), WALL_MARGIN));
 		plan.plants().forEach(plant -> takeAround(plant.pos(), PLANT_MARGIN));
+		plan.lamps().forEach(lamp -> takeAround(lamp, PLANT_MARGIN));
 	}
 
 	boolean near(int x, int z, int distance) {

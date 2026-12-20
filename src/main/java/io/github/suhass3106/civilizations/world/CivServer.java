@@ -36,6 +36,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -77,6 +78,7 @@ public final class CivServer {
 	private final KingdomActivation kingdomActivation = new KingdomActivation();
 	private final TerritoryService territory = new TerritoryService();
 	private final ExecutorService planningPool = newPlanningPool();
+	private final ExecutorService territoryPool = newTerritoryPool();
 	private final AtomicBoolean planningStopped = new AtomicBoolean();
 	private volatile Executor planningExecutor = planningPool;
 
@@ -108,6 +110,8 @@ public final class CivServer {
 				civ.stopPlanning();
 			}
 		});
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+			find(server).ifPresent(civ -> civ.overlayPlayers().remove(handler.getPlayer().getUUID())));
 		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
 			CivServer civ = INSTANCES.get(server);
 			if (civ != null) {
@@ -247,10 +251,22 @@ public final class CivServer {
 	}
 
 	private static ExecutorService newPlanningPool() {
+		int threads = Math.clamp(Runtime.getRuntime().availableProcessors() / 2, 2, 4);
 		AtomicInteger counter = new AtomicInteger();
-		return Executors.newFixedThreadPool(2, task -> {
+		return Executors.newFixedThreadPool(threads, task -> {
 			Thread thread = new Thread(task, "civilizations-rail-planner-" + counter.incrementAndGet());
 			thread.setDaemon(true);
+			return thread;
+		});
+	}
+
+	private static ExecutorService newTerritoryPool() {
+		int threads = Math.clamp(Runtime.getRuntime().availableProcessors() / 4, 1, 2);
+		AtomicInteger counter = new AtomicInteger();
+		return Executors.newFixedThreadPool(threads, task -> {
+			Thread thread = new Thread(task, "civilizations-territory-" + counter.incrementAndGet());
+			thread.setDaemon(true);
+			thread.setPriority(Math.max(Thread.MIN_PRIORITY, Thread.NORM_PRIORITY - 1));
 			return thread;
 		});
 	}
@@ -258,10 +274,15 @@ public final class CivServer {
 	private void stopPlanning() {
 		planningStopped.set(true);
 		planningPool.shutdownNow();
+		territoryPool.shutdownNow();
 	}
 
 	public Executor planningExecutor() {
 		return planningExecutor;
+	}
+
+	public Executor territoryExecutor() {
+		return territoryPool;
 	}
 
 	public void setPlanningExecutor(Executor executor) {

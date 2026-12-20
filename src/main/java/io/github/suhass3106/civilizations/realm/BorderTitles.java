@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.server.MinecraftServer;
@@ -58,6 +59,8 @@ public final class BorderTitles {
 
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(BorderTitles::tick);
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+			TRACKERS.remove(handler.getPlayer().getUUID()));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> TRACKERS.clear());
 	}
 

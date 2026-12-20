@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.construction.ExecutionBudget.ExecutionSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import io.github.suhass3106.civilizations.sim.world.GreenerySettings;
 
 public final class ConfigMapping {
 	private ConfigMapping() {
@@ -85,6 +86,16 @@ public final class ConfigMapping {
 			c.reputation.killVillager(),
 			c.reputation.killGolem(),
 			c.reputation.takeFromContainer()
+		);
+	}
+
+	public static GreenerySettings greenerySettings(CivConfig c) {
+		return new GreenerySettings(
+			c.greenery.enabled(),
+			c.greenery.treeDensity(),
+			c.greenery.bushDensity(),
+			c.greenery.flowerDensity(),
+			c.greenery.treeClearance()
 		);
 	}
 }

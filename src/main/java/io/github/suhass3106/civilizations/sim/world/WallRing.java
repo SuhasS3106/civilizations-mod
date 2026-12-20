@@ -9,21 +9,22 @@ final class WallRing {
 	private static final String WALL = "civilizations:wall/level_1";
 	private static final String CORNER = "civilizations:wall_corner/level_1";
 	private static final String GATE = "civilizations:gate/level_1";
-	private static final int WALL_HALF = 76;
 
 	record Part(Shape shape, Area area) {
 	}
 
 	private final ShapeBook book;
+	private final int wallHalf;
 	private final List<Part> parts = new ArrayList<>();
 	private final int cornerFrom;
 	private final int cornerTo;
 
-	WallRing(ShapeBook book) {
+	WallRing(ShapeBook book, int wallHalf) {
 		this.book = book;
+		this.wallHalf = wallHalf;
 		int corner = book.rotated(CORNER, 0).bounds().length(CardinalDir.EAST);
 		int depth = book.facing(WALL, CardinalDir.SOUTH).bounds().length(CardinalDir.SOUTH);
-		cornerFrom = (2 * WALL_HALF - depth + 1 - (corner - 1)) / 2;
+		cornerFrom = (2 * wallHalf - depth + 1 - (corner - 1)) / 2;
 		cornerTo = cornerFrom + corner - 1;
 		for (CardinalDir out : CardinalDir.values()) {
 			parts.add(new Part(book.rotated(CORNER, out.ordinal()),
@@ -66,6 +67,6 @@ final class WallRing {
 	private void add(Shape shape, CardinalDir out, int sideFrom) {
 		int depth = shape.bounds().length(out);
 		int width = shape.bounds().length(out.rotate(1));
-		parts.add(new Part(shape, Area.frame(out, WALL_HALF - depth + 1, WALL_HALF, sideFrom, sideFrom + width - 1)));
+		parts.add(new Part(shape, Area.frame(out, wallHalf - depth + 1, wallHalf, sideFrom, sideFrom + width - 1)));
 	}
 }

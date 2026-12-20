@@ -63,7 +63,7 @@ public final class BuildActions {
 			return invalid(Invalid.NOT_UPGRADABLE);
 		}
 		Optional<PlacedTemplate> from = placed(civ, definition.get(), building.level(), building);
-		Optional<PlacedTemplate> to = placed(civ, definition.get(), building.level() + 1, building);
+		Optional<PlacedTemplate> to = placedUpgrade(civ, definition.get(), building.level() + 1, building, village);
 		if (from.isEmpty() || to.isEmpty()) {
 			return fail("civilizations.command.template_missing", building.definitionId());
 		}
@@ -101,6 +101,23 @@ public final class BuildActions {
 			Building building) {
 		String id = definition.levels().get(level - 1).template();
 		return civ.templates().get(id, building.rotation()).map(t -> t.at(building.origin()));
+	}
+
+	private static Optional<PlacedTemplate> placedUpgrade(CivServer civ, BuildingDefinition definition, int level,
+			Building building, Village village) {
+		String id = definition.levels().get(level - 1).template();
+		return civ.templates().get(id, building.rotation()).map(t -> {
+			Pos origin = building.origin();
+			if (building.definitionId().equals(Building.TOWN_SQUARE) && !t.footprint().isEmpty()) {
+				int minX = t.footprint().stream().mapToInt(Pos::x).min().orElse(0);
+				int maxX = t.footprint().stream().mapToInt(Pos::x).max().orElse(0);
+				int minZ = t.footprint().stream().mapToInt(Pos::z).min().orElse(0);
+				int maxZ = t.footprint().stream().mapToInt(Pos::z).max().orElse(0);
+				origin = new Pos(village.centre.x() - (minX + maxX) / 2, building.origin().y(),
+					village.centre.z() - (minZ + maxZ) / 2);
+			}
+			return t.at(origin);
+		});
 	}
 
 	private static ActionResult ordered(CivServer civ, ConstructionOrders.Result result, String key, int buildingId) {

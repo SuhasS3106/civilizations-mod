@@ -14,6 +14,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.OreFeature;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
@@ -70,19 +71,38 @@ public final class PlannedLevel {
 			.anyMatch(pad -> pad.distance(x, z) <= FREE_MARGIN + GroundShape.apron(x, z) && y >= pad.surfaceY() - FREE_DEPTH);
 	}
 
+	public boolean refuses(ConfiguredFeature<?, ?> configured, BlockPos origin) {
+		Feature<?> feature = configured.feature();
+		if (feature instanceof OreFeature) {
+			return false;
+		}
+		return refusesFeature(feature, hasTree(configured, 0), origin);
+	}
+
+	private static boolean hasTree(ConfiguredFeature<?, ?> configured, int depth) {
+		if (configured.feature() == Feature.TREE) {
+			return true;
+		}
+		return depth < 4 && configured.getSubFeatures().anyMatch(entry -> hasTree(entry.value(), depth + 1));
+	}
+
 	public boolean refuses(Feature<?> feature, BlockPos origin) {
 		if (feature instanceof OreFeature) {
 			return false;
 		}
-		if (blocksRoad(feature, origin)) {
+		return refusesFeature(feature, feature == Feature.TREE, origin);
+	}
+
+	private boolean refusesFeature(Feature<?> feature, boolean hasTree, BlockPos origin) {
+		if (blocksRoad(feature, hasTree, origin)) {
 			return true;
 		}
 		return keepsFree(origin.getX(), origin.getY(), origin.getZ()) && (!PLANTS.contains(feature)
-			|| !ground.hasRoomForPlant(origin.getX(), origin.getZ(), feature == Feature.TREE ? CROWN_RADIUS : 0));
+			|| !ground.hasRoomForPlant(origin.getX(), origin.getZ(), hasTree ? CROWN_RADIUS : 0));
 	}
 
-	private boolean blocksRoad(Feature<?> feature, BlockPos origin) {
-		int margin = !PLANTS.contains(feature) ? LAKE_MARGIN : feature == Feature.TREE ? CROWN_RADIUS : ROAD_MARGIN;
+	private boolean blocksRoad(Feature<?> feature, boolean hasTree, BlockPos origin) {
+		int margin = !PLANTS.contains(feature) ? LAKE_MARGIN : hasTree ? CROWN_RADIUS : ROAD_MARGIN;
 		return hasRoad(origin.getX() - margin, origin.getZ() - margin, origin.getX() + margin, origin.getZ() + margin,
 			origin.getY() + FREE_DEPTH);
 	}

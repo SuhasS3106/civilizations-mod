@@ -43,13 +43,15 @@ public final class ClientRealm {
 		ClientPlayNetworking.registerGlobalReceiver(CoronationOffer.TYPE,
 			(payload, context) -> context.client().execute(() -> context.client().gui.setScreen(new CoronationScreen(payload))));
 		ClientPlayNetworking.registerGlobalReceiver(CoronationResult.TYPE,
-			(payload, context) -> INSTANCE.onCoronationResult(payload, context.client()));
+			(payload, context) -> context.client().execute(() -> INSTANCE.onCoronationResult(payload, context.client())));
 		ClientPlayNetworking.registerGlobalReceiver(ActionResult.TYPE,
 			(payload, context) -> context.client().execute(() -> INSTANCE.onResult(payload, context.client())));
 		ClientPlayNetworking.registerGlobalReceiver(BuildingToast.TYPE,
-			(payload, context) -> context.client().gui.toastManager().addToast(CivToast.building(payload)));
+			(payload, context) -> context.client().execute(() ->
+				context.client().gui.toastManager().addToast(CivToast.building(payload))));
 		ClientPlayNetworking.registerGlobalReceiver(HintToast.TYPE,
-			(payload, context) -> context.client().gui.toastManager().addToast(CivToast.hint(payload)));
+			(payload, context) -> context.client().execute(() ->
+				context.client().gui.toastManager().addToast(CivToast.hint(payload))));
 		ClientTickEvents.END_CLIENT_TICK.register(INSTANCE::tick);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 				INSTANCE.model.close();

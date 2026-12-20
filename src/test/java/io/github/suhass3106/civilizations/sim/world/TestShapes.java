@@ -51,6 +51,9 @@ public final class TestShapes implements TemplateShapes {
 
 	@Override
 	public int buffer(String definitionId) {
+		if (definitionId.equals(Building.TOWN_SQUARE)) {
+			return 0;
+		}
 		return definitionId.equals(Building.TOWN_HALL) || definitionId.equals(Building.TRAIN_STATION) ? 3 : 2;
 	}
 

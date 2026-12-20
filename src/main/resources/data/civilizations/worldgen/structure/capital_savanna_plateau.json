@@ -1,0 +1,8 @@
+{
+    "type":  "minecraft:igloo",
+    "biomes":  "minecraft:savanna_plateau",
+    "spawn_overrides":  {
+
+                        },
+    "step":  "surface_structures"
+}

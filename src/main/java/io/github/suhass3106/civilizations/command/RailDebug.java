@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
@@ -35,6 +36,8 @@ public final class RailDebug {
 
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(RailDebug::tick);
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+			WATCHERS.remove(handler.getPlayer().getUUID()));
 	}
 
 	public static boolean toggle(ServerPlayer player) {

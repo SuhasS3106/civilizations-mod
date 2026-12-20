@@ -20,14 +20,15 @@ import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
-import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.container.ScrollContainer;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
+import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import io.wispforest.owo.ui.util.UISounds;
 import java.util.Arrays;
@@ -54,12 +55,15 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	private static final int MIN_TAB_WIDTH = 80;
+	private static final int MIN_CLAMPED_TAB_WIDTH = 64;
 	private static final int TAB_CHROME = 28;
 	private static final int BODY_WIDTH = Sections.WIDTH + 16;
+	private static final int MIN_BODY_WIDTH = 160;
 	private static final int MAX_BODY_HEIGHT = 194;
 	private static final int MIN_BODY_HEIGHT = 120;
 	private static final int BODY_CHROME = 12;
-	private static final int FRAME_CHROME = 60;
+	private static final int FRAME_CHROME = 62;
+	private static final int FRAME_PAD_X = 12;
 	private static final int SCREEN_MARGIN = 4;
 	private static final int HEADER_SIDE = 100;
 	private static final int BOTTOM_BUTTON = 116;
@@ -72,7 +76,9 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 	private FlowLayout body;
 	private LabelComponent headline;
 	private LabelComponent coins;
+	private int builtWidth;
 	private int builtHeight;
+	private int currentBodyWidth = BODY_WIDTH;
 
 	public RoyalScreen() {
 		super(Component.translatable("civilizations.realm.title"));
@@ -81,7 +87,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 	@Override
 	protected void init() {
 		super.init();
-		if (body != null && builtHeight != height) {
+		if (body != null && (builtHeight != height || builtWidth != width)) {
 			show(current);
 		}
 	}
@@ -104,40 +110,55 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		Theme theme = Theme.forEra(view.get().header().era());
 		root.surface(Surface.VANILLA_TRANSLUCENT);
 		root.alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
-		int width = tabWidth() + BODY_WIDTH;
+		int availableWidth = Math.max(MIN_CLAMPED_TAB_WIDTH + MIN_BODY_WIDTH, width - 2 * SCREEN_MARGIN - FRAME_PAD_X);
+		int wantedTabWidth = tabWidth();
+		int activeTabWidth;
+		if (wantedTabWidth + BODY_WIDTH <= availableWidth) {
+			activeTabWidth = wantedTabWidth;
+			currentBodyWidth = BODY_WIDTH;
+		} else {
+			activeTabWidth = Math.min(wantedTabWidth, Math.max(MIN_CLAMPED_TAB_WIDTH, availableWidth / 4));
+			currentBodyWidth = Math.max(MIN_BODY_WIDTH, availableWidth - activeTabWidth);
+		}
+		int frameWidth = activeTabWidth + currentBodyWidth;
+		int activeBodyHeight = bodyHeight();
 		FlowLayout frame = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
 		frame.surface(Sections.boxed(theme, "frame", "frame_edge"));
 		frame.padding(Insets.of(6));
-		frame.child(header(theme, view.get(), width));
-		FlowLayout middle = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+		frame.child(header(theme, view.get(), frameWidth));
+		FlowLayout middle = UIContainers.horizontalFlow(Sizing.content(), Sizing.fixed(activeBodyHeight));
 		middle.margins(Insets.vertical(3));
-		middle.child(tabs(theme));
+		middle.child(tabs(theme, activeTabWidth, activeBodyHeight));
+		builtWidth = width;
 		builtHeight = height;
-		body = Sections.panel(theme, Sizing.fixed(BODY_WIDTH), Sizing.fixed(bodyHeight()));
+		body = Sections.panel(theme, Sizing.fixed(currentBodyWidth), Sizing.fixed(activeBodyHeight));
 		body.padding(Insets.of(6, 6, 8, 8));
 		middle.child(body);
 		frame.child(middle);
-		frame.child(bottomBar(width));
+		frame.child(bottomBar(frameWidth));
 		root.child(frame);
 		refill();
 		onResult();
 	}
 
 	private FlowLayout header(Theme theme, RealmView view, int width) {
+		int sideWidth = Math.min(HEADER_SIDE, Math.max(54, width / 4));
+		int headlineWidth = Math.max(40, width - 2 * sideWidth);
 		FlowLayout header = UIContainers.horizontalFlow(Sizing.fixed(width), Sizing.content());
 		header.padding(Insets.vertical(1));
 		header.verticalAlignment(VerticalAlignment.CENTER);
 		header.surface(Sections.boxed(theme, "header", "frame_edge"));
-		FlowLayout name = Sections.fixedRow(HEADER_SIDE, 22, 4);
+		FlowLayout name = Sections.fixedRow(sideWidth, 22, 4);
 		name.padding(Insets.left(6));
 		name.child(Sections.icon(crown(), 16));
-		name.child(Sections.cell(theme, "banner_text", Component.literal(view.header().villageName()), 72));
+		name.child(Sections.cell(theme, "banner_text", Component.literal(view.header().villageName()),
+			Math.max(24, sideWidth - 28)));
 		header.child(name);
-		headline = Sections.cell(theme, "banner_title", Component.empty(), width - 2 * HEADER_SIDE);
-		headline.maxWidth(width - 2 * HEADER_SIDE);
+		headline = Sections.cell(theme, "banner_title", Component.empty(), headlineWidth);
+		headline.maxWidth(headlineWidth);
 		headline.horizontalTextAlignment(HorizontalAlignment.CENTER);
 		header.child(headline);
-		FlowLayout treasury = Sections.fixedRow(HEADER_SIDE, 22, 4);
+		FlowLayout treasury = Sections.fixedRow(sideWidth, 22, 4);
 		treasury.padding(Insets.right(6));
 		treasury.horizontalAlignment(HorizontalAlignment.RIGHT);
 		coins = Sections.text(theme, "banner_text", coins(view));
@@ -157,13 +178,12 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		return crown == Items.AIR ? Items.GOLDEN_HELMET : crown;
 	}
 
-	private FlowLayout tabs(Theme theme) {
+	private ScrollContainer<FlowLayout> tabs(Theme theme, int width, int height) {
 		FlowLayout tabs = Sections.column(2);
-		int width = tabWidth();
 		for (Section section : Section.values()) {
 			tabs.child(tab(theme, section, width));
 		}
-		return tabs;
+		return Sections.scroll(width, height, tabs);
 	}
 
 	private FlowLayout tab(Theme theme, Section section, int width) {
@@ -173,7 +193,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		Surface resting = chosen ? Sections.boxed(theme, "panel", "edge") : Sections.boxed(theme, "tab", "header");
 		tab.surface(resting);
 		tab.child(tabIcon(section));
-		tab.child(Sections.text(theme, chosen ? "ink" : "banner_text", label(section)));
+		tab.child(Sections.cell(theme, chosen ? "ink" : "banner_text", label(section), Math.max(24, width - TAB_CHROME)));
 		if (!chosen) {
 			tab.mouseEnter().subscribe(() -> tab.surface(Sections.boxed(theme, "tab_hover", "header")));
 			tab.mouseLeave().subscribe(() -> tab.surface(resting));
@@ -212,16 +232,17 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	private FlowLayout bottomBar(int width) {
+		int buttonWidth = Math.min(BOTTOM_BUTTON, Math.max(48, (width - 8) / 3));
 		FlowLayout bar = Sections.fixedRow(width, 20, 4);
 		bar.horizontalAlignment(HorizontalAlignment.RIGHT);
-		bar.child(Sections.button(Component.translatable("civilizations.realm.order_building"), BOTTOM_BUTTON, 20,
+		bar.child(Sections.button(Component.translatable("civilizations.realm.order_building"), buttonWidth, 20,
 			() -> {
 				BuildSection.showCatalogue();
 				show(Section.BUILD);
 			}));
-		bar.child(Sections.button(Component.translatable("civilizations.realm.deposit"), BOTTOM_BUTTON, 20,
+		bar.child(Sections.button(Component.translatable("civilizations.realm.deposit"), buttonWidth, 20,
 			() -> show(Section.TREASURY)));
-		bar.child(Sections.button(Component.translatable("civilizations.realm.close"), BOTTOM_BUTTON, 20,
+		bar.child(Sections.button(Component.translatable("civilizations.realm.close"), buttonWidth, 20,
 			this::onClose));
 		return bar;
 	}
@@ -263,9 +284,10 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		boolean typing = typing();
 		body.clearChildren();
 		RealmView v = view.get();
+		int contentWidth = currentBodyWidth - 16;
 		int content = bodyHeight() - BODY_CHROME;
-		body.child(switch (current) {
-			case REALM -> RealmSection.build(v, content, mapTerrain, mapCamera);
+		FlowLayout section = switch (current) {
+			case REALM -> RealmSection.build(v, Math.min(Sections.WIDTH, contentWidth), content, mapTerrain, mapCamera);
 			case CITIZENS -> CitizensSection.build(v, content);
 			case BUILD -> BuildSection.build(v, content, this::onClose, this::refill);
 			case TREASURY -> TreasurySection.build(v, content);
@@ -273,7 +295,10 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 			case APPROVAL -> ApprovalSection.build(v, content);
 			case RAIL -> RailSection.build(v, content, this::refill);
 			case DIPLOMACY -> DiplomacySection.build(v, content);
-		});
+		};
+		body.child(contentWidth < Sections.WIDTH && current != Section.REALM
+			? UIContainers.horizontalScroll(Sizing.fixed(contentWidth), Sizing.fixed(content), section)
+			: section);
 		if (typing && current == Section.BUILD) {
 			BuildSection.searchBox().ifPresent(box ->
 				uiAdapter.rootComponent.focusHandler().focus(box, UIComponent.FocusSource.MOUSE_CLICK));

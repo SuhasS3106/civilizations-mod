@@ -126,6 +126,9 @@ public class CivConfigModel {
 	@Nest
 	public Reputation reputation = new Reputation();
 
+	@Nest
+	public Greenery greenery = new Greenery();
+
 	@RangeConstraint(min = 0, max = 100000)
 	public int activationDistance = 4000;
 	@RangeConstraint(min = 0, max = 1000)
@@ -191,5 +194,17 @@ public class CivConfigModel {
 		public int killVillager = -50;
 		public int killGolem = -30;
 		public int takeFromContainer = -5;
+	}
+
+	public static class Greenery {
+		public boolean enabled = true;
+		@RangeConstraint(min = 0.0, max = 3.0)
+		public double treeDensity = 1.0;
+		@RangeConstraint(min = 0.0, max = 3.0)
+		public double bushDensity = 1.0;
+		@RangeConstraint(min = 0.0, max = 3.0)
+		public double flowerDensity = 1.0;
+		@RangeConstraint(min = 1, max = 5)
+		public int treeClearance = 2;
 	}
 }

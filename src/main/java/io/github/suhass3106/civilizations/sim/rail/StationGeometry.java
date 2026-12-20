@@ -50,8 +50,8 @@ public final class StationGeometry {
 	public static Set<Pos> reservedColumns(List<WorldPort> level5Ports, JunctionSpec node) {
 		List<WorldPort> side = level5Ports.stream().filter(p -> p.outward() == node.outward()).toList();
 		CardinalDir outward = node.outward();
-		int portAlong = (int) Math.floor(along(side.get(0).position(), outward));
-		int nodeAlong = (int) Math.floor(along(node.position(), outward));
+		int portAlong = (int) Math.floor(axisCoord(side.get(0).position(), outward));
+		int nodeAlong = (int) Math.floor(axisCoord(node.position(), outward));
 		int minAcross = side.stream().mapToInt(p -> (int) Math.floor(across(p.position(), outward))).min().orElseThrow();
 		int maxAcross = side.stream().mapToInt(p -> (int) Math.floor(across(p.position(), outward))).max().orElseThrow();
 		Set<Pos> columns = new HashSet<>();
@@ -93,6 +93,10 @@ public final class StationGeometry {
 
 	private static double along(Vec3d position, CardinalDir outward) {
 		return position.dot(outward.vector());
+	}
+
+	private static double axisCoord(Vec3d position, CardinalDir outward) {
+		return outward.dx() != 0 ? position.x() : position.z();
 	}
 
 	private static double across(Vec3d position, CardinalDir outward) {

@@ -39,7 +39,9 @@ import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -87,7 +89,7 @@ public final class StateCodecs {
 	}
 
 	private static <T> Codec<Set<T>> setOf(Codec<T> element, Comparator<T> order) {
-		return element.listOf().xmap(Set::copyOf, set -> set.stream().sorted(order).toList());
+		return element.listOf().xmap(LinkedHashSet::new, set -> set.stream().sorted(order).toList());
 	}
 
 	public static final Codec<Pos> POS = Codec.INT.listOf().comapFlatMap(list -> list.size() == 3
@@ -470,7 +472,7 @@ public final class StateCodecs {
 		s.rail = rail.orElseGet(RailNetwork::new);
 		s.claimedLands.putAll(claimedLands);
 		s.npcOwnsResourceLand = npcOwnsResourceLand;
-		s.explored.putAll(explored);
+		explored.forEach((player, keys) -> s.explored.put(player, new HashSet<>(keys)));
 		s.links.addAll(links);
 		s.flags.addAll(flags);
 		return s;

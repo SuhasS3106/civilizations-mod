@@ -161,7 +161,11 @@ public final class Sections {
 	}
 
 	public static <C extends UIComponent> ScrollContainer<C> scroll(int height, C content) {
-		return UIContainers.verticalScroll(Sizing.fixed(WIDTH), Sizing.fixed(height), content);
+		return scroll(WIDTH, height, content);
+	}
+
+	public static <C extends UIComponent> ScrollContainer<C> scroll(int width, int height, C content) {
+		return UIContainers.verticalScroll(Sizing.fixed(width), Sizing.fixed(height), content);
 	}
 
 	public static ItemComponent icon(Item item, int size) {
@@ -179,6 +183,7 @@ public final class Sections {
 			case "warehouse" -> Items.BARREL;
 			case "train_station" -> Items.RAIL;
 			case "town_hall" -> Items.BELL;
+			case "town_square" -> Items.CHISELED_STONE_BRICKS;
 			default -> Items.BRICKS;
 		};
 	}
