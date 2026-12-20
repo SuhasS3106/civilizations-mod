@@ -46,6 +46,7 @@ public final class Village {
 	public String siteKey;
 	public final List<String> guaranteedProfessions = new ArrayList<>();
 	public final Map<String, Long> missingSince = new TreeMap<>();
+	public final List<Long> golemDeathDays = new ArrayList<>();
 
 	public Village(int id, String name, Pos centre, long seed) {
 		this.id = id;
@@ -96,6 +97,7 @@ public final class Village {
 		v.siteKey = siteKey;
 		v.guaranteedProfessions.addAll(guaranteedProfessions);
 		v.missingSince.putAll(missingSince);
+		v.golemDeathDays.addAll(golemDeathDays);
 		return v;
 	}
 
@@ -127,7 +129,8 @@ public final class Village {
 			&& Objects.equals(growthJobId, v.growthJobId)
 			&& Objects.equals(siteKey, v.siteKey)
 			&& guaranteedProfessions.equals(v.guaranteedProfessions)
-			&& missingSince.equals(v.missingSince);
+			&& missingSince.equals(v.missingSince)
+			&& golemDeathDays.equals(v.golemDeathDays);
 	}
 
 	@Override

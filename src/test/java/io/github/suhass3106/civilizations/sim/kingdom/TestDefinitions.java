@@ -11,11 +11,11 @@ import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 
-final class TestDefinitions {
+public final class TestDefinitions {
 	private TestDefinitions() {
 	}
 
-	static LevelDefinition level(Plot plot) {
+	public static LevelDefinition level(Plot plot) {
 		String path = "/data/civilizations/civ_building/" + plot.definitionId().replace("civilizations:", "") + ".json";
 		try (InputStream in = TestDefinitions.class.getResourceAsStream(path)) {
 			return DefinitionCodecs.BUILDING.parse(JsonOps.INSTANCE,

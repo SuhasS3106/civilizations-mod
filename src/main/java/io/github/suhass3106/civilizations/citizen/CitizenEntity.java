@@ -2,10 +2,12 @@ package io.github.suhass3106.civilizations.citizen;
 
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.citizen.goal.AttackTargetGoal;
 import io.github.suhass3106.civilizations.citizen.goal.BuildTaskGoal;
 import io.github.suhass3106.civilizations.citizen.goal.FarmFieldGoal;
 import io.github.suhass3106.civilizations.citizen.goal.FleeHostilesGoal;
 import io.github.suhass3106.civilizations.citizen.goal.PassDoorGoal;
+import io.github.suhass3106.civilizations.citizen.goal.PatrolGoal;
 import io.github.suhass3106.civilizations.citizen.goal.SleepInBedGoal;
 import io.github.suhass3106.civilizations.citizen.goal.StayInVillageGoal;
 import io.github.suhass3106.civilizations.citizen.goal.TeardownScaffoldingGoal;
@@ -48,6 +50,7 @@ import net.minecraft.world.entity.npc.villager.VillagerData;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.npc.villager.VillagerType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffers;
@@ -145,6 +148,14 @@ public class CitizenEntity extends Villager {
 			setCustomName(name);
 			setCustomNameVisible(false);
 		}
+		if (job == Job.GUARD) {
+			Item wanted = CitizenTargets.hasBow(this) ? Items.BOW : Items.IRON_SWORD;
+			if (!getMainHandItem().is(wanted)) {
+				setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(wanted));
+			}
+		} else if (previous == Job.GUARD) {
+			setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+		}
 	}
 
 	private static <T> Holder<T> resolve(ServerLevel level, ResourceKey<? extends Registry<T>> registry, String id,
@@ -165,6 +176,9 @@ public class CitizenEntity extends Villager {
 		}
 		if (isBaby() && getAge() > HELD_BABY_AGE) {
 			setAge(HELD_BABY_AGE);
+		}
+		if (getTarget() != null && !CitizenTargets.keepTarget(this, getTarget())) {
+			setTarget(null);
 		}
 		DoorwayTraffic.update(this);
 		DoorClosing.tick(level());
@@ -189,6 +203,7 @@ public class CitizenEntity extends Villager {
 		goalSelector.addGoal(0, new FloatGoal(this));
 		goalSelector.addGoal(0, new PassDoorGoal(this));
 		goalSelector.addGoal(1, new FleeHostilesGoal(this));
+		goalSelector.addGoal(1, new AttackTargetGoal(this));
 		goalSelector.addGoal(1, new YieldAtDoorwayGoal(this));
 		buildTaskGoal = new BuildTaskGoal(this);
 		goalSelector.addGoal(2, buildTaskGoal);
@@ -196,6 +211,7 @@ public class CitizenEntity extends Villager {
 		goalSelector.addGoal(3, new SleepInBedGoal(this));
 		goalSelector.addGoal(4, new FarmFieldGoal(this));
 		goalSelector.addGoal(4, new WorkInBuildingGoal(this));
+		goalSelector.addGoal(4, new PatrolGoal(this));
 		goalSelector.addGoal(5, new StayInVillageGoal(this));
 		goalSelector.addGoal(6, new TradeWithPlayerGoal(this));
 		goalSelector.addGoal(6, new LookAtTradingPlayerGoal(this));
@@ -231,7 +247,7 @@ public class CitizenEntity extends Villager {
 			return CitizenSchedule.Activity.IDLE;
 		}
 		Citizen c = record.get();
-		return CitizenSchedule.activity(level().getOverworldClockTime(), c.job, c.child, c.striking, task != null);
+		return CitizenSchedule.activity(level().getOverworldClockTime(), c.job, c.child, c.striking, task != null, c.id);
 	}
 
 	@Override

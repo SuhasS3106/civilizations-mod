@@ -94,8 +94,8 @@ class FoundingTest {
 			assertEquals(village.guaranteedProfessions,
 				village.citizens.stream().filter(c -> c.job == Job.TRADER).map(c -> c.profession).toList());
 			assertEquals(capital ? 13 : 6, village.guaranteedProfessions.size());
-			assertTrue(village.citizens.stream().filter(c -> c.job == Job.IDLE && !c.child).count()
-				>= Math.ceilDiv(living(village), 10));
+			assertEquals(Math.ceilDiv(living(village), 10),
+				village.citizens.stream().filter(c -> c.job == Job.GUARD).count());
 		}
 		Village capital = Villages.byId(state, kingdom.capitalId).orElseThrow();
 		Citizen king = capital.citizens.stream().filter(c -> c.id == kingdom.npcKingId).findFirst().orElseThrow();

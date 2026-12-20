@@ -45,4 +45,12 @@ class CitizenScheduleTest {
 		assertEquals(Activity.SLEEP, CitizenSchedule.activity(12000, Job.STAFF, false, false, false));
 		assertEquals(Activity.IDLE, CitizenSchedule.activity(1000, Job.STAFF, false, false, false));
 	}
+
+	@Test
+	void halfGuardsSleepDayAndHalfNight() {
+		assertEquals(Activity.WORK, CitizenSchedule.activity(3000, Job.GUARD, false, false, false, 2));
+		assertEquals(Activity.SLEEP, CitizenSchedule.activity(15000, Job.GUARD, false, false, false, 2));
+		assertEquals(Activity.SLEEP, CitizenSchedule.activity(3000, Job.GUARD, false, false, false, 1));
+		assertEquals(Activity.WORK, CitizenSchedule.activity(15000, Job.GUARD, false, false, false, 1));
+	}
 }

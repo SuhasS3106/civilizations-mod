@@ -11,6 +11,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.npc.villager.Villager;
 
 public final class CivEntities {
@@ -43,6 +44,7 @@ public final class CivEntities {
 	}
 
 	public static void register() {
-		FabricDefaultAttributeRegistry.register(CITIZEN, Villager.createAttributes());
+		FabricDefaultAttributeRegistry.register(CITIZEN,
+			Villager.createAttributes().add(Attributes.ATTACK_DAMAGE, 3.0));
 	}
 }

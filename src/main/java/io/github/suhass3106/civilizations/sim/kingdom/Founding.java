@@ -115,6 +115,7 @@ public final class Founding {
 		int builders = Math.min(left - farmers - staff, capital ? 6 : 2);
 		village.jobTargets.put(Job.TRADER, traders);
 		village.jobTargets.put(Job.FARMER, farmers);
+		village.jobTargets.put(Job.GUARD, guards);
 		village.jobTargets.put(Job.STAFF, staff);
 		village.jobTargets.put(Job.BUILDER, builders);
 	}

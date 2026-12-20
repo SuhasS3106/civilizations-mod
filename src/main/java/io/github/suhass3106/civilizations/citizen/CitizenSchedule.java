@@ -18,10 +18,23 @@ public final class CitizenSchedule {
 	}
 
 	public static Activity activity(long dayTime, Job job, boolean child, boolean striking, boolean hasTask) {
+		return activity(dayTime, job, child, striking, hasTask, 0);
+	}
+
+	public static Activity activity(long dayTime, Job job, boolean child, boolean striking, boolean hasTask,
+			int citizenId) {
 		if (hasTask) {
 			return Activity.WORK;
 		}
 		long t = Math.floorMod(dayTime, DAY);
+		if (job == Job.GUARD) {
+			if (striking) {
+				return Activity.IDLE;
+			}
+			boolean nightShift = Math.floorMod(citizenId, 2) != 0;
+			boolean isNight = t >= NIGHT_START;
+			return nightShift == isNight ? Activity.WORK : Activity.SLEEP;
+		}
 		if (t >= NIGHT_START) {
 			return Activity.SLEEP;
 		}

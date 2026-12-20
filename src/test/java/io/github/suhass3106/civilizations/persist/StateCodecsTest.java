@@ -90,6 +90,7 @@ class StateCodecsTest {
 		village.siteKey = "s:0:-1:2";
 		village.guaranteedProfessions.add("minecraft:armorer");
 		village.missingSince.put("minecraft:armorer", 12L);
+		village.golemDeathDays.add(5L);
 		Kingdom kingdom = new Kingdom(1);
 		kingdom.rulers.add(ruler);
 		kingdom.governance = "republic";

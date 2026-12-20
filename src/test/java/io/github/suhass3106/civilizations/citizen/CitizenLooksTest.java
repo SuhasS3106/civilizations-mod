@@ -42,4 +42,9 @@ class CitizenLooksTest {
 	void staffHasProfessionLook() {
 		assertEquals("minecraft:librarian", CitizenLooks.profession(Job.STAFF, false, false, Optional.empty()));
 	}
+
+	@Test
+	void guardLooksLikeArmorer() {
+		assertEquals("minecraft:armorer", CitizenLooks.profession(Job.GUARD, false, false, Optional.empty()));
+	}
 }

@@ -202,11 +202,11 @@ public final class StateCodecs {
 	private record VillageCore(int id, String name, Pos centre, long seed, int buildRadius,
 			double taxRate, long food, int nextId, boolean autoGrowth, Optional<Need> need,
 			Optional<Integer> growthJob, Optional<String> siteKey, List<String> guaranteedProfessions,
-			Map<String, Long> missingSince) {
+			Map<String, Long> missingSince, List<Long> golemDeathDays) {
 		static VillageCore of(Village v) {
 			return new VillageCore(v.id, v.name, v.centre, v.seed, v.buildRadius, v.taxRate, v.food,
 				v.nextId, v.autoGrowth, Optional.ofNullable(v.need), Optional.ofNullable(v.growthJobId),
-				Optional.ofNullable(v.siteKey), v.guaranteedProfessions, v.missingSince);
+				Optional.ofNullable(v.siteKey), v.guaranteedProfessions, v.missingSince, v.golemDeathDays);
 		}
 	}
 
@@ -238,7 +238,8 @@ public final class StateCodecs {
 		Codec.STRING.listOf().optionalFieldOf("guaranteed_professions", List.of())
 			.forGetter(VillageCore::guaranteedProfessions),
 		Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("missing_since", Map.of())
-			.forGetter(VillageCore::missingSince)
+			.forGetter(VillageCore::missingSince),
+		Codec.LONG.listOf().optionalFieldOf("golem_death_days", List.of()).forGetter(VillageCore::golemDeathDays)
 	).apply(i, VillageCore::new));
 
 	private static final MapCodec<VillageHoldings> VILLAGE_HOLDINGS = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -272,6 +273,7 @@ public final class StateCodecs {
 		v.siteKey = core.siteKey().orElse(null);
 		v.guaranteedProfessions.addAll(core.guaranteedProfessions());
 		v.missingSince.putAll(core.missingSince());
+		v.golemDeathDays.addAll(core.golemDeathDays());
 		v.approval = holdings.approval().copy();
 		v.treasury = holdings.treasury().copy();
 		v.stockpile = holdings.stockpile().copy();

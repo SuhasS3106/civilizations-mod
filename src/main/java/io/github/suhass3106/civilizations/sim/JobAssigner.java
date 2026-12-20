@@ -5,7 +5,7 @@ import java.util.EnumMap;
 import java.util.List;
 
 public final class JobAssigner {
-	private static final List<Job> FILL_ORDER = List.of(Job.BUILDER, Job.FARMER, Job.STAFF, Job.TRADER);
+	private static final List<Job> FILL_ORDER = List.of(Job.BUILDER, Job.FARMER, Job.GUARD, Job.STAFF, Job.TRADER);
 
 	private JobAssigner() {
 	}
@@ -44,6 +44,9 @@ public final class JobAssigner {
 	}
 
 	public static boolean allowed(Citizen citizen, Job job) {
-		return job != Job.TRADER || citizen.profession != null;
+		if (job == Job.TRADER) {
+			return citizen.profession != null;
+		}
+		return job != Job.GUARD || !citizen.nitwit;
 	}
 }

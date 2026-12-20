@@ -24,7 +24,7 @@ public final class CitizensSection {
 	private static final int JOB_WIDTH = 74;
 	private static final int MOOD_WIDTH = 94;
 	private static final int BUTTON_WIDTH = 60;
-	private static final int ABOVE_LIST = 84;
+	private static final int ABOVE_LIST = 111;
 
 	private CitizensSection() {
 	}
@@ -37,8 +37,11 @@ public final class CitizensSection {
 		topTargets.child(target(theme, part, Job.BUILDER));
 		topTargets.child(target(theme, part, Job.FARMER));
 		root.child(topTargets);
+		FlowLayout middleTargets = Sections.row(8);
+		middleTargets.child(target(theme, part, Job.GUARD));
+		middleTargets.child(target(theme, part, Job.STAFF));
+		root.child(middleTargets);
 		FlowLayout bottomTargets = Sections.row(8);
-		bottomTargets.child(target(theme, part, Job.STAFF));
 		bottomTargets.child(traders(theme, part));
 		root.child(bottomTargets);
 		root.child(idle(theme, part));

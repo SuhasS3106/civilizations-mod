@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Homes;
 import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.JobAssigner;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -111,11 +112,13 @@ public final class CitizenBodies {
 	}
 
 	private static void die(CivServer civ, CitizenEntity body) {
+		civ.bodies().bodies.remove(key(body.villageId(), body.citizenId()));
 		record(civ, body.villageId(), body.citizenId()).ifPresent(record -> {
 			record.dead = true;
 			Villages.byId(civ.state(), body.villageId()).ifPresent(village -> {
 				village.log(record.name + " died");
 				Homes.assign(village);
+				JobAssigner.assign(village);
 			});
 			civ.markDirty();
 		});

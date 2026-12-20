@@ -1,9 +1,12 @@
 package io.github.suhass3106.civilizations.village;
 
+import io.github.suhass3106.civilizations.citizen.CitizenEntity;
 import io.github.suhass3106.civilizations.economy.CivItems;
+import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -37,8 +40,26 @@ public final class Fine {
 		kingdom.lastContact.put(ref, civ.state().lastTick / Simulation.DAY_TICKS);
 		Standing after = Standing.of(0, civ.kingdomSettings());
 		ReputationListeners.notifyStanding(player, kingdom, before, after);
+		clearAggro(civ, kingdom, player);
 		civ.markDirty();
 		return true;
+	}
+
+	private static void clearAggro(CivServer civ, Kingdom kingdom, ServerPlayer player) {
+		for (int villageId : kingdom.villageIds) {
+			Villages.byId(civ.state(), villageId).ifPresent(village -> {
+				for (Citizen c : village.citizens) {
+					civ.bodies().body(villageId, c.id).ifPresent(body -> stopIfTargeting(body, player));
+				}
+			});
+		}
+	}
+
+	private static void stopIfTargeting(CitizenEntity body, ServerPlayer player) {
+		if (body.getTarget() == player) {
+			body.setTarget(null);
+			body.getNavigation().stop();
+		}
 	}
 
 	private static long countCrowns(Inventory inventory) {

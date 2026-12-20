@@ -1,9 +1,11 @@
 package io.github.suhass3106.civilizations.citizen.goal;
 
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
+import io.github.suhass3106.civilizations.citizen.CitizenTargets;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.Optional;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
@@ -20,7 +22,7 @@ public final class FleeHostilesGoal extends Goal {
 	private static final double FLEE_DISTANCE = 8.0;
 	private static final double SIGHT_HEIGHT = 0.5;
 	private final CitizenEntity body;
-	private Mob threat;
+	private LivingEntity threat;
 
 	public FleeHostilesGoal(CitizenEntity body) {
 		this.body = body;
@@ -29,7 +31,10 @@ public final class FleeHostilesGoal extends Goal {
 
 	@Override
 	public boolean canUse() {
-		threat = nearestThreat().orElse(null);
+		threat = CitizenTargets.findThreatPlayer(body)
+			.<LivingEntity>map(player -> player)
+			.or(this::nearestThreat)
+			.orElse(null);
 		return threat != null;
 	}
 
@@ -39,7 +44,7 @@ public final class FleeHostilesGoal extends Goal {
 			.min(Comparator.comparingDouble(e -> e.distanceToSqr(body)));
 	}
 
-	private boolean visible(Mob other) {
+	private boolean visible(LivingEntity other) {
 		Vec3 lift = new Vec3(0, SIGHT_HEIGHT, 0);
 		ClipContext context = new ClipContext(body.position().add(lift), other.position().add(lift),
 			ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, body);
@@ -56,6 +61,9 @@ public final class FleeHostilesGoal extends Goal {
 
 	@Override
 	public boolean canContinueToUse() {
+		if (threat instanceof net.minecraft.server.level.ServerPlayer player) {
+			return CitizenTargets.findThreatPlayer(body).filter(p -> p == player).isPresent();
+		}
 		return threat != null && threat.isAlive() && threat.distanceToSqr(body) <= (RANGE + 2) * (RANGE + 2);
 	}
 
