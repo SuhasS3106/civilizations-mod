@@ -210,14 +210,13 @@ public final class StateCodecs {
 		}
 	}
 
-	private record VillageHoldings(Map<PlayerRef, Integer> reputation, Map<PlayerRef, Long> lastContact,
-			Set<PlayerRef> heroes, Approval approval,
+	private record VillageHoldings(Approval approval,
 			Treasury treasury, Stockpile stockpile, List<Citizen> citizens, Map<Job, Integer> jobTargets,
 			List<Building> buildings, List<ConstructionJob> constructionQueue, List<WorkItem> backlog,
 			List<Pos> scaffolding, Map<Integer, Effects> buildingEffects, List<String> chronicle,
 			List<DayAccount> ledger) {
 		static VillageHoldings of(Village v) {
-			return new VillageHoldings(v.reputation, v.lastContact, v.heroes, v.approval, v.treasury, v.stockpile, v.citizens,
+			return new VillageHoldings(v.approval, v.treasury, v.stockpile, v.citizens,
 				v.jobTargets, v.buildings, v.constructionQueue, v.backlog, List.copyOf(v.scaffolding),
 				v.buildingEffects, List.copyOf(v.chronicle), List.copyOf(v.ledger));
 		}
@@ -243,10 +242,6 @@ public final class StateCodecs {
 	).apply(i, VillageCore::new));
 
 	private static final MapCodec<VillageHoldings> VILLAGE_HOLDINGS = RecordCodecBuilder.mapCodec(i -> i.group(
-		entries(PLAYER, Codec.INT).optionalFieldOf("reputation", Map.of()).forGetter(VillageHoldings::reputation),
-		entries(PLAYER, Codec.LONG).optionalFieldOf("last_contact", Map.of()).forGetter(VillageHoldings::lastContact),
-		setOf(PLAYER, Comparator.comparing(PlayerRef::id)).optionalFieldOf("heroes", Set.of())
-			.forGetter(VillageHoldings::heroes),
 		APPROVAL.optionalFieldOf("approval", new Approval()).forGetter(VillageHoldings::approval),
 		TREASURY.optionalFieldOf("treasury", new Treasury()).forGetter(VillageHoldings::treasury),
 		STOCKPILE.optionalFieldOf("stockpile", new Stockpile(SimConfig.defaults().stockpileBaseCapacity()))
@@ -277,9 +272,6 @@ public final class StateCodecs {
 		v.siteKey = core.siteKey().orElse(null);
 		v.guaranteedProfessions.addAll(core.guaranteedProfessions());
 		v.missingSince.putAll(core.missingSince());
-		v.reputation.putAll(holdings.reputation());
-		v.lastContact.putAll(holdings.lastContact());
-		v.heroes.addAll(holdings.heroes());
 		v.approval = holdings.approval().copy();
 		v.treasury = holdings.treasury().copy();
 		v.stockpile = holdings.stockpile().copy();
@@ -310,8 +302,13 @@ public final class StateCodecs {
 		Codec.INT.optionalFieldOf("colour", 0).forGetter(k -> k.colour),
 		Codec.INT.optionalFieldOf("npc_king_id").forGetter(k -> Optional.ofNullable(k.npcKingId)),
 		Codec.INT.optionalFieldOf("capital_id", 0).forGetter(k -> k.capitalId),
-		Codec.STRING.optionalFieldOf("site_cell").forGetter(k -> Optional.ofNullable(k.siteCell))
-	).apply(i, (id, rulers, governance, era, villageIds, name, colour, npcKing, capital, siteCell) -> {
+		Codec.STRING.optionalFieldOf("site_cell").forGetter(k -> Optional.ofNullable(k.siteCell)),
+		entries(PLAYER, Codec.INT).optionalFieldOf("reputation", Map.of()).forGetter(k -> k.reputation),
+		entries(PLAYER, Codec.LONG).optionalFieldOf("last_contact", Map.of()).forGetter(k -> k.lastContact),
+		setOf(PLAYER, Comparator.comparing(PlayerRef::id)).optionalFieldOf("heroes", Set.of()).forGetter(k -> k.heroes),
+		setOf(PLAYER, Comparator.comparing(PlayerRef::id)).optionalFieldOf("exiles", Set.of()).forGetter(k -> k.exiles)
+	).apply(i, (id, rulers, governance, era, villageIds, name, colour, npcKing, capital, siteCell,
+			reputation, lastContact, heroes, exiles) -> {
 		Kingdom k = new Kingdom(id);
 		k.rulers.addAll(rulers);
 		k.governance = governance;
@@ -322,6 +319,10 @@ public final class StateCodecs {
 		k.npcKingId = npcKing.orElse(null);
 		k.capitalId = capital;
 		k.siteCell = siteCell.orElse(null);
+		k.reputation.putAll(reputation);
+		k.lastContact.putAll(lastContact);
+		k.heroes.addAll(heroes);
+		k.exiles.addAll(exiles);
 		return k;
 	}));
 

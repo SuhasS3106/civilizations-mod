@@ -11,9 +11,14 @@ import io.github.suhass3106.civilizations.citizen.goal.StayInVillageGoal;
 import io.github.suhass3106.civilizations.citizen.goal.TeardownScaffoldingGoal;
 import io.github.suhass3106.civilizations.citizen.goal.WorkInBuildingGoal;
 import io.github.suhass3106.civilizations.citizen.goal.YieldAtDoorwayGoal;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import io.github.suhass3106.civilizations.world.CivServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.goal.LookAtTradingPlayerGoal;
 import net.minecraft.world.entity.ai.goal.TradeWithPlayerGoal;
 import io.github.suhass3106.civilizations.sim.Job;
@@ -245,14 +250,32 @@ public class CitizenEntity extends Villager {
 	@Override
 	public InteractionResult mobInteract(Player player, InteractionHand hand) {
 		ItemStack held = player.getItemInHand(hand);
+		boolean refused = !level().isClientSide() && player instanceof ServerPlayer serverPlayer
+			&& standing(serverPlayer) != Standing.FRIENDLY && standing(serverPlayer) != Standing.NEUTRAL;
 		boolean trades = job == Job.TRADER && !isBaby() && !isSleeping() && !getOffers().isEmpty();
-		if (trades || held.is(Items.NAME_TAG) || held.is(Items.LEAD)) {
+		if (!refused && (trades || held.is(Items.NAME_TAG) || held.is(Items.LEAD))) {
 			return super.mobInteract(player, hand);
 		}
 		if (!level().isClientSide()) {
+			if (refused) {
+				setUnhappyCounter(40);
+			}
 			playSound(SoundEvents.VILLAGER_NO, getSoundVolume(), getVoicePitch());
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	private Standing standing(ServerPlayer player) {
+		if (!(level() instanceof ServerLevel server)) {
+			return Standing.NEUTRAL;
+		}
+		CivServer civ = CivServer.get(server.getServer());
+		Optional<Kingdom> kingdom = Kingdoms.of(civ.state(), villageId);
+		if (kingdom.isEmpty()) {
+			return Standing.NEUTRAL;
+		}
+		int rep = kingdom.get().reputation.getOrDefault(new PlayerRef(player.getUUID()), 0);
+		return Standing.of(rep, civ.kingdomSettings());
 	}
 
 	@Override

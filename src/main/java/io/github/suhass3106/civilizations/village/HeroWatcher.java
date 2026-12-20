@@ -1,8 +1,10 @@
 package io.github.suhass3106.civilizations.village;
 
+import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.Optional;
@@ -41,7 +43,8 @@ public final class HeroWatcher {
 	private static void markHero(CivServer civ, ServerPlayer player) {
 		Optional<Village> found = Villages.containing(
 			civ.state(), Positions.toPos(player.blockPosition()));
-		if (found.isPresent() && found.get().heroes.add(new PlayerRef(player.getUUID()))) {
+		Optional<Kingdom> kingdom = found.flatMap(v -> Kingdoms.of(civ.state(), v.id));
+		if (kingdom.isPresent() && kingdom.get().heroes.add(new PlayerRef(player.getUUID()))) {
 			civ.markDirty();
 		}
 	}

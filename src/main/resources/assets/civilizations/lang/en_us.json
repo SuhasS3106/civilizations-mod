@@ -301,5 +301,8 @@
 	"civilizations.hint.seat_moved": "The town hall is now your seat of government",
 	"civilizations.hint.houses_and_field": "Order houses and a wheat field",
 	"civilizations.hint.upgrade_town_hall": "Upgrade the town hall to widen your radius",
-	"civilizations.hint.growth": "Your village now plans its own houses and fields. Switch this off in the Build section."
+	"civilizations.hint.growth": "Your village now plans its own houses and fields. Switch this off in the Build section.",
+	"civilizations.standing.warned": "%s warns you to keep the peace.",
+	"civilizations.standing.hostile": "%s now treats you as an enemy.",
+	"civilizations.standing.peace": "You are at peace with %s again."
 }

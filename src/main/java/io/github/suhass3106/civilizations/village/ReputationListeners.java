@@ -1,20 +1,30 @@
 package io.github.suhass3106.civilizations.village;
 
+import io.github.suhass3106.civilizations.citizen.CitizenEntity;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import io.github.suhass3106.civilizations.sim.reputation.ReputationEvent;
+import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
+import io.github.suhass3106.civilizations.world.TerritoryService;
 import java.util.Optional;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
@@ -23,6 +33,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 public final class ReputationListeners {
+	private static final double RULER_HURT_APPROVAL = -15;
+	private static final double RULER_KILL_APPROVAL = -40;
+
 	private ReputationListeners() {
 	}
 
@@ -33,23 +46,64 @@ public final class ReputationListeners {
 	}
 
 	public static void record(ServerLevel level, ServerPlayer player, BlockPos where, ReputationEvent event) {
+		record(level, player, where, event, Optional.empty());
+	}
+
+	public static void record(ServerLevel level, ServerPlayer player, BlockPos where, ReputationEvent event,
+			Optional<Village> knownVillage) {
 		if (level.dimension() != Level.OVERWORLD) {
 			return;
 		}
 		CivServer civ = CivServer.get(level.getServer());
 		CivWorldState state = civ.state();
-		Villages.containing(state, Positions.toPos(where)).ifPresent(found -> {
-			long day = state.lastTick / Simulation.DAY_TICKS;
-			Reputation.apply(found, new PlayerRef(player.getUUID()), civ.reputationAmounts().amount(event), day);
-			civ.markDirty();
-		});
+		Optional<Village> village = knownVillage.or(() -> Villages.containing(state, Positions.toPos(where)));
+		Optional<Kingdom> kingdom = village.flatMap(v -> Kingdoms.of(state, v.id))
+			.or(() -> TerritoryService.holderAt(level, where)
+				.flatMap(h -> h.kingdomId() == null ? Optional.empty() : Kingdoms.byId(state, h.kingdomId())));
+		if (kingdom.isEmpty()) {
+			return;
+		}
+		Kingdom target = kingdom.get();
+		PlayerRef ref = new PlayerRef(player.getUUID());
+		if (target.rulers.contains(ref)) {
+			if (village.isPresent()) {
+				if (event == ReputationEvent.HURT_VILLAGER) {
+					village.get().approval.addEvent("ruler_violence", RULER_HURT_APPROVAL, civ.config());
+					civ.markDirty();
+				} else if (event == ReputationEvent.KILL_VILLAGER) {
+					village.get().approval.addEvent("ruler_violence", RULER_KILL_APPROVAL, civ.config());
+					civ.markDirty();
+				}
+			}
+			return;
+		}
+		Standing before = Standing.of(target.reputation.getOrDefault(ref, 0), civ.kingdomSettings());
+		long day = state.lastTick / Simulation.DAY_TICKS;
+		Reputation.apply(target, ref, civ.reputationAmounts().amount(event), day);
+		Standing after = Standing.of(target.reputation.getOrDefault(ref, 0), civ.kingdomSettings());
+		notifyStanding(player, target, before, after);
+		civ.markDirty();
+	}
+
+	public static void notifyStanding(ServerPlayer player, Kingdom kingdom, Standing before, Standing after) {
+		if (before == after || player.connection == null) {
+			return;
+		}
+		if (after == Standing.HOSTILE) {
+			player.sendSystemMessage(Component.translatable("civilizations.standing.hostile", kingdom.name));
+		} else if (after == Standing.WARNED) {
+			player.sendSystemMessage(Component.translatable("civilizations.standing.warned", kingdom.name));
+		} else if (before == Standing.WARNED || before == Standing.HOSTILE) {
+			player.sendSystemMessage(Component.translatable("civilizations.standing.peace", kingdom.name));
+		}
 	}
 
 	public static void onTrade(AbstractVillager trader) {
 		if (trader instanceof Villager
 			&& trader.getTradingPlayer() instanceof ServerPlayer player
 			&& trader.level() instanceof ServerLevel level) {
-			record(level, player, trader.blockPosition(), ReputationEvent.TRADE);
+			Optional<Village> village = trader instanceof CitizenEntity citizen ? citizen.village() : Optional.empty();
+			record(level, player, trader.blockPosition(), ReputationEvent.TRADE, village);
 		}
 	}
 
@@ -60,8 +114,11 @@ public final class ReputationListeners {
 	}
 
 	private static void afterDeath(LivingEntity victim, DamageSource source) {
-		if (source.getEntity() instanceof ServerPlayer player && victim.level() instanceof ServerLevel level) {
-			killEvent(level, victim).ifPresent(event -> record(level, player, victim.blockPosition(), event));
+		if (victim.level() instanceof ServerLevel level) {
+			attacker(source).ifPresent(player -> killEvent(level, victim).ifPresent(event -> {
+				Optional<Village> village = victim instanceof CitizenEntity citizen ? citizen.village() : Optional.empty();
+				record(level, player, victim.blockPosition(), event, village);
+			}));
 		}
 	}
 
@@ -87,9 +144,28 @@ public final class ReputationListeners {
 	private static void afterDamage(LivingEntity victim, DamageSource source, float baseDamage, float damage, boolean blocked) {
 		if (victim.isAlive()
 			&& victim instanceof Villager
-			&& source.getEntity() instanceof ServerPlayer player
 			&& victim.level() instanceof ServerLevel level) {
-			record(level, player, victim.blockPosition(), ReputationEvent.HURT_VILLAGER);
+			attacker(source).ifPresent(player -> {
+				Optional<Village> village = victim instanceof CitizenEntity citizen ? citizen.village() : Optional.empty();
+				record(level, player, victim.blockPosition(), ReputationEvent.HURT_VILLAGER, village);
+			});
 		}
+	}
+
+	private static Optional<ServerPlayer> attacker(DamageSource source) {
+		return playerOf(source.getEntity()).or(() -> playerOf(source.getDirectEntity()));
+	}
+
+	private static Optional<ServerPlayer> playerOf(Entity entity) {
+		if (entity instanceof ServerPlayer player) {
+			return Optional.of(player);
+		}
+		if (entity instanceof OwnableEntity ownable && ownable.getRootOwner() instanceof ServerPlayer player) {
+			return Optional.of(player);
+		}
+		if (entity instanceof TraceableEntity traceable && traceable.getOwner() instanceof ServerPlayer player) {
+			return Optional.of(player);
+		}
+		return Optional.empty();
 	}
 }

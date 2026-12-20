@@ -1,9 +1,16 @@
 package io.github.suhass3106.civilizations.village;
 
+import io.github.suhass3106.civilizations.citizen.CitizenEntity;
+import io.github.suhass3106.civilizations.citizen.CivEntities;
+import io.github.suhass3106.civilizations.economy.CivItems;
+import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.reputation.ReputationEvent;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
@@ -16,12 +23,16 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.golem.IronGolem;
+import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
@@ -81,8 +92,9 @@ public final class ReputationGameTest {
 	}
 
 	private static void assertReputation(GameTestHelper context, ServerPlayer player, int reputation) {
-		Village village = state(context).villages.stream().filter(v -> v.id == VILLAGE_ID).findFirst().orElseThrow();
-		context.assertValueEqual(village.reputation.getOrDefault(new PlayerRef(player.getUUID()), 0), reputation, "player reputation");
+		Kingdom kingdom = Kingdoms.of(state(context), VILLAGE_ID).orElseThrow();
+		context.assertValueEqual(kingdom.reputation.getOrDefault(new PlayerRef(player.getUUID()), 0),
+			reputation, "player reputation");
 	}
 
 	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
@@ -279,6 +291,88 @@ public final class ReputationGameTest {
 			chest.setItem(0, ItemStack.EMPTY);
 			closeMenu(player);
 			assertReputation(context, player, 0);
+		});
+	}
+
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
+	public void arrowCounts(GameTestHelper context) {
+		inVillage(context, player -> {
+			ServerLevel level = context.getLevel();
+			Villager villager = context.spawnWithNoFreeWill(EntityTypes.VILLAGER, MOB);
+			Arrow arrow = new Arrow(level, player, new ItemStack(Items.ARROW), null);
+			villager.hurtServer(level, level.damageSources().arrow(arrow, player), 1.0f);
+			villager.invulnerableTime = 0;
+			Wolf wolf = context.spawnWithNoFreeWill(EntityTypes.WOLF, MOB);
+			wolf.tame(player);
+			villager.hurtServer(level, level.damageSources().mobAttack(wolf), 1.0f);
+			villager.invulnerableTime = 0;
+			PrimedTnt tnt = new PrimedTnt(level, villager.getX(), villager.getY(), villager.getZ(), player);
+			villager.hurtServer(level, level.damageSources().explosion(tnt, player), 1.0f);
+			assertReputation(context, player, 3 * amount(context, ReputationEvent.HURT_VILLAGER));
+		});
+	}
+
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
+	public void fineWithTooFewCoinsChangesNothing(GameTestHelper context) {
+		inVillage(context, player -> {
+			Kingdom kingdom = Kingdoms.of(state(context), VILLAGE_ID).orElseThrow();
+			PlayerRef ref = new PlayerRef(player.getUUID());
+			kingdom.reputation.put(ref, -30);
+			player.getInventory().add(new ItemStack(CivItems.CROWN, 59));
+			context.assertTrue(!Fine.pay(player, kingdom), "fine fails when coins are short");
+			context.assertValueEqual(kingdom.reputation.get(ref), -30, "reputation unchanged");
+			player.getInventory().add(new ItemStack(CivItems.CROWN, 1));
+			context.assertTrue(Fine.pay(player, kingdom), "fine succeeds with exact coins");
+			context.assertValueEqual(kingdom.reputation.get(ref), 0, "reputation reset to zero");
+			context.assertValueEqual(player.getInventory().countItem(CivItems.CROWN), 0, "coins spent");
+		});
+	}
+
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
+	public void rulerHurtsOwnCitizenLosesApproval(GameTestHelper context) {
+		inVillage(context, player -> {
+			Kingdom kingdom = Kingdoms.of(state(context), VILLAGE_ID).orElseThrow();
+			PlayerRef ref = new PlayerRef(player.getUUID());
+			kingdom.rulers.add(ref);
+			Village village = state(context).villages.stream().filter(v -> v.id == VILLAGE_ID).findFirst().orElseThrow();
+			Citizen record = new Citizen(1, "Bob", false, false);
+			village.citizens.add(record);
+			ServerLevel level = context.getLevel();
+			CitizenEntity citizen = CivEntities.CITIZEN.create(level, EntitySpawnReason.EVENT);
+			citizen.bind(village.id, record.id);
+			citizen.setPos(Vec3.atBottomCenterOf(context.absolutePos(MOB)));
+			level.addFreshEntity(citizen);
+			context.assertTrue(citizen.hurtServer(level, level.damageSources().playerAttack(player), 1.0f),
+				"citizen hurt succeeds");
+			assertReputation(context, player, 0);
+			context.assertTrue(village.approval.events().containsKey("ruler_violence"), "ruler_violence recorded");
+			context.assertValueEqual(village.approval.events().get("ruler_violence").amount(), -15.0, "hurt approval");
+			citizen.invulnerableTime = 0;
+			killAsPlayer(context, player, citizen);
+			assertReputation(context, player, 0);
+			context.assertValueEqual(village.approval.events().get("ruler_violence").amount(), -40.0, "kill approval");
+		});
+	}
+
+	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
+	public void traderRefusesWarnedAndHostilePlayers(GameTestHelper context) {
+		inVillage(context, player -> {
+			Kingdom kingdom = Kingdoms.of(state(context), VILLAGE_ID).orElseThrow();
+			Village village = state(context).villages.stream().filter(v -> v.id == VILLAGE_ID).findFirst().orElseThrow();
+			Citizen record = new Citizen(1, "T", false, false);
+			record.job = Job.TRADER;
+			village.citizens.add(record);
+			ServerLevel level = context.getLevel();
+			CitizenEntity trader = CivEntities.CITIZEN.create(level, EntitySpawnReason.EVENT);
+			trader.bind(village.id, record.id);
+			trader.setPos(Vec3.atBottomCenterOf(context.absolutePos(MOB)));
+			level.addFreshEntity(trader);
+			trader.show(record);
+			trader.getOffers().add(new MerchantOffer(new ItemCost(Items.EMERALD), new ItemStack(Items.BREAD), 10, 1, 0.05f));
+			kingdom.reputation.put(new PlayerRef(player.getUUID()), -30);
+			trader.mobInteract(player, InteractionHand.MAIN_HAND);
+			context.assertTrue(trader.getUnhappyCounter() > 0, "trader shakes head at warned player");
+			context.assertTrue(trader.getTradingPlayer() == null, "trader refuses to open trade");
 		});
 	}
 

@@ -6,9 +6,9 @@ This file is the one shared place for the progress of all seven plans. Read it b
 
 ## Status
 
-**Now:** plan 5 Task 1 (Districts and resource lands) is complete (`1 / 6`). `territoryIsFastEnough` passes (first lookup in new cell 467 ms, cached 0.00038 ms, mean width of 10 kingdoms 1,420 blocks).
+**Now:** plan 5 Task 2 (Reputation for each kingdom) is complete (`2 / 6`).
 
-**Next:** plan 5, Task 2 (Reputation for each kingdom).
+**Next:** plan 5, Task 3 (Guards and hostile citizens).
 
 | # | Plan | Spec step | Gives | Needs | Tasks | Status |
 |---|---|---|---|---|---|---|
@@ -16,7 +16,7 @@ This file is the one shared place for the progress of all seven plans. Read it b
 | 2 | [Settlement layout](2026-12-19-factions-02-settlement-layout.md) | 1a | Sites and layouts from the seed, new templates | none | 3 / 3 | In review |
 | 3 | [Settlement generation](2026-12-19-factions-03-settlement-generation.md) | 1a | Capitals, villages and roads in the world | 1, 2 | 4 / 4 | In review |
 | 4 | [Living settlements](2026-12-19-factions-04-living-settlements.md) | 1a | Citizens from the start, traders, building staff | 3 | 5 / 5 | Done |
-| 5 | [Kingdoms and territory](2026-12-19-factions-05-kingdoms-territory.md) | 1b | Borders, reputation, guards, raids, crown, map | 4 | 1 / 6 | In progress |
+| 5 | [Kingdoms and territory](2026-12-19-factions-05-kingdoms-territory.md) | 1b | Borders, reputation, guards, raids, crown, map | 4 | 2 / 6 | In progress |
 | 6 | [Resources and logistics](2026-12-19-factions-06-resources-logistics.md) | 1c | Outposts, camps, links, refinery, services, station towns | 5 | 0 / 8 | Not started |
 | 7 | [Flags and politics](2026-12-19-factions-07-flags-politics.md) | 1d | Flags, NPC kings, relations, annexation, revolt | 5, 6 | 0 / 7 | Not started |
 
@@ -56,8 +56,8 @@ Set a box when the task is committed and its tests pass. Put the commit after th
 - [x] 4.5 Building staff (the commit that sets this box)
 
 **Plan 5: Kingdoms and territory**
-- [x] 5.1 Districts (the commit that sets this box)
-- [ ] 5.2 Reputation for each kingdom
+- [x] 5.1 Districts (4f573bd)
+- [x] 5.2 Reputation for each kingdom (the commit that sets this box)
 - [ ] 5.3 Guards and hostile citizens
 - [ ] 5.4 Raids and the crown
 - [ ] 5.5 Map, names and screens

@@ -9,8 +9,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -26,9 +24,6 @@ public final class Village {
 	public final String name;
 	public Pos centre;
 	public int buildRadius;
-	public final Map<PlayerRef, Integer> reputation = new HashMap<>();
-	public final Map<PlayerRef, Long> lastContact = new HashMap<>();
-	public final Set<PlayerRef> heroes = new HashSet<>();
 	public Approval approval = new Approval();
 	public Treasury treasury = new Treasury();
 	public double taxRate = 1.0;
@@ -80,9 +75,6 @@ public final class Village {
 	public Village copy() {
 		Village v = new Village(id, name, centre, seed);
 		v.buildRadius = buildRadius;
-		v.reputation.putAll(reputation);
-		v.lastContact.putAll(lastContact);
-		v.heroes.addAll(heroes);
 		v.approval = approval.copy();
 		v.treasury = treasury.copy();
 		v.taxRate = taxRate;
@@ -114,9 +106,6 @@ public final class Village {
 			&& name.equals(v.name)
 			&& Objects.equals(centre, v.centre)
 			&& buildRadius == v.buildRadius
-			&& reputation.equals(v.reputation)
-			&& lastContact.equals(v.lastContact)
-			&& heroes.equals(v.heroes)
 			&& approval.equals(v.approval)
 			&& treasury.equals(v.treasury)
 			&& taxRate == v.taxRate

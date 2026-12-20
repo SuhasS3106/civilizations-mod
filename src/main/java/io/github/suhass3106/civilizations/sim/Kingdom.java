@@ -1,8 +1,12 @@
 package io.github.suhass3106.civilizations.sim;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 public final class Kingdom {
 	public final int id;
@@ -15,6 +19,10 @@ public final class Kingdom {
 	public Integer npcKingId;
 	public int capitalId;
 	public String siteCell;
+	public final Map<PlayerRef, Integer> reputation = new HashMap<>();
+	public final Map<PlayerRef, Long> lastContact = new HashMap<>();
+	public final Set<PlayerRef> heroes = new HashSet<>();
+	public final Set<PlayerRef> exiles = new HashSet<>();
 
 	public Kingdom(int id) {
 		this.id = id;
@@ -35,6 +43,10 @@ public final class Kingdom {
 		k.npcKingId = npcKingId;
 		k.capitalId = capitalId;
 		k.siteCell = siteCell;
+		k.reputation.putAll(reputation);
+		k.lastContact.putAll(lastContact);
+		k.heroes.addAll(heroes);
+		k.exiles.addAll(exiles);
 		return k;
 	}
 
@@ -50,11 +62,16 @@ public final class Kingdom {
 			&& colour == k.colour
 			&& Objects.equals(npcKingId, k.npcKingId)
 			&& capitalId == k.capitalId
-			&& Objects.equals(siteCell, k.siteCell);
+			&& Objects.equals(siteCell, k.siteCell)
+			&& reputation.equals(k.reputation)
+			&& lastContact.equals(k.lastContact)
+			&& heroes.equals(k.heroes)
+			&& exiles.equals(k.exiles);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(id, rulers, governance, era, villageIds, name, colour, npcKingId, capitalId, siteCell);
+		return Objects.hash(id, rulers, governance, era, villageIds, name, colour, npcKingId, capitalId, siteCell,
+			reputation, lastContact, heroes, exiles);
 	}
 }

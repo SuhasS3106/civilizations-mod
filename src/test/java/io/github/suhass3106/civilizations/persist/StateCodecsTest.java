@@ -37,10 +37,6 @@ class StateCodecsTest {
 		PlayerRef hero = new PlayerRef(UUID.fromString("00000000-0000-0000-0000-000000000002"));
 		Village village = new Village(3, "Oakford", new Pos(10, 64, -20), 99L);
 		village.buildRadius = 24;
-		village.reputation.put(ruler, 12);
-		village.reputation.put(hero, -3);
-		village.lastContact.put(ruler, 17L);
-		village.heroes.add(hero);
 		village.recordDay(new io.github.suhass3106.civilizations.sim.DayAccount(1, 4, 2, 3, 1, 4, 12, 8));
 		village.recordDay(new io.github.suhass3106.civilizations.sim.DayAccount(2, 5, 0, 3, 1, 4, 12, 8));
 		Approval approval = new Approval();
@@ -104,6 +100,11 @@ class StateCodecsTest {
 		kingdom.npcKingId = 2;
 		kingdom.capitalId = 3;
 		kingdom.siteCell = "-1:2";
+		kingdom.reputation.put(ruler, 12);
+		kingdom.reputation.put(hero, -3);
+		kingdom.lastContact.put(ruler, 17L);
+		kingdom.heroes.add(hero);
+		kingdom.exiles.add(hero);
 		CivWorldState state = new CivWorldState();
 		state.kingdoms.add(kingdom);
 		state.villages.add(village);

@@ -61,8 +61,9 @@ public final class Coronation {
 
 	private static boolean canCrown(CivServer civ, ServerPlayer player, Village village) {
 		PlayerRef ref = new PlayerRef(player.getUUID());
-		return Kingdoms.of(civ.state(), village.id).filter(k -> !k.playerRuled()).isPresent()
-			&& Kingdoms.ruledBy(civ.state(), ref).isEmpty()
-			&& Reputation.eligible(village, ref, civ.config());
+		return Kingdoms.of(civ.state(), village.id)
+			.filter(k -> !k.playerRuled() && Reputation.eligible(k, ref, civ.config()))
+			.isPresent()
+			&& Kingdoms.ruledBy(civ.state(), ref).isEmpty();
 	}
 }

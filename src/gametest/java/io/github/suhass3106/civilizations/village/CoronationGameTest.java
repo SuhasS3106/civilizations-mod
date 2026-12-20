@@ -55,8 +55,8 @@ public final class CoronationGameTest {
 		context.setBlock(BELL, Blocks.BELL);
 		BlockPos bell = context.absolutePos(BELL);
 		Village village = new Village(VILLAGE_ID, "Crown village", new Pos(bell.getX(), bell.getY(), bell.getZ()), 1L);
-		village.reputation.put(new PlayerRef(player.getUUID()), reputation);
-		TestKingdoms.npc(state(context), village);
+		Kingdom kingdom = TestKingdoms.npc(state(context), village);
+		kingdom.reputation.put(new PlayerRef(player.getUUID()), reputation);
 		return village;
 	}
 
@@ -142,7 +142,7 @@ public final class CoronationGameTest {
 				context.absolutePos(new BlockPos(3, 1, 3)), EntitySpawnReason.COMMAND);
 			useBell(context, player);
 			context.assertValueEqual(offers(sent), 1L, "offers sent");
-			village.reputation.put(new PlayerRef(player.getUUID()), 0);
+			Kingdoms.of(state(context), village.id).orElseThrow().reputation.put(new PlayerRef(player.getUUID()), 0);
 			CoronationResult result = Coronation.confirm(player, new CoronationConfirm(village.id));
 			context.assertTrue(!result.ok(), "the confirm is refused");
 			context.assertTrue(!Kingdoms.playerRules(state(context), village), "the village has no player king");

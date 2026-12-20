@@ -72,8 +72,12 @@ class SimulationTest {
 	private static CivWorldState unclaimedWorld() {
 		CivWorldState s = new CivWorldState();
 		Village v = new Village(1, "Wild", new Pos(0, 64, 0), 3L);
-		v.reputation.put(new PlayerRef(new java.util.UUID(0, 1)), 100);
 		s.villages.add(v);
+		Kingdom k = new Kingdom(1);
+		k.villageIds.add(v.id);
+		k.capitalId = v.id;
+		k.reputation.put(new PlayerRef(new java.util.UUID(0, 1)), 100);
+		s.kingdoms.add(k);
 		return s;
 	}
 
@@ -86,7 +90,7 @@ class SimulationTest {
 			sim.advance(steps, day * DAY);
 		}
 		assertEquals(once, steps);
-		assertTrue(once.villages.get(0).reputation.values().iterator().next() < 100);
+		assertTrue(once.kingdoms.get(0).reputation.values().iterator().next() < 100);
 	}
 
 	@Test

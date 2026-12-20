@@ -66,7 +66,9 @@ public final class Simulation {
 		for (; tick <= toTick; tick += STEP_TICKS) {
 			if (tick % DAY_TICKS == 0) {
 				long day = tick / DAY_TICKS;
-				all.forEach(v -> Reputation.decay(v, day, config));
+				state.kingdoms.stream()
+					.sorted(Comparator.comparingInt(k -> k.id))
+					.forEach(k -> Reputation.decay(k, day, config));
 			}
 			Trains.advance(state, trainTick, tick, config, railSettings, live);
 			trainTick = tick;

@@ -39,7 +39,7 @@ class DebugActionsTest {
 		Kingdom k = kingdomWith(s, v);
 		DebugActions.crown(s, v, player, config);
 		assertTrue(k.rulers.contains(player));
-		assertTrue(v.reputation.get(player) >= config.reputationThreshold());
+		assertTrue(k.reputation.get(player) >= config.reputationThreshold());
 	}
 
 	@Test
@@ -55,16 +55,16 @@ class DebugActionsTest {
 	void refusedCrownLeavesReputationUnchanged() {
 		CivWorldState s = new CivWorldState();
 		Village ruled = village();
-		kingdomWith(s, ruled);
+		Kingdom ruledKingdom = kingdomWith(s, ruled);
 		DebugActions.crown(s, ruled, player, config);
-		DebugActions.setReputation(ruled, player, 7, 0);
+		DebugActions.setReputation(ruledKingdom, player, 7, 0);
 		assertThrows(IllegalStateException.class, () -> DebugActions.crown(s, ruled, player, config));
-		assertEquals(7, ruled.reputation.get(player));
+		assertEquals(7, ruledKingdom.reputation.get(player));
 
 		Village other = new Village(2, "Brook", new Pos(500, 64, 0), 4L);
-		kingdomWith(s, other);
+		Kingdom otherKingdom = kingdomWith(s, other);
 		assertThrows(IllegalStateException.class, () -> DebugActions.crown(s, other, player, config));
-		assertTrue(!other.reputation.containsKey(player));
+		assertTrue(!otherKingdom.reputation.containsKey(player));
 	}
 
 	@Test
@@ -88,9 +88,10 @@ class DebugActionsTest {
 	@Test
 	void reputationAndApprovalSetters() {
 		Village v = village();
-		DebugActions.setReputation(v, player, 7, 0);
-		DebugActions.addReputation(v, player, 3, 0);
-		assertEquals(10, v.reputation.get(player));
+		Kingdom k = new Kingdom(1);
+		DebugActions.setReputation(k, player, 7, 0);
+		DebugActions.addReputation(k, player, 3, 0);
+		assertEquals(10, k.reputation.get(player));
 		DebugActions.setApproval(v, 80);
 		assertEquals(80, v.approval.value());
 	}

@@ -36,6 +36,7 @@ import net.minecraft.commands.arguments.IdentifierArgument;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.JobAssigner;
+import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.NameGenerator;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Simulation;
@@ -281,15 +282,18 @@ public final class CivCommands {
 
 	private static Component setReputation(CommandContext<CommandSourceStack> context, CivServer civ, Village village,
 			boolean replace) throws CommandSyntaxException {
+		Kingdom kingdom = Kingdoms.of(civ.state(), village.id)
+			.orElseThrow(() -> new Refusal(Component.literal(village.name + " has no kingdom")));
 		PlayerRef player = new PlayerRef(context.getSource().getPlayerOrException().getUUID());
 		int value = IntegerArgumentType.getInteger(context, "value");
 		long day = civ.state().lastTick / Simulation.DAY_TICKS;
 		if (replace) {
-			DebugActions.setReputation(village, player, value, day);
+			DebugActions.setReputation(kingdom, player, value, day);
 		} else {
-			DebugActions.addReputation(village, player, value, day);
+			DebugActions.addReputation(kingdom, player, value, day);
 		}
-		return Component.translatable("civilizations.command.reputation", village.name, village.reputation.getOrDefault(player, 0));
+		return Component.translatable("civilizations.command.reputation", kingdom.name,
+			kingdom.reputation.getOrDefault(player, 0));
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> crown() {

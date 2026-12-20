@@ -41,7 +41,7 @@ class CrowningTest {
 	@Test
 	void crownChangesOnlyTheRuler() {
 		Kingdom kingdom = kingdom(1, 2);
-		village(2).heroes.add(player);
+		kingdom.heroes.add(player);
 		CivWorldState expected = state.copy();
 		expected.kingdoms.get(0).rulers.add(player);
 		expected.kingdoms.get(0).npcKingId = null;
@@ -65,8 +65,8 @@ class CrowningTest {
 	void oneCrownPerPlayer() {
 		Kingdom first = kingdom(1);
 		Kingdom second = kingdom(2);
-		village(1).heroes.add(player);
-		village(2).heroes.add(player);
+		first.heroes.add(player);
+		second.heroes.add(player);
 		Crowning.crown(state, first, player, config);
 		assertThrows(IllegalStateException.class, () -> Crowning.crown(state, second, player, config));
 		assertFalse(second.playerRuled());
@@ -76,8 +76,8 @@ class CrowningTest {
 	void ruledKingdomCannotBeCrownedAgain() {
 		Kingdom kingdom = kingdom(1);
 		PlayerRef other = new PlayerRef(new UUID(0, 2));
-		village(1).heroes.add(player);
-		village(1).heroes.add(other);
+		kingdom.heroes.add(player);
+		kingdom.heroes.add(other);
 		Crowning.crown(state, kingdom, player, config);
 		assertThrows(IllegalStateException.class, () -> Crowning.crown(state, kingdom, other, config));
 		assertEquals(List.of(player), kingdom.rulers);

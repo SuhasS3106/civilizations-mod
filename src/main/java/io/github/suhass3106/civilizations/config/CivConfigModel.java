@@ -133,6 +133,14 @@ public class CivConfigModel {
 	@RangeConstraint(min = 0, max = 32)
 	public int startResourceLands = 2;
 	public NpcResourceLand npcOwnsResourceLand = NpcResourceLand.AUTO;
+	@RangeConstraint(min = 0, max = 10000)
+	public int friendlyThreshold = 100;
+	@RangeConstraint(min = -10000, max = 0)
+	public int warnedThreshold = -30;
+	@RangeConstraint(min = -10000, max = 0)
+	public int hostileThreshold = -60;
+	@RangeConstraint(min = 0, max = 1000)
+	public int finePerPoint = 2;
 	@RangeConstraint(min = 1, max = 100000)
 	public int overlayMaxParticlesPerTick = 256;
 	@RangeConstraint(min = 1, max = 64)

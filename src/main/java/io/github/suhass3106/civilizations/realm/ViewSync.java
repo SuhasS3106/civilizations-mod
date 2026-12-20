@@ -5,7 +5,9 @@ import io.github.suhass3106.civilizations.network.RealmPayloads.RealmClose;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmDelta;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmOpen;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ReputationView;
+import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.LinkedHashMap;
@@ -104,8 +106,13 @@ public final class ViewSync {
 			return new ReputationView(Optional.empty(), 0, threshold, false, false, amounts);
 		}
 		Village village = nearest.get();
-		return new ReputationView(Optional.of(village.name), village.reputation.getOrDefault(ref, 0), threshold,
-			village.heroes.contains(ref), Reputation.eligible(village, ref, civ.config()), amounts);
+		Optional<Kingdom> kingdom = Kingdoms.of(civ.state(), village.id);
+		if (kingdom.isEmpty()) {
+			return new ReputationView(Optional.of(village.name), 0, threshold, false, false, amounts);
+		}
+		Kingdom k = kingdom.get();
+		return new ReputationView(Optional.of(village.name), k.reputation.getOrDefault(ref, 0), threshold,
+			k.heroes.contains(ref), Reputation.eligible(k, ref, civ.config()), amounts);
 	}
 
 	public void close(ServerPlayer player) {

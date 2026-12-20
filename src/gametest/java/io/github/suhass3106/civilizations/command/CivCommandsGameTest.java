@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Simulation;
@@ -350,10 +351,11 @@ public final class CivCommandsGameTest {
 		Village village = villageAtCentre(context, FIRST_ID + 10);
 		try {
 			PlayerRef ref = new PlayerRef(player.getUUID());
+			Kingdom kingdom = Kingdoms.of(civ(context).state(), village.id).orElseThrow();
 			run(context, gamemaster(player), "civ rep set " + village.id + " 40");
-			context.assertValueEqual(village.reputation.get(ref), 40, "reputation after set");
+			context.assertValueEqual(kingdom.reputation.get(ref), 40, "reputation after set");
 			run(context, gamemaster(player), "civ rep add " + village.id + " 5");
-			context.assertValueEqual(village.reputation.get(ref), 45, "reputation after add");
+			context.assertValueEqual(kingdom.reputation.get(ref), 45, "reputation after add");
 		} finally {
 			forget(context, village);
 		}

@@ -17,27 +17,27 @@ public final class DebugActions {
 	private DebugActions() {
 	}
 
-	public static void setReputation(Village village, PlayerRef player, int amount, long day) {
-		village.reputation.put(player, amount);
-		village.lastContact.put(player, day);
+	public static void setReputation(Kingdom kingdom, PlayerRef player, int amount, long day) {
+		kingdom.reputation.put(player, amount);
+		kingdom.lastContact.put(player, day);
 	}
 
-	public static void addReputation(Village village, PlayerRef player, int amount, long day) {
-		Reputation.apply(village, player, amount, day);
+	public static void addReputation(Kingdom kingdom, PlayerRef player, int amount, long day) {
+		Reputation.apply(kingdom, player, amount, day);
 	}
 
 	public static void crown(CivWorldState state, Village village, PlayerRef player, SimConfig config) {
 		Kingdom kingdom = Kingdoms.of(state, village.id)
 			.orElseThrow(() -> new IllegalStateException(village.name + " has no kingdom"));
-		Integer previous = village.reputation.get(player);
-		village.reputation.put(player, Math.max(previous == null ? 0 : previous, config.reputationThreshold()));
+		Integer previous = kingdom.reputation.get(player);
+		kingdom.reputation.put(player, Math.max(previous == null ? 0 : previous, config.reputationThreshold()));
 		try {
 			Crowning.crown(state, kingdom, player, config);
 		} catch (IllegalStateException refused) {
 			if (previous == null) {
-				village.reputation.remove(player);
+				kingdom.reputation.remove(player);
 			} else {
-				village.reputation.put(player, previous);
+				kingdom.reputation.put(player, previous);
 			}
 			throw refused;
 		}
