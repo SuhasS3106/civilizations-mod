@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
+import io.netty.handler.codec.DecoderException;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -41,6 +42,8 @@ public final class RealmPartCodec {
 	private static final int TERRITORY = 8;
 	private static final int KINGDOMS = 9;
 	private static final int RESOURCES = 10;
+
+	private static final int DEFAULT_MAX_LIST_SIZE = 16384;
 
 	private RealmPartCodec() {
 	}
@@ -300,7 +303,7 @@ public final class RealmPartCodec {
 	}
 
 	public static Banner readBanner(FriendlyByteBuf buf) {
-		return new Banner(buf.readInt(), readList(buf, b -> new Banner.Layer(b.readUtf(), b.readInt())));
+		return new Banner(buf.readInt(), readList(buf, b -> new Banner.Layer(b.readUtf(), b.readInt()), Banner.MAX_LAYERS));
 	}
 
 	private static ViewPart.CitizensPart readCitizens(FriendlyByteBuf buf) {
@@ -545,8 +548,15 @@ public final class RealmPartCodec {
 	}
 
 	public static <T> List<T> readList(FriendlyByteBuf buf, Function<FriendlyByteBuf, T> reader) {
+		return readList(buf, reader, DEFAULT_MAX_LIST_SIZE);
+	}
+
+	public static <T> List<T> readList(FriendlyByteBuf buf, Function<FriendlyByteBuf, T> reader, int maxSize) {
 		int size = buf.readVarInt();
-		List<T> list = new ArrayList<>(size);
+		if (size < 0 || size > maxSize) {
+			throw new DecoderException("List size " + size + " out of bounds [0, " + maxSize + "]");
+		}
+		List<T> list = new ArrayList<>(Math.min(size, 256));
 		for (int i = 0; i < size; i++) {
 			list.add(reader.apply(buf));
 		}

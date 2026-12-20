@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.network;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.realm.RailRequests;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
@@ -248,7 +249,8 @@ public final class RealmPayloads {
 				buf.writeVarInt(p.edgeId());
 				RealmPartCodec.writeList(buf, p.cars(), FriendlyByteBuf::writeEnum);
 			},
-			buf -> new BuyTrain(buf.readVarInt(), RealmPartCodec.readList(buf, b -> b.readEnum(CarKind.class))));
+			buf -> new BuyTrain(buf.readVarInt(),
+				RealmPartCodec.readList(buf, b -> b.readEnum(CarKind.class), RailRequests.MAX_CARS)));
 
 		@Override
 		public Type<BuyTrain> type() {

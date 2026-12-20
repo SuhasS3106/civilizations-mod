@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.network;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
@@ -30,6 +31,7 @@ import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.RealmViews;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.netty.buffer.Unpooled;
+import io.netty.handler.codec.DecoderException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -133,6 +135,23 @@ class RealmPayloadsTest {
 		roundTripPayload(RealmPayloads.SetKingdomColour.CODEC, new RealmPayloads.SetKingdomColour(0xC0392B));
 		roundTripPayload(RealmPayloads.SetBanner.CODEC, new RealmPayloads.SetBanner(banner));
 		roundTripPayload(RealmPayloads.PayFine.CODEC, new RealmPayloads.PayFine(3));
+	}
+
+	@Test
+	void oversizedAndNegativeListsAreRejectedOnDecode() {
+		RegistryFriendlyByteBuf buyBuf = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+		buyBuf.writeVarInt(1);
+		buyBuf.writeVarInt(Integer.MAX_VALUE);
+		assertThrows(DecoderException.class, () -> RealmPayloads.BuyTrain.CODEC.decode(buyBuf));
+
+		RegistryFriendlyByteBuf bannerBuf = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+		bannerBuf.writeInt(0xFFFFFF);
+		bannerBuf.writeVarInt(Banner.MAX_LAYERS + 1);
+		assertThrows(DecoderException.class, () -> RealmPayloads.SetBanner.CODEC.decode(bannerBuf));
+
+		FriendlyByteBuf negativeBuf = new FriendlyByteBuf(Unpooled.buffer());
+		negativeBuf.writeVarInt(-1);
+		assertThrows(DecoderException.class, () -> RealmPartCodec.readList(negativeBuf, FriendlyByteBuf::readVarInt, 10));
 	}
 
 	private static <T> void roundTripPayload(
