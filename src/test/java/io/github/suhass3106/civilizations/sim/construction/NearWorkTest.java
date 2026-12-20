@@ -89,4 +89,16 @@ class NearWorkTest {
 		assertEquals(0, work.ready(699, 300));
 		assertEquals(1, work.ready(700, 300));
 	}
+
+	@Test
+	void releaseUnblocksPrefixWithoutShiftingClaims() {
+		NearWork work = new NearWork();
+		work.assign(List.of(3, 5), 4, 0, i -> false);
+		work.reached(5);
+		assertEquals(0, work.ready(0, 300));
+		work.release(3);
+		assertEquals(NearWork.NOBODY, work.claims().get(0).citizenId());
+		assertEquals(2, work.ready(0, 300));
+		assertEquals(List.of(5), work.applied(2));
+	}
 }

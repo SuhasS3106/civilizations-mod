@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.construction.NearWork;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
@@ -113,6 +114,7 @@ public final class CitizenBodies {
 
 	private static void die(CivServer civ, CitizenEntity body) {
 		civ.bodies().bodies.remove(key(body.villageId(), body.citizenId()));
+		releaseNearWork(civ, body.villageId(), body.citizenId());
 		record(civ, body.villageId(), body.citizenId()).ifPresent(record -> {
 			record.dead = true;
 			Villages.byId(civ.state(), body.villageId()).ifPresent(village -> {
@@ -162,12 +164,14 @@ public final class CitizenBodies {
 		for (CitizenEntity body : new ArrayList<>(bodies.values())) {
 			Optional<Citizen> record = record(civ, body.villageId(), body.citizenId());
 			if (record.isEmpty() || record.get().dead) {
+				releaseNearWork(civ, body.villageId(), body.citizenId());
 				poof(level, body);
 				body.discard();
 				continue;
 			}
 			if (!selected.contains(key(body.villageId(), body.citizenId()))
 					|| outOfPlace(civ, level, body, record.get())) {
+				releaseNearWork(civ, body.villageId(), body.citizenId());
 				body.discard();
 				continue;
 			}
@@ -175,6 +179,18 @@ public final class CitizenBodies {
 			body.show(record.get());
 			if (body.job() == Job.TRADER) {
 				restockDaily(level, body);
+			}
+		}
+	}
+
+	private static void releaseNearWork(CivServer civ, int villageId, int citizenId) {
+		NearWork work = civ.nearWork().get(villageId);
+		if (work != null) {
+			work.release(citizenId);
+		}
+		for (Map.Entry<Integer, NearWork> entry : civ.railNearWork().entrySet()) {
+			if (civ.state().rail.edge(entry.getKey()).filter(e -> e.ownerVillageId == villageId).isPresent()) {
+				entry.getValue().release(citizenId);
 			}
 		}
 	}

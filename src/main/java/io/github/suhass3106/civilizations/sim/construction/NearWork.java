@@ -85,6 +85,15 @@ public final class NearWork {
 		return ids;
 	}
 
+	public void release(int citizenId) {
+		for (int i = 0; i < claims.size(); i++) {
+			Claim c = claims.get(i);
+			if (c.citizenId() == citizenId) {
+				claims.set(i, new Claim(NOBODY, c.since(), c.firstSince(), true));
+			}
+		}
+	}
+
 	public static int graceTicks(int backlogSize, int catchUpThreshold, int normalGrace, int catchUpGrace) {
 		return backlogSize > catchUpThreshold ? catchUpGrace : normalGrace;
 	}
