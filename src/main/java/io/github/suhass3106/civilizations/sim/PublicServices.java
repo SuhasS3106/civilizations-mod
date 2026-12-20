@@ -1,7 +1,11 @@
 package io.github.suhass3106.civilizations.sim;
 
+import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
+import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalInt;
 
 public final class PublicServices {
 	public static final int STOREHOUSE_CITIZENS = 20;
@@ -55,6 +59,22 @@ public final class PublicServices {
 		return expected(village, playerRuled, daysSinceCrown).stream()
 			.filter(s -> !provided(village, config, s, railToAnother))
 			.toList();
+	}
+
+	public static boolean connectedByRail(CivWorldState state, Village village) {
+		return state.rail.edges.stream()
+			.filter(e -> e.kind == EdgeKind.MAIN && e.status == EdgeStatus.ACTIVE)
+			.anyMatch(e -> joinsAnother(state, e, village.id));
+	}
+
+	private static boolean joinsAnother(CivWorldState state, RailEdge edge, int villageId) {
+		OptionalInt from = villageOf(state, edge.fromNode);
+		OptionalInt to = villageOf(state, edge.toNode);
+		return from.isPresent() && to.isPresent() && (from.getAsInt() == villageId) != (to.getAsInt() == villageId);
+	}
+
+	private static OptionalInt villageOf(CivWorldState state, int nodeId) {
+		return state.rail.node(nodeId).map(n -> OptionalInt.of(n.villageId())).orElse(OptionalInt.empty());
 	}
 
 	public static double score(List<Service> expected, List<Service> missing) {

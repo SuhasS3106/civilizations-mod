@@ -358,9 +358,10 @@ public final class StateCodecs {
 		entries(PLAYER, Codec.INT).optionalFieldOf("reputation", Map.of()).forGetter(k -> k.reputation),
 		entries(PLAYER, Codec.LONG).optionalFieldOf("last_contact", Map.of()).forGetter(k -> k.lastContact),
 		setOf(PLAYER, Comparator.comparing(PlayerRef::id)).optionalFieldOf("heroes", Set.of()).forGetter(k -> k.heroes),
-		setOf(PLAYER, Comparator.comparing(PlayerRef::id)).optionalFieldOf("exiles", Set.of()).forGetter(k -> k.exiles)
+		setOf(PLAYER, Comparator.comparing(PlayerRef::id)).optionalFieldOf("exiles", Set.of()).forGetter(k -> k.exiles),
+		Codec.LONG.optionalFieldOf("crowned_day", 0L).forGetter(k -> k.crownedDay)
 	).apply(i, (id, rulers, governance, era, villageIds, name, colour, banner, npcKing, capital, siteCell,
-			reputation, lastContact, heroes, exiles) -> {
+			reputation, lastContact, heroes, exiles, crownedDay) -> {
 		Kingdom k = new Kingdom(id);
 		k.rulers.addAll(rulers);
 		k.governance = governance;
@@ -376,6 +377,7 @@ public final class StateCodecs {
 		k.lastContact.putAll(lastContact);
 		k.heroes.addAll(heroes);
 		k.exiles.addAll(exiles);
+		k.crownedDay = crownedDay;
 		return k;
 	}));
 

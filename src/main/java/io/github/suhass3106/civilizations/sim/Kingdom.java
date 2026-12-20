@@ -20,6 +20,7 @@ public final class Kingdom {
 	public Banner banner = Banner.EMPTY;
 	public Integer npcKingId;
 	public int capitalId;
+	public long crownedDay;
 	public String siteCell;
 	public final Map<PlayerRef, Integer> reputation = new HashMap<>();
 	public final Map<PlayerRef, Long> lastContact = new HashMap<>();
@@ -45,6 +46,7 @@ public final class Kingdom {
 		k.banner = banner;
 		k.npcKingId = npcKingId;
 		k.capitalId = capitalId;
+		k.crownedDay = crownedDay;
 		k.siteCell = siteCell;
 		k.reputation.putAll(reputation);
 		k.lastContact.putAll(lastContact);
@@ -66,6 +68,7 @@ public final class Kingdom {
 			&& Objects.equals(banner, k.banner)
 			&& Objects.equals(npcKingId, k.npcKingId)
 			&& capitalId == k.capitalId
+			&& crownedDay == k.crownedDay
 			&& Objects.equals(siteCell, k.siteCell)
 			&& reputation.equals(k.reputation)
 			&& lastContact.equals(k.lastContact)
@@ -76,6 +79,6 @@ public final class Kingdom {
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, rulers, governance, era, villageIds, name, colour, banner, npcKingId, capitalId,
-			siteCell, reputation, lastContact, heroes, exiles);
+			crownedDay, siteCell, reputation, lastContact, heroes, exiles);
 	}
 }

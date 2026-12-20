@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.reputation;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.SimConfig;
@@ -35,6 +36,7 @@ public final class Crowning {
 			throw new IllegalStateException("player is not eligible for the crown of " + kingdom.name);
 		}
 		kingdom.rulers.add(player);
+		kingdom.crownedDay = state.lastTick / Simulation.DAY_TICKS;
 		kingdom.npcKingId = null;
 		Villages.byId(state, kingdom.capitalId).ifPresent(v -> v.treasury.deposit(config.coronationGrant()));
 	}

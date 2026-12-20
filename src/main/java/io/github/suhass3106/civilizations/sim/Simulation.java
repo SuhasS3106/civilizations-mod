@@ -4,9 +4,11 @@ import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.economy.CampStep;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import java.util.Optional;
 import io.github.suhass3106.civilizations.sim.rail.train.Trains;
 import io.github.suhass3106.civilizations.sim.rail.build.RailProgress;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
@@ -88,7 +90,8 @@ public final class Simulation {
 						CampStep.daily(payer, v);
 					}
 					StationTowns.daily(state, v, tick / DAY_TICKS);
-					DailyStep.run(v, payer, config, new NameGenerator(v.seed), tick / DAY_TICKS);
+					DailyStep.run(v, payer, config, new NameGenerator(v.seed), tick / DAY_TICKS,
+						servicesMissing(state, v));
 				}
 			}
 		}
@@ -96,8 +99,31 @@ public final class Simulation {
 		state.lastTick = toTick;
 	}
 
+	private double approvalTarget(CivWorldState state, Village village) {
+		ServiceInputs in = serviceInputs(state, village);
+		return village.approval.target(village, config, in.playerRuled(), in.daysSinceCrown(), in.railToAnother());
+	}
+
+	private boolean servicesMissing(CivWorldState state, Village village) {
+		ServiceInputs in = serviceInputs(state, village);
+		return !PublicServices.missing(village, config, in.playerRuled(), in.daysSinceCrown(), in.railToAnother())
+			.isEmpty();
+	}
+
+	private ServiceInputs serviceInputs(CivWorldState state, Village village) {
+		Optional<Kingdom> kingdom = Kingdoms.of(state, village.id);
+		boolean ruled = kingdom.map(Kingdom::playerRuled).orElse(false);
+		long daysSinceCrown = kingdom.filter(Kingdom::playerRuled)
+			.map(k -> state.lastTick / DAY_TICKS - k.crownedDay)
+			.orElse(0L);
+		return new ServiceInputs(ruled, daysSinceCrown, PublicServices.connectedByRail(state, village));
+	}
+
+	private record ServiceInputs(boolean playerRuled, long daysSinceCrown, boolean railToAnother) {
+	}
+
 	private void continuousStep(CivWorldState state, Village village) {
-		village.approval.drift(village.approval.target(village, config), config);
+		village.approval.drift(approvalTarget(state, village), config);
 		long builders = village.citizens.stream().filter(Citizen::townBuilder).count();
 		double perBuilder = config.labourPerBuilderStep() * (0.5 + village.approval.value() / 100) * labourMultiplier;
 		work(village, builders * perBuilder);

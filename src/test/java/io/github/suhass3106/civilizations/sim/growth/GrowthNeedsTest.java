@@ -82,6 +82,12 @@ class GrowthNeedsTest {
 	}
 
 	@Test
+	void missingServiceHoldsBackHouses() {
+		Village v = fedVillage(1);
+		assertEquals(Optional.empty(), GrowthNeeds.need(v, config, true));
+	}
+
+	@Test
 	void storageWhenFull() {
 		Village v = fedVillage(5);
 		v.stockpile.add("minecraft:oak_log", 240);

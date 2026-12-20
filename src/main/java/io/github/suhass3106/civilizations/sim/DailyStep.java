@@ -15,6 +15,11 @@ public final class DailyStep {
 	}
 
 	public static void run(Village village, Village funds, SimConfig config, NameGenerator names, long day) {
+		run(village, funds, config, names, day, false);
+	}
+
+	public static void run(Village village, Village funds, SimConfig config, NameGenerator names, long day,
+			boolean servicesMissing) {
 		DayAccount account = DailyAccount.compute(village, config, day);
 		funds.treasury.deposit(account.taxes());
 		funds.treasury.deposit(account.levy());
@@ -38,7 +43,8 @@ public final class DailyStep {
 		if (village.growthJobId != null && village.constructionQueue.stream().noneMatch(j -> j.id == village.growthJobId)) {
 			village.growthJobId = null;
 		}
-		village.need = village.kind == VillageKind.OUTPOST ? null : GrowthNeeds.need(village, config).orElse(null);
+		village.need = village.kind == VillageKind.OUTPOST ? null
+			: GrowthNeeds.need(village, config, servicesMissing).orElse(null);
 	}
 
 	private static void settlementRules(Village village, SimConfig config, NameGenerator names, boolean foodSurplus) {

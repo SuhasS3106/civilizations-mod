@@ -60,6 +60,11 @@ public final class Approval {
 	}
 
 	public double target(Village village, SimConfig config, boolean playerRuled, long daysSinceCrown) {
+		return target(village, config, playerRuled, daysSinceCrown, false);
+	}
+
+	public double target(Village village, SimConfig config, boolean playerRuled, long daysSinceCrown,
+			boolean railToAnother) {
 		SimConfig.ApprovalWeights w = config.approvalWeights();
 		long living = village.citizens.stream().filter(c -> !c.dead).count();
 		long adults = village.citizens.stream().filter(Citizen::livingAdult).count();
@@ -82,7 +87,7 @@ public final class Approval {
 		factors.put("tax", tax * w.tax());
 		double services = PublicServices.score(
 			PublicServices.expected(village, playerRuled, daysSinceCrown),
-			PublicServices.missing(village, config, playerRuled, daysSinceCrown, false));
+			PublicServices.missing(village, config, playerRuled, daysSinceCrown, railToAnother));
 		factors.put("services", services * w.services());
 		factors.put("events", eventScore * w.events());
 		return Math.clamp(factors.values().stream().mapToDouble(Double::doubleValue).sum(), 0, 100);

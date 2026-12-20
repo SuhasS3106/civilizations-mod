@@ -56,6 +56,10 @@ public final class GrowthNeeds {
 	}
 
 	public static Optional<Need> need(Village v, SimConfig c) {
+		return need(v, c, false);
+	}
+
+	public static Optional<Need> need(Village v, SimConfig c, boolean servicesMissing) {
 		if (!allowed(v, c)) {
 			return Optional.empty();
 		}
@@ -64,7 +68,7 @@ public final class GrowthNeeds {
 			&& v.food < c.growthFoodBufferDays() * consumption) {
 			return Optional.of(Need.FOOD);
 		}
-		if (DailyStep.freeBeds(v) < c.growthFreeBeds()) {
+		if (!servicesMissing && DailyStep.freeBeds(v) < c.growthFreeBeds()) {
 			return Optional.of(Need.BEDS);
 		}
 		long capacity = v.stockpile.capacity();
