@@ -65,6 +65,9 @@ public final class PlacementService {
 			return Either.left("template " + levelDefinition.template() + " is missing");
 		}
 		PlacedTemplate site = template.get().at(Positions.toPos(origin));
+		if (!loaded(serverLevel, site.footprint(), definition.get().buffer())) {
+			return Either.left("the building site is not loaded");
+		}
 		Set<Pos> network = civ.roads().network(serverLevel, village);
 		List<Invalid> problems = new ArrayList<>(PlacementValidator.validate(village, levelDefinition,
 			site.footprint(), site.entrance(), network, definition.get().buffer(), demolishConfirmed));
@@ -132,6 +135,9 @@ public final class PlacementService {
 			return Either.left(describeAll(evaluation.problems()));
 		}
 		BuildingDefinition definition = civ.definitions().get(definitionId).orElseThrow();
+		if (!loaded(serverLevel, evaluation.site().footprint(), definition.buffer())) {
+			return Either.left("the building site is not loaded");
+		}
 		ConstructionOrders.Result result = ConstructionOrders.build(evaluation.village(), definition, level,
 			evaluation.site(), Positions.toPos(origin), rotation, civ.roads().network(serverLevel, evaluation.village()),
 			demolishConfirmed, building -> blocksOf(serverLevel, evaluation.village(), building),
@@ -184,6 +190,28 @@ public final class PlacementService {
 			.filter(b -> b.footprint().stream().anyMatch(p -> columns.contains(new Pos(p.x(), 0, p.z()))))
 			.sorted(Comparator.comparingInt(Building::id))
 			.toList();
+	}
+
+	public static boolean loaded(ServerLevel level, Set<Pos> footprint, int buffer) {
+		if (footprint.isEmpty()) {
+			return true;
+		}
+		int minX = footprint.stream().mapToInt(Pos::x).min().orElse(0) - buffer;
+		int minZ = footprint.stream().mapToInt(Pos::z).min().orElse(0) - buffer;
+		int maxX = footprint.stream().mapToInt(Pos::x).max().orElse(0) + buffer;
+		int maxZ = footprint.stream().mapToInt(Pos::z).max().orElse(0) + buffer;
+		return chunksLoaded(level, minX, minZ, maxX, maxZ);
+	}
+
+	public static boolean chunksLoaded(ServerLevel level, int minX, int minZ, int maxX, int maxZ) {
+		for (int cx = minX >> 4; cx <= maxX >> 4; cx++) {
+			for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) {
+				if (level.getChunkSource().getChunkNow(cx, cz) == null) {
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	public static long cost(LevelDefinition level) {

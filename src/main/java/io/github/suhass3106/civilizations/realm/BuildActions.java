@@ -68,7 +68,7 @@ public final class BuildActions {
 			return fail("civilizations.command.template_missing", building.definitionId());
 		}
 		int buffer = definition.get().buffer();
-		if (!loaded(level, to.get().footprint(), buffer) || !scanAreaLoaded(level, village)) {
+		if (!PlacementService.loaded(level, to.get().footprint(), buffer) || !scanAreaLoaded(level, village)) {
 			return fail("civilizations.message.site_not_loaded");
 		}
 		ConstructionOrders.Result result = ConstructionOrders.upgrade(village, building, definition.get(), from.get(),
@@ -85,7 +85,7 @@ public final class BuildActions {
 		}
 		Building building = found.get();
 		int buffer = civ.definitions().get(building.definitionId()).map(BuildingDefinition::buffer).orElse(0);
-		if (!loaded(level, building.footprint(), buffer)) {
+		if (!PlacementService.loaded(level, building.footprint(), buffer)) {
 			return fail("civilizations.message.site_not_loaded");
 		}
 		ConstructionOrders.Result result = ConstructionOrders.demolish(village, building,
@@ -120,26 +120,7 @@ public final class BuildActions {
 
 	private static boolean scanAreaLoaded(ServerLevel level, Village village) {
 		int radius = village.buildRadius + WorldRoads.SCAN_MARGIN;
-		return chunksLoaded(level, village.centre.x() - radius, village.centre.z() - radius,
+		return PlacementService.chunksLoaded(level, village.centre.x() - radius, village.centre.z() - radius,
 			village.centre.x() + radius, village.centre.z() + radius);
-	}
-
-	private static boolean loaded(ServerLevel level, Set<Pos> footprint, int buffer) {
-		int minX = footprint.stream().mapToInt(Pos::x).min().orElse(0) - buffer;
-		int minZ = footprint.stream().mapToInt(Pos::z).min().orElse(0) - buffer;
-		int maxX = footprint.stream().mapToInt(Pos::x).max().orElse(0) + buffer;
-		int maxZ = footprint.stream().mapToInt(Pos::z).max().orElse(0) + buffer;
-		return chunksLoaded(level, minX, minZ, maxX, maxZ);
-	}
-
-	private static boolean chunksLoaded(ServerLevel level, int minX, int minZ, int maxX, int maxZ) {
-		for (int cx = minX >> 4; cx <= maxX >> 4; cx++) {
-			for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) {
-				if (level.getChunkSource().getChunkNow(cx, cz) == null) {
-					return false;
-				}
-			}
-		}
-		return true;
 	}
 }
