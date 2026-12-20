@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
@@ -145,5 +146,24 @@ class AnnexationTest {
 		assertEquals(Annexation.FIRST_EVENT, watcher.relationEvents.get(mine.id).get("annexation"));
 		Annexation.annex(state, RULER, second);
 		assertEquals(Annexation.FIRST_EVENT * 3, watcher.relationEvents.get(mine.id).get("annexation"));
+	}
+
+	@Test
+	void danglingVillageIdsRefuseWithoutWithdrawingAndDeadCitizensDoNotCount() {
+		CivWorldState state = new CivWorldState();
+		Kingdom mine = ruledKingdom(state, RULER, 1000);
+		Kingdom dangling = npcKingdom(state, 0);
+		dangling.villageIds.add(999);
+		assertEquals(AnnexRefusal.WRONG_PLACE, refusal(Annexation.annex(state, RULER, dangling)));
+		assertEquals(1000, balance(state, mine.capitalId));
+
+		Kingdom live = npcKingdom(state, 1);
+		Village targetVillage = state.villages.stream().filter(v -> v.id == live.villageIds.get(0)).findFirst().orElseThrow();
+		Citizen dead = new Citizen(targetVillage.newId(), "Ghost", false, false);
+		dead.dead = true;
+		targetVillage.citizens.add(dead);
+		targetVillage.citizens.add(new Citizen(targetVillage.newId(), "Alive", false, false));
+		live.villageIds.add(888);
+		assertEquals(Annexation.PER_SETTLEMENT + Annexation.PER_CITIZEN, Annexation.price(state, live));
 	}
 }

@@ -18,11 +18,21 @@ public final class Annexation {
 	}
 
 	public static long price(CivWorldState state, Kingdom target) {
-		long citizens = target.villageIds.stream()
+		return price(villagesOf(state, target));
+	}
+
+	private static long price(List<Village> joined) {
+		long citizens = joined.stream()
+			.flatMap(v -> v.citizens.stream())
+			.filter(c -> !c.dead)
+			.count();
+		return PER_SETTLEMENT * joined.size() + PER_CITIZEN * citizens;
+	}
+
+	private static List<Village> villagesOf(CivWorldState state, Kingdom target) {
+		return target.villageIds.stream()
 			.flatMap(id -> Villages.byId(state, id).stream())
-			.mapToLong(v -> v.citizens.size())
-			.sum();
-		return PER_SETTLEMENT * target.villageIds.size() + PER_CITIZEN * citizens;
+			.toList();
 	}
 
 	public static AnnexResult annex(CivWorldState state, PlayerRef ruler, Kingdom target) {
@@ -40,21 +50,17 @@ public final class Annexation {
 		if (target.reputation.getOrDefault(ruler, 0) < MIN_REPUTATION) {
 			return refused(AnnexRefusal.LOW_REPUTATION);
 		}
-		if (target.villageIds.isEmpty()) {
+		List<Village> joined = villagesOf(state, target);
+		if (joined.isEmpty()) {
 			return refused(AnnexRefusal.WRONG_PLACE);
 		}
 		Optional<Village> capital = Villages.byId(state, receiver.capitalId);
-		long price = price(state, target);
+		long price = price(joined);
 		if (capital.isEmpty() || !capital.get().treasury.withdraw(price)) {
 			return refused(AnnexRefusal.TOO_POOR);
 		}
-		List<Village> joined = target.villageIds.stream()
-			.flatMap(id -> Villages.byId(state, id).stream())
-			.toList();
 		pay(joined, price);
-		for (int id : List.copyOf(target.villageIds)) {
-			Villages.byId(state, id).ifPresent(v -> Kingdoms.addVillage(state, receiver, v));
-		}
+		joined.forEach(v -> Kingdoms.addVillage(state, receiver, v));
 		if (target.siteCell != null) {
 			receiver.heldCells.add(target.siteCell);
 		}
