@@ -78,7 +78,7 @@ Set a box when the task is committed and its tests pass. Put the commit after th
 - [x] 7.2 Plant the flag (the commit that sets this box; the sim core only, see Rulings 75 and 76)
 - [x] 7.3 Relations and personality (borders are a placeholder, Ruling 77)
 - [x] 7.4 NPC kings (partial: tax and flag rules only, Ruling 78)
-- [ ] 7.5 Annexation
+- [x] 7.5 Annexation (sim core only, Ruling 79)
 - [ ] 7.6 Revolt and exile
 - [ ] 7.7 Diplomacy screen and final check
 
@@ -252,7 +252,9 @@ Decisions that are different from the spec, or that the spec does not contain. T
 
 78. **NPC kings do two of the five rules (plan 7, Task 4).** `KingAi.decide` does the tax rule and the flag rule. The king pays 160 coins from the capital only when the flag is planted. The targets, the public service, the free resource land, and the staggered daily ticks are not done. The flag also does not pay food, metal or wood from the king's stock, and the metal shortfall fee (10 coins for each unit) is not charged. The worldgen check `kingdomSurvivesAYear` is not written yet.
 
-79. **Plan 6 status.** The sim core of Tasks 2 to 8 is in place with unit tests. Templates, game tests, road search, screens and the approval wiring are not done; see `docs/to-be-done.md`. The full game suite was run twice on this commit (267 tests). Each run failed 1 or 2 different tests, and the baseline commit `917d60c` also failed one test in its run. The failures are recorded in `docs/issues.md`; none is a new plan 6 test.
+79. **Annexation is the sim core only (plan 7, Task 5).** `Annexation.annex` checks the six refusals. `WRONG_PLACE` means the target has no settlements, because the lectern check is not done. It moves the settlements and their flags, pays the settlements, adds the held cell, and sends the `annexation` events. It does not move claims or links, does not change `Territory`, and has no button or game test. A relation of -30 or lower is war (`Relations.WAR_AT`), which is a choice this plan did not state.
+
+80. **Plan 6 status.** The sim core of Tasks 2 to 8 is in place with unit tests. Templates, game tests, road search, screens and the approval wiring are not done; see `docs/to-be-done.md`. The full game suite was run twice on this commit (267 tests). Each run failed 1 or 2 different tests, and the baseline commit `917d60c` also failed one test in its run. The failures are recorded in `docs/issues.md`; none is a new plan 6 test.
 
 ## Found during the work
 

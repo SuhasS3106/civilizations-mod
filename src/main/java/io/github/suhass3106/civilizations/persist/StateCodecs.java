@@ -385,7 +385,7 @@ public final class StateCodecs {
 	}));
 
 	private record Diplomacy(Personality personality, Map<Integer, Integer> relations,
-		Map<Integer, Map<String, Integer>> events, long lastFlagDay) {
+		Map<Integer, Map<String, Integer>> events, long lastFlagDay, int annexations, Set<String> heldCells) {
 	}
 
 	private static final MapCodec<Diplomacy> DIPLOMACY = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -394,7 +394,9 @@ public final class StateCodecs {
 		entries(Codec.INT, Codec.INT).optionalFieldOf("relations", Map.of()).forGetter(d -> d.relations),
 		entries(Codec.INT, Codec.unboundedMap(Codec.STRING, Codec.INT)).optionalFieldOf("relation_events", Map.of())
 			.forGetter(d -> d.events),
-		Codec.LONG.optionalFieldOf("last_flag_day", Long.MIN_VALUE / 2).forGetter(d -> d.lastFlagDay)
+		Codec.LONG.optionalFieldOf("last_flag_day", Long.MIN_VALUE / 2).forGetter(d -> d.lastFlagDay),
+		Codec.INT.optionalFieldOf("annexations", 0).forGetter(d -> d.annexations),
+		setOf(Codec.STRING, Comparator.naturalOrder()).optionalFieldOf("held_cells", Set.of()).forGetter(d -> d.heldCells)
 	).apply(i, Diplomacy::new));
 
 	public static final Codec<Kingdom> KINGDOM = Codec.mapPair(KINGDOM_CORE, DIPLOMACY).codec().xmap(
@@ -405,9 +407,12 @@ public final class StateCodecs {
 			k.relations.putAll(d.relations());
 			d.events().forEach((id, events) -> k.relationEvents.put(id, new HashMap<>(events)));
 			k.lastFlagDay = d.lastFlagDay();
+			k.annexations = d.annexations();
+			k.heldCells.addAll(d.heldCells());
 			return k;
 		},
-		k -> new Pair<>(k, new Diplomacy(k.personality, k.relations, k.relationEvents, k.lastFlagDay)));
+		k -> new Pair<>(k, new Diplomacy(k.personality, k.relations, k.relationEvents, k.lastFlagDay,
+			k.annexations, k.heldCells)));
 
 	private static final Codec<Link.Shipment> SHIPMENT =RecordCodecBuilder.create(i -> i.group(
 		Codec.STRING.fieldOf("good").forGetter(Link.Shipment::good),
