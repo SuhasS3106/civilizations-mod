@@ -10,7 +10,11 @@ import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.debug.DebugActions;
+import io.github.suhass3106.civilizations.economy.CivItems;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.RelationState;
+import io.github.suhass3106.civilizations.sim.kingdom.Relations;
+import io.github.suhass3106.civilizations.sim.kingdom.Revolt;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import io.github.suhass3106.civilizations.village.CrowningFlow;
@@ -28,6 +32,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 
 public final class KingdomCommands {
 	private KingdomCommands() {
@@ -38,7 +43,27 @@ public final class KingdomCommands {
 			.then(Commands.literal("list").executes(KingdomCommands::list))
 			.then(Commands.literal("info")
 				.then(Commands.argument("id", IntegerArgumentType.integer(1)).executes(KingdomCommands::info)))
-			.then(Commands.literal("crown").executes(KingdomCommands::crown));
+			.then(Commands.literal("crown").executes(KingdomCommands::crown))
+			.then(Commands.literal("revolt")
+				.then(Commands.argument("id", IntegerArgumentType.integer(1)).executes(KingdomCommands::revolt)));
+	}
+
+	public static LiteralArgumentBuilder<CommandSourceStack> relation() {
+		return Commands.literal("relation")
+			.then(Commands.literal("get")
+				.then(Commands.argument("from", IntegerArgumentType.integer(1))
+					.then(Commands.argument("to", IntegerArgumentType.integer(1))
+						.executes(KingdomCommands::getRelation))))
+			.then(Commands.literal("set")
+				.then(Commands.argument("from", IntegerArgumentType.integer(1))
+					.then(Commands.argument("to", IntegerArgumentType.integer(1))
+						.then(Commands.argument("value", IntegerArgumentType.integer(-Relations.LIMIT, Relations.LIMIT))
+							.executes(KingdomCommands::setRelation)))));
+	}
+
+	public static LiteralArgumentBuilder<CommandSourceStack> flag() {
+		return Commands.literal("flag")
+			.then(Commands.literal("give").executes(KingdomCommands::giveFlag));
 	}
 
 	public static LiteralArgumentBuilder<CommandSourceStack> district() {
@@ -57,6 +82,69 @@ public final class KingdomCommands {
 					.then(Commands.argument("player", EntityArgument.player())
 						.then(Commands.argument("value", IntegerArgumentType.integer())
 							.executes(KingdomCommands::setReputation)))));
+	}
+
+	private static int revolt(CommandContext<CommandSourceStack> context) {
+		CommandSourceStack source = context.getSource();
+		CivServer civ = CivServer.get(source.getServer());
+		int id = IntegerArgumentType.getInteger(context, "id");
+		Optional<Kingdom> found = Kingdoms.byId(civ.state(), id);
+		if (found.isEmpty()) {
+			source.sendFailure(Component.translatable("civilizations.message.no_such_kingdom"));
+			return 0;
+		}
+		Kingdom kingdom = found.get();
+		if (!kingdom.playerRuled()) {
+			source.sendFailure(Component.translatable("civilizations.command.not_player_kingdom"));
+			return 0;
+		}
+		Revolt.overthrow(civ.state(), kingdom);
+		civ.markDirty();
+		source.sendSuccess(() -> Component.translatable("civilizations.command.revolted", kingdom.name), false);
+		return 1;
+	}
+
+	private static int getRelation(CommandContext<CommandSourceStack> context) {
+		CommandSourceStack source = context.getSource();
+		CivServer civ = CivServer.get(source.getServer());
+		Optional<Kingdom> from = Kingdoms.byId(civ.state(), IntegerArgumentType.getInteger(context, "from"));
+		Optional<Kingdom> to = Kingdoms.byId(civ.state(), IntegerArgumentType.getInteger(context, "to"));
+		if (from.isEmpty() || to.isEmpty()) {
+			source.sendFailure(Component.translatable("civilizations.message.no_such_kingdom"));
+			return 0;
+		}
+		int value = from.get().relations.getOrDefault(to.get().id, 0);
+		RelationState relation = Relations.state(from.get(), to.get());
+		source.sendSuccess(() -> Component.translatable("civilizations.command.relation",
+			from.get().name, to.get().name, value, relation.name().toLowerCase(Locale.ROOT)), false);
+		return value;
+	}
+
+	private static int setRelation(CommandContext<CommandSourceStack> context) {
+		CommandSourceStack source = context.getSource();
+		CivServer civ = CivServer.get(source.getServer());
+		Optional<Kingdom> from = Kingdoms.byId(civ.state(), IntegerArgumentType.getInteger(context, "from"));
+		Optional<Kingdom> to = Kingdoms.byId(civ.state(), IntegerArgumentType.getInteger(context, "to"));
+		if (from.isEmpty() || to.isEmpty()) {
+			source.sendFailure(Component.translatable("civilizations.message.no_such_kingdom"));
+			return 0;
+		}
+		int value = IntegerArgumentType.getInteger(context, "value");
+		from.get().relations.put(to.get().id, value);
+		to.get().relations.put(from.get().id, value);
+		civ.markDirty();
+		RelationState relation = Relations.state(from.get(), to.get());
+		source.sendSuccess(() -> Component.translatable("civilizations.command.relation",
+			from.get().name, to.get().name, value, relation.name().toLowerCase(Locale.ROOT)), false);
+		return 1;
+	}
+
+	private static int giveFlag(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		CommandSourceStack source = context.getSource();
+		ServerPlayer player = source.getPlayerOrException();
+		player.getInventory().add(new ItemStack(CivItems.FLAG));
+		source.sendSuccess(() -> Component.translatable("civilizations.command.flag_given"), false);
+		return 1;
 	}
 
 	private static int list(CommandContext<CommandSourceStack> context) {

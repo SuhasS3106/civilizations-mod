@@ -129,3 +129,17 @@ Blocked by the author: see section 4.1. Do not start tasks that depend on those 
 - No code comments. Use names and tests. See `CLAUDE.md`.
 - Each task has its own test. Run `./gradlew.bat build` before a commit.
 - Document style: ASD-STE100, to about 80 percent.
+
+## Flags and politics (plan 7)
+
+The sim core is in place. Each part has unit tests.
+
+- Settlement flag: crafted from a grid. The king amount is 16 of each slot and the kingless amount is 64. Shift-click does not pay each flag yet (`docs/issues.md`).
+- Flag planting: 400 blocks from every settlement and flag. A king sends 5 adults. A kingless player gets a new kingdom and 5 settlers.
+- Relations: each pair of kingdoms has a value from -100 to 100. Personality, trade and alliance rules apply. Borders do not change the relation yet.
+- NPC kings: the tax rule and the flag rule. Staffing, public services and outposts are not done.
+- Annexation: the price, the refusals, the join and the relation events. The offer button is not built.
+- Revolt: five days of unrest below 15 approval removes the crown. The ruler becomes an exile.
+- Commands: `/civ relation get|set`, `/civ kingdom revolt <id>` and `/civ flag give`.
+
+Open work is in `docs/to-be-done.md`. Manual checks are in `docs/to-be-tested.md`.

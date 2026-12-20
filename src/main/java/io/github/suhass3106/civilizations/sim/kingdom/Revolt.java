@@ -49,7 +49,7 @@ public final class Revolt {
 		return weight == 0 ? FULL_APPROVAL : weighted / weight;
 	}
 
-	private static PlayerRef overthrow(CivWorldState state, Kingdom kingdom) {
+	public static PlayerRef overthrow(CivWorldState state, Kingdom kingdom) {
 		PlayerRef former = kingdom.rulers.get(0);
 		for (PlayerRef ruler : kingdom.rulers) {
 			kingdom.exiles.add(ruler);

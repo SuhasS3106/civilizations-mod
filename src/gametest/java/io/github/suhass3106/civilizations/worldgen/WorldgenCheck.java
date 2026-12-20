@@ -29,6 +29,7 @@ public final class WorldgenCheck implements ModInitializer {
 			RoadChecks.register();
 			StartChecks.register();
 			TerritoryChecks.register();
+			KingdomChecks.register();
 			ServerTickEvents.END_SERVER_TICK.register(server -> {
 				if (!ran) {
 					ran = true;

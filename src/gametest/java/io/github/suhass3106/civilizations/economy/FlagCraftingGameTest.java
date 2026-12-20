@@ -24,17 +24,28 @@ import net.minecraft.world.item.Items;
 
 public final class FlagCraftingGameTest {
 	private static final int MENU_ID = 91;
+	private static final int KING_VILLAGE_ID = 900;
 	private static final List<Item> LAYOUT = List.of(
 		Items.IRON_INGOT, Items.BREAD, Items.IRON_INGOT,
 		Items.BREAD, Items.GOLD_INGOT, Items.BREAD,
 		Items.OAK_LOG, Items.OAK_LOG, Items.OAK_LOG);
 
+	private static CivWorldState state(GameTestHelper h) {
+		return CivServer.get(h.getLevel().getServer()).state();
+	}
+
+	private static void forgetKing(GameTestHelper h) {
+		CivWorldState state = state(h);
+		state.kingdoms.removeIf(k -> k.villageIds.contains(KING_VILLAGE_ID));
+		state.villages.removeIf(v -> v.id == KING_VILLAGE_ID);
+	}
+
 	private static ServerPlayer kingPlayer(GameTestHelper h) {
 		ServerPlayer player = h.makeMockServerPlayerInLevel();
-		CivWorldState state = CivServer.get(h.getLevel().getServer()).state();
-		Village village = new Village(900, "Flag king", new Pos(0, 64, 0), 900);
-		state.villages.add(village);
-		TestKingdoms.ruled(state, village, new PlayerRef(player.getUUID()));
+		forgetKing(h);
+		Village village = new Village(KING_VILLAGE_ID, "Flag king", new Pos(0, 64, 0), KING_VILLAGE_ID);
+		state(h).villages.add(village);
+		TestKingdoms.ruled(state(h), village, new PlayerRef(player.getUUID()));
 		return player;
 	}
 
@@ -67,6 +78,7 @@ public final class FlagCraftingGameTest {
 		h.assertValueEqual(isFlag(result(menu)), false, "fifteen is not enough for a king");
 		fillLayout(menu, 16);
 		h.assertValueEqual(isFlag(result(menu)), true, "sixteen makes a king's flag");
+		forgetKing(h);
 		h.succeed();
 	}
 
@@ -83,11 +95,11 @@ public final class FlagCraftingGameTest {
 	@GameTest(setupTicks = 0)
 	public void kingFlagIsBound(GameTestHelper h) {
 		ServerPlayer player = kingPlayer(h);
-		CivWorldState state = CivServer.get(h.getLevel().getServer()).state();
-		Kingdom kingdom = Kingdoms.ruledBy(state, new PlayerRef(player.getUUID())).orElseThrow();
+		Kingdom kingdom = Kingdoms.ruledBy(state(h), new PlayerRef(player.getUUID())).orElseThrow();
 		CraftingMenu menu = craftingMenu(h, player);
 		fillLayout(menu, 16);
 		h.assertValueEqual(result(menu).get(FlagItem.FLAG_KINGDOM), kingdom.id, "the flag is bound to the kingdom");
+		forgetKing(h);
 		h.succeed();
 	}
 
@@ -102,6 +114,7 @@ public final class FlagCraftingGameTest {
 		for (Slot slot : crafter.slots) {
 			h.assertValueEqual(isFlag(slot.getItem()), false, "a crafter never makes a flag");
 		}
+		forgetKing(h);
 		h.succeed();
 	}
 }

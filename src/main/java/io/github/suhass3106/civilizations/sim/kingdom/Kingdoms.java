@@ -30,7 +30,7 @@ public final class Kingdoms {
 		Kingdom kingdom = new Kingdom(state.kingdoms.stream().mapToInt(k -> k.id).max().orElse(0) + 1);
 		kingdom.name = name;
 		kingdom.colour = colour;
-		kingdom.personality = Personality.values()[kingdom.id % Personality.values().length];
+		kingdom.personality = Personality.values()[Math.floorMod(kingdom.id, Personality.values().length)];
 		state.kingdoms.add(kingdom);
 		return kingdom;
 	}

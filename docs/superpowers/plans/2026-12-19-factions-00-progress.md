@@ -262,6 +262,12 @@ Decisions that are different from the spec, or that the spec does not contain. T
 
 Write new facts here: names in Minecraft 26.2, test problems, measured times.
 
+- Plan 7 final gate is red. `runWorldgenCheck` exits 1 for seeds 1 to 10. The new check `kingdomSurvivesAYear` finds every starting town empty after 365 days. The likely cause is that NPC staffing (7.4 rule 2) is not built, so no food is produced. Not confirmed. The check was left as written, on purpose.
+- Seeds 2 and 8 also fail `generationTime` (increase above 25 percent). Not checked against the baseline.
+- `kingdomTickCost` on seed 1: mod p50 0.159 ms, mod p95 4.745 ms, total p95 11.383 ms. Not known which number the 10 ms gate uses.
+- Full `runGameTest`: 271 of 271 pass after the last fixes.
+- Task 7.7 is partial: commands and docs are done. The diplomacy screen, the flag preview, and the network fields are not done.
+
 - Generation time with pads: 14, 2 and 1 percent more for each chunk (seeds 1, 2 and 3). The limit is 25 percent. The largest cost is `getBaseHeight`, so do not call it more frequently than one time for each 16 blocks.
 - Generation time with settlements (one village and one capital, seed 1): 7 percent more.
 - Generation time with settlements and roads (seed 1): 2 percent more for each chunk. The roads of one cell take approximately 0.5 seconds more, one time.

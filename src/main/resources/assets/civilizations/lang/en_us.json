@@ -364,5 +364,15 @@
 	"civilizations.command.kingdom_info": "#%s %s: %s, colour %s, capital #%s, %s settlements, era %s",
 	"civilizations.command.district_here": "District %s (%s): %s",
 	"civilizations.command.district_wilderness": "Chunk %s, %s: wilderness",
-	"civilizations.command.reputation_player": "%s reputation for %s: %s (%s)"
+	"civilizations.command.reputation_player": "%s reputation for %s: %s (%s)",
+	"civilizations.command.relation": "Relation from %s to %s: %s (%s)",
+	"civilizations.command.not_player_kingdom": "That kingdom has no ruler",
+	"civilizations.command.revolted": "%s has lost its crown",
+	"civilizations.command.flag_given": "Given one settlement flag",
+	"civilizations.annex.refusal.no_kingdom": "You do not rule a kingdom",
+	"civilizations.annex.refusal.player_ruled": "That kingdom has a ruler already",
+	"civilizations.annex.refusal.war": "You are at war with that kingdom",
+	"civilizations.annex.refusal.low_reputation": "That kingdom does not trust you",
+	"civilizations.annex.refusal.too_poor": "Your capital cannot pay the price",
+	"civilizations.annex.refusal.wrong_place": "That kingdom has no settlement to join"
 }

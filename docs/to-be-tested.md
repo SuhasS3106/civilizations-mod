@@ -414,3 +414,16 @@ Use a new world with the default seed. Spec success criteria 1 to 5.
 
 - [ ] Plant a flag 399 blocks from a settlement. Expected: refused, and the flag stays in your hand.
 - [ ] Plant a flag 400 blocks away. Expected: a new settlement appears with 5 settlers.
+
+## Plan 7 Task 7: the eight success criteria (manual, in one new single-player world)
+
+Not run yet. The Minecraft side of several criteria is open in `docs/to-be-done.md`, so a failed step there is expected until that work is done.
+
+- [ ] 1. Start inside the territory of a faction and see its name. Expected: the name shows on the map or the HUD.
+- [ ] 2. Walk through a capital on flat ground, on connected streets, with citizens at work. Expected: the streets connect and the citizens work.
+- [ ] 3. Hurt a citizen. Expected: a warning, then hostility from the faction, then recovery after the hostility ends.
+- [ ] 4. Earn the crown and rule all settlements of the faction. Expected: every settlement of the faction is under your rule.
+- [ ] 5. Open the map. Expected: the borders of other kingdoms show.
+- [ ] 6. Claim resource land, collect ore, move it home, refine it into metal. Expected: the metal appears in the home settlement.
+- [ ] 7. Annex a second kingdom by reputation. Expected: the offer appears at its capital, the price is paid, and every settlement joins you. Known gap: the offer button is not built yet (see `docs/to-be-done.md`, Plan 7 Task 5).
+- [ ] 8. Plant a flag and start a new settlement. Expected: the flag preview shows, the settlers walk to the spot, and a new settlement starts there. Known gap: the preview and the settler walk are not built yet (see `docs/to-be-done.md`, Plan 7 Task 2).
