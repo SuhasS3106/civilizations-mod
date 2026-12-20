@@ -96,7 +96,7 @@ public final class Trains {
 		}
 		RailEdge main = network.edge(train.mainEdgeId).get();
 		RailEdge originNear = origins.get(origins.size() - 1);
-		double back = origins.stream().mapToDouble(RailEdge::length).sum() + main.length();
+		double originsLength = origins.stream().mapToDouble(RailEdge::length).sum();
 		train.route.subList(mainIndex + 1, train.route.size())
 			.forEach(part -> network.edgeHolder.remove(part.edgeId(), train.id));
 		boolean ownPlatform = RailRules.isFreeFor(network, originNear, train.id);
@@ -109,7 +109,11 @@ public final class Trains {
 		route.add(new DirectedEdge(main.id, !train.route.get(mainIndex).reversed()));
 		route.addAll(TrainDispatch.arrivalParts(network, platform));
 		train.route = route;
-		train.distance = Math.max(0, Math.min(back, back - (train.distance - train.length())));
+		double newChainLength = TrainDispatch.chain(network, route)
+			.map(RouteChain::length)
+			.orElse(main.length());
+		double reversed = main.length() - (train.distance - originsLength - train.length());
+		train.distance = Math.max(0, Math.min(newChainLength, reversed));
 		train.velocity = 0;
 		train.phase = TrainPhase.ACCELERATING;
 	}

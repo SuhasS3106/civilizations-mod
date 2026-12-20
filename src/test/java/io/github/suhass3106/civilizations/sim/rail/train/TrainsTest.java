@@ -104,6 +104,23 @@ class TrainsTest {
 	}
 
 	@Test
+	void turnBackNearOriginStaysWithinNewRoute() {
+		CivWorldState state = state(1, 1);
+		TrainState train = state.rail.train(buy(state)).orElseThrow();
+		long t = 0;
+		while (train.phase != TrainPhase.ACCELERATING) {
+			tick(state, t, t + 1);
+			t++;
+		}
+		int destination = train.route.get(train.route.size() - 1).edgeId();
+		state.rail.edges.removeIf(e -> e.id == destination);
+		tick(state, t, t + 1);
+		double chainLength = TrainDispatch.chain(state.rail, train.route).orElseThrow().length();
+		assertTrue(train.distance >= 0 && train.distance <= chainLength,
+			"distance=" + train.distance + " exceeded chainLength=" + chainLength);
+	}
+
+	@Test
 	void dockedTrainWaitsForTheNotch() {
 		CivWorldState state = state(1, 1);
 		TrainState train = state.rail.train(buy(state)).orElseThrow();
