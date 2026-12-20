@@ -30,6 +30,7 @@ public final class TerritoryService {
 		.maximumSize(MAX_CHUNKS)
 		.build();
 	private final Set<Long> pending = ConcurrentHashMap.newKeySet();
+	private final Set<Long> pendingBatches = ConcurrentHashMap.newKeySet();
 	private volatile WorldPlanView planView;
 	private volatile Territory territory;
 
@@ -86,7 +87,7 @@ public final class TerritoryService {
 			return;
 		}
 		long batchKey = new ChunkKey(minCx >> 5, minCz >> 5).packed();
-		if (!pending.add(batchKey)) {
+		if (!pendingBatches.add(batchKey)) {
 			return;
 		}
 		Territory active = ensureTerritory(civ, view.get());
@@ -106,11 +107,11 @@ public final class TerritoryService {
 				} catch (RuntimeException broken) {
 					LOGGER.error("Territory region prefetch failed at {}, {}", minCx, minCz, broken);
 				} finally {
-					pending.remove(batchKey);
+					pendingBatches.remove(batchKey);
 				}
 			});
 		} catch (RejectedExecutionException stopped) {
-			pending.remove(batchKey);
+			pendingBatches.remove(batchKey);
 		}
 	}
 
@@ -149,6 +150,7 @@ public final class TerritoryService {
 		this.territory = null;
 		this.chunkCache.invalidateAll();
 		this.pending.clear();
+		this.pendingBatches.clear();
 	}
 
 	private void schedule(CivServer civ, WorldPlanView view, long key, int chunkX, int chunkZ) {
