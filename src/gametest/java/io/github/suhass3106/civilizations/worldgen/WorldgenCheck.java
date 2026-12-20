@@ -10,11 +10,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 
 public final class WorldgenCheck implements ModInitializer {
 	private static final Map<String, Consumer<CheckContext>> CHECKS = new LinkedHashMap<>();
+	private static boolean ran;
 
 	public static void register(String name, Consumer<CheckContext> check) {
 		CHECKS.put(name, check);
@@ -27,7 +28,13 @@ public final class WorldgenCheck implements ModInitializer {
 			SettlementChecks.register();
 			RoadChecks.register();
 			StartChecks.register();
-			ServerLifecycleEvents.SERVER_STARTED.register(WorldgenCheck::run);
+			TerritoryChecks.register();
+			ServerTickEvents.END_SERVER_TICK.register(server -> {
+				if (!ran) {
+					ran = true;
+					run(server);
+				}
+			});
 		}
 	}
 

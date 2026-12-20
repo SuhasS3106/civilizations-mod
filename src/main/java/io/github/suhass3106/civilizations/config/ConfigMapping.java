@@ -69,7 +69,8 @@ public final class ConfigMapping {
 	}
 
 	public static KingdomSettings kingdomSettings(CivConfig c) {
-		return new KingdomSettings(c.activationDistance(), c.bodyLimit(), c.lostProfessionDays());
+		return new KingdomSettings(c.activationDistance(), c.bodyLimit(), c.lostProfessionDays(),
+			c.startResourceLands(), c.npcOwnsResourceLand());
 	}
 
 	public static ReputationAmounts reputationAmounts(CivConfig c) {

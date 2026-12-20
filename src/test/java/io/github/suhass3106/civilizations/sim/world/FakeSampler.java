@@ -7,12 +7,22 @@ final class FakeSampler implements WorldSampler {
 		Land at(int x, int z);
 	}
 
+	interface BiomeAt {
+		String at(int x, int z);
+	}
+
 	private LandAt land = (x, z) -> Land.FARMLAND;
+	private BiomeAt biome = (x, z) -> "minecraft:plains";
 	private IntBinaryOperator height = (x, z) -> 70;
 	private IntBinaryOperator rough = (x, z) -> height.applyAsInt(x, z);
 
 	FakeSampler land(LandAt value) {
 		land = value;
+		return this;
+	}
+
+	FakeSampler biome(BiomeAt value) {
+		biome = value;
 		return this;
 	}
 
@@ -38,7 +48,7 @@ final class FakeSampler implements WorldSampler {
 
 	@Override
 	public String biome(int x, int z) {
-		return "minecraft:plains";
+		return biome.at(x, z);
 	}
 
 	@Override

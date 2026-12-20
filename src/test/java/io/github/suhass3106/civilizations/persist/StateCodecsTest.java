@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.persist;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonElement;
@@ -108,6 +109,8 @@ class StateCodecsTest {
 		state.villages.add(village);
 		state.lastTick = 12345L;
 		state.rail = io.github.suhass3106.civilizations.sim.rail.RailNetworkTest.sample();
+		state.claimedLands.put("r:0:0:0", 1);
+		state.npcOwnsResourceLand = true;
 		return state;
 	}
 
@@ -158,6 +161,8 @@ class StateCodecsTest {
 		assertEquals(false, village.autoGrowth);
 		assertEquals(null, village.need);
 		assertEquals(null, village.growthJobId);
+		assertTrue(state.claimedLands.isEmpty());
+		assertFalse(state.npcOwnsResourceLand);
 	}
 
 	@Test

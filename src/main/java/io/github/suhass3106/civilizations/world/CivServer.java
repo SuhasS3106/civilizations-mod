@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.realm.MapTiles;
 import io.github.suhass3106.civilizations.realm.ViewSync;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
+import io.github.suhass3106.civilizations.sim.kingdom.NpcResourceLand;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.SimClock;
@@ -74,6 +75,7 @@ public final class CivServer {
 	private final ViewSync viewSync = new ViewSync();
 	private final MapTiles mapTiles = new MapTiles();
 	private final KingdomActivation kingdomActivation = new KingdomActivation();
+	private final TerritoryService territory = new TerritoryService();
 	private final ExecutorService planningPool = newPlanningPool();
 	private final AtomicBoolean planningStopped = new AtomicBoolean();
 	private volatile Executor planningExecutor = planningPool;
@@ -123,7 +125,14 @@ public final class CivServer {
 	}
 
 	private static void start(MinecraftServer server) {
-		CivSavedData data = CivSavedData.load(server.getDataStorage(), server.getWorldPath(LevelResource.DATA));
+		KingdomSettings kingdomSettings = ConfigMapping.kingdomSettings(CivilizationsMod.CONFIG);
+		boolean defaultNpcOwns = switch (kingdomSettings.npcOwnsResourceLand()) {
+			case ON -> true;
+			case OFF -> false;
+			case AUTO -> !server.isDedicatedServer();
+		};
+		CivSavedData data = CivSavedData.load(server.getDataStorage(), server.getWorldPath(LevelResource.DATA),
+			defaultNpcOwns);
 		INSTANCES.put(server, new CivServer(server, data, CivilizationsMod.CONFIG));
 	}
 
@@ -149,6 +158,10 @@ public final class CivServer {
 
 	KingdomActivation kingdomActivation() {
 		return kingdomActivation;
+	}
+
+	public TerritoryService territory() {
+		return territory;
 	}
 
 	public static Optional<CivServer> find(MinecraftServer server) {

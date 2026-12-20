@@ -330,14 +330,19 @@ public final class StateCodecs {
 		KINGDOM.listOf().optionalFieldOf("kingdoms", List.of()).forGetter(s -> s.kingdoms),
 		VILLAGE.listOf().optionalFieldOf("villages", List.of()).forGetter(s -> s.villages),
 		Codec.LONG.optionalFieldOf("lastTick", 0L).forGetter(s -> s.lastTick),
-		Codec.lazyInitialized(() -> RailCodecs.NETWORK).optionalFieldOf("rail").forGetter(s -> Optional.of(s.rail))
-	).apply(i, (schemaVersion, kingdoms, villages, lastTick, rail) -> {
+		Codec.lazyInitialized(() -> RailCodecs.NETWORK).optionalFieldOf("rail").forGetter(s -> Optional.of(s.rail)),
+		Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("claimed_lands", Map.of())
+			.forGetter(s -> s.claimedLands),
+		Codec.BOOL.optionalFieldOf("npc_owns_resource_land", false).forGetter(s -> s.npcOwnsResourceLand)
+	).apply(i, (schemaVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand) -> {
 		CivWorldState s = new CivWorldState();
 		s.schemaVersion = schemaVersion;
 		s.kingdoms.addAll(kingdoms);
 		s.villages.addAll(villages);
 		s.lastTick = lastTick;
 		s.rail = rail.orElseGet(RailNetwork::new);
+		s.claimedLands.putAll(claimedLands);
+		s.npcOwnsResourceLand = npcOwnsResourceLand;
 		return s;
 	}));
 

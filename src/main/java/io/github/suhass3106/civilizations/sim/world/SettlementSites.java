@@ -51,6 +51,9 @@ public final class SettlementSites {
 		List<SettlementSite> found = new ArrayList<>();
 		for (int cellX = Math.floorDiv(x - radius, CELL); cellX <= Math.floorDiv(x + radius, CELL); cellX++) {
 			for (int cellZ = Math.floorDiv(z - radius, CELL); cellZ <= Math.floorDiv(z + radius, CELL); cellZ++) {
+				if (cellDistance(cellX, cellZ, x, z) > radius) {
+					continue;
+				}
 				for (SettlementSite site : inCell(cellX, cellZ)) {
 					if (distance(site, x, z) <= radius) {
 						found.add(site);
@@ -65,19 +68,33 @@ public final class SettlementSites {
 		int centreX = Math.floorDiv(x, CELL);
 		int centreZ = Math.floorDiv(z, CELL);
 		SettlementSite best = null;
-		for (int ring = 0; ring <= maxCells && (best == null || distance(best, x, z) > (ring - 1) * CELL); ring++) {
+		double bestDist = Double.POSITIVE_INFINITY;
+		for (int ring = 0; ring <= maxCells && (best == null || bestDist > (ring - 1) * CELL); ring++) {
 			for (int cellX = centreX - ring; cellX <= centreX + ring; cellX++) {
 				int step = Math.abs(cellX - centreX) == ring ? 1 : Math.max(1, 2 * ring);
 				for (int cellZ = centreZ - ring; cellZ <= centreZ + ring; cellZ += step) {
+					if (best != null && cellDistance(cellX, cellZ, x, z) >= bestDist) {
+						continue;
+					}
 					for (SettlementSite site : inCell(cellX, cellZ)) {
-						if (wanted.test(site) && (best == null || distance(site, x, z) < distance(best, x, z))) {
+						double d = distance(site, x, z);
+						if (wanted.test(site) && d < bestDist) {
 							best = site;
+							bestDist = d;
 						}
 					}
 				}
 			}
 		}
 		return Optional.ofNullable(best);
+	}
+
+	private static double cellDistance(int cellX, int cellZ, int x, int z) {
+		int minX = cellX * CELL;
+		int minZ = cellZ * CELL;
+		int dx = x - Math.clamp(x, minX, minX + CELL - 1);
+		int dz = z - Math.clamp(z, minZ, minZ + CELL - 1);
+		return Math.hypot(dx, dz);
 	}
 
 	private static double distance(SettlementSite site, int x, int z) {

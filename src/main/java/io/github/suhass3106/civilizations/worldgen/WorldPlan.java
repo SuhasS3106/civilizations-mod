@@ -4,8 +4,13 @@ import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.util.concurrent.UncheckedExecutionException;
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.config.ConfigMapping;
 import io.github.suhass3106.civilizations.construction.Templates;
+import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
+import io.github.suhass3106.civilizations.sim.kingdom.NpcResourceLand;
+import io.github.suhass3106.civilizations.sim.world.FirstOwners;
 import io.github.suhass3106.civilizations.sim.world.GroundPad;
+import io.github.suhass3106.civilizations.sim.world.ResourceLands;
 import io.github.suhass3106.civilizations.sim.world.RoadPlan;
 import io.github.suhass3106.civilizations.sim.world.RoadPlan.RoadColumn;
 import io.github.suhass3106.civilizations.sim.world.RoadPlanner;
@@ -15,6 +20,7 @@ import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.sim.world.SettlementSites;
 import io.github.suhass3106.civilizations.sim.world.SiteKey;
 import io.github.suhass3106.civilizations.sim.world.TemplateShapes;
+import io.github.suhass3106.civilizations.sim.world.WorldPlanView;
 import io.github.suhass3106.civilizations.sim.world.WorldSampler;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -30,7 +36,7 @@ import net.minecraft.world.level.ChunkPos;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public final class WorldPlan implements GroundPlan {
+public final class WorldPlan implements GroundPlan, WorldPlanView {
 	public static final int SEARCH_CELLS = 6;
 
 	private static final int START_DISTANCE = 27;
@@ -51,9 +57,12 @@ public final class WorldPlan implements GroundPlan {
 	private record CellRoads(List<RoadPlan> plans, Map<ChunkPos, List<RoadColumn>> columns) {
 	}
 
+	private final long seed;
 	private final WorldSampler sampler;
 	private final TemplateShapes shapes;
 	private final SettlementSites sites;
+	private final ResourceLands lands;
+	private final FirstOwners firstOwners;
 	private final Cache<Near, List<SettlementSite>> near = CacheBuilder.newBuilder().maximumSize(MAX_CHUNKS).build();
 	private final Cache<SiteKey, SettlementPlan> settlements =
 		CacheBuilder.newBuilder().maximumSize(MAX_SETTLEMENTS).build();
@@ -61,9 +70,17 @@ public final class WorldPlan implements GroundPlan {
 	private final Cache<SiteKey, TakenGround> taken = CacheBuilder.newBuilder().maximumSize(MAX_SETTLEMENTS).build();
 
 	public WorldPlan(long seed, WorldSampler sampler, TemplateShapes shapes) {
+		this(seed, sampler, shapes, true, KingdomSettings.defaults());
+	}
+
+	public WorldPlan(long seed, WorldSampler sampler, TemplateShapes shapes, boolean npcOwnsResourceLand,
+			KingdomSettings settings) {
+		this.seed = seed;
 		this.sampler = sampler;
 		this.shapes = shapes;
 		this.sites = new SettlementSites(seed, sampler);
+		this.lands = new ResourceLands(seed, sampler, sites);
+		this.firstOwners = new FirstOwners(seed, sites, lands, npcOwnsResourceLand, settings);
 	}
 
 	public Optional<BlockPos> startNear(BlockPos natural) {
@@ -82,7 +99,10 @@ public final class WorldPlan implements GroundPlan {
 			LOGGER.error("This world gets no settlements: {}", e.getMessage());
 			return GroundPlan.NONE;
 		}
-		return new WorldPlan(level.getSeed(), sampler, shapes);
+		KingdomSettings settings = ConfigMapping.kingdomSettings(CivilizationsMod.CONFIG);
+		boolean npcOwns = settings.npcOwnsResourceLand() == NpcResourceLand.ON
+			|| (settings.npcOwnsResourceLand() == NpcResourceLand.AUTO && !level.getServer().isDedicatedServer());
+		return new WorldPlan(level.getSeed(), sampler, shapes, npcOwns, settings);
 	}
 
 	private static SettlementSite sample(boolean capital) {
@@ -107,12 +127,28 @@ public final class WorldPlan implements GroundPlan {
 			cached(taken, site.key(), () -> new TakenGround(settlement(site.key()), shapes)).near(x, z, radius));
 	}
 
+	@Override
 	public SettlementSites sites() {
 		return sites;
 	}
 
+	@Override
+	public ResourceLands lands() {
+		return lands;
+	}
+
+	@Override
+	public FirstOwners firstOwners() {
+		return firstOwners;
+	}
+
+	@Override
 	public WorldSampler sampler() {
 		return sampler;
+	}
+
+	public long seed() {
+		return seed;
 	}
 
 	public TemplateShapes shapes() {

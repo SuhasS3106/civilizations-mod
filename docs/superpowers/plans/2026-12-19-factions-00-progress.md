@@ -6,11 +6,9 @@ This file is the one shared place for the progress of all seven plans. Read it b
 
 ## Status
 
-**Now:** plan 1 is complete. The code of plans 2 and 3 is complete on the branch `factions-03-settlement-generation`. The author must make four structures: large field, wall, wall corner and gate (`docs/template-dimensions.md`). Without them, a real world gets no settlements. After that, the author must do the checks in `docs/to-be-tested.md`, section "Settlements in a new world".
+**Now:** plan 5 Task 1 (Districts and resource lands) is complete (`1 / 6`). `territoryIsFastEnough` passes (first lookup in new cell 467 ms, cached 0.00038 ms, mean width of 10 kingdoms 1,420 blocks).
 
-Plan 4 is complete (`5 / 5`, final review done). Its real-world checks also need the four structures; all automatic checks pass.
-
-**Next:** plan 5, Task 1 (Districts).
+**Next:** plan 5, Task 2 (Reputation for each kingdom).
 
 | # | Plan | Spec step | Gives | Needs | Tasks | Status |
 |---|---|---|---|---|---|---|
@@ -18,7 +16,7 @@ Plan 4 is complete (`5 / 5`, final review done). Its real-world checks also need
 | 2 | [Settlement layout](2026-12-19-factions-02-settlement-layout.md) | 1a | Sites and layouts from the seed, new templates | none | 3 / 3 | In review |
 | 3 | [Settlement generation](2026-12-19-factions-03-settlement-generation.md) | 1a | Capitals, villages and roads in the world | 1, 2 | 4 / 4 | In review |
 | 4 | [Living settlements](2026-12-19-factions-04-living-settlements.md) | 1a | Citizens from the start, traders, building staff | 3 | 5 / 5 | Done |
-| 5 | [Kingdoms and territory](2026-12-19-factions-05-kingdoms-territory.md) | 1b | Borders, reputation, guards, raids, crown, map | 4 | 0 / 6 | Not started |
+| 5 | [Kingdoms and territory](2026-12-19-factions-05-kingdoms-territory.md) | 1b | Borders, reputation, guards, raids, crown, map | 4 | 1 / 6 | In progress |
 | 6 | [Resources and logistics](2026-12-19-factions-06-resources-logistics.md) | 1c | Outposts, camps, links, refinery, services, station towns | 5 | 0 / 8 | Not started |
 | 7 | [Flags and politics](2026-12-19-factions-07-flags-politics.md) | 1d | Flags, NPC kings, relations, annexation, revolt | 5, 6 | 0 / 7 | Not started |
 
@@ -58,7 +56,7 @@ Set a box when the task is committed and its tests pass. Put the commit after th
 - [x] 4.5 Building staff (the commit that sets this box)
 
 **Plan 5: Kingdoms and territory**
-- [ ] 5.1 Districts
+- [x] 5.1 Districts (the commit that sets this box)
 - [ ] 5.2 Reputation for each kingdom
 - [ ] 5.3 Guards and hostile citizens
 - [ ] 5.4 Raids and the crown
@@ -251,3 +249,4 @@ Write new facts here: names in Minecraft 26.2, test problems, measured times.
 - Game tests can run in parallel. Give each run its own folder: `runGameTest "-PgameTestPart=-a" "-PgameTestFilter=civilizations-gametest:a*"`. The full suite in five parallel runs takes 75 seconds. Run `rail_construction*` and `rail_route*` in different parts.
 - `WorldgenCheck` runs `activeSettlementIsAlive` last, because it needs real server ticks. A mock player has no connection that ticks, so the test must call `getChunkSource().move(player)` after a teleport.
 - `runGameTest` did not start when the Xaero minimap was in `run/mods`. The task now ignores that folder.
+- Territory widths of 10 kingdoms on seed 1 (`maxCost = 260`): `[1160, 888, 1760, 1320, 1280, 1776, 1504, 1448, 1320, 1744]`, mean 1,420 blocks. First lookup in a new cell took 467 ms after fixing `GeneratorSampler.naturalY` to skip unused bilinear corners on grid points; cached lookup took 0.00038 ms.

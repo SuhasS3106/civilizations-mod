@@ -52,8 +52,18 @@ public final class GeneratorSampler implements WorldSampler {
 		int gridZ = Math.floorDiv(z, GRID);
 		double alongX = Math.floorMod(x, GRID) / (double) GRID;
 		double alongZ = Math.floorMod(z, GRID) / (double) GRID;
+		int y00 = gridHeight(gridX, gridZ);
+		if (alongX == 0 && alongZ == 0) {
+			return y00;
+		}
+		if (alongZ == 0) {
+			return (int) Math.round(Mth.lerp(alongX, y00, gridHeight(gridX + 1, gridZ)));
+		}
+		if (alongX == 0) {
+			return (int) Math.round(Mth.lerp(alongZ, y00, gridHeight(gridX, gridZ + 1)));
+		}
 		return (int) Math.round(Mth.lerp2(alongX, alongZ,
-			gridHeight(gridX, gridZ), gridHeight(gridX + 1, gridZ),
+			y00, gridHeight(gridX + 1, gridZ),
 			gridHeight(gridX, gridZ + 1), gridHeight(gridX + 1, gridZ + 1)));
 	}
 

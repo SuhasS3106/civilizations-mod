@@ -1,0 +1,129 @@
+package io.github.suhass3106.civilizations.sim.kingdom;
+
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
+import io.github.suhass3106.civilizations.sim.world.DistrictKey;
+import io.github.suhass3106.civilizations.sim.world.Reach;
+import io.github.suhass3106.civilizations.sim.world.Reach.ReachSite;
+import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
+import io.github.suhass3106.civilizations.sim.world.SettlementSite;
+import io.github.suhass3106.civilizations.sim.world.SiteKey;
+import io.github.suhass3106.civilizations.sim.world.WorldPlanView;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+
+public final class Territory {
+	private static final int MAX_CACHED_SITES = 512;
+
+	public record District(String key, Resource resource) {
+	}
+
+	public record Holder(String siteCell, Integer kingdomId, String name, int colour) {
+	}
+
+	private final WorldPlanView plan;
+	private final CivWorldState state;
+	private final int maxCost;
+	private final int siteSearchRadius;
+	private final Map<String, Map<Long, Integer>> reachCache = Collections.synchronizedMap(
+		new LinkedHashMap<>(64, 0.75f, true) {
+			@Override
+			protected boolean removeEldestEntry(Map.Entry<String, Map<Long, Integer>> eldest) {
+				return size() > MAX_CACHED_SITES;
+			}
+		});
+
+	public Territory(WorldPlanView plan, CivWorldState state) {
+		this(plan, state, Reach.DEFAULT_MAX_COST);
+	}
+
+	public Territory(WorldPlanView plan, CivWorldState state, int maxCost) {
+		this.plan = plan;
+		this.state = state;
+		this.maxCost = maxCost;
+		this.siteSearchRadius = (maxCost / Reach.STEP_COST + 2) * 16;
+	}
+
+	public Optional<District> at(int chunkX, int chunkZ) {
+		Optional<District> resource = plan.lands().at(chunkX, chunkZ)
+			.map(land -> new District(land.key(), land.resource()));
+		if (resource.isPresent()) {
+			return resource;
+		}
+		int blockX = (chunkX << 4) + 8;
+		int blockZ = (chunkZ << 4) + 8;
+		Map<String, Map<Long, Integer>> reaches = new HashMap<>();
+		for (SettlementSite site : plan.sites().near(blockX, blockZ, siteSearchRadius)) {
+			reaches.put(site.key().text(), reachOf(site));
+		}
+		return Reach.owner(new ChunkKey(chunkX, chunkZ).packed(), reaches)
+			.map(key -> new District(key, null));
+	}
+
+	public Optional<Holder> holder(String districtKey) {
+		if (DistrictKey.isResource(districtKey)) {
+			Integer claimedKingdomId = state.claimedLands.get(districtKey);
+			if (claimedKingdomId != null) {
+				return Kingdoms.byId(state, claimedKingdomId).map(Territory::activeHolder);
+			}
+			return plan.firstOwners().siteCell(districtKey).map(this::cellHolder);
+		}
+		for (Village village : state.villages) {
+			if (districtKey.equals(village.siteKey)) {
+				Optional<Kingdom> kingdom = Kingdoms.of(state, village.id);
+				if (kingdom.isPresent()) {
+					return Optional.of(activeHolder(kingdom.get()));
+				}
+			}
+		}
+		SiteKey key = SiteKey.parse(districtKey);
+		return Optional.of(cellHolder(key.cellX() + ":" + key.cellZ()));
+	}
+
+	public Optional<Holder> holderAt(int chunkX, int chunkZ) {
+		return at(chunkX, chunkZ).flatMap(district -> holder(district.key()));
+	}
+
+	private Holder cellHolder(String siteCell) {
+		String[] parts = siteCell.split(":");
+		int cellX = Integer.parseInt(parts[0]);
+		int cellZ = Integer.parseInt(parts[1]);
+		Optional<Kingdom> active = Founding.founded(state, new SiteKey(cellX, cellZ, 0));
+		if (active.isPresent()) {
+			return activeHolder(active.get());
+		}
+		int colour = KingdomNames.colour(cellX, cellZ);
+		String name = plan.sites().inCell(cellX, cellZ).stream()
+			.filter(SettlementSite::capital)
+			.findFirst()
+			.map(capital -> KingdomNames.kingdom(state, capital.seed()))
+			.orElse("");
+		return new Holder(siteCell, null, name, colour);
+	}
+
+	private static Holder activeHolder(Kingdom kingdom) {
+		return new Holder(kingdom.siteCell, kingdom.id, kingdom.name, kingdom.colour);
+	}
+
+	private Map<Long, Integer> reachOf(SettlementSite site) {
+		String key = site.key().text();
+		Map<Long, Integer> cached = reachCache.get(key);
+		if (cached != null) {
+			return cached;
+		}
+		Map<Long, Integer> computed = Reach.from(new ReachSite(key, site.x(), site.z()), plan.sampler(), maxCost);
+		synchronized (reachCache) {
+			Map<Long, Integer> raced = reachCache.get(key);
+			if (raced != null) {
+				return raced;
+			}
+			reachCache.put(key, computed);
+			return computed;
+		}
+	}
+}

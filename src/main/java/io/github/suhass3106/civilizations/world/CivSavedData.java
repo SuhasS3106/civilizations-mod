@@ -64,6 +64,10 @@ public final class CivSavedData extends SavedData {
 	}
 
 	public static CivSavedData load(SavedDataStorage storage, Path dataFolder) {
+		return load(storage, dataFolder, false);
+	}
+
+	public static CivSavedData load(SavedDataStorage storage, Path dataFolder, boolean defaultNpcOwns) {
 		CivSavedData existing = storage.get(TYPE);
 		if (existing != null) {
 			return existing;
@@ -74,7 +78,10 @@ public final class CivSavedData extends SavedData {
 			LOGGER.error("Cannot read the saved civilizations state in {}. The file stays unchanged. {}", file, problem);
 			throw new IllegalStateException(problem + " The file " + file + " stays unchanged.");
 		}
-		return storage.computeIfAbsent(TYPE);
+		CivSavedData created = storage.computeIfAbsent(TYPE);
+		created.state().npcOwnsResourceLand = defaultNpcOwns;
+		created.setDirty();
+		return created;
 	}
 
 	public static String problem(Path file) {
