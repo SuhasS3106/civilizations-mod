@@ -99,4 +99,35 @@ class KingdomsTest {
 		assertTrue(Kingdoms.playerRules(state, v));
 		assertSame(kingdom, Kingdoms.ruledBy(state, player).orElseThrow());
 	}
+
+	@Test
+	void kingdomCopyPreservesAllFields() {
+		Kingdom original = new Kingdom(7);
+		original.rulers.add(player);
+		original.villageIds.add(11);
+		original.name = "Sol";
+		original.colour = 0x123456;
+		original.npcKingId = 4;
+		original.capitalId = 11;
+		original.crownedDay = 15L;
+		original.siteCell = "1:2";
+		original.reputation.put(player, 25);
+		original.lastContact.put(player, 9L);
+		original.heroes.add(player);
+		original.exiles.add(player);
+		original.personality = Personality.AGGRESSIVE;
+		original.lastFlagDay = 12L;
+		original.annexations = 3;
+		original.heldCells.add("3:4");
+		original.unrestDays = 5;
+		original.pendingNotices.add("notice");
+		original.relations.put(2, 40);
+
+		Kingdom copy = original.copy();
+		assertEquals(original, copy);
+		copy.heldCells.add("9:9");
+		copy.pendingNotices.add("other");
+		assertFalse(original.heldCells.contains("9:9"));
+		assertEquals(1, original.pendingNotices.size());
+	}
 }

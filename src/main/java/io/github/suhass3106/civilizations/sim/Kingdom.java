@@ -62,6 +62,11 @@ public final class Kingdom {
 		k.heroes.addAll(heroes);
 		k.exiles.addAll(exiles);
 		k.personality = personality;
+		k.lastFlagDay = lastFlagDay;
+		k.annexations = annexations;
+		k.heldCells.addAll(heldCells);
+		k.unrestDays = unrestDays;
+		k.pendingNotices.addAll(pendingNotices);
 		k.relations.putAll(relations);
 		relationEvents.forEach((id, events) -> k.relationEvents.put(id, new HashMap<>(events)));
 		return k;
