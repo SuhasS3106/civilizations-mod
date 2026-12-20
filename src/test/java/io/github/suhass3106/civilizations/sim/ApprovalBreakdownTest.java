@@ -19,7 +19,7 @@ class ApprovalBreakdownTest {
 		assertTrue(breakdown.factors().get(0).positive());
 		assertEquals("tax", breakdown.factors().get(1).key());
 		assertFalse(breakdown.factors().get(1).positive());
-		assertEquals(25, breakdown.factors().get(1).max());
+		assertEquals(20, breakdown.factors().get(1).max());
 	}
 
 	@Test

@@ -26,6 +26,7 @@ public final class ConfigMapping {
 				c.approvalWeights.beds(),
 				c.approvalWeights.employment(),
 				c.approvalWeights.tax(),
+				c.approvalWeights.services(),
 				c.approvalWeights.events()
 			),
 			c.eventDecayDays(),
@@ -52,7 +53,8 @@ public final class ConfigMapping {
 			c.growthStorageFraction(),
 			c.growthFoodBufferDays(),
 			c.growthReserve(),
-			c.growthSiteTries()
+			c.growthSiteTries(),
+			c.refineryWoodReserve()
 		);
 	}
 

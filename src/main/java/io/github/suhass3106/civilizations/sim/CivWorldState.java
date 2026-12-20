@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim;
 
+import io.github.suhass3106.civilizations.sim.economy.Link;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -21,6 +22,7 @@ public final class CivWorldState {
 	public final Map<String, Integer> claimedLands = new TreeMap<>();
 	public boolean npcOwnsResourceLand;
 	public final Map<PlayerRef, Set<String>> explored = new HashMap<>();
+	public final List<Link> links = new ArrayList<>();
 
 	public CivWorldState copy() {
 		CivWorldState s = new CivWorldState();
@@ -32,6 +34,7 @@ public final class CivWorldState {
 		s.claimedLands.putAll(claimedLands);
 		s.npcOwnsResourceLand = npcOwnsResourceLand;
 		explored.forEach((p, keys) -> s.explored.put(p, new HashSet<>(keys)));
+		links.forEach(l -> s.links.add(l.copy()));
 		return s;
 	}
 
@@ -45,12 +48,13 @@ public final class CivWorldState {
 			&& rail.equals(s.rail)
 			&& claimedLands.equals(s.claimedLands)
 			&& npcOwnsResourceLand == s.npcOwnsResourceLand
-			&& explored.equals(s.explored);
+			&& explored.equals(s.explored)
+			&& links.equals(s.links);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(schemaVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand,
-			explored);
+			explored, links);
 	}
 }

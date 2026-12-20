@@ -81,6 +81,8 @@ public class CivConfigModel {
 	public long growthReserve = 50;
 	@RangeConstraint(min = 1, max = 1000000)
 	public int growthSiteTries = 2000;
+	@RangeConstraint(min = 0, max = 100000)
+	public long refineryWoodReserve = 64;
 
 	@RangeConstraint(min = 64, max = 100000)
 	public int maxRouteLength = 4096;
@@ -169,10 +171,11 @@ public class CivConfigModel {
 	public int swingTicks = 10;
 
 	public static class ApprovalWeights {
-		public double food = 25;
-		public double beds = 20;
-		public double employment = 20;
-		public double tax = 25;
+		public double food = 20;
+		public double beds = 15;
+		public double employment = 15;
+		public double tax = 20;
+		public double services = 20;
 		public double events = 10;
 	}
 

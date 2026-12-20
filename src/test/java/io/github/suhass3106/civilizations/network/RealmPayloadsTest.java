@@ -20,13 +20,18 @@ import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import io.github.suhass3106.civilizations.sim.economy.LinkKind;
+import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
+import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
+import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.RealmViews;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.netty.buffer.Unpooled;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.RegistryAccess;
@@ -94,6 +99,18 @@ class RealmPayloadsTest {
 		assertEquals(view.parts(), read);
 		assertArrayEquals(view.map().colours(), ((ViewPart.MapPart) read.get(6)).colours());
 		assertEquals(0, buf.readableBytes());
+	}
+
+	@Test
+	void resourcesRoundTrip() {
+		ViewPart.ResourcesPart resources = new ViewPart.ResourcesPart(
+			Map.of("civilizations:wood", 120L, "civilizations:ore", 8L), 66L,
+			List.of(new ViewPart.OutpostRow(4, "Outpost 4", Resource.ORE, Stage.HAMLET, 3, 4, 40L, 256L)),
+			List.of(new ViewPart.LinkRow(4, 1, LinkKind.ROAD, LinkState.BROKEN, 150)));
+		FriendlyByteBuf partBuf = new FriendlyByteBuf(Unpooled.buffer());
+		RealmPartCodec.writeAll(partBuf, List.of(resources));
+		assertEquals(List.of(resources), RealmPartCodec.readAll(partBuf));
+		assertEquals(0, partBuf.readableBytes());
 	}
 
 	@Test

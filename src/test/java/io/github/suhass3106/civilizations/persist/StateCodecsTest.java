@@ -21,6 +21,9 @@ import io.github.suhass3106.civilizations.sim.SimClock;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
+import io.github.suhass3106.civilizations.sim.economy.Link;
+import io.github.suhass3106.civilizations.sim.economy.LinkKind;
+import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
@@ -154,6 +157,15 @@ class StateCodecsTest {
 		assertEquals(Integer.valueOf(1), loaded.parentId);
 		assertEquals("forest:1:2", loaded.districtKey);
 		assertEquals(outpost, loaded);
+	}
+
+	@Test
+	void linkRoundTrips() {
+		Link link = new Link(2, 1, LinkKind.RAIL, LinkState.NO_ROUTE, 412);
+		link.path.add(new Pos(1, 64, 2));
+		link.shipments.add(new Link.Shipment("civilizations:wood", 16, 99L));
+		DynamicOps<Object> ops = (DynamicOps<Object>) (DynamicOps<?>) JsonOps.INSTANCE;
+		assertEquals(link, roundTrip(StateCodecs.LINK, ops, link));
 	}
 
 	@Test

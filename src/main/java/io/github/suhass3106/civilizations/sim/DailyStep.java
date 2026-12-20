@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim;
 
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.economy.RefineryStep;
 import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
 import java.util.Comparator;
 import java.util.List;
@@ -23,6 +24,7 @@ public final class DailyStep {
 		long production = account.foodProduced();
 		long consumption = account.foodEaten();
 		village.food = Math.max(0, village.food + production - consumption);
+		RefineryStep.run(village, config.refineryWoodReserve());
 
 		if (village.kind == VillageKind.OUTPOST) {
 			village.approval.set(funds.approval.value());

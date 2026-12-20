@@ -2,6 +2,34 @@
 
 Each item has steps, an expected result and the commit SHA.
 
+## Plan 6, outposts and camps (commit `feat(kingdom): outposts pay through their parent`)
+
+- [ ] Claim a resource land (once the claim order exists). Expected: the outpost appears in the kingdom list with 4 builders moved from the parent.
+- [ ] Build a lumber camp on forest land. Expected: the camp takes up to 4 idle people from the parent, and wood grows in the outpost stockpile at about 40 each day with 4 workers.
+- [ ] Build a mining camp on rocky land. Expected: ore grows at about 24 each day with 4 workers.
+- [ ] Put a lumber camp on rocky land. Expected: no wood is made.
+- [ ] Fill the outpost stockpile to its capacity. Expected: production stops and nothing is lost.
+
+## Plan 6, links (commit of the links and refinery core)
+
+- [ ] Put a road of about 100 blocks from a camp to its parent. Expected: goods arrive about 1,000 ticks after the day starts, and the link shows as working.
+- [ ] Break one block of the road. Expected: the link stops, and the screen says why (once the screen exists).
+- [ ] Fill the parent stockpile. Expected: goods stay at the camp.
+- [ ] Build a train station at each end and run a train. Expected: rail carries the goods, and the road carries nothing while the rail works.
+
+## Plan 6, refinery and energy
+
+- [ ] Put ore and wood into a refinery. Expected: metal grows. Wood stops at the reserve of 64.
+- [ ] Use a lava bucket on a refinery furnace (once the game side exists). Expected: energy rises by 66, and the empty bucket comes back.
+- [ ] Let a player from another kingdom use a lava bucket on the refinery. Expected: nothing happens.
+
+## Plan 6, public services and station towns
+
+- [ ] Grow a settlement to 20 citizens. Expected: the approval factor "services" drops until a storehouse is built.
+- [ ] Put a train station 399 blocks from the nearest settlement, then 400 blocks. Expected: the first stays an outpost, the second becomes a hamlet.
+- [ ] Grow a hamlet to 15 citizens. Expected: it becomes a town with a new name (Oakford, Jungleton or Ironridge) and keeps its land.
+- [ ] Leave a hamlet with no goods and no free jobs for 14 days. Expected: one citizen moves back to the parent.
+
 ## Construction executor and placement, Task 8, Step 2
 
 Commit: see `git log` for `test(construction): stabilise executor game tests`.

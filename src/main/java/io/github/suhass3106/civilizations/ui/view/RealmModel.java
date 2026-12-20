@@ -16,6 +16,7 @@ public final class RealmModel {
 	private ViewPart.LinesPart lines;
 	private ViewPart.TerritoryPart territory;
 	private ViewPart.KingdomsPart kingdoms;
+	private ViewPart.ResourcesPart resources;
 
 	public void apply(boolean full, List<ViewPart> parts) {
 		if (!full && !open) {
@@ -70,6 +71,7 @@ public final class RealmModel {
 			case ViewPart.LinesPart p -> lines = p;
 			case ViewPart.TerritoryPart p -> territory = p;
 			case ViewPart.KingdomsPart p -> kingdoms = p;
+			case ViewPart.ResourcesPart p -> resources = p;
 		}
 	}
 }

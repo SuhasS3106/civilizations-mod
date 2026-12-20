@@ -35,7 +35,7 @@ class ApprovalTest {
 	void factorsAreRecorded() {
 		Village v = new Village(1, "Empty", new Pos(0, 64, 0), 1L);
 		v.approval.target(v, config);
-		assertEquals(5, v.approval.factors().size());
+		assertEquals(6, v.approval.factors().size());
 	}
 
 	@Test

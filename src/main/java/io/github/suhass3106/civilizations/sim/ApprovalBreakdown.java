@@ -14,10 +14,11 @@ public record ApprovalBreakdown(List<Line> factors, List<EventLine> events) {
 	public static ApprovalBreakdown of(Approval approval, SimConfig config) {
 		SimConfig.ApprovalWeights w = config.approvalWeights();
 		Map<String, Double> weights = Map.of(
-			"food", w.food(), "beds", w.beds(), "employment", w.employment(), "tax", w.tax(), "events", w.events());
+			"food", w.food(), "beds", w.beds(), "employment", w.employment(), "tax", w.tax(),
+			"services", w.services(), "events", w.events());
 		Map<String, Double> stored = approval.factors();
 		List<Line> lines = new ArrayList<>();
-		for (String key : List.of("food", "beds", "employment", "tax", "events")) {
+		for (String key : List.of("food", "beds", "employment", "tax", "services", "events")) {
 			Double contribution = stored.get(key);
 			if (contribution != null) {
 				double max = weights.get(key);

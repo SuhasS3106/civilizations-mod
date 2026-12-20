@@ -36,9 +36,10 @@ public record SimConfig(
 	double growthStorageFraction,
 	int growthFoodBufferDays,
 	long growthReserve,
-	int growthSiteTries
+	int growthSiteTries,
+	long refineryWoodReserve
 ) {
-	public record ApprovalWeights(double food, double beds, double employment, double tax, double events) {
+	public record ApprovalWeights(double food, double beds, double employment, double tax, double services, double events) {
 	}
 
 	public static SimConfig defaults() {
@@ -53,7 +54,7 @@ public record SimConfig(
 			20,
 			0.25,
 			0.05,
-			new ApprovalWeights(25, 20, 20, 25, 10),
+			new ApprovalWeights(20, 15, 15, 20, 20, 10),
 			5,
 			0.25,
 			5,
@@ -78,7 +79,8 @@ public record SimConfig(
 			0.9,
 			3,
 			50,
-			2000
+			2000,
+			64
 		);
 	}
 }

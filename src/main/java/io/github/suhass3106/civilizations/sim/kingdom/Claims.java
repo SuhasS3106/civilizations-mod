@@ -160,7 +160,7 @@ public final class Claims {
 			.min(Comparator.comparingDouble(v -> v.centre.horizontalDistance(outpost.centre)));
 	}
 
-	private static void moveCitizen(Citizen citizen, Village from, Village to) {
+	static void moveCitizen(Citizen citizen, Village from, Village to) {
 		from.citizens.remove(citizen);
 		citizen.homeBuildingId = null;
 		citizen.workplaceId = null;

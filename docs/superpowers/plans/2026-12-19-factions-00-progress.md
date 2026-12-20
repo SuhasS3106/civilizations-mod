@@ -6,9 +6,9 @@ This file is the one shared place for the progress of all seven plans. Read it b
 
 ## Status
 
-**Now:** plan 6, Task 3 is done in the sim core: camp definitions, `CampStep` (recruit, run, land check, full-store stop) and `CampStepTest`. The camp templates, the camp game test and the work markers are open (see `docs/to-be-done.md`). Task 2 is partly done and its box is not set. Done: `VillageKind`, the outpost fields with their codec, `Claims` (start, finish, settle, payer, followParents), the funds overload of `ConstructionOrders.build` and `PlacementValidator.validate`, the outpost and bunkhouse definitions, `ClaimsTest` and a codec round trip. Also done: outposts pay through their parent, inherit its approval, have no arrivals and no growth need (`DailyStepTest`). Not done: the `OutpostGameTest` and the templates (the author builds them), the `BuildActions` and map wiring, the salvage of blocks on a cancel, and the refusal tests of `start` (they need a world plan fixture; `WorldPlanView` has four parts).
+**Now:** plan 6 has its sim core for Tasks 2 to 8, with unit tests (`./gradlew.bat build` passes, 940 tests). Done: outposts and claims, camps, links and their daily step, the refinery and energy, public services with the approval factor, station towns, and the network records for the resources screen. Not done: the templates and game tests (the author builds them), the road search and screens, the claim and camp orders, and the wiring listed in `docs/to-be-done.md`. Rulings 67 to 70 record the deviations.
 
-**Next:** plan 6, Task 4 (links), then Tasks 5 to 8. The author work is in `docs/to-be-done.md`.
+**Next:** plan 6 author work and the code leftovers listed in `docs/to-be-done.md`. Then the play test in `docs/to-be-tested.md`.
 
 | # | Plan | Spec step | Gives | Needs | Tasks | Status |
 |---|---|---|---|---|---|---|
@@ -17,7 +17,7 @@ This file is the one shared place for the progress of all seven plans. Read it b
 | 3 | [Settlement generation](2026-12-19-factions-03-settlement-generation.md) | 1a | Capitals, villages and roads in the world | 1, 2 | 4 / 4 | In review |
 | 4 | [Living settlements](2026-12-19-factions-04-living-settlements.md) | 1a | Citizens from the start, traders, building staff | 3 | 5 / 5 | Done |
 | 5 | [Kingdoms and territory](2026-12-19-factions-05-kingdoms-territory.md) | 1b | Borders, reputation, guards, raids, crown, map | 4 | 6 / 6 | Done |
-| 6 | [Resources and logistics](2026-12-19-factions-06-resources-logistics.md) | 1c | Outposts, camps, links, refinery, services, station towns | 5 | 1 / 8 | In progress |
+| 6 | [Resources and logistics](2026-12-19-factions-06-resources-logistics.md) | 1c | Outposts, camps, links, refinery, services, station towns | 5 | 8 / 8 core; templates, screens and road search open | In progress |
 | 7 | [Flags and politics](2026-12-19-factions-07-flags-politics.md) | 1d | Flags, NPC kings, relations, annexation, revolt | 5, 6 | 0 / 7 | Not started |
 
 Use these values for the status: `Not started`, `In progress`, `Blocked`, `In review`, `Done`.
@@ -234,6 +234,11 @@ Decisions that are different from the spec, or that the spec does not contain. T
 65. **Goods costs use the stockpile (plan 6, Task 1).** `Cost` has `good()`, `amount()` and `available(village)`. `Cost.payAll` checks all costs on a copy before it takes any. A log or a stem is credited as `civilizations:wood` (`Goods.fromItem`), so a salvaged log and a camp give the same good. `ViewPart.CostRow.have` changes with the treasury, so the build part is resent on each coin change.
 
 66. **Outpost costs and claims (plan 6, Task 2).** `Claims.start` does not charge. The first building order pays the outpost cost (`120` coins and `60` wood) from the parent through the `funds` argument. The bunkhouse pays the same way. `Claims.finish` takes no `SimConfig`, because no value needs one. `Claims.settle` runs each day in place of a hook in `Simulation.complete`, because `complete` has no world state. The claim is therefore written at most one day after the first building. A cancelled outpost does not salvage its blocks yet. The outpost build radius is `12`, a first value.
+
+67. **Links, refinery, services and station towns (plan 6, Tasks 4 to 8, sim core).** `LinkStep.run` takes `(state, fromTick, toTick)`; it takes no `KingdomSettings`, because no link rule reads one. Refinery wood reserve is a new config value, `refineryWoodReserve` (default `64`), in `CivConfigModel` and `SimConfig`. `Effects` gained `produces`, `producesPerDay` and `refinesPerDay`. `Village` gained `resource`, `energy`, `stage`, `goodsMovedThisWeek`, `idleDays` and `growthPoints`; `Village.name` is no longer final (a hamlet becomes a town and takes a new name). The save codec nests these in `VillageExtras` because a record codec allows 16 fields.
+68. **Approval weights change (plan 6, Task 6).** The weights are now food `20`, beds `15`, employment `15`, tax `20`, services `20`, events `10`. `ApprovalTest` now expects six factors, and `ApprovalBreakdownTest` expects the tax maximum `20`. `Approval.target` keeps its two-argument form, which expects no rail and treats the settlement as not player-ruled. `Simulation` does not yet pass the crown state (see `docs/to-be-done.md`).
+69. **Amounts still in code (plan 6).** These first values are in code, not in settings or definitions, as the plan asks: energy limit `6600` and lava `66` (`Energy`), hamlet distance `400`, town coins `100`, town citizens `15`, house points `8`, idle days `14` (`StationTowns`), service thresholds (`PublicServices`), rich wood at `150` percent (`CampStep`). The author decides where each one goes (see `docs/to-be-done.md`).
+70. **Plan 6 status.** The sim core of Tasks 2 to 8 is in place with unit tests. Templates, game tests, road search, screens and the approval wiring are not done; see `docs/to-be-done.md`. The game tests were not run for this work.
 
 ## Found during the work
 

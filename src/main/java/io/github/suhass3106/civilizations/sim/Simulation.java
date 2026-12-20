@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.economy.CampStep;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
+import io.github.suhass3106.civilizations.sim.kingdom.StationTowns;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.train.Trains;
 import io.github.suhass3106.civilizations.sim.rail.build.RailProgress;
@@ -86,6 +87,7 @@ public final class Simulation {
 					if (v.kind == VillageKind.OUTPOST) {
 						CampStep.daily(payer, v);
 					}
+					StationTowns.daily(state, v, tick / DAY_TICKS);
 					DailyStep.run(v, payer, config, new NameGenerator(v.seed), tick / DAY_TICKS);
 				}
 			}

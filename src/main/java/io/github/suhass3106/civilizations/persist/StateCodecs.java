@@ -1,6 +1,10 @@
 package io.github.suhass3106.civilizations.persist;
 
 import com.mojang.datafixers.util.Pair;
+import io.github.suhass3106.civilizations.sim.economy.Link;
+import io.github.suhass3106.civilizations.sim.kingdom.StationTowns;
+import io.github.suhass3106.civilizations.sim.economy.LinkKind;
+import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -227,10 +231,11 @@ public final class StateCodecs {
 	}
 
 	private record VillageExtras(VillageKind kind, Optional<Integer> parentId, Optional<String> districtKey,
-			Optional<ResourceLands.Resource> resource, long energy) {
+			Optional<ResourceLands.Resource> resource, long energy, StationTowns.Stage stage, int goodsMoved,
+			int idleDays, int growthPoints) {
 		static VillageExtras of(Village v) {
 			return new VillageExtras(v.kind, Optional.ofNullable(v.parentId), Optional.ofNullable(v.districtKey),
-				Optional.ofNullable(v.resource), v.energy);
+				Optional.ofNullable(v.resource), v.energy, v.stage, v.goodsMovedThisWeek, v.idleDays, v.growthPoints);
 		}
 	}
 
@@ -239,7 +244,11 @@ public final class StateCodecs {
 		Codec.INT.optionalFieldOf("parent_id").forGetter(VillageExtras::parentId),
 		Codec.STRING.optionalFieldOf("district_key").forGetter(VillageExtras::districtKey),
 		enumCodec(ResourceLands.Resource.class).optionalFieldOf("resource").forGetter(VillageExtras::resource),
-		Codec.LONG.optionalFieldOf("energy", 0L).forGetter(VillageExtras::energy)
+		Codec.LONG.optionalFieldOf("energy", 0L).forGetter(VillageExtras::energy),
+		enumCodec(StationTowns.Stage.class).optionalFieldOf("stage", StationTowns.Stage.OUTPOST).forGetter(VillageExtras::stage),
+		Codec.INT.optionalFieldOf("goods_moved", 0).forGetter(VillageExtras::goodsMoved),
+		Codec.INT.optionalFieldOf("idle_days", 0).forGetter(VillageExtras::idleDays),
+		Codec.INT.optionalFieldOf("growth_points", 0).forGetter(VillageExtras::growthPoints)
 	).apply(i, VillageExtras::new));
 
 	private static final MapCodec<VillageCore> VILLAGE_CORE = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -297,6 +306,10 @@ public final class StateCodecs {
 		v.districtKey = core.link().districtKey().orElse(null);
 		v.resource = core.link().resource().orElse(null);
 		v.energy = core.link().energy();
+		v.stage = core.link().stage();
+		v.goodsMovedThisWeek = core.link().goodsMoved();
+		v.idleDays = core.link().idleDays();
+		v.growthPoints = core.link().growthPoints();
 		v.guaranteedProfessions.addAll(core.guaranteedProfessions());
 		v.missingSince.putAll(core.missingSince());
 		v.golemDeathDays.addAll(core.golemDeathDays());
@@ -366,6 +379,27 @@ public final class StateCodecs {
 		return k;
 	}));
 
+	private static final Codec<Link.Shipment> SHIPMENT = RecordCodecBuilder.create(i -> i.group(
+		Codec.STRING.fieldOf("good").forGetter(Link.Shipment::good),
+		Codec.LONG.fieldOf("amount").forGetter(Link.Shipment::amount),
+		Codec.LONG.fieldOf("arrives_at").forGetter(Link.Shipment::arrivesAtTick)
+	).apply(i, Link.Shipment::new));
+
+	public static final Codec<Link> LINK = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("from").forGetter(l -> l.fromVillageId),
+		Codec.INT.fieldOf("to").forGetter(l -> l.toVillageId),
+		enumCodec(LinkKind.class).fieldOf("kind").forGetter(l -> l.kind),
+		enumCodec(LinkState.class).fieldOf("state").forGetter(l -> l.state),
+		Codec.INT.fieldOf("length").forGetter(l -> l.length),
+		POS.listOf().optionalFieldOf("path", List.of()).forGetter(l -> l.path),
+		SHIPMENT.listOf().optionalFieldOf("shipments", List.of()).forGetter(l -> l.shipments)
+	).apply(i, (from, to, kind, state, length, path, shipments) -> {
+		Link link = new Link(from, to, kind, state, length);
+		link.path.addAll(path);
+		link.shipments.addAll(shipments);
+		return link;
+	}));
+
 	private static final Codec<CivWorldState> STATE_RECORD = RecordCodecBuilder.create(i -> i.group(
 		Codec.INT.fieldOf("schemaVersion").forGetter(s -> s.schemaVersion),
 		KINGDOM.listOf().optionalFieldOf("kingdoms", List.of()).forGetter(s -> s.kingdoms),
@@ -376,8 +410,9 @@ public final class StateCodecs {
 			.forGetter(s -> s.claimedLands),
 		Codec.BOOL.optionalFieldOf("npc_owns_resource_land", false).forGetter(s -> s.npcOwnsResourceLand),
 		entries(PLAYER, setOf(Codec.STRING, Comparator.naturalOrder())).optionalFieldOf("explored", Map.of())
-			.forGetter(s -> s.explored)
-	).apply(i, (schemaVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand, explored) -> {
+			.forGetter(s -> s.explored),
+		LINK.listOf().optionalFieldOf("links", List.of()).forGetter(s -> s.links)
+	).apply(i, (schemaVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand, explored, links) -> {
 		CivWorldState s = new CivWorldState();
 		s.schemaVersion = schemaVersion;
 		s.kingdoms.addAll(kingdoms);
@@ -387,6 +422,7 @@ public final class StateCodecs {
 		s.claimedLands.putAll(claimedLands);
 		s.npcOwnsResourceLand = npcOwnsResourceLand;
 		s.explored.putAll(explored);
+		s.links.addAll(links);
 		return s;
 	}));
 

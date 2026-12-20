@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.Stockpile;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.kingdom.StationTowns;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -22,7 +23,7 @@ public final class Village {
 	public static final int LEDGER_DAYS = 7;
 
 	public final int id;
-	public final String name;
+	public String name;
 	public Pos centre;
 	public int buildRadius;
 	public Approval approval = new Approval();
@@ -35,6 +36,10 @@ public final class Village {
 	public String districtKey;
 	public ResourceLands.Resource resource;
 	public long energy;
+	public StationTowns.Stage stage = StationTowns.Stage.OUTPOST;
+	public int goodsMovedThisWeek;
+	public int idleDays;
+	public int growthPoints;
 	public final List<Citizen> citizens = new ArrayList<>();
 	public final EnumMap<Job, Integer> jobTargets = new EnumMap<>(Job.class);
 	public final List<Building> buildings = new ArrayList<>();
@@ -106,6 +111,10 @@ public final class Village {
 		v.districtKey = districtKey;
 		v.resource = resource;
 		v.energy = energy;
+		v.stage = stage;
+		v.goodsMovedThisWeek = goodsMovedThisWeek;
+		v.idleDays = idleDays;
+		v.growthPoints = growthPoints;
 		v.guaranteedProfessions.addAll(guaranteedProfessions);
 		v.missingSince.putAll(missingSince);
 		v.golemDeathDays.addAll(golemDeathDays);
@@ -144,6 +153,10 @@ public final class Village {
 			&& Objects.equals(districtKey, v.districtKey)
 			&& resource == v.resource
 			&& energy == v.energy
+			&& stage == v.stage
+			&& goodsMovedThisWeek == v.goodsMovedThisWeek
+			&& idleDays == v.idleDays
+			&& growthPoints == v.growthPoints
 			&& guaranteedProfessions.equals(v.guaranteedProfessions)
 			&& missingSince.equals(v.missingSince)
 			&& golemDeathDays.equals(v.golemDeathDays);

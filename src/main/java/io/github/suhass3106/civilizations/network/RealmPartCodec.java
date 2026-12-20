@@ -8,7 +8,11 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.JobStage;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.economy.LinkKind;
+import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
+import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
+import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
@@ -36,6 +40,7 @@ public final class RealmPartCodec {
 	private static final int LINES = 7;
 	private static final int TERRITORY = 8;
 	private static final int KINGDOMS = 9;
+	private static final int RESOURCES = 10;
 
 	private RealmPartCodec() {
 	}
@@ -186,6 +191,13 @@ public final class RealmPartCodec {
 					b.writeVarLong(r.fine());
 				});
 			}
+			case ViewPart.ResourcesPart r -> {
+				buf.writeByte(RESOURCES);
+				writeGoods(buf, r.goods());
+				buf.writeVarLong(r.energy());
+				writeList(buf, r.outposts(), RealmPartCodec::writeOutpostRow);
+				writeList(buf, r.links(), RealmPartCodec::writeLinkRow);
+			}
 		}
 	}
 
@@ -225,8 +237,56 @@ public final class RealmPartCodec {
 			case KINGDOMS -> new ViewPart.KingdomsPart(readList(buf, b -> new ViewPart.KingdomRow(
 				b.readVarInt(), b.readUtf(), b.readInt(), readBanner(b), b.readVarInt(), b.readEnum(Standing.class),
 				b.readVarInt(), b.readVarLong())));
+			case RESOURCES -> new ViewPart.ResourcesPart(readGoods(buf), buf.readVarLong(),
+				readList(buf, RealmPartCodec::readOutpostRow), readList(buf, RealmPartCodec::readLinkRow));
 			default -> throw new IllegalArgumentException("Unknown realm part tag " + tag);
 		};
+	}
+
+	private static void writeGoods(FriendlyByteBuf buf, Map<String, Long> goods) {
+		buf.writeVarInt(goods.size());
+		goods.forEach((good, amount) -> {
+			buf.writeUtf(good);
+			buf.writeVarLong(amount);
+		});
+	}
+
+	private static Map<String, Long> readGoods(FriendlyByteBuf buf) {
+		int count = buf.readVarInt();
+		Map<String, Long> goods = new TreeMap<>();
+		for (int i = 0; i < count; i++) {
+			goods.put(buf.readUtf(), buf.readVarLong());
+		}
+		return goods;
+	}
+
+	private static void writeOutpostRow(FriendlyByteBuf buf, ViewPart.OutpostRow r) {
+		buf.writeVarInt(r.villageId());
+		buf.writeUtf(r.name());
+		buf.writeEnum(r.resource());
+		buf.writeEnum(r.stage());
+		buf.writeVarInt(r.workers());
+		buf.writeVarInt(r.workerSlots());
+		buf.writeVarLong(r.stored());
+		buf.writeVarLong(r.capacity());
+	}
+
+	private static ViewPart.OutpostRow readOutpostRow(FriendlyByteBuf buf) {
+		return new ViewPart.OutpostRow(buf.readVarInt(), buf.readUtf(), buf.readEnum(Resource.class),
+			buf.readEnum(Stage.class), buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readVarLong());
+	}
+
+	private static void writeLinkRow(FriendlyByteBuf buf, ViewPart.LinkRow r) {
+		buf.writeVarInt(r.from());
+		buf.writeVarInt(r.to());
+		buf.writeEnum(r.kind());
+		buf.writeEnum(r.state());
+		buf.writeVarInt(r.length());
+	}
+
+	private static ViewPart.LinkRow readLinkRow(FriendlyByteBuf buf) {
+		return new ViewPart.LinkRow(buf.readVarInt(), buf.readVarInt(), buf.readEnum(LinkKind.class),
+			buf.readEnum(LinkState.class), buf.readVarInt());
 	}
 
 	public static void writeBanner(FriendlyByteBuf buf, Banner banner) {

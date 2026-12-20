@@ -8,7 +8,11 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.JobStage;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.economy.LinkKind;
+import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
+import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
+import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
@@ -171,6 +175,17 @@ public sealed interface ViewPart {
 
 	record KingdomRow(Integer id, String name, int colour, Banner banner, int reputation, Standing standing,
 			int settlements, long fine) {
+	}
+
+	record OutpostRow(int villageId, String name, Resource resource, Stage stage, int workers, int workerSlots,
+			long stored, long capacity) {
+	}
+
+	record LinkRow(int from, int to, LinkKind kind, LinkState state, int length) {
+	}
+
+	record ResourcesPart(Map<String, Long> goods, long energy, List<OutpostRow> outposts, List<LinkRow> links)
+			implements ViewPart {
 	}
 
 	record KingdomsPart(List<KingdomRow> rows) implements ViewPart {
