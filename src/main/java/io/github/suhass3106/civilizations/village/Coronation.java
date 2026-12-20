@@ -16,6 +16,7 @@ import java.util.Optional;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 
 public final class Coronation {
 	public static final double CONFIRM_DISTANCE = 16;
@@ -29,6 +30,9 @@ public final class Coronation {
 	}
 
 	public static boolean offer(ServerPlayer player, BlockPos bell) {
+		if (player.level().dimension() != Level.OVERWORLD) {
+			return false;
+		}
 		CivServer civ = CivServer.get(player.level().getServer());
 		Optional<Village> village = civ.state().villages.stream()
 			.filter(v -> v.centre.equals(new Pos(bell.getX(), bell.getY(), bell.getZ())))
@@ -58,8 +62,9 @@ public final class Coronation {
 			return new CoronationResult(false, "civilizations.message.no_such_village");
 		}
 		Village village = found.get();
-		if (player.distanceToSqr(village.centre.x(), village.centre.y(), village.centre.z())
-				> CONFIRM_DISTANCE * CONFIRM_DISTANCE) {
+		if (player.level().dimension() != Level.OVERWORLD
+				|| player.distanceToSqr(village.centre.x(), village.centre.y(), village.centre.z())
+					> CONFIRM_DISTANCE * CONFIRM_DISTANCE) {
 			return new CoronationResult(false, "civilizations.message.too_far");
 		}
 		if (!canCrown(civ, player, village)) {
