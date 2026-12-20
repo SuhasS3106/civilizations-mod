@@ -40,6 +40,20 @@ public final class ConstructionOrders {
 	public static Result build(Village village, Village funds, BuildingDefinition definition, int level, PlacedTemplate site,
 			Pos origin, int rotation, Set<Pos> network, boolean demolishConfirmed, Function<Building, Map<Pos, String>> blocksOf,
 			TerrainView terrain, SimConfig config) {
+		return build(village, funds, definition, level, site, origin, rotation, network, demolishConfirmed, blocksOf,
+			terrain, config, new RailNetwork());
+	}
+
+	public static Result build(Village village, BuildingDefinition definition, int level, PlacedTemplate site, Pos origin,
+			int rotation, Set<Pos> network, boolean demolishConfirmed, Function<Building, Map<Pos, String>> blocksOf,
+			TerrainView terrain, SimConfig config, RailNetwork rail) {
+		return build(village, village, definition, level, site, origin, rotation, network, demolishConfirmed, blocksOf,
+			terrain, config, rail);
+	}
+
+	public static Result build(Village village, Village funds, BuildingDefinition definition, int level, PlacedTemplate site,
+			Pos origin, int rotation, Set<Pos> network, boolean demolishConfirmed, Function<Building, Map<Pos, String>> blocksOf,
+			TerrainView terrain, SimConfig config, RailNetwork rail) {
 		LevelDefinition levelDefinition = definition.levels().get(level - 1);
 		List<Invalid> problems = new ArrayList<>(PlacementValidator.validate(village, funds, levelDefinition,
 			site.footprint(), site.entrance(), network, definition.buffer(), demolishConfirmed));
@@ -50,6 +64,9 @@ public final class ConstructionOrders {
 				.sorted(Comparator.comparingInt(Building::id))
 				.toList()
 			: List.of();
+		if (overlapped.stream().anyMatch(b -> RailRules.stationBusy(rail, village.id, b.id()))) {
+			problems.add(Invalid.STATION_BUSY);
+		}
 		if (!problems.contains(Invalid.CANNOT_AFFORD) && !canAffordAfterDemolition(village, funds, levelDefinition, overlapped, config)) {
 			problems.add(Invalid.CANNOT_AFFORD);
 		}

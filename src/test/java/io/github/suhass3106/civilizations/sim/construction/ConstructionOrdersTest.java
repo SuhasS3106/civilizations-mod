@@ -282,5 +282,9 @@ class ConstructionOrdersTest {
 		assertEquals(List.of(Invalid.STATION_BUSY),
 			assertInstanceOf(Rejected.class,
 				ConstructionOrders.demolish(v, station, Map.of(), CONFIG, rail)).problems());
+		assertEquals(List.of(Invalid.STATION_BUSY),
+			assertInstanceOf(Rejected.class,
+				ConstructionOrders.build(v, HOUSE, 1, site(4, 1, 3), new Pos(4, Y, 1), 0, road(),
+					true, b -> Map.of(), terrain, CONFIG, rail)).problems());
 	}
 }

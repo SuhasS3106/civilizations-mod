@@ -21,6 +21,7 @@ import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Inval
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailReservations;
 import io.github.suhass3106.civilizations.sim.rail.StationGeometry;
+import io.github.suhass3106.civilizations.sim.rail.train.RailRules;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.ArrayList;
@@ -89,7 +90,12 @@ public final class PlacementService {
 			trackBoxes = strips.stream().flatMap(strip -> corners(strip).stream()).toList();
 			trackBlockers = PlacementValidator.throatBlockers(village, civ.state().villages, throat);
 		}
-		return Either.right(new Evaluation(village, site, problems, overlapping(village, site.footprint()),
+		List<Building> overlapped = overlapping(village, site.footprint());
+		if (overlapped.stream().anyMatch(b -> RailRules.stationBusy(civ.state().rail, village.id, b.id()))
+				&& !problems.contains(Invalid.STATION_BUSY)) {
+			problems.add(Invalid.STATION_BUSY);
+		}
+		return Either.right(new Evaluation(village, site, problems, overlapped,
 			cost(levelDefinition), trackBoxes, trackBlockers));
 	}
 
@@ -128,7 +134,8 @@ public final class PlacementService {
 		BuildingDefinition definition = civ.definitions().get(definitionId).orElseThrow();
 		ConstructionOrders.Result result = ConstructionOrders.build(evaluation.village(), definition, level,
 			evaluation.site(), Positions.toPos(origin), rotation, civ.roads().network(serverLevel, evaluation.village()),
-			demolishConfirmed, building -> blocksOf(serverLevel, evaluation.village(), building), new WorldTerrain(serverLevel), civ.config());
+			demolishConfirmed, building -> blocksOf(serverLevel, evaluation.village(), building),
+			new WorldTerrain(serverLevel), civ.config(), civ.state().rail);
 		return switch (result) {
 			case ConstructionOrders.Ordered ordered -> {
 				civ.markDirty();
