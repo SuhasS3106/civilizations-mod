@@ -28,6 +28,7 @@ public final class Kingdom {
 	public final Set<PlayerRef> heroes = new HashSet<>();
 	public final Set<PlayerRef> exiles = new HashSet<>();
 	public Personality personality = Personality.DEFENSIVE;
+	public long lastFlagDay = Long.MIN_VALUE / 2;
 	public final Map<Integer, Integer> relations = new HashMap<>();
 	public final Map<Integer, Map<String, Integer>> relationEvents = new HashMap<>();
 
@@ -82,6 +83,7 @@ public final class Kingdom {
 			&& heroes.equals(k.heroes)
 			&& exiles.equals(k.exiles)
 			&& personality == k.personality
+			&& lastFlagDay == k.lastFlagDay
 			&& relations.equals(k.relations)
 			&& relationEvents.equals(k.relationEvents);
 	}
@@ -89,6 +91,6 @@ public final class Kingdom {
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, rulers, governance, era, villageIds, name, colour, banner, npcKingId, capitalId,
-			crownedDay, siteCell, reputation, lastContact, heroes, exiles, personality, relations, relationEvents);
+			crownedDay, siteCell, reputation, lastContact, heroes, exiles, personality, relations, relationEvents, lastFlagDay);
 	}
 }

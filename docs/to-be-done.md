@@ -87,4 +87,6 @@ This file lists the work that plan 6 still needs. Items marked **author** need a
 - [ ] **code** Plan 7 Task 2 Minecraft side: the flag preview screen, the place rule (overworld, solid ground, height difference 8 in 24), the `FlagPlanting` block placement, `Settlers` bodies walking to the flag, the flag block restore on chunk load, and the reputation loss (-30) in each kingdom that loses land.
 - [ ] **code** Plan 7 Task 2: `Flags.preview` uses `Territory` for the real chunks and the lost land (Ruling 76).
 - [ ] **code** Plan 7 Task 3: `Relations.Borders` uses `Territory` for common borders and contested land (Ruling 77). Raise the land-taken event (-40) from the flag planting.
+- [ ] **code** Plan 7 Task 4: NPC king rules 2 to 4 (targets, first public service, free resource land with road links) and the staggered daily ticks (Ruling 78).
+- [ ] **code** Plan 7 Task 4: the worldgen check `kingdomSurvivesAYear` (5 kingdoms, 365 days).
 - [ ] **author** Kingdom name list for flag kingdoms (the placeholder is "Kingdom n").

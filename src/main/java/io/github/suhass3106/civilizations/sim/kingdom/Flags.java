@@ -46,7 +46,8 @@ public final class Flags {
 		Optional<Kingdom> bound = order.flagKingdomId() == null
 			? Optional.empty()
 			: Kingdoms.byId(state, order.flagKingdomId());
-		if (order.flagKingdomId() != null && (bound.isEmpty() || !bound.get().rulers.contains(order.player()))) {
+		if (order.flagKingdomId() != null && (bound.isEmpty()
+				|| order.player() != null && !bound.get().rulers.contains(order.player()))) {
 			return new FlagResult.Refused("Only the ruler of this kingdom can plant its flag.");
 		}
 		if (tooClose(state, order.pos())) {
