@@ -17,7 +17,9 @@ import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.JobStage;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.construction.GoodsCost;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import java.util.List;
 import java.util.Optional;
@@ -148,6 +150,22 @@ class RealmViewsTest {
 		List<ViewPart.CitizenRow> rows = view(v).citizens().rows();
 		assertFalse(rows.get(0).canTrade());
 		assertTrue(rows.get(1).canTrade());
+	}
+
+	@Test
+	void viewShowsAllCosts() {
+		Village v = village();
+		v.stockpile.add(Goods.WOOD, 50);
+		List<BuildingDefinition> definitions = List.of(new BuildingDefinition(Building.HOUSE, "housing", List.of(
+			new LevelDefinition("house", List.of(new CoinsCost(30), new GoodsCost(Goods.WOOD, 60),
+				new GoodsCost(Goods.METAL, 20)), List.of(), new Effects(4, 0, 0, 0, false, 0))), 1));
+		RealmView view = RealmViews.build(v, "medieval", CONFIG, definitions, true, List.of(), map(), 3,
+			new ViewPart.LinesPart(List.of(), List.of(), new ViewPart.RailTerms(2, 4096, 256, 8)));
+		assertEquals(List.of(
+			new ViewPart.CostRow(Goods.COINS, 30, 200),
+			new ViewPart.CostRow(Goods.WOOD, 60, 50),
+			new ViewPart.CostRow(Goods.METAL, 20, 0)),
+			view.build().catalogue().getFirst().cost());
 	}
 
 	@Test

@@ -305,15 +305,27 @@ public final class RealmPartCodec {
 	private static void writeCatalogueEntry(FriendlyByteBuf buf, ViewPart.CatalogueEntry e) {
 		buf.writeUtf(e.id());
 		buf.writeUtf(e.category());
-		buf.writeVarLong(e.cost());
+		writeCosts(buf, e.cost());
 		writeList(buf, e.requirements(), RealmPartCodec::writeRequirement);
 		buf.writeBoolean(e.affordable());
 		writeEffects(buf, e.effects());
 	}
 
 	private static ViewPart.CatalogueEntry readCatalogueEntry(FriendlyByteBuf buf) {
-		return new ViewPart.CatalogueEntry(buf.readUtf(), buf.readUtf(), buf.readVarLong(),
+		return new ViewPart.CatalogueEntry(buf.readUtf(), buf.readUtf(), readCosts(buf),
 			readList(buf, RealmPartCodec::readRequirement), buf.readBoolean(), readEffects(buf));
+	}
+
+	private static void writeCosts(FriendlyByteBuf buf, List<ViewPart.CostRow> costs) {
+		writeList(buf, costs, (b, c) -> {
+			b.writeUtf(c.good());
+			b.writeVarLong(c.amount());
+			b.writeVarLong(c.have());
+		});
+	}
+
+	private static List<ViewPart.CostRow> readCosts(FriendlyByteBuf buf) {
+		return readList(buf, b -> new ViewPart.CostRow(b.readUtf(), b.readVarLong(), b.readVarLong()));
 	}
 
 	private static void writeJobRow(FriendlyByteBuf buf, ViewPart.JobRow r) {
@@ -339,7 +351,7 @@ public final class RealmPartCodec {
 		buf.writeVarInt(r.staffWorking());
 		buf.writeVarInt(r.staffRequired());
 		writeOptional(buf, r.next(), (b, n) -> {
-			b.writeVarLong(n.cost());
+			writeCosts(b, n.cost());
 			writeList(b, n.requirements(), RealmPartCodec::writeRequirement);
 			b.writeBoolean(n.affordable());
 			b.writeVarInt(n.staff());
@@ -350,7 +362,7 @@ public final class RealmPartCodec {
 	private static ViewPart.BuildingRow readBuildingRow(FriendlyByteBuf buf) {
 		return new ViewPart.BuildingRow(buf.readVarInt(), buf.readUtf(), buf.readVarInt(), buf.readBoolean(),
 			buf.readVarInt(), buf.readVarInt(),
-			readOptional(buf, b -> new ViewPart.NextLevel(b.readVarLong(),
+			readOptional(buf, b -> new ViewPart.NextLevel(readCosts(b),
 				readList(b, RealmPartCodec::readRequirement), b.readBoolean(), b.readVarInt())),
 			buf.readBoolean());
 	}

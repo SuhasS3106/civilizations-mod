@@ -41,6 +41,10 @@ public final class Stockpile {
 		}
 	}
 
+	public long count(String item) {
+		return counts.getOrDefault(item, 0L);
+	}
+
 	public long total() {
 		return counts.values().stream().mapToLong(Long::longValue).sum();
 	}

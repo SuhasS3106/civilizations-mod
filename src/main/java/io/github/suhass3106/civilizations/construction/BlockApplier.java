@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.WorkApplication;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -84,7 +85,7 @@ public final class BlockApplier {
 		BlockStrings.parse(blockId).ifPresent(state -> {
 			Item item = state.getBlock().asItem();
 			if (item != Items.AIR) {
-				village.stockpile.add(BuiltInRegistries.ITEM.getKey(item).toString(), 1);
+				village.stockpile.add(Goods.fromItem(BuiltInRegistries.ITEM.getKey(item).toString()), 1);
 			}
 		});
 	}

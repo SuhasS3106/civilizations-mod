@@ -54,7 +54,7 @@ public final class ConstructionOrders {
 		for (Building b : overlapped) {
 			jobIds.add(queueDemolition(village, b, blocksOf.apply(b), config));
 		}
-		levelDefinition.cost().forEach(c -> c.pay(village));
+		payLevel(village, levelDefinition);
 
 		Set<Pos> protectedArea = otherFootprints(village, overlapped);
 		List<WorkItem> items = ConstructionPlanner.planNew(
@@ -85,7 +85,7 @@ public final class ConstructionOrders {
 			return new Rejected(problems);
 		}
 		LevelDefinition next = definition.levels().get(building.level());
-		next.cost().forEach(c -> c.pay(village));
+		payLevel(village, next);
 
 		List<WorkItem> items = ConstructionPlanner.planUpgrade(from.blocks(), to.blocks(), to.footprint(),
 			from.footprint(), definition.buffer(), building.origin().y(), network,
@@ -126,6 +126,12 @@ public final class ConstructionOrders {
 		village.constructionQueue.add(job);
 		village.log(building.definitionId() + " demolition ordered");
 		return job.id;
+	}
+
+	private static void payLevel(Village village, LevelDefinition level) {
+		if (!Cost.payAll(level.cost(), village)) {
+			throw new IllegalStateException("level cost changed while ordering: " + level.template());
+		}
 	}
 
 	private static boolean canAffordAfterDemolition(Village village, LevelDefinition level, List<Building> overlapped,

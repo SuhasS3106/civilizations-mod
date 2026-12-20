@@ -16,19 +16,31 @@
     },
     {
       "template": "civilizations:train_station/level_3",
-      "cost": [ { "type": "civilizations:coins", "amount": 800 } ],
+      "cost": [
+        { "type": "civilizations:coins", "amount": 800 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 100 },
+        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 20 }
+      ],
       "requires": [ { "type": "civilizations:building_count", "building": "civilizations:house", "min": 6 } ],
       "effects": { "staff": 5 }
     },
     {
       "template": "civilizations:train_station/level_4",
-      "cost": [ { "type": "civilizations:coins", "amount": 1600 } ],
+      "cost": [
+        { "type": "civilizations:coins", "amount": 1600 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 200 },
+        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 60 }
+      ],
       "requires": [ { "type": "civilizations:building_count", "building": "civilizations:house", "min": 8 } ],
       "effects": { "staff": 8 }
     },
     {
       "template": "civilizations:train_station/level_5",
-      "cost": [ { "type": "civilizations:coins", "amount": 3200 } ],
+      "cost": [
+        { "type": "civilizations:coins", "amount": 3200 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 400 },
+        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 150 }
+      ],
       "requires": [ { "type": "civilizations:building_count", "building": "civilizations:house", "min": 10 } ],
       "effects": { "staff": 12 }
     }

@@ -19,9 +19,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
@@ -139,14 +137,14 @@ public final class TreasurySection {
 		slot.surface(Sections.boxed(theme, "stripe", "edge"));
 		slot.padding(Insets.of(3));
 		slot.allowOverflow(true);
-		Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(id));
+		Item item = GoodLabels.icon(id);
 		slot.child(Sections.icon(item, 16));
 		LabelComponent number = Sections.cellRight(theme, "banner_text",
 			Component.literal(String.valueOf(count)), 20);
 		number.shadow(true);
 		number.positioning(Positioning.absolute(-2, 10));
 		slot.child(number);
-		slot.tooltip(Component.translatable(item.getDescriptionId()));
+		slot.tooltip(GoodLabels.name(id));
 		return slot;
 	}
 

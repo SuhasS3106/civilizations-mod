@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders.Ordered;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders.Rejected;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
@@ -113,6 +114,35 @@ class ConstructionOrdersTest {
 			false, b -> Map.of(), terrain, CONFIG);
 		assertEquals(List.of(Invalid.NOT_ON_ROAD), assertInstanceOf(Rejected.class, result).problems());
 		assertEquals(before, v);
+	}
+
+	private static BuildingDefinition woodHall() {
+		return new BuildingDefinition(Building.TOWN_HALL, "civic", List.of(
+			new LevelDefinition("civilizations:town_hall/level_1", List.of(new CoinsCost(30), new GoodsCost(Goods.WOOD, 60)),
+				List.of(), new Effects(0, 0, 0, 48, true, 0))), 2);
+	}
+
+	@Test
+	void oneMissingGoodTakesNothing() {
+		Village v = village();
+		v.stockpile.add(Goods.WOOD, 10);
+		ConstructionOrders.Result result = ConstructionOrders.build(v, woodHall(), 1, site(4, 1, 3), new Pos(4, Y, 1), 0,
+			road(), false, b -> Map.of(), terrain, CONFIG);
+		assertEquals(List.of(Invalid.CANNOT_AFFORD), assertInstanceOf(Rejected.class, result).problems());
+		assertEquals(200, v.treasury.balance());
+		assertEquals(10, v.stockpile.count(Goods.WOOD));
+		assertEquals(0, v.constructionQueue.size());
+	}
+
+	@Test
+	void goodsCostIsPaidFromTheStockpileWhenOrdered() {
+		Village v = village();
+		v.stockpile.add(Goods.WOOD, 80);
+		ConstructionOrders.Result result = ConstructionOrders.build(v, woodHall(), 1, site(4, 1, 3), new Pos(4, Y, 1), 0,
+			road(), false, b -> Map.of(), terrain, CONFIG);
+		assertInstanceOf(Ordered.class, result);
+		assertEquals(170, v.treasury.balance());
+		assertEquals(20, v.stockpile.count(Goods.WOOD));
 	}
 
 	@Test

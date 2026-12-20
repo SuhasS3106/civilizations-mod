@@ -16,19 +16,31 @@
     },
     {
       "template": "civilizations:warehouse/level_3",
-      "cost": [ { "type": "civilizations:coins", "amount": 320 } ],
+      "cost": [
+        { "type": "civilizations:coins", "amount": 320 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 100 },
+        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 20 }
+      ],
       "requires": [ { "type": "civilizations:building_count", "building": "civilizations:storehouse", "min": 2 } ],
       "effects": { "storage": 4096, "staff": 3 }
     },
     {
       "template": "civilizations:warehouse/level_4",
-      "cost": [ { "type": "civilizations:coins", "amount": 640 } ],
+      "cost": [
+        { "type": "civilizations:coins", "amount": 640 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 200 },
+        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 60 }
+      ],
       "requires": [ { "type": "civilizations:building_count", "building": "civilizations:storehouse", "min": 2 } ],
       "effects": { "storage": 8192, "staff": 4 }
     },
     {
       "template": "civilizations:warehouse/level_5",
-      "cost": [ { "type": "civilizations:coins", "amount": 1280 } ],
+      "cost": [
+        { "type": "civilizations:coins", "amount": 1280 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 400 },
+        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 150 }
+      ],
       "requires": [ { "type": "civilizations:building_count", "building": "civilizations:storehouse", "min": 3 } ],
       "effects": { "storage": 16384, "staff": 6 }
     }

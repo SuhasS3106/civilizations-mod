@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
 import io.github.suhass3106.civilizations.sim.construction.Cost;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.GoodsCost;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Requirement;
 import java.util.List;
@@ -17,6 +18,7 @@ import java.util.Set;
 
 public final class DefinitionCodecs {
 	private static final String COINS = "civilizations:coins";
+	private static final String GOODS = "civilizations:goods";
 	private static final String BUILDING_COUNT = "civilizations:building_count";
 
 	public static final Codec<Effects> EFFECTS = RecordCodecBuilder.create(i -> i.group(
@@ -33,12 +35,17 @@ public final class DefinitionCodecs {
 		Codec.LONG.validate(DefinitionCodecs::nonNegative).fieldOf("amount").forGetter(CoinsCost::amount)
 	).apply(i, CoinsCost::new));
 
+	private static final MapCodec<GoodsCost> GOODS_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+		Codec.STRING.fieldOf("good").forGetter(GoodsCost::good),
+		Codec.LONG.validate(DefinitionCodecs::nonNegative).fieldOf("amount").forGetter(GoodsCost::amount)
+	).apply(i, GoodsCost::new));
+
 	private static final MapCodec<BuildingCountRequirement> BUILDING_COUNT_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 		Codec.STRING.fieldOf("building").forGetter(BuildingCountRequirement::building),
 		Codec.INT.validate(value -> nonNegativeInt(value, "min")).fieldOf("min").forGetter(BuildingCountRequirement::min)
 	).apply(i, BuildingCountRequirement::new));
 
-	private static final Map<String, MapCodec<? extends Cost>> COST_CODECS = Map.of(COINS, COINS_CODEC);
+	private static final Map<String, MapCodec<? extends Cost>> COST_CODECS = Map.of(COINS, COINS_CODEC, GOODS, GOODS_CODEC);
 
 	private static final Map<String, MapCodec<? extends Requirement>> REQUIREMENT_CODECS =
 		Map.of(BUILDING_COUNT, BUILDING_COUNT_CODEC);
@@ -88,6 +95,7 @@ public final class DefinitionCodecs {
 	private static String costKey(Cost cost) {
 		return switch (cost) {
 			case CoinsCost ignored -> COINS;
+			case GoodsCost ignored -> GOODS;
 		};
 	}
 

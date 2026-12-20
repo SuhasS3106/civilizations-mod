@@ -19,7 +19,7 @@ class ViewDiffTest {
 		v.treasury.deposit(5);
 		RealmView after = RealmViewsTest.view(v);
 		List<ViewPart> changed = ViewDiff.changed(before, after);
-		assertEquals(List.of(after.header(), after.treasury()), changed);
+		assertEquals(List.of(after.header(), after.build(), after.treasury()), changed);
 	}
 
 	@Test

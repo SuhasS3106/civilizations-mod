@@ -53,14 +53,17 @@ public sealed interface ViewPart {
 	record RequirementRow(String building, int min, int have) {
 	}
 
-	record CatalogueEntry(String id, String category, long cost, List<RequirementRow> requirements,
+	record CostRow(String good, long amount, long have) {
+	}
+
+	record CatalogueEntry(String id, String category, List<CostRow> cost, List<RequirementRow> requirements,
 			boolean affordable, Effects effects) {
 	}
 
 	record JobRow(int id, String type, String definitionId, int level, JobStage stage, int next, int total) {
 	}
 
-	record NextLevel(long cost, List<RequirementRow> requirements, boolean affordable, int staff) {
+	record NextLevel(List<CostRow> cost, List<RequirementRow> requirements, boolean affordable, int staff) {
 	}
 
 	record BuildingRow(int id, String definitionId, int level, boolean busy, int staffWorking, int staffRequired,

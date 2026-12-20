@@ -12,7 +12,9 @@ import io.github.suhass3106.civilizations.sim.construction.BuildingCountRequirem
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
 import io.github.suhass3106.civilizations.sim.construction.Cost;
+import io.github.suhass3106.civilizations.sim.construction.GoodsCost;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -50,6 +52,33 @@ class DefinitionCodecsTest {
 		assertEquals(List.of(new CoinsCost(120)), townHall.levels().get(1).cost());
 		assertEquals(List.of(new BuildingCountRequirement("civilizations:house", 2)), townHall.levels().get(1).requires());
 		assertEquals(96, townHall.levels().get(1).effects().buildRadius());
+	}
+
+	@Test
+	void goodsCostParses() {
+		JsonElement json = JsonParser.parseString("{\"type\":\"civilizations:goods\",\"good\":\"civilizations:wood\",\"amount\":60}");
+		assertEquals(new GoodsCost(Goods.WOOD, 60), DefinitionCodecs.COST.parse(JsonOps.INSTANCE, json).getOrThrow());
+	}
+
+	@Test
+	void houseCostsOnlyCoins() throws IOException {
+		assertTrue(decode("house").levels().stream()
+			.flatMap(level -> level.cost().stream())
+			.allMatch(cost -> cost.good().equals(Goods.COINS)));
+	}
+
+	@Test
+	void bigBuildingsNeedWoodAndMetalFromLevelThree() throws IOException {
+		int[] wood = {100, 200, 400};
+		int[] metal = {20, 60, 150};
+		for (String name : List.of("town_hall", "warehouse", "train_station")) {
+			BuildingDefinition definition = decode(name);
+			for (int level = 3; level <= 5; level++) {
+				List<Cost> cost = definition.levels().get(level - 1).cost();
+				assertEquals(List.of(new GoodsCost(Goods.WOOD, wood[level - 3]), new GoodsCost(Goods.METAL, metal[level - 3])),
+					cost.subList(1, cost.size()), name + " level " + level);
+			}
+		}
 	}
 
 	@Test

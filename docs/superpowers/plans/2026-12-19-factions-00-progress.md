@@ -6,9 +6,9 @@ This file is the one shared place for the progress of all seven plans. Read it b
 
 ## Status
 
-**Now:** plan 5 is complete (`6 / 6`). Task 6 (Commands and measurement) adds the kingdom, district and reputation commands, and the 20-kingdom tick benchmark (p95 4.745 ms).
+**Now:** plan 6, Task 1 (Goods and costs) is complete. Wood, ore and metal are goods. Town hall, warehouse and train station levels 3 to 5 cost goods. The build section shows every cost.
 
-**Next:** plan 6, Task 1 (Goods and costs).
+**Next:** plan 6, Task 2 (Outposts and claims).
 
 | # | Plan | Spec step | Gives | Needs | Tasks | Status |
 |---|---|---|---|---|---|---|
@@ -17,7 +17,7 @@ This file is the one shared place for the progress of all seven plans. Read it b
 | 3 | [Settlement generation](2026-12-19-factions-03-settlement-generation.md) | 1a | Capitals, villages and roads in the world | 1, 2 | 4 / 4 | In review |
 | 4 | [Living settlements](2026-12-19-factions-04-living-settlements.md) | 1a | Citizens from the start, traders, building staff | 3 | 5 / 5 | Done |
 | 5 | [Kingdoms and territory](2026-12-19-factions-05-kingdoms-territory.md) | 1b | Borders, reputation, guards, raids, crown, map | 4 | 6 / 6 | Done |
-| 6 | [Resources and logistics](2026-12-19-factions-06-resources-logistics.md) | 1c | Outposts, camps, links, refinery, services, station towns | 5 | 0 / 8 | Not started |
+| 6 | [Resources and logistics](2026-12-19-factions-06-resources-logistics.md) | 1c | Outposts, camps, links, refinery, services, station towns | 5 | 1 / 8 | In progress |
 | 7 | [Flags and politics](2026-12-19-factions-07-flags-politics.md) | 1d | Flags, NPC kings, relations, annexation, revolt | 5, 6 | 0 / 7 | Not started |
 
 Use these values for the status: `Not started`, `In progress`, `Blocked`, `In review`, `Done`.
@@ -64,7 +64,7 @@ Set a box when the task is committed and its tests pass. Put the commit after th
 - [x] 5.6 Commands and measurement (the commit that sets this box)
 
 **Plan 6: Resources and logistics**
-- [ ] 6.1 Goods and costs
+- [x] 6.1 Goods and costs (the commit that sets this box)
 - [ ] 6.2 Outposts and claims
 - [ ] 6.3 Camps
 - [ ] 6.4 Links
@@ -230,6 +230,8 @@ Decisions that are different from the spec, or that the spec does not contain. T
 62. **`Job.STAFF` works from `WORK_START` (`2000`) to `NIGHT_START` (`12000`)** in `CitizenSchedule.activity`, while `BUILDER` and `FARMER` still stop at `WORK_END` (`9000`). `Job.STAFF` uses the `minecraft:librarian` look and falls back to `idle.png` on the map until `staff.png` is added.
 63. **`JobTargets` includes `BUILDER`, `FARMER` and `STAFF`** in that fit order. `Founding.giveWork` allocates traders, reserved guards, farmers, `Staffing.required(village)`, and builders.
 64. **Understaffing limits:** `TrainCargo.unload` scales incoming goods by the storage buildings' weighted staffing ratio (`1.0` when a village has no storage buildings). `Trains` loads at `itemsPerDwellTick * max(0.25, Staffing.ratio(origin, stationBuildingId))`. `Staffing.assign` leaves excess `Job.STAFF` citizens without a `workplaceId` once all slots are full.
+
+65. **Goods costs use the stockpile (plan 6, Task 1).** `Cost` has `good()`, `amount()` and `available(village)`. `Cost.payAll` checks all costs on a copy before it takes any. A log or a stem is credited as `civilizations:wood` (`Goods.fromItem`), so a salvaged log and a camp give the same good. `ViewPart.CostRow.have` changes with the treasury, so the build part is resent on each coin change.
 
 ## Found during the work
 

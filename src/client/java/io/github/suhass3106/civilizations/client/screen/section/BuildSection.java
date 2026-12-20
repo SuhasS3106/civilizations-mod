@@ -121,7 +121,7 @@ public final class BuildSection {
 		ItemComponent coin = Sections.icon(Items.GOLD_INGOT, 12);
 		card.child(coin);
 		card.child(Sections.cell(theme, entry.affordable() ? "ink" : "negative",
-			Component.literal(String.valueOf(entry.cost())), 34));
+			GoodLabels.costs(entry.cost()), 34));
 		ButtonComponent order = Sections.button(Component.translatable("civilizations.build.order"), 56, 20, () -> {
 			ClientPlayNetworking.send(new BuildRequest(entry.id()));
 			closeScreen.run();
@@ -264,8 +264,8 @@ public final class BuildSection {
 			() -> ClientPlayNetworking.send(new UpgradeRequest(building.id())));
 		upgrade.active(building.upgradable());
 		building.next().ifPresent(next -> upgrade.tooltip(next.staff() > 0
-			? Component.translatable("civilizations.build.upgrade_cost_staff", next.cost(), next.staff())
-			: Component.translatable("civilizations.build.upgrade_cost", next.cost())));
+			? Component.translatable("civilizations.build.upgrade_cost_staff", GoodLabels.costs(next.cost()), next.staff())
+			: Component.translatable("civilizations.build.upgrade_cost", GoodLabels.costs(next.cost()))));
 		upgrade.margins(Insets.right(4));
 		row.child(upgrade);
 		boolean armed = ARMED.contains(building.id());

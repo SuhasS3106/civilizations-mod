@@ -1,11 +1,17 @@
 package io.github.suhass3106.civilizations.sim.construction;
 
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 
 public record CoinsCost(long amount) implements Cost {
 	@Override
-	public boolean canPay(Village village) {
-		return village.treasury.balance() >= amount;
+	public String good() {
+		return Goods.COINS;
+	}
+
+	@Override
+	public long available(Village village) {
+		return village.treasury.balance();
 	}
 
 	@Override

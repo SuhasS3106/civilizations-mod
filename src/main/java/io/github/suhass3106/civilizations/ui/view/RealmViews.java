@@ -18,7 +18,6 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.BuildingCountRequirement;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
-import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.JobStage;
@@ -154,7 +153,7 @@ public final class RealmViews {
 	}
 
 	private static ViewPart.CatalogueEntry entry(Village village, BuildingDefinition definition, LevelDefinition level) {
-		return new ViewPart.CatalogueEntry(definition.id(), definition.category(), cost(level),
+		return new ViewPart.CatalogueEntry(definition.id(), definition.category(), costRows(village, level),
 			requirements(village, level), affordable(village, level), level.effects());
 	}
 
@@ -169,7 +168,7 @@ public final class RealmViews {
 			? Optional.empty()
 			: definition.level(building.level() + 1);
 		Optional<ViewPart.NextLevel> next = nextLevel.map(level ->
-			new ViewPart.NextLevel(cost(level), requirements(village, level), affordable(village, level),
+			new ViewPart.NextLevel(costRows(village, level), requirements(village, level), affordable(village, level),
 				level.effects().staff()));
 		boolean upgradable = !busy
 			&& nextLevel.isPresent()
@@ -183,8 +182,10 @@ public final class RealmViews {
 			staffWorking, staffRequired, next, upgradable);
 	}
 
-	private static long cost(LevelDefinition level) {
-		return level.cost().stream().mapToLong(c -> ((CoinsCost) c).amount()).sum();
+	private static List<ViewPart.CostRow> costRows(Village village, LevelDefinition level) {
+		return level.cost().stream()
+			.map(c -> new ViewPart.CostRow(c.good(), c.amount(), c.available(village)))
+			.toList();
 	}
 
 	private static boolean affordable(Village village, LevelDefinition level) {

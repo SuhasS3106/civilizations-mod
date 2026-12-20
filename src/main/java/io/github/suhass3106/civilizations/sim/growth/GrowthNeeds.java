@@ -6,7 +6,8 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
-import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
+import io.github.suhass3106.civilizations.sim.construction.Cost;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import java.util.Collection;
@@ -47,7 +48,7 @@ public final class GrowthNeeds {
 	}
 
 	private static long coinCost(LevelDefinition level) {
-		return level.cost().stream().filter(CoinsCost.class::isInstance).mapToLong(x -> ((CoinsCost) x).amount()).sum();
+		return level.cost().stream().filter(c -> Goods.COINS.equals(c.good())).mapToLong(Cost::amount).sum();
 	}
 
 	private static boolean anyoneCanFarm(Village v) {
