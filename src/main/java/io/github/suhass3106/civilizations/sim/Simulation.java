@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.economy.CampStep;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Relations;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
@@ -76,6 +77,7 @@ public final class Simulation {
 					.forEach(k -> Reputation.decay(k, day, config));
 				Claims.followParents(state);
 				Claims.settle(state);
+				Relations.daily(state, Relations.Borders.none());
 			}
 			Trains.advance(state, trainTick, tick, config, railSettings, live);
 			trainTick = tick;

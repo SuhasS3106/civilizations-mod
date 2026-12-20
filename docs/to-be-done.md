@@ -85,5 +85,6 @@ This file lists the work that plan 6 still needs. Items marked **author** need a
 - [ ] **author** Royal screen: show the flag layout and the amount for the player in `RealmSection` and `PreCrownScreen` (Plan 7 Task 1, Ruling 72). A placeholder text line is planned.
 - [ ] **author** Settlement structures for flag villages (the town hall template at the flag). Needed for Plan 7 Task 2.
 - [ ] **code** Plan 7 Task 2 Minecraft side: the flag preview screen, the place rule (overworld, solid ground, height difference 8 in 24), the `FlagPlanting` block placement, `Settlers` bodies walking to the flag, the flag block restore on chunk load, and the reputation loss (-30) in each kingdom that loses land.
-- [ ] **code** Plan 7 Task 2: `Flags.preview` uses `Territory` for the real chunks and the lost land (Ruling 77).
+- [ ] **code** Plan 7 Task 2: `Flags.preview` uses `Territory` for the real chunks and the lost land (Ruling 76).
+- [ ] **code** Plan 7 Task 3: `Relations.Borders` uses `Territory` for common borders and contested land (Ruling 77). Raise the land-taken event (-40) from the flag planting.
 - [ ] **author** Kingdom name list for flag kingdoms (the placeholder is "Kingdom n").

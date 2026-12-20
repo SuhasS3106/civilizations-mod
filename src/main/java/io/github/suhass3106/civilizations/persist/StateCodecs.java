@@ -34,9 +34,11 @@ import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
+import io.github.suhass3106.civilizations.sim.kingdom.Personality;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -344,7 +346,7 @@ public final class StateCodecs {
 		BANNER_LAYER.listOf().optionalFieldOf("layers", List.of()).forGetter(Banner::layers)
 	).apply(i, Banner::new));
 
-	public static final Codec<Kingdom> KINGDOM = RecordCodecBuilder.create(i -> i.group(
+	private static final MapCodec<Kingdom> KINGDOM_CORE = RecordCodecBuilder.mapCodec(i -> i.group(
 		Codec.INT.fieldOf("id").forGetter(k -> k.id),
 		PLAYER.listOf().optionalFieldOf("rulers", List.of()).forGetter(k -> k.rulers),
 		Codec.STRING.optionalFieldOf("governance", "monarchy").forGetter(k -> k.governance),
@@ -382,7 +384,30 @@ public final class StateCodecs {
 		return k;
 	}));
 
-	private static final Codec<Link.Shipment> SHIPMENT = RecordCodecBuilder.create(i -> i.group(
+	private record Diplomacy(Personality personality, Map<Integer, Integer> relations,
+		Map<Integer, Map<String, Integer>> events) {
+	}
+
+	private static final MapCodec<Diplomacy> DIPLOMACY = RecordCodecBuilder.mapCodec(i -> i.group(
+		Codec.STRING.xmap(Personality::valueOf, Personality::name).optionalFieldOf("personality", Personality.DEFENSIVE)
+			.forGetter(d -> d.personality),
+		entries(Codec.INT, Codec.INT).optionalFieldOf("relations", Map.of()).forGetter(d -> d.relations),
+		entries(Codec.INT, Codec.unboundedMap(Codec.STRING, Codec.INT)).optionalFieldOf("relation_events", Map.of())
+			.forGetter(d -> d.events)
+	).apply(i, Diplomacy::new));
+
+	public static final Codec<Kingdom> KINGDOM = Codec.mapPair(KINGDOM_CORE, DIPLOMACY).codec().xmap(
+		pair -> {
+			Kingdom k = pair.getFirst();
+			Diplomacy d = pair.getSecond();
+			k.personality = d.personality();
+			k.relations.putAll(d.relations());
+			d.events().forEach((id, events) -> k.relationEvents.put(id, new HashMap<>(events)));
+			return k;
+		},
+		k -> new Pair<>(k, new Diplomacy(k.personality, k.relations, k.relationEvents)));
+
+	private static final Codec<Link.Shipment> SHIPMENT =RecordCodecBuilder.create(i -> i.group(
 		Codec.STRING.fieldOf("good").forGetter(Link.Shipment::good),
 		Codec.LONG.fieldOf("amount").forGetter(Link.Shipment::amount),
 		Codec.LONG.fieldOf("arrives_at").forGetter(Link.Shipment::arrivesAtTick)

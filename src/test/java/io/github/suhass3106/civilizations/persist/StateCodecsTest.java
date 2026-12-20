@@ -113,6 +113,9 @@ class StateCodecsTest {
 		kingdom.heroes.add(hero);
 		kingdom.exiles.add(hero);
 		CivWorldState state = new CivWorldState();
+		kingdom.personality = io.github.suhass3106.civilizations.sim.kingdom.Personality.TRADER;
+		kingdom.relations.put(9, 35);
+		kingdom.relationEvents.put(9, Map.of("land_taken", -12));
 		state.kingdoms.add(kingdom);
 		state.flags.add(new io.github.suhass3106.civilizations.sim.FlagSite(1, 400, -20, 3));
 		state.villages.add(village);

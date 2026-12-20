@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim;
 
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
+import io.github.suhass3106.civilizations.sim.kingdom.Personality;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -26,6 +27,9 @@ public final class Kingdom {
 	public final Map<PlayerRef, Long> lastContact = new HashMap<>();
 	public final Set<PlayerRef> heroes = new HashSet<>();
 	public final Set<PlayerRef> exiles = new HashSet<>();
+	public Personality personality = Personality.DEFENSIVE;
+	public final Map<Integer, Integer> relations = new HashMap<>();
+	public final Map<Integer, Map<String, Integer>> relationEvents = new HashMap<>();
 
 	public Kingdom(int id) {
 		this.id = id;
@@ -52,6 +56,9 @@ public final class Kingdom {
 		k.lastContact.putAll(lastContact);
 		k.heroes.addAll(heroes);
 		k.exiles.addAll(exiles);
+		k.personality = personality;
+		k.relations.putAll(relations);
+		relationEvents.forEach((id, events) -> k.relationEvents.put(id, new HashMap<>(events)));
 		return k;
 	}
 
@@ -73,12 +80,15 @@ public final class Kingdom {
 			&& reputation.equals(k.reputation)
 			&& lastContact.equals(k.lastContact)
 			&& heroes.equals(k.heroes)
-			&& exiles.equals(k.exiles);
+			&& exiles.equals(k.exiles)
+			&& personality == k.personality
+			&& relations.equals(k.relations)
+			&& relationEvents.equals(k.relationEvents);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, rulers, governance, era, villageIds, name, colour, banner, npcKingId, capitalId,
-			crownedDay, siteCell, reputation, lastContact, heroes, exiles);
+			crownedDay, siteCell, reputation, lastContact, heroes, exiles, personality, relations, relationEvents);
 	}
 }
