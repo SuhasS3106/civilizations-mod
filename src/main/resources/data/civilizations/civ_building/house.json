@@ -4,9 +4,22 @@
   "levels": [
     {
       "template": "civilizations:house/level_1",
+      "variants": [
+        "civilizations:house/level_1_b",
+        "civilizations:house/level_1_c",
+        "civilizations:house/level_1_d",
+        "civilizations:house/level_1_e",
+        "civilizations:house/level_1_f"
+      ],
       "cost": [ { "type": "civilizations:coins", "amount": 30 } ],
       "requires": [],
       "effects": { "beds": 3 }
+    },
+    {
+      "template": "civilizations:house/level_2",
+      "cost": [ { "type": "civilizations:coins", "amount": 60 } ],
+      "requires": [],
+      "effects": { "beds": 6 }
     }
   ],
   "buffer": 2
