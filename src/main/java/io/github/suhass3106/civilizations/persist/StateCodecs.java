@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.persist;
 
 import com.mojang.datafixers.util.Pair;
+import io.github.suhass3106.civilizations.sim.world.ResourceLands;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.Decoder;
@@ -204,12 +205,12 @@ public final class StateCodecs {
 	private record VillageCore(int id, String name, Pos centre, long seed, int buildRadius,
 			double taxRate, long food, int nextId, boolean autoGrowth, Optional<Need> need,
 			Optional<Integer> growthJob, Optional<String> siteKey, List<String> guaranteedProfessions,
-			Map<String, Long> missingSince, List<Long> golemDeathDays, OutpostLink link) {
+			Map<String, Long> missingSince, List<Long> golemDeathDays, VillageExtras link) {
 		static VillageCore of(Village v) {
 			return new VillageCore(v.id, v.name, v.centre, v.seed, v.buildRadius, v.taxRate, v.food,
 				v.nextId, v.autoGrowth, Optional.ofNullable(v.need), Optional.ofNullable(v.growthJobId),
 				Optional.ofNullable(v.siteKey), v.guaranteedProfessions, v.missingSince, v.golemDeathDays,
-				OutpostLink.of(v));
+				VillageExtras.of(v));
 		}
 	}
 
@@ -225,17 +226,21 @@ public final class StateCodecs {
 		}
 	}
 
-	private record OutpostLink(VillageKind kind, Optional<Integer> parentId, Optional<String> districtKey) {
-		static OutpostLink of(Village v) {
-			return new OutpostLink(v.kind, Optional.ofNullable(v.parentId), Optional.ofNullable(v.districtKey));
+	private record VillageExtras(VillageKind kind, Optional<Integer> parentId, Optional<String> districtKey,
+			Optional<ResourceLands.Resource> resource, long energy) {
+		static VillageExtras of(Village v) {
+			return new VillageExtras(v.kind, Optional.ofNullable(v.parentId), Optional.ofNullable(v.districtKey),
+				Optional.ofNullable(v.resource), v.energy);
 		}
 	}
 
-	private static final MapCodec<OutpostLink> OUTPOST_LINK = RecordCodecBuilder.mapCodec(i -> i.group(
-		enumCodec(VillageKind.class).optionalFieldOf("kind", VillageKind.SETTLEMENT).forGetter(OutpostLink::kind),
-		Codec.INT.optionalFieldOf("parent_id").forGetter(OutpostLink::parentId),
-		Codec.STRING.optionalFieldOf("district_key").forGetter(OutpostLink::districtKey)
-	).apply(i, OutpostLink::new));
+	private static final MapCodec<VillageExtras> VILLAGE_EXTRAS = RecordCodecBuilder.mapCodec(i -> i.group(
+		enumCodec(VillageKind.class).optionalFieldOf("kind", VillageKind.SETTLEMENT).forGetter(VillageExtras::kind),
+		Codec.INT.optionalFieldOf("parent_id").forGetter(VillageExtras::parentId),
+		Codec.STRING.optionalFieldOf("district_key").forGetter(VillageExtras::districtKey),
+		enumCodec(ResourceLands.Resource.class).optionalFieldOf("resource").forGetter(VillageExtras::resource),
+		Codec.LONG.optionalFieldOf("energy", 0L).forGetter(VillageExtras::energy)
+	).apply(i, VillageExtras::new));
 
 	private static final MapCodec<VillageCore> VILLAGE_CORE = RecordCodecBuilder.mapCodec(i -> i.group(
 		Codec.INT.fieldOf("id").forGetter(VillageCore::id),
@@ -255,7 +260,7 @@ public final class StateCodecs {
 		Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("missing_since", Map.of())
 			.forGetter(VillageCore::missingSince),
 		Codec.LONG.listOf().optionalFieldOf("golem_death_days", List.of()).forGetter(VillageCore::golemDeathDays),
-		OUTPOST_LINK.forGetter(VillageCore::link)
+		VILLAGE_EXTRAS.forGetter(VillageCore::link)
 	).apply(i, VillageCore::new));
 
 	private static final MapCodec<VillageHoldings> VILLAGE_HOLDINGS = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -290,6 +295,8 @@ public final class StateCodecs {
 		v.kind = core.link().kind();
 		v.parentId = core.link().parentId().orElse(null);
 		v.districtKey = core.link().districtKey().orElse(null);
+		v.resource = core.link().resource().orElse(null);
+		v.energy = core.link().energy();
 		v.guaranteedProfessions.addAll(core.guaranteedProfessions());
 		v.missingSince.putAll(core.missingSince());
 		v.golemDeathDays.addAll(core.golemDeathDays());

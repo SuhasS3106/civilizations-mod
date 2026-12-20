@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.Stockpile;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.world.ResourceLands;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -32,6 +33,8 @@ public final class Village {
 	public VillageKind kind = VillageKind.SETTLEMENT;
 	public Integer parentId;
 	public String districtKey;
+	public ResourceLands.Resource resource;
+	public long energy;
 	public final List<Citizen> citizens = new ArrayList<>();
 	public final EnumMap<Job, Integer> jobTargets = new EnumMap<>(Job.class);
 	public final List<Building> buildings = new ArrayList<>();
@@ -101,6 +104,8 @@ public final class Village {
 		v.kind = kind;
 		v.parentId = parentId;
 		v.districtKey = districtKey;
+		v.resource = resource;
+		v.energy = energy;
 		v.guaranteedProfessions.addAll(guaranteedProfessions);
 		v.missingSince.putAll(missingSince);
 		v.golemDeathDays.addAll(golemDeathDays);
@@ -137,6 +142,8 @@ public final class Village {
 			&& kind == v.kind
 			&& Objects.equals(parentId, v.parentId)
 			&& Objects.equals(districtKey, v.districtKey)
+			&& resource == v.resource
+			&& energy == v.energy
 			&& guaranteedProfessions.equals(v.guaranteedProfessions)
 			&& missingSince.equals(v.missingSince)
 			&& golemDeathDays.equals(v.golemDeathDays);

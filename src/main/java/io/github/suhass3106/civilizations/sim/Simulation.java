@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim;
 
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.economy.CampStep;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
@@ -81,7 +82,11 @@ public final class Simulation {
 				if (tick % DAY_TICKS == 0) {
 					refreshRadius(v, config);
 					Professions.restore(v, tick / DAY_TICKS, kingdomSettings.lostProfessionDays());
-					DailyStep.run(v, Claims.payer(state, v).orElse(v), config, new NameGenerator(v.seed), tick / DAY_TICKS);
+					Village payer = Claims.payer(state, v).orElse(v);
+					if (v.kind == VillageKind.OUTPOST) {
+						CampStep.daily(payer, v);
+					}
+					DailyStep.run(v, payer, config, new NameGenerator(v.seed), tick / DAY_TICKS);
 				}
 			}
 		}

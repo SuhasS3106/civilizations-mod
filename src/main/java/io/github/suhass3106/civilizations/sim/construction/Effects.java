@@ -1,7 +1,17 @@
 package io.github.suhass3106.civilizations.sim.construction;
 
-public record Effects(int beds, int jobSlots, int foodPerDay, int buildRadius, boolean seatOfGovernment, int storage, int staff) {
-	public static final Effects NONE = new Effects(0, 0, 0, 0, false, 0, 0);
+public record Effects(int beds, int jobSlots, int foodPerDay, int buildRadius, boolean seatOfGovernment, int storage,
+		int staff, String produces, long producesPerDay, long refinesPerDay) {
+	public static final Effects NONE = new Effects(0, 0, 0, 0, false, 0, 0, null, 0, 0);
+
+	public Effects(int beds, int jobSlots, int foodPerDay, int buildRadius, boolean seatOfGovernment, int storage,
+			int staff, String produces, long producesPerDay) {
+		this(beds, jobSlots, foodPerDay, buildRadius, seatOfGovernment, storage, staff, produces, producesPerDay, 0);
+	}
+
+	public Effects(int beds, int jobSlots, int foodPerDay, int buildRadius, boolean seatOfGovernment, int storage, int staff) {
+		this(beds, jobSlots, foodPerDay, buildRadius, seatOfGovernment, storage, staff, null, 0, 0);
+	}
 
 	public Effects(int beds, int jobSlots, int foodPerDay, int buildRadius, boolean seatOfGovernment, int storage) {
 		this(beds, jobSlots, foodPerDay, buildRadius, seatOfGovernment, storage, 0);

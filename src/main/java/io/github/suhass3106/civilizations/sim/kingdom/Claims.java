@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.world.DistrictKey;
+import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -44,6 +45,7 @@ public final class Claims {
 			return new Refused("not resource land");
 		}
 		String key = district.get().key();
+		Resource resource = district.get().resource();
 		if (state.claimedLands.containsKey(key)) {
 			return new Refused("land already claimed");
 		}
@@ -74,6 +76,7 @@ public final class Claims {
 		outpost.kind = VillageKind.OUTPOST;
 		outpost.parentId = parent.id;
 		outpost.districtKey = key;
+		outpost.resource = resource;
 		outpost.buildRadius = OUTPOST_BUILD_RADIUS;
 		state.villages.add(outpost);
 		Kingdoms.addVillage(state, kingdom.get(), outpost);

@@ -19,6 +19,7 @@ public final class CitizenLooks {
 			case FARMER -> "minecraft:farmer";
 			case STAFF -> "minecraft:librarian";
 			case GUARD -> "minecraft:armorer";
+			case CAMP_WORKER -> "minecraft:farmer";
 			case IDLE -> nitwit ? "minecraft:nitwit" : NONE;
 		};
 	}

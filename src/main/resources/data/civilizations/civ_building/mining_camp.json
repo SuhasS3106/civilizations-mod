@@ -1,0 +1,16 @@
+{
+  "id": "civilizations:mining_camp",
+  "category": "camp",
+  "levels": [
+    {
+      "template": "civilizations:mining_camp/level_1",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 80 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 40 }
+      ],
+      "requires": [],
+      "effects": { "job_slots": 4, "produces": "civilizations:ore", "produces_per_day": 24 }
+    }
+  ],
+  "buffer": 2
+}

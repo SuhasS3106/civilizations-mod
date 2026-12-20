@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Requirement;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 public final class DefinitionCodecs {
@@ -28,8 +29,12 @@ public final class DefinitionCodecs {
 		Codec.INT.optionalFieldOf("build_radius", 0).forGetter(Effects::buildRadius),
 		Codec.BOOL.optionalFieldOf("seat_of_government", false).forGetter(Effects::seatOfGovernment),
 		Codec.INT.optionalFieldOf("storage", 0).forGetter(Effects::storage),
-		Codec.INT.optionalFieldOf("staff", 0).forGetter(Effects::staff)
-	).apply(i, Effects::new));
+		Codec.INT.optionalFieldOf("staff", 0).forGetter(Effects::staff),
+		Codec.STRING.optionalFieldOf("produces").forGetter(e -> Optional.ofNullable(e.produces())),
+		Codec.LONG.optionalFieldOf("produces_per_day", 0L).forGetter(Effects::producesPerDay),
+		Codec.LONG.optionalFieldOf("refines_per_day", 0L).forGetter(Effects::refinesPerDay)
+	).apply(i, (beds, jobSlots, food, radius, seat, storage, staff, produces, perDay, refines) ->
+		new Effects(beds, jobSlots, food, radius, seat, storage, staff, produces.orElse(null), perDay, refines)));
 
 	private static final MapCodec<CoinsCost> COINS_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 		Codec.LONG.validate(DefinitionCodecs::nonNegative).fieldOf("amount").forGetter(CoinsCost::amount)

@@ -6,5 +6,6 @@ public enum Job {
 	TRADER,
 	IDLE,
 	STAFF,
-	GUARD
+	GUARD,
+	CAMP_WORKER
 }
