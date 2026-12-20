@@ -13,9 +13,11 @@ import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.server.level.ServerLevel;
@@ -30,6 +32,9 @@ public final class RailBuilderDispatch {
 			.filter(e -> e.kind == EdgeKind.MAIN && e.status == EdgeStatus.BUILDING)
 			.sorted(Comparator.comparingInt(e -> e.id))
 			.toList();
+		Set<Integer> buildingIds = new HashSet<>();
+		edges.forEach(e -> buildingIds.add(e.id));
+		releaseStale(civ, buildingIds);
 		for (RailEdge edge : edges) {
 			Optional<Village> village = Villages.byId(civ.state(), edge.ownerVillageId);
 			Optional<Bucket> frontier = civ.railWorkQueue().first(edge.id);
@@ -67,6 +72,24 @@ public final class RailBuilderDispatch {
 		}
 		if (bucket.items().isEmpty()) {
 			civ.railNearWork().remove(edge.id);
+		}
+	}
+
+	private static void releaseStale(CivServer civ, Set<Integer> buildingIds) {
+		Set<Integer> stale = new HashSet<>(civ.railWorkQueue().heldEdges());
+		stale.addAll(civ.railNearWork().keySet());
+		stale.removeAll(buildingIds);
+		for (int edgeId : stale) {
+			Optional<RailEdge> edge = RailConstructionService.find(civ.state().rail, edgeId);
+			if (edge.isPresent()) {
+				List<Citizen> builders = Villages.byId(civ.state(), edge.get().ownerVillageId)
+					.map(v -> builders(v, edge.get()))
+					.orElse(List.of());
+				reset(civ, edge.get(), builders);
+			} else {
+				civ.railWorkQueue().hold(edgeId, false);
+				civ.railNearWork().remove(edgeId);
+			}
 		}
 	}
 

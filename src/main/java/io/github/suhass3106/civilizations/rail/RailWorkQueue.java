@@ -26,6 +26,10 @@ public final class RailWorkQueue {
 		}
 	}
 
+	public Set<Integer> heldEdges() {
+		return Set.copyOf(heldEdges);
+	}
+
 	public Optional<Bucket> first(int edgeId) {
 		return buckets.stream().filter(b -> b.edgeId() == edgeId).findFirst();
 	}
@@ -60,6 +64,7 @@ public final class RailWorkQueue {
 
 	public void removeEdge(int edgeId) {
 		buckets.removeIf(b -> b.edgeId() == edgeId);
+		heldEdges.remove(edgeId);
 	}
 
 	public int drain(Predicate<ChunkKey> loaded, int budget, BiConsumer<Bucket, WorkItem> apply,
@@ -96,5 +101,6 @@ public final class RailWorkQueue {
 
 	public void clear() {
 		buckets.clear();
+		heldEdges.clear();
 	}
 }

@@ -89,4 +89,19 @@ class RailWorkQueueTest {
 		drain(queue, Set.of(A), 0);
 		assertEquals(List.of(0), completed);
 	}
+
+	@Test
+	void removeEdgeAndClearReleaseHeldEdges() {
+		RailWorkQueue queue = new RailWorkQueue();
+		queue.hold(1, true);
+		queue.hold(2, true);
+		queue.removeEdge(1);
+		assertFalse(queue.heldEdges().contains(1));
+		assertTrue(queue.heldEdges().contains(2));
+		queue.add(new Bucket(1, 0, 10.0, A, new ArrayDeque<>(List.of(
+			new WorkItem(WorkKind.PLACE, new Pos(0, 64, 0), "minecraft:stone", 1))), true));
+		assertEquals(1, drain(queue, Set.of(A), 10));
+		queue.clear();
+		assertTrue(queue.heldEdges().isEmpty());
+	}
 }
