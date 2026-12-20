@@ -69,4 +69,23 @@ class DailyAccountTest {
 		assertEquals(7, v.ledger.size());
 		assertEquals(List.of(3L, 4L, 5L, 6L, 7L, 8L, 9L), v.ledger.stream().map(DayAccount::day).toList());
 	}
+
+	@Test
+	void outpostDrawsWagesFromParentFundsTreasury() {
+		Village parent = new Village(1, "Parent", new Pos(0, 64, 0), 1L);
+		parent.treasury.deposit(100);
+		Village outpost = new Village(2, "Outpost", new Pos(200, 64, 0), 2L);
+		outpost.kind = VillageKind.OUTPOST;
+		Citizen builder = new Citizen(outpost.newId(), "B", false, false);
+		builder.job = Job.BUILDER;
+		outpost.citizens.add(builder);
+		SimConfig noTax = new SimConfig(0, 1.5, 5, 1, 2, 1.0, 40, 20, 0.25, 0.05,
+			config.approvalWeights(), 5, 0.25, 5, 100, 100, 10, 10, 256, 64, 0, 32, 10, 5, -10, 1, 15, 60, 15, 10, 15, 2, 0.9, 3, 50, 2000, 64);
+
+		DailyStep.run(outpost, parent, noTax, new NameGenerator(outpost.seed), 1);
+
+		assertEquals(5, outpost.ledger.getLast().paid());
+		assertEquals(95, parent.treasury.balance());
+		assertEquals(0, outpost.treasury.balance());
+	}
 }

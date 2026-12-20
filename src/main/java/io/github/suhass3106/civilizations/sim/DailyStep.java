@@ -20,7 +20,7 @@ public final class DailyStep {
 
 	public static void run(Village village, Village funds, SimConfig config, NameGenerator names, long day,
 			boolean servicesMissing) {
-		DayAccount account = DailyAccount.compute(village, config, day);
+		DayAccount account = DailyAccount.compute(village, funds.treasury.balance(), config, day);
 		funds.treasury.deposit(account.taxes());
 		funds.treasury.deposit(account.levy());
 		funds.treasury.withdrawUpTo(account.paid());
