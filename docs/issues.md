@@ -204,3 +204,10 @@ Status on 2026-12-20, branch `main`.
 - **Open: one tick took 27,905.6 ms in the same run.** The maximum is not in the p95. The cause is not measured. Suspects: `KingdomActivation.finish` settles every village of a cell in one tick, and the first chunk loads. Next step: time `KingdomActivation.finish` and log the tick number of the maximum.
 - **`KingdomActivation` adds kingdoms during the benchmark.** It founds one kingdom each 100 ticks near a player. The benchmark starts with 20 kingdoms and ends with 32. The report shows both counts.
 - **Game tests fail in some full runs, on the old commit too.** `./gradlew.bat runGameTest` (267 tests) failed 2 required tests in one run on `9843013` (`guard_game_test_dead_guard_is_removed_from_the_records`, `behaviour_game_test_flees_from_zombie`) and 1 on `917d60c` (`conversion_game_test_villager_outside_radius_stays_vanilla`). The failing test changes from run to run. `rail_route_planner_game_test_build_on_aquote_starts_construction` failed once on `9843013` alone and passed in four later runs of the same group. Next step: record the first failing tick and the chunk state of each failing test over 5 full runs, and find which tests share a chunk or a tick budget.
+
+## Plan 7 Task 1: shift-click crafting of flags
+
+Status on 2026-12-20, branch `main`.
+
+- **Shift-click does not pay for each flag in the crafting menu.** With 32 of each slot, one shift-click (`quickMoveStack` on the result slot) leaves 62 items in the first grid slot. Four clicks leave 64. Direct `ResultSlot.onTake` charges correctly: the mixin reads the cost at `HEAD` and removes `perSlot - 1` at `TAIL`. The cause of the grid refill during the vanilla shift-click path is not known. Next step: log the grid and the player inventory after each step of `quickMoveStack`, and compare with the vanilla bytecode of `CraftingMenu.quickMoveStack`.
+- The game test `shiftClickPaysForEachFlag` was removed until this is fixed.

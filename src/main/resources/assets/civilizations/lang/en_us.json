@@ -7,6 +7,8 @@
 	"block.civilizations.ballast_layer": "Ballast Layer",
 	"block.civilizations.stone_brick_layer": "Stone Brick Layer",
 	"block.civilizations.grass_layer": "Grass Layer",
+	"block.civilizations.settlement_flag": "Settlement Flag",
+	"item.civilizations.settlement_flag": "Settlement Flag",
 	"entity.civilizations.citizen": "Citizen",
 	"entity.civilizations.train": "Train",
 	"civilizations.command.no_citizen": "no citizen with id %s",

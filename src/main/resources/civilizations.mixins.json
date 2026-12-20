@@ -8,6 +8,7 @@
 		"ChunkGeneratorMixin",
 		"ChunkMapMixin",
 		"ConfiguredFeatureMixin",
+		"CraftingMenuMixin",
 		"IronGolemMixin",
 		"MinecraftServerMixin",
 		"NoiseBasedChunkGeneratorMixin",
@@ -15,6 +16,7 @@
 		"PlayerMixin",
 		"RaidMixin",
 		"RandomStateMixin",
+		"ResultSlotMixin",
 		"ServerPlayerMixin"
 	],
 	"injectors": {

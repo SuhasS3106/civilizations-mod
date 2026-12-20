@@ -78,3 +78,9 @@ This file lists the work that plan 6 still needs. Items marked **author** need a
 - [ ] **code** The order buttons "Claim", "Build road" and "Add camp" in the resources tab.
 - [ ] **code** `brokenLinkSaysWhy` test (the broken reason is on the screen; the test is not written).
 - [ ] **code** Play test of the screen (recorded in `docs/to-be-tested.md`).
+
+## Plan 7 (flags and politics)
+
+- [ ] **author** Flag texture: `assets/civilizations/textures/item/settlement_flag.png`. The item uses the iron ingot as a placeholder.
+- [ ] **author** Royal screen: show the flag layout and the amount for the player in `RealmSection` and `PreCrownScreen` (Plan 7 Task 1, Ruling 72). A placeholder text line is planned.
+- [ ] **author** Settlement structures for flag villages (the town hall template at the flag). Needed for Plan 7 Task 2.

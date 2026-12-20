@@ -21,6 +21,12 @@ public final class CivBlocks {
 	public static final LayerBlock GRASS_LAYER = layer("grass_layer",
 		p -> p.mapColor(MapColor.GRASS).sound(SoundType.GRASS).strength(0.6F));
 
+	private static final ResourceKey<Block> SETTLEMENT_FLAG_KEY =
+		ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "settlement_flag"));
+	public static final SettlementFlagBlock SETTLEMENT_FLAG = Registry.register(BuiltInRegistries.BLOCK,
+		SETTLEMENT_FLAG_KEY, new SettlementFlagBlock(BlockBehaviour.Properties.of().setId(SETTLEMENT_FLAG_KEY)
+			.mapColor(MapColor.WOOL).strength(1.0F).noLootTable()));
+
 	public static final TagKey<Block> RAIL_BED =
 		TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "rail_bed"));
 

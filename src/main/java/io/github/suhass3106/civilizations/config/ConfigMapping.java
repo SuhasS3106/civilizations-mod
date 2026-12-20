@@ -73,7 +73,7 @@ public final class ConfigMapping {
 	public static KingdomSettings kingdomSettings(CivConfig c) {
 		return new KingdomSettings(c.activationDistance(), c.bodyLimit(), c.lostProfessionDays(),
 			c.startResourceLands(), c.npcOwnsResourceLand(), c.friendlyThreshold(), c.warnedThreshold(),
-			c.hostileThreshold(), c.finePerPoint(), c.raidReputation());
+			c.hostileThreshold(), c.finePerPoint(), c.raidReputation(), c.flagPerSlotKing(), c.flagPerSlotKingless());
 	}
 
 	public static ReputationAmounts reputationAmounts(CivConfig c) {

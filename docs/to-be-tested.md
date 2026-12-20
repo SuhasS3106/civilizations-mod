@@ -403,3 +403,9 @@ Use a new world with the default seed. Spec success criteria 1 to 5.
 - [ ] Commands (debug permission): `/civ kingdom list`, `/civ kingdom info <id>`, `/civ kingdom crown`, `/civ district here`, `/civ reputation get <kingdom> <player>`, `/civ reputation set <kingdom> <player> <value>`. Expected: each command prints its result and does not crash.
 
 - [ ] Before being crowned, hurt a villager in a kingdom and press the royal key. Expected: the screen shows the kingdom name, your standing and a `Pay fine` button with the crown cost.
+
+## Plan 7 Task 1: flag crafting (manual)
+
+- [ ] Craft a flag as a king with 16 of each slot (iron, bread, iron / bread, gold, bread / log, log, log). Expected: the result is a Settlement Flag, and the grid is empty after the craft.
+- [ ] Shift-click the flag with 32 of each slot. Expected: two flags, and the grid is empty. Known issue: see `docs/issues.md`, Plan 7 Task 1.
+- [ ] Craft as a player with no kingdom. Expected: 64 of each slot is needed.

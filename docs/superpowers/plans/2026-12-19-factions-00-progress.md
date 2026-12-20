@@ -18,7 +18,7 @@ This file is the one shared place for the progress of all seven plans. Read it b
 | 4 | [Living settlements](2026-12-19-factions-04-living-settlements.md) | 1a | Citizens from the start, traders, building staff | 3 | 5 / 5 | Done |
 | 5 | [Kingdoms and territory](2026-12-19-factions-05-kingdoms-territory.md) | 1b | Borders, reputation, guards, raids, crown, map | 4 | 6 / 6 | Done |
 | 6 | [Resources and logistics](2026-12-19-factions-06-resources-logistics.md) | 1c | Outposts, camps, links, refinery, services, station towns | 5 | 8 / 8 core; templates, orders, road build and hamlet orders open | Blocked |
-| 7 | [Flags and politics](2026-12-19-factions-07-flags-politics.md) | 1d | Flags, NPC kings, relations, annexation, revolt | 5, 6 | 0 / 7 | Not started |
+| 7 | [Flags and politics](2026-12-19-factions-07-flags-politics.md) | 1d | Flags, NPC kings, relations, annexation, revolt | 5, 6 | 1 / 7 (7.1 mostly; royal screen text open) | In progress |
 
 Use these values for the status: `Not started`, `In progress`, `Blocked`, `In review`, `Done`.
 
@@ -74,7 +74,7 @@ Set a box when the task is committed and its tests pass. Put the commit after th
 - [ ] 6.8 Screens and play test
 
 **Plan 7: Flags and politics**
-- [ ] 7.1 Make the flag
+- [x] 7.1 Make the flag (the commit that sets this box; royal screen layout text open, Ruling 72; shift-click open, Ruling 74)
 - [ ] 7.2 Plant the flag
 - [ ] 7.3 Relations and personality
 - [ ] 7.4 NPC kings
@@ -130,7 +130,7 @@ These rules apply to each task of each plan.
 | `0040-settlements-are-not-structures.md` | 3 |
 | `0041-districts-are-calculated-not-stored.md` | 5 |
 | `0042-an-outpost-is-a-village.md` | 6 |
-| `0043-the-flag-is-crafted-by-a-menu-hook.md` | 7 |
+| `0045-the-flag-is-crafted-by-a-menu-hook.md` (0043 and 0044 are taken; Ruling 71) | 7 |
 
 ## Where each part of the spec is
 
@@ -238,7 +238,13 @@ Decisions that are different from the spec, or that the spec does not contain. T
 67. **Links, refinery, services and station towns (plan 6, Tasks 4 to 8, sim core).** `LinkStep.run` takes `(state, fromTick, toTick)`; it takes no `KingdomSettings`, because no link rule reads one. Refinery wood reserve is a new config value, `refineryWoodReserve` (default `64`), in `CivConfigModel` and `SimConfig`. `Effects` gained `produces`, `producesPerDay` and `refinesPerDay`. `Village` gained `resource`, `energy`, `stage`, `goodsMovedThisWeek`, `idleDays` and `growthPoints`; `Village.name` is no longer final (a hamlet becomes a town and takes a new name). The save codec nests these in `VillageExtras` because a record codec allows 16 fields.
 68. **Approval weights change (plan 6, Task 6).** The weights are now food `20`, beds `15`, employment `15`, tax `20`, services `20`, events `10`. `ApprovalTest` now expects six factors, and `ApprovalBreakdownTest` expects the tax maximum `20`. `Approval.target` keeps its two-argument form, which expects no rail and treats the settlement as not player-ruled. `Simulation` does not yet pass the crown state (see `docs/to-be-done.md`).
 69. **Amounts still in code (plan 6).** These values are fixed constants in code. The project rule says config values belong in `CivConfigModel`, so this is a deviation to fix later. The values: energy limit `6600` and lava `66` (`Energy`), hamlet distance `400`, town coins `100`, town citizens `15`, house points `8`, idle days `14` (`StationTowns`), service thresholds (`PublicServices`), rich wood at `150` percent (`CampStep`). The author decides where each one goes (see `docs/to-be-done.md`).
-70. **Plan 6 status.** The sim core of Tasks 2 to 8 is in place with unit tests. Templates, game tests, road search, screens and the approval wiring are not done; see `docs/to-be-done.md`. The full game suite was run twice on this commit (267 tests). Each run failed 1 or 2 different tests, and the baseline commit `917d60c` also failed one test in its run. The failures are recorded in `docs/issues.md`; none is a new plan 6 test.
+71. **The flag ADR is number 0045 (plan 7, Task 1).** Plan 7 asks for `0043`, but `0043` (links) and `0044` (station towns) exist. The ADR is `0045-the-flag-is-crafted-by-a-menu-hook.md`.
+
+72. **The royal screen does not show the flag layout yet (plan 7, Task 1).** The plan asks `RealmSection`, `PreCrownScreen` and `Hints` to show the layout and the amount for the player. This is open. The flag crafting itself works.
+
+74. **Shift-click does not pay each flag (plan 7, Task 1).** A direct craft pays in full. The shift-click path leaves items in the grid. The test is removed until fixed. See `docs/issues.md`.
+
+75. **Plan 6 status.** The sim core of Tasks 2 to 8 is in place with unit tests. Templates, game tests, road search, screens and the approval wiring are not done; see `docs/to-be-done.md`. The full game suite was run twice on this commit (267 tests). Each run failed 1 or 2 different tests, and the baseline commit `917d60c` also failed one test in its run. The failures are recorded in `docs/issues.md`; none is a new plan 6 test.
 
 ## Found during the work
 

@@ -145,6 +145,10 @@ public class CivConfigModel {
 	public int finePerPoint = 2;
 	@RangeConstraint(min = 0, max = 10000)
 	public int raidReputation = 100;
+	@RangeConstraint(min = 1, max = 64)
+	public int flagPerSlotKing = 16;
+	@RangeConstraint(min = 1, max = 64)
+	public int flagPerSlotKingless = 64;
 	@RangeConstraint(min = 1, max = 100000)
 	public int overlayMaxParticlesPerTick = 256;
 	@RangeConstraint(min = 1, max = 64)
