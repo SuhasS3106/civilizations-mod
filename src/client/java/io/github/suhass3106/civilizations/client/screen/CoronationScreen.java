@@ -59,7 +59,7 @@ public final class CoronationScreen extends BaseOwoScreen<FlowLayout> {
 		if (result.ok()) {
 			onClose();
 		} else if (status != null) {
-			status.text(Component.literal(result.message()));
+			status.text(Component.translatable(result.message()));
 		}
 	}
 }
