@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import java.util.Comparator;
+import java.util.Objects;
 import java.util.Optional;
 
 public final class StationTowns {
@@ -130,7 +131,8 @@ public final class StationTowns {
 
 	private static int assigned(Village outpost, Building building) {
 		return (int) outpost.citizens.stream()
-			.filter(c -> c.workplaceOverride != null && c.workplaceOverride == building.id())
+			.filter(c -> !c.dead)
+			.filter(c -> Objects.equals(c.workplaceOverride != null ? c.workplaceOverride : c.workplaceId, building.id()))
 			.count();
 	}
 

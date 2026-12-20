@@ -130,4 +130,20 @@ class StationTownsTest {
 		}
 		assertEquals(1, hamlet.citizens.size());
 	}
+
+	@Test
+	void freeJobsCountsWorkplaceIdAndIgnoresDeadCitizens() {
+		Village outpost = outpost(2, new Pos(500, 64, 0), true);
+		Citizen staffed = new Citizen(outpost.newId(), "Staff", false, false);
+		staffed.workplaceId = STATION;
+		outpost.citizens.add(staffed);
+
+		Citizen dead = new Citizen(outpost.newId(), "Dead", false, false);
+		dead.dead = true;
+		dead.workplaceId = STATION;
+		dead.workplaceOverride = STATION;
+		outpost.citizens.add(dead);
+
+		assertEquals(1, StationTowns.freeJobs(outpost));
+	}
 }
