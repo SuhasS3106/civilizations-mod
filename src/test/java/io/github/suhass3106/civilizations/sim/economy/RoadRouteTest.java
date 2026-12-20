@@ -43,6 +43,23 @@ class RoadRouteTest {
 	}
 
 	@Test
+	void assignedLinkGetsThePathAndWorks() {
+		Link link = new Link(2, 1, LinkKind.ROAD, LinkState.NO_ROUTE, 6);
+		RoadRoute.assign(link, new Pos(0, 64, 0), new Pos(5, 64, 0), FLAT);
+		assertEquals(LinkState.WORKING, link.state);
+		assertEquals(6, link.path.size());
+	}
+
+	@Test
+	void unreachableLinkGetsNoRoute() {
+		Link link = new Link(2, 1, LinkKind.ROAD, LinkState.WORKING, 6);
+		RoadRoute.Terrain wall = (x, z) -> x == 3 ? OptionalInt.empty() : OptionalInt.of(64);
+		RoadRoute.assign(link, new Pos(0, 64, 0), new Pos(6, 64, 0), wall);
+		assertEquals(LinkState.NO_ROUTE, link.state);
+		assertTrue(link.path.isEmpty());
+	}
+
+	@Test
 	void sameStartAndGoalGivesOneBlock() {
 		Optional<List<Pos>> path = RoadRoute.find(new Pos(2, 64, 2), new Pos(2, 64, 2), FLAT);
 		assertEquals(List.of(new Pos(2, 64, 2)), path.orElseThrow());

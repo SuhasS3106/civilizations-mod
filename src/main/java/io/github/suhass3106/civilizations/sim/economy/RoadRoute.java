@@ -27,6 +27,17 @@ public final class RoadRoute {
 	private RoadRoute() {
 	}
 
+	public static void assign(Link link, Pos from, Pos to, Terrain terrain) {
+		Optional<List<Pos>> found = find(from, to, terrain);
+		link.path.clear();
+		if (found.isPresent()) {
+			link.path.addAll(found.get());
+			link.state = LinkState.WORKING;
+		} else {
+			link.state = LinkState.NO_ROUTE;
+		}
+	}
+
 	public static Optional<List<Pos>> find(Pos from, Pos to, Terrain terrain) {
 		Box box = new Box(Math.min(from.x(), to.x()) - MARGIN, Math.min(from.z(), to.z()) - MARGIN,
 			Math.max(from.x(), to.x()) + MARGIN, Math.max(from.z(), to.z()) + MARGIN);
