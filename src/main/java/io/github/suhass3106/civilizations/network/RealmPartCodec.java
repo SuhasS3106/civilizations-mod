@@ -8,9 +8,11 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.JobStage;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
+import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -32,6 +34,8 @@ public final class RealmPartCodec {
 	private static final int MARKERS = 5;
 	private static final int MAP = 6;
 	private static final int LINES = 7;
+	private static final int TERRITORY = 8;
+	private static final int KINGDOMS = 9;
 
 	private RealmPartCodec() {
 	}
@@ -48,7 +52,17 @@ public final class RealmPartCodec {
 		switch (part) {
 			case ViewPart.Header h -> {
 				buf.writeByte(HEADER);
+				buf.writeVarInt(h.villageId());
 				buf.writeUtf(h.villageName());
+				buf.writeVarInt(h.kingdomId());
+				buf.writeUtf(h.kingdomName());
+				buf.writeInt(h.kingdomColour());
+				writeBanner(buf, h.kingdomBanner());
+				writeList(buf, h.settlements(), (b, s) -> {
+					b.writeVarInt(s.villageId());
+					b.writeUtf(s.name());
+					b.writeBoolean(s.capital());
+				});
 				buf.writeUtf(h.era());
 				buf.writeVarLong(h.coins());
 				buf.writeDouble(h.approval());
@@ -141,14 +155,48 @@ public final class RealmPartCodec {
 				buf.writeVarLong(l.terms().wagonItems());
 				buf.writeVarInt(l.terms().coachSeats());
 			}
+			case ViewPart.TerritoryPart t -> {
+				buf.writeByte(TERRITORY);
+				buf.writeInt(t.minChunkX());
+				buf.writeInt(t.minChunkZ());
+				buf.writeVarInt(t.size());
+				buf.writeByteArray(t.holderIndex());
+				writeList(buf, t.holders(), (b, h) -> {
+					writeOptional(b, h.kingdomId(), FriendlyByteBuf::writeVarInt);
+					b.writeUtf(h.name());
+					b.writeInt(h.colour());
+				});
+				writeList(buf, t.places(), (b, p) -> {
+					b.writeUtf(p.name());
+					b.writeInt(p.x());
+					b.writeInt(p.z());
+					b.writeUtf(p.kind());
+				});
+			}
+			case ViewPart.KingdomsPart k -> {
+				buf.writeByte(KINGDOMS);
+				writeList(buf, k.rows(), (b, r) -> {
+					b.writeVarInt(r.id());
+					b.writeUtf(r.name());
+					b.writeInt(r.colour());
+					writeBanner(b, r.banner());
+					b.writeVarInt(r.reputation());
+					b.writeEnum(r.standing());
+					b.writeVarInt(r.settlements());
+					b.writeVarLong(r.fine());
+				});
+			}
 		}
 	}
 
 	public static ViewPart read(FriendlyByteBuf buf) {
 		int tag = buf.readByte();
 		return switch (tag) {
-			case HEADER -> new ViewPart.Header(buf.readUtf(), buf.readUtf(), buf.readVarLong(), buf.readDouble(),
-				buf.readVarLong(), buf.readVarLong(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+			case HEADER -> new ViewPart.Header(
+				buf.readVarInt(), buf.readUtf(), buf.readVarInt(), buf.readUtf(), buf.readInt(), readBanner(buf),
+				readList(buf, b -> new ViewPart.SettlementRow(b.readVarInt(), b.readUtf(), b.readBoolean())),
+				buf.readUtf(), buf.readVarLong(), buf.readDouble(), buf.readVarLong(), buf.readVarLong(),
+				buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
 				readOptional(buf, b -> b.readEnum(JobStage.class)), readList(buf, FriendlyByteBuf::readUtf));
 			case CITIZENS -> readCitizens(buf);
 			case BUILD -> new ViewPart.BuildPart(readList(buf, RealmPartCodec::readCatalogueEntry),
@@ -169,8 +217,28 @@ public final class RealmPartCodec {
 			case LINES -> new ViewPart.LinesPart(readList(buf, RealmPartCodec::readLine),
 				readList(buf, b -> new ViewPart.StationRow(b.readVarInt(), b.readUtf(), b.readInt(), b.readInt())),
 				new ViewPart.RailTerms(buf.readVarLong(), buf.readVarInt(), buf.readVarLong(), buf.readVarInt()));
+			case TERRITORY -> new ViewPart.TerritoryPart(buf.readInt(), buf.readInt(), buf.readVarInt(),
+				buf.readByteArray(),
+				readList(buf, b -> new ViewPart.HolderRow(readOptional(b, FriendlyByteBuf::readVarInt), b.readUtf(),
+					b.readInt())),
+				readList(buf, b -> new ViewPart.PlaceRow(b.readUtf(), b.readInt(), b.readInt(), b.readUtf())));
+			case KINGDOMS -> new ViewPart.KingdomsPart(readList(buf, b -> new ViewPart.KingdomRow(
+				b.readVarInt(), b.readUtf(), b.readInt(), readBanner(b), b.readVarInt(), b.readEnum(Standing.class),
+				b.readVarInt(), b.readVarLong())));
 			default -> throw new IllegalArgumentException("Unknown realm part tag " + tag);
 		};
+	}
+
+	public static void writeBanner(FriendlyByteBuf buf, Banner banner) {
+		buf.writeInt(banner.base());
+		writeList(buf, banner.layers(), (b, l) -> {
+			b.writeUtf(l.pattern());
+			b.writeInt(l.colour());
+		});
+	}
+
+	public static Banner readBanner(FriendlyByteBuf buf) {
+		return new Banner(buf.readInt(), readList(buf, b -> new Banner.Layer(b.readUtf(), b.readInt())));
 	}
 
 	private static ViewPart.CitizensPart readCitizens(FriendlyByteBuf buf) {
@@ -411,12 +479,12 @@ public final class RealmPartCodec {
 		return list;
 	}
 
-	private static <T> void writeOptional(FriendlyByteBuf buf, Optional<T> value, BiConsumer<FriendlyByteBuf, T> writer) {
+	public static <T> void writeOptional(FriendlyByteBuf buf, Optional<T> value, BiConsumer<FriendlyByteBuf, T> writer) {
 		buf.writeBoolean(value.isPresent());
 		value.ifPresent(v -> writer.accept(buf, v));
 	}
 
-	private static <T> Optional<T> readOptional(FriendlyByteBuf buf, Function<FriendlyByteBuf, T> reader) {
+	public static <T> Optional<T> readOptional(FriendlyByteBuf buf, Function<FriendlyByteBuf, T> reader) {
 		return buf.readBoolean() ? Optional.of(reader.apply(buf)) : Optional.empty();
 	}
 }

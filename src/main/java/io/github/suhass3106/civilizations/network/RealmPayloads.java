@@ -2,7 +2,9 @@ package io.github.suhass3106.civilizations.network;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
+import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -51,32 +53,41 @@ public final class RealmPayloads {
 		}
 	}
 
-	public record ReputationView(Optional<String> village, int reputation, int threshold, boolean hero,
-			boolean eligible, Map<String, Integer> amounts) implements CustomPacketPayload {
+	public record ReputationView(Optional<Integer> kingdomId, Optional<String> kingdom, Optional<String> village,
+			int reputation, Standing standing, int threshold, boolean hero, boolean eligible, long fine,
+			Map<String, Integer> amounts) implements CustomPacketPayload {
 		public static final Type<ReputationView> TYPE = typeOf("reputation_view");
 		public static final StreamCodec<RegistryFriendlyByteBuf, ReputationView> CODEC = StreamCodec.of(
 			(buf, view) -> {
-				buf.writeBoolean(view.village().isPresent());
-				view.village().ifPresent(buf::writeUtf);
+				RealmPartCodec.writeOptional(buf, view.kingdomId(), FriendlyByteBuf::writeVarInt);
+				RealmPartCodec.writeOptional(buf, view.kingdom(), FriendlyByteBuf::writeUtf);
+				RealmPartCodec.writeOptional(buf, view.village(), FriendlyByteBuf::writeUtf);
 				buf.writeVarInt(view.reputation());
+				buf.writeEnum(view.standing());
 				buf.writeVarInt(view.threshold());
 				buf.writeBoolean(view.hero());
 				buf.writeBoolean(view.eligible());
+				buf.writeVarLong(view.fine());
 				RealmPartCodec.writeList(buf, List.copyOf(view.amounts().entrySet()), (b, e) -> {
 					b.writeUtf(e.getKey());
 					b.writeVarInt(e.getValue());
 				});
 			},
 			buf -> {
-				Optional<String> village = buf.readBoolean() ? Optional.of(buf.readUtf()) : Optional.empty();
+				Optional<Integer> kingdomId = RealmPartCodec.readOptional(buf, FriendlyByteBuf::readVarInt);
+				Optional<String> kingdom = RealmPartCodec.readOptional(buf, FriendlyByteBuf::readUtf);
+				Optional<String> village = RealmPartCodec.readOptional(buf, FriendlyByteBuf::readUtf);
 				int reputation = buf.readVarInt();
+				Standing standing = buf.readEnum(Standing.class);
 				int threshold = buf.readVarInt();
 				boolean hero = buf.readBoolean();
 				boolean eligible = buf.readBoolean();
+				long fine = buf.readVarLong();
 				Map<String, Integer> amounts = new LinkedHashMap<>();
 				RealmPartCodec.readList(buf, b -> Map.entry(b.readUtf(), b.readVarInt()))
 					.forEach(e -> amounts.put(e.getKey(), e.getValue()));
-				return new ReputationView(village, reputation, threshold, hero, eligible, amounts);
+				return new ReputationView(kingdomId, kingdom, village, reputation, standing, threshold, hero,
+					eligible, fine, amounts);
 			});
 
 		@Override
@@ -336,6 +347,66 @@ public final class RealmPayloads {
 		}
 	}
 
+	public record SelectSettlement(int villageId) implements CustomPacketPayload {
+		public static final Type<SelectSettlement> TYPE = typeOf("select_settlement");
+		public static final StreamCodec<RegistryFriendlyByteBuf, SelectSettlement> CODEC = StreamCodec.of(
+			(buf, p) -> buf.writeVarInt(p.villageId()),
+			buf -> new SelectSettlement(buf.readVarInt()));
+
+		@Override
+		public Type<SelectSettlement> type() {
+			return TYPE;
+		}
+	}
+
+	public record RenameKingdom(String name) implements CustomPacketPayload {
+		public static final Type<RenameKingdom> TYPE = typeOf("rename_kingdom");
+		public static final StreamCodec<RegistryFriendlyByteBuf, RenameKingdom> CODEC = StreamCodec.of(
+			(buf, p) -> buf.writeUtf(p.name()),
+			buf -> new RenameKingdom(buf.readUtf()));
+
+		@Override
+		public Type<RenameKingdom> type() {
+			return TYPE;
+		}
+	}
+
+	public record SetKingdomColour(int colour) implements CustomPacketPayload {
+		public static final Type<SetKingdomColour> TYPE = typeOf("set_kingdom_colour");
+		public static final StreamCodec<RegistryFriendlyByteBuf, SetKingdomColour> CODEC = StreamCodec.of(
+			(buf, p) -> buf.writeInt(p.colour()),
+			buf -> new SetKingdomColour(buf.readInt()));
+
+		@Override
+		public Type<SetKingdomColour> type() {
+			return TYPE;
+		}
+	}
+
+	public record SetBanner(Banner banner) implements CustomPacketPayload {
+		public static final Type<SetBanner> TYPE = typeOf("set_banner");
+		public static final StreamCodec<RegistryFriendlyByteBuf, SetBanner> CODEC = StreamCodec.of(
+			(buf, p) -> RealmPartCodec.writeBanner(buf, p.banner()),
+			buf -> new SetBanner(RealmPartCodec.readBanner(buf)));
+
+		@Override
+		public Type<SetBanner> type() {
+			return TYPE;
+		}
+	}
+
+	public record PayFine(int kingdomId) implements CustomPacketPayload {
+		public static final Type<PayFine> TYPE = typeOf("pay_fine");
+		public static final StreamCodec<RegistryFriendlyByteBuf, PayFine> CODEC = StreamCodec.of(
+			(buf, p) -> buf.writeVarInt(p.kingdomId()),
+			buf -> new PayFine(buf.readVarInt()));
+
+		@Override
+		public Type<PayFine> type() {
+			return TYPE;
+		}
+	}
+
 	private RealmPayloads() {
 	}
 
@@ -365,5 +436,10 @@ public final class RealmPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(LineAction.TYPE, LineAction.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(BuyTrain.TYPE, BuyTrain.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetTrainOrder.TYPE, SetTrainOrder.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SelectSettlement.TYPE, SelectSettlement.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(RenameKingdom.TYPE, RenameKingdom.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SetKingdomColour.TYPE, SetKingdomColour.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SetBanner.TYPE, SetBanner.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(PayFine.TYPE, PayFine.CODEC);
 	}
 }

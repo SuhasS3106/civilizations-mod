@@ -354,3 +354,13 @@ Commit: see `git log` for `feat(citizen): building staff`.
 - [ ] Wait until night. Expected: the town hall is empty and the staff go to their beds.
 - [ ] Open the Build tab, Your buildings. Expected: each building that uses staff shows `Staff X / Y`, and the tooltip of the Upgrade button shows `Needs N staff`.
 - [ ] Set the `Staff` target to 0 while a storehouse holds goods. Expected: the stored goods stay in the stockpile, and a train that arrives unloads no new cargo there.
+
+## Territory map, kingdom names and screens (plan 5, task 5)
+
+Commit: see `git log` for `feat(ui): territory map, kingdom names and settlement selection`.
+
+- [ ] Walk across a kingdom border from wilderness and stay for 2 seconds. Expected: one title shows the kingdom name and does not repeat. Cross quickly back and forth. Expected: no flicker title appears.
+- [ ] Open the Royal Screen on the Realm tab and zoom out to `64` and `128`. Expected: territory colours show at 45 percent opacity with borders, settlement names, kingdom names and resource icons; unknown areas do not show.
+- [ ] In the Realm tab of a kingdom with 2 or more settlements, switch settlements with `<` / `>`. Expected: the screen shows the chosen settlement and keeps that choice until the screen closes.
+- [ ] Open the Diplomacy tab. Change the kingdom name, colour and banner, then pay a fine to a kingdom where reputation is below 0. Expected: the map and header show the new name and colour, and reputation returns to 0.
+- [ ] Before being crowned, hurt a villager in a kingdom and press the royal key. Expected: the screen shows the kingdom name, your standing and a `Pay fine` button with the crown cost.

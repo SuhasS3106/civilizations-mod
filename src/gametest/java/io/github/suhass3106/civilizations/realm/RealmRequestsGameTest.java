@@ -1,10 +1,16 @@
 package io.github.suhass3106.civilizations.realm;
 
+import io.github.suhass3106.civilizations.economy.CivItems;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
+import io.github.suhass3106.civilizations.network.RealmPayloads.PayFine;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmDelta;
+import io.github.suhass3106.civilizations.network.RealmPayloads.RenameKingdom;
+import io.github.suhass3106.civilizations.network.RealmPayloads.SelectSettlement;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetAutoGrowth;
+import io.github.suhass3106.civilizations.network.RealmPayloads.SetBanner;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetJobOverride;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetJobTarget;
+import io.github.suhass3106.civilizations.network.RealmPayloads.SetKingdomColour;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetTaxRate;
 import io.github.suhass3106.civilizations.network.RealmPayloads.UpgradeRequest;
 import io.github.suhass3106.civilizations.sim.Building;
@@ -15,9 +21,14 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.MockPlayers;
+import io.github.suhass3106.civilizations.world.TestCleanup;
+import io.github.suhass3106.civilizations.world.TestKingdoms;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -290,5 +301,158 @@ public final class RealmRequestsGameTest {
 			forget(context);
 		}
 		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void foreignSettlementCannotBeSelected(GameTestHelper context) {
+		ServerPlayer player = MockPlayers.make(context);
+		rule(context, player);
+		Village foreign = new Village(VILLAGE_ID + 1, "Foreign", new Pos(500, 64, 500), 2L);
+		CivServer civ = CivServer.get(context.getLevel().getServer());
+		TestKingdoms.npc(civ.state(), foreign);
+		TestCleanup.onFinish(context, () -> TestKingdoms.remove(civ.state(), foreign));
+		try {
+			assertRefused(context, RealmRequests.selectSettlement(player, new SelectSettlement(foreign.id)),
+				"civilizations.message.not_your_settlement");
+		} finally {
+			forget(context);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 40)
+	public void selectedSettlementSwitchesUntilClose(GameTestHelper context) {
+		ServerPlayer player = MockPlayers.make(context);
+		BlockPos base = context.absolutePos(BlockPos.ZERO);
+		player.setPos(Vec3.atBottomCenterOf(base));
+		Village near = rule(context, player);
+		Village second = new Village(VILLAGE_ID + 1, "Second",
+			new Pos(base.getX() + 800, base.getY(), base.getZ() + 800), 2L);
+		CivServer civ = CivServer.get(context.getLevel().getServer());
+		civ.state().villages.add(second);
+		civ.state().kingdoms.stream().filter(k -> k.id == VILLAGE_ID).findFirst().orElseThrow()
+			.villageIds.add(second.id);
+		TestCleanup.onFinish(context, () -> {
+			civ.viewSync().close(player);
+			civ.state().villages.remove(second);
+			forget(context);
+		});
+		civ.viewSync().open(player);
+		context.assertValueEqual(civ.viewSync().villageFor(player).orElseThrow().id, near.id,
+			"defaults to nearest");
+		Optional<ActionResult> selected = RealmRequests.selectSettlement(player, new SelectSettlement(second.id));
+		context.assertTrue(selected.isPresent() && selected.get().ok(), "selection accepted");
+		context.assertValueEqual(civ.viewSync().villageFor(player).orElseThrow().id, second.id,
+			"uses selected settlement");
+		civ.viewSync().close(player);
+		context.assertValueEqual(civ.viewSync().villageFor(player).orElseThrow().id, near.id,
+			"resets to nearest after close");
+		context.succeed();
+	}
+
+	private static Village ruleId(GameTestHelper context, ServerPlayer player, int id) {
+		CivWorldState state = CivServer.get(context.getLevel().getServer()).state();
+		BlockPos base = context.absolutePos(BlockPos.ZERO);
+		Village village = new Village(id, "Request village " + id, new Pos(base.getX(), base.getY(), base.getZ()), 1L);
+		village.treasury.deposit(1000);
+		Kingdom kingdom = new Kingdom(id);
+		kingdom.rulers.add(new PlayerRef(player.getUUID()));
+		kingdom.villageIds.add(village.id);
+		state.villages.add(village);
+		state.kingdoms.add(kingdom);
+		return village;
+	}
+
+	private static void forgetId(GameTestHelper context, int id, ServerPlayer player) {
+		CivWorldState state = CivServer.get(context.getLevel().getServer()).state();
+		state.villages.removeIf(v -> v.id == id);
+		state.kingdoms.removeIf(kingdom -> kingdom.id == id);
+		context.getLevel().getServer().getPlayerList().remove(player);
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 40)
+	public void badNameIsRefused(GameTestHelper context) {
+		int id = 9210;
+		ServerPlayer player = MockPlayers.make(context);
+		ruleId(context, player, id);
+		TestCleanup.onFinish(context, () -> forgetId(context, id, player));
+		context.startSequence()
+			.thenExecute(() -> assertRefused(context,
+				RealmRequests.renameKingdom(player, new RenameKingdom("ab")),
+				"civilizations.message.bad_kingdom_name"))
+			.thenIdle(3)
+			.thenExecute(() -> assertRefused(context,
+				RealmRequests.renameKingdom(player, new RenameKingdom("§a§b")),
+				"civilizations.message.bad_kingdom_name"))
+			.thenIdle(3)
+			.thenExecute(() -> assertRefused(context,
+				RealmRequests.renameKingdom(player, new RenameKingdom("A".repeat(25))),
+				"civilizations.message.bad_kingdom_name"))
+			.thenIdle(3)
+			.thenExecute(() -> {
+				Optional<ActionResult> ok = RealmRequests.renameKingdom(player, new RenameKingdom("§6Arden§r"));
+				context.assertTrue(ok.isPresent() && ok.get().ok(), "clean name accepted");
+				String name = CivServer.get(context.getLevel().getServer()).state().kingdoms.stream()
+					.filter(k -> k.id == id).findFirst().orElseThrow().name;
+				context.assertValueEqual(name, "Arden", "formatting stripped");
+			})
+			.thenSucceed();
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 40)
+	public void usedColourIsRefused(GameTestHelper context) {
+		int id = 9220;
+		int otherId = 9221;
+		ServerPlayer player = MockPlayers.make(context);
+		ruleId(context, player, id);
+		Village otherVillage = new Village(otherId, "Other", new Pos(500, 64, 500), 2L);
+		CivServer civ = CivServer.get(context.getLevel().getServer());
+		Kingdom other = TestKingdoms.npc(civ.state(), otherVillage);
+		other.colour = 0x2E86C1;
+		TestCleanup.onFinish(context, () -> {
+			TestKingdoms.remove(civ.state(), otherVillage);
+			forgetId(context, id, player);
+		});
+		context.startSequence()
+			.thenExecute(() -> assertRefused(context,
+				RealmRequests.setKingdomColour(player, new SetKingdomColour(0x2E86C1)),
+				"civilizations.message.colour_in_use"))
+			.thenIdle(3)
+			.thenExecute(() -> {
+				Optional<ActionResult> ok = RealmRequests.setKingdomColour(player, new SetKingdomColour(0xC0392B));
+				context.assertTrue(ok.isPresent() && ok.get().ok(), "unused colour accepted");
+			})
+			.thenSucceed();
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 40)
+	public void bannerAndFineRequestsWork(GameTestHelper context) {
+		int id = 9230;
+		int otherId = 9231;
+		ServerPlayer player = MockPlayers.make(context);
+		ruleId(context, player, id);
+		Village otherVillage = new Village(otherId, "Other", new Pos(5000, 64, 5000), 2L);
+		CivServer civ = CivServer.get(context.getLevel().getServer());
+		Kingdom other = TestKingdoms.npc(civ.state(), otherVillage);
+		PlayerRef ref = new PlayerRef(player.getUUID());
+		other.reputation.put(ref, -30);
+		player.getInventory().add(new ItemStack(CivItems.CROWN, 60));
+		TestCleanup.onFinish(context, () -> {
+			TestKingdoms.remove(civ.state(), otherVillage);
+			forgetId(context, id, player);
+		});
+		context.startSequence()
+			.thenExecute(() -> {
+				Banner banner = new Banner(0xC0392B, List.of(new Banner.Layer("minecraft:cross", 0xFFFFFF)));
+				Optional<ActionResult> bannerOk = RealmRequests.setBanner(player, new SetBanner(banner));
+				context.assertTrue(bannerOk.isPresent() && bannerOk.get().ok(), "banner saved");
+			})
+			.thenIdle(3)
+			.thenExecute(() -> {
+				Optional<ActionResult> fineOk = RealmRequests.payFine(player, new PayFine(other.id));
+				context.assertTrue(fineOk.isPresent() && fineOk.get().ok(), "fine paid from anywhere");
+				context.assertValueEqual(other.reputation.getOrDefault(ref, 0), 0, "reputation cleared");
+			})
+			.thenSucceed();
 	}
 }

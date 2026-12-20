@@ -3,15 +3,19 @@ package io.github.suhass3106.civilizations.ui.view;
 import io.github.suhass3106.civilizations.sim.ApprovalBreakdown;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.DailyAccount;
 import io.github.suhass3106.civilizations.sim.DailyStep;
 import io.github.suhass3106.civilizations.sim.DayAccount;
 import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Mood;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Staffing;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.BuildingCountRequirement;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
@@ -20,7 +24,12 @@ import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.JobStage;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Requirement;
+import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.kingdom.Banner;
+import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
+import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -29,6 +38,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 
 public final class RealmViews {
@@ -38,10 +48,26 @@ public final class RealmViews {
 	public static RealmView build(Village village, String era, SimConfig config, Collection<BuildingDefinition> definitions,
 			boolean seatIsBell, List<ViewPart.Marker> citizenMarkers, ViewPart.MapPart map, long day,
 			ViewPart.LinesPart lines) {
+		return build(village, era, config, definitions, seatIsBell, citizenMarkers, map, day, lines,
+			new ViewPart.TerritoryPart(0, 0, 0, new byte[0], List.of(), List.of()),
+			new ViewPart.KingdomsPart(List.of()));
+	}
+
+	public static RealmView build(Village village, String era, SimConfig config, Collection<BuildingDefinition> definitions,
+			boolean seatIsBell, List<ViewPart.Marker> citizenMarkers, ViewPart.MapPart map, long day,
+			ViewPart.LinesPart lines, ViewPart.TerritoryPart territory, ViewPart.KingdomsPart kingdoms) {
+		return build(new CivWorldState(), village, era, config, definitions, seatIsBell, citizenMarkers, map, day,
+			lines, territory, kingdoms);
+	}
+
+	public static RealmView build(CivWorldState state, Village village, String era, SimConfig config,
+			Collection<BuildingDefinition> definitions, boolean seatIsBell, List<ViewPart.Marker> citizenMarkers,
+			ViewPart.MapPart map, long day, ViewPart.LinesPart lines, ViewPart.TerritoryPart territory,
+			ViewPart.KingdomsPart kingdoms) {
 		Map<String, BuildingDefinition> byId = new HashMap<>();
 		definitions.forEach(d -> byId.put(d.id(), d));
 		return new RealmView(
-			header(village, era, config),
+			header(state, village, era, config),
 			citizens(village, config),
 			buildPart(village, config, definitions, byId),
 			treasury(village, config, seatIsBell, day),
@@ -49,16 +75,45 @@ public final class RealmViews {
 				config.strikeThreshold(), config.emigrationThreshold()),
 			markers(village, citizenMarkers),
 			map,
-			lines);
+			lines,
+			territory,
+			kingdoms);
 	}
 
-	private static ViewPart.Header header(Village village, String era, SimConfig config) {
+	public static ViewPart.KingdomsPart kingdoms(CivWorldState state, PlayerRef viewer, Set<Integer> knownIds,
+			KingdomSettings settings) {
+		List<ViewPart.KingdomRow> rows = new ArrayList<>();
+		for (Kingdom k : state.kingdoms) {
+			if (!knownIds.contains(k.id)) {
+				continue;
+			}
+			int rep = k.reputation.getOrDefault(viewer, 0);
+			long fine = rep < 0 ? (long) -rep * settings.finePerPoint() : 0L;
+			rows.add(new ViewPart.KingdomRow(k.id, k.name, k.colour, k.banner, rep, Standing.of(rep, settings),
+				k.villageIds.size(), fine));
+		}
+		rows.sort(Comparator.comparing(ViewPart.KingdomRow::name).thenComparingInt(ViewPart.KingdomRow::id));
+		return new ViewPart.KingdomsPart(rows);
+	}
+
+	private static ViewPart.Header header(CivWorldState state, Village village, String era, SimConfig config) {
 		int living = (int) village.citizens.stream().filter(c -> !c.dead).count();
 		int beds = village.buildings.stream().mapToInt(Building::beds).sum();
 		Optional<JobStage> stage = village.constructionQueue.stream().findFirst().map(JobStage::of);
 		long delta = DailyStep.foodProduction(village, config) - DailyStep.foodConsumption(village, config);
-		return new ViewPart.Header(village.name, era, village.treasury.balance(), village.approval.value(),
-			village.food, delta, living, beds, village.buildRadius, stage, List.copyOf(village.chronicle));
+		Optional<Kingdom> kingdom = Kingdoms.of(state, village.id);
+		int kingdomId = kingdom.map(k -> k.id).orElse(0);
+		String kingdomName = kingdom.map(k -> k.name).orElse(village.name);
+		int kingdomColour = kingdom.map(k -> k.colour).orElse(0xA6ACAF);
+		Banner banner = kingdom.map(k -> k.banner).orElse(Banner.EMPTY);
+		List<ViewPart.SettlementRow> settlements = kingdom.map(k -> k.villageIds.stream()
+			.map(id -> Villages.byId(state, id))
+			.flatMap(Optional::stream)
+			.map(v -> new ViewPart.SettlementRow(v.id, v.name, v.id == k.capitalId))
+			.toList()).orElseGet(() -> List.of(new ViewPart.SettlementRow(village.id, village.name, true)));
+		return new ViewPart.Header(village.id, village.name, kingdomId, kingdomName, kingdomColour, banner, settlements,
+			era, village.treasury.balance(), village.approval.value(), village.food, delta, living, beds,
+			village.buildRadius, stage, List.copyOf(village.chronicle));
 	}
 
 	private static ViewPart.CitizensPart citizens(Village village, SimConfig config) {

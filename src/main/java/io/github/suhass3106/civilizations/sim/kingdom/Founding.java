@@ -49,6 +49,7 @@ public final class Founding {
 		return founded(state, capital.key()).orElseGet(() -> {
 			Kingdom kingdom = Kingdoms.create(state, KingdomNames.kingdom(state, capital.seed()),
 				KingdomNames.colour(capital.key().cellX(), capital.key().cellZ()));
+			kingdom.banner = Banner.fromSeed(capital.seed(), kingdom.colour);
 			kingdom.siteCell = cellText(capital.key());
 			for (SettlementPlan plan : plans) {
 				Village village = settle(Kingdoms.nextVillageId(state), plan, shapes, levels, config);

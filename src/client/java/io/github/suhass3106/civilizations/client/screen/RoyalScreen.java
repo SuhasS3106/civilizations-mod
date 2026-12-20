@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.client.realm.ClientRealm;
 import io.github.suhass3106.civilizations.client.screen.section.ApprovalSection;
 import io.github.suhass3106.civilizations.client.screen.section.BuildSection;
 import io.github.suhass3106.civilizations.client.screen.section.CitizensSection;
+import io.github.suhass3106.civilizations.client.screen.section.DiplomacySection;
 import io.github.suhass3106.civilizations.client.screen.section.RealmSection;
 import io.github.suhass3106.civilizations.client.screen.section.RailSection;
 import io.github.suhass3106.civilizations.client.screen.section.TreasurySection;
@@ -46,7 +47,8 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		BUILD,
 		TREASURY,
 		APPROVAL,
-		RAIL
+		RAIL,
+		DIPLOMACY
 	}
 
 	private static final int MIN_TAB_WIDTH = 80;
@@ -192,6 +194,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 			case TREASURY -> Sections.icon(Items.GOLD_INGOT, 16);
 			case APPROVAL -> Sections.icon(Items.EMERALD, 16);
 			case RAIL -> Sections.icon(Items.RAIL, 16);
+			case DIPLOMACY -> Sections.icon(Items.SHIELD, 16);
 		});
 		return holder;
 	}
@@ -265,6 +268,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 			case TREASURY -> TreasurySection.build(v, content);
 			case APPROVAL -> ApprovalSection.build(v, content);
 			case RAIL -> RailSection.build(v, content, this::refill);
+			case DIPLOMACY -> DiplomacySection.build(v, content);
 		});
 		if (typing && current == Section.BUILD) {
 			BuildSection.searchBox().ifPresent(box ->
@@ -280,14 +284,16 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 	private boolean affectsCurrent(ViewPart part) {
 		return switch (current) {
 			case REALM -> part instanceof ViewPart.Header || part instanceof ViewPart.MarkersPart
-				|| part instanceof ViewPart.MapPart || part instanceof ViewPart.TreasuryPart
-				|| part instanceof ViewPart.ApprovalPart || part instanceof ViewPart.BuildPart;
+				|| part instanceof ViewPart.MapPart || part instanceof ViewPart.TerritoryPart
+				|| part instanceof ViewPart.TreasuryPart || part instanceof ViewPart.ApprovalPart
+				|| part instanceof ViewPart.BuildPart;
 			case CITIZENS -> part instanceof ViewPart.CitizensPart;
 			case BUILD -> part instanceof ViewPart.BuildPart;
 			case TREASURY -> part instanceof ViewPart.TreasuryPart;
 			case APPROVAL -> part instanceof ViewPart.ApprovalPart;
 			case RAIL -> part instanceof ViewPart.LinesPart || part instanceof ViewPart.Header
 				|| part instanceof ViewPart.TreasuryPart;
+			case DIPLOMACY -> part instanceof ViewPart.Header || part instanceof ViewPart.KingdomsPart;
 		};
 	}
 

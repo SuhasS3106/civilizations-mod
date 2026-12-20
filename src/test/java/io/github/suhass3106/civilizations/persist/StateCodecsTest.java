@@ -24,6 +24,7 @@ import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -98,6 +99,7 @@ class StateCodecsTest {
 		kingdom.villageIds.add(3);
 		kingdom.name = "Ashmark";
 		kingdom.colour = 4;
+		kingdom.banner = new Banner(4, List.of(new Banner.Layer("minecraft:cross", 0xFFFFFF)));
 		kingdom.npcKingId = 2;
 		kingdom.capitalId = 3;
 		kingdom.siteCell = "-1:2";
@@ -113,6 +115,7 @@ class StateCodecsTest {
 		state.rail = io.github.suhass3106.civilizations.sim.rail.RailNetworkTest.sample();
 		state.claimedLands.put("r:0:0:0", 1);
 		state.npcOwnsResourceLand = true;
+		state.explored.put(ruler, Set.of("s:0:0:0", "r:0:0:0"));
 		return state;
 	}
 

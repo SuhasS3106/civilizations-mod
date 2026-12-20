@@ -6,17 +6,27 @@ import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
 import io.github.suhass3106.civilizations.network.RealmPayloads.BuildRequest;
 import io.github.suhass3106.civilizations.network.RealmPayloads.DemolishRequest;
+import io.github.suhass3106.civilizations.network.RealmPayloads.PayFine;
+import io.github.suhass3106.civilizations.network.RealmPayloads.RenameKingdom;
+import io.github.suhass3106.civilizations.network.RealmPayloads.SelectSettlement;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetAutoGrowth;
+import io.github.suhass3106.civilizations.network.RealmPayloads.SetBanner;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetJobOverride;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetJobTarget;
+import io.github.suhass3106.civilizations.network.RealmPayloads.SetKingdomColour;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetTaxRate;
 import io.github.suhass3106.civilizations.network.RealmPayloads.UpgradeRequest;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.JobAssigner;
 import io.github.suhass3106.civilizations.sim.JobTargets;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Taxes;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.kingdom.Banner;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.village.Fine;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.HashMap;
 import java.util.List;
@@ -25,11 +35,14 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.ChatFormatting;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class RealmRequests {
 	public static final long MIN_TICKS_BETWEEN_REQUESTS = 2;
 	private static final int TAX_STEPS_PER_UNIT = 20;
+	private static final int MIN_KINGDOM_NAME = 3;
+	private static final int MAX_KINGDOM_NAME = 24;
 
 	private static final Map<UUID, Long> LAST_REQUEST = new HashMap<>();
 
@@ -51,6 +64,16 @@ public final class RealmRequests {
 			reply(c.player(), upgrade(c.player(), p)));
 		ServerPlayNetworking.registerGlobalReceiver(DemolishRequest.TYPE, (p, c) ->
 			reply(c.player(), demolish(c.player(), p)));
+		ServerPlayNetworking.registerGlobalReceiver(SelectSettlement.TYPE, (p, c) ->
+			reply(c.player(), selectSettlement(c.player(), p)));
+		ServerPlayNetworking.registerGlobalReceiver(RenameKingdom.TYPE, (p, c) ->
+			reply(c.player(), renameKingdom(c.player(), p)));
+		ServerPlayNetworking.registerGlobalReceiver(SetKingdomColour.TYPE, (p, c) ->
+			reply(c.player(), setKingdomColour(c.player(), p)));
+		ServerPlayNetworking.registerGlobalReceiver(SetBanner.TYPE, (p, c) ->
+			reply(c.player(), setBanner(c.player(), p)));
+		ServerPlayNetworking.registerGlobalReceiver(PayFine.TYPE, (p, c) ->
+			reply(c.player(), payFine(c.player(), p)));
 		RailRequests.register();
 	}
 
@@ -147,5 +170,107 @@ public final class RealmRequests {
 
 	public static Optional<ActionResult> demolish(ServerPlayer player, DemolishRequest request) {
 		return withVillage(player, village -> BuildActions.demolish(player, request.buildingId()));
+	}
+
+	public static Optional<ActionResult> selectSettlement(ServerPlayer player, SelectSettlement request) {
+		if (throttled(player)) {
+			return Optional.empty();
+		}
+		CivServer civ = CivServer.get(player.level().getServer());
+		Optional<Kingdom> kingdom = Kingdoms.ruledBy(civ.state(), new PlayerRef(player.getUUID()));
+		if (kingdom.isEmpty()) {
+			return Optional.of(BuildActions.fail("civilizations.message.no_village"));
+		}
+		if (!kingdom.get().villageIds.contains(request.villageId())) {
+			return Optional.of(BuildActions.fail("civilizations.message.not_your_settlement"));
+		}
+		civ.viewSync().select(player, request.villageId());
+		civ.viewSync().sync(player.level().getServer());
+		return Optional.of(done());
+	}
+
+	public static Optional<ActionResult> renameKingdom(ServerPlayer player, RenameKingdom request) {
+		return withKingdom(player, (civ, kingdom) -> {
+			String stripped = ChatFormatting.stripFormatting(request.name() == null ? "" : request.name());
+			String cleaned = stripped == null ? "" : stripped.trim();
+			if (cleaned.length() < MIN_KINGDOM_NAME || cleaned.length() > MAX_KINGDOM_NAME) {
+				return BuildActions.fail("civilizations.message.bad_kingdom_name");
+			}
+			kingdom.name = cleaned;
+			return done();
+		});
+	}
+
+	public static Optional<ActionResult> setKingdomColour(ServerPlayer player, SetKingdomColour request) {
+		return withKingdom(player, (civ, kingdom) -> {
+			int rgb = request.colour() & 0xFFFFFF;
+			boolean inUse = civ.state().kingdoms.stream()
+				.anyMatch(other -> other.id != kingdom.id && (other.colour & 0xFFFFFF) == rgb);
+			if (inUse) {
+				return BuildActions.fail("civilizations.message.colour_in_use");
+			}
+			kingdom.colour = rgb;
+			return done();
+		});
+	}
+
+	public static Optional<ActionResult> setBanner(ServerPlayer player, SetBanner request) {
+		return withKingdom(player, (civ, kingdom) -> {
+			Banner banner = request.banner();
+			if (banner == null || banner.layers().size() > Banner.MAX_LAYERS) {
+				return BuildActions.fail("civilizations.message.bad_banner");
+			}
+			for (Banner.Layer layer : banner.layers()) {
+				if (layer.pattern() == null || layer.pattern().isBlank()) {
+					return BuildActions.fail("civilizations.message.bad_banner");
+				}
+			}
+			kingdom.banner = new Banner(banner.base() & 0xFFFFFF, banner.layers().stream()
+				.map(l -> new Banner.Layer(l.pattern(), l.colour() & 0xFFFFFF))
+				.toList());
+			return done();
+		});
+	}
+
+	public static Optional<ActionResult> payFine(ServerPlayer player, PayFine request) {
+		if (throttled(player)) {
+			return Optional.empty();
+		}
+		CivServer civ = CivServer.get(player.level().getServer());
+		Optional<Kingdom> found = Kingdoms.byId(civ.state(), request.kingdomId());
+		if (found.isEmpty()) {
+			return Optional.of(BuildActions.fail("civilizations.message.no_such_kingdom"));
+		}
+		Kingdom kingdom = found.get();
+		PlayerRef ref = new PlayerRef(player.getUUID());
+		if (kingdom.reputation.getOrDefault(ref, 0) >= 0) {
+			return Optional.of(BuildActions.fail("civilizations.message.no_fine"));
+		}
+		if (!Fine.pay(player, kingdom)) {
+			return Optional.of(BuildActions.fail("civilizations.invalid.cannot_afford"));
+		}
+		civ.viewSync().sync(player.level().getServer());
+		if (!civ.viewSync().viewing(player.getUUID())) {
+			civ.viewSync().send(player, civ.viewSync().reputationView(civ, player));
+		}
+		return Optional.of(done());
+	}
+
+	private static Optional<ActionResult> withKingdom(ServerPlayer player,
+			java.util.function.BiFunction<CivServer, Kingdom, ActionResult> action) {
+		if (throttled(player)) {
+			return Optional.empty();
+		}
+		CivServer civ = CivServer.get(player.level().getServer());
+		Optional<Kingdom> found = Kingdoms.ruledBy(civ.state(), new PlayerRef(player.getUUID()));
+		if (found.isEmpty()) {
+			return Optional.of(BuildActions.fail("civilizations.message.no_village"));
+		}
+		ActionResult result = action.apply(civ, found.get());
+		if (result.ok()) {
+			civ.markDirty();
+			civ.viewSync().sync(player.level().getServer());
+		}
+		return Optional.of(result);
 	}
 }

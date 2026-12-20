@@ -10,9 +10,11 @@ public record RealmView(
 	ViewPart.ApprovalPart approval,
 	ViewPart.MarkersPart markers,
 	ViewPart.MapPart map,
-	ViewPart.LinesPart lines
+	ViewPart.LinesPart lines,
+	ViewPart.TerritoryPart territory,
+	ViewPart.KingdomsPart kingdoms
 ) {
 	public List<ViewPart> parts() {
-		return List.of(header, citizens, build, treasury, approval, markers, map, lines);
+		return List.of(header, citizens, build, treasury, approval, markers, map, lines, territory, kingdoms);
 	}
 }

@@ -11,14 +11,18 @@ import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.sim.world.SiteKey;
 import io.github.suhass3106.civilizations.sim.world.WorldPlanView;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class Territory {
 	private static final int MAX_CACHED_SITES = 512;
+	private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
 	public record District(String key, Resource resource) {
 	}
@@ -47,6 +51,44 @@ public final class Territory {
 		this.state = state;
 		this.maxCost = maxCost;
 		this.siteSearchRadius = (maxCost / Reach.STEP_COST + 2) * 16;
+	}
+
+	public WorldPlanView plan() {
+		return plan;
+	}
+
+	public Set<String> neighboursOf(Collection<String> ownedDistrictKeys) {
+		Set<String> neighbours = new HashSet<>();
+		Set<Long> boundaryChunks = new HashSet<>();
+		for (String key : ownedDistrictKeys) {
+			for (long packed : districtChunks(key)) {
+				ChunkKey chunk = ChunkKey.unpack(packed);
+				for (int[] dir : DIRS) {
+					boundaryChunks.add(new ChunkKey(chunk.x() + dir[0], chunk.z() + dir[1]).packed());
+				}
+			}
+		}
+		for (long packed : boundaryChunks) {
+			ChunkKey chunk = ChunkKey.unpack(packed);
+			at(chunk.x(), chunk.z()).map(District::key).ifPresent(other -> {
+				if (!ownedDistrictKeys.contains(other)) {
+					neighbours.add(other);
+				}
+			});
+		}
+		return neighbours;
+	}
+
+	private Collection<Long> districtChunks(String key) {
+		if (DistrictKey.isResource(key)) {
+			return plan.lands().byKey(key).map(land -> (Collection<Long>) land.chunks()).orElse(Set.of());
+		}
+		SiteKey siteKey = SiteKey.parse(key);
+		return plan.sites().inCell(siteKey.cellX(), siteKey.cellZ()).stream()
+			.filter(s -> s.key().equals(siteKey))
+			.findFirst()
+			.map(site -> (Collection<Long>) reachOf(site).keySet())
+			.orElse(Set.of());
 	}
 
 	public Optional<District> at(int chunkX, int chunkZ) {

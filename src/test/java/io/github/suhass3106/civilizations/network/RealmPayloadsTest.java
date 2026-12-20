@@ -20,6 +20,8 @@ import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import io.github.suhass3106.civilizations.sim.kingdom.Banner;
+import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.RealmViews;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
@@ -91,6 +93,35 @@ class RealmPayloadsTest {
 		List<ViewPart> read = RealmPartCodec.readAll(buf);
 		assertEquals(view.parts(), read);
 		assertArrayEquals(view.map().colours(), ((ViewPart.MapPart) read.get(6)).colours());
+		assertEquals(0, buf.readableBytes());
+	}
+
+	@Test
+	void payloadsRoundTrip() {
+		Banner banner = new Banner(0x2E86C1, List.of(new Banner.Layer("minecraft:cross", 0xFFFFFF)));
+		ViewPart.TerritoryPart territory = new ViewPart.TerritoryPart(-32, -32, 2,
+			new byte[] {0, 1, 2, 2},
+			List.of(new ViewPart.HolderRow(Optional.of(1), "Arden", 0x2E86C1)),
+			List.of(new ViewPart.PlaceRow("Ashford", 10, 20, "capital")));
+		ViewPart.KingdomsPart kingdoms = new ViewPart.KingdomsPart(List.of(
+			new ViewPart.KingdomRow(1, "Arden", 0x2E86C1, banner, -40, Standing.WARNED, 2, 80L)));
+		FriendlyByteBuf partBuf = new FriendlyByteBuf(Unpooled.buffer());
+		RealmPartCodec.writeAll(partBuf, List.of(territory, kingdoms));
+		assertEquals(List.of(territory, kingdoms), RealmPartCodec.readAll(partBuf));
+		assertEquals(0, partBuf.readableBytes());
+
+		roundTripPayload(RealmPayloads.SelectSettlement.CODEC, new RealmPayloads.SelectSettlement(5));
+		roundTripPayload(RealmPayloads.RenameKingdom.CODEC, new RealmPayloads.RenameKingdom("Ardenia"));
+		roundTripPayload(RealmPayloads.SetKingdomColour.CODEC, new RealmPayloads.SetKingdomColour(0xC0392B));
+		roundTripPayload(RealmPayloads.SetBanner.CODEC, new RealmPayloads.SetBanner(banner));
+		roundTripPayload(RealmPayloads.PayFine.CODEC, new RealmPayloads.PayFine(3));
+	}
+
+	private static <T> void roundTripPayload(
+			net.minecraft.network.codec.StreamCodec<RegistryFriendlyByteBuf, T> codec, T value) {
+		RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+		codec.encode(buf, value);
+		assertEquals(value, codec.decode(buf));
 		assertEquals(0, buf.readableBytes());
 	}
 }

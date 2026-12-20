@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.client.map.MapCameraState;
 import io.github.suhass3106.civilizations.client.map.MapSpriteRegistry;
 import io.github.suhass3106.civilizations.client.map.MapTerrainBaker;
 import io.github.suhass3106.civilizations.client.map.MapTerrainTexture;
+import io.github.suhass3106.civilizations.client.map.TerritoryLayer;
 import io.github.suhass3106.civilizations.client.theme.Theme;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.wispforest.owo.ui.base.BaseUIComponent;
@@ -110,6 +111,7 @@ public final class MapComponent extends BaseUIComponent {
 	private final ViewPart.MapPart map;
 	private final ViewPart.MarkersPart markers;
 	private final ViewPart.BuildPart build;
+	private final ViewPart.TerritoryPart territory;
 	private final Theme theme;
 	private final MapTerrainTexture terrainTexture;
 	private final MapCameraState camera;
@@ -118,9 +120,16 @@ public final class MapComponent extends BaseUIComponent {
 
 	public MapComponent(int side, ViewPart.MapPart map, ViewPart.MarkersPart markers, ViewPart.BuildPart build,
 			Theme theme, MapTerrainTexture terrainTexture, MapCameraState camera) {
+		this(side, map, markers, build, new ViewPart.TerritoryPart(0, 0, 0, new byte[0], List.of(), List.of()),
+			theme, terrainTexture, camera);
+	}
+
+	public MapComponent(int side, ViewPart.MapPart map, ViewPart.MarkersPart markers, ViewPart.BuildPart build,
+			ViewPart.TerritoryPart territory, Theme theme, MapTerrainTexture terrainTexture, MapCameraState camera) {
 		this.map = map;
 		this.markers = markers;
 		this.build = build;
+		this.territory = territory;
 		this.theme = theme;
 		this.terrainTexture = terrainTexture;
 		this.camera = camera;
@@ -166,6 +175,11 @@ public final class MapComponent extends BaseUIComponent {
 				UISounds.playButtonSound();
 				return true;
 			}
+			if (hitScale(lx, ly)) {
+				camera.cycleScale();
+				UISounds.playButtonSound();
+				return true;
+			}
 			camera.setDragging(true);
 			return true;
 		}
@@ -207,12 +221,18 @@ public final class MapComponent extends BaseUIComponent {
 		graphics.fill(x, y, x + width, y + height, theme.colour("frame"));
 		graphics.enableScissor(x, y, x + width, y + height);
 		drawTerrain(graphics, proj);
-		drawVignette(graphics);
-		drawRing(graphics, proj);
-		List<SpriteEntry> entries = collectSprites(proj);
-		hoveredBuilding = findHovered(entries, mouseX, mouseY);
-		drawSprites(graphics, entries);
-		drawCitizens(graphics, proj);
+		if (camera.scale() == MapCameraState.MapScale.LOCAL) {
+			drawVignette(graphics);
+			drawRing(graphics, proj);
+			List<SpriteEntry> entries = collectSprites(proj);
+			hoveredBuilding = findHovered(entries, mouseX, mouseY);
+			drawSprites(graphics, entries);
+			drawCitizens(graphics, proj);
+		} else {
+			hoveredBuilding = null;
+			TerritoryLayer.draw(graphics, Minecraft.getInstance().font, theme, x, y, width, height, territory,
+				proj.rotation(), proj.camX(), proj.camZ(), proj.pixelScale());
+		}
 		graphics.disableScissor();
 		drawBorder(graphics);
 		drawCornerHud(graphics, mouseX - x, mouseY - y);
@@ -298,11 +318,17 @@ public final class MapComponent extends BaseUIComponent {
 	}
 
 	private float pixelScale() {
+		if (camera.scale() != MapCameraState.MapScale.LOCAL) {
+			return width / (float) (camera.scale().chunks() * 16);
+		}
 		float baseSpan = baseHalf() * 2 + 1;
 		return (width / baseSpan) * camera.zoom();
 	}
 
 	private float maxPanRadius() {
+		if (camera.scale() != MapCameraState.MapScale.LOCAL) {
+			return Math.max(0f, (territory.size() - camera.scale().chunks()) * 8.0f);
+		}
 		int half = baseHalf();
 		float worldExtent = Math.max(half, map.size() * 0.5f);
 		return Math.max(0f, worldExtent - (half / camera.zoom()));
@@ -538,6 +564,17 @@ public final class MapComponent extends BaseUIComponent {
 		int rx = resetX();
 		drawHudBox(graphics, x + rx, y + by, CTRL_SIZE, CTRL_SIZE, hitReset(lx, ly));
 		drawResetGlyph(graphics, x + rx, y + by, theme.colour("banner_text"));
+
+		int sx = scaleX();
+		int sw = scaleWidth();
+		drawHudBox(graphics, x + sx, y + by, sw, CTRL_SIZE, hitScale(lx, ly));
+		String scaleLabel = switch (camera.scale()) {
+			case LOCAL -> "L";
+			case CHUNKS_64 -> "64";
+			case CHUNKS_128 -> "128";
+		};
+		graphics.text(font, scaleLabel, x + sx + (sw - font.width(scaleLabel)) / 2, y + by + 2,
+			theme.colour("banner_text"), true);
 	}
 
 	private void drawHudBox(OwoUIGraphics graphics, int bx, int by, int bw, int bh, boolean hovered) {
@@ -588,6 +625,14 @@ public final class MapComponent extends BaseUIComponent {
 		return zoomOutX() - CTRL_GAP - CTRL_SIZE;
 	}
 
+	private int scaleWidth() {
+		return 20;
+	}
+
+	private int scaleX() {
+		return zoomInX() - CTRL_GAP - scaleWidth();
+	}
+
 	private boolean hitCompass(int lx, int ly) {
 		return insideRect(lx, ly, compassX(), compassY(), COMPASS_SIZE, COMPASS_SIZE);
 	}
@@ -604,8 +649,12 @@ public final class MapComponent extends BaseUIComponent {
 		return insideRect(lx, ly, resetX(), ctrlY(), CTRL_SIZE, CTRL_SIZE);
 	}
 
+	private boolean hitScale(int lx, int ly) {
+		return insideRect(lx, ly, scaleX(), ctrlY(), scaleWidth(), CTRL_SIZE);
+	}
+
 	private boolean hitAnyHud(int lx, int ly) {
-		return hitCompass(lx, ly) || hitZoomIn(lx, ly) || hitZoomOut(lx, ly) || hitReset(lx, ly);
+		return hitCompass(lx, ly) || hitZoomIn(lx, ly) || hitZoomOut(lx, ly) || hitReset(lx, ly) || hitScale(lx, ly);
 	}
 
 	private static boolean insideRect(int lx, int ly, int rx, int ry, int rw, int rh) {

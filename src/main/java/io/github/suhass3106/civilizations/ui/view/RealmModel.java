@@ -14,6 +14,8 @@ public final class RealmModel {
 	private ViewPart.MarkersPart markers;
 	private ViewPart.MapPart map;
 	private ViewPart.LinesPart lines;
+	private ViewPart.TerritoryPart territory;
+	private ViewPart.KingdomsPart kingdoms;
 
 	public void apply(boolean full, List<ViewPart> parts) {
 		if (!full && !open) {
@@ -38,6 +40,8 @@ public final class RealmModel {
 		markers = null;
 		map = null;
 		lines = null;
+		territory = null;
+		kingdoms = null;
 	}
 
 	public long version() {
@@ -46,10 +50,12 @@ public final class RealmModel {
 
 	public Optional<RealmView> view() {
 		if (!open || header == null || citizens == null || build == null || treasury == null
-			|| approval == null || markers == null || map == null || lines == null) {
+			|| approval == null || markers == null || map == null || lines == null
+			|| territory == null || kingdoms == null) {
 			return Optional.empty();
 		}
-		return Optional.of(new RealmView(header, citizens, build, treasury, approval, markers, map, lines));
+		return Optional.of(new RealmView(header, citizens, build, treasury, approval, markers, map, lines,
+			territory, kingdoms));
 	}
 
 	private void store(ViewPart part) {
@@ -62,6 +68,8 @@ public final class RealmModel {
 			case ViewPart.MarkersPart p -> markers = p;
 			case ViewPart.MapPart p -> map = p;
 			case ViewPart.LinesPart p -> lines = p;
+			case ViewPart.TerritoryPart p -> territory = p;
+			case ViewPart.KingdomsPart p -> kingdoms = p;
 		}
 	}
 }

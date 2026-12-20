@@ -1,0 +1,78 @@
+package io.github.suhass3106.civilizations.realm;
+
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Territory;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+public final class KingdomKnowledge {
+	private KingdomKnowledge() {
+	}
+
+	public static boolean markExplored(CivWorldState state, PlayerRef player, String districtKey) {
+		if (districtKey == null || districtKey.isEmpty()) {
+			return false;
+		}
+		return state.explored.computeIfAbsent(player, ignored -> new HashSet<>()).add(districtKey);
+	}
+
+	public static Set<String> ownedDistricts(CivWorldState state, PlayerRef player) {
+		Optional<Kingdom> owned = Kingdoms.ruledBy(state, player);
+		if (owned.isEmpty()) {
+			return Set.of();
+		}
+		int kingdomId = owned.get().id;
+		Set<String> keys = new HashSet<>();
+		for (int villageId : owned.get().villageIds) {
+			Villages.byId(state, villageId)
+				.map(v -> v.siteKey)
+				.filter(key -> key != null && !key.isEmpty())
+				.ifPresent(keys::add);
+		}
+		for (Map.Entry<String, Integer> entry : state.claimedLands.entrySet()) {
+			if (entry.getValue() == kingdomId) {
+				keys.add(entry.getKey());
+			}
+		}
+		return keys;
+	}
+
+	public static Set<String> knownDistricts(CivWorldState state, Territory territory, PlayerRef player) {
+		Set<String> known = new HashSet<>(state.explored.getOrDefault(player, Set.of()));
+		Set<String> owned = ownedDistricts(state, player);
+		known.addAll(owned);
+		if (territory != null && !owned.isEmpty()) {
+			known.addAll(territory.neighboursOf(owned));
+		}
+		return known;
+	}
+
+	public static boolean knows(CivWorldState state, Territory territory, PlayerRef player, String districtKey) {
+		if (districtKey == null || districtKey.isEmpty()) {
+			return false;
+		}
+		return knownDistricts(state, territory, player).contains(districtKey);
+	}
+
+	public static Set<Integer> knownKingdomIds(CivWorldState state, Territory territory, PlayerRef player) {
+		Set<Integer> ids = new HashSet<>();
+		for (Kingdom k : state.kingdoms) {
+			if (k.rulers.contains(player) || k.heroes.contains(player) || k.exiles.contains(player)
+					|| k.reputation.containsKey(player)) {
+				ids.add(k.id);
+			}
+		}
+		if (territory != null) {
+			for (String district : knownDistricts(state, territory, player)) {
+				territory.holder(district).map(Territory.Holder::kingdomId).ifPresent(ids::add);
+			}
+		}
+		return ids;
+	}
+}

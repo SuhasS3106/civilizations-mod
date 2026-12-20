@@ -26,6 +26,7 @@ import io.github.suhass3106.civilizations.sim.construction.Stockpile;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -294,6 +295,16 @@ public final class StateCodecs {
 		VILLAGE_HOLDINGS.forGetter(VillageHoldings::of)
 	).apply(i, StateCodecs::assemble));
 
+	private static final Codec<Banner.Layer> BANNER_LAYER = RecordCodecBuilder.create(i -> i.group(
+		Codec.STRING.fieldOf("pattern").forGetter(Banner.Layer::pattern),
+		Codec.INT.fieldOf("colour").forGetter(Banner.Layer::colour)
+	).apply(i, Banner.Layer::new));
+
+	public static final Codec<Banner> BANNER = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.optionalFieldOf("base", 0xA6ACAF).forGetter(Banner::base),
+		BANNER_LAYER.listOf().optionalFieldOf("layers", List.of()).forGetter(Banner::layers)
+	).apply(i, Banner::new));
+
 	public static final Codec<Kingdom> KINGDOM = RecordCodecBuilder.create(i -> i.group(
 		Codec.INT.fieldOf("id").forGetter(k -> k.id),
 		PLAYER.listOf().optionalFieldOf("rulers", List.of()).forGetter(k -> k.rulers),
@@ -302,6 +313,7 @@ public final class StateCodecs {
 		Codec.INT.listOf().optionalFieldOf("villageIds", List.of()).forGetter(k -> k.villageIds),
 		Codec.STRING.optionalFieldOf("name", "").forGetter(k -> k.name),
 		Codec.INT.optionalFieldOf("colour", 0).forGetter(k -> k.colour),
+		BANNER.optionalFieldOf("banner", Banner.EMPTY).forGetter(k -> k.banner),
 		Codec.INT.optionalFieldOf("npc_king_id").forGetter(k -> Optional.ofNullable(k.npcKingId)),
 		Codec.INT.optionalFieldOf("capital_id", 0).forGetter(k -> k.capitalId),
 		Codec.STRING.optionalFieldOf("site_cell").forGetter(k -> Optional.ofNullable(k.siteCell)),
@@ -309,7 +321,7 @@ public final class StateCodecs {
 		entries(PLAYER, Codec.LONG).optionalFieldOf("last_contact", Map.of()).forGetter(k -> k.lastContact),
 		setOf(PLAYER, Comparator.comparing(PlayerRef::id)).optionalFieldOf("heroes", Set.of()).forGetter(k -> k.heroes),
 		setOf(PLAYER, Comparator.comparing(PlayerRef::id)).optionalFieldOf("exiles", Set.of()).forGetter(k -> k.exiles)
-	).apply(i, (id, rulers, governance, era, villageIds, name, colour, npcKing, capital, siteCell,
+	).apply(i, (id, rulers, governance, era, villageIds, name, colour, banner, npcKing, capital, siteCell,
 			reputation, lastContact, heroes, exiles) -> {
 		Kingdom k = new Kingdom(id);
 		k.rulers.addAll(rulers);
@@ -318,6 +330,7 @@ public final class StateCodecs {
 		k.villageIds.addAll(villageIds);
 		k.name = name;
 		k.colour = colour;
+		k.banner = banner;
 		k.npcKingId = npcKing.orElse(null);
 		k.capitalId = capital;
 		k.siteCell = siteCell.orElse(null);
@@ -336,8 +349,10 @@ public final class StateCodecs {
 		Codec.lazyInitialized(() -> RailCodecs.NETWORK).optionalFieldOf("rail").forGetter(s -> Optional.of(s.rail)),
 		Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("claimed_lands", Map.of())
 			.forGetter(s -> s.claimedLands),
-		Codec.BOOL.optionalFieldOf("npc_owns_resource_land", false).forGetter(s -> s.npcOwnsResourceLand)
-	).apply(i, (schemaVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand) -> {
+		Codec.BOOL.optionalFieldOf("npc_owns_resource_land", false).forGetter(s -> s.npcOwnsResourceLand),
+		entries(PLAYER, setOf(Codec.STRING, Comparator.naturalOrder())).optionalFieldOf("explored", Map.of())
+			.forGetter(s -> s.explored)
+	).apply(i, (schemaVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand, explored) -> {
 		CivWorldState s = new CivWorldState();
 		s.schemaVersion = schemaVersion;
 		s.kingdoms.addAll(kingdoms);
@@ -346,6 +361,7 @@ public final class StateCodecs {
 		s.rail = rail.orElseGet(RailNetwork::new);
 		s.claimedLands.putAll(claimedLands);
 		s.npcOwnsResourceLand = npcOwnsResourceLand;
+		s.explored.putAll(explored);
 		return s;
 	}));
 

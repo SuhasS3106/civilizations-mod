@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim;
 
+import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -16,6 +17,7 @@ public final class Kingdom {
 	public final List<Integer> villageIds = new ArrayList<>();
 	public String name = "";
 	public int colour;
+	public Banner banner = Banner.EMPTY;
 	public Integer npcKingId;
 	public int capitalId;
 	public String siteCell;
@@ -40,6 +42,7 @@ public final class Kingdom {
 		k.villageIds.addAll(villageIds);
 		k.name = name;
 		k.colour = colour;
+		k.banner = banner;
 		k.npcKingId = npcKingId;
 		k.capitalId = capitalId;
 		k.siteCell = siteCell;
@@ -60,6 +63,7 @@ public final class Kingdom {
 			&& villageIds.equals(k.villageIds)
 			&& name.equals(k.name)
 			&& colour == k.colour
+			&& Objects.equals(banner, k.banner)
 			&& Objects.equals(npcKingId, k.npcKingId)
 			&& capitalId == k.capitalId
 			&& Objects.equals(siteCell, k.siteCell)
@@ -71,7 +75,7 @@ public final class Kingdom {
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(id, rulers, governance, era, villageIds, name, colour, npcKingId, capitalId, siteCell,
-			reputation, lastContact, heroes, exiles);
+		return Objects.hash(id, rulers, governance, era, villageIds, name, colour, banner, npcKingId, capitalId,
+			siteCell, reputation, lastContact, heroes, exiles);
 	}
 }

@@ -6,19 +6,30 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Mood;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.JobStage;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
-import io.github.suhass3106.civilizations.sim.construction.JobStage;
+import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 public sealed interface ViewPart {
+	record SettlementRow(int villageId, String name, boolean capital) {
+	}
+
 	record Header(
+		int villageId,
 		String villageName,
+		int kingdomId,
+		String kingdomName,
+		int kingdomColour,
+		Banner kingdomBanner,
+		List<SettlementRow> settlements,
 		String era,
 		long coins,
 		double approval,
@@ -127,5 +138,38 @@ public sealed interface ViewPart {
 		public int hashCode() {
 			return Arrays.hashCode(new int[] {revision, minX, minZ, size});
 		}
+	}
+
+	record HolderRow(Optional<Integer> kingdomId, String name, int colour) {
+	}
+
+	record PlaceRow(String name, int x, int z, String kind) {
+	}
+
+	record TerritoryPart(int minChunkX, int minChunkZ, int size, byte[] holderIndex, List<HolderRow> holders,
+			List<PlaceRow> places) implements ViewPart {
+		@Override
+		public boolean equals(Object o) {
+			return o instanceof TerritoryPart t
+				&& minChunkX == t.minChunkX
+				&& minChunkZ == t.minChunkZ
+				&& size == t.size
+				&& Arrays.equals(holderIndex, t.holderIndex)
+				&& holders.equals(t.holders)
+				&& places.equals(t.places);
+		}
+
+		@Override
+		public int hashCode() {
+			int result = Arrays.hashCode(new Object[] {minChunkX, minChunkZ, size, holders, places});
+			return 31 * result + Arrays.hashCode(holderIndex);
+		}
+	}
+
+	record KingdomRow(Integer id, String name, int colour, Banner banner, int reputation, Standing standing,
+			int settlements, long fine) {
+	}
+
+	record KingdomsPart(List<KingdomRow> rows) implements ViewPart {
 	}
 }

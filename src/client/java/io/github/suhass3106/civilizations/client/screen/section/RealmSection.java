@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.client.map.MapTerrainTexture;
 import io.github.suhass3106.civilizations.client.screen.MapComponent;
 import io.github.suhass3106.civilizations.client.screen.Sections;
 import io.github.suhass3106.civilizations.client.theme.Theme;
+import io.github.suhass3106.civilizations.network.RealmPayloads.SelectSettlement;
 import io.github.suhass3106.civilizations.sim.DayAccount;
 import io.github.suhass3106.civilizations.ui.view.ChronicleText;
 import io.github.suhass3106.civilizations.ui.view.Meters;
@@ -14,6 +15,7 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import java.util.List;
 import java.util.Locale;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -35,8 +37,8 @@ public final class RealmSection {
 		FlowLayout root = Sections.fixedRow(Sections.WIDTH, height, GAP);
 		root.child(left(view, theme, height));
 		int mapSide = Math.min(MAX_MAP_SIDE, height);
-		root.child(new MapComponent(mapSide, view.map(), view.markers(), view.build(), theme, terrainTexture,
-			camera));
+		root.child(new MapComponent(mapSide, view.map(), view.markers(), view.build(), view.territory(), theme,
+			terrainTexture, camera));
 		root.child(right(view, theme, height));
 		root.verticalAlignment(VerticalAlignment.CENTER);
 		return root;
@@ -47,6 +49,9 @@ public final class RealmSection {
 		int inner = LEFT_WIDTH - 10;
 		FlowLayout card = Sections.card(theme, LEFT_WIDTH, height);
 		card.child(Sections.cell(theme, "head", Component.literal(header.villageName()), inner));
+		if (header.settlements().size() > 1) {
+			card.child(settlementSwitcher(header, inner));
+		}
 		header.stage().ifPresent(stage -> card.child(Sections.text(theme, "ink_muted",
 			"civilizations.stage." + stage.name().toLowerCase(Locale.ROOT))));
 		int approval = (int) Math.round(header.approval());
@@ -91,6 +96,27 @@ public final class RealmSection {
 		words.child(Sections.text(theme, "ink", value));
 		words.child(Sections.text(theme, "ink_muted", "civilizations.realm.stat." + key));
 		row.child(words);
+		return row;
+	}
+
+	private static FlowLayout settlementSwitcher(ViewPart.Header header, int width) {
+		List<ViewPart.SettlementRow> list = header.settlements();
+		int idx = 0;
+		for (int i = 0; i < list.size(); i++) {
+			if (list.get(i).villageId() == header.villageId()) {
+				idx = i;
+				break;
+			}
+		}
+		int prevId = list.get((idx + list.size() - 1) % list.size()).villageId();
+		int nextId = list.get((idx + 1) % list.size()).villageId();
+		FlowLayout row = Sections.fixedRow(width, 16, 2);
+		row.child(Sections.button(Component.literal("<"), 16, 14,
+			() -> ClientPlayNetworking.send(new SelectSettlement(prevId))));
+		row.child(Sections.button(Component.translatable("civilizations.realm.switch_settlement", idx + 1, list.size()),
+			Math.max(24, width - 36), 14, () -> ClientPlayNetworking.send(new SelectSettlement(nextId))));
+		row.child(Sections.button(Component.literal(">"), 16, 14,
+			() -> ClientPlayNetworking.send(new SelectSettlement(nextId))));
 		return row;
 	}
 }

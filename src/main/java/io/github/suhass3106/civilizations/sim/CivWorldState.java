@@ -2,9 +2,12 @@ package io.github.suhass3106.civilizations.sim;
 
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 
 public final class CivWorldState {
@@ -17,6 +20,7 @@ public final class CivWorldState {
 	public RailNetwork rail = new RailNetwork();
 	public final Map<String, Integer> claimedLands = new TreeMap<>();
 	public boolean npcOwnsResourceLand;
+	public final Map<PlayerRef, Set<String>> explored = new HashMap<>();
 
 	public CivWorldState copy() {
 		CivWorldState s = new CivWorldState();
@@ -27,6 +31,7 @@ public final class CivWorldState {
 		s.rail = rail.copy();
 		s.claimedLands.putAll(claimedLands);
 		s.npcOwnsResourceLand = npcOwnsResourceLand;
+		explored.forEach((p, keys) -> s.explored.put(p, new HashSet<>(keys)));
 		return s;
 	}
 
@@ -39,11 +44,13 @@ public final class CivWorldState {
 			&& lastTick == s.lastTick
 			&& rail.equals(s.rail)
 			&& claimedLands.equals(s.claimedLands)
-			&& npcOwnsResourceLand == s.npcOwnsResourceLand;
+			&& npcOwnsResourceLand == s.npcOwnsResourceLand
+			&& explored.equals(s.explored);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(schemaVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand);
+		return Objects.hash(schemaVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand,
+			explored);
 	}
 }

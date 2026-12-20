@@ -1,6 +1,22 @@
 package io.github.suhass3106.civilizations.client.map;
 
 public final class MapCameraState {
+	public enum MapScale {
+		LOCAL(0),
+		CHUNKS_64(64),
+		CHUNKS_128(128);
+
+		private final int chunks;
+
+		MapScale(int chunks) {
+			this.chunks = chunks;
+		}
+
+		public int chunks() {
+			return chunks;
+		}
+	}
+
 	public static final int ROTATIONS = 4;
 	public static final float MIN_ZOOM = 1.0f;
 	public static final float MAX_ZOOM = 4.0f;
@@ -12,6 +28,7 @@ public final class MapCameraState {
 
 	private int rotation;
 	private float zoom = DEFAULT_ZOOM;
+	private MapScale scale = MapScale.LOCAL;
 	private float panX;
 	private float panZ;
 	private boolean dragging;
@@ -30,6 +47,22 @@ public final class MapCameraState {
 
 	public float zoom() {
 		return zoom;
+	}
+
+	public MapScale scale() {
+		return scale;
+	}
+
+	public void setScale(MapScale next) {
+		scale = next;
+	}
+
+	public void cycleScale() {
+		scale = switch (scale) {
+			case LOCAL -> MapScale.CHUNKS_64;
+			case CHUNKS_64 -> MapScale.CHUNKS_128;
+			case CHUNKS_128 -> MapScale.LOCAL;
+		};
 	}
 
 	public float panX() {
@@ -57,11 +90,30 @@ public final class MapCameraState {
 	}
 
 	public void zoomIn() {
+		if (scale == MapScale.CHUNKS_128) {
+			scale = MapScale.CHUNKS_64;
+			return;
+		}
+		if (scale == MapScale.CHUNKS_64) {
+			scale = MapScale.LOCAL;
+			zoom = MIN_ZOOM;
+			return;
+		}
 		setZoom(zoom * ZOOM_STEP);
 	}
 
 	public void zoomOut() {
-		setZoom(zoom / ZOOM_STEP);
+		if (scale == MapScale.LOCAL) {
+			if (zoom <= MIN_ZOOM + 0.01f) {
+				scale = MapScale.CHUNKS_64;
+			} else {
+				setZoom(zoom / ZOOM_STEP);
+			}
+			return;
+		}
+		if (scale == MapScale.CHUNKS_64) {
+			scale = MapScale.CHUNKS_128;
+		}
 	}
 
 	public void zoomByScroll(double amount) {
@@ -78,6 +130,7 @@ public final class MapCameraState {
 
 	public void reset() {
 		zoom = DEFAULT_ZOOM;
+		scale = MapScale.LOCAL;
 		panX = 0f;
 		panZ = 0f;
 	}

@@ -45,7 +45,7 @@ public final class BuildActions {
 	}
 
 	public static Optional<Village> ruled(CivServer civ, ServerPlayer player) {
-		return Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID()), Positions.toPos(player.blockPosition()));
+		return civ.viewSync().villageFor(civ, player);
 	}
 
 	public static ActionResult upgrade(ServerLevel level, Village village, int buildingId) {

@@ -23,6 +23,14 @@ public final class KingdomNames {
 		return COLOURS[Math.floorMod(cellX, COLOURS_ACROSS) * COLOURS_ACROSS + Math.floorMod(cellZ, COLOURS_ACROSS)];
 	}
 
+	public static List<Integer> palette() {
+		List<Integer> all = new java.util.ArrayList<>(COLOURS.length);
+		for (int c : COLOURS) {
+			all.add(c);
+		}
+		return List.copyOf(all);
+	}
+
 	public static String kingdom(CivWorldState state, long seed) {
 		int first = new SplittableRandom(seed).nextInt(KINGDOMS.size());
 		for (int i = 0; i < KINGDOMS.size(); i++) {

@@ -205,4 +205,18 @@ class RealmViewsTest {
 		assertEquals(2, row.staffRequired());
 		assertEquals(5, row.next().orElseThrow().staff());
 	}
+
+	@Test
+	void territoryAndKingdomsPartsRoundTripInView() {
+		Village v = village();
+		ViewPart.TerritoryPart territory = new ViewPart.TerritoryPart(-32, -32, 1, new byte[] {0},
+			List.of(), List.of());
+		ViewPart.KingdomsPart kingdoms = new ViewPart.KingdomsPart(List.of());
+		RealmView built = RealmViews.build(v, "medieval", CONFIG, DEFINITIONS, true, List.of(), map(), 3,
+			new ViewPart.LinesPart(List.of(), List.of(), new ViewPart.RailTerms(2, 4096, 256, 8)),
+			territory, kingdoms);
+		assertEquals(territory, built.territory());
+		assertEquals(kingdoms, built.kingdoms());
+		assertEquals(10, built.parts().size());
+	}
 }

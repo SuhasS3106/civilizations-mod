@@ -52,6 +52,68 @@ public final class TerritoryService {
 		return chunkCache.getIfPresent(new ChunkKey(chunkX, chunkZ).packed()) != null;
 	}
 
+	public Optional<District> cachedAt(int chunkX, int chunkZ) {
+		Optional<District> cached = chunkCache.getIfPresent(new ChunkKey(chunkX, chunkZ).packed());
+		return cached == null ? Optional.empty() : cached;
+	}
+
+	public Optional<Territory> territory(CivServer civ, ServerLevel level) {
+		if (level.dimension() != Level.OVERWORLD) {
+			return Optional.empty();
+		}
+		return view(civ, level).map(v -> ensureTerritory(civ, v));
+	}
+
+	public void prefetchRegion(CivServer civ, ServerLevel level, int minCx, int minCz, int size) {
+		if (level.dimension() != Level.OVERWORLD || size <= 0) {
+			return;
+		}
+		boolean anyMissing = false;
+		for (int dz = 0; dz < size && !anyMissing; dz++) {
+			for (int dx = 0; dx < size; dx++) {
+				long key = new ChunkKey(minCx + dx, minCz + dz).packed();
+				if (chunkCache.getIfPresent(key) == null && !pending.contains(key)) {
+					anyMissing = true;
+					break;
+				}
+			}
+		}
+		if (!anyMissing) {
+			return;
+		}
+		Optional<WorldPlanView> view = view(civ, level);
+		if (view.isEmpty()) {
+			return;
+		}
+		long batchKey = new ChunkKey(minCx >> 5, minCz >> 5).packed();
+		if (!pending.add(batchKey)) {
+			return;
+		}
+		Territory active = ensureTerritory(civ, view.get());
+		try {
+			civ.planningExecutor().execute(() -> {
+				try {
+					for (int dz = 0; dz < size; dz++) {
+						for (int dx = 0; dx < size; dx++) {
+							int cx = minCx + dx;
+							int cz = minCz + dz;
+							long key = new ChunkKey(cx, cz).packed();
+							if (chunkCache.getIfPresent(key) == null) {
+								chunkCache.put(key, active.at(cx, cz));
+							}
+						}
+					}
+				} catch (RuntimeException broken) {
+					LOGGER.error("Territory region prefetch failed at {}, {}", minCx, minCz, broken);
+				} finally {
+					pending.remove(batchKey);
+				}
+			});
+		} catch (RejectedExecutionException stopped) {
+			pending.remove(batchKey);
+		}
+	}
+
 	public Optional<District> at(CivServer civ, ServerLevel level, int chunkX, int chunkZ) {
 		if (level.dimension() != Level.OVERWORLD) {
 			return Optional.empty();
