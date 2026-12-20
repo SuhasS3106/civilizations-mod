@@ -226,7 +226,7 @@ public final class RealmRequests {
 				return BuildActions.fail("civilizations.message.bad_banner");
 			}
 			for (Banner.Layer layer : banner.layers()) {
-				if (layer.pattern() == null || layer.pattern().isBlank()) {
+				if (layer.pattern() == null || !Banner.PATTERNS.contains(layer.pattern())) {
 					return BuildActions.fail("civilizations.message.bad_banner");
 				}
 			}
