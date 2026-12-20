@@ -103,6 +103,35 @@ class DailyStepTest {
 	}
 
 	@Test
+	void outpostPaysThroughItsParent() {
+		Village parent = village();
+		parent.treasury.deposit(10000);
+		Village outpost = new Village(2, "Outpost", new Pos(500, 64, 0), 7L);
+		outpost.kind = VillageKind.OUTPOST;
+		citizen(outpost, Job.BUILDER);
+		citizen(outpost, Job.BUILDER);
+		house(outpost, 10);
+		DayAccount account = DailyAccount.compute(outpost, config, 1);
+		DailyStep.run(outpost, parent, config, new NameGenerator(outpost.seed), 1);
+		assertEquals(0, outpost.treasury.balance());
+		assertEquals(10000 + account.taxes() + account.levy() - account.paid(), parent.treasury.balance());
+	}
+
+	@Test
+	void outpostHasNoArrivalsAndInheritsApproval() {
+		Village parent = village();
+		parent.approval.set(60);
+		Village outpost = new Village(2, "Outpost", new Pos(500, 64, 0), 7L);
+		outpost.kind = VillageKind.OUTPOST;
+		citizen(outpost, Job.BUILDER);
+		house(outpost, 10);
+		DailyStep.run(outpost, parent, config, new NameGenerator(outpost.seed), 1);
+		assertEquals(1, living(outpost));
+		assertEquals(60, outpost.approval.value());
+		assertEquals(null, outpost.need);
+	}
+
+	@Test
 	void strikesBelow40() {
 		Village v = village();
 		for (int i = 0; i < 4; i++) {

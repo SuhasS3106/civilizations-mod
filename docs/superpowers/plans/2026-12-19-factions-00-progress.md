@@ -6,7 +6,7 @@ This file is the one shared place for the progress of all seven plans. Read it b
 
 ## Status
 
-**Now:** plan 6, Task 1 is complete (`e9076c3`). Task 2 is partly done and its box is not set. Done: `VillageKind`, the outpost fields with their codec, `Claims` (start, finish, settle, payer, followParents), the funds overload of `ConstructionOrders.build` and `PlacementValidator.validate`, the outpost and bunkhouse definitions, `ClaimsTest` and a codec round trip. Not done: the `OutpostGameTest` and the templates (the author builds them), the outpost daily rules (approval, emigration, growth, payments through the parent), the `BuildActions` and map wiring, the salvage of blocks on a cancel, and the refusal tests of `start` (they need a world plan fixture).
+**Now:** plan 6, Task 1 is complete (`e9076c3`). Task 2 is partly done and its box is not set. Done: `VillageKind`, the outpost fields with their codec, `Claims` (start, finish, settle, payer, followParents), the funds overload of `ConstructionOrders.build` and `PlacementValidator.validate`, the outpost and bunkhouse definitions, `ClaimsTest` and a codec round trip. Also done: outposts pay through their parent, inherit its approval, have no arrivals and no growth need (`DailyStepTest`). Not done: the `OutpostGameTest` and the templates (the author builds them), the `BuildActions` and map wiring, the salvage of blocks on a cancel, and the refusal tests of `start` (they need a world plan fixture; `WorldPlanView` has four parts).
 
 **Next:** finish plan 6, Task 2, then Task 3.
 

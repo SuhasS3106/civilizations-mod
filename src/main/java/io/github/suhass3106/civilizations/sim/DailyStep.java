@@ -10,24 +10,25 @@ public final class DailyStep {
 	}
 
 	public static void run(Village village, SimConfig config, NameGenerator names, long day) {
+		run(village, village, config, names, day);
+	}
+
+	public static void run(Village village, Village funds, SimConfig config, NameGenerator names, long day) {
 		DayAccount account = DailyAccount.compute(village, config, day);
-		village.treasury.deposit(account.taxes());
-		village.treasury.deposit(account.levy());
-		village.treasury.withdrawUpTo(account.paid());
+		funds.treasury.deposit(account.taxes());
+		funds.treasury.deposit(account.levy());
+		funds.treasury.withdrawUpTo(account.paid());
 		village.recordDay(account);
 
 		long production = account.foodProduced();
 		long consumption = account.foodEaten();
 		village.food = Math.max(0, village.food + production - consumption);
 
-		if (village.approval.value() >= config.emigrationThreshold() && freeBeds(village) > 0 && production > consumption) {
-			int id = village.newId();
-			String name = names.forCitizen(id);
-			village.citizens.add(new Citizen(id, name, false, false));
-			village.log(name + " arrived");
+		if (village.kind == VillageKind.OUTPOST) {
+			village.approval.set(funds.approval.value());
+		} else {
+			settlementRules(village, config, names, production > consumption);
 		}
-
-		applyApprovalConsequences(village, config);
 		growChildren(village);
 		village.approval.decayEvents();
 		Homes.assign(village);
@@ -35,7 +36,17 @@ public final class DailyStep {
 		if (village.growthJobId != null && village.constructionQueue.stream().noneMatch(j -> j.id == village.growthJobId)) {
 			village.growthJobId = null;
 		}
-		village.need = GrowthNeeds.need(village, config).orElse(null);
+		village.need = village.kind == VillageKind.OUTPOST ? null : GrowthNeeds.need(village, config).orElse(null);
+	}
+
+	private static void settlementRules(Village village, SimConfig config, NameGenerator names, boolean foodSurplus) {
+		if (village.approval.value() >= config.emigrationThreshold() && freeBeds(village) > 0 && foodSurplus) {
+			int id = village.newId();
+			String name = names.forCitizen(id);
+			village.citizens.add(new Citizen(id, name, false, false));
+			village.log(name + " arrived");
+		}
+		applyApprovalConsequences(village, config);
 	}
 
 	private static void growChildren(Village village) {
