@@ -6,7 +6,7 @@ This file is the one shared place for the progress of all seven plans. Read it b
 
 ## Status
 
-**Now:** plan 6 has its sim core for Tasks 2 to 8, with unit tests (`./gradlew.bat build` passes, 940 tests). Done: outposts and claims, camps, links and their daily step, the refinery and energy, public services with the approval factor, station towns, and the network records for the resources screen. Not done: the templates and game tests (the author builds them), the road search and screens, the claim and camp orders, and the wiring listed in `docs/to-be-done.md`. Rulings 67 to 70 record the deviations.
+**Now (paused):** plan 6 is paused with work still open. The author has to build the templates. The code still open is in `docs/to-be-done.md`. One decision is open: links are created by a "Build road" order (as the spec says) or automatically when an outpost is claimed. No link is created in game yet. `./gradlew.bat build` passes, 952 tests. Done since the last update: the resources screen, links on the map, approval with crown and rail, the growth gate, and the road route search. Done: outposts and claims, camps, links and their daily step, the refinery and energy, public services with the approval factor, station towns, and the network records for the resources screen. Not done: the templates and game tests (the author builds them), the road search and screens, the claim and camp orders, and the wiring listed in `docs/to-be-done.md`. Rulings 67 to 70 record the deviations.
 
 **Next:** plan 6 author work and the code leftovers listed in `docs/to-be-done.md`. Then the play test in `docs/to-be-tested.md`.
 
@@ -17,7 +17,7 @@ This file is the one shared place for the progress of all seven plans. Read it b
 | 3 | [Settlement generation](2026-12-19-factions-03-settlement-generation.md) | 1a | Capitals, villages and roads in the world | 1, 2 | 4 / 4 | In review |
 | 4 | [Living settlements](2026-12-19-factions-04-living-settlements.md) | 1a | Citizens from the start, traders, building staff | 3 | 5 / 5 | Done |
 | 5 | [Kingdoms and territory](2026-12-19-factions-05-kingdoms-territory.md) | 1b | Borders, reputation, guards, raids, crown, map | 4 | 6 / 6 | Done |
-| 6 | [Resources and logistics](2026-12-19-factions-06-resources-logistics.md) | 1c | Outposts, camps, links, refinery, services, station towns | 5 | 8 / 8 core; templates, screens and road search open | In progress |
+| 6 | [Resources and logistics](2026-12-19-factions-06-resources-logistics.md) | 1c | Outposts, camps, links, refinery, services, station towns | 5 | 8 / 8 core; templates, orders, road build and hamlet orders open | Blocked |
 | 7 | [Flags and politics](2026-12-19-factions-07-flags-politics.md) | 1d | Flags, NPC kings, relations, annexation, revolt | 5, 6 | 0 / 7 | Not started |
 
 Use these values for the status: `Not started`, `In progress`, `Blocked`, `In review`, `Done`.
