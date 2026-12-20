@@ -101,6 +101,9 @@ public final class CivCommands {
 			.then(growth())
 			.then(rail())
 			.then(WorldPlanCommands.world())
+			.then(KingdomCommands.kingdom())
+			.then(KingdomCommands.district())
+			.then(KingdomCommands.reputation())
 			.then(debug()));
 	}
 

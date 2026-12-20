@@ -332,5 +332,10 @@
 	"civilizations.message.colour_in_use": "Another kingdom already uses that colour",
 	"civilizations.message.bad_banner": "Invalid banner",
 	"civilizations.message.no_such_kingdom": "No such kingdom",
-	"civilizations.message.no_fine": "You owe no fine to that kingdom"
+	"civilizations.message.no_fine": "You owe no fine to that kingdom",
+	"civilizations.command.kingdom_list_empty": "no kingdoms",
+	"civilizations.command.kingdom_info": "#%s %s: %s, colour %s, capital #%s, %s settlements, era %s",
+	"civilizations.command.district_here": "District %s (%s): %s",
+	"civilizations.command.district_wilderness": "Chunk %s, %s: wilderness",
+	"civilizations.command.reputation_player": "%s reputation for %s: %s (%s)"
 }

@@ -24,7 +24,14 @@ import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.world.FirstOwners;
+import io.github.suhass3106.civilizations.sim.world.Land;
+import io.github.suhass3106.civilizations.sim.world.ResourceLands;
+import io.github.suhass3106.civilizations.sim.world.SettlementSites;
+import io.github.suhass3106.civilizations.sim.world.WorldPlanView;
+import io.github.suhass3106.civilizations.sim.world.WorldSampler;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.TestCleanup;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
 import java.util.List;
 import java.util.Set;
@@ -496,6 +503,117 @@ public final class CivCommandsGameTest {
 			rail.edges.remove(edge);
 			rail.nodes.remove(from);
 			rail.nodes.remove(to);
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void kingdomListAndInfoCommandsWork(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		Village village = villageAtCentre(context, FIRST_ID + 17);
+		Kingdom kingdom = Kingdoms.of(civ(context).state(), village.id).orElseThrow();
+		try {
+			int listResult = run(context, gamemaster(player), "civ kingdom list");
+			int infoResult = run(context, gamemaster(player), "civ kingdom info " + kingdom.id);
+			int missingResult = run(context, gamemaster(player), "civ kingdom info 999999");
+			context.assertValueEqual(listResult, 1, "list result");
+			context.assertValueEqual(infoResult, 1, "info result");
+			context.assertValueEqual(missingResult, 0, "missing info refused");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void kingdomCrownCommandCrownsPlayer(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		Village village = villageAtCentre(context, FIRST_ID + 18);
+		try {
+			int result = run(context, gamemaster(player), "civ kingdom crown");
+			context.assertValueEqual(result, 1, "kingdom crown result");
+			context.assertTrue(Kingdoms.playerRules(civ(context).state(), village), "player rules village");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void districtHereCommandWorks(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		WorldSampler plains = new WorldSampler() {
+			@Override
+			public Land land(int x, int z) {
+				return Land.FARMLAND;
+			}
+
+			@Override
+			public String biome(int x, int z) {
+				return "minecraft:plains";
+			}
+
+			@Override
+			public int naturalY(int x, int z) {
+				return 64;
+			}
+
+			@Override
+			public int roughY(int x, int z) {
+				return 64;
+			}
+
+			@Override
+			public int seaLevel() {
+				return 63;
+			}
+		};
+		SettlementSites sites = new SettlementSites(1L, plains);
+		ResourceLands lands = new ResourceLands(1L, plains, sites);
+		FirstOwners owners = new FirstOwners(1L, sites, lands, false, civ(context).kingdomSettings());
+		civ(context).territory().setTestPlan(new WorldPlanView() {
+			@Override
+			public SettlementSites sites() {
+				return sites;
+			}
+
+			@Override
+			public ResourceLands lands() {
+				return lands;
+			}
+
+			@Override
+			public FirstOwners firstOwners() {
+				return owners;
+			}
+
+			@Override
+			public WorldSampler sampler() {
+				return plains;
+			}
+		});
+		TestCleanup.onFinish(context, () -> civ(context).territory().setTestPlan(null));
+		int result = run(context, gamemaster(player), "civ district here");
+		context.assertValueEqual(result, 1, "district here result");
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void reputationGetAndSetCommandsWork(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		Village village = villageAtCentre(context, FIRST_ID + 19);
+		Kingdom kingdom = Kingdoms.of(civ(context).state(), village.id).orElseThrow();
+		try {
+			int setResult = run(context, gamemaster(player),
+				"civ reputation set " + kingdom.id + " @s -45");
+			context.assertValueEqual(setResult, 1, "reputation set result");
+			context.assertValueEqual(kingdom.reputation.getOrDefault(new PlayerRef(player.getUUID()), 0), -45,
+				"reputation value");
+			int getResult = run(context, gamemaster(player),
+				"civ reputation get " + kingdom.id + " @s");
+			context.assertValueEqual(getResult, -45, "reputation get result");
+		} finally {
 			forget(context, village);
 		}
 		context.succeed();

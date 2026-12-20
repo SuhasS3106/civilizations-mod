@@ -195,3 +195,11 @@ Status on 2026-12-20, branch `main`.
 
 - **`citizen_bodies_game_test` fails when run together with tests that add mock players at `(0, 0, 0)`.** When `c*` runs in one server, `civ_commands_game_test` puts mock players at `(0, 0, 0)` while `citizen_bodies_game_test` runs at `(12.9M, -59, 710k)`. `CitizenBodies` keeps at most 80 bodies nearest to overworld players, so bodies far away can be discarded or skipped, failing `tradeUsesSurviveJobChange` and `missingBodyRespawnsAfterDelay`. All 7 tests in `citizen_bodies*` pass when run alone. Fix: give `citizen_bodies_game_test` its own test environment or keep mock players out of shared batches.
 - **No dedicated map icon or UI control for `workplaceOverride`.** `MapSpriteRegistry.citizen` falls back to `idle.png` for `Job.STAFF` until `staff.png` exists. `Citizen.workplaceOverride` is saved and used by `Staffing`, with no screen control or command to set it yet.
+
+## Kingdom tick: one tick took 27.9 seconds
+
+Status on 2026-12-20, branch `main`.
+
+- **Measured: the p95 of the mod tick is 4.745 ms** (`kingdomTickCost`, seed 1, 1,200 ticks, 20 kingdoms at start and 32 at the end, 118 villages, 6,447 citizens). The p50 is 0.159 ms. The total p95 with the vanilla tick is 11.383 ms. The target is less than 10 ms for the mod. It passes.
+- **Open: one tick took 27,905.6 ms in the same run.** The maximum is not in the p95. The cause is not measured. Suspects: `KingdomActivation.finish` settles every village of a cell in one tick, and the first chunk loads. Next step: time `KingdomActivation.finish` and log the tick number of the maximum.
+- **`KingdomActivation` adds kingdoms during the benchmark.** It founds one kingdom each 100 ticks near a player. The benchmark starts with 20 kingdoms and ends with 32. The report shows both counts.

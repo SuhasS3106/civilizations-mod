@@ -37,6 +37,34 @@ final class TerritoryChecks {
 		WorldPlan world = WorldPlan.of(level).orElseThrow();
 		int x = NEW_CELL_X * SettlementSites.CELL + SettlementSites.CELL / 2;
 		int z = NEW_CELL_Z * SettlementSites.CELL + SettlementSites.CELL / 2;
+		world.sites().inCell(0, 0);
+		long tLand0 = System.nanoTime();
+		for (int i = 0; i < 100; i++) {
+			world.sampler().land(10000 + i * 16, 10000 + i * 16);
+		}
+		long tLand1 = System.nanoTime();
+		for (int i = 0; i < 100; i++) {
+			world.sampler().naturalY(10000 + i * 16, 10000 + i * 16);
+		}
+		long tY1 = System.nanoTime();
+		context.note("100 land=" + ((tLand1 - tLand0) / 1_000_000) + " ms, 100 naturalY=" + ((tY1 - tLand1) / 1_000_000) + " ms");
+		int[] cells = {4, 4, 5, 4, 4, 5};
+		for (int i = 0; i < cells.length; i += 2) {
+			int px = cells[i] * SettlementSites.CELL + SettlementSites.CELL / 2;
+			int pz = cells[i + 1] * SettlementSites.CELL + SettlementSites.CELL / 2;
+			long t0 = System.nanoTime();
+			world.lands().at(px >> 4, pz >> 4);
+			long t1 = System.nanoTime();
+			List<SettlementSite> nearSites = world.sites().near(px, pz, 448);
+			long t2 = System.nanoTime();
+			for (SettlementSite site : nearSites) {
+				Reach.from(new ReachSite(site.key().text(), site.x(), site.z()), world.sampler(), Reach.DEFAULT_MAX_COST);
+			}
+			long t3 = System.nanoTime();
+			context.note("cold (" + cells[i] + "," + cells[i + 1] + "): lands=" + ((t1 - t0) / 1_000_000)
+				+ " ms, sites=" + ((t2 - t1) / 1_000_000) + " ms (" + nearSites.size() + " near), reach="
+				+ ((t3 - t2) / 1_000_000) + " ms");
+		}
 		BlockPos target = new BlockPos(x, 64, z);
 		long startFirst = System.nanoTime();
 		TerritoryService.at(level, target);
@@ -44,12 +72,7 @@ final class TerritoryChecks {
 		int chunkZ = target.getZ() >> 4;
 		CompletableFuture.runAsync(() -> {
 			while (!civ.territory().isCached(chunkX, chunkZ) && !civ.planningStopped().get()) {
-				try {
-					Thread.sleep(1);
-				} catch (InterruptedException ignored) {
-					Thread.currentThread().interrupt();
-					break;
-				}
+				java.util.concurrent.locks.LockSupport.parkNanos(200_000L);
 			}
 		}).join();
 		long firstMs = (System.nanoTime() - startFirst) / 1_000_000;

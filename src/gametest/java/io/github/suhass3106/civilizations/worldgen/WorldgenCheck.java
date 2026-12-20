@@ -50,10 +50,17 @@ public final class WorldgenCheck implements ModInitializer {
 			write(Path.of(System.getProperty("civilizations.worldgenCheck.report")), report);
 			server.halt(false);
 		};
+		Runnable runBench = () -> {
+			if (TickBenchCheck.NAME.matches(filter)) {
+				TickBenchCheck.start(new CheckContext(server.overworld(), TickBenchCheck.NAME, report), done);
+			} else {
+				done.run();
+			}
+		};
 		if (LivingCheck.NAME.matches(filter)) {
-			LivingCheck.start(new CheckContext(server.overworld(), LivingCheck.NAME, report), done);
+			LivingCheck.start(new CheckContext(server.overworld(), LivingCheck.NAME, report), runBench);
 		} else {
-			done.run();
+			runBench.run();
 		}
 	}
 

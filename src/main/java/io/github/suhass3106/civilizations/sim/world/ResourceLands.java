@@ -114,19 +114,26 @@ public final class ResourceLands {
 		int maxCx = tile.x() * TILE_CHUNKS + TILE_CHUNKS + REGION_MARGIN - 1;
 		int minCz = tile.z() * TILE_CHUNKS - REGION_MARGIN;
 		int maxCz = tile.z() * TILE_CHUNKS + TILE_CHUNKS + REGION_MARGIN - 1;
-		Set<Long> padBlocked = padChunks(tile);
+		TileCenter[] nearbyCenters = nearbyCenters(tile);
 		Map<Long, Resource> region = new HashMap<>();
 		for (int cx = minCx; cx <= maxCx; cx++) {
 			for (int cz = minCz; cz <= maxCz; cz++) {
-				if (!ownerTile(cx, cz).equals(tile)) {
+				if (!owns(tile, cx, cz, nearbyCenters)) {
 					continue;
 				}
 				long packed = new ChunkKey(cx, cz).packed();
-				if (padBlocked.contains(packed)) {
-					continue;
-				}
 				Resource.of(sampler.land((cx << 4) + 8, (cz << 4) + 8))
 					.ifPresent(resource -> region.put(packed, resource));
+			}
+		}
+		if (region.size() < MIN_CHUNKS) {
+			return new TileData(List.of(), Map.of());
+		}
+		Set<Long> padBlocked = padChunks(tile);
+		if (!padBlocked.isEmpty()) {
+			region.keySet().removeAll(padBlocked);
+			if (region.size() < MIN_CHUNKS) {
+				return new TileData(List.of(), Map.of());
 			}
 		}
 		record Component(Resource resource, Set<Long> chunks, long minChunk) {
@@ -193,6 +200,35 @@ public final class ResourceLands {
 			}
 		}
 		return blocked;
+	}
+
+	private TileCenter[] nearbyCenters(Tile tile) {
+		TileCenter[] centers = new TileCenter[9];
+		int idx = 0;
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				centers[idx++] = tileCenter(new Tile(tile.x() + dx, tile.z() + dz));
+			}
+		}
+		return centers;
+	}
+
+	private static boolean owns(Tile tile, int chunkX, int chunkZ, TileCenter[] centers) {
+		int bestX = 0;
+		int bestZ = 0;
+		long bestDist = Long.MAX_VALUE;
+		for (TileCenter center : centers) {
+			long rx = (long) chunkX - center.chunkX();
+			long rz = (long) chunkZ - center.chunkZ();
+			long dist = rx * rx + rz * rz;
+			if (dist < bestDist || (dist == bestDist && (center.tileX() < bestX
+					|| (center.tileX() == bestX && center.tileZ() < bestZ)))) {
+				bestDist = dist;
+				bestX = center.tileX();
+				bestZ = center.tileZ();
+			}
+		}
+		return bestX == tile.x() && bestZ == tile.z();
 	}
 
 	private Tile ownerTile(int chunkX, int chunkZ) {

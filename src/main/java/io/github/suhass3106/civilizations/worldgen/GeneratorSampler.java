@@ -20,10 +20,17 @@ public final class GeneratorSampler implements WorldSampler {
 	private static final int GRID = 16;
 	private static final int MAX_GRID_HEIGHTS = 65536;
 
+	private static final class LastBiome {
+		int qx = Integer.MIN_VALUE;
+		int qz = Integer.MIN_VALUE;
+		Holder<Biome> biome;
+	}
+
 	private final NoiseBasedChunkGenerator generator;
 	private final LevelHeightAccessor heights;
 	private final RandomState state;
 	private final Cache<Long, Integer> gridHeights = CacheBuilder.newBuilder().maximumSize(MAX_GRID_HEIGHTS).build();
+	private final ThreadLocal<LastBiome> lastBiome = ThreadLocal.withInitial(LastBiome::new);
 
 	public GeneratorSampler(NoiseBasedChunkGenerator generator, LevelHeightAccessor heights, RandomState state) {
 		this.generator = generator;
@@ -79,8 +86,18 @@ public final class GeneratorSampler implements WorldSampler {
 	}
 
 	private Holder<Biome> surfaceBiome(int x, int z) {
-		return generator.getBiomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(heights.getMaxY()),
-			QuartPos.fromBlock(z), state.sampler());
+		int qx = QuartPos.fromBlock(x);
+		int qz = QuartPos.fromBlock(z);
+		LastBiome cached = lastBiome.get();
+		if (cached.biome != null && cached.qx == qx && cached.qz == qz) {
+			return cached.biome;
+		}
+		Holder<Biome> biome = generator.getBiomeSource().getNoiseBiome(qx, QuartPos.fromBlock(heights.getMaxY()),
+			qz, state.sampler());
+		cached.qx = qx;
+		cached.qz = qz;
+		cached.biome = biome;
+		return biome;
 	}
 
 	private int gridHeight(int gridX, int gridZ) {

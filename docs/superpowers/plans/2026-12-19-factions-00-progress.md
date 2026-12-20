@@ -6,9 +6,9 @@ This file is the one shared place for the progress of all seven plans. Read it b
 
 ## Status
 
-**Now:** plan 5 Task 5 (Map, names and screens) is complete (`5 / 6`).
+**Now:** plan 5 is complete (`6 / 6`). Task 6 (Commands and measurement) adds the kingdom, district and reputation commands, and the 20-kingdom tick benchmark (p95 4.745 ms).
 
-**Next:** plan 5, Task 6 (Commands and measurement).
+**Next:** plan 6, Task 1 (Goods and costs).
 
 | # | Plan | Spec step | Gives | Needs | Tasks | Status |
 |---|---|---|---|---|---|---|
@@ -16,7 +16,7 @@ This file is the one shared place for the progress of all seven plans. Read it b
 | 2 | [Settlement layout](2026-12-19-factions-02-settlement-layout.md) | 1a | Sites and layouts from the seed, new templates | none | 3 / 3 | In review |
 | 3 | [Settlement generation](2026-12-19-factions-03-settlement-generation.md) | 1a | Capitals, villages and roads in the world | 1, 2 | 4 / 4 | In review |
 | 4 | [Living settlements](2026-12-19-factions-04-living-settlements.md) | 1a | Citizens from the start, traders, building staff | 3 | 5 / 5 | Done |
-| 5 | [Kingdoms and territory](2026-12-19-factions-05-kingdoms-territory.md) | 1b | Borders, reputation, guards, raids, crown, map | 4 | 5 / 6 | In progress |
+| 5 | [Kingdoms and territory](2026-12-19-factions-05-kingdoms-territory.md) | 1b | Borders, reputation, guards, raids, crown, map | 4 | 6 / 6 | Done |
 | 6 | [Resources and logistics](2026-12-19-factions-06-resources-logistics.md) | 1c | Outposts, camps, links, refinery, services, station towns | 5 | 0 / 8 | Not started |
 | 7 | [Flags and politics](2026-12-19-factions-07-flags-politics.md) | 1d | Flags, NPC kings, relations, annexation, revolt | 5, 6 | 0 / 7 | Not started |
 
@@ -61,7 +61,7 @@ Set a box when the task is committed and its tests pass. Put the commit after th
 - [x] 5.3 Guards and hostile citizens (40000ed)
 - [x] 5.4 Raids and the crown (36caf3b)
 - [x] 5.5 Map, names and screens (the commit that sets this box)
-- [ ] 5.6 Commands and measurement
+- [x] 5.6 Commands and measurement (the commit that sets this box)
 
 **Plan 6: Resources and logistics**
 - [ ] 6.1 Goods and costs
@@ -250,3 +250,4 @@ Write new facts here: names in Minecraft 26.2, test problems, measured times.
 - `WorldgenCheck` runs `activeSettlementIsAlive` last, because it needs real server ticks. A mock player has no connection that ticks, so the test must call `getChunkSource().move(player)` after a teleport.
 - `runGameTest` did not start when the Xaero minimap was in `run/mods`. The task now ignores that folder.
 - Territory widths of 10 kingdoms on seed 1 (`maxCost = 260`): `[1160, 888, 1760, 1320, 1280, 1776, 1504, 1448, 1320, 1744]`, mean 1,420 blocks. First lookup in a new cell took 467 ms after fixing `GeneratorSampler.naturalY` to skip unused bilinear corners on grid points; cached lookup took 0.00038 ms.
+- Kingdom tick benchmark (`kingdomTickCost`, seed 1, 1,200 ticks, 20 kingdoms at start, 32 at end): the mod tick has p50 0.159 ms and p95 4.745 ms (target below 10 ms). The maximum tick was 27.9 seconds, not yet explained. See `docs/issues.md`.

@@ -103,11 +103,12 @@ public final class SettlementSites {
 
 	private List<SettlementSite> select(Cell cell) {
 		SplittableRandom random = new SplittableRandom(cellSeed(cell));
+		java.util.Map<Long, Integer> heightCache = new java.util.HashMap<>();
 		List<Ground> possible = new ArrayList<>();
 		for (int slot = 0; slot < SLOTS_ACROSS * SLOTS_ACROSS; slot++) {
 			int slotX = cell.x() * CELL + slot % SLOTS_ACROSS * SLOT + SLOT / 2;
 			int slotZ = cell.z() * CELL + slot / SLOTS_ACROSS * SLOT + SLOT / 2;
-			flattest(slotX, slotZ, random.split()).ifPresent(possible::add);
+			flattest(slotX, slotZ, random.split(), heightCache).ifPresent(possible::add);
 		}
 		if (possible.size() < MIN_SITES) {
 			return List.of();
@@ -133,7 +134,8 @@ public final class SettlementSites {
 			ground.surfaceY(), sampler.biome(ground.x(), ground.z()), random.nextLong());
 	}
 
-	private Optional<Ground> flattest(int slotX, int slotZ, SplittableRandom random) {
+	private Optional<Ground> flattest(int slotX, int slotZ, SplittableRandom random,
+			java.util.Map<Long, Integer> heightCache) {
 		Ground best = null;
 		for (int i = 0; i < CANDIDATES; i++) {
 			int x = slotX + random.nextInt(-JITTER, JITTER + 1);
@@ -141,7 +143,7 @@ public final class SettlementSites {
 			if (!possible(x, z)) {
 				continue;
 			}
-			Ground ground = ground(x, z);
+			Ground ground = ground(x, z, heightCache);
 			if (best == null || ground.roughness() < best.roughness()) {
 				best = ground;
 			}
@@ -153,25 +155,36 @@ public final class SettlementSites {
 		if (sampler.land(x, z) != Land.FARMLAND) {
 			return false;
 		}
+		int stepsAcross = (GRID_HALF * 2) / GRID_STEP + 1;
+		int remaining = stepsAcross * stepsAcross;
 		int ocean = 0;
 		for (int dx = -GRID_HALF; dx <= GRID_HALF; dx += GRID_STEP) {
 			for (int dz = -GRID_HALF; dz <= GRID_HALF; dz += GRID_STEP) {
+				remaining--;
 				if (sampler.land(x + dx, z + dz) == Land.OCEAN) {
 					ocean++;
+					if (ocean > MAX_OCEAN_POINTS) {
+						return false;
+					}
+				} else if (ocean + remaining <= MAX_OCEAN_POINTS) {
+					return true;
 				}
 			}
 		}
 		return ocean <= MAX_OCEAN_POINTS;
 	}
 
-	private Ground ground(int x, int z) {
+	private Ground ground(int x, int z, java.util.Map<Long, Integer> heightCache) {
 		int[] heights = new int[HEIGHT_POINTS];
 		int count = 0;
 		int nearX = Math.floorDiv(x, HEIGHT_GRID) * HEIGHT_GRID;
 		int nearZ = Math.floorDiv(z, HEIGHT_GRID) * HEIGHT_GRID;
 		for (int dx = -HEIGHT_HALF; dx <= HEIGHT_HALF; dx += HEIGHT_STEP) {
 			for (int dz = -HEIGHT_HALF; dz <= HEIGHT_HALF; dz += HEIGHT_STEP) {
-				heights[count++] = sampler.naturalY(nearX + dx, nearZ + dz);
+				int hx = nearX + dx;
+				int hz = nearZ + dz;
+				long key = ((long) hx << 32) | (hz & 0xFFFFFFFFL);
+				heights[count++] = heightCache.computeIfAbsent(key, k -> sampler.naturalY(hx, hz));
 			}
 		}
 		Arrays.sort(heights);

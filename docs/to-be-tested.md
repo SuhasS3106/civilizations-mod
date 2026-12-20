@@ -363,4 +363,15 @@ Commit: see `git log` for `feat(ui): territory map, kingdom names and settlement
 - [ ] Open the Royal Screen on the Realm tab and zoom out to `64` and `128`. Expected: territory colours show at 45 percent opacity with borders, settlement names, kingdom names and resource icons; unknown areas do not show.
 - [ ] In the Realm tab of a kingdom with 2 or more settlements, switch settlements with `<` / `>`. Expected: the screen shows the chosen settlement and keeps that choice until the screen closes.
 - [ ] Open the Diplomacy tab. Change the kingdom name, colour and banner, then pay a fine to a kingdom where reputation is below 0. Expected: the map and header show the new name and colour, and reputation returns to 0.
+## Kingdoms, territory and commands in a new world (plan 5, task 6)
+
+Use a new world with the default seed. Spec success criteria 1 to 5.
+
+- [ ] Criterion 1: start in faction territory. Expected: a title shows the kingdom name when you enter its border.
+- [ ] Criterion 2: walk the capital on flat ground. Expected: the citizens work, and the ground under the settlement is flat.
+- [ ] Criterion 3: hurt a citizen. Expected: a warning appears, then the citizens become hostile, and they recover after you stop.
+- [ ] Criterion 4: earn the crown and rule all settlements of the kingdom. Expected: `/civ kingdom info <id>` shows you as the ruler, and `/civ kingdom list` shows `player`.
+- [ ] Criterion 5: open the map. Expected: the borders of other kingdoms show with their names.
+- [ ] Commands (debug permission): `/civ kingdom list`, `/civ kingdom info <id>`, `/civ kingdom crown`, `/civ district here`, `/civ reputation get <kingdom> <player>`, `/civ reputation set <kingdom> <player> <value>`. Expected: each command prints its result and does not crash.
+
 - [ ] Before being crowned, hurt a villager in a kingdom and press the royal key. Expected: the screen shows the kingdom name, your standing and a `Pay fine` button with the crown cost.

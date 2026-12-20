@@ -8,6 +8,7 @@
 | `./gradlew.bat runGameTest "-PgameTestFilter=civilizations-gametest:behaviour*"` | Run only the game tests that match the filter. |
 | `./gradlew.bat runGameTest` | Run all game tests. |
 | `./gradlew.bat runWorldgenCheck -Pseed=1` | Check the generated terrain in a real world with the seed 1. |
+| `./gradlew.bat runWorldgenCheck -Pseed=1 "-PworldgenCheckFilter=kingdomTickCost"` | Measure the mod tick with 20 kingdoms and one fake player in a capital. Read the p95 in `build/worldgen-check/1.txt`. |
 
 ## The filter
 
@@ -53,6 +54,14 @@ Result of `spawnIsNearAVillage` on 2026-12-19. The time is the start of the serv
 | 8 | 100 blocks | |
 | 9 | 93 blocks | |
 | 10 | 112 blocks | |
+
+## The kingdom tick benchmark
+
+The check `kingdomTickCost` (class `TickBenchCheck`) starts with 20 kingdoms. Each kingdom has the settlements of one cell. A fake player stands in the capital. The check runs 40 warm-up ticks and then measures 1,200 ticks. It records the mod time for each tick. The mod time is the time from the end of the level tick to the end of the server tick. The check passes when the 95th percentile is below 10 ms.
+
+- The report line shows the kingdom count at the start and at the end. `KingdomActivation` founds one more kingdom each 100 ticks near a player, so the end count is higher than 20.
+- The report shows the maximum tick too. The maximum is not part of the p95. See `docs/issues.md`.
+- Run it alone. Other work on the computer changes the times.
 
 ## Rule
 
