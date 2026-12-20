@@ -45,6 +45,9 @@ public final class FlagCrafting {
 	}
 
 	public static void removeFromEach(Container grid, int amount) {
+		if (amount <= 0) {
+			return;
+		}
 		for (int i = 0; i < GRID_SIZE; i++) {
 			grid.removeItem(i, amount);
 		}

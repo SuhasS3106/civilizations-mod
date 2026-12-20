@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.CrafterMenu;
@@ -99,6 +100,43 @@ public final class FlagCraftingGameTest {
 		CraftingMenu menu = craftingMenu(h, player);
 		fillLayout(menu, 16);
 		h.assertValueEqual(result(menu).get(FlagItem.FLAG_KINGDOM), kingdom.id, "the flag is bound to the kingdom");
+		forgetKing(h);
+		h.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void shiftClickPaysForEachFlag(GameTestHelper h) {
+		ServerPlayer player = kingPlayer(h);
+		CraftingMenu menu = craftingMenu(h, player);
+		fillLayout(menu, 32);
+		h.assertValueEqual(isFlag(result(menu)), true, "thirty-two offers a king's flag");
+		menu.clicked(CraftingMenu.RESULT_SLOT, 0, ContainerInput.QUICK_MOVE, player);
+		int flags = 0;
+		for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+			if (isFlag(player.getInventory().getItem(i))) {
+				flags++;
+			}
+		}
+		h.assertValueEqual(flags, 2, "shift-click crafts two flags from thirty-two per slot");
+		for (Slot slot : menu.getInputGridSlots()) {
+			h.assertValueEqual(slot.getItem().getCount(), 0, "shift-click drains each grid slot");
+		}
+		h.assertValueEqual(result(menu).isEmpty(), true, "result slot is empty after draining grid");
+		forgetKing(h);
+		h.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void directTakePaysPerSlot(GameTestHelper h) {
+		ServerPlayer player = kingPlayer(h);
+		CraftingMenu menu = craftingMenu(h, player);
+		fillLayout(menu, 32);
+		menu.clicked(CraftingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		h.assertValueEqual(isFlag(menu.getCarried()), true, "direct click picks up one flag");
+		for (Slot slot : menu.getInputGridSlots()) {
+			h.assertValueEqual(slot.getItem().getCount(), 16, "direct click deducts sixteen from each slot");
+		}
+		h.assertValueEqual(isFlag(result(menu)), true, "remaining sixteen still offers a flag");
 		forgetKing(h);
 		h.succeed();
 	}
