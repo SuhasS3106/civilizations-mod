@@ -79,7 +79,7 @@ Set a box when the task is committed and its tests pass. Put the commit after th
 - [x] 7.3 Relations and personality (borders are a placeholder, Ruling 77)
 - [x] 7.4 NPC kings (partial: tax and flag rules only, Ruling 78)
 - [x] 7.5 Annexation (sim core only, Ruling 79)
-- [ ] 7.6 Revolt and exile
+- [x] 7.6 Revolt and exile (sim core only, Ruling 80)
 - [ ] 7.7 Diplomacy screen and final check
 
 ## How to update this file
@@ -254,7 +254,9 @@ Decisions that are different from the spec, or that the spec does not contain. T
 
 79. **Annexation is the sim core only (plan 7, Task 5).** `Annexation.annex` checks the six refusals. `WRONG_PLACE` means the target has no settlements, because the lectern check is not done. It moves the settlements and their flags, pays the settlements, adds the held cell, and sends the `annexation` events. It does not move claims or links, does not change `Territory`, and has no button or game test. A relation of -30 or lower is war (`Relations.WAR_AT`), which is a choice this plan did not state.
 
-80. **Plan 6 status.** The sim core of Tasks 2 to 8 is in place with unit tests. Templates, game tests, road search, screens and the approval wiring are not done; see `docs/to-be-done.md`. The full game suite was run twice on this commit (267 tests). Each run failed 1 or 2 different tests, and the baseline commit `917d60c` also failed one test in its run. The failures are recorded in `docs/issues.md`; none is a new plan 6 test.
+80. **Revolt is the sim core only (plan 7, Task 6).** `Revolt.daily` runs on each kingdom each day. It takes no day or settings, because no rule uses them. The oldest adult is the living adult with the lowest citizen id, because `Citizen` has no age. The exile moves into `exiles` and gets -100 reputation, and the crown is cleared. Bound flags of the old kingdom stop working through the ruler check in `Flags.plant`. The notice is the code `crown-lost`. Not done: the exile state for guards and civilians, the screen close, `ViewSync`, the exile fine (4 times the price), and the exile game tests.
+
+81. **Plan 6 status.** The sim core of Tasks 2 to 8 is in place with unit tests. Templates, game tests, road search, screens and the approval wiring are not done; see `docs/to-be-done.md`. The full game suite was run twice on this commit (267 tests). Each run failed 1 or 2 different tests, and the baseline commit `917d60c` also failed one test in its run. The failures are recorded in `docs/issues.md`; none is a new plan 6 test.
 
 ## Found during the work
 

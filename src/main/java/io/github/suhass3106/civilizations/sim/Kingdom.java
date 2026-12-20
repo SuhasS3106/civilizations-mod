@@ -31,6 +31,8 @@ public final class Kingdom {
 	public long lastFlagDay = Long.MIN_VALUE / 2;
 	public int annexations;
 	public final Set<String> heldCells = new HashSet<>();
+	public int unrestDays;
+	public final List<String> pendingNotices = new ArrayList<>();
 	public final Map<Integer, Integer> relations = new HashMap<>();
 	public final Map<Integer, Map<String, Integer>> relationEvents = new HashMap<>();
 
@@ -88,6 +90,8 @@ public final class Kingdom {
 			&& lastFlagDay == k.lastFlagDay
 			&& annexations == k.annexations
 			&& heldCells.equals(k.heldCells)
+			&& unrestDays == k.unrestDays
+			&& pendingNotices.equals(k.pendingNotices)
 			&& relations.equals(k.relations)
 			&& relationEvents.equals(k.relationEvents);
 	}
@@ -95,6 +99,6 @@ public final class Kingdom {
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, rulers, governance, era, villageIds, name, colour, banner, npcKingId, capitalId,
-			crownedDay, siteCell, reputation, lastContact, heroes, exiles, personality, relations, relationEvents, lastFlagDay, annexations, heldCells);
+			crownedDay, siteCell, reputation, lastContact, heroes, exiles, personality, relations, relationEvents, lastFlagDay, annexations, heldCells, unrestDays, pendingNotices);
 	}
 }

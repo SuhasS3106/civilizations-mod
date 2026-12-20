@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.economy.CampStep;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
+import io.github.suhass3106.civilizations.sim.kingdom.Revolt;
 import io.github.suhass3106.civilizations.sim.kingdom.KingOrders;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns;
@@ -80,6 +81,9 @@ public final class Simulation {
 				Claims.settle(state);
 				Relations.daily(state, Relations.Borders.none());
 				KingOrders.daily(state, day, kingdomSettings);
+				state.kingdoms.stream()
+					.sorted(Comparator.comparingInt(k -> k.id))
+					.forEach(k -> Revolt.daily(state, k));
 			}
 			Trains.advance(state, trainTick, tick, config, railSettings, live);
 			trainTick = tick;
