@@ -12,8 +12,15 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.sim.world.FirstOwners;
+import io.github.suhass3106.civilizations.sim.world.Land;
+import io.github.suhass3106.civilizations.sim.world.ResourceLands;
+import io.github.suhass3106.civilizations.sim.world.SettlementSites;
+import io.github.suhass3106.civilizations.sim.world.WorldPlanView;
+import io.github.suhass3106.civilizations.sim.world.WorldSampler;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 class ClaimsTest {
 	private static final String LAND = "forest:1:2";
@@ -118,5 +125,87 @@ class ClaimsTest {
 		state.villages.remove(near);
 		Claims.followParents(state);
 		assertEquals(Integer.valueOf(3), outpost.parentId);
+	}
+
+	@Test
+	void startChargesParentAndCancelDoesNotDuplicateResources() {
+		WorldSampler sampler = new WorldSampler() {
+			@Override
+			public Land land(int x, int z) {
+				int cx = Math.floorDiv(x, 16);
+				int cz = Math.floorDiv(z, 16);
+				if (cx >= 76 && cx < 84 && cz >= 76 && cz < 84) {
+					return Land.ROCKY;
+				}
+				return Land.OTHER;
+			}
+
+			@Override
+			public String biome(int x, int z) {
+				return "minecraft:plains";
+			}
+
+			@Override
+			public int naturalY(int x, int z) {
+				return 70;
+			}
+
+			@Override
+			public int roughY(int x, int z) {
+				return 70;
+			}
+
+			@Override
+			public int seaLevel() {
+				return 63;
+			}
+		};
+		SettlementSites sites = new SettlementSites(1L, sampler);
+		ResourceLands lands = new ResourceLands(1L, sampler, sites);
+		FirstOwners owners = new FirstOwners(1L, sites, lands, false, KingdomSettings.defaults());
+		WorldPlanView plan = new WorldPlanView() {
+			@Override
+			public SettlementSites sites() {
+				return sites;
+			}
+
+			@Override
+			public ResourceLands lands() {
+				return lands;
+			}
+
+			@Override
+			public FirstOwners firstOwners() {
+				return owners;
+			}
+
+			@Override
+			public WorldSampler sampler() {
+				return sampler;
+			}
+		};
+		CivWorldState state = new CivWorldState();
+		Territory territory = new Territory(plan, state);
+		Kingdom first = Kingdoms.create(state, "Ash", 1);
+		Kingdom second = Kingdoms.create(state, "Birch", 2);
+		Pos resourceCentre = new Pos(80 * 16 + 8, 64, 80 * 16 + 8);
+		Village parent = settlement(state, second, 1, new Pos(80 * 16 + 100, 64, 80 * 16 + 100));
+		parent.treasury.deposit(Claims.OUTPOST_COINS + 50);
+		parent.stockpile.add(Goods.WOOD, Claims.OUTPOST_WOOD + 20);
+		for (int i = 0; i < Claims.OUTPOST_BUILDERS; i++) {
+			parent.citizens.add(builder(parent.newId()));
+		}
+
+		Claims.ClaimResult result = Claims.start(state, territory, parent, resourceCentre, 1L);
+		Claims.Started started = assertInstanceOf(Claims.Started.class, result);
+		assertEquals(50, parent.treasury.balance());
+		assertEquals(20, parent.stockpile.count(Goods.WOOD));
+
+		Village outpost = state.villages.stream().filter(v -> v.id == started.villageId()).findFirst().orElseThrow();
+		state.claimedLands.put(outpost.districtKey, first.id);
+		Claims.finish(state, outpost);
+
+		assertEquals(Claims.OUTPOST_COINS + 50, parent.treasury.balance());
+		assertEquals(Claims.OUTPOST_WOOD + 20, parent.stockpile.count(Goods.WOOD));
 	}
 }

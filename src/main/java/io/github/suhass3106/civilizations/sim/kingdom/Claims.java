@@ -71,6 +71,8 @@ public final class Claims {
 			return new Refused("not enough builders");
 		}
 
+		parent.treasury.withdraw(OUTPOST_COINS);
+		parent.stockpile.remove(Goods.WOOD, OUTPOST_WOOD);
 		int id = Kingdoms.nextVillageId(state);
 		Village outpost = new Village(id, "Outpost " + id, centre, parent.seed + id);
 		outpost.kind = VillageKind.OUTPOST;
