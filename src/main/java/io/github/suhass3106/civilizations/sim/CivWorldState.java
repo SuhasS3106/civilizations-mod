@@ -23,6 +23,7 @@ public final class CivWorldState {
 	public boolean npcOwnsResourceLand;
 	public final Map<PlayerRef, Set<String>> explored = new HashMap<>();
 	public final List<Link> links = new ArrayList<>();
+	public final List<FlagSite> flags = new ArrayList<>();
 
 	public CivWorldState copy() {
 		CivWorldState s = new CivWorldState();
@@ -35,6 +36,7 @@ public final class CivWorldState {
 		s.npcOwnsResourceLand = npcOwnsResourceLand;
 		explored.forEach((p, keys) -> s.explored.put(p, new HashSet<>(keys)));
 		links.forEach(l -> s.links.add(l.copy()));
+		s.flags.addAll(flags);
 		return s;
 	}
 
@@ -49,12 +51,13 @@ public final class CivWorldState {
 			&& claimedLands.equals(s.claimedLands)
 			&& npcOwnsResourceLand == s.npcOwnsResourceLand
 			&& explored.equals(s.explored)
-			&& links.equals(s.links);
+			&& links.equals(s.links)
+			&& flags.equals(s.flags);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(schemaVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand,
-			explored, links);
+			explored, links, flags);
 	}
 }

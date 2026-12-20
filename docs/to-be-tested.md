@@ -409,3 +409,8 @@ Use a new world with the default seed. Spec success criteria 1 to 5.
 - [ ] Craft a flag as a king with 16 of each slot (iron, bread, iron / bread, gold, bread / log, log, log). Expected: the result is a Settlement Flag, and the grid is empty after the craft.
 - [ ] Shift-click the flag with 32 of each slot. Expected: two flags, and the grid is empty. Known issue: see `docs/issues.md`, Plan 7 Task 1.
 - [ ] Craft as a player with no kingdom. Expected: 64 of each slot is needed.
+
+## Plan 7 Task 2: planting a flag (manual, after the Minecraft side is built)
+
+- [ ] Plant a flag 399 blocks from a settlement. Expected: refused, and the flag stays in your hand.
+- [ ] Plant a flag 400 blocks away. Expected: a new settlement appears with 5 settlers.

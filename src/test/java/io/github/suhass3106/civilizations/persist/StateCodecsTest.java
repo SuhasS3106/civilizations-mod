@@ -114,6 +114,7 @@ class StateCodecsTest {
 		kingdom.exiles.add(hero);
 		CivWorldState state = new CivWorldState();
 		state.kingdoms.add(kingdom);
+		state.flags.add(new io.github.suhass3106.civilizations.sim.FlagSite(1, 400, -20, 3));
 		state.villages.add(village);
 		state.lastTick = 12345L;
 		state.rail = io.github.suhass3106.civilizations.sim.rail.RailNetworkTest.sample();

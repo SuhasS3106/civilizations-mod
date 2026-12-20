@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.Approval;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.FlagSite;
 import io.github.suhass3106.civilizations.sim.DayAccount;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
@@ -402,6 +403,13 @@ public final class StateCodecs {
 		return link;
 	}));
 
+	private static final Codec<FlagSite> FLAG_SITE = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("id").forGetter(FlagSite::id),
+		Codec.INT.fieldOf("x").forGetter(FlagSite::x),
+		Codec.INT.fieldOf("z").forGetter(FlagSite::z),
+		Codec.INT.fieldOf("village").forGetter(FlagSite::villageId)
+	).apply(i, FlagSite::new));
+
 	private static final Codec<CivWorldState> STATE_RECORD = RecordCodecBuilder.create(i -> i.group(
 		Codec.INT.fieldOf("schemaVersion").forGetter(s -> s.schemaVersion),
 		KINGDOM.listOf().optionalFieldOf("kingdoms", List.of()).forGetter(s -> s.kingdoms),
@@ -413,8 +421,10 @@ public final class StateCodecs {
 		Codec.BOOL.optionalFieldOf("npc_owns_resource_land", false).forGetter(s -> s.npcOwnsResourceLand),
 		entries(PLAYER, setOf(Codec.STRING, Comparator.naturalOrder())).optionalFieldOf("explored", Map.of())
 			.forGetter(s -> s.explored),
-		LINK.listOf().optionalFieldOf("links", List.of()).forGetter(s -> s.links)
-	).apply(i, (schemaVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand, explored, links) -> {
+		LINK.listOf().optionalFieldOf("links", List.of()).forGetter(s -> s.links),
+		FLAG_SITE.listOf().optionalFieldOf("flags", List.of()).forGetter(s -> s.flags)
+	).apply(i, (schemaVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand, explored, links,
+			flags) -> {
 		CivWorldState s = new CivWorldState();
 		s.schemaVersion = schemaVersion;
 		s.kingdoms.addAll(kingdoms);
@@ -425,6 +435,7 @@ public final class StateCodecs {
 		s.npcOwnsResourceLand = npcOwnsResourceLand;
 		s.explored.putAll(explored);
 		s.links.addAll(links);
+		s.flags.addAll(flags);
 		return s;
 	}));
 

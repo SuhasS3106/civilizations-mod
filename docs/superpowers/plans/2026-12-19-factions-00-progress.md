@@ -75,7 +75,7 @@ Set a box when the task is committed and its tests pass. Put the commit after th
 
 **Plan 7: Flags and politics**
 - [x] 7.1 Make the flag (the commit that sets this box; royal screen layout text open, Ruling 72; shift-click open, Ruling 74)
-- [ ] 7.2 Plant the flag
+- [x] 7.2 Plant the flag (the commit that sets this box; the sim core only, see Rulings 75 and 76)
 - [ ] 7.3 Relations and personality
 - [ ] 7.4 NPC kings
 - [ ] 7.5 Annexation
@@ -244,7 +244,11 @@ Decisions that are different from the spec, or that the spec does not contain. T
 
 74. **Shift-click does not pay each flag (plan 7, Task 1).** A direct craft pays in full. The shift-click path leaves items in the grid. The test is removed until fixed. See `docs/issues.md`.
 
-75. **Plan 6 status.** The sim core of Tasks 2 to 8 is in place with unit tests. Templates, game tests, road search, screens and the approval wiring are not done; see `docs/to-be-done.md`. The full game suite was run twice on this commit (267 tests). Each run failed 1 or 2 different tests, and the baseline commit `917d60c` also failed one test in its run. The failures are recorded in `docs/issues.md`; none is a new plan 6 test.
+75. **Flag planting is the sim core only (plan 7, Task 2).** `Flags.plant` checks the distance (400 blocks, exact), the bound flag, the settlers and the supplies. It does not yet check the terrain, the land of other kingdoms (`Territory`), the reputation loss, or the town hall at the flag. `PlantOrder` has no `day` or `npcKingdomId`, because no rule needs them yet. `Flags.plant` takes no `Territory` argument for the same reason.
+
+76. **Flag preview is a placeholder (plan 7, Task 2).** `Flags.preview` lists the chunks within 2 chunks of the flag, and it reports no lost land. The real preview needs `Territory` (Ruling 76).
+
+77. **Plan 6 status.** The sim core of Tasks 2 to 8 is in place with unit tests. Templates, game tests, road search, screens and the approval wiring are not done; see `docs/to-be-done.md`. The full game suite was run twice on this commit (267 tests). Each run failed 1 or 2 different tests, and the baseline commit `917d60c` also failed one test in its run. The failures are recorded in `docs/issues.md`; none is a new plan 6 test.
 
 ## Found during the work
 
