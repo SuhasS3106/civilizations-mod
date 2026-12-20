@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.ui.view;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
@@ -26,7 +27,8 @@ public final class ResourcesViews {
 			.toList();
 		List<ViewPart.LinkRow> links = state.links.stream()
 			.filter(l -> memberIds.contains(l.fromVillageId) || memberIds.contains(l.toVillageId))
-			.map(l -> new ViewPart.LinkRow(l.fromVillageId, l.toVillageId, l.kind, l.state, l.length))
+			.map(l -> new ViewPart.LinkRow(l.fromVillageId, l.toVillageId, l.kind, l.state, l.length,
+				centre(state, l.fromVillageId, village), centre(state, l.toVillageId, village)))
 			.toList();
 		return new ViewPart.ResourcesPart(village.stockpile.counts(), village.energy, outposts, links);
 	}
@@ -40,6 +42,10 @@ public final class ResourcesViews {
 			.map(id -> Villages.byId(state, id))
 			.flatMap(Optional::stream)
 			.toList();
+	}
+
+	private static Pos centre(CivWorldState state, int villageId, Village fallback) {
+		return Villages.byId(state, villageId).map(v -> v.centre).orElse(fallback.centre);
 	}
 
 	private static ViewPart.OutpostRow outpostRow(Village outpost) {

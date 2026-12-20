@@ -181,7 +181,7 @@ public sealed interface ViewPart {
 			long stored, long capacity) {
 	}
 
-	record LinkRow(int from, int to, LinkKind kind, LinkState state, int length) {
+	record LinkRow(int from, int to, LinkKind kind, LinkState state, int length, Pos fromAt, Pos toAt) {
 	}
 
 	record ResourcesPart(Map<String, Long> goods, long energy, List<OutpostRow> outposts, List<LinkRow> links)

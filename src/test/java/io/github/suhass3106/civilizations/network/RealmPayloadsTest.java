@@ -106,7 +106,8 @@ class RealmPayloadsTest {
 		ViewPart.ResourcesPart resources = new ViewPart.ResourcesPart(
 			Map.of("civilizations:wood", 120L, "civilizations:ore", 8L), 66L,
 			List.of(new ViewPart.OutpostRow(4, "Outpost 4", Resource.ORE, Stage.HAMLET, 3, 4, 40L, 256L)),
-			List.of(new ViewPart.LinkRow(4, 1, LinkKind.ROAD, LinkState.BROKEN, 150)));
+			List.of(new ViewPart.LinkRow(4, 1, LinkKind.ROAD, LinkState.BROKEN, 150, new Pos(300, 64, 0),
+				new Pos(0, 64, 0))));
 		FriendlyByteBuf partBuf = new FriendlyByteBuf(Unpooled.buffer());
 		RealmPartCodec.writeAll(partBuf, List.of(resources));
 		assertEquals(List.of(resources), RealmPartCodec.readAll(partBuf));

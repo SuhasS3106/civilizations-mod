@@ -45,6 +45,7 @@ class ResourcesViewsTest {
 
 		assertEquals(List.of(new ViewPart.OutpostRow(2, "Outpost 2", ResourceLands.Resource.ORE,
 			StationTowns.Stage.HAMLET, 1, 4, 30L, outpost.stockpile.capacity())), part.outposts());
-		assertEquals(List.of(new ViewPart.LinkRow(2, 1, LinkKind.ROAD, LinkState.BROKEN, 120)), part.links());
+		assertEquals(List.of(new ViewPart.LinkRow(2, 1, LinkKind.ROAD, LinkState.BROKEN, 120,
+			new Pos(300, 64, 0), new Pos(0, 64, 0))), part.links());
 	}
 }

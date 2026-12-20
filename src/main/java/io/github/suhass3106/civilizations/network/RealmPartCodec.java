@@ -282,11 +282,13 @@ public final class RealmPartCodec {
 		buf.writeEnum(r.kind());
 		buf.writeEnum(r.state());
 		buf.writeVarInt(r.length());
+		writePos(buf, r.fromAt());
+		writePos(buf, r.toAt());
 	}
 
 	private static ViewPart.LinkRow readLinkRow(FriendlyByteBuf buf) {
 		return new ViewPart.LinkRow(buf.readVarInt(), buf.readVarInt(), buf.readEnum(LinkKind.class),
-			buf.readEnum(LinkState.class), buf.readVarInt());
+			buf.readEnum(LinkState.class), buf.readVarInt(), readPos(buf), readPos(buf));
 	}
 
 	public static void writeBanner(FriendlyByteBuf buf, Banner banner) {

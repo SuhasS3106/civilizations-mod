@@ -37,8 +37,8 @@ public final class RealmSection {
 		FlowLayout root = Sections.fixedRow(Sections.WIDTH, height, GAP);
 		root.child(left(view, theme, height));
 		int mapSide = Math.min(MAX_MAP_SIDE, height);
-		root.child(new MapComponent(mapSide, view.map(), view.markers(), view.build(), view.territory(), theme,
-			terrainTexture, camera));
+		root.child(new MapComponent(mapSide, view.map(), view.markers(), view.build(), view.territory(),
+			view.resources().links(), theme, terrainTexture, camera));
 		root.child(right(view, theme, height));
 		root.verticalAlignment(VerticalAlignment.CENTER);
 		return root;

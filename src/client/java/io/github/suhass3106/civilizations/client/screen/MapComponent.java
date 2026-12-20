@@ -8,6 +8,8 @@ import io.github.suhass3106.civilizations.client.map.MapTerrainBaker;
 import io.github.suhass3106.civilizations.client.map.MapTerrainTexture;
 import io.github.suhass3106.civilizations.client.map.TerritoryLayer;
 import io.github.suhass3106.civilizations.client.theme.Theme;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.wispforest.owo.ui.base.BaseUIComponent;
 import io.wispforest.owo.ui.core.OwoUIGraphics;
@@ -27,6 +29,8 @@ import net.minecraft.util.ARGB;
 
 public final class MapComponent extends BaseUIComponent {
 	private static final int VIEW_MARGIN = 6;
+	private static final double LINK_STEP_PX = 2.0;
+	private static final int LINK_DOT = 2;
 	private static final int MIN_VIEW_HALF = 12;
 	private static final int MIN_BUILDING_PX = 14;
 	private static final int CITIZEN_DRAW_SIZE = 8;
@@ -112,6 +116,7 @@ public final class MapComponent extends BaseUIComponent {
 	private final ViewPart.MarkersPart markers;
 	private final ViewPart.BuildPart build;
 	private final ViewPart.TerritoryPart territory;
+	private final List<ViewPart.LinkRow> links;
 	private final Theme theme;
 	private final MapTerrainTexture terrainTexture;
 	private final MapCameraState camera;
@@ -121,15 +126,17 @@ public final class MapComponent extends BaseUIComponent {
 	public MapComponent(int side, ViewPart.MapPart map, ViewPart.MarkersPart markers, ViewPart.BuildPart build,
 			Theme theme, MapTerrainTexture terrainTexture, MapCameraState camera) {
 		this(side, map, markers, build, new ViewPart.TerritoryPart(0, 0, 0, new byte[0], List.of(), List.of()),
-			theme, terrainTexture, camera);
+			List.of(), theme, terrainTexture, camera);
 	}
 
 	public MapComponent(int side, ViewPart.MapPart map, ViewPart.MarkersPart markers, ViewPart.BuildPart build,
-			ViewPart.TerritoryPart territory, Theme theme, MapTerrainTexture terrainTexture, MapCameraState camera) {
+			ViewPart.TerritoryPart territory, List<ViewPart.LinkRow> links, Theme theme,
+			MapTerrainTexture terrainTexture, MapCameraState camera) {
 		this.map = map;
 		this.markers = markers;
 		this.build = build;
 		this.territory = territory;
+		this.links = links;
 		this.theme = theme;
 		this.terrainTexture = terrainTexture;
 		this.camera = camera;
@@ -224,6 +231,7 @@ public final class MapComponent extends BaseUIComponent {
 		if (camera.scale() == MapCameraState.MapScale.LOCAL) {
 			drawVignette(graphics);
 			drawRing(graphics, proj);
+			drawLinks(graphics, proj);
 			List<SpriteEntry> entries = collectSprites(proj);
 			hoveredBuilding = findHovered(entries, mouseX, mouseY);
 			drawSprites(graphics, entries);
@@ -477,6 +485,34 @@ public final class MapComponent extends BaseUIComponent {
 			}
 		}
 		return null;
+	}
+
+	private void drawLinks(OwoUIGraphics graphics, Projection proj) {
+		for (ViewPart.LinkRow link : links) {
+			drawLine(graphics, proj, link.fromAt(), link.toAt(), theme.colour(linkToken(link.state())));
+		}
+	}
+
+	private static String linkToken(LinkState state) {
+		return switch (state) {
+			case WORKING -> "positive";
+			case BROKEN -> "negative";
+			case NO_ROUTE -> "ink_muted";
+		};
+	}
+
+	private static void drawLine(OwoUIGraphics graphics, Projection proj, Pos from, Pos to, int colour) {
+		double x0 = proj.screenX(from.x() + 0.5, from.z() + 0.5);
+		double y0 = proj.screenY(from.x() + 0.5, from.z() + 0.5);
+		double x1 = proj.screenX(to.x() + 0.5, to.z() + 0.5);
+		double y1 = proj.screenY(to.x() + 0.5, to.z() + 0.5);
+		int steps = Math.max(1, (int) (Math.hypot(x1 - x0, y1 - y0) / LINK_STEP_PX));
+		for (int i = 0; i <= steps; i++) {
+			double t = i / (double) steps;
+			int px = (int) Math.round(x0 + (x1 - x0) * t);
+			int py = (int) Math.round(y0 + (y1 - y0) * t);
+			graphics.fill(px, py, px + LINK_DOT, py + LINK_DOT, colour);
+		}
 	}
 
 	private void drawSprites(OwoUIGraphics graphics, List<SpriteEntry> entries) {
