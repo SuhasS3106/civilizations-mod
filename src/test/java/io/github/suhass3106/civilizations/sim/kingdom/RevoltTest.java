@@ -115,4 +115,25 @@ class RevoltTest {
 		assertEquals(1, k.pendingNotices.size());
 		assertEquals(Revolt.CROWN_LOST_NOTICE, k.pendingNotices.get(0));
 	}
+
+	@Test
+	void deadCitizensDoNotWeightApprovalAndEmptyRulersDoNotThrow() {
+		CivWorldState state = new CivWorldState();
+		Kingdom k = ruled(state, 0);
+		Village town = state.villages.get(0);
+		for (int i = 0; i < 9; i++) {
+			Citizen dead = new Citizen(100 + i, "d" + i, false, false);
+			dead.dead = true;
+			town.citizens.add(dead);
+		}
+		Village happy = new Village(2, "Happy", CENTRE, 2);
+		happy.approval.set(100);
+		happy.citizens.add(new Citizen(40, "h", false, false));
+		state.villages.add(happy);
+		k.villageIds.add(2);
+		assertEquals(50.0, Revolt.meanApproval(state, k), 1e-6);
+
+		k.rulers.clear();
+		assertEquals(null, Revolt.overthrow(state, k));
+	}
 }

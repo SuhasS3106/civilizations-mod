@@ -32,7 +32,7 @@ public final class Revolt {
 		if (kingdom.unrestDays < REVOLT_DAYS) {
 			return Optional.empty();
 		}
-		return Optional.of(overthrow(state, kingdom));
+		return Optional.ofNullable(overthrow(state, kingdom));
 	}
 
 	static double meanApproval(CivWorldState state, Kingdom kingdom) {
@@ -42,7 +42,7 @@ public final class Revolt {
 			if (v.kind == VillageKind.OUTPOST) {
 				continue;
 			}
-			long citizens = v.citizens.size();
+			long citizens = v.citizens.stream().filter(c -> !c.dead).count();
 			weighted += v.approval.value() * citizens;
 			weight += citizens;
 		}
@@ -50,6 +50,9 @@ public final class Revolt {
 	}
 
 	public static PlayerRef overthrow(CivWorldState state, Kingdom kingdom) {
+		if (kingdom.rulers.isEmpty()) {
+			return null;
+		}
 		PlayerRef former = kingdom.rulers.get(0);
 		for (PlayerRef ruler : kingdom.rulers) {
 			kingdom.exiles.add(ruler);
