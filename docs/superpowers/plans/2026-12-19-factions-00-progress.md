@@ -6,9 +6,9 @@ This file is the one shared place for the progress of all seven plans. Read it b
 
 ## Status
 
-**Now:** plan 6, Task 1 (Goods and costs) is complete. Wood, ore and metal are goods. Town hall, warehouse and train station levels 3 to 5 cost goods. The build section shows every cost.
+**Now:** plan 6, Task 1 is complete (`e9076c3`). Task 2 is partly done and its box is not set. Done: `VillageKind`, the outpost fields with their codec, `Claims` (start, finish, settle, payer, followParents), the funds overload of `ConstructionOrders.build` and `PlacementValidator.validate`, the outpost and bunkhouse definitions, `ClaimsTest` and a codec round trip. Not done: the `OutpostGameTest` and the templates (the author builds them), the outpost daily rules (approval, emigration, growth, payments through the parent), the `BuildActions` and map wiring, the salvage of blocks on a cancel, and the refusal tests of `start` (they need a world plan fixture).
 
-**Next:** plan 6, Task 2 (Outposts and claims).
+**Next:** finish plan 6, Task 2, then Task 3.
 
 | # | Plan | Spec step | Gives | Needs | Tasks | Status |
 |---|---|---|---|---|---|---|
@@ -232,6 +232,8 @@ Decisions that are different from the spec, or that the spec does not contain. T
 64. **Understaffing limits:** `TrainCargo.unload` scales incoming goods by the storage buildings' weighted staffing ratio (`1.0` when a village has no storage buildings). `Trains` loads at `itemsPerDwellTick * max(0.25, Staffing.ratio(origin, stationBuildingId))`. `Staffing.assign` leaves excess `Job.STAFF` citizens without a `workplaceId` once all slots are full.
 
 65. **Goods costs use the stockpile (plan 6, Task 1).** `Cost` has `good()`, `amount()` and `available(village)`. `Cost.payAll` checks all costs on a copy before it takes any. A log or a stem is credited as `civilizations:wood` (`Goods.fromItem`), so a salvaged log and a camp give the same good. `ViewPart.CostRow.have` changes with the treasury, so the build part is resent on each coin change.
+
+66. **Outpost costs and claims (plan 6, Task 2).** `Claims.start` does not charge. The first building order pays the outpost cost (`120` coins and `60` wood) from the parent through the `funds` argument. The bunkhouse pays the same way. `Claims.finish` takes no `SimConfig`, because no value needs one. `Claims.settle` runs each day in place of a hook in `Simulation.complete`, because `complete` has no world state. The claim is therefore written at most one day after the first building. A cancelled outpost does not salvage its blocks yet. The outpost build radius is `12`, a first value.
 
 ## Found during the work
 

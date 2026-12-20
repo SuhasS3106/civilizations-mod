@@ -33,9 +33,16 @@ public final class ConstructionOrders {
 	public static Result build(Village village, BuildingDefinition definition, int level, PlacedTemplate site, Pos origin,
 			int rotation, Set<Pos> network, boolean demolishConfirmed, Function<Building, Map<Pos, String>> blocksOf,
 			TerrainView terrain, SimConfig config) {
+		return build(village, village, definition, level, site, origin, rotation, network, demolishConfirmed, blocksOf,
+			terrain, config);
+	}
+
+	public static Result build(Village village, Village funds, BuildingDefinition definition, int level, PlacedTemplate site,
+			Pos origin, int rotation, Set<Pos> network, boolean demolishConfirmed, Function<Building, Map<Pos, String>> blocksOf,
+			TerrainView terrain, SimConfig config) {
 		LevelDefinition levelDefinition = definition.levels().get(level - 1);
-		List<Invalid> problems = new ArrayList<>(PlacementValidator.validate(
-			village, levelDefinition, site.footprint(), site.entrance(), network, definition.buffer(), demolishConfirmed));
+		List<Invalid> problems = new ArrayList<>(PlacementValidator.validate(village, funds, levelDefinition,
+			site.footprint(), site.entrance(), network, definition.buffer(), demolishConfirmed));
 		Set<Pos> columns = columns(site.footprint());
 		List<Building> overlapped = demolishConfirmed
 			? village.buildings.stream()
@@ -43,7 +50,7 @@ public final class ConstructionOrders {
 				.sorted(Comparator.comparingInt(Building::id))
 				.toList()
 			: List.of();
-		if (!problems.contains(Invalid.CANNOT_AFFORD) && !canAffordAfterDemolition(village, levelDefinition, overlapped, config)) {
+		if (!problems.contains(Invalid.CANNOT_AFFORD) && !canAffordAfterDemolition(village, funds, levelDefinition, overlapped, config)) {
 			problems.add(Invalid.CANNOT_AFFORD);
 		}
 		if (!problems.isEmpty()) {
@@ -54,7 +61,7 @@ public final class ConstructionOrders {
 		for (Building b : overlapped) {
 			jobIds.add(queueDemolition(village, b, blocksOf.apply(b), config));
 		}
-		payLevel(village, levelDefinition);
+		payLevel(funds, levelDefinition);
 
 		Set<Pos> protectedArea = otherFootprints(village, overlapped);
 		List<WorkItem> items = ConstructionPlanner.planNew(
@@ -134,14 +141,15 @@ public final class ConstructionOrders {
 		}
 	}
 
-	private static boolean canAffordAfterDemolition(Village village, LevelDefinition level, List<Building> overlapped,
-			SimConfig config) {
+	private static boolean canAffordAfterDemolition(Village village, Village funds, LevelDefinition level,
+			List<Building> overlapped, SimConfig config) {
 		if (overlapped.isEmpty()) {
 			return true;
 		}
 		Village probe = village.copy();
+		Village fundsProbe = funds == village ? probe : funds.copy();
 		return probe.treasury.withdraw(config.demolitionCoins() * overlapped.size())
-			&& level.cost().stream().allMatch(c -> c.canPay(probe));
+			&& level.cost().stream().allMatch(c -> c.canPay(fundsProbe));
 	}
 
 	private static Set<Pos> otherFootprints(Village village, List<Building> excluded) {

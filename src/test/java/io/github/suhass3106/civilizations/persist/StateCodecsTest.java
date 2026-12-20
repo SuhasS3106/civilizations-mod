@@ -20,6 +20,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimClock;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
@@ -142,6 +143,20 @@ class StateCodecsTest {
 
 	@Test
 	@SuppressWarnings("unchecked")
+	void outpostLinkRoundTrips() {
+		Village outpost = new Village(4, "Outpost", new Pos(500, 64, 0), 9L);
+		outpost.kind = VillageKind.OUTPOST;
+		outpost.parentId = 1;
+		outpost.districtKey = "forest:1:2";
+		DynamicOps<Object> ops = (DynamicOps<Object>) (DynamicOps<?>) JsonOps.INSTANCE;
+		Village loaded = roundTrip(StateCodecs.VILLAGE, ops, outpost);
+		assertEquals(outpost.kind, loaded.kind);
+		assertEquals(Integer.valueOf(1), loaded.parentId);
+		assertEquals("forest:1:2", loaded.districtKey);
+		assertEquals(outpost, loaded);
+	}
+
+	@Test
 	void longChronicleIsCut() {
 		Village village = new Village(1, "A", new Pos(0, 64, 0), 7L);
 		for (int i = 0; i < 30; i++) {

@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.placement;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
@@ -66,6 +67,11 @@ public final class PlacementValidator {
 
 	public static List<Invalid> validate(Village village, LevelDefinition level, Set<Pos> footprint, Pos entrance,
 			Set<Pos> network, int buffer, boolean demolishConfirmed) {
+		return validate(village, village, level, footprint, entrance, network, buffer, demolishConfirmed);
+	}
+
+	public static List<Invalid> validate(Village village, Village funds, LevelDefinition level, Set<Pos> footprint,
+			Pos entrance, Set<Pos> network, int buffer, boolean demolishConfirmed) {
 		List<Invalid> problems = new ArrayList<>();
 		Set<Pos> columns = columns(footprint);
 
@@ -78,7 +84,7 @@ public final class PlacementValidator {
 		if (!requirementsMet(village, level)) {
 			problems.add(Invalid.REQUIREMENTS);
 		}
-		if (!RoadNetwork.touches(entrance, network)) {
+		if (!startsOutpost(village) && !RoadNetwork.touches(entrance, network)) {
 			problems.add(Invalid.NOT_ON_ROAD);
 		}
 		if (!demolishConfirmed && village.buildings.stream().anyMatch(b -> overlaps(columns, b.footprint()))) {
@@ -87,10 +93,14 @@ public final class PlacementValidator {
 		if (containsCentre(columns, buffer, village.centre)) {
 			problems.add(Invalid.OVERLAPS_CENTRE);
 		}
-		if (level.cost().stream().anyMatch(c -> !c.canPay(village))) {
+		if (level.cost().stream().anyMatch(c -> !c.canPay(funds))) {
 			problems.add(Invalid.CANNOT_AFFORD);
 		}
 		return problems;
+	}
+
+	private static boolean startsOutpost(Village village) {
+		return village.kind == VillageKind.OUTPOST && village.buildings.isEmpty() && village.constructionQueue.isEmpty();
 	}
 
 	public static List<Invalid> validateUpgrade(Village village, Building building, BuildingDefinition definition,

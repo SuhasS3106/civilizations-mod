@@ -1,0 +1,16 @@
+{
+  "id": "civilizations:outpost",
+  "category": "outpost",
+  "levels": [
+    {
+      "template": "civilizations:outpost/level_1",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 120 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 60 }
+      ],
+      "requires": [],
+      "effects": { "seat_of_government": true, "storage": 8 }
+    }
+  ],
+  "buffer": 2
+}

@@ -1,0 +1,16 @@
+{
+  "id": "civilizations:bunkhouse",
+  "category": "housing",
+  "levels": [
+    {
+      "template": "civilizations:bunkhouse/level_1",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 40 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 30 }
+      ],
+      "requires": [],
+      "effects": { "beds": 8 }
+    }
+  ],
+  "buffer": 2
+}

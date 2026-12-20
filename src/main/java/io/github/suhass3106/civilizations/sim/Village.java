@@ -29,6 +29,9 @@ public final class Village {
 	public double taxRate = 1.0;
 	public long food;
 	public Stockpile stockpile = new Stockpile(SimConfig.defaults().stockpileBaseCapacity());
+	public VillageKind kind = VillageKind.SETTLEMENT;
+	public Integer parentId;
+	public String districtKey;
 	public final List<Citizen> citizens = new ArrayList<>();
 	public final EnumMap<Job, Integer> jobTargets = new EnumMap<>(Job.class);
 	public final List<Building> buildings = new ArrayList<>();
@@ -95,6 +98,9 @@ public final class Village {
 		v.need = need;
 		v.growthJobId = growthJobId;
 		v.siteKey = siteKey;
+		v.kind = kind;
+		v.parentId = parentId;
+		v.districtKey = districtKey;
 		v.guaranteedProfessions.addAll(guaranteedProfessions);
 		v.missingSince.putAll(missingSince);
 		v.golemDeathDays.addAll(golemDeathDays);
@@ -128,6 +134,9 @@ public final class Village {
 			&& need == v.need
 			&& Objects.equals(growthJobId, v.growthJobId)
 			&& Objects.equals(siteKey, v.siteKey)
+			&& kind == v.kind
+			&& Objects.equals(parentId, v.parentId)
+			&& Objects.equals(districtKey, v.districtKey)
 			&& guaranteedProfessions.equals(v.guaranteedProfessions)
 			&& missingSince.equals(v.missingSince)
 			&& golemDeathDays.equals(v.golemDeathDays);

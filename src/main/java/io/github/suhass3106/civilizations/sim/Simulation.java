@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim;
 
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.train.Trains;
@@ -69,6 +70,8 @@ public final class Simulation {
 				state.kingdoms.stream()
 					.sorted(Comparator.comparingInt(k -> k.id))
 					.forEach(k -> Reputation.decay(k, day, config));
+				Claims.followParents(state);
+				Claims.settle(state);
 			}
 			Trains.advance(state, trainTick, tick, config, railSettings, live);
 			trainTick = tick;
