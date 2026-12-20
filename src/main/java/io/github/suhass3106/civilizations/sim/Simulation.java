@@ -84,11 +84,17 @@ public final class Simulation {
 				state.kingdoms.stream()
 					.sorted(Comparator.comparingInt(k -> k.id))
 					.forEach(k -> Revolt.daily(state, k));
+				all = state.villages.stream()
+					.sorted(Comparator.comparingInt(v -> v.id))
+					.toList();
 			}
 			Trains.advance(state, trainTick, tick, config, railSettings, live);
 			trainTick = tick;
 			RailProgress.release(state);
 			for (Village v : all) {
+				if (!state.villages.contains(v)) {
+					continue;
+				}
 				continuousStep(state, v);
 				if (tick % DAY_TICKS == 0) {
 					refreshRadius(v, config);

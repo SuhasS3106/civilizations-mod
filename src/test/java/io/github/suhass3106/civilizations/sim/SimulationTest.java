@@ -342,4 +342,28 @@ class SimulationTest {
 		assertEquals(1, v.buildings.size());
 		assertFalse(sim.finishJob(v, 999));
 	}
+
+	@Test
+	void removedOutpostIsNotTickedAfterClaimsSettle() {
+		CivWorldState s = new CivWorldState();
+		io.github.suhass3106.civilizations.sim.Kingdom first =
+			io.github.suhass3106.civilizations.sim.kingdom.Kingdoms.create(s, "First", 1);
+		io.github.suhass3106.civilizations.sim.Kingdom second =
+			io.github.suhass3106.civilizations.sim.kingdom.Kingdoms.create(s, "Second", 2);
+		s.claimedLands.put("forest:1:1", first.id);
+		Village parent = new Village(1, "Parent", new Pos(0, 64, 0), 1L);
+		s.villages.add(parent);
+		io.github.suhass3106.civilizations.sim.kingdom.Kingdoms.addVillage(s, second, parent);
+		Village outpost = new Village(2, "Outpost", new Pos(200, 64, 0), 2L);
+		outpost.kind = io.github.suhass3106.civilizations.sim.VillageKind.OUTPOST;
+		outpost.parentId = parent.id;
+		outpost.districtKey = "forest:1:1";
+		outpost.buildings.add(new Building(1, "civilizations:outpost", 1, new Pos(200, 64, 0), 0, Set.of(), 0, 0));
+		s.villages.add(outpost);
+		io.github.suhass3106.civilizations.sim.kingdom.Kingdoms.addVillage(s, second, outpost);
+
+		sim.advance(s, DAY);
+		assertFalse(s.villages.contains(outpost));
+		assertTrue(outpost.ledger.isEmpty());
+	}
 }
