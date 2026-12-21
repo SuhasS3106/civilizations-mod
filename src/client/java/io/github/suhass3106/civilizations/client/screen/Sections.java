@@ -28,7 +28,10 @@ import net.minecraft.world.item.Items;
 
 public final class Sections {
 	public static final int WIDTH = 352;
-	public static final int ROW_WIDTH = WIDTH - 6;
+	public static final int SCROLLBAR = 4;
+	public static final int GUTTER = SCROLLBAR + 2;
+	public static final int ROW_WIDTH = WIDTH - GUTTER;
+	public static final int SLIM_BAR = 7;
 
 	private static final Identifier VILLAGER = Identifier.withDefaultNamespace("textures/entity/villager/villager.png");
 
@@ -121,11 +124,8 @@ public final class Sections {
 		return block(theme, "edge", width, 1);
 	}
 
-	public static FlowLayout bar(Theme theme, int width, int height, int percent, String fillToken) {
-		FlowLayout track = UIContainers.horizontalFlow(Sizing.fixed(width), Sizing.fixed(height));
-		track.surface(Surface.flat(theme.colour("track")));
-		track.child(block(theme, fillToken, width * percent / 100, height));
-		return track;
+	public static Gauge bar(Theme theme, int width, int height, int percent, String fillToken) {
+		return new Gauge(theme, width, height, percent, fillToken);
 	}
 
 	public static FlowLayout chart(Theme theme, List<DayAccount> ledger, int barWidth, int gap, int half,
@@ -160,12 +160,25 @@ public final class Sections {
 		return day;
 	}
 
-	public static <C extends UIComponent> ScrollContainer<C> scroll(int height, C content) {
-		return scroll(WIDTH, height, content);
+	public static <C extends UIComponent> ScrollContainer<C> scroll(Theme theme, int height, C content) {
+		return scroll(theme, WIDTH, height, content);
 	}
 
-	public static <C extends UIComponent> ScrollContainer<C> scroll(int width, int height, C content) {
-		return UIContainers.verticalScroll(Sizing.fixed(width), Sizing.fixed(height), content);
+	public static <C extends UIComponent> ScrollContainer<C> scroll(Theme theme, int width, int height, C content) {
+		ScrollContainer<C> scroll = UIContainers.verticalScroll(Sizing.fixed(width), Sizing.fixed(height), content);
+		scroll.scrollbarThiccness(SCROLLBAR);
+		scroll.scrollbar(scrollbar(theme.colour("track"), theme.colour("edge")));
+		return scroll;
+	}
+
+	private static ScrollContainer.Scrollbar scrollbar(int track, int thumb) {
+		return (graphics, x, y, width, height, trackX, trackY, trackWidth, trackHeight, touched, direction, active) -> {
+			if (!active) {
+				return;
+			}
+			graphics.fill(trackX, trackY, trackX + trackWidth, trackY + trackHeight, track);
+			graphics.fill(x, y, x + width, y + height, thumb);
+		};
 	}
 
 	public static ItemComponent icon(Item item, int size) {
@@ -177,6 +190,11 @@ public final class Sections {
 	public static Item buildingItem(String definitionId) {
 		return switch (shortId(definitionId)) {
 			case "house" -> Items.OAK_DOOR;
+			case "bunkhouse" -> Items.BED.red();
+			case "lumber_camp" -> Items.IRON_AXE;
+			case "mining_camp" -> Items.IRON_PICKAXE;
+			case "outpost" -> Items.LANTERN;
+			case "refinery" -> Items.BLAST_FURNACE;
 			case "wheat_field" -> Items.WHEAT;
 			case "large_field" -> Items.HAY_BLOCK;
 			case "storehouse" -> Items.CHEST;
@@ -221,11 +239,10 @@ public final class Sections {
 	}
 
 	public static String shortId(String definitionId) {
-		int colon = definitionId.indexOf(':');
-		return colon < 0 ? definitionId : definitionId.substring(colon + 1);
+		return BuildingNames.shortId(definitionId);
 	}
 
 	public static Component buildingName(String definitionId) {
-		return Component.translatable("civilizations.building." + shortId(definitionId));
+		return BuildingNames.of(definitionId);
 	}
 }

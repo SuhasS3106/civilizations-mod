@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 
 public final class BigText extends BaseUIComponent {
 	private static final int GLYPH_HEIGHT = 8;
+	private static final int HEADROOM = 1;
 
 	private final Component text;
 	private final int scale;
@@ -26,11 +27,11 @@ public final class BigText extends BaseUIComponent {
 
 	@Override
 	protected int determineVerticalContentSize(Sizing sizing) {
-		return GLYPH_HEIGHT * scale;
+		return (GLYPH_HEIGHT + 2 * HEADROOM) * scale;
 	}
 
 	@Override
 	public void draw(OwoUIGraphics graphics, int mouseX, int mouseY, float partialTicks, float delta) {
-		graphics.drawText(text, x, y, scale, colour);
+		graphics.drawText(text, x, y + HEADROOM * scale, scale, colour);
 	}
 }

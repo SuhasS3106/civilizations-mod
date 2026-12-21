@@ -12,8 +12,6 @@ import io.github.suhass3106.civilizations.ui.view.Meters;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.container.UIContainers;
-import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import java.util.List;
 import java.util.Locale;
@@ -80,8 +78,9 @@ public final class RealmSection {
 		Component approvalText = Component.translatable("civilizations.realm.approval", approval);
 		card.child(Sections.cell(theme, "ink", approvalText, inner));
 		usedHeight += textHeight(approvalText, inner) + 2;
-		card.child(Sections.bar(theme, inner, 5, Meters.percent(approval, 100), Sections.tierToken(tier)));
-		usedHeight += 7;
+		card.child(Sections.bar(theme, inner, Sections.SLIM_BAR, Meters.percent(approval, 100),
+			Sections.tierToken(tier)));
+		usedHeight += Sections.SLIM_BAR + 2;
 		Component newsHead = Component.translatable("civilizations.realm.news");
 		card.child(Sections.cell(theme, "head", newsHead, inner));
 		usedHeight += textHeight(newsHead, inner) + 2;
@@ -89,11 +88,11 @@ public final class RealmSection {
 		int from = Math.max(0, header.chronicle().size() - CHRONICLE_LINES);
 		for (String entry : header.chronicle().subList(from, header.chronicle().size())) {
 			String text = ChronicleText.format(entry,
-				id -> Component.translatable("civilizations.building." + Sections.shortId(id)).getString());
-			news.child(Sections.cell(theme, "ink_muted", Component.literal(text), inner));
+				id -> Sections.buildingName(id).getString());
+			news.child(Sections.cell(theme, "ink_muted", Component.literal(text), inner - Sections.GUTTER));
 		}
 		int newsHeight = Math.max(18, height - usedHeight);
-		card.child(UIContainers.verticalScroll(Sizing.fixed(inner), Sizing.fixed(newsHeight), news));
+		card.child(Sections.scroll(theme, inner, newsHeight, news));
 		return card;
 	}
 
@@ -113,13 +112,13 @@ public final class RealmSection {
 			Component.literal(String.format(Locale.ROOT, "%,d", header.coins())), "crowns", compact));
 		int food = Meters.percent(treasury.forecast().foodProduced(), treasury.forecast().foodEaten());
 		card.child(stat(theme, Items.WHEAT, Component.literal(food + "%"), "food", compact));
-		card.child(Sections.bar(theme, inner, 5, food, food >= 100 ? "positive" : "negative"));
+		card.child(Sections.bar(theme, inner, Sections.SLIM_BAR, food, food >= 100 ? "positive" : "negative"));
 		int beds = Meters.percent(header.living(), header.beds());
 		card.child(stat(theme, Items.OAK_DOOR,
 			Component.literal(header.living() + " / " + header.beds()), "people", compact));
-		card.child(Sections.bar(theme, inner, 5, beds, beds >= 100 ? "negative" : "positive"));
+		card.child(Sections.bar(theme, inner, Sections.SLIM_BAR, beds, beds >= 100 ? "negative" : "positive"));
 		card.child(Sections.text(theme, "head", "civilizations.realm.ledger"));
-		int fixedHeight = compact ? 89 : 98;
+		int fixedHeight = (compact ? 79 : 88) + 2 * Sections.SLIM_BAR;
 		int chartHalf = Math.clamp((height - fixedHeight - 1) / 2, 6, 16);
 		int barWidth = width >= RIGHT_WIDTH ? 8 : Math.max(4, (inner - (DAYS - 1) * 2) / DAYS);
 		int barGap = width >= RIGHT_WIDTH ? 4 : Math.max(2, (inner - DAYS * barWidth) / (DAYS - 1));

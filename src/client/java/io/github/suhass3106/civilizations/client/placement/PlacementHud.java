@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.client.placement;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.client.input.CivKeys;
+import io.github.suhass3106.civilizations.client.screen.BuildingNames;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementStart;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementVerdict;
 import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
@@ -74,8 +75,7 @@ public final class PlacementHud {
 	}
 
 	private static Component name(PlacementStart start) {
-		String id = start.definitionId();
-		return Component.translatable("civilizations.building." + id.substring(id.indexOf(':') + 1));
+		return BuildingNames.of(start.definitionId());
 	}
 
 	static Component problem(String problem) {
@@ -84,8 +84,7 @@ public final class PlacementHud {
 		}
 		if (problem.startsWith(PlacementPayloadHandler.BLOCKER_PREFIX)) {
 			String[] parts = problem.substring(PlacementPayloadHandler.BLOCKER_PREFIX.length()).split("\\|");
-			String id = parts[0];
-			Component name = Component.translatable("civilizations.building." + id.substring(id.indexOf(':') + 1));
+			Component name = BuildingNames.of(parts[0]);
 			return Component.translatable(Boolean.parseBoolean(parts[2])
 				? "civilizations.placement.blocker_site" : "civilizations.placement.blocker",
 				name, parts[1], parts[3], parts[4]);

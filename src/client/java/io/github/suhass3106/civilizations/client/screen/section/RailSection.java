@@ -72,7 +72,7 @@ public final class RailSection {
 			case LINES -> lines(theme, view, list, refresh);
 			case NEW_LINE -> newLine(theme, view, list, refresh);
 		}
-		root.child(Sections.scroll(height - ABOVE_LIST, list));
+		root.child(Sections.scroll(theme, height - ABOVE_LIST, list));
 		return root;
 	}
 
@@ -218,7 +218,7 @@ public final class RailSection {
 		switch (line.status()) {
 			case BUILDING, BLOCKED -> {
 				int built = Meters.percent((long) line.builtDistance(), (long) Math.max(1, line.length()));
-				row.child(Sections.bar(theme, 120, 5, built,
+				row.child(Sections.bar(theme, 120, Sections.SLIM_BAR, built,
 					line.status() == EdgeStatus.BLOCKED ? "negative" : "positive"));
 				row.child(Sections.text(theme, "ink_muted", "civilizations.rail.built", built,
 					Math.round(line.length()), line.cost()));

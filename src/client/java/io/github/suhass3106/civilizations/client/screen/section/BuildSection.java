@@ -17,6 +17,7 @@ import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import java.util.ArrayList;
@@ -26,9 +27,10 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Item;
 
 public final class BuildSection {
 	private enum Page {
@@ -38,11 +40,20 @@ public final class BuildSection {
 	}
 
 	private static final Set<Integer> ARMED = new HashSet<>();
+	private static final Component LEVEL_HEADING = Component.translatable("civilizations.build.column.level");
 	private static final int ABOVE_LIST = 22;
+	private static final int WORDS_WIDTH = 150;
+	private static final int PRICE_WIDTH = 94;
+	private static final int CHIP_HEIGHT = 12;
+	private static final int CHIP_GAP = 5;
+	private static final int JOB_SEGMENTS = 10;
 	private static final int ID_WIDTH = 26;
 	private static final int NAME_WIDTH = 78;
-	private static final int LEVEL_WIDTH = 24;
+	private static final int CELL_PAD = 6;
 	private static final int STAFF_WIDTH = 56;
+	private static final int STAFF_GAP = 10;
+	private static final int UPGRADE_WIDTH = 56;
+	private static final int DEMOLISH_WIDTH = 60;
 	private static final int MAX_QUERY = 40;
 	private static final int SEARCH_HEIGHT = 24;
 
@@ -79,7 +90,7 @@ public final class BuildSection {
 				above += SEARCH_HEIGHT;
 			}
 		}
-		root.child(Sections.scroll(height - above, list));
+		root.child(Sections.scroll(theme, height - above, list));
 		return root;
 	}
 
@@ -113,15 +124,13 @@ public final class BuildSection {
 		card.surface(Sections.boxed(theme, "card", "edge"));
 		card.padding(Insets.left(6));
 		card.child(Sections.icon(Sections.buildingItem(entry.id()), 16));
-		FlowLayout words = Sections.column(3);
-		words.child(Sections.cell(theme, "ink", Sections.buildingName(entry.id()), 184));
-		words.child(Sections.cell(theme, met ? "ink_muted" : "negative",
-			met ? gives(entry.category(), entry.effects()) : missing(entry.requirements()), 184));
+		FlowLayout words = Sections.column(2);
+		words.child(Sections.cell(theme, "ink", Sections.buildingName(entry.id()), WORDS_WIDTH));
+		words.child(met
+			? Sections.cell(theme, "ink_muted", gives(entry.category(), entry.effects()), WORDS_WIDTH)
+			: missing(theme, entry.requirements()));
 		card.child(words);
-		ItemComponent coin = Sections.icon(Items.GOLD_INGOT, 12);
-		card.child(coin);
-		card.child(Sections.cell(theme, entry.affordable() ? "ink" : "negative",
-			GoodLabels.costs(entry.cost()), 34));
+		card.child(price(theme, entry.cost()));
 		ButtonComponent order = Sections.button(Component.translatable("civilizations.build.order"), 56, 20, () -> {
 			ClientPlayNetworking.send(new BuildRequest(entry.id()));
 			closeScreen.run();
@@ -154,12 +163,28 @@ public final class BuildSection {
 		}
 	}
 
-	private static Component missing(List<ViewPart.RequirementRow> requirements) {
-		return Component.literal(requirements.stream()
-			.filter(r -> r.have() < r.min())
-			.map(r -> Component.translatable("civilizations.build.needs", Sections.buildingName(r.building()),
-				r.have(), r.min()).getString())
-			.collect(Collectors.joining(", ")));
+	private static FlowLayout missing(Theme theme, List<ViewPart.RequirementRow> requirements) {
+		FlowLayout line = Sections.fixedRow(WORDS_WIDTH, CHIP_HEIGHT, CHIP_GAP);
+		line.child(Sections.text(theme, "negative", "civilizations.build.needs_label"));
+		requirements.stream().filter(r -> r.have() < r.min()).forEach(r -> line.child(chip(theme, "negative",
+			Sections.buildingItem(r.building()), r.have() + "/" + r.min(), Sections.buildingName(r.building()))));
+		return line;
+	}
+
+	private static FlowLayout price(Theme theme, List<ViewPart.CostRow> cost) {
+		FlowLayout line = Sections.fixedRow(PRICE_WIDTH, CHIP_HEIGHT, CHIP_GAP);
+		line.horizontalAlignment(HorizontalAlignment.RIGHT);
+		cost.forEach(row -> line.child(chip(theme, row.have() >= row.amount() ? "ink" : "negative",
+			GoodLabels.icon(row.good()), String.format(Locale.ROOT, "%,d", row.amount()), GoodLabels.name(row.good()))));
+		return line;
+	}
+
+	private static FlowLayout chip(Theme theme, String token, Item item, String amount, Component name) {
+		FlowLayout chip = Sections.row(2);
+		chip.child(Sections.icon(item, CHIP_HEIGHT));
+		chip.child(Sections.text(theme, token, Component.literal(amount)));
+		chip.tooltip(name);
+		return chip;
 	}
 
 	private static void queue(Theme theme, ViewPart.BuildPart part, FlowLayout list) {
@@ -189,9 +214,14 @@ public final class BuildSection {
 		words.child(Sections.text(theme, "ink_muted", "civilizations.build.progress",
 			Component.translatable("civilizations.stage." + job.stage().name().toLowerCase(Locale.ROOT)),
 			job.next(), job.total()));
-		words.child(Sections.bar(theme, 306, 5, Meters.percent(job.next(), job.total()), "positive"));
+		words.child(Sections.bar(theme, 306, Sections.SLIM_BAR,
+			Meters.percent(job.next(), job.total()), "positive").segments(JOB_SEGMENTS));
 		card.child(words);
 		return card;
+	}
+
+	private static int levelWidth() {
+		return Sections.widest(Stream.of(LEVEL_HEADING, Component.literal("00"))) + CELL_PAD;
 	}
 
 	public static Optional<TextBoxComponent> searchBox() {
@@ -218,8 +248,7 @@ public final class BuildSection {
 		headings.child(Sections.cell(theme, "head", Component.translatable("civilizations.build.column.id"), ID_WIDTH));
 		headings.child(Sections.cell(theme, "head",
 			Component.translatable("civilizations.build.column.building"), NAME_WIDTH));
-		headings.child(Sections.cell(theme, "head",
-			Component.translatable("civilizations.build.column.level"), LEVEL_WIDTH));
+		headings.child(Sections.cell(theme, "head", LEVEL_HEADING, levelWidth()));
 		headings.child(Sections.cell(theme, "head",
 			Component.translatable("civilizations.build.column.staff"), STAFF_WIDTH));
 		list.child(headings);
@@ -254,13 +283,16 @@ public final class BuildSection {
 		row.child(icon);
 		row.child(Sections.cell(theme, "ink_muted", Component.literal("#" + building.id()), ID_WIDTH));
 		row.child(Sections.cell(theme, "ink", Sections.buildingName(building.definitionId()), NAME_WIDTH));
-		row.child(Sections.cell(theme, "ink", Component.literal(String.valueOf(building.level())), LEVEL_WIDTH));
+		row.child(Sections.cell(theme, "ink", Component.literal(String.valueOf(building.level())), levelWidth()));
 		Component staffText = building.staffRequired() > 0 || building.staffWorking() > 0
 			? Component.translatable("civilizations.build.staff", building.staffWorking(), building.staffRequired())
 			: Component.empty();
 		String staffToken = building.staffWorking() < building.staffRequired() ? "negative" : "ink_muted";
-		row.child(Sections.cell(theme, staffToken, staffText, STAFF_WIDTH));
-		ButtonComponent upgrade = Sections.button(Component.translatable("civilizations.build.upgrade"), 64, 19,
+		LabelComponent staff = Sections.cell(theme, staffToken, staffText, STAFF_WIDTH);
+		staff.margins(Insets.right(STAFF_GAP));
+		row.child(staff);
+		ButtonComponent upgrade = Sections.button(Component.translatable("civilizations.build.upgrade"),
+			UPGRADE_WIDTH, 19,
 			() -> ClientPlayNetworking.send(new UpgradeRequest(building.id())));
 		upgrade.active(building.upgradable());
 		building.next().ifPresent(next -> upgrade.tooltip(next.staff() > 0
@@ -270,7 +302,7 @@ public final class BuildSection {
 		row.child(upgrade);
 		boolean armed = ARMED.contains(building.id());
 		ButtonComponent demolish = Sections.button(Component.translatable(
-			armed ? "civilizations.build.demolish_confirm" : "civilizations.build.demolish"), 68, 19, () -> {
+			armed ? "civilizations.build.demolish_confirm" : "civilizations.build.demolish"), DEMOLISH_WIDTH, 19, () -> {
 				if (armed) {
 					ARMED.remove(building.id());
 					ClientPlayNetworking.send(new DemolishRequest(building.id()));

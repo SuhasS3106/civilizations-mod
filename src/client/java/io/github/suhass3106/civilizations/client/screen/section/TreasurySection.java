@@ -51,7 +51,7 @@ public final class TreasurySection {
 			? "civilizations.treasury.hint_bell" : "civilizations.treasury.hint_ledger", part.emeraldRate()),
 			Sections.ROW_WIDTH));
 		FlowLayout root = Sections.column(0);
-		root.child(Sections.scroll(height, list));
+		root.child(Sections.scroll(theme, height, list));
 		return root;
 	}
 

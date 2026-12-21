@@ -39,7 +39,7 @@ public final class ResourcesSection {
 		}
 		part.links().forEach(link -> list.child(link(theme, link, names)));
 		FlowLayout root = Sections.column(0);
-		root.child(Sections.scroll(height, list));
+		root.child(Sections.scroll(theme, height, list));
 		return root;
 	}
 

@@ -52,7 +52,7 @@ public final class CitizensSection {
 		for (int i = 0; i < rows.size(); i++) {
 			list.child(row(theme, rows.get(i), i));
 		}
-		root.child(Sections.scroll(height - ABOVE_LIST, list));
+		root.child(Sections.scroll(theme, height - ABOVE_LIST, list));
 		return root;
 	}
 

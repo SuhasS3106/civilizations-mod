@@ -181,9 +181,9 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 	private ScrollContainer<FlowLayout> tabs(Theme theme, int width, int height) {
 		FlowLayout tabs = Sections.column(2);
 		for (Section section : Section.values()) {
-			tabs.child(tab(theme, section, width));
+			tabs.child(tab(theme, section, width - Sections.GUTTER));
 		}
-		return Sections.scroll(width, height, tabs);
+		return Sections.scroll(theme, width, height, tabs);
 	}
 
 	private FlowLayout tab(Theme theme, Section section, int width) {
@@ -224,7 +224,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 
 	private int tabWidth() {
 		return Math.max(MIN_TAB_WIDTH,
-			Sections.widest(Arrays.stream(Section.values()).map(RoyalScreen::label)) + TAB_CHROME);
+			Sections.widest(Arrays.stream(Section.values()).map(RoyalScreen::label)) + TAB_CHROME) + Sections.GUTTER;
 	}
 
 	private static Component label(Section section) {
@@ -235,16 +235,21 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		int buttonWidth = Math.min(BOTTOM_BUTTON, Math.max(48, (width - 8) / 3));
 		FlowLayout bar = Sections.fixedRow(width, 20, 4);
 		bar.horizontalAlignment(HorizontalAlignment.RIGHT);
-		bar.child(Sections.button(Component.translatable("civilizations.realm.order_building"), buttonWidth, 20,
-			() -> {
+		for (RoyalAction action : RoyalAction.forSection(current)) {
+			bar.child(Sections.button(Component.translatable(action.key()), buttonWidth, 20, () -> run(action)));
+		}
+		return bar;
+	}
+
+	private void run(RoyalAction action) {
+		switch (action) {
+			case ORDER_BUILDING -> {
 				BuildSection.showCatalogue();
 				show(Section.BUILD);
-			}));
-		bar.child(Sections.button(Component.translatable("civilizations.realm.deposit"), buttonWidth, 20,
-			() -> show(Section.TREASURY)));
-		bar.child(Sections.button(Component.translatable("civilizations.realm.close"), buttonWidth, 20,
-			this::onClose));
-		return bar;
+			}
+			case DEPOSIT -> show(Section.TREASURY);
+			case CLOSE -> onClose();
+		}
 	}
 
 	public void show(Section section) {

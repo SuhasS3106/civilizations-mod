@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.client.screen.section;
 
+import io.github.suhass3106.civilizations.client.screen.Gauge;
 import io.github.suhass3106.civilizations.client.screen.Sections;
 import io.github.suhass3106.civilizations.client.theme.Theme;
 import io.github.suhass3106.civilizations.sim.ApprovalBreakdown;
@@ -7,24 +8,21 @@ import io.github.suhass3106.civilizations.ui.view.Meters;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.wispforest.owo.ui.component.ItemComponent;
-import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.Positioning;
-import io.wispforest.owo.ui.core.Sizing;
 import java.util.List;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
 public final class ApprovalSection {
 	private static final int BAR_WIDTH = Sections.ROW_WIDTH;
-	private static final int BAR_HEIGHT = 10;
+	private static final int BAR_HEIGHT = 12;
 	private static final int METER_TOP = 3;
-	private static final int LABEL_TOP = BAR_HEIGHT + 7;
-	private static final int LINE_HEIGHT = 9;
+	private static final int SEGMENTS = 10;
+	private static final float LEAVE_TINT = 0.45f;
+	private static final float STRIKE_TINT = 0.4f;
+	private static final int FACTOR_BAR_WIDTH = 180;
 
 	private ApprovalSection() {
 	}
@@ -46,7 +44,7 @@ public final class ApprovalSection {
 			Component.translatableWithFallback("civilizations.event." + event.key(), event.key()),
 			Math.round(event.current()))));
 		FlowLayout root = Sections.column(0);
-		root.child(Sections.scroll(height, list));
+		root.child(Sections.scroll(theme, height, list));
 		return root;
 	}
 
@@ -66,27 +64,18 @@ public final class ApprovalSection {
 		return row;
 	}
 
-	private static FlowLayout meter(Theme theme, ViewPart.ApprovalPart part, Meters.Tier tier) {
-		FlowLayout holder = UIContainers.verticalFlow(Sizing.fixed(BAR_WIDTH),
-			Sizing.fixed(METER_TOP + LABEL_TOP + LINE_HEIGHT));
-		holder.padding(Insets.top(METER_TOP));
-		holder.child(Sections.bar(theme, BAR_WIDTH, BAR_HEIGHT,
-			Meters.percent(Math.round(part.value()), 100), Sections.tierToken(tier)));
-		mark(theme, holder, "civilizations.approval.emigration", part.emigrationThreshold(), true);
-		mark(theme, holder, "civilizations.approval.strike", part.strikeThreshold(), false);
-		return holder;
-	}
-
-	private static void mark(Theme theme, FlowLayout holder, String key, double threshold, boolean before) {
-		int x = (int) (BAR_WIDTH * threshold / 100);
-		FlowLayout line = Sections.block(theme, "ink", 1, BAR_HEIGHT + 4);
-		line.positioning(Positioning.absolute(x, 1));
-		holder.child(line);
-		Component text = Component.translatable(key, Math.round(threshold));
-		LabelComponent label = Sections.text(theme, "ink_muted", text);
-		int width = Minecraft.getInstance().font.width(text);
-		label.positioning(Positioning.absolute(before ? Math.max(0, x - width - 2) : x + 3, LABEL_TOP));
-		holder.child(label);
+	private static Gauge meter(Theme theme, ViewPart.ApprovalPart part, Meters.Tier tier) {
+		int leave = (int) Math.round(part.emigrationThreshold());
+		int strike = (int) Math.round(part.strikeThreshold());
+		Gauge gauge = Sections.bar(theme, BAR_WIDTH, BAR_HEIGHT,
+			Meters.percent(Math.round(part.value()), 100), Sections.tierToken(tier))
+			.segments(SEGMENTS)
+			.zone(0, leave, "negative", LEAVE_TINT)
+			.zone(leave, strike, "accent", STRIKE_TINT)
+			.mark(leave, Component.translatable("civilizations.approval.emigration", leave))
+			.mark(strike, Component.translatable("civilizations.approval.strike", strike));
+		gauge.margins(Insets.top(METER_TOP));
+		return gauge;
 	}
 
 	private static FlowLayout factor(Theme theme, ApprovalBreakdown.Line line, int index) {
@@ -96,7 +85,7 @@ public final class ApprovalSection {
 		row.child(icon);
 		row.child(Sections.cell(theme, "ink",
 			Component.translatableWithFallback("civilizations.approval." + line.key(), line.key()), 86));
-		row.child(Sections.bar(theme, 180, 6,
+		row.child(Sections.bar(theme, FACTOR_BAR_WIDTH, Sections.SLIM_BAR,
 			Meters.percent(Math.round(line.contribution()), Math.round(line.max())),
 			line.positive() ? "positive" : "negative"));
 		row.child(Sections.cellRight(theme, "ink",

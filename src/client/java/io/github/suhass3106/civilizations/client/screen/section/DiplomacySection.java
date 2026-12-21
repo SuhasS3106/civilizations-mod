@@ -157,13 +157,13 @@ public final class DiplomacySection {
 		FlowLayout list = Sections.column(4);
 		if (view.kingdoms().rows().isEmpty()) {
 			list.child(Sections.cell(theme, "ink_muted",
-				Component.translatable("civilizations.diplomacy.none"), inner));
+				Component.translatable("civilizations.diplomacy.none"), inner - Sections.GUTTER));
 		} else {
 			for (ViewPart.KingdomRow row : view.kingdoms().rows()) {
-				list.child(kingdomRow(row, theme, inner));
+				list.child(kingdomRow(row, theme, inner - Sections.GUTTER));
 			}
 		}
-		card.child(UIContainers.verticalScroll(Sizing.fixed(inner), Sizing.fixed(Math.max(40, height - 24)), list));
+		card.child(Sections.scroll(theme, inner, Math.max(40, height - 24), list));
 		return card;
 	}
 
