@@ -111,6 +111,7 @@
 	"civilizations.command.builder_debug_off": "builder debug colours off",
 	"civilizations.command.rail_debug_on": "rail node markers on (pillar: node, short line: the way the track leaves)",
 	"civilizations.command.rail_debug_off": "rail node markers off",
+	"civilizations.command.structures_placed": "Placed %s structures from %s to %s",
 	"civilizations.command.world_here": "Cell %s, %s. Land: %s. %s",
 	"civilizations.command.world_capital": "Nearest capital: %s, %s blocks away",
 	"civilizations.command.world_village": "Nearest village: %s, %s blocks away",

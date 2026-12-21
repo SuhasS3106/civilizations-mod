@@ -2,6 +2,10 @@
 
 Each item has steps, an expected result and the commit SHA.
 
+## Structure gallery debug command (commit `feat(command): add /civ debug structures gallery`)
+
+- [ ] Make a new superflat creative world. Run `/civ debug structures`. Expected: all 40 templates appear in a grid that starts 3 blocks south-east of you. Layer 0 of each template replaces the ground blocks, as in a real build. Each structure folder has its own row, and the levels of that folder stand side by side. An oak sign in front of each structure shows its template name. The chat message gives the number placed and the two corners of the grid.
+
 ## Plan 6, outposts and camps (commit `feat(kingdom): outposts pay through their parent`)
 
 - [ ] Claim a resource land (once the claim order exists). Expected: the outpost appears in the kingdom list with 4 builders moved from the parent.

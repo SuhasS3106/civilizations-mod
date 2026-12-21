@@ -550,9 +550,19 @@ public final class CivCommands {
 			.then(Commands.literal("village").executes(CivCommands::toggleOverlay))
 			.then(Commands.literal("builder").executes(CivCommands::toggleBuilderDebug))
 			.then(Commands.literal("rail").executes(CivCommands::toggleRailDebug))
+			.then(Commands.literal("structures").executes(CivCommands::placeStructureGallery))
+			.then(Commands.literal("structure").executes(CivCommands::placeStructureGallery))
 			.then(Commands.literal("rail_plan").then(Commands.argument("fromNode", IntegerArgumentType.integer(1))
 				.then(Commands.argument("toNode", IntegerArgumentType.integer(1))
 					.executes(CivCommands::debugRailPlan))));
+	}
+
+	private static int placeStructureGallery(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		CommandSourceStack source = context.getSource();
+		ServerPlayer player = source.getPlayerOrException();
+		StructureGallery.Result result = StructureGallery.place(player.level(), player.blockPosition().offset(3, -1, 3));
+		return reply(source, Component.translatable("civilizations.command.structures_placed", result.placed(),
+			result.from().toShortString(), result.to().toShortString()));
 	}
 
 	private static int debugRailPlan(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
