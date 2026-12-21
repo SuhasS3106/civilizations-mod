@@ -27,10 +27,10 @@ Keep these sizes for a replacement. The entrance is given as `x, y, z`.
 | `storehouse/level_1` | 5 × 4 × 5 | 2, 1, 0 |
 | `wheat_field/level_1` | 9 × 2 × 9 | 4, 1, 0 |
 | `town_hall/level_1` | 13 × 10 × 12 | 6, 1, 11 |
-| `town_hall/level_2` | 17 × 15 × 15 | 8, 1, 14 |
-| `town_hall/level_3` | 21 × 19 × 19 | 10, 0, 18 |
-| `town_hall/level_4` | 25 × 23 × 21 | 12, 0, 20 |
-| `town_hall/level_5` | 29 × 29 × 25 | 14, 0, 24 |
+| `town_hall/level_2` | 17 × 15 × 14 | 8, 1, 13 |
+| `town_hall/level_3` | 21 × 19 × 18 | 10, 0, 17 |
+| `town_hall/level_4` | 25 × 23 × 20 | 12, 0, 19 |
+| `town_hall/level_5` | 29 × 29 × 24 | 14, 0, 23 |
 | `warehouse/level_1` | 11 × 9 × 11 | 5, 1, 10 |
 | `warehouse/level_2` | 15 × 12 × 14 | 7, 1, 13 |
 | `warehouse/level_3` | 19 × 15 × 16 | 9, 1, 15 |
