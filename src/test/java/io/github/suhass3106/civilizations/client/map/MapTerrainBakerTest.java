@@ -8,9 +8,12 @@ import io.github.suhass3106.civilizations.ui.view.MapTerrain;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 class MapTerrainBakerTest {
+	private static final int SPACING_SQ = MapTerrainBaker.TREE_MIN_SPACING * MapTerrainBaker.TREE_MIN_SPACING;
+
 	@Test
 	void bakingIsDeterministicAndScaled() {
 		byte[] tiles = new byte[9];
@@ -51,6 +54,36 @@ class MapTerrainBakerTest {
 				assertTrue(dx * dx + dz * dz >= minDistSq);
 			}
 		}
+	}
+
+	@Test
+	void eachCanopyCellIsNearATree() {
+		int size = 60;
+		byte[] tiles = new byte[size * size];
+		Random random = new Random(3);
+		byte canopy = MapTerrain.pack(MapTerrain.Kind.TREE_CANOPY, MapTerrain.SHADE_FLAT, MapTerrain.VARIANT_OAK);
+		byte grass = MapTerrain.pack(MapTerrain.Kind.GRASS, MapTerrain.SHADE_FLAT, 0);
+		for (int i = 0; i < tiles.length; i++) {
+			tiles[i] = random.nextBoolean() ? canopy : grass;
+		}
+		List<MapTerrainBaker.TreeAnchor> trees =
+			MapTerrainBaker.extractTrees(new ViewPart.MapPart(1, -100, 200, size, tiles));
+		for (int i = 0; i < tiles.length; i++) {
+			int x = -100 + i % size;
+			int z = 200 + i / size;
+			long near = trees.stream().filter(tree -> distanceSq(tree, x, z) < SPACING_SQ).count();
+			assertTrue(tiles[i] != canopy || near > 0, "canopy at " + x + ", " + z);
+		}
+		for (MapTerrainBaker.TreeAnchor tree : trees) {
+			assertEquals(1, trees.stream()
+				.filter(other -> distanceSq(other, tree.worldX(), tree.worldZ()) < SPACING_SQ).count());
+		}
+	}
+
+	private static int distanceSq(MapTerrainBaker.TreeAnchor tree, int x, int z) {
+		int dx = tree.worldX() - x;
+		int dz = tree.worldZ() - z;
+		return dx * dx + dz * dz;
 	}
 
 	@Test

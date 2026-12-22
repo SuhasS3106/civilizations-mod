@@ -74,6 +74,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 	private final MapCameraState mapCamera = new MapCameraState();
 	private Section current = last;
 	private FlowLayout body;
+	private MapComponent realmMap;
 	private LabelComponent headline;
 	private LabelComponent coins;
 	private int builtWidth;
@@ -265,9 +266,20 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		if (coins != null && parts.stream().anyMatch(part -> part instanceof ViewPart.Header)) {
 			ClientRealm.get().view().ifPresent(view -> coins.text(coins(view)));
 		}
-		if (body != null && parts.stream().anyMatch(this::affectsCurrent)) {
-			refill();
+		if (body == null) {
+			return;
 		}
+		if (parts.stream().anyMatch(this::affectsCurrent)) {
+			refill();
+		} else if (current == Section.REALM && parts.stream().anyMatch(RealmSection::changesMap)) {
+			ClientRealm.get().view().ifPresent(view -> realmMap.show(view));
+		}
+	}
+
+	private FlowLayout realm(RealmView view, int width, int height) {
+		RealmSection.Built built = RealmSection.build(view, width, height, mapTerrain, mapCamera);
+		realmMap = built.map();
+		return built.root();
 	}
 
 	public void onResult() {
@@ -292,7 +304,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		int contentWidth = currentBodyWidth - 16;
 		int content = bodyHeight() - BODY_CHROME;
 		FlowLayout section = switch (current) {
-			case REALM -> RealmSection.build(v, Math.min(Sections.WIDTH, contentWidth), content, mapTerrain, mapCamera);
+			case REALM -> realm(v, Math.min(Sections.WIDTH, contentWidth), content);
 			case CITIZENS -> CitizensSection.build(v, content);
 			case BUILD -> BuildSection.build(v, content, this::onClose, this::refill);
 			case TREASURY -> TreasurySection.build(v, content);
@@ -317,10 +329,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 
 	private boolean affectsCurrent(ViewPart part) {
 		return switch (current) {
-			case REALM -> part instanceof ViewPart.Header || part instanceof ViewPart.MarkersPart
-				|| part instanceof ViewPart.MapPart || part instanceof ViewPart.TerritoryPart
-				|| part instanceof ViewPart.TreasuryPart || part instanceof ViewPart.ApprovalPart
-				|| part instanceof ViewPart.BuildPart || part instanceof ViewPart.ResourcesPart;
+			case REALM -> RealmSection.changesCards(part);
 			case CITIZENS -> part instanceof ViewPart.CitizensPart;
 			case BUILD -> part instanceof ViewPart.BuildPart;
 			case TREASURY -> part instanceof ViewPart.TreasuryPart;

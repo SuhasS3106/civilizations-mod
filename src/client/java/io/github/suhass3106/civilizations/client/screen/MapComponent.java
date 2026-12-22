@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.client.map.TerritoryLayer;
 import io.github.suhass3106.civilizations.client.theme.Theme;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.economy.LinkState;
+import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.wispforest.owo.ui.base.BaseUIComponent;
 import io.wispforest.owo.ui.core.OwoUIGraphics;
@@ -112,11 +113,11 @@ public final class MapComponent extends BaseUIComponent {
 		}
 	}
 
-	private final ViewPart.MapPart map;
-	private final ViewPart.MarkersPart markers;
-	private final ViewPart.BuildPart build;
-	private final ViewPart.TerritoryPart territory;
-	private final List<ViewPart.LinkRow> links;
+	private ViewPart.MapPart map;
+	private ViewPart.MarkersPart markers;
+	private ViewPart.BuildPart build;
+	private ViewPart.TerritoryPart territory;
+	private List<ViewPart.LinkRow> links;
 	private final Theme theme;
 	private final MapTerrainTexture terrainTexture;
 	private final MapCameraState camera;
@@ -142,6 +143,14 @@ public final class MapComponent extends BaseUIComponent {
 		this.camera = camera;
 		horizontalSizing(Sizing.fixed(side));
 		verticalSizing(Sizing.fixed(side));
+	}
+
+	public void show(RealmView view) {
+		map = view.map();
+		markers = view.markers();
+		build = view.build();
+		territory = view.territory();
+		links = view.resources().links();
 	}
 
 	@Override

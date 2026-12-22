@@ -100,10 +100,13 @@ public final class MapTerrainBaker {
 		candidates.sort(Comparator.comparingInt(TreeCandidate::score).reversed()
 			.thenComparingInt(TreeCandidate::worldZ)
 			.thenComparingInt(TreeCandidate::worldX));
-		int minDistSq = TREE_MIN_SPACING * TREE_MIN_SPACING;
+		boolean[] trees = new boolean[size * size];
 		List<TreeAnchor> accepted = new ArrayList<>();
 		for (TreeCandidate candidate : candidates) {
-			if (isFarEnough(accepted, candidate.worldX(), candidate.worldZ(), minDistSq)) {
+			int dx = candidate.worldX() - map.minX();
+			int dz = candidate.worldZ() - map.minZ();
+			if (isFarEnough(trees, size, dx, dz)) {
+				trees[dz * size + dx] = true;
 				accepted.add(new TreeAnchor(candidate.worldX(), candidate.worldZ(), candidate.pine()));
 			}
 		}
@@ -147,12 +150,15 @@ public final class MapTerrainBaker {
 		};
 	}
 
-	private static boolean isFarEnough(List<TreeAnchor> accepted, int x, int z, int minDistSq) {
-		for (TreeAnchor tree : accepted) {
-			int dx = tree.worldX() - x;
-			int dz = tree.worldZ() - z;
-			if (dx * dx + dz * dz < minDistSq) {
-				return false;
+	private static boolean isFarEnough(boolean[] trees, int size, int dx, int dz) {
+		int reach = TREE_MIN_SPACING - 1;
+		for (int z = Math.max(0, dz - reach); z <= Math.min(size - 1, dz + reach); z++) {
+			for (int x = Math.max(0, dx - reach); x <= Math.min(size - 1, dx + reach); x++) {
+				int awayX = x - dx;
+				int awayZ = z - dz;
+				if (trees[z * size + x] && awayX * awayX + awayZ * awayZ < TREE_MIN_SPACING * TREE_MIN_SPACING) {
+					return false;
+				}
 			}
 		}
 		return true;
