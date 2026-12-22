@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.world.ResourceLands;
 import io.github.suhass3106.civilizations.sim.world.SettlementSites;
 import io.github.suhass3106.civilizations.sim.world.WorldPlanView;
 import io.github.suhass3106.civilizations.sim.world.WorldSampler;
+import io.github.suhass3106.civilizations.world.TerritoryRegion.Area;
 import io.github.suhass3106.civilizations.worldgen.WorldPlan;
 import java.util.Optional;
 import java.util.Set;
@@ -25,12 +26,20 @@ import org.slf4j.LoggerFactory;
 public final class TerritoryService {
 	private static final Logger LOGGER = LoggerFactory.getLogger(TerritoryService.class);
 	private static final int MAX_CHUNKS = 32768;
+	private static final int MAX_NEIGHBOUR_SETS = 256;
+	private static final int ROWS_PER_TASK = 8;
 
 	private final Cache<Long, Optional<District>> chunkCache = CacheBuilder.newBuilder()
 		.maximumSize(MAX_CHUNKS)
 		.build();
 	private final Set<Long> pending = ConcurrentHashMap.newKeySet();
-	private final Set<Long> pendingBatches = ConcurrentHashMap.newKeySet();
+	private final Cache<Area, TerritoryRegion> regions = CacheBuilder.newBuilder().weakValues().build();
+	private final Cache<Set<String>, Set<String>> neighbourCache = CacheBuilder.newBuilder()
+		.maximumSize(MAX_NEIGHBOUR_SETS)
+		.build();
+	private final Set<Set<String>> pendingNeighbours = ConcurrentHashMap.newKeySet();
+	private final Set<String> readyHolders = ConcurrentHashMap.newKeySet();
+	private final Set<String> pendingHolders = ConcurrentHashMap.newKeySet();
 	private volatile WorldPlanView planView;
 	private volatile Territory territory;
 
@@ -53,11 +62,6 @@ public final class TerritoryService {
 		return chunkCache.getIfPresent(new ChunkKey(chunkX, chunkZ).packed()) != null;
 	}
 
-	public Optional<District> cachedAt(int chunkX, int chunkZ) {
-		Optional<District> cached = chunkCache.getIfPresent(new ChunkKey(chunkX, chunkZ).packed());
-		return cached == null ? Optional.empty() : cached;
-	}
-
 	public Optional<Territory> territory(CivServer civ, ServerLevel level) {
 		if (level.dimension() != Level.OVERWORLD) {
 			return Optional.empty();
@@ -65,53 +69,96 @@ public final class TerritoryService {
 		return view(civ, level).map(v -> ensureTerritory(civ, v));
 	}
 
-	public void prefetchRegion(CivServer civ, ServerLevel level, int minCx, int minCz, int size) {
-		if (level.dimension() != Level.OVERWORLD || size <= 0) {
+	public TerritoryRegion region(CivServer civ, ServerLevel level, Area area) {
+		TerritoryRegion existing = regions.getIfPresent(area);
+		if (existing != null) {
+			return existing;
+		}
+		TerritoryRegion created = new TerritoryRegion(area);
+		territory(civ, level).ifPresent(active -> {
+			regions.put(area, created);
+			fillRows(civ, active, created, 0);
+		});
+		return created;
+	}
+
+	public Optional<Set<String>> neighbours(CivServer civ, ServerLevel level, Set<String> owned) {
+		if (owned.isEmpty()) {
+			return Optional.of(Set.of());
+		}
+		Set<String> key = Set.copyOf(owned);
+		Set<String> known = neighbourCache.getIfPresent(key);
+		if (known == null) {
+			territory(civ, level)
+				.filter(active -> pendingNeighbours.add(key))
+				.ifPresent(active -> submit(civ, "neighbours of " + key, () -> pendingNeighbours.remove(key), () -> {
+					Set<String> found = Set.copyOf(active.neighboursOf(key));
+					neighbourCache.put(key, found);
+					key.forEach(district -> resolveHolder(active, district));
+					found.forEach(district -> resolveHolder(active, district));
+				}));
+		}
+		return Optional.ofNullable(known);
+	}
+
+	public boolean holderReady(CivServer civ, ServerLevel level, String districtKey) {
+		if (readyHolders.contains(districtKey)) {
+			return true;
+		}
+		territory(civ, level)
+			.filter(active -> pendingHolders.add(districtKey))
+			.ifPresent(active -> submit(civ, "holder of " + districtKey, () -> pendingHolders.remove(districtKey),
+				() -> resolveHolder(active, districtKey)));
+		return false;
+	}
+
+	private void resolveHolder(Territory active, String districtKey) {
+		if (!readyHolders.contains(districtKey)) {
+			active.prepareHolder(districtKey);
+			readyHolders.add(districtKey);
+		}
+	}
+
+	private void fillRows(CivServer civ, Territory active, TerritoryRegion region, int firstRow) {
+		Area area = region.area();
+		if (firstRow >= area.size()) {
 			return;
 		}
-		boolean anyMissing = false;
-		for (int dz = 0; dz < size && !anyMissing; dz++) {
-			for (int dx = 0; dx < size; dx++) {
-				long key = new ChunkKey(minCx + dx, minCz + dz).packed();
-				if (chunkCache.getIfPresent(key) == null && !pending.contains(key)) {
-					anyMissing = true;
-					break;
+		int endRow = Math.min(area.size(), firstRow + ROWS_PER_TASK);
+		submit(civ, "region " + area, () -> { }, () -> {
+			for (int row = firstRow; row < endRow; row++) {
+				for (int column = 0; column < area.size(); column++) {
+					region.fill(column, row, compute(active, area.minChunkX() + column, area.minChunkZ() + row));
 				}
 			}
+			fillRows(civ, active, region, endRow);
+		});
+	}
+
+	private Optional<District> compute(Territory active, int chunkX, int chunkZ) {
+		long key = new ChunkKey(chunkX, chunkZ).packed();
+		Optional<District> cached = chunkCache.getIfPresent(key);
+		if (cached != null) {
+			return cached;
 		}
-		if (!anyMissing) {
-			return;
-		}
-		Optional<WorldPlanView> view = view(civ, level);
-		if (view.isEmpty()) {
-			return;
-		}
-		long batchKey = new ChunkKey(minCx >> 5, minCz >> 5).packed();
-		if (!pendingBatches.add(batchKey)) {
-			return;
-		}
-		Territory active = ensureTerritory(civ, view.get());
+		Optional<District> computed = active.at(chunkX, chunkZ);
+		chunkCache.put(key, computed);
+		return computed;
+	}
+
+	private static void submit(CivServer civ, String subject, Runnable finished, Runnable work) {
 		try {
 			civ.territoryExecutor().execute(() -> {
 				try {
-					for (int dz = 0; dz < size; dz++) {
-						for (int dx = 0; dx < size; dx++) {
-							int cx = minCx + dx;
-							int cz = minCz + dz;
-							long key = new ChunkKey(cx, cz).packed();
-							if (chunkCache.getIfPresent(key) == null) {
-								chunkCache.put(key, active.at(cx, cz));
-							}
-						}
-					}
+					work.run();
 				} catch (RuntimeException broken) {
-					LOGGER.error("Territory region prefetch failed at {}, {}", minCx, minCz, broken);
+					LOGGER.error("Territory work failed for {}", subject, broken);
 				} finally {
-					pendingBatches.remove(batchKey);
+					finished.run();
 				}
 			});
 		} catch (RejectedExecutionException stopped) {
-			pendingBatches.remove(batchKey);
+			finished.run();
 		}
 	}
 
@@ -142,7 +189,10 @@ public final class TerritoryService {
 		if (level.dimension() != Level.OVERWORLD) {
 			return Optional.empty();
 		}
-		return view(civ, level).flatMap(v -> ensureTerritory(civ, v).holder(districtKey));
+		if (!holderReady(civ, level, districtKey)) {
+			return Optional.empty();
+		}
+		return territory(civ, level).flatMap(active -> active.holder(districtKey));
 	}
 
 	public void setTestPlan(WorldPlanView view) {
@@ -150,24 +200,17 @@ public final class TerritoryService {
 		this.territory = null;
 		this.chunkCache.invalidateAll();
 		this.pending.clear();
-		this.pendingBatches.clear();
+		this.regions.invalidateAll();
+		this.neighbourCache.invalidateAll();
+		this.pendingNeighbours.clear();
+		this.readyHolders.clear();
+		this.pendingHolders.clear();
 	}
 
 	private void schedule(CivServer civ, WorldPlanView view, long key, int chunkX, int chunkZ) {
 		Territory active = ensureTerritory(civ, view);
-		try {
-			civ.territoryExecutor().execute(() -> {
-				try {
-					chunkCache.put(key, active.at(chunkX, chunkZ));
-				} catch (RuntimeException broken) {
-					LOGGER.error("Territory lookup failed for chunk {}, {}", chunkX, chunkZ, broken);
-				} finally {
-					pending.remove(key);
-				}
-			});
-		} catch (RejectedExecutionException stopped) {
-			pending.remove(key);
-		}
+		submit(civ, "chunk " + chunkX + ", " + chunkZ, () -> pending.remove(key),
+			() -> compute(active, chunkX, chunkZ));
 	}
 
 	private Optional<WorldPlanView> view(CivServer civ, ServerLevel level) {

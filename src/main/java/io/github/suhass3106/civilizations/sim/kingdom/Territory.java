@@ -127,6 +127,22 @@ public final class Territory {
 		return Optional.of(cellHolder(key.cellX() + ":" + key.cellZ()));
 	}
 
+	public void prepareHolder(String districtKey) {
+		if (DistrictKey.isResource(districtKey)) {
+			plan.firstOwners().siteCell(districtKey).ifPresent(this::capitalOf);
+		} else {
+			SiteKey key = SiteKey.parse(districtKey);
+			capitalOf(key.cellX() + ":" + key.cellZ());
+		}
+	}
+
+	private Optional<SettlementSite> capitalOf(String siteCell) {
+		String[] parts = siteCell.split(":");
+		return plan.sites().inCell(Integer.parseInt(parts[0]), Integer.parseInt(parts[1])).stream()
+			.filter(SettlementSite::capital)
+			.findFirst();
+	}
+
 	public Optional<Holder> holderAt(int chunkX, int chunkZ) {
 		return at(chunkX, chunkZ).flatMap(district -> holder(district.key()));
 	}
@@ -140,9 +156,7 @@ public final class Territory {
 			return activeHolder(active.get());
 		}
 		int colour = KingdomNames.colour(cellX, cellZ);
-		String name = plan.sites().inCell(cellX, cellZ).stream()
-			.filter(SettlementSite::capital)
-			.findFirst()
+		String name = capitalOf(siteCell)
 			.map(capital -> KingdomNames.kingdom(state, capital.seed()))
 			.orElse("");
 		return new Holder(siteCell, null, name, colour);

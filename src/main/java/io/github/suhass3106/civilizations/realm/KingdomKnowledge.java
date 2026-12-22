@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
@@ -44,12 +45,15 @@ public final class KingdomKnowledge {
 	}
 
 	public static Set<String> knownDistricts(CivWorldState state, Territory territory, PlayerRef player) {
-		Set<String> known = new HashSet<>(state.explored.getOrDefault(player, Set.of()));
 		Set<String> owned = ownedDistricts(state, player);
+		return knownDistricts(state, player, owned, owned.isEmpty() ? Set.of() : territory.neighboursOf(owned));
+	}
+
+	static Set<String> knownDistricts(CivWorldState state, PlayerRef player, Set<String> owned,
+			Set<String> neighbours) {
+		Set<String> known = new HashSet<>(state.explored.getOrDefault(player, Set.of()));
 		known.addAll(owned);
-		if (territory != null && !owned.isEmpty()) {
-			known.addAll(territory.neighboursOf(owned));
-		}
+		known.addAll(neighbours);
 		return known;
 	}
 
@@ -60,7 +64,8 @@ public final class KingdomKnowledge {
 		return knownDistricts(state, territory, player).contains(districtKey);
 	}
 
-	public static Set<Integer> knownKingdomIds(CivWorldState state, Territory territory, PlayerRef player) {
+	static Set<Integer> knownKingdomIds(CivWorldState state, PlayerRef player,
+			Collection<Optional<Territory.Holder>> knownHolders) {
 		Set<Integer> ids = new HashSet<>();
 		for (Kingdom k : state.kingdoms) {
 			if (k.rulers.contains(player) || k.heroes.contains(player) || k.exiles.contains(player)
@@ -68,11 +73,7 @@ public final class KingdomKnowledge {
 				ids.add(k.id);
 			}
 		}
-		if (territory != null) {
-			for (String district : knownDistricts(state, territory, player)) {
-				territory.holder(district).map(Territory.Holder::kingdomId).ifPresent(ids::add);
-			}
-		}
+		knownHolders.forEach(holder -> holder.map(Territory.Holder::kingdomId).ifPresent(ids::add));
 		return ids;
 	}
 }

@@ -91,6 +91,9 @@ public final class BorderTitles {
 			if (KingdomKnowledge.markExplored(civ.state(), ref, district.get().key())) {
 				civ.markDirty();
 			}
+			if (!civ.territory().holderReady(civ, overworld, district.get().key())) {
+				return;
+			}
 			Optional<Territory.Holder> holder = civ.territory().holder(civ, overworld, district.get().key());
 			if (holder.isPresent()) {
 				Territory.Holder h = holder.get();

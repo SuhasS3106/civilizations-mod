@@ -5,7 +5,6 @@ import io.github.suhass3106.civilizations.network.RealmPayloads.RealmClose;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmDelta;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmOpen;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ReputationView;
-import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Simulation;
@@ -15,7 +14,6 @@ import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
-import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.ui.view.RailLines;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.RealmViews;
@@ -28,7 +26,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -43,7 +40,6 @@ import net.minecraft.server.level.ServerPlayer;
 
 public final class ViewSync {
 	public static final int INTERVAL_TICKS = 10;
-	public static final int TERRITORY_CHUNKS = 128;
 	private static final String ERA = "medieval";
 
 	@FunctionalInterface
@@ -53,6 +49,7 @@ public final class ViewSync {
 
 	private static final class Viewer {
 		private final ServerPlayer player;
+		private final TerritoryMap territoryMap = new TerritoryMap();
 		private RealmView last;
 
 		private Viewer(ServerPlayer player) {
@@ -69,6 +66,8 @@ public final class ViewSync {
 			CivServer.get(context.server()).viewSync().open(context.player()));
 		ServerPlayNetworking.registerGlobalReceiver(RealmClose.TYPE, (payload, context) ->
 			CivServer.get(context.server()).viewSync().close(context.player()));
+		ServerPlayConnectionEvents.JOIN.register((handler, packets, server) ->
+			CivServer.get(server).viewSync().prepare(handler.getPlayer()));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
 			CivServer.get(server).viewSync().close(handler.getPlayer()));
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -110,6 +109,13 @@ public final class ViewSync {
 		return Villages.ruledBy(civ.state(), ref, Positions.toPos(player.blockPosition()));
 	}
 
+	public void prepare(ServerPlayer player) {
+		MinecraftServer server = player.level().getServer();
+		CivServer civ = CivServer.get(server);
+		villageFor(civ, player).ifPresent(village ->
+			TerritoryMap.prepare(civ, server.overworld(), new PlayerRef(player.getUUID()), village));
+	}
+
 	public void open(ServerPlayer player) {
 		MinecraftServer server = player.level().getServer();
 		CivServer civ = CivServer.get(server);
@@ -119,7 +125,7 @@ public final class ViewSync {
 			return;
 		}
 		Viewer viewer = new Viewer(player);
-		viewer.last = view(civ, player, village.get());
+		viewer.last = view(civ, player, village.get(), viewer.territoryMap);
 		viewers.put(player.getUUID(), viewer);
 		sender.send(player, new RealmDelta(true, viewer.last.parts()));
 	}
@@ -164,11 +170,11 @@ public final class ViewSync {
 		for (Viewer viewer : new ArrayList<>(viewers.values())) {
 			Optional<Village> village = villageFor(civ, viewer.player);
 			if (village.isEmpty()) {
-				viewers.remove(viewer.player.getUUID());
-				selectedSettlement.remove(viewer.player.getUUID());
+				close(viewer.player);
+				send(viewer.player, reputationView(civ, viewer.player));
 				continue;
 			}
-			RealmView next = view(civ, viewer.player, village.get());
+			RealmView next = view(civ, viewer.player, village.get(), viewer.territoryMap);
 			List<ViewPart> changed = ViewDiff.changed(viewer.last, next);
 			viewer.last = next;
 			if (!changed.isEmpty()) {
@@ -177,7 +183,7 @@ public final class ViewSync {
 		}
 	}
 
-	private static RealmView view(CivServer civ, ServerPlayer player, Village village) {
+	private static RealmView view(CivServer civ, ServerPlayer player, Village village, TerritoryMap territoryMap) {
 		ServerLevel overworld = player.level().getServer().overworld();
 		List<ViewPart.Marker> citizens = new ArrayList<>();
 		village.citizens.stream().filter(c -> !c.dead).forEach(c ->
@@ -186,12 +192,8 @@ public final class ViewSync {
 		ViewPart.MapPart map = civ.mapTiles().capture(overworld, village);
 		long day = civ.state().lastTick / Simulation.DAY_TICKS;
 		PlayerRef ref = new PlayerRef(player.getUUID());
-		TerritoryService service = civ.territory();
-		Territory territory = service.territory(civ, overworld).orElse(null);
-		Set<String> knownDistricts = KingdomKnowledge.knownDistricts(civ.state(), territory, ref);
-		ViewPart.TerritoryPart territoryPart = territoryPart(civ, overworld, service, territory, village,
-			knownDistricts);
-		Set<Integer> knownKingdoms = KingdomKnowledge.knownKingdomIds(civ.state(), territory, ref);
+		TerritoryMap.Snapshot territory = territoryMap.update(civ, overworld, ref, village);
+		Set<Integer> knownKingdoms = territory.kingdomIds();
 		Kingdom ownKingdom = Kingdoms.of(civ.state(), village.id).orElse(null);
 		if (ownKingdom != null) {
 			knownKingdoms.remove(ownKingdom.id);
@@ -199,98 +201,7 @@ public final class ViewSync {
 		ViewPart.KingdomsPart kingdomsPart = RealmViews.kingdoms(civ.state(), ref, knownKingdoms, civ.kingdomSettings());
 		return RealmViews.build(civ.state(), village, ERA, civ.config(), civ.definitions().all(),
 			seatIsBell(civ, village), citizens, map, day, RailLines.of(civ.state(), village.id, civ.railSettings()),
-			territoryPart, kingdomsPart);
-	}
-
-	private static ViewPart.TerritoryPart territoryPart(CivServer civ, ServerLevel overworld, TerritoryService service,
-			Territory territory, Village village, Set<String> knownDistricts) {
-		int minCx = (village.centre.x() >> 4) - TERRITORY_CHUNKS / 2;
-		int minCz = (village.centre.z() >> 4) - TERRITORY_CHUNKS / 2;
-		service.prefetchRegion(civ, overworld, minCx, minCz, TERRITORY_CHUNKS);
-		byte[] holderIndex = new byte[TERRITORY_CHUNKS * TERRITORY_CHUNKS];
-		List<ViewPart.HolderRow> holders = new ArrayList<>();
-		Map<String, Integer> holderSlots = new HashMap<>();
-		Map<String, long[]> resourceTotals = new HashMap<>();
-		Map<String, Resource> resourceTypes = new HashMap<>();
-		if (territory != null) {
-			for (int dz = 0; dz < TERRITORY_CHUNKS; dz++) {
-				int cz = minCz + dz;
-				for (int dx = 0; dx < TERRITORY_CHUNKS; dx++) {
-					int cx = minCx + dx;
-					int index = dz * TERRITORY_CHUNKS + dx;
-					if (!service.isCached(cx, cz)) {
-						continue;
-					}
-					Optional<Territory.District> found = service.cachedAt(cx, cz);
-					if (found.isEmpty()) {
-						holderIndex[index] = 1;
-						continue;
-					}
-					Territory.District d = found.get();
-					if (!knownDistricts.contains(d.key())) {
-						continue;
-					}
-					Optional<Territory.Holder> holder = territory.holder(d.key());
-					if (holder.isEmpty()) {
-						holderIndex[index] = 1;
-						continue;
-					}
-					Territory.Holder h = holder.get();
-					String slotKey = h.kingdomId() != null ? "k:" + h.kingdomId() : "c:" + h.siteCell();
-					int slot = holderSlots.computeIfAbsent(slotKey, ignored -> {
-						if (holders.size() >= 250) {
-							return 1;
-						}
-						holders.add(new ViewPart.HolderRow(Optional.ofNullable(h.kingdomId()), h.name(), h.colour()));
-						return holders.size() + 1;
-					});
-					holderIndex[index] = (byte) slot;
-					if (d.resource() != null) {
-						long[] acc = resourceTotals.computeIfAbsent(d.key(), ignored -> new long[3]);
-						acc[0] += (cx << 4) + 8;
-						acc[1] += (cz << 4) + 8;
-						acc[2] += 1;
-						resourceTypes.putIfAbsent(d.key(), d.resource());
-					}
-				}
-			}
-		}
-		List<ViewPart.PlaceRow> places = collectPlaces(civ.state(), minCx, minCz, knownDistricts, resourceTotals,
-			resourceTypes);
-		return new ViewPart.TerritoryPart(minCx, minCz, TERRITORY_CHUNKS, holderIndex, holders, places);
-	}
-
-	private static List<ViewPart.PlaceRow> collectPlaces(CivWorldState state, int minCx, int minCz,
-			Set<String> knownDistricts, Map<String, long[]> resourceTotals, Map<String, Resource> resourceTypes) {
-		int minX = minCx << 4;
-		int minZ = minCz << 4;
-		int maxX = (minCx + TERRITORY_CHUNKS) << 4;
-		int maxZ = (minCz + TERRITORY_CHUNKS) << 4;
-		List<ViewPart.PlaceRow> places = new ArrayList<>();
-		for (Village v : state.villages) {
-			if (v.siteKey != null && !knownDistricts.contains(v.siteKey)) {
-				continue;
-			}
-			int x = v.centre.x();
-			int z = v.centre.z();
-			if (x < minX || x >= maxX || z < minZ || z >= maxZ) {
-				continue;
-			}
-			Optional<Kingdom> kingdom = Kingdoms.of(state, v.id);
-			boolean capital = kingdom.filter(k -> k.capitalId == v.id).isPresent();
-			places.add(new ViewPart.PlaceRow(v.name, x, z, capital ? "capital" : "settlement"));
-			if (capital && kingdom.get().name != null && !kingdom.get().name.isEmpty()) {
-				places.add(new ViewPart.PlaceRow(kingdom.get().name, x, z, "kingdom"));
-			}
-		}
-		for (Map.Entry<String, long[]> entry : resourceTotals.entrySet()) {
-			long[] acc = entry.getValue();
-			int x = (int) (acc[0] / acc[2]);
-			int z = (int) (acc[1] / acc[2]);
-			Resource res = resourceTypes.get(entry.getKey());
-			places.add(new ViewPart.PlaceRow("", x, z, res.name().toLowerCase(Locale.ROOT)));
-		}
-		return places;
+			territory.part(), kingdomsPart);
 	}
 
 	private static boolean seatIsBell(CivServer civ, Village village) {
