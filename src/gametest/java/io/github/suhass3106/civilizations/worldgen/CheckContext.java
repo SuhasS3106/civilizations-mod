@@ -40,8 +40,12 @@ public record CheckContext(ServerLevel level, String name, List<String> report) 
 	}
 
 	public void generate(ServerLevel target, List<ChunkPos> chunks) {
-		chunks.forEach(chunk -> target.getChunkSource().getChunkFuture(chunk.x(), chunk.z(), ChunkStatus.FULL, true));
-		chunks.forEach(chunk -> target.getChunkSource().getChunk(chunk.x(), chunk.z(), ChunkStatus.FULL, true));
+		generate(target, chunks, ChunkStatus.FULL);
+	}
+
+	public void generate(ServerLevel target, List<ChunkPos> chunks, ChunkStatus status) {
+		chunks.forEach(chunk -> target.getChunkSource().getChunkFuture(chunk.x(), chunk.z(), status, true));
+		chunks.forEach(chunk -> target.getChunkSource().getChunk(chunk.x(), chunk.z(), status, true));
 	}
 
 	private static ChunkPos chunkAt(int x, int z) {

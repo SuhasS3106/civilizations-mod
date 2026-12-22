@@ -26,6 +26,7 @@ public final class WorldgenCheck implements ModInitializer {
 		if (Boolean.getBoolean("civilizations.worldgenCheck")) {
 			PadChecks.register();
 			SettlementChecks.register();
+			CoastChecks.register();
 			RoadChecks.register();
 			StartChecks.register();
 			TerritoryChecks.register();

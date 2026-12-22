@@ -11,34 +11,45 @@ public final class ShapedBeardifier implements DensityFunctions.BeardifierOrMark
 	private final DensityFunctions.BeardifierOrMarker structures;
 	private final GroundShape shape;
 	private final ChunkPos chunk;
-	private final Optional<GroundShape.Column>[] columns;
+	private final Optional<GroundShape.Fill>[] fills;
 
 	@SuppressWarnings("unchecked")
 	public ShapedBeardifier(DensityFunctions.BeardifierOrMarker structures, GroundShape shape, ChunkPos chunk) {
 		this.structures = structures;
 		this.shape = shape;
 		this.chunk = chunk;
-		this.columns = new Optional[CHUNK * CHUNK];
+		this.fills = new Optional[CHUNK * CHUNK];
 	}
 
 	public Optional<GroundShape.Column> column(int x, int z) {
 		int inChunkX = x - chunk.getMinBlockX();
 		int inChunkZ = z - chunk.getMinBlockZ();
-		if (inChunkX < 0 || inChunkX >= CHUNK || inChunkZ < 0 || inChunkZ >= CHUNK) {
+		if (!isInChunk(inChunkX, inChunkZ)) {
 			return shape.at(x, z);
 		}
+		return fill(inChunkX, inChunkZ).map(GroundShape.Fill::column);
+	}
+
+	private Optional<GroundShape.Fill> fill(int inChunkX, int inChunkZ) {
 		int index = inChunkX * CHUNK + inChunkZ;
-		if (columns[index] == null) {
-			columns[index] = shape.at(x, z);
+		if (fills[index] == null) {
+			fills[index] = shape.fill(chunk.getMinBlockX() + inChunkX, chunk.getMinBlockZ() + inChunkZ);
 		}
-		return columns[index];
+		return fills[index];
+	}
+
+	private static boolean isInChunk(int inChunkX, int inChunkZ) {
+		return inChunkX >= 0 && inChunkX < CHUNK && inChunkZ >= 0 && inChunkZ < CHUNK;
 	}
 
 	@Override
 	public double compute(FunctionContext context) {
 		double natural = structures.compute(context);
-		Optional<GroundShape.Column> column = column(context.blockX(), context.blockZ());
-		return column.isEmpty() ? natural : natural + GroundShape.density(column.get(), context.blockY());
+		int inChunkX = context.blockX() - chunk.getMinBlockX();
+		int inChunkZ = context.blockZ() - chunk.getMinBlockZ();
+		Optional<GroundShape.Fill> fill = isInChunk(inChunkX, inChunkZ) ? fill(inChunkX, inChunkZ)
+			: shape.fill(context.blockX(), context.blockZ());
+		return fill.isEmpty() ? natural : natural + fill.get().density(context.blockY());
 	}
 
 	@Override

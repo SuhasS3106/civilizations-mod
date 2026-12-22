@@ -2,7 +2,6 @@ package io.github.suhass3106.civilizations.mixin;
 
 import io.github.suhass3106.civilizations.worldgen.ShapedBeardifier;
 import net.minecraft.server.level.ColumnPos;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import org.spongepowered.asm.mixin.Final;
@@ -22,7 +21,7 @@ public abstract class NoiseChunkMixin {
 	private void civilizations$useShapedSurface(long key, CallbackInfoReturnable<Integer> callback) {
 		if (beardifier instanceof ShapedBeardifier shaped) {
 			shaped.column(ColumnPos.getX(key), ColumnPos.getZ(key))
-				.ifPresent(column -> callback.setReturnValue(Mth.floor(column.surfaceY())));
+				.ifPresent(column -> callback.setReturnValue(column.preliminaryY()));
 		}
 	}
 }

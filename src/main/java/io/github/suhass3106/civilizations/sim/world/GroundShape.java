@@ -12,6 +12,7 @@ public final class GroundShape {
 	public static final int SOLID_DEPTH = 12;
 	public static final double STRENGTH = 4.0;
 	public static final int ROAD_SLOPE = 3;
+	public static final int PRELIMINARY_DEPTH = 8;
 
 	private static final int APRON_SCALE = 48;
 
@@ -20,6 +21,19 @@ public final class GroundShape {
 	private final IntBinaryOperator naturalY;
 
 	public record Column(double surfaceY, double weight) {
+		public int preliminaryY() {
+			return (int) Math.floor(surfaceY) - PRELIMINARY_DEPTH;
+		}
+	}
+
+	public record Fill(Column column, double bottomY) {
+		public double density(int y) {
+			double above = y - column.surfaceY();
+			if (above > 0) {
+				return -STRENGTH * column.weight() * Math.min(1, above);
+			}
+			return y >= bottomY ? STRENGTH * column.weight() : 0;
+		}
 	}
 
 	public GroundShape(List<GroundPad> pads, IntBinaryOperator naturalY) {
@@ -59,6 +73,11 @@ public final class GroundShape {
 			1 - (1 - beside.weight()) * share));
 	}
 
+	public Optional<Fill> fill(int x, int z) {
+		return at(x, z).map(column ->
+			new Fill(column, Math.min(column.surfaceY(), naturalY.applyAsInt(x, z)) - SOLID_DEPTH));
+	}
+
 	private Optional<Column> padGround(int x, int z) {
 		double naturalShare = 1;
 		double pull = 0;
@@ -83,13 +102,5 @@ public final class GroundShape {
 		double padY = pulledY / pull;
 		double surfaceY = padY + (naturalY.applyAsInt(x, z) - padY) * naturalShare;
 		return Optional.of(new Column(surfaceY, 1 - naturalShare));
-	}
-
-	public static double density(Column column, int y) {
-		double above = y - column.surfaceY();
-		if (above > 0) {
-			return -STRENGTH * column.weight() * Math.min(1, above);
-		}
-		return above >= -SOLID_DEPTH ? STRENGTH * column.weight() : 0;
 	}
 }

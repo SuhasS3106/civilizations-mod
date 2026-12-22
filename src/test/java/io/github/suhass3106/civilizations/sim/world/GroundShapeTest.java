@@ -104,10 +104,26 @@ class GroundShapeTest {
 
 	@Test
 	void densityIsSolidBelowAndAirAbove() {
-		GroundShape.Column full = new GroundShape.Column(70, 1);
-		assertEquals(4.0, GroundShape.density(full, 70));
-		assertEquals(4.0, GroundShape.density(full, 58));
-		assertEquals(0.0, GroundShape.density(full, 57));
-		assertEquals(-4.0, GroundShape.density(full, 71));
+		GroundShape.Fill full = new GroundShape(List.of(PAD), (x, z) -> 100).fill(0, 0).orElseThrow();
+		assertEquals(4.0, full.density(70));
+		assertEquals(4.0, full.density(58));
+		assertEquals(0.0, full.density(57));
+		assertEquals(-4.0, full.density(71));
+	}
+
+	@Test
+	void raisedGroundIsSolidDownToTheNaturalGround() {
+		GroundShape.Fill raised = new GroundShape(List.of(PAD), (x, z) -> 40).fill(0, 0).orElseThrow();
+		assertEquals(4.0, raised.density(41));
+		assertEquals(4.0, raised.density(28));
+		assertEquals(0.0, raised.density(27));
+	}
+
+	@Test
+	void aquiferSeesGroundUnderTheSeaAsSeabed() {
+		int seaLevel = 63;
+		int aquiferOffset = 8;
+		assertTrue(new GroundShape.Column(62.9, 0.5).preliminaryY() + aquiferOffset < seaLevel);
+		assertEquals(seaLevel, new GroundShape.Column(63, 0.5).preliminaryY() + aquiferOffset);
 	}
 }

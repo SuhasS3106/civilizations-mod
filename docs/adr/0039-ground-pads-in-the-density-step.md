@@ -8,8 +8,8 @@ A settlement needs flat ground in any terrain. The structure system of Minecraft
 
 The mod changes the terrain while the game makes it.
 
-1. **Density.** `ShapedBeardifier` adds the value of `GroundShape` to the density of each block. Ground is solid for 12 blocks below the pad surface. Lower caves stay.
-2. **Preliminary surface.** `NoiseChunk` uses the height of the pad as the preliminary surface. Aquifers and surface rules read this value. Thus, a cut in a mountain has grass and no water.
+1. **Density.** `ShapedBeardifier` adds the value of `GroundShape` to the density of each block. Ground is solid for 12 blocks below the pad surface or the natural surface, whichever is lower. Lower caves stay. Without the natural surface in this rule, raised ground above a deep sea was hollow.
+2. **Preliminary surface.** `NoiseChunk` uses the height of the pad minus 8 blocks as the preliminary surface. Aquifers and surface rules read this value. Thus, a cut in a mountain has grass and no water. The aquifer adds 8 blocks to this value and compares the result with the sea level. With the exact height, a seabed less than 8 blocks below the sea level was inland ground for the aquifer, and the sea got dry holes and walls.
 3. **Biomes.** In a cut, the biome comes from the natural surface above it. A cut of 30 blocks is in the range of the underground biomes. Without this step, it got dripstone and water.
 4. **Carvers.** Caves and ravines do not start or continue in a chunk that touches a pad.
 5. **Features.** A feature does not generate on a pad, up to 8 blocks past its wavy edge, or down to 20 blocks below its surface. Ores are permitted. The margin is 8 blocks because tree crowns and lakes reach that far. The rule applies only to world generation, so saplings of a player grow.
@@ -29,6 +29,7 @@ The shape must not look like a square that is cut into the land. The author refu
 - The wall-clock time for each chunk increases by 14, 2 and 1 percent (seeds 1, 2 and 3). Each measurement uses 392 chunks with pads and the same 392 chunks without pads. The limit is 25 percent.
 - One pad changes the land up to 240 blocks from its edge. Steps within 4 blocks of a pad are at most 2 blocks high.
 - Caves can open in the flat ground between the pad and its wavy edge. Carvers stop only in the chunks of the pad.
+- A small number of hollow columns stay below raised ground at a steep sea cliff, because the natural height has one sample each 16 blocks. `raisedSeabedIsSolid` permits 130 of 6,561 columns.
 - A pad on a river fills the river in its area.
 - In a grove, the natural surface has powder snow, and a pad there keeps it.
 - After a game update, examine these mixins: `ChunkMapMixin`, `RandomStateMixin`, `NoiseBasedChunkGeneratorMixin`, `NoiseChunkMixin`, `ChunkGeneratorMixin`, `ConfiguredFeatureMixin`.
