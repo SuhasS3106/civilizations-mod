@@ -3,10 +3,12 @@ package io.github.suhass3106.civilizations.realm;
 import io.github.suhass3106.civilizations.network.RealmPayloads.BuildingToast;
 import io.github.suhass3106.civilizations.network.RealmPayloads.HintToast;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Revolt;
 import io.github.suhass3106.civilizations.ui.view.BuildingChanges;
 import io.github.suhass3106.civilizations.ui.view.Hints;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -55,6 +57,7 @@ public final class Notifications {
 
 	public static void run(MinecraftServer server, Collection<ServerPlayer> players, long now) {
 		CivServer civ = CivServer.get(server);
+		players.forEach(player -> tellLostCrowns(civ, player));
 		for (Village village : civ.state().villages) {
 			if (!Kingdoms.playerRules(civ.state(), village)) {
 				continue;
@@ -72,6 +75,16 @@ public final class Notifications {
 			}
 			SNAPSHOTS.put(village.id, BuildingChanges.snapshot(village.buildings));
 			ruler.ifPresent(player -> hint(civ, player, village, now));
+		}
+	}
+
+	private static void tellLostCrowns(CivServer civ, ServerPlayer player) {
+		String notice = Revolt.crownLostNotice(new PlayerRef(player.getUUID()));
+		for (Kingdom kingdom : civ.state().kingdoms) {
+			if (kingdom.pendingNotices.remove(notice)) {
+				player.sendSystemMessage(Component.translatable("civilizations.message.crown_lost", kingdom.name));
+				civ.markDirty();
+			}
 		}
 	}
 

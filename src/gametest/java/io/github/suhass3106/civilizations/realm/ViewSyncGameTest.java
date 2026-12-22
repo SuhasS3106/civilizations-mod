@@ -1,21 +1,27 @@
 package io.github.suhass3106.civilizations.realm;
 
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmDelta;
+import io.github.suhass3106.civilizations.network.RealmPayloads.ReputationView;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Revolt;
 import io.github.suhass3106.civilizations.ui.view.MapTerrain;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.MockPlayers;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -121,6 +127,33 @@ public final class ViewSyncGameTest {
 			forget(context);
 			sync.sync(context.getLevel().getServer());
 			context.assertTrue(!sync.viewing(player.getUUID()), "not viewing after the ruler lost the village");
+		} finally {
+			restore(context, player);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void revoltClosesTheScreenAndTellsTheFormerRuler(GameTestHelper context) {
+		ServerPlayer player = MockPlayers.make(context);
+		Village village = rule(context, player);
+		MinecraftServer server = context.getLevel().getServer();
+		CivServer civ = CivServer.get(server);
+		List<CustomPacketPayload> sent = new ArrayList<>();
+		civ.viewSync().sender((viewer, payload) -> sent.add(payload));
+		try {
+			civ.viewSync().open(player);
+			Kingdom kingdom = Kingdoms.of(civ.state(), village.id).orElseThrow();
+			PlayerRef offline = new PlayerRef(new UUID(0, 9100));
+			kingdom.rulers.add(offline);
+			Revolt.overthrow(civ.state(), kingdom);
+			sent.clear();
+			civ.viewSync().sync(server);
+			context.assertValueEqual(sent.size(), 1, "messages after the revolt");
+			context.assertTrue(sent.getFirst() instanceof ReputationView, "the reputation view replaces the screen");
+			Notifications.run(server, List.of(player), 0);
+			context.assertValueEqual(kingdom.pendingNotices, List.of(Revolt.crownLostNotice(offline)),
+				"notices for offline players stay");
 		} finally {
 			restore(context, player);
 		}

@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -112,8 +113,7 @@ class RevoltTest {
 		CivWorldState state = new CivWorldState();
 		Kingdom k = ruled(state, 0);
 		days(state, k, 5);
-		assertEquals(1, k.pendingNotices.size());
-		assertEquals(Revolt.CROWN_LOST_NOTICE, k.pendingNotices.get(0));
+		assertEquals(List.of(Revolt.crownLostNotice(RULER)), k.pendingNotices);
 	}
 
 	@Test

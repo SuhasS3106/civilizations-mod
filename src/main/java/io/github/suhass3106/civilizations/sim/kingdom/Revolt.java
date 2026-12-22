@@ -14,7 +14,7 @@ public final class Revolt {
 	public static final double SAFE_APPROVAL = 15;
 	public static final int REVOLT_DAYS = 5;
 	public static final int EXILE_REPUTATION = -100;
-	public static final String CROWN_LOST_NOTICE = "crown-lost";
+	private static final String CROWN_LOST_NOTICE = "crown-lost";
 	private static final double FULL_APPROVAL = 100;
 
 	private Revolt() {
@@ -57,12 +57,16 @@ public final class Revolt {
 		for (PlayerRef ruler : kingdom.rulers) {
 			kingdom.exiles.add(ruler);
 			kingdom.reputation.put(ruler, EXILE_REPUTATION);
+			kingdom.pendingNotices.add(crownLostNotice(ruler));
 		}
 		kingdom.rulers.clear();
 		kingdom.unrestDays = 0;
 		kingdom.npcKingId = oldestAdult(state, kingdom).orElse(null);
-		kingdom.pendingNotices.add(CROWN_LOST_NOTICE);
 		return former;
+	}
+
+	public static String crownLostNotice(PlayerRef ruler) {
+		return CROWN_LOST_NOTICE + ":" + ruler.id();
 	}
 
 	private static Optional<Integer> oldestAdult(CivWorldState state, Kingdom kingdom) {
