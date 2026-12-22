@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.client.screen.section;
 
+import io.github.suhass3106.civilizations.client.map.ForecastTextures;
 import io.github.suhass3106.civilizations.client.map.MapCameraState;
 import io.github.suhass3106.civilizations.client.map.MapTerrainTexture;
 import io.github.suhass3106.civilizations.client.screen.MapComponent;
@@ -44,11 +45,11 @@ public final class RealmSection {
 	public static boolean changesMap(ViewPart part) {
 		return part instanceof ViewPart.MarkersPart || part instanceof ViewPart.MapPart
 			|| part instanceof ViewPart.TerritoryPart || part instanceof ViewPart.BuildPart
-			|| part instanceof ViewPart.ResourcesPart;
+			|| part instanceof ViewPart.ResourcesPart || part instanceof ViewPart.SettlementsPart;
 	}
 
 	public static Built build(RealmView view, int width, int height, MapTerrainTexture terrainTexture,
-			MapCameraState camera) {
+			ForecastTextures forecastTextures, MapCameraState camera) {
 		Theme theme = Theme.forEra(view.header().era());
 		int gap = width >= Sections.WIDTH ? GAP : Math.max(3, Math.min(GAP, width / 50));
 		int leftWidth = width >= Sections.WIDTH ? LEFT_WIDTH : Math.max(68, width * LEFT_WIDTH / Sections.WIDTH);
@@ -56,8 +57,7 @@ public final class RealmSection {
 		int mapSide = Math.max(48, Math.min(MAX_MAP_SIDE, Math.min(height, width - leftWidth - rightWidth - 2 * gap)));
 		FlowLayout root = Sections.fixedRow(width, height, gap);
 		root.child(left(view, theme, leftWidth, height));
-		MapComponent map = new MapComponent(mapSide, view.map(), view.markers(), view.build(), view.territory(),
-			view.resources().links(), theme, terrainTexture, camera);
+		MapComponent map = new MapComponent(mapSide, view, theme, terrainTexture, forecastTextures, camera);
 		root.child(map);
 		root.child(right(view, theme, rightWidth, height));
 		root.verticalAlignment(VerticalAlignment.CENTER);

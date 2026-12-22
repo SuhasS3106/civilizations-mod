@@ -2,14 +2,24 @@ package io.github.suhass3106.civilizations.client.screen;
 
 import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.textures.GpuTextureView;
+import io.github.suhass3106.civilizations.client.map.ForecastBaker.Detail;
+import io.github.suhass3106.civilizations.client.map.ForecastTextures;
 import io.github.suhass3106.civilizations.client.map.MapCameraState;
+import io.github.suhass3106.civilizations.client.map.MapProjection;
+import io.github.suhass3106.civilizations.client.map.MapProjection.Box;
 import io.github.suhass3106.civilizations.client.map.MapSpriteRegistry;
 import io.github.suhass3106.civilizations.client.map.MapTerrainBaker;
 import io.github.suhass3106.civilizations.client.map.MapTerrainTexture;
+import io.github.suhass3106.civilizations.client.map.PlayerMarker;
+import io.github.suhass3106.civilizations.client.map.SettlementLayer;
 import io.github.suhass3106.civilizations.client.map.TerritoryLayer;
+import io.github.suhass3106.civilizations.client.realm.ClientRealm;
 import io.github.suhass3106.civilizations.client.theme.Theme;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.economy.LinkState;
+import io.github.suhass3106.civilizations.ui.view.ForecastTile;
+import io.github.suhass3106.civilizations.ui.view.MapWindow;
+import io.github.suhass3106.civilizations.ui.view.MapWindow.TileKey;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.wispforest.owo.ui.base.BaseUIComponent;
@@ -75,6 +85,7 @@ public final class MapComponent extends BaseUIComponent {
 		int sortX,
 		int layer,
 		ViewPart.Outline outline,
+		Optional<String> settlement,
 		MapSpriteRegistry.Sprite sprite,
 		int left,
 		int top,
@@ -96,51 +107,28 @@ public final class MapComponent extends BaseUIComponent {
 		}
 	}
 
-	private record Projection(
-		int rotation,
-		double camX,
-		double camZ,
-		double centerX,
-		double centerY,
-		float pixelScale
-	) {
-		double screenX(double wx, double wz) {
-			return centerX + MapCameraState.rotateX(rotation, wx - camX, wz - camZ) * pixelScale;
-		}
-
-		double screenY(double wx, double wz) {
-			return centerY + MapCameraState.rotateZ(rotation, wx - camX, wz - camZ) * pixelScale;
-		}
-	}
-
 	private ViewPart.MapPart map;
 	private ViewPart.MarkersPart markers;
 	private ViewPart.BuildPart build;
 	private ViewPart.TerritoryPart territory;
+	private ViewPart.SettlementsPart settlements;
+	private List<ViewPart.SettlementShape> otherSettlements;
 	private List<ViewPart.LinkRow> links;
 	private final Theme theme;
 	private final MapTerrainTexture terrainTexture;
+	private final ForecastTextures forecastTextures;
 	private final MapCameraState camera;
 
 	private BuildingEntry hoveredBuilding;
+	private ViewPart.SettlementShape hoveredSettlement;
 
-	public MapComponent(int side, ViewPart.MapPart map, ViewPart.MarkersPart markers, ViewPart.BuildPart build,
-			Theme theme, MapTerrainTexture terrainTexture, MapCameraState camera) {
-		this(side, map, markers, build, new ViewPart.TerritoryPart(0, 0, 0, new byte[0], List.of(), List.of()),
-			List.of(), theme, terrainTexture, camera);
-	}
-
-	public MapComponent(int side, ViewPart.MapPart map, ViewPart.MarkersPart markers, ViewPart.BuildPart build,
-			ViewPart.TerritoryPart territory, List<ViewPart.LinkRow> links, Theme theme,
-			MapTerrainTexture terrainTexture, MapCameraState camera) {
-		this.map = map;
-		this.markers = markers;
-		this.build = build;
-		this.territory = territory;
-		this.links = links;
+	public MapComponent(int side, RealmView view, Theme theme, MapTerrainTexture terrainTexture,
+			ForecastTextures forecastTextures, MapCameraState camera) {
 		this.theme = theme;
 		this.terrainTexture = terrainTexture;
+		this.forecastTextures = forecastTextures;
 		this.camera = camera;
+		show(view);
 		horizontalSizing(Sizing.fixed(side));
 		verticalSizing(Sizing.fixed(side));
 	}
@@ -150,7 +138,11 @@ public final class MapComponent extends BaseUIComponent {
 		markers = view.markers();
 		build = view.build();
 		territory = view.territory();
+		settlements = view.settlements();
+		otherSettlements = settlements.rows().stream()
+			.filter(row -> row.x() != markers.centre().x() || row.z() != markers.centre().z()).toList();
 		links = view.resources().links();
+		camera.follow(markers.centre(), settlements.reach());
 	}
 
 	@Override
@@ -214,7 +206,7 @@ public final class MapComponent extends BaseUIComponent {
 	@Override
 	public boolean onMouseDrag(MouseButtonEvent event, double dragX, double dragY) {
 		if (camera.dragging() && event.button() == 0) {
-			camera.panByScreenDelta(dragX, dragY, pixelScale(), maxPanRadius());
+			camera.panByScreenDelta(dragX, dragY, pixelScale());
 			return true;
 		}
 		return super.onMouseDrag(event, dragX, dragY);
@@ -223,7 +215,6 @@ public final class MapComponent extends BaseUIComponent {
 	@Override
 	public boolean onMouseScroll(double mouseX, double mouseY, double amount) {
 		camera.zoomByScroll(amount);
-		camera.clampPan(maxPanRadius());
 		return true;
 	}
 
@@ -231,13 +222,17 @@ public final class MapComponent extends BaseUIComponent {
 	public void draw(OwoUIGraphics graphics, int mouseX, int mouseY, float partialTicks, float delta) {
 		int rot = camera.rotation();
 		terrainTexture.ensure(map, rot);
-		camera.clampPan(maxPanRadius());
-		Projection proj = projection();
+		MapProjection proj = projection();
+		requestTerrain(proj);
+		boolean local = camera.scale() == MapCameraState.MapScale.LOCAL;
+		Font font = Minecraft.getInstance().font;
 
-		graphics.fill(x, y, x + width, y + height, theme.colour("frame"));
+		graphics.fill(x, y, x + width, y + height, theme.colour("map_unexplored"));
 		graphics.enableScissor(x, y, x + width, y + height);
+		drawForecast(graphics, proj, local ? Detail.NEAR : Detail.FAR);
 		drawTerrain(graphics, proj);
-		if (camera.scale() == MapCameraState.MapScale.LOCAL) {
+		if (local) {
+			hoveredSettlement = null;
 			drawVignette(graphics);
 			drawRing(graphics, proj);
 			drawLinks(graphics, proj);
@@ -245,11 +240,16 @@ public final class MapComponent extends BaseUIComponent {
 			hoveredBuilding = findHovered(entries, mouseX, mouseY);
 			drawSprites(graphics, entries);
 			drawCitizens(graphics, proj);
+			SettlementLayer.drawNames(graphics, font, theme, frame(), otherSettlements, proj);
 		} else {
 			hoveredBuilding = null;
-			TerritoryLayer.draw(graphics, Minecraft.getInstance().font, theme, x, y, width, height, territory,
+			hoveredSettlement = isInBoundingBox(mouseX, mouseY)
+				? SettlementLayer.pinAt(mouseX, mouseY, frame(), settlements.rows(), proj).orElse(null) : null;
+			TerritoryLayer.draw(graphics, theme, x, y, width, height, territory,
 				proj.rotation(), proj.camX(), proj.camZ(), proj.pixelScale());
+			SettlementLayer.drawPins(graphics, font, theme, frame(), settlements.rows(), proj);
 		}
+		PlayerMarker.draw(graphics, theme, frame(), proj, Minecraft.getInstance().player);
 		graphics.disableScissor();
 		drawBorder(graphics);
 		drawCornerHud(graphics, mouseX - x, mouseY - y);
@@ -259,7 +259,74 @@ public final class MapComponent extends BaseUIComponent {
 	public boolean shouldDrawTooltip(double mouseX, double mouseY) {
 		int lx = (int) Math.floor(mouseX) - x;
 		int ly = (int) Math.floor(mouseY) - y;
-		return hoveredBuilding != null && isInBoundingBox(mouseX, mouseY) && !hitAnyHud(lx, ly);
+		return (hoveredBuilding != null || hoveredSettlement != null) && isInBoundingBox(mouseX, mouseY)
+			&& !hitAnyHud(lx, ly);
+	}
+
+	private Box frame() {
+		return new Box(x, y, x + width, y + height);
+	}
+
+	private void requestTerrain(MapProjection proj) {
+		int chunkX = (int) Math.floor(proj.camX()) >> 4;
+		int chunkZ = (int) Math.floor(proj.camZ()) >> 4;
+		if (camera.enters(MapWindow.around(chunkX, chunkZ))) {
+			ClientRealm.get().focusMap(chunkX, chunkZ);
+		}
+	}
+
+	private record Canopy(Box box, ForecastTextures.Layer layer) {
+	}
+
+	private void drawForecast(OwoUIGraphics graphics, MapProjection proj, Detail detail) {
+		forecastTextures.beginFrame(detail);
+		double halfBlocks = width * 0.5 / proj.pixelScale() + ForecastTextures.CANOPY_MARGIN;
+		List<Canopy> canopies = new ArrayList<>();
+		for (int tileX = tileAt(proj.camX() - halfBlocks); tileX <= tileAt(proj.camX() + halfBlocks); tileX++) {
+			for (int tileZ = tileAt(proj.camZ() - halfBlocks); tileZ <= tileAt(proj.camZ() + halfBlocks); tileZ++) {
+				ClientRealm.get().terrain().at(new TileKey(tileX, tileZ)).ifPresent(tile ->
+					forecastTextures.get(tile, settlements, detail, proj.rotation()).ifPresent(drawn -> {
+						drawLayer(graphics, drawn.ground(), tileBox(proj, tile, 0));
+						drawn.canopy().ifPresent(layer -> canopies.add(
+							new Canopy(tileBox(proj, tile, ForecastTextures.CANOPY_MARGIN), layer)));
+					}));
+			}
+		}
+		canopies.sort(Comparator.comparingInt(canopy -> canopy.box().top()));
+		canopies.forEach(canopy -> drawLayer(graphics, canopy.layer(), canopy.box()));
+	}
+
+	private static Box tileBox(MapProjection proj, ForecastTile tile, int margin) {
+		return proj.box(tile.minX() - margin, tile.minZ() - margin, tile.minX() + ForecastTile.BLOCKS + margin,
+			tile.minZ() + ForecastTile.BLOCKS + margin);
+	}
+
+	private static void drawLayer(OwoUIGraphics graphics, ForecastTextures.Layer layer, Box box) {
+		graphics.blit(layer.view(), layer.sampler(), box.left(), box.top(), box.right(), box.bottom(),
+			0f, 1f, 0f, 1f);
+	}
+
+	private static int tileAt(double block) {
+		return ForecastTile.tileAt((int) Math.floor(block));
+	}
+
+	private void drawSettlementTooltip(OwoUIGraphics graphics, ViewPart.SettlementShape settlement, int mouseX,
+			int mouseY) {
+		Font font = Minecraft.getInstance().font;
+		Component rank = settlement.kingdom().isEmpty()
+			? Component.translatable("civilizations.map.independent")
+			: Component.translatable(settlement.capital() ? "civilizations.map.capital_of" : "civilizations.map.part_of",
+				settlement.kingdom());
+		int cardWidth = Math.max(font.width(settlement.name()), font.width(rank)) + 2 * CALLOUT_PAD + 2;
+		int cardHeight = 25;
+		int cardX = Math.clamp(mouseX - cardWidth / 2, CALLOUT_MARGIN,
+			Math.max(CALLOUT_MARGIN, graphics.guiWidth() - cardWidth - CALLOUT_MARGIN));
+		int cardY = Math.max(CALLOUT_MARGIN, mouseY - cardHeight - CALLOUT_TAIL_H - 5);
+		graphics.nextStratum();
+		drawCalloutFrame(graphics, cardX, cardY, cardWidth, cardHeight,
+			Math.clamp(mouseX, cardX + 7, cardX + cardWidth - 7), true);
+		graphics.text(font, settlement.name(), cardX + CALLOUT_PAD + 1, cardY + 4, theme.colour("banner_title"), true);
+		graphics.text(font, rank, cardX + CALLOUT_PAD + 1, cardY + 14, theme.colour("banner_text"), false);
 	}
 
 	@Override
@@ -267,16 +334,24 @@ public final class MapComponent extends BaseUIComponent {
 		if (!shouldDrawTooltip(mouseX, mouseY)) {
 			return;
 		}
+		if (hoveredBuilding == null) {
+			drawSettlementTooltip(graphics, hoveredSettlement, mouseX, mouseY);
+			return;
+		}
 		BuildingEntry target = hoveredBuilding;
 		ViewPart.Outline outline = target.outline();
 		Font font = Minecraft.getInstance().font;
 		Component title = Sections.buildingName(outline.definitionId());
+		boolean own = target.settlement().isEmpty();
+		boolean ownSite = own && outline.site();
 		Optional<ViewPart.JobRow> job = findJob(outline.id());
 		Optional<ViewPart.BuildingRow> buildingRow = findBuilding(outline.id());
 		Component status;
 		String progressText = "";
 		float progressRatio = 0f;
-		if (outline.site()) {
+		if (!own) {
+			status = Component.literal(target.settlement().get());
+		} else if (outline.site()) {
 			status = Component.translatable("civilizations.map.building");
 			int next = job.map(ViewPart.JobRow::next).orElse(0);
 			int total = job.map(ViewPart.JobRow::total).orElse(0);
@@ -288,12 +363,12 @@ public final class MapComponent extends BaseUIComponent {
 				.orElse(Component.translatable("civilizations.map.active"));
 		}
 
-		int statusWidth = outline.site()
+		int statusWidth = ownSite
 			? font.width(status) + font.width(progressText) + 8
 			: font.width(status);
 		int textWidth = Math.max(58, Math.max(font.width(title), statusWidth));
 		int cardWidth = CALLOUT_PAD + CALLOUT_ICON_BOX + 4 + textWidth + CALLOUT_PAD;
-		int cardHeight = outline.site() ? 31 : 25;
+		int cardHeight = ownSite ? 31 : 25;
 		int guiW = graphics.guiWidth();
 		int guiH = graphics.guiHeight();
 		int cardX = Math.clamp(target.anchorX() - cardWidth / 2, CALLOUT_MARGIN,
@@ -311,17 +386,17 @@ public final class MapComponent extends BaseUIComponent {
 
 		int textX = cardX + CALLOUT_PAD + CALLOUT_ICON_BOX + 4;
 		graphics.text(font, title, textX, cardY + 4, theme.colour("banner_text"), true);
-		int statusColor = theme.colour(outline.site() ? "accent" : "banner_text");
+		int statusColor = theme.colour(ownSite ? "accent" : "banner_text");
 		graphics.text(font, status, textX, cardY + 14, statusColor, false);
-		if (outline.site()) {
+		if (ownSite) {
 			int ratioX = cardX + cardWidth - CALLOUT_PAD - font.width(progressText);
 			graphics.text(font, progressText, ratioX, cardY + 14, theme.colour("banner_text"), false);
 			drawProgressBar(graphics, textX, cardY + 23, textWidth, progressRatio);
 		}
 	}
 
-	private Projection projection() {
-		return new Projection(
+	private MapProjection projection() {
+		return new MapProjection(
 			camera.rotation(),
 			markers.centre().x() + 0.5 + camera.panX(),
 			markers.centre().z() + 0.5 + camera.panZ(),
@@ -342,16 +417,7 @@ public final class MapComponent extends BaseUIComponent {
 		return (width / baseSpan) * camera.zoom();
 	}
 
-	private float maxPanRadius() {
-		if (camera.scale() != MapCameraState.MapScale.LOCAL) {
-			return Math.max(0f, (territory.size() - camera.scale().chunks()) * 8.0f);
-		}
-		int half = baseHalf();
-		float worldExtent = Math.max(half, map.size() * 0.5f);
-		return Math.max(0f, worldExtent - (half / camera.zoom()));
-	}
-
-	private void drawTerrain(OwoUIGraphics graphics, Projection proj) {
+	private void drawTerrain(OwoUIGraphics graphics, MapProjection proj) {
 		GpuTextureView view = terrainTexture.textureView();
 		GpuSampler sampler = terrainTexture.sampler();
 		if (view == null || sampler == null || map.size() <= 0) {
@@ -381,11 +447,13 @@ public final class MapComponent extends BaseUIComponent {
 		if (drawX1 <= drawX0 || drawY1 <= drawY0) {
 			return;
 		}
-		float u0 = (float) ((drawX0 - mapLeft) / spanX);
-		float u1 = (float) ((drawX1 - mapLeft) / spanX);
-		float v0 = (float) ((drawY0 - mapTop) / spanY);
-		float v1 = (float) ((drawY1 - mapTop) / spanY);
-		graphics.blit(view, sampler, drawX0, drawY0, drawX1, drawY1, u0, u1, v0, v1);
+		graphics.blit(view, sampler, drawX0, drawY0, drawX1, drawY1,
+			fraction(drawX0 - mapLeft, spanX), fraction(drawX1 - mapLeft, spanX),
+			fraction(drawY0 - mapTop, spanY), fraction(drawY1 - mapTop, spanY));
+	}
+
+	private static float fraction(double part, double whole) {
+		return (float) Math.clamp(part / whole, 0.0, 1.0);
 	}
 
 	private void drawVignette(OwoUIGraphics graphics) {
@@ -402,7 +470,7 @@ public final class MapComponent extends BaseUIComponent {
 		graphics.drawRectOutline(x + 1, y + 1, width - 2, height - 2, theme.colour("frame"));
 	}
 
-	private void drawRing(OwoUIGraphics graphics, Projection proj) {
+	private void drawRing(OwoUIGraphics graphics, MapProjection proj) {
 		double centreX = proj.screenX(markers.centre().x() + 0.5, markers.centre().z() + 0.5);
 		double centreZ = proj.screenY(markers.centre().x() + 0.5, markers.centre().z() + 0.5);
 		double radiusPx = markers.radius() * proj.pixelScale();
@@ -433,38 +501,42 @@ public final class MapComponent extends BaseUIComponent {
 		}
 	}
 
-	private List<SpriteEntry> collectSprites(Projection proj) {
+	private void addBuildings(List<SpriteEntry> entries, MapProjection proj, List<ViewPart.Outline> outlines,
+			Optional<String> settlement) {
+		for (ViewPart.Outline outline : outlines) {
+			Box foot = proj.box(outline.minX(), outline.minZ(), outline.maxX() + 1, outline.maxZ() + 1);
+			int footW = Math.max(4, foot.right() - foot.left());
+			int footH = Math.max(4, foot.bottom() - foot.top());
+			MapSpriteRegistry.Sprite sprite = MapSpriteRegistry.building(outline.definitionId(), proj.rotation());
+			int drawW = Math.max(MIN_BUILDING_PX, Math.round(Math.max(footW, footH) * 1.15f));
+			int drawH = Math.round(drawW * (sprite.height() / (float) sprite.width()));
+			int spriteLeft = (foot.left() + foot.right() - drawW) / 2;
+			int spriteTop = foot.bottom() - drawH + 1;
+			if (frame().touches(spriteLeft, spriteTop, spriteLeft + drawW, spriteTop + drawH)) {
+				entries.add(new BuildingEntry(foot.bottom(), foot.left(), outline.site() ? 2 : 1, outline, settlement,
+					sprite, spriteLeft, spriteTop, drawW, drawH, foot.left(), foot.top(), foot.right(), foot.bottom()));
+			}
+		}
+	}
+
+	private List<SpriteEntry> collectSprites(MapProjection proj) {
 		List<SpriteEntry> entries = new ArrayList<>();
 		MapSpriteRegistry.Sprite treeSample = MapSpriteRegistry.tree(false);
 		int treeW = Math.clamp(Math.round(proj.pixelScale() * 7.5f), 8, 22);
 		int treeH = Math.round(treeW * (treeSample.height() / (float) treeSample.width()));
 		for (MapTerrainBaker.TreeAnchor tree : terrainTexture.trees()) {
-			if (nearAnyBuilding(tree.worldX(), tree.worldZ())) {
-				continue;
-			}
 			int footX = (int) Math.round(proj.screenX(tree.worldX() + 0.5, tree.worldZ() + 0.85));
 			int footY = (int) Math.round(proj.screenY(tree.worldX() + 0.5, tree.worldZ() + 0.85));
+			if (!frame().touches(footX - treeW / 2, footY - treeH, footX - treeW / 2 + treeW, footY + 1)
+				|| nearAnyBuilding(tree.worldX(), tree.worldZ())) {
+				continue;
+			}
 			entries.add(new TreeEntry(footY, footX, footX - treeW / 2, footY - treeH,
 				treeW, treeH, footX, footY, tree.pine()));
 		}
-		for (ViewPart.Outline outline : markers.buildings()) {
-			double xA = proj.screenX(outline.minX(), outline.minZ());
-			double yA = proj.screenY(outline.minX(), outline.minZ());
-			double xB = proj.screenX(outline.maxX() + 1, outline.maxZ() + 1);
-			double yB = proj.screenY(outline.maxX() + 1, outline.maxZ() + 1);
-			int footLeft = (int) Math.round(Math.min(xA, xB));
-			int footTop = (int) Math.round(Math.min(yA, yB));
-			int footRight = (int) Math.round(Math.max(xA, xB));
-			int footBottom = (int) Math.round(Math.max(yA, yB));
-			int footW = Math.max(4, footRight - footLeft);
-			int footH = Math.max(4, footBottom - footTop);
-			MapSpriteRegistry.Sprite sprite = MapSpriteRegistry.building(outline.definitionId(), proj.rotation());
-			int drawW = Math.max(MIN_BUILDING_PX, Math.round(Math.max(footW, footH) * 1.15f));
-			int drawH = Math.round(drawW * (sprite.height() / (float) sprite.width()));
-			int spriteLeft = (footLeft + footRight - drawW) / 2;
-			int spriteTop = footBottom - drawH + 1;
-			entries.add(new BuildingEntry(footBottom, footLeft, outline.site() ? 2 : 1,
-				outline, sprite, spriteLeft, spriteTop, drawW, drawH, footLeft, footTop, footRight, footBottom));
+		addBuildings(entries, proj, markers.buildings(), Optional.empty());
+		for (ViewPart.SettlementShape settlement : otherSettlements) {
+			addBuildings(entries, proj, settlement.buildings(), Optional.of(settlement.name()));
 		}
 		entries.sort(Comparator.comparingInt(SpriteEntry::sortY)
 			.thenComparingInt(SpriteEntry::layer)
@@ -496,7 +568,7 @@ public final class MapComponent extends BaseUIComponent {
 		return null;
 	}
 
-	private void drawLinks(OwoUIGraphics graphics, Projection proj) {
+	private void drawLinks(OwoUIGraphics graphics, MapProjection proj) {
 		for (ViewPart.LinkRow link : links) {
 			drawLine(graphics, proj, link.fromAt(), link.toAt(), theme.colour(linkToken(link.state())));
 		}
@@ -510,7 +582,7 @@ public final class MapComponent extends BaseUIComponent {
 		};
 	}
 
-	private static void drawLine(OwoUIGraphics graphics, Projection proj, Pos from, Pos to, int colour) {
+	private static void drawLine(OwoUIGraphics graphics, MapProjection proj, Pos from, Pos to, int colour) {
 		double x0 = proj.screenX(from.x() + 0.5, from.z() + 0.5);
 		double y0 = proj.screenY(from.x() + 0.5, from.z() + 0.5);
 		double x1 = proj.screenX(to.x() + 0.5, to.z() + 0.5);
@@ -571,7 +643,7 @@ public final class MapComponent extends BaseUIComponent {
 		}
 	}
 
-	private void drawCitizens(OwoUIGraphics graphics, Projection proj) {
+	private void drawCitizens(OwoUIGraphics graphics, MapProjection proj) {
 		int shadow = ARGB.color(110, theme.colour("header"));
 		List<ViewPart.Marker> sorted = new ArrayList<>(markers.citizens());
 		sorted.sort(Comparator.comparingDouble(m -> proj.screenY(m.x() + 0.5, m.z() + 0.5)));

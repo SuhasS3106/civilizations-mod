@@ -16,11 +16,14 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class MapSpriteRegistry {
 	public record Sprite(Identifier texture, Identifier maskTexture, int width, int height) {
 	}
 
+	private static final Logger LOGGER = LoggerFactory.getLogger(MapSpriteRegistry.class);
 	private static final int DEFAULT_BUILDING_SIZE = 32;
 	private static final int TREE_WIDTH = 24;
 	private static final int TREE_HEIGHT = 28;
@@ -57,6 +60,18 @@ public final class MapSpriteRegistry {
 
 	public static Sprite tree(boolean pine) {
 		return pine ? TREE_PINE : TREE_OAK;
+	}
+
+	static CanopyBaker.Stamp treeStamp(boolean pine) {
+		Optional<Resource> resource = Minecraft.getInstance().getResourceManager().getResource(tree(pine).texture());
+		if (resource.isPresent()) {
+			try (InputStream in = resource.get().open(); NativeImage image = NativeImage.read(in)) {
+				return new CanopyBaker.Stamp(image.getWidth(), image.getHeight(), image.getPixels());
+			} catch (IOException unreadable) {
+				LOGGER.warn("The map cannot read the tree {}", tree(pine).texture(), unreadable);
+			}
+		}
+		return new CanopyBaker.Stamp(1, 1, new int[] {MapTerrainBaker.CLEAR});
 	}
 
 	public static Sprite citizen(Job job) {

@@ -1,5 +1,9 @@
 package io.github.suhass3106.civilizations.client.map;
 
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.ui.view.MapWindow;
+import io.github.suhass3106.civilizations.ui.view.ViewPart.Rect;
+
 public final class MapCameraState {
 	public enum MapScale {
 		LOCAL(0),
@@ -32,6 +36,9 @@ public final class MapCameraState {
 	private float panX;
 	private float panZ;
 	private boolean dragging;
+	private MapWindow window;
+	private Pos centre = new Pos(0, 0, 0);
+	private Rect reach = new Rect(0, 0, 0, 0);
 
 	public int rotation() {
 		return rotation;
@@ -135,7 +142,25 @@ public final class MapCameraState {
 		panZ = 0f;
 	}
 
-	public void panByScreenDelta(double screenDx, double screenDy, float pixelScale, float maxPanRadius) {
+	public void follow(Pos nextCentre, Rect nextReach) {
+		if (!centre.equals(nextCentre)) {
+			panX = 0f;
+			panZ = 0f;
+		}
+		centre = nextCentre;
+		reach = nextReach;
+		clampPan();
+	}
+
+	public boolean enters(MapWindow next) {
+		if (next.equals(window)) {
+			return false;
+		}
+		window = next;
+		return true;
+	}
+
+	public void panByScreenDelta(double screenDx, double screenDy, float pixelScale) {
 		if (pixelScale <= 0f) {
 			return;
 		}
@@ -143,13 +168,12 @@ public final class MapCameraState {
 		double rz = -screenDy / pixelScale;
 		panX += (float) unrotateX(rotation, rx, rz);
 		panZ += (float) unrotateZ(rotation, rx, rz);
-		clampPan(maxPanRadius);
+		clampPan();
 	}
 
-	public void clampPan(float maxPanRadius) {
-		float limit = Math.max(0f, maxPanRadius);
-		panX = Math.clamp(panX, -limit, limit);
-		panZ = Math.clamp(panZ, -limit, limit);
+	private void clampPan() {
+		panX = Math.clamp(panX, reach.minX() - centre.x(), reach.maxX() - centre.x());
+		panZ = Math.clamp(panZ, reach.minZ() - centre.z(), reach.maxZ() - centre.z());
 	}
 
 	public static double rotateX(int rotation, double dx, double dz) {

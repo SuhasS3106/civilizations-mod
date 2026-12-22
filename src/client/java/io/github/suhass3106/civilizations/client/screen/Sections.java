@@ -197,7 +197,6 @@ public final class Sections {
 			case "refinery" -> Items.BLAST_FURNACE;
 			case "wheat_field" -> Items.WHEAT;
 			case "large_field" -> Items.HAY_BLOCK;
-			case "storehouse" -> Items.CHEST;
 			case "warehouse" -> Items.BARREL;
 			case "train_station" -> Items.RAIL;
 			case "town_hall" -> Items.BELL;

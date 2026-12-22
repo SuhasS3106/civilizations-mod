@@ -6,6 +6,8 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
+import io.github.suhass3106.civilizations.ui.view.ForecastTile;
+import io.github.suhass3106.civilizations.ui.view.MapWindow.TileKey;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -409,6 +411,38 @@ public final class RealmPayloads {
 		}
 	}
 
+	public record MapFocus(int chunkX, int chunkZ) implements CustomPacketPayload {
+		public static final Type<MapFocus> TYPE = typeOf("map_focus");
+		public static final StreamCodec<RegistryFriendlyByteBuf, MapFocus> CODEC = StreamCodec.of(
+			(buf, focus) -> {
+				buf.writeInt(focus.chunkX());
+				buf.writeInt(focus.chunkZ());
+			},
+			buf -> new MapFocus(buf.readInt(), buf.readInt()));
+
+		@Override
+		public Type<MapFocus> type() {
+			return TYPE;
+		}
+	}
+
+	public record TerrainTiles(List<ForecastTile> tiles) implements CustomPacketPayload {
+		public static final Type<TerrainTiles> TYPE = typeOf("terrain_tiles");
+		public static final StreamCodec<RegistryFriendlyByteBuf, TerrainTiles> CODEC = StreamCodec.of(
+			(buf, terrain) -> RealmPartCodec.writeList(buf, terrain.tiles(), (b, tile) -> {
+				b.writeInt(tile.key().x());
+				b.writeInt(tile.key().z());
+				b.writeByteArray(tile.cells());
+			}),
+			buf -> new TerrainTiles(RealmPartCodec.readList(buf, b -> new ForecastTile(
+				new TileKey(b.readInt(), b.readInt()), b.readByteArray(ForecastTile.CELLS * ForecastTile.CELLS)))));
+
+		@Override
+		public Type<TerrainTiles> type() {
+			return TYPE;
+		}
+	}
+
 	private RealmPayloads() {
 	}
 
@@ -443,5 +477,7 @@ public final class RealmPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(SetKingdomColour.TYPE, SetKingdomColour.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetBanner.TYPE, SetBanner.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PayFine.TYPE, PayFine.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(MapFocus.TYPE, MapFocus.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(TerrainTiles.TYPE, TerrainTiles.CODEC);
 	}
 }

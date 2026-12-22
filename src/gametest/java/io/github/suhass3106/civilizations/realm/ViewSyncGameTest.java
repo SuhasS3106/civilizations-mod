@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.realm;
 
+import io.github.suhass3106.civilizations.network.RealmPayloads.MapFocus;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmDelta;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ReputationView;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
@@ -28,6 +29,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 public final class ViewSyncGameTest {
 	private static final int VILLAGE_ID = 9100;
+	private static final int RIVAL_ID = 9150;
+	private static final int RIVAL_DISTANCE = 6000;
 
 	private static Village rule(GameTestHelper context, ServerPlayer player) {
 		CivWorldState state = CivServer.get(context.getLevel().getServer()).state();
@@ -80,7 +83,7 @@ public final class ViewSyncGameTest {
 			sync.open(player);
 			context.assertValueEqual(sent.size(), 1, "messages after open");
 			context.assertTrue(sent.get(0).full(), "the first message is a full snapshot");
-			context.assertValueEqual(sent.get(0).parts().size(), 11, "parts in the snapshot");
+			context.assertValueEqual(sent.get(0).parts().size(), 12, "parts in the snapshot");
 			village.treasury.deposit(5);
 			sync.sync(context.getLevel().getServer());
 			context.assertValueEqual(sent.size(), 2, "messages after a treasury change");
@@ -96,6 +99,39 @@ public final class ViewSyncGameTest {
 			restore(context, player);
 		}
 		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void focusBringsTheSettlementsOfOtherKingdoms(GameTestHelper context) {
+		ServerPlayer player = MockPlayers.make(context);
+		Village own = rule(context, player);
+		CivWorldState state = CivServer.get(context.getLevel().getServer()).state();
+		Village rival = new Village(RIVAL_ID, "Rival village", own.centre.offset(RIVAL_DISTANCE, 0, 0), 2L);
+		Kingdom rivals = new Kingdom(RIVAL_ID);
+		rivals.name = "Rivals";
+		rivals.villageIds.add(rival.id);
+		state.villages.add(rival);
+		state.kingdoms.add(rivals);
+		List<RealmDelta> sent = record(context);
+		ViewSync sync = CivServer.get(context.getLevel().getServer()).viewSync();
+		try {
+			sync.open(player);
+			context.assertTrue(!names(sent.getLast()).contains(rival.name), "a village outside the window is not sent");
+			sync.focus(player, new MapFocus(rival.centre.x() >> 4, rival.centre.z() >> 4));
+			sync.sync(context.getLevel().getServer());
+			context.assertTrue(names(sent.getLast()).contains(rival.name), "the focus brings the rival village");
+		} finally {
+			state.villages.remove(rival);
+			state.kingdoms.remove(rivals);
+			restore(context, player);
+		}
+		context.succeed();
+	}
+
+	private static List<String> names(RealmDelta delta) {
+		return delta.parts().stream().filter(ViewPart.SettlementsPart.class::isInstance)
+			.map(ViewPart.SettlementsPart.class::cast).flatMap(part -> part.rows().stream())
+			.map(ViewPart.SettlementShape::name).toList();
 	}
 
 	@GameTest(setupTicks = 0)

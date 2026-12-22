@@ -128,7 +128,9 @@ public final class TerritoryService {
 		submit(civ, "region " + area, () -> { }, () -> {
 			for (int row = firstRow; row < endRow; row++) {
 				for (int column = 0; column < area.size(); column++) {
-					region.fill(column, row, compute(active, area.minChunkX() + column, area.minChunkZ() + row));
+					if (!region.isFilled(column, row)) {
+						region.fill(column, row, compute(active, area.minChunkX() + column, area.minChunkZ() + row));
+					}
 				}
 			}
 			fillRows(civ, active, region, endRow);

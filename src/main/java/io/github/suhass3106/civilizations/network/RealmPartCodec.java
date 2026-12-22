@@ -42,6 +42,7 @@ public final class RealmPartCodec {
 	private static final int TERRITORY = 8;
 	private static final int KINGDOMS = 9;
 	private static final int RESOURCES = 10;
+	private static final int SETTLEMENTS = 11;
 
 	private static final int DEFAULT_MAX_LIST_SIZE = 16384;
 
@@ -201,6 +202,11 @@ public final class RealmPartCodec {
 				writeList(buf, r.outposts(), RealmPartCodec::writeOutpostRow);
 				writeList(buf, r.links(), RealmPartCodec::writeLinkRow);
 			}
+			case ViewPart.SettlementsPart s -> {
+				buf.writeByte(SETTLEMENTS);
+				writeList(buf, s.rows(), RealmPartCodec::writeSettlement);
+				writeRect(buf, s.reach());
+			}
 		}
 	}
 
@@ -242,8 +248,39 @@ public final class RealmPartCodec {
 				b.readVarInt(), b.readVarLong())));
 			case RESOURCES -> new ViewPart.ResourcesPart(readGoods(buf), buf.readVarLong(),
 				readList(buf, RealmPartCodec::readOutpostRow), readList(buf, RealmPartCodec::readLinkRow));
+			case SETTLEMENTS -> new ViewPart.SettlementsPart(readList(buf, RealmPartCodec::readSettlement),
+				readRect(buf));
 			default -> throw new IllegalArgumentException("Unknown realm part tag " + tag);
 		};
+	}
+
+	private static void writeSettlement(FriendlyByteBuf buf, ViewPart.SettlementShape s) {
+		buf.writeUtf(s.name());
+		buf.writeUtf(s.kingdom());
+		buf.writeInt(s.colour());
+		buf.writeBoolean(s.capital());
+		buf.writeInt(s.x());
+		buf.writeInt(s.z());
+		writeList(buf, s.streets(), RealmPartCodec::writeRect);
+		writeList(buf, s.buildings(), RealmPartCodec::writeOutline);
+	}
+
+	private static void writeRect(FriendlyByteBuf buf, ViewPart.Rect r) {
+		buf.writeInt(r.minX());
+		buf.writeInt(r.minZ());
+		buf.writeInt(r.maxX());
+		buf.writeInt(r.maxZ());
+	}
+
+	private static ViewPart.Rect readRect(FriendlyByteBuf buf) {
+		return new ViewPart.Rect(buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt());
+	}
+
+	private static ViewPart.SettlementShape readSettlement(FriendlyByteBuf buf) {
+		return new ViewPart.SettlementShape(buf.readUtf(), buf.readUtf(), buf.readInt(), buf.readBoolean(),
+			buf.readInt(), buf.readInt(),
+			readList(buf, RealmPartCodec::readRect),
+			readList(buf, RealmPartCodec::readOutline));
 	}
 
 	private static void writeGoods(FriendlyByteBuf buf, Map<String, Long> goods) {

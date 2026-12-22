@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.client.realm;
 
 import io.github.suhass3106.civilizations.client.input.CivKeys;
+import io.github.suhass3106.civilizations.client.map.ForecastTiles;
 import io.github.suhass3106.civilizations.client.screen.CoronationScreen;
 import io.github.suhass3106.civilizations.client.screen.PreCrownScreen;
 import io.github.suhass3106.civilizations.client.screen.RoyalScreen;
@@ -10,10 +11,12 @@ import io.github.suhass3106.civilizations.network.RealmPayloads.BuildingToast;
 import io.github.suhass3106.civilizations.network.RealmPayloads.CoronationOffer;
 import io.github.suhass3106.civilizations.network.RealmPayloads.CoronationResult;
 import io.github.suhass3106.civilizations.network.RealmPayloads.HintToast;
+import io.github.suhass3106.civilizations.network.RealmPayloads.MapFocus;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmClose;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmDelta;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmOpen;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ReputationView;
+import io.github.suhass3106.civilizations.network.RealmPayloads.TerrainTiles;
 import io.github.suhass3106.civilizations.ui.view.RealmModel;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
 import java.util.Optional;
@@ -26,6 +29,7 @@ public final class ClientRealm {
 	private static final ClientRealm INSTANCE = new ClientRealm();
 
 	private final RealmModel model = new RealmModel();
+	private final ForecastTiles terrain = new ForecastTiles();
 	private ActionResult lastResult;
 
 	private ClientRealm() {
@@ -38,6 +42,8 @@ public final class ClientRealm {
 	public static void register() {
 		ClientPlayNetworking.registerGlobalReceiver(RealmDelta.TYPE,
 			(payload, context) -> context.client().execute(() -> INSTANCE.onDelta(payload, context.client())));
+		ClientPlayNetworking.registerGlobalReceiver(TerrainTiles.TYPE,
+			(payload, context) -> context.client().execute(() -> INSTANCE.onTerrain(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(ReputationView.TYPE,
 			(payload, context) -> context.client().execute(() -> context.client().gui.setScreen(new PreCrownScreen(payload))));
 		ClientPlayNetworking.registerGlobalReceiver(CoronationOffer.TYPE,
@@ -55,6 +61,7 @@ public final class ClientRealm {
 		ClientTickEvents.END_CLIENT_TICK.register(INSTANCE::tick);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 				INSTANCE.model.close();
+				INSTANCE.terrain.clear();
 				INSTANCE.lastResult = null;
 			});
 	}
@@ -67,8 +74,25 @@ public final class ClientRealm {
 		return Optional.ofNullable(lastResult);
 	}
 
+	public ForecastTiles terrain() {
+		return terrain;
+	}
+
+	public void focusMap(int chunkX, int chunkZ) {
+		if (ClientPlayNetworking.canSend(MapFocus.TYPE)) {
+			ClientPlayNetworking.send(new MapFocus(chunkX, chunkZ));
+		}
+	}
+
+	private void onTerrain(TerrainTiles payload) {
+		if (model.view().isPresent()) {
+			terrain.accept(payload.tiles());
+		}
+	}
+
 	public void closeScreen() {
 		model.close();
+		terrain.clear();
 		lastResult = null;
 		if (ClientPlayNetworking.canSend(RealmClose.TYPE)) {
 			ClientPlayNetworking.send(new RealmClose());

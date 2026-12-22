@@ -21,6 +21,7 @@
 		"banner_text": "#F6E7B8",
 		"banner_title": "#FFD873",
 		"banner_bad": "#FF7A6B",
+		"map_unexplored": "#2B1E14",
 		"map_ring": "#F2E2B8",
 		"map_ring_shadow": "#24170A",
 		"map_highlight": "#FFFFFF",

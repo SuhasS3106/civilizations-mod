@@ -190,4 +190,14 @@ public sealed interface ViewPart {
 
 	record KingdomsPart(List<KingdomRow> rows) implements ViewPart {
 	}
+
+	record Rect(int minX, int minZ, int maxX, int maxZ) {
+	}
+
+	record SettlementShape(String name, String kingdom, int colour, boolean capital, int x, int z, List<Rect> streets,
+			List<Outline> buildings) {
+	}
+
+	record SettlementsPart(List<SettlementShape> rows, Rect reach) implements ViewPart {
+	}
 }

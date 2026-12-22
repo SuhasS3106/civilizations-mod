@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.rail.RailWorkQueue;
 import io.github.suhass3106.civilizations.rail.TrainBodies;
 import io.github.suhass3106.civilizations.realm.MapTiles;
 import io.github.suhass3106.civilizations.realm.ViewSync;
+import io.github.suhass3106.civilizations.realm.WorldForecast;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.NpcResourceLand;
@@ -79,6 +80,8 @@ public final class CivServer {
 	private final TerritoryService territory = new TerritoryService();
 	private final ExecutorService planningPool = newPlanningPool();
 	private final ExecutorService territoryPool = newTerritoryPool();
+	private final ExecutorService forecastPool = newForecastPool();
+	private final WorldForecast forecast = new WorldForecast(forecastPool);
 	private final AtomicBoolean planningStopped = new AtomicBoolean();
 	private volatile Executor planningExecutor = planningPool;
 
@@ -271,10 +274,26 @@ public final class CivServer {
 		});
 	}
 
+	private static ExecutorService newForecastPool() {
+		int threads = Math.clamp(Runtime.getRuntime().availableProcessors() / 4, 1, 3);
+		AtomicInteger counter = new AtomicInteger();
+		return Executors.newFixedThreadPool(threads, task -> {
+			Thread thread = new Thread(task, "civilizations-forecast-" + counter.incrementAndGet());
+			thread.setDaemon(true);
+			thread.setPriority(Thread.MIN_PRIORITY);
+			return thread;
+		});
+	}
+
 	private void stopPlanning() {
 		planningStopped.set(true);
 		planningPool.shutdownNow();
 		territoryPool.shutdownNow();
+		forecastPool.shutdownNow();
+	}
+
+	public WorldForecast forecast() {
+		return forecast;
 	}
 
 	public Executor planningExecutor() {

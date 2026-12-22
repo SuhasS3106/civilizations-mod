@@ -1,10 +1,12 @@
 package io.github.suhass3106.civilizations.realm;
 
 import io.github.suhass3106.civilizations.construction.SeatLocator;
+import io.github.suhass3106.civilizations.network.RealmPayloads.MapFocus;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmClose;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmDelta;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmOpen;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ReputationView;
+import io.github.suhass3106.civilizations.network.RealmPayloads.TerrainTiles;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Simulation;
@@ -14,6 +16,8 @@ import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
+import io.github.suhass3106.civilizations.ui.view.ForecastTile;
+import io.github.suhass3106.civilizations.ui.view.MapWindow;
 import io.github.suhass3106.civilizations.ui.view.RailLines;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.RealmViews;
@@ -22,6 +26,7 @@ import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TerritoryService;
+import io.github.suhass3106.civilizations.worldgen.WorldPlan;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -50,10 +55,14 @@ public final class ViewSync {
 	private static final class Viewer {
 		private final ServerPlayer player;
 		private final TerritoryMap territoryMap = new TerritoryMap();
+		private final SettlementMap settlementMap = new SettlementMap();
+		private final TerrainStream terrain = new TerrainStream();
+		private MapWindow window;
 		private RealmView last;
 
-		private Viewer(ServerPlayer player) {
+		private Viewer(ServerPlayer player, MapWindow window) {
 			this.player = player;
+			this.window = window;
 		}
 	}
 
@@ -66,6 +75,8 @@ public final class ViewSync {
 			CivServer.get(context.server()).viewSync().open(context.player()));
 		ServerPlayNetworking.registerGlobalReceiver(RealmClose.TYPE, (payload, context) ->
 			CivServer.get(context.server()).viewSync().close(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(MapFocus.TYPE, (payload, context) ->
+			CivServer.get(context.server()).viewSync().focus(context.player(), payload));
 		ServerPlayConnectionEvents.JOIN.register((handler, packets, server) ->
 			CivServer.get(server).viewSync().prepare(handler.getPlayer()));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
@@ -113,7 +124,18 @@ public final class ViewSync {
 		MinecraftServer server = player.level().getServer();
 		CivServer civ = CivServer.get(server);
 		villageFor(civ, player).ifPresent(village ->
-			TerritoryMap.prepare(civ, server.overworld(), new PlayerRef(player.getUUID()), village));
+			TerritoryMap.prepare(civ, server.overworld(), new PlayerRef(player.getUUID()), windowAround(village)));
+	}
+
+	private static MapWindow windowAround(Village village) {
+		return MapWindow.around(village.centre.x() >> 4, village.centre.z() >> 4);
+	}
+
+	public void focus(ServerPlayer player, MapFocus focus) {
+		Viewer viewer = viewers.get(player.getUUID());
+		if (viewer != null) {
+			viewer.window = MapWindow.around(focus.chunkX(), focus.chunkZ());
+		}
 	}
 
 	public void open(ServerPlayer player) {
@@ -124,8 +146,8 @@ public final class ViewSync {
 			send(player, reputationView(civ, player));
 			return;
 		}
-		Viewer viewer = new Viewer(player);
-		viewer.last = view(civ, player, village.get(), viewer.territoryMap);
+		Viewer viewer = new Viewer(player, windowAround(village.get()));
+		viewer.last = view(civ, viewer, village.get());
 		viewers.put(player.getUUID(), viewer);
 		sender.send(player, new RealmDelta(true, viewer.last.parts()));
 	}
@@ -174,16 +196,33 @@ public final class ViewSync {
 				send(viewer.player, reputationView(civ, viewer.player));
 				continue;
 			}
-			RealmView next = view(civ, viewer.player, village.get(), viewer.territoryMap);
+			RealmView next = view(civ, viewer, village.get());
 			List<ViewPart> changed = ViewDiff.changed(viewer.last, next);
 			viewer.last = next;
 			if (!changed.isEmpty()) {
 				sender.send(viewer.player, new RealmDelta(false, changed));
 			}
+			WorldPlan.of(server.overworld()).ifPresent(plan -> sendTerrain(civ, viewer, plan));
 		}
 	}
 
-	private static RealmView view(CivServer civ, ServerPlayer player, Village village, TerritoryMap territoryMap) {
+	private void sendTerrain(CivServer civ, Viewer viewer, WorldPlan plan) {
+		List<ForecastTile> tiles = viewer.terrain.next(viewer.window, key -> civ.forecast().tile(plan, key));
+		if (!tiles.isEmpty()) {
+			sender.send(viewer.player, new TerrainTiles(tiles));
+		}
+	}
+
+	private static ViewPart.SettlementsPart settlements(CivServer civ, Viewer viewer, Village village,
+			ViewPart.Rect reach, ServerLevel overworld) {
+		List<WorldForecast.PlannedSettlement> planned = WorldPlan.of(overworld)
+			.map(plan -> civ.forecast().readySettlements(plan, viewer.window)).orElse(List.of());
+		return viewer.settlementMap.update(civ.state(), planned, viewer.window, village, reach,
+			overworld.getServer().getTickCount());
+	}
+
+	private static RealmView view(CivServer civ, Viewer viewer, Village village) {
+		ServerPlayer player = viewer.player;
 		ServerLevel overworld = player.level().getServer().overworld();
 		List<ViewPart.Marker> citizens = new ArrayList<>();
 		village.citizens.stream().filter(c -> !c.dead).forEach(c ->
@@ -192,8 +231,9 @@ public final class ViewSync {
 		ViewPart.MapPart map = civ.mapTiles().capture(overworld, village);
 		long day = civ.state().lastTick / Simulation.DAY_TICKS;
 		PlayerRef ref = new PlayerRef(player.getUUID());
-		TerritoryMap.Snapshot territory = territoryMap.update(civ, overworld, ref, village);
+		TerritoryMap.Snapshot territory = viewer.territoryMap.update(civ, overworld, ref, viewer.window);
 		Set<Integer> knownKingdoms = territory.kingdomIds();
+		ViewPart.Rect reach = MapReach.of(civ.state(), village, knownKingdoms, territory.knownDistricts());
 		Kingdom ownKingdom = Kingdoms.of(civ.state(), village.id).orElse(null);
 		if (ownKingdom != null) {
 			knownKingdoms.remove(ownKingdom.id);
@@ -201,7 +241,7 @@ public final class ViewSync {
 		ViewPart.KingdomsPart kingdomsPart = RealmViews.kingdoms(civ.state(), ref, knownKingdoms, civ.kingdomSettings());
 		return RealmViews.build(civ.state(), village, ERA, civ.config(), civ.definitions().all(),
 			seatIsBell(civ, village), citizens, map, day, RailLines.of(civ.state(), village.id, civ.railSettings()),
-			territory.part(), kingdomsPart);
+			territory.part(), kingdomsPart, settlements(civ, viewer, village, reach, overworld));
 	}
 
 	private static boolean seatIsBell(CivServer civ, Village village) {

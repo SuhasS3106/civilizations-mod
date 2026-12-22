@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.client.screen;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.client.input.CivKeys;
+import io.github.suhass3106.civilizations.client.map.ForecastTextures;
 import io.github.suhass3106.civilizations.client.map.MapCameraState;
 import io.github.suhass3106.civilizations.client.map.MapSpriteRegistry;
 import io.github.suhass3106.civilizations.client.map.MapTerrainTexture;
@@ -71,6 +72,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 	private static Section last = Section.REALM;
 
 	private final MapTerrainTexture mapTerrain = new MapTerrainTexture();
+	private final ForecastTextures mapForecast = new ForecastTextures();
 	private final MapCameraState mapCamera = new MapCameraState();
 	private Section current = last;
 	private FlowLayout body;
@@ -277,7 +279,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	private FlowLayout realm(RealmView view, int width, int height) {
-		RealmSection.Built built = RealmSection.build(view, width, height, mapTerrain, mapCamera);
+		RealmSection.Built built = RealmSection.build(view, width, height, mapTerrain, mapForecast, mapCamera);
 		realmMap = built.map();
 		return built.root();
 	}
@@ -359,6 +361,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 	public void removed() {
 		super.removed();
 		mapTerrain.close();
+		mapForecast.close();
 		MapSpriteRegistry.clearCache();
 		BuildSection.disarm();
 		RailSection.reset();

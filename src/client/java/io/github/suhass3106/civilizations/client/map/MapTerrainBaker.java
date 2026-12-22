@@ -16,6 +16,8 @@ public final class MapTerrainBaker {
 	private record TreeCandidate(int worldX, int worldZ, boolean pine, int score) {
 	}
 
+	static final int CLEAR = 0;
+
 	private static final int GRASS_SUNLIT = 0xFF6B8C42;
 	private static final int GRASS_MID = 0xFF577836;
 	private static final int GRASS_DEEP = 0xFF46632C;
@@ -197,7 +199,7 @@ public final class MapTerrainBaker {
 			int worldX, int worldZ, int subX, int subZ, int rsx, int rsz,
 			MapTerrain.Kind north, MapTerrain.Kind south, MapTerrain.Kind west, MapTerrain.Kind east) {
 		if (kind == MapTerrain.Kind.VOID) {
-			return 0xFF2B1E14;
+			return CLEAR;
 		}
 		int h = hash(subX, subZ);
 		if (isWater(kind)) {
@@ -286,7 +288,7 @@ public final class MapTerrainBaker {
 			}
 			case WOOD -> rsz == 1 && roll < 20 ? 0xFF724A2A : (roll > 48 ? 0xFFA17047 : 0xFF8C5E38);
 			case ROOF -> roll < 10 ? 0xFF823C2E : (roll > 50 ? 0xFFBE6450 : 0xFFA85240);
-			default -> 0xFF2B1E14;
+			default -> CLEAR;
 		};
 	}
 
@@ -378,7 +380,7 @@ public final class MapTerrainBaker {
 			|| kind == MapTerrain.Kind.FOREST_FLOOR;
 	}
 
-	private static float valueNoise(double x, double z) {
+	static float valueNoise(double x, double z) {
 		int ix = (int) Math.floor(x);
 		int iz = (int) Math.floor(z);
 		double fx = x - ix;
@@ -425,7 +427,7 @@ public final class MapTerrainBaker {
 		return 0xFF000000 | (r << 16) | (g << 8) | bl;
 	}
 
-	private static int hash(int x, int z) {
+	static int hash(int x, int z) {
 		int h = x * 374761393 + z * 668265263;
 		h = (h ^ (h >>> 13)) * 1274126177;
 		return h ^ (h >>> 16);

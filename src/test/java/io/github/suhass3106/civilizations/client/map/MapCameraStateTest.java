@@ -2,6 +2,8 @@ package io.github.suhass3106.civilizations.client.map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.ui.view.ViewPart.Rect;
 import org.junit.jupiter.api.Test;
 
 class MapCameraStateTest {
@@ -34,13 +36,41 @@ class MapCameraStateTest {
 		}
 		assertEquals(MapCameraState.MIN_ZOOM, cam.zoom());
 
-		cam.panByScreenDelta(-1000, -1000, 1.0f, 12.0f);
+		cam.follow(new Pos(0, 0, 0), new Rect(-12, -12, 12, 12));
+		cam.panByScreenDelta(-1000, -1000, 1.0f);
 		assertEquals(12.0f, cam.panX());
 		assertEquals(12.0f, cam.panZ());
 		cam.reset();
 		assertEquals(MapCameraState.DEFAULT_ZOOM, cam.zoom());
 		assertEquals(0.0f, cam.panX());
 		assertEquals(0.0f, cam.panZ());
+	}
+
+	@Test
+	void eachScalePansToTheEdgeOfTheReachAndStops() {
+		for (MapCameraState.MapScale scale : MapCameraState.MapScale.values()) {
+			MapCameraState cam = new MapCameraState();
+			cam.follow(new Pos(500, 64, 500), new Rect(-1000, -1000, 4000, 2000));
+			cam.setScale(scale);
+			cam.panByScreenDelta(-100, 50, 0.1f);
+			assertEquals(1000f, cam.panX(), 1f);
+			assertEquals(-500f, cam.panZ(), 1f);
+			cam.panByScreenDelta(-9000, 9000, 0.1f);
+			assertEquals(3500f, cam.panX());
+			assertEquals(-1500f, cam.panZ());
+		}
+	}
+
+	@Test
+	void anotherSettlementStartsInTheMiddle() {
+		Rect reach = new Rect(-2000, -2000, 2000, 2000);
+		MapCameraState cam = new MapCameraState();
+		cam.follow(new Pos(0, 64, 0), reach);
+		cam.panByScreenDelta(-10, 0, 1f);
+		cam.follow(new Pos(0, 64, 0), reach);
+		assertEquals(10f, cam.panX());
+		cam.follow(new Pos(900, 64, 0), reach);
+		assertEquals(0f, cam.panX());
 	}
 
 	@Test

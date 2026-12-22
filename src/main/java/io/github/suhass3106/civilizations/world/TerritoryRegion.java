@@ -39,6 +39,18 @@ public final class TerritoryRegion {
 		return found == null ? Optional.empty() : found;
 	}
 
+	public void fillFrom(TerritoryRegion other) {
+		int shiftX = area.minChunkX() - other.area.minChunkX();
+		int shiftZ = area.minChunkZ() - other.area.minChunkZ();
+		for (int row = Math.max(0, -shiftZ); row < Math.min(area.size(), other.area.size() - shiftZ); row++) {
+			for (int column = Math.max(0, -shiftX); column < Math.min(area.size(), other.area.size() - shiftX); column++) {
+				if (other.isFilled(column + shiftX, row + shiftZ)) {
+					fill(column, row, other.at(column + shiftX, row + shiftZ));
+				}
+			}
+		}
+	}
+
 	void fill(int column, int row, Optional<District> district) {
 		if (chunks.compareAndSet(index(column, row), null, district)) {
 			filled.incrementAndGet();

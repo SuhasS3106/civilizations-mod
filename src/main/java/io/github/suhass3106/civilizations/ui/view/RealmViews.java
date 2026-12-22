@@ -11,7 +11,6 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Mood;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
-import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Staffing;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -56,13 +55,14 @@ public final class RealmViews {
 			boolean seatIsBell, List<ViewPart.Marker> citizenMarkers, ViewPart.MapPart map, long day,
 			ViewPart.LinesPart lines, ViewPart.TerritoryPart territory, ViewPart.KingdomsPart kingdoms) {
 		return build(new CivWorldState(), village, era, config, definitions, seatIsBell, citizenMarkers, map, day,
-			lines, territory, kingdoms);
+			lines, territory, kingdoms, new ViewPart.SettlementsPart(List.of(), new ViewPart.Rect(
+				village.centre.x(), village.centre.z(), village.centre.x(), village.centre.z())));
 	}
 
 	public static RealmView build(CivWorldState state, Village village, String era, SimConfig config,
 			Collection<BuildingDefinition> definitions, boolean seatIsBell, List<ViewPart.Marker> citizenMarkers,
 			ViewPart.MapPart map, long day, ViewPart.LinesPart lines, ViewPart.TerritoryPart territory,
-			ViewPart.KingdomsPart kingdoms) {
+			ViewPart.KingdomsPart kingdoms, ViewPart.SettlementsPart settlements) {
 		Map<String, BuildingDefinition> byId = new HashMap<>();
 		definitions.forEach(d -> byId.put(d.id(), d));
 		return new RealmView(
@@ -76,7 +76,7 @@ public final class RealmViews {
 			map,
 			lines,
 			territory,
-			kingdoms, ResourcesViews.resources(state, village));
+			kingdoms, ResourcesViews.resources(state, village), settlements);
 	}
 
 	public static ViewPart.KingdomsPart kingdoms(CivWorldState state, PlayerRef viewer, Set<Integer> knownIds,
@@ -212,29 +212,9 @@ public final class RealmViews {
 	private static ViewPart.MarkersPart markers(Village village, List<ViewPart.Marker> citizenMarkers) {
 		List<ViewPart.Outline> outlines = new ArrayList<>();
 		village.buildings.stream().sorted(Comparator.comparingInt(Building::id))
-			.forEach(b -> outlines.add(outline(b, false)));
-		village.constructionQueue.forEach(j -> outlines.add(outline(j.target, true)));
+			.forEach(b -> outlines.add(Outlines.of(b, false)));
+		village.constructionQueue.forEach(j -> outlines.add(Outlines.of(j.target, true)));
 		return new ViewPart.MarkersPart(village.centre, village.buildRadius, List.copyOf(outlines),
 			List.copyOf(citizenMarkers));
-	}
-
-	private static ViewPart.Outline outline(Building building, boolean site) {
-		int minX = Integer.MAX_VALUE;
-		int minZ = Integer.MAX_VALUE;
-		int maxX = Integer.MIN_VALUE;
-		int maxZ = Integer.MIN_VALUE;
-		for (Pos p : building.footprint()) {
-			minX = Math.min(minX, p.x());
-			minZ = Math.min(minZ, p.z());
-			maxX = Math.max(maxX, p.x());
-			maxZ = Math.max(maxZ, p.z());
-		}
-		if (building.footprint().isEmpty()) {
-			minX = building.origin().x();
-			maxX = minX;
-			minZ = building.origin().z();
-			maxZ = minZ;
-		}
-		return new ViewPart.Outline(building.id(), building.definitionId(), minX, minZ, maxX, maxZ, site);
 	}
 }

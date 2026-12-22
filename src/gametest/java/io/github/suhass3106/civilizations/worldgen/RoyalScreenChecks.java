@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.worldgen;
 
 import com.mojang.authlib.GameProfile;
+import io.github.suhass3106.civilizations.network.RealmPayloads.MapFocus;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmDelta;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
@@ -9,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.world.SettlementPlan;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.TerritoryRegion;
 import io.github.suhass3106.civilizations.world.TerritoryRegion.Area;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
@@ -38,6 +40,8 @@ final class RoyalScreenChecks {
 	private static final int BORDER_STEP_CHUNKS = 24;
 	private static final int BORDER_POINTS = 12;
 	private static final int BORDER_START_CHUNK = 5000;
+	private static final int MOVE_CHUNKS = 16;
+	private static final int FIRST_HOLDER = 2;
 
 	private RoyalScreenChecks() {
 	}
@@ -45,6 +49,59 @@ final class RoyalScreenChecks {
 	static void register() {
 		WorldgenCheck.register("royalScreenNeverWaitsForTerritory", RoyalScreenChecks::screen);
 		WorldgenCheck.register("bordersNeverWaitForTerritory", RoyalScreenChecks::borders);
+		WorldgenCheck.register("bordersStayWhenTheMapMoves", RoyalScreenChecks::movedMap);
+	}
+
+	private static void movedMap(CheckContext context) {
+		ServerLevel level = context.level();
+		CivServer civ = CivServer.get(level.getServer());
+		List<ViewPart.TerritoryPart> sent = new ArrayList<>();
+		civ.viewSync().sender((player, payload) -> {
+			if (payload instanceof RealmDelta delta) {
+				delta.parts().stream().filter(ViewPart.TerritoryPart.class::isInstance)
+					.map(ViewPart.TerritoryPart.class::cast).forEach(sent::add);
+			}
+		});
+		ServerPlayer ruler = ruler(context, civ, distantCapitals(WorldPlan.of(level).orElseThrow()).getFirst());
+		civ.viewSync().open(ruler);
+		boolean complete = await(() -> {
+			civ.viewSync().sync(level.getServer());
+			ViewPart.TerritoryPart map = sent.getLast();
+			return !map.holders().isEmpty() && regionOf(civ, level, map).complete();
+		});
+		if (!complete) {
+			context.fail("the map is not complete");
+		}
+		civ.viewSync().sync(level.getServer());
+		ViewPart.TerritoryPart before = sent.getLast();
+		int middle = before.size() / 2;
+		civ.viewSync().focus(ruler, new MapFocus(before.minChunkX() + middle,
+			before.minChunkZ() + middle - MOVE_CHUNKS));
+		civ.viewSync().sync(level.getServer());
+		ViewPart.TerritoryPart after = sent.getLast();
+		if (after.minChunkZ() != before.minChunkZ() - MOVE_CHUNKS) {
+			context.fail("the map did not follow the focus");
+		}
+		int held = 0;
+		int lost = 0;
+		for (int row = 0; row < before.size() - MOVE_CHUNKS; row++) {
+			for (int column = 0; column < before.size(); column++) {
+				if (before.holderIndex()[row * before.size() + column] >= FIRST_HOLDER) {
+					held++;
+					lost += after.holderIndex()[(row + MOVE_CHUNKS) * after.size() + column] < FIRST_HOLDER ? 1 : 0;
+				}
+			}
+		}
+		context.note("a move of " + MOVE_CHUNKS + " chunks: " + held + " chunks with a holder, " + lost + " lost");
+		if (held == 0 || lost > 0) {
+			context.fail("the borders of " + lost + " of " + held + " chunks went out when the map moved");
+		}
+		civ.viewSync().close(ruler);
+		civ.viewSync().sender(ServerPlayNetworking::send);
+	}
+
+	private static TerritoryRegion regionOf(CivServer civ, ServerLevel level, ViewPart.TerritoryPart map) {
+		return civ.territory().region(civ, level, new Area(map.minChunkX(), map.minChunkZ(), map.size()));
 	}
 
 	private static void screen(CheckContext context) {
@@ -77,7 +134,8 @@ final class RoyalScreenChecks {
 				civ.viewSync().sync(level.getServer());
 				LockSupport.parkNanos(PAUSE_NS);
 			}
-			return sent.isEmpty();
+			return sent.isEmpty() && rulers.stream()
+				.allMatch(ruler -> regionOf(civ, level, maps.get(ruler.getUUID())).complete());
 		});
 		if (!quiet) {
 			context.fail("the territory of " + VIEWERS + " viewers changes at each sync");
@@ -85,7 +143,7 @@ final class RoyalScreenChecks {
 		for (ServerPlayer ruler : rulers) {
 			ViewPart.TerritoryPart map = maps.get(ruler.getUUID());
 			context.note("map with " + map.holders().size() + " holders and " + map.places().size() + " places");
-			if (!civ.territory().region(civ, level, new Area(map.minChunkX(), map.minChunkZ(), map.size())).complete()) {
+			if (!regionOf(civ, level, map).complete()) {
 				context.fail("the map of " + ruler.getUUID() + " is not complete");
 			}
 			if (map.holders().isEmpty()) {

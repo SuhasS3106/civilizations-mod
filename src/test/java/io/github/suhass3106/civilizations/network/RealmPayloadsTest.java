@@ -27,6 +27,8 @@ import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
+import io.github.suhass3106.civilizations.ui.view.ForecastTile;
+import io.github.suhass3106.civilizations.ui.view.MapWindow.TileKey;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.RealmViews;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
@@ -135,6 +137,33 @@ class RealmPayloadsTest {
 		roundTripPayload(RealmPayloads.SetKingdomColour.CODEC, new RealmPayloads.SetKingdomColour(0xC0392B));
 		roundTripPayload(RealmPayloads.SetBanner.CODEC, new RealmPayloads.SetBanner(banner));
 		roundTripPayload(RealmPayloads.PayFine.CODEC, new RealmPayloads.PayFine(3));
+		roundTripPayload(RealmPayloads.MapFocus.CODEC, new RealmPayloads.MapFocus(-1200, 34));
+	}
+
+	@Test
+	void settlementsRoundTrip() {
+		ViewPart.SettlementsPart settlements = new ViewPart.SettlementsPart(List.of(
+			new ViewPart.SettlementShape("Ashford", "Arden", 0x2E86C1, true, -900, 1200,
+				List.of(new ViewPart.Rect(-910, 1190, -890, 1194)),
+				List.of(new ViewPart.Outline(0, "civilizations:house", -905, 1196, -897, 1203, false)))),
+			new ViewPart.Rect(-5000, -4000, 3000, 2000));
+		FriendlyByteBuf partBuf = new FriendlyByteBuf(Unpooled.buffer());
+		RealmPartCodec.writeAll(partBuf, List.of(settlements));
+		assertEquals(List.of(settlements), RealmPartCodec.readAll(partBuf));
+		assertEquals(0, partBuf.readableBytes());
+	}
+
+	@Test
+	void terrainTilesRoundTrip() {
+		byte[] cells = new byte[ForecastTile.CELLS * ForecastTile.CELLS];
+		cells[77] = 5;
+		RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+		RealmPayloads.TerrainTiles.CODEC.encode(buf,
+			new RealmPayloads.TerrainTiles(List.of(new ForecastTile(new TileKey(-4, 9), cells))));
+		ForecastTile read = RealmPayloads.TerrainTiles.CODEC.decode(buf).tiles().getFirst();
+		assertEquals(new TileKey(-4, 9), read.key());
+		assertArrayEquals(cells, read.cells());
+		assertEquals(0, buf.readableBytes());
 	}
 
 	@Test
