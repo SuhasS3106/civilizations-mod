@@ -40,6 +40,14 @@ public final class SettlementDecorator {
 		}
 	}
 
+	static int topY(SettlementPlan plan, WorldPlan world) {
+		int surfaceY = plan.site().surfaceY();
+		int partTop = PlanBlocks.parts(plan, world.shapes()).stream()
+			.mapToInt(part -> part.origin().y() + part.template().blocks().keySet().stream().mapToInt(Pos::y).max().orElse(0))
+			.max().orElse(surfaceY);
+		return Math.max(partTop, surfaceY + TREE_SCAN_HEIGHT);
+	}
+
 	private static BlockState state(String block) {
 		return BlockStrings.parse(block).orElseThrow(() -> new IllegalStateException("unknown block " + block));
 	}
@@ -115,6 +123,7 @@ public final class SettlementDecorator {
 				continue;
 			}
 			level.setBlock(pos, Blocks.AIR.defaultBlockState(), UPDATE);
+			NeighbourShapes.settleAround(level, pos);
 			for (int dx = -1; dx <= 1; dx++) {
 				for (int dy = -1; dy <= 1; dy++) {
 					for (int dz = -1; dz <= 1; dz++) {

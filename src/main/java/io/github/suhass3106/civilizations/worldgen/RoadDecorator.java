@@ -37,7 +37,11 @@ public final class RoadDecorator {
 		}
 	}
 
-	private static BlockPos position(RoadColumn column) {
+	static int topY(RoadColumn column) {
+		return column.y() + CLEARANCE + 1;
+	}
+
+	static BlockPos position(RoadColumn column) {
 		return new BlockPos(column.x(), column.y(), column.z());
 	}
 

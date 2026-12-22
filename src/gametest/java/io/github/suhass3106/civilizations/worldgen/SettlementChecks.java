@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.StructureTags;
@@ -121,15 +122,24 @@ final class SettlementChecks {
 	private static void matchesItsPlan(ServerLevel level, WorldPlan world, SettlementPlan plan, Problems problems) {
 		for (ChunkPos chunk : chunks(plan)) {
 			PlanBlocks.blocks(plan, world.shapes(), chunk).forEach((pos, block) -> {
-				BlockState wanted = BlockStrings.parse(block).orElseThrow();
-				BlockState found = level.getBlockState(Positions.toBlockPos(pos));
+				BlockPos at = Positions.toBlockPos(pos);
+				BlockState wanted = NeighbourShapes.shaped(BlockStrings.parse(block).orElseThrow(), level, at);
+				BlockState found = level.getBlockState(at);
 				boolean snowed = wanted.is(Blocks.GRASS_BLOCK) && found.is(Blocks.GRASS_BLOCK)
 					|| wanted.is(Blocks.WATER) && found.is(Blocks.ICE);
 				if (found != wanted && !snowed) {
-					problems.accept(found + " and not " + block + " at " + pos);
+					problems.accept(found + " and not " + wanted + " at " + pos + " beside " + beside(level, at));
 				}
 			});
 		}
+	}
+
+	private static String beside(ServerLevel level, BlockPos at) {
+		StringBuilder text = new StringBuilder();
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			text.append(side.getName()).append('=').append(level.getBlockState(at.relative(side)).getBlock()).append(' ');
+		}
+		return text.toString().trim();
 	}
 
 	private static void noNaturalTree(ServerLevel level, WorldPlan world, SettlementPlan plan, Problems problems) {

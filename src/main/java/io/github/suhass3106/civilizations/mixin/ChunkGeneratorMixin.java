@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import io.github.suhass3106.civilizations.worldgen.PlannedLevel;
+import io.github.suhass3106.civilizations.worldgen.NeighbourShapes;
 import io.github.suhass3106.civilizations.worldgen.RoadDecorator;
 import io.github.suhass3106.civilizations.worldgen.SettlementDecorator;
 import io.github.suhass3106.civilizations.worldgen.SettlementLocator;
@@ -54,6 +55,7 @@ public abstract class ChunkGeneratorMixin {
 		WorldPlan.of(level.getLevel()).ifPresent(world -> {
 			SettlementDecorator.decorate(level, chunk, world);
 			RoadDecorator.decorate(level, chunk, world);
+			NeighbourShapes.settle(level, chunk, world);
 		});
 	}
 
