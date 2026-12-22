@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.construction;
 
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
 import io.github.suhass3106.civilizations.citizen.CivEntities;
+import io.github.suhass3106.civilizations.citizen.DoorwayTraffic;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
@@ -44,6 +45,9 @@ public final class BuilderDispatchGameTest {
 	private static final int OFFSET_DOORWAY = 3200;
 	private static final int OFFSET_DOOR = 3400;
 	private static final int OFFSET_SEAL = 3600;
+	private static final int OFFSET_CARPET = 3800;
+	private static final int OFFSET_CARPET_CHOKE = 4000;
+	private static final int OFFSET_CARPET_ALONE = 4200;
 	private static final int HOUSE_MIN = 6;
 	private static final int HOUSE_MAX = 12;
 	private static final int HOUSE_DOOR_X = 9;
@@ -374,20 +378,74 @@ public final class BuilderDispatchGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 400)
 	public void citizensPassEachOtherInADoorway(GameTestHelper context) {
-		crossDoorway(context, OFFSET_DOORWAY, 9151, false);
+		crossDoorway(context, OFFSET_DOORWAY, 9151, false, false);
 	}
 
 	@GameTest(setupTicks = 0, maxTicks = 400)
 	public void citizensPassEachOtherThroughAClosedDoor(GameTestHelper context) {
-		crossDoorway(context, OFFSET_DOOR, 9152, true);
+		crossDoorway(context, OFFSET_DOOR, 9152, true, false);
 	}
 
-	private static void crossDoorway(GameTestHelper context, int offset, int villageId, boolean door) {
+	@GameTest(setupTicks = 0, maxTicks = 400)
+	public void citizensPassEachOtherThroughADoorBesideACarpet(GameTestHelper context) {
+		crossDoorway(context, OFFSET_CARPET, 9154, true, true);
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 300)
+	public void aCitizenOnACarpetFitsUnderADoorFrame(GameTestHelper context) {
+		Fixture fixture = new Fixture(context, OFFSET_CARPET_ALONE);
+		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
+			Village village = fixture.ruled(9156);
+			buildHouseShell(fixture, village, false);
+			layCarpet(fixture);
+			CitizenEntity body = builder(fixture, village, fixture.at(HOUSE_DOOR_X, 0, HOUSE_MAX - 2));
+			BlockPos out = fixture.at(HOUSE_DOOR_X, 0, HOUSE_MAX + 4);
+			context.succeedWhen(() -> {
+				walkTowards(body, out);
+				context.assertTrue(body.getZ() > fixture.base.getZ() + HOUSE_MAX + 1.5,
+					"the citizen went out: " + body.position().subtract(Vec3.atLowerCornerOf(fixture.base)));
+				body.discard();
+				fixture.forget();
+			});
+		});
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 100)
+	public void aCarpetIsNotPartOfTheDoorway(GameTestHelper context) {
+		Fixture fixture = new Fixture(context, OFFSET_CARPET_CHOKE);
+		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
+			Village village = fixture.ruled(9155);
+			buildHouseShell(fixture, village, false);
+			layCarpet(fixture);
+			BlockPos doorway = fixture.at(HOUSE_DOOR_X, 0, HOUSE_MAX);
+			CitizenEntity body = builder(fixture, village, fixture.at(HOUSE_DOOR_X, 0, HOUSE_MAX - 2));
+			body.setOnGround(true);
+			walkTowards(body, doorway.south(4));
+			DoorwayTraffic.Chokepoint choke = DoorwayTraffic.upcoming(body).orElseThrow();
+			context.assertValueEqual(choke.run(), Set.of(doorway), "cells of the doorway");
+			body.discard();
+			fixture.forget();
+			context.succeed();
+		});
+	}
+
+	private static void layCarpet(Fixture fixture) {
+		for (int x = HOUSE_DOOR_X - 1; x <= HOUSE_DOOR_X + 1; x++) {
+			for (int z = HOUSE_MIN + 1; z < HOUSE_MAX; z++) {
+				fixture.level.setBlock(fixture.at(x, 0, z), Blocks.CARPET.red().defaultBlockState(), 2);
+			}
+		}
+	}
+
+	private static void crossDoorway(GameTestHelper context, int offset, int villageId, boolean door, boolean carpet) {
 		Fixture fixture = new Fixture(context, offset);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(villageId);
 			ServerPlayer player = fixture.player();
 			buildHouseShell(fixture, village, false);
+			if (carpet) {
+				layCarpet(fixture);
+			}
 			if (door) {
 				BlockState lower = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.SOUTH);
 				fixture.level.setBlock(fixture.at(HOUSE_DOOR_X, 0, HOUSE_MAX),

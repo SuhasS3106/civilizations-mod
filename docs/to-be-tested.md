@@ -25,6 +25,9 @@ Use a new world. The layout of settlements is different from old worlds.
 - [ ] As a ruler with bad reputation in a different kingdom, click `Pay fine` with sufficient coins in the treasury and none in the inventory. Expected: the treasury pays, and the reputation becomes 0.
 - [ ] Look for a capital and a village of its kingdom. Expected: no road connects them.
 - [ ] Set `settlementRoads` to `true` in the configuration and make a new world with mountains. Expected: a road goes through a mountain in a tunnel and does not climb on a bridge.
+- [ ] At night, light TNT on the floor beside a bed with a sleeper, and then TNT on a block beside a different bed. Expected: the two sleepers die.
+- [ ] Watch the doors of a town hall in the day. Expected: citizens walk across the carpet and through the door, and do not stop at the door frame.
+- [ ] Find a new capital and look at it from above. Expected: trees stand in all the free ground, and not mainly in the corners of the wall.
 - [ ] Stand in a settlement and run `/civ debug village`. Expected: the overlay shows that settlement. Walk out of it. Expected: a message says that you are not in a settlement.
 
 ## Structure gallery debug command (commit `feat(command): add /civ debug structures gallery`)

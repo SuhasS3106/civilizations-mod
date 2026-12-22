@@ -20,6 +20,7 @@ public final class DoorwayTraffic {
 	private static final int LOOKAHEAD_NODES = 4;
 	private static final int MAX_RUN = 8;
 	private static final int HOLD_TICKS = 40;
+	private static final double MAX_FLOOR_COVER = 0.125;
 	private static final double CLEAR_DISTANCE_SQR = 1.5 * 1.5;
 	private static final Map<Level, Map<BlockPos, Hold>> HOLDS = new WeakHashMap<>();
 	private static final Map<CitizenEntity, BlockPos> YIELDS = new WeakHashMap<>();
@@ -152,7 +153,11 @@ public final class DoorwayTraffic {
 	}
 
 	private static boolean blocked(Level level, BlockPos pos) {
-		return !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
-			|| !level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty();
+		return !hasRoomToStand(level, pos);
+	}
+
+	public static boolean hasRoomToStand(Level level, BlockPos feet) {
+		return level.getBlockState(feet).getCollisionShape(level, feet).max(Direction.Axis.Y) <= MAX_FLOOR_COVER
+			&& level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty();
 	}
 }

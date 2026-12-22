@@ -30,12 +30,16 @@ import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.phys.Vec3;
 
 public final class BehaviourGameTest {
 	private static final double GOLEM_REMOVAL_RANGE = 64;
+	private static final double TNT_CENTRE = 0.0625;
+	private static final float TNT_POWER = 4;
 	private static final int FIRST_ID = 9401;
 	private static final long DAY = 24000;
 
@@ -245,6 +249,54 @@ public final class BehaviourGameTest {
 			})
 			.thenExecute(() -> bodyRef.get().hurtServer(level, level.damageSources().playerAttack(playerRef.get()), 100))
 			.thenWaitUntil(() -> context.assertTrue(bodyRef.get().isRemoved(), "waiting for the dead body to go"))
+			.thenSucceed();
+	}
+
+	private static void blast(GameTestHelper context, BlockPos tnt) {
+		Vec3 centre = Vec3.atBottomCenterOf(context.absolutePos(tnt)).add(0, TNT_CENTRE, 0);
+		context.getLevel().explode(null, centre.x(), centre.y(), centre.z(), TNT_POWER, Level.ExplosionInteraction.NONE);
+	}
+
+	private static void placeStone(GameTestHelper context, BlockPos from, BlockPos to) {
+		BlockPos.betweenClosed(context.absolutePos(from), context.absolutePos(to))
+			.forEach(pos -> context.getLevel().setBlock(pos, Blocks.STONE.defaultBlockState(), 3));
+	}
+
+	@GameTest(environment = "civilizations:hurt_sleepers", setupTicks = 0, maxTicks = 100000)
+	public void tntOnTheFloorBesideTheBedKillsASleeper(GameTestHelper context) {
+		AtomicReference<CitizenEntity> bodyRef = new AtomicReference<>();
+		sleeper(context, FIRST_ID + 33, bodyRef)
+			.thenIdle(20)
+			.thenExecute(() -> {
+				blast(context, new BlockPos(11, 1, 12));
+				context.assertTrue(bodyRef.get().isDeadOrDying(), "health after the blast " + bodyRef.get().getHealth());
+			})
+			.thenSucceed();
+	}
+
+	@GameTest(environment = "civilizations:hurt_sleepers", setupTicks = 0, maxTicks = 100000)
+	public void tntOnABlockBesideTheBedKillsASleeper(GameTestHelper context) {
+		AtomicReference<CitizenEntity> bodyRef = new AtomicReference<>();
+		sleeper(context, FIRST_ID + 34, bodyRef)
+			.thenIdle(20)
+			.thenExecute(() -> {
+				placeStone(context, new BlockPos(11, 1, 12), new BlockPos(11, 1, 12));
+				blast(context, new BlockPos(11, 2, 12));
+				context.assertTrue(bodyRef.get().isDeadOrDying(), "health after the blast " + bodyRef.get().getHealth());
+			})
+			.thenSucceed();
+	}
+
+	@GameTest(environment = "civilizations:hurt_sleepers", setupTicks = 0, maxTicks = 100000)
+	public void aWallProtectsASleeperFromTnt(GameTestHelper context) {
+		AtomicReference<CitizenEntity> bodyRef = new AtomicReference<>();
+		sleeper(context, FIRST_ID + 35, bodyRef)
+			.thenIdle(20)
+			.thenExecute(() -> {
+				placeStone(context, new BlockPos(11, 1, 9), new BlockPos(11, 4, 15));
+				blast(context, new BlockPos(9, 1, 12));
+				context.assertTrue(bodyRef.get().getHealth() >= 18, "health after the blast " + bodyRef.get().getHealth());
+			})
 			.thenSucceed();
 	}
 

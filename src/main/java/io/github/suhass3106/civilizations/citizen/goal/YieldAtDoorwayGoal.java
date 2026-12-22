@@ -141,7 +141,6 @@ public final class YieldAtDoorwayGoal extends Goal {
 	private static boolean standable(Level level, BlockPos spot) {
 		BlockPos below = spot.below();
 		return level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)
-			&& level.getBlockState(spot).getCollisionShape(level, spot).isEmpty()
-			&& level.getBlockState(spot.above()).getCollisionShape(level, spot.above()).isEmpty();
+			&& DoorwayTraffic.hasRoomToStand(level, spot);
 	}
 }

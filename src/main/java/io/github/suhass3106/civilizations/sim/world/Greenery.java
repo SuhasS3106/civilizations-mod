@@ -10,10 +10,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.SplittableRandom;
 
 final class Greenery {
@@ -26,6 +28,11 @@ final class Greenery {
 	private static final int PARK_FLOWERS = 12;
 	private static final int GROVE_RADIUS = 6;
 	private static final int GARDEN_TRIES = 8;
+	private static final int SPREAD_SAMPLES = 6;
+	private static final int SPREAD_TRIES = 8;
+	private static final int COPSE_RADIUS = 4;
+	private static final int COPSE_ROOM = 3;
+	private static final int COPSE_TRIES = 5;
 	private static final double INTERIOR_AREA_PER_TREE = 130.0;
 	private static final double INTERIOR_AREA_PER_BUSH = 45.0;
 	private static final double INTERIOR_AREA_PER_FLOWER = 22.0;
@@ -200,48 +207,18 @@ final class Greenery {
 		int targetFlowers = (int) Math.round((freeArea / INTERIOR_AREA_PER_FLOWER) * settings.flowerDensity());
 
 		if (targetTrees > 0) {
-			List<Integer> candidates = new ArrayList<>();
-			int[] scores = new int[treeGrid.length];
+			List<Pos> spots = new ArrayList<>();
+			Set<Pos> roomySpots = new HashSet<>();
 			for (int i = 0; i < treeGrid.length; i++) {
 				if (treeGrid[i]) {
-					scores[i] = dist[i] + random.nextInt(3);
-					candidates.add(i);
+					Pos spot = new Pos(minX + i % width, 1, minZ + i / width);
+					spots.add(spot);
+					if (dist[i] >= settings.treeClearance() + COPSE_ROOM) {
+						roomySpots.add(spot);
+					}
 				}
 			}
-			Collections.shuffle(candidates, new Random(random.nextLong()));
-			candidates.sort((a, b) -> Integer.compare(scores[b], scores[a]));
-
-			int placedTrees = 0;
-			int minPocketDist = settings.treeClearance() + 1;
-			for (int pass = 0; pass < 2 && placedTrees < targetTrees; pass++) {
-				int threshold = pass == 0 ? minPocketDist : 1;
-				for (int idx : candidates) {
-					if (placedTrees >= targetTrees) {
-						break;
-					}
-					if (dist[idx] < threshold) {
-						continue;
-					}
-					int x = minX + idx % width;
-					int z = minZ + idx / width;
-					if (!plant(x, z, PlantKind.TREE)) {
-						continue;
-					}
-					placedTrees++;
-					if (pass == 0 && dist[idx] >= minPocketDist + 2 && placedTrees < targetTrees
-							&& random.nextInt(10) < 6) {
-						int copse = Math.min(random.nextInt(1, 3), targetTrees - placedTrees);
-						Area cluster = new Area(x - 4, z - 4, x + 4, z + 4);
-						for (int c = 0; c < copse * 5 && copse > 0; c++) {
-							if (plantInside(cluster, PlantKind.TREE)) {
-								placedTrees++;
-								copse--;
-							}
-						}
-					}
-					plantUnderstory(x, z, 4);
-				}
-			}
+			spreadTrees(spots, roomySpots, targetTrees);
 		}
 
 		List<Integer> openSpots = new ArrayList<>();
@@ -289,6 +266,62 @@ final class Greenery {
 				}
 			}
 		}
+	}
+
+	private void spreadTrees(List<Pos> spots, Set<Pos> roomySpots, int wanted) {
+		int planted = 0;
+		for (int i = 0; i < wanted * SPREAD_TRIES && planted < wanted && !spots.isEmpty(); i++) {
+			Pos spot = takeLoneliest(spots);
+			if (!plant(spot.x(), spot.z(), PlantKind.TREE)) {
+				continue;
+			}
+			planted++;
+			if (roomySpots.contains(spot) && random.nextInt(10) < 6) {
+				planted += plantCopse(spot, Math.min(random.nextInt(1, 3), wanted - planted));
+			}
+			plantUnderstory(spot.x(), spot.z(), COPSE_RADIUS);
+		}
+	}
+
+	private Pos takeLoneliest(List<Pos> spots) {
+		List<Pos> trees = plants.entrySet().stream().filter(e -> e.getValue() == PlantKind.TREE).map(Map.Entry::getKey)
+			.toList();
+		int best = 0;
+		long bestRoom = -1;
+		for (int i = 0; i < SPREAD_SAMPLES; i++) {
+			int index = random.nextInt(spots.size());
+			long room = roomAround(spots.get(index), trees);
+			if (room > bestRoom) {
+				best = index;
+				bestRoom = room;
+			}
+		}
+		Pos taken = spots.get(best);
+		spots.set(best, spots.getLast());
+		spots.removeLast();
+		return taken;
+	}
+
+	private static long roomAround(Pos spot, List<Pos> trees) {
+		long room = Long.MAX_VALUE;
+		for (Pos tree : trees) {
+			long dx = tree.x() - spot.x();
+			long dz = tree.z() - spot.z();
+			room = Math.min(room, dx * dx + dz * dz);
+		}
+		return room;
+	}
+
+	private int plantCopse(Pos centre, int size) {
+		Area cluster = new Area(centre.x() - COPSE_RADIUS, centre.z() - COPSE_RADIUS, centre.x() + COPSE_RADIUS,
+			centre.z() + COPSE_RADIUS);
+		int planted = 0;
+		for (int i = 0; i < size * COPSE_TRIES && planted < size; i++) {
+			if (plantInside(cluster, PlantKind.TREE)) {
+				planted++;
+			}
+		}
+		return planted;
 	}
 
 	private void plantUnderstory(int cx, int cz, int radius) {

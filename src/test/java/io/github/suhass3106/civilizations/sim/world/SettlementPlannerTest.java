@@ -400,6 +400,46 @@ class SettlementPlannerTest {
 	}
 
 	@Test
+	void treesOfACapitalAreNotCrowdedInTheCorners() {
+		int trees = 0;
+		int cornerTrees = 0;
+		int ground = 0;
+		int cornerGround = 0;
+		for (long seed = 0; seed < SEEDS; seed++) {
+			SettlementPlan plan = SettlementPlanner.plan(site(true, seed), SHAPES);
+			int inside = wallColumns(plan, true).stream().mapToInt(SettlementPlannerTest::reach).min().orElseThrow() - 1;
+			Set<Pos> taken = streetColumns(plan, 0);
+			plan.plots().forEach(plot -> taken.addAll(columns(plot)));
+			for (int x = X - inside; x <= X + inside; x++) {
+				for (int z = Z - inside; z <= Z + inside; z++) {
+					if (!taken.contains(new Pos(x, 0, z))) {
+						ground++;
+						cornerGround += inCorner(x, z, inside) ? 1 : 0;
+					}
+				}
+			}
+			for (Plant plant : plan.plants()) {
+				if (plant.kind() == PlantKind.TREE && reach(plant.pos()) <= inside) {
+					trees++;
+					cornerTrees += inCorner(plant.pos().x(), plant.pos().z(), inside) ? 1 : 0;
+				}
+			}
+		}
+		double treeShare = (double) cornerTrees / trees;
+		double groundShare = (double) cornerGround / ground;
+		assertTrue(treeShare <= 1.4 * groundShare,
+			"the corners have " + treeShare + " of the trees and " + groundShare + " of the free ground");
+	}
+
+	private static int reach(Pos pos) {
+		return Math.max(Math.abs(pos.x() - X), Math.abs(pos.z() - Z));
+	}
+
+	private static boolean inCorner(int x, int z, int inside) {
+		return Math.abs(x - X) > inside / 2 && Math.abs(z - Z) > inside / 2;
+	}
+
+	@Test
 	void capitalHasOneOrTwoParks() {
 		forEachPlan(SHAPES, (plan, name) -> {
 			long paths = plan.streets().stream()

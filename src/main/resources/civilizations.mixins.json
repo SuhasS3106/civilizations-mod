@@ -17,6 +17,7 @@
 		"RaidMixin",
 		"RandomStateMixin",
 		"ResultSlotMixin",
+		"ServerExplosionMixin",
 		"ServerPlayerMixin"
 	],
 	"injectors": {

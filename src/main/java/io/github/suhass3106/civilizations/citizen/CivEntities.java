@@ -22,7 +22,7 @@ public final class CivEntities {
 
 	public static final EntityType<CitizenEntity> CITIZEN = Registry.register(BuiltInRegistries.ENTITY_TYPE,
 		CITIZEN_KEY,
-		EntityType.Builder.of(CitizenEntity::new, MobCategory.MISC).sized(0.6F, 1.95F).clientTrackingRange(10)
+		EntityType.Builder.of(CitizenEntity::new, MobCategory.MISC).sized(0.6F, 1.9F).clientTrackingRange(10)
 			.build(CITIZEN_KEY));
 
 	public static final EntityType<TrainEntity> TRAIN = Registry.register(BuiltInRegistries.ENTITY_TYPE,
