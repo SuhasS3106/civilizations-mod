@@ -10,6 +10,7 @@ import java.util.Set;
 
 public final class RoadNetwork {
 	private static final int MAX_GAP = 2;
+	private static final int MAX_SEED_HEIGHT = 2;
 
 	private RoadNetwork() {
 	}
@@ -19,12 +20,18 @@ public final class RoadNetwork {
 	}
 
 	public static Set<Pos> connected(Pos centre, Set<Pos> pathBlocks, int seedRadius) {
+		return connected(centre, Set.of(), pathBlocks, seedRadius);
+	}
+
+	public static Set<Pos> connected(Pos centre, Set<Pos> centreFootprint, Set<Pos> pathBlocks, int seedRadius) {
+		Set<Pos> seedColumns = new HashSet<>();
+		addColumnsNear(centre, seedRadius, seedColumns);
+		centreFootprint.forEach(column -> addColumnsNear(column, seedRadius, seedColumns));
 		Set<Pos> network = new HashSet<>();
 		Deque<Pos> frontier = new ArrayDeque<>();
 		for (Pos start : pathBlocks) {
-			boolean seed = Math.abs(start.x() - centre.x()) <= seedRadius
-				&& Math.abs(start.z() - centre.z()) <= seedRadius
-				&& Math.abs(start.y() - centre.y()) <= 2;
+			boolean seed = Math.abs(start.y() - centre.y()) <= MAX_SEED_HEIGHT
+				&& seedColumns.contains(new Pos(start.x(), 0, start.z()));
 			if (seed && network.add(start)) {
 				frontier.add(start);
 			}
@@ -46,6 +53,14 @@ public final class RoadNetwork {
 			}
 		}
 		return false;
+	}
+
+	private static void addColumnsNear(Pos middle, int radius, Set<Pos> columns) {
+		for (int dx = -radius; dx <= radius; dx++) {
+			for (int dz = -radius; dz <= radius; dz++) {
+				columns.add(new Pos(middle.x() + dx, 0, middle.z() + dz));
+			}
+		}
 	}
 
 	private static List<Pos> steps(Pos from) {

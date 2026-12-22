@@ -36,8 +36,8 @@ public final class SiteSearch {
 
 	public static Optional<Site> find(Village village, LevelDefinition level, int buffer, List<Template> rotations,
 			Set<Pos> network, int maxTries, Collection<Village> villages, RailNetwork rail) {
-		Set<Pos> roadColumns = new HashSet<>();
-		network.forEach(p -> roadColumns.add(new Pos(p.x(), 0, p.z())));
+		Set<Pos> occupied = occupiedColumns(village, network);
+		List<List<Pos>> outlines = rotations.stream().map(SiteSearch::columnsFromEntrance).toList();
 		List<Pos> roads = network.stream()
 			.sorted(Comparator.comparingDouble((Pos p) -> p.horizontalDistance(village.centre))
 				.thenComparingInt(Pos::x)
@@ -49,6 +49,9 @@ public final class SiteSearch {
 			for (int rotation = 0; rotation < rotations.size(); rotation++) {
 				Template template = rotations.get(rotation);
 				for (Pos side : road.neighbours4()) {
+					if (!isFree(village, side, outlines.get(rotation), occupied)) {
+						continue;
+					}
 					if (tries++ >= maxTries) {
 						return Optional.empty();
 					}
@@ -56,7 +59,7 @@ public final class SiteSearch {
 					Pos origin = entrance.offset(-template.entrance().x(), -template.entrance().y(),
 						-template.entrance().z());
 					PlacedTemplate placed = template.at(origin);
-					if (valid(village, level, buffer, network, roadColumns, placed)
+					if (valid(village, level, buffer, network, placed)
 							&& !PlacementValidator.overlapsOtherVillage(village, villages, placed.footprint(), buffer)
 							&& !RailReservations.blocked(rail, placed.footprint(), village.id, RailEdge.NONE)) {
 						return Optional.of(new Site(origin, rotation, placed));
@@ -67,10 +70,39 @@ public final class SiteSearch {
 		return Optional.empty();
 	}
 
+	private static Set<Pos> occupiedColumns(Village village, Set<Pos> network) {
+		Set<Pos> occupied = new HashSet<>();
+		network.forEach(p -> occupied.add(column(p)));
+		village.buildings.forEach(b -> b.footprint().forEach(p -> occupied.add(column(p))));
+		village.constructionQueue.forEach(j -> j.target.footprint().forEach(p -> occupied.add(column(p))));
+		return occupied;
+	}
+
+	private static List<Pos> columnsFromEntrance(Template template) {
+		Pos entrance = template.entrance();
+		return template.footprint().stream()
+			.map(p -> new Pos(p.x() - entrance.x(), 0, p.z() - entrance.z()))
+			.distinct()
+			.toList();
+	}
+
+	private static boolean isFree(Village village, Pos entrance, List<Pos> outline, Set<Pos> occupied) {
+		for (Pos offset : outline) {
+			Pos column = new Pos(entrance.x() + offset.x(), 0, entrance.z() + offset.z());
+			if (occupied.contains(column) || column.horizontalDistance(village.centre) > village.buildRadius) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static Pos column(Pos pos) {
+		return new Pos(pos.x(), 0, pos.z());
+	}
+
 	private static boolean valid(Village village, LevelDefinition level, int buffer, Set<Pos> network,
-			Set<Pos> roadColumns, PlacedTemplate placed) {
+			PlacedTemplate placed) {
 		return RoadNetwork.touches(placed.entrance(), network)
-			&& placed.footprint().stream().noneMatch(p -> roadColumns.contains(new Pos(p.x(), 0, p.z())))
 			&& PlacementValidator.validate(village, level, placed.footprint(), placed.entrance(), network, buffer,
 				false).isEmpty();
 	}

@@ -131,15 +131,37 @@ class SiteSearchTest {
 	@Test
 	void triesAreCapped() {
 		Village v = village(48);
-		Set<Pos> network = road(12);
-		SiteSearch.Site unlimited = SiteSearch.find(v, LEVEL, BUFFER, rotations(), network, 100000).orElseThrow();
+		Set<Pos> network = road(20);
+		Village other = new Village(2, "Birchwood", new Pos(500, 65, 500), 2L);
+		other.buildings.add(new Building(other.newId(), Building.HOUSE, 1, new Pos(0, 64, -4), 0,
+			block(0, 12, -4, 4), 2, 0));
+		List<Village> all = List.of(v, other);
+		SiteSearch.Site unlimited = SiteSearch.find(v, LEVEL, BUFFER, rotations(), network, 100000, all).orElseThrow();
 		int needed = 1;
-		while (SiteSearch.find(v, LEVEL, BUFFER, rotations(), network, needed).isEmpty()) {
+		while (SiteSearch.find(v, LEVEL, BUFFER, rotations(), network, needed, all).isEmpty()) {
 			needed++;
 		}
 		assertTrue(needed > 20);
-		assertEquals(Optional.empty(), SiteSearch.find(v, LEVEL, BUFFER, rotations(), network, needed - 1));
-		assertEquals(unlimited, SiteSearch.find(v, LEVEL, BUFFER, rotations(), network, needed).orElseThrow());
+		assertEquals(Optional.empty(), SiteSearch.find(v, LEVEL, BUFFER, rotations(), network, needed - 1, all));
+		assertEquals(unlimited, SiteSearch.find(v, LEVEL, BUFFER, rotations(), network, needed, all).orElseThrow());
+	}
+
+	@Test
+	void occupiedPlacesDoNotUseTries() {
+		Village v = village(96);
+		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(0, 64, -4), 0, block(0, 60, -4, 4), 2, 0));
+		SiteSearch.Site site = SiteSearch.find(v, LEVEL, BUFFER, rotations(), road(80), 1).orElseThrow();
+		assertTrue(site.placed().entrance().x() > 60);
+	}
+
+	private static Set<Pos> block(int minX, int maxX, int minZ, int maxZ) {
+		Set<Pos> block = new HashSet<>();
+		for (int x = minX; x <= maxX; x++) {
+			for (int z = minZ; z <= maxZ; z++) {
+				block.add(new Pos(x, 64, z));
+			}
+		}
+		return block;
 	}
 
 	@Test

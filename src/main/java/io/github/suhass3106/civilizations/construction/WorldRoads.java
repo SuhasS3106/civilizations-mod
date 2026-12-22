@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.construction;
 
+import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.placement.RoadNetwork;
@@ -34,13 +35,23 @@ public final class WorldRoads {
 		if (cached != null && now - cached.gameTime() < LIFETIME_TICKS && cached.reserved().equals(reserved)) {
 			return cached.network();
 		}
-		Set<Pos> network = RoadNetwork.connected(village.centre, scan(level, village, reserved), SEED_RADIUS);
+		Set<Pos> network = RoadNetwork.connected(village.centre, centreFootprint(village),
+			scan(level, village, reserved), SEED_RADIUS);
 		cache.put(village.id, new Cached(now, reserved, network));
 		return network;
 	}
 
 	public void clear() {
 		cache.clear();
+	}
+
+	private static Set<Pos> centreFootprint(Village village) {
+		return village.buildings.stream()
+			.map(Building::footprint)
+			.filter(footprint -> footprint.stream()
+				.anyMatch(p -> p.x() == village.centre.x() && p.z() == village.centre.z()))
+			.findFirst()
+			.orElse(Set.of());
 	}
 
 	private static Set<Pos> reservedColumns(ServerLevel level) {

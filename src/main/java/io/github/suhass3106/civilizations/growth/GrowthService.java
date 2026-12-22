@@ -41,18 +41,19 @@ public final class GrowthService {
 	}
 
 	public static void tick(MinecraftServer server) {
-		if (server.getTickCount() % INTERVAL_TICKS != 0) {
-			return;
-		}
 		CivServer civ = CivServer.get(server);
 		ServerLevel level = server.overworld();
 		List<Village> villages = civ.state().villages.stream()
-			.filter(v -> v.need != null && v.growthJobId == null)
+			.filter(v -> isTurnOf(v, server.getTickCount()) && v.need != null && v.growthJobId == null)
 			.sorted(Comparator.comparingInt(v -> v.id))
 			.toList();
 		for (Village village : villages) {
 			runNow(level, village);
 		}
+	}
+
+	static boolean isTurnOf(Village village, int tick) {
+		return Math.floorMod(tick + village.id, INTERVAL_TICKS) == 0;
 	}
 
 	public static String runNow(ServerLevel level, Village village) {

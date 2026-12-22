@@ -73,6 +73,24 @@ class RoadNetworkTest {
 	}
 
 	@Test
+	void roadsAroundALargeCentreBuildingSeed() {
+		Set<Pos> square = new HashSet<>();
+		for (int x = -8; x <= 8; x++) {
+			for (int z = -8; z <= 8; z++) {
+				square.add(new Pos(x, 65, z));
+			}
+		}
+		Set<Pos> street = new HashSet<>();
+		for (int x = 10; x <= 30; x++) {
+			street.add(new Pos(x, 64, 0));
+		}
+		Set<Pos> paths = new HashSet<>(street);
+		paths.add(new Pos(20, 64, 20));
+		assertEquals(street, RoadNetwork.connected(CENTRE, square, paths, 3));
+		assertTrue(RoadNetwork.connected(CENTRE, paths, 3).isEmpty());
+	}
+
+	@Test
 	void noPathNearCentreMeansEmptyNetwork() {
 		assertTrue(RoadNetwork.connected(CENTRE, Set.of(new Pos(10, 64, 10))).isEmpty());
 	}

@@ -4,15 +4,22 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.construction.BlockStrings;
 import io.github.suhass3106.civilizations.construction.WorldRoads;
 import io.github.suhass3106.civilizations.rail.NoiseTerrainProbe;
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
+import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Template;
+import io.github.suhass3106.civilizations.sim.growth.SiteSearch;
+import io.github.suhass3106.civilizations.sim.kingdom.Founding;
 import io.github.suhass3106.civilizations.sim.placement.RoadNetwork;
 import io.github.suhass3106.civilizations.sim.world.GroundPad;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlan;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlan.Plot;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlan.Street;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
+import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -38,6 +45,7 @@ final class SettlementChecks {
 	private static final int WARM_UP_RADIUS = 47;
 	private static final int TIMED_RADIUS = 87;
 	private static final double MAX_INCREASE = 0.25;
+	private static final long RICH = 100_000;
 
 	private static final Map<Boolean, SettlementPlan> GENERATED = new HashMap<>();
 
@@ -54,6 +62,7 @@ final class SettlementChecks {
 		onSettlements("settlementMatchesItsPlan", SettlementChecks::matchesItsPlan);
 		onSettlements("noNaturalTreeInAPlot", SettlementChecks::noNaturalTree);
 		onSettlements("streetsFormOneNetwork", SettlementChecks::oneNetwork);
+		onSettlements("houseFitsBesideAStreet", SettlementChecks::houseFits);
 		onSettlements("noFluidOnStreets", SettlementChecks::dryStreets);
 		WorldgenCheck.register("generationTime", SettlementChecks::generationTime);
 	}
@@ -140,9 +149,7 @@ final class SettlementChecks {
 	}
 
 	private static void oneNetwork(ServerLevel level, WorldPlan world, SettlementPlan plan, Problems problems) {
-		Village village = new Village(1, "check", plan.bell(), 0);
-		village.buildRadius = plan.site().pad().halfX();
-		Set<Pos> network = new WorldRoads(Set.copyOf(CivilizationsMod.CONFIG.pathBlocks())).network(level, village);
+		Set<Pos> network = network(level, settled(level, world, plan));
 		for (Plot plot : plan.plots()) {
 			Template template = world.shapes().get(plot.templateId(), plot.rotation());
 			Pos entrance = template.entrance().offset(plot.origin().x(), plot.origin().y(), plot.origin().z());
@@ -150,6 +157,34 @@ final class SettlementChecks {
 				problems.accept("no street at " + entrance + " of " + plot);
 			}
 		}
+	}
+
+	private static void houseFits(ServerLevel level, WorldPlan world, SettlementPlan plan, Problems problems) {
+		CivServer civ = CivServer.get(level.getServer());
+		Village village = settled(level, world, plan);
+		village.treasury.deposit(RICH);
+		BuildingDefinition house = civ.definitions().get(Building.HOUSE).orElseThrow();
+		LevelDefinition first = house.levels().getFirst();
+		List<Template> rotations = new ArrayList<>();
+		for (int rotation = 0; rotation < 4; rotation++) {
+			rotations.add(civ.templates().get(first.template(), rotation).orElseThrow());
+		}
+		if (SiteSearch.find(village, first, house.buffer(), rotations, network(level, village),
+				civ.config().growthSiteTries()).isEmpty()) {
+			problems.accept("no place for a house");
+		}
+	}
+
+	private static Set<Pos> network(ServerLevel level, Village village) {
+		return new WorldRoads(Set.copyOf(CivilizationsMod.CONFIG.pathBlocks())).network(level, village);
+	}
+
+	private static Village settled(ServerLevel level, WorldPlan world, SettlementPlan plan) {
+		CivServer civ = CivServer.get(level.getServer());
+		CivWorldState state = new CivWorldState();
+		Founding.found(state, List.of(plan), world.shapes(), plot -> civ.definitions().get(plot.definitionId())
+			.flatMap(definition -> definition.level(plot.level())).orElseThrow(), civ.config());
+		return state.villages.getFirst();
 	}
 
 	private static void dryStreets(ServerLevel level, WorldPlan world, SettlementPlan plan, Problems problems) {
