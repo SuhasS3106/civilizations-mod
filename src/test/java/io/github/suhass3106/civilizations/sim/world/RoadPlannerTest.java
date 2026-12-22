@@ -21,6 +21,7 @@ class RoadPlannerTest {
 	private static final int EXIT_HALF = 48;
 	private static final int BAND_FROM = 430;
 	private static final int BAND_TO = 470;
+	private static final int PORTAL = 4;
 	private static final TestShapes SHAPES = new TestShapes();
 
 	private record Cell(List<SettlementPlan> settlements, List<RoadPlan> roads) {
@@ -84,11 +85,42 @@ class RoadPlannerTest {
 				if (!wet.isEmpty()) {
 					crossings++;
 					Set<Part> parts = new HashSet<>(road.columns().stream().map(RoadColumn::part).toList());
-					assertEquals(Set.of(Part.values()), parts);
+					assertEquals(Set.of(Part.PATH, Part.DECK, Part.RAIL, Part.PILLAR), parts);
 				}
 			}
 		}
 		assertTrue(crossings >= SEEDS, "crossings " + crossings);
+	}
+
+	@Test
+	void mountainGetsATunnelAndNoBridge() {
+		int crossings = 0;
+		for (long seed = 0; seed < SEEDS; seed++) {
+			Cell cell = cell(seed, band(Land.ROCKY, 150));
+			assertEquals(cell.settlements().size(), reached(cell).size(), "seed " + seed);
+			for (RoadPlan road : cell.roads()) {
+				assertTrue(road.columns().stream().noneMatch(RoadColumn::bridge), "seed " + seed);
+				List<RoadColumn> inside = road.line().stream()
+					.filter(column -> inBand(column.x() - PORTAL) && inBand(column.x() + PORTAL)).toList();
+				assertEquals(List.of(), inside.stream().filter(column -> !column.tunnel() || column.y() > 72).toList(),
+					"seed " + seed);
+				if (!inside.isEmpty()) {
+					crossings++;
+					Set<Part> parts = new HashSet<>(road.columns().stream().map(RoadColumn::part).toList());
+					assertEquals(Set.of(Part.PATH, Part.TUNNEL, Part.TUNNEL_LAMP, Part.TUNNEL_WALL), parts);
+				}
+			}
+		}
+		assertTrue(crossings >= SEEDS, "crossings " + crossings);
+	}
+
+	@Test
+	void hillsGetNoBridge() {
+		for (long seed = 0; seed < SEEDS; seed++) {
+			for (RoadPlan road : cell(seed, hills()).roads()) {
+				assertTrue(road.columns().stream().noneMatch(RoadColumn::bridge), "seed " + seed);
+			}
+		}
 	}
 
 	@Test

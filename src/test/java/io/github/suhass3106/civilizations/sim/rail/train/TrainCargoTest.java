@@ -91,14 +91,14 @@ class TrainCargoTest {
 	}
 
 	@Test
-	void unstaffedStorehouseKeepsStoredGoodsAndBlocksIncomingCargo() {
+	void unstaffedWarehouseKeepsStoredGoodsAndBlocksIncomingCargo() {
 		Village destination = village(2, 0, 0);
-		io.github.suhass3106.civilizations.sim.Building storehouse =
+		io.github.suhass3106.civilizations.sim.Building warehouse =
 			new io.github.suhass3106.civilizations.sim.Building(
-				destination.newId(), io.github.suhass3106.civilizations.sim.Building.STOREHOUSE, 1,
+				destination.newId(), io.github.suhass3106.civilizations.sim.Building.WAREHOUSE, 1,
 				new Pos(0, 64, 0), 0, java.util.Set.of(), 0, 0);
-		destination.buildings.add(storehouse);
-		destination.buildingEffects.put(storehouse.id(),
+		destination.buildings.add(warehouse);
+		destination.buildingEffects.put(warehouse.id(),
 			new io.github.suhass3106.civilizations.sim.construction.Effects(0, 0, 0, 0, false, 512, 1));
 		io.github.suhass3106.civilizations.sim.Simulation.applyEffects(destination, CONFIG);
 		destination.stockpile.add(LOG, 100);

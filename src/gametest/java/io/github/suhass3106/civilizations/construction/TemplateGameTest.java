@@ -14,7 +14,6 @@ public final class TemplateGameTest {
 		"civilizations:town_hall/level_2",
 		"civilizations:house/level_1",
 		"civilizations:wheat_field/level_1",
-		"civilizations:storehouse/level_1",
 		"civilizations:warehouse/level_1",
 		"civilizations:train_station/level_1");
 	private static final List<String> STAIR_ENTRANCE_BUILDINGS = List.of("town_hall", "warehouse", "train_station");
@@ -112,7 +111,7 @@ public final class TemplateGameTest {
 	public void sliceTemplatesHaveTheirContents(GameTestHelper context) {
 		Template house = load(context, "civilizations:house/level_1", 0);
 		context.assertValueEqual(house.blocks().values().stream().filter(b -> b.contains("part=head")).count(), 3L, "beds");
-		context.assertTrue(count(load(context, "civilizations:storehouse/level_1", 0), "minecraft:chest") >= 2, "chests");
+		context.assertTrue(count(load(context, "civilizations:warehouse/level_1", 0), "minecraft:chest") >= 2, "chests");
 		Template field = load(context, "civilizations:wheat_field/level_1", 0);
 		context.assertTrue(count(field, "minecraft:farmland") > 0 && count(field, "minecraft:wheat") > 0
 			&& count(field, "minecraft:water") == 1, "field contents");

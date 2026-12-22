@@ -63,6 +63,8 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 	private record CellRoads(List<RoadPlan> plans, Map<ChunkPos, List<RoadColumn>> columns) {
 	}
 
+	private static final CellRoads NO_ROADS = new CellRoads(List.of(), Map.of());
+
 	private final long seed;
 	private final WorldSampler sampler;
 	private final TemplateShapes shapes;
@@ -70,6 +72,7 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 	private final ResourceLands lands;
 	private final FirstOwners firstOwners;
 	private final GreenerySettings greenery;
+	private final boolean settlementRoads;
 	private final Cache<Near, List<SettlementSite>> near = CacheBuilder.newBuilder().maximumSize(MAX_CHUNKS).build();
 	private final Cache<SiteKey, SettlementPlan> baseSettlements =
 		CacheBuilder.newBuilder().maximumSize(MAX_SETTLEMENTS).build();
@@ -78,17 +81,8 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 	private final Cache<Cell, CellRoads> roads = CacheBuilder.newBuilder().maximumSize(MAX_ROAD_CELLS).build();
 	private final Cache<SiteKey, TakenGround> taken = CacheBuilder.newBuilder().maximumSize(MAX_SETTLEMENTS).build();
 
-	public WorldPlan(long seed, WorldSampler sampler, TemplateShapes shapes) {
-		this(seed, sampler, shapes, true, KingdomSettings.defaults());
-	}
-
 	public WorldPlan(long seed, WorldSampler sampler, TemplateShapes shapes, boolean npcOwnsResourceLand,
-			KingdomSettings settings) {
-		this(seed, sampler, shapes, npcOwnsResourceLand, settings, GreenerySettings.DEFAULT);
-	}
-
-	public WorldPlan(long seed, WorldSampler sampler, TemplateShapes shapes, boolean npcOwnsResourceLand,
-			KingdomSettings settings, GreenerySettings greenery) {
+			KingdomSettings settings, GreenerySettings greenery, boolean settlementRoads) {
 		this.seed = seed;
 		this.sampler = sampler;
 		this.shapes = shapes;
@@ -96,6 +90,7 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 		this.lands = new ResourceLands(seed, sampler, sites);
 		this.firstOwners = new FirstOwners(seed, sites, lands, npcOwnsResourceLand, settings);
 		this.greenery = greenery;
+		this.settlementRoads = settlementRoads;
 	}
 
 	public Optional<BlockPos> startNear(BlockPos natural) {
@@ -118,7 +113,8 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 		KingdomSettings settings = ConfigMapping.kingdomSettings(CivilizationsMod.CONFIG);
 		boolean npcOwns = settings.npcOwnsResourceLand() == NpcResourceLand.ON
 			|| (settings.npcOwnsResourceLand() == NpcResourceLand.AUTO && !level.getServer().isDedicatedServer());
-		return new WorldPlan(level.getSeed(), sampler, shapes, npcOwns, settings, greenery);
+		return new WorldPlan(level.getSeed(), sampler, shapes, npcOwns, settings, greenery,
+			CivilizationsMod.CONFIG.settlementRoads());
 	}
 
 	private static SettlementSite sample(boolean capital) {
@@ -248,7 +244,14 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 		return Math.floorDiv(max - RoadPlanner.FREE_BORDER, SettlementSites.CELL);
 	}
 
+	public boolean settlementRoads() {
+		return settlementRoads;
+	}
+
 	private CellRoads cellRoads(int cellX, int cellZ) {
+		if (!settlementRoads) {
+			return NO_ROADS;
+		}
 		return cached(roads, new Cell(cellX, cellZ), () -> {
 			List<RoadPlan> plans = RoadPlanner.plan(
 				sites.inCell(cellX, cellZ).stream().map(site -> baseSettlement(site.key())).toList(), sampler);

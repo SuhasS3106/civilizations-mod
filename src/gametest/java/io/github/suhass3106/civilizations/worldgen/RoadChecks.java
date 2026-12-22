@@ -48,16 +48,21 @@ final class RoadChecks {
 		Comparator<RoadPlan> length = Comparator.comparingInt(road -> road.line().size());
 		Stream.concat(
 			Stream.of(false, true).flatMap(bridge -> roads.stream().filter(road -> hasBridge(road) == bridge).min(length).stream()),
-			roads.stream().max(Comparator.comparingInt(RoadChecks::climb)).stream())
+			Stream.of(Comparator.comparingInt(RoadChecks::climb), Comparator.comparingLong(RoadChecks::tunnelLength))
+				.flatMap(most -> roads.stream().max(most).stream()))
 			.distinct().forEach(road -> check(context, road));
-		if (roads.isEmpty()) {
-			context.fail("there is no road");
+		if (roads.isEmpty() == world.settlementRoads()) {
+			context.fail(roads.size() + " roads, but settlementRoads is " + world.settlementRoads());
 		}
 	}
 
 	private static int climb(RoadPlan road) {
 		IntSummaryStatistics heights = road.line().stream().mapToInt(RoadColumn::y).summaryStatistics();
 		return heights.getMax() - heights.getMin();
+	}
+
+	private static long tunnelLength(RoadPlan road) {
+		return road.line().stream().filter(RoadColumn::tunnel).count();
 	}
 
 	private static boolean hasBridge(RoadPlan road) {
@@ -70,6 +75,9 @@ final class RoadChecks {
 			.map(column -> ChunkPos.containing(new BlockPos(column.x(), 0, column.z()))).distinct().toList());
 		Problems problems = new Problems();
 		for (RoadColumn column : road.columns()) {
+			if (column.part() == Part.TUNNEL_WALL) {
+				continue;
+			}
 			BlockPos pos = new BlockPos(column.x(), column.y(), column.z());
 			BlockState surface = level.getBlockState(pos);
 			boolean correct = column.bridge() ? surface.is(Blocks.OAK_PLANKS)
@@ -95,7 +103,8 @@ final class RoadChecks {
 			}
 		}
 		problems.report(context, road.from().text() + " to " + road.to().text() + ", " + road.line().size() + " blocks, "
-			+ climb(road) + " blocks of climb, " + road.columns().stream().filter(RoadColumn::bridge).count() + " bridge columns, near "
+			+ climb(road) + " blocks of climb, " + road.columns().stream().filter(RoadColumn::bridge).count() + " bridge columns, "
+			+ tunnelLength(road) + " blocks of tunnel, near "
 			+ road.line().get(road.line().size() / 2));
 	}
 }

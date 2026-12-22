@@ -6,11 +6,14 @@ import io.github.suhass3106.civilizations.sim.world.RoadPlan.RoadColumn;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CrossCollisionBlock;
+import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 
@@ -26,8 +29,18 @@ public final class RoadDecorator {
 			.filter(column -> column.part() == Part.RAIL).map(RoadDecorator::position).collect(Collectors.toSet());
 		for (RoadColumn column : world.roadColumns(chunk.getPos(), 0)) {
 			BlockPos pos = position(column);
+			if (column.part() == Part.TUNNEL_WALL) {
+				sealWall(level, pos);
+				continue;
+			}
 			level.setBlock(pos, surface(world, column), UPDATE);
 			clear(level, chunk.getPos(), pos);
+			if (column.tunnel()) {
+				seal(level, pos.above(CLEARANCE + 1));
+			}
+			if (column.part() == Part.TUNNEL_LAMP) {
+				hangLamp(level, pos.above(CLEARANCE));
+			}
 			if (column.part() == Part.RAIL) {
 				level.setBlock(pos.above(), fence(pos, rails), UPDATE);
 			}
@@ -70,6 +83,26 @@ public final class RoadDecorator {
 				level.setBlock(pos, Blocks.AIR.defaultBlockState(), UPDATE);
 			}
 		}
+	}
+
+	private static void sealWall(WorldGenLevel level, BlockPos floor) {
+		for (int dy = -1; dy <= CLEARANCE + 2; dy++) {
+			seal(level, floor.above(dy));
+		}
+	}
+
+	private static void seal(WorldGenLevel level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		if (!state.getFluidState().isEmpty() || state.getBlock() instanceof FallingBlock) {
+			level.setBlock(pos, Blocks.STONE.defaultBlockState(), UPDATE);
+		}
+	}
+
+	private static void hangLamp(WorldGenLevel level, BlockPos pos) {
+		if (!level.getBlockState(pos.above()).isFaceSturdy(level, pos.above(), Direction.DOWN)) {
+			level.setBlock(pos.above(), Blocks.STONE.defaultBlockState(), UPDATE);
+		}
+		level.setBlock(pos, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true), UPDATE);
 	}
 
 	private static void pillar(WorldGenLevel level, BlockPos top) {

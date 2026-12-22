@@ -248,8 +248,7 @@ class SettlementPlannerTest {
 			int beds = plots(plan, Building.HOUSE).size() * 3;
 			assertEquals(List.of(capital ? 3 : beds >= 40 ? 2 : 1),
 				plots(plan, Building.TOWN_HALL).stream().map(Plot::level).toList(), name);
-			assertEquals(1, plots(plan, Building.STOREHOUSE).size(), name);
-			assertEquals(capital ? 1 : 0, plots(plan, Building.WAREHOUSE).size(), name);
+			assertEquals(1, plots(plan, Building.WAREHOUSE).size(), name);
 			assertEquals(0, plots(plan, Building.TRAIN_STATION).size(), name);
 		});
 	}
@@ -432,8 +431,7 @@ class SettlementPlannerTest {
 	@Test
 	void oversizedTemplateIsReported() {
 		for (String id : List.of("civilizations:house/level_1", "civilizations:large_field/level_1",
-				"civilizations:town_hall/level_3", "civilizations:storehouse/level_1",
-				"civilizations:warehouse/level_1")) {
+				"civilizations:town_hall/level_3", "civilizations:warehouse/level_1")) {
 			TestShapes shapes = new TestShapes().box(id, 120, 120);
 			IllegalStateException e = assertThrows(IllegalStateException.class,
 				() -> SettlementPlanner.plan(site(true, 1), shapes));

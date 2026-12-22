@@ -21,7 +21,6 @@ public final class BuildingDefinitionsGameTest {
 		"civilizations:town_hall",
 		"civilizations:house",
 		"civilizations:wheat_field",
-		"civilizations:storehouse",
 		"civilizations:warehouse",
 		"civilizations:train_station",
 		"civilizations:town_square"

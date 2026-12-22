@@ -42,7 +42,7 @@ public final class GroundShape {
 
 	public GroundShape(List<GroundPad> pads, List<RoadColumn> roads, IntBinaryOperator naturalY) {
 		this.pads = List.copyOf(pads);
-		this.paths = roads.stream().filter(column -> !column.bridge()).toList();
+		this.paths = roads.stream().filter(RoadColumn::shapesGround).toList();
 		this.naturalY = naturalY;
 	}
 

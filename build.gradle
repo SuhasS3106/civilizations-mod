@@ -124,6 +124,9 @@ tasks.named('runWorldgenCheck') {
 			from standIns
 			into new File(world, 'datapacks/natural/data/civilizations/structure')
 		}
+		def config = new File(runDirectory, 'config/civilizations.json5')
+		config.parentFile.mkdirs()
+		config.text = "{ \"settlementRoads\": ${project.findProperty('settlementRoads') == 'true'} }\n"
 		new File(runDirectory, 'eula.txt').text = 'eula=true\n'
 		new File(runDirectory, 'server.properties').text = """\
 			level-type=minecraft:normal

@@ -25,11 +25,17 @@ class PublicServicesTest {
 	@Test
 	void eachLimitIsExact() {
 		int[] counts = {19, 20, 39, 40, 69, 70, 99, 100};
-		int[] sizes = {1, 2, 2, 3, 3, 5, 5, 7};
+		int[] sizes = {1, 2, 2, 3, 3, 4, 4, 6};
 		for (int i = 0; i < counts.length; i++) {
 			Village v = village(counts[i]);
 			assertEquals(sizes[i], PublicServices.expected(v, true, 20).size(), "citizens " + counts[i]);
 		}
+	}
+
+	@Test
+	void twentyCitizensExpectAWarehouse() {
+		assertEquals(List.of(Service.FOOD_FIELDS), PublicServices.expected(village(19), true, 0));
+		assertEquals(List.of(Service.FOOD_FIELDS, Service.WAREHOUSE), PublicServices.expected(village(20), true, 0));
 	}
 
 	@Test
@@ -39,7 +45,7 @@ class PublicServicesTest {
 			house(v);
 		}
 		List<Service> missing = PublicServices.missing(v, SimConfig.defaults(), true, 0, false);
-		assertTrue(missing.contains(Service.STOREHOUSE));
+		assertTrue(missing.contains(Service.WAREHOUSE));
 		assertTrue(missing.contains(Service.TOWN_HALL_2));
 	}
 
@@ -65,7 +71,7 @@ class PublicServicesTest {
 
 	@Test
 	void scoreIsOneWhenNothingIsMissing() {
-		assertEquals(1.0, PublicServices.score(List.of(Service.STOREHOUSE), List.of()));
-		assertEquals(0.5, PublicServices.score(List.of(Service.STOREHOUSE, Service.TOWN_HALL_2), List.of(Service.TOWN_HALL_2)));
+		assertEquals(1.0, PublicServices.score(List.of(Service.WAREHOUSE), List.of()));
+		assertEquals(0.5, PublicServices.score(List.of(Service.WAREHOUSE, Service.TOWN_HALL_2), List.of(Service.TOWN_HALL_2)));
 	}
 }

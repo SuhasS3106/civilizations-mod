@@ -8,18 +8,17 @@ import java.util.List;
 import java.util.OptionalInt;
 
 public final class PublicServices {
-	public static final int STOREHOUSE_CITIZENS = 20;
+	public static final int WAREHOUSE_CITIZENS = 20;
 	public static final int TOWN_HALL_2_CITIZENS = 40;
-	public static final int WAREHOUSE_CITIZENS = 70;
+	public static final int TRAIN_STATION_CITIZENS = 70;
 	public static final int TOWN_HALL_3_CITIZENS = 100;
 	public static final long RAIL_DAYS = 20;
 	public static final String TRAIN_STATION = "civilizations:train_station";
 
 	public enum Service {
 		FOOD_FIELDS,
-		STOREHOUSE,
-		TOWN_HALL_2,
 		WAREHOUSE,
+		TOWN_HALL_2,
 		TRAIN_STATION,
 		TOWN_HALL_3,
 		RAIL_LINE
@@ -35,14 +34,13 @@ public final class PublicServices {
 		}
 		long citizens = living(village);
 		list.add(Service.FOOD_FIELDS);
-		if (citizens >= STOREHOUSE_CITIZENS) {
-			list.add(Service.STOREHOUSE);
+		if (citizens >= WAREHOUSE_CITIZENS) {
+			list.add(Service.WAREHOUSE);
 		}
 		if (citizens >= TOWN_HALL_2_CITIZENS) {
 			list.add(Service.TOWN_HALL_2);
 		}
-		if (citizens >= WAREHOUSE_CITIZENS) {
-			list.add(Service.WAREHOUSE);
+		if (citizens >= TRAIN_STATION_CITIZENS) {
 			list.add(Service.TRAIN_STATION);
 		}
 		if (citizens >= TOWN_HALL_3_CITIZENS) {
@@ -87,7 +85,6 @@ public final class PublicServices {
 	private static boolean provided(Village village, SimConfig config, Service service, boolean railToAnother) {
 		return switch (service) {
 			case FOOD_FIELDS -> DailyStep.foodProduction(village, config) >= DailyStep.foodConsumption(village, config);
-			case STOREHOUSE -> hasBuilding(village, Building.STOREHOUSE, 1);
 			case TOWN_HALL_2 -> hasBuilding(village, Building.TOWN_HALL, 2);
 			case WAREHOUSE -> hasBuilding(village, Building.WAREHOUSE, 1);
 			case TRAIN_STATION -> hasBuilding(village, TRAIN_STATION, 1);

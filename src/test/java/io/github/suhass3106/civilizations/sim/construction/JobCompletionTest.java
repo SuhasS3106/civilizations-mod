@@ -87,9 +87,9 @@ class JobCompletionTest {
 	}
 
 	@Test
-	void rebuildingStorehouseDoesNotStackCapacity() {
+	void rebuildingWarehouseDoesNotStackCapacity() {
 		Simulation sim = new Simulation(SimConfig.defaults());
-		Building store = new Building(5, Building.STOREHOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
+		Building store = new Building(5, Building.WAREHOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
 		Effects storage = new Effects(0, 0, 0, 0, false, 512);
 		CivWorldState s = world(new ConstructionJob(1, ConstructionJob.Type.BUILD, store, storage, items(1)));
 		Village v = s.villages.get(0);
@@ -105,8 +105,8 @@ class JobCompletionTest {
 	@Test
 	void upgradeReplacesStorageInsteadOfAdding() {
 		Simulation sim = new Simulation(SimConfig.defaults());
-		Building level1 = new Building(5, Building.STOREHOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
-		Building level2 = new Building(5, Building.STOREHOUSE, 2, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
+		Building level1 = new Building(5, Building.WAREHOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
+		Building level2 = new Building(5, Building.WAREHOUSE, 2, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
 		CivWorldState s = world(new ConstructionJob(1, ConstructionJob.Type.BUILD, level1, new Effects(0, 0, 0, 0, false, 512), items(1)));
 		Village v = s.villages.get(0);
 		sim.advance(s, 100);
@@ -118,7 +118,7 @@ class JobCompletionTest {
 	@Test
 	void capacityDropTrimsStock() {
 		Simulation sim = new Simulation(SimConfig.defaults());
-		Building store = new Building(5, Building.STOREHOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
+		Building store = new Building(5, Building.WAREHOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
 		CivWorldState s = world(new ConstructionJob(1, ConstructionJob.Type.BUILD, store, new Effects(0, 0, 0, 0, false, 512), items(1)));
 		Village v = s.villages.get(0);
 		sim.advance(s, 100);
@@ -159,8 +159,8 @@ class JobCompletionTest {
 	}
 
 	@Test
-	void storehouseRaisesCapacity() {
-		Building store = new Building(5, Building.STOREHOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
+	void warehouseRaisesCapacity() {
+		Building store = new Building(5, Building.WAREHOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
 		ConstructionJob job = new ConstructionJob(1, ConstructionJob.Type.BUILD, store, new Effects(0, 0, 0, 0, false, 512), items(1));
 		CivWorldState s = world(job);
 		new Simulation(SimConfig.defaults()).advance(s, 20 * 5);

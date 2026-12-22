@@ -5,13 +5,13 @@
     {
       "template": "civilizations:warehouse/level_1",
       "cost": [ { "type": "civilizations:coins", "amount": 80 } ],
-      "requires": [ { "type": "civilizations:building_count", "building": "civilizations:storehouse", "min": 1 } ],
+      "requires": [],
       "effects": { "storage": 1024, "staff": 1 }
     },
     {
       "template": "civilizations:warehouse/level_2",
       "cost": [ { "type": "civilizations:coins", "amount": 160 } ],
-      "requires": [ { "type": "civilizations:building_count", "building": "civilizations:storehouse", "min": 1 } ],
+      "requires": [],
       "effects": { "storage": 2048, "staff": 2 }
     },
     {
@@ -21,7 +21,7 @@
         { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 100 },
         { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 20 }
       ],
-      "requires": [ { "type": "civilizations:building_count", "building": "civilizations:storehouse", "min": 2 } ],
+      "requires": [ { "type": "civilizations:building_count", "building": "civilizations:warehouse", "min": 2 } ],
       "effects": { "storage": 4096, "staff": 3 }
     },
     {
@@ -31,7 +31,7 @@
         { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 200 },
         { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 60 }
       ],
-      "requires": [ { "type": "civilizations:building_count", "building": "civilizations:storehouse", "min": 2 } ],
+      "requires": [ { "type": "civilizations:building_count", "building": "civilizations:warehouse", "min": 2 } ],
       "effects": { "storage": 8192, "staff": 4 }
     },
     {
@@ -41,7 +41,7 @@
         { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 400 },
         { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 150 }
       ],
-      "requires": [ { "type": "civilizations:building_count", "building": "civilizations:storehouse", "min": 3 } ],
+      "requires": [ { "type": "civilizations:building_count", "building": "civilizations:warehouse", "min": 3 } ],
       "effects": { "storage": 16384, "staff": 6 }
     }
   ],

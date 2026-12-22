@@ -129,6 +129,8 @@ public class CivConfigModel {
 	@Nest
 	public Greenery greenery = new Greenery();
 
+	public boolean settlementRoads = false;
+
 	@RangeConstraint(min = 0, max = 100000)
 	public int activationDistance = 4000;
 	@RangeConstraint(min = 0, max = 1000)

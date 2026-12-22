@@ -94,6 +94,12 @@ class GroundShapeTest {
 	}
 
 	@Test
+	void tunnelDoesNotChangeTheGround() {
+		GroundShape shape = new GroundShape(List.of(), List.of(new RoadColumn(0, 0, 80, Part.TUNNEL)), (x, z) -> 120);
+		assertTrue(shape.at(0, 0).isEmpty());
+	}
+
+	@Test
 	void roadNearAPadSlopesToTheGroundOfThePad() {
 		GroundShape pad = new GroundShape(List.of(PAD), (x, z) -> 100);
 		GroundShape both = new GroundShape(List.of(PAD), List.of(new RoadColumn(140, 0, 75, Part.PATH)), (x, z) -> 100);

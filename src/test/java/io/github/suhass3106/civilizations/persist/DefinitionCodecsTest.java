@@ -24,7 +24,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class DefinitionCodecsTest {
-	private static final List<String> SLICE_FILES = List.of("town_hall", "house", "wheat_field", "storehouse", "warehouse", "train_station",
+	private static final List<String> SLICE_FILES = List.of("town_hall", "house", "wheat_field", "warehouse", "train_station",
 		"large_field");
 
 	private static JsonElement resource(String name) throws IOException {
@@ -78,6 +78,18 @@ class DefinitionCodecsTest {
 				assertEquals(List.of(new GoodsCost(Goods.WOOD, wood[level - 3]), new GoodsCost(Goods.METAL, metal[level - 3])),
 					cost.subList(1, cost.size()), name + " level " + level);
 			}
+		}
+	}
+
+	@Test
+	void warehouseIsTheOnlyStorageBuildingItNeeds() throws IOException {
+		List<LevelDefinition> levels = decode("warehouse").levels();
+		assertEquals(List.of(), levels.get(0).requires());
+		assertEquals(List.of(), levels.get(1).requires());
+		int[] warehouses = {2, 2, 3};
+		for (int level = 3; level <= 5; level++) {
+			assertEquals(List.of(new BuildingCountRequirement("civilizations:warehouse", warehouses[level - 3])),
+				levels.get(level - 1).requires(), "level " + level);
 		}
 	}
 

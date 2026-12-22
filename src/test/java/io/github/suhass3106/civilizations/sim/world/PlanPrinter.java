@@ -31,7 +31,7 @@ final class PlanPrinter {
 		TestShapes shapes = new TestShapes();
 		StringBuilder text = new StringBuilder("# Settlement layouts\n\nThe task `printSettlements` makes this file. "
 			+ "One character is 2 x 2 blocks. North is at the top.\n\n"
-			+ "`B` bell, `T` town hall, `h` house, `S` storehouse, `W` warehouse, `R` station, `f` large field, "
+			+ "`B` bell, `T` town hall, `h` house, `W` warehouse, `R` station, `f` large field, "
 			+ "`#` wall, `G` gate, `:` main street, `.` side street, `*` tree, `'` flower or bush.\n");
 		for (boolean capital : new boolean[] {false, true}) {
 			SettlementSite site = new SettlementSite(new SiteKey(0, 0, capital ? 0 : 1), capital, 0, 0, 70,
@@ -64,7 +64,6 @@ final class PlanPrinter {
 		return switch (definitionId) {
 			case Building.TOWN_HALL -> 'T';
 			case Building.HOUSE -> 'h';
-			case Building.STOREHOUSE -> 'S';
 			case Building.WAREHOUSE -> 'W';
 			case Building.TRAIN_STATION -> 'R';
 			case Building.LARGE_FIELD -> 'f';

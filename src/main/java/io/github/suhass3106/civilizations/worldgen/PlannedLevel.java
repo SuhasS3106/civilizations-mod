@@ -62,7 +62,7 @@ public final class PlannedLevel {
 
 	public boolean touchesPlan(ChunkPos chunk) {
 		return !ground.padsNear(chunk, 0).isEmpty()
-			|| ground.roadColumns(chunk, GroundShape.ROAD_SLOPE).stream().anyMatch(column -> !column.bridge());
+			|| ground.roadColumns(chunk, GroundShape.ROAD_SLOPE).stream().anyMatch(RoadColumn::shapesGround);
 	}
 
 	private boolean keepsFree(int x, int y, int z) {
@@ -104,17 +104,18 @@ public final class PlannedLevel {
 	private boolean blocksRoad(Feature<?> feature, boolean hasTree, BlockPos origin) {
 		int margin = !PLANTS.contains(feature) ? LAKE_MARGIN : hasTree ? CROWN_RADIUS : ROAD_MARGIN;
 		return hasRoad(origin.getX() - margin, origin.getZ() - margin, origin.getX() + margin, origin.getZ() + margin,
-			origin.getY() + FREE_DEPTH);
+			origin.getY(), origin.getY() + FREE_DEPTH);
 	}
 
-	private boolean hasRoad(int minX, int minZ, int maxX, int maxZ, int maxY) {
-		return ground.roadColumns(minX, minZ, maxX, maxZ).stream().anyMatch(column -> column.y() <= maxY);
+	private boolean hasRoad(int minX, int minZ, int maxX, int maxZ, int minY, int maxY) {
+		return ground.roadColumns(minX, minZ, maxX, maxZ).stream().anyMatch(column ->
+			column.y() <= maxY && (!column.tunnel() || minY <= RoadDecorator.topY(column)));
 	}
 
 	public boolean breaksPlan(StructureStart start) {
 		List<GroundPad> pads = ground.padsNear(start.getChunkPos(), STRUCTURE_REACH);
 		return start.getPieces().stream().map(StructurePiece::getBoundingBox).anyMatch(box ->
-			hasRoad(box.minX(), box.minZ(), box.maxX(), box.maxZ(), box.maxY() + GroundShape.SOLID_DEPTH))
+			hasRoad(box.minX(), box.minZ(), box.maxX(), box.maxZ(), box.minY(), box.maxY() + GroundShape.SOLID_DEPTH))
 			|| pads.stream().anyMatch(pad -> start.getPieces().stream()
 			.map(StructurePiece::getBoundingBox)
 			.anyMatch(box -> box.maxY() >= pad.surfaceY() - GroundShape.SOLID_DEPTH

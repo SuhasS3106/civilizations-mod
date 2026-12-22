@@ -57,14 +57,14 @@ class StaffingTest {
 	void handSelectedPlaceWins() {
 		Village v = village();
 		Building hall = addBuilding(v, Building.TOWN_HALL, new Effects(0, 0, 0, 80, true, 0, 2));
-		Building storehouse = addBuilding(v, Building.STOREHOUSE, new Effects(0, 0, 0, 0, false, 512, 1));
+		Building warehouse = addBuilding(v, Building.WAREHOUSE, new Effects(0, 0, 0, 0, false, 512, 1));
 		Citizen c1 = addStaff(v);
 		Citizen c2 = addStaff(v);
-		c1.workplaceOverride = storehouse.id();
+		c1.workplaceOverride = warehouse.id();
 
 		Staffing.assign(v);
 
-		assertEquals(storehouse.id(), c1.workplaceId);
+		assertEquals(warehouse.id(), c1.workplaceId);
 		assertEquals(hall.id(), c2.workplaceId);
 	}
 
@@ -105,14 +105,14 @@ class StaffingTest {
 		Village v = village();
 		addBuilding(v, Building.HOUSE, new Effects(4, 0, 0, 0, false, 0, 0));
 		Building hall = addBuilding(v, Building.TOWN_HALL, new Effects(0, 0, 0, 96, true, 0, 3));
-		Building storehouse = addBuilding(v, Building.STOREHOUSE, new Effects(0, 0, 0, 0, false, 512, 1));
+		Building warehouse = addBuilding(v, Building.WAREHOUSE, new Effects(0, 0, 0, 0, false, 512, 1));
 		Simulation.applyEffects(v, CONFIG);
 		v.stockpile.add("minecraft:oak_log", 400);
 		v.jobTargets.put(Job.STAFF, 0);
 		JobAssigner.assign(v);
 
 		assertEquals(0, Staffing.working(v, hall.id()));
-		assertEquals(0, Staffing.working(v, storehouse.id()));
+		assertEquals(0, Staffing.working(v, warehouse.id()));
 		assertEquals(4, DailyStep.freeBeds(v));
 		assertEquals(96, v.buildRadius);
 		assertEquals(400, v.stockpile.total());

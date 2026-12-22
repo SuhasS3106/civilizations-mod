@@ -75,9 +75,8 @@ final class SettlementLayout {
 		for (int i = 0; i < lineWeights.length; i++) {
 			lineWeights[i] = random.nextDouble(LINE_WEIGHT);
 		}
-		placeNearest(Building.STOREHOUSE);
+		placeNearest(Building.WAREHOUSE);
 		if (capital) {
-			placeNearest(Building.WAREHOUSE);
 			placeParks();
 		}
 		placeHouses(houses);

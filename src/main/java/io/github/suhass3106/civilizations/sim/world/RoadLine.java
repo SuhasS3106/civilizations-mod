@@ -19,6 +19,8 @@ final class RoadLine {
 	private static final int PATH_HALF = 1;
 	private static final int BRIDGE_HALF = 2;
 	private static final int PILLAR_STEP = 8;
+	private static final int TUNNEL_DEPTH = 9;
+	private static final int LAMP_STEP = 10;
 
 	private final List<GroundPad> pads;
 	private final WorldSampler sampler;
@@ -26,6 +28,7 @@ final class RoadLine {
 	private final List<Pos> stations;
 	private final int[] heights;
 	private final boolean[] bridges;
+	private final boolean[] tunnels;
 
 	private record Nearest(int station, int squared, int side) {
 	}
@@ -37,6 +40,7 @@ final class RoadLine {
 		this.stations = stations(smooth(corners));
 		this.heights = new int[stations.size()];
 		this.bridges = new boolean[stations.size()];
+		this.tunnels = new boolean[stations.size()];
 	}
 
 	static Optional<RoadPlan> build(SettlementSite from, SettlementSite to, List<Pos> corners, List<GroundPad> pads,
@@ -88,27 +92,42 @@ final class RoadLine {
 	private void level(int fromY, int toY) {
 		int count = stations.size();
 		double[] groundY = new double[count];
-		double[] upper = new double[count];
 		double[] lower = new double[count];
 		for (int i = 0; i < count; i++) {
 			groundY[i] = groundY(stations.get(i));
 			double dryY = Math.max(groundY[i], sampler.seaLevel());
-			upper[i] = i == 0 ? dryY : Math.max(dryY, upper[i - 1] - GRADE);
 			lower[i] = i == 0 ? dryY : Math.min(dryY, lower[i - 1] + GRADE);
 		}
 		for (int i = count - 2; i >= 0; i--) {
-			upper[i] = Math.max(upper[i], upper[i + 1] - GRADE);
 			lower[i] = Math.min(lower[i], lower[i + 1] + GRADE);
 		}
+		straightenTunnels(groundY, lower);
 		for (int i = 0; i < count; i++) {
 			double fromStart = GRADE * i;
 			double fromEnd = GRADE * (count - 1 - i);
-			double wanted = Math.max((upper[i] + lower[i]) / 2, sampler.seaLevel() + 1);
+			double wanted = Math.max(lower[i], sampler.seaLevel() + 1);
 			heights[i] = (int) Math.round(Math.clamp(wanted, Math.max(fromY - fromStart, toY - fromEnd),
 				Math.min(fromY + fromStart, toY + fromEnd)));
 			bridges[i] = needsBridge(stations.get(i), groundY[i], heights[i]);
+			tunnels[i] = onNoPad(stations.get(i).x(), stations.get(i).z()) && groundY[i] >= heights[i] + TUNNEL_DEPTH;
 		}
 		closeShortGaps();
+	}
+
+	private static void straightenTunnels(double[] groundY, double[] roadY) {
+		int start = 0;
+		while (start < roadY.length) {
+			int end = start;
+			while (end < roadY.length && groundY[end] >= roadY[end] + TUNNEL_DEPTH) {
+				end++;
+			}
+			double from = roadY[start];
+			double to = roadY[Math.max(start, end - 1)];
+			for (int i = start + 1; i < end - 1; i++) {
+				roadY[i] = from + (to - from) * (i - start) / (end - 1 - start);
+			}
+			start = end + 1;
+		}
 	}
 
 	private double groundY(Pos at) {
@@ -161,7 +180,7 @@ final class RoadLine {
 		}
 		List<RoadColumn> columns = new ArrayList<>();
 		nearest.forEach((at, station) -> {
-			int half = bridges[station.station()] ? BRIDGE_HALF : PATH_HALF;
+			int half = bridges[station.station()] || tunnels[station.station()] ? BRIDGE_HALF : PATH_HALF;
 			if (station.side() <= half && onNoPad(at.x(), at.z())) {
 				columns.add(new RoadColumn(at.x(), at.z(), heights[station.station()],
 					part(station.station(), station.side())));
@@ -172,11 +191,18 @@ final class RoadLine {
 
 	private Part part(int station, int side) {
 		if (!bridges[station]) {
-			return Part.PATH;
+			return tunnels[station] ? tunnelPart(station, side) : Part.PATH;
 		}
 		if (side == BRIDGE_HALF) {
 			return Part.RAIL;
 		}
 		return side == 0 && station % PILLAR_STEP == 0 ? Part.PILLAR : Part.DECK;
+	}
+
+	private static Part tunnelPart(int station, int side) {
+		if (side == BRIDGE_HALF) {
+			return Part.TUNNEL_WALL;
+		}
+		return side == 0 && station % LAMP_STEP == 0 ? Part.TUNNEL_LAMP : Part.TUNNEL;
 	}
 }

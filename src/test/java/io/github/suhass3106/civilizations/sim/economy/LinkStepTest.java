@@ -99,7 +99,7 @@ class LinkStepTest {
 	}
 
 	@Test
-	void fullStorehouseKeepsGoodsAtTheCamp() {
+	void fullWarehouseKeepsGoodsAtTheCamp() {
 		Fixture f = new Fixture();
 		Link link = f.road(100);
 		f.parent.stockpile.setCapacity(10);
