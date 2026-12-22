@@ -20,18 +20,22 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.clock.WorldClocks;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
 
 public final class BehaviourGameTest {
+	private static final double GOLEM_REMOVAL_RANGE = 64;
 	private static final int FIRST_ID = 9401;
 	private static final long DAY = 24000;
 
@@ -156,6 +160,91 @@ public final class BehaviourGameTest {
 			.thenWaitUntil(() -> context.assertTrue(bodyRef.get().isSleeping(), "waiting to sleep"))
 			.thenExecute(() -> setTimeOfDay(level.getServer(), 1000))
 			.thenWaitUntil(() -> context.assertTrue(!bodyRef.get().isSleeping(), "waiting to wake"))
+			.thenSucceed();
+	}
+
+	private static void stopMonsterSpawns(GameTestHelper context) {
+		MinecraftServer server = context.getLevel().getServer();
+		GameRules rules = context.getLevel().getGameRules();
+		boolean before = rules.get(GameRules.SPAWN_MONSTERS);
+		rules.set(GameRules.SPAWN_MONSTERS, false, server);
+		TestCleanup.onFinish(context, () -> rules.set(GameRules.SPAWN_MONSTERS, before, server));
+	}
+
+	private static void follow(ServerPlayer player, CitizenEntity body) {
+		player.teleportTo(body.getX() + 1.5, body.getY(), body.getZ());
+	}
+
+	private static void removeGolems(CitizenEntity body) {
+		body.level().getEntitiesOfClass(IronGolem.class, body.getBoundingBox().inflate(GOLEM_REMOVAL_RANGE))
+			.forEach(IronGolem::discard);
+	}
+
+	private static GameTestSequence sleeper(GameTestHelper context, int id, AtomicReference<CitizenEntity> bodyRef) {
+		ServerLevel level = context.getLevel();
+		stopMonsterSpawns(context);
+		return readySequence(context)
+			.thenExecute(() -> {
+				Village village = village(context, id, 12);
+				Citizen citizen = citizen(village, Job.BUILDER);
+				addHouseWithBed(level, context, village, citizen);
+				bodyRef.set(body(context, village, citizen, 11, 11));
+				setTimeOfDay(level.getServer(), 13000);
+			})
+			.thenWaitUntil(() -> context.assertTrue(bodyRef.get().isSleeping(), "waiting to sleep"));
+	}
+
+	private static void breakBed(GameTestHelper context) {
+		for (int z = 12; z <= 13; z++) {
+			context.getLevel().setBlock(context.absolutePos(new BlockPos(12, 1, z)), Blocks.AIR.defaultBlockState(), 3);
+		}
+	}
+
+	@GameTest(environment = "civilizations:hurt_sleepers", setupTicks = 0, maxTicks = 100000)
+	public void sleeperWithABrokenBedStaysUp(GameTestHelper context) {
+		AtomicReference<CitizenEntity> bodyRef = new AtomicReference<>();
+		sleeper(context, FIRST_ID + 30, bodyRef)
+			.thenExecute(() -> breakBed(context))
+			.thenIdle(5)
+			.thenExecuteFor(60, () -> context.assertTrue(!bodyRef.get().isSleeping(), "asleep without a bed"))
+			.thenSucceed();
+	}
+
+	@GameTest(environment = "civilizations:hurt_sleepers", setupTicks = 0, maxTicks = 100000)
+	public void hurtSleeperStaysUpAndSleepsLater(GameTestHelper context) {
+		ServerLevel level = context.getLevel();
+		AtomicReference<CitizenEntity> bodyRef = new AtomicReference<>();
+		sleeper(context, FIRST_ID + 31, bodyRef)
+			.thenExecute(() -> bodyRef.get().hurtServer(level, level.damageSources().generic(), 1))
+			.thenExecuteFor(60, () -> context.assertTrue(!bodyRef.get().isSleeping(), "asleep after damage"))
+			.thenWaitUntil(() -> context.assertTrue(bodyRef.get().isSleeping(), "waiting to sleep again"))
+			.thenSucceed();
+	}
+
+	@GameTest(environment = "civilizations:hurt_sleepers", setupTicks = 0, maxTicks = 100000)
+	public void sleeperWithABrokenBedFightsAndDiesAtNight(GameTestHelper context) {
+		ServerLevel level = context.getLevel();
+		AtomicReference<CitizenEntity> bodyRef = new AtomicReference<>();
+		AtomicReference<ServerPlayer> playerRef = new AtomicReference<>();
+		sleeper(context, FIRST_ID + 32, bodyRef)
+			.thenExecute(() -> {
+				breakBed(context);
+				playerRef.set(GuardGameTest.playerAt(context, 9, 11));
+			})
+			.thenIdle(5)
+			.thenWaitUntil(() -> {
+				removeGolems(bodyRef.get());
+				follow(playerRef.get(), bodyRef.get());
+				bodyRef.get().hurtServer(level, level.damageSources().playerAttack(playerRef.get()), 1);
+				context.assertTrue(bodyRef.get().getTarget() == playerRef.get(), "waiting for the citizen to attack");
+			})
+			.thenExecuteFor(20, () -> {
+				removeGolems(bodyRef.get());
+				context.assertTrue(bodyRef.get().getTarget() == playerRef.get(), "the citizen attacks the player");
+				context.assertTrue(!bodyRef.get().isSleeping(), "the citizen stands");
+			})
+			.thenExecute(() -> bodyRef.get().hurtServer(level, level.damageSources().playerAttack(playerRef.get()), 100))
+			.thenWaitUntil(() -> context.assertTrue(bodyRef.get().isRemoved(), "waiting for the dead body to go"))
 			.thenSucceed();
 	}
 

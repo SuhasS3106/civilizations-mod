@@ -264,7 +264,7 @@ public final class CitizenBodies {
 			return RailCamps.spot(level, railEdge.get());
 		}
 		return CitizenBeds.bed(level, village, citizen)
-			.orElseGet(() -> SpawnSpots.near(level, Positions.toBlockPos(village.centre), CivEntities.CITIZEN));
+			.orElseGet(() -> SpawnSpots.onGround(level, Positions.toBlockPos(village.centre), CivEntities.CITIZEN));
 	}
 
 	public static boolean spotLoaded(ServerLevel level, Village village, Citizen citizen) {

@@ -76,7 +76,7 @@ public final class GolemSpawns {
 		int blocked = village.golemDeathDays.size();
 		int missing = Math.max(0, wanted - village.golems.size() - blocked);
 		for (int i = 0; i < missing; i++) {
-			BlockPos spot = SpawnSpots.near(level, Positions.toBlockPos(village.centre), EntityTypes.IRON_GOLEM);
+			BlockPos spot = SpawnSpots.onGround(level, Positions.toBlockPos(village.centre), EntityTypes.IRON_GOLEM);
 			IronGolem golem = EntityTypes.IRON_GOLEM.create(level, EntitySpawnReason.EVENT);
 			if (golem != null) {
 				golem.setPos(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);

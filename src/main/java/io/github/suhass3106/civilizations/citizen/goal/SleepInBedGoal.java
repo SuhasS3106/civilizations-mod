@@ -10,6 +10,7 @@ import java.util.EnumSet;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.ai.goal.Goal;
 
 public final class SleepInBedGoal extends Goal {
@@ -26,7 +27,7 @@ public final class SleepInBedGoal extends Goal {
 
 	@Override
 	public boolean canUse() {
-		return body.activity() == Activity.SLEEP;
+		return body.activity() == Activity.SLEEP && !body.startled();
 	}
 
 	@Override
@@ -42,6 +43,7 @@ public final class SleepInBedGoal extends Goal {
 
 	@Override
 	public void tick() {
+		bed = bed.filter(pos -> body.level().getBlockState(pos).is(BlockTags.BEDS));
 		if (bed.isPresent()) {
 			goToBed(bed.get());
 		} else {
@@ -63,7 +65,7 @@ public final class SleepInBedGoal extends Goal {
 	private void stayNearCentre(Village village) {
 		double distance = Math.hypot(body.getX() - village.centre.x(), body.getZ() - village.centre.z());
 		if (distance > HOMELESS_RADIUS && body.getNavigation().isDone()) {
-			BlockPos spot = SpawnSpots.near((ServerLevel) body.level(), Positions.toBlockPos(village.centre),
+			BlockPos spot = SpawnSpots.onGround((ServerLevel) body.level(), Positions.toBlockPos(village.centre),
 				body.getType());
 			body.getNavigation().moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, SPEED);
 		}

@@ -14,10 +14,13 @@ import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TestCleanup;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.network.Connection;
@@ -28,9 +31,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
@@ -79,7 +86,7 @@ public final class GuardGameTest {
 		return body;
 	}
 
-	private static ServerPlayer playerAt(GameTestHelper context, int dx, int dz) {
+	static ServerPlayer playerAt(GameTestHelper context, int dx, int dz) {
 		ServerLevel level = context.getLevel();
 		MinecraftServer server = level.getServer();
 		CommonListenerCookie cookie = CommonListenerCookie.createInitial(
@@ -140,6 +147,59 @@ public final class GuardGameTest {
 				context.assertTrue(citizenRef.get().getAttackAnim(1) == 0, "the swing ends");
 			})
 			.thenSucceed();
+	}
+
+	private static void wearProtectedNetherite(ServerPlayer player, Item chest) {
+		Holder<Enchantment> protection = player.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+			.getOrThrow(Enchantments.PROTECTION);
+		Map.of(EquipmentSlot.HEAD, Items.NETHERITE_HELMET, EquipmentSlot.LEGS, Items.NETHERITE_LEGGINGS,
+			EquipmentSlot.FEET, Items.NETHERITE_BOOTS, EquipmentSlot.CHEST, chest)
+			.forEach((slot, item) -> {
+				ItemStack piece = new ItemStack(item);
+				if (item != Items.ELYTRA) {
+					piece.enchant(protection, 4);
+				}
+				player.setItemSlot(slot, piece);
+			});
+		player.doTick();
+	}
+
+	private static void assertHitCosts(GameTestHelper context, int id, Job job, Item chest, int armour, float limit) {
+		AtomicReference<ServerPlayer> playerRef = new AtomicReference<>();
+		ready(context)
+			.thenExecute(() -> {
+				Village village = village(context, id);
+				ServerPlayer player = playerAt(context, 10, 8);
+				wearProtectedNetherite(player, chest);
+				context.assertValueEqual(player.getArmorValue(), armour, "armour points of the player");
+				Kingdom kingdom = Kingdoms.of(CivServer.get(context.getLevel().getServer()).state(), village.id)
+					.orElseThrow();
+				kingdom.reputation.put(new PlayerRef(player.getUUID()), -60);
+				spawnCitizen(context, village, 2, job, false, 8, 8);
+				playerRef.set(player);
+			})
+			.thenWaitUntil(() -> context.assertTrue(playerRef.get().getHealth() < playerRef.get().getMaxHealth(),
+				"waiting for the first hit"))
+			.thenExecute(() -> {
+				float lost = playerRef.get().getMaxHealth() - playerRef.get().getHealth();
+				context.assertTrue(lost <= limit, "one hit costs " + lost + " (limit " + limit + ")");
+			})
+			.thenSucceed();
+	}
+
+	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 400)
+	public void fullArmourStopsMostOfAnAxe(GameTestHelper context) {
+		assertHitCosts(context, FIRST_ID + 21, Job.IDLE, Items.NETHERITE_CHESTPLATE, 20, 1.5F);
+	}
+
+	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 400)
+	public void fullArmourStopsMostOfASword(GameTestHelper context) {
+		assertHitCosts(context, FIRST_ID + 22, Job.GUARD, Items.NETHERITE_CHESTPLATE, 20, 1.5F);
+	}
+
+	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 400)
+	public void armourUnderAnElytraStopsAPartOfAnAxe(GameTestHelper context) {
+		assertHitCosts(context, FIRST_ID + 23, Job.IDLE, Items.ELYTRA, 12, 4.0F);
 	}
 
 	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 200)

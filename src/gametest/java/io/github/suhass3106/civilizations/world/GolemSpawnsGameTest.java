@@ -9,10 +9,12 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.golem.IronGolem;
+import net.minecraft.world.level.block.Blocks;
 
 public final class GolemSpawnsGameTest {
 	private static final int CAPITAL_GOLEMS = 2;
 	private static final int FAR_AWAY = 4000;
+	private static final int ROOF_HEIGHT = 6;
 
 	private static Village village(GameTestHelper context, int id) {
 		ServerLevel level = context.getLevel();
@@ -87,6 +89,25 @@ public final class GolemSpawnsGameTest {
 		golems(level, village).getFirst().discard();
 		GolemSpawns.maintain(civ(level), level, village, 0);
 		context.assertValueEqual(golems(level, village).size(), CAPITAL_GOLEMS, "golems after one disappeared");
+		context.succeed();
+	}
+
+	@GameTest
+	public void golemSpawnsOnTheGroundBesideATallCentre(GameTestHelper context) {
+		ServerLevel level = context.getLevel();
+		BlockPos centre = new BlockPos(2, 1, 2);
+		for (BlockPos roof : BlockPos.betweenClosed(centre.offset(-1, ROOF_HEIGHT, -1), centre.offset(1, ROOF_HEIGHT, 1))) {
+			context.setBlock(roof, Blocks.STONE_BRICKS);
+		}
+		context.setBlock(centre.above(ROOF_HEIGHT + 1), Blocks.END_ROD);
+		Village village = village(context, 9705);
+		GolemSpawns.maintain(civ(level), level, village, 0);
+		List<? extends IronGolem> golems = golems(level, village);
+		context.assertValueEqual(golems.size(), CAPITAL_GOLEMS, "golems of a new capital");
+		for (IronGolem golem : golems) {
+			context.assertTrue(golem.getY() <= village.centre.y() + 1, "the golem stands at " + golem.blockPosition()
+				+ " above the centre " + village.centre);
+		}
 		context.succeed();
 	}
 }

@@ -37,7 +37,7 @@ public final class StayInVillageGoal extends Goal {
 
 	@Override
 	public void start() {
-		body.village().ifPresent(village -> home = SpawnSpots.near((ServerLevel) body.level(),
+		body.village().ifPresent(village -> home = SpawnSpots.onGround((ServerLevel) body.level(),
 			Positions.toBlockPos(village.centre), body.getType()));
 		move();
 	}

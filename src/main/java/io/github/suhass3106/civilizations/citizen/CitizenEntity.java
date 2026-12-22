@@ -39,6 +39,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -60,6 +61,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 public class CitizenEntity extends Villager {
 	private static final int HELD_BABY_AGE = -24000;
+	private static final int STARTLED_TICKS = 200;
 	private static final Brain.Provider<Villager> EMPTY_BRAIN = Brain.provider(BuiltInRegistries.MEMORY_MODULE_TYPE.stream().toList(), List.of(), brainOwner -> List.of());
 
 	private int villageId = -1;
@@ -68,6 +70,7 @@ public class CitizenEntity extends Villager {
 	private WorkItem task;
 	private BuildTaskGoal buildTaskGoal;
 	private long lastRestockDay = -1;
+	private int startledUntilTick;
 
 	public CitizenEntity(EntityType<? extends Villager> type, Level level) {
 		super(type, level);
@@ -166,6 +169,19 @@ public class CitizenEntity extends Villager {
 			.flatMap(i -> lookup.get(ResourceKey.create(registry, i)))
 			.<Holder<T>>map(h -> h)
 			.orElseGet(() -> lookup.getOrThrow(fallback));
+	}
+
+	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		boolean hurt = super.hurtServer(level, source, amount);
+		if (hurt) {
+			startledUntilTick = tickCount + STARTLED_TICKS;
+		}
+		return hurt;
+	}
+
+	public boolean startled() {
+		return tickCount < startledUntilTick;
 	}
 
 	@Override

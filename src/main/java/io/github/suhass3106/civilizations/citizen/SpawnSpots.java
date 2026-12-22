@@ -9,10 +9,32 @@ import net.minecraft.world.phys.AABB;
 
 public final class SpawnSpots {
 	static final int MAX_RING = 4;
+	private static final int MAX_GROUND_RING = 14;
+	private static final int MAX_GROUND_RISE = 1;
+	private static final int MAX_GROUND_DROP = 8;
 	private static final int[] FEET_OFFSETS = {0, 1, -1};
 	private static final double INDOOR_PENALTY = 1000.0;
 
 	private SpawnSpots() {
+	}
+
+	public static BlockPos onGround(ServerLevel level, BlockPos centre, EntityType<?> type) {
+		for (int ring = 0; ring <= MAX_GROUND_RING; ring++) {
+			for (int dx = -ring; dx <= ring; dx++) {
+				for (int dz = -ring; dz <= ring; dz++) {
+					if (Math.max(Math.abs(dx), Math.abs(dz)) != ring
+							|| !isLoaded(level, centre.getX() + dx, centre.getZ() + dz)) {
+						continue;
+					}
+					BlockPos top = topAt(level, centre.getX() + dx, centre.getZ() + dz);
+					int rise = top.getY() - centre.getY();
+					if (rise <= MAX_GROUND_RISE && rise >= -MAX_GROUND_DROP && standable(level, top, type)) {
+						return top;
+					}
+				}
+			}
+		}
+		return near(level, centre, type);
 	}
 
 	public static BlockPos near(ServerLevel level, BlockPos around, EntityType<?> type) {
