@@ -30,6 +30,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
@@ -110,6 +111,33 @@ public final class GuardGameTest {
 			.thenWaitUntil(() -> {
 				context.assertTrue(guardRef.get().getTarget() == playerRef.get(), "guard targets hostile player");
 				context.assertTrue(playerRef.get().getHealth() < playerRef.get().getMaxHealth(), "player took damage");
+			})
+			.thenSucceed();
+	}
+
+	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 200)
+	public void hostileCitizenSwingsAnAxe(GameTestHelper context) {
+		AtomicReference<CitizenEntity> citizenRef = new AtomicReference<>();
+		AtomicReference<Kingdom> kingdomRef = new AtomicReference<>();
+		AtomicReference<PlayerRef> playerRef = new AtomicReference<>();
+		ready(context)
+			.thenExecute(() -> {
+				Village village = village(context, FIRST_ID + 20);
+				ServerPlayer player = playerAt(context, 10, 8);
+				kingdomRef.set(Kingdoms.of(CivServer.get(context.getLevel().getServer()).state(), village.id).orElseThrow());
+				playerRef.set(new PlayerRef(player.getUUID()));
+				kingdomRef.get().reputation.put(playerRef.get(), -60);
+				citizenRef.set(spawnCitizen(context, village, 2, Job.IDLE, false, 8, 8));
+			})
+			.thenWaitUntil(() -> {
+				context.assertTrue(citizenRef.get().isAggressive(), "citizen raises the axe");
+				context.assertTrue(citizenRef.get().getMainHandItem().is(Items.STONE_AXE), "citizen holds an axe");
+				context.assertTrue(citizenRef.get().getAttackAnim(1) > 0, "the swing moves");
+			})
+			.thenExecute(() -> kingdomRef.get().reputation.put(playerRef.get(), 0))
+			.thenWaitUntil(() -> {
+				context.assertTrue(!citizenRef.get().isAggressive(), "citizen lowers the arms");
+				context.assertTrue(citizenRef.get().getAttackAnim(1) == 0, "the swing ends");
 			})
 			.thenSucceed();
 	}

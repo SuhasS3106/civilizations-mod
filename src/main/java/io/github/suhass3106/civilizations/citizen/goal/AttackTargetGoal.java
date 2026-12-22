@@ -58,6 +58,7 @@ public final class AttackTargetGoal extends Goal {
 			body.stopSleeping();
 		}
 		body.setTarget(target);
+		body.setAggressive(true);
 		if (body.job() != Job.GUARD) {
 			body.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE_AXE));
 		}
@@ -67,6 +68,7 @@ public final class AttackTargetGoal extends Goal {
 	@Override
 	public void stop() {
 		body.setTarget(null);
+		body.setAggressive(false);
 		target = null;
 		body.getNavigation().stop();
 		if (body.job() != Job.GUARD) {

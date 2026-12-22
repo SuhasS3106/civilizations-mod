@@ -169,6 +169,12 @@ public class CitizenEntity extends Villager {
 	}
 
 	@Override
+	public void aiStep() {
+		updateSwingTime();
+		super.aiStep();
+	}
+
+	@Override
 	public void tick() {
 		super.tick();
 		if (level().isClientSide()) {

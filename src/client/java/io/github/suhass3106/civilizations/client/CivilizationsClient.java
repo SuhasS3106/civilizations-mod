@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.client;
 
+import io.github.suhass3106.civilizations.client.citizen.CitizenModel;
 import io.github.suhass3106.civilizations.client.input.CivKeys;
 import io.github.suhass3106.civilizations.client.placement.GhostRenderer;
 import io.github.suhass3106.civilizations.client.rail.RailTrackRenderer;
@@ -39,6 +40,8 @@ public final class CivilizationsClient implements ClientModInitializer {
 		ModelLayerRegistry.registerModelLayer(TrainRenderer.LAYER, TrainModel::createBodyLayer);
 		ModelLayerRegistry.registerModelLayer(TrainRenderer.COACH_LAYER, CoachModel::createBodyLayer);
 		ModelLayerRegistry.registerModelLayer(TrainRenderer.WAGON_LAYER, WagonModel::createBodyLayer);
+		ModelLayerRegistry.registerModelLayer(CitizenRenderer.LAYER, CitizenModel::createBodyLayer);
+		ModelLayerRegistry.registerModelLayer(CitizenRenderer.NO_HAT_LAYER, CitizenModel::createNoHatLayer);
 		EntityRendererRegistry.register(CivEntities.CITIZEN, CitizenRenderer::new);
 		BuilderDebugClient.register();
 		RailDebugClient.register();
