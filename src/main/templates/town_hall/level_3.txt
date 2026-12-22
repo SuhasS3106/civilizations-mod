@@ -46,7 +46,7 @@ key O minecraft:stripped_spruce_log[axis=y]
 key P minecraft:white_terracotta
 key Q minecraft:yellow_carpet
 key R minecraft:yellow_stained_glass_pane
-key S minecraft:yellow_stained_glass_pane
+key S minecraft:yellow_stained_glass
 key ! minecraft:stone_brick_stairs[facing=north,half=bottom] @entrance
 layer 0
 .....................
