@@ -96,13 +96,15 @@ public final class StateCodecs {
 		? DataResult.success(new Pos(list.get(0), list.get(1), list.get(2)))
 		: DataResult.error(() -> "Position needs 3 numbers"), pos -> List.of(pos.x(), pos.y(), pos.z()));
 
-	public static final Codec<PlayerRef> PLAYER = Codec.STRING.comapFlatMap(text -> {
+	private static final Codec<UUID> UUID_TEXT = Codec.STRING.comapFlatMap(text -> {
 		try {
-			return DataResult.success(new PlayerRef(UUID.fromString(text)));
+			return DataResult.success(UUID.fromString(text));
 		} catch (IllegalArgumentException e) {
-			return DataResult.error(() -> "Bad player id: " + text);
+			return DataResult.error(() -> "Bad id: " + text);
 		}
-	}, player -> player.id().toString());
+	}, UUID::toString);
+
+	public static final Codec<PlayerRef> PLAYER = UUID_TEXT.xmap(PlayerRef::new, PlayerRef::id);
 
 	public static final Codec<Citizen> CITIZEN = RecordCodecBuilder.create(i -> i.group(
 		Codec.INT.fieldOf("id").forGetter(c -> c.id),
@@ -237,10 +239,11 @@ public final class StateCodecs {
 
 	private record VillageExtras(VillageKind kind, Optional<Integer> parentId, Optional<String> districtKey,
 			Optional<ResourceLands.Resource> resource, long energy, StationTowns.Stage stage, int goodsMoved,
-			int idleDays, int growthPoints) {
+			int idleDays, int growthPoints, Map<UUID, Pos> golems) {
 		static VillageExtras of(Village v) {
 			return new VillageExtras(v.kind, Optional.ofNullable(v.parentId), Optional.ofNullable(v.districtKey),
-				Optional.ofNullable(v.resource), v.energy, v.stage, v.goodsMovedThisWeek, v.idleDays, v.growthPoints);
+				Optional.ofNullable(v.resource), v.energy, v.stage, v.goodsMovedThisWeek, v.idleDays, v.growthPoints,
+				v.golems);
 		}
 	}
 
@@ -253,7 +256,8 @@ public final class StateCodecs {
 		enumCodec(StationTowns.Stage.class).optionalFieldOf("stage", StationTowns.Stage.OUTPOST).forGetter(VillageExtras::stage),
 		Codec.INT.optionalFieldOf("goods_moved", 0).forGetter(VillageExtras::goodsMoved),
 		Codec.INT.optionalFieldOf("idle_days", 0).forGetter(VillageExtras::idleDays),
-		Codec.INT.optionalFieldOf("growth_points", 0).forGetter(VillageExtras::growthPoints)
+		Codec.INT.optionalFieldOf("growth_points", 0).forGetter(VillageExtras::growthPoints),
+		Codec.unboundedMap(UUID_TEXT, POS).optionalFieldOf("golems", Map.of()).forGetter(VillageExtras::golems)
 	).apply(i, VillageExtras::new));
 
 	private static final MapCodec<VillageCore> VILLAGE_CORE = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -315,6 +319,7 @@ public final class StateCodecs {
 		v.goodsMovedThisWeek = core.link().goodsMoved();
 		v.idleDays = core.link().idleDays();
 		v.growthPoints = core.link().growthPoints();
+		v.golems.putAll(core.link().golems());
 		v.guaranteedProfessions.addAll(core.guaranteedProfessions());
 		v.missingSince.putAll(core.missingSince());
 		v.golemDeathDays.addAll(core.golemDeathDays());

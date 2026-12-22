@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.UUID;
 
 public final class Village {
 	public static final int CHRONICLE_SIZE = 20;
@@ -58,6 +59,7 @@ public final class Village {
 	public final List<String> guaranteedProfessions = new ArrayList<>();
 	public final Map<String, Long> missingSince = new TreeMap<>();
 	public final List<Long> golemDeathDays = new ArrayList<>();
+	public final Map<UUID, Pos> golems = new TreeMap<>();
 
 	public Village(int id, String name, Pos centre, long seed) {
 		this.id = id;
@@ -118,6 +120,7 @@ public final class Village {
 		v.guaranteedProfessions.addAll(guaranteedProfessions);
 		v.missingSince.putAll(missingSince);
 		v.golemDeathDays.addAll(golemDeathDays);
+		v.golems.putAll(golems);
 		return v;
 	}
 
@@ -159,7 +162,8 @@ public final class Village {
 			&& growthPoints == v.growthPoints
 			&& guaranteedProfessions.equals(v.guaranteedProfessions)
 			&& missingSince.equals(v.missingSince)
-			&& golemDeathDays.equals(v.golemDeathDays);
+			&& golemDeathDays.equals(v.golemDeathDays)
+			&& golems.equals(v.golems);
 	}
 
 	@Override
