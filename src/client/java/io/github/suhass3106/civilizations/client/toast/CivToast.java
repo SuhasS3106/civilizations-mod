@@ -28,6 +28,11 @@ public final class CivToast extends BaseOwoToast<FlowLayout> {
 		rootComponent.inflate(Size.of(WIDTH, LAYOUT_MAX_HEIGHT));
 	}
 
+	@Override
+	public float yPos(int firstSlotIndex) {
+		return ToastSlots.top(firstSlotIndex);
+	}
+
 	private static VisibilityPredicate<FlowLayout> shownFor(long millis) {
 		long[] firstSeen = {-1};
 		return (toast, ignored) -> {
