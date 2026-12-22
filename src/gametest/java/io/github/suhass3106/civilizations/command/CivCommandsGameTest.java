@@ -457,6 +457,20 @@ public final class CivCommandsGameTest {
 	}
 
 	@GameTest(setupTicks = 0)
+	public void overlayShowsOnlyTheSettlementOfThePlayer(GameTestHelper context) {
+		ServerPlayer player = player(context);
+		Village village = ruledVillageWithBuilders(context, FIRST_ID + 20);
+		try {
+			context.assertTrue(DebugOverlay.renderFor(civ(context), player) > 0, "the overlay shows in the settlement");
+			player.setPos(player.getX() + 100000, player.getY(), player.getZ());
+			context.assertValueEqual(DebugOverlay.renderFor(civ(context), player), 0, "particles outside all settlements");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
 	public void overlayIsCapped(GameTestHelper context) {
 		ServerPlayer player = player(context);
 		Village village = ruledVillageWithBuilders(context, FIRST_ID + 15);

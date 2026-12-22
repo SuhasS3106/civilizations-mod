@@ -54,8 +54,9 @@ public final class DebugOverlay {
 
 	static int renderFor(CivServer civ, ServerPlayer player) {
 		remaining = civ.overlayMaxParticlesPerTick();
-		Villages.nearest(civ.state(), Positions.toPos(player.blockPosition()))
-			.ifPresent(village -> show(civ, player, village));
+		Villages.containing(civ.state(), Positions.toPos(player.blockPosition())).ifPresentOrElse(
+			village -> show(civ, player, village),
+			() -> player.sendOverlayMessage(Component.translatable("civilizations.overlay.no_settlement")));
 		return civ.overlayMaxParticlesPerTick() - remaining;
 	}
 
