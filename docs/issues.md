@@ -120,6 +120,8 @@ Fix: the tests never unforce chunks. The runner unforces all chunks at the end o
 Status on 2026-12-14, branch `railways` and `main` (d596dea):
 
 - `executor_game_test_door_and_bed_halves_survive` ("lower door half on tick 0") fails on `main` alone and in a full run. It is not a flake: the test is broken. Fix open.
+- `build_commands_game_test_upgrade_town_hall_raises_radius_after_finish` ("upgrade command result to be 1: was 0") fails each time on `main` (be231b8), alone and in a full run (2026-12-22). It is not a flake. Fix open.
+- The worldgen check `kingdomSurvivesAYear` fails on `main` (be231b8) with seed 1: "settlement Town 1 is empty" and the same for Towns 2 to 5 (2026-12-22). Fix open.
 - In full runs, the set of failed tests changes from run to run. One full run on `main` failed `behaviour_game_test_returns_into_village`, `citizen_bodies_game_test_missing_body_respawns_after_delay` and the door test. One full run on `railways` failed `builder_dispatch_game_test_builder_tears_down_tall_tower_from_ground` and the door test. The tower test passes alone on both branches.
 
 `reputation_game_test`: closed. The cause was not the floor. `ReputationListeners.villageAt` first looks for a village that contains the event position. A village from a test that runs at the same time in the default batch captured the event, so no village was found at the bell. The 17 tests now use their own test environment `civilizations:reputation`, which is its own batch. Three full runs after the change had no reputation failure.
