@@ -44,7 +44,7 @@ Audit of `docs/issues.md` against the codebase at commit `c679b1b` (`factions-03
 - **Advance test state leak:** `CivCommandsGameTest` advance tests (`CivCommandsGameTest.java:189-217, 449-457`) mutate `civ.clock()` and `civ.state().lastTick` without restoring them.
 - **Red failure message text:** Command game tests (`CivCommandsGameTest`, `CitizenCommandsGameTest`, `GrowthCommandsGameTest`, `BuildCommandsGameTest`) assert `run(...) == 0` and unchanged state, never asserting `sendFailure` text.
 - **Villager test radius:** `CivCommandsGameTest.villagerRecordsFollowEntityIdAndProfession` (`CivCommandsGameTest.java:350`) still calls `VillagerConversion.prepare(..., 16)`.
-- **Debug overlay distance:** `DebugOverlay.renderFor` (`DebugOverlay.java:55-60`) still calls `Villages.nearest` with no distance cap.
+- **Debug overlay distance:** Closed. The overlay shows only the settlement that the player is in.
 - **`onVillage` `IllegalStateException`:** `CivCommands.onVillage` (`CivCommands.java:626-635`) catches `IllegalStateException` with no automated test.
 
 ### Plan 3 (`docs/issues.md:11-13`)

@@ -2,9 +2,34 @@
 
 Each item has steps, an expected result and the commit SHA.
 
+## Realm map from the seed (commit: not made yet)
+
+- [ ] Open the realm map at 64 and at 128 chunks and drag it. Expected: the map moves at each scale. It stops 64 chunks after the last settlement of a discovered kingdom.
+- [ ] Drag the map to land that you did not visit. Expected: terrain and settlements appear in some seconds, nearest first, and the game does not stop.
+- [ ] Put the mouse on a settlement of a different kingdom at 128 chunks. Expected: a tooltip shows its name and its kingdom.
+- [ ] Drag the local map to a settlement of a different kingdom. Expected: its streets and buildings show.
+- [ ] Go to a settlement that you saw only on the map. Expected: its position, streets and buildings agree with the map.
+- [ ] Wait for a golem to appear in a settlement with a copper pole on the town square. Expected: the golem stands on the ground, not on the pole.
+
+## Map, roads, fines and night fights (commit: not made yet)
+
+Use a new world. The layout of settlements is different from old worlds.
+
+- [ ] Open the realm map at 64 and at 128 chunks and drag it a long distance. Expected: the borders that you saw stay. New borders appear at the edge.
+- [ ] Drag the local map over a large forest. Expected: the trees look the same as before, the map moves smoothly, and there is no strip without trees between tiles.
+- [ ] Open the map at each scale. Expected: your face shows at your position, and a small pointer shows where you look. Turn the map. Expected: the marker turns with it.
+- [ ] Drag the map away from your position. Expected: your face stays at the edge of the map, and the pointer shows the direction to you.
+- [ ] Go to the Nether and open the map. Expected: no marker.
+- [ ] At night, blow up the house of citizens who sleep. Expected: they stand up, they do not shake, and they can die immediately. Hit one until your reputation is -60. Expected: healthy adults attack you.
+- [ ] Let a citizen with an axe hit you in full netherite with Protection 4. Expected: one hit costs less than one heart. Put on an elytra in place of the chestplate. Expected: one hit costs up to two hearts.
+- [ ] As a ruler with bad reputation in a different kingdom, click `Pay fine` with sufficient coins in the treasury and none in the inventory. Expected: the treasury pays, and the reputation becomes 0.
+- [ ] Look for a capital and a village of its kingdom. Expected: no road connects them.
+- [ ] Set `settlementRoads` to `true` in the configuration and make a new world with mountains. Expected: a road goes through a mountain in a tunnel and does not climb on a bridge.
+- [ ] Stand in a settlement and run `/civ debug village`. Expected: the overlay shows that settlement. Walk out of it. Expected: a message says that you are not in a settlement.
+
 ## Structure gallery debug command (commit `feat(command): add /civ debug structures gallery`)
 
-- [ ] Make a new superflat creative world. Run `/civ debug structures`. Expected: all 40 templates appear in a grid that starts 3 blocks south-east of you. Layer 0 of each template replaces the ground blocks, as in a real build. Each structure folder has its own row, and the levels of that folder stand side by side. An oak sign in front of each structure shows its template name. The chat message gives the number placed and the two corners of the grid.
+- [ ] Make a new superflat creative world. Run `/civ debug structures`. Expected: all templates appear in a grid that starts 3 blocks south-east of you. Layer 0 of each template replaces the ground blocks, as in a real build. Each structure folder has its own row, and the levels of that folder stand side by side. An oak sign in front of each structure shows its template name. The chat message gives the number placed and the two corners of the grid.
 
 ## Plan 6, outposts and camps (commit `feat(kingdom): outposts pay through their parent`)
 
@@ -29,7 +54,7 @@ Each item has steps, an expected result and the commit SHA.
 
 ## Plan 6, public services and station towns
 
-- [ ] Grow a settlement to 20 citizens. Expected: the approval factor "services" drops until a storehouse is built.
+- [ ] Grow a settlement to 20 citizens. Expected: the approval factor "services" drops until a warehouse is built.
 - [ ] Put a train station 399 blocks from the nearest settlement, then 400 blocks. Expected: the first stays an outpost, the second becomes a hamlet.
 - [ ] Grow a hamlet to 15 citizens. Expected: it becomes a town with a new name (Oakford, Jungleton or Ironridge) and keeps its land.
 - [ ] Leave a hamlet with no goods and no free jobs for 14 days. Expected: one citizen moves back to the parent.
@@ -123,7 +148,7 @@ Commit: see `git log` for `feat(command): citizen spawn and list report the body
 
 Commit: see `git log` for `feat(data): definitions for town hall levels 3 to 5, train station and warehouse`.
 
-- [ ] Run `/civ build place civilizations:warehouse` and `/civ build place civilizations:train_station`. Expected: the ghost shows the template. With enough coins, a storehouse and a road, the order is accepted.
+- [ ] Run `/civ build place civilizations:warehouse` and `/civ build place civilizations:train_station`. Expected: the ghost shows the template. With enough coins and a road, the order is accepted.
 - [ ] Upgrade a town hall with `/civ build upgrade <id>` up to level 5 (use `/civ treasury add` and build the houses). Expected: each level needs the houses and coins in `docs/awaiting-author.md`.
 
 ## Seats, citizen list and reputation (queue 2)
@@ -385,7 +410,7 @@ Commit: see `git log` for `feat(citizen): building staff`.
 - [ ] Crown a village with a town hall. Set the `Staff` target to 2 or more in the Citizens tab. Watch the town hall during the day (work hours). Expected: the staff walk inside the town hall and move to a different spot every 10 to 30 seconds.
 - [ ] Wait until night. Expected: the town hall is empty and the staff go to their beds.
 - [ ] Open the Build tab, Your buildings. Expected: each building that uses staff shows `Staff X / Y`, and the tooltip of the Upgrade button shows `Needs N staff`.
-- [ ] Set the `Staff` target to 0 while a storehouse holds goods. Expected: the stored goods stay in the stockpile, and a train that arrives unloads no new cargo there.
+- [ ] Set the `Staff` target to 0 while a warehouse holds goods. Expected: the stored goods stay in the stockpile, and a train that arrives unloads no new cargo there.
 
 ## Territory map, kingdom names and screens (plan 5, task 5)
 

@@ -24,7 +24,6 @@ Keep these sizes for a replacement. The entrance is given as `x, y, z`.
 | File | Size | Entrance |
 |---|---|---|
 | `house/level_1` | 7 × 4 × 7 | 3, 1, 0 |
-| `storehouse/level_1` | 5 × 4 × 5 | 2, 1, 0 |
 | `wheat_field/level_1` | 9 × 2 × 9 | 4, 1, 0 |
 | `town_hall/level_1` | 13 × 10 × 12 | 6, 1, 11 |
 | `town_hall/level_2` | 17 × 15 × 14 | 8, 1, 13 |

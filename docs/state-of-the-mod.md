@@ -70,7 +70,7 @@ Sources: `docs/issues.md`, `docs/audit-2026-12-12.md`, `docs/review-log.md`, `do
 ### 5.2 Code issues
 
 - Bell: `ruledBy` uses `findFirst`. Only the first village can be a seat.
-- Commands: `DebugOverlay.show` draws the nearest village at any distance. Some paths throw `IllegalStateException` out of the command framework, for example `CoinsCost.pay`.
+- Commands: some paths throw `IllegalStateException` out of the command framework, for example `CoinsCost.pay`.
 - Missing tests: `SimClock` pause and backward clock, four-argument restore, `VillagesTest` ties, `VillagerConversion`, dead citizen fixture.
 - Reputation listeners: no tests for TRADE, HURT_VILLAGER, KILL_GOLEM, the wandering trader, and disconnect. `ServerPlayerMixin` injections have no test.
 - Placement: the HUD takes cost from the start payload. A config change applies at the next server start.

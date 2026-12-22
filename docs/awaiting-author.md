@@ -38,7 +38,7 @@ The agent chose these values on 2026-12-13. Approve them or change them. The fil
 | Town hall | 3 | 240 | 4 houses | build radius 112 |
 | Town hall | 4 | 480 | 6 houses | build radius 128 |
 | Town hall | 5 | 960 | 8 houses | build radius 144 |
-| Warehouse | 1 to 5 | 80, 160, 320, 640, 1280 | 1, 1, 2, 2, 3 storehouses | storage 1024, 2048, 4096, 8192, 16384 |
+| Warehouse | 1 to 5 | 80, 160, 320, 640, 1280 | none, none, 2, 2, 3 warehouses | storage 1024, 2048, 4096, 8192, 16384 |
 | Train station | 1 | 200 | 1 town hall | none |
 | Train station | 2 to 5 | 400, 800, 1600, 3200 | 4, 6, 8, 10 houses | none |
 

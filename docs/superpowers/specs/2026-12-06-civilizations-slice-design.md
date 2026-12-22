@@ -192,7 +192,7 @@ Building definitions are datapack JSON files (`data/civilizations/civ_building/*
   - town hall (levels 1 and 2)
   - house (beds)
   - wheat field (food; it must be a maximum of N blocks from water, as in the existing irrigation idea)
-  - storehouse (holds the stockpile)
+  - warehouse (holds the stockpile)
 - **Templates** are vanilla structure `.nbt` files (`data/civilizations/structure/...`). The builder makes simple first versions. Later, the author replaces them with better builds. A template change does not need code.
 - **Template conventions:** each template uses standard blocks or data markers to identify these items:
   - its entrance;
@@ -234,7 +234,7 @@ Placed ─► Clearing ─► Levelling ─► Building ─► Done
      - If the builders are already visible, they do the backlog as fast "catch-up" work.
 5. **Clearing output** goes to the village stockpile as item counts (plants, logs, dirt and other items).
    - In the slice, the player **cannot withdraw** items from the stockpile. The Treasury and Realm sections show the stockpile. In the economy layer, it becomes building material.
-   - The storehouse increases the capacity of the stockpile. Items above the capacity are discarded.
+   - The warehouse increases the capacity of the stockpile. Items above the capacity are discarded.
    - Thus, clearing and demolition can never become a resource farm.
 6. **Done.** The building is registered and its effects apply. A chronicle entry and a toast appear.
 
@@ -389,7 +389,7 @@ All commands are under `/civ`, with permission level 2:
 | `build speed <multiplier>` | Multiplies the builder labour |
 | `citizen spawn [job]` | Adds a citizen |
 | `approval set <value>` | Sets the approval value |
-| `debug village` | Shows or hides an overlay with the village bounds, buffer zones, job states and live numbers |
+| `debug village` | Shows or hides an overlay for the settlement that the player is in, with the village bounds, buffer zones, job states and live numbers |
 
 ## 6. Testing
 
@@ -455,7 +455,7 @@ All commands are under `/civ`, with permission level 2:
 - The citizen entity extends `Villager` with our own AI. Vanilla raids, zombies and golems stay.
 - Road network: path blocks connected to the centre by a flood fill; the path block list is in the configuration; the check is only at placement; clearing and levelling never remove road blocks.
 - Jobs: Builder, Farmer, Trader (trade levy, keeps its offers), Idle. Rules for babies, nitwits and villagers that arrive later.
-- In the slice, the player cannot withdraw from the stockpile. The storehouse increases the capacity. Items above the capacity are discarded.
+- In the slice, the player cannot withdraw from the stockpile. The warehouse increases the capacity. Items above the capacity are discarded.
 
 ## 9. Space for later layers
 

@@ -3,8 +3,13 @@
 ## Open items from the final review of plan 2
 
 - **Container rule:** Closed. A take costs reputation only when the player carries more items at close (ADR 0023). A player who takes own smelted output in a village can still lose reputation. The author may change the rule.
-- **Commands:** The advance test leaks a day into the shared state. No test asserts the text of the red message. The villager test radius can catch the villagers of neighbours. `DebugOverlay.show` still draws the nearest village at any distance. `onVillage` now turns an `IllegalStateException` (for example from `CoinsCost.pay`) into a red failure message. There is no automated test for it. (any)
+- **Commands:** The advance test leaks a day into the shared state. No test asserts the text of the red message. The villager test radius can catch the villagers of neighbours. `onVillage` now turns an `IllegalStateException` (for example from `CoinsCost.pay`) into a red failure message. There is no automated test for it. (any)
 - **Daylight gamerule:** Closed. The simulation follows server ticks when `advance_time` is off (ADR 0024).
+
+## Open items from 2026-12-22
+
+- **Town hall upgrade test:** `build_commands_game_test_upgrade_town_hall_raises_radius_after_finish` fails in each run, also on commit `e63cbf4`. The command returns 0. The cause is not known. (any)
+- **Sleeper tests:** `sleeperWithABrokenBedStaysUp` and `hurtSleeperStaysUpAndSleepsLater` fail in some filtered runs with "is not entity ticking". The test does not start, because a chunk of its floor is not ready. They passed in two full runs. (any)
 
 ## Open items from plan 3
 
@@ -121,6 +126,8 @@ Status on 2026-12-14, branch `railways` and `main` (d596dea):
 
 - `executor_game_test_door_and_bed_halves_survive` ("lower door half on tick 0") fails on `main` alone and in a full run. It is not a flake: the test is broken. Fix open.
 - `build_commands_game_test_upgrade_town_hall_raises_radius_after_finish` ("upgrade command result to be 1: was 0") fails each time on `main` (be231b8), alone and in a full run (2026-12-22). It is not a flake. Fix open.
+- `citizen_bodies_game_test_trade_uses_survive_job_change` ("Index 0 out of bounds for length 0") fails in approximately 1 of 4 runs (e63cbf4, 2026-12-22). `citizen_bodies_game_test_death_marks_record_dead` failed 1 time in a parallel run: a newcomer joined the village, and thus the last line of the chronicle was different. Fix open.
+- The worldgen check `royalScreenNeverWaitsForTerritory` can fail with "the map is not complete" when other tests use the processor (2026-12-22). It passes alone. The check thinks that a slow map is a complete map. Fix open.
 - The worldgen check `kingdomSurvivesAYear` fails on `main` (be231b8) with seed 1: "settlement Town 1 is empty" and the same for Towns 2 to 5 (2026-12-22). Fix open.
 - In full runs, the set of failed tests changes from run to run. One full run on `main` failed `behaviour_game_test_returns_into_village`, `citizen_bodies_game_test_missing_body_respawns_after_delay` and the door test. One full run on `railways` failed `builder_dispatch_game_test_builder_tears_down_tall_tower_from_ground` and the door test. The tower test passes alone on both branches.
 

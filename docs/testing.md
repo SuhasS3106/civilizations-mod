@@ -29,6 +29,8 @@ The game test world is flat, so a game test cannot check terrain. `runWorldgenCh
 - The default seed is 1. Use the seeds 1, 2 and 3 for a change to the terrain.
 - `-PworldgenCheckFilter=<regex>` selects checks by name. The regex must match the full name. Do not use `|` in it: `gradlew.bat` reads it as a pipe. Use character classes, for example `[sn][eto][tNFrV].*` for the settlement checks.
 - Runs with different seeds can run at the same time. Compile first with `./gradlew.bat gametestClasses testClasses bakeStandIns`. Do not run more than four at the same time.
+- Roads between settlements are off by default. To check them, add `-PsettlementRoads=true`, for example with the check `roadIsWalkable`.
+- `bordersStayWhenTheMapMoves` checks that the territory borders stay on the map while the player moves it.
 - Run `generationTime` alone. Other work on the computer changes its result.
 - The data pack in `src/gametest/worldgen-check-datapack` adds two dimensions with the same seed as the overworld. `civilizations-gametest:natural` has no plan. `generationTime` generates the same chunks in it and in the overworld. `civilizations-gametest:pads` has only the test pads of `PadSites`.
 - The author did not make all structures yet. The task `bakeStandIns` makes simple boxes for the missing ones, with the sizes in `docs/template-dimensions.md`. Only `runWorldgenCheck` uses them.

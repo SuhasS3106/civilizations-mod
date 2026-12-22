@@ -117,7 +117,7 @@ A settlement plan contains the ground height, streets, plots, wall and buildings
 - Main streets are 5 blocks wide. Side streets are 3 blocks wide.
 - Every building has its entrance on a street. The current road rule stays correct.
 - Street lengths vary, so the layout is not a perfect grid.
-- Main streets continue as roads to the other settlements of the kingdom. A road crosses a river on a simple bridge.
+- Roads between settlements are off by default (`settlementRoads`, ADR 0051). When they are on, main streets continue as roads to the other settlements of the kingdom. A road crosses a river on a simple bridge, and goes through a mountain in a tunnel.
 - A capital has a wall, with a gate at each main street. A village has no wall.
 - Settlements are green. The plan places:
   - trees in rows beside the main streets, with gaps at doors and street corners;
@@ -177,7 +177,7 @@ A vanilla raid starts only where villagers occupy village points (beds, work blo
 
 An empty building looks dead. Thus, public buildings need people. `STAFF` is a new job. Staff are citizens, so they are a limited resource: a person in a building cannot farm, build or become a soldier.
 
-- **Which buildings:** town hall, storehouse, warehouse, train station, refinery, and later public buildings. Houses need no staff. Fields, lumber camps and mining camps have their own workers.
+- **Which buildings:** town hall, warehouse, train station, refinery, and later public buildings. Houses need no staff. Fields, lumber camps and mining camps have their own workers.
 - **How many:** each level of a building definition has a staff number. A higher level needs more staff. The author decides the numbers later. Until then, the definitions have simple first values.
 - **Assignment:** the player sets a target for staff, as for the other jobs. The mod divides the staff between the buildings. The player can also assign one citizen to one building by hand. A generated settlement starts with full staff.
 - **Too few staff:** the effect of the building decreases in proportion, as it does now for a field with too few farmers. Examples: a refinery makes less metal, and trains load more slowly. A building always keeps its beds, its build radius, and the goods that it already stores.
@@ -205,7 +205,7 @@ An empty building looks dead. Thus, public buildings need people. `STAFF` is a n
 | Hostile | -60 or less | Guards and able adults attack on sight in all the territory. Children and weak citizens flee. |
 
 - The current amounts stay (hurt: -10, kill: -50). Thus, one kill gives a warning, and two kills make the player hostile.
-- Reputation recovers slowly while the player stays away. The player can also pay a fine from the screen before the crowning, in any location. The fine returns the player to neutral.
+- Reputation recovers slowly while the player stays away. The player can also pay a fine from the screen before the crowning, in any location. The fine returns the player to neutral. A ruler pays from the treasury of the settlement on the screen, and then from the coins that they carry. A player who rules no settlement pays with the coins that they carry.
 
 ### 6.3 Guards
 
@@ -311,13 +311,13 @@ People expect more from a larger settlement. Approval gets a new factor, public 
 | Citizens (default) | Expected |
 |---|---|
 | Any | Enough food fields |
-| 20 | Storehouse |
+| 20 | Warehouse |
 | 40 | Town hall level 2 |
-| 70 | Warehouse, train station |
+| 70 | Train station |
 | 100 | Town hall level 3, and a rail line to another settlement |
 
 - If a settlement is behind, its growth stops and its approval decreases.
-- Automatic growth continues to build houses, fields and storehouses. The ruler must order the other buildings.
+- Automatic growth continues to build houses, fields and warehouses. The ruler must order the other buildings.
 - Generated settlements start with the services for their size, except the rail line. The people accept the missing rail line for 20 days (default) after a crowning.
 - NPC kings do not build rail lines in part 1, so their people do not expect one. This is the only exception to the rule of equal economies.
 
@@ -341,7 +341,7 @@ People expect more from a larger settlement. Approval gets a new factor, public 
 | Ore | Mining camp on rocky or mesa land | Refinery only |
 | Metal | Refinery | Large buildings, army goods (part 2) |
 
-- Houses, small fields and storehouses cost only coins.
+- Houses, small fields and warehouses of levels 1 and 2 cost only coins.
 - The stockpile keeps goods as counts by type. Cleared logs become wood. Other cleared items stay as they are now.
 
 ### 8.2 Claims
