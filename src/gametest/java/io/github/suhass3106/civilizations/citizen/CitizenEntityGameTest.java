@@ -28,9 +28,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
+import net.minecraft.world.level.pathfinder.Node;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public final class CitizenEntityGameTest {
 	private static CitizenEntity spawn(GameTestHelper context, int x, int z) {
@@ -207,6 +210,31 @@ public final class CitizenEntityGameTest {
 		context.assertTrue(body.getVillagerData().type().is(net.minecraft.world.entity.npc.villager.VillagerType.PLAINS),
 			"plains");
 		context.succeed();
+	}
+
+	@GameTest
+	public void doorwayTrafficForgetsEveryBody(GameTestHelper context) {
+		context.setBlock(new BlockPos(2, 1, 3), Blocks.OAK_FENCE_GATE);
+		CitizenEntity first = walker(context, 2, 3, 4);
+		CitizenEntity second = walker(context, 4, 3, 2);
+		DoorwayTraffic.update(first);
+		DoorwayTraffic.update(second);
+		context.assertTrue(DoorwayTraffic.mustYield(second).isPresent(), "the second body yields to the first");
+		DoorwayTraffic.clear();
+		context.assertTrue(DoorwayTraffic.mustYield(second).isEmpty(), "no body is kept");
+		context.succeed();
+	}
+
+	private static CitizenEntity walker(GameTestHelper context, int... rows) {
+		CitizenEntity body = CivEntities.CITIZEN.create(context.getLevel(), EntitySpawnReason.COMMAND);
+		body.setPos(Vec3.atBottomCenterOf(context.absolutePos(new BlockPos(2, 1, rows[0]))));
+		List<Node> nodes = new ArrayList<>();
+		for (int row : rows) {
+			BlockPos at = context.absolutePos(new BlockPos(2, 1, row));
+			nodes.add(new Node(at.getX(), at.getY(), at.getZ()));
+		}
+		body.getNavigation().moveTo(new Path(nodes, nodes.getLast().asBlockPos(), true), 0.5);
+		return body;
 	}
 
 	@GameTest(maxTicks = 60)

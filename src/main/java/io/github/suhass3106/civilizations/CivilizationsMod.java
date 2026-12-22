@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations;
 
 import io.github.suhass3106.civilizations.block.CivBlocks;
 import io.github.suhass3106.civilizations.citizen.CitizenBodies;
+import io.github.suhass3106.civilizations.citizen.DoorwayTraffic;
 import io.github.suhass3106.civilizations.citizen.CivEntities;
 import io.github.suhass3106.civilizations.command.CivCommands;
 import io.github.suhass3106.civilizations.command.BuilderDebug;
@@ -55,6 +56,7 @@ public final class CivilizationsMod implements ModInitializer {
 		CivItems.register();
 		CivEntities.register();
 		CitizenBodies.register();
+		DoorwayTraffic.register();
 		VillagerConversion.register();
 		SeatInteraction.register();
 		CivPayloads.register();

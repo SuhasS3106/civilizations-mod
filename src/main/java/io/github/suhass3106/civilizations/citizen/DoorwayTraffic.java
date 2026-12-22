@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.WeakHashMap;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
@@ -33,6 +34,15 @@ public final class DoorwayTraffic {
 	}
 
 	private DoorwayTraffic() {
+	}
+
+	public static void register() {
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> clear());
+	}
+
+	public static void clear() {
+		HOLDS.clear();
+		YIELDS.clear();
 	}
 
 	public static void update(CitizenEntity body) {
