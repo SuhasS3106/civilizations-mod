@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Treasury;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
@@ -23,6 +24,10 @@ public final class Fine {
 	}
 
 	public static boolean pay(ServerPlayer player, Kingdom kingdom) {
+		return pay(player, kingdom, new Treasury());
+	}
+
+	public static boolean pay(ServerPlayer player, Kingdom kingdom, Treasury treasury) {
 		CivServer civ = CivServer.get(player.level().getServer());
 		PlayerRef ref = new PlayerRef(player.getUUID());
 		int rep = kingdom.reputation.getOrDefault(ref, 0);
@@ -31,10 +36,10 @@ public final class Fine {
 		}
 		long needed = cost(rep, civ.kingdomSettings());
 		Inventory inventory = player.getInventory();
-		if (countCrowns(inventory) < needed) {
+		if (treasury.balance() < needed - countCrowns(inventory)) {
 			return false;
 		}
-		takeCrowns(inventory, needed);
+		takeCrowns(inventory, needed - treasury.withdrawUpTo(needed));
 		Standing before = Standing.of(rep, civ.kingdomSettings());
 		kingdom.reputation.put(ref, 0);
 		kingdom.lastContact.put(ref, civ.state().lastTick / Simulation.DAY_TICKS);

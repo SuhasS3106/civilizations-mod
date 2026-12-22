@@ -426,6 +426,48 @@ public final class RealmRequestsGameTest {
 	}
 
 	@GameTest(setupTicks = 0, maxTicks = 40)
+	public void aRulerPaysAFineFromTheTreasury(GameTestHelper context) {
+		int id = 9240;
+		ServerPlayer player = MockPlayers.make(context);
+		Village village = ruleId(context, player, id);
+		Village otherVillage = new Village(id + 1, "Other", new Pos(7000, 64, 7000), 2L);
+		CivServer civ = CivServer.get(context.getLevel().getServer());
+		Kingdom other = TestKingdoms.npc(civ.state(), otherVillage);
+		PlayerRef ref = new PlayerRef(player.getUUID());
+		other.reputation.put(ref, -170);
+		player.getInventory().add(new ItemStack(CivItems.CROWN, 10));
+		TestCleanup.onFinish(context, () -> {
+			TestKingdoms.remove(civ.state(), otherVillage);
+			forgetId(context, id, player);
+		});
+		context.startSequence()
+			.thenExecute(() -> {
+				Optional<ActionResult> paid = RealmRequests.payFine(player, new PayFine(other.id));
+				context.assertTrue(paid.isPresent() && paid.get().ok(), "the treasury pays the fine");
+				context.assertValueEqual(village.treasury.balance(), 660L, "treasury after a fine of 340");
+				context.assertValueEqual(player.getInventory().countItem(CivItems.CROWN), 10, "carried coins stay");
+				context.assertValueEqual(other.reputation.get(ref), 0, "reputation cleared");
+				village.treasury.withdraw(655);
+				other.reputation.put(ref, -10);
+			})
+			.thenIdle(3)
+			.thenExecute(() -> {
+				assertRefused(context, RealmRequests.payFine(player, new PayFine(other.id)),
+					"civilizations.invalid.cannot_afford");
+				context.assertValueEqual(village.treasury.balance(), 5L, "a refused fine takes nothing");
+				village.treasury.deposit(7);
+			})
+			.thenIdle(3)
+			.thenExecute(() -> {
+				Optional<ActionResult> paid = RealmRequests.payFine(player, new PayFine(other.id));
+				context.assertTrue(paid.isPresent() && paid.get().ok(), "carried coins pay the rest");
+				context.assertValueEqual(village.treasury.balance(), 0L, "treasury is used first");
+				context.assertValueEqual(player.getInventory().countItem(CivItems.CROWN), 2, "coins after the rest");
+			})
+			.thenSucceed();
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 40)
 	public void bannerAndFineRequestsWork(GameTestHelper context) {
 		int id = 9230;
 		int otherId = 9231;

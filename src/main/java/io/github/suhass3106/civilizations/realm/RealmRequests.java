@@ -23,6 +23,7 @@ import io.github.suhass3106.civilizations.sim.JobTargets;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Taxes;
+import io.github.suhass3106.civilizations.sim.Treasury;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
@@ -251,7 +252,9 @@ public final class RealmRequests {
 		if (kingdom.reputation.getOrDefault(ref, 0) >= 0) {
 			return Optional.of(BuildActions.fail("civilizations.message.no_fine"));
 		}
-		if (!Fine.pay(player, kingdom)) {
+		Treasury treasury = civ.viewSync().villageFor(civ, player).map(village -> village.treasury)
+			.orElseGet(Treasury::new);
+		if (!Fine.pay(player, kingdom, treasury)) {
 			return Optional.of(BuildActions.fail("civilizations.invalid.cannot_afford"));
 		}
 		civ.viewSync().sync(player.level().getServer());
