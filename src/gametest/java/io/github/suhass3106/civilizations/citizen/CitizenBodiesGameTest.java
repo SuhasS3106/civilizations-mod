@@ -24,6 +24,7 @@ import net.minecraft.world.phys.AABB;
 
 public final class CitizenBodiesGameTest {
 	private static final int FIRST_ID = 9301;
+	private static final int FAR = 12_000;
 
 	private static BlockState bed(String part) {
 		return BlockStrings.parse("minecraft:red_bed[facing=north,occupied=false,part=" + part + "]").orElseThrow();
@@ -80,6 +81,19 @@ public final class CitizenBodiesGameTest {
 			context.assertTrue(distance <= 6, "near the centre: " + distance);
 			forget(context, village);
 		}));
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 100)
+	public void farVillageDoesNotLoadChunks(GameTestHelper context) {
+		BlockPos centre = context.absolutePos(new BlockPos(FAR, 1, FAR));
+		Village village = TestVillages.contented(context.getLevel().getServer(), FIRST_ID + 30,
+			new Pos(centre.getX(), centre.getY(), centre.getZ()));
+		io.github.suhass3106.civilizations.world.TestCleanup.onFinish(context, () -> forget(context, village));
+		citizen(village, Job.FARMER);
+		context.onEachTick(() -> context.assertTrue(
+			context.getLevel().getChunkSource().getChunkNow(centre.getX() >> 4, centre.getZ() >> 4) == null,
+			"the chunk of a far village is loaded"));
+		context.runAfterDelay(60, context::succeed);
 	}
 
 	@GameTest(setupTicks = 0, maxTicks = 100)
