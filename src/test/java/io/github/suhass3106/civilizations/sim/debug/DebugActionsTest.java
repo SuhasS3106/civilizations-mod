@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -73,6 +74,17 @@ class DebugActionsTest {
 		DebugActions.addTreasury(v, 10);
 		assertEquals(10, v.treasury.balance());
 		assertThrows(IllegalArgumentException.class, () -> DebugActions.addTreasury(v, -1));
+	}
+
+	@Test
+	void woodAddStopsAtTheStockpileCapacity() {
+		Village v = village();
+		v.stockpile.setCapacity(100);
+		assertEquals(60, DebugActions.addWood(v, 60));
+		assertEquals(40, DebugActions.addWood(v, 60));
+		assertEquals(0, DebugActions.addWood(v, 60));
+		assertEquals(100, v.stockpile.count(Goods.WOOD));
+		assertThrows(IllegalArgumentException.class, () -> DebugActions.addWood(v, -1));
 	}
 
 	@Test

@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.network.CivPayloads.PlacementQuery;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementStart;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementVerdict;
 import io.github.suhass3106.civilizations.network.CivPayloads.TemplateBlock;
+import io.github.suhass3106.civilizations.placement.Shortage;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
@@ -71,7 +72,9 @@ public final class PlacementPayloadHandler {
 		PlacementService.Evaluation result = evaluation.right().get();
 		List<String> problems = new ArrayList<>();
 		for (Invalid problem : result.problems()) {
-			problems.add(problem.name());
+			problems.add(problem == Invalid.CANNOT_AFFORD
+				? Shortage.problem(result.levelCost(), result.village())
+				: problem.name());
 		}
 		List<BlockPos> blockerBoxes = new ArrayList<>();
 		result.trackBlockers().stream().limit(MAX_BLOCKERS).forEach(blocker -> {

@@ -38,7 +38,7 @@ import net.minecraft.world.level.Level;
 
 public final class PlacementService {
 	public record Evaluation(Village village, PlacedTemplate site, List<Invalid> problems, List<Building> overlapped,
-			long cost, List<Pos> trackBoxes, List<Blocker> trackBlockers) {
+			long cost, List<Cost> levelCost, List<Pos> trackBoxes, List<Blocker> trackBlockers) {
 	}
 
 	private PlacementService() {
@@ -99,7 +99,7 @@ public final class PlacementService {
 			problems.add(Invalid.STATION_BUSY);
 		}
 		return Either.right(new Evaluation(village, site, problems, overlapped,
-			cost(levelDefinition), trackBoxes, trackBlockers));
+			cost(levelDefinition), levelDefinition.cost(), trackBoxes, trackBlockers));
 	}
 
 	public static List<Pos> corners(Set<Pos> columns) {
@@ -168,7 +168,7 @@ public final class PlacementService {
 			case REQUIREMENTS -> "the requirements of this building are not met";
 			case NOT_ON_ROAD -> "the entrance of the building does not touch the village road";
 			case OVERLAPS_BUILDING -> "the site overlaps a building";
-			case CANNOT_AFFORD -> "the village treasury has too few coins";
+			case CANNOT_AFFORD -> "the village does not have enough coins or goods";
 			case OVERLAPS_CENTRE -> "the site is too close to the village bell";
 			case NOT_UPGRADABLE -> "this building cannot be upgraded";
 			case BUSY -> "a job already works on this building";

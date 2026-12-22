@@ -43,6 +43,7 @@ import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.debug.DebugActions;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.village.CrowningFlow;
 import net.minecraft.core.BlockPos;
@@ -94,6 +95,7 @@ public final class CivCommands {
 			.then(reputation())
 			.then(crown())
 			.then(treasury())
+			.then(stockpile())
 			.then(sim())
 			.then(build())
 			.then(citizen())
@@ -331,6 +333,22 @@ public final class CivCommands {
 		}
 		DebugActions.addTreasury(village, amount);
 		return Component.translatable("civilizations.command.treasury", village.treasury.balance());
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> stockpile() {
+		return Commands.literal("stockpile").then(Commands.literal("add").then(Commands.literal("wood").then(
+			Commands.argument("amount", LongArgumentType.longArg(1))
+				.executes(context -> onVillage(context, false, CivCommands::addWood))
+				.then(villageArgument().executes(context -> onVillage(context, true, CivCommands::addWood))))));
+	}
+
+	private static Component addWood(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
+		long stored = DebugActions.addWood(village, LongArgumentType.getLong(context, "amount"));
+		if (stored == 0) {
+			throw new Refusal(Component.translatable("civilizations.command.stockpile_full", village.name));
+		}
+		return Component.translatable("civilizations.command.stockpile_wood", stored,
+			village.stockpile.count(Goods.WOOD));
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> sim() {

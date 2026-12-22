@@ -9,7 +9,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
-final class GoodLabels {
+public final class GoodLabels {
 	private GoodLabels() {
 	}
 
@@ -23,7 +23,7 @@ final class GoodLabels {
 		};
 	}
 
-	static Component name(String good) {
+	public static Component name(String good) {
 		return switch (good) {
 			case Goods.WOOD -> Component.translatable("civilizations.good.wood");
 			case Goods.ORE -> Component.translatable("civilizations.good.ore");

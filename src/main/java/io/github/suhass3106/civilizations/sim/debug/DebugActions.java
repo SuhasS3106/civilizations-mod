@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.NameGenerator;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.reputation.Crowning;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
@@ -48,6 +49,13 @@ public final class DebugActions {
 			throw new IllegalArgumentException("negative coins: " + coins);
 		}
 		village.treasury.deposit(coins);
+	}
+
+	public static long addWood(Village village, long amount) {
+		if (amount < 0) {
+			throw new IllegalArgumentException("negative wood: " + amount);
+		}
+		return amount - village.stockpile.add(Goods.WOOD, amount);
 	}
 
 	public static Citizen spawnCitizen(Village village, Job jobOrNull, NameGenerator names) {

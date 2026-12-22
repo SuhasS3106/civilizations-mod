@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
@@ -123,6 +124,22 @@ public final class CivCommandsGameTest {
 			long granted = village.treasury.balance();
 			run(context, gamemaster(player), "civ treasury add 50");
 			context.assertValueEqual(village.treasury.balance(), granted + 50, "treasury after the deposit");
+		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void stockpileAddWoodFillsOnlyTheFreeSpace(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		Village village = villageAtCentre(context, FIRST_ID + 30);
+		try {
+			village.stockpile.setCapacity(village.stockpile.total() + 100);
+			long before = village.stockpile.count(Goods.WOOD);
+			context.assertValueEqual(run(context, gamemaster(player), "civ stockpile add wood 500"), 1, "add result");
+			context.assertValueEqual(village.stockpile.count(Goods.WOOD), before + 100, "wood after the add");
+			context.assertValueEqual(run(context, gamemaster(player), "civ stockpile add wood 1"), 0, "full add result");
 		} finally {
 			forget(context, village);
 		}

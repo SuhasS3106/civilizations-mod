@@ -3,9 +3,12 @@ package io.github.suhass3106.civilizations.client.placement;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.client.input.CivKeys;
 import io.github.suhass3106.civilizations.client.screen.BuildingNames;
+import io.github.suhass3106.civilizations.client.screen.section.GoodLabels;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementStart;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementVerdict;
 import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
+import io.github.suhass3106.civilizations.placement.Shortage;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -13,6 +16,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 
 public final class PlacementHud {
@@ -89,6 +93,24 @@ public final class PlacementHud {
 				? "civilizations.placement.blocker_site" : "civilizations.placement.blocker",
 				name, parts[1], parts[3], parts[4]);
 		}
+		if (problem.startsWith(Shortage.PROBLEM)) {
+			return shortage(Shortage.parse(problem));
+		}
 		return Component.translatable("civilizations.invalid." + problem.toLowerCase(Locale.ROOT));
+	}
+
+	private static Component shortage(List<Shortage> shortages) {
+		if (shortages.isEmpty()) {
+			return Component.translatable("civilizations.invalid.cannot_afford");
+		}
+		MutableComponent missing = Component.empty();
+		for (Shortage shortage : shortages) {
+			if (!missing.getSiblings().isEmpty()) {
+				missing.append(", ");
+			}
+			missing.append(Component.translatable("civilizations.placement.missing", shortage.missing(),
+				GoodLabels.name(shortage.good())));
+		}
+		return Component.translatable("civilizations.placement.short", missing);
 	}
 }
