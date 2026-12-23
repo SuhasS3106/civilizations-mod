@@ -22,6 +22,7 @@ key 6 minecraft:stonecutter[facing=north]
 key 7 minecraft:stripped_oak_log[axis=y]
 key 8 minecraft:structure_block[mode=data]
 key 9 minecraft:wall_torch[facing=north]
+key A minecraft:iron_bars
 key ! @entrance
 layer 0
 ####&&&####
@@ -34,7 +35,7 @@ layer 0
 #00000++++#
 ###########
 layer 1
-!..8.......
+...!.......
 .-...-.....
 .$.....1.1.
 .$7....(((.
@@ -47,9 +48,9 @@ layer 2
 .9...9.....
 .-...-.....
 .).........
-.......//..
-.*.....//..
-.......//..
+.A.....//..
+.A.....//..
+.A.....//..
 .).....//..
 .-)))-.....
 ...........

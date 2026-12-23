@@ -22,6 +22,7 @@ key 6 minecraft:spruce_stairs[facing=west,half=bottom]
 key 7 minecraft:spruce_stairs[facing=west,half=top]
 key 8 minecraft:stone_bricks
 key 9 minecraft:structure_block[mode=data]
+key A minecraft:lantern
 key : minecraft:wall_torch[facing=north]
 key ! @entrance
 layer 0
@@ -35,7 +36,7 @@ layer 0
 """""""""
 """""""""
 layer 1
-!.5.9.5..
+..5.!.5..
 .*""(""*.
 ."0/..#".
 ."....$".
@@ -69,7 +70,7 @@ layer 4
 3+++++++6
 3.......6
 3.......6
-3.......6
+3A.....A6
 3.......6
 3.....".6
 3+++++++6
@@ -89,7 +90,7 @@ layer 6
 ..3+++6..
 ..3...6..
 ..3...6..
-..3...6..
+..3.A.6..
 ..3...6..
 ..3..."..
 ..3+++6..

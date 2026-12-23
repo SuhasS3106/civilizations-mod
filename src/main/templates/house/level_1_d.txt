@@ -1,0 +1,115 @@
+size 9 9 9
+key " minecraft:barrel[facing=up]
+key # minecraft:cobblestone
+key $ minecraft:cobblestone_slab[type=bottom]
+key % minecraft:cobblestone_stairs[facing=north,half=bottom]
+key & minecraft:cobblestone_stairs[facing=north,half=top]
+key ' minecraft:cobblestone_stairs[facing=south,half=bottom]
+key ( minecraft:cobblestone_stairs[facing=south,half=top]
+key ) minecraft:furnace[facing=west]
+key * minecraft:glass_pane[east=true,west=true]
+key + minecraft:glass_pane[north=true,south=true]
+key , minecraft:green_bed[facing=east,occupied=false,part=foot]
+key - minecraft:green_bed[facing=east,occupied=false,part=head]
+key / minecraft:green_bed[facing=south,occupied=false,part=foot]
+key 0 minecraft:green_bed[facing=south,occupied=false,part=head]
+key 1 minecraft:lantern[hanging=true]
+key 2 minecraft:mossy_cobblestone
+key 3 minecraft:spruce_door[facing=south,half=lower,hinge=left,open=false]
+key 4 minecraft:spruce_door[facing=south,half=upper,hinge=left,open=false]
+key 5 minecraft:spruce_log[axis=x]
+key 6 minecraft:spruce_log[axis=y]
+key 7 minecraft:spruce_log[axis=z]
+key 8 minecraft:spruce_planks
+key 9 minecraft:structure_block[mode=data]
+key ! @entrance
+layer 0
+222222222
+2###88882
+2###88882
+2###88882
+288888882
+288888882
+288888882
+288888882
+222222222
+layer 1
+..!......
+.6..6556.
+....7,-7.
+.653...7.
+.7"...)7.
+.7/./..7.
+.70.0.#7.
+.6555556.
+.........
+layer 2
+.........
+.6..6**6.
+....7..7.
+.654...+.
+.7.....+.
+.+.....+.
+.7....#7.
+.65***56.
+.........
+layer 3
+.........
+.6556556.
+.71.7..7.
+.655...7.
+.7..1..7.
+.7.....7.
+.7....#7.
+.6555556.
+.........
+layer 4
+'''''''''
+&8.....8&
+.8.....8.
+.8.....8.
+.8.....8.
+.8.....8.
+.8....#8.
+(8.....8(
+%%%%%%%%%
+layer 5
+.........
+'''''''''
+&8.....8&
+.8.....8.
+.8.....8.
+.8.....8.
+(8....#8(
+%%%%%%%%%
+.........
+layer 6
+.........
+.........
+'''''''''
+&8.....8&
+.8.....8.
+(8.....8(
+%%%%%%#%%
+.........
+.........
+layer 7
+.........
+.........
+.........
+'''''''''
+(#######(
+%%%%%%%%%
+......#..
+.........
+.........
+layer 8
+.........
+.........
+.........
+.........
+$$$$$$$$$
+.........
+......#..
+.........
+.........

@@ -18,6 +18,7 @@ key 2 minecraft:stone_brick_stairs[facing=west,half=top]
 key 3 minecraft:stone_bricks
 key 4 minecraft:structure_block[mode=data]
 key 5 minecraft:wall_torch[facing=north]
+key 6 minecraft:stone_brick_wall
 key ! @entrance
 layer 0
 %%%%333%%%%
@@ -32,7 +33,7 @@ layer 0
 %333333333%
 %%%%%%%%%%%
 layer 1
-!....4.....
+.....!.....
 .$333-333$.
 .3,.....&3.
 .3.......3.
@@ -93,15 +94,15 @@ layer 5
 ...........
 layer 6
 ...........
-.3.3.3.3.3.
-...........
+.363636363.
+.6.......6.
 .3.......3.
-...........
+.6.......6.
 .33333...3.
-.3...3.....
+.3...3...6.
 .3...3...3.
-.3...3.....
-.33333.3.3.
+.3...3...6.
+.333336363.
 ...........
 layer 7
 ...........

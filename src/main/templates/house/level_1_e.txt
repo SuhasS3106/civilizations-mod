@@ -1,0 +1,154 @@
+size 11 11 11
+key " minecraft:barrel[facing=up]
+key # minecraft:brown_bed[facing=south,occupied=false,part=foot]
+key $ minecraft:brown_bed[facing=south,occupied=false,part=head]
+key % minecraft:cobblestone
+key & minecraft:crafting_table
+key ' minecraft:dark_oak_door[facing=south,half=lower,hinge=left,open=false]
+key ( minecraft:dark_oak_door[facing=south,half=upper,hinge=left,open=false]
+key ) minecraft:dark_oak_log[axis=y]
+key * minecraft:glass_pane[east=true,west=true]
+key + minecraft:glass_pane[north=true,south=true]
+key , minecraft:lantern[hanging=true]
+key - minecraft:oak_planks
+key / minecraft:smooth_sandstone
+key 0 minecraft:spruce_planks
+key 1 minecraft:spruce_stairs[facing=north,half=bottom]
+key 2 minecraft:spruce_stairs[facing=north,half=top]
+key 3 minecraft:spruce_stairs[facing=south,half=bottom]
+key 4 minecraft:spruce_stairs[facing=south,half=top]
+key 5 minecraft:stone_bricks
+key 6 minecraft:structure_block[mode=data]
+key ! @entrance
+layer 0
+%%%%555%%%%
+%%%%555%%%%
+%%-------%%
+%%-------%%
+%%-------%%
+%%-------%%
+%%-------%%
+%%-------%%
+%%-------%%
+%%%%%%%%%%%
+%%%%%%%%%%%
+layer 1
+.....!.....
+...........
+..)%%'%%)..
+..%"...&%..
+..%.....%..
+..%.....%..
+..%#.#.#%..
+..%$.$.$%..
+..)%%%%%)..
+...........
+...........
+layer 2
+...........
+...........
+..)*%(%*)..
+..%.....%..
+..+.....+..
+..+.....+..
+..+.....+..
+..%.....%..
+..)%%%%%)..
+...........
+...........
+layer 3
+...........
+.....,.....
+..)%%%%%)..
+..%.....%..
+..%.....%..
+..%..,..%..
+..%.....%..
+..%.....%..
+..)%%%%%)..
+...........
+...........
+layer 4
+...........
+.)///////).
+./-------/.
+./-------/.
+./-------/.
+./-------/.
+./-------/.
+./-------/.
+./-------/.
+.)///////).
+...........
+layer 5
+...........
+.)/*///*/).
+./......./.
+./......./.
+.+.......+.
+.+.......+.
+.+.......+.
+./......./.
+./......./.
+.)/*///*/).
+...........
+layer 6
+33333333333
+2/......./2
+./......./.
+./......./.
+./......./.
+./......./.
+./......./.
+./......./.
+./......./.
+4/......./4
+11111111111
+layer 7
+...........
+33333333333
+2/......./2
+./......./.
+./......./.
+./......./.
+./......./.
+./......./.
+4/......./4
+11111111111
+...........
+layer 8
+...........
+...........
+33333333333
+2/......./2
+./......./.
+./......./.
+./......./.
+4/......./4
+11111111111
+...........
+...........
+layer 9
+...........
+...........
+...........
+33333333333
+2/......./2
+./......./.
+4/......./4
+11111111111
+...........
+...........
+...........
+layer 10
+...........
+...........
+...........
+...........
+33333333333
+00000000000
+11111111111
+...........
+...........
+...........
+...........
