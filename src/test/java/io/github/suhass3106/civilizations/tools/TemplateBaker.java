@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
@@ -22,6 +23,8 @@ public final class TemplateBaker {
 	public static final String ENTRANCE_METADATA = "entrance";
 	private static final String ENTRANCE_STATE = "minecraft:structure_block[mode=data]";
 	private static final String MARKED_SUFFIX = " " + ENTRANCE_KEY;
+	private static final String MARKER_PREFIX = "@";
+	private static final Pattern MARKER_NAME = Pattern.compile("[a-z]+");
 
 	private enum Kind {
 		BLOCK,
@@ -56,6 +59,20 @@ public final class TemplateBaker {
 		return new IllegalArgumentException(file + ":" + line + ": " + message);
 	}
 
+	private static void requireValidMarker(String file, int line, String state) {
+		if (state.startsWith(MARKER_PREFIX)) {
+			if (!MARKER_NAME.matcher(state.substring(MARKER_PREFIX.length())).matches()) {
+				throw error(file, line, "a marker needs a name of lowercase letters after '@'");
+			}
+			return;
+		}
+		String block = state.endsWith(MARKED_SUFFIX)
+			? state.substring(0, state.length() - MARKED_SUFFIX.length()) : state;
+		if (block.contains(" " + MARKER_PREFIX)) {
+			throw error(file, line, "only " + ENTRANCE_KEY + " can follow a block state");
+		}
+	}
+
 	public static CompoundTag bake(String file, List<String> lines) {
 		int[] size = null;
 		Map<Character, String> keys = new HashMap<>();
@@ -63,6 +80,7 @@ public final class TemplateBaker {
 		List<int[]> placed = new ArrayList<>();
 		List<Integer> placedState = new ArrayList<>();
 		List<Kind> placedKind = new ArrayList<>();
+		List<String> placedMetadata = new ArrayList<>();
 		Set<String> filled = new HashSet<>();
 		int[] entrancePos = null;
 		int entranceLine = 0;
@@ -87,6 +105,7 @@ public final class TemplateBaker {
 				if (parts.length != 3 || parts[1].length() != 1 || parts[1].charAt(0) == '.') {
 					throw error(file, lineNumber, "key needs one character other than '.' and a block state");
 				}
+				requireValidMarker(file, lineNumber, parts[2].trim());
 				if (keys.put(parts[1].charAt(0), parts[2].trim()) != null) {
 					throw error(file, lineNumber, "key '" + parts[1] + "' is defined twice");
 				}
@@ -121,9 +140,10 @@ public final class TemplateBaker {
 					if (state == null) {
 						throw error(file, lineNumber, "unknown character '" + c + "'");
 					}
-					boolean marker = state.equals(ENTRANCE_KEY);
+					boolean marker = state.startsWith(MARKER_PREFIX);
 					boolean markedBlock = state.endsWith(MARKED_SUFFIX);
-					boolean entrance = marker || markedBlock;
+					String metadata = marker ? state.substring(MARKER_PREFIX.length()) : ENTRANCE_METADATA;
+					boolean entrance = (marker && metadata.equals(ENTRANCE_METADATA)) || markedBlock;
 					if (entrance) {
 						entrances++;
 						entrancePos = new int[] {x, layer, row};
@@ -137,6 +157,7 @@ public final class TemplateBaker {
 					placed.add(new int[] {x, layer, row});
 					placedState.add(palette.computeIfAbsent(stored, s -> palette.size()));
 					placedKind.add(marker ? Kind.MARKER : markedBlock ? Kind.MARKED_BLOCK : Kind.BLOCK);
+					placedMetadata.add(metadata);
 				}
 				row++;
 			}
@@ -154,7 +175,7 @@ public final class TemplateBaker {
 		if (!onOuterEdge(size, filled, entrancePos[0], entrancePos[2])) {
 			throw error(file, entranceLine, "the entrance must be on the outer edge of the building");
 		}
-		return assemble(size, palette, placed, placedState, placedKind);
+		return assemble(size, palette, placed, placedState, placedKind, placedMetadata);
 	}
 
 	private static boolean onOuterEdge(int[] size, Set<String> filled, int x, int z) {
@@ -169,7 +190,7 @@ public final class TemplateBaker {
 	}
 
 	private static CompoundTag assemble(int[] size, Map<String, Integer> palette, List<int[]> placed,
-			List<Integer> placedState, List<Kind> placedKind) {
+			List<Integer> placedState, List<Kind> placedKind, List<String> placedMetadata) {
 		CompoundTag root = new CompoundTag();
 		root.put("size", intList(size));
 		ListTag paletteTag = new ListTag();
@@ -184,7 +205,7 @@ public final class TemplateBaker {
 				CompoundTag nbt = new CompoundTag();
 				nbt.putString("id", "minecraft:structure_block");
 				nbt.putString("mode", "DATA");
-				nbt.putString("metadata", ENTRANCE_METADATA);
+				nbt.putString("metadata", placedMetadata.get(i));
 				block.put("nbt", nbt);
 			} else if (placedKind.get(i) == Kind.MARKED_BLOCK) {
 				CompoundTag nbt = new CompoundTag();

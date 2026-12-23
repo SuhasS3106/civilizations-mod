@@ -70,6 +70,63 @@ class TemplateBakerTest {
 	}
 
 	@Test
+	void namedMarkerBakesWithItsName() {
+		CompoundTag baked = TemplateBaker.bake("ok.txt", List.of(
+			"size 3 1 1",
+			"key # minecraft:stone",
+			"key S @staff",
+			"key E @entrance",
+			"layer 0",
+			"ES#"));
+		CompoundTag staff = baked.getListOrEmpty("blocks").getCompoundOrEmpty(1).getCompoundOrEmpty("nbt");
+		assertEquals("minecraft:structure_block", staff.getStringOr("id", ""));
+		assertEquals("staff", staff.getStringOr("metadata", ""));
+	}
+
+	private static String errorForKey(String state) {
+		return assertThrows(IllegalArgumentException.class, () -> TemplateBaker.bake("bad.txt", List.of(
+			"size 3 1 1",
+			"key E @entrance",
+			"key S " + state,
+			"layer 0",
+			"ES."))).getMessage();
+	}
+
+	@Test
+	void rejectsEmptyMarkerName() {
+		String message = errorForKey("@");
+		assertTrue(message.startsWith("bad.txt:3:"), message);
+		assertTrue(message.contains("lowercase letters"), message);
+	}
+
+	@Test
+	void rejectsInvalidMarkerName() {
+		String message = errorForKey("@Staff");
+		assertTrue(message.startsWith("bad.txt:3:"), message);
+		assertTrue(message.contains("lowercase letters"), message);
+	}
+
+	@Test
+	void rejectsNamedMarkerWithEntranceSuffix() {
+		String message = errorForKey("@staff @entrance");
+		assertTrue(message.startsWith("bad.txt:3:"), message);
+	}
+
+	@Test
+	void rejectsStaffMarkerOnRealBlock() {
+		String message = errorForKey("minecraft:stone @staff");
+		assertTrue(message.startsWith("bad.txt:3:"), message);
+		assertTrue(message.contains("only @entrance"), message);
+	}
+
+	@Test
+	void staffMarkerIsNotAnEntrance() {
+		IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> TemplateBaker.bake("bad.txt",
+			List.of("size 3 1 1", "key # minecraft:stone", "key S @staff", "layer 0", "S##")));
+		assertTrue(e.getMessage().contains("exactly one"), e.getMessage());
+	}
+
+	@Test
 	void bakesEntranceOnRealBlock() {
 		CompoundTag baked = TemplateBaker.bake("ok.txt", List.of(
 			"size 3 1 1",

@@ -1,127 +1,126 @@
 size 9 10 9
-key " minecraft:chest[facing=south]
-key # minecraft:cobbled_deepslate
-key $ minecraft:deepslate_brick_stairs[facing=east,half=top]
-key % minecraft:deepslate_brick_stairs[facing=west,half=top]
-key & minecraft:deepslate_tile_slab[type=bottom]
-key ' minecraft:deepslate_tile_stairs[facing=east,half=bottom]
-key ( minecraft:deepslate_tile_stairs[facing=east,half=top]
-key ) minecraft:deepslate_tile_stairs[facing=west,half=bottom]
-key * minecraft:deepslate_tile_stairs[facing=west,half=top]
-key + minecraft:deepslate_tiles
-key , minecraft:furnace[facing=south]
-key - minecraft:glass_pane[east=true,west=true]
-key / minecraft:glass_pane[north=true,south=true]
-key 0 minecraft:lantern[hanging=true]
-key 1 minecraft:light_gray_bed[facing=south,occupied=false,part=foot]
-key 2 minecraft:light_gray_bed[facing=south,occupied=false,part=head]
-key 3 minecraft:polished_andesite
-key 4 minecraft:spruce_door[facing=south,half=lower,hinge=left,open=false]
-key 5 minecraft:spruce_door[facing=south,half=upper,hinge=left,open=false]
-key 6 minecraft:spruce_planks
-key 7 minecraft:stone_brick_stairs[facing=east,half=top]
-key 8 minecraft:stone_brick_stairs[facing=west,half=top]
-key 9 minecraft:stone_bricks
-key : minecraft:structure_block[mode=data]
-key ; minecraft:wall_torch[facing=north]
-key ! @entrance
+key ! minecraft:chest[facing=south]
+key " minecraft:cobbled_deepslate
+key # minecraft:deepslate_brick_stairs[facing=east,half=top]
+key $ minecraft:deepslate_brick_stairs[facing=west,half=top]
+key % minecraft:deepslate_tile_slab[type=bottom]
+key & minecraft:deepslate_tile_stairs[facing=east,half=bottom]
+key ' minecraft:deepslate_tile_stairs[facing=east,half=top]
+key ( minecraft:deepslate_tile_stairs[facing=west,half=bottom]
+key ) minecraft:deepslate_tile_stairs[facing=west,half=top]
+key * minecraft:deepslate_tiles
+key + minecraft:furnace[facing=south]
+key , minecraft:glass_pane[east=true,west=true]
+key - minecraft:glass_pane[north=true,south=true]
+key / minecraft:lantern[hanging=true]
+key 0 minecraft:light_gray_bed[facing=south,occupied=false,part=foot]
+key 1 minecraft:light_gray_bed[facing=south,occupied=false,part=head]
+key 2 minecraft:polished_andesite
+key 3 minecraft:spruce_door[facing=south,half=lower,hinge=left,open=false]
+key 4 minecraft:spruce_door[facing=south,half=upper,hinge=left,open=false]
+key 5 minecraft:spruce_planks
+key 6 minecraft:stone_brick_stairs[facing=east,half=top]
+key 7 minecraft:stone_brick_stairs[facing=west,half=top]
+key 8 minecraft:stone_bricks
+key 9 minecraft:wall_torch[facing=north]
+key : @entrance
 layer 0
-###999###
-###999###
-##66666##
-##66666##
-##66666##
-##66666##
-##66666##
-#########
-#########
+"""888"""
+"""888"""
+""55555""
+""55555""
+""55555""
+""55555""
+""55555""
+"""""""""
+"""""""""
 layer 1
-....!....
-.3994993.
-.9,..."9.
-.9.....9.
-$9.....9%
-.91.1.19.
-.92.2.29.
-.3999993.
+....:....
+.2883882.
+.8+...!8.
+.8.....8.
+#8.....8$
+.80.0.08.
+.81.1.18.
+.2888882.
 .........
 layer 2
-...;.;...
-.3-959-3.
-.9.....9.
-./...../.
-./...../.
-./...../.
-.9.....9.
-.39---93.
+...9.9...
+.2,848,2.
+.8.....8.
+.-.....-.
+.-.....-.
+.-.....-.
+.8.....8.
+.28,,,82.
 .........
 layer 3
 .........
-.3979893.
-.9.....9.
-.9.....9.
-.9.....9.
-.9.....9.
-.9.....9.
-.3999993.
+.2868782.
+.8.....8.
+.8.....8.
+.8.....8.
+.8.....8.
+.8.....8.
+.2888882.
 .........
 layer 4
 .........
-.3999993.
-.9.....9.
-.9.....9.
-.9..0..9.
-.9.....9.
-.9.....9.
-.3999993.
+.2888882.
+.8.....8.
+.8.....8.
+.8../..8.
+.8.....8.
+.8.....8.
+.2888882.
 .........
 layer 5
-'*.....()
-'9999999)
-'.......)
-'.......)
-'.......)
-'.......)
-'.......)
-'9999999)
-'*.....()
+&).....'(
+&8888888(
+&.......(
+&.......(
+&.......(
+&.......(
+&.......(
+&8888888(
+&).....'(
 layer 6
-.'*...().
-.'99-99).
-.'.....).
-.'.....).
-.'.....).
-.'.....).
-.'.....).
-.'99999).
-.'*...().
+.&)...'(.
+.&88,88(.
+.&.....(.
+.&.....(.
+.&.....(.
+.&.....(.
+.&.....(.
+.&88888(.
+.&)...'(.
 layer 7
-..'*.()..
-..'999)..
-..'...)..
-..'...)..
-..'...)..
-..'...)..
-..'...)..
-..'999)..
-..'*.()..
+..&).'(..
+..&888(..
+..&...(..
+..&...(..
+..&...(..
+..&...(..
+..&...(..
+..&888(..
+..&).'(..
 layer 8
-...'()...
-...'+)...
-...'+)...
-...'+)...
-...'+)...
-...'+)...
-...'+)...
-...'+)...
-...'()...
+...&'(...
+...&*(...
+...&*(...
+...&*(...
+...&*(...
+...&*(...
+...&*(...
+...&*(...
+...&'(...
 layer 9
-....&....
-....&....
-....&....
-....&....
-....&....
-....&....
-....&....
-....&....
-....&....
+....%....
+....%....
+....%....
+....%....
+....%....
+....%....
+....%....
+....%....
+....%....

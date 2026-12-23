@@ -1,117 +1,116 @@
 size 9 9 9
-key " minecraft:barrel[facing=up]
-key # minecraft:birch_door[facing=south,half=lower,hinge=left,open=false]
-key $ minecraft:birch_door[facing=south,half=upper,hinge=left,open=false]
-key % minecraft:birch_planks
-key & minecraft:brick_slab[type=bottom]
-key ' minecraft:brick_stairs[facing=east,half=bottom]
-key ( minecraft:brick_stairs[facing=east,half=top]
-key ) minecraft:brick_stairs[facing=west,half=bottom]
-key * minecraft:brick_stairs[facing=west,half=top]
-key + minecraft:bricks
-key , minecraft:cobblestone
-key - minecraft:crafting_table
-key / minecraft:dandelion
-key 0 minecraft:glass_pane[east=true,west=true]
-key 1 minecraft:glass_pane[north=true,south=true]
-key 2 minecraft:grass_block
-key 3 minecraft:lantern[hanging=true]
-key 4 minecraft:poppy
-key 5 minecraft:stripped_oak_log[axis=y]
-key 6 minecraft:structure_block[mode=data]
-key 7 minecraft:wall_torch[facing=north]
-key 8 minecraft:yellow_bed[facing=east,occupied=false,part=foot]
-key 9 minecraft:yellow_bed[facing=east,occupied=false,part=head]
-key : minecraft:yellow_bed[facing=south,occupied=false,part=foot]
-key ; minecraft:yellow_bed[facing=south,occupied=false,part=head]
-key ! @entrance
+key ! minecraft:barrel[facing=up]
+key " minecraft:birch_door[facing=south,half=lower,hinge=left,open=false]
+key # minecraft:birch_door[facing=south,half=upper,hinge=left,open=false]
+key $ minecraft:birch_planks
+key % minecraft:brick_slab[type=bottom]
+key & minecraft:brick_stairs[facing=east,half=bottom]
+key ' minecraft:brick_stairs[facing=east,half=top]
+key ( minecraft:brick_stairs[facing=west,half=bottom]
+key ) minecraft:brick_stairs[facing=west,half=top]
+key * minecraft:bricks
+key + minecraft:cobblestone
+key , minecraft:crafting_table
+key - minecraft:dandelion
+key / minecraft:glass_pane[east=true,west=true]
+key 0 minecraft:glass_pane[north=true,south=true]
+key 1 minecraft:grass_block
+key 2 minecraft:lantern[hanging=true]
+key 3 minecraft:poppy
+key 4 minecraft:stripped_oak_log[axis=y]
+key 5 minecraft:wall_torch[facing=north]
+key 6 minecraft:yellow_bed[facing=east,occupied=false,part=foot]
+key 7 minecraft:yellow_bed[facing=east,occupied=false,part=head]
+key 8 minecraft:yellow_bed[facing=south,occupied=false,part=foot]
+key 9 minecraft:yellow_bed[facing=south,occupied=false,part=head]
+key : @entrance
 layer 0
-+++,,,+++
-+++,,,+++
-++%%%%%++
-++%%%%%++
-++%%%%%++
-++%%%%%++
-++%%%%%++
-+++++++++
-+++++++++
+***+++***
+***+++***
+**$$$$$**
+**$$$$$**
+**$$$$$**
+**$$$$$**
+**$$$$$**
+*********
+*********
 layer 1
-..2.!.2..
-.5++#++5.
-.+-..89+.
-.+"....+.
-.+.....+.
-.+..:.:+.
-.++.;.;+.
-.5+++++5.
+..1.:.1..
+.4**"**4.
+.*,..67*.
+.*!....*.
+.*.....*.
+.*..8.8*.
+.**.9.9*.
+.4*****4.
 .........
 layer 2
-..47.7/..
-.50%$%05.
-.%.....%.
-.1.....1.
-.1.....1.
-.1.....1.
-.%+....%.
-.5%000%5.
+..35.5-..
+.4/$#$/4.
+.$.....$.
+.0.....0.
+.0.....0.
+.0.....0.
+.$*....$.
+.4$///$4.
 .........
 layer 3
 .........
-.5%%%%%5.
-.%.....%.
-.%.....%.
-.%..3..%.
-.%.....%.
-.%+....%.
-.5%%%%%5.
+.4$$$$$4.
+.$.....$.
+.$.....$.
+.$..2..$.
+.$.....$.
+.$*....$.
+.4$$$$$4.
 .........
 layer 4
-'*.....()
-'%%%%%%%)
-'.......)
-'.......)
-'.......)
-'.......)
-'.+.....)
-'%%%%%%%)
-'*.....()
+&).....'(
+&$$$$$$$(
+&.......(
+&.......(
+&.......(
+&.......(
+&.*.....(
+&$$$$$$$(
+&).....'(
 layer 5
-.'*...().
-.'%%%%%).
-.'.....).
-.'.....).
-.'.....).
-.'.....).
-.'+....).
-.'%%%%%).
-.'*...().
+.&)...'(.
+.&$$$$$(.
+.&.....(.
+.&.....(.
+.&.....(.
+.&.....(.
+.&*....(.
+.&$$$$$(.
+.&)...'(.
 layer 6
-..'*.()..
-..'%%%)..
-..'...)..
-..'...)..
-..'...)..
-..'...)..
-..+...)..
-..'%%%)..
-..'*.()..
+..&).'(..
+..&$$$(..
+..&...(..
+..&...(..
+..&...(..
+..&...(..
+..*...(..
+..&$$$(..
+..&).'(..
 layer 7
-...'()...
-...'+)...
-...'+)...
-...'+)...
-...'+)...
-...'+)...
-..+'+)...
-...'+)...
-...'()...
+...&'(...
+...&*(...
+...&*(...
+...&*(...
+...&*(...
+...&*(...
+..*&*(...
+...&*(...
+...&'(...
 layer 8
-....&....
-....&....
-....&....
-....&....
-....&....
-....&....
-..+.&....
-....&....
-....&....
+....%....
+....%....
+....%....
+....%....
+....%....
+....%....
+..*.%....
+....%....
+....%....

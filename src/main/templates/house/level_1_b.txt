@@ -1,117 +1,116 @@
 size 9 10 9
-key " minecraft:barrel[facing=up]
-key # minecraft:blue_bed[facing=south,occupied=false,part=foot]
-key $ minecraft:blue_bed[facing=south,occupied=false,part=head]
-key % minecraft:bookshelf
-key & minecraft:dark_oak_planks
-key ' minecraft:dark_oak_slab[type=bottom]
-key ( minecraft:dark_oak_slab[type=top]
-key ) minecraft:dark_oak_stairs[facing=east,half=top]
-key * minecraft:dark_oak_stairs[facing=north,half=bottom]
-key + minecraft:dark_oak_stairs[facing=north,half=top]
-key , minecraft:dark_oak_stairs[facing=south,half=bottom]
-key - minecraft:dark_oak_stairs[facing=south,half=top]
-key / minecraft:dark_oak_stairs[facing=west,half=top]
-key 0 minecraft:glass_pane[east=true,west=true]
-key 1 minecraft:glass_pane[north=true,south=true]
-key 2 minecraft:lantern[hanging=true]
-key 3 minecraft:spruce_door[facing=south,half=lower,hinge=left,open=false]
-key 4 minecraft:spruce_door[facing=south,half=upper,hinge=left,open=false]
-key 5 minecraft:spruce_log[axis=y]
-key 6 minecraft:spruce_planks
-key 7 minecraft:stone_brick_stairs[facing=east,half=top]
-key 8 minecraft:stone_brick_stairs[facing=west,half=top]
-key 9 minecraft:stone_bricks
-key : minecraft:structure_block[mode=data]
-key ; minecraft:white_terracotta
-key ! @entrance
+key ! minecraft:barrel[facing=up]
+key " minecraft:blue_bed[facing=south,occupied=false,part=foot]
+key # minecraft:blue_bed[facing=south,occupied=false,part=head]
+key $ minecraft:bookshelf
+key % minecraft:dark_oak_planks
+key & minecraft:dark_oak_slab[type=bottom]
+key ' minecraft:dark_oak_slab[type=top]
+key ( minecraft:dark_oak_stairs[facing=east,half=top]
+key ) minecraft:dark_oak_stairs[facing=north,half=bottom]
+key * minecraft:dark_oak_stairs[facing=north,half=top]
+key + minecraft:dark_oak_stairs[facing=south,half=bottom]
+key , minecraft:dark_oak_stairs[facing=south,half=top]
+key - minecraft:dark_oak_stairs[facing=west,half=top]
+key / minecraft:glass_pane[east=true,west=true]
+key 0 minecraft:glass_pane[north=true,south=true]
+key 1 minecraft:lantern[hanging=true]
+key 2 minecraft:spruce_door[facing=south,half=lower,hinge=left,open=false]
+key 3 minecraft:spruce_door[facing=south,half=upper,hinge=left,open=false]
+key 4 minecraft:spruce_log[axis=y]
+key 5 minecraft:spruce_planks
+key 6 minecraft:stone_brick_stairs[facing=east,half=top]
+key 7 minecraft:stone_brick_stairs[facing=west,half=top]
+key 8 minecraft:stone_bricks
+key 9 minecraft:white_terracotta
+key : @entrance
 layer 0
-999999999
-999999999
-996666699
-996666699
-996666699
-996666699
-996666699
-999999999
-999999999
+888888888
+888888888
+885555588
+885555588
+885555588
+885555588
+885555588
+888888888
+888888888
 layer 1
-....!....
-.5993995.
-.9%..."9.
-.9.....9.
-79.....98
-.9#.#.#9.
-.9$.$.$9.
-.5999995.
+....:....
+.4882884.
+.8$...!8.
+.8.....8.
+68.....87
+.8"."."8.
+.8#.#.#8.
+.4888884.
 .........
 layer 2
-....2....
-.5094905.
-.9.....9.
-.1.....1.
-.1.....1.
-.1.....1.
-.9.....9.
-.5900095.
+....1....
+.4/838/4.
+.8.....8.
+.0.....0.
+.0.....0.
+.0.....0.
+.8.....8.
+.48///84.
 .........
 layer 3
-...)(/...
-.5999995.
-.9.....9.
-.9.....9.
-.9.....9.
-.9.....9.
-.9.....9.
-.5999995.
+...('-...
+.4888884.
+.8.....8.
+.8.....8.
+.8.....8.
+.8.....8.
+.8.....8.
+.4888884.
 .........
 layer 4
 .........
-.5;;;;;5.
-.;.....;.
-.;.....;.
-.;..2..;.
-.;.....;.
-.;.....;.
-.5;;;;;5.
+.4999994.
+.9.....9.
+.9.....9.
+.9..1..9.
+.9.....9.
+.9.....9.
+.4999994.
 .........
 layer 5
-,,,,,,,,,
-+;.....;+
-.;.....;.
-.;.....;.
-.;.....;.
-.;.....;.
-.;.....;.
--;.....;-
-*********
++++++++++
+*9.....9*
+.9.....9.
+.9.....9.
+.9.....9.
+.9.....9.
+.9.....9.
+,9.....9,
+)))))))))
 layer 6
 .........
-,,,,,,,,,
-+;.....;+
-.;.....;.
-.1.....1.
-.;.....;.
--;.....;-
-*********
++++++++++
+*9.....9*
+.9.....9.
+.0.....0.
+.9.....9.
+,9.....9,
+)))))))))
 .........
 layer 7
 .........
 .........
-,,,,,,,,,
-+;.....;+
-.;.....;.
--;.....;-
-*********
++++++++++
+*9.....9*
+.9.....9.
+,9.....9,
+)))))))))
 .........
 .........
 layer 8
 .........
 .........
 .........
-,,,,,,,,,
--&&&&&&&-
-*********
++++++++++
+,%%%%%%%,
+)))))))))
 .........
 .........
 .........
@@ -120,7 +119,7 @@ layer 9
 .........
 .........
 .........
-'''''''''
+&&&&&&&&&
 .........
 .........
 .........

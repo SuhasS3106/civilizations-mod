@@ -1,49 +1,48 @@
 size 9 8 3
-key " minecraft:chiseled_stone_bricks
-key # minecraft:cracked_stone_bricks
-key $ minecraft:iron_bars
-key % minecraft:iron_bars[east=true,west=true]
-key & minecraft:lantern[hanging=false]
-key ' minecraft:mossy_stone_bricks
-key ( minecraft:polished_andesite
-key ) minecraft:stone_brick_slab[type=bottom]
-key * minecraft:stone_brick_stairs[facing=east,half=top]
-key + minecraft:stone_brick_stairs[facing=north,half=bottom]
-key , minecraft:stone_brick_stairs[facing=north,half=top]
-key - minecraft:stone_brick_stairs[facing=west,half=top]
-key / minecraft:stone_bricks
-key 0 minecraft:structure_block[mode=data]
-key 1 minecraft:wall_torch[facing=north]
-key ! @entrance
+key ! minecraft:chiseled_stone_bricks
+key " minecraft:cracked_stone_bricks
+key # minecraft:iron_bars
+key $ minecraft:iron_bars[east=true,west=true]
+key % minecraft:lantern[hanging=false]
+key & minecraft:mossy_stone_bricks
+key ' minecraft:polished_andesite
+key ( minecraft:stone_brick_slab[type=bottom]
+key ) minecraft:stone_brick_stairs[facing=east,half=top]
+key * minecraft:stone_brick_stairs[facing=north,half=bottom]
+key + minecraft:stone_brick_stairs[facing=north,half=top]
+key , minecraft:stone_brick_stairs[facing=west,half=top]
+key - minecraft:stone_bricks
+key / minecraft:wall_torch[facing=north]
+key 0 @entrance
 layer 0
-((.....((
-((.....((
-((.....((
+''.....''
+''.....''
+''.....''
 layer 1
-"/...../"
-//.....//
-"'.....'"
+!-.....-!
+--.....--
+!&.....&!
 layer 2
-//.....//
-//.....//
-/+.....+/
+--.....--
+--.....--
+-*.....*-
 layer 3
-//.....//
-//.....//
-$#.....#$
+--.....--
+--.....--
+#"....."#
 layer 4
-/1.....1/
-//.....//
-/,.....,/
+-/...../-
+--.....--
+-+.....+-
 layer 5
-"/...../"
-//.....//
-"/...../"
+!-.....-!
+--.....--
+!-.....-!
 layer 6
-//*/"/-//
-///%%%///
-//*/"/-//
+--)-!-,--
+---$$$---
+--)-!-,--
 layer 7
-/)))!)))/
-&.......&
-/)/)/)/)/
+-(((0(((-
+%.......%
+-(-(-(-(-

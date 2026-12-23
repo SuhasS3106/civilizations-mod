@@ -1,51 +1,50 @@
 size 17 2 17
-key " minecraft:dirt
-key # minecraft:farmland[moisture=7]
-key $ minecraft:oak_fence[east=true,north=true]
-key % minecraft:oak_fence[east=true,south=true]
-key & minecraft:oak_fence[east=true,west=true]
-key ' minecraft:oak_fence[east=true]
-key ( minecraft:oak_fence[north=true,south=true]
-key ) minecraft:oak_fence[north=true,west=true]
-key * minecraft:oak_fence[south=true,west=true]
-key + minecraft:oak_fence[west=true]
-key , minecraft:structure_block[mode=data]
-key - minecraft:water[level=0]
-key / minecraft:wheat[age=7]
-key ! @entrance
+key ! minecraft:dirt
+key " minecraft:farmland[moisture=7]
+key # minecraft:oak_fence[east=true,north=true]
+key $ minecraft:oak_fence[east=true,south=true]
+key % minecraft:oak_fence[east=true,west=true]
+key & minecraft:oak_fence[east=true]
+key ' minecraft:oak_fence[north=true,south=true]
+key ( minecraft:oak_fence[north=true,west=true]
+key ) minecraft:oak_fence[south=true,west=true]
+key * minecraft:oak_fence[west=true]
+key + minecraft:water[level=0]
+key , minecraft:wheat[age=7]
+key - @entrance
 layer 0
-"""""""""""""""""
-"###############"
-"###############"
-"###############"
-"###-#######-###"
-"###############"
-"###############"
-"###############"
-"#######-#######"
-"###############"
-"###############"
-"###############"
-"###-#######-###"
-"###############"
-"###############"
-"###############"
-"""""""""""""""""
+!!!!!!!!!!!!!!!!!
+!"""""""""""""""!
+!"""""""""""""""!
+!"""""""""""""""!
+!"""+"""""""+"""!
+!"""""""""""""""!
+!"""""""""""""""!
+!"""""""""""""""!
+!"""""""+"""""""!
+!"""""""""""""""!
+!"""""""""""""""!
+!"""""""""""""""!
+!"""+"""""""+"""!
+!"""""""""""""""!
+!"""""""""""""""!
+!"""""""""""""""!
+!!!!!!!!!!!!!!!!!
 layer 1
-%&&&&&&+!'&&&&&&*
-(///////////////(
-(///////////////(
-(///////////////(
-(///.///////.///(
-(///////////////(
-(///////////////(
-(///////////////(
-(///////.///////(
-(///////////////(
-(///////////////(
-(///////////////(
-(///.///////.///(
-(///////////////(
-(///////////////(
-(///////////////(
-$&&&&&&&&&&&&&&&)
+$%%%%%%*-&%%%%%%)
+',,,,,,,,,,,,,,,'
+',,,,,,,,,,,,,,,'
+',,,,,,,,,,,,,,,'
+',,,.,,,,,,,.,,,'
+',,,,,,,,,,,,,,,'
+',,,,,,,,,,,,,,,'
+',,,,,,,,,,,,,,,'
+',,,,,,,.,,,,,,,'
+',,,,,,,,,,,,,,,'
+',,,,,,,,,,,,,,,'
+',,,,,,,,,,,,,,,'
+',,,.,,,,,,,.,,,'
+',,,,,,,,,,,,,,,'
+',,,,,,,,,,,,,,,'
+',,,,,,,,,,,,,,,'
+#%%%%%%%%%%%%%%%(

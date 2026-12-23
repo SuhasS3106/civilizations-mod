@@ -20,10 +20,10 @@ key 4 minecraft:spruce_stairs[facing=west,half=bottom]
 key 5 minecraft:spruce_stairs[facing=west,half=top]
 key 6 minecraft:stonecutter[facing=north]
 key 7 minecraft:stripped_oak_log[axis=y]
-key 8 minecraft:structure_block[mode=data]
-key 9 minecraft:wall_torch[facing=north]
+key 8 minecraft:wall_torch[facing=north]
+key 9 @entrance
+key : @work
 key A minecraft:iron_bars
-key ! @entrance
 layer 0
 ####&&&####
 #00000#####
@@ -35,17 +35,17 @@ layer 0
 #00000++++#
 ###########
 layer 1
-...!.......
+...9.......
 .-...-.....
 .$.....1.1.
 .$7....(((.
-.$....8(((.
+.$....:(((.
 .$.....(((.
 .$%6"..(((.
 .-$$$-.....
 ...........
 layer 2
-.9...9.....
+.8...8.....
 .-...-.....
 .).........
 .A.....//..

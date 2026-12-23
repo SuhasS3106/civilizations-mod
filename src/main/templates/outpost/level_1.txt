@@ -1,4 +1,5 @@
 size 11 10 11
+key ! minecraft:air
 key " minecraft:barrel[facing=up]
 key # minecraft:campfire[lit=true]
 key $ minecraft:chiseled_stone_bricks
@@ -16,10 +17,9 @@ key 0 minecraft:spruce_planks
 key 1 minecraft:stone_brick_stairs[facing=east,half=top]
 key 2 minecraft:stone_brick_stairs[facing=west,half=top]
 key 3 minecraft:stone_bricks
-key 4 minecraft:structure_block[mode=data]
-key 5 minecraft:wall_torch[facing=north]
+key 4 minecraft:wall_torch[facing=north]
+key 5 @entrance
 key 6 minecraft:stone_brick_wall
-key ! @entrance
 layer 0
 %%%%333%%%%
 %333333333%
@@ -33,7 +33,7 @@ layer 0
 %333333333%
 %%%%%%%%%%%
 layer 1
-.....!.....
+.....5.....
 .$333-333$.
 .3,.....&3.
 .3.......3.
@@ -45,7 +45,7 @@ layer 1
 .$3333333$.
 ...........
 layer 2
-....5.5....
+....4.4....
 .3333/3333.
 .3.......3.
 .).......).
@@ -99,9 +99,9 @@ layer 6
 .3.......3.
 .6.......6.
 .33333...3.
-.3...3...6.
-.3...3...3.
-.3...3...6.
+.3!!!3...6.
+.3!!!3...3.
+.3!!!3...6.
 .333336363.
 ...........
 layer 7
@@ -111,9 +111,9 @@ layer 7
 ...........
 ...........
 .33'33.....
-.3...3.....
-.'...'.....
-.3...3.....
+.3!!!3.....
+.'!!!'.....
+.3!!!3.....
 .33'33.....
 ...........
 layer 8
