@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.citizen.goal.AttackTargetGoal;
 import io.github.suhass3106.civilizations.citizen.goal.BuildTaskGoal;
 import io.github.suhass3106.civilizations.citizen.goal.FarmFieldGoal;
 import io.github.suhass3106.civilizations.citizen.goal.FleeHostilesGoal;
+import io.github.suhass3106.civilizations.citizen.goal.LeaveSiteGoal;
 import io.github.suhass3106.civilizations.citizen.goal.PassDoorGoal;
 import io.github.suhass3106.civilizations.citizen.goal.PatrolGoal;
 import io.github.suhass3106.civilizations.citizen.goal.SleepInBedGoal;
@@ -68,6 +69,7 @@ public class CitizenEntity extends Villager {
 	private int citizenId = -1;
 	private Job job = Job.IDLE;
 	private WorkItem task;
+	private BlockPos destination;
 	private BuildTaskGoal buildTaskGoal;
 	private long lastRestockDay = -1;
 	private int startledUntilTick;
@@ -111,6 +113,18 @@ public class CitizenEntity extends Villager {
 
 	public void clearTask() {
 		task = null;
+	}
+
+	public Optional<BlockPos> destination() {
+		return Optional.ofNullable(destination);
+	}
+
+	public void sendTo(BlockPos spot) {
+		destination = spot;
+	}
+
+	public void clearDestination() {
+		destination = null;
 	}
 
 	public void show(Citizen record) {
@@ -227,6 +241,7 @@ public class CitizenEntity extends Villager {
 		goalSelector.addGoal(1, new FleeHostilesGoal(this));
 		goalSelector.addGoal(1, new AttackTargetGoal(this));
 		goalSelector.addGoal(1, new YieldAtDoorwayGoal(this));
+		goalSelector.addGoal(1, new LeaveSiteGoal(this));
 		buildTaskGoal = new BuildTaskGoal(this);
 		goalSelector.addGoal(2, buildTaskGoal);
 		goalSelector.addGoal(2, new TeardownScaffoldingGoal(this));

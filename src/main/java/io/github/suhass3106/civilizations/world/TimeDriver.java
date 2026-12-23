@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.world;
 
+import io.github.suhass3106.civilizations.construction.BuilderDispatch;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
@@ -17,7 +18,8 @@ public final class TimeDriver {
 		CivWorldState state = civ.state();
 		long before = state.lastTick;
 		long simTime = civ.clock().simTime(civ.worldTime(server));
-		civ.simulation().advanceAtMostOneDay(state, simTime);
+		civ.simulation().advanceAtMostOneDay(state, simTime,
+			village -> BuilderDispatch.watched(server.overworld(), civ, village));
 		if (state.lastTick != before) {
 			civ.markDirty();
 		}

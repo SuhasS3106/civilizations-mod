@@ -36,6 +36,7 @@ public final class ScaffoldingSupport {
 	private static final int MAX_REGION_STANDS = 800;
 	private static final int ROOF_SCAN_ABOVE_TARGET = 4;
 	public static final double BRIDGE_REACH_MARGIN = 0.5;
+	private static final double STAND_MARGIN = 0.4;
 
 	public record EscapeStep(BlockPos place, BlockPos stand) {
 	}
@@ -64,16 +65,16 @@ public final class ScaffoldingSupport {
 	}
 
 	public static Optional<PlacementTarget> nextPlacement(ServerLevel level, CitizenEntity body, Village village,
-			BlockPos target, double reach, Set<Pos> plannedColumns, Set<Pos> occupiedColumns) {
+			BlockPos target, double reach, double eyeReach, Set<Pos> plannedColumns, Set<Pos> occupiedColumns) {
 		ScaffoldPlan plan = ScaffoldPlan.current(level.getGameTime(), village, reach);
 		Set<Pos> existingColumns = towerColumns(level, village.scaffolding);
 		existingColumns.addAll(plannedColumns);
 		Optional<PlacementTarget> tower = findTowerPlacement(
-			level, body, target, reach, plan, existingColumns, occupiedColumns);
+			level, body, target, reach, eyeReach - STAND_MARGIN, plan, existingColumns, occupiedColumns);
 		if (tower.isPresent()) {
 			return tower;
 		}
-		return findHorizontalExtension(level, body, target, reach, plan);
+		return findHorizontalExtension(level, body, target, reach, eyeReach - STAND_MARGIN, plan);
 	}
 
 	public static Set<Pos> retired(ServerLevel level, Village village, double reach) {
@@ -138,19 +139,19 @@ public final class ScaffoldingSupport {
 	}
 
 	private static Optional<PlacementTarget> findTowerPlacement(ServerLevel level, CitizenEntity body, BlockPos target,
-			double reach, ScaffoldPlan plan, Set<Pos> existingColumns, Set<Pos> occupiedColumns) {
+			double reach, double eyeReach, ScaffoldPlan plan, Set<Pos> existingColumns, Set<Pos> occupiedColumns) {
 		List<ColumnCandidate> candidates = collectCandidates(
 			level, body, target, plan, existingColumns, occupiedColumns);
-		int[] standOffsets = {0, -1, -2, 1};
+		int[] standOffsets = {-1, 0, -2, -3, 1};
 		for (ColumnCandidate candidate : candidates) {
 			for (int dy : standOffsets) {
 				int standY = target.getY() + dy;
 				if (standY <= level.getMinY() + 1) {
 					continue;
 				}
-				double distSqr = distanceSqr(candidate.x + 0.5, standY, candidate.z + 0.5,
-					target.getX() + 0.5, target.getY(), target.getZ() + 0.5);
-				if (distSqr > reach * reach) {
+				boolean touchesTarget = candidate.targetDist == 0 && dy <= 0 && dy >= -1;
+				if (touchesTarget || candidate.targetDist > reach * reach || !StandFinder.reaches(
+						candidate.x + 0.5, standY, candidate.z + 0.5, target, eyeReach)) {
 					continue;
 				}
 				int topBlockY = standY - 1;
@@ -256,7 +257,7 @@ public final class ScaffoldingSupport {
 	}
 
 	private static Optional<PlacementTarget> findHorizontalExtension(ServerLevel level, CitizenEntity body,
-			BlockPos target, double reach, ScaffoldPlan plan) {
+			BlockPos target, double reach, double eyeReach, ScaffoldPlan plan) {
 		int[] yOffsets = {-1, -2, 0};
 		BlockPos best = null;
 		double bestScore = Double.MAX_VALUE;
@@ -272,7 +273,8 @@ public final class ScaffoldingSupport {
 					BlockState state = level.getBlockState(pos);
 					double targetDistSqr = distanceSqr(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5,
 						target.getX() + 0.5, target.getY(), target.getZ() + 0.5);
-					if (targetDistSqr > reach * reach || state.is(Blocks.SCAFFOLDING) || !isReplaceable(state)
+					if (dx * dx + dz * dz > reach * reach || !StandFinder.reaches(pos.getX() + 0.5, pos.getY() + 1.0,
+								pos.getZ() + 0.5, target, eyeReach) || state.is(Blocks.SCAFFOLDING) || !isReplaceable(state)
 							|| level.getBlockState(pos.below()).is(Blocks.SCAFFOLDING)
 							|| level.getBlockState(pos.above()).is(Blocks.SCAFFOLDING)
 							|| plan.aboveBuilding(pos.getX(), pos.getZ(), pos.getY())
@@ -471,7 +473,7 @@ public final class ScaffoldingSupport {
 		return region;
 	}
 
-	private static boolean isStand(ServerLevel level, BlockPos pos) {
+	static boolean isStand(ServerLevel level, BlockPos pos) {
 		if (!isLoaded(level, pos)) {
 			return false;
 		}

@@ -2,9 +2,9 @@ package io.github.suhass3106.civilizations.construction;
 
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
 import io.github.suhass3106.civilizations.citizen.SpawnSpots;
-import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.SiteClaims;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -78,6 +79,32 @@ public final class TrapGuard {
 		return boxFor(village, item.pos()).map(b -> !trapped(level, civ, village, item, b).isEmpty()).orElse(false);
 	}
 
+	public static boolean askToLeave(ServerLevel level, CivServer civ, Village village, WorkItem item) {
+		Optional<Box> box = boxFor(village, item.pos());
+		List<CitizenEntity> trapped = box.map(b -> trapped(level, civ, village, item, b)).orElse(List.of());
+		trapped.forEach(body -> sendOut(level, civ, village, body, box.get()));
+		return !trapped.isEmpty();
+	}
+
+	public static void freeIfEnclosed(ServerLevel level, CivServer civ, Village village, CitizenEntity body) {
+		boxFor(village, Positions.toPos(body.blockPosition()))
+			.filter(box -> StandFinder.pathTo(body, exit(level, body, box)).isEmpty())
+			.ifPresent(box -> sendOut(level, civ, village, body, box));
+	}
+
+	private static void sendOut(ServerLevel level, CivServer civ, Village village, CitizenEntity body, Box box) {
+		SiteClaims claims = civ.siteClaims().get(village.id);
+		if (claims != null) {
+			claims.release(body.citizenId());
+		}
+		body.clearTask();
+		body.sendTo(exit(level, body, box));
+	}
+
+	private static BlockPos exit(ServerLevel level, CitizenEntity body, Box box) {
+		return SpawnSpots.near(level, outside(body, box), body.getType());
+	}
+
 	private static List<CitizenEntity> trapped(ServerLevel level, CivServer civ, Village village, WorkItem item,
 			Box box) {
 		if (!blocks(level, item)) {
@@ -128,7 +155,7 @@ public final class TrapGuard {
 		return true;
 	}
 
-	private static boolean passable(ServerLevel level, BlockPos pos, BlockState state) {
+	public static boolean passable(ServerLevel level, BlockPos pos, BlockState state) {
 		return state.getCollisionShape(level, pos).isEmpty()
 			|| state.getBlock() instanceof DoorBlock
 			|| state.getBlock() instanceof FenceGateBlock
@@ -138,16 +165,11 @@ public final class TrapGuard {
 	}
 
 	private static Optional<Box> boxFor(Village village, Pos pos) {
-		for (Building building : village.buildings) {
-			if (building.footprint().isEmpty()) {
-				continue;
-			}
-			Box box = bounds(building.footprint());
-			if (box.contains(pos.x(), pos.z())) {
-				return Optional.of(box);
-			}
-		}
-		return Optional.empty();
+		return Stream.concat(village.buildings.stream(), village.constructionQueue.stream().map(job -> job.target))
+			.filter(building -> !building.footprint().isEmpty())
+			.map(building -> bounds(building.footprint()))
+			.filter(box -> box.contains(pos.x(), pos.z()))
+			.findFirst();
 	}
 
 	private static Box bounds(Set<Pos> footprint) {

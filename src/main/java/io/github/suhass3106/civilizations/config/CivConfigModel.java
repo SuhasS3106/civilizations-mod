@@ -176,6 +176,8 @@ public class CivConfigModel {
 	public int catchUpGraceTicks = 10;
 	@RangeConstraint(min = 1, max = 32)
 	public double builderReach = 3.5;
+	@RangeConstraint(min = 2, max = 32)
+	public double builderEyeReach = 4.5;
 	@RangeConstraint(min = 1, max = 200)
 	public int swingTicks = 10;
 

@@ -11,7 +11,9 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.construction.BuilderDispatch;
 import io.github.suhass3106.civilizations.sim.construction.NearWork;
+import io.github.suhass3106.civilizations.sim.construction.SiteClaims;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
@@ -140,10 +142,12 @@ public final class CitizenBodies {
 	private Set<Long> select(CivServer civ, ServerLevel level) {
 		List<BodyLimit.Candidate> candidates = new ArrayList<>();
 		for (Village village : civ.state().villages) {
+			boolean watched = BuilderDispatch.watched(level, civ, village);
 			for (Citizen citizen : village.citizens) {
 				if (!citizen.dead) {
 					long key = key(village.id, citizen.id);
-					candidates.add(new BodyLimit.Candidate(key, position(level, village, citizen, bodies.get(key))));
+					candidates.add(new BodyLimit.Candidate(key, position(level, village, citizen, bodies.get(key)),
+						watched && citizen.townBuilder()));
 				}
 			}
 		}
@@ -184,9 +188,9 @@ public final class CitizenBodies {
 	}
 
 	private static void releaseNearWork(CivServer civ, int villageId, int citizenId) {
-		NearWork work = civ.nearWork().get(villageId);
-		if (work != null) {
-			work.release(citizenId);
+		SiteClaims claims = civ.siteClaims().get(villageId);
+		if (claims != null) {
+			claims.release(citizenId);
 		}
 		for (Map.Entry<Integer, NearWork> entry : civ.railNearWork().entrySet()) {
 			if (civ.state().rail.edge(entry.getKey()).filter(e -> e.ownerVillageId == villageId).isPresent()) {

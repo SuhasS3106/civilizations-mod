@@ -1,7 +1,6 @@
 package io.github.suhass3106.civilizations.construction;
 
 import io.github.suhass3106.civilizations.rail.RailConstructionService;
-import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
@@ -42,53 +41,40 @@ public final class WorldExecutor {
 			if (!isLoaded(level, next.pos())) {
 				continue;
 			}
-			boolean near = nearPlayer(level, next.pos(), civ.visibleRadius());
+			if (BuilderDispatch.watched(level, civ, village)) {
+				if (BuilderDispatch.hasBuilderBodies(civ, village)) {
+					BuilderDispatch.work(level, civ, village);
+				}
+				continue;
+			}
+			BuilderDispatch.reset(civ, village);
 			TrapGuard.Outcome guard = TrapGuard.checkHead(level, civ, village);
 			if (guard != TrapGuard.Outcome.CLEAR) {
-				BuilderDispatch.reset(civ, village);
 				civ.markDirty();
 			}
 			if (guard == TrapGuard.Outcome.HOLD) {
 				continue;
 			}
-			boolean dispatched = near && BuilderDispatch.hasBuilderBodies(civ, village);
-			int items;
-			if (dispatched) {
-				items = BuilderDispatch.itemsToApply(level, civ, village, level.getGameTime(),
-					civ.executionSettings());
-			} else {
-				BuilderDispatch.reset(civ, village);
-				long builders = village.citizens.stream()
-					.filter(Citizen::townBuilder)
-					.count();
-				items = NearPacer.items(village.backlog.size(), near, (int) builders, level.getGameTime(),
-					civ.executionSettings());
-			}
-			if (!near) {
-				items = Math.min(items, sharedBudget);
-			}
-			int applied = applyFront(level, civ, village, items, near);
-			if (dispatched) {
-				BuilderDispatch.applied(civ, village, applied);
-			}
-			if (!near) {
-				sharedBudget -= applied;
-			}
+			int applied = applyFront(level, civ, village, sharedBudget);
+			sharedBudget -= applied;
 			if (applied > 0) {
 				civ.markDirty();
+			}
+			if (village.backlog.isEmpty()) {
+				civ.rushedSites().remove(village.id);
 			}
 		}
 		RailConstructionService.drain(level, civ, Math.max(0, sharedBudget));
 	}
 
-	private static int applyFront(ServerLevel level, CivServer civ, Village village, int count, boolean near) {
+	private static int applyFront(ServerLevel level, CivServer civ, Village village, int count) {
 		int applied = 0;
 		while (applied < count && applied < village.backlog.size()) {
 			WorkItem item = village.backlog.get(applied);
 			if (!isLoaded(level, item.pos()) || applied > 0 && TrapGuard.traps(level, civ, village, item)) {
 				break;
 			}
-			BlockApplier.apply(level, Optional.of(village), item, near);
+			BlockApplier.apply(level, Optional.of(village), item, false);
 			applied++;
 		}
 		village.backlog.subList(0, applied).clear();

@@ -20,10 +20,12 @@ import io.github.suhass3106.civilizations.sim.rail.build.RailProgress;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Predicate;
 
 public final class Simulation {
 	public static final long DAY_TICKS = 24000;
 	public static final long STEP_TICKS = 20;
+	public static final int WATCHED_BACKLOG = 64;
 
 	private final SimConfig config;
 	private final RailSettings railSettings;
@@ -61,10 +63,18 @@ public final class Simulation {
 	}
 
 	public void advanceAtMostOneDay(CivWorldState state, long toTick) {
-		advance(state, Math.min(toTick, state.lastTick + DAY_TICKS));
+		advanceAtMostOneDay(state, toTick, village -> false);
+	}
+
+	public void advanceAtMostOneDay(CivWorldState state, long toTick, Predicate<Village> watched) {
+		advance(state, Math.min(toTick, state.lastTick + DAY_TICKS), watched);
 	}
 
 	public void advance(CivWorldState state, long toTick) {
+		advance(state, toTick, village -> false);
+	}
+
+	public void advance(CivWorldState state, long toTick, Predicate<Village> watched) {
 		if (toTick <= state.lastTick) {
 			return;
 		}
@@ -99,7 +109,7 @@ public final class Simulation {
 				if (!state.villages.contains(v)) {
 					continue;
 				}
-				continuousStep(state, v);
+				continuousStep(state, v, watched);
 				if (tick % DAY_TICKS == 0) {
 					refreshRadius(v, config);
 					Professions.restore(v, tick / DAY_TICKS, kingdomSettings.lostProfessionDays());
@@ -143,21 +153,21 @@ public final class Simulation {
 	private record ServiceInputs(boolean playerRuled, long daysSinceCrown, boolean railToAnother) {
 	}
 
-	private void continuousStep(CivWorldState state, Village village) {
+	private void continuousStep(CivWorldState state, Village village, Predicate<Village> watched) {
 		village.approval.drift(approvalTarget(state, village), config);
 		long builders = village.citizens.stream().filter(Citizen::townBuilder).count();
 		double perBuilder = config.labourPerBuilderStep() * (0.5 + village.approval.value() / 100) * labourMultiplier;
-		work(village, builders * perBuilder);
+		work(village, builders * perBuilder, watched.test(village));
 		RailProgress.step(state, village, perBuilder, railSettings);
 	}
 
-	void work(Village village, double labour) {
-		if (village.constructionQueue.isEmpty()) {
+	void work(Village village, double labour, boolean watched) {
+		if (village.constructionQueue.isEmpty() || (watched && village.backlog.size() >= WATCHED_BACKLOG)) {
 			return;
 		}
 		ConstructionJob job = village.constructionQueue.get(0);
 		village.backlog.addAll(job.addLabour(labour));
-		if (job.done()) {
+		if (job.done() && (!watched || village.backlog.isEmpty())) {
 			village.constructionQueue.remove(0);
 			complete(village, job);
 		}

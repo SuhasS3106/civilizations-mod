@@ -9,7 +9,11 @@ import java.util.stream.Collectors;
 public final class BodyLimit {
 	private static final int MARGIN = 8;
 
-	public record Candidate(long key, Pos pos) {
+	public record Candidate(long key, Pos pos, boolean needed) {
+		public Candidate(long key, Pos pos) {
+			this(key, pos, false);
+		}
+
 		private long distance(Pos player) {
 			long dx = pos.x() - player.x();
 			long dy = pos.y() - player.y();
@@ -28,7 +32,9 @@ public final class BodyLimit {
 		Set<Long> selected = new HashSet<>();
 		for (Pos player : players) {
 			List<Long> nearest = candidates.stream()
-				.sorted(Comparator.comparingLong((Candidate c) -> c.distance(player)).thenComparingLong(Candidate::key))
+				.sorted(Comparator.comparing(Candidate::needed).reversed()
+					.thenComparingLong(c -> c.distance(player))
+					.thenComparingLong(Candidate::key))
 				.limit(limit + MARGIN)
 				.map(Candidate::key)
 				.toList();

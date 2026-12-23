@@ -473,6 +473,7 @@ public final class CivCommands {
 		if (!civ.simulation().finishJob(village, jobId)) {
 			throw new Refusal(Component.translatable("civilizations.command.no_such_job"));
 		}
+		civ.rushedSites().add(village.id);
 		return Component.translatable("civilizations.command.build_finished", jobId);
 	}
 

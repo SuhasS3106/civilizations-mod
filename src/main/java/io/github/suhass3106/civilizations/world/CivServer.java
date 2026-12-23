@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.world;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.citizen.CitizenBodies;
 import io.github.suhass3106.civilizations.sim.construction.NearWork;
+import io.github.suhass3106.civilizations.sim.construction.SiteClaims;
 import io.github.suhass3106.civilizations.config.CivConfig;
 import io.github.suhass3106.civilizations.construction.Templates;
 import io.github.suhass3106.civilizations.construction.WorldRoads;
@@ -66,7 +67,9 @@ public final class CivServer {
 	private final int catchUpGraceTicks;
 	private final double builderReach;
 	private final int swingTicks;
-	private final Map<Integer, NearWork> nearWork = new ConcurrentHashMap<>();
+	private final double builderEyeReach;
+	private final Map<Integer, SiteClaims> siteClaims = new ConcurrentHashMap<>();
+	private final Set<Integer> rushedSites = ConcurrentHashMap.newKeySet();
 	private final RailWorkQueue railWorkQueue = new RailWorkQueue();
 	private final TrainBodies trainBodies = new TrainBodies();
 	private final Map<Integer, NearWork> railNearWork = new ConcurrentHashMap<>();
@@ -94,6 +97,7 @@ public final class CivServer {
 		this.builderGraceTicks = settings.builderGraceTicks();
 		this.catchUpGraceTicks = settings.catchUpGraceTicks();
 		this.builderReach = settings.builderReach();
+		this.builderEyeReach = settings.builderEyeReach();
 		this.swingTicks = settings.swingTicks();
 		this.executionSettings = ConfigMapping.executionSettings(settings);
 		this.config = ConfigMapping.simConfig(settings);
@@ -199,8 +203,16 @@ public final class CivServer {
 		return railResumes;
 	}
 
-	public Map<Integer, NearWork> nearWork() {
-		return nearWork;
+	public Map<Integer, SiteClaims> siteClaims() {
+		return siteClaims;
+	}
+
+	public Set<Integer> rushedSites() {
+		return rushedSites;
+	}
+
+	public double builderEyeReach() {
+		return builderEyeReach;
 	}
 
 	public int builderGraceTicks() {

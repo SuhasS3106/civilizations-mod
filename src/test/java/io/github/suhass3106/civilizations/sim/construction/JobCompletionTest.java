@@ -78,6 +78,31 @@ class JobCompletionTest {
 	}
 
 	@Test
+	void aWatchedSiteWaitsForItsBuilders() {
+		Building hall = new Building(5, Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
+		CivWorldState s = world(new ConstructionJob(1, ConstructionJob.Type.BUILD, hall, Effects.NONE, items(200)));
+		Village v = s.villages.get(0);
+		new Simulation(SimConfig.defaults()).advance(s, 20 * 150, village -> true);
+		assertEquals(Simulation.WATCHED_BACKLOG, v.backlog.size());
+		assertEquals(Simulation.WATCHED_BACKLOG, v.constructionQueue.get(0).nextIndex());
+	}
+
+	@Test
+	void aWatchedBuildingIsFinishedAfterItsLastBlock() {
+		Building hall = new Building(5, Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
+		CivWorldState s = world(new ConstructionJob(1, ConstructionJob.Type.BUILD, hall, Effects.NONE, items(3)));
+		Village v = s.villages.get(0);
+		Simulation simulation = new Simulation(SimConfig.defaults());
+		simulation.advance(s, 20 * 20, village -> true);
+		assertEquals(3, v.backlog.size());
+		assertTrue(v.buildings.isEmpty());
+		v.backlog.clear();
+		simulation.advance(s, 20 * 21, village -> true);
+		assertEquals(List.of(hall), v.buildings);
+		assertTrue(v.constructionQueue.isEmpty());
+	}
+
+	@Test
 	void finishedJobItemsWaitInBacklog() {
 		Building hall = new Building(5, Building.TOWN_HALL, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0);
 		List<WorkItem> work = items(3);

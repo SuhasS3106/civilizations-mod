@@ -315,8 +315,8 @@ public final class BuilderDispatchGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0, maxTicks = 1200)
-	public void blockThatWouldSealABuilderInIsPlacedLastAfterItLeaves(GameTestHelper context) {
+	@GameTest(setupTicks = 0, maxTicks = 2400)
+	public void enclosedBuilderWalksOutAndClosesTheHouseBehindIt(GameTestHelper context) {
 		Fixture fixture = new Fixture(context, OFFSET_SEAL);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(9153);
@@ -334,21 +334,30 @@ public final class BuilderDispatchGameTest {
 				}
 			}
 			CitizenEntity body = builder(fixture, village, fixture.at(HOUSE_DOOR_X, 0, HOUSE_DOOR_X));
-			body.setNoAi(true);
 			BlockPos elsewhere = fixture.at(2, 0, 2);
 			village.backlog.add(place(gap, STONE));
 			village.backlog.add(place(elsewhere, STONE));
-			boolean[] sealedFirst = {false};
+			Vec3[] last = {body.position()};
+			boolean[] jumped = {false};
 			context.succeedWhen(() -> {
-				if (fixture.level.getBlockState(gap).is(Blocks.STONE) && !fixture.level.getBlockState(elsewhere).is(Blocks.STONE)) {
-					sealedFirst[0] = true;
-				}
-				context.assertFalse(sealedFirst[0], "the sealing block was placed before the other work");
+				jumped[0] |= body.position().distanceTo(last[0]) > 1.5;
+				last[0] = body.position();
+				context.assertFalse(jumped[0], "the builder moved without a teleport");
 				context.assertTrue(village.backlog.isEmpty(), "backlog applied: " + village.backlog.size());
 				context.assertTrue(fixture.level.getBlockState(gap).is(Blocks.STONE), "roof gap closed");
+				context.assertTrue(fixture.level.getBlockState(elsewhere).is(Blocks.STONE), "other work done");
+				for (int x = HOUSE_MIN; x <= HOUSE_MAX; x++) {
+					for (int z = HOUSE_MIN; z <= HOUSE_MAX; z++) {
+						boolean wall = x == HOUSE_MIN || x == HOUSE_MAX || z == HOUSE_MIN || z == HOUSE_MAX;
+						for (int y = 0; wall && y <= 4; y++) {
+							context.assertTrue(fixture.level.getBlockState(fixture.at(x, y, z)).is(Blocks.STONE),
+								"wall closed again at " + x + " " + y + " " + z);
+						}
+					}
+				}
 				BlockPos where = body.blockPosition().subtract(fixture.base);
 				boolean inside = where.getX() >= HOUSE_MIN && where.getX() <= HOUSE_MAX
-					&& where.getZ() >= HOUSE_MIN && where.getZ() <= HOUSE_MAX;
+					&& where.getZ() >= HOUSE_MIN && where.getZ() <= HOUSE_MAX && where.getY() <= 3;
 				context.assertFalse(inside, "builder left the house before it was sealed: " + where);
 				finish(fixture, body, player);
 			});
