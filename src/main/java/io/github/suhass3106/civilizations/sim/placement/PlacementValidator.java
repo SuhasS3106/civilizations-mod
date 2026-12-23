@@ -19,6 +19,7 @@ import java.util.stream.Stream;
 public final class PlacementValidator {
 	public enum Invalid {
 		OUTSIDE_RADIUS,
+		NOT_YOUR_VILLAGE,
 		OVERLAPS_JOB,
 		REQUIREMENTS,
 		NOT_ON_ROAD,
@@ -51,6 +52,18 @@ public final class PlacementValidator {
 				.forEach(j -> blockers.add(new Blocker(j.target, true)));
 		});
 		return blockers;
+	}
+
+	public static List<Invalid> explainForeignSite(List<Invalid> problems, Village own, Collection<Village> foreign,
+			Pos site) {
+		if (insideRadius(own, site) || foreign.stream().noneMatch(v -> insideRadius(v, site))) {
+			return problems;
+		}
+		return problems.stream().map(p -> p == Invalid.OUTSIDE_RADIUS ? Invalid.NOT_YOUR_VILLAGE : p).toList();
+	}
+
+	private static boolean insideRadius(Village village, Pos pos) {
+		return pos.horizontalDistance(village.centre) <= village.buildRadius;
 	}
 
 	public static boolean requirementsMet(Village village, LevelDefinition level) {

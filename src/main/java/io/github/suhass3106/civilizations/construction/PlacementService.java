@@ -68,8 +68,12 @@ public final class PlacementService {
 			return Either.left("the building site is not loaded");
 		}
 		Set<Pos> network = civ.roads().network(serverLevel, village);
-		List<Invalid> problems = new ArrayList<>(PlacementValidator.validate(village, levelDefinition,
-			site.footprint(), site.entrance(), network, definition.get().buffer(), demolishConfirmed));
+		List<Village> ruledVillages = Villages.allRuledBy(civ.state(), new PlayerRef(player.getUUID())).toList();
+		List<Village> foreign = civ.state().villages.stream().filter(v -> !ruledVillages.contains(v)).toList();
+		List<Invalid> problems = new ArrayList<>(PlacementValidator.explainForeignSite(
+			PlacementValidator.validate(village, levelDefinition, site.footprint(), site.entrance(), network,
+				definition.get().buffer(), demolishConfirmed),
+			village, foreign, Positions.toPos(origin)));
 		if (PlacementValidator.overlapsOtherVillage(village, civ.state().villages, site.footprint(),
 				definition.get().buffer())) {
 			problems.add(Invalid.OTHER_VILLAGE);
@@ -163,6 +167,7 @@ public final class PlacementService {
 	public static String describe(Invalid problem) {
 		return switch (problem) {
 			case OUTSIDE_RADIUS -> "the site is outside the build radius";
+			case NOT_YOUR_VILLAGE -> "you do not rule this village";
 			case OVERLAPS_JOB -> "the site overlaps a construction site";
 			case REQUIREMENTS -> "the requirements of this building are not met";
 			case NOT_ON_ROAD -> "the entrance of the building does not touch the village road";

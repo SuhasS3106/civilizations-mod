@@ -94,6 +94,7 @@
 	"civilizations.message.cannot_crown": "You cannot be crowned here",
 	"civilizations.message.unknown_building": "Unknown building %s",
 	"civilizations.invalid.outside_radius": "Outside the build radius",
+	"civilizations.invalid.not_your_village": "You do not rule this village",
 	"civilizations.invalid.overlaps_job": "Overlaps a construction site",
 	"civilizations.invalid.requirements": "Requirements not met",
 	"civilizations.invalid.not_on_road": "The entrance (the marked box on the ghost) must touch the village road",

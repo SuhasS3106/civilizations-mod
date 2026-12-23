@@ -110,6 +110,33 @@ class PlacementValidatorTest {
 		return n;
 	}
 
+	@Test
+	void siteInsideAVillageOfAnotherRulerNamesTheRulerProblem() {
+		Village own = village();
+		List<PlacementValidator.Invalid> problems = List.of(PlacementValidator.Invalid.OUTSIDE_RADIUS,
+			PlacementValidator.Invalid.NOT_ON_ROAD);
+		assertEquals(List.of(PlacementValidator.Invalid.NOT_YOUR_VILLAGE, PlacementValidator.Invalid.NOT_ON_ROAD),
+			PlacementValidator.explainForeignSite(problems, own, List.of(neighbour()), new Pos(110, 64, 100)));
+	}
+
+	@Test
+	void siteInOpenLandKeepsTheRadiusProblem() {
+		Village own = village();
+		List<PlacementValidator.Invalid> problems = List.of(PlacementValidator.Invalid.OUTSIDE_RADIUS);
+		assertEquals(problems, PlacementValidator.explainForeignSite(problems, own, List.of(neighbour()),
+			new Pos(300, 64, 300)));
+	}
+
+	@Test
+	void siteThatCrossesTheEdgeOfTheOwnRadiusKeepsTheRadiusProblem() {
+		Village own = village();
+		Village overlapping = neighbour();
+		overlapping.buildRadius = 200;
+		List<PlacementValidator.Invalid> problems = List.of(PlacementValidator.Invalid.OUTSIDE_RADIUS);
+		assertEquals(problems, PlacementValidator.explainForeignSite(problems, own, List.of(overlapping),
+			new Pos(47, 64, 0)));
+	}
+
 	private static final BuildingDefinition HOUSE_DEFINITION = new BuildingDefinition(Building.HOUSE, "housing",
 		List.of(HOUSE, HOUSE), 2);
 
