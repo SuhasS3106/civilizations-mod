@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.Approval;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.ExploredChunks;
 import io.github.suhass3106.civilizations.sim.FlagSite;
 import io.github.suhass3106.civilizations.sim.DayAccount;
 import io.github.suhass3106.civilizations.sim.Job;
@@ -50,6 +51,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.stream.LongStream;
 
 public final class StateCodecs {
 	static <E extends Enum<E>> Codec<E> enumCodec(Class<E> type) {
@@ -454,6 +456,12 @@ public final class StateCodecs {
 		Codec.INT.fieldOf("village").forGetter(FlagSite::villageId)
 	).apply(i, FlagSite::new));
 
+	private static final Codec<ExploredChunks> EXPLORED_CHUNKS = RecordCodecBuilder.<ExploredChunks>create(i -> i.group(
+		Codec.LONG_STREAM.fieldOf("chunks").forGetter(explored -> LongStream.of(explored.pack())),
+		setOf(Codec.STRING, Comparator.naturalOrder()).optionalFieldOf("districts", Set.of())
+			.forGetter(ExploredChunks::districts)
+	).apply(i, (chunks, districts) -> ExploredChunks.unpack(chunks.toArray(), districts)));
+
 	private static final Codec<CivWorldState> STATE_RECORD = RecordCodecBuilder.create(i -> i.group(
 		Codec.INT.fieldOf("schemaVersion").forGetter(s -> s.schemaVersion),
 		KINGDOM.listOf().optionalFieldOf("kingdoms", List.of()).forGetter(s -> s.kingdoms),
@@ -465,10 +473,11 @@ public final class StateCodecs {
 		Codec.BOOL.optionalFieldOf("npc_owns_resource_land", false).forGetter(s -> s.npcOwnsResourceLand),
 		entries(PLAYER, setOf(Codec.STRING, Comparator.naturalOrder())).optionalFieldOf("explored", Map.of())
 			.forGetter(s -> s.explored),
+		entries(PLAYER, EXPLORED_CHUNKS).optionalFieldOf("explored_chunks", Map.of()).forGetter(s -> s.exploredChunks),
 		LINK.listOf().optionalFieldOf("links", List.of()).forGetter(s -> s.links),
 		FLAG_SITE.listOf().optionalFieldOf("flags", List.of()).forGetter(s -> s.flags)
-	).apply(i, (schemaVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand, explored, links,
-			flags) -> {
+	).apply(i, (schemaVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand, explored,
+			exploredChunks, links, flags) -> {
 		CivWorldState s = new CivWorldState();
 		s.schemaVersion = schemaVersion;
 		s.kingdoms.addAll(kingdoms);
@@ -478,6 +487,7 @@ public final class StateCodecs {
 		s.claimedLands.putAll(claimedLands);
 		s.npcOwnsResourceLand = npcOwnsResourceLand;
 		explored.forEach((player, keys) -> s.explored.put(player, new HashSet<>(keys)));
+		s.exploredChunks.putAll(exploredChunks);
 		s.links.addAll(links);
 		s.flags.addAll(flags);
 		return s;

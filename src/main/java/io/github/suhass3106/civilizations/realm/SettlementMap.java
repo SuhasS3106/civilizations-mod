@@ -23,10 +23,10 @@ import java.util.stream.Stream;
 final class SettlementMap {
 	static final int REFRESH_TICKS = 100;
 
-	private static final int REACH = 128;
 	private static final int NO_KINGDOM_COLOUR = 0xA6ACAF;
 
-	private record Inputs(MapWindow window, int villageId, int planned, int villages, ViewPart.Rect reach) {
+	private record Inputs(MapWindow window, int villageId, int planned, int villages, ViewPart.Rect reach,
+			ViewPart.SightPart sight) {
 	}
 
 	private Inputs inputs;
@@ -34,18 +34,18 @@ final class SettlementMap {
 	private ViewPart.SettlementsPart part;
 
 	ViewPart.SettlementsPart update(CivWorldState state, List<PlannedSettlement> planned, MapWindow window,
-			Village viewed, ViewPart.Rect reach, long now) {
-		Inputs next = new Inputs(window, viewed.id, planned.size(), state.villages.size(), reach);
+			Village viewed, ViewPart.Rect reach, ViewPart.SightPart sight, long now) {
+		Inputs next = new Inputs(window, viewed.id, planned.size(), state.villages.size(), reach, sight);
 		if (!next.equals(inputs) || now - madeAt >= REFRESH_TICKS) {
 			inputs = next;
 			madeAt = now;
-			part = new ViewPart.SettlementsPart(shapes(state, planned, window, viewed), reach);
+			part = new ViewPart.SettlementsPart(shapes(state, planned, sight, viewed), reach);
 		}
 		return part;
 	}
 
-	static List<ViewPart.SettlementShape> shapes(CivWorldState state, List<PlannedSettlement> planned, MapWindow window,
-			Village viewed) {
+	static List<ViewPart.SettlementShape> shapes(CivWorldState state, List<PlannedSettlement> planned,
+			ViewPart.SightPart sight, Village viewed) {
 		Map<String, PlannedSettlement> bySite = new HashMap<>();
 		planned.forEach(settlement -> bySite.put(settlement.site().key().text(), settlement));
 		Set<String> founded = new HashSet<>();
@@ -54,17 +54,26 @@ final class SettlementMap {
 			if (village.siteKey != null) {
 				founded.add(village.siteKey);
 			}
-			if (window.touches(village.centre.x(), village.centre.z(), REACH)) {
-				shapes.add(living(state, village, Optional.ofNullable(bySite.get(village.siteKey)), village.id == viewed.id));
+			if (sight.seesBlock(village.centre.x(), village.centre.z())) {
+				shapes.add(seenPart(living(state, village, Optional.ofNullable(bySite.get(village.siteKey)),
+					village.id == viewed.id), sight));
 			}
 		}
 		for (PlannedSettlement settlement : planned) {
 			SettlementSite site = settlement.site();
-			if (!founded.contains(site.key().text()) && window.touches(site.x(), site.z(), REACH)) {
-				shapes.add(future(state, settlement));
+			if (!founded.contains(site.key().text()) && sight.seesBlock(site.x(), site.z())) {
+				shapes.add(seenPart(future(state, settlement), sight));
 			}
 		}
 		return List.copyOf(shapes);
+	}
+
+	private static ViewPart.SettlementShape seenPart(ViewPart.SettlementShape shape, ViewPart.SightPart sight) {
+		List<ViewPart.Outline> buildings = shape.buildings().stream()
+			.filter(building -> sight.seesBlock((building.minX() + building.maxX()) / 2,
+				(building.minZ() + building.maxZ()) / 2)).toList();
+		return new ViewPart.SettlementShape(shape.name(), shape.kingdom(), shape.colour(), shape.capital(), shape.x(),
+			shape.z(), shape.streets(), buildings);
 	}
 
 	private static ViewPart.SettlementShape living(CivWorldState state, Village village,

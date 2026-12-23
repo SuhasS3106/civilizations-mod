@@ -2,13 +2,22 @@
 
 Each item has steps, an expected result and the commit SHA.
 
+## Fog, resources and costs (commit: not made yet)
+
+- [ ] Open the realm map at 128 chunks in a new world. Expected: moving fog covers the land that you did not visit. Walk 200 blocks and open the map again. Expected: the fog opens along your path.
+- [ ] Walk through your capital for some minutes, also near rivers and the edge. Expected: the "Wilderness" title does not appear inside the settlement.
+- [ ] Become a ruler. Expected: five resource bars show at the top right. Order a building. Expected: the numbers roll down and a red change shows.
+- [ ] Get a potion effect, and then a toast. Expected: the resource bars move down and do not cover them.
+- [ ] Open the Resources tab, scroll down and wait for a day change. Expected: the scroll position stays.
+- [ ] Play 10 days in a settlement with one lumber camp and one mining camp. Expected: wood and ore increase each day. Decide if the costs feel correct.
+- [ ] Watch an NPC settlement for some days. Expected: it still grows.
+
 ## Realm map from the seed (commit: not made yet)
 
-- [ ] Open the realm map at 64 and at 128 chunks and drag it. Expected: the map moves at each scale. It stops 64 chunks after the last settlement of a discovered kingdom.
-- [ ] Drag the map to land that you did not visit. Expected: terrain and settlements appear in some seconds, nearest first, and the game does not stop.
-- [ ] Put the mouse on a settlement of a different kingdom at 128 chunks. Expected: a tooltip shows its name and its kingdom.
-- [ ] Drag the local map to a settlement of a different kingdom. Expected: its streets and buildings show.
-- [ ] Go to a settlement that you saw only on the map. Expected: its position, streets and buildings agree with the map.
+- [ ] Open the realm map at 64 and at 128 chunks and drag it. Expected: the map moves at each scale. It stops 512 blocks after the last explored land or known settlement.
+- [ ] Drag the map to land that you did not visit. Expected: only fog shows, and the game does not stop.
+- [ ] Put the mouse on an explored settlement of a different kingdom at 128 chunks. Expected: a tooltip shows its name and its kingdom.
+- [ ] Drag the local map to an explored settlement of a different kingdom. Expected: its streets and buildings show.
 - [ ] Wait for a golem to appear in a settlement with a copper pole on the town square. Expected: the golem stands on the ground, not on the pole.
 
 ## Map, roads, fines and night fights (commit: not made yet)

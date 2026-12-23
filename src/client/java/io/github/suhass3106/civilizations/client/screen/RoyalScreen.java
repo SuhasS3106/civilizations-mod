@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.client.screen;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.client.input.CivKeys;
+import io.github.suhass3106.civilizations.client.map.FogTexture;
 import io.github.suhass3106.civilizations.client.map.ForecastTextures;
 import io.github.suhass3106.civilizations.client.map.MapCameraState;
 import io.github.suhass3106.civilizations.client.map.MapSpriteRegistry;
@@ -63,7 +64,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 	private static final int MAX_BODY_HEIGHT = 194;
 	private static final int MIN_BODY_HEIGHT = 120;
 	private static final int BODY_CHROME = 12;
-	private static final int FRAME_CHROME = 62;
+	private static final int FRAME_CHROME = 63 + ResourceStrip.HEIGHT;
 	private static final int FRAME_PAD_X = 12;
 	private static final int SCREEN_MARGIN = 4;
 	private static final int HEADER_SIDE = 100;
@@ -73,12 +74,14 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 
 	private final MapTerrainTexture mapTerrain = new MapTerrainTexture();
 	private final ForecastTextures mapForecast = new ForecastTextures();
+	private final FogTexture mapFog = new FogTexture();
 	private final MapCameraState mapCamera = new MapCameraState();
 	private Section current = last;
 	private FlowLayout body;
 	private MapComponent realmMap;
 	private LabelComponent headline;
-	private LabelComponent coins;
+	private FlowLayout resources;
+	private int resourcesWidth;
 	private int builtWidth;
 	private int builtHeight;
 	private int currentBodyWidth = BODY_WIDTH;
@@ -129,6 +132,11 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		frame.surface(Sections.boxed(theme, "frame", "frame_edge"));
 		frame.padding(Insets.of(6));
 		frame.child(header(theme, view.get(), frameWidth));
+		resourcesWidth = frameWidth;
+		resources = ResourceStrip.empty(theme, frameWidth);
+		resources.margins(Insets.top(1));
+		ResourceStrip.fill(resources, theme, view.get(), frameWidth);
+		frame.child(resources);
 		FlowLayout middle = UIContainers.horizontalFlow(Sizing.content(), Sizing.fixed(activeBodyHeight));
 		middle.margins(Insets.vertical(3));
 		middle.child(tabs(theme, activeTabWidth, activeBodyHeight));
@@ -161,18 +169,8 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		headline.maxWidth(headlineWidth);
 		headline.horizontalTextAlignment(HorizontalAlignment.CENTER);
 		header.child(headline);
-		FlowLayout treasury = Sections.fixedRow(sideWidth, 22, 4);
-		treasury.padding(Insets.right(6));
-		treasury.horizontalAlignment(HorizontalAlignment.RIGHT);
-		coins = Sections.text(theme, "banner_text", coins(view));
-		treasury.child(coins);
-		treasury.child(Sections.icon(Items.GOLD_INGOT, 12));
-		header.child(treasury);
+		header.child(Sections.fixedRow(sideWidth, 22, 0));
 		return header;
-	}
-
-	private static Component coins(RealmView view) {
-		return Component.literal(String.format(Locale.ROOT, "%,d", view.header().coins()));
 	}
 
 	private static Item crown() {
@@ -265,21 +263,25 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	public void onParts(List<ViewPart> parts) {
-		if (coins != null && parts.stream().anyMatch(part -> part instanceof ViewPart.Header)) {
-			ClientRealm.get().view().ifPresent(view -> coins.text(coins(view)));
+		if (resources != null && parts.stream().anyMatch(ResourceStrip::changes)) {
+			ClientRealm.get().view().ifPresent(view ->
+				ResourceStrip.fill(resources, Theme.forEra(view.header().era()), view, resourcesWidth));
 		}
 		if (body == null) {
 			return;
 		}
 		if (parts.stream().anyMatch(this::affectsCurrent)) {
+			List<Double> offsets = KeptScroll.offsets(body);
 			refill();
+			KeptScroll.restore(body, offsets);
 		} else if (current == Section.REALM && parts.stream().anyMatch(RealmSection::changesMap)) {
 			ClientRealm.get().view().ifPresent(view -> realmMap.show(view));
 		}
 	}
 
 	private FlowLayout realm(RealmView view, int width, int height) {
-		RealmSection.Built built = RealmSection.build(view, width, height, mapTerrain, mapForecast, mapCamera);
+		RealmSection.Built built = RealmSection.build(view, width, height, mapTerrain, mapForecast, mapFog,
+			mapCamera);
 		realmMap = built.map();
 		return built.root();
 	}
@@ -335,7 +337,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 			case CITIZENS -> part instanceof ViewPart.CitizensPart;
 			case BUILD -> part instanceof ViewPart.BuildPart;
 			case TREASURY -> part instanceof ViewPart.TreasuryPart;
-			case RESOURCES -> part instanceof ViewPart.ResourcesPart || part instanceof ViewPart.Header;
+			case RESOURCES -> ResourcesSection.changes(part);
 			case APPROVAL -> part instanceof ViewPart.ApprovalPart;
 			case RAIL -> part instanceof ViewPart.LinesPart || part instanceof ViewPart.Header
 				|| part instanceof ViewPart.TreasuryPart;
@@ -362,6 +364,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		super.removed();
 		mapTerrain.close();
 		mapForecast.close();
+		mapFog.close();
 		MapSpriteRegistry.clearCache();
 		BuildSection.disarm();
 		RailSection.reset();

@@ -22,6 +22,7 @@ import io.github.suhass3106.civilizations.sim.world.SettlementPlan.Plot;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlanner;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.sim.world.SiteKey;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.world.TestShapes;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -70,6 +71,7 @@ class FoundingTest {
 			assertEquals(3L * houses, living(village));
 			assertEquals(Math.round(0.15 * 3 * houses), village.citizens.stream().filter(c -> c.child).count());
 			assertEquals(plan.site().capital() ? 600 : 200, village.treasury.balance());
+			assertEquals(plan.site().capital() ? 120 : 60, village.stockpile.count(Goods.WOOD));
 			assertEquals(5 * CONFIG.foodPerCitizen() * living(village), village.food);
 			assertEquals(60, village.approval.value());
 			assertTrue(village.autoGrowth);

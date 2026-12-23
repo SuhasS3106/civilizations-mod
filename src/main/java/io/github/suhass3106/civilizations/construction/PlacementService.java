@@ -9,7 +9,6 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
-import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders;
 import io.github.suhass3106.civilizations.sim.construction.Cost;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
@@ -38,7 +37,7 @@ import net.minecraft.world.level.Level;
 
 public final class PlacementService {
 	public record Evaluation(Village village, PlacedTemplate site, List<Invalid> problems, List<Building> overlapped,
-			long cost, List<Cost> levelCost, List<Pos> trackBoxes, List<Blocker> trackBlockers) {
+			List<Cost> levelCost, List<Pos> trackBoxes, List<Blocker> trackBlockers) {
 	}
 
 	private PlacementService() {
@@ -99,7 +98,7 @@ public final class PlacementService {
 			problems.add(Invalid.STATION_BUSY);
 		}
 		return Either.right(new Evaluation(village, site, problems, overlapped,
-			cost(levelDefinition), levelDefinition.cost(), trackBoxes, trackBlockers));
+			levelDefinition.cost(), trackBoxes, trackBlockers));
 	}
 
 	public static List<Pos> corners(Set<Pos> columns) {
@@ -212,15 +211,5 @@ public final class PlacementService {
 			}
 		}
 		return true;
-	}
-
-	public static long cost(LevelDefinition level) {
-		long total = 0;
-		for (Cost cost : level.cost()) {
-			if (cost instanceof CoinsCost coins) {
-				total += coins.amount();
-			}
-		}
-		return total;
 	}
 }

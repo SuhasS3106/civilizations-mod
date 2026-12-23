@@ -21,6 +21,7 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -47,6 +48,7 @@ public final class RealmRequestsGameTest {
 		CivWorldState state = CivServer.get(context.getLevel().getServer()).state();
 		Village village = new Village(VILLAGE_ID, "Request village", centre, 1L);
 		village.treasury.deposit(1000);
+		village.stockpile.add(Goods.WOOD, 200);
 		Kingdom kingdom = new Kingdom(VILLAGE_ID);
 		kingdom.rulers.add(new PlayerRef(player.getUUID()));
 		kingdom.villageIds.add(village.id);
@@ -355,6 +357,7 @@ public final class RealmRequestsGameTest {
 		BlockPos base = context.absolutePos(BlockPos.ZERO);
 		Village village = new Village(id, "Request village " + id, new Pos(base.getX(), base.getY(), base.getZ()), 1L);
 		village.treasury.deposit(1000);
+		village.stockpile.add(Goods.WOOD, 200);
 		Kingdom kingdom = new Kingdom(id);
 		kingdom.rulers.add(new PlayerRef(player.getUUID()));
 		kingdom.villageIds.add(village.id);

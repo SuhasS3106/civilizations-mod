@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.realm;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.ExploredChunks;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Villages;
@@ -21,6 +22,16 @@ public final class KingdomKnowledge {
 			return false;
 		}
 		return state.explored.computeIfAbsent(player, ignored -> new HashSet<>()).add(districtKey);
+	}
+
+	public static boolean revealAround(CivWorldState state, PlayerRef player, int chunkX, int chunkZ) {
+		return state.exploredChunks.computeIfAbsent(player, ignored -> exploredChunks(state, player))
+			.revealAround(chunkX, chunkZ);
+	}
+
+	public static ExploredChunks exploredChunks(CivWorldState state, PlayerRef player) {
+		ExploredChunks explored = state.exploredChunks.get(player);
+		return explored != null ? explored : new ExploredChunks(state.explored.getOrDefault(player, Set.of()));
 	}
 
 	public static Set<String> ownedDistricts(CivWorldState state, PlayerRef player) {

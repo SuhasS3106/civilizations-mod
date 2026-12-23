@@ -4,13 +4,20 @@
   "levels": [
     {
       "template": "civilizations:train_station/level_1",
-      "cost": [ { "type": "civilizations:coins", "amount": 200 } ],
+      "cost": [
+        { "type": "civilizations:coins", "amount": 160 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 60 }
+      ],
       "requires": [ { "type": "civilizations:building_count", "building": "civilizations:town_hall", "min": 1 } ],
       "effects": { "staff": 2 }
     },
     {
       "template": "civilizations:train_station/level_2",
-      "cost": [ { "type": "civilizations:coins", "amount": 400 } ],
+      "cost": [
+        { "type": "civilizations:coins", "amount": 340 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 80 },
+        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 10 }
+      ],
       "requires": [ { "type": "civilizations:building_count", "building": "civilizations:house", "min": 4 } ],
       "effects": { "staff": 3 }
     },

@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.ForcedChunks;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
@@ -62,10 +63,13 @@ final class Fixture {
 		return player;
 	}
 
+	private static final long WOOD = 100;
+
 	Village rule(ServerPlayer player, int id, long treasury) {
 		village = new Village(id, "Test village " + id, new Pos(base.getX(), floorY + 1, base.getZ()), 1L);
 		village.buildRadius = 40;
 		village.treasury.deposit(treasury);
+		village.stockpile.add(Goods.WOOD, Math.min(treasury, WOOD));
 		kingdom = TestKingdoms.ruled(civ.state(), village, new PlayerRef(player.getUUID()));
 		civ.roads().clear();
 		return village;

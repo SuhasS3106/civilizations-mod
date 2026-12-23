@@ -4,7 +4,10 @@
   "levels": [
     {
       "template": "civilizations:large_field/level_1",
-      "cost": [ { "type": "civilizations:coins", "amount": 60 } ],
+      "cost": [
+        { "type": "civilizations:coins", "amount": 40 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 30 }
+      ],
       "requires": [],
       "effects": { "job_slots": 4, "food_per_day": 40 }
     }

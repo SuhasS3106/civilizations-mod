@@ -6,6 +6,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.PriorityQueue;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 public final class Reach {
 	public static final int DEFAULT_MAX_COST = 260;
@@ -19,7 +21,14 @@ public final class Reach {
 		.thenComparingInt(SiteKey::cellZ)
 		.thenComparingInt(SiteKey::index);
 
-	public record ReachSite(String key, int x, int z) {
+	public record ReachSite(String key, GroundPad pad) {
+		public ReachSite(String key, int x, int z) {
+			this(key, new GroundPad(x, z, 0, 0, 0));
+		}
+
+		public static ReachSite of(SettlementSite site) {
+			return new ReachSite(site.key().text(), site.pad());
+		}
 	}
 
 	private record Node(long packed, int cx, int cz, int cost, String biome) {
@@ -29,8 +38,9 @@ public final class Reach {
 	}
 
 	public static Map<Long, Integer> from(ReachSite site, WorldSampler sampler, int maxCost) {
-		ChunkKey start = ChunkKey.ofBlock(site.x(), site.z());
+		ChunkKey start = ChunkKey.ofBlock(site.pad().centreX(), site.pad().centreZ());
 		long startPacked = start.packed();
+		Set<Long> built = site.pad().chunks().stream().map(ChunkKey::packed).collect(Collectors.toSet());
 		Map<Long, Land> lands = new HashMap<>();
 		Map<Long, String> biomes = new HashMap<>();
 		String startBiome = biomeAt(start.x(), start.z(), startPacked, sampler, biomes);
@@ -48,13 +58,14 @@ public final class Reach {
 				int nx = current.cx() + dir[0];
 				int nz = current.cz() + dir[1];
 				long nextPacked = new ChunkKey(nx, nz).packed();
-				Land nextLand = landAt(nx, nz, nextPacked, sampler, lands);
+				boolean onBuiltGround = built.contains(nextPacked);
+				Land nextLand = onBuiltGround ? Land.FARMLAND : landAt(nx, nz, nextPacked, sampler, lands);
 				if (nextLand == Land.OCEAN) {
 					continue;
 				}
 				String nextBiome = biomeAt(nx, nz, nextPacked, sampler, biomes);
 				int step = STEP_COST
-					+ (current.biome().equals(nextBiome) ? 0 : BIOME_CHANGE_COST)
+					+ (onBuiltGround || current.biome().equals(nextBiome) ? 0 : BIOME_CHANGE_COST)
 					+ (nextLand == Land.RIVER ? RIVER_COST : 0);
 				int nextCost = current.cost() + step;
 				if (nextCost <= maxCost && nextCost < costs.getOrDefault(nextPacked, Integer.MAX_VALUE)) {

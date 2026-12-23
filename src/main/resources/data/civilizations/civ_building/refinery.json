@@ -15,7 +15,8 @@
       "template": "civilizations:refinery/level_2",
       "cost": [
         { "type": "civilizations:coins", "amount": 400 },
-        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 150 }
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 150 },
+        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 20 }
       ],
       "requires": [],
       "effects": { "staff": 4, "job_slots": 4, "refines_per_day": 60 }

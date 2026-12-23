@@ -13,7 +13,7 @@ public final class TerritoryRegion {
 	private final AtomicReferenceArray<Optional<District>> chunks;
 	private final AtomicInteger filled = new AtomicInteger();
 
-	TerritoryRegion(Area area) {
+	public TerritoryRegion(Area area) {
 		this.area = area;
 		this.chunks = new AtomicReferenceArray<>(area.size() * area.size());
 	}

@@ -4,7 +4,8 @@
 	"package": "io.github.suhass3106.civilizations.client.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
-		"AvatarRendererMixin"
+		"AvatarRendererMixin",
+		"ToastManagerAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

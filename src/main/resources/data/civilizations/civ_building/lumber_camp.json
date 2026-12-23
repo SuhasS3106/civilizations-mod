@@ -5,7 +5,8 @@
     {
       "template": "civilizations:lumber_camp/level_1",
       "cost": [
-        { "type": "civilizations:coins", "amount": 60 }
+        { "type": "civilizations:coins", "amount": 50 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 15 }
       ],
       "requires": [],
       "effects": { "job_slots": 4, "produces": "civilizations:wood", "produces_per_day": 40 }

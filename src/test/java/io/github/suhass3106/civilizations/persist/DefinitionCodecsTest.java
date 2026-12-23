@@ -26,6 +26,8 @@ import org.junit.jupiter.api.Test;
 class DefinitionCodecsTest {
 	private static final List<String> SLICE_FILES = List.of("town_hall", "house", "wheat_field", "warehouse", "train_station",
 		"large_field");
+	private static final List<String> ALL_FILES = List.of("town_hall", "town_square", "house", "bunkhouse", "wheat_field",
+		"large_field", "warehouse", "train_station", "lumber_camp", "mining_camp", "refinery", "outpost");
 
 	private static JsonElement resource(String name) throws IOException {
 		try (InputStream stream = DefinitionCodecsTest.class.getResourceAsStream("/data/civilizations/civ_building/" + name + ".json")) {
@@ -47,9 +49,9 @@ class DefinitionCodecsTest {
 		assertEquals("civic", townHall.category());
 		assertEquals(3, townHall.buffer());
 		assertEquals(5, townHall.levels().size());
-		assertEquals(List.of(new CoinsCost(60)), townHall.levels().get(0).cost());
+		assertEquals(List.of(new CoinsCost(50), new GoodsCost(Goods.WOOD, 30)), townHall.levels().get(0).cost());
 		assertEquals(80, townHall.levels().get(0).effects().buildRadius());
-		assertEquals(List.of(new CoinsCost(120)), townHall.levels().get(1).cost());
+		assertEquals(List.of(new CoinsCost(100), new GoodsCost(Goods.WOOD, 60)), townHall.levels().get(1).cost());
 		assertEquals(List.of(new BuildingCountRequirement("civilizations:house", 2)), townHall.levels().get(1).requires());
 		assertEquals(96, townHall.levels().get(1).effects().buildRadius());
 	}
@@ -61,10 +63,29 @@ class DefinitionCodecsTest {
 	}
 
 	@Test
-	void houseCostsOnlyCoins() throws IOException {
-		assertTrue(decode("house").levels().stream()
-			.flatMap(level -> level.cost().stream())
-			.allMatch(cost -> cost.good().equals(Goods.COINS)));
+	void everyLevelCostsCrownsAndWood() throws IOException {
+		for (String name : ALL_FILES) {
+			for (LevelDefinition level : decode(name).levels()) {
+				List<String> goods = level.cost().stream().map(Cost::good).toList();
+				assertEquals(List.of(Goods.COINS, Goods.WOOD), goods.subList(0, 2), level.template());
+			}
+		}
+	}
+
+	@Test
+	void theFirstLevelNeverNeedsMetal() throws IOException {
+		for (String name : ALL_FILES) {
+			assertTrue(decode(name).levels().getFirst().cost().stream().noneMatch(c -> c.good().equals(Goods.METAL)), name);
+		}
+	}
+
+	@Test
+	void aSettlementWithNoWarehouseHasRoomForTheCostOfEachFirstLevel() throws IOException {
+		long gathered = SimConfig.defaults().stockpileBaseCapacity() / 2;
+		for (String name : ALL_FILES) {
+			assertTrue(decode(name).levels().getFirst().cost().stream()
+				.filter(c -> c.good().equals(Goods.WOOD)).allMatch(c -> c.amount() <= gathered), name);
+		}
 	}
 
 	@Test
@@ -122,7 +143,7 @@ class DefinitionCodecsTest {
 	void largeFieldFeedsTwentyCitizens() throws IOException {
 		BuildingDefinition field = decode("large_field");
 		assertEquals(2, field.buffer());
-		assertEquals(List.of(new CoinsCost(60)), field.levels().getFirst().cost());
+		assertEquals(List.of(new CoinsCost(40), new GoodsCost(Goods.WOOD, 30)), field.levels().getFirst().cost());
 		assertEquals(4, field.levels().getFirst().effects().jobSlots());
 		assertEquals(20, field.levels().getFirst().effects().foodPerDay() / SimConfig.defaults().foodPerCitizen());
 	}

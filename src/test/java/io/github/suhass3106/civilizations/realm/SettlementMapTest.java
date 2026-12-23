@@ -11,14 +11,24 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.sim.world.SiteKey;
-import io.github.suhass3106.civilizations.ui.view.MapWindow;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
+import io.github.suhass3106.civilizations.ui.view.ViewPart.SightPart;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class SettlementMapTest {
-	private static final MapWindow WINDOW = MapWindow.around(0, 0);
+	private static final int SIZE = 144;
+	private static final SightPart ALL = sightTo(SIZE / 2);
+
+	private static SightPart sightTo(int endChunkX) {
+		BitSet seen = new BitSet();
+		for (int row = 0; row < SIZE; row++) {
+			seen.set(row * SIZE, row * SIZE + SIZE / 2 + endChunkX);
+		}
+		return SightPart.of(-SIZE / 2, -SIZE / 2, SIZE, seen);
+	}
 
 	private static Village village(CivWorldState state, int id, String name, int x, String kingdomName) {
 		Village village = new Village(id, name, new Pos(x, 64, 0), 1L);
@@ -45,7 +55,7 @@ class SettlementMapTest {
 		CivWorldState state = new CivWorldState();
 		Village own = village(state, 1, "Home", 0, "Arden");
 		village(state, 2, "Rival", 600, "Brask");
-		List<ViewPart.SettlementShape> shapes = SettlementMap.shapes(state, List.of(), WINDOW, own);
+		List<ViewPart.SettlementShape> shapes = SettlementMap.shapes(state, List.of(), ALL, own);
 		assertEquals(List.of("Home", "Rival"), shapes.stream().map(ViewPart.SettlementShape::name).toList());
 		assertTrue(shapes.getFirst().buildings().isEmpty());
 		assertEquals(new ViewPart.Outline(1, "civilizations:house", 600, 4, 605, 9, false),
@@ -59,12 +69,12 @@ class SettlementMapTest {
 		CivWorldState state = new CivWorldState();
 		Village own = village(state, 1, "Home", 0, "Arden");
 		List<PlannedSettlement> planned = List.of(planned(0, 700), planned(1, 900));
-		List<ViewPart.SettlementShape> before = SettlementMap.shapes(state, planned, WINDOW, own);
+		List<ViewPart.SettlementShape> before = SettlementMap.shapes(state, planned, ALL, own);
 		assertEquals(List.of(0, 700, 900), before.stream().map(ViewPart.SettlementShape::x).toList());
 		assertTrue(before.get(1).capital());
 		assertEquals(before.get(1).kingdom(), before.get(2).kingdom());
 		village(state, 2, "Real", 700, "Brask").siteKey = new SiteKey(0, 0, 0).text();
-		List<ViewPart.SettlementShape> after = SettlementMap.shapes(state, planned, WINDOW, own);
+		List<ViewPart.SettlementShape> after = SettlementMap.shapes(state, planned, ALL, own);
 		assertEquals(List.of("Home", "Real"), after.stream().limit(2).map(ViewPart.SettlementShape::name).toList());
 		assertEquals(3, after.size());
 		assertEquals(planned.getFirst().streets(), after.get(1).streets());
@@ -75,6 +85,26 @@ class SettlementMapTest {
 		CivWorldState state = new CivWorldState();
 		Village own = village(state, 1, "Home", 0, "Arden");
 		village(state, 2, "Far", 5000, "Brask");
-		assertEquals(1, SettlementMap.shapes(state, List.of(planned(0, -4000)), WINDOW, own).size());
+		assertEquals(1, SettlementMap.shapes(state, List.of(planned(0, -4000)), ALL, own).size());
+	}
+
+	@Test
+	void anUnexploredSettlementIsNotSent() {
+		CivWorldState state = new CivWorldState();
+		Village own = village(state, 1, "Home", 0, "Arden");
+		village(state, 2, "Rival", 600, "Brask");
+		List<PlannedSettlement> planned = List.of(planned(0, 300), planned(1, 900));
+		List<ViewPart.SettlementShape> shapes = SettlementMap.shapes(state, planned, sightTo(20), own);
+		assertEquals(List.of(0, 300), shapes.stream().map(ViewPart.SettlementShape::x).toList());
+	}
+
+	@Test
+	void anUnexploredBuildingOfAKnownSettlementIsNotSent() {
+		CivWorldState state = new CivWorldState();
+		Village own = village(state, 1, "Home", 0, "Arden");
+		village(state, 2, "Rival", 319, "Brask");
+		List<ViewPart.SettlementShape> shapes = SettlementMap.shapes(state, List.of(), sightTo(20), own);
+		assertEquals(2, shapes.size());
+		assertTrue(shapes.getLast().buildings().isEmpty());
 	}
 }

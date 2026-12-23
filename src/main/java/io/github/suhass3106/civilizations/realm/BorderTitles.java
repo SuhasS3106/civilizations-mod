@@ -80,14 +80,18 @@ public final class BorderTitles {
 	private static void checkPlayer(CivServer civ, ServerLevel overworld, ServerPlayer player) {
 		int cx = player.blockPosition().getX() >> 4;
 		int cz = player.blockPosition().getZ() >> 4;
+		PlayerRef ref = new PlayerRef(player.getUUID());
+		if (KingdomKnowledge.revealAround(civ.state(), ref, cx, cz)) {
+			civ.markDirty();
+		}
+		boolean known = civ.territory().isCached(cx, cz);
 		Optional<Territory.District> district = civ.territory().at(civ, overworld, cx, cz);
-		if (!civ.territory().isCached(cx, cz)) {
+		if (!known) {
 			return;
 		}
 		String holderKey = WILDERNESS;
 		String label = "";
 		if (district.isPresent()) {
-			PlayerRef ref = new PlayerRef(player.getUUID());
 			if (KingdomKnowledge.markExplored(civ.state(), ref, district.get().key())) {
 				civ.markDirty();
 			}

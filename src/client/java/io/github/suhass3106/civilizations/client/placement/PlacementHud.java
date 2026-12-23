@@ -44,7 +44,7 @@ public final class PlacementHud {
 		PlacementStart start = session.start();
 		var font = Minecraft.getInstance().font;
 		graphics.text(font, Component.translatable("civilizations.placement.title", name(start), start.level(),
-			start.cost()), X, Y, WHITE);
+			GoodLabels.prices(start.cost())), X, Y, WHITE);
 		graphics.text(font, Component.translatable("civilizations.placement.keys",
 			CivKeys.ROTATE.getTranslatedKeyMessage(), CivKeys.ROTATE.getTranslatedKeyMessage(),
 			CivKeys.CONFIRM.getTranslatedKeyMessage(),

@@ -32,11 +32,6 @@ public record MapWindow(int minChunkX, int minChunkZ) {
 		return CHUNKS * CHUNK;
 	}
 
-	public boolean touches(int x, int z, int reach) {
-		return x >= minX() - reach && x < minX() + blocks() + reach
-			&& z >= minZ() - reach && z < minZ() + blocks() + reach;
-	}
-
 	public List<TileKey> tilesFromTheMiddle() {
 		List<TileKey> tiles = new ArrayList<>();
 		for (int x = ForecastTile.tileAt(minX()); x <= ForecastTile.tileAt(minX() + blocks() - 1); x++) {

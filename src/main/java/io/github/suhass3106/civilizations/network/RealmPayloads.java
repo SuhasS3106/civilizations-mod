@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import io.github.suhass3106.civilizations.ui.view.ForecastTile;
 import io.github.suhass3106.civilizations.ui.view.MapWindow.TileKey;
+import io.github.suhass3106.civilizations.ui.view.ResourceTally;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -443,6 +444,29 @@ public final class RealmPayloads {
 		}
 	}
 
+	public record ResourceBar(Optional<ResourceTally> tally) implements CustomPacketPayload {
+		public static final Type<ResourceBar> TYPE = typeOf("resource_bar");
+		public static final StreamCodec<RegistryFriendlyByteBuf, ResourceBar> CODEC = StreamCodec.of(
+			(buf, bar) -> RealmPartCodec.writeOptional(buf, bar.tally(), (b, t) -> {
+				b.writeVarLong(t.coins());
+				b.writeVarLong(t.food());
+				b.writeVarLong(t.foodEatenPerDay());
+				b.writeVarLong(t.wood());
+				b.writeVarLong(t.ore());
+				b.writeVarLong(t.metal());
+				b.writeVarLong(t.stored());
+				b.writeVarLong(t.capacity());
+			}),
+			buf -> new ResourceBar(RealmPartCodec.readOptional(buf, b -> new ResourceTally(b.readVarLong(),
+				b.readVarLong(), b.readVarLong(), b.readVarLong(), b.readVarLong(), b.readVarLong(), b.readVarLong(),
+				b.readVarLong()))));
+
+		@Override
+		public Type<ResourceBar> type() {
+			return TYPE;
+		}
+	}
+
 	private RealmPayloads() {
 	}
 
@@ -479,5 +503,6 @@ public final class RealmPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(PayFine.TYPE, PayFine.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(MapFocus.TYPE, MapFocus.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(TerrainTiles.TYPE, TerrainTiles.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ResourceBar.TYPE, ResourceBar.CODEC);
 	}
 }

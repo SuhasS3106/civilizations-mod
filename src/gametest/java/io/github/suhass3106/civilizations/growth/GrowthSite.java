@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.growth;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.ForcedChunks;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
@@ -45,6 +46,7 @@ public final class GrowthSite {
 		village.buildRadius = RADIUS;
 		village.autoGrowth = true;
 		village.treasury.deposit(treasury);
+		village.stockpile.add(Goods.WOOD, 100);
 		village.buildings.add(new Building(village.newId(), Building.TOWN_HALL, 1,
 			new Pos(base.getX(), floorY, base.getZ()), 0, Set.of(), 0, 0));
 		TestKingdoms.ruled(civ.state(), village);

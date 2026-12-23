@@ -23,10 +23,11 @@ final class TerritoryMap {
 	private static final int MAX_HOLDERS = 250;
 	private static final byte NO_HOLDER = 1;
 
-	record Snapshot(ViewPart.TerritoryPart part, Set<Integer> kingdomIds, Set<String> knownDistricts) {
+	record Snapshot(ViewPart.TerritoryPart part, Set<Integer> kingdomIds, ViewPart.SightPart sight) {
 	}
 
-	private record Inputs(TerritoryRegion region, int filled, Map<String, Optional<Territory.Holder>> holders) {
+	private record Inputs(TerritoryRegion region, int filled, Map<String, Optional<Territory.Holder>> holders,
+			ViewPart.SightPart sight) {
 	}
 
 	private record Grid(byte[] holderIndex, List<ViewPart.HolderRow> holders, List<ViewPart.PlaceRow> resources) {
@@ -34,6 +35,7 @@ final class TerritoryMap {
 
 	private TerritoryRegion region;
 	private Set<String> neighbours = Set.of();
+	private final MapSight mapSight = new MapSight();
 	private Inputs inputs;
 	private Grid grid;
 
@@ -61,22 +63,24 @@ final class TerritoryMap {
 				holders.put(district, service.holder(civ, overworld, district));
 			}
 		}
-		Inputs current = new Inputs(region, region.filled(), holders);
+		ViewPart.SightPart sight = mapSight.update(civ.state(), player, owned, region, window);
+		Inputs current = new Inputs(region, region.filled(), holders, sight);
 		if (!current.equals(inputs)) {
-			grid = grid(region, holders);
+			grid = grid(region, holders, sight);
 			inputs = current;
 		}
 		Area area = region.area();
 		return new Snapshot(new ViewPart.TerritoryPart(area.minChunkX(), area.minChunkZ(), CHUNKS,
 			grid.holderIndex(), grid.holders(), grid.resources()),
-			KingdomKnowledge.knownKingdomIds(civ.state(), player, holders.values()), known);
+			KingdomKnowledge.knownKingdomIds(civ.state(), player, holders.values()), sight);
 	}
 
 	private static Area area(MapWindow window) {
 		return new Area(window.minChunkX(), window.minChunkZ(), CHUNKS);
 	}
 
-	private static Grid grid(TerritoryRegion region, Map<String, Optional<Territory.Holder>> knownHolders) {
+	private static Grid grid(TerritoryRegion region, Map<String, Optional<Territory.Holder>> knownHolders,
+			ViewPart.SightPart sight) {
 		byte[] holderIndex = new byte[CHUNKS * CHUNKS];
 		List<ViewPart.HolderRow> holders = new ArrayList<>();
 		Map<String, Integer> slots = new HashMap<>();
@@ -84,7 +88,8 @@ final class TerritoryMap {
 		Map<String, Resource> resourceTypes = new HashMap<>();
 		for (int row = 0; row < CHUNKS; row++) {
 			for (int column = 0; column < CHUNKS; column++) {
-				if (!region.isFilled(column, row)) {
+				if (!region.isFilled(column, row)
+					|| !sight.sees(region.area().minChunkX() + column, region.area().minChunkZ() + row)) {
 					continue;
 				}
 				int index = row * CHUNKS + column;

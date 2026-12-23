@@ -11,13 +11,19 @@
         "civilizations:house/level_1_e",
         "civilizations:house/level_1_f"
       ],
-      "cost": [ { "type": "civilizations:coins", "amount": 30 } ],
+      "cost": [
+        { "type": "civilizations:coins", "amount": 20 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 15 }
+      ],
       "requires": [],
       "effects": { "beds": 3 }
     },
     {
       "template": "civilizations:house/level_2",
-      "cost": [ { "type": "civilizations:coins", "amount": 60 } ],
+      "cost": [
+        { "type": "civilizations:coins", "amount": 40 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 40 }
+      ],
       "requires": [],
       "effects": { "beds": 6 }
     }

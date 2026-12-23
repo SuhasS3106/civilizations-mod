@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.Staffing;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlan;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlan.Plot;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
@@ -84,6 +85,7 @@ public final class Founding {
 		Homes.assign(village);
 		JobAssigner.assign(village);
 		village.treasury.deposit(site.capital() ? 600 : 200);
+		village.stockpile.add(Goods.WOOD, site.capital() ? 120 : 60);
 		village.food = FOOD_DAYS * DailyStep.foodConsumption(village, config);
 		village.approval.set(APPROVAL);
 		village.autoGrowth = true;

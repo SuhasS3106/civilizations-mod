@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.client;
 
 import io.github.suhass3106.civilizations.client.citizen.CitizenModel;
+import io.github.suhass3106.civilizations.client.hud.ResourceHud;
 import io.github.suhass3106.civilizations.client.input.CivKeys;
 import io.github.suhass3106.civilizations.client.placement.GhostRenderer;
 import io.github.suhass3106.civilizations.client.rail.RailTrackRenderer;
@@ -60,5 +61,6 @@ public final class CivilizationsClient implements ClientModInitializer {
 		GhostRenderer.register();
 		RailTrackRenderer.register();
 		PlacementHud.register();
+		ResourceHud.register();
 	}
 }

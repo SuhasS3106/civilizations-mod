@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.client.screen;
 
 import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.textures.GpuTextureView;
+import io.github.suhass3106.civilizations.client.map.FogTexture;
 import io.github.suhass3106.civilizations.client.map.ForecastBaker.Detail;
 import io.github.suhass3106.civilizations.client.map.ForecastTextures;
 import io.github.suhass3106.civilizations.client.map.MapCameraState;
@@ -112,18 +113,21 @@ public final class MapComponent extends BaseUIComponent {
 	private ViewPart.BuildPart build;
 	private ViewPart.TerritoryPart territory;
 	private ViewPart.SettlementsPart settlements;
+	private ViewPart.SightPart sight;
 	private List<ViewPart.SettlementShape> otherSettlements;
 	private List<ViewPart.LinkRow> links;
 	private final Theme theme;
 	private final MapTerrainTexture terrainTexture;
 	private final ForecastTextures forecastTextures;
+	private final FogTexture fogTexture;
 	private final MapCameraState camera;
 
 	private BuildingEntry hoveredBuilding;
 	private ViewPart.SettlementShape hoveredSettlement;
 
 	public MapComponent(int side, RealmView view, Theme theme, MapTerrainTexture terrainTexture,
-			ForecastTextures forecastTextures, MapCameraState camera) {
+			ForecastTextures forecastTextures, FogTexture fogTexture, MapCameraState camera) {
+		this.fogTexture = fogTexture;
 		this.theme = theme;
 		this.terrainTexture = terrainTexture;
 		this.forecastTextures = forecastTextures;
@@ -139,6 +143,7 @@ public final class MapComponent extends BaseUIComponent {
 		build = view.build();
 		territory = view.territory();
 		settlements = view.settlements();
+		sight = view.sight();
 		otherSettlements = settlements.rows().stream()
 			.filter(row -> row.x() != markers.centre().x() || row.z() != markers.centre().z()).toList();
 		links = view.resources().links();
@@ -240,6 +245,7 @@ public final class MapComponent extends BaseUIComponent {
 			hoveredBuilding = findHovered(entries, mouseX, mouseY);
 			drawSprites(graphics, entries);
 			drawCitizens(graphics, proj);
+			drawFog(graphics, proj);
 			SettlementLayer.drawNames(graphics, font, theme, frame(), otherSettlements, proj);
 		} else {
 			hoveredBuilding = null;
@@ -247,6 +253,7 @@ public final class MapComponent extends BaseUIComponent {
 				? SettlementLayer.pinAt(mouseX, mouseY, frame(), settlements.rows(), proj).orElse(null) : null;
 			TerritoryLayer.draw(graphics, theme, x, y, width, height, territory,
 				proj.rotation(), proj.camX(), proj.camZ(), proj.pixelScale());
+			drawFog(graphics, proj);
 			SettlementLayer.drawPins(graphics, font, theme, frame(), settlements.rows(), proj);
 		}
 		PlayerMarker.draw(graphics, theme, frame(), proj, Minecraft.getInstance().player);
@@ -261,6 +268,10 @@ public final class MapComponent extends BaseUIComponent {
 		int ly = (int) Math.floor(mouseY) - y;
 		return (hoveredBuilding != null || hoveredSettlement != null) && isInBoundingBox(mouseX, mouseY)
 			&& !hitAnyHud(lx, ly);
+	}
+
+	private void drawFog(OwoUIGraphics graphics, MapProjection proj) {
+		fogTexture.draw(graphics, theme, frame(), sight, proj);
 	}
 
 	private Box frame() {

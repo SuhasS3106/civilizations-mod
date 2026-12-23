@@ -4,7 +4,10 @@
   "levels": [
     {
       "template": "civilizations:town_square/level_1",
-      "cost": [ { "type": "civilizations:coins", "amount": 50 } ],
+      "cost": [
+        { "type": "civilizations:coins", "amount": 40 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 20 }
+      ],
       "requires": [],
       "effects": {}
     },

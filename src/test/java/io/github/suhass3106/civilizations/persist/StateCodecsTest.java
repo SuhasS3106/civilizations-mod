@@ -126,6 +126,7 @@ class StateCodecsTest {
 		state.claimedLands.put("r:0:0:0", 1);
 		state.npcOwnsResourceLand = true;
 		state.explored.put(ruler, Set.of("s:0:0:0", "r:0:0:0"));
+		KingdomKnowledge.revealAround(state, ruler, -40, 900);
 		return state;
 	}
 

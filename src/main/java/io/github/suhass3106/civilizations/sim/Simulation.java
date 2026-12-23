@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.economy.CampStep;
+import io.github.suhass3106.civilizations.sim.economy.TownWork;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
@@ -102,6 +103,8 @@ public final class Simulation {
 					Village payer = Claims.payer(state, v).orElse(v);
 					if (v.kind == VillageKind.OUTPOST) {
 						CampStep.daily(payer, v);
+					} else {
+						TownWork.daily(v);
 					}
 					StationTowns.daily(state, v, tick / DAY_TICKS);
 					DailyStep.run(v, payer, config, new NameGenerator(v.seed), tick / DAY_TICKS,

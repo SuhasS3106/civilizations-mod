@@ -70,6 +70,17 @@ class ReachTest {
 	}
 
 	@Test
+	void aSettlementHoldsItsGroundOverARiverAndTheSea() {
+		FakeSampler sampler = new FakeSampler()
+			.land((x, z) -> x >= 32 && x < 48 ? Land.RIVER : x >= 64 ? Land.OCEAN : Land.FARMLAND)
+			.biome((x, z) -> "minecraft:biome_" + Math.floorDiv(x, 16));
+		SettlementSite capital = new SettlementSite(new SiteKey(0, 0, 0), true, 8, 8, 64, "minecraft:plains", 1L);
+		Map<Long, Integer> reach = Reach.from(Reach.ReachSite.of(capital), sampler, Reach.DEFAULT_MAX_COST);
+		capital.pad().chunks().forEach(chunk -> assertTrue(reach.containsKey(chunk.packed()), chunk.toString()));
+		assertFalse(reach.containsKey(new ChunkKey(8, 0).packed()));
+	}
+
+	@Test
 	void equalCostGoesToTheLowerKey() {
 		FakeSampler sampler = new FakeSampler();
 		Map<String, Map<Long, Integer>> reaches = Map.of(

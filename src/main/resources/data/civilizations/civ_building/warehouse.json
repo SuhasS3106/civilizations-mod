@@ -4,13 +4,19 @@
   "levels": [
     {
       "template": "civilizations:warehouse/level_1",
-      "cost": [ { "type": "civilizations:coins", "amount": 80 } ],
+      "cost": [
+        { "type": "civilizations:coins", "amount": 60 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 40 }
+      ],
       "requires": [],
       "effects": { "storage": 1024, "staff": 1 }
     },
     {
       "template": "civilizations:warehouse/level_2",
-      "cost": [ { "type": "civilizations:coins", "amount": 160 } ],
+      "cost": [
+        { "type": "civilizations:coins", "amount": 130 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 70 }
+      ],
       "requires": [],
       "effects": { "storage": 2048, "staff": 2 }
     },

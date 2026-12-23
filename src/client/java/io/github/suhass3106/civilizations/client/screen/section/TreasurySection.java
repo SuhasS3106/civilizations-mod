@@ -132,7 +132,7 @@ public final class TreasurySection {
 		return column;
 	}
 
-	private static FlowLayout slot(Theme theme, String id, long count) {
+	static FlowLayout slot(Theme theme, String id, long count) {
 		FlowLayout slot = UIContainers.verticalFlow(Sizing.fixed(22), Sizing.fixed(22));
 		slot.surface(Sections.boxed(theme, "stripe", "edge"));
 		slot.padding(Insets.of(3));

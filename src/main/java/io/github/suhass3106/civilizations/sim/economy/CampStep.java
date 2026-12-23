@@ -22,10 +22,18 @@ public final class CampStep {
 	}
 
 	public static void run(Village outpost) {
+		long amount = perDay(outpost);
+		if (amount > 0) {
+			outpost.stockpile.add(goodOf(outpost.resource), amount);
+		}
+	}
+
+	public static long perDay(Village outpost) {
 		Resource resource = outpost.resource;
 		if (resource == null) {
-			return;
+			return 0;
 		}
+		long amount = 0;
 		for (Building building : outpost.buildings) {
 			Effects effects = outpost.buildingEffects.get(building.id());
 			if (effects == null || effects.produces() == null || !effects.produces().equals(goodOf(resource))) {
@@ -33,8 +41,9 @@ public final class CampStep {
 			}
 			long workers = workersAt(outpost, building);
 			long slots = Math.max(1, effects.jobSlots());
-			outpost.stockpile.add(effects.produces(), fullRate(resource, effects) * Math.min(workers, slots) / slots);
+			amount += fullRate(resource, effects) * Math.min(workers, slots) / slots;
 		}
+		return amount;
 	}
 
 	public static void recruit(Village parent, Village outpost) {

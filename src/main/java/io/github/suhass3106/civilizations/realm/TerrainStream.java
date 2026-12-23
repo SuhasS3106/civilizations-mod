@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 final class TerrainStream {
 	static final int MAX_TILES_PER_SYNC = 32;
@@ -17,7 +18,8 @@ final class TerrainStream {
 	private MapWindow window;
 	private List<TileKey> wanted = List.of();
 
-	List<ForecastTile> next(MapWindow current, Function<TileKey, Optional<ForecastTile>> forecast) {
+	List<ForecastTile> next(MapWindow current, Predicate<TileKey> seen,
+			Function<TileKey, Optional<ForecastTile>> forecast) {
 		if (!current.equals(window)) {
 			window = current;
 			wanted = current.tilesFromTheMiddle();
@@ -28,7 +30,7 @@ final class TerrainStream {
 			if (ready.size() == MAX_TILES_PER_SYNC) {
 				break;
 			}
-			if (!sent.contains(key)) {
+			if (!sent.contains(key) && seen.test(key)) {
 				forecast.apply(key).ifPresent(ready::add);
 			}
 		}

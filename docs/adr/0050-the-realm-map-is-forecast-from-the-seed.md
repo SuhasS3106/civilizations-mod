@@ -1,5 +1,7 @@
 # 0050. The realm map is forecast from the seed
 
+ADR 0058 replaces a part of this decision: the map shows only explored land.
+
 ## Context
 
 The realm map showed only the loaded blocks of one village. At the scales of 64 and 128 chunks it showed only territory colours. The player could not move the map at 128 chunks, and could not see the settlements of other kingdoms.

@@ -194,7 +194,7 @@ public final class FirstOwners {
 		if (cached != null) {
 			return cached;
 		}
-		Map<Long, Integer> computed = Reach.from(new ReachSite(key, site.x(), site.z()), lands.sampler(),
+		Map<Long, Integer> computed = Reach.from(ReachSite.of(site), lands.sampler(),
 			Reach.DEFAULT_MAX_COST);
 		synchronized (reachCache) {
 			Map<Long, Integer> raced = reachCache.get(key);

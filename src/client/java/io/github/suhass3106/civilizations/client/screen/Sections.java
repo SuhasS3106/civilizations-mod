@@ -20,6 +20,7 @@ import io.wispforest.owo.ui.core.VerticalAlignment;
 import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
@@ -32,6 +33,7 @@ public final class Sections {
 	public static final int GUTTER = SCROLLBAR + 2;
 	public static final int ROW_WIDTH = WIDTH - GUTTER;
 	public static final int SLIM_BAR = 7;
+	private static final int TOOLTIP_WIDTH = 190;
 
 	private static final Identifier VILLAGER = Identifier.withDefaultNamespace("textures/entity/villager/villager.png");
 
@@ -165,7 +167,7 @@ public final class Sections {
 	}
 
 	public static <C extends UIComponent> ScrollContainer<C> scroll(Theme theme, int width, int height, C content) {
-		ScrollContainer<C> scroll = UIContainers.verticalScroll(Sizing.fixed(width), Sizing.fixed(height), content);
+		ScrollContainer<C> scroll = new KeptScroll<>(width, height, content);
 		scroll.scrollbarThiccness(SCROLLBAR);
 		scroll.scrollbar(scrollbar(theme.colour("track"), theme.colour("edge")));
 		return scroll;
@@ -213,6 +215,11 @@ public final class Sections {
 		nose.positioning(Positioning.absolute(3, 7));
 		face.child(nose);
 		return face;
+	}
+
+	public static void explain(UIComponent component, Component text) {
+		component.tooltip(Minecraft.getInstance().font.split(text, TOOLTIP_WIDTH).stream()
+			.map(ClientTooltipComponent::create).toList());
 	}
 
 	public static int widest(Stream<Component> texts) {

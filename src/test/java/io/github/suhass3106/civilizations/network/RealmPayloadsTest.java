@@ -31,6 +31,7 @@ import io.github.suhass3106.civilizations.ui.view.ForecastTile;
 import io.github.suhass3106.civilizations.ui.view.MapWindow.TileKey;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.RealmViews;
+import io.github.suhass3106.civilizations.ui.view.ResourceTally;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
@@ -108,8 +109,9 @@ class RealmPayloadsTest {
 	@Test
 	void resourcesRoundTrip() {
 		ViewPart.ResourcesPart resources = new ViewPart.ResourcesPart(
-			Map.of("civilizations:wood", 120L, "civilizations:ore", 8L), 66L,
-			List.of(new ViewPart.OutpostRow(4, "Outpost 4", Resource.ORE, Stage.HAMLET, 3, 4, 40L, 256L)),
+			Map.of("civilizations:wood", 120L, "civilizations:ore", 8L), 1280L, 66L,
+			List.of(new ViewPart.FlowRow("civilizations:wood", 12L, 5L, 30L)),
+			List.of(new ViewPart.OutpostRow(4, "Outpost 4", Resource.ORE, Stage.HAMLET, 3, 4, 18L, 40L, 256L)),
 			List.of(new ViewPart.LinkRow(4, 1, LinkKind.ROAD, LinkState.BROKEN, 150, new Pos(300, 64, 0),
 				new Pos(0, 64, 0))));
 		FriendlyByteBuf partBuf = new FriendlyByteBuf(Unpooled.buffer());
@@ -132,6 +134,9 @@ class RealmPayloadsTest {
 		assertEquals(List.of(territory, kingdoms), RealmPartCodec.readAll(partBuf));
 		assertEquals(0, partBuf.readableBytes());
 
+		roundTripPayload(RealmPayloads.ResourceBar.CODEC, new RealmPayloads.ResourceBar(Optional.empty()));
+		roundTripPayload(RealmPayloads.ResourceBar.CODEC, new RealmPayloads.ResourceBar(Optional.of(
+			new ResourceTally(1, 2, 3, 4, 5, 6, 7, 8))));
 		roundTripPayload(RealmPayloads.SelectSettlement.CODEC, new RealmPayloads.SelectSettlement(5));
 		roundTripPayload(RealmPayloads.RenameKingdom.CODEC, new RealmPayloads.RenameKingdom("Ardenia"));
 		roundTripPayload(RealmPayloads.SetKingdomColour.CODEC, new RealmPayloads.SetKingdomColour(0xC0392B));
@@ -148,8 +153,9 @@ class RealmPayloadsTest {
 				List.of(new ViewPart.Outline(0, "civilizations:house", -905, 1196, -897, 1203, false)))),
 			new ViewPart.Rect(-5000, -4000, 3000, 2000));
 		FriendlyByteBuf partBuf = new FriendlyByteBuf(Unpooled.buffer());
-		RealmPartCodec.writeAll(partBuf, List.of(settlements));
-		assertEquals(List.of(settlements), RealmPartCodec.readAll(partBuf));
+		ViewPart.SightPart sight = new ViewPart.SightPart(-72, 40, 4, new byte[] {5, -128});
+		RealmPartCodec.writeAll(partBuf, List.of(settlements, sight));
+		assertEquals(List.of(settlements, sight), RealmPartCodec.readAll(partBuf));
 		assertEquals(0, partBuf.readableBytes());
 	}
 

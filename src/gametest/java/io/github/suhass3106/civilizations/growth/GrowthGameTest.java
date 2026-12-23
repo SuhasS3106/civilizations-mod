@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import java.util.HashSet;
 import java.util.Set;
@@ -48,14 +49,33 @@ public final class GrowthGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void reserveIsKept(GameTestHelper context) {
-		GrowthSite site = new GrowthSite(context, 9302, 79);
+		GrowthSite site = new GrowthSite(context, 9302, 69);
 		try {
 			site.road(2, 16);
 			site.village.need = Need.BEDS;
 			GrowthService.runNow(site.level, site.village);
 			context.assertValueEqual(site.village.constructionQueue.size(), 0, "jobs");
 			context.assertValueEqual(site.village.need, Need.BEDS, "need unchanged");
-			context.assertValueEqual(site.village.treasury.balance(), 79L, "treasury");
+			context.assertValueEqual(site.village.treasury.balance(), 69L, "treasury");
+		} finally {
+			site.close();
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void growthWaitsForWood(GameTestHelper context) {
+		GrowthSite site = new GrowthSite(context, 9309, 500);
+		try {
+			site.road(2, 16);
+			site.village.stockpile.remove(Goods.WOOD, 100);
+			site.village.need = Need.BEDS;
+			GrowthService.runNow(site.level, site.village);
+			context.assertValueEqual(site.village.constructionQueue.size(), 0, "jobs with no wood");
+			site.village.stockpile.add(Goods.WOOD, 15);
+			GrowthService.runNow(site.level, site.village);
+			context.assertValueEqual(site.village.constructionQueue.size(), 1, "jobs with the wood of one house");
+			context.assertValueEqual(site.village.stockpile.count(Goods.WOOD), 0L, "wood is paid");
 		} finally {
 			site.close();
 		}

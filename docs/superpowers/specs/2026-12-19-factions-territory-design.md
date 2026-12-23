@@ -341,7 +341,8 @@ People expect more from a larger settlement. Approval gets a new factor, public 
 | Ore | Mining camp on rocky or mesa land | Refinery only |
 | Metal | Refinery | Large buildings, army goods (part 2) |
 
-- Houses, small fields and warehouses of levels 1 and 2 cost only coins.
+- Each building level costs coins and wood. Higher levels also cost metal (ADR 0060).
+- A settlement gathers a small quantity of wood each day. A camp in a settlement works at half speed.
 - The stockpile keeps goods as counts by type. Cleared logs become wood. Other cleared items stay as they are now.
 
 ### 8.2 Claims

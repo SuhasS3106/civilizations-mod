@@ -19,8 +19,15 @@ public final class CivPayloads {
 			TemplateBlock::new);
 	}
 
+	public record Price(String good, long amount) {
+		static final StreamCodec<RegistryFriendlyByteBuf, Price> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, Price::good,
+			ByteBufCodecs.VAR_LONG, Price::amount,
+			Price::new);
+	}
+
 	public record PlacementStart(String definitionId, int level, Vec3i size, List<TemplateBlock> blocks,
-			BlockPos entrance, int buffer, long cost, long demolitionCoins, double approvalDrop)
+			BlockPos entrance, int buffer, List<Price> cost, long demolitionCoins, double approvalDrop)
 			implements CustomPacketPayload {
 		public static final Type<PlacementStart> TYPE = typeOf("placement_start");
 		public static final StreamCodec<RegistryFriendlyByteBuf, PlacementStart> CODEC = StreamCodec.composite(
@@ -30,7 +37,7 @@ public final class CivPayloads {
 			TemplateBlock.CODEC.apply(ByteBufCodecs.list()), PlacementStart::blocks,
 			BlockPos.STREAM_CODEC, PlacementStart::entrance,
 			ByteBufCodecs.VAR_INT, PlacementStart::buffer,
-			ByteBufCodecs.VAR_LONG, PlacementStart::cost,
+			Price.CODEC.apply(ByteBufCodecs.list()), PlacementStart::cost,
 			ByteBufCodecs.VAR_LONG, PlacementStart::demolitionCoins,
 			ByteBufCodecs.DOUBLE, PlacementStart::approvalDrop,
 			PlacementStart::new);

@@ -27,6 +27,7 @@ import io.github.suhass3106.civilizations.rail.TrainRiders;
 import io.github.suhass3106.civilizations.realm.BorderTitles;
 import io.github.suhass3106.civilizations.realm.Notifications;
 import io.github.suhass3106.civilizations.realm.RealmRequests;
+import io.github.suhass3106.civilizations.realm.ResourceBarSync;
 import io.github.suhass3106.civilizations.realm.ViewSync;
 import io.github.suhass3106.civilizations.village.BellTickets;
 import io.github.suhass3106.civilizations.village.Coronation;
@@ -63,6 +64,7 @@ public final class CivilizationsMod implements ModInitializer {
 		PlacementPayloadHandler.register();
 		RealmPayloads.register();
 		ViewSync.register();
+		ResourceBarSync.register();
 		RealmRequests.register();
 		Coronation.register();
 		Notifications.register();

@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.network.CivPayloads.PlacementEnd;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementQuery;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementStart;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementVerdict;
+import io.github.suhass3106.civilizations.network.CivPayloads.Price;
 import io.github.suhass3106.civilizations.network.CivPayloads.TemplateBlock;
 import io.github.suhass3106.civilizations.placement.Shortage;
 import io.github.suhass3106.civilizations.sim.Building;
@@ -130,7 +131,8 @@ public final class PlacementPayloadHandler {
 			maxZ = Math.max(maxZ, column.z());
 		}
 		return Either.right(new PlacementStart(definitionId, level, new Vec3i(maxX + 1, maxY + 1, maxZ + 1), blocks,
-			Positions.toBlockPos(template.get().entrance()), definition.get().buffer(), PlacementService.cost(levelDefinition),
+			Positions.toBlockPos(template.get().entrance()), definition.get().buffer(),
+			levelDefinition.cost().stream().map(c -> new Price(c.good(), c.amount())).toList(),
 			civ.config().demolitionCoins(), civ.config().demolitionApprovalDrop()));
 	}
 }

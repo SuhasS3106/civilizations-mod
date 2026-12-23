@@ -43,6 +43,7 @@ public final class RealmPartCodec {
 	private static final int KINGDOMS = 9;
 	private static final int RESOURCES = 10;
 	private static final int SETTLEMENTS = 11;
+	private static final int SIGHT = 12;
 
 	private static final int DEFAULT_MAX_LIST_SIZE = 16384;
 
@@ -198,7 +199,9 @@ public final class RealmPartCodec {
 			case ViewPart.ResourcesPart r -> {
 				buf.writeByte(RESOURCES);
 				writeGoods(buf, r.goods());
+				buf.writeVarLong(r.capacity());
 				buf.writeVarLong(r.energy());
+				writeList(buf, r.flows(), RealmPartCodec::writeFlow);
 				writeList(buf, r.outposts(), RealmPartCodec::writeOutpostRow);
 				writeList(buf, r.links(), RealmPartCodec::writeLinkRow);
 			}
@@ -206,6 +209,13 @@ public final class RealmPartCodec {
 				buf.writeByte(SETTLEMENTS);
 				writeList(buf, s.rows(), RealmPartCodec::writeSettlement);
 				writeRect(buf, s.reach());
+			}
+			case ViewPart.SightPart s -> {
+				buf.writeByte(SIGHT);
+				buf.writeInt(s.minChunkX());
+				buf.writeInt(s.minChunkZ());
+				buf.writeVarInt(s.size());
+				buf.writeByteArray(s.seen());
 			}
 		}
 	}
@@ -247,9 +257,11 @@ public final class RealmPartCodec {
 				b.readVarInt(), b.readUtf(), b.readInt(), readBanner(b), b.readVarInt(), b.readEnum(Standing.class),
 				b.readVarInt(), b.readVarLong())));
 			case RESOURCES -> new ViewPart.ResourcesPart(readGoods(buf), buf.readVarLong(),
+				buf.readVarLong(), readList(buf, RealmPartCodec::readFlow),
 				readList(buf, RealmPartCodec::readOutpostRow), readList(buf, RealmPartCodec::readLinkRow));
 			case SETTLEMENTS -> new ViewPart.SettlementsPart(readList(buf, RealmPartCodec::readSettlement),
 				readRect(buf));
+			case SIGHT -> new ViewPart.SightPart(buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readByteArray());
 			default -> throw new IllegalArgumentException("Unknown realm part tag " + tag);
 		};
 	}
@@ -307,13 +319,26 @@ public final class RealmPartCodec {
 		buf.writeEnum(r.stage());
 		buf.writeVarInt(r.workers());
 		buf.writeVarInt(r.workerSlots());
+		buf.writeVarLong(r.perDay());
 		buf.writeVarLong(r.stored());
 		buf.writeVarLong(r.capacity());
 	}
 
+	private static void writeFlow(FriendlyByteBuf buf, ViewPart.FlowRow r) {
+		buf.writeUtf(r.good());
+		buf.writeVarLong(r.made());
+		buf.writeVarLong(r.used());
+		buf.writeVarLong(r.onTheWay());
+	}
+
+	private static ViewPart.FlowRow readFlow(FriendlyByteBuf buf) {
+		return new ViewPart.FlowRow(buf.readUtf(), buf.readVarLong(), buf.readVarLong(), buf.readVarLong());
+	}
+
 	private static ViewPart.OutpostRow readOutpostRow(FriendlyByteBuf buf) {
 		return new ViewPart.OutpostRow(buf.readVarInt(), buf.readUtf(), buf.readEnum(Resource.class),
-			buf.readEnum(Stage.class), buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readVarLong());
+			buf.readEnum(Stage.class), buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readVarLong(),
+			buf.readVarLong());
 	}
 
 	private static void writeLinkRow(FriendlyByteBuf buf, ViewPart.LinkRow r) {

@@ -172,7 +172,7 @@ public final class Territory {
 		if (cached != null) {
 			return cached;
 		}
-		Map<Long, Integer> computed = Reach.from(new ReachSite(key, site.x(), site.z()), plan.sampler(), maxCost);
+		Map<Long, Integer> computed = Reach.from(ReachSite.of(site), plan.sampler(), maxCost);
 		synchronized (reachCache) {
 			Map<Long, Integer> raced = reachCache.get(key);
 			if (raced != null) {

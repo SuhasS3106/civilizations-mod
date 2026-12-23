@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
 
 class TerrainStreamTest {
@@ -20,12 +21,16 @@ class TerrainStreamTest {
 	}
 
 	private static Set<TileKey> drain(TerrainStream stream, MapWindow window) {
+		return drain(stream, window, key -> true);
+	}
+
+	private static Set<TileKey> drain(TerrainStream stream, MapWindow window, Predicate<TileKey> seen) {
 		Set<TileKey> sent = new HashSet<>();
-		List<ForecastTile> next = stream.next(window, TerrainStreamTest::ready);
+		List<ForecastTile> next = stream.next(window, seen, TerrainStreamTest::ready);
 		while (!next.isEmpty()) {
 			assertTrue(next.size() <= TerrainStream.MAX_TILES_PER_SYNC);
 			next.forEach(tile -> assertTrue(sent.add(tile.key())));
-			next = stream.next(window, TerrainStreamTest::ready);
+			next = stream.next(window, seen, TerrainStreamTest::ready);
 		}
 		return sent;
 	}
@@ -38,8 +43,18 @@ class TerrainStreamTest {
 	@Test
 	void aTileThatIsNotReadyGoesLater() {
 		TerrainStream stream = new TerrainStream();
-		assertTrue(stream.next(HOME, key -> Optional.empty()).isEmpty());
-		assertEquals(TerrainStream.MAX_TILES_PER_SYNC, stream.next(HOME, TerrainStreamTest::ready).size());
+		assertTrue(stream.next(HOME, key -> true, key -> Optional.empty()).isEmpty());
+		assertEquals(TerrainStream.MAX_TILES_PER_SYNC,
+			stream.next(HOME, key -> true, TerrainStreamTest::ready).size());
+	}
+
+	@Test
+	void anUnseenTileGoesOnlyAfterThePlayerSeesIt() {
+		TerrainStream stream = new TerrainStream();
+		TileKey first = new TileKey(0, 0);
+		TileKey second = new TileKey(1, 0);
+		assertEquals(Set.of(first), drain(stream, HOME, first::equals));
+		assertEquals(Set.of(second), drain(stream, HOME, Set.of(first, second)::contains));
 	}
 
 	@Test

@@ -83,7 +83,7 @@ public final class ViewSyncGameTest {
 			sync.open(player);
 			context.assertValueEqual(sent.size(), 1, "messages after open");
 			context.assertTrue(sent.get(0).full(), "the first message is a full snapshot");
-			context.assertValueEqual(sent.get(0).parts().size(), 12, "parts in the snapshot");
+			context.assertValueEqual(sent.get(0).parts().size(), 13, "parts in the snapshot");
 			village.treasury.deposit(5);
 			sync.sync(context.getLevel().getServer());
 			context.assertValueEqual(sent.size(), 2, "messages after a treasury change");
@@ -119,8 +119,13 @@ public final class ViewSyncGameTest {
 			context.assertTrue(!names(sent.getLast()).contains(rival.name), "a village outside the window is not sent");
 			sync.focus(player, new MapFocus(rival.centre.x() >> 4, rival.centre.z() >> 4));
 			sync.sync(context.getLevel().getServer());
-			context.assertTrue(names(sent.getLast()).contains(rival.name), "the focus brings the rival village");
+			context.assertTrue(!names(sent.getLast()).contains(rival.name), "an unexplored village is not sent");
+			PlayerRef ref = new PlayerRef(player.getUUID());
+			KingdomKnowledge.revealAround(state, ref, rival.centre.x() >> 4, rival.centre.z() >> 4);
+			sync.sync(context.getLevel().getServer());
+			context.assertTrue(names(sent.getLast()).contains(rival.name), "exploration brings the rival village");
 		} finally {
+			state.exploredChunks.remove(new PlayerRef(player.getUUID()));
 			state.villages.remove(rival);
 			state.kingdoms.remove(rivals);
 			restore(context, player);

@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -147,6 +148,42 @@ public sealed interface ViewPart {
 		}
 	}
 
+	record SightPart(int minChunkX, int minChunkZ, int size, byte[] seen) implements ViewPart {
+		public static final int FADE_CHUNKS = 6;
+
+		public static SightPart of(int minChunkX, int minChunkZ, int size, BitSet seen) {
+			return new SightPart(minChunkX, minChunkZ, size, seen.toByteArray());
+		}
+
+		public boolean sees(int chunkX, int chunkZ) {
+			int column = chunkX - minChunkX;
+			int row = chunkZ - minChunkZ;
+			if (column < 0 || column >= size || row < 0 || row >= size) {
+				return false;
+			}
+			int bit = row * size + column;
+			return bit >> 3 < seen.length && (seen[bit >> 3] >> (bit & 7) & 1) == 1;
+		}
+
+		public boolean seesBlock(int x, int z) {
+			return sees(x >> 4, z >> 4);
+		}
+
+		@Override
+		public boolean equals(Object o) {
+			return o instanceof SightPart s
+				&& minChunkX == s.minChunkX
+				&& minChunkZ == s.minChunkZ
+				&& size == s.size
+				&& Arrays.equals(seen, s.seen);
+		}
+
+		@Override
+		public int hashCode() {
+			return 31 * Arrays.hashCode(new int[] {minChunkX, minChunkZ, size}) + Arrays.hashCode(seen);
+		}
+	}
+
 	record HolderRow(Optional<Integer> kingdomId, String name, int colour) {
 	}
 
@@ -178,14 +215,32 @@ public sealed interface ViewPart {
 	}
 
 	record OutpostRow(int villageId, String name, Resource resource, Stage stage, int workers, int workerSlots,
-			long stored, long capacity) {
+			long perDay, long stored, long capacity) {
+	}
+
+	record FlowRow(String good, long made, long used, long onTheWay) {
+		public long net() {
+			return made - used;
+		}
 	}
 
 	record LinkRow(int from, int to, LinkKind kind, LinkState state, int length, Pos fromAt, Pos toAt) {
 	}
 
-	record ResourcesPart(Map<String, Long> goods, long energy, List<OutpostRow> outposts, List<LinkRow> links)
-			implements ViewPart {
+	record ResourcesPart(Map<String, Long> goods, long capacity, long energy, List<FlowRow> flows,
+			List<OutpostRow> outposts, List<LinkRow> links) implements ViewPart {
+		public long amount(String good) {
+			return goods.getOrDefault(good, 0L);
+		}
+
+		public long stored() {
+			return goods.values().stream().mapToLong(Long::longValue).sum();
+		}
+
+		public FlowRow flow(String good) {
+			return flows.stream().filter(f -> f.good().equals(good)).findFirst()
+				.orElseGet(() -> new FlowRow(good, 0, 0, 0));
+		}
 	}
 
 	record KingdomsPart(List<KingdomRow> rows) implements ViewPart {

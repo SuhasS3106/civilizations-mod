@@ -1,20 +1,27 @@
 package io.github.suhass3106.civilizations.client.screen.section;
 
+import io.github.suhass3106.civilizations.network.CivPayloads.Price;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
 public final class GoodLabels {
+	public static final String FOOD = "civilizations:food";
+	public static final String ENERGY = "civilizations:energy";
+
 	private GoodLabels() {
 	}
 
-	static Item icon(String good) {
+	public static Item icon(String good) {
 		return switch (good) {
+			case FOOD -> Items.BREAD;
+			case ENERGY -> Items.LAVA_BUCKET;
 			case Goods.WOOD -> Items.OAK_LOG;
 			case Goods.ORE -> Items.IRON_ORE;
 			case Goods.METAL -> Items.IRON_INGOT;
@@ -29,18 +36,23 @@ public final class GoodLabels {
 			case Goods.ORE -> Component.translatable("civilizations.good.ore");
 			case Goods.METAL -> Component.translatable("civilizations.good.metal");
 			case Goods.COINS -> Component.translatable("civilizations.good.coins");
+			case FOOD -> Component.translatable("civilizations.good.food");
+			case ENERGY -> Component.translatable("civilizations.good.energy");
 			default -> Component.translatable(icon(good).getDescriptionId());
 		};
 	}
 
 	static Component costs(List<ViewPart.CostRow> rows) {
-		Component text = Component.empty();
-		for (int i = 0; i < rows.size(); i++) {
-			ViewPart.CostRow row = rows.get(i);
-			if (i > 0) {
-				text = text.copy().append(", ");
+		return prices(rows.stream().map(row -> new Price(row.good(), row.amount())).toList());
+	}
+
+	public static Component prices(List<Price> prices) {
+		MutableComponent text = Component.empty();
+		for (Price price : prices) {
+			if (!text.getSiblings().isEmpty()) {
+				text.append(", ");
 			}
-			text = text.copy().append(Component.literal(row.amount() + " ")).append(name(row.good()));
+			text.append(price.amount() + " ").append(name(price.good()));
 		}
 		return text;
 	}

@@ -20,7 +20,8 @@ class RealmSectionTest {
 	void territoryAndTerrainChangeOnlyTheMap() {
 		assertOnlyMap(new ViewPart.TerritoryPart(0, 0, 0, new byte[0], List.of(), List.of()));
 		assertOnlyMap(new ViewPart.MapPart(1, 0, 0, 0, new byte[0]));
-		assertOnlyMap(new ViewPart.ResourcesPart(Map.of(), 0, List.of(), List.of()));
+		assertOnlyMap(new ViewPart.SightPart(0, 0, 0, new byte[0]));
+		assertOnlyMap(new ViewPart.ResourcesPart(Map.of(), 0, 0, List.of(), List.of(), List.of()));
 	}
 
 	private static void assertOnlyMap(ViewPart part) {

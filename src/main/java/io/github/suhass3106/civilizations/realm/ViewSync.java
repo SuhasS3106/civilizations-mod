@@ -207,17 +207,18 @@ public final class ViewSync {
 	}
 
 	private void sendTerrain(CivServer civ, Viewer viewer, WorldPlan plan) {
-		List<ForecastTile> tiles = viewer.terrain.next(viewer.window, key -> civ.forecast().tile(plan, key));
+		List<ForecastTile> tiles = viewer.terrain.next(viewer.window,
+			key -> MapSight.seesTile(viewer.last.sight(), key), key -> civ.forecast().tile(plan, key));
 		if (!tiles.isEmpty()) {
 			sender.send(viewer.player, new TerrainTiles(tiles));
 		}
 	}
 
 	private static ViewPart.SettlementsPart settlements(CivServer civ, Viewer viewer, Village village,
-			ViewPart.Rect reach, ServerLevel overworld) {
+			ViewPart.Rect reach, ViewPart.SightPart sight, ServerLevel overworld) {
 		List<WorldForecast.PlannedSettlement> planned = WorldPlan.of(overworld)
 			.map(plan -> civ.forecast().readySettlements(plan, viewer.window)).orElse(List.of());
-		return viewer.settlementMap.update(civ.state(), planned, viewer.window, village, reach,
+		return viewer.settlementMap.update(civ.state(), planned, viewer.window, village, reach, sight,
 			overworld.getServer().getTickCount());
 	}
 
@@ -233,7 +234,7 @@ public final class ViewSync {
 		PlayerRef ref = new PlayerRef(player.getUUID());
 		TerritoryMap.Snapshot territory = viewer.territoryMap.update(civ, overworld, ref, viewer.window);
 		Set<Integer> knownKingdoms = territory.kingdomIds();
-		ViewPart.Rect reach = MapReach.of(civ.state(), village, knownKingdoms, territory.knownDistricts());
+		ViewPart.Rect reach = MapReach.of(civ.state(), village, KingdomKnowledge.exploredChunks(civ.state(), ref));
 		Kingdom ownKingdom = Kingdoms.of(civ.state(), village.id).orElse(null);
 		if (ownKingdom != null) {
 			knownKingdoms.remove(ownKingdom.id);
@@ -241,7 +242,8 @@ public final class ViewSync {
 		ViewPart.KingdomsPart kingdomsPart = RealmViews.kingdoms(civ.state(), ref, knownKingdoms, civ.kingdomSettings());
 		return RealmViews.build(civ.state(), village, ERA, civ.config(), civ.definitions().all(),
 			seatIsBell(civ, village), citizens, map, day, RailLines.of(civ.state(), village.id, civ.railSettings()),
-			territory.part(), kingdomsPart, settlements(civ, viewer, village, reach, overworld));
+			territory.part(), kingdomsPart, settlements(civ, viewer, village, reach, territory.sight(), overworld),
+			territory.sight());
 	}
 
 	private static boolean seatIsBell(CivServer civ, Village village) {

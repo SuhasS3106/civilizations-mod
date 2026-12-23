@@ -6,9 +6,12 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.sim.economy.TownWork;
 import io.github.suhass3106.civilizations.sim.economy.Link;
 import io.github.suhass3106.civilizations.sim.economy.LinkKind;
 import io.github.suhass3106.civilizations.sim.economy.LinkState;
@@ -41,11 +44,28 @@ class ResourcesViewsTest {
 		state.villages.add(outpost);
 		state.links.add(new Link(2, 1, LinkKind.ROAD, LinkState.BROKEN, 120));
 
-		ViewPart.ResourcesPart part = ResourcesViews.resources(state, capital);
+		ViewPart.ResourcesPart part = ResourcesViews.resources(state, capital, SimConfig.defaults());
 
 		assertEquals(List.of(new ViewPart.OutpostRow(2, "Outpost 2", ResourceLands.Resource.ORE,
-			StationTowns.Stage.HAMLET, 1, 4, 30L, outpost.stockpile.capacity())), part.outposts());
+			StationTowns.Stage.HAMLET, 1, 4, 0L, 30L, outpost.stockpile.capacity())), part.outposts());
 		assertEquals(List.of(new ViewPart.LinkRow(2, 1, LinkKind.ROAD, LinkState.BROKEN, 120,
 			new Pos(300, 64, 0), new Pos(0, 64, 0))), part.links());
+	}
+
+	@Test
+	void flowsShowGatheredWoodAndGoodsOnTheWay() {
+		CivWorldState state = new CivWorldState();
+		Village town = new Village(1, "Town", new Pos(0, 64, 0), 1L);
+		town.citizens.add(new Citizen(5, "Ada", false, false));
+		state.villages.add(town);
+		Link link = new Link(2, 1, LinkKind.ROAD, LinkState.WORKING, 120);
+		link.shipments.add(new Link.Shipment(Goods.ORE, 14, 9000));
+		state.links.add(link);
+
+		ViewPart.ResourcesPart part = ResourcesViews.resources(state, town, SimConfig.defaults());
+
+		assertEquals(TownWork.BASE_WOOD + 1, part.flow(Goods.WOOD).net());
+		assertEquals(14, part.flow(Goods.ORE).onTheWay());
+		assertEquals(0, part.flow(Goods.METAL).net());
 	}
 }
