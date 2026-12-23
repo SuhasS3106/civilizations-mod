@@ -215,6 +215,14 @@ Status on 2026-12-20, branch `main`.
 - **`KingdomActivation` adds kingdoms during the benchmark.** It founds one kingdom each 100 ticks near a player. The benchmark starts with 20 kingdoms and ends with 32. The report shows both counts.
 - **Game tests fail in some full runs, on the old commit too.** `./gradlew.bat runGameTest` (267 tests) failed 2 required tests in one run on `9843013` (`guard_game_test_dead_guard_is_removed_from_the_records`, `behaviour_game_test_flees_from_zombie`) and 1 on `917d60c` (`conversion_game_test_villager_outside_radius_stays_vanilla`). The failing test changes from run to run. `rail_route_planner_game_test_build_on_aquote_starts_construction` failed once on `9843013` alone and passed in four later runs of the same group. Next step: record the first failing tick and the chunk state of each failing test over 5 full runs, and find which tests share a chunk or a tick budget.
 
+## Smarter builders
+
+Status on 2026-12-23, branch `feat/smarter-builders`.
+
+- **Railway builders still use the old rules.** `BuildTaskGoal` tells only a village site that a builder reached its item. No code tells the railway queue. Thus, near a player, railway items are probably placed only when the grace time of 300 ticks ends. This comes from reading the code, not from a test. Next step: write a game test that measures it, and then move railway work to `SiteClaims`.
+- **A builder can place a block out of its reach as a last resort.** This occurs only after 6 failures on one block. The log then shows "No builder can reach the work at". If this occurs on a real building, find the cause.
+- **Some game tests fail only in a full run.** Four full runs on 2026-12-23, two of this branch and two of `main` at `2cbd4bd`, gave different failures each time. Only `upgradeTownHallRaisesRadiusAfterFinish` failed in all four, and it also fails alone. An earlier full run of this branch failed `hurtSleeperStaysUpAndSleepsLater` one time and `fullArmourStopsMostOfASword` one time. We did not see these two fail on `main`. They pass alone. The cause is not known. Next step: find which tests disturb each other in a full run.
+
 ## Plan 7 Task 1: shift-click crafting of flags
 
 Status on 2026-12-20, branch `main`.

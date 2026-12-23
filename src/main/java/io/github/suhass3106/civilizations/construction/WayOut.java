@@ -36,6 +36,7 @@ public final class WayOut {
 		Map<BlockPos, Origin> origins = new HashMap<>();
 		Set<BlockPos> done = new HashSet<>();
 		PriorityQueue<Step> queue = new PriorityQueue<>(Comparator.comparingInt(Step::cost));
+		int lowest = Math.min(start.getY(), exit.getY());
 		best.put(start, 0);
 		queue.add(new Step(start, 0));
 		while (!queue.isEmpty() && done.size() < MAX_CELLS) {
@@ -49,7 +50,8 @@ public final class WayOut {
 			for (Direction direction : Direction.Plane.HORIZONTAL) {
 				for (int rise = 1; rise >= -MAX_DROP; rise--) {
 					BlockPos next = step.cell().relative(direction).above(rise);
-					if (!done.contains(next) && inRange(level, start, next) && hasFloor(level, next)) {
+					if (!done.contains(next) && next.getY() >= lowest && inRange(level, start, next)
+							&& hasFloor(level, next)) {
 						visit(level, step, next, best, origins, queue);
 					}
 				}

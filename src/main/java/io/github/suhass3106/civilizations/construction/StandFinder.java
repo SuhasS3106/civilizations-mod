@@ -74,13 +74,24 @@ public final class StandFinder {
 
 	private static Set<BlockPos> stands(ServerLevel level, CitizenEntity body, BlockPos target, double reach,
 			Set<Pos> occupiedColumns) {
+		List<BlockPos> found = new ArrayList<>(standsInReach(level, target, reach));
+		found.removeIf(stand -> occupiedColumns.contains(new Pos(stand.getX(), 0, stand.getZ())));
+		found.sort(Comparator.comparingDouble(stand -> stand.distSqr(body.blockPosition())));
+		return new HashSet<>(found.subList(0, Math.min(MAX_STANDS, found.size())));
+	}
+
+	static Optional<BlockPos> nearestReachable(CitizenEntity body, Set<BlockPos> spots) {
+		if (spots.isEmpty()) {
+			return Optional.empty();
+		}
+		return Optional.ofNullable(search(body, spots)).filter(Path::canReach).map(Path::getTarget);
+	}
+
+	static List<BlockPos> standsInReach(ServerLevel level, BlockPos target, double reach) {
 		int radius = (int) Math.ceil(reach);
 		List<BlockPos> found = new ArrayList<>();
 		for (int dx = -radius; dx <= radius; dx++) {
 			for (int dz = -radius; dz <= radius; dz++) {
-				if (occupiedColumns.contains(new Pos(target.getX() + dx, 0, target.getZ() + dz))) {
-					continue;
-				}
 				for (int dy = -radius - 2; dy <= radius; dy++) {
 					BlockPos stand = target.offset(dx, dy, dz);
 					boolean touchesTarget = dx == 0 && dz == 0 && dy >= -1 && dy <= 1;
@@ -91,8 +102,7 @@ public final class StandFinder {
 				}
 			}
 		}
-		found.sort(Comparator.comparingDouble(stand -> stand.distSqr(body.blockPosition())));
-		return new HashSet<>(found.subList(0, Math.min(MAX_STANDS, found.size())));
+		return found;
 	}
 
 	private static boolean standable(ServerLevel level, BlockPos stand) {

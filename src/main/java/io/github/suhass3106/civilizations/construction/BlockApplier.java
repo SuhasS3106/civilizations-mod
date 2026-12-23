@@ -19,7 +19,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 
 public final class BlockApplier {
@@ -49,6 +51,7 @@ public final class BlockApplier {
 			moveCitizensOut(level, pos);
 		}
 		level.setBlock(pos, shaped(level, pos, target.get()), SET_FLAGS);
+		completeDoor(level, pos, target.get());
 		village.ifPresent(v -> v.scaffolding.remove(item.pos()));
 		if (action.kind() == WorkApplication.Kind.SET_AND_CREDIT) {
 			village.ifPresent(v -> credit(v, action.credit()));
@@ -56,6 +59,14 @@ public final class BlockApplier {
 		if (near) {
 			boolean placing = item.kind() == WorkKind.PLACE || !target.get().isAir();
 			NearPacer.show(level, pos, placing ? target.get() : before, placing);
+		}
+	}
+
+	private static void completeDoor(ServerLevel level, BlockPos pos, BlockState placed) {
+		boolean lowerHalf = placed.getBlock() instanceof DoorBlock
+			&& placed.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER;
+		if (lowerHalf && level.getBlockState(pos.above()).isAir()) {
+			level.setBlock(pos.above(), placed.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), SET_FLAGS);
 		}
 	}
 

@@ -92,6 +92,10 @@ public final class TrapGuard {
 			.ifPresent(box -> sendOut(level, civ, village, body, box));
 	}
 
+	public static Optional<BlockPos> outsideSpot(ServerLevel level, Village village, CitizenEntity body) {
+		return boxFor(village, Positions.toPos(body.blockPosition())).map(box -> exit(level, body, box));
+	}
+
 	private static void sendOut(ServerLevel level, CivServer civ, Village village, CitizenEntity body, Box box) {
 		SiteClaims claims = civ.siteClaims().get(village.id);
 		if (claims != null) {

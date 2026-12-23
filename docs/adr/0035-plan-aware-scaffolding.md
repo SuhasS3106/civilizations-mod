@@ -1,5 +1,7 @@
 # 0035 Plan-aware scaffolding
 
+ADR 0062 changes how a builder chooses its work and how far it can reach. The rules for towers and teardown in this record still apply. A builder now waits for an occupied tower for 40 ticks, at most 3 times.
+
 ## Context
 
 Builders chose scaffolding towers from the world as it was. Teardown started when the backlog was empty. The backlog only holds work that has labour. A building can still have work in the construction queue when the backlog is empty. Builders then removed towers in the middle of a building and built them again later. Two builders also tried to climb the same 1x1 tower and blocked each other.

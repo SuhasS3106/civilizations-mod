@@ -2,6 +2,16 @@
 
 Each item has steps, an expected result and the commit SHA.
 
+## Smarter builders (branch `feat/smarter-builders`)
+
+- [ ] Order a house and stand near it until it is complete. Expected: builders walk to the work, each in a different part. No builder teleports, and no block appears with no builder near it.
+- [ ] Watch a tall building, for example a town hall. Expected: builders use scaffolding and remove it at the end. Decide if the speed feels correct.
+- [ ] Stand in the way of a builder, or put blocks around it. Expected: it finds a different way or gives its block to a different builder. It does not stand still for a long time.
+- [ ] Watch a building when its roof closes. Expected: a builder inside walks out. If it must open a wall, it or a different builder closes the wall again.
+- [ ] Walk away from a site for some minutes and come back. Expected: the building made fast progress while you were away.
+- [ ] Watch citizens go through the doors of a house for some minutes. Expected: no citizen stays in a doorway and pushes against the open door.
+- [ ] Look for "No builder can reach the work" in the log. Expected: it is not there. If it is there, record the building and the position.
+
 ## Fog, resources and costs (commit: not made yet)
 
 - [ ] Open the realm map at 128 chunks in a new world. Expected: moving fog covers the land that you did not visit. Walk 200 blocks and open the map again. Expected: the fog opens along your path.

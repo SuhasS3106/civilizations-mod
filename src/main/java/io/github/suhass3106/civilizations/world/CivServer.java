@@ -7,7 +7,7 @@ import io.github.suhass3106.civilizations.sim.construction.SiteClaims;
 import io.github.suhass3106.civilizations.config.CivConfig;
 import io.github.suhass3106.civilizations.construction.Templates;
 import io.github.suhass3106.civilizations.construction.WorldRoads;
-import io.github.suhass3106.civilizations.sim.construction.ExecutionBudget.ExecutionSettings;
+import io.github.suhass3106.civilizations.sim.construction.ExecutionSettings;
 import io.github.suhass3106.civilizations.config.ConfigMapping;
 import io.github.suhass3106.civilizations.config.ReputationAmounts;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;

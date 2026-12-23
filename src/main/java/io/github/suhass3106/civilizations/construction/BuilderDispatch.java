@@ -58,17 +58,25 @@ public final class BuilderDispatch {
 
 	public static void work(ServerLevel level, CivServer civ, Village village) {
 		SiteClaims claims = civ.siteClaims().computeIfAbsent(village.id, id -> new SiteClaims());
-		dropStaleClaims(civ, village, claims);
+		dropStaleClaims(level, civ, village, claims);
 		claims.reached().forEach((citizenId, item) -> finish(level, civ, village, claims, citizenId, item));
 		assign(level, civ, village, claims);
 	}
 
-	private static void dropStaleClaims(CivServer civ, Village village, SiteClaims claims) {
+	private static boolean canAct(ServerLevel level, CitizenEntity body) {
+		return level.isPositionEntityTicking(body.blockPosition());
+	}
+
+	private static void dropStaleClaims(ServerLevel level, CivServer civ, Village village, SiteClaims claims) {
 		for (int citizenId : claims.releaseMissing(village.backlog)) {
 			body(civ, village, citizenId).ifPresent(CitizenEntity::clearTask);
 		}
 		for (int citizenId : claims.claims().keySet()) {
-			if (body(civ, village, citizenId).flatMap(CitizenEntity::task).isEmpty()) {
+			Optional<CitizenEntity> body = body(civ, village, citizenId);
+			if (body.flatMap(CitizenEntity::task).isEmpty()) {
+				claims.release(citizenId);
+			} else if (!canAct(level, body.get())) {
+				body.get().clearTask();
 				claims.release(citizenId);
 			}
 		}
@@ -114,7 +122,7 @@ public final class BuilderDispatch {
 		List<CitizenEntity> idle = builders(village).stream()
 			.filter(c -> dismantler.map(d -> d != c.id).orElse(true))
 			.flatMap(c -> body(civ, village, c.id).stream())
-			.filter(b -> b.task().isEmpty() && b.destination().isEmpty())
+			.filter(b -> b.task().isEmpty() && b.destination().isEmpty() && canAct(level, b))
 			.toList();
 		if (idle.isEmpty()) {
 			return;

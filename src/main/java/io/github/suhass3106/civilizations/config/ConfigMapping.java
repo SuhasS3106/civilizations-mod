@@ -1,7 +1,7 @@
 package io.github.suhass3106.civilizations.config;
 
 import io.github.suhass3106.civilizations.sim.SimConfig;
-import io.github.suhass3106.civilizations.sim.construction.ExecutionBudget.ExecutionSettings;
+import io.github.suhass3106.civilizations.sim.construction.ExecutionSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.world.GreenerySettings;
@@ -60,8 +60,7 @@ public final class ConfigMapping {
 	}
 
 	public static ExecutionSettings executionSettings(CivConfig c) {
-		return new ExecutionSettings(
-			c.catchUpBlocksPerTick(), c.nearTicksPerItem(), c.nearCatchUpThreshold(), c.nearCatchUpSpeed());
+		return new ExecutionSettings(c.catchUpBlocksPerTick(), c.nearCatchUpThreshold());
 	}
 
 	public static RailSettings railSettings(CivConfig c) {

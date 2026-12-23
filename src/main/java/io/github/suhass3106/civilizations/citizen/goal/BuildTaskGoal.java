@@ -57,6 +57,7 @@ public final class BuildTaskGoal extends Goal {
 	private Pos waitedFor;
 	private int towerWaits;
 	private boolean longArm;
+	private boolean regrouped;
 
 	public BuildTaskGoal(CitizenEntity body) {
 		this.body = body;
@@ -100,6 +101,7 @@ public final class BuildTaskGoal extends Goal {
 		activeColumn = null;
 		climbColumn = null;
 		longArm = false;
+		regrouped = false;
 		progressed();
 		body.getNavigation().stop();
 	}
@@ -156,7 +158,8 @@ public final class BuildTaskGoal extends Goal {
 	}
 
 	private boolean stalledTooOften() {
-		if (body.position().distanceTo(anchor) > MOVED) {
+		boolean jumping = !body.onGround() && !body.isInWater() && !body.onClimbable();
+		if (!jumping && body.position().distanceTo(anchor) > MOVED) {
 			progressed();
 			return false;
 		}
@@ -190,12 +193,27 @@ public final class BuildTaskGoal extends Goal {
 			useColumn(level, civ, village, next.get());
 			return;
 		}
+		if (!regrouped) {
+			regrouped = true;
+			if (goBackToTheGround(level, village)) {
+				return;
+			}
+		}
 		if (claims(civ).flatMap(c -> c.claimOf(body.citizenId()).map(c::failures)).orElse(0)
 				>= FAILURES_BEFORE_LONG_ARM) {
 			workFromTheNearestPlace(target);
 			return;
 		}
 		giveUp(level, civ);
+	}
+
+	private boolean goBackToTheGround(ServerLevel level, Village village) {
+		Optional<BlockPos> ground = ScaffoldingSupport.isUpOnScaffolding(level, body)
+			? ScaffoldingSupport.nearestGroundSpot(level, body, village.scaffolding)
+			: TrapGuard.outsideSpot(level, village, body);
+		return ground.flatMap(spot -> StandFinder.pathTo(body, spot))
+			.filter(path -> body.getNavigation().moveTo(path, SPEED))
+			.isPresent();
 	}
 
 	private void useColumn(ServerLevel level, CivServer civ, Village village,

@@ -123,9 +123,13 @@ public final class ScaffoldPlan {
 	}
 
 	private boolean servesFrom(Pos work, int x, int z) {
+		return within(work, x, z, reach);
+	}
+
+	private static boolean within(Pos work, int x, int z, double distance) {
 		double dx = work.x() - x;
 		double dz = work.z() - z;
-		return dx * dx + dz * dz <= reach * reach;
+		return dx * dx + dz * dz <= distance * distance;
 	}
 
 	public Set<Pos> retired(Set<Pos> scaffolding) {
@@ -181,7 +185,7 @@ public final class ScaffoldPlan {
 				continue;
 			}
 			for (Pos c : columns) {
-				if (servesFrom(work, c.x(), c.z())) {
+				if (within(work, c.x(), c.z(), RoofAccess.RANGE)) {
 					return true;
 				}
 			}

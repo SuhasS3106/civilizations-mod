@@ -20,6 +20,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.ScaffoldingBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
@@ -74,7 +76,8 @@ public final class ScaffoldingSupport {
 		if (tower.isPresent()) {
 			return tower;
 		}
-		return findHorizontalExtension(level, body, target, reach, eyeReach - STAND_MARGIN, plan);
+		return RoofAccess.tower(level, body, target, eyeReach - STAND_MARGIN, plan, occupiedColumns)
+			.or(() -> findHorizontalExtension(level, body, target, reach, eyeReach - STAND_MARGIN, plan));
 	}
 
 	public static Set<Pos> retired(ServerLevel level, Village village, double reach) {
@@ -178,6 +181,16 @@ public final class ScaffoldingSupport {
 
 	private static Optional<PlacementTarget> checkColumn(ServerLevel level, CitizenEntity body, int sx, int sz,
 			int topBlockY, double reach) {
+		return columnShape(level, sx, sz, topBlockY).filter(column -> {
+			if (nextBlockInColumn(level, column).isPresent()) {
+				return canReachSpot(body, column.basePos(), reach);
+			}
+			BlockPos topStand = new BlockPos(sx, topBlockY + 1, sz);
+			return !level.getBlockState(topStand).is(Blocks.SCAFFOLDING) && canReachSpot(body, topStand, reach);
+		});
+	}
+
+	static Optional<PlacementTarget> columnShape(ServerLevel level, int sx, int sz, int topBlockY) {
 		BlockPos topStand = new BlockPos(sx, topBlockY + 1, sz);
 		if (!isPassableTop(level, topStand) || !isPassableTop(level, topStand.above())) {
 			return Optional.empty();
@@ -200,7 +213,6 @@ public final class ScaffoldingSupport {
 			return Optional.empty();
 		}
 		int baseY = baseSupportY + 1;
-		boolean hasMissing = false;
 		for (int y = baseY; y <= topBlockY; y++) {
 			BlockPos pos = new BlockPos(sx, y, sz);
 			if (!level.getBlockState(pos).is(Blocks.SCAFFOLDING)) {
@@ -211,18 +223,8 @@ public final class ScaffoldingSupport {
 						&& ScaffoldingBlock.getDistance(level, pos) >= ScaffoldingBlock.STABILITY_MAX_DISTANCE) {
 					return Optional.empty();
 				}
-				hasMissing = true;
 				break;
 			}
-		}
-		if (!hasMissing) {
-			return !level.getBlockState(topStand).is(Blocks.SCAFFOLDING) && canReachSpot(body, topStand, reach)
-				? Optional.of(new PlacementTarget(sx, sz, baseY, topBlockY, false))
-				: Optional.empty();
-		}
-		BlockPos basePos = new BlockPos(sx, baseY, sz);
-		if (!canReachSpot(body, basePos, reach)) {
-			return Optional.empty();
 		}
 		return Optional.of(new PlacementTarget(sx, sz, baseY, topBlockY, false));
 	}
@@ -424,7 +426,7 @@ public final class ScaffoldingSupport {
 		return Math.abs(pos.getX() - feet.getX()) <= ESCAPE_RADIUS && Math.abs(pos.getZ() - feet.getZ()) <= ESCAPE_RADIUS;
 	}
 
-	private static boolean canHoldScaffolding(ServerLevel level, BlockPos pos) {
+	static boolean canHoldScaffolding(ServerLevel level, BlockPos pos) {
 		if (!isLoaded(level, pos)) {
 			return false;
 		}
@@ -479,8 +481,14 @@ public final class ScaffoldingSupport {
 		}
 		BlockPos below = pos.below();
 		BlockState belowState = level.getBlockState(below);
-		return (belowState.is(Blocks.SCAFFOLDING) || isSturdyBase(level, below, belowState))
+		return (belowState.is(Blocks.SCAFFOLDING) || isSturdyBase(level, below, belowState)
+				|| isSlope(level, below, belowState))
 			&& isPassableTop(level, pos) && isPassableTop(level, pos.above());
+	}
+
+	private static boolean isSlope(ServerLevel level, BlockPos pos, BlockState state) {
+		return (state.getBlock() instanceof StairBlock || state.getBlock() instanceof SlabBlock)
+			&& !state.getCollisionShape(level, pos).isEmpty();
 	}
 
 	private static boolean stepsOntoBridge(BlockPos feet, BlockPos cell) {

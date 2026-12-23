@@ -1,7 +1,5 @@
 package io.github.suhass3106.civilizations.construction;
 
-import io.github.suhass3106.civilizations.sim.construction.ExecutionBudget;
-import io.github.suhass3106.civilizations.sim.construction.ExecutionBudget.ExecutionSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -15,10 +13,6 @@ public final class NearPacer {
 	private static final double SPREAD = 0.25;
 
 	private NearPacer() {
-	}
-
-	public static int items(int backlog, boolean playerNear, int builders, long tick, ExecutionSettings settings) {
-		return ExecutionBudget.itemsThisTick(backlog, playerNear, builders, tick, settings);
 	}
 
 	public static void show(ServerLevel level, BlockPos pos, BlockState shown, boolean placing) {

@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.citizen.goal;
 
+import com.mojang.logging.LogUtils;
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
 import io.github.suhass3106.civilizations.construction.BlockStrings;
 import io.github.suhass3106.civilizations.construction.NearPacer;
@@ -26,8 +27,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Path;
+import org.slf4j.Logger;
 
 public final class LeaveSiteGoal extends Goal {
+	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final double SPEED = 0.6;
 	private static final double ARRIVED_SQR = 1.2 * 1.2;
 	private static final int RETRY_TICKS = 10;
@@ -104,6 +107,8 @@ public final class LeaveSiteGoal extends Goal {
 			return;
 		}
 		toOpen.addAll(blocks);
+		LOGGER.info("A citizen at {} opens {} blocks to walk to {}", body.blockPosition().toShortString(), blocks.size(),
+			exit.toShortString());
 	}
 
 	private boolean arrived(BlockPos exit) {

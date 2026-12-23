@@ -162,12 +162,8 @@ public class CivConfigModel {
 		"minecraft:mossy_cobblestone", "minecraft:stone_bricks", "minecraft:smooth_sandstone");
 	@RangeConstraint(min = 1, max = 512)
 	public int visibleRadius = 48;
-	@RangeConstraint(min = 1, max = 1200)
-	public int nearTicksPerItem = 10;
 	@RangeConstraint(min = 1, max = 100000)
 	public int nearCatchUpThreshold = 64;
-	@RangeConstraint(min = 1, max = 1000)
-	public int nearCatchUpSpeed = 4;
 	@RangeConstraint(min = 0, max = 100000)
 	public int bodyRespawnDelayTicks = 100;
 	@RangeConstraint(min = 1, max = 100000)

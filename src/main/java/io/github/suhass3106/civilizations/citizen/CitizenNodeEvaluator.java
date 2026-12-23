@@ -1,7 +1,10 @@
 package io.github.suhass3106.civilizations.citizen;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathfindingContext;
@@ -44,7 +47,7 @@ public final class CitizenNodeEvaluator extends WalkNodeEvaluator {
 
 	@Override
 	public int getNeighbors(Node[] neighbors, Node current) {
-		int count = super.getNeighbors(neighbors, current);
+		int count = withoutDoorSides(neighbors, super.getNeighbors(neighbors, current), current);
 		BlockPos pos = current.asBlockPos();
 		if (isScaffolding(pos) && count < neighbors.length) {
 			count = tryAddVertical(neighbors, count, pos.above(), true);
@@ -54,6 +57,27 @@ public final class CitizenNodeEvaluator extends WalkNodeEvaluator {
 			count = tryAddVertical(neighbors, count, pos.below(), false);
 		}
 		return count;
+	}
+
+	private int withoutDoorSides(Node[] neighbors, int count, Node current) {
+		int kept = 0;
+		for (int i = 0; i < count; i++) {
+			Node next = neighbors[i];
+			int dx = next.x - current.x;
+			int dz = next.z - current.z;
+			if (!crossesDoorSide(current.asBlockPos(), dx, dz) && !crossesDoorSide(next.asBlockPos(), dx, dz)) {
+				neighbors[kept++] = next;
+			}
+		}
+		return kept;
+	}
+
+	private boolean crossesDoorSide(BlockPos pos, int dx, int dz) {
+		BlockState state = currentContext.getBlockState(pos);
+		if (!(state.getBlock() instanceof DoorBlock)) {
+			return false;
+		}
+		return state.getValue(DoorBlock.FACING).getAxis() == Direction.Axis.X ? dz != 0 : dx != 0;
 	}
 
 	private int tryAddVertical(Node[] neighbors, int count, BlockPos target, boolean up) {

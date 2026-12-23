@@ -1,5 +1,7 @@
 # 0008 Builders apply near work in order
 
+ADR 0062 replaces this record for village buildings. It still applies to railway builders.
+
 ## Context
 
 A player can stand near a building site. The player expects to see builders do the work. The work backlog of a village is a strict list. The executor must apply the items in that order.
