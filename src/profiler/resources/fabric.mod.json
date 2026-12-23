@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"id": "chunk-profiler",
+	"version": "1.0.0",
+	"name": "Chunk generation profiler",
+	"environment": "*",
+	"license": "All-Rights-Reserved",
+	"entrypoints": {
+		"main": ["io.github.suhass3106.chunkprofiler.ChunkProfiler"]
+	}
+}

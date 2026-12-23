@@ -35,6 +35,11 @@ public final class PlannedLevel {
 
 	private final GroundPlan ground;
 	private final WorldSampler sampler;
+	private final SurfaceLevels surfaceLevels = new SurfaceLevels();
+	private final ThreadLocal<PlantedChunk> lastPlanted = new ThreadLocal<>();
+
+	private record PlantedChunk(int x, int z, boolean nearPlan) {
+	}
 
 	public PlannedLevel(GroundPlan ground, WorldSampler sampler) {
 		this.ground = ground;
@@ -51,6 +56,10 @@ public final class PlannedLevel {
 
 	public GroundPlan ground() {
 		return ground;
+	}
+
+	public SurfaceLevels surfaceLevels() {
+		return surfaceLevels;
 	}
 
 	public Optional<GroundShape> shape(ChunkPos chunk) {
@@ -73,10 +82,23 @@ public final class PlannedLevel {
 
 	public boolean refuses(ConfiguredFeature<?, ?> configured, BlockPos origin) {
 		Feature<?> feature = configured.feature();
-		if (feature instanceof OreFeature) {
+		if (feature instanceof OreFeature || !isNearPlan(origin)) {
 			return false;
 		}
 		return refusesFeature(feature, hasTree(configured, 0), origin);
+	}
+
+	private boolean isNearPlan(BlockPos origin) {
+		int x = SectionPos.blockToSectionCoord(origin.getX());
+		int z = SectionPos.blockToSectionCoord(origin.getZ());
+		PlantedChunk last = lastPlanted.get();
+		if (last == null || last.x() != x || last.z() != z) {
+			ChunkPos chunk = new ChunkPos(x, z);
+			last = new PlantedChunk(x, z, !ground.padsNear(chunk, FREE_MARGIN + GroundShape.APRON).isEmpty()
+				|| !ground.roadColumns(chunk, LAKE_MARGIN).isEmpty());
+			lastPlanted.set(last);
+		}
+		return last.nearPlan();
 	}
 
 	private static boolean hasTree(ConfiguredFeature<?, ?> configured, int depth) {
@@ -87,7 +109,7 @@ public final class PlannedLevel {
 	}
 
 	public boolean refuses(Feature<?> feature, BlockPos origin) {
-		if (feature instanceof OreFeature) {
+		if (feature instanceof OreFeature || !isNearPlan(origin)) {
 			return false;
 		}
 		return refusesFeature(feature, feature == Feature.TREE, origin);

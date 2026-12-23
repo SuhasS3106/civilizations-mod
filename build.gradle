@@ -147,6 +147,103 @@ tasks.named('runWorldgenCheck') {
 	}
 }
 
+sourceSets {
+	profiler {
+		compileClasspath += main.compileClasspath
+		runtimeClasspath += main.runtimeClasspath
+	}
+}
+
+def profileSeed = project.findProperty('seed') ?: '1'
+def plainServerJar = new File(gradle.gradleUserHomeDir,
+	"caches/fabric-loom/${project.minecraft_version}/minecraft-extracted_server.jar")
+def profileVariants = ['Vanilla', 'Modded']
+def profileReport = { String variant ->
+	layout.buildDirectory.file("chunk-profile/${profileSeed}-${variant.toLowerCase()}.txt").get().asFile
+}
+def profileDirectory = { String variant ->
+	layout.buildDirectory.dir("run/chunkProfile/${variant.toLowerCase()}").get().asFile
+}
+
+profileVariants.each { variant ->
+	loom.runs.create("chunkProfile${variant}") {
+		server()
+		source sourceSets.profiler
+		runDir "build/run/chunkProfile/${variant.toLowerCase()}"
+		ideConfigGenerated false
+		programArg 'nogui'
+		vmArg '-Xmx6G'
+		property 'chunkProfiler.report', profileReport(variant).absolutePath
+		property 'chunkProfiler.phases', (project.findProperty('chunkProfilePhases') ?: '.*').toString()
+		property 'chunkProfiler.lanes', (project.findProperty('chunkProfileLanes') ?: '2').toString()
+	}
+	tasks.named("runChunkProfile${variant}") {
+		outputs.upToDateWhen { false }
+		def modFiles = files(sourceSets.main.output, sourceSets.client.output)
+		def patchedGame = { File file -> file.name.startsWith('minecraft-common') || file.name.startsWith('minecraft-clientOnly') }
+		def extraMods = (project.findProperty('chunkProfileMods') ?: '').toString().tokenize(',')
+			.collect { fileTree(dir: 'run/mods', include: "${it}*.jar") }
+		classpath = files(plainServerJar, extraMods) + withoutLocalMods(classpath).filter {
+			!patchedGame(it) && (variant == 'Modded' || !(modFiles.contains(it) || it.name.startsWith('owo-lib')))
+		}
+		mainClass = 'net.fabricmc.loader.impl.launch.knot.KnotServer'
+		systemProperty 'fabric.development', 'true'
+		systemProperty 'fabric.gameJarPath', plainServerJar.absolutePath
+		systemProperty 'fabric.classPathGroups', [sourceSets.main, sourceSets.profiler]
+			.collect { it.output.files.join(File.pathSeparator) }.join(File.pathSeparator * 2)
+		doFirst {
+			def directory = profileDirectory(variant)
+			directory.deleteDir()
+			directory.mkdirs()
+			profileReport(variant).parentFile.mkdirs()
+			profileReport(variant).delete()
+			new File(directory, 'eula.txt').text = 'eula=true\n'
+			new File(directory, 'server.properties').text = """\
+				level-type=minecraft:normal
+				level-seed=${profileSeed}
+				server-ip=127.0.0.1
+				server-port=0
+				max-tick-time=-1
+				online-mode=false
+				view-distance=12
+				pause-when-empty-seconds=-1
+				""".stripIndent()
+		}
+	}
+}
+
+tasks.named('runChunkProfileModded') {
+	mustRunAfter 'runChunkProfileVanilla'
+}
+
+tasks.register('compareChunkGeneration') {
+	dependsOn profileVariants.collect { "runChunkProfile${it}" }
+	def limit = (project.findProperty('chunkProfileLimit') ?: '1.10').toDouble()
+	doLast {
+		def totals = profileVariants.collectEntries { variant ->
+			def rows = profileReport(variant).readLines().takeWhile { !it.isEmpty() }*.split('\t')
+			[variant, rows.groupBy { it[0] }.collectEntries { name, group ->
+				[name, [2, 3].collect { column -> group.sum { it[column].toDouble() } / group.sum { it[1].toDouble() } }]
+			}]
+		}
+		def slow = []
+		totals.Vanilla.each { name, vanilla ->
+			def modded = totals.Modded[name]
+			['wall', 'cpu'].eachWithIndex { clock, index ->
+				def ratio = modded[index] / vanilla[index]
+				println String.format(Locale.ROOT, '%-8s %-5s without %.3f ms/chunk, with %.3f ms/chunk, ratio %.3f',
+					name, clock, vanilla[index], modded[index], ratio)
+				if (ratio > limit) {
+					slow << "${name} ${clock}"
+				}
+			}
+		}
+		if (slow) {
+			throw new GradleException("Chunk generation is slower than the limit ${limit}: ${slow.join(', ')}")
+		}
+	}
+}
+
 tasks.register('bakeTemplates', JavaExec) {
 	dependsOn 'testClasses'
 	classpath = sourceSets.test.runtimeClasspath

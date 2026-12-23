@@ -8,7 +8,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executor;
+import java.util.concurrent.FutureTask;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 public final class SettlementSites {
 	public static final int CELL = 1536;
@@ -30,7 +36,7 @@ public final class SettlementSites {
 
 	private final long worldSeed;
 	private final WorldSampler sampler;
-	private final Map<Cell, List<SettlementSite>> cells = new ConcurrentHashMap<>();
+	private final Map<Cell, FutureTask<List<SettlementSite>>> cells = new ConcurrentHashMap<>();
 
 	private record Cell(int x, int z) {
 	}
@@ -44,7 +50,37 @@ public final class SettlementSites {
 	}
 
 	public List<SettlementSite> inCell(int cellX, int cellZ) {
-		return cells.computeIfAbsent(new Cell(cellX, cellZ), this::select);
+		Cell cell = new Cell(cellX, cellZ);
+		FutureTask<List<SettlementSite>> selection =
+			cells.computeIfAbsent(cell, missing -> new FutureTask<>(() -> select(missing)));
+		selection.run();
+		try {
+			return selection.get();
+		} catch (ExecutionException failed) {
+			cells.remove(cell, selection);
+			throw new IllegalStateException("The sites of the cell " + cell + " failed", failed.getCause());
+		} catch (InterruptedException stopped) {
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException("Interrupted while the cell " + cell + " was planned", stopped);
+		}
+	}
+
+	public void prepareNear(int x, int z, int radius, Executor executor) {
+		for (int cellX = Math.floorDiv(x - radius, CELL); cellX <= Math.floorDiv(x + radius, CELL); cellX++) {
+			for (int cellZ = Math.floorDiv(z - radius, CELL); cellZ <= Math.floorDiv(z + radius, CELL); cellZ++) {
+				prepare(new Cell(cellX, cellZ), executor);
+			}
+		}
+	}
+
+	private void prepare(Cell cell, Executor executor) {
+		if (cells.containsKey(cell)) {
+			return;
+		}
+		FutureTask<List<SettlementSite>> selection = new FutureTask<>(() -> select(cell));
+		if (cells.putIfAbsent(cell, selection) == null) {
+			executor.execute(selection);
+		}
 	}
 
 	public List<SettlementSite> near(int x, int z, int radius) {
@@ -103,13 +139,12 @@ public final class SettlementSites {
 
 	private List<SettlementSite> select(Cell cell) {
 		SplittableRandom random = new SplittableRandom(cellSeed(cell));
-		java.util.Map<Long, Integer> heightCache = new java.util.HashMap<>();
-		List<Ground> possible = new ArrayList<>();
-		for (int slot = 0; slot < SLOTS_ACROSS * SLOTS_ACROSS; slot++) {
-			int slotX = cell.x() * CELL + slot % SLOTS_ACROSS * SLOT + SLOT / 2;
-			int slotZ = cell.z() * CELL + slot / SLOTS_ACROSS * SLOT + SLOT / 2;
-			flattest(slotX, slotZ, random.split(), heightCache).ifPresent(possible::add);
-		}
+		List<SplittableRandom> slotRandoms = Stream.generate(random::split).limit(SLOTS_ACROSS * SLOTS_ACROSS).toList();
+		List<Ground> possible = IntStream.range(0, slotRandoms.size()).parallel()
+			.mapToObj(slot -> flattest(cell.x() * CELL + slot % SLOTS_ACROSS * SLOT + SLOT / 2,
+				cell.z() * CELL + slot / SLOTS_ACROSS * SLOT + SLOT / 2, slotRandoms.get(slot)))
+			.flatMap(Optional::stream)
+			.collect(Collectors.toCollection(ArrayList::new));
 		if (possible.size() < MIN_SITES) {
 			return List.of();
 		}
@@ -134,8 +169,7 @@ public final class SettlementSites {
 			ground.surfaceY(), sampler.biome(ground.x(), ground.z()), random.nextLong());
 	}
 
-	private Optional<Ground> flattest(int slotX, int slotZ, SplittableRandom random,
-			java.util.Map<Long, Integer> heightCache) {
+	private Optional<Ground> flattest(int slotX, int slotZ, SplittableRandom random) {
 		Ground best = null;
 		for (int i = 0; i < CANDIDATES; i++) {
 			int x = slotX + random.nextInt(-JITTER, JITTER + 1);
@@ -143,10 +177,7 @@ public final class SettlementSites {
 			if (!possible(x, z)) {
 				continue;
 			}
-			Ground ground = ground(x, z, heightCache);
-			if (best == null || ground.roughness() < best.roughness()) {
-				best = ground;
-			}
+			best = ground(x, z, best == null ? Long.MAX_VALUE : best.roughness()).orElse(best);
 		}
 		return Optional.ofNullable(best);
 	}
@@ -174,23 +205,27 @@ public final class SettlementSites {
 		return ocean <= MAX_OCEAN_POINTS;
 	}
 
-	private Ground ground(int x, int z, java.util.Map<Long, Integer> heightCache) {
+	private Optional<Ground> ground(int x, int z, long roughnessLimit) {
 		int[] heights = new int[HEIGHT_POINTS];
 		int count = 0;
 		int nearX = Math.floorDiv(x, HEIGHT_GRID) * HEIGHT_GRID;
 		int nearZ = Math.floorDiv(z, HEIGHT_GRID) * HEIGHT_GRID;
 		for (int dx = -HEIGHT_HALF; dx <= HEIGHT_HALF; dx += HEIGHT_STEP) {
 			for (int dz = -HEIGHT_HALF; dz <= HEIGHT_HALF; dz += HEIGHT_STEP) {
-				int hx = nearX + dx;
-				int hz = nearZ + dz;
-				long key = ((long) hx << 32) | (hz & 0xFFFFFFFFL);
-				heights[count++] = heightCache.computeIfAbsent(key, k -> sampler.naturalY(hx, hz));
+				heights[count++] = sampler.naturalY(nearX + dx, nearZ + dz);
+			}
+			Arrays.sort(heights, 0, count);
+			if (roughness(heights, count) >= roughnessLimit) {
+				return Optional.empty();
 			}
 		}
-		Arrays.sort(heights);
-		int median = heights[HEIGHT_POINTS / 2];
-		long roughness = Arrays.stream(heights).mapToLong(y -> Math.abs(y - median)).sum();
-		return new Ground(x, z, Math.max(median, sampler.seaLevel() + 2), roughness);
+		return Optional.of(new Ground(x, z, Math.max(heights[HEIGHT_POINTS / 2], sampler.seaLevel() + 2),
+			roughness(heights, count)));
+	}
+
+	private static long roughness(int[] sorted, int count) {
+		int median = sorted[count / 2];
+		return Arrays.stream(sorted, 0, count).mapToLong(y -> Math.abs(y - median)).sum();
 	}
 
 	private long cellSeed(Cell cell) {

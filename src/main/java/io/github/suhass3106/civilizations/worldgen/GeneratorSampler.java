@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.world.Land;
 import io.github.suhass3106.civilizations.sim.world.WorldSampler;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
@@ -18,6 +19,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 public final class GeneratorSampler implements WorldSampler {
 	private static final int DEPTH_SPAN = 64;
 	private static final int GRID = 16;
+	private static final int PROBE_DEPTH = 24;
 	private static final int MAX_GRID_HEIGHTS = 65536;
 
 	private static final class LastBiome {
@@ -106,8 +108,24 @@ public final class GeneratorSampler implements WorldSampler {
 		if (known != null) {
 			return known;
 		}
-		int height = generator.getBaseHeight(gridX * GRID, gridZ * GRID, Heightmap.Types.OCEAN_FLOOR_WG, heights, state) - 1;
+		int height = groundY(gridX * GRID, gridZ * GRID);
 		gridHeights.put(key, height);
 		return height;
+	}
+
+	private int groundY(int x, int z) {
+		int bottomY = Math.floorDiv(roughY(x, z) - PROBE_DEPTH, SectionPos.SECTION_SIZE) * SectionPos.SECTION_SIZE;
+		if (bottomY > heights.getMinY() && bottomY < heights.getMaxY()) {
+			LevelHeightAccessor upper = LevelHeightAccessor.create(bottomY, heights.getMaxY() + 1 - bottomY);
+			int found = baseHeight(x, z, upper);
+			if (found > bottomY) {
+				return found - 1;
+			}
+		}
+		return baseHeight(x, z, heights) - 1;
+	}
+
+	private int baseHeight(int x, int z, LevelHeightAccessor range) {
+		return generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, range, state);
 	}
 }

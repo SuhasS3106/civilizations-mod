@@ -57,6 +57,34 @@ Result of `spawnIsNearAVillage` on 2026-12-19. The time is the start of the serv
 | 9 | 93 blocks | |
 | 10 | 112 blocks | |
 
+## The chunk generation profiler
+
+`compareChunkGeneration` measures the generation of the same chunks in two dedicated servers, one after the other. The first server has only Fabric API and the profiler. It has no mod and no owo-lib. The second server has the mod. The task fails if the mod is more than 10 percent slower, in wall time or in processor time.
+
+```powershell
+./gradlew compareChunkGeneration -Pseed=1 -PchunkProfileLanes=4
+```
+
+- A `strip` generates 1,250 chunks as fast as possible. A `flight` moves a fake player through new terrain and waits for the chunks around the player.
+- `-PchunkProfileLanes` sets the number of strips. The number of flights is half of it. The default is 2. Use 3 or more for a decision, because a short run contains more one-time work.
+- `-PchunkProfilePhases="warm up|flight"` selects phases by name. The regex must match the full name.
+- `-PchunkProfileMods=lithium,ferritecore` adds jars from `run/mods` to the two servers.
+- `-PchunkProfileLimit=1.05` changes the limit.
+- The reports are in `build/chunk-profile/`. The report `<seed>-modded.txt` shows which methods of the mod use the processor and which methods wait. The `.jfr` file next to it opens in JDK Mission Control.
+- Run it alone and close the game. The processor time changes by approximately 5 percent between runs. The wall time changes more, because it includes the disk.
+
+Results on 2026-12-23, as the ratio of the time with the mod to the time without the mod:
+
+| Run | Strip, wall | Strip, processor | Flight, wall | Flight, processor |
+|---|---|---|---|---|
+| Seed 2 | 0.81 | 0.98 | 0.66 | 1.01 |
+| Seed 3 with Lithium and FerriteCore, before the last change of ADR 0056 | 0.52 | 1.11 | 0.76 | 1.10 |
+| Seed 3 with Lithium and FerriteCore, after it | 0.90 | 1.10 | 0.99 | 1.05 |
+
+Some wall times without the mod contain long disk waits. Thus a ratio far below 1 does not show that the mod makes the game faster.
+
+The profiler is a separate small mod in `src/profiler`. It does not use classes of the mod, thus it also runs without the mod.
+
 ## The kingdom tick benchmark
 
 The check `kingdomTickCost` (class `TickBenchCheck`) starts with 20 kingdoms. Each kingdom has the settlements of one cell. A fake player stands in the capital. The check runs 40 warm-up ticks and then measures 1,200 ticks. It records the mod time for each tick. The mod time is the time from the end of the level tick to the end of the server tick. The check passes when the 95th percentile is below 10 ms.

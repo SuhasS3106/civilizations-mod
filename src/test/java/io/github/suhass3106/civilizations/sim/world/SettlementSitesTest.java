@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
@@ -70,7 +71,7 @@ class SettlementSitesTest {
 
 	@Test
 	void aCellReadsFewHeights() {
-		Set<Long> columns = new HashSet<>();
+		Set<Long> columns = ConcurrentHashMap.newKeySet();
 		new SettlementSites(SEED, new FakeSampler().height((x, z) -> {
 			assertEquals(0, Math.floorMod(x, 16) + Math.floorMod(z, 16));
 			columns.add((long) x << 32 | z & 0xFFFFFFFFL);

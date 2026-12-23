@@ -33,6 +33,7 @@ public final class WorldgenCheck implements ModInitializer {
 			KingdomChecks.register();
 			RoyalScreenChecks.register();
 			ForecastChecks.register();
+			HeightChecks.register();
 			ServerTickEvents.END_SERVER_TICK.register(server -> {
 				if (!ran) {
 					ran = true;

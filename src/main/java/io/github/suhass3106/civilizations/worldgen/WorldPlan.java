@@ -38,6 +38,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.ChunkPos;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,6 +51,7 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 	private static final int MAX_CHUNKS = 16384;
 	private static final int MAX_SETTLEMENTS = 256;
 	private static final int CHUNK = 16;
+	private static final int PREPARE_DISTANCE = 512;
 
 	private static final int CHUNK_BITS = 4;
 	private static final int MAX_ROAD_CELLS = 64;
@@ -261,9 +263,13 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 	}
 
 	private List<SettlementSite> sitesNear(ChunkPos chunk, int reach) {
-		return cached(near, new Near(chunk, reach), () -> sites
-			.near(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), 2 * (SettlementPlanner.HALF_CAPITAL + CHUNK) + reach)
-			.stream().filter(site -> GroundPlan.distance(site.pad(), chunk) <= reach).toList());
+		return cached(near, new Near(chunk, reach), () -> {
+			int x = chunk.getMiddleBlockX();
+			int z = chunk.getMiddleBlockZ();
+			sites.prepareNear(x, z, PREPARE_DISTANCE, Util.backgroundExecutor());
+			return sites.near(x, z, 2 * (SettlementPlanner.HALF_CAPITAL + CHUNK) + reach)
+				.stream().filter(site -> GroundPlan.distance(site.pad(), chunk) <= reach).toList();
+		});
 	}
 
 	private static <K, V> V cached(Cache<K, V> cache, K key, Callable<V> loader) {
