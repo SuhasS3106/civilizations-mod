@@ -345,7 +345,7 @@ Placed ─► Clearing ─► Levelling ─► Building ─► Done
   - Screens never hard-code colours, textures or fonts. They read them from a set of theme tokens.
   - The slice has the **medieval theme**.
   - Later eras add themes. These themes keep the same layout and controls.
-- **The royal screen** opens with a key that the player can change. The default key is not chosen yet. It must not conflict with vanilla keys. The sections are:
+- **The royal screen** opens with a key that the player can change. It also opens when the ruler uses the ledger block of the town hall without crowns or emeralds in the hand and without sneaking. The default key is not chosen yet. It must not conflict with vanilla keys. The sections are:
   - **Realm:** a top-down map of the village. The map uses tile data from the server and map colours. It shows the buildings, the construction site, the build radius ring and the citizens. The section also shows the headline numbers, the current construction stage and the chronicle.
   - **Citizens:** job targets, a list of citizens with job and mood, and manual job override.
   - **Build:** catalogue (cost, requirements, effects) → placement mode; work queue; demolition.

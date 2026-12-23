@@ -19,6 +19,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 
 public final class SeatInteraction {
@@ -47,10 +48,12 @@ public final class SeatInteraction {
 		ItemStack held = player.getMainHandItem();
 		SeatAction action = SeatAction.of(
 			player.isShiftKeyDown(), held.is(CivItems.CROWN), held.is(Items.EMERALD), held.isEmpty());
-		if (action == SeatAction.NONE) {
-			return InteractionResult.PASS;
-		}
 		Village village = seat.get();
+		if (action == SeatAction.NONE) {
+			boolean atLectern = level.getBlockState(hit.getBlockPos()).is(Blocks.LECTERN);
+			return atLectern && !player.isShiftKeyDown()
+				? openRoyalScreen(civ, serverPlayer, village) : InteractionResult.PASS;
+		}
 		switch (action) {
 			case DEPOSIT -> village.treasury.deposit(take(held));
 			case EXCHANGE -> village.treasury.exchangeEmeralds(take(held), civ.config());
@@ -59,6 +62,12 @@ public final class SeatInteraction {
 		}
 		civ.markDirty();
 		serverPlayer.sendOverlayMessage(Component.translatable("civilizations.treasury.balance", village.treasury.balance()));
+		return InteractionResult.SUCCESS;
+	}
+
+	private static InteractionResult openRoyalScreen(CivServer civ, ServerPlayer player, Village village) {
+		civ.viewSync().select(player, village.id);
+		civ.viewSync().open(player);
 		return InteractionResult.SUCCESS;
 	}
 
