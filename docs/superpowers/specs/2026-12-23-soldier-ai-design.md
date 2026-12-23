@@ -31,7 +31,7 @@ The author said that the builders are "insanely dumb", and that a teleport after
 
 - Recruitment, equipment cost, supply, camps, siege rules, conquest and peace. The master plan contains them.
 - New models and animations.
-- Cavalry, vehicles, aircraft, ships and weapons of later eras. The master plan contains them. They use the same orders, squads, combat rule and battle record.
+- Cavalry, vehicles, aircraft, ships and weapons of later eras. The master plan contains them. They use the same orders, squads, damage system and battle record.
 - Fights outside the overworld. `CitizenBodies.tick` makes bodies only in the overworld.
 
 ### Anti-goals
@@ -49,12 +49,13 @@ These points come from [war engine decisions](2026-12-19-war-engine-decisions.md
 | Point | Effect on the AI |
 |---|---|
 | Armies march and fight as numbers when no player is near. They have bodies near a player. | Two ways to resolve a fight (section 9) |
-| Near and far battles must give similar results. This is the main difficulty. | Shared rules and a comparison test |
+| Near and far battles must give similar results. This is the main difficulty. | Shared orders and morale, a calibrated hit prediction, and a comparison test |
+| Soldiers near a player use normal Minecraft hits. (author, 2026-12-23) | Real swings and arrows near. A prediction of them far away (section 9). |
 | Soldiers are citizens. Dead soldiers do not return. | Each soldier is a record with a name, not only a count |
 | A kingdom of approximately 250 citizens can have 40 to 60 soldiers. | The size of a battle |
 | An army usually breaks and runs before all its soldiers die. | Morale and retreat |
-| Factors: numbers, equipment, morale, supply, tiredness, terrain, walls, surprise. | Inputs of the combat rules |
-| The biggest battles have 200 or more visible soldiers, both sides together. (author, 2026-12-23) | Light bodies and thinking in the squad (sections 9.5 and 10) |
+| Factors: numbers, equipment, morale, supply, tiredness, terrain, walls, surprise. | Equipment changes the hits. The other factors change movement, attack interval, spread and morale. |
+| The biggest battles have 200 or more visible soldiers, both sides together. They are for large kingdoms and alliances. (author, 2026-12-23) | Light bodies and thinking in the squad (sections 9.5 and 10) |
 | The full scope is planned now, through the eras. (author, 2026-12-23) | The rules must accept later units as data |
 | The army map mixed with the war horn is the preferred UI. (author, 2026-12-23) | The way that a player gives orders (section 8) |
 | Units: militia, spearmen, swordsmen, archers, cavalry, siege crew, scouts. | Unit types as data files (master plan, 2.2) |
@@ -122,7 +123,8 @@ These points come from the code. The agent did not run the game.
 | Usual order | Patrol and protect | The order of the ruler, the king or the commander |
 | Enemies | Monsters, hostile players, exiles, and enemy soldiers in the settlement | Enemies of the kingdom in war, and monsters that attack the squad |
 | Rest | Two shifts, as now | In a camp (master plan) |
-| Body | The citizen body, as now | A light body, `SoldierBody` (master plan, 8.3) |
+| Body | The citizen body, as now | A light body, `SoldierBody`, that extends the Minecraft class `Mob` (master plan, 8.3) |
+| Hits | Normal Minecraft hits | Normal Minecraft hits |
 
 - Both use the same perception, target choice, fight rules and blocked rules. These rules are plain Java and do not know the kind of body.
 - A guard that joins a large battle gets a light body for that time.
@@ -167,7 +169,7 @@ public interface SoldierMind {
 
 ### 6.3 Target choice
 
-In Minecraft 26.2, a creature that was hit is protected for 10 ticks. A second hit in that time does nothing, if it is not stronger than the first. Thus, many soldiers around one enemy waste most of their hits. The combat rule of the mod keeps this protection for close combat, near and far (master plan, 2.4). Shots do not have it.
+In Minecraft 26.2, a creature that was hit is protected for 10 ticks. A second hit in that time does nothing, if it is not stronger than the first. A stronger hit does only the difference. An arrow and a bullet follow the same rule. Thus, many soldiers around one enemy waste most of their hits. The far calculation uses the same rule (master plan, 7.1).
 
 - Each enemy has a limited number of **claims**. The maximum is the attack interval divided by 10 ticks. With one hit each 20 ticks, it is 2 soldiers in close combat.
 - A strong enemy, for example a player in good armour, can have 1 or 2 more claims. The additional soldiers close the ways out.
@@ -181,6 +183,9 @@ In Minecraft 26.2, a creature that was hit is protected for 10 ticks. A second h
 - **Bow:** the archer selects a place with a free line to the enemy, at 10 to 16 blocks.
   - It does not shoot if a friend is in the line. It takes a step to the side or selects a different enemy.
   - If an enemy comes nearer than 6 blocks, it steps back behind the front. If it cannot step back, it fights in close combat.
+- **Archers divide the enemies also.** Two arrows that hit the same enemy in 10 ticks waste one arrow. The squad thus gives each archer a different enemy, if there are enough enemies.
+- **Shield:** a soldier with a shield raises it when an archer aims at it, or when it waits for its next attack. It lowers the shield to hit. The normal delay of the Minecraft shield applies.
+- **Knockback:** a soldier that was pushed back returns to its slot. It does not count as blocked for 20 ticks.
 - **Weapon:** the role and the weapon are in the soldier record. They do not change in a fight.
 - **Creepers:** only archers attack them, as now. Other soldiers keep a distance of 7 blocks or more.
 
@@ -296,8 +301,8 @@ The simulation owns the fight. A `Battle` record holds the sides, the squads, an
 | Orders, claims, morale, retreat | The same code | The same code |
 | Movement | One path for each squad, places in the formation, single paths only if necessary | Speed on a simple front line |
 | Reach and line of fire | From the real world | From the zone and the width of the front |
-| Hits between soldiers | The combat rule. The swing and the arrow show the result. | The same combat rule |
-| Hits by or on players and monsters | Minecraft damage, converted by a table | Not possible |
+| Hits | Normal Minecraft hits: real swings, real arrows, armour, shields, knockback, protection time | A prediction of the Minecraft hit (master plan, 7.1) |
+| Players, monsters and real blocks | Take part | Do not take part |
 | Health and death | Written to the record at once | Written to the record at once |
 
 One soldier is always in only one of the two ways. Thus, no hit counts two times.
@@ -308,7 +313,8 @@ One soldier is always in only one of the two ways. Thus, no hit counts two times
 - It works with single soldiers, not only with a total. Thus, the names of the dead are correct, and the change to bodies is simple.
 - The number of soldiers that can hit is limited by the claims and by the width of the front. A gate or a bridge makes the front narrow. This gives a wall its value.
 - The random numbers come from the battle id, the step number and the soldier id. Thus, a save and a reload give the same result, and one large jump gives the same result as many small steps.
-- Hit chance and damage come from the shared combat rule. Only the time to reach an enemy and the number of soldiers with a free line come from measurements of near fights.
+- The damage uses the same formulas as Minecraft for armour, enchantments and protection time. The input is the weapon damage, the attack interval, the armour and the health of each soldier.
+- Contact, hit chance, shield use and time lost by knockback come from recorded near fights. They are numbers in a data file for each weapon class. The master plan (7.1) contains the calibration and the permitted differences.
 
 ### 9.3 From far to near
 
@@ -321,8 +327,8 @@ When a far fight becomes near, bodies must appear before a player can see the pl
 
 ### 9.4 From near to far
 
-1. Health, place, target and time to the next hit are written to the record at each change, not only at the end.
-2. When the centre of the fight is no longer active, the bodies go away and the far fight continues with the next step.
+1. Health, protection time, effects, items, ammunition, place, target and time to the next hit are written to the record at each change, not only at the end. A death is in the record in the same tick. A body that is only removed is not a death.
+2. When the centre of the fight is no longer active, the bodies go away and the far fight continues with the next step. An arrow that is still in the air is a miss. Its ammunition is already used.
 3. To prevent fast changes at the border, a fight becomes near when the area and 2 more chunks are active. It becomes far only when its centre is not active.
 
 Soldier bodies in a squad are not saved with the chunk, as trains (ADR 0033). An old body in a chunk file can thus not come back with old health. This changes ADR 0007 for soldiers and needs a new ADR.
@@ -338,7 +344,7 @@ A battle has its own limit of 240 bodies. This is more than the 200 that the aut
 - The new body appears behind its own line, at a place that no player can see. If there is no such place, it appears farther back, at the border of the active area.
 - The front limit is a rule of the battle. It is the same near and far, and it does not change when a second player comes. If not, a large army is stronger far away than near.
 - The smarter builders design gives builders of a watched site a priority in the limit of 80. Soldiers in a battle do not use that limit. Thus, the two rules do not meet.
-- If two large battles occur at the same time, the server limit (first value 320) divides the bodies. The front limit in the rules of each battle does not change. Soldiers who are in the front but have no body fight with the far rules on the edge of the battle.
+- If two large battles occur at the same time, the server limit (first value 320) divides the bodies. The front of each battle becomes smaller, in the same proportion for the two sides, and the other soldiers wait in the reserve. Near a player, a soldier without a body never hits. This is the one exception to the rule that the front limit does not change.
 
 ### 9.6 Special cases
 
@@ -362,7 +368,7 @@ The time of one search in milliseconds is not measured.
 
 ### 10.2 Budget (proposed first values)
 
-The author wants 200 or more visible soldiers. The design target is 240. The agent does not think that 240 full citizen bodies can do this: each has approximately 20 goals, its own path search and entity pushing. This is a conclusion from the code, not a measurement. The master plan (8.3 to 8.5) gives the light body, the levels of detail, the plan B and the test. The levels are:
+The author wants 200 or more visible soldiers. The design target is 240. The agent does not think that 240 full citizen bodies can do this: each has approximately 20 goals, its own path search and entity pushing. This is a conclusion from the code, not a measurement. The master plan (8.3 to 8.5) gives the light body, the levels of detail, the limits for arrows, the test, and the actions if the test fails. The light body takes normal Minecraft damage. The levels are for soldiers who are not in contact:
 
 | Distance to the nearest player | Decision | Movement |
 |---|---|---|
@@ -370,7 +376,7 @@ The author wants 200 or more visible soldiers. The design target is 240. The age
 | 32 to 96 blocks | Each 20 ticks | On the squad path, with ground height |
 | More than 96 blocks | Each 40 ticks | On the squad path, few updates |
 
-The level never changes health, hit chance, attack interval, order or morale. A soldier with an enemy in reach always uses its normal attack interval.
+The level never changes health, hits, attack interval, order or morale. A soldier in contact uses normal physics and its normal attack interval at each distance. Real arrows are used at each distance.
 
 - Each squad has one path search each 40 ticks as an average. 24 squads give 0.6 searches in each tick.
 - All soldiers and squads together start a maximum of 8 path searches in one tick. This is a maximum of 6,144 nodes. Waiting soldiers continue their current movement or hold their place.
@@ -379,7 +385,8 @@ The level never changes health, hit chance, attack interval, order or morale. A 
 - One enemy search for each squad each 10 ticks, not one for each soldier in each second tick.
 - A soldier that can walk straight to its place needs no search.
 - One step of a far fight with 240 soldiers and 20 craft takes less than 0.2 ms. A jump of one day then takes a maximum of 240 ms for that fight. If the work is more than 200 ms, the rest continues in the next ticks.
-- With 240 bodies in a fight, thinking, movement and hits add less than 10 ms to the p95 of the total tick. The total tick stays below 30 ms at p95.
+- A maximum of 120 arrows of soldiers are in the air in one battle. An arrow of a soldier disappears 20 ticks after it lands.
+- With 240 bodies in a fight, thinking, movement, hits and arrows add less than 13 ms to the p95 of the total tick. The total tick stays below 30 ms at p95.
 - With 240 bodies in view, a frame needs a maximum of 5 ms more.
 
 The battle load test measures these values before other work starts (master plan, step 1).
@@ -405,7 +412,7 @@ One controller calculates the place and the action of each soldier. The soldiers
 The squad decides **what**: the order, the formation, the open claims, the morale and the retreat. Each soldier decides **how**: it takes a claim or a place, finds its way, hits, and solves its own problems. It reports what it cannot do.
 
 - Good:
-  - The squad rules and the decision of a soldier are plain Java. Near and far fights use the same rules.
+  - The squad rules and the decision of a soldier are plain Java. Near and far fights use the same orders, claims and morale. Only movement and hits are different.
   - A soldier with a problem solves it alone, and the group continues.
   - It uses the same claim idea as the smarter builders, so the two systems are easy to understand together.
   - Guards can use it now, before armies exist.
@@ -481,7 +488,9 @@ Effect: the losses of a settlement, and the use of the agreed militia.
 
 ### 10. Can arrows hurt friends?
 
-- **a.** Archers do not shoot through friends, and an arrow that hits a friend of the same side does no damage. **(recommended)**
+The decision for normal Minecraft hits does not answer this. In Minecraft, the arrow of one mob can hurt a different mob.
+
+- **a.** Archers do not shoot through friends, and an arrow flies past a friend of the same side. All other hits are normal. **(recommended)**
 - **b.** Archers try not to shoot through friends, but an accident hurts.
 
 Effect: small. Option **b** is more realistic, but players can see it as stupid.
@@ -491,7 +500,6 @@ Effect: small. Option **b** is more realistic, but players can see it as stupid.
 The master plan proposes values for these points. The author has not approved them.
 
 - The number of soldiers in a squad, and the number of squads in an army.
-- That a kingdom of 250 citizens keeps 40 to 60 soldiers, and that a battle of 200 needs large kingdoms or allies (master plan, conflict 2).
 - How recruitment and training work, and how long they take. The effect on jobs, food and tax is agreed, but not the numbers.
 - The cost, the levels and the strength of equipment.
 - The effect of supply, tiredness, surprise and terrain on a fight. The design has inputs for them. The stand-in value is "no effect".
@@ -544,7 +552,7 @@ The test counts these values for each soldier. The limits are first values. The 
 | Idle | Ticks with a known enemy that can be reached, and with no claim, place or movement | 5 percent of the fight |
 | Blocked | Ticks with a path, but less than 0.5 blocks of movement in 20 ticks, and no enemy in reach | 5 percent of the fight |
 | Longest block | Longest time in the state "blocked" with no new decision | 40 ticks |
-| Wasted hits | Swings that the protection of 10 ticks stops | 15 percent of all swings |
+| Wasted hits | Swings and arrows that reach an enemy but do nothing because of the protection time. A shield block does not count. | 15 percent |
 | Too many on one enemy | Ticks with more claims than permitted | 0 |
 | Same failed path | Searches for the same goal from the same place with no change in the world | 0 before the retry time |
 | Queue | 3 or more soldiers behind each other at a narrow place for more than 40 ticks, with a different action possible | 0 |
@@ -554,11 +562,12 @@ The test counts these values for each soldier. The limits are first values. The 
 
 ### 14.4 Do near and far agree?
 
-A separate check, not a part of each test run, does the same fights in the two ways: 5 against 5, 10 against 10, 10 against 6, 100 against 100, archers against swords, and a gate.
+A separate check, not a part of each test run, does the same fights in the two ways: 5 against 5, 10 against 10, 10 against 6, archers against swords, armour against no armour, shields against archers, and a gate. The large battles are in the master plan (7.1).
 
-- Do 40 or more near fights for each pair, because one fight is mostly luck.
-- **Limits (first values):** the share of wins differs by a maximum of 15 percentage points. The mean number of survivors differs by a maximum of 15 percent of the start number.
-- Change the movement values of the far fight until the check passes. Do not change the combat rule, and do not change the near fight to match.
+- Do 100 near fights for each pair, because one fight is mostly luck. With 40 fights, luck alone can give 8 percentage points (one standard error).
+- **Limits (first values):** the share of wins differs by a maximum of 15 percentage points. The mean number of survivors differs by a maximum of 15 percent of the start number. The duration differs by a maximum of 25 percent, and the ammunition by a maximum of 20 percent.
+- The near fight is the truth. Change the calibrated numbers of the far fight until the check passes. Do not change the near fight to match.
+- A different test compares single hits with Minecraft. The permitted difference is 0.01 health.
 - Do one more group of fights that change from near to far in the middle. They must give the same shares.
 
 ## 15. Build phases
@@ -567,18 +576,18 @@ The author must approve the design first. The order of all military work is in t
 
 | Part | Content | Test | Step in the master plan |
 |---|---|---|---|
-| Load | 240 bodies in a fight, three kinds of body | The report gives numbers, and one kind passes | 1 |
+| Load | 240 light bodies in a fight, with real Minecraft hits and arrows | The report gives numbers, and the light body passes | 1 |
 | Records | Soldier, squad and battle records, orders, save format. Test armies come from a `/civ` debug command. | A save example loads. An unknown type does not break it. | 3 (needs decision 4) |
-| Far fights | The combat rule, zones, morale | Unit tests of 14.1 | 4 (needs decision 3) |
+| Far fights | The hit prediction, zones, morale | Unit tests of 14.1, and the single-hit test | 4 (needs decision 3) |
 | One good guard | The counters of 14.3, the decision function, no wrong flight, fixed weapons, blocked rules, path budget, patrol that skips a closed point | Unit tests, and the scenes with one guard | 5. After `feat/smarter-builders` is merged, because it changes the same movement code. |
 | The garrison as a squad | Shared perception, claims, slots, door rules with sides, alarm, retreat to the centre | The scenes with 6 to 8 guards | 5 (needs decisions 2, 9 and 10) |
-| Near battles | Light bodies, levels of detail, far to near to far, reserve | The unload scene, the scene of 120 against 120, and the check of 14.4 | 6 |
+| Near battles | Light bodies, levels of detail, far to near to far, reserve, recorder and calibration | The unload scene, the scene of 120 against 120, and the check of 14.4 | 6 |
 | Marches | Formations on the march, long routes, reports | March scenes, order states | 7 |
 | Orders of the player | Map, horn, order bar | Order states | 9 |
 | NPC commander | Attack, hold, go around and retreat. The king selects the war goal. | Unit tests with fixed situations | 11 |
 | Other foot units | Spearmen, militia, siege crews, scouts, then all later foot units | New scenes | 10, 12, 13 and later |
 
-The master plan starts with the load test and not with the guards. The reason: the 200 soldiers are a hard requirement, and the result selects the kind of body.
+The master plan starts with the load test and not with the guards. The reason: the 200 soldiers are a hard requirement, and normal Minecraft hits permit only one kind of light body.
 
 ## 16. Not verified
 

@@ -16,10 +16,10 @@ Labels:
 
 1. Five eras: Medieval, Gunpowder, Industrial, Machine, Modern.
 2. One unit model for soldiers, vehicles, aircraft and ships. A unit type is a data file.
-3. The simulation owns all forces and all fights. Bodies in the world only show and move them.
-4. One combat rule gives the damage, near and far.
-5. The biggest visible battle has 240 soldiers with bodies. The minimum is 200. The current citizen body is too heavy for this. Soldiers get a light body.
-6. A performance test comes first. It selects between two kinds of body. The rest of the plan is the same for both.
+3. The simulation owns the records of all forces and all fights. Near a player, the bodies fight. Each result goes to the record at once.
+4. Near a player, all hits are normal Minecraft hits. Far from players, a calculation predicts the Minecraft result. Recorded near battles calibrate it, and a test compares the two.
+5. The biggest visible battle has 240 soldiers with bodies. The minimum is 200. The current citizen body is probably too heavy for this. Soldiers get a light body that is a normal Minecraft mob without goals.
+6. A performance test with real hits and arrows comes first. If it fails, there is a list of actions. None of them changes the type of hit.
 7. The player can take the place of the driver, the pilot or the helmsman. The crew does the rest.
 8. The order bar has nine slots in each era. Slots 1 to 5 always have the same meaning.
 9. Coal and oil are calculated from the seed. Thus, old worlds also have them. A kingdom without oil can make fuel from coal, or trade.
@@ -27,7 +27,7 @@ Labels:
 
 ## 1. Eras
 
-The author said that the plan progresses "through the eras". The author did not name the last era. **Our reading:** medieval to modern. The vision says "from medieval to industrial and after".
+**Author, 2026-12-23:** the plan progresses through the eras. It ends with jets and missiles. There are no atomic weapons. The names and the number of the eras are proposed.
 
 ### 1.1 What each era gives
 
@@ -50,7 +50,7 @@ Rules for this table:
 
 - Older units stay useful. Militia, guards and scouts exist in each era with new weapons.
 - An old unit can **upgrade** to the next type of its family, for example archer, musketeer, rifleman. It keeps its people, its name and its experience.
-- Atomic, chemical and biological weapons are not in this plan. **Proposed:** never.
+- Atomic weapons are not in this plan (author, 2026-12-23). **Proposed:** also no chemical and biological weapons.
 - Trains exist now, in the medieval era. See conflict 9 in section 11.4.
 - "Agreed" units are only those of era 1 and the words "tanks" and "aircraft". All other units are proposed.
 
@@ -111,8 +111,9 @@ Kingdom
 | `domain` | `land`, `air`, `sea` |
 | `movement` | A movement profile: foot, horse, wheel, track, rail, hull, submarine, wing, rotor. With speed, turn radius, slope, water depth, minimum speed. |
 | `crew` | Seats: driver, gunner, loader, observer, passenger. The minimum crew. |
-| `parts` | Health and armour of body, engine, weapon. A soldier has one part. |
-| `weapons` | A list of weapon ids. A weapon is its own data file. |
+| `health`, `equipment` | For a soldier: Minecraft health, and the items for the armour slots and the hands |
+| `parts` | For a craft: health and armour threshold of body, engine, weapon |
+| `weapons` | A list of weapon ids. A weapon is its own data file, with a weapon class (2.4). |
 | `supply` | Food, ammunition, fuel for each day and for each distance |
 | `cost`, `build_time`, `made_in` | Goods, labour, building type |
 | `order_set` | The nine orders of the order bar, and the map missions |
@@ -144,20 +145,53 @@ An order is data:
 
 ### 2.4 Weapons, damage and armour
 
-One rule for all eras:
+**Author, 2026-12-23:** soldiers near a player use normal Minecraft hits. This is decided. Section 7.1 describes the far calculation.
 
-1. A weapon has range, fire interval, hit chance by distance, damage, penetration, blast radius and damage type.
-2. A target has armour from 0 (cloth) to 10 (battle tank), for front, side and top.
-3. If penetration is lower than armour, the damage is zero or small. Thus, a musket cannot destroy a tank, but a tank without support can be stopped by an anti-tank crew.
-4. Cover decreases the hit chance: wall, trench, forest, building.
-5. **Suppression:** fire near a squad decreases its speed and accuracy. From era 3 this is the main effect of machine guns.
-6. The damage goes to a part. A broken engine stops the craft. A broken weapon stops its fire. A broken body destroys it.
+#### What Minecraft does with a hit
 
-This rule is a plain Java function in `sim/`. It is used in near fights and in far fights. Section 7.1 of this document gives the reason.
+**Checked in Minecraft 26.2:**
 
-- Damage between soldiers comes only from this rule. The body shows the swing, the arrow or the shot.
-- Damage from a player to a soldier, and from a soldier to a player, goes through Minecraft damage. A table converts it.
-- Close combat keeps the protection of 10 ticks after a hit, near and far. Without this, the claims in the soldier design are not correct. Shots and blasts do not have this protection.
+- `LivingEntity.hurtServer` is the one entrance for damage. It does the shield, then the protection time, then armour, then enchantments, then health, then knockback.
+- After a hit, the target is protected for 10 ticks. In that time a weaker or equal hit does nothing. A stronger hit does only the difference. This is valid for each damage type that does not have the tag `bypasses_cooldown`.
+- Armour: `effective = clamp(armour - damage / (2 + toughness / 4), armour * 0.2, 20)`. The damage is then reduced by `effective / 25`. A strong hit thus goes through armour better than a weak hit.
+- `Mob.doHurtTarget` makes a complete close combat hit: attack damage, weapon enchantments, knockback. It is in the class `Mob`, not in `LivingEntity`.
+- The damage of an arrow is its speed multiplied by its base damage (2.0), rounded up.
+- A shield works for each living entity that uses it, after its delay, against attacks from the front.
+- Armour of a mob does not wear out. Only players, horses and wolves have code for this.
+
+#### How each weapon causes damage
+
+| Weapon class | How it hits | Damage |
+|---|---|---|
+| Close combat: sword, spear, axe, bayonet | `doHurtTarget` with the real item in the hand | Minecraft |
+| Bow, crossbow | A real arrow entity | Minecraft: speed and base damage |
+| Firearm: musket, rifle | One ray at the time of the shot, with spread. The first block or body stops it. | `hurtServer` with a damage type of the mod, which has the tag "is projectile" |
+| Machine gun, aircraft gun | A burst is one ray each 10 ticks. It moves from target to target. | As a firearm. One damage event for each burst, because of the protection time. |
+| Cannon, shell, stone, tank gun, ship gun | A real projectile entity. A direct hit, then a small Minecraft explosion. | `hurtServer`, then `ServerExplosion` |
+| Bomb, rocket, missile, torpedo | A real projectile entity with its own flight | `ServerExplosion` |
+| Vehicle that drives into a soldier | Contact, maximum one time each 10 ticks | `hurtServer`, from the speed |
+
+- Shields, armour, enchantments, knockback and the protection time are thus active for all weapons. No weapon gets the tag `bypasses_cooldown`.
+- Damage from a player and to a player needs no conversion. It is the same system.
+- Firearms need no special rule for armour. Example: a musket ball with 14 damage against full armour of 20 points gives 6.7 damage. A sword hit with 6 damage gives 1.9. (Calculated from the formula, with toughness 0.)
+- An explosion of Minecraft hurts friends and enemies. The number of rays to each body depends on its size. Thus, blasts have a limit for each tick (8.3).
+- `ExplosionDamageCalculator` lets the mod decide which blocks break and how much damage a body gets (checked). The block limits of 7.3 use it.
+- Ammunition decreases when the weapon fires, not when it hits.
+
+#### Craft as targets
+
+**Proposed:** a craft is not a living entity. It is an entity that receives damage through the same call, `hurtServer`, as boats do (checked).
+
+- The collision box that was hit selects the part. A broken engine stops the craft. A broken weapon stops its fire. A broken body destroys it.
+- Each side of a part has an **armour threshold**. A hit with less damage than the threshold does nothing. Thus, a sword or a musket cannot destroy a tank, but an anti-tank crew can.
+- Damage above the threshold uses the Minecraft armour formula and the protection time of 10 ticks for each part.
+- The crew of a closed craft cannot be hit. The crew of an open craft, for example a cannon, are normal targets.
+
+#### Other effects
+
+- **Cover:** near a player, real blocks stop arrows, rays and blasts. Far away, cover is a value in the calculation.
+- **Suppression:** fire near a squad decreases its speed and increases its spread. This changes the behaviour of the squad and not the damage. From era 3 it is the main effect of machine guns.
+- **Experience and morale** change spread, attack interval and behaviour. They do not change the damage of a hit.
 
 ### 2.5 Morale, supply, ammunition and fuel
 
@@ -322,9 +356,9 @@ Information is honest: the commander knows only what its side can see (agreed in
 
 ### 4.6 Battles far from any player
 
-- All fights use one battle record and one combat rule. Far fights use a simple position on lines instead of paths.
-- A far battle has **zones**: front, support, rear, air, sea. A squad is in one zone. Weapons can hit specified zones from specified zones. This is the same for all eras. Thus, a tank or an aircraft adds data to the zones and does not add a new algorithm.
-- An air mission far away has a start time, an arrival time and a return time. Its result uses the same combat rule.
+- All fights use one battle record. Far fights use a simple position on lines instead of paths, and the **hit prediction** of 7.1 instead of Minecraft hits.
+- A far battle has **zones**: front, support, rear, air, sea. A squad is in one zone. Weapons can hit specified zones from specified zones. This is the same for all eras. Thus, a tank or an aircraft adds data to the zones and does not add a new algorithm. A new weapon class also needs a calibration (7.1).
+- An air mission far away has a start time, an arrival time and a return time. Its result uses the same hit prediction.
 - Goals for cost: 240 soldiers and 20 craft take less than 0.2 ms for each step of 20 ticks. A jump of one day has 1,200 steps, thus a maximum of 240 ms for a battle that does not end. A battle usually ends or pauses earlier. If a jump contains more than 200 ms of battle work, the rest continues in the next ticks. **Estimate.** The test in step 4 measures it.
 - The mod never loads a chunk for a far battle (existing rule for far work).
 
@@ -365,6 +399,8 @@ Information is honest: the commander knows only what its side can see (agreed in
 - Each craft has a record with a position and a speed. A body shows it where entities tick. It is not saved with the chunk. This is the pattern of the trains (ADR 0033).
 - An AI aircraft that leaves the area of the players continues as a number at once, with the same speed and direction.
 - An aircraft that comes from far away gets its body at the edge of the ticking area. It is then high and distant.
+- Health of the parts, ammunition, fuel, bombs on board and the time to the next shot are in the record. They do not change when a body appears or goes away.
+- A bomb or a shell that is in the air when the area stops is calculated at once by the hit prediction. It is not lost, because the ammunition is already used.
 - The ground height for a far aircraft comes from the terrain sampler, which does not load chunks (ADR 0050).
 - **Air limit:** the highest flight is at height 400. Clouds and mountains are below it. Entities can be above the block limit.
 
@@ -415,11 +451,12 @@ Information is honest: the commander knows only what its side can see (agreed in
 
 **Checked:** a kingdom in the measured worlds had 200 to 320 citizens as an average (6,447 citizens in 20 to 32 kingdoms).
 
-**How can a battle have 200 soldiers?** 40 to 60 soldiers for approximately 250 citizens are 16 to 24 percent. Two such kingdoms have only 80 to 120 soldiers together. **Proposed:**
+**How can a battle have 200 soldiers?** 40 to 60 soldiers for approximately 250 citizens are 16 to 24 percent. Two such kingdoms have only 80 to 120 soldiers together.
 
-- Keep the agreed rate of approximately 20 percent in era 1. The highest rate is 25 percent from era 3. More soldiers make the economy fail.
-- A kingdom of 500 citizens then has 100 to 125 soldiers. Two such kingdoms, or kingdoms with allies, have 200 or more.
-- Thus, the 200-soldier battle is the big war of large kingdoms and alliances. A first war is smaller. This is the size that the system must support, not the size of each fight.
+**Author, 2026-12-23:** battles of 200 or more are for large kingdoms and alliances. First wars are smaller. The rule of 40 to 60 soldiers for 250 citizens stays.
+
+- A kingdom of 500 citizens then has 80 to 120 soldiers. Two kingdoms of this size, at the high end or with allies, have 200 or more.
+- The rate is the same in all eras.
 - The mod does not show soldiers who do not exist.
 
 ### 6.2 Payment
@@ -486,16 +523,78 @@ If a data pack or a map has no deposits at all, way 3 is sufficient. No unit and
 
 ## 7. War
 
-### 7.1 Why one combat rule
+### 7.1 Near battles, far battles, and how they agree
 
-**Agreed:** near and far battles must give similar results. The author calls this the main difficulty (war engine decisions). The slice design says that bodies must never change a result.
+**Agreed:** near and far battles must give similar results. This is the main difficulty (war engine decisions). **Author, 2026-12-23:** near a player, the hits are normal Minecraft hits.
 
-If near fights use Minecraft hits and far fights use a table, each new weapon needs a new comparison. With tanks, aircraft and ships, this work never ends. Thus, the same function decides each hit in both cases. The only differences near a player are:
+Thus, the near battle is the truth. The far battle is a **prediction** of it. If the two are different, the far battle is wrong and must change.
 
-- positions and lines of fire come from the real world;
-- players, monsters and blocks can take part.
+#### The hit prediction
 
-These two differences are honest: a good place or a brave player can change a fight. The movement of a body can still change the time and the place of a hit. Thus, the comparison test stays (soldier AI, 14.4).
+It is a plain Java function in `sim/`. It has two parts.
+
+**Part 1, exact.** The same formulas as Minecraft: protection time with the "stronger hit" rule, armour, toughness, enchantment protection, health. It reads these **combat values** of each soldier:
+
+| Value | From |
+|---|---|
+| Attack damage, attack interval, reach | Weapon item, unit type |
+| Arrow or bullet damage, spread, range, fire interval, blast radius | Weapon file |
+| Armour, toughness, knockback resistance | Worn items |
+| Protection by enchantments, additional damage by enchantments | Worn items and weapon |
+| Shield: yes or no | Off-hand item |
+| Health, maximum health, protection time left, last damage | Soldier record |
+
+The Minecraft part of the mod calculates these values one time, when the equipment changes, and saves them in the soldier record. Thus, `sim/` does not need Minecraft, and enchantments have the correct effect also far away.
+
+**Part 2, calibrated.** Some things come from movement and not from a formula. Each one is a number in a data file:
+
+| Number | Meaning |
+|---|---|
+| Contact | Part of the time in which a front soldier can reach an enemy |
+| Hit chance | For each weapon class, at 5 distances. Contains spread, movement and friends in the way. |
+| Shield share | Part of the hits that come from the front of a raised shield |
+| Gap | Time that a soldier loses after knockback |
+| Blast count | Mean number of bodies in a blast, for each formation |
+| Closing time | Time from the first shot to close combat |
+
+- The numbers exist for each weapon class, not for each unit. A new sword needs no calibration. The first musket does.
+- They exist for four kinds of ground: open, forest, narrow place, town.
+- The far step is 20 ticks, and the protection time is 10 ticks. In each step, the hits on one target are put in order of time. Then part 1 calculates each hit.
+- Fire and other effects with a duration are a simple damage for each second. Rare enchantment effects are ignored far away. The equipment of the army camp has no enchantments.
+
+#### Calibration
+
+1. A development command runs a fixed set of near battles without a player who fights. It records each attack: weapon class, distance, ground, hit or not, damage, blocked, stopped by the protection time.
+2. A tool calculates the numbers of part 2 and writes them to the data file of the mod.
+3. The file is a part of the mod. A world does not change it while it runs. If not, two equal worlds would have different wars.
+4. The calibration runs again when a weapon class, a formation, the soldier AI or the Minecraft version changes.
+
+This is more work than one shared rule: each new weapon class needs step 1 to 3. The plan has approximately 12 weapon classes.
+
+#### The test that keeps them equal
+
+| Test | Content | Permitted difference |
+|---|---|---|
+| Single hit | 200 combinations of damage, armour, toughness, protection, shield and hit order, in Minecraft and in part 1 | 0.01 health |
+| Small battle | The pairs in soldier AI, 14.4. 100 near and 1,000 far battles for each pair. | Share of wins: 15 percentage points. Mean survivors: 15 percent of the start number. Duration: 25 percent. Ammunition: 20 percent. |
+| Large battle | 100 against 100 and 120 against 80. 20 near and 1,000 far battles. | Mean survivors, duration and ammunition as above. The share of wins is only reported, because 20 battles are too few for it. |
+| Change in the middle | Battles that change from near to far and back | The same limits |
+
+- With 100 near battles, luck alone gives approximately 5 percentage points of difference (one standard error). Thus, 15 is a fair limit, and a smaller limit is not a good test.
+- The single-hit test is a part of each test run. The battle tests are a separate check, before each merge that changes combat.
+- If the numbers of part 2 cannot reach the limits for a pair, the far battle gets a new number. The near battle does not change.
+
+#### What is different near a player, and correct
+
+Real places, real blocks, monsters and the player take part. A good position or a brave player can change a fight.
+
+#### Change between near and far
+
+- **Record at each hit:** health, protection time, last damage, effects, time to the next attack, ammunition, items and place go to the record in the same tick.
+- **Death:** when the body dies, the record is dead in the same tick. A dead soldier never gets a body again. A body that is only removed does not count as a death.
+- **Far to near:** the body gets these values from the record. Nobody gets a free first hit, and nobody heals.
+- **Near to far:** the change waits a maximum of 40 ticks for arrows in the air, if the area is still active. After that, an arrow in the air is a miss, and shells and bombs use the hit prediction. The ammunition is already used.
+- **Proof:** a change of state with no time between changes nothing in the record. The sum of the living, the dead and the missing is always the start number.
 
 ### 7.2 Start of a war
 
@@ -512,7 +611,10 @@ These two differences are honest: a good place or a brave player can change a fi
 
 - A **structure** has health for each section: wall section, gate, building, bridge, rail piece, runway, bunker. Health and damage stage are in the simulation.
 - There are four stages: whole, damaged, broken, ruin. Each stage has a rule for which blocks are missing. Blocks change when the chunk is loaded. A far siege thus has a visible result later. Citizens repair in the normal way.
-- **Blocks of a player and natural blocks near a target:** heavy weapons make small holes, limited by a strength class of the block. The server has a setting for it: off, only in a war (default), always. Containers and beds are never destroyed.
+- **Blocks, also in buildings of players (author, 2026-12-23):** heavy weapons can damage them only in a war. The holes are small. Containers and beds are never destroyed. A server setting can turn this off.
+  - First values: maximum radius 2 blocks and 12 blocks for each blast. Each block has a strength class, so a small gun does not break stone.
+  - If the setting is off, blocks that are not a part of a registered structure stay whole. Walls, gates and buildings of a kingdom still break, because this is the agreed siege rule.
+  - The mod decides this in the explosion calculation. A blast near a player thus breaks real blocks and decreases the health of the section.
 - The mod writes no template for ruins. The stage is calculated from the existing template: high and thin blocks fall first.
 - **A gate must be able to close.** Now it is an open passage of 5 blocks (checked in the documents). The author must make a closed state of the gate.
 - **Siege from hunger:** the city uses its food and ammunition. The ring is closed when each road, rail and dock is cut. An air transport or a ship can bring supply if it gets through. **Proposed length:** 4 to 10 days until surrender, from the stored food.
@@ -540,7 +642,7 @@ These two differences are honest: a good place or a brave player can change a fi
 
 ### 7.6 NPC kingdoms and different eras
 
-- NPC kingdoms use the same combat rule, supply and production.
+- NPC kingdoms use the same hits, hit prediction, supply and production.
 - NPC kings value a target by gain, distance, enemy strength, own supply and allies.
 - A kingdom with a later era usually wins on open ground. The plan does not hide this. But:
   - craft need fuel and heavy ammunition. A long march without a depot stops them;
@@ -548,7 +650,7 @@ These two differences are honest: a good place or a brave player can change a fi
   - an earlier era can use ambush, forest, night and bridges. An explosive charge of era 2 can stop a tank;
   - neighbours fear a kingdom that grows quickly. They make alliances against it. The difficulty setting changes the strength of this;
   - an NPC king of an earlier era avoids open battle, asks for allies or peace, and buys weapons.
-- In far battles, the armour rule gives the correct result without a special case for eras.
+- In far battles, damage, armour and the armour threshold of craft give the result without a special case for eras. The pairs with mixed eras are a part of the battle test.
 - **Proposed limit:** the first NPC kingdom can enter an era only after the date of a pace table in the settings. This prevents tanks on day 60 in a world where the player is in era 1. The default pace is: era 2 at day 100, era 3 at day 250, era 4 at day 450, era 5 at day 700. A player has no such limit.
 
 ## 8. Multiplayer, saves, versions and performance
@@ -575,8 +677,8 @@ These two differences are honest: a good place or a brave player can change a fi
 - One new optional top-level field `military`, with its own version number and its own codec. It contains armies, squads, craft, battles, wars and structure damage. A save without it loads with an empty military.
 - From the first military version, each change of this field has a migration and a saved example file. A test loads all old examples.
 - Unit, weapon and order ids are strings. An unknown id does not stop the load (2.3, 2.7). This is a planned exception to the strict rule and needs an ADR.
-- Numbers in data files are not copied into the save. A balance change thus works in old saves. Health is stored as a part of the maximum.
-- **Size, estimate:** 32 kingdoms with 60 soldiers and 10 craft are 1,920 soldiers and 320 craft. With 200 bytes for each, this is less than 0.5 MB before compression.
+- Numbers in data files are not copied into the save. A balance change thus works in old saves. Health is stored as a part of the maximum. The combat values of a soldier (7.1) are saved, but the mod calculates them again after each load when the soldier first gets a body or the data version changes.
+- **Size, estimate:** 32 kingdoms with 60 soldiers and 10 craft are 1,920 soldiers and 320 craft. With 400 bytes for each, because of the items and combat values, this is less than 1 MB before compression.
 
 ### 8.3 The requirement: 200 or more visible soldiers
 
@@ -601,16 +703,34 @@ The mod tick has a limit of 10 ms, and entity work is not in that number. Thus, 
 
 | Part | Rule |
 |---|---|
-| `SoldierBody` | A new entity type. It is not a villager and has no goals, no brain and no path navigation of its own. It has health, equipment, a name and a hit box, so players can fight it normally. |
+| `SoldierBody` | A new entity type that extends `Mob`. It is not a villager. It has no goals and no brain. It has the normal health, armour slots, shield, knockback and protection time. |
 | Thinking | Plain Java in `sim/`. Squads in turns, each 10 ticks. |
 | Path | One search for each squad. 24 squads with one search each 40 ticks are 0.6 searches in each tick. |
 | Movement in a formation | The soldier goes to its place in the formation. The ground height comes from the block below. No search. |
 | Single search | Only for a soldier that is cut off. Maximum 8 searches in one tick for the full server. |
-| Pushing | No entity pushing between soldiers. The squad gives different places to its soldiers. A simple rule keeps 0.6 blocks between them. |
-| Hits | The combat rule. Arrows and shots of soldiers are effects on the client, with a calculated line of fire. They are not entities. |
+| Pushing | No entity pushing between soldiers (`pushEntities` can be replaced, checked). The squad gives different places to its soldiers. A simple rule keeps 0.6 blocks between them. |
+| Hits | Normal Minecraft hits (2.4) |
 | Line of fire | One check for each shot, and not in each tick |
 
-**Levels of detail.** The level changes the look and the exact movement. It never changes health, hit chance, order or morale.
+**Why the body must be a `Mob`.** Armour, shield, protection time, enchantments and knockback are in `LivingEntity`. The complete close combat hit, `doHurtTarget`, is in `Mob`. A plain entity has none of these, and the mod would have to copy them. The copy would be an own combat rule. The cost of a `Mob` without goals is not known. It has some fixed work in each tick: senses, empty goal lists, look and move control, physics. Step 1 measures it.
+
+**What real hits and projectiles cost:**
+
+| Part | Number in the largest battle (calculated) | Limit |
+|---|---|---|
+| Close combat | 140 soldiers with one attack each 20 ticks: maximum 7 hits in one tick | None. The agent expects that hits cost less than movement (estimate). |
+| Arrows in the air | 100 archers, one arrow each 40 ticks: 2.5 new arrows in one tick. A flight of 16 blocks is approximately 11 ticks: 28 arrows in the air. | 120 in the air for each battle. More archers wait for their turn. |
+| Arrows in the ground | Minecraft keeps them for 1,200 ticks (checked). This would be 3,000 entities. | An arrow of a soldier disappears 20 ticks after it lands: 50 entities |
+| Bullets | One ray for each shot, no entity | 20 rays in one tick |
+| Blasts | An explosion sends approximately 45 rays to each body in range (calculated from `getSeenPercent` for a body of 0.6 by 1.9 blocks). A blast with 24 bodies in range is 1,080 rays. | 2 blasts in one tick |
+| Knockback | A body that was hit needs normal physics until it stands again | Movement on the squad path stops for that time |
+
+- If a limit is reached, the shot comes some ticks later. It is not lost, and it does not become weaker. The far calculation has the same limits.
+- An arrow of a soldier is a small subclass of the Minecraft arrow. It has the same flight and damage. It only disappears earlier, and it does not hit a friend (soldier AI, decision 10).
+
+**Effect on the 240 target.** Compared to the first plan, this adds approximately 80 moving or landed arrow entities, and normal physics for the soldiers in contact. The levels of detail save less, because a fight far from the player has the same hits. **Estimate:** the soldier budget goes from 10 ms to 13 ms at p95. The target stays 240, and the minimum stays 200.
+
+**Levels of detail.** The level changes the look, the time between decisions and the movement of soldiers who are not in contact. It never changes hits, health, order or morale. At all distances, a soldier in contact uses normal physics and its normal attack interval.
 
 | Level | Where | Body | Decision of a member | Movement |
 |---|---|---|---|---|
@@ -625,9 +745,15 @@ The mod tick has a limit of 10 ms, and entity work is not in that number. Thus, 
 
 #### If the light body is not sufficient
 
-**Plan B: one entity for each squad.** The squad entity draws its 5 to 12 soldiers and has a hit box for each. The number of entities is then approximately 24 and not 240. The records, the orders, the AI, the saves and the screens do not change, because they do not know the body. Only the body class changes. It is more difficult to make single soldiers look natural and to let players hit them. Thus, it is plan B.
+The first version of this plan had one entity for each squad as plan B. **This is not possible now.** Armour, shield and protection time belong to one living entity. A squad entity would need its own combat rule, and the author rejected that.
 
-If plan B is also not sufficient, the author must decide on: a smaller number, a stronger minimum computer, or a simpler look. The agent does not expect this.
+The actions are, in this order. After each one, the test runs again. None of them changes how a hit works.
+
+1. **The client is too slow:** draw distant soldiers in one group with a simple mesh. Show no items on them at more than 64 blocks. Send positions for a full squad in one packet.
+2. **The server is too slow:** increase the time between decisions for soldiers not in contact. Use a simple movement for them. Remove the fixed `Mob` work that a soldier does not need, for example the senses.
+3. **Arrows are too expensive:** archers shoot less frequently, near and far. Each arrow stays a normal Minecraft arrow. Battles then take longer.
+4. **Still too slow:** use 200 soldiers, the minimum of the author, and fewer other citizens near the battle.
+5. **Still too slow: stop and ask the author.** The choices are: fewer visible soldiers, a stronger minimum computer, or a different type of hit for soldiers far from the player. The agent must not select one of these.
 
 ### 8.4 Budgets
 
@@ -635,7 +761,8 @@ The server has 50 ms for one tick. The total tick has a p95 of 11.4 ms now (meas
 
 | Budget in the largest battle | p95 limit |
 |---|---|
-| All soldiers: thinking, movement, hits | 10 ms |
+| All soldiers: thinking, movement, close combat, arrows, bullets | 13 ms |
+| Blasts | 2 ms |
 | 12 craft near a player | 2 ms |
 | Total server tick | 30 ms |
 | Longest tick at the start of a battle, with new bodies | 100 ms, one time |
@@ -647,18 +774,20 @@ These are goals, not measurements. The reference computer is the computer of the
 
 ### 8.5 The performance test, before all other work
 
-Step 1 makes a test scene. Soldiers have no real AI, only movement, a target and hits.
+Step 1 makes a test scene. Soldiers have no real AI, only movement, a target and an attack. **All hits are real:** `doHurtTarget` with real swords, real arrow entities, real armour, shields and knockback. A test with fake hits proves nothing.
 
 | Test | Content |
 |---|---|
 | A | 240 current citizens that move and fight |
-| B | 240 light bodies |
-| C | 24 squad entities with 10 soldiers each |
+| B | 240 light bodies: 140 in close combat, 100 archers, one half with armour, one quarter with shields |
+| C | Test B with 2 blasts each second and 20 bullets each tick, for later eras |
+| Sizes | B with 80, 120, 160, 200, 240 and 300 bodies. This shows how the cost grows. |
 | Scene | Two sides, open field, then a town with walls and doors. 80 other citizens. The normal world with 20 to 32 kingdoms. |
-| Measure | Server tick p50, p95 and maximum. Client frame p50, p95 and maximum. Network. Memory. |
-| Time | 10 minutes of fight, 5 runs |
+| Measure | Server tick p50, p95 and maximum, divided into movement, thinking, hits, arrows. Client frame p50, p95 and maximum. Network. Memory. Number of arrows. |
+| Record | Each attack, in the format of the calibration (7.1) |
+| Time | 10 minutes of fight, 5 runs. A dead soldier is replaced, so that the number stays constant. |
 
-**Decision rule:** select the first of B and C that passes all limits. A is only there to prove or disprove the claim in 8.3. If A passes, the plan still uses B, because it leaves time for craft.
+**Decision rule:** B and C must pass all limits. If they do not, use the list in 8.3. A is only there to prove or disprove the claim in 8.3. If A passes, the plan still uses B, because it leaves time for craft.
 
 If the AI that comes later costs more than 3 ms at p95, the step that adds it is not finished. The same scene runs after each step.
 
@@ -708,16 +837,16 @@ If the AI that comes later costs more than 3 ms at p95, the step that adds it is
 
 The full scope is planned now. The order below is only the order of work. No step is a small version that a later step replaces.
 
-**General proof for each step:** all existing tests pass, the test pack of 2.7 passes, and the battle scene of 8.5 stays in its limits.
+**General proof for each step:** all existing tests pass, the test pack of 2.7 passes, and the battle scene of 8.5 stays in its limits. Each step from 10 that adds a weapon class also adds its calibration, and the battle tests of 7.1 pass with it.
 
 | Step | Content | Proof |
 |---|---|---|
-| **1. Battle load test** | Tests A, B and C of 8.5. Selects the body. | A report with numbers. B or C passes all limits. |
+| **1. Battle load test** | Tests A, B and C of 8.5, with real Minecraft hits and real arrows | A report with numbers. B and C pass all limits with 240 soldiers, or with 200 after the list in 8.3. If not, stop and ask the author. |
 | **2. Craft test** | One simple aircraft, tank and long ship, with a player inside and no weapons. Chunk load at speeds 1.0 to 3.0. Two players. | The highest speed at which no land is missing in 5 flights of 5,000 blocks over new land. The ship turns at a dock with no jump. A second player sees smooth movement at a delay of 100 ms. |
 | **3. The core** | Records, data files, orders, war record, roles, save format with version, test pack. No game content. | The test of 2.7. A save example loads. |
-| **4. Combat rule and far battles** | One rule, zones, morale, supply inputs, all damage types from the start | Statistics tests: equal sides are equal; more soldiers never make a side weaker; armour works. Cost of 4.6. |
+| **4. Hit prediction and far battles** | Combat values, exact part, calibrated part with first numbers from the records of step 1, zones, morale, supply inputs, all weapon classes as data | The single-hit test of 7.1. Statistics tests: equal sides are equal; more soldiers never make a side weaker. Cost of 4.6. |
 | **5. The soldier** | Guards first: the full soldier AI in the approved document | The scenes and limits of soldier AI, 14 |
-| **6. Near battles** | Bodies, levels of detail, change from far to near and back, reserve | 240 soldiers in the limits. Near and far agree in the limits. No health changes in a change of state. |
+| **6. Near battles and calibration** | Bodies with Minecraft hits, levels of detail, change from far to near and back, reserve, recorder, calibration with the real soldier AI | 240 soldiers in the limits. All battle tests of 7.1 pass. A change of state keeps health, deaths and ammunition. |
 | **7. Army life** | Camp, recruit, equipment, pay, war chest, supply, march, field camp, hospital | A test army marches for one day with and without supply. The goods and people before and after are equal to the plan. |
 | **8. Stable NPC economy and energy as data** | Repair the NPC economy. New goods and energy sources as data. Deposits. | `kingdomSurvivesAYear` passes in 5 seeds. Old claims point to the same land. |
 | **9. Command UI** | Army tab, order bar from data, horn, map, reports, groups | Each unit of the test pack can get each of its orders with no change in the code. A test with a player: five orders in 20 seconds. |
@@ -734,8 +863,9 @@ The full scope is planned now. The order below is only the order of work. No ste
 
 Why no step needs a redesign:
 
-- The core (3), the combat rule (4) and the UI (9) use test units of all domains before a real tank exists.
-- The body can change (1) without an effect on other parts.
+- The core (3), the hit prediction (4) and the UI (9) use test units of all domains before a real tank exists.
+- A new weapon class adds numbers to the calibration. It does not change the calculation.
+- The body can change (1) without an effect on orders, saves and screens.
 - Multiplayer roles and server checks are in step 3. Step 18 only adds screens and larger tests.
 - The two results that could break the plan are known after step 2.
 
@@ -764,8 +894,11 @@ Why no step needs a redesign:
 | Point | Effect in this plan |
 |---|---|
 | The player can command and personally fly, drive and steer | Section 3, and an early test in step 2 |
-| The plan progresses through the eras | Section 1. "Medieval to modern" is our reading. |
-| 200 or more visible soldiers | Sections 8.3 to 8.5, step 1 |
+| The plan progresses through the eras and ends with jets and missiles. No atomic weapons. | Section 1 |
+| 200 or more visible soldiers in the biggest battles | Sections 8.3 to 8.5, step 1 |
+| These battles are for large kingdoms and alliances. First wars are smaller. The rule of 40 to 60 soldiers for 250 citizens stays. | Section 6.1 |
+| Heavy weapons can damage blocks, also buildings of players: only in a war, small holes, never containers or beds, and a server setting can turn it off | Section 7.3 |
+| Soldiers near a player use normal Minecraft hits, and not a combat rule of the mod. The agent had recommended the rule. | Sections 2.4, 7.1 and 8.3, steps 1, 4 and 6 |
 | The full scope is planned now. The playable slice was "the wrong idea". | Section 10 |
 | Army map mixed with the war horn as the UI | Section 9 |
 
@@ -773,27 +906,28 @@ Why no step needs a redesign:
 
 | Point | Section |
 |---|---|
-| Five eras and their content. No atomic weapons. | 1 |
+| Five eras and their content | 1 |
 | Conditions for a new era, and a pace for NPC kingdoms | 1.2, 7.6 |
-| One combat rule for near and far fights between soldiers | 2.4, 7.1 |
-| Light soldier bodies, and plan B with squad entities | 8.3 |
+| How each weapon class uses the Minecraft damage system. Armour thresholds for craft. | 2.4 |
+| The hit prediction for far battles, its calibration and the permitted differences | 7.1 |
+| Light soldier bodies that extend `Mob`, limits for arrows and blasts, and the list of actions if the load test fails | 8.3 |
 | Slots 1 to 5 of the order bar are the same for all types | 9.1 |
 | Missions for aircraft on the map. Horn, telephone, radio. Groups Land, Air, Sea. | 4.3, 9 (proposal of the coordinator) |
 | A war chest for the kingdom | 6.2 |
 | Coal and oil as a calculated layer. Fuel from coal. | 6.6, 6.7 |
-| Damage to blocks of players only in a war, as a server setting | 7.3 |
+| The size of the holes, and what the server setting protects | 7.3 |
 | Prisoners, offline protection, roles | 7.5, 8.1 |
 
 ### 11.4 Conflicts with existing documents and code
 
-The agent did not change these documents. The author must confirm each answer.
+The agent did not change these documents. **Settled** means that the author decided it on 2026-12-23. The older document still needs the change. The author must confirm all other answers.
 
 | # | Conflict | Recommended answer |
 |---|---|---|
 | 1 | Vision and slice design: first a playable slice, and each layer gets its own design later. The author now wants the full plan. | This plan replaces the order of work for the military. Each step still gets a detailed build plan, but not a new design. |
-| 2 | War engine decisions: 40 to 60 soldiers for each kingdom of 250 citizens. Two kingdoms then have 80 to 120, and not 200. | Keep the rate. Battles of 200 come from large kingdoms and allies (6.1). Do not invent soldiers. |
+| 2 | War engine decisions: 40 to 60 soldiers for each kingdom of 250 citizens. Two kingdoms then have 80 to 120, and not 200. | **Settled.** The rate stays. Battles of 200 are for large kingdoms and alliances (6.1). |
 | 3 | Factions design and code: maximum 80 bodies for each player. | Keep 80 for daily life. A battle has its own limit of 240 (8.3). |
-| 4 | Slice design: what bodies do must never change a result. War engine decisions: bodies fight near a player. | The combat rule decides each hit. Bodies give only place and line of fire (7.1). Change the sentence in the slice design. |
+| 4 | Slice design: what bodies do must never change a result. War engine decisions: bodies fight near a player. | **Settled.** Bodies with Minecraft hits decide a near battle. The far battle predicts it (7.1). The sentence in the slice design is not valid for battles. It stays valid for work and economy. |
 | 5 | Code: a relation of -30 is "war". War engine decisions: a war is declared or starts with an attack. | A war is a record. Call -30 "hostile". The annexation rule must read the correct value. |
 | 6 | Factions design: ADR 0007 puts a body back at the bed with full health. | A new ADR: soldiers and craft use the train pattern of ADR 0033. |
 | 7 | War engine decisions: worlds from before the change have no oil, and oil is a part of world generation. | Calculate deposits from the seed as a separate layer (6.6). Old worlds that can load then have oil. |
@@ -801,7 +935,7 @@ The agent did not change these documents. The author must confirm each answer.
 | 9 | Steam trains exist in the medieval era now. This plan puts steam in era 3. | Keep the trains for all eras, because players have them. Do not take a finished feature away. Military trains start in era 3. The agreed transport of troops by train works from era 1. |
 | 10 | Vision: the UI layout and controls never change. The coordinator proposes an order bar for each unit type and new command tools. | Fixed slots 1 to 5, the same keys, and only new content and look (9.1). |
 | 11 | Vision: multiplayer factions decide by vote. War engine: the ruler gives orders. | Vote for war, peace and ruler. Roles for orders (8.1). |
-| 12 | War engine decisions: ordinary soldiers do not destroy blocks. Later eras have grenades and explosive charges. | Keep the rule for swords, bows and rifles. Only a unit with the tag "breaks structures" can do it: siege crew, engineer, guns, tanks, bombs. A grenade hurts people, not walls. |
+| 12 | War engine decisions: ordinary soldiers do not destroy blocks. Later eras have grenades and explosive charges. | **Settled for heavy weapons:** they can damage blocks in a war, with limits (7.3). Still proposed: engineers can also do it, and a grenade hurts people, not walls. Swords, bows and rifles cannot. |
 | 13 | Slice design: damage to a building does not change its effect. War engine decisions: damaged buildings stop. | The war engine rule is newer. It is valid for damage in a war. |
 | 14 | UI concept: four squads in the hand view. A side of 120 soldiers has 10 or more. | Battle groups (9.2) |
 | 15 | Smarter builders: builders at a watched site get bodies first. | The battle has its own limit. Thus, the two rules do not meet. |
@@ -810,12 +944,9 @@ The agent did not change these documents. The author must confirm each answer.
 
 ### 11.5 Questions that can force a change of the plan later
 
-| # | Question | Recommendation |
-|---|---|---|
-| 1 | Is the last era "modern" with jets and missiles, and with no atomic weapons? | Yes. New eras stay possible as data, but atomic weapons would need a different damage system for the world. |
-| 2 | Can heavy weapons damage all blocks, also the buildings of players? | Yes, but only in a war, only small holes, never containers and beds, and with a server setting. A plan with only registered structures would make a player wall of stone impossible to break. |
-| 3 | Are 200 soldiers the size for large kingdoms and alliances, and not for the first war? | Yes. If each war must have 200, the size of settlements and the full economy must become larger. |
-| 4 | Is one combat rule for soldiers good, although a soldier then does not use the normal Minecraft hit? | Yes. This is the only cheap way to get equal near and far results in five eras. |
+There is no open question of this type now. The author answered the four questions on 2026-12-23. The answers are in 11.2.
+
+One event can open a new question: the load test of step 1 fails with 200 soldiers after all actions in 8.3. Only the author can then select what changes.
 
 All other points can change later with data or settings.
 
@@ -823,12 +954,14 @@ All other points can change later with data or settings.
 
 | Risk | Effect | Answer |
 |---|---|---|
-| 240 bodies are too slow, most likely in the drawing on the client | The hard requirement fails | Step 1, light body, plan B |
+| 240 bodies with real hits and arrows are too slow, on the client or on the server | The hard requirement fails. There is no second kind of body that keeps normal Minecraft hits. | Step 1 before all other work, the light body, the list of actions in 8.3, then a question to the author |
+| A new Minecraft version changes the damage formulas | The far battle becomes wrong | The single-hit test compares the two in each test run |
 | New land does not load quickly enough for aircraft | Slow aircraft, or holes in the world | Step 2, speed rule, a lower jet speed |
 | Vehicles look stupid in towns | The same complaint as for the builders | Own path for width, streets as preferred ways, a test for stuck vehicles |
 | The NPC economy fails, as it does now | No large NPC wars and no later eras | Step 8 before the wars |
 | The number of models and structures is very large | Eras 3 to 5 wait for art | Boxes first. Families of units share parts. |
-| Near and far fights differ | Players use the difference | One rule, and a comparison test in each step |
+| Near and far fights differ. This risk is larger than with one shared rule. | Players use the difference: they stay away or come near to win | The near battle is the truth, calibration for each weapon class, battle tests with limits (7.1) |
+| Calibration takes much time in later eras | Slow work on new weapons | Numbers for each weapon class and not for each unit. One command records and calculates. |
 | A client that lies about its movement | Cheating in multiplayer | Server check with the movement profile |
 | Too many systems for a player | The game becomes work | The commander AI can do each level. The same nine keys in all eras. |
 
@@ -836,6 +969,9 @@ All other points can change later with data or settings.
 
 - No test, build or game was run for this plan. All budgets are goals.
 - The claim that 240 full citizens are too slow is a conclusion from the code, not a measurement.
+- The cost of a `Mob` without goals, of real arrows and of blasts with 240 bodies. The numbers of arrows and hits in 8.3 are calculated, and the milliseconds are estimates.
+- Whether the far calculation can reach the permitted differences of 7.1.
+- How long the 100 near battles of one test pair take on a test server.
 - The speed at which the server makes new land.
 - Collision of a long ship with a line of boxes.
 - The number and size of seas, coasts and shallow water in worlds of this mod.
