@@ -2,7 +2,9 @@
 
 Status: Draft, waits for the author. Date: 2026-12-23. Branch: `plan/soldier-ai`.
 
-This document plans how soldiers think, move and fight. It is a part of the war engine (part 2). The author agreed many rules of part 2 in [war engine decisions](2026-12-19-war-engine-decisions.md). There is no full design of part 2. This document does not replace it.
+This document plans how soldiers think, move and fight. The [military master plan](2026-12-23-military-master-plan.md) contains all eras, all unit types, the economy, war and the build order. This document contains the detail of one part: soldiers on foot. If the two documents are different, the master plan is correct. The agreed rules are in [war engine decisions](2026-12-19-war-engine-decisions.md).
+
+The author made new decisions on 2026-12-23. The largest one for this document: the biggest battles have 200 or more visible soldiers.
 
 - **Agreed** means that the author decided it. The source is given.
 - **Proposed** means that the agent proposes it here. All numbers here are proposed, unless a source is given.
@@ -27,9 +29,9 @@ The author said that the builders are "insanely dumb", and that a teleport after
 
 ### Non-goals
 
-- Recruitment, equipment cost, supply, camps, siege rules, conquest and peace. The full design of part 2 contains them.
+- Recruitment, equipment cost, supply, camps, siege rules, conquest and peace. The master plan contains them.
 - New models and animations.
-- Cavalry, siege crews and scouts in the first version. The design must have space for them.
+- Cavalry, vehicles, aircraft, ships and weapons of later eras. The master plan contains them. They use the same orders, squads, combat rule and battle record.
 - Fights outside the overworld. `CitizenBodies.tick` makes bodies only in the overworld.
 
 ### Anti-goals
@@ -52,14 +54,17 @@ These points come from [war engine decisions](2026-12-19-war-engine-decisions.md
 | A kingdom of approximately 250 citizens can have 40 to 60 soldiers. | The size of a battle |
 | An army usually breaks and runs before all its soldiers die. | Morale and retreat |
 | Factors: numbers, equipment, morale, supply, tiredness, terrain, walls, surprise. | Inputs of the combat rules |
-| Units: militia, spearmen, swordsmen, archers, cavalry, siege crew, scouts. | Roles. Section 12 asks which come first. |
+| The biggest battles have 200 or more visible soldiers, both sides together. (author, 2026-12-23) | Light bodies and thinking in the squad (sections 9.5 and 10) |
+| The full scope is planned now, through the eras. (author, 2026-12-23) | The rules must accept later units as data |
+| The army map mixed with the war horn is the preferred UI. (author, 2026-12-23) | The way that a player gives orders (section 8) |
+| Units: militia, spearmen, swordsmen, archers, cavalry, siege crew, scouts. | Unit types as data files (master plan, 2.2) |
 | Map orders: march, hold, escort, besiege, cut a road. Battlefield orders: formation, charge, hold, retreat. | The list of orders |
 | Players can lead a squad. When a leader dies, the army loses morale and continues its last orders. | Squads and leaders |
 | Ordinary soldiers do not destroy blocks. | A closed wall is a real obstacle |
 | An NPC king declares war when the relation is bad and victory is probable. It retreats from bad battles. | A commander for NPC armies |
 | Guards: approximately one for each 10 citizens. They patrol, and fight monsters and hostile players. ([factions](2026-12-19-factions-territory-design.md), 6.3) | Guards stay |
 | Guards attack an exile. Civilians do not. (factions, 7.2) | The hostility rules stay |
-| Bodies appear near a player, with a maximum for each player. The nearest have priority. (factions, 5.5) | The size of a visible battle |
+| Bodies appear near a player, with a maximum for each player. The nearest have priority. (factions, 5.5) | Valid for daily life. A battle needs its own limit (9.5). |
 
 Two numbers in this table are not decisions of the author. An agent selected the maximum of 80 bodies and the one guard for each 10 citizens as first values (factions, 13).
 
@@ -116,9 +121,11 @@ These points come from the code. The agent did not run the game.
 | Group | The garrison squad of the settlement | A field squad |
 | Usual order | Patrol and protect | The order of the ruler, the king or the commander |
 | Enemies | Monsters, hostile players, exiles, and enemy soldiers in the settlement | Enemies of the kingdom in war, and monsters that attack the squad |
-| Rest | Two shifts, as now | Not decided (camps) |
+| Rest | Two shifts, as now | In a camp (master plan) |
+| Body | The citizen body, as now | A light body, `SoldierBody` (master plan, 8.3) |
 
-- Both use the same perception, target choice, fight rules and blocked rules.
+- Both use the same perception, target choice, fight rules and blocked rules. These rules are plain Java and do not know the kind of body.
+- A guard that joins a large battle gets a light body for that time.
 - Thus, better guards are the first real test of the soldier AI.
 - During an alarm, the sleeping shift wakes and joins. A real enemy in sight or an attack on a citizen starts the alarm. The alarm ends when the squad has searched the last known places of the enemies.
 - Today, able adults with an axe attack a hostile player. This stays. Their reaction to enemy soldiers is decision 9.
@@ -127,7 +134,7 @@ These points come from the code. The agent did not run the game.
 
 ### 6.1 The decision
 
-A soldier decides again when something changes: a new order, a lost target, a hit, a path that failed, or a free slot. If nothing changes, it decides each 10 ticks. Soldiers do not all decide in the same tick.
+A soldier decides again when something changes: a new order, a lost target, a hit, a path that failed, or a free slot. If nothing changes, it decides each 10 ticks. A soldier far from each player decides each 20 or 40 ticks (10.2). Soldiers do not all decide in the same tick.
 
 The first rule that applies wins:
 
@@ -160,12 +167,12 @@ public interface SoldierMind {
 
 ### 6.3 Target choice
 
-In Minecraft 26.2, a creature that was hit is protected for 10 ticks. A second hit in that time does nothing, if it is not stronger than the first. An arrow follows the same rule. Thus, many soldiers around one enemy waste most of their hits.
+In Minecraft 26.2, a creature that was hit is protected for 10 ticks. A second hit in that time does nothing, if it is not stronger than the first. Thus, many soldiers around one enemy waste most of their hits. The combat rule of the mod keeps this protection for close combat, near and far (master plan, 2.4). Shots do not have it.
 
 - Each enemy has a limited number of **claims**. The maximum is the attack interval divided by 10 ticks. With one hit each 20 ticks, it is 2 soldiers in close combat.
 - A strong enemy, for example a player in good armour, can have 1 or 2 more claims. The additional soldiers close the ways out.
 - A soldier gives each enemy a score: distance on foot, danger to protected people, health of the enemy, role, and free claims. It prefers its current target, so that it does not change its mind each second.
-- Each claim has an **attack slot**, a free place to stand around the enemy. Two soldiers do not go to the same slot. One path search can look for all free slots at the same time, because `PathNavigation.createPath` accepts a set of positions.
+- Each claim has an **attack slot**, a free place to stand around the enemy. Two soldiers do not go to the same slot. In a formation fight, a soldier steps to its slot without a path search. If it needs a search, one search can look for all free slots at the same time, because `PathNavigation.createPath` accepts a set of positions.
 - Soldiers without a claim are not idle. In this order, they: take a different enemy, protect the side of a friend, protect an archer, or replace a friend with low health.
 
 ### 6.4 Close combat and bows
@@ -221,7 +228,8 @@ More rules:
 
 ### 7.1 Squad and leader
 
-- A squad has 5 to 12 soldiers, one leader and one order. An army has one or more squads.
+- A squad has 5 to 12 soldiers, one leader and one order. An army has Land, Air and Sea groups, and each group has squads (master plan, 2.1).
+- A side of 120 soldiers has 10 to 24 squads.
 - A squad is a plain record in the simulation. It exists also when no body exists.
 - The leader is a soldier or a player. When a soldier leader dies, the soldier with the longest service leads. The squad loses morale and keeps its order.
 - When a player leads, the squad uses the player as the moving point of its formation. If the player goes away or dies, the last order stays.
@@ -229,7 +237,7 @@ More rules:
 ### 7.2 Orders
 
 - An order is data: type, place or target, limits, and who gave it.
-- Types from the agreed list: march, hold, escort, besiege, cut a road, formation, charge, retreat. This design adds **patrol** for guards.
+- Types from the agreed list: march, hold, escort, besiege, cut a road, formation, charge, retreat. This design adds **patrol** for guards. The full list with the string ids is in the master plan (2.3). "March" is `move`, and "charge" is `attack`.
 - The squad reports a state: moving, in position, fighting, retreating, done, or cannot do it, with a reason.
 - "Done" needs a real condition. For example, a march is done when the squad stands at the place.
 
@@ -271,7 +279,7 @@ Garrison: alarm in the settlement ───┘        ◄─ report ◄─ reaso
 ```
 
 - All sources use the same order type. A soldier does not know if a player or an NPC gave the order.
-- **Player:** far orders on the map, near orders on the battlefield (agreed). The controls are decision 6.
+- **Player:** far orders on the map, near orders on the battlefield (agreed). The author prefers the army map mixed with the war horn. The order bar is in the master plan (9.1).
 - **NPC king:** `KingOrders.daily` runs one time each day. That is good for a war goal, but too slow for a fight. Each NPC army needs a **commander** that decides each few seconds: attack, hold, go around, or retreat. The commander is plain Java, as `KingAi`.
 - **Priority:** the newest order of the ruler wins. Only a broken squad ignores orders, and the player gets a message.
 - An order works at once in the first version. Messengers are not planned.
@@ -286,8 +294,10 @@ The simulation owns the fight. A `Battle` record holds the sides, the squads, an
 | Rule | Near a player | Far from players |
 |---|---|---|
 | Orders, claims, morale, retreat | The same code | The same code |
-| Movement | Real paths | Speed on a simple front line |
-| Hits | Real swings and arrows | A table of hit chance and damage |
+| Movement | One path for each squad, places in the formation, single paths only if necessary | Speed on a simple front line |
+| Reach and line of fire | From the real world | From the zone and the width of the front |
+| Hits between soldiers | The combat rule. The swing and the arrow show the result. | The same combat rule |
+| Hits by or on players and monsters | Minecraft damage, converted by a table | Not possible |
 | Health and death | Written to the record at once | Written to the record at once |
 
 One soldier is always in only one of the two ways. Thus, no hit counts two times.
@@ -298,7 +308,7 @@ One soldier is always in only one of the two ways. Thus, no hit counts two times
 - It works with single soldiers, not only with a total. Thus, the names of the dead are correct, and the change to bodies is simple.
 - The number of soldiers that can hit is limited by the claims and by the width of the front. A gate or a bridge makes the front narrow. This gives a wall its value.
 - The random numbers come from the battle id, the step number and the soldier id. Thus, a save and a reload give the same result, and one large jump gives the same result as many small steps.
-- The table comes from measurements of near fights, not from guesses.
+- Hit chance and damage come from the shared combat rule. Only the time to reach an enemy and the number of soldiers with a free line come from measurements of near fights.
 
 ### 9.3 From far to near
 
@@ -319,15 +329,16 @@ Soldier bodies in a squad are not saved with the chunk, as trains (ADR 0033). An
 
 ### 9.5 More soldiers than bodies
 
-A fight of 60 against 60 does not fit in a limit of 80 bodies.
+A battle has its own limit of 240 bodies. This is more than the 200 that the author wants. The limit of 80 for each player stays for daily life.
 
-**Proposed:** the fight has a **front** with bodies and a **reserve** without bodies.
+**Proposed:** if a battle has more than 240 soldiers, it has a **front** with bodies and a **reserve** without bodies.
 
-- The two sides share the bodies in proportion to their numbers. For example, 60 against 20 with 40 bodies gives 30 against 10.
+- The two sides share the bodies in proportion to their numbers. For example, 270 against 90 with 240 bodies gives 180 against 60.
 - The reserve does not fight. It stands behind its side in the simulation. When a soldier falls, a soldier of the reserve gets a body and walks to the front.
 - The new body appears behind its own line, at a place that no player can see. If there is no such place, it appears farther back, at the border of the active area.
 - The front limit is a rule of the battle. It is the same near and far, and it does not change when a second player comes. If not, a large army is stronger far away than near.
-- Soldiers in a fight get bodies first. The smarter builders design also gives builders of a watched site a priority. **Proposed order:** soldiers in a fight, then builders of a watched site, then the nearest citizens.
+- The smarter builders design gives builders of a watched site a priority in the limit of 80. Soldiers in a battle do not use that limit. Thus, the two rules do not meet.
+- If two large battles occur at the same time, the server limit (first value 320) divides the bodies. The front limit in the rules of each battle does not change. Soldiers who are in the front but have no body fight with the far rules on the edge of the battle.
 
 ### 9.6 Special cases
 
@@ -351,15 +362,27 @@ The time of one search in milliseconds is not measured.
 
 ### 10.2 Budget (proposed first values)
 
-- All squads together start a maximum of 8 path searches in one tick. This is a maximum of 6,144 nodes. Waiting soldiers continue their current movement or hold their place.
-- One soldier starts a maximum of one search each 10 ticks.
+The author wants 200 or more visible soldiers. The design target is 240. The agent does not think that 240 full citizen bodies can do this: each has approximately 20 goals, its own path search and entity pushing. This is a conclusion from the code, not a measurement. The master plan (8.3 to 8.5) gives the light body, the levels of detail, the plan B and the test. The levels are:
+
+| Distance to the nearest player | Decision | Movement |
+|---|---|---|
+| Less than 32 blocks | Each 10 ticks | Real collision |
+| 32 to 96 blocks | Each 20 ticks | On the squad path, with ground height |
+| More than 96 blocks | Each 40 ticks | On the squad path, few updates |
+
+The level never changes health, hit chance, attack interval, order or morale. A soldier with an enemy in reach always uses its normal attack interval.
+
+- Each squad has one path search each 40 ticks as an average. 24 squads give 0.6 searches in each tick.
+- All soldiers and squads together start a maximum of 8 path searches in one tick. This is a maximum of 6,144 nodes. Waiting soldiers continue their current movement or hold their place.
+- One soldier starts a maximum of one search each 10 ticks, and only if it cannot walk straight to its place.
 - A failed search has a memory (6.6). It does not run again in the next tick.
 - One enemy search for each squad each 10 ticks, not one for each soldier in each second tick.
 - A soldier that can walk straight to its place needs no search.
-- One step of a far fight with 60 against 60 takes less than 0.1 ms. A jump of one day then takes a maximum of 120 ms for that fight, if the fight does not end earlier.
-- With 80 bodies in a fight, the soldier AI adds less than 5 ms to the p95 of the total tick.
+- One step of a far fight with 240 soldiers and 20 craft takes less than 0.2 ms. A jump of one day then takes a maximum of 240 ms for that fight. If the work is more than 200 ms, the rest continues in the next ticks.
+- With 240 bodies in a fight, thinking, movement and hits add less than 10 ms to the p95 of the total tick. The total tick stays below 30 ms at p95.
+- With 240 bodies in view, a frame needs a maximum of 5 ms more.
 
-The first build phase measures the current cost. The author can then change these values with real data.
+The battle load test measures these values before other work starts (master plan, step 1).
 
 ## 11. Approaches
 
@@ -386,9 +409,10 @@ The squad decides **what**: the order, the formation, the open claims, the moral
   - A soldier with a problem solves it alone, and the group continues.
   - It uses the same claim idea as the smarter builders, so the two systems are easy to understand together.
   - Guards can use it now, before armies exist.
+  - One path and one enemy search for each squad make 200 soldiers possible.
 - Bad:
   - It has more parts than A.
-  - The border between squad and soldier must stay clear. If the two decide the same thing, soldiers change their mind all the time. The rule is: the squad never selects a path, and a soldier never changes the order.
+  - The border between squad and soldier must stay clear. If the two decide the same thing, soldiers change their mind all the time. The rule is: the squad selects one common path and the places in the formation. It never selects the steps, the hits or the detours of one soldier. A soldier never changes the order.
 
 **Recommendation: C.** The agreed need for similar near and far results makes A a bad base. The wish for smart single soldiers makes B a bad base.
 
@@ -396,13 +420,9 @@ The squad decides **what**: the order, the formation, the open claims, the moral
 
 The most important decisions are first.
 
-### 1. How large can a visible battle be?
+### 1. How large can a visible battle be? Decided.
 
-- **a.** Keep 80 bodies. The rest is a reserve that walks in when soldiers fall. **(recommended)**
-- **b.** Use a higher limit in a battle, for example 160. This looks better, but it costs more. The cost is not measured.
-- **c.** Make armies smaller, so that all soldiers have bodies. This changes the agreed 40 to 60 soldiers.
-
-Effect: the handover, the far fight, and the server load. Start with **a**, and examine **b** after the measurement.
+The author decided on 2026-12-23: 200 or more soldiers, both sides together, visible at the same time. The earlier recommendation to keep 80 bodies is not valid now. Sections 9.5 and 10 contain the new design.
 
 ### 2. Are guards and soldiers the same people?
 
@@ -427,21 +447,13 @@ Effect: losses, the feeling of control, and the result of far fights.
 
 Effect: whether patrols of two NPC kingdoms start to fight without a decision. It also changes the annexation rule, which reads the same value.
 
-### 5. Which soldiers come first?
+### 5. Which soldiers come first? Not a question now.
 
-- **a.** Swordsmen and archers, because guards already use these weapons. **(recommended)**
-- **b.** Also spearmen, who hold a line. The weapon and its reach are not decided.
-- **c.** All seven units together. This makes the first version large.
+All units are planned. The order of work is in the master plan (section 10). Swordsmen and archers are the first units in tests, because guards already use these weapons. Armour is not visible today. The light body needs its own equipment layer.
 
-Effect: the size of the first version, and the models that the author must make. Armour is not visible today, so units need a different sign, for example clothes.
+### 6. How does a player give orders on the battlefield? Direction decided.
 
-### 6. How does a player give orders on the battlefield?
-
-- **a.** The player looks at a place or an enemy, and presses a key for a small menu: move here, hold, charge, retreat, follow me. **(recommended)**
-- **b.** Only the royal screen and the map.
-- **c.** A command item, for example a horn or a banner in the hand.
-
-Effect: the user interface and the network code. The AI is the same for all three.
+The author prefers the army map mixed with the war horn (concepts 10a to 10d, branch `plan/military-ui`). The nine slots of the order bar and the changes in later eras are proposals in the master plan (section 9).
 
 ### 7. What can an ordinary soldier open or climb?
 
@@ -476,9 +488,10 @@ Effect: small. Option **b** is more realistic, but players can see it as stupid.
 
 ## 13. Assumptions about the military, not decided
 
-This design uses simple stand-in values for these points. The full design of part 2 must decide them.
+The master plan proposes values for these points. The author has not approved them.
 
 - The number of soldiers in a squad, and the number of squads in an army.
+- That a kingdom of 250 citizens keeps 40 to 60 soldiers, and that a battle of 200 needs large kingdoms or allies (master plan, conflict 2).
 - How recruitment and training work, and how long they take. The effect on jobs, food and tax is agreed, but not the numbers.
 - The cost, the levels and the strength of equipment.
 - The effect of supply, tiredness, surprise and terrain on a fight. The design has inputs for them. The stand-in value is "no effect".
@@ -519,6 +532,8 @@ Each scene uses its own test environment, as ADR 0009 says.
 | A soldier in a pit | It reports "trapped". It does not teleport. It joins the squad after a block opens the way. |
 | A closed wall | The squad reports "cannot reach" with a reason |
 | The area unloads in a fight and loads again | The same living soldiers, no additional health, and places that agree with the record |
+| 120 against 120, on open ground and in a town | The limits of 10.2 and of 14.3 |
+| The same fight with the player near and at 100 blocks | The same shares of wins as in 14.4. The level of detail does not change the result. |
 
 ### 14.3 Signs of stupid behaviour
 
@@ -529,7 +544,7 @@ The test counts these values for each soldier. The limits are first values. The 
 | Idle | Ticks with a known enemy that can be reached, and with no claim, place or movement | 5 percent of the fight |
 | Blocked | Ticks with a path, but less than 0.5 blocks of movement in 20 ticks, and no enemy in reach | 5 percent of the fight |
 | Longest block | Longest time in the state "blocked" with no new decision | 40 ticks |
-| Wasted hits | Swings for which `doHurtTarget` returns false | 15 percent of all swings |
+| Wasted hits | Swings that the protection of 10 ticks stops | 15 percent of all swings |
 | Too many on one enemy | Ticks with more claims than permitted | 0 |
 | Same failed path | Searches for the same goal from the same place with no change in the world | 0 before the retry time |
 | Queue | 3 or more soldiers behind each other at a narrow place for more than 40 ticks, with a different action possible | 0 |
@@ -539,33 +554,35 @@ The test counts these values for each soldier. The limits are first values. The 
 
 ### 14.4 Do near and far agree?
 
-A separate check, not a part of each test run, does the same fights in the two ways: 5 against 5, 10 against 10, 10 against 6, archers against swords, and a gate.
+A separate check, not a part of each test run, does the same fights in the two ways: 5 against 5, 10 against 10, 10 against 6, 100 against 100, archers against swords, and a gate.
 
 - Do 40 or more near fights for each pair, because one fight is mostly luck.
 - **Limits (first values):** the share of wins differs by a maximum of 15 percentage points. The mean number of survivors differs by a maximum of 15 percent of the start number.
-- Change the table of the far fight until the check passes. Do not change the near fight to match the table.
+- Change the movement values of the far fight until the check passes. Do not change the combat rule, and do not change the near fight to match.
 - Do one more group of fights that change from near to far in the middle. They must give the same shares.
 
 ## 15. Build phases
 
-The author must approve the design first. Each phase has its own test and its own value.
+The author must approve the design first. The order of all military work is in the master plan (section 10). This table shows which part of this document belongs to which step.
 
-| Phase | Content | Test | Can start before the full military plan? |
+| Part | Content | Test | Step in the master plan |
 |---|---|---|---|
-| 0. Measure | The counters of 14.3, the fight scenes with current guards, and the cost of 80 bodies in a fight | The report gives numbers | Yes |
-| 1. One good guard | The decision function, no wrong flight, fixed weapons, blocked rules, path budget, patrol that skips a closed point | Unit tests, and the scenes with one guard | Yes. Wait until `feat/smarter-builders` is merged, because it changes the same movement code. |
-| 2. The garrison as a squad | Shared perception, claims, slots, door rules with sides, alarm, retreat to the centre | The scenes with 6 to 8 guards | Yes. It needs decisions 2, 3 and 10. |
-| 3. Records and far fights | Soldier, squad and battle records with a save format, and the far fight. Test armies come from a `/civ` debug command. | Unit tests of 14.1 | Yes, with stand-in strength values. It needs decisions 1 and 4. |
-| 4. Handover | Far to near to far, front and reserve, priority of bodies | The unload scene, and the check of 14.4 | Yes, with test armies. It needs decision 1. |
-| 5. Orders and marches | Formations on the march, long routes, orders of the player, reports | March scenes, order states | Partly. The AI part can start. The user interface needs decision 6. |
-| 6. NPC commander | Attack, hold, go around and retreat. The king selects the war goal. | Unit tests with fixed situations | Partly. War goals and supply need the military plan. |
-| 7. Other units and sieges | Spearmen, militia, cavalry, siege crews, scouts | New scenes | No |
+| Load | 240 bodies in a fight, three kinds of body | The report gives numbers, and one kind passes | 1 |
+| Records | Soldier, squad and battle records, orders, save format. Test armies come from a `/civ` debug command. | A save example loads. An unknown type does not break it. | 3 (needs decision 4) |
+| Far fights | The combat rule, zones, morale | Unit tests of 14.1 | 4 (needs decision 3) |
+| One good guard | The counters of 14.3, the decision function, no wrong flight, fixed weapons, blocked rules, path budget, patrol that skips a closed point | Unit tests, and the scenes with one guard | 5. After `feat/smarter-builders` is merged, because it changes the same movement code. |
+| The garrison as a squad | Shared perception, claims, slots, door rules with sides, alarm, retreat to the centre | The scenes with 6 to 8 guards | 5 (needs decisions 2, 9 and 10) |
+| Near battles | Light bodies, levels of detail, far to near to far, reserve | The unload scene, the scene of 120 against 120, and the check of 14.4 | 6 |
+| Marches | Formations on the march, long routes, reports | March scenes, order states | 7 |
+| Orders of the player | Map, horn, order bar | Order states | 9 |
+| NPC commander | Attack, hold, go around and retreat. The king selects the war goal. | Unit tests with fixed situations | 11 |
+| Other foot units | Spearmen, militia, siege crews, scouts, then all later foot units | New scenes | 10, 12, 13 and later |
 
-**Recommended start:** phases 0 to 2. They make the current guards better, and they show if the approach is good before an army exists.
+The master plan starts with the load test and not with the guards. The reason: the 200 soldiers are a hard requirement, and the result selects the kind of body.
 
 ## 16. Not verified
 
 - The agent read the code of the mod and of Minecraft 26.2. It did not run the game. The problems in section 4.2 are thus conclusions from the code.
-- The time of one path search, and the cost of 80 bodies in a fight.
+- The time of one path search, and the cost of 240 bodies in a fight.
 - Whether 64 blocks is a good minimum distance for new bodies in the real game.
 - Whether the limits in 14.3 and 14.4 can be reached.
