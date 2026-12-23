@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Combined direction: horn in the field</title>
+<link rel="stylesheet" href="shared/style.css">
+</head>
+<body>
+<div class="screen"><canvas id="scene"></canvas><canvas id="gui" width="480" height="270"></canvas></div>
+<script src="shared/gui.js"></script>
+<script src="shared/scene.js"></script>
+<script src="shared/map.js"></script>
+<script src="shared/field.js"></script>
+<script src="shared/horn.js"></script>
+<script>
+whenReady(() => {
+	look(93, groundAt(93, 98) + 6.4, 98, 0.24, -0.15);
+	marks = [
+		{ kind: "ring", x: 100, z: 70.8, r: 5.2, w: 0.2, fill: 0.16, rgb: [255, 120, 90] },
+		{ kind: "path", x: 101, z: 78.5, x2: 100.5, z2: 75.5, w: 0.25, head: true, rgb: WARM }
+	];
+	const context = renderScene(hornUnits());
+	heldItem(context, "horn", 652, 396, 132);
+	hornMarkers("Black Swans");
+
+	const left = 396;
+	const top = 188;
+	const fromX = 78;
+	const fromZ = 58;
+	fieldMap(left, top, 76, 76, fromX, fromZ, 2);
+	const spot = (x, z) => [left + Math.round((x - fromX) * 2), top + Math.round((z - fromZ) * 2)];
+	dots([spot(101.5, 77), spot(100, 71)], "map_highlight", 2, 5);
+	HORN_ENEMIES.forEach(enemy => mapBadge(...spot(...enemy.spot), enemy.unit, "foe"));
+	SQUADS.forEach((squad, i) => mapBadge(...spot(...HORN_SPOTS[i]), squad.unit,
+		squad.state === "BROKEN" ? "#6A6A6A" : "own", squad.name === "Black Swans"));
+	youMarker(...spot(97, 92));
+	key("M", left + 64, top + 2);
+
+	text("Black Swans: charge", 240, 190, "banner_title", { center: true, shadow: true });
+	text("Swordsmen, about 12 · 9 blocks", 240, 200, "#FFFFFF", { center: true, shadow: true });
+	squadChips(149, 212, SQUADS, "Black Swans");
+	vitals(7, 8);
+	orderBar(149, 247, 3, 7);
+	resourceHud();
+	crosshair();
+	keyHint([["Wheel", "Squad"]], 6, 208);
+	keyHint([["Click", "Give order"]], 6, 223);
+	keyHint([["Right click", "All"]], 6, 238);
+	keyHint([["F", "Sword"]], 6, 253);
+});
+</script>
+</body>
+</html>

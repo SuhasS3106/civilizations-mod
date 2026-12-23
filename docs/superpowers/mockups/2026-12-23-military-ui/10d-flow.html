@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Combined direction: the flow</title>
+<link rel="stylesheet" href="shared/style.css">
+<style>
+	.screen { background: #25180e; }
+	.view { position: absolute; background-repeat: no-repeat; image-rendering: pixelated; }
+</style>
+</head>
+<body>
+<div class="screen" id="screen"><canvas id="gui" width="480" height="270"></canvas></div>
+<script src="shared/gui.js"></script>
+<script>
+const STEPS = [
+	{ title: "Army tab", picture: "10a-command-map", crop: [103, 58, 312], lines: ["Plan on the map.", "Pick a target, press 1."] },
+	{ title: "March", picture: "10a-command-map", crop: [180, 92, 112], lines: ["The army marches.", "It does not need you."] },
+	{ title: "Arrive", picture: "03-battle-hud", crop: [144, 84, 192], lines: ["You meet the enemy.", "Your sword is in hand."] },
+	{ title: "Horn", picture: "10b-horn-field", crop: [144, 116, 272], lines: ["F: horn or sword.", "Order where you look."] },
+	{ title: "Map raised", picture: "10c-horn-map-raised", crop: [204, 114, 272], lines: ["M: map up or down.", "Order where you click."] },
+	{ title: "Report", picture: "09-battle-report", crop: [103, 60, 240], lines: ["Losses and reasons.", "Then plan again."] }
+];
+const PIXEL = 4;
+const PANEL = 140;
+const VIEW_HIGH = 79;
+
+function showView(step, x, y) {
+	const [cropX, cropY, cropWide] = step.crop;
+	const zoom = PANEL / cropWide;
+	const view = document.createElement("div");
+	view.className = "view";
+	Object.assign(view.style, {
+		left: `${x * PIXEL}px`,
+		top: `${y * PIXEL}px`,
+		width: `${PANEL * PIXEL}px`,
+		height: `${VIEW_HIGH * PIXEL}px`,
+		backgroundImage: `url(${step.picture}.png)`,
+		backgroundSize: `${1920 * zoom}px auto`,
+		backgroundPosition: `${-cropX * PIXEL * zoom}px ${-cropY * PIXEL * zoom}px`
+	});
+	document.getElementById("screen").prepend(view);
+}
+
+whenReady(() => {
+	text("Map and horn: one set of orders", 16, 7, "banner_title");
+	text("Proposal", 464, 7, "banner_text", { right: true });
+	STEPS.forEach((step, i) => {
+		const x = 16 + i % 3 * 154;
+		const y = 21 + Math.floor(i / 3) * 114;
+		text(`${i + 1}. ${step.title}`, x, y, "banner_title");
+		showView(step, x, y + 10);
+		outline(x - 1, y + 9, PANEL + 2, VIEW_HIGH + 2, "callout_edge");
+		step.lines.forEach((line, row) => text(line, x, y + 92 + row * 10, "banner_text", { max: PANEL }));
+		if (i % 3 < 2) {
+			text(">", x + 144, y + 45, "banner_title", { scale: 2 });
+		}
+	});
+	text("Far away, or no horn: soldiers keep their last order. Use the Army tab.", 16, 252, "banner_title", { max: 448 });
+});
+</script>
+</body>
+</html>
