@@ -1,0 +1,116 @@
+size 9 9 9
+key " minecraft:cobblestone
+key # minecraft:crafting_table
+key $ minecraft:furnace[facing=west]
+key % minecraft:glass_pane[east=true,west=true]
+key & minecraft:glass_pane[north=true,south=true]
+key ' minecraft:lantern[hanging=true]
+key ( minecraft:oak_door[facing=south,half=lower,hinge=left,open=false]
+key ) minecraft:oak_door[facing=south,half=upper,hinge=left,open=false]
+key * minecraft:oak_log[axis=y]
+key + minecraft:oak_planks
+key , minecraft:red_bed[facing=south,occupied=false,part=foot]
+key - minecraft:red_bed[facing=south,occupied=false,part=head]
+key / minecraft:red_bed[facing=west,occupied=false,part=foot]
+key 0 minecraft:red_bed[facing=west,occupied=false,part=head]
+key 1 minecraft:spruce_planks
+key 2 minecraft:spruce_slab[type=bottom]
+key 3 minecraft:spruce_stairs[facing=east,half=bottom]
+key 4 minecraft:spruce_stairs[facing=east,half=top]
+key 5 minecraft:spruce_stairs[facing=south,half=top]
+key 6 minecraft:spruce_stairs[facing=west,half=bottom]
+key 7 minecraft:spruce_stairs[facing=west,half=top]
+key 8 minecraft:stone_bricks
+key 9 minecraft:structure_block[mode=data]
+key : minecraft:wall_torch[facing=north]
+key ! @entrance
+layer 0
+"""888"""
+"""888"""
+""+++++""
+""+++++""
+""+++++""
+""+++++""
+""+++++""
+"""""""""
+"""""""""
+layer 1
+!.5.9.5..
+.*""(""*.
+."0/..#".
+."....$".
+4"....."7
+.",.,..".
+."-.-."".
+.*"""""*.
+.........
+layer 2
+...:.:...
+.*%+)+%*.
+.+.....+.
+.&.....&.
+.&.....&.
+.&.....&.
+.+...."+.
+.*+%%%+*.
+.........
+layer 3
+.........
+.*+++++*.
+.+.....+.
+.+.....+.
+.+..'..+.
+.+.....+.
+.+...."+.
+.*+++++*.
+.........
+layer 4
+37.....46
+3+++++++6
+3.......6
+3.......6
+3.......6
+3.......6
+3.....".6
+3+++++++6
+37.....46
+layer 5
+.37...46.
+.3++%++6.
+.3.....6.
+.3.....6.
+.3.....6.
+.3.....6.
+.3...."6.
+.3+++++6.
+.37...46.
+layer 6
+..37.46..
+..3+++6..
+..3...6..
+..3...6..
+..3...6..
+..3...6..
+..3..."..
+..3+++6..
+..37.46..
+layer 7
+...346...
+...316...
+...316...
+...316...
+...316...
+...316...
+...316"..
+...316...
+...346...
+layer 8
+....2....
+....2....
+....2....
+....2....
+....2....
+....2....
+....2."..
+....2....
+....2....

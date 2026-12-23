@@ -1,0 +1,33 @@
+size 8 6 3
+key " minecraft:cobblestone
+key # minecraft:cracked_stone_bricks
+key $ minecraft:mossy_stone_bricks
+key % minecraft:stone_brick_slab[type=bottom]
+key & minecraft:stone_brick_slab[type=top]
+key ' minecraft:stone_bricks
+key ( minecraft:structure_block[mode=data]
+key ! @entrance
+layer 0
+""""""""
+""""""""
+""""""""
+layer 1
+!'''''''
+''''''''
+#'#'#'#'
+layer 2
+''''''''
+''''''''
+''''''''
+layer 3
+''''''''
+''''''''
+'$'$'$'$
+layer 4
+''''''''
+&&&&&&&&
+''''''''
+layer 5
+%%%%(%%%
+........
+'.'.'.'.

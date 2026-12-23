@@ -1,0 +1,50 @@
+size 5 7 5
+key " minecraft:chiseled_stone_bricks
+key # minecraft:cobblestone
+key $ minecraft:lantern[hanging=false]
+key % minecraft:oak_planks
+key & minecraft:stone_bricks
+key ' minecraft:structure_block[mode=data]
+key ! @entrance
+layer 0
+#####
+#####
+#####
+#####
+#####
+layer 1
+!&&&&
+&...&
+&...&
+&...&
+&&&&&
+layer 2
+"&&&&
+&...&
+&...&
+&...&
+&&&&&
+layer 3
+"&&&&
+&...&
+&...&
+&...&
+&&&&&
+layer 4
+"&&&&
+&...&
+&...&
+&...&
+&&&&&
+layer 5
+"&&&&
+&%%%&
+&%%%&
+&%%%&
+&&&&&
+layer 6
+&.&.&
+.....
+&.$.&
+.....
+&.'.&

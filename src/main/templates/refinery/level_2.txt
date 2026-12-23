@@ -1,0 +1,182 @@
+size 13 11 13
+key " minecraft:anvil[facing=east]
+key # minecraft:anvil[facing=west]
+key $ minecraft:barrel[facing=up]
+key % minecraft:blast_furnace[facing=north,lit=true]
+key & minecraft:campfire[lit=true]
+key ' minecraft:chiseled_deepslate
+key ( minecraft:cobbled_deepslate
+key ) minecraft:deepslate_brick_stairs[facing=east,half=bottom]
+key * minecraft:deepslate_brick_stairs[facing=east,half=top]
+key + minecraft:deepslate_brick_stairs[facing=west,half=bottom]
+key , minecraft:deepslate_brick_stairs[facing=west,half=top]
+key - minecraft:deepslate_bricks
+key / minecraft:deepslate_tile_slab[type=bottom]
+key 0 minecraft:deepslate_tile_slab[type=top]
+key 1 minecraft:deepslate_tile_stairs[facing=east,half=bottom]
+key 2 minecraft:deepslate_tile_stairs[facing=west,half=bottom]
+key 3 minecraft:deepslate_tiles
+key 4 minecraft:iron_bars[east=true,west=true]
+key 5 minecraft:iron_bars[north=true,south=true]
+key 6 minecraft:lantern[hanging=true]
+key 7 minecraft:lava[level=0]
+key 8 minecraft:lava_cauldron
+key 9 minecraft:polished_deepslate
+key : minecraft:stone_bricks
+key ; minecraft:structure_block[mode=data]
+key < minecraft:wall_torch[facing=north]
+key ! @entrance
+layer 0
+(((((((((((((
+(-----------(
+(-:::::::::-(
+(-:::::::::-(
+(-:::::::::-(
+(-:::::::::-(
+(-:::::::::-(
+(-:::::::::-(
+(-:::::::::-(
+(-:::::::::-(
+(-:::::::::-(
+(-----------(
+(((((((((((((
+layer 1
+!.....;......
+-9:::...:::9-
+.:.........:.
+.:.........:.
+.:.........:.
+.:8.......8:.
+-:..;;.;;..:-
+.:".......#:.
+.:..9%4%9..:.
+.:$.97779.$:.
+.:$.99999.$:.
+-9:::::::::9-
+.............
+layer 2
+....<...<....
+-9:::...:::9-
+.:.........:.
+.5.........5.
+.5.........5.
+.:.........:.
+-:.........:-
+.:.........:.
+.5..99499..5.
+.5..99999..5.
+.:..99999..:.
+-9:::::::::9-
+.............
+layer 3
+.............
+-9:::,.*:::9-
+.:.........:.
+.5.........5.
+.5.........5.
+.:.........:.
+-:.........:-
+.:.........:.
+.5..99999..5.
+.5..99999..5.
+.:..99999..:.
+-9:::::::::9-
+.............
+layer 4
+.............
+)9::::'::::9+
+.:0.......0:.
+.:0.......0:.
+.:0.......0:.
+.:0.......0:.
+):0.......0:+
+.:0.......0:.
+.:..99999..:.
+.:..99999..:.
+.:..99999..:.
+)9:::::::::9+
+.............
+layer 5
+.............
+.9:::::::::9.
+.:.........:.
+.:.........:.
+.:....6....:.
+.:.........:.
+.:..6...6..:.
+.:.........:.
+.:..99999..:.
+.:..99999..:.
+.:..99999..:.
+.9:::::::::9.
+.............
+layer 6
+.............
+1333333333332
+1333333333332
+1333333333332
+1333333333332
+1333333333332
+1333333333332
+1333333333332
+13333---33332
+13333-.-33332
+13333---33332
+1333333333332
+.............
+layer 7
+.............
+..1.......2..
+..1-------2..
+..15.....52..
+..15.....52..
+..15.....52..
+..15.....52..
+..15.....52..
+..15.---.52..
+..15.-.-.52..
+..1-------2..
+..1.......2..
+.............
+layer 8
+.............
+.............
+...///////...
+...///////...
+...///////...
+...///////...
+...///////...
+...///////...
+...//---//...
+...//-.-//...
+...//---//...
+.............
+.............
+layer 9
+.............
+.............
+.............
+.............
+.............
+.............
+.............
+.............
+.....---.....
+.....-.-.....
+.....---.....
+.............
+.............
+layer 10
+.............
+.............
+.............
+.............
+.............
+.............
+.............
+.............
+.....---.....
+.....-&-.....
+.....---.....
+.............
+.............

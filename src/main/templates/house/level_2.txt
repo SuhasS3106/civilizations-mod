@@ -1,0 +1,168 @@
+size 11 12 11
+key " minecraft:barrel[facing=up]
+key # minecraft:bookshelf
+key $ minecraft:cobblestone
+key % minecraft:crafting_table
+key & minecraft:dark_oak_planks
+key ' minecraft:dark_oak_stairs[facing=east,half=bottom]
+key ( minecraft:dark_oak_stairs[facing=east,half=top]
+key ) minecraft:dark_oak_stairs[facing=west,half=bottom]
+key * minecraft:dark_oak_stairs[facing=west,half=top]
+key + minecraft:glass_pane[east=true,west=true]
+key , minecraft:glass_pane[north=true,south=true]
+key - minecraft:lantern[hanging=true]
+key / minecraft:oak_planks
+key 0 minecraft:red_bed[facing=west,occupied=false,part=foot]
+key 1 minecraft:red_bed[facing=west,occupied=false,part=head]
+key 2 minecraft:spruce_door[facing=south,half=lower,hinge=left,open=false]
+key 3 minecraft:spruce_door[facing=south,half=upper,hinge=left,open=false]
+key 4 minecraft:spruce_log[axis=y]
+key 5 minecraft:spruce_planks
+key 6 minecraft:stone_bricks
+key 7 minecraft:structure_block[mode=data]
+key 8 minecraft:white_terracotta
+key ! @entrance
+layer 0
+$$$$$$$$$$$
+$666666666$
+$6///////6$
+$6///////6$
+$6///////6$
+$6///////6$
+$6///////6$
+$6///////6$
+$6///////6$
+$666666666$
+$$$$$$$$$$$
+layer 1
+!....7.....
+...........
+..6662666..
+..610..#6..
+..6....#6..
+..610..%6..
+..6...."6..
+..610...6..
+..6666666..
+...........
+...........
+layer 2
+...........
+...........
+..6+636+6..
+..,.....,..
+..6.....6..
+..6.....6..
+..6.....6..
+..,.....,..
+..6666666..
+...........
+...........
+layer 3
+...........
+.....-.....
+..6666666..
+..6.....6..
+..6.....6..
+..6..-..6..
+..6.....6..
+..6.....6..
+..6666666..
+...........
+...........
+layer 4
+...........
+.488888884.
+.855555558.
+.855555558.
+.855555558.
+.855555558.
+.855555558.
+.855555558.
+.855555568.
+.488888884.
+...........
+layer 5
+...........
+.48+888+84.
+.8.......8.
+.,.10....,.
+.8.......8.
+.8.10....8.
+.8.......8.
+.,.10....,.
+.8......68.
+.48+888+84.
+...........
+layer 6
+...........
+.488888884.
+.8.......8.
+.8.......8.
+.8.......8.
+.8...-...8.
+.8.......8.
+.8.......8.
+.8......68.
+.488888884.
+...........
+layer 7
+'*.......()
+'888888888)
+'.........)
+'.........)
+'.........)
+'.........)
+'.........)
+'.........)
+'.......6.)
+'888888888)
+'*.......()
+layer 8
+.'*.....().
+.'888+888).
+.'.......).
+.'.......).
+.'.......).
+.'.......).
+.'.......).
+.'.......).
+.'......6).
+.'8888888).
+.'*.....().
+layer 9
+..'*...()..
+..'88888)..
+..'.....)..
+..'.....)..
+..'.....)..
+..'.....)..
+..'.....)..
+..'.....)..
+..'.....6..
+..'88888)..
+..'*...()..
+layer 10
+...'*.()...
+...'888)...
+...'...)...
+...'...)...
+...'...)...
+...'...)...
+...'...)...
+...'...)...
+...'...)6..
+...'888)...
+...'*.()...
+layer 11
+....'&)....
+....'&)....
+....'&)....
+....'&)....
+....'&)....
+....'&)....
+....'&)....
+....'&)....
+....'&).6..
+....'&)....
+....'&)....
