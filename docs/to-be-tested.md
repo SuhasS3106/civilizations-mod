@@ -74,6 +74,11 @@ Tested: The spwan builder command works (although i dont know know where the bui
 - [ ] Go 1,000 or more blocks away. Run `/civ sim advance 1 days`. Run `/civ build list`. Expected: the list shows progress numbers. Go back. Expected: the backlog applies with no visible lag spike (check the frame and tick times on the debug screen), and the site matches the numbers.
 - [ ] When 2 houses are done, run `/civ build upgrade <town hall id>`, then `/civ build finish`. Run `/civ debug village`. Expected: the radius ring shows at 64.
 - [ ] Deposit at the town hall lectern. Expected: the deposit works, and the bell does not take coins.
+- [ ] As the ruler, right-click the town hall lectern with an empty hand. Expected: the royal screen opens and shows the settlement of that town hall.
+
+## World save speed (ADR 0055)
+
+- [ ] Fly through new terrain for 2 minutes at render distance 32, then select "Save and Quit to Title". Expected: the title screen shows in a few seconds. Open the world again. Expected: all terrain and buildings are present, and the log has no chunk error.
 
 ## Builder dispatch
 

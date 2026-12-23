@@ -9,6 +9,7 @@
 		"ChunkMapMixin",
 		"ConfiguredFeatureMixin",
 		"CraftingMenuMixin",
+		"IOWorkerMixin",
 		"IronGolemMixin",
 		"MinecraftServerMixin",
 		"NoiseBasedChunkGeneratorMixin",
@@ -16,6 +17,8 @@
 		"PlayerMixin",
 		"RaidMixin",
 		"RandomStateMixin",
+		"RegionFileMixin",
+		"RegionFileStorageMixin",
 		"ResultSlotMixin",
 		"ServerExplosionMixin",
 		"ServerPlayerMixin"
