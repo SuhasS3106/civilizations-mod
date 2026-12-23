@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.economy.LinkKind;
 import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
+import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
@@ -227,8 +228,15 @@ public sealed interface ViewPart {
 	record LinkRow(int from, int to, LinkKind kind, LinkState state, int length, Pos fromAt, Pos toAt) {
 	}
 
+	record LandRow(String key, Resource resource, int x, int z, int distance, boolean here,
+			Optional<ClaimRefusal> refusal) {
+		public boolean claimable() {
+			return here && refusal.isEmpty();
+		}
+	}
+
 	record ResourcesPart(Map<String, Long> goods, long capacity, long energy, List<FlowRow> flows,
-			List<OutpostRow> outposts, List<LinkRow> links) implements ViewPart {
+			List<OutpostRow> outposts, List<LinkRow> links, List<LandRow> lands) implements ViewPart {
 		public long amount(String good) {
 			return goods.getOrDefault(good, 0L);
 		}

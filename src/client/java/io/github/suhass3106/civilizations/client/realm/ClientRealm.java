@@ -120,6 +120,8 @@ public final class ClientRealm {
 		lastResult = result;
 		if (client.gui.screen() instanceof RoyalScreen screen) {
 			screen.onResult();
+		} else if (client.gui.screen() instanceof PreCrownScreen screen) {
+			screen.onResult(result);
 		}
 	}
 

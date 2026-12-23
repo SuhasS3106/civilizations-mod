@@ -4,38 +4,35 @@ This file lists the work that plan 6 still needs. Items marked **author** need a
 
 ## Author work: structure templates
 
-- [ ] **author** Build `src/main/templates/outpost/level_1.txt`. Size: `docs/template-dimensions.md`. Unblocks outpost placement and `OutpostGameTest`.
-- [ ] **author** Build `src/main/templates/bunkhouse/level_1.txt`.
-- [ ] **author** Build `src/main/templates/lumber_camp/level_1.txt`. Put a `work` marker at a log pile.
-- [ ] **author** Build `src/main/templates/mining_camp/level_1.txt`. Put a `work` marker at a stone pile.
+- [x] Templates for the outpost, the bunkhouse, the lumber camp and the mining camp exist and are baked.
 - [ ] **author** Build `src/main/templates/refinery/level_1.txt`, `level_2.txt`, `level_3.txt`. Put a lava furnace block in each level.
 - [ ] **author** Run `./gradlew.bat bakeTemplates` after each template is saved.
 
 ## Author work: game tests
 
-- [ ] **author** Run `./gradlew.bat runGameTest -PgameTestFilter=civilizations-gametest:outpost*` once the outpost template exists.
-- [ ] **author** Run the same filter with `camp*` and `refinery*`.
+- [x] `./gradlew.bat runGameTest "-PgameTestFilter=civilizations-gametest:claim*"` tests the claim, the outpost, the camps and the link.
+- [ ] **author** Run the same command with `refinery*` once the refinery tests exist.
 - [ ] **author** Run `-PgameTestFilter=civilizations-gametest:road_links*` once the road order exists.
 
 ## Author decisions
 
 - [ ] **author** Rich wood gives 150 % of the lumber camp rate (`CampStep.RICH_WOOD_PERCENT`). Confirm, or give rich wood its own camp definition.
-- [ ] **author** Outpost build radius is 12 (`Claims.OUTPOST_BUILD_RADIUS`). Confirm.
+- [ ] **author** Outpost build radius is 32 (`Claims.OUTPOST_BUILD_RADIUS`). It was 12, but a bunkhouse and a camp do not fit in 12. Confirm.
 - [ ] **author** Outpost names are "Outpost <id>". Choose a naming rule.
 - [ ] **author** Energy limit 6600, lava bucket 66, hamlet distance 400, town coins 100, town citizens 15, house points 8, idle days 14 and the service thresholds are constants in code. The project rule says config values belong in `CivConfigModel`. Decide where each one goes.
-- [ ] **author** Links are created by no code path yet. Decide: created by a "Build road" order (as the spec says), or created when an outpost is claimed.
+- [ ] **author** A link opens as a trail when an outpost holds its land (ADR 0061). It needs no road blocks. Confirm, or require a "Build road" order first.
 
 ## Code: Task 2 (outposts and claims)
 
 - [ ] **code** `Claims.cancel` does not salvage the blocks of an outpost.
-- [ ] **code** Claim order in `BuildActions` and on the map (no order flow yet).
-- [ ] **code** Refusal tests for `Claims.start` (not resource land, too far, parent cannot pay, not enough builders).
+- [x] Claim order in the Resources tab (`ClaimActions`). The realm map shows the icon of free resource land.
+- [x] Refusal tests: `ClaimRefusalTest` and `ClaimGameTest`.
 
 ## Code: Task 3 (camps)
 
 - [ ] **code** `CampWorkGoal`: citizens walk to a work marker near a player.
 - [ ] **code** Camp placement check against the land (`CampStep` refuses production on the wrong land, but placement is not checked).
-- [ ] **code** Camp order in the new section.
+- [x] An outpost orders its bunkhouse and its camp without the ruler (`OutpostService`).
 
 ## Code: Task 4 (links)
 
@@ -43,7 +40,7 @@ This file lists the work that plan 6 still needs. Items marked **author** need a
 - [ ] **code** World terrain adapter for the route search. Use the noise probe (`NoiseTerrainProbe`). Do not load chunks.
 - [ ] **code** A changed path block in a loaded chunk sets the link to `BROKEN` and starts a new search.
 - [ ] **code** "Build road" order: 1 coin for 2 blocks, a builder backlog item, then `WORKING` when the road is built.
-- [ ] **code** Call `LinkStep.run` from the daily loop in `Simulation`.
+- [x] `Simulation` calls `LinkStep.run` in each step.
 - [ ] **code** `TrainCargo.load` takes all goods of an outpost without an order.
 - [ ] **code** `CartEntity` and `CartRenderer` (cosmetic, one cart per road shipment near a player).
 
@@ -75,7 +72,8 @@ This file lists the work that plan 6 still needs. Items marked **author** need a
 - [x] Resources data (`ResourcesViews`): settlement goods, energy, outposts and links.
 - [x] Resources tab (`ResourcesSection`) and links on the realm map (green working, red broken, grey no route).
 - [x] Lang keys for the resources tab and the link states.
-- [ ] **code** The order buttons "Claim", "Build road" and "Add camp" in the resources tab.
+- [x] The "Claim" button in the resources tab.
+- [ ] **code** The "Build road" button in the resources tab.
 - [ ] **code** `brokenLinkSaysWhy` test (the broken reason is on the screen; the test is not written).
 - [ ] **code** Play test of the screen (recorded in `docs/to-be-tested.md`).
 

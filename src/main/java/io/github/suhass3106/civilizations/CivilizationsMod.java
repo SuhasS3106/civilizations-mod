@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.data.BuildingDefinitions;
 import io.github.suhass3106.civilizations.economy.SeatInteraction;
 import io.github.suhass3106.civilizations.economy.CivItems;
 import io.github.suhass3106.civilizations.growth.GrowthService;
+import io.github.suhass3106.civilizations.growth.OutpostService;
 import io.github.suhass3106.civilizations.network.CivPayloads;
 import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
 import io.github.suhass3106.civilizations.network.RealmPayloads;
@@ -80,6 +81,7 @@ public final class CivilizationsMod implements ModInitializer {
 		HeroWatcher.register();
 		BellTickets.register();
 		GrowthService.register();
+		OutpostService.register();
 		StationRail.register();
 		RailRoutePlanner.register();
 		RailConstructionService.register();

@@ -36,6 +36,11 @@ public final class SiteSearch {
 
 	public static Optional<Site> find(Village village, LevelDefinition level, int buffer, List<Template> rotations,
 			Set<Pos> network, int maxTries, Collection<Village> villages, RailNetwork rail) {
+		return find(village, village, level, buffer, rotations, network, maxTries, villages, rail);
+	}
+
+	public static Optional<Site> find(Village village, Village funds, LevelDefinition level, int buffer,
+			List<Template> rotations, Set<Pos> network, int maxTries, Collection<Village> villages, RailNetwork rail) {
 		Set<Pos> occupied = occupiedColumns(village, network);
 		List<List<Pos>> outlines = rotations.stream().map(SiteSearch::columnsFromEntrance).toList();
 		List<Pos> roads = network.stream()
@@ -59,7 +64,7 @@ public final class SiteSearch {
 					Pos origin = entrance.offset(-template.entrance().x(), -template.entrance().y(),
 						-template.entrance().z());
 					PlacedTemplate placed = template.at(origin);
-					if (valid(village, level, buffer, network, placed)
+					if (valid(village, funds, level, buffer, network, placed)
 							&& !PlacementValidator.overlapsOtherVillage(village, villages, placed.footprint(), buffer)
 							&& !RailReservations.blocked(rail, placed.footprint(), village.id, RailEdge.NONE)) {
 						return Optional.of(new Site(origin, rotation, placed));
@@ -100,10 +105,10 @@ public final class SiteSearch {
 		return new Pos(pos.x(), 0, pos.z());
 	}
 
-	private static boolean valid(Village village, LevelDefinition level, int buffer, Set<Pos> network,
+	private static boolean valid(Village village, Village funds, LevelDefinition level, int buffer, Set<Pos> network,
 			PlacedTemplate placed) {
 		return RoadNetwork.touches(placed.entrance(), network)
-			&& PlacementValidator.validate(village, level, placed.footprint(), placed.entrance(), network, buffer,
-				false).isEmpty();
+			&& PlacementValidator.validate(village, funds, level, placed.footprint(), placed.entrance(), network,
+				buffer, false).isEmpty();
 	}
 }

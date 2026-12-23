@@ -2,8 +2,8 @@ package io.github.suhass3106.civilizations.realm;
 
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
-import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.ui.view.MapWindow;
+import io.github.suhass3106.civilizations.ui.view.ResourcesViews.KnownLand;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TerritoryRegion;
@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.world.TerritoryRegion.Area;
 import io.github.suhass3106.civilizations.world.TerritoryService;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -23,14 +24,38 @@ final class TerritoryMap {
 	private static final int MAX_HOLDERS = 250;
 	private static final byte NO_HOLDER = 1;
 
-	record Snapshot(ViewPart.TerritoryPart part, Set<Integer> kingdomIds, ViewPart.SightPart sight) {
+	record Snapshot(ViewPart.TerritoryPart part, Set<Integer> kingdomIds, ViewPart.SightPart sight,
+			List<KnownLand> lands) {
 	}
 
 	private record Inputs(TerritoryRegion region, int filled, Map<String, Optional<Territory.Holder>> holders,
 			ViewPart.SightPart sight) {
 	}
 
-	private record Grid(byte[] holderIndex, List<ViewPart.HolderRow> holders, List<ViewPart.PlaceRow> resources) {
+	private record Grid(byte[] holderIndex, List<ViewPart.HolderRow> holders, List<KnownLand> lands) {
+	}
+
+	private static final class LandTotal {
+		private final Territory.District district;
+		private final Optional<Territory.Holder> holder;
+		private long x;
+		private long z;
+		private int chunks;
+
+		private LandTotal(Territory.District district, Optional<Territory.Holder> holder) {
+			this.district = district;
+			this.holder = holder;
+		}
+
+		private void add(int chunkX, int chunkZ) {
+			x += (chunkX << 4) + 8;
+			z += (chunkZ << 4) + 8;
+			chunks++;
+		}
+
+		private KnownLand land() {
+			return new KnownLand(district, holder, (int) (x / chunks), (int) (z / chunks));
+		}
 	}
 
 	private TerritoryRegion region;
@@ -71,8 +96,8 @@ final class TerritoryMap {
 		}
 		Area area = region.area();
 		return new Snapshot(new ViewPart.TerritoryPart(area.minChunkX(), area.minChunkZ(), CHUNKS,
-			grid.holderIndex(), grid.holders(), grid.resources()),
-			KingdomKnowledge.knownKingdomIds(civ.state(), player, holders.values()), sight);
+			grid.holderIndex(), grid.holders(), places(grid.lands())),
+			KingdomKnowledge.knownKingdomIds(civ.state(), player, holders.values()), sight, grid.lands());
 	}
 
 	private static Area area(MapWindow window) {
@@ -84,8 +109,7 @@ final class TerritoryMap {
 		byte[] holderIndex = new byte[CHUNKS * CHUNKS];
 		List<ViewPart.HolderRow> holders = new ArrayList<>();
 		Map<String, Integer> slots = new HashMap<>();
-		Map<String, long[]> resourceTotals = new HashMap<>();
-		Map<String, Resource> resourceTypes = new HashMap<>();
+		Map<String, LandTotal> lands = new LinkedHashMap<>();
 		for (int row = 0; row < CHUNKS; row++) {
 			for (int column = 0; column < CHUNKS; column++) {
 				if (!region.isFilled(column, row)
@@ -103,21 +127,14 @@ final class TerritoryMap {
 				if (holder == null) {
 					continue;
 				}
-				if (holder.isEmpty()) {
-					holderIndex[index] = NO_HOLDER;
-					continue;
-				}
-				holderIndex[index] = (byte) slotOf(holder.get(), slots, holders);
+				holderIndex[index] = holder.map(h -> (byte) slotOf(h, slots, holders)).orElse(NO_HOLDER);
 				if (district.resource() != null) {
-					long[] total = resourceTotals.computeIfAbsent(district.key(), ignored -> new long[3]);
-					total[0] += ((region.area().minChunkX() + column) << 4) + 8;
-					total[1] += ((region.area().minChunkZ() + row) << 4) + 8;
-					total[2] += 1;
-					resourceTypes.putIfAbsent(district.key(), district.resource());
+					lands.computeIfAbsent(district.key(), ignored -> new LandTotal(district, holder))
+						.add(region.area().minChunkX() + column, region.area().minChunkZ() + row);
 				}
 			}
 		}
-		return new Grid(holderIndex, holders, resources(resourceTotals, resourceTypes));
+		return new Grid(holderIndex, holders, lands.values().stream().map(LandTotal::land).toList());
 	}
 
 	private static int slotOf(Territory.Holder holder, Map<String, Integer> slots, List<ViewPart.HolderRow> holders) {
@@ -132,10 +149,10 @@ final class TerritoryMap {
 		});
 	}
 
-	private static List<ViewPart.PlaceRow> resources(Map<String, long[]> totals, Map<String, Resource> types) {
-		List<ViewPart.PlaceRow> places = new ArrayList<>();
-		totals.forEach((key, total) -> places.add(new ViewPart.PlaceRow("", (int) (total[0] / total[2]),
-			(int) (total[1] / total[2]), types.get(key).name().toLowerCase(Locale.ROOT))));
-		return places;
+	private static List<ViewPart.PlaceRow> places(List<KnownLand> lands) {
+		return lands.stream()
+			.map(land -> new ViewPart.PlaceRow("", land.x(), land.z(),
+				land.district().resource().name().toLowerCase(Locale.ROOT)))
+			.toList();
 	}
 }

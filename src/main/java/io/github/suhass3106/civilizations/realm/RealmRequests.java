@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.network.CivPayloads.PlacementStart;
 import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
 import io.github.suhass3106.civilizations.network.RealmPayloads.BuildRequest;
+import io.github.suhass3106.civilizations.network.RealmPayloads.ClaimLand;
 import io.github.suhass3106.civilizations.network.RealmPayloads.DemolishRequest;
 import io.github.suhass3106.civilizations.network.RealmPayloads.PayFine;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RenameKingdom;
@@ -69,6 +70,8 @@ public final class RealmRequests {
 			reply(c.player(), demolish(c.player(), p)));
 		ServerPlayNetworking.registerGlobalReceiver(SelectSettlement.TYPE, (p, c) ->
 			reply(c.player(), selectSettlement(c.player(), p)));
+		ServerPlayNetworking.registerGlobalReceiver(ClaimLand.TYPE, (p, c) ->
+			reply(c.player(), claimLand(c.player(), p)));
 		ServerPlayNetworking.registerGlobalReceiver(RenameKingdom.TYPE, (p, c) ->
 			reply(c.player(), renameKingdom(c.player(), p)));
 		ServerPlayNetworking.registerGlobalReceiver(SetKingdomColour.TYPE, (p, c) ->
@@ -176,6 +179,10 @@ public final class RealmRequests {
 
 	public static Optional<ActionResult> demolish(ServerPlayer player, DemolishRequest request) {
 		return withVillage(player, village -> BuildActions.demolish(player, request.buildingId()));
+	}
+
+	public static Optional<ActionResult> claimLand(ServerPlayer player, ClaimLand request) {
+		return withVillage(player, village -> ClaimActions.claim(player, village, request.districtKey()));
 	}
 
 	public static Optional<ActionResult> selectSettlement(ServerPlayer player, SelectSettlement request) {

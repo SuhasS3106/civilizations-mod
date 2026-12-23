@@ -14,7 +14,11 @@ import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.economy.Link;
 import io.github.suhass3106.civilizations.sim.economy.RefineryStep;
 import io.github.suhass3106.civilizations.sim.economy.TownWork;
+import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
+import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Territory;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -22,10 +26,43 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 public final class ResourcesViews {
+	public static final int MAX_LANDS = 6;
+	private static final Set<ClaimRefusal> TAKEN = Set.of(ClaimRefusal.LAND_CLAIMED, ClaimRefusal.HELD_BY_OTHER);
+
+	public record KnownLand(Territory.District district, Optional<Territory.Holder> holder, int x, int z) {
+	}
+
 	private ResourcesViews() {
 	}
 
+	public static List<ViewPart.LandRow> lands(CivWorldState state, Village parent, List<KnownLand> known,
+			Optional<String> hereKey) {
+		return known.stream()
+			.map(land -> landRow(state, parent, land, hereKey))
+			.filter(row -> row.refusal().filter(ClaimRefusal.OUTPOST_EXISTS::equals).isEmpty())
+			.filter(row -> row.here() || row.refusal().filter(TAKEN::contains).isEmpty())
+			.sorted(Comparator.comparing((ViewPart.LandRow row) -> !row.here())
+				.thenComparingInt(ViewPart.LandRow::distance)
+				.thenComparing(ViewPart.LandRow::key))
+			.limit(MAX_LANDS)
+			.toList();
+	}
+
+	private static ViewPart.LandRow landRow(CivWorldState state, Village parent, KnownLand land,
+			Optional<String> hereKey) {
+		Pos place = new Pos(land.x(), parent.centre.y(), land.z());
+		String key = land.district().key();
+		return new ViewPart.LandRow(key, land.district().resource(), land.x(), land.z(),
+			(int) Math.round(place.horizontalDistance(parent.centre)), hereKey.filter(key::equals).isPresent(),
+			Claims.refusal(state, land.district(), land.holder(), parent, place));
+	}
+
 	public static ViewPart.ResourcesPart resources(CivWorldState state, Village village, SimConfig config) {
+		return resources(state, village, config, List.of());
+	}
+
+	public static ViewPart.ResourcesPart resources(CivWorldState state, Village village, SimConfig config,
+			List<ViewPart.LandRow> lands) {
 		List<Village> members = members(state, village);
 		Set<Integer> memberIds = members.stream().map(v -> v.id).collect(Collectors.toSet());
 		List<ViewPart.OutpostRow> outposts = members.stream()
@@ -38,7 +75,7 @@ public final class ResourcesViews {
 				centre(state, l.fromVillageId, village), centre(state, l.toVillageId, village)))
 			.toList();
 		return new ViewPart.ResourcesPart(village.stockpile.counts(), village.stockpile.capacity(), village.energy,
-			flows(state, village, config), outposts, links);
+			flows(state, village, config), outposts, links, lands);
 	}
 
 	private static List<ViewPart.FlowRow> flows(CivWorldState state, Village village, SimConfig config) {

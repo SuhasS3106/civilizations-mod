@@ -196,7 +196,9 @@ class ClaimsTest {
 			parent.citizens.add(builder(parent.newId()));
 		}
 
-		Claims.ClaimResult result = Claims.start(state, territory, parent, resourceCentre, 1L);
+		Territory.District district = territory.at(resourceCentre.x() >> 4, resourceCentre.z() >> 4).orElseThrow();
+		Claims.ClaimResult result = Claims.start(state, district, territory.holder(district.key()), parent,
+			resourceCentre, 1L);
 		Claims.Started started = assertInstanceOf(Claims.Started.class, result);
 		assertEquals(50, parent.treasury.balance());
 		assertEquals(20, parent.stockpile.count(Goods.WOOD));

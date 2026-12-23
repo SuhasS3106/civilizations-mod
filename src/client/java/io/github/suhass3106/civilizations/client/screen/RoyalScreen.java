@@ -173,7 +173,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		return header;
 	}
 
-	private static Item crown() {
+	static Item crown() {
 		Item crown = BuiltInRegistries.ITEM
 			.getValue(Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "crown"));
 		return crown == Items.AIR ? Items.GOLDEN_HELMET : crown;

@@ -1,0 +1,39 @@
+package io.github.suhass3106.civilizations.sim.growth;
+
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.kingdom.Claims;
+import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+public final class OutpostNeeds {
+	public static final String OUTPOST = "civilizations:outpost";
+	public static final String BUNKHOUSE = "civilizations:bunkhouse";
+	public static final String LUMBER_CAMP = "civilizations:lumber_camp";
+	public static final String MINING_CAMP = "civilizations:mining_camp";
+
+	private OutpostNeeds() {
+	}
+
+	public static Optional<String> next(CivWorldState state, Village village) {
+		boolean busy = !village.constructionQueue.isEmpty() || !village.backlog.isEmpty();
+		if (busy || !village.autoGrowth || !Claims.holdsItsLand(state, village) || !has(village, OUTPOST)) {
+			return Optional.empty();
+		}
+		return Stream.of(BUNKHOUSE, campFor(village.resource))
+			.filter(definition -> !has(village, definition))
+			.findFirst();
+	}
+
+	private static String campFor(Resource resource) {
+		return switch (resource) {
+			case WOOD, RICH_WOOD -> LUMBER_CAMP;
+			case ORE -> MINING_CAMP;
+		};
+	}
+
+	private static boolean has(Village village, String definition) {
+		return village.buildings.stream().anyMatch(b -> b.definitionId().equals(definition));
+	}
+}

@@ -3,9 +3,12 @@ package io.github.suhass3106.civilizations.client.screen.section;
 import io.github.suhass3106.civilizations.client.hud.Amounts;
 import io.github.suhass3106.civilizations.client.screen.Sections;
 import io.github.suhass3106.civilizations.client.theme.Theme;
+import io.github.suhass3106.civilizations.network.RealmPayloads.ClaimLand;
 import io.github.suhass3106.civilizations.sim.economy.CampStep;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.economy.LinkState;
+import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
+import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.ui.view.Meters;
@@ -13,6 +16,7 @@ import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.ResourceTally;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.github.suhass3106.civilizations.ui.view.WaitingWork;
+import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
@@ -22,6 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Items;
 
@@ -39,6 +44,7 @@ public final class ResourcesSection {
 	private static final int WAITING_COST_WIDTH = 186;
 	private static final int OUTPOST_HEIGHT = 40;
 	private static final int OUTPOST_BAR = 100;
+	private static final int CLAIM_WIDTH = 56;
 	private static final int SLOTS_PER_ROW = 14;
 
 	private ResourcesSection() {
@@ -55,6 +61,7 @@ public final class ResourcesSection {
 		pairs(cards(theme, view)).forEach(list::child);
 		waiting(theme, view, list);
 		outposts(theme, view, list);
+		lands(theme, view.resources().lands(), list);
 		otherGoods(theme, view.resources(), list);
 		FlowLayout root = Sections.column(0);
 		root.child(Sections.scroll(theme, height, list));
@@ -183,6 +190,38 @@ public final class ResourcesSection {
 		part.outposts().forEach(outpost -> list.child(outpost(theme, outpost)));
 		Map<Integer, String> names = names(view);
 		part.links().forEach(link -> list.child(link(theme, link, names)));
+	}
+
+	private static void lands(Theme theme, List<ViewPart.LandRow> lands, FlowLayout list) {
+		list.child(Sections.text(theme, "head", "civilizations.resources.lands"));
+		if (lands.isEmpty()) {
+			list.child(Sections.cell(theme, "ink_muted", Component.translatable("civilizations.resources.no_lands"),
+				Sections.ROW_WIDTH));
+		}
+		lands.forEach(land -> list.child(land(theme, land)));
+	}
+
+	private static FlowLayout land(Theme theme, ViewPart.LandRow land) {
+		FlowLayout card = Sections.fixedRow(Sections.ROW_WIDTH, OUTPOST_HEIGHT, 8);
+		card.surface(Sections.boxed(theme, "card", "edge"));
+		card.padding(Insets.horizontal(6));
+		card.child(Sections.icon(GoodLabels.icon(CampStep.goodOf(land.resource())), 16));
+		int width = Sections.ROW_WIDTH - CLAIM_WIDTH - 48;
+		FlowLayout words = Sections.column(2);
+		words.child(Sections.cell(theme, "head", Component.translatable("civilizations.resources.land_name",
+			resource(land.resource()), land.distance(), land.x(), land.z()), width));
+		String state = land.refusal().map(ClaimRefusal::textKey)
+			.orElse(land.here() ? "civilizations.resources.land_ready" : "civilizations.resources.land_go");
+		words.child(Sections.cell(theme, land.refusal().isPresent() ? "negative" : land.here() ? "positive" : "ink_muted",
+			Component.translatable(state), width));
+		card.child(words);
+		ButtonComponent claim = Sections.button(Component.translatable("civilizations.claim.button"), CLAIM_WIDTH, 20,
+			() -> ClientPlayNetworking.send(new ClaimLand(land.key())));
+		claim.active(land.claimable());
+		Sections.explain(claim, Component.translatable("civilizations.claim.cost", Claims.OUTPOST_COINS,
+			Claims.OUTPOST_WOOD, Claims.OUTPOST_BUILDERS));
+		card.child(claim);
+		return card;
 	}
 
 	private static FlowLayout outpost(Theme theme, ViewPart.OutpostRow outpost) {

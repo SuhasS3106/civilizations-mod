@@ -24,6 +24,7 @@ import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import io.github.suhass3106.civilizations.sim.economy.LinkKind;
 import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
+import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
@@ -113,7 +114,10 @@ class RealmPayloadsTest {
 			List.of(new ViewPart.FlowRow("civilizations:wood", 12L, 5L, 30L)),
 			List.of(new ViewPart.OutpostRow(4, "Outpost 4", Resource.ORE, Stage.HAMLET, 3, 4, 18L, 40L, 256L)),
 			List.of(new ViewPart.LinkRow(4, 1, LinkKind.ROAD, LinkState.BROKEN, 150, new Pos(300, 64, 0),
-				new Pos(0, 64, 0))));
+				new Pos(0, 64, 0))),
+			List.of(new ViewPart.LandRow("r:1:2:0", Resource.RICH_WOOD, -340, 512, 615, true, Optional.empty()),
+				new ViewPart.LandRow("r:1:3:0", Resource.ORE, 40, -12, 42, false,
+					Optional.of(ClaimRefusal.CANNOT_PAY))));
 		FriendlyByteBuf partBuf = new FriendlyByteBuf(Unpooled.buffer());
 		RealmPartCodec.writeAll(partBuf, List.of(resources));
 		assertEquals(List.of(resources), RealmPartCodec.readAll(partBuf));
@@ -138,6 +142,7 @@ class RealmPayloadsTest {
 		roundTripPayload(RealmPayloads.ResourceBar.CODEC, new RealmPayloads.ResourceBar(Optional.of(
 			new ResourceTally(1, 2, 3, 4, 5, 6, 7, 8))));
 		roundTripPayload(RealmPayloads.SelectSettlement.CODEC, new RealmPayloads.SelectSettlement(5));
+		roundTripPayload(RealmPayloads.ClaimLand.CODEC, new RealmPayloads.ClaimLand("r:1:2:0"));
 		roundTripPayload(RealmPayloads.RenameKingdom.CODEC, new RealmPayloads.RenameKingdom("Ardenia"));
 		roundTripPayload(RealmPayloads.SetKingdomColour.CODEC, new RealmPayloads.SetKingdomColour(0xC0392B));
 		roundTripPayload(RealmPayloads.SetBanner.CODEC, new RealmPayloads.SetBanner(banner));

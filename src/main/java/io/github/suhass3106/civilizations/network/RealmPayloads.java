@@ -364,6 +364,19 @@ public final class RealmPayloads {
 		}
 	}
 
+	public record ClaimLand(String districtKey) implements CustomPacketPayload {
+		public static final int MAX_KEY_LENGTH = 64;
+		public static final Type<ClaimLand> TYPE = typeOf("claim_land");
+		public static final StreamCodec<RegistryFriendlyByteBuf, ClaimLand> CODEC = StreamCodec.of(
+			(buf, p) -> buf.writeUtf(p.districtKey(), MAX_KEY_LENGTH),
+			buf -> new ClaimLand(buf.readUtf(MAX_KEY_LENGTH)));
+
+		@Override
+		public Type<ClaimLand> type() {
+			return TYPE;
+		}
+	}
+
 	public record RenameKingdom(String name) implements CustomPacketPayload {
 		public static final Type<RenameKingdom> TYPE = typeOf("rename_kingdom");
 		public static final StreamCodec<RegistryFriendlyByteBuf, RenameKingdom> CODEC = StreamCodec.of(
@@ -497,6 +510,7 @@ public final class RealmPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(BuyTrain.TYPE, BuyTrain.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetTrainOrder.TYPE, SetTrainOrder.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SelectSettlement.TYPE, SelectSettlement.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ClaimLand.TYPE, ClaimLand.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(RenameKingdom.TYPE, RenameKingdom.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetKingdomColour.TYPE, SetKingdomColour.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetBanner.TYPE, SetBanner.CODEC);

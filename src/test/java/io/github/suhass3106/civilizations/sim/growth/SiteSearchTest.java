@@ -165,6 +165,16 @@ class SiteSearchTest {
 	}
 
 	@Test
+	void anotherVillageCanPay() {
+		Village poor = village(48);
+		poor.treasury.withdraw(poor.treasury.balance());
+		assertEquals(Optional.empty(),
+			SiteSearch.find(poor, poor, LEVEL, BUFFER, rotations(), road(10), 2000, List.of(), new RailNetwork()));
+		assertTrue(SiteSearch.find(poor, village(48), LEVEL, BUFFER, rotations(), road(10), 2000, List.of(),
+			new RailNetwork()).isPresent());
+	}
+
+	@Test
 	void deterministic() {
 		Set<Pos> network = road(10);
 		assertEquals(SiteSearch.find(village(48), LEVEL, BUFFER, rotations(), network, 2000),

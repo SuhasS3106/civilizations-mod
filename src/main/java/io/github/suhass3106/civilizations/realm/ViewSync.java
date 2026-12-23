@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
@@ -21,6 +22,8 @@ import io.github.suhass3106.civilizations.ui.view.MapWindow;
 import io.github.suhass3106.civilizations.ui.view.RailLines;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.RealmViews;
+import io.github.suhass3106.civilizations.ui.view.ResourcesViews;
+import io.github.suhass3106.civilizations.ui.view.ResourcesViews.KnownLand;
 import io.github.suhass3106.civilizations.ui.view.ViewDiff;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -243,7 +246,20 @@ public final class ViewSync {
 		return RealmViews.build(civ.state(), village, ERA, civ.config(), civ.definitions().all(),
 			seatIsBell(civ, village), citizens, map, day, RailLines.of(civ.state(), village.id, civ.railSettings()),
 			territory.part(), kingdomsPart, settlements(civ, viewer, village, reach, territory.sight(), overworld),
-			territory.sight());
+			territory.sight(), lands(civ, overworld, player, village, territory.lands()));
+	}
+
+	private static List<ViewPart.LandRow> lands(CivServer civ, ServerLevel overworld, ServerPlayer player,
+			Village village, List<KnownLand> onMap) {
+		Optional<KnownLand> here = player.level() == overworld
+			? LandSurvey.resourceLandAt(civ, overworld, Positions.toPos(player.blockPosition())) : Optional.empty();
+		Optional<String> hereKey = here.map(land -> land.district().key());
+		List<KnownLand> known = new ArrayList<>(onMap);
+		known.removeIf(land -> hereKey.filter(land.district().key()::equals).isPresent());
+		here.ifPresent(known::add);
+		return Claims.payer(civ.state(), village)
+			.map(parent -> ResourcesViews.lands(civ.state(), parent, known, hereKey))
+			.orElse(List.of());
 	}
 
 	private static boolean seatIsBell(CivServer civ, Village village) {

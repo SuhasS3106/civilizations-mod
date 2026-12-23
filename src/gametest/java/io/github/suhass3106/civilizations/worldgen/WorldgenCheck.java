@@ -30,6 +30,7 @@ public final class WorldgenCheck implements ModInitializer {
 			RoadChecks.register();
 			StartChecks.register();
 			TerritoryChecks.register();
+			ClaimChecks.register();
 			KingdomChecks.register();
 			RoyalScreenChecks.register();
 			ForecastChecks.register();

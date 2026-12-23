@@ -11,6 +11,7 @@ Each item has steps, an expected result and the commit SHA.
 - [ ] Open the Resources tab, scroll down and wait for a day change. Expected: the scroll position stays.
 - [ ] Play 10 days in a settlement with one lumber camp and one mining camp. Expected: wood and ore increase each day. Decide if the costs feel correct.
 - [ ] Watch an NPC settlement for some days. Expected: it still grows.
+- [ ] Before you are a ruler, get a bad reputation and open the Reputation screen. Click `Pay fine` without sufficient crowns. Expected: the reason shows in red under the bar. Click it with sufficient crowns. Expected: the reputation becomes 0.
 
 ## Realm map from the seed (commit: not made yet)
 
@@ -45,7 +46,9 @@ Use a new world. The layout of settlements is different from old worlds.
 
 ## Plan 6, outposts and camps (commit `feat(kingdom): outposts pay through their parent`)
 
-- [ ] Claim a resource land (once the claim order exists). Expected: the outpost appears in the kingdom list with 4 builders moved from the parent.
+- [ ] As a ruler, open the Resources tab and scroll to the lands that you can claim. Expected: each row shows the land, the distance, the position and a reason or an instruction. The text fits in the row. The `Claim` button works only on the land where you stand.
+- [ ] Stand on forest or rocky land and click `Claim`. Expected: a message gives the position, 120 crowns and 60 wood go, and 4 builders move to the outpost. They lay a track and build the outpost, the bunkhouse and the camp while you stay near.
+- [ ] Walk away from the complete outpost and wait some days. Expected: the link shows as working, and wood or ore arrives at your settlement.
 - [ ] Build a lumber camp on forest land. Expected: the camp takes up to 4 idle people from the parent, and wood grows in the outpost stockpile at about 40 each day with 4 workers.
 - [ ] Build a mining camp on rocky land. Expected: ore grows at about 24 each day with 4 workers.
 - [ ] Put a lumber camp on rocky land. Expected: no wood is made.

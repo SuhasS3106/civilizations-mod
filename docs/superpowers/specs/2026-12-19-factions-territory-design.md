@@ -347,7 +347,7 @@ People expect more from a larger settlement. Approval gets a new factor, public 
 
 ### 8.2 Claims
 
-- A ruler claims unclaimed land with an outpost. It costs coins and wood.
+- A ruler claims unclaimed land with an outpost. It costs coins and wood. The ruler stands on the land and gives the order in the Resources tab (ADR 0061).
 - The land belongs to the kingdom when the citizens finish the outpost. If two kingdoms build, the first finished outpost gets the land. The other kingdom gets a refund.
 - NPC kingdoms can also claim land.
 
@@ -355,6 +355,7 @@ People expect more from a larger settlement. Approval gets a new factor, public 
 
 - A camp needs an outpost and workers. It produces goods each day into its own limited store.
 - Goods move to the kingdom only through a working link:
+  - **trail:** opens when the outpost holds its land. It needs no road blocks (ADR 0061);
   - **road:** carts on a connected road. The quantity and the time depend on the length;
   - **rail:** the current trains and stations, with a station at the outpost.
 - If the link breaks, goods stay at the camp. When the store is full, production stops.

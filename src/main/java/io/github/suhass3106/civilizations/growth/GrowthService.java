@@ -123,7 +123,7 @@ public final class GrowthService {
 		return usable;
 	}
 
-	private static List<Template> rotations(CivServer civ, LevelDefinition level) {
+	public static List<Template> rotations(CivServer civ, LevelDefinition level) {
 		List<Template> rotations = new ArrayList<>();
 		for (int rotation = 0; rotation < 4; rotation++) {
 			rotations.add(civ.templates().get(level.template(), rotation).orElseThrow());
@@ -131,7 +131,7 @@ public final class GrowthService {
 		return rotations;
 	}
 
-	private static boolean areaLoaded(ServerLevel level, Village village) {
+	static boolean areaLoaded(ServerLevel level, Village village) {
 		int radius = village.buildRadius + WorldRoads.SCAN_MARGIN;
 		for (int cx = (village.centre.x() - radius) >> 4; cx <= (village.centre.x() + radius) >> 4; cx++) {
 			for (int cz = (village.centre.z() - radius) >> 4; cz <= (village.centre.z() + radius) >> 4; cz++) {

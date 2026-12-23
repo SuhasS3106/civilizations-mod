@@ -10,7 +10,6 @@ import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.world.DistrictKey;
-import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -21,7 +20,7 @@ public final class Claims {
 	public static final long OUTPOST_WOOD = 60;
 	public static final int OUTPOST_BUILDERS = 4;
 	public static final int MAX_DISTANCE = 3000;
-	public static final int OUTPOST_BUILD_RADIUS = 12;
+	public static final int OUTPOST_BUILD_RADIUS = 32;
 
 	public sealed interface ClaimResult permits Started, Refused {
 	}
@@ -29,59 +28,69 @@ public final class Claims {
 	public record Started(int villageId) implements ClaimResult {
 	}
 
-	public record Refused(String reason) implements ClaimResult {
+	public record Refused(ClaimRefusal reason) implements ClaimResult {
 	}
 
 	private Claims() {
 	}
 
-	public static ClaimResult start(CivWorldState state, Territory territory, Village parent, Pos centre, long day) {
+	public static Optional<ClaimRefusal> refusal(CivWorldState state, Territory.District district,
+			Optional<Territory.Holder> holder, Village parent, Pos centre) {
 		Optional<Kingdom> kingdom = Kingdoms.of(state, parent.id);
 		if (kingdom.isEmpty()) {
-			return new Refused("parent has no kingdom");
+			return Optional.of(ClaimRefusal.NO_KINGDOM);
 		}
-		Optional<Territory.District> district = territory.at(centre.x() >> 4, centre.z() >> 4);
-		if (district.isEmpty() || !DistrictKey.isResource(district.get().key())) {
-			return new Refused("not resource land");
+		int kingdomId = kingdom.get().id;
+		if (!DistrictKey.isResource(district.key())) {
+			return Optional.of(ClaimRefusal.NOT_RESOURCE_LAND);
 		}
-		String key = district.get().key();
-		Resource resource = district.get().resource();
-		if (state.claimedLands.containsKey(key)) {
-			return new Refused("land already claimed");
+		if (state.claimedLands.containsKey(district.key())) {
+			return Optional.of(ClaimRefusal.LAND_CLAIMED);
 		}
-		Optional<Territory.Holder> holder = territory.holder(key);
-		if (holder.isPresent() && holder.get().kingdomId() != null && holder.get().kingdomId() != kingdom.get().id) {
-			return new Refused("land is held by another kingdom");
+		if (holder.isPresent() && !Objects.equals(holder.get().kingdomId(), kingdomId)) {
+			return Optional.of(ClaimRefusal.HELD_BY_OTHER);
 		}
-		if (hasOutpostOn(state, key, kingdom.get().id)) {
-			return new Refused("this kingdom already has an outpost on this land");
+		if (hasOutpostOn(state, district.key(), kingdomId)) {
+			return Optional.of(ClaimRefusal.OUTPOST_EXISTS);
 		}
 		if (centre.horizontalDistance(parent.centre) > MAX_DISTANCE) {
-			return new Refused("too far from the parent settlement");
+			return Optional.of(ClaimRefusal.TOO_FAR);
 		}
 		if (parent.treasury.balance() < OUTPOST_COINS || parent.stockpile.count(Goods.WOOD) < OUTPOST_WOOD) {
-			return new Refused("the parent cannot pay");
+			return Optional.of(ClaimRefusal.CANNOT_PAY);
 		}
-		List<Citizen> builders = parent.citizens.stream()
+		return buildersToSend(parent).size() < OUTPOST_BUILDERS
+			? Optional.of(ClaimRefusal.NOT_ENOUGH_BUILDERS) : Optional.empty();
+	}
+
+	private static List<Citizen> buildersToSend(Village parent) {
+		return parent.citizens.stream()
 			.filter(c -> c.livingAdult() && c.job == Job.BUILDER)
 			.sorted(Comparator.comparingInt(c -> c.id))
 			.limit(OUTPOST_BUILDERS)
 			.toList();
-		if (builders.size() < OUTPOST_BUILDERS) {
-			return new Refused("not enough builders");
-		}
+	}
 
+	public static ClaimResult start(CivWorldState state, Territory.District district, Optional<Territory.Holder> holder,
+			Village parent, Pos centre, long day) {
+		Optional<ClaimRefusal> refusal = refusal(state, district, holder, parent, centre);
+		if (refusal.isPresent()) {
+			return new Refused(refusal.get());
+		}
+		List<Citizen> builders = buildersToSend(parent);
 		parent.treasury.withdraw(OUTPOST_COINS);
 		parent.stockpile.remove(Goods.WOOD, OUTPOST_WOOD);
 		int id = Kingdoms.nextVillageId(state);
 		Village outpost = new Village(id, "Outpost " + id, centre, parent.seed + id);
 		outpost.kind = VillageKind.OUTPOST;
 		outpost.parentId = parent.id;
-		outpost.districtKey = key;
-		outpost.resource = resource;
+		outpost.districtKey = district.key();
+		outpost.resource = district.resource();
 		outpost.buildRadius = OUTPOST_BUILD_RADIUS;
+		outpost.autoGrowth = true;
+		outpost.jobTargets.put(Job.BUILDER, OUTPOST_BUILDERS);
 		state.villages.add(outpost);
-		Kingdoms.addVillage(state, kingdom.get(), outpost);
+		Kingdoms.of(state, parent.id).ifPresent(kingdom -> Kingdoms.addVillage(state, kingdom, outpost));
 		builders.forEach(c -> moveCitizen(c, parent, outpost));
 		outpost.log("claim started on day " + day);
 		return new Started(id);
@@ -105,6 +114,11 @@ public final class Claims {
 			.filter(v -> v.kind == VillageKind.OUTPOST && !v.buildings.isEmpty())
 			.filter(v -> !Objects.equals(state.claimedLands.get(v.districtKey), kingdomIdOf(state, v)))
 			.forEach(v -> finish(state, v));
+	}
+
+	public static boolean holdsItsLand(CivWorldState state, Village village) {
+		return village.kind == VillageKind.OUTPOST && state.claimedLands.containsKey(village.districtKey)
+			&& Objects.equals(state.claimedLands.get(village.districtKey), kingdomIdOf(state, village));
 	}
 
 	private static Integer kingdomIdOf(CivWorldState state, Village village) {

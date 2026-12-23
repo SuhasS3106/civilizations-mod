@@ -3,6 +3,8 @@ package io.github.suhass3106.civilizations.sim;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.economy.CampStep;
+import io.github.suhass3106.civilizations.sim.economy.LinkStep;
+import io.github.suhass3106.civilizations.sim.economy.OutpostLinks;
 import io.github.suhass3106.civilizations.sim.economy.TownWork;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
@@ -80,6 +82,7 @@ public final class Simulation {
 					.forEach(k -> Reputation.decay(k, day, config));
 				Claims.followParents(state);
 				Claims.settle(state);
+				OutpostLinks.refresh(state);
 				Relations.daily(state, Relations.Borders.none());
 				KingOrders.daily(state, day, kingdomSettings);
 				state.kingdoms.stream()
@@ -111,6 +114,7 @@ public final class Simulation {
 						servicesMissing(state, v));
 				}
 			}
+			LinkStep.run(state, tick - STEP_TICKS, tick);
 		}
 		Trains.advance(state, trainTick, toTick, config, railSettings, live);
 		state.lastTick = toTick;

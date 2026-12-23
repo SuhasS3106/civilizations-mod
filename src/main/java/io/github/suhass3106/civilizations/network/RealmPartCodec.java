@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.economy.LinkKind;
 import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
+import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
@@ -204,6 +205,7 @@ public final class RealmPartCodec {
 				writeList(buf, r.flows(), RealmPartCodec::writeFlow);
 				writeList(buf, r.outposts(), RealmPartCodec::writeOutpostRow);
 				writeList(buf, r.links(), RealmPartCodec::writeLinkRow);
+				writeList(buf, r.lands(), RealmPartCodec::writeLandRow);
 			}
 			case ViewPart.SettlementsPart s -> {
 				buf.writeByte(SETTLEMENTS);
@@ -258,7 +260,8 @@ public final class RealmPartCodec {
 				b.readVarInt(), b.readVarLong())));
 			case RESOURCES -> new ViewPart.ResourcesPart(readGoods(buf), buf.readVarLong(),
 				buf.readVarLong(), readList(buf, RealmPartCodec::readFlow),
-				readList(buf, RealmPartCodec::readOutpostRow), readList(buf, RealmPartCodec::readLinkRow));
+				readList(buf, RealmPartCodec::readOutpostRow), readList(buf, RealmPartCodec::readLinkRow),
+				readList(buf, RealmPartCodec::readLandRow));
 			case SETTLEMENTS -> new ViewPart.SettlementsPart(readList(buf, RealmPartCodec::readSettlement),
 				readRect(buf));
 			case SIGHT -> new ViewPart.SightPart(buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readByteArray());
@@ -354,6 +357,21 @@ public final class RealmPartCodec {
 	private static ViewPart.LinkRow readLinkRow(FriendlyByteBuf buf) {
 		return new ViewPart.LinkRow(buf.readVarInt(), buf.readVarInt(), buf.readEnum(LinkKind.class),
 			buf.readEnum(LinkState.class), buf.readVarInt(), readPos(buf), readPos(buf));
+	}
+
+	private static void writeLandRow(FriendlyByteBuf buf, ViewPart.LandRow r) {
+		buf.writeUtf(r.key());
+		buf.writeEnum(r.resource());
+		buf.writeInt(r.x());
+		buf.writeInt(r.z());
+		buf.writeVarInt(r.distance());
+		buf.writeBoolean(r.here());
+		writeOptional(buf, r.refusal(), FriendlyByteBuf::writeEnum);
+	}
+
+	private static ViewPart.LandRow readLandRow(FriendlyByteBuf buf) {
+		return new ViewPart.LandRow(buf.readUtf(), buf.readEnum(Resource.class), buf.readInt(), buf.readInt(),
+			buf.readVarInt(), buf.readBoolean(), readOptional(buf, b -> b.readEnum(ClaimRefusal.class)));
 	}
 
 	public static void writeBanner(FriendlyByteBuf buf, Banner banner) {
