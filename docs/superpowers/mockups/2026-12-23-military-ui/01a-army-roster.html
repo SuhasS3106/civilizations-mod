@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Army overview, direction A: roster</title>
+<link rel="stylesheet" href="shared/style.css">
+</head>
+<body>
+<div class="screen"><canvas id="scene"></canvas><canvas id="gui" width="480" height="270"></canvas></div>
+<script src="shared/gui.js"></script>
+<script src="shared/scene.js"></script>
+<script src="shared/roster.js"></script>
+<script>
+whenReady(() => {
+	backdrop();
+	royalScreen("Army", "You can pay the army for 2 more days", "banner_bad", ["Recruit", "Close"]);
+	const x = 107;
+
+	factCard(x, 62, 85, "sword", "44 / 57", "soldiers");
+	factCard(x + 89, 62, 85, "coin", "-44 a day", "2 days left", true);
+	factCard(x + 178, 62, 85, "food", "3 days", "in the depot");
+	factCard(x + 267, 62, 85, "militia", "44 jobs", "left empty");
+
+	text("Army of Brookfield", x, 92, "head");
+	text("Leader: you · near Ivybridge", x + 107, 92, "ink_muted", { max: 176 });
+	button(x + 286, 89, 60, 14, "On map");
+
+	text("Squad", x + 18, 107, "head");
+	text("Strength", x + 128, 107, "head", { right: true });
+	text("Morale", x + 140, 107, "head");
+	text("Order", x + 226, 107, "head");
+	fill(x, 117, 346, 1, "edge");
+
+	const rows = [...ROSTER.slice(0, 4), null, ...ROSTER.slice(4)];
+	let y = 118;
+	rows.forEach((squad, i) => {
+		if (!squad) {
+			text("In the rear", x, y + 4, "head");
+			text("Leader: Joan Smith · Brookfield", x + 107, y + 4, "ink_muted", { max: 236 });
+			y += 15;
+			return;
+		}
+		const broken = squad.morale < 20;
+		stripeRow(x, y, 346, 17, i);
+		if (broken) {
+			fill(x, y, 346, 17, "#E9B9A0");
+			fill(x, y, 2, 17, "negative");
+		}
+		symbol(squad.unit, x + 5, y + 4, broken ? "negative" : "ink");
+		text(squad.name, x + 18, y + 5, "ink");
+		text(`${squad.men}/${squad.full}`, x + 128, y + 5, squad.men < squad.full / 2 ? "negative" : "ink", { right: true });
+		gauge(x + 140, y + 5, 56, 7, squad.morale, moraleInk(squad.morale));
+		text(String(squad.morale), x + 215, y + 5, "ink", { right: true });
+		text(squad.state, x + 226, y + 5, broken ? "negative" : "ink", { max: 100 });
+		text(">", x + 337, y + 5, "ink_muted");
+		y += 17;
+	});
+	scrollbar(x + 348, 118, 113, 0, 96);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recruitment</title>
+<link rel="stylesheet" href="shared/style.css">
+</head>
+<body>
+<div class="screen"><canvas id="scene"></canvas><canvas id="gui" width="480" height="270"></canvas></div>
+<script src="shared/gui.js"></script>
+<script src="shared/scene.js"></script>
+<script src="shared/roster.js"></script>
+<script>
+whenReady(() => {
+	backdrop();
+	royalScreen("Army", "Recruit at the army camp", "banner_title", ["Back", "Close"]);
+	const x = 107;
+	const units = [["militia", "Militia", "Cheap and weak"], ["spear", "Spearmen", "Hold, stop cavalry"],
+		["sword", "Swordsmen", "Strong close up"], ["bow", "Archers", "Weak close up"], ["horse", "Cavalry", "Fast, hits the side"],
+		["ram", "Siege crew", "Breaks walls"], ["eye", "Scouts", "See the enemy"]];
+	units.forEach(([symbolName, name, use], i) => {
+		const y = 62 + i * 24;
+		const chosen = i === 1;
+		box(x, y, 138, 23, chosen ? "#FFF6DC" : "card", chosen ? "negative" : "edge");
+		if (chosen) {
+			outline(x, y, 138, 23, "head");
+			outline(x + 1, y + 1, 136, 21, "accent");
+		}
+		symbol(symbolName, x + 7, y + 7, "ink");
+		text(name, x + 22, y + 3, "head");
+		text(use, x + 22, y + 13, "ink_muted", { max: 114 });
+	});
+
+	const r = x + 144;
+	box(r, 62, 208, 169, "card", "edge");
+	text("New squad of spearmen", r + 6, 67, "head");
+	text("Soldiers", r + 6, 82, "ink");
+	button(r + 92, 78, 16, 16, "-");
+	text("12", r + 122, 82, "ink", { center: true });
+	button(r + 135, 78, 16, 16, "+");
+	text("5 to 12", r + 158, 82, "ink_muted");
+	text("Equipment", r + 6, 101, "ink");
+	button(r + 92, 97, 34, 16, "Basic", { hover: true });
+	button(r + 129, 97, 34, 16, "Good");
+	button(r + 166, 97, 36, 16, "Best");
+	fill(r + 5, 117, 198, 1, "edge");
+
+	text("Cost now", r + 6, 122, "head");
+	[["iron", "24", "26", true], ["log", "36", "388", true]].forEach(([item, need, have], i) => {
+		icon(item, r + 66 + i * 70, 119, 12);
+		text(`${need} of ${have}`, r + 81 + i * 70, 122, "positive");
+	});
+	text("Each day", r + 6, 135, "head");
+	text("12 crowns, 12 food", r + 66, 135, "ink");
+	text("Ready in", r + 6, 148, "head");
+	text("3 days", r + 66, 148, "ink");
+	text("From", r + 6, 161, "head");
+	text("5 farmers, 4 idle, 3 builders", r + 63, 161, "ink", { max: 142 });
+	text("Food -15 a day, taxes -8 a day", r + 6, 172, "negative", { max: 198 });
+
+	box(r + 5, 184, 198, 23, "#E9B9A0", "negative");
+	text("Pay ends in 1 day, not 2.", r + 10, 187, "negative");
+	text("Unpaid soldiers lose morale.", r + 10, 197, "negative", { max: 190 });
+	button(r + 5, 210, 198, 18, "Recruit 12 spearmen");
+});
+</script>
+</body>
+</html>

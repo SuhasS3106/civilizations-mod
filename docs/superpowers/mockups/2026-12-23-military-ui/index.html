@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Military UI concepts</title>
+<style>
+	:root { color-scheme: dark; }
+	body { margin: 0; background: #15100b; color: #f6e7b8; font: 16px/1.5 Georgia, "Times New Roman", serif; }
+	main { max-width: 1480px; margin: 0 auto; padding: 32px 24px 80px; }
+	h1 { font-size: 34px; margin: 0 0 8px; color: #ffd873; }
+	h2 { font-size: 25px; margin: 56px 0 4px; color: #ffd873; border-bottom: 1px solid #6b4527; padding-bottom: 6px; }
+	p { max-width: 78ch; margin: 8px 0; }
+	a { color: #8ecdf5; }
+	figure { margin: 24px 0 0; }
+	figure img { display: block; width: 100%; height: auto; border: 1px solid #6b4527; box-sizing: border-box; }
+	figcaption { padding: 10px 0 0; max-width: 78ch; }
+	figcaption strong { color: #ffd873; }
+	.pair { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr)); }
+</style>
+</head>
+<body>
+<main>
+	<h1>Military UI concepts</h1>
+	<p>These are pictures to discuss. No mod code exists for them. Each picture is one screen of 1920 × 1080 pixels at GUI scale 4, which is the automatic scale. Click a picture to see it at full size. <a href="README.md">README.md</a> has the recommendation, the assumptions and the questions.</p>
+	<p>All pictures tell one story: Eldermoor (blue, you) fights Varnmark (red) near Ivybridge. The River Levy breaks, and the treasury can pay the army for only 2 more days.</p>
+
+	<h2>1. Army overview: choose a direction</h2>
+	<figure>
+		<a href="01a-army-roster.png"><img src="01a-army-roster.png" width="1920" height="1080" alt="Army tab with four summary cards and a table of squads"></a>
+		<figcaption><strong>A. Roster (recommended).</strong> A table of all squads. Four cards at the top show soldiers, pay, supplies and empty jobs. Problems are red. <a href="01a-army-roster.html">HTML</a></figcaption>
+	</figure>
+	<div class="pair">
+		<figure>
+			<a href="01b-army-map.png"><img src="01b-army-map.png" width="1920" height="1080" alt="Army tab with the realm map on the left and one army on the right"></a>
+			<figcaption><strong>B. Map first.</strong> The map shows where each army is. The card shows one army and its map orders. <a href="01b-army-map.html">HTML</a></figcaption>
+		</figure>
+		<figure>
+			<a href="01c-army-cards.png"><img src="01c-army-cards.png" width="1920" height="1080" alt="Army tab with six squad cards that show each soldier as a face"></a>
+			<figcaption><strong>C. Squad cards.</strong> Each face is one citizen. A red face is hurt and a grey face is dead. <a href="01c-army-cards.html">HTML</a></figcaption>
+		</figure>
+	</div>
+
+	<h2>2. Orders in the field: choose a direction</h2>
+	<figure>
+		<a href="02a-orders-ring.png"><img src="02a-orders-ring.png" width="1920" height="1080" alt="First person view with six orders in a ring around the crosshair"></a>
+		<figcaption><strong>A. Order ring (recommended).</strong> Look at a place and hold V. Move the mouse to an order and release V. The blue rings on the ground show where the soldiers will stand. <a href="02a-orders-ring.html">HTML</a></figcaption>
+	</figure>
+	<div class="pair">
+		<figure>
+			<a href="02b-orders-horn.png"><img src="02b-orders-horn.png" width="1920" height="1080" alt="First person view with a war horn in the hand and orders in the hotbar"></a>
+			<figcaption><strong>B. War horn.</strong> Hold a horn item. The hotbar then shows 5 orders and 4 formations. A click gives the order. <a href="02b-orders-horn.html">HTML</a></figcaption>
+		</figure>
+		<figure>
+			<a href="02c-orders-commander.png"><img src="02c-orders-commander.png" width="1920" height="1080" alt="View from above with squad cards and order buttons at the bottom"></a>
+			<figcaption><strong>C. Commander view.</strong> The camera rises above the field. The player clicks squads and drags lines, as in a strategy game. <a href="02c-orders-commander.html">HTML</a></figcaption>
+		</figure>
+	</div>
+
+	<h2>3. Battle HUD</h2>
+	<figure>
+		<a href="03-battle-hud.png"><img src="03-battle-hud.png" width="1920" height="1080" alt="Battle seen by the player with squad status on the left"></a>
+		<figcaption>Your squads are on the left: number, soldiers, morale and order. The bar at the top compares the two sides. A message appears when a squad breaks. <a href="03-battle-hud.html">HTML</a></figcaption>
+	</figure>
+
+	<h2>4. Orders on the realm map</h2>
+	<figure>
+		<a href="04-map-orders.png"><img src="04-map-orders.png" width="1920" height="1080" alt="Wide realm map with armies, a supply line and a march route"></a>
+		<figcaption>Green dots are the supply line. White dots are the planned march. The callout shows the time, the food and the risk before you give the order. A grey army is an old report. <a href="04-map-orders.html">HTML</a></figcaption>
+	</figure>
+
+	<h2>5. Squad detail and recruitment</h2>
+	<div class="pair">
+		<figure>
+			<a href="05-squad-detail.png"><img src="05-squad-detail.png" width="1920" height="1080" alt="Detail of a broken militia squad with morale reasons and soldiers"></a>
+			<figcaption><strong>Squad detail.</strong> A broken squad: why its morale is low, who lives and who died. <a href="05-squad-detail.html">HTML</a></figcaption>
+		</figure>
+		<figure>
+			<a href="06-recruit.png"><img src="06-recruit.png" width="1920" height="1080" alt="Recruitment screen with seven unit types and the cost of a squad"></a>
+			<figcaption><strong>Recruitment.</strong> The cost now, the cost each day, and the jobs that become empty. A red box warns about pay. <a href="06-recruit.html">HTML</a></figcaption>
+		</figure>
+	</div>
+
+	<h2>6. War and peace</h2>
+	<div class="pair">
+		<figure>
+			<a href="07-declare-war.png"><img src="07-declare-war.png" width="1920" height="1080" alt="War declaration with both kingdoms and the results of the war"></a>
+			<figcaption><strong>War declaration.</strong> The two sides, who the aggressor is, and what the war costs. A second click confirms. <a href="07-declare-war.html">HTML</a></figcaption>
+		</figure>
+		<figure>
+			<a href="08-peace.png"><img src="08-peace.png" width="1920" height="1080" alt="Peace agreement with a war score and a list of demands"></a>
+			<figcaption><strong>Peace agreement.</strong> The war score limits the demands. The right card shows the probable answer and its reasons. <a href="08-peace.html">HTML</a></figcaption>
+		</figure>
+	</div>
+
+	<h2>7. Battle report</h2>
+	<figure>
+		<a href="09-battle-report.png"><img src="09-battle-report.png" width="1920" height="1080" alt="Battle report with losses, reasons and names of the dead"></a>
+		<figcaption>The losses of each squad, the reasons for the result, and the names of the dead. A battle far from the player uses the same report. <a href="09-battle-report.html">HTML</a></figcaption>
+	</figure>
+</main>
+</body>
+</html>

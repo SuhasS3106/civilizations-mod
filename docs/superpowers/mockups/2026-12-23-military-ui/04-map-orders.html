@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orders on the realm map</title>
+<link rel="stylesheet" href="shared/style.css">
+</head>
+<body>
+<div class="screen"><canvas id="scene"></canvas><canvas id="gui" width="480" height="270"></canvas></div>
+<script src="shared/gui.js"></script>
+<script src="shared/scene.js"></script>
+<script src="shared/map.js"></script>
+<script src="shared/roster.js"></script>
+<script>
+function mapOrder(label, symbolName, x, w, options = {}) {
+	const y = 219;
+	callout(x, y, w, 15, options.chosen ? "#FFFFFF" : options.off ? "#5A4A3A" : "callout_edge");
+	if (options.chosen) {
+		fill(x + 1, y + 1, w - 2, 13, "#7A5418");
+	}
+	const token = options.off ? "#8A7A62" : "banner_text";
+	symbol(symbolName, x + 4, y + 3, token);
+	text(label, x + 16, y + 4, token, { max: w - 18 });
+}
+
+whenReady(() => {
+	backdrop();
+	royalScreen("Army", "Choose a place for the army", "banner_title", ["Back", "Close"]);
+	const left = 101;
+	const top = 58;
+	const w = 364;
+	const h = 177;
+	drawMap(left, top, w, h);
+	const spot = (x, z) => [left + x, top + z];
+	dots([spot(112, 92), spot(146, 88), spot(176, 76), spot(196, 66)], "hud_gain");
+	dots([spot(208, 50), spot(226, 64), spot(234, 86), spot(244, 102), spot(262, 110)], "map_highlight", 2, 6);
+	townPins(left, top, w, h, 0, 0, ["Dunwick"]);
+	armyToken(...spot(192, 46), "sword", "33", "own", { chosen: true });
+	armyToken(...spot(150, 72), "wagon", "6", "own");
+	armyToken(...spot(104, 122), "ram", "5", "own");
+	armyToken(...spot(262, 88), "sword", "41", "foe");
+	armyToken(...spot(232, 134), "spear", "30?", "foe", { old: true });
+	text("1 day old", spot(232, 134)[0] - 22, spot(232, 134)[1] + 10, "banner_text", { shadow: true });
+	mapControls(left, top, w, h - 18);
+
+	callout(left + 5, top + 5, 146, 25);
+	text("Army of Brookfield", left + 10, top + 9, "banner_title");
+	text("33 soldiers · morale 63", left + 10, top + 19, "banner_text", { max: 138 });
+
+	const x = 338;
+	const y = 63;
+	callout(x, y, 103, 68, "#FFFFFF");
+	text("March: Coldbrook", x + 5, y + 5, "banner_title", { max: 95 });
+	text("Open ground, 9 h", x + 5, y + 16, "banner_text", { max: 95 });
+	text("Food: 1 day", x + 5, y + 26, "banner_text");
+	text("No supply line!", x + 5, y + 36, "banner_bad", { max: 95 });
+	button(x + 4, y + 49, 95, 15, "Give order", { hover: true });
+
+	mapOrder("March", "move", 105, 66, { chosen: true });
+	mapOrder("Hold", "hold", 175, 66);
+	mapOrder("Escort", "escort", 245, 66);
+	mapOrder("Besiege", "ram", 315, 66, { off: true });
+	mapOrder("Cut road", "cut", 385, 76);
+	cursor(410, 122);
+});
+</script>
+</body>
+</html>

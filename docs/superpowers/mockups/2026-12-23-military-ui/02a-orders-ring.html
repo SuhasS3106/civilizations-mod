@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Field orders, direction A: order ring</title>
+<link rel="stylesheet" href="shared/style.css">
+</head>
+<body>
+<div class="screen"><canvas id="scene"></canvas><canvas id="gui" width="480" height="270"></canvas></div>
+<script src="shared/gui.js"></script>
+<script src="shared/scene.js"></script>
+<script src="shared/field.js"></script>
+<script>
+function choice(label, symbolName, x, y, options = {}) {
+	const w = 76;
+	callout(x, y, w, 18, options.chosen ? "#FFFFFF" : options.off ? "#5A4A3A" : "callout_edge");
+	if (options.chosen) {
+		fill(x + 1, y + 1, w - 2, 16, "#7A5418");
+	}
+	const token = options.off ? "#8A7A62" : options.chosen ? "#FFFFFF" : "banner_text";
+	symbol(symbolName, x + 5, y + 5, token);
+	text(label, x + 18, y + 5, token, { max: w - 20 });
+}
+
+whenReady(() => {
+	fieldView("ring");
+	fieldMarker(FAR_ENEMIES[0], { side: "foe", up: 3.4 });
+	fieldMarker(FAR_ENEMIES[1], { side: "foe", up: 3.4 });
+	fieldMarker(SQUADS[1], { up: 2.6, chosen: true });
+	SQUADS.forEach((squad, i) => squadCard({ ...squad, state: squad.slot === 2 ? "Follow me" : squad.state }, 6,
+		6 + i * 33, 132, { chosen: squad.slot === 2 }));
+
+	choice("Move here", "move", 202, 66, { chosen: true });
+	choice("Hold", "hold", 263, 101);
+	choice("Charge", "charge", 263, 151, { off: true });
+	choice("Retreat", "retreat", 202, 186);
+	choice("Follow me", "follow", 141, 151);
+	choice("Formation", "line", 141, 101);
+
+	callout(202, 38, 76, 24);
+	text("Black Swans", 240, 42, "own_light", { center: true });
+	text("14 blocks", 240, 52, "banner_text", { center: true });
+	callout(343, 148, 126, 24, "#5A4A3A");
+	text("Charge: no enemy", 348, 152, "banner_text");
+	text("near this place", 348, 161, "banner_text");
+
+	resourceHud();
+	hotbar(["sword", "bow", "shield", "horn", "bread", null, null, null, "arrow"], 0);
+	vitals(9, 8);
+	crosshair();
+	keyHint([["1", "-"], ["4", "Squad"], ["5", "All"]], 6, 238);
+	keyHint([["Release V", "Give order"]], 6, 253);
+});
+</script>
+</body>
+</html>

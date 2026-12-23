@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Army overview, direction B: map first</title>
+<link rel="stylesheet" href="shared/style.css">
+</head>
+<body>
+<div class="screen"><canvas id="scene"></canvas><canvas id="gui" width="480" height="270"></canvas></div>
+<script src="shared/gui.js"></script>
+<script src="shared/scene.js"></script>
+<script src="shared/map.js"></script>
+<script src="shared/roster.js"></script>
+<script>
+whenReady(() => {
+	backdrop();
+	royalScreen("Army", "Your army fights near Ivybridge", "banner_title", ["Recruit", "Close"]);
+	const left = 108;
+	const top = 67;
+	const offX = 92;
+	const offZ = -8;
+	drawMap(left, top, 160, 160, offX, offZ);
+	const spot = (x, z) => [left + x - offX, top + z - offZ];
+	dots([spot(118, 90), spot(150, 86), spot(178, 78), spot(192, 70)], "hud_gain");
+	townPins(left, top, 160, 160, offX, offZ);
+	armyToken(...spot(200, 45), "sword", "33", "own", { chosen: true });
+	armyToken(...spot(235, 40), "sword", "41", "foe");
+	armyToken(...spot(154, 74), "horse", "6", "own");
+	armyToken(...spot(112, 118), "ram", "5", "own");
+	armyToken(...spot(216, 104), "spear", "30?", "foe", { old: true });
+	text("1 day old", spot(216, 104)[0] - 22, spot(216, 104)[1] + 10, "banner_text", { shadow: true });
+	mapControls(left, top, 160, 160);
+
+	const x = 275;
+	const w = 184;
+	box(x, 62, w, 169, "card", "edge");
+	text("Army of Brookfield", x + 6, 67, "head");
+	text("33 of 46 · leader: you", x + 6, 77, "ink_muted");
+	ROSTER.slice(0, 4).forEach((squad, i) => {
+		const y = 89 + i * 17;
+		const broken = squad.morale < 20;
+		box(x + 5, y, w - 10, 16, broken ? "#E9B9A0" : "stripe", broken ? "negative" : "edge");
+		symbol(squad.unit, x + 10, y + 4, broken ? "negative" : "ink");
+		text(squad.name, x + 23, y + 4, "ink");
+		text(String(squad.men), x + 107, y + 4, "ink", { right: true });
+		gauge(x + 113, y + 4, 61, 7, squad.morale, moraleInk(squad.morale));
+	});
+	text("Supplies", x + 6, 162, "ink_muted");
+	text("3 days, by road", x + 60, 162, "positive");
+	text("Pay", x + 6, 173, "ink_muted");
+	text("2 days left", x + 60, 173, "negative");
+	fill(x + 5, 185, w - 10, 1, "edge");
+	button(x + 5, 190, 56, 17, "March");
+	button(x + 64, 190, 56, 17, "Hold");
+	button(x + 123, 190, 56, 17, "Escort");
+	button(x + 5, 210, 56, 17, "Besiege", { off: true });
+	button(x + 64, 210, 56, 17, "Cut road");
+	button(x + 123, 210, 56, 17, "Squads");
+});
+</script>
+</body>
+</html>
