@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>War declaration</title>
+<link rel="stylesheet" href="shared/style.css">
+</head>
+<body>
+<div class="screen"><canvas id="scene"></canvas><canvas id="gui" width="480" height="270"></canvas></div>
+<script src="shared/gui.js"></script>
+<script src="shared/scene.js"></script>
+<script src="shared/roster.js"></script>
+<script>
+function side(x, name, state, colourToken, accent, facts) {
+	box(x, 62, 173, 77, "card", "edge");
+	banner(x + 6, 68, colourToken, accent);
+	text(name, x + 28, 69, "head");
+	text(state, x + 28, 80, "ink_muted", { max: 142 });
+	facts.forEach(([label, value, token], i) => {
+		text(label, x + 6, 100 + i * 12, "ink_muted");
+		text(value, x + 167, 100 + i * 12, token || "ink", { right: true });
+	});
+}
+
+whenReady(() => {
+	backdrop();
+	royalScreen("Diplomacy", "Declare war on Varnmark?", "banner_bad", ["Back", "Close"], 69);
+	const x = 107;
+	side(x, "Eldermoor", "You · 4 settlements", "own", "#F6E7B8", [["Soldiers", "57"], ["Allies", "none"],
+		["Supplies", "3 days", "negative"]]);
+	side(x + 179, "Varnmark", "Hostile (-41) · 5 settlements", "foe", "#24170A", [["Soldiers", "about 70"],
+		["Report age", "2 days"], ["Ally", "Thornwald, about 40", "negative"]]);
+
+	text("You are the aggressor", x, 145, "head");
+	text("They did not attack you or take your land.", x + 124, 145, "ink_muted", { max: 228 });
+	fill(x, 155, 352, 1, "edge");
+	[["crack", "Approval falls by 8 now, and more in a long war.", "negative"],
+		["flag", "Thornwald defends Varnmark and joins the war.", "negative"],
+		["coin", "Trade with both kingdoms stops: -14 crowns a day.", "negative"],
+		["hold", "If you win, you get back only a part of the approval.", "ink"]].forEach(([symbolName, words, token], i) => {
+		stripeRow(x, 156 + i * 13, 352, 13, i);
+		symbol(symbolName, x + 4, 158 + i * 13, token);
+		text(words, x + 18, 159 + i * 13, "ink", { max: 332 });
+	});
+	button(x, 212, 172, 19, "Send a demand first");
+	button(x + 180, 212, 172, 19, "Sure? Declare war", { hover: true, token: "#FFB0A0" });
+	cursor(x + 322, 222);
+});
+</script>
+</body>
+</html>

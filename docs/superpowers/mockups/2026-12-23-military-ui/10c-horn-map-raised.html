@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Combined direction: map raised in the field</title>
+<link rel="stylesheet" href="shared/style.css">
+</head>
+<body>
+<div class="screen"><canvas id="scene"></canvas><canvas id="gui" width="480" height="270"></canvas></div>
+<script src="shared/gui.js"></script>
+<script src="shared/scene.js"></script>
+<script src="shared/map.js"></script>
+<script src="shared/field.js"></script>
+<script src="shared/horn.js"></script>
+<script>
+whenReady(() => {
+	const goal = [110, 78];
+	look(97, groundAt(97, 99) + 7.5, 99, 0.62, -0.3);
+	marks = [
+		{ kind: "path", x: 104.5, z: 79, x2: goal[0] - 3.6, z2: goal[1] + 0.6, w: 0.2, head: true, rgb: BRIGHT },
+		...places(goal[0], goal[1], 10, 5, BRIGHT)
+	];
+	renderScene(hornUnits());
+	hornMarkers("Black Swans");
+	orderPin(...toGui(goal[0], goal[1], 0.4), "move");
+
+	const left = 334;
+	const top = 104;
+	const fromX = 80;
+	const fromZ = 52;
+	fieldMap(left, top, 138, 158, fromX, fromZ, 3);
+	const spot = (x, z) => [left + Math.round((x - fromX) * 3), top + Math.round((z - fromZ) * 3)];
+	dots([spot(105, 79), spot(...goal)], "map_highlight", 2, 6);
+	HORN_ENEMIES.forEach(enemy => armyToken(...spot(...enemy.spot), enemy.unit, String(enemy.men), "foe"));
+	SQUADS.forEach((squad, i) => armyToken(...spot(...HORN_SPOTS[i]), squad.unit, String(squad.men),
+		squad.state === "BROKEN" ? "#6A6A6A" : "own", { chosen: squad.name === "Black Swans" }));
+	youMarker(...spot(97, 96));
+	orderPin(...spot(...goal), "move");
+	callout(left + 73, top + 142, 62, 13);
+	text("Ivybridge", left + 78, top + 145, "banner_title");
+	key("M", left + 126, top + 2);
+
+	text("Black Swans: move, line", 240, 190, "banner_title", { center: true, shadow: true });
+	text("9 blocks, beside the enemy", 240, 200, "#FFFFFF", { center: true, shadow: true });
+	squadChips(149, 212, SQUADS, "Black Swans");
+	vitals(7, 8);
+	orderBar(149, 247, 1, 7);
+	resourceHud();
+	const [cx, cy] = spot(...goal);
+	cursor(cx + 1, cy + 1);
+	keyHint([["Click", "Give order"]], 6, 223);
+	keyHint([["W A S D", "Walk"]], 6, 238);
+	keyHint([["M", "Lower map"]], 6, 253);
+});
+</script>
+</body>
+</html>

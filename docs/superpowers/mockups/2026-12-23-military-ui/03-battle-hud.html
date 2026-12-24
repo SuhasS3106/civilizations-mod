@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Battle HUD</title>
+<link rel="stylesheet" href="shared/style.css">
+</head>
+<body>
+<div class="screen"><canvas id="scene"></canvas><canvas id="gui" width="480" height="270"></canvas></div>
+<script src="shared/gui.js"></script>
+<script src="shared/scene.js"></script>
+<script src="shared/field.js"></script>
+<script>
+whenReady(() => {
+	battleView();
+	battleMarkers();
+
+	SQUADS.forEach((squad, i) => squadCard(squad, 6, 6 + i * 33, 132));
+
+	callout(166, 6, 148, 27);
+	text("Eldermoor", 171, 10, "own_light");
+	text("Varnmark", 310, 10, "foe_light", { right: true });
+	text("33", 171, 21, "#FFFFFF");
+	text("41", 310, 21, "#FFFFFF", { right: true });
+	fill(186, 21, 108, 7, "#000000");
+	fill(187, 22, 47, 5, "own");
+	fill(234, 22, 59, 5, "foe");
+	fill(233, 21, 1, 7, "#FFFFFF");
+
+	callout(162, 42, 156, 27, "#E0442F");
+	symbol("crack", 167, 51, "banner_bad");
+	text("River Levy breaks!", 181, 46, "banner_bad");
+	text("It runs to the camp.", 181, 57, "banner_text", { max: 134 });
+
+	resourceHud();
+	hotbar(["sword", "bow", "shield", "horn", "bread", null, null, null, "arrow"], 0);
+	vitals(7, 8);
+	crosshair();
+	keyHint([["V", "Orders"]], 6, 252);
+});
+</script>
+</body>
+</html>

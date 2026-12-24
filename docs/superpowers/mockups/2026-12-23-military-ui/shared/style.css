@@ -1,0 +1,19 @@
+html, body {
+	margin: 0;
+	background: #15100b;
+}
+
+.screen {
+	position: relative;
+	width: 1920px;
+	height: 1080px;
+	overflow: hidden;
+}
+
+.screen canvas {
+	position: absolute;
+	inset: 0;
+	width: 1920px;
+	height: 1080px;
+	image-rendering: pixelated;
+}

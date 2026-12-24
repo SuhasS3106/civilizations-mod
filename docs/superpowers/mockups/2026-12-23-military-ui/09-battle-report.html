@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Battle report</title>
+<link rel="stylesheet" href="shared/style.css">
+</head>
+<body>
+<div class="screen"><canvas id="scene"></canvas><canvas id="gui" width="480" height="270"></canvas></div>
+<script src="shared/gui.js"></script>
+<script src="shared/scene.js"></script>
+<script src="shared/roster.js"></script>
+<script>
+function losses(x, w, name, token, start, end, rows) {
+	box(x, 78, w, 72, "card", "edge");
+	fill(x + 1, 79, 3, 70, token);
+	text(name, x + 9, 82, "head");
+	text(`${start} to ${end}`, x + w - 5, 82, "ink", { right: true });
+	rows.forEach(([symbolName, before, after, note], i) => {
+		const y = 94 + i * 13;
+		symbol(symbolName, x + 9, y, "ink");
+		gauge(x + 22, y + 1, 54, 7, 100 * after / before, token);
+		text(`${after}/${before}`, x + 112, y + 1, after < before / 2 ? "negative" : "ink", { right: true });
+		text(note, x + 118, y + 1, note === "held" ? "positive" : "ink_muted", { max: w - 120 });
+	});
+}
+
+whenReady(() => {
+	backdrop();
+	royalScreen("Army", "Battle of Ivybridge, day 87", "banner_title", ["On map", "Close"]);
+	const x = 107;
+	text("Victory", x, 63, "positive");
+	text("Varnmark ran after 6 minutes. You were there.", x + 46, 63, "ink", { max: 306 });
+
+	losses(x, 173, "Eldermoor", "own", 46, 31, [["spear", 12, 10, "held"], ["sword", 12, 9, "held"],
+		["bow", 10, 8, "held"], ["militia", 12, 4, "broke"]]);
+	losses(x + 179, 173, "Varnmark", "foe", 45, 18, [["spear", 12, 7, "ran"], ["sword", 12, 3, "broke"],
+		["bow", 9, 6, "ran"], ["militia", 12, 2, "broke"]]);
+
+	text("Why you won", x, 155, "head");
+	fill(x, 165, 173, 1, "edge");
+	[["+", "You held the bridge"], ["+", "Varnmark had no supplies"], ["+", "You led the swordsmen"],
+		["-", "The militia broke first"]].forEach(([sign, words], i) => {
+		text(sign, x + 2, 169 + i * 11, sign === "+" ? "positive" : "negative");
+		text(words, x + 12, 169 + i * 11, "ink", { max: 162 });
+	});
+	text("War score +12, approval +2", x, 217, "positive", { max: 173 });
+
+	const r = x + 179;
+	text("Your dead: 15", r, 155, "head");
+	fill(r, 165, 173, 1, "edge");
+	["Aldric Fuller, militia", "Beatrix Cooper, militia", "Cedric Mason, militia", "Henry Weaver, spearman",
+		"Lucia Tanner, archer"].forEach((name, i) => {
+		stripeRow(r, 166 + i * 13, 167, 13, i);
+		face(r + 3, 167 + i * 13, "dead");
+		text(name, r + 16, 169 + i * 13, "ink_muted", { max: 150 });
+	});
+	scrollbar(r + 169, 166, 65, 0, 24);
+});
+</script>
+</body>
+</html>

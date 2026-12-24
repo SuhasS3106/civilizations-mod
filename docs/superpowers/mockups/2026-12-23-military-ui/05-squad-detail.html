@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Squad detail</title>
+<link rel="stylesheet" href="shared/style.css">
+</head>
+<body>
+<div class="screen"><canvas id="scene"></canvas><canvas id="gui" width="480" height="270"></canvas></div>
+<script src="shared/gui.js"></script>
+<script src="shared/scene.js"></script>
+<script src="shared/roster.js"></script>
+<script>
+whenReady(() => {
+	backdrop();
+	royalScreen("Army", "River Levy is broken. It ignores orders.", "banner_bad", ["Back", "Close"]);
+	const x = 107;
+	box(x, 62, 172, 169, "card", "edge");
+	badge("militia", x + 5, 67, "negative", 2);
+	text("River Levy", x + 35, 68, "head");
+	text("Militia · 4 of 12", x + 35, 79, "ink_muted");
+	text("Broken, runs to camp", x + 35, 89, "negative", { max: 134 });
+
+	text("Morale 14", x + 6, 103, "ink");
+	text("started at 85", x + 166, 103, "ink_muted", { right: true });
+	gauge(x + 6, 117, 160, 9, 14, "negative", {
+		zones: [{ from: 0, to: 20, token: "negative" }, { from: 20, to: 40, token: "accent" }],
+		marks: [{ at: 20, label: "" }, { at: 41, label: "" }]
+	});
+	text("Breaks", x + 6, 129, "ink_muted");
+	text("Falls back", x + 56, 129, "ink_muted");
+	text("What shapes it", x + 6, 142, "head");
+	[["8 soldiers died", "-48"], ["Enemies on two sides", "-22"], ["Its leader died", "-15"],
+		["Won at Fernhollow", "+9"], ["Other squads near", "+5"]].forEach(([reason, change], i) => {
+		text(reason, x + 6, 153 + i * 10, "ink");
+		text(change, x + 166, 153 + i * 10, change[0] === "+" ? "positive" : "negative", { right: true });
+	});
+	button(x + 5, 209, 79, 18, "Refill at camp", { off: true });
+	button(x + 88, 209, 79, 18, "Send home", { off: true });
+
+	const r = x + 178;
+	text("Soldiers", r, 63, "head");
+	text("Health", r + 104, 63, "head");
+	fill(r, 73, 174, 1, "edge");
+	[["Maud Carter", 72], ["Hugh Miller", 55], ["Edith Fletcher", 31], ["Ivo Baker", 18]].forEach(([name, health], i) => {
+		const y = 74 + i * 17;
+		stripeRow(r, y, 174, 17, i);
+		face(r + 3, y + 3, health < 30 ? "hurt" : "well");
+		text(name, r + 16, y + 5, "ink");
+		gauge(r + 104, y + 5, 48, 7, health, health < 30 ? "negative" : health < 60 ? "accent" : "positive");
+		text(String(health), r + 171, y + 5, "ink", { right: true });
+	});
+	text("Maud leads now: longest service", r, 145, "ink_muted", { max: 174 });
+	text("Dead", r, 160, "head");
+	text("They do not come back.", r + 34, 160, "ink_muted");
+	fill(r, 170, 174, 1, "edge");
+	["Aldric Fuller, leader", "Beatrix Cooper", "Cedric Mason", "Emma Thatcher", "Gilbert Shepherd"].forEach((name, i) => {
+		stripeRow(r, 171 + i * 12, 168, 12, i);
+		face(r + 3, 172 + i * 12, "dead");
+		text(name, r + 16, 173 + i * 12, "ink_muted");
+	});
+	scrollbar(r + 170, 171, 60, 0, 38);
+});
+</script>
+</body>
+</html>

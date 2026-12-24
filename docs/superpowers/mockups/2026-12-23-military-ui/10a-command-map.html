@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Combined direction: command map</title>
+<link rel="stylesheet" href="shared/style.css">
+</head>
+<body>
+<div class="screen"><canvas id="scene"></canvas><canvas id="gui" width="480" height="270"></canvas></div>
+<script src="shared/gui.js"></script>
+<script src="shared/scene.js"></script>
+<script src="shared/map.js"></script>
+<script src="shared/field.js"></script>
+<script src="shared/roster.js"></script>
+<script src="shared/horn.js"></script>
+<script>
+whenReady(() => {
+	backdrop();
+	royalScreen("Army", "River Levy is broken. 3 squads obey.", "banner_bad",
+		[{ label: "Give order", hover: true }, "Recruit", "Close"]);
+	const left = 107;
+	const top = 63;
+	const w = 182;
+	const h = 142;
+	const offX = 98;
+	const offZ = 2;
+	drawMap(left, top, w, h, offX, offZ);
+	const spot = (x, z) => [left + x - offX, top + z - offZ];
+	dots([spot(118, 91), spot(152, 91), spot(178, 78), spot(192, 70)], "hud_gain");
+	dots([spot(268, 112), spot(276, 96), spot(280, 84)], "foe_light");
+	dots([spot(204, 46), spot(222, 60), spot(240, 78), spot(258, 86), spot(272, 97)], "map_highlight", 2, 6);
+	townPins(left, top, w, h, offX, offZ, ["Coldbrook"]);
+	const [tx, ty] = spot(256, 112);
+	fill(tx - 3, ty - 3, 7, 7, "header");
+	fill(tx - 2, ty - 2, 5, 5, "foe");
+	text("Coldbrook", tx - 45, ty - 13, "banner_text", { shadow: true });
+	armyToken(...spot(196, 42), "sword", "33", "own", { chosen: true });
+	armyToken(...spot(152, 64), "horse", "6", "own");
+	armyToken(...spot(124, 118), "ram", "5", "own");
+	armyToken(...spot(251, 60), "sword", "41", "foe");
+	orderPin(...spot(273, 98), "move");
+	mapControls(left, top, w, h);
+
+	orderBar(107, 209, 1, 6, [3, 4, 5]);
+
+	const x = 294;
+	const width = 165;
+	box(x, 62, width, 169, "card", "edge");
+	box(x + 3, 65, width - 6, 22, "#FFF6DC", "head");
+	text("Army of Brookfield", x + 7, 68, "head");
+	text("33 of 46 · leader: you", x + 7, 77, "ink_muted");
+	SQUADS.forEach((squad, i) => {
+		const y = 89 + i * 14;
+		const broken = squad.state === "BROKEN";
+		if (broken) {
+			fill(x + 3, y, width - 6, 14, "#E9B9A0");
+			fill(x + 3, y, 2, 14, "negative");
+		} else {
+			stripeRow(x + 3, y, width - 6, 14, i);
+		}
+		symbol(squad.unit, x + 7, y + 3, broken ? "negative" : "ink");
+		text(squad.name, x + 20, y + 3, "ink");
+		text(String(squad.men), x + 103, y + 3, broken ? "negative" : "ink", { right: true });
+		gauge(x + 108, y + 4, 50, 7, squad.morale, moraleInk(squad.morale));
+	});
+	text("Pay", x + 6, 149, "ink_muted");
+	text("2 days left", x + 56, 149, "negative");
+	text("Supplies", x + 6, 159, "ink_muted");
+	text("3 days, by road", x + 56, 159, "positive");
+	fill(x + 5, 170, width - 10, 1, "edge");
+	text("Target: enemy road", x + 6, 174, "head");
+	text("Column, march 7 h", x + 6, 184, "ink");
+	text("No supply line there", x + 6, 194, "negative");
+	button(x + 4, 208, 47, 19, "Escort", { off: true });
+	button(x + 53, 208, 51, 19, "Besiege", { off: true });
+	button(x + 106, 208, 55, 19, "Cut road");
+	cursor(tx + 19, ty - 12);
+});
+</script>
+</body>
+</html>

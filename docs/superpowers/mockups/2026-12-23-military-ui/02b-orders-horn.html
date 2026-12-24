@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Field orders, direction B: war horn</title>
+<link rel="stylesheet" href="shared/style.css">
+</head>
+<body>
+<div class="screen"><canvas id="scene"></canvas><canvas id="gui" width="480" height="270"></canvas></div>
+<script src="shared/gui.js"></script>
+<script src="shared/scene.js"></script>
+<script src="shared/field.js"></script>
+<script>
+const ORDERS = ["move", "hold", "charge", "retreat", "follow", "column", "line", "loose", "arc"];
+
+whenReady(() => {
+	fieldView("horn");
+	fieldMarker(FAR_ENEMIES[0], { side: "foe", up: 3.4, chosen: true });
+	fieldMarker(FAR_ENEMIES[1], { side: "foe", up: 3.4 });
+	SQUADS.forEach(squad => fieldMarker(squad, { up: 3.1, chosen: squad.slot === 2 }));
+	SQUADS.forEach((squad, i) => squadCard(squad, 6, 6 + i * 33, 132, { chosen: squad.slot === 2 }));
+
+	fill(149, 247, 182, 22, "#25180E");
+	outline(149, 247, 182, 22, "#120B06");
+	ORDERS.forEach((name, i) => {
+		const left = 150 + i * 20;
+		fill(left, 248, 20, 20, i < 5 ? "#4A2F1B" : "#22374A");
+		outline(left, 248, 20, 20, i < 5 ? "callout_edge" : "#5E8AAE");
+		symbol(name, left + 6, 254, "banner_text");
+		text(String(i + 1), left + 2, 249, "banner_title");
+	});
+	outline(188, 246, 24, 24, "#FFFFFF");
+	outline(189, 247, 22, 22, "#D0D0D0");
+
+	callout(149, 205, 182, 37);
+	text("Black Swans: charge", 240, 209, "banner_title", { center: true, shadow: true });
+	text("Enemy swordsmen, about 12", 240, 220, "banner_text", { center: true, max: 176 });
+	text("23 blocks away", 240, 230, "banner_text", { center: true });
+	text("Orders", 145, 254, "banner_text", { right: true, shadow: true });
+	text("Formations", 336, 254, "banner_text", { shadow: true });
+
+	resourceHud();
+	crosshair();
+	keyHint([["V","Next squad"]], 6, 223);
+	keyHint([["Left click", "This squad"]], 6, 238);
+	keyHint([["Right click", "All"]], 6, 253);
+});
+</script>
+</body>
+</html>

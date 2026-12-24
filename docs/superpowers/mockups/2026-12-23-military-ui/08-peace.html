@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Peace agreement</title>
+<link rel="stylesheet" href="shared/style.css">
+</head>
+<body>
+<div class="screen"><canvas id="scene"></canvas><canvas id="gui" width="480" height="270"></canvas></div>
+<script src="shared/gui.js"></script>
+<script src="shared/scene.js"></script>
+<script src="shared/roster.js"></script>
+<script>
+function check(x, y, on) {
+	box(x, y, 9, 9, on ? "#FFF6DC" : "track", "frame");
+	if (on) {
+		[[2, 4], [3, 5], [4, 6], [5, 4], [6, 3], [6, 2], [5, 5], [3, 6]].forEach(([dx, dy]) => fill(x + dx, y + dy, 1, 1, "positive"));
+	}
+}
+
+whenReady(() => {
+	backdrop();
+	royalScreen("Diplomacy", "War with Varnmark, day 11", "banner_title", ["Back", "Close"], 69);
+	const x = 107;
+	text("War score", x, 63, "head");
+	text("You win: 46", x + 352, 63, "positive", { right: true });
+	plate(x, 74, 352, 11, "frame");
+	fill(x + 1, 75, 350, 9, "track");
+	fill(x + 176, 75, 80, 9, "own");
+	fill(x + 176, 75, 80, 1, lighten("own", 0.35));
+	fill(x + 175, 73, 2, 13, "ink");
+	text("Varnmark", x, 88, "ink_muted");
+	text("0", x + 176, 88, "ink_muted", { center: true });
+	text("Eldermoor", x + 352, 88, "ink_muted", { right: true });
+
+	box(x, 100, 214, 131, "card", "edge");
+	text("You demand", x + 6, 105, "head");
+	text("Cost", x + 208, 105, "head", { right: true });
+	[["Coldbrook and its land", 28, true], ["Pay 200 crowns", 10, true], ["Pay 60 metal", 8, false],
+		["Dunwick, their capital", 55, false], ["Full surrender", 100, false]].forEach(([demand, cost, on], i) => {
+		const y = 116 + i * 16;
+		stripeRow(x + 5, y, 204, 16, i);
+		check(x + 9, y + 3, on);
+		const far = cost > 46;
+		text(demand, x + 24, y + 4, far ? "ink_muted" : "ink");
+		text(String(cost), x + 205, y + 4, far ? "negative" : "ink", { right: true });
+	});
+	fill(x + 5, 197, 204, 1, "edge");
+	text("Total", x + 6, 202, "ink");
+	text("38 of 46", x + 208, 202, "positive", { right: true });
+	gauge(x + 6, 215, 202, 9, 83, "positive");
+
+	const r = x + 220;
+	box(r, 100, 132, 131, "card", "edge");
+	text("Their answer", r + 6, 105, "head");
+	text("Likely yes", r + 6, 116, "positive");
+	[["Lost 29 soldiers", "+"], ["Coldbrook has fallen", "+"], ["Thornwald still fights", "-"]].forEach(([words, sign], i) => {
+		text(sign, r + 6, 129 + i * 10, sign === "+" ? "positive" : "negative");
+		text(words, r + 14, 129 + i * 10, "ink", { max: 114 });
+	});
+	text("After peace", r + 6, 163, "head");
+	text("Approval +3", r + 6, 174, "positive");
+	text("Coldbrook may rebel", r + 6, 184, "negative", { max: 122 });
+	button(r + 5, 197, 122, 15, "White peace");
+	button(r + 5, 213, 122, 15, "Send this offer", { hover: true });
+	cursor(r + 108, 221);
+});
+</script>
+</body>
+</html>

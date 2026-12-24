@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Field orders, direction C: commander view</title>
+<link rel="stylesheet" href="shared/style.css">
+</head>
+<body>
+<div class="screen"><canvas id="scene"></canvas><canvas id="gui" width="480" height="270"></canvas></div>
+<script src="shared/gui.js"></script>
+<script src="shared/scene.js"></script>
+<script src="shared/field.js"></script>
+<script>
+function order(label, symbolName, x, y, w, chosen) {
+	box(x, y, w, 17, chosen ? "#7A5418" : "tab", chosen ? "#FFFFFF" : "header");
+	symbol(symbolName, x + 4, y + 4, "banner_text");
+	text(label, x + 16, y + 5, "banner_text", { max: w - 17 });
+}
+
+whenReady(() => {
+	fieldView("above");
+	FAR_ENEMIES.forEach(enemy => fieldMarker(enemy, { side: "foe", up: 3 }));
+	SQUADS.forEach(squad => fieldMarker(squad, { up: 3, chosen: squad.slot === 1 }));
+
+	callout(6, 6, 170, 27);
+	text("Commander view", 11, 10, "banner_title");
+	text("Your body stays at the camp", 11, 20, "banner_text", { max: 160 });
+	resourceHud();
+
+	box(3, 200, 474, 68, "frame", "frame_edge");
+	SQUADS.forEach((squad, i) => squadCard(squad, 8 + i % 2 * 101, 204 + Math.floor(i / 2) * 31, 97,
+		{ chosen: squad.slot === 1 }));
+	order("Move", "move", 211, 209, 60);
+	order("Hold", "hold", 211, 228, 60, true);
+	order("Charge", "charge", 211, 247, 60);
+	order("Retreat", "retreat", 274, 209, 66);
+	order("To me", "follow", 274, 228, 66);
+	fill(344, 210, 1, 52, "frame_edge");
+	order("Column", "column", 349, 209, 60);
+	order("Line", "line", 349, 228, 60, true);
+	order("Loose", "loose", 412, 209, 60);
+	order("Arc", "arc", 412, 228, 60);
+	text("Drag: width and front", 349, 252, "banner_title", { max: 124 });
+
+	const [cx, cy] = toGui(98.2, 71.6);
+	callout(cx + 10, cy - 2, 78, 13);
+	text("Line, 9 wide", cx + 15, cy + 1, "banner_text");
+	cursor(cx, cy);
+	keyHint([["V", "Return to body"]], 6, 184);
+});
+</script>
+</body>
+</html>
