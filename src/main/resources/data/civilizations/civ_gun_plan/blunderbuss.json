@@ -1,0 +1,5 @@
+{
+	"gun": "civilizations:blunderbuss",
+	"topic": "musketeers",
+	"parts": ["civilizations:gun_barrel", "minecraft:copper_ingot", "civilizations:flintlock", "civilizations:gun_stock"]
+}

@@ -62,6 +62,7 @@
 			"io.github.suhass3106.civilizations.military.gun.BulletsGameTest",
 			"io.github.suhass3106.civilizations.military.gun.MusketGameTest",
 			"io.github.suhass3106.civilizations.military.gun.GunPartsGameTest",
+			"io.github.suhass3106.civilizations.military.gun.GunTableGameTest",
 			"io.github.suhass3106.civilizations.worldgen.GroundPlanGameTest",
 			"io.github.suhass3106.civilizations.worldgen.LandTagsGameTest"
 		]

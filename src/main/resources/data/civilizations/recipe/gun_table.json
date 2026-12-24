@@ -1,0 +1,16 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"key": {
+		"I": "minecraft:iron_ingot",
+		"T": "minecraft:crafting_table",
+		"P": "#minecraft:planks"
+	},
+	"pattern": [
+		"III",
+		"PTP"
+	],
+	"result": {
+		"id": "civilizations:gun_table"
+	}
+}

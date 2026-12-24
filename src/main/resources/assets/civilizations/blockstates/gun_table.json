@@ -1,0 +1,8 @@
+{
+	"variants": {
+		"facing=north": {"model": "civilizations:block/gun_table"},
+		"facing=east": {"model": "civilizations:block/gun_table", "y": 90},
+		"facing=south": {"model": "civilizations:block/gun_table", "y": 180},
+		"facing=west": {"model": "civilizations:block/gun_table", "y": 270}
+	}
+}

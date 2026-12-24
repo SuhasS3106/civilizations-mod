@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.economy;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.block.CivBlocks;
 import io.github.suhass3106.civilizations.block.FlagItem;
 import io.github.suhass3106.civilizations.military.gun.GunItem;
 import java.util.function.Function;
@@ -10,6 +11,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 
@@ -31,6 +33,9 @@ public final class CivItems {
 	private static final ResourceKey<CreativeModeTab> COMBAT_TAB =
 		ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("combat"));
 
+	private static final ResourceKey<CreativeModeTab> FUNCTIONAL_TAB =
+		ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("functional_blocks"));
+
 	public static final Item GUN_BARREL = register("gun_barrel", Item::new);
 	public static final Item FLINTLOCK = register("flintlock", Item::new);
 	public static final Item GUN_STOCK = register("gun_stock", Item::new);
@@ -42,6 +47,9 @@ public final class CivItems {
 	public static final Item MUSKET = gun("musket", 0);
 	public static final Item PISTOL = gun("pistol", 11);
 	public static final Item BLUNDERBUSS = gun("blunderbuss", 5);
+
+	public static final Item GUN_TABLE = register("gun_table",
+		properties -> new BlockItem(CivBlocks.GUN_TABLE, properties.useBlockDescriptionPrefix()));
 
 	private CivItems() {
 	}
@@ -68,6 +76,7 @@ public final class CivItems {
 			output.accept(RING_SIGHT);
 			output.accept(HEAVY_STOCK);
 		});
+		CreativeModeTabEvents.modifyOutputEvent(FUNCTIONAL_TAB).register(output -> output.accept(GUN_TABLE));
 		CreativeModeTabEvents.modifyOutputEvent(COMBAT_TAB).register(output -> {
 			output.accept(PISTOL);
 			output.accept(MUSKET);

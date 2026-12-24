@@ -87,7 +87,7 @@ public final class GunPartsGameTest {
 	public void bayonetHitsInCloseCombat(GameTestHelper context) {
 		GunBuild plain = GunBuild.plain("civilizations:musket");
 		GunBuild build = plain.attach(GunParts.stats(plain).orElseThrow(), "barrel",
-			CivilizationsMod.ATTACHMENTS.get("civilizations:bayonet").orElseThrow()).orElseThrow();
+			CivilizationsMod.GUNS.attachment("civilizations:bayonet").orElseThrow()).orElseThrow();
 		ServerPlayer player = holder(context, GunParts.gun(plain));
 		SoldierBody body = target(context, 3);
 		context.runAfterDelay(5, () -> {

@@ -14,8 +14,8 @@ import io.github.suhass3106.civilizations.command.DebugOverlay;
 import io.github.suhass3106.civilizations.config.CivConfig;
 import io.github.suhass3106.civilizations.construction.WorldExecutor;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;
-import io.github.suhass3106.civilizations.data.AttachmentDefinitions;
 import io.github.suhass3106.civilizations.data.CalibrationData;
+import io.github.suhass3106.civilizations.data.GunDefinitions;
 import io.github.suhass3106.civilizations.data.TopicDefinitions;
 import io.github.suhass3106.civilizations.data.MilitaryDefinitions;
 import io.github.suhass3106.civilizations.economy.SeatInteraction;
@@ -25,6 +25,7 @@ import io.github.suhass3106.civilizations.growth.OutpostService;
 import io.github.suhass3106.civilizations.military.craft.CraftDriving;
 import io.github.suhass3106.civilizations.military.gun.GunActions;
 import io.github.suhass3106.civilizations.military.gun.GunParts;
+import io.github.suhass3106.civilizations.military.gun.GunTableMenu;
 import io.github.suhass3106.civilizations.military.gun.StockRecipe;
 import io.github.suhass3106.civilizations.network.CivPayloads;
 import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
@@ -63,7 +64,7 @@ public final class CivilizationsMod implements ModInitializer {
 
 	public static final BuildingDefinitions DEFINITIONS = new BuildingDefinitions();
 	public static final MilitaryDefinitions MILITARY = new MilitaryDefinitions();
-	public static final AttachmentDefinitions ATTACHMENTS = new AttachmentDefinitions();
+	public static final GunDefinitions GUNS = new GunDefinitions();
 	public static final CalibrationData CALIBRATION = new CalibrationData();
 	public static final TopicDefinitions TOPICS = new TopicDefinitions();
 
@@ -78,7 +79,7 @@ public final class CivilizationsMod implements ModInitializer {
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(
 			Identifier.fromNamespaceAndPath(MOD_ID, TopicDefinitions.ID), TOPICS);
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(
-			Identifier.fromNamespaceAndPath(MOD_ID, AttachmentDefinitions.ID), ATTACHMENTS);
+			Identifier.fromNamespaceAndPath(MOD_ID, GunDefinitions.ID), GUNS);
 		CivBlocks.register();
 		CivItems.register();
 		GunParts.register();
@@ -118,6 +119,7 @@ public final class CivilizationsMod implements ModInitializer {
 		RiverParticles.register();
 		RiverSync.register();
 		GunActions.register();
+		GunTableMenu.register();
 		CraftDriving.register();
 		CivCommands.register();
 		DebugOverlay.register();

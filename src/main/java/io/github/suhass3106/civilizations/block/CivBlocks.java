@@ -29,6 +29,12 @@ public final class CivBlocks {
 			.mapColor(MapColor.WOOL).sound(SoundType.WOOL).strength(1.0F).pushReaction(PushReaction.BLOCK)
 			.noLootTable()));
 
+	private static final ResourceKey<Block> GUN_TABLE_KEY =
+		ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "gun_table"));
+	public static final GunTableBlock GUN_TABLE = Registry.register(BuiltInRegistries.BLOCK, GUN_TABLE_KEY,
+		new GunTableBlock(BlockBehaviour.Properties.of().setId(GUN_TABLE_KEY)
+			.mapColor(MapColor.WOOD).sound(SoundType.WOOD).strength(2.5F).noOcclusion()));
+
 	public static final TagKey<Block> RAIL_BED =
 		TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "rail_bed"));
 

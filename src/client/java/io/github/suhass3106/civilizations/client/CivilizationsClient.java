@@ -13,6 +13,9 @@ import io.github.suhass3106.civilizations.client.realm.ClientRealm;
 import io.github.suhass3106.civilizations.client.placement.PlacementHud;
 import io.github.suhass3106.civilizations.client.placement.PlacementSession;
 import io.github.suhass3106.civilizations.client.river.ClientRivers;
+import io.github.suhass3106.civilizations.client.screen.GunTableScreen;
+import io.github.suhass3106.civilizations.military.gun.GunTableMenu;
+import net.minecraft.client.gui.screens.MenuScreens;
 import io.github.suhass3106.civilizations.client.train.AnchorPrediction;
 import io.github.suhass3106.civilizations.client.train.TrainRenderer;
 import io.github.suhass3106.civilizations.generated.CoachModel;
@@ -44,6 +47,7 @@ public final class CivilizationsClient implements ClientModInitializer {
 		CivKeys.load();
 		BlockColorRegistry.register(List.of(BlockTintSources.grassBlock()), CivBlocks.GRASS_LAYER);
 		ClientRealm.register();
+		MenuScreens.register(GunTableMenu.TYPE, GunTableScreen::new);
 		ModelLayerRegistry.registerModelLayer(TrainRenderer.LAYER, TrainModel::createBodyLayer);
 		ModelLayerRegistry.registerModelLayer(TrainRenderer.COACH_LAYER, CoachModel::createBodyLayer);
 		ModelLayerRegistry.registerModelLayer(TrainRenderer.WAGON_LAYER, WagonModel::createBodyLayer);

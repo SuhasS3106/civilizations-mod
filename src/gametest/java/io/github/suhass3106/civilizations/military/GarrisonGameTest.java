@@ -109,7 +109,9 @@ public final class GarrisonGameTest {
 					hits.add(context.getLevel().getGameTime());
 				}
 				health[0] = now;
-				context.assertTrue(hits.size() >= 3, "waiting for three hits");
+				context.assertTrue(hits.size() >= 3, "waiting for three hits: " + hits.size() + ", health " + now
+					+ ", last damage " + source + ", guard at " + scene.get().guards.getFirst().position()
+					+ ", enemy at " + scene.get().enemies.getFirst().position());
 			})
 			.thenExecute(() -> {
 				context.assertValueEqual(hits.get(1) - hits.get(0), 20L, "ticks between hits 1 and 2");

@@ -3,9 +3,10 @@ package io.github.suhass3106.civilizations.military.gun;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.economy.CivItems;
 import io.github.suhass3106.civilizations.persist.AttachmentCodecs;
-import io.github.suhass3106.civilizations.sim.military.gun.Attachment;
 import io.github.suhass3106.civilizations.sim.military.gun.GunBuild;
+import io.github.suhass3106.civilizations.sim.military.gun.GunPlan;
 import io.github.suhass3106.civilizations.sim.military.gun.GunStats;
 import io.github.suhass3106.civilizations.sim.military.gun.GunStats.Handling;
 import java.util.List;
@@ -14,9 +15,12 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -69,12 +73,34 @@ public final class GunParts {
 
 	public static Optional<GunStats> stats(GunBuild build) {
 		return CivilizationsMod.MILITARY.gun(build.weaponId())
-			.map(base -> build.stats(base, CivilizationsMod.ATTACHMENTS::get));
+			.map(base -> build.stats(base, CivilizationsMod.GUNS::attachment));
 	}
 
-	public static Optional<Attachment> attachment(ItemStack stack) {
-		return stack.isEmpty() ? Optional.empty() : CivilizationsMod.ATTACHMENTS.get(id(stack.getItem()))
-			.filter(attachment -> !attachment.slot().equals(Attachment.METAL));
+	public static boolean fits(ItemStack stack, String part) {
+		if (stack.isEmpty()) {
+			return false;
+		}
+		return part.startsWith("#")
+			? stack.is(TagKey.create(Registries.ITEM, Identifier.parse(part.substring(1)))) : id(stack.getItem()).equals(part);
+	}
+
+	public static Optional<GunBuild> assemble(GunPlan plan, List<ItemStack> parts) {
+		for (int i = 0; i < plan.parts().size(); i++) {
+			if (!fits(parts.get(i), plan.parts().get(i))) {
+				return Optional.empty();
+			}
+		}
+		List<String> metals = parts.stream().filter(part -> part.is(CivItems.GUN_BARREL))
+			.map(part -> part.getOrDefault(METAL, "")).distinct().toList();
+		if (metals.size() > 1) {
+			return Optional.empty();
+		}
+		String wood = parts.stream().map(GunParts::woodOf).filter(id -> !id.isEmpty()).findFirst().orElse("");
+		return Optional.of(GunBuild.of(plan.weaponId(), metals.isEmpty() ? "" : metals.getFirst(), wood));
+	}
+
+	private static String woodOf(ItemStack part) {
+		return part.is(ItemTags.PLANKS) ? id(part.getItem()) : part.getOrDefault(WOOD, "");
 	}
 
 	public static ItemStack item(String id) {
@@ -93,17 +119,23 @@ public final class GunParts {
 	}
 
 	public static void write(ItemStack stack, GunBuild build) {
-		stack.set(BUILD, build);
+		GunBuild before = stack.set(BUILD, build);
+		if (!build.name().equals(before == null ? "" : before.name())) {
+			writeName(stack, build);
+		}
 		stats(build).map(GunStats::handling).ifPresent(handling -> {
 			stack.set(FEEL, new Feel(handling.aimTicks(), (float) handling.aimedView()));
 			stack.set(DataComponents.USE_EFFECTS, new UseEffects(false, true, (float) handling.aimedWalk()));
 		});
+		stack.set(DataComponents.CUSTOM_MODEL_DATA, look(build));
+	}
+
+	private static void writeName(ItemStack stack, GunBuild build) {
 		if (build.name().isEmpty()) {
 			stack.remove(DataComponents.CUSTOM_NAME);
 		} else {
 			stack.set(DataComponents.CUSTOM_NAME, Component.literal(build.name()));
 		}
-		stack.set(DataComponents.CUSTOM_MODEL_DATA, look(build));
 	}
 
 	private static CustomModelData look(GunBuild build) {

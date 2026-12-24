@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.suhass3106.civilizations.sim.military.gun.Attachment;
 import io.github.suhass3106.civilizations.sim.military.gun.GunBuild;
 import io.github.suhass3106.civilizations.sim.military.gun.GunNumber;
+import io.github.suhass3106.civilizations.sim.military.gun.GunPlan;
 import java.util.Map;
 
 public final class AttachmentCodecs {
@@ -27,6 +28,12 @@ public final class AttachmentCodecs {
 		Codec.STRING.optionalFieldOf("maker", "").forGetter(GunBuild::maker),
 		Limits.wholeAtLeastZero("extra_slots").optionalFieldOf("extra_slots", 0).forGetter(GunBuild::extraSlots)
 	).apply(i, GunBuild::new));
+
+	public static final Codec<GunPlan> PLAN = RecordCodecBuilder.create(i -> i.group(
+		Codec.STRING.fieldOf("gun").forGetter(GunPlan::weaponId),
+		Codec.STRING.fieldOf("topic").forGetter(GunPlan::topic),
+		Codec.STRING.listOf(1, GunPlan.MOST_PARTS).fieldOf("parts").forGetter(GunPlan::parts)
+	).apply(i, GunPlan::new));
 
 	private AttachmentCodecs() {
 	}

@@ -50,6 +50,58 @@ public final class GunPayloads {
 		}
 	}
 
+	public record GunAssemble(String weaponId) implements CustomPacketPayload {
+		public static final Type<GunAssemble> TYPE = typeOf("gun_assemble");
+		public static final StreamCodec<RegistryFriendlyByteBuf, GunAssemble> CODEC = StreamCodec.composite(
+			ByteBufCodecs.stringUtf8(LONGEST_ID), GunAssemble::weaponId,
+			GunAssemble::new);
+
+		@Override
+		public Type<GunAssemble> type() {
+			return TYPE;
+		}
+	}
+
+	public record GunAttach(String slot, int inventorySlot) implements CustomPacketPayload {
+		public static final Type<GunAttach> TYPE = typeOf("gun_attach");
+		public static final StreamCodec<RegistryFriendlyByteBuf, GunAttach> CODEC = StreamCodec.composite(
+			ByteBufCodecs.stringUtf8(LONGEST_ID), GunAttach::slot,
+			ByteBufCodecs.VAR_INT, GunAttach::inventorySlot,
+			GunAttach::new);
+
+		@Override
+		public Type<GunAttach> type() {
+			return TYPE;
+		}
+	}
+
+	public record GunDetach(String slot) implements CustomPacketPayload {
+		public static final Type<GunDetach> TYPE = typeOf("gun_detach");
+		public static final StreamCodec<RegistryFriendlyByteBuf, GunDetach> CODEC = StreamCodec.composite(
+			ByteBufCodecs.stringUtf8(LONGEST_ID), GunDetach::slot,
+			GunDetach::new);
+
+		@Override
+		public Type<GunDetach> type() {
+			return TYPE;
+		}
+	}
+
+	public record GunStyle(int colour, String name) implements CustomPacketPayload {
+		public static final Type<GunStyle> TYPE = typeOf("gun_style");
+		public static final StreamCodec<RegistryFriendlyByteBuf, GunStyle> CODEC = StreamCodec.composite(
+			ByteBufCodecs.INT, GunStyle::colour,
+			ByteBufCodecs.stringUtf8(LONGEST_ID), GunStyle::name,
+			GunStyle::new);
+
+		@Override
+		public Type<GunStyle> type() {
+			return TYPE;
+		}
+	}
+
+	private static final int LONGEST_ID = 128;
+
 	private GunPayloads() {
 	}
 
@@ -60,6 +112,10 @@ public final class GunPayloads {
 	static void register() {
 		PayloadTypeRegistry.serverboundPlay().register(GunFire.TYPE, GunFire.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(GunReload.TYPE, GunReload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(GunAssemble.TYPE, GunAssemble.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(GunAttach.TYPE, GunAttach.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(GunDetach.TYPE, GunDetach.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(GunStyle.TYPE, GunStyle.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(BulletFired.TYPE, BulletFired.CODEC);
 	}
 }

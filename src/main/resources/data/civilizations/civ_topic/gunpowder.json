@@ -4,7 +4,7 @@
     {
       "id": "musketeers", "branch": "soldiers", "row": 1, "knowledge": 14, "hours": 12, "library": 3,
       "cost": [{ "type": "civilizations:coins", "amount": 400 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 30 }],
-      "unlocks": ["civilizations:musketeer"]
+      "unlocks": ["civilizations:musketeer", "civilizations:gun_table", "civilizations:pistol", "civilizations:musket", "civilizations:blunderbuss"]
     },
     {
       "id": "grenadiers", "branch": "soldiers", "row": 2, "knowledge": 16, "hours": 24, "library": 4, "needs": ["musketeers"],

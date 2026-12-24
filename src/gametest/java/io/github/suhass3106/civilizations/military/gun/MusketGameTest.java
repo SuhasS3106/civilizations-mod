@@ -166,8 +166,8 @@ public final class MusketGameTest {
 		assertCraft(context, 3, 1, CivItems.GUN_BARREL, 1, Items.IRON_INGOT, Items.IRON_INGOT, Items.IRON_INGOT);
 		assertCraft(context, 3, 1, CivItems.FLINTLOCK, 1, Items.FLINT, Items.IRON_INGOT, Items.REDSTONE);
 		assertCraft(context, 2, 2, CivItems.GUN_STOCK, 1, Items.OAK_PLANKS, Items.OAK_PLANKS, Items.OAK_PLANKS, none);
-		assertCraft(context, 3, 2, CivItems.MUSKET, 1, CivItems.GUN_BARREL, CivItems.GUN_BARREL, none,
-			none, CivItems.FLINTLOCK, CivItems.GUN_STOCK);
+		assertCraft(context, 3, 2, CivItems.GUN_TABLE, 1, Items.IRON_INGOT, Items.IRON_INGOT, Items.IRON_INGOT,
+			Items.OAK_PLANKS, Items.CRAFTING_TABLE, Items.BIRCH_PLANKS);
 		assertCraft(context, 3, 1, CivItems.PAPER_CARTRIDGE, 4, Items.PAPER, Items.GUNPOWDER, Items.IRON_NUGGET);
 		context.succeed();
 	}

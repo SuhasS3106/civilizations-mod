@@ -1,0 +1,5 @@
+{
+	"gun": "civilizations:pistol",
+	"topic": "musketeers",
+	"parts": ["civilizations:gun_barrel", "civilizations:flintlock", "#minecraft:planks"]
+}

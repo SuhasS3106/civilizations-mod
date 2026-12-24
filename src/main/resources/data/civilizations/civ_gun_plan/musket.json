@@ -1,0 +1,5 @@
+{
+	"gun": "civilizations:musket",
+	"topic": "musketeers",
+	"parts": ["civilizations:gun_barrel", "civilizations:gun_barrel", "civilizations:flintlock", "civilizations:gun_stock"]
+}
