@@ -140,6 +140,18 @@ Run one of them, for example:
 
 The client part is manual. See `docs/to-be-tested.md`.
 
+## Near battles against far battles
+
+The checks `pairs.*` (class `BattlePairsCheck`) fight the same battle in the two ways: near, with bodies and the real soldier AI, and far, with numbers only. Each check has 100 near battles and 1,000 far battles on open ground. `-PbattlePairs=5` makes a short trial. A trial is not a result.
+
+`./gradlew.bat runWorldgenCheck -Pseed=1 "-PworldgenCheckFilter=pairs.*"`
+
+- These checks run only when the filter names them. Run them before each merge that changes combat.
+- The permitted difference is 15 points for wins, 15 points for soldiers that are alive, 25 % for the duration and 20 % for the ammunition.
+- The near battle is the truth. If a pair is out of the limits, change the calibration and not the AI.
+- `build/battle-pairs/<name>.csv` has one line for each attack of a near battle. `./gradlew.bat calibrate -Pbattles=build/battle-pairs` makes the hit chances from it.
+- In the game, `/civ debug battle record` starts and stops the same recorder. The file is in the folder `battle-logs` of the server.
+
 ## Rule
 
 1. During a task, run `./gradlew.bat build` and the filtered game tests for the areas that you touched.
