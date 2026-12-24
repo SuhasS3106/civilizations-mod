@@ -288,7 +288,7 @@ Status on 2026-12-24, branch `war/3`.
 - **The second side has a small advantage between equal armies.** In 1,000 far battles of 10 against 10, the first side won 33 % and the second side 49 %. The other battles had no winner. In 100 near battles it was 33 % and 66 %. The soldiers of the two sides come from the same seed. The unit test `equalSidesWinHalf` does not show it. The cause is not known. Next step: make the unit test use one world for all battles, as the check does.
 - **Five of the six pairs miss one limit.** See the table in `docs/battle-load-report.md`. Next step: find the advantage of the second side first, because it changes the wins.
 - **A battle does not end when the two sides cannot find each other.** If soldiers fall from a cliff and cannot come back, the two sides wait and the battle continues without an end. This occurred in the check `pairs.archersVshields` on a field above water. Next step: if no soldier attacks for some minutes, end the battle with no winner, near and far. The author selects the time.
-- **The load of 240 soldiers with the real AI is not measured.** The load test uses a script. Next step: task 5 of step 7.
+- **The load of 240 soldiers with the real AI is measured only in a short field battle with swords.** The tick was 12.5 ms at p95. Next step: the full load test with archers, a town and 20 kingdoms, 5 times.
 
 ## Plan 7 Task 1: shift-click crafting of flags
 

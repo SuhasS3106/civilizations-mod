@@ -4,9 +4,9 @@ Date: 2026-12-24. Branch: `war/3`. Nothing of this work is in `main`.
 
 ## Summary
 
-The rules and the numbers of war work. You cannot see an army fight in front of you yet. That is step 7.
+Armies now fight in front of you with real soldiers, and as numbers when no player is near. You have not looked at such a battle yet. To start one: `/civ army skirmish civilizations:swordsman civilizations:archer 24`.
 
-Of the 16 build steps with a written plan (1 to 13, with 5a to 5c and 7b, without 10), 9 are built: 2a, 2b, 2c, 3, 4, 5a, 5b, 5c and 6. Step 1 has no plan and is not closed. Step 7 is next. Step 10 and steps 14 to 21 have no detailed plan yet.
+Of the 16 build steps with a written plan (1 to 13, with 5a to 5c and 7b, without 10), 9 are built: 2a, 2b, 2c, 3, 4, 5a, 5b, 5c and 6. Step 1 has no plan and is not closed. Step 7 is almost complete: the comparison of near and far battles is not in all limits, and the full load test is open. Step 10 and steps 14 to 21 have no detailed plan yet.
 
 ## Done
 
@@ -38,11 +38,12 @@ All parts are written, and their tests pass. You have not seen them in the game.
 
 ## Test results
 
-- **Last full run of the game tests:** 447 of 447 passed, at commit `0a0ca1b` (steps 5c and 6 included). One citizen test about a door passed only at its second attempt.
+- **Last full run of the game tests:** 473 of 473 passed, at commit `d959d1b`. Three tests passed only at their second attempt.
+- **240 soldiers with the real AI:** the full tick is 12.5 ms at p95 and 26 ms at most, in a short battle in a field.
 - **One simulated year, seed 1:** 26 kingdoms, 95 settlements and 17 far battles. The mod uses 4.8 ms of a tick at p95. The limit is 10 ms. An earlier run gave 1.4 ms. The simulation works in 1 of 20 ticks, so p95 is at the border between a quiet tick and a full one.
 - **Load test, 240 soldiers:** the soldiers use 3.0 ms of a tick at p95, and the full tick is 11.3 ms at p95.
 - **Load test, 240 soldiers with explosions:** the soldiers use 3.4 ms at p95, and the full tick is 12.1 ms at p95. The longest tick was 87 ms, with 74 explosions.
-- These load tests move the soldiers with a script. The cost of the real soldier AI for 240 soldiers is not measured. Step 7 measures it.
+- The two load tests above move the soldiers with a script.
 
 ## Known problems
 

@@ -83,6 +83,15 @@ Commit `d959d1b`, seed 1, 100 near and 1,000 far battles for each pair, on open 
 
 - Before this work, soldiers with shields won all far battles against archers, and archers won all near ones.
 - The six pairs take approximately 5 minutes together.
+- **Large battles with the real AI** (commit `44b0f47`, 5 near battles for each pair, all with swords, field only):
+
+| Pair | Total tick p95 | Longest tick | Out of the limits |
+|---|---|---|---|
+| 100 v 100 | 14.4 ms | 34.7 ms | duration: near 271, far 202 ticks |
+| 120 v 80 | 10.5 ms | 34.1 ms | alive on the first side: near 75 %, far 100 % |
+| 120 v 120 | 12.5 ms | 25.9 ms | duration: near 281, far 200 ticks |
+
+- The limits are 30 ms at p95 and 100 ms for one tick. These battles are short, and there are no archers, no town and no other kingdoms. The full load test of step 7 (5 runs, field and town) is thus not done.
 - Not measured: forest, narrow place, town, a gate, and a change from near to far in the middle of a battle.
 
 ## Open items
