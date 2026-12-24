@@ -28,7 +28,7 @@ public final class JobTargets {
 		}
 	}
 
-	private static int free(Village village) {
+	public static int free(Village village) {
 		long adults = village.citizens.stream().filter(Citizen::livingAdult).count();
 		long canTrade = village.citizens.stream()
 			.filter(c -> c.livingAdult() && JobAssigner.allowed(c, Job.TRADER))

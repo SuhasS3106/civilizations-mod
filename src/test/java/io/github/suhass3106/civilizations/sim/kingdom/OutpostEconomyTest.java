@@ -24,6 +24,8 @@ import org.junit.jupiter.api.Test;
 
 class OutpostEconomyTest {
 	private static final int CAMP = 90;
+	private static final int CAMP_WORKERS = 4;
+	private static final int GUARDS_AT_HOME = 1;
 	private final ClaimScene scene = new ClaimScene();
 	private final Simulation simulation = new Simulation(SimConfig.defaults());
 
@@ -51,7 +53,7 @@ class OutpostEconomyTest {
 	private void addIdleAdults() {
 		scene.parent.food = 10_000;
 		scene.parent.approval.set(100);
-		scene.addCitizens(4, Job.IDLE);
+		scene.addCitizens(CAMP_WORKERS + GUARDS_AT_HOME, Job.IDLE);
 	}
 
 	private static void addCamp(Village outpost, String good) {

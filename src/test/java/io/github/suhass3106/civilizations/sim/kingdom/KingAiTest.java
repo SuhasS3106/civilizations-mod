@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import java.util.List;
 import java.util.Optional;
@@ -17,8 +18,8 @@ import org.junit.jupiter.api.Test;
 
 class KingAiTest {
 	private static final Pos CENTRE = new Pos(0, 64, 0);
-	private static final KingView SPOT = new KingView(Optional.of(new Pos(401, 64, 0)));
-	private static final KingView NO_SPOT = new KingView(Optional.empty());
+	private static final KingView SPOT = new KingView(Optional.of(new Pos(401, 64, 0)), SimConfig.defaults());
+	private static final KingView NO_SPOT = new KingView(Optional.empty(), SimConfig.defaults());
 
 	private static CivWorldState kingdomWith(double approval, long treasury) {
 		CivWorldState state = new CivWorldState();
@@ -102,7 +103,7 @@ class KingAiTest {
 		for (int i = 0; i < 10; i++) {
 			state.villages.get(0).citizens.add(new Citizen(i + 1, "c" + i, false, false));
 		}
-		KingOrders.daily(state, 50, io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings.defaults());
+		KingOrders.daily(state, 50, SimConfig.defaults(), KingdomSettings.defaults());
 		assertEquals(50, kingdom(state).lastFlagDay);
 		assertEquals(840, state.villages.get(0).treasury.balance());
 		assertEquals(2, state.villages.size());
@@ -112,7 +113,7 @@ class KingAiTest {
 	void playerRuledKingdomGetsNoOrders() {
 		CivWorldState state = kingdomWith(50, 1000);
 		kingdom(state).rulers.add(new PlayerRef(UUID.fromString("00000000-0000-0000-0000-000000000009")));
-		KingOrders.daily(state, 50, io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings.defaults());
+		KingOrders.daily(state, 50, SimConfig.defaults(), KingdomSettings.defaults());
 		assertEquals(1, state.villages.size());
 		assertEquals(Long.MIN_VALUE / 2, kingdom(state).lastFlagDay);
 	}

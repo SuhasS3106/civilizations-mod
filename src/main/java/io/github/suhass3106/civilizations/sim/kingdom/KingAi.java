@@ -1,11 +1,16 @@
 package io.github.suhass3106.civilizations.sim.kingdom;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.economy.CampStep;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public final class KingAi {
@@ -31,10 +36,29 @@ public final class KingAi {
 		for (int id : kingdom.villageIds) {
 			Villages.byId(state, id).ifPresent(v -> orders.add(new KingOrder.SetTax(v.id, tax(v))));
 		}
+		for (int id : kingdom.villageIds) {
+			Villages.byId(state, id).filter(v -> v.kind != VillageKind.OUTPOST)
+				.flatMap(v -> newTargets(v, view.config(), v.id == capital.get().id, campPlaces(state, v)))
+				.ifPresent(orders::add);
+		}
 		if (canPlantFlag(kingdom, capital.get(), day) && view.flagSpot().isPresent()) {
 			orders.add(new KingOrder.PlantFlag(capital.get().id, view.flagSpot().get()));
 		}
 		return orders;
+	}
+
+	private static int campPlaces(CivWorldState state, Village parent) {
+		return state.villages.stream()
+			.filter(v -> v.kind == VillageKind.OUTPOST && v.parentId != null && v.parentId == parent.id)
+			.mapToInt(CampStep::openPlaces)
+			.sum();
+	}
+
+	private static Optional<KingOrder> newTargets(Village village, SimConfig config, boolean capital, int campPlaces) {
+		Map<Job, Integer> targets = KingWork.targets(village, config, capital, campPlaces);
+		return KingWork.differ(village, targets)
+			? Optional.of(new KingOrder.SetTargets(village.id, targets))
+			: Optional.empty();
 	}
 
 	static double tax(Village village) {

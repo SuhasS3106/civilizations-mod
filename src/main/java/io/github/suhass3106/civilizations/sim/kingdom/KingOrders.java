@@ -1,8 +1,10 @@
 package io.github.suhass3106.civilizations.sim.kingdom;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.JobAssigner;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import java.util.Comparator;
@@ -12,13 +14,13 @@ public final class KingOrders {
 	private KingOrders() {
 	}
 
-	public static void daily(CivWorldState state, long day, KingdomSettings settings) {
+	public static void daily(CivWorldState state, long day, SimConfig config, KingdomSettings settings) {
 		state.kingdoms.stream()
 			.sorted(Comparator.comparingInt(k -> k.id))
 			.filter(k -> !k.playerRuled())
 			.forEach(k -> {
 				Optional<Pos> spot = Villages.byId(state, k.capitalId).map(KingOrders::flagSpot);
-				KingAi.decide(state, k, new KingView(spot), day)
+				KingAi.decide(state, k, new KingView(spot, config), day)
 					.forEach(order -> apply(state, k, order, day, settings));
 			});
 	}
@@ -31,6 +33,11 @@ public final class KingOrders {
 			KingdomSettings settings) {
 		if (order instanceof KingOrder.SetTax tax) {
 			Villages.byId(state, tax.villageId()).ifPresent(v -> v.taxRate = tax.rate());
+		} else if (order instanceof KingOrder.SetTargets work) {
+			Villages.byId(state, work.villageId()).ifPresent(v -> {
+				v.jobTargets.putAll(work.targets());
+				JobAssigner.assign(v);
+			});
 		} else if (order instanceof KingOrder.PlantFlag flag) {
 			plantFlag(state, kingdom, flag, day, settings);
 		}
