@@ -118,4 +118,7 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 
 ## Progress and rulings
 
-No step is complete.
+### Step 2b: NPC economy
+
+- **Ruling: open places in a camp come before builders.** The king first gave work to each idle adult. No adult was then free to go to a camp, and two tests of `OutpostEconomyTest` failed. The king now keeps idle adults for the open places. The test town got one more adult, because one adult is now a guard.
+- **Ruling: no upgrades of far settlements (task 3).** No settlement fails the check because of missing buildings, and the plan then says not to do the task. The settlements that a king founds do starve. See `docs/issues.md`.
