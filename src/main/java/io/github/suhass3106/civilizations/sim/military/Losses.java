@@ -13,12 +13,20 @@ public final class Losses {
 			return;
 		}
 		boolean leaderDied = squad.members.stream().anyMatch(m -> isGone(m) && m.id.equals(squad.leader));
-		Morale.apply(squad, MoraleInput.losses((double) lost / squad.members.size(), leaderDied, holds,
+		Morale.apply(squad, MoraleInput.losses(lostOneByOne(squad.members.size(), lost), leaderDied, holds,
 			enemiesForEachFriend));
 		squad.members.removeIf(Losses::isGone);
 		if (leaderDied) {
 			squad.leader = squad.members.isEmpty() ? null : squad.members.getFirst().id;
 		}
+	}
+
+	private static double lostOneByOne(int members, int lost) {
+		double part = 0;
+		for (int i = 0; i < lost; i++) {
+			part += 1.0 / (members - i);
+		}
+		return part;
 	}
 
 	public static void die(CivWorldState state, Soldier soldier) {

@@ -21,13 +21,13 @@
         "contact": 1.0,
         "gap_ticks": 5.0,
         "hit_chance": [
-          1.0,
-          1.0,
-          1.0,
-          1.0,
-          0.907
+          0.992,
+          0.927,
+          0.797,
+          0.365,
+          0.071
         ],
-        "shield_share": 0.3
+        "shield_share": 0.386
       }
     },
     "reaches": [
@@ -78,7 +78,7 @@
       },
       "open": {
         "blast_count": 1.0,
-        "closing_ticks": 80.0,
+        "closing_ticks": 40.0,
         "contact": 0.8,
         "gap_ticks": 5.0,
         "hit_chance": [
@@ -88,7 +88,7 @@
           1.0,
           1.0
         ],
-        "shield_share": 0.3
+        "shield_share": 0.115
       }
     },
     "reaches": [

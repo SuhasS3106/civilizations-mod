@@ -285,6 +285,7 @@ Status on 2026-12-24, branch `war/3`.
 Status on 2026-12-24, branch `war/3`.
 
 - **A soldier is "trapped" too early.** The design (`2026-12-23-soldier-ai-design.md`, section 6) says: no path to the squad and no path to the retreat place. The code examines only the retreat place. A trapped soldier does not count as a fighter, so a side can lose while its soldiers live. The retreat place is now always one that a soldier can walk to, so this occurs only when the ground changes. The rule of the design is not safe as it is: if a full squad is in a pit, each soldier has a path to the others, thus nobody is trapped and the battle does not end. Next step: only change this if a player sees a wrong "trapped". Then use the path to a soldier of the squad that has a way back.
+- **A battle does not end when the two sides cannot find each other.** If soldiers fall from a cliff and cannot come back, the two sides wait and the battle continues without an end. This occurred in the check `pairs.archersVshields` on a field above water. Next step: if no soldier attacks for some minutes, end the battle with no winner, near and far. The author selects the time.
 - **The load of 240 soldiers with the real AI is not measured.** The load test uses a script. Next step: task 5 of step 7.
 
 ## Plan 7 Task 1: shift-click crafting of flags

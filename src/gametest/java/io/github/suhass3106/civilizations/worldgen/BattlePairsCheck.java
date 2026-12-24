@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
+import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
@@ -40,11 +41,14 @@ final class BattlePairsCheck {
 	private static final int NEAR = Integer.getInteger("civilizations.battlePairs.near", 100);
 	private static final int FAR_FOR_EACH_NEAR = 10;
 	private static final int FIELD_OFFSET = 400;
-	private static final int FIELD_HALF = 56;
+	private static final int FIELD_HALF = 80;
+	private static final int FIELD_DEPTH = 3;
+	private static final int BORDER_HEIGHT = 3;
 	private static final int FIELD_HEIGHT = 12;
 	private static final int GENERATED_RADIUS = 112;
 	private static final int HOME_DISTANCE = 4000;
 	private static final int FIRST_VILLAGE = 990_001;
+	private static final long SAME_SEED = 1;
 	private static final int SETTLE_TICKS = 200;
 	private static final int LONGEST_BATTLE = 6000;
 	private static final double APART = 12;
@@ -137,15 +141,23 @@ final class BattlePairsCheck {
 	}
 
 	private static Village village(int id, BlockPos ground, int distance) {
-		return new Village(id, "Pair " + id, new Pos(ground.getX() + distance, ground.getY(), ground.getZ()), id);
+		return new Village(id, "Pair " + id, new Pos(ground.getX() + distance, ground.getY(), ground.getZ()), SAME_SEED);
 	}
 
 	private static void clearField(ServerLevel level, BlockPos ground) {
-		for (BlockPos pos : BlockPos.betweenClosed(ground.offset(-FIELD_HALF, 0, -FIELD_HALF),
+		for (BlockPos pos : BlockPos.betweenClosed(ground.offset(-FIELD_HALF, -FIELD_DEPTH, -FIELD_HALF),
 				ground.offset(FIELD_HALF, FIELD_HEIGHT, FIELD_HALF))) {
-			level.setBlock(pos, (pos.getY() == ground.getY() ? Blocks.GRASS_BLOCK : Blocks.AIR).defaultBlockState(),
-				Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+			level.setBlock(pos, fieldBlock(pos, ground).defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 		}
+	}
+
+	private static Block fieldBlock(BlockPos pos, BlockPos ground) {
+		int height = pos.getY() - ground.getY();
+		boolean isBorder = Math.max(Math.abs(pos.getX() - ground.getX()), Math.abs(pos.getZ() - ground.getZ())) == FIELD_HALF;
+		if (height < 0 || isBorder && height <= BORDER_HEIGHT) {
+			return Blocks.STONE;
+		}
+		return height == 0 ? Blocks.GRASS_BLOCK : Blocks.AIR;
 	}
 
 	private void afterTick() {
@@ -165,6 +177,9 @@ final class BattlePairsCheck {
 			return;
 		}
 		fightTicks++;
+		if (fightTicks >= LONGEST_BATTLE && !isOver(fight)) {
+			context.note("unfinished: " + describe(fight.first()) + " | " + describe(fight.second()));
+		}
 		if (isOver(fight) || fightTicks >= LONGEST_BATTLE) {
 			count(near, fight, fightTicks);
 			clean(fight);
@@ -232,6 +247,21 @@ final class BattlePairsCheck {
 
 	private static List<Soldier> soldiers(Army army) {
 		return army.squads.stream().flatMap(squad -> squad.members.stream()).toList();
+	}
+
+	private String describe(Army army) {
+		StringBuilder text = new StringBuilder();
+		for (Squad squad : army.squads) {
+			text.append("morale ").append(squad.morale).append(' ').append(squad.report).append(": ");
+			for (Soldier soldier : squad.members) {
+				Vec3d at = soldier.position.subtract(place);
+				text.append(String.format(Locale.ROOT, "[%s %.2f ammunition %d at %.1f %.1f %.1f %s] ", soldier.state,
+					soldier.healthPart, soldier.ammunition, at.x(), at.y(), at.z(),
+					civ.soldierBodies().body(soldier.id).map(body -> body.driver().action() + " target " + body.getTarget())
+						.orElse("no body")));
+			}
+		}
+		return text.toString();
 	}
 
 	private static int ammunition(Army army) {

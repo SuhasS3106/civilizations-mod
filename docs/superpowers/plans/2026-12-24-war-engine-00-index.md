@@ -236,4 +236,7 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 - **Ruling: a band selects a retreat place that one of its soldiers can walk to.** It examines this again each 200 ticks. If no place is good, the band retreats to its own position.
 - **Ruling: a soldier in the air does not search a path.** Minecraft gives no path then. Before this, each hit could make a soldier "trapped" for 200 ticks, and a full side could lose with no dead soldier. The guards of step 6 had the same fault.
 - **Ruling: a soldier raises the shield only against an archer that shoots soon.** Before this, a raised shield of the enemy was sufficient. Two lines of shields then waited forever.
+- **Ruling: a soldier walks to its enemy behind the raised shield.** Before this, it stopped each time an archer aimed at it. Ten archers won all battles against ten soldiers with shields.
+- **Ruling: the attack log has the distance of the shot, not the place where the arrow lands.** A missed arrow flies past its target, and the old value made far shots look worse.
+- **Ruling: the tool also measures how frequently a shield stops a hit.** Contact and the time to close are not in the log. They are set by hand, so that the duration agrees with near battles.
 - **Difference from the design:** a soldier is "trapped" when it has no path to the retreat place. The design also asks for no path to the squad. See `docs/issues.md`.

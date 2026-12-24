@@ -435,6 +435,7 @@ public final class SoldierDriver {
 		double y = target.getY(CHEST_HEIGHT) - arrow.getY();
 		double z = target.getZ() - body.getZ();
 		arrow.shoot(x, y + Math.sqrt(x * x + z * z) * ARROW_RISE, z, ARROW_SPEED, ARROW_SPREAD);
+		arrow.recordShot(body.distanceTo(target));
 		body.playSound(SoundEvents.SKELETON_SHOOT, 1.0F, 1.0F);
 		level().addFreshEntity(arrow);
 	}

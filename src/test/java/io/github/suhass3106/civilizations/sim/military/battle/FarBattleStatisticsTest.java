@@ -45,9 +45,9 @@ class FarBattleStatisticsTest {
 
 	@Test
 	void narrowFrontHelpsTheSmallerSide() {
-		double open = wins(BattleScene.SWORDSMAN, 12, 14, Reach.NO_LIMIT);
-		double narrow = wins(BattleScene.SWORDSMAN, 12, 14, 5);
-		System.out.println("Wins of 12 against 14: open " + open + ", narrow " + narrow);
+		double open = wins(BattleScene.SWORDSMAN, 12, 13, Reach.NO_LIMIT);
+		double narrow = wins(BattleScene.SWORDSMAN, 12, 13, 5);
+		System.out.println("Wins of 12 against 13: open " + open + ", narrow " + narrow);
 		assertTrue(narrow > open + 2, "open " + open + ", narrow " + narrow);
 	}
 

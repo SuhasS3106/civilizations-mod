@@ -9,17 +9,20 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.Vec3;
 
 public class SoldierArrow extends Arrow {
 	public static final int LANDED_TICKS = 20;
 
-	private final Vec3 start;
-	private boolean recorded;
+	private double shotDistance;
+	private boolean recorded = true;
 
 	public SoldierArrow(Level level, LivingEntity owner, ItemStack arrow, ItemStack weapon) {
 		super(level, owner, arrow, weapon.isEmpty() ? null : weapon);
-		start = position();
+	}
+
+	public void recordShot(double distanceToTarget) {
+		shotDistance = distanceToTarget;
+		recorded = false;
 	}
 
 	public boolean isFlying() {
@@ -30,7 +33,7 @@ public class SoldierArrow extends Arrow {
 	protected void onHitEntity(EntityHitResult result) {
 		if (!recorded && level() instanceof ServerLevel level && result.getEntity() instanceof LivingEntity target) {
 			recorded = true;
-			CivServer.get(level.getServer()).hitRecorder().attack(WeaponClass.BOW, start.distanceTo(position()), target,
+			CivServer.get(level.getServer()).hitRecorder().attack(WeaponClass.BOW, shotDistance, target,
 				() -> super.onHitEntity(result));
 		} else {
 			super.onHitEntity(result);
@@ -42,8 +45,7 @@ public class SoldierArrow extends Arrow {
 		super.onHitBlock(result);
 		if (!recorded && level() instanceof ServerLevel level) {
 			recorded = true;
-			CivServer.get(level.getServer()).hitRecorder().miss(level.getGameTime(), WeaponClass.BOW,
-				start.distanceTo(position()));
+			CivServer.get(level.getServer()).hitRecorder().miss(level.getGameTime(), WeaponClass.BOW, shotDistance);
 		}
 	}
 
