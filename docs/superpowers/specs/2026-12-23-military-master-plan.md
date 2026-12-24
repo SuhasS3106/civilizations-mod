@@ -388,10 +388,10 @@ Information is honest: the commander knows only what its side can see (agreed in
 | Truck on a road | 0.6 | 2 minutes |
 | Ship | 0.25 to 0.6 | 2 to 5 minutes |
 | Propeller aircraft | 1.2 to 1.8 | 40 to 60 seconds |
-| Jet aircraft | 2.2 to 2.8 | 25 to 32 seconds |
+| Jet aircraft | 2.0 (the first value was 2.2 to 2.8) | 36 seconds |
 
 - An aircraft at 1.5 blocks/tick moves one chunk each 11 ticks. A jet at 2.5 needs 6.4 ticks for one chunk. A view distance of 12 chunks is then full of new land each 77 to 128 ticks.
-- It is not known if the server can make new land at this speed. **This is the second large technical risk.** Step 2 measures it.
+- **Measured on 2026-12-24:** the server makes new land in time at 2.0 blocks/tick on three seeds. At 2.5, one of the three seeds has missing land. See the [craft test report](../../craft-test-report.md). Measure again before the jets.
 - **Rule for the player aircraft:** the mod looks at the land in front. If the next 4 chunks are not ready, the maximum speed goes down smoothly to the minimum flight speed. If land is still missing, the aircraft turns in a circle automatically and shows "waiting for the world". It never flies into empty space, and it never stops in the air. The train has a similar safety stop (checked, railways design).
 - If the measurement is bad, the jet speed becomes the highest speed that passes. The design does not change, only a number in a data file.
 
