@@ -129,6 +129,15 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 - **Ruling: open places in a camp come before builders.** The king first gave work to each idle adult. No adult was then free to go to a camp, and two tests of `OutpostEconomyTest` failed. The king now keeps idle adults for the open places. The test town got one more adult, because one adult is now a guard.
 - **Ruling: no upgrades of far settlements (task 3).** No settlement fails the check because of missing buildings, and the plan then says not to do the task. The settlements that a king founds do starve. See `docs/issues.md`.
 
+### Step 3: craft test
+
+- **Ruling: the tests of the author can wait.** The author said this on 2026-12-24. A step with an open manual test does not stop the next plan. The open tests are in `docs/to-be-tested.md`.
+- **Ruling: branch `war/3` contains 2a, 2b and 2c.** Step 4 needs all of them. `main` is unchanged.
+- **Ruling: the parts of a ship are normal entities.** Minecraft knows the parts of the ender dragon only by its class.
+- **Ruling: an empty aircraft in the air goes away.** The rule for a crew is a part of step 16.
+- **Ruling: one flight of 5,000 blocks for each speed and each seed, not five.** Five flights take approximately one hour for each seed. Repeat with `-Pflights=5` before a decision about jets.
+- **Ruling: the landing box of the test is even ground.** It is 8 blocks high and 48 blocks long. The runway of step 16 replaces it.
+
 ### Step 2c: musket
 
 - **Ruling: gravity is 0.04, not 0.03.** With 0.03, the bullet falls less than 1.5 blocks at 60 blocks. The plan says to correct the value and not the test.

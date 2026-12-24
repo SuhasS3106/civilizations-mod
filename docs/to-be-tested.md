@@ -504,6 +504,19 @@ This test decides if 240 soldiers are possible. Use the computer that you play o
 - [ ] Do the same near a town with `/civ debug battle 240 town`. Expected: the battle starts at the centre of the nearest settlement, and no soldier starts inside a block.
 - [ ] Do the field test again with two players. Expected: each player gets an entry in the file on their own computer.
 
+## War engine step 3: drive the test craft (manual)
+
+The craft are boxes. Right click one to drive it. W and S change the power, A and D turn, the jump key brakes and the sneak key leaves. The aircraft follows the mouse, and it needs one second of sneak in the air.
+
+- [ ] On a flat field, run `/civ debug craft aircraft`. Hold W until the power is 100%, look a little up and take off. Fly a circle and land. Look a little down with 0% power near flat ground, and the mod makes the landing soft. Expected: you take off, fly and land in less than 5 attempts.
+- [ ] Fly at a mountain. Expected: the aircraft stops at it and does not go through.
+- [ ] Fly fast in one direction for 2 minutes. Expected: the aircraft becomes slower or turns in a circle with "Waiting for the world" if land is missing. It never flies into empty space.
+- [ ] Run `/civ debug craft tank` and drive through a town. Expected: smooth movement, one block steps are possible, and walls stop the tank. The turret follows the mouse.
+- [ ] At deep water, look along the water and run `/civ debug craft ship 64`. Turn at a dock. Expected: no jump, and the ship stops in shallow water.
+- [ ] A second player right clicks the ship while the first player steers. Expected: the second player walks on the deck and does not fall when the ship turns.
+- [ ] A second player looks at each craft with a delay of 100 ms. Expected: smooth movement for both players.
+- [ ] Disconnect in the air and join again. Expected: you stand on safe ground.
+
 ## Plan 7 Task 7: the eight success criteria (manual, in one new single-player world)
 
 Not run yet. The Minecraft side of several criteria is open in `docs/to-be-done.md`, so a failed step there is expected until that work is done.
