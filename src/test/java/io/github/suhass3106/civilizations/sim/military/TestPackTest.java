@@ -12,6 +12,8 @@ import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.military.battle.BattleScene;
+import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.type.Behaviour;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
@@ -83,6 +85,22 @@ class TestPackTest {
 		}
 		assertEquals(4, scene.state.military.armies.size());
 		assertEquals(List.of(), UnknownTypes.replace(scene.state, catalog));
+	}
+
+	@Test
+	void testCraftsFightAFarBattle() {
+		BattleScene battles = new BattleScene(scene);
+		Kingdom enemy = scene.kingdom("Brenn", 60);
+		Army own = Armies.create(scene.state, kingdom.id, "Own");
+		Army other = Armies.create(scene.state, enemy.id, "Other");
+		for (String unit : List.of("testpack:test_tank", "testpack:test_aircraft", "testpack:test_ship")) {
+			battles.craft(own, unit, 40);
+			battles.craft(other, unit, 40);
+		}
+		Battles.start(scene.state, BattleScene.RULES, own, other, ArmyScene.PLACE, 0);
+		Battles.advance(scene.state, BattleScene.RULES, 200);
+		assertTrue(scene.state.military.crafts.size() < 6, "crafts left: " + scene.state.military.crafts.size());
+		assertEquals(scene.state, saveAndLoad());
 	}
 
 	@Test

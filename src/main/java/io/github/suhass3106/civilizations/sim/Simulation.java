@@ -14,8 +14,12 @@ import io.github.suhass3106.civilizations.sim.kingdom.KingOrders;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns;
 import io.github.suhass3106.civilizations.sim.military.Armies;
+import io.github.suhass3106.civilizations.sim.military.battle.BattleRules;
+import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+import io.github.suhass3106.civilizations.sim.military.battle.WorkBudget;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import java.util.Optional;
+import java.util.function.Supplier;
 import io.github.suhass3106.civilizations.sim.rail.train.Trains;
 import io.github.suhass3106.civilizations.sim.rail.build.RailProgress;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
@@ -27,10 +31,13 @@ public final class Simulation {
 	public static final long DAY_TICKS = 24000;
 	public static final long STEP_TICKS = 20;
 	public static final int WATCHED_BACKLOG = 64;
+	private static final long LIVE_BATTLE_MILLIS = 10;
+	private static final long JUMP_BATTLE_MILLIS = 200;
 
 	private final SimConfig config;
 	private final RailSettings railSettings;
 	private final KingdomSettings kingdomSettings;
+	private final Supplier<BattleRules> battleRules;
 	private double labourMultiplier = 1.0;
 
 	public Simulation(SimConfig config) {
@@ -38,6 +45,12 @@ public final class Simulation {
 	}
 
 	public Simulation(SimConfig config, RailSettings railSettings, KingdomSettings kingdomSettings) {
+		this(config, railSettings, kingdomSettings, () -> BattleRules.NONE);
+	}
+
+	public Simulation(SimConfig config, RailSettings railSettings, KingdomSettings kingdomSettings,
+			Supplier<BattleRules> battleRules) {
+		this.battleRules = battleRules;
 		this.config = config;
 		this.railSettings = railSettings;
 		this.kingdomSettings = kingdomSettings;
@@ -84,6 +97,7 @@ public final class Simulation {
 			.toList();
 		long trainTick = state.lastTick;
 		boolean live = toTick - state.lastTick == 1;
+		WorkBudget battleWork = WorkBudget.ofMillis(live ? LIVE_BATTLE_MILLIS : JUMP_BATTLE_MILLIS);
 		long tick = (state.lastTick / STEP_TICKS + 1) * STEP_TICKS;
 		for (; tick <= toTick; tick += STEP_TICKS) {
 			if (tick % DAY_TICKS == 0) {
@@ -126,8 +140,10 @@ public final class Simulation {
 				}
 			}
 			LinkStep.run(state, tick - STEP_TICKS, tick);
+			Battles.advance(state, battleRules.get(), tick / STEP_TICKS, battleWork);
 			Armies.removeDeadLinks(state);
 		}
+		Battles.advance(state, battleRules.get(), toTick / STEP_TICKS, battleWork);
 		Trains.advance(state, trainTick, toTick, config, railSettings, live);
 		state.lastTick = toTick;
 	}

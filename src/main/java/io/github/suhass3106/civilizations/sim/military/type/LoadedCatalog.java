@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -17,8 +18,17 @@ public final class LoadedCatalog implements MilitaryCatalog {
 	private final Map<String, OrderType> orders;
 	private final Map<String, EraType> eras;
 
+	private final Function<UnitType, Worn> equipment;
+	private final Map<String, Worn> worn = new ConcurrentHashMap<>();
+
 	public LoadedCatalog(Collection<UnitType> units, Collection<WeaponType> weapons, Collection<OrderType> orders,
 			Collection<EraType> eras, Consumer<String> errors) {
+		this(units, weapons, orders, eras, errors, unit -> Worn.NOTHING);
+	}
+
+	public LoadedCatalog(Collection<UnitType> units, Collection<WeaponType> weapons, Collection<OrderType> orders,
+			Collection<EraType> eras, Consumer<String> errors, Function<UnitType, Worn> equipment) {
+		this.equipment = equipment;
 		this.weapons = byId(weapons, WeaponType::id);
 		this.orders = byId(orders, OrderType::id);
 		this.eras = byId(eras, EraType::id);
@@ -78,6 +88,12 @@ public final class LoadedCatalog implements MilitaryCatalog {
 		return Optional.ofNullable(eras.get(id))
 			.or(() -> eras.values().stream().min(Comparator.comparingInt(EraType::order)))
 			.orElse(EraType.UNKNOWN);
+	}
+
+	@Override
+	public Worn worn(String unitId) {
+		UnitType unit = units.get(unitId);
+		return unit == null ? Worn.NOTHING : worn.computeIfAbsent(unitId, id -> equipment.apply(unit));
 	}
 
 	@Override

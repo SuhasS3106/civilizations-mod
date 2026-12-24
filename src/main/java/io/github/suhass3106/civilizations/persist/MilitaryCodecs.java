@@ -21,6 +21,8 @@ import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.SquadReport;
 import io.github.suhass3106.civilizations.sim.military.War;
+import io.github.suhass3106.civilizations.sim.military.battle.Ground;
+import io.github.suhass3106.civilizations.sim.military.battle.Reach;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.type.TargetKind;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -201,10 +203,25 @@ public final class MilitaryCodecs {
 		PLACE.fieldOf("place").forGetter(b -> b.place),
 		Codec.LONG.fieldOf("start_step").forGetter(b -> b.startStep),
 		Codec.LONG.fieldOf("seed").forGetter(b -> b.seed),
-		Codec.BOOL.optionalFieldOf("near", false).forGetter(b -> b.near)
-	).apply(i, (id, first, second, place, startStep, seed, near) -> {
+		Codec.BOOL.optionalFieldOf("near", false).forGetter(b -> b.near),
+		Codec.LONG.fieldOf("done_step").forGetter(b -> b.doneStep),
+		Limits.oneOf(Ground.class).optionalFieldOf("ground", Ground.OPEN).forGetter(b -> b.ground),
+		Limits.atLeastZero("front_width").optionalFieldOf("front_width", Reach.NO_LIMIT).forGetter(b -> b.frontWidth),
+		Limits.atLeastZero("gap").optionalFieldOf("gap", 0.0).forGetter(b -> b.gap),
+		Limits.atLeastZero("closing_speed").optionalFieldOf("closing_speed", 0.0).forGetter(b -> b.closingSpeed),
+		SOLDIER_ID.listOf().optionalFieldOf("dead", List.of()).forGetter(b -> b.dead),
+		SOLDIER_ID.listOf().optionalFieldOf("missing", List.of()).forGetter(b -> b.missing)
+	).apply(i, (id, first, second, place, startStep, seed, near, doneStep, ground, frontWidth, gap, closingSpeed, dead,
+			missing) -> {
 		Battle b = new Battle(id, first, second, place, startStep, seed);
 		b.near = near;
+		b.doneStep = doneStep;
+		b.ground = ground;
+		b.frontWidth = frontWidth;
+		b.gap = gap;
+		b.closingSpeed = closingSpeed;
+		b.dead.addAll(dead);
+		b.missing.addAll(missing);
 		return b;
 	}));
 

@@ -1,0 +1,164 @@
+package io.github.suhass3106.civilizations.sim.military.battle;
+
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.military.Armies;
+import io.github.suhass3106.civilizations.sim.military.Battle;
+import io.github.suhass3106.civilizations.sim.military.BattleSide;
+import io.github.suhass3106.civilizations.sim.military.CombatValues;
+import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.Morale;
+import io.github.suhass3106.civilizations.sim.military.Order;
+import io.github.suhass3106.civilizations.sim.military.Soldier;
+import io.github.suhass3106.civilizations.sim.military.SoldierId;
+import io.github.suhass3106.civilizations.sim.military.SoldierState;
+import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
+import io.github.suhass3106.civilizations.sim.military.type.OrderKind;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType;
+import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
+import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+final class Line {
+	private static final double WEAK = 0.3;
+	private static final Set<OrderKind> ADVANCING = Set.of(OrderKind.FIGHT, OrderKind.GO);
+
+	final List<Squad> squads = new ArrayList<>();
+	final List<Fighter> front = new ArrayList<>();
+	final List<Fighter> support = new ArrayList<>();
+	final List<Fighter> crafts = new ArrayList<>();
+	boolean advances;
+
+	private final CivWorldState state;
+	private final MilitaryCatalog catalog;
+	private final Battle battle;
+	private final long step;
+	private final Map<String, Optional<WeaponType>> shots = new HashMap<>();
+	private final Map<String, CombatValues> combat = new HashMap<>();
+
+	private Line(CivWorldState state, MilitaryCatalog catalog, Battle battle, long step) {
+		this.state = state;
+		this.catalog = catalog;
+		this.battle = battle;
+		this.step = step;
+	}
+
+	static Line of(CivWorldState state, MilitaryCatalog catalog, Battle battle, int side, long step, int places) {
+		Line line = new Line(state, catalog, battle, step);
+		line.collect(squads(state, battle.sides.get(side)), places);
+		return line;
+	}
+
+	static List<Squad> squads(CivWorldState state, BattleSide side) {
+		List<Squad> squads = new ArrayList<>();
+		List<Squad> reserve = new ArrayList<>();
+		for (int armyId : side.armyIds()) {
+			Armies.byId(state, armyId).ifPresent(army -> army.squads.forEach(squad ->
+				(side.reserveSquadIds().contains(squad.id) ? reserve : squads).add(squad)));
+		}
+		squads.addAll(reserve);
+		return squads;
+	}
+
+	static boolean fights(Squad squad) {
+		return !squad.inactive
+			&& !squad.order.type().equals(Order.RETREAT)
+			&& squad.morale >= squad.order.limits().retreatMorale()
+			&& Morale.state(squad.morale) != Morale.State.BROKEN;
+	}
+
+	static boolean fights(Soldier soldier) {
+		return soldier.state == SoldierState.READY || soldier.state == SoldierState.WOUNDED;
+	}
+
+	private void collect(List<Squad> all, int places) {
+		List<Fighter> weak = new ArrayList<>();
+		for (Squad squad : all) {
+			if (!fights(squad)) {
+				continue;
+			}
+			squads.add(squad);
+			advances |= catalog.orderKind(squad.order.type()).filter(ADVANCING::contains).isPresent();
+			Set<SoldierId> crews = squad.crafts.isEmpty() ? Set.of() : addCrafts(squad);
+			boolean shaken = Morale.state(squad.morale) == Morale.State.SHAKEN;
+			boolean holdsBack = shaken;
+			for (Soldier soldier : squad.members) {
+				if (!fights(soldier) || crews.contains(soldier.id)) {
+					continue;
+				}
+				holdsBack = shaken && !holdsBack;
+				if (holdsBack) {
+					continue;
+				}
+				if (soldier.healthPart < WEAK) {
+					weak.add(fighter(squad, soldier));
+				} else {
+					place(fighter(squad, soldier), places);
+				}
+			}
+		}
+		weak.forEach(fighter -> place(fighter, places));
+	}
+
+	private void place(Fighter fighter, int places) {
+		if (front.size() + support.size() < places) {
+			(fighter.zone == Zone.FRONT ? front : support).add(fighter);
+		}
+	}
+
+	private Fighter fighter(Squad squad, Soldier soldier) {
+		if (soldier.combat == CombatValues.UNARMED) {
+			soldier.combat = combat.computeIfAbsent(soldier.unitId, catalog::combat);
+		}
+		Optional<WeaponType> shot = shots.computeIfAbsent(soldier.combat.weaponId(), id -> catalog.weapon(id)
+				.filter(w -> w.weaponClass() != WeaponClass.CLOSE_COMBAT))
+			.filter(w -> soldier.ammunition >= w.ammunitionPerShot());
+		return Fighter.soldier(squad, soldier, Dice.of(battle.seed, step, soldier.id), shot);
+	}
+
+	private Set<SoldierId> addCrafts(Squad squad) {
+		Set<SoldierId> crews = new HashSet<>();
+		for (Craft craft : state.military.crafts) {
+			if (!squad.crafts.contains(craft.id)) {
+				continue;
+			}
+			crews.addAll(craft.crew.values());
+			catalog.unit(craft.typeId).filter(type -> isArmed(craft, type)).ifPresent(type ->
+				crafts.add(Fighter.craft(squad, craft, type, Dice.ofCraft(battle.seed, step, craft.id))));
+		}
+		return crews;
+	}
+
+	private static boolean isArmed(Craft craft, UnitType type) {
+		return !type.weapons().isEmpty() && craft.crew.size() >= type.crew().minimum()
+			&& craft.partHealth.getOrDefault("weapon", 1.0) > 0;
+	}
+
+	int soldiers() {
+		return front.size() + support.size();
+	}
+
+	int strength() {
+		return soldiers() + crafts.size();
+	}
+
+	List<Fighter> targets(Zone zone) {
+		return switch (zone) {
+			case FRONT -> front;
+			case SUPPORT -> support;
+			default -> List.of();
+		};
+	}
+
+	void addAll(List<Fighter> all) {
+		all.addAll(front);
+		all.addAll(support);
+		all.addAll(crafts);
+	}
+}

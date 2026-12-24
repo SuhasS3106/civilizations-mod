@@ -19,7 +19,10 @@ import io.github.suhass3106.civilizations.realm.WorldForecast;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.NpcResourceLand;
+import io.github.suhass3106.civilizations.sim.military.Armies;
+import io.github.suhass3106.civilizations.sim.military.CombatValues;
 import io.github.suhass3106.civilizations.sim.military.UnknownTypes;
+import io.github.suhass3106.civilizations.sim.military.battle.BattleRules;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.SimClock;
@@ -110,7 +113,7 @@ public final class CivServer {
 		this.kingdomSettings = ConfigMapping.kingdomSettings(settings);
 		this.withdrawStack = settings.withdrawStack();
 		this.overlayMaxParticlesPerTick = settings.overlayMaxParticlesPerTick();
-		this.simulation = new Simulation(config, railSettings, kingdomSettings);
+		this.simulation = new Simulation(config, railSettings, kingdomSettings, CivServer::battleRules);
 	}
 
 	public static void register() {
@@ -154,7 +157,13 @@ public final class CivServer {
 		civ.replaceUnknownTypes();
 	}
 
+	public static BattleRules battleRules() {
+		return new BattleRules(CivilizationsMod.MILITARY.catalog(), CivilizationsMod.CALIBRATION.calibration());
+	}
+
 	private void replaceUnknownTypes() {
+		Armies.squads(state()).flatMap(squad -> squad.members.stream())
+			.forEach(soldier -> soldier.combat = CombatValues.UNARMED);
 		for (UnknownTypes.Change change : UnknownTypes.replace(state(), CivilizationsMod.MILITARY.catalog())) {
 			LOGGER.warn("Squad {} of kingdom {}: {} {}", change.squadId(), change.kingdomId(), change.reason(),
 				change.unknownId());

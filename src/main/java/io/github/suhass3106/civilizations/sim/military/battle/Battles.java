@@ -1,0 +1,154 @@
+package io.github.suhass3106.civilizations.sim.military.battle;
+
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.military.Army;
+import io.github.suhass3106.civilizations.sim.military.Battle;
+import io.github.suhass3106.civilizations.sim.military.BattleSide;
+import io.github.suhass3106.civilizations.sim.military.Morale;
+import io.github.suhass3106.civilizations.sim.military.Morale.MoraleInput;
+import io.github.suhass3106.civilizations.sim.military.Sides;
+import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
+import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.SquadReport;
+import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType;
+import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
+import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+public final class Battles {
+	public static final int SERVER_LIMIT = 320;
+	public static final double JOIN_DISTANCE = 64;
+	private static final double SMALLEST_GAP = 8;
+	private static final double LARGEST_GAP = 48;
+
+	private Battles() {
+	}
+
+	public static Battle start(CivWorldState state, BattleRules rules, Army first, Army second, Vec3d place, long step) {
+		int id = state.military.newId();
+		Battle battle = new Battle(id, new BattleSide(List.of(first.id), List.of()),
+			new BattleSide(List.of(second.id), List.of()), place, step, Dice.mix(id));
+		state.military.battles.add(battle);
+		state.military.armies.stream()
+			.filter(army -> position(army).filter(at -> at.subtract(place).length() <= JOIN_DISTANCE).isPresent())
+			.forEach(army -> join(state, battle, army));
+		measureTheGap(state, rules, battle);
+		return battle;
+	}
+
+	public static boolean join(CivWorldState state, Battle battle, Army army) {
+		if (battleOf(state, army.id).isPresent()) {
+			return false;
+		}
+		for (int side = 0; side < 2; side++) {
+			if (has(state, battle, side, army, Relation.ENEMY) && !has(state, battle, 1 - side, army, Relation.ENEMY)) {
+				BattleSide joined = battle.sides.get(1 - side);
+				List<Integer> armies = new ArrayList<>(joined.armyIds());
+				armies.add(army.id);
+				battle.sides.set(1 - side, new BattleSide(armies, joined.reserveSquadIds()));
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static boolean has(CivWorldState state, Battle battle, int side, Army army, Relation relation) {
+		return state.military.armies.stream()
+			.filter(other -> battle.sides.get(side).armyIds().contains(other.id))
+			.anyMatch(other -> Sides.relation(state, army.kingdomId, other.kingdomId) == relation);
+	}
+
+	public static Optional<Battle> battleOf(CivWorldState state, int armyId) {
+		return state.military.battles.stream()
+			.filter(battle -> battle.sides.stream().anyMatch(side -> side.armyIds().contains(armyId)))
+			.findFirst();
+	}
+
+	private static Optional<Vec3d> position(Army army) {
+		return army.squads.stream().flatMap(squad -> squad.members.stream()).findFirst().map(soldier -> soldier.position);
+	}
+
+	private static void measureTheGap(CivWorldState state, BattleRules rules, Battle battle) {
+		Optional<WeaponType> longest = battle.sides.stream()
+			.flatMap(side -> Line.squads(state, side).stream())
+			.flatMap(squad -> weapons(rules.catalog(), squad))
+			.filter(weapon -> weapon.weaponClass() != WeaponClass.CLOSE_COMBAT)
+			.max(Comparator.comparingDouble(WeaponType::reach));
+		WeaponClass weaponClass = longest.map(WeaponType::weaponClass).orElse(WeaponClass.CLOSE_COMBAT);
+		battle.gap = Math.clamp(longest.map(WeaponType::reach).orElse(0.0) - FarBattle.SUPPORT_DEPTH, SMALLEST_GAP,
+			LARGEST_GAP);
+		double steps = rules.calibration().of(weaponClass, battle.ground).closingTicks() / FarBattle.STEP_TICKS;
+		battle.closingSpeed = battle.gap / steps / 2;
+	}
+
+	private static Stream<WeaponType> weapons(MilitaryCatalog catalog, Squad squad) {
+		return catalog.unit(squad.unitId).map(UnitType::weapons).orElse(List.of()).stream()
+			.flatMap(id -> catalog.weapon(id).stream());
+	}
+
+	public static List<BattleReport> advance(CivWorldState state, BattleRules rules, long step) {
+		return advance(state, rules, step, WorkBudget.unlimited());
+	}
+
+	public static List<BattleReport> advance(CivWorldState state, BattleRules rules, long step, WorkBudget budget) {
+		if (state.military.battles.isEmpty()) {
+			return List.of();
+		}
+		List<BattleReport> reports = new ArrayList<>();
+		long begin = System.nanoTime();
+		double share = share(state);
+		for (Battle battle : List.copyOf(state.military.battles)) {
+			if (battle.near) {
+				battle.doneStep = step;
+				continue;
+			}
+			while (battle.doneStep < step && !budget.isUsed()) {
+				BattleReport report = FarBattle.step(battle, state, rules.catalog(), rules.calibration(),
+					battle.doneStep + 1, (int) (wanted(state, battle) * share));
+				long now = System.nanoTime();
+				budget.use(now - begin);
+				begin = now;
+				if (report.over()) {
+					end(state, battle, report);
+					reports.add(report);
+					break;
+				}
+			}
+		}
+		return reports;
+	}
+
+	static double share(CivWorldState state) {
+		int wanted = state.military.battles.stream().mapToInt(battle -> wanted(state, battle)).sum();
+		return wanted <= SERVER_LIMIT ? 1 : (double) SERVER_LIMIT / wanted;
+	}
+
+	private static int wanted(CivWorldState state, Battle battle) {
+		int soldiers = 0;
+		for (BattleSide side : battle.sides) {
+			for (Squad squad : Line.squads(state, side)) {
+				soldiers += Line.fights(squad) ? squad.members.size() : 0;
+			}
+		}
+		return Math.min(FarBattle.FRONT_LIMIT, soldiers);
+	}
+
+	private static void end(CivWorldState state, Battle battle, BattleReport report) {
+		state.military.battles.remove(battle);
+		if (report.winnerSide() == BattleReport.NOBODY) {
+			return;
+		}
+		for (Squad squad : Line.squads(state, battle.sides.get(report.winnerSide()))) {
+			if (Line.fights(squad)) {
+				Morale.apply(squad, new MoraleInput(0, false, false, false, true, false, 1));
+				squad.report = new SquadReport(SquadReport.State.DONE, "won");
+			}
+		}
+	}
+}

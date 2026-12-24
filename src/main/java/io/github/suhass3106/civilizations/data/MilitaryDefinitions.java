@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.data;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
+import io.github.suhass3106.civilizations.military.WornItems;
 import io.github.suhass3106.civilizations.persist.MilitaryTypeCodecs;
 import io.github.suhass3106.civilizations.persist.WeaponCodecs;
 import io.github.suhass3106.civilizations.sim.military.gun.GunStats;
@@ -47,7 +48,7 @@ public final class MilitaryDefinitions extends SimplePreparableReloadListener<Lo
 			read(resources, "civ_weapon", WeaponCodecs.WEAPON, WeaponType::id, Identifier::toString),
 			read(resources, "civ_order", MilitaryTypeCodecs.ORDER, OrderType::id, Identifier::getPath),
 			read(resources, "civ_era", MilitaryTypeCodecs.ERA, EraType::id, Identifier::getPath),
-			LOGGER::error);
+			LOGGER::error, WornItems::of);
 	}
 
 	private static <T> List<T> read(ResourceManager resources, String directory, Codec<T> codec, Function<T, String> id,

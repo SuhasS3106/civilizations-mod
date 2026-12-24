@@ -150,6 +150,17 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 - **Ruling: `/civ war declare|end` is also in this step.** Tests need a war before the NPC kings can start one.
 - **Open:** no command gives a player a role. The army screens of step 10 add this.
 
+### Step 5a: far battles
+
+- **State:** tasks 1 to 4 are complete, but `kingdomTickCost` has no battles yet. Task 5 (`Arena`) is open.
+- **Result:** one step with 240 soldiers and 20 craft takes 0.08 to 0.09 ms (limit: 0.2 ms). All 200 hit combinations agree with Minecraft.
+- **Ruling: the far battle uses 12 against 14 for the test of the narrow front.** 12 never win against 18, with or without a narrow front. In open ground, 12 win 0.35 percent against 14. In a front of 5 blocks, they win 2.7 percent.
+- **Open for step 7:** the far battle has little luck, because one more soldier has a large effect. Compare this with near battles before you change it.
+- **Open for step 7:** `iron_sword.json` has a damage of 6. The current `SoldierBody` adds the sword to a fist of 3. The body must use the value of the file.
+- **Open for step 7:** the attack log does not show which target has a shield. The tool thus does not change `shield_share`. Add a column.
+- **Ruling: a soldier with no ammunition fights with a damage of 3**, as a Minecraft monster without a weapon does.
+- **Ruling: when a craft is destroyed, each crew member lives with a chance of 50 percent.** Step 16 can change this for aircraft and ships.
+
 ### Step 2c: musket
 
 - **Ruling: gravity is 0.04, not 0.03.** With 0.03, the bullet falls less than 1.5 blocks at 60 blocks. The plan says to correct the value and not the test.

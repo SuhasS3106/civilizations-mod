@@ -12,4 +12,12 @@ public record WeaponType(String id, WeaponClass weaponClass, double damage, int 
 	public WeaponType {
 		hitDistances = List.copyOf(hitDistances);
 	}
+
+	public int meanInterval() {
+		return gun.map(g -> interval + Math.ceilDiv(g.reloadTicks(), g.shots())).orElse(interval);
+	}
+
+	public boolean heavy() {
+		return blast.isPresent();
+	}
 }

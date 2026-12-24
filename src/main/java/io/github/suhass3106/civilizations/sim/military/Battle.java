@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim.military;
 
+import io.github.suhass3106.civilizations.sim.military.battle.Ground;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,6 +13,13 @@ public final class Battle {
 	public final long startStep;
 	public final long seed;
 	public boolean near;
+	public long doneStep;
+	public Ground ground = Ground.OPEN;
+	public double frontWidth;
+	public double gap;
+	public double closingSpeed;
+	public final List<SoldierId> dead = new ArrayList<>();
+	public final List<SoldierId> missing = new ArrayList<>();
 
 	public Battle(int id, BattleSide first, BattleSide second, Vec3d place, long startStep, long seed) {
 		this.id = id;
@@ -19,12 +27,20 @@ public final class Battle {
 		this.sides.add(second);
 		this.place = place;
 		this.startStep = startStep;
+		this.doneStep = startStep;
 		this.seed = seed;
 	}
 
 	public Battle copy() {
 		Battle b = new Battle(id, sides.get(0), sides.get(1), place, startStep, seed);
 		b.near = near;
+		b.doneStep = doneStep;
+		b.ground = ground;
+		b.frontWidth = frontWidth;
+		b.gap = gap;
+		b.closingSpeed = closingSpeed;
+		b.dead.addAll(dead);
+		b.missing.addAll(missing);
 		return b;
 	}
 
@@ -36,11 +52,19 @@ public final class Battle {
 			&& place.equals(b.place)
 			&& startStep == b.startStep
 			&& seed == b.seed
-			&& near == b.near;
+			&& near == b.near
+			&& doneStep == b.doneStep
+			&& ground == b.ground
+			&& frontWidth == b.frontWidth
+			&& gap == b.gap
+			&& closingSpeed == b.closingSpeed
+			&& dead.equals(b.dead)
+			&& missing.equals(b.missing);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(id, sides, place, startStep, seed, near);
+		return Objects.hash(id, sides, place, startStep, seed, near, doneStep, ground, frontWidth, gap, closingSpeed, dead,
+			missing);
 	}
 }

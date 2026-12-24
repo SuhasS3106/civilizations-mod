@@ -1,0 +1,393 @@
+package io.github.suhass3106.civilizations.sim.military.battle;
+
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.military.Armies;
+import io.github.suhass3106.civilizations.sim.military.Battle;
+import io.github.suhass3106.civilizations.sim.military.CombatValues;
+import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.Morale;
+import io.github.suhass3106.civilizations.sim.military.Morale.MoraleInput;
+import io.github.suhass3106.civilizations.sim.military.Soldier;
+import io.github.suhass3106.civilizations.sim.military.SoldierState;
+import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.SquadReport;
+import io.github.suhass3106.civilizations.sim.military.battle.Calibration.Values;
+import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
+import io.github.suhass3106.civilizations.sim.military.type.OrderKind;
+import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
+import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+
+public final class FarBattle {
+	public static final int STEP_TICKS = 20;
+	public static final int FRONT_LIMIT = 240;
+	static final double CONTACT_GAP = 0;
+	static final double SUPPORT_DEPTH = 8;
+	private static final double SEA_DEPTH = 8;
+	private static final double AIR_DISTANCE = 12;
+	private static final double FIST = 3;
+	private static final double SHOT_AT_CRAFT = 0.2;
+	private static final double CREW_LIVES = 0.5;
+
+	private record Strike(int tick, Fighter attacker, Fighter target, double damage, boolean shieldRaised, double roll,
+			double gapTicks) {
+	}
+
+	private final Battle battle;
+	private final CivWorldState state;
+	private final MilitaryCatalog catalog;
+	private final Calibration calibration;
+	private final long step;
+	private final Line[] lines = new Line[2];
+	private final List<Strike> strikes = new ArrayList<>();
+	private boolean somebodyCanHit;
+
+	private FarBattle(Battle battle, CivWorldState state, MilitaryCatalog catalog, Calibration calibration, long step) {
+		this.battle = battle;
+		this.state = state;
+		this.catalog = catalog;
+		this.calibration = calibration;
+		this.step = step;
+	}
+
+	public static BattleReport step(Battle battle, CivWorldState state, MilitaryCatalog catalog, Calibration calibration,
+			long step) {
+		return step(battle, state, catalog, calibration, step, FRONT_LIMIT);
+	}
+
+	static BattleReport step(Battle battle, CivWorldState state, MilitaryCatalog catalog, Calibration calibration,
+			long step, int frontLimit) {
+		return new FarBattle(battle, state, catalog, calibration, step).run(frontLimit);
+	}
+
+	static int[] places(int first, int second, int limit) {
+		int total = first + second;
+		if (total <= limit) {
+			return new int[] {first, second};
+		}
+		int own = Math.clamp(Math.round((double) limit * first / total), first == 0 ? 0 : 1,
+			second == 0 ? limit : Math.max(1, limit - 1));
+		return new int[] {own, limit - own};
+	}
+
+	private BattleReport run(int frontLimit) {
+		battle.doneStep = step;
+		int[] places = places(able(0), able(1), frontLimit);
+		for (int side = 0; side < 2; side++) {
+			lines[side] = Line.of(state, catalog, battle, side, step, places[side]);
+		}
+		if (isBeaten(0) || isBeaten(1)) {
+			return end();
+		}
+		boolean closes = close();
+		plan(lines[0], lines[1]);
+		plan(lines[1], lines[0]);
+		if (!somebodyCanHit && !closes) {
+			return report(BattleReport.NOBODY, BattleReport.PAUSED);
+		}
+		fight();
+		settle(lines[0], lines[1]);
+		settle(lines[1], lines[0]);
+		return report(BattleReport.NOBODY, BattleReport.FIGHTING);
+	}
+
+	private int able(int side) {
+		int able = 0;
+		for (Squad squad : Line.squads(state, battle.sides.get(side))) {
+			if (Line.fights(squad)) {
+				for (Soldier soldier : squad.members) {
+					able += Line.fights(soldier) ? 1 : 0;
+				}
+			}
+		}
+		return able;
+	}
+
+	private boolean isBeaten(int side) {
+		return lines[side].strength() == 0;
+	}
+
+	private BattleReport end() {
+		if (isBeaten(0) && isBeaten(1)) {
+			return report(BattleReport.NOBODY, BattleReport.BOTH_BEATEN);
+		}
+		return report(isBeaten(0) ? 1 : 0, BattleReport.BEATEN);
+	}
+
+	private BattleReport report(int winner, String reason) {
+		return new BattleReport(winner, battle.dead, battle.missing, (int) (step - battle.startStep), reason);
+	}
+
+	private boolean close() {
+		if (battle.gap <= CONTACT_GAP) {
+			return false;
+		}
+		int advancing = (lines[0].advances ? 1 : 0) + (lines[1].advances ? 1 : 0);
+		battle.gap = Math.max(CONTACT_GAP, battle.gap - advancing * battle.closingSpeed);
+		return advancing > 0;
+	}
+
+	private void plan(Line own, Line enemy) {
+		int melee = own.front.size();
+		int targets = enemy.front.isEmpty() ? enemy.soldiers() : enemy.front.size();
+		int strikers = targets == 0 ? melee
+			: Reach.fighters(melee, targets, battle.frontWidth, CombatValues.UNARMED.attackInterval());
+		for (int i = 0; i < melee; i++) {
+			Fighter fighter = own.front.get(i);
+			if (i < strikers) {
+				strikeClose(fighter, i, enemy);
+			} else {
+				waitForAPlace(fighter);
+			}
+		}
+		for (Fighter archer : own.support) {
+			shoot(archer, enemy);
+		}
+		for (Fighter craft : own.crafts) {
+			fire(craft, enemy);
+		}
+	}
+
+	private static void waitForAPlace(Fighter fighter) {
+		fighter.soldier.attackCooldown = Math.max(0, fighter.soldier.attackCooldown - STEP_TICKS);
+	}
+
+	private void strikeClose(Fighter fighter, int index, Line enemy) {
+		CombatValues combat = fighter.soldier.combat;
+		Fighter target = closeTarget(index, enemy, damage(combat));
+		if (battle.gap > CONTACT_GAP || target == null) {
+			waitForAPlace(fighter);
+			return;
+		}
+		somebodyCanHit = true;
+		Values values = calibration.of(WeaponClass.CLOSE_COMBAT, battle.ground);
+		int interval = isCloseWeapon(combat) ? combat.attackInterval() : CombatValues.UNARMED.attackInterval();
+		int tick = fighter.soldier.attackCooldown;
+		for (; tick < STEP_TICKS; tick += interval) {
+			if (fighter.dice.chance(values.contact())) {
+				add(tick, fighter, target, damage(combat), values);
+			}
+		}
+		fighter.soldier.attackCooldown = tick - STEP_TICKS;
+	}
+
+	private boolean isCloseWeapon(CombatValues combat) {
+		return catalog.weapon(combat.weaponId()).filter(w -> w.weaponClass() == WeaponClass.CLOSE_COMBAT).isPresent();
+	}
+
+	private double damage(CombatValues combat) {
+		return (isCloseWeapon(combat) ? combat.attackDamage() : FIST) + combat.extraDamage();
+	}
+
+	private Fighter closeTarget(int index, Line enemy, double damage) {
+		List<Fighter> soldiers = enemy.front.isEmpty() ? enemy.support : enemy.front;
+		if (!soldiers.isEmpty()) {
+			return soldiers.get(index % soldiers.size());
+		}
+		for (Fighter craft : enemy.crafts) {
+			if (craft.zone == Zone.FRONT && craft.canBeHurtBy(damage)) {
+				return craft;
+			}
+		}
+		return null;
+	}
+
+	private void shoot(Fighter archer, Line enemy) {
+		WeaponType weapon = archer.shot.orElseThrow();
+		CombatValues combat = archer.soldier.combat;
+		double damage = combat.attackDamage() + combat.extraDamage();
+		Fighter target = shotTarget(archer, weapon, damage, enemy);
+		if (target == null) {
+			waitForAPlace(archer);
+			return;
+		}
+		somebodyCanHit = true;
+		int tick = archer.soldier.attackCooldown;
+		for (; tick < STEP_TICKS; tick += combat.attackInterval()) {
+			if (archer.soldier.ammunition < weapon.ammunitionPerShot()) {
+				break;
+			}
+			archer.soldier.ammunition -= weapon.ammunitionPerShot();
+			shot(tick, archer, weapon, damage, target, enemy);
+		}
+		archer.soldier.attackCooldown = Math.max(0, tick - STEP_TICKS);
+	}
+
+	private void fire(Fighter fighter, Line enemy) {
+		for (String weaponId : fighter.craftType.weapons()) {
+			Optional<WeaponType> weapon = catalog.weapon(weaponId);
+			if (weapon.isPresent() && ammunition(fighter.craft, weapon.get()) >= weapon.get().ammunitionPerShot()) {
+				fire(fighter, weapon.get(), enemy);
+			}
+		}
+	}
+
+	private void fire(Fighter fighter, WeaponType weapon, Line enemy) {
+		Fighter target = shotTarget(fighter, weapon, weapon.damage(), enemy);
+		if (target == null) {
+			return;
+		}
+		somebodyCanHit = true;
+		long clock = step * STEP_TICKS + fighter.craft.id;
+		int interval = weapon.meanInterval();
+		for (int tick = (int) Math.floorMod(-clock, (long) interval); tick < STEP_TICKS; tick += interval) {
+			if (ammunition(fighter.craft, weapon) < weapon.ammunitionPerShot()) {
+				return;
+			}
+			use(fighter.craft, weapon);
+			shot(tick, fighter, weapon, weapon.damage(), target, enemy);
+		}
+	}
+
+	private static int ammunition(Craft craft, WeaponType weapon) {
+		return weapon.heavy() ? craft.heavyAmmunition : craft.lightAmmunition;
+	}
+
+	private static void use(Craft craft, WeaponType weapon) {
+		if (weapon.heavy()) {
+			craft.heavyAmmunition -= weapon.ammunitionPerShot();
+		} else {
+			craft.lightAmmunition -= weapon.ammunitionPerShot();
+		}
+	}
+
+	private Fighter shotTarget(Fighter attacker, WeaponType weapon, double damage, Line enemy) {
+		List<Fighter> crafts = enemy.crafts.isEmpty() ? List.of() : enemy.crafts.stream()
+			.filter(craft -> reaches(attacker, weapon, craft.zone) && craft.canBeHurtBy(damage))
+			.toList();
+		List<Fighter> soldiers = List.of();
+		if (!enemy.front.isEmpty() && reaches(attacker, weapon, Zone.FRONT)) {
+			soldiers = enemy.front;
+		} else if (reaches(attacker, weapon, Zone.SUPPORT)) {
+			soldiers = enemy.support;
+		}
+		if (!crafts.isEmpty() && (soldiers.isEmpty() || weapon.heavy() || attacker.dice.chance(SHOT_AT_CRAFT))) {
+			return crafts.get(attacker.dice.index(crafts.size()));
+		}
+		return soldiers.isEmpty() ? null : soldiers.get(attacker.dice.index(soldiers.size()));
+	}
+
+	private boolean reaches(Fighter attacker, WeaponType weapon, Zone zone) {
+		return calibration.reaches(weapon.weaponClass(), zone) && distance(attacker.zone, zone) <= weapon.reach();
+	}
+
+	private double distance(Zone own, Zone enemy) {
+		return own == Zone.AIR || enemy == Zone.AIR ? AIR_DISTANCE : battle.gap + depth(own) + depth(enemy);
+	}
+
+	private static double depth(Zone zone) {
+		return switch (zone) {
+			case SUPPORT -> SUPPORT_DEPTH;
+			case SEA -> SEA_DEPTH;
+			default -> 0;
+		};
+	}
+
+	private void shot(int tick, Fighter attacker, WeaponType weapon, double damage, Fighter target, Line enemy) {
+		Values values = calibration.of(weapon.weaponClass(), battle.ground);
+		if (!attacker.dice.chance(values.hitChanceAt(distance(attacker.zone, target.zone), weapon.hitDistances()))) {
+			return;
+		}
+		add(tick, attacker, target, damage, values);
+		if (weapon.heavy() && !target.isCraft()) {
+			List<Fighter> near = enemy.targets(target.zone);
+			int first = near.indexOf(target);
+			int bodies = Math.min(near.size(), (int) Math.round(values.blastCount()));
+			for (int i = 1; i < bodies; i++) {
+				add(tick, attacker, near.get((first + i) % near.size()), damage, values);
+			}
+		}
+	}
+
+	private void add(int tick, Fighter attacker, Fighter target, double damage, Values values) {
+		boolean shieldRaised = !target.isCraft() && target.soldier.combat.shield()
+			&& attacker.dice.chance(values.shieldShare());
+		strikes.add(new Strike(tick, attacker, target, damage, shieldRaised, attacker.dice.roll(), values.gapTicks()));
+	}
+
+	private void fight() {
+		strikes.sort(Comparator.comparingInt(Strike::tick));
+		for (Strike strike : strikes) {
+			if (!strike.attacker.aliveAt(strike.tick) || strike.target.diedAt != Fighter.ALIVE) {
+				continue;
+			}
+			if (strike.target.isCraft()) {
+				strike.target.takeOnAPart(strike.damage, strike.tick, strike.roll);
+				continue;
+			}
+			HitResult result = strike.target.take(new Hit(strike.damage, true, strike.tick), strike.shieldRaised);
+			if (result.healthLost() > 0) {
+				strike.target.lostTicks = strike.gapTicks;
+			}
+		}
+	}
+
+	private void settle(Line own, Line enemy) {
+		List<Fighter> all = new ArrayList<>(own.strength());
+		own.addAll(all);
+		for (Fighter fighter : all) {
+			if (fighter.isCraft()) {
+				if (fighter.diedAt != Fighter.ALIVE) {
+					destroy(fighter);
+				}
+				continue;
+			}
+			fighter.rest(STEP_TICKS);
+			fighter.soldier.attackCooldown += (int) Math.round(fighter.lostTicks);
+			if (fighter.diedAt != Fighter.ALIVE) {
+				kill(fighter.soldier);
+			}
+		}
+		double enemiesForEach = (double) enemy.strength() / own.strength();
+		for (Squad squad : own.squads) {
+			settle(squad, enemiesForEach);
+		}
+	}
+
+	private void settle(Squad squad, double enemiesForEach) {
+		int lost = 0;
+		boolean leaderDied = false;
+		for (Soldier soldier : squad.members) {
+			if (soldier.state == SoldierState.DEAD || soldier.state == SoldierState.MISSING) {
+				lost++;
+				leaderDied |= soldier.id.equals(squad.leader);
+			}
+		}
+		if (lost > 0) {
+			boolean holds = catalog.orderKind(squad.order.type()).filter(kind -> kind == OrderKind.STAY).isPresent();
+			Morale.apply(squad, MoraleInput.losses((double) lost / squad.members.size(), leaderDied, holds, enemiesForEach));
+			squad.members.removeIf(m -> m.state == SoldierState.DEAD || m.state == SoldierState.MISSING);
+			if (leaderDied) {
+				squad.leader = squad.members.isEmpty() ? null : squad.members.getFirst().id;
+			}
+		}
+		if (Morale.state(squad.morale) == Morale.State.BROKEN) {
+			squad.members.stream().filter(Line::fights).forEach(m -> m.state = SoldierState.BROKEN);
+			squad.report = new SquadReport(SquadReport.State.RETREATING, "broken");
+		} else {
+			squad.report = new SquadReport(SquadReport.State.FIGHTING, "");
+		}
+	}
+
+	private void kill(Soldier soldier) {
+		soldier.healthPart = 0;
+		soldier.state = SoldierState.DEAD;
+		battle.dead.add(soldier.id);
+		Armies.citizen(state, soldier.id).ifPresent(citizen -> citizen.dead = true);
+	}
+
+	private void destroy(Fighter fighter) {
+		Craft craft = fighter.craft;
+		state.military.crafts.remove(craft);
+		fighter.squad.crafts.remove(Integer.valueOf(craft.id));
+		for (Soldier soldier : fighter.squad.members) {
+			if (!craft.crew.containsValue(soldier.id) || fighter.dice.chance(CREW_LIVES)) {
+				continue;
+			}
+			kill(soldier);
+		}
+	}
+}
