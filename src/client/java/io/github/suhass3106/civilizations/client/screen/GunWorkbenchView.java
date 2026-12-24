@@ -27,6 +27,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 
@@ -182,14 +183,14 @@ final class GunWorkbenchView {
 		FlowLayout row = Sections.row(2);
 		row.child(swatch(theme, build, GunBuild.NO_COLOUR));
 		for (DyeColor dye : DyeColor.values()) {
-			row.child(swatch(theme, build, dye.getTextureDiffuseColor() & 0xFFFFFF));
+			row.child(swatch(theme, build, ARGB.transparent(dye.getTextureDiffuseColor())));
 		}
 		return row;
 	}
 
 	private FlowLayout swatch(Theme theme, GunBuild build, int colour) {
 		FlowLayout swatch = Sections.block(theme, "card", SWATCH - 1, SWATCH);
-		int fill = colour == GunBuild.NO_COLOUR ? theme.colour("card") : 0xFF000000 | colour;
+		int fill = colour == GunBuild.NO_COLOUR ? theme.colour("card") : ARGB.opaque(colour);
 		swatch.surface(Surface.flat(fill).and(Surface.outline(
 			theme.colour(build.stockColour() == colour ? "accent" : "edge"))));
 		if (colour == GunBuild.NO_COLOUR) {

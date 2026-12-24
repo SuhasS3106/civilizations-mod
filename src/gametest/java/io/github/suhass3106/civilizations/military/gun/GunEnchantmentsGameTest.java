@@ -36,7 +36,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 public final class GunEnchantmentsGameTest {
-	private static final int FIRST_ID = 9721;
+	private static final int FIRST_ID = 9851;
 	private static final int SETTLE_TICKS = 5;
 	private static final double HEIGHT = 2;
 	private static final double ROW = 4.5;

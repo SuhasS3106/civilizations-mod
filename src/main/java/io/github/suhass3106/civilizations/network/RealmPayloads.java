@@ -364,6 +364,18 @@ public final class RealmPayloads {
 		}
 	}
 
+	public record TakePowder(int amount) implements CustomPacketPayload {
+		public static final Type<TakePowder> TYPE = typeOf("take_powder");
+		public static final StreamCodec<RegistryFriendlyByteBuf, TakePowder> CODEC = StreamCodec.of(
+			(buf, p) -> buf.writeVarInt(p.amount()),
+			buf -> new TakePowder(buf.readVarInt()));
+
+		@Override
+		public Type<TakePowder> type() {
+			return TYPE;
+		}
+	}
+
 	public record ClaimLand(String districtKey) implements CustomPacketPayload {
 		public static final int MAX_KEY_LENGTH = 64;
 		public static final Type<ClaimLand> TYPE = typeOf("claim_land");
@@ -546,6 +558,7 @@ public final class RealmPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(BuyTrain.TYPE, BuyTrain.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetTrainOrder.TYPE, SetTrainOrder.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SelectSettlement.TYPE, SelectSettlement.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(TakePowder.TYPE, TakePowder.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ClaimLand.TYPE, ClaimLand.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(RenameKingdom.TYPE, RenameKingdom.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetKingdomColour.TYPE, SetKingdomColour.CODEC);

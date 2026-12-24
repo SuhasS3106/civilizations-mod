@@ -12,6 +12,12 @@ import io.github.suhass3106.civilizations.network.RealmPayloads.StartResearch;
 import io.github.suhass3106.civilizations.sim.research.Research;
 import java.util.Locale;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ClaimLand;
+import io.github.suhass3106.civilizations.network.RealmPayloads.TakePowder;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.world.Positions;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import io.github.suhass3106.civilizations.network.RealmPayloads.DemolishRequest;
 import io.github.suhass3106.civilizations.network.RealmPayloads.PayFine;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RenameKingdom;
@@ -76,6 +82,8 @@ public final class RealmRequests {
 			reply(c.player(), demolish(c.player(), p)));
 		ServerPlayNetworking.registerGlobalReceiver(SelectSettlement.TYPE, (p, c) ->
 			reply(c.player(), selectSettlement(c.player(), p)));
+		ServerPlayNetworking.registerGlobalReceiver(TakePowder.TYPE, (p, c) ->
+			reply(c.player(), takePowder(c.player(), p)));
 		ServerPlayNetworking.registerGlobalReceiver(ClaimLand.TYPE, (p, c) ->
 			reply(c.player(), claimLand(c.player(), p)));
 		ServerPlayNetworking.registerGlobalReceiver(RenameKingdom.TYPE, (p, c) ->
@@ -191,6 +199,23 @@ public final class RealmRequests {
 
 	public static Optional<ActionResult> demolish(ServerPlayer player, DemolishRequest request) {
 		return withVillage(player, village -> BuildActions.demolish(player, request.buildingId()));
+	}
+
+	public static Optional<ActionResult> takePowder(ServerPlayer player, TakePowder request) {
+		return withVillage(player, village -> {
+			boolean isHere = player.level().dimension() == Level.OVERWORLD
+				&& village.centre.horizontalDistance(Positions.toPos(player.blockPosition())) <= village.buildRadius;
+			if (!isHere) {
+				return BuildActions.fail("civilizations.message.not_in_settlement");
+			}
+			int wanted = Math.clamp(request.amount(), 0, Items.GUNPOWDER.getDefaultMaxStackSize());
+			long taken = village.stockpile.remove(Goods.POWDER, wanted);
+			if (taken == 0) {
+				return BuildActions.fail("civilizations.message.no_powder");
+			}
+			player.getInventory().placeItemBackInInventory(new ItemStack(Items.GUNPOWDER, (int) taken));
+			return done();
+		});
 	}
 
 	public static Optional<ActionResult> claimLand(ServerPlayer player, ClaimLand request) {

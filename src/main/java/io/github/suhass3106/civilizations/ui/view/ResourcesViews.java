@@ -10,9 +10,9 @@ import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.economy.CampStep;
+import io.github.suhass3106.civilizations.sim.economy.FactoryStep;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.economy.Link;
-import io.github.suhass3106.civilizations.sim.economy.RefineryStep;
 import io.github.suhass3106.civilizations.sim.economy.TownWork;
 import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
@@ -80,11 +80,12 @@ public final class ResourcesViews {
 
 	private static List<ViewPart.FlowRow> flows(CivWorldState state, Village village, SimConfig config) {
 		Map<String, Long> made = village.kind == VillageKind.SETTLEMENT ? TownWork.output(village) : Map.of();
-		RefineryStep.Batch batch = RefineryStep.plan(village, config.refineryWoodReserve());
+		FactoryStep.Batch batch = FactoryStep.plan(village, config.refineryWoodReserve());
 		return List.of(
 			flow(state, village, Goods.WOOD, made.getOrDefault(Goods.WOOD, 0L), batch.wood()),
 			flow(state, village, Goods.ORE, made.getOrDefault(Goods.ORE, 0L), batch.ore()),
-			flow(state, village, Goods.METAL, batch.metal(), 0));
+			flow(state, village, Goods.METAL, batch.metal(), 0),
+			flow(state, village, Goods.POWDER, batch.powder(), 0));
 	}
 
 	private static ViewPart.FlowRow flow(CivWorldState state, Village village, String good, long made, long used) {

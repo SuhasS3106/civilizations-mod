@@ -7,6 +7,7 @@ public final class Goods {
 	public static final String WOOD = "civilizations:wood";
 	public static final String ORE = "civilizations:ore";
 	public static final String METAL = "civilizations:metal";
+	public static final String POWDER = "civilizations:powder";
 
 	private static final List<String> WOOD_SUFFIXES = List.of("_log", "_wood", "_stem", "_hyphae");
 

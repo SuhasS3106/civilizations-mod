@@ -1,0 +1,36 @@
+{
+  "id": "civilizations:gunpowder_factory",
+  "category": "industry",
+  "levels": [
+    {
+      "template": "civilizations:gunpowder_factory/level_1",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 150 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 60 }
+      ],
+      "requires": [],
+      "effects": { "staff": 2, "job_slots": 2, "powder_per_day": 24 }
+    },
+    {
+      "template": "civilizations:gunpowder_factory/level_2",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 400 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 150 },
+        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 20 }
+      ],
+      "requires": [],
+      "effects": { "staff": 4, "job_slots": 4, "powder_per_day": 60 }
+    },
+    {
+      "template": "civilizations:gunpowder_factory/level_3",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 900 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 400 },
+        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 60 }
+      ],
+      "requires": [],
+      "effects": { "staff": 6, "job_slots": 6, "powder_per_day": 140 }
+    }
+  ],
+  "buffer": 2
+}

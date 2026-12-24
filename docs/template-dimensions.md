@@ -14,6 +14,10 @@ The mod does not have these yet. `TemplateContractTest` examines their sizes whe
 | `wall/level_1` | 8 × 6 × 3 | The entrance marker is on the side that faces the town. Use a battlement pattern that repeats each 2 or 4 blocks, because the last part of each side overlaps its neighbour by 4 blocks. |
 | `wall_corner/level_1` | 5 × 7 × 5 | The outer corner of the town is at `x = 0, z = 0`. The walls connect at the `x = 4` side and at the `z = 4` side. |
 | `gate/level_1` | 9 × 8 × 3 | The entrance marker is on the side that faces the town. Keep `x = 2` to `6`, `y = 0` to `5` empty for all `z`. The street goes through. |
+| `gunpowder_factory/level_1` | 11 × 11, height free | The same rules as the refinery. The entrance is in the middle of one side. |
+| `gunpowder_factory/level_2` | 13 × 13, height free | As level 1. |
+| `gunpowder_factory/level_3` | 15 × 15, height free | As level 1. |
+| `gunsmith_shop/level_1` to `level_3` | 9 × 11, height free | Put one gun table (`civilizations:gun_table`) in each level, with free floor in front of it. The gunsmith works there. |
 
 The layout puts the outer face of the wall 76 blocks from the bell. A corner part is 1 block wider than the wall on each face.
 

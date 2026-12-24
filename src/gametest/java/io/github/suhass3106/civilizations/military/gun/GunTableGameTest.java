@@ -31,7 +31,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
 public final class GunTableGameTest {
-	private static final int FIRST_ID = 9701;
+	private static final int FIRST_ID = 9841;
 	private static final BlockPos TABLE = new BlockPos(4, 1, 4);
 	private static final String TOPIC = "musketeers";
 

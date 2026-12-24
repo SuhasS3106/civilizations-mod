@@ -23,6 +23,7 @@ import io.wispforest.owo.ui.core.Insets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import io.github.suhass3106.civilizations.network.RealmPayloads.TakePowder;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -31,7 +32,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Items;
 
 public final class ResourcesSection {
-	private static final Set<String> MAIN_GOODS = Set.of(Goods.WOOD, Goods.ORE, Goods.METAL);
+	private static final Set<String> MAIN_GOODS = Set.of(Goods.WOOD, Goods.ORE, Goods.METAL, Goods.POWDER);
+	private static final int TAKE_WIDTH = 52;
+	private static final int TAKE_HEIGHT = 13;
 	private static final int GAP = 4;
 	private static final int CARD_WIDTH = (Sections.ROW_WIDTH - GAP) / 2;
 	private static final int CARD_HEIGHT = 44;
@@ -81,6 +84,10 @@ public final class ResourcesSection {
 		if (part.energy() > 0) {
 			cards.add(good(theme, GoodLabels.ENERGY, part.energy(), 0, 0));
 		}
+		ViewPart.FlowRow powder = part.flow(Goods.POWDER);
+		if (part.amount(Goods.POWDER) > 0 || powder.made() > 0) {
+			cards.add(good(theme, Goods.POWDER, part.amount(Goods.POWDER), powder.net(), powder.onTheWay()));
+		}
 		return cards;
 	}
 
@@ -104,8 +111,16 @@ public final class ResourcesSection {
 			: Component.translatable("civilizations.resources.and_on_the_way", rate, Amounts.full(onTheWay));
 		words.child(Sections.cell(theme, perDay == 0 ? "ink_muted" : perDay > 0 ? "positive" : "negative", flow,
 			WORDS_WIDTH));
-		words.child(Sections.cell(theme, "ink_muted", Component.translatable("civilizations.resources.source." + key),
-			WORDS_WIDTH));
+		Component source = Component.translatable("civilizations.resources.source." + key);
+		if (good.equals(Goods.POWDER)) {
+			FlowLayout last = Sections.row(0);
+			last.child(Sections.cell(theme, "ink_muted", source, WORDS_WIDTH - TAKE_WIDTH));
+			last.child(Sections.button(Component.translatable("civilizations.resources.take_powder"), TAKE_WIDTH, TAKE_HEIGHT,
+				() -> ClientPlayNetworking.send(new TakePowder(Items.GUNPOWDER.getDefaultMaxStackSize()))));
+			words.child(last);
+		} else {
+			words.child(Sections.cell(theme, "ink_muted", source, WORDS_WIDTH));
+		}
 		FlowLayout card = card(theme, "good_" + key);
 		card.child(Sections.icon(GoodLabels.icon(good), 16));
 		card.child(words);
