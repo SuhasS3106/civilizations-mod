@@ -122,6 +122,25 @@ The check `kingdomTickCost` (class `TickBenchCheck`) starts with 20 kingdoms. Ea
 - The report shows the maximum tick too. The maximum is not part of the p95. See `docs/issues.md`.
 - Run it alone. Other work on the computer changes the times.
 
+## The battle load test
+
+The checks `battleBodies80`, `120`, `160`, `200`, `240` and `300` put light soldier bodies in a field at the capital of a normal world with 20 kingdoms. `battleBlasts240` adds two blasts each second and 20 rays each tick. `battleCitizens240` uses the current citizen body for a comparison and does not fail. These citizens have no record in a village, thus a real citizen costs more. All hits, arrows, armour and shields are the normal ones of Minecraft. A script replaces each dead body in the next tick, so that the number stays constant.
+
+Run one of them, for example:
+
+`./gradlew.bat runWorldgenCheck -Pseed=1 "-PworldgenCheckFilter=battleBodies240"`
+
+- These checks run only when the filter names them. The default filter does not start them.
+- Each check has 200 ticks to settle, 200 warm-up ticks and 12,000 measured ticks. `-PbattleBenchTicks=1200` makes a short trial. A trial is not a result.
+- The server runs the ticks without a pause between them. The sent bytes for each second are calculated for 20 ticks each second.
+- The sent bytes are the packets before compression. The real network load is lower.
+- The report has the time for movement, thinking, hits, arrows and blasts, the total tick, the arrows, the sent bytes and the memory. The check fails when a limit of the master plan (section 8.4) is not met.
+- `build/battle-bench/<name>.csv` has one line for each attack.
+- If the server stops too early, the report says `not complete`.
+- Run it alone. Other work on the computer changes the times.
+
+The client part is manual. See `docs/to-be-tested.md`.
+
 ## Rule
 
 1. During a task, run `./gradlew.bat build` and the filtered game tests for the areas that you touched.

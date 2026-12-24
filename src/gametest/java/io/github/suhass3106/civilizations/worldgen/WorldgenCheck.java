@@ -5,9 +5,12 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -15,10 +18,22 @@ import net.minecraft.server.MinecraftServer;
 
 public final class WorldgenCheck implements ModInitializer {
 	private static final Map<String, Consumer<CheckContext>> CHECKS = new LinkedHashMap<>();
+	private static final Map<String, BiConsumer<CheckContext, Runnable>> BENCHES = new LinkedHashMap<>();
+	private static final Set<String> ONLY_BY_NAME = new HashSet<>();
+	private static final String EVERYTHING = ".*";
 	private static boolean ran;
 
 	public static void register(String name, Consumer<CheckContext> check) {
 		CHECKS.put(name, check);
+	}
+
+	static void registerBench(String name, BiConsumer<CheckContext, Runnable> bench) {
+		BENCHES.put(name, bench);
+	}
+
+	static void registerNamedBench(String name, BiConsumer<CheckContext, Runnable> bench) {
+		registerBench(name, bench);
+		ONLY_BY_NAME.add(name);
 	}
 
 	@Override
@@ -37,6 +52,9 @@ public final class WorldgenCheck implements ModInitializer {
 			ForecastChecks.register();
 			HeightChecks.register();
 			RiverChecks.register();
+			registerBench(LivingCheck.NAME, LivingCheck::start);
+			registerBench(TickBenchCheck.NAME, TickBenchCheck::start);
+			BattleBenchCheck.register();
 			ServerTickEvents.END_SERVER_TICK.register(server -> {
 				if (!ran) {
 					ran = true;
@@ -48,7 +66,7 @@ public final class WorldgenCheck implements ModInitializer {
 
 	private static void run(MinecraftServer server) {
 		List<String> report = new ArrayList<>();
-		String filter = System.getProperty("civilizations.worldgenCheck.filter", ".*");
+		String filter = System.getProperty("civilizations.worldgenCheck.filter", EVERYTHING);
 		CHECKS.forEach((name, check) -> {
 			if (name.matches(filter)) {
 				run(new CheckContext(server.overworld(), name, report), check);
@@ -58,18 +76,22 @@ public final class WorldgenCheck implements ModInitializer {
 			write(Path.of(System.getProperty("civilizations.worldgenCheck.report")), report);
 			server.halt(false);
 		};
-		Runnable runBench = () -> {
-			if (TickBenchCheck.NAME.matches(filter)) {
-				TickBenchCheck.start(new CheckContext(server.overworld(), TickBenchCheck.NAME, report), done);
-			} else {
-				done.run();
-			}
-		};
-		if (LivingCheck.NAME.matches(filter)) {
-			LivingCheck.start(new CheckContext(server.overworld(), LivingCheck.NAME, report), runBench);
-		} else {
-			runBench.run();
+		List<String> selected = BENCHES.keySet().stream().filter(name -> name.matches(filter))
+			.filter(name -> !filter.equals(EVERYTHING) || !ONLY_BY_NAME.contains(name)).toList();
+		runBenches(server, selected, report, done);
+	}
+
+	private static void runBenches(MinecraftServer server, List<String> names, List<String> report, Runnable done) {
+		if (names.isEmpty()) {
+			done.run();
+			return;
 		}
+		String name = names.getFirst();
+		List<String> unfinished = new ArrayList<>(report);
+		unfinished.add("FAIL " + name + ": not complete");
+		write(Path.of(System.getProperty("civilizations.worldgenCheck.report")), unfinished);
+		BENCHES.get(name).accept(new CheckContext(server.overworld(), name, report),
+			() -> runBenches(server, names.subList(1, names.size()), report, done));
 	}
 
 	private static void run(CheckContext context, Consumer<CheckContext> check) {

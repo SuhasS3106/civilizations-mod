@@ -60,7 +60,7 @@ public class SoldierBody extends Mob {
 	public void shoot(ServerLevel level, LivingEntity target, double spread) {
 		face(target.position());
 		ItemStack ammunition = new ItemStack(Items.ARROW);
-		SoldierArrow arrow = new SoldierArrow(level, this, ammunition, getMainHandItem());
+		SoldierArrow arrow = newArrow(level, ammunition);
 		arrow.setBaseDamageFromMob(1.0F);
 		double x = target.getX() - getX();
 		double y = target.getY(CHEST_HEIGHT) - arrow.getY();
@@ -68,6 +68,10 @@ public class SoldierBody extends Mob {
 		double rise = Math.sqrt(x * x + z * z) * ARROW_RISE;
 		Projectile.spawnProjectileUsingShoot(arrow, level, ammunition, x, y + rise, z, ARROW_SPEED, (float) spread);
 		playSound(SoundEvents.ARROW_SHOOT, 1.0F, 1.0F);
+	}
+
+	protected SoldierArrow newArrow(ServerLevel level, ItemStack ammunition) {
+		return new SoldierArrow(level, this, ammunition, getMainHandItem());
 	}
 
 	public void raiseShield(boolean raised) {

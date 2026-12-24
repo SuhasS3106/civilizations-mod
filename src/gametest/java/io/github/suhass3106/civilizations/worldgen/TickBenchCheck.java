@@ -1,21 +1,12 @@
 package io.github.suhass3106.civilizations.worldgen;
 
-import com.mojang.authlib.GameProfile;
-import io.github.suhass3106.civilizations.sim.kingdom.Founding;
-import io.github.suhass3106.civilizations.sim.world.SettlementPlan;
+import io.github.suhass3106.civilizations.military.bench.TickSections;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.world.CivServer;
-import io.netty.channel.embedded.EmbeddedChannel;
-import java.util.Arrays;
-import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
 
 final class TickBenchCheck {
 	static final String NAME = "kingdomTickCost";
@@ -52,39 +43,11 @@ final class TickBenchCheck {
 
 	private void setup() {
 		ServerLevel level = context.level();
-		CivServer civ = CivServer.get(level.getServer());
-		WorldPlan world = WorldPlan.of(level).orElseThrow();
 		SettlementSite capital = SettlementChecks.site(context, true, 0, 0);
 		context.generate(capital.x(), capital.z(), GENERATED_RADIUS);
-
-		int cellRadius = 4;
-		for (int cx = -cellRadius; cx <= cellRadius && activeCount(civ) < TARGET_KINGDOMS; cx++) {
-			for (int cz = -cellRadius; cz <= cellRadius && activeCount(civ) < TARGET_KINGDOMS; cz++) {
-				List<SettlementSite> sites = world.sites().inCell(cx, cz);
-				if (sites.isEmpty()) {
-					continue;
-				}
-				List<SettlementPlan> plans = sites.stream().map(s -> world.settlement(s.key())).toList();
-				Founding.found(civ.state(), plans, world.shapes(),
-					plot -> civ.definitions().get(plot.definitionId()).flatMap(d -> d.level(plot.level())).orElseThrow(),
-					civ.config());
-			}
-		}
-
-		CommonListenerCookie cookie =
-			CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "bench-player"), false);
-		player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
-		Connection connection = new Connection(PacketFlow.SERVERBOUND);
-		new EmbeddedChannel(connection);
-		level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
-		player.setInvulnerable(true);
-		player.teleportTo(capital.x() + 2.5, capital.surfaceY() + 1, capital.z() + 0.5);
-		level.getChunkSource().move(player);
-		kingdomsAtStart = activeCount(civ);
-	}
-
-	private static int activeCount(CivServer civ) {
-		return civ.state().kingdoms.size();
+		BenchSupport.foundKingdoms(level, TARGET_KINGDOMS);
+		player = BenchSupport.player(level, capital.x() + 2.5, capital.surfaceY() + 1, capital.z() + 0.5);
+		kingdomsAtStart = BenchSupport.kingdoms(level);
 	}
 
 	private void afterServerTick() {
@@ -112,17 +75,11 @@ final class TickBenchCheck {
 	private void report() {
 		finished = true;
 		CivServer civ = CivServer.get(context.level().getServer());
-		if (player != null) {
-			context.level().getServer().getPlayerList().remove(player);
-		}
-		long[] sortedMod = Arrays.copyOf(modSamples, MEASURE_TICKS);
-		long[] sortedTotal = Arrays.copyOf(totalSamples, MEASURE_TICKS);
-		Arrays.sort(sortedMod);
-		Arrays.sort(sortedTotal);
-		double modP50 = toMs(percentile(sortedMod, 50));
-		double modP95 = toMs(percentile(sortedMod, 95));
-		double modMax = toMs(sortedMod[MEASURE_TICKS - 1]);
-		double totalP95 = toMs(percentile(sortedTotal, 95));
+		context.level().getServer().getPlayerList().remove(player);
+		double modP50 = TickSections.percentile(modSamples, 50);
+		double modP95 = TickSections.percentile(modSamples, 95);
+		double modMax = TickSections.percentile(modSamples, 100);
+		double totalP95 = TickSections.percentile(totalSamples, 95);
 		int kingdoms = civ.state().kingdoms.size();
 		int villages = civ.state().villages.size();
 		int citizens = civ.state().villages.stream().mapToInt(v -> v.citizens.size()).sum();
@@ -135,14 +92,5 @@ final class TickBenchCheck {
 			context.report().add("PASS " + NAME + ": " + stats);
 		}
 		done.run();
-	}
-
-	private static long percentile(long[] sorted, int pct) {
-		int idx = Math.clamp((int) Math.ceil((pct / 100.0) * sorted.length) - 1, 0, sorted.length - 1);
-		return sorted[idx];
-	}
-
-	private static double toMs(long ns) {
-		return ns / 1_000_000.0;
 	}
 }
