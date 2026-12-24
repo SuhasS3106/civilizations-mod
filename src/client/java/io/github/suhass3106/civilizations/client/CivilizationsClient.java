@@ -1,6 +1,8 @@
 package io.github.suhass3106.civilizations.client;
 
 import io.github.suhass3106.civilizations.client.citizen.CitizenModel;
+import io.github.suhass3106.civilizations.client.craft.BoxCraftRenderer;
+import io.github.suhass3106.civilizations.client.craft.CraftPrediction;
 import io.github.suhass3106.civilizations.client.gun.GunControls;
 import io.github.suhass3106.civilizations.client.hud.ResourceHud;
 import io.github.suhass3106.civilizations.client.input.CivKeys;
@@ -55,6 +57,10 @@ public final class CivilizationsClient implements ClientModInitializer {
 		EntityRendererRegistry.register(CivEntities.TRAIN, TrainRenderer::new);
 		EntityRendererRegistry.register(CivEntities.TRAIN_ANCHOR, NoopRenderer::new);
 		AnchorPrediction.register();
+		EntityRendererRegistry.register(CivEntities.CRAFT, BoxCraftRenderer::new);
+		EntityRendererRegistry.register(CivEntities.CRAFT_PART, NoopRenderer::new);
+		EntityRendererRegistry.register(CivEntities.DECK_ANCHOR, NoopRenderer::new);
+		CraftPrediction.register();
 		PlacementSession session = PlacementSession.get();
 		ClientPlayNetworking.registerGlobalReceiver(PlacementStart.TYPE,
 			(payload, context) -> session.begin(payload, context.client()));

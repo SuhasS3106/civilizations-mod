@@ -2,6 +2,9 @@ package io.github.suhass3106.civilizations.citizen;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.military.body.SoldierBody;
+import io.github.suhass3106.civilizations.military.craft.CraftBody;
+import io.github.suhass3106.civilizations.military.craft.CraftPart;
+import io.github.suhass3106.civilizations.military.craft.DeckAnchor;
 import io.github.suhass3106.civilizations.train.TrainAnchor;
 import io.github.suhass3106.civilizations.train.TrainEntity;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
@@ -48,6 +51,33 @@ public final class CivEntities {
 		SOLDIER_KEY,
 		EntityType.Builder.of(SoldierBody::new, MobCategory.MISC).sized(0.6F, 1.9F).clientTrackingRange(10)
 			.build(SOLDIER_KEY));
+
+	private static final ResourceKey<EntityType<?>> CRAFT_KEY = ResourceKey.create(Registries.ENTITY_TYPE,
+		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "craft"));
+
+	public static final EntityType<CraftBody> CRAFT = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+		CRAFT_KEY,
+		EntityType.Builder.<CraftBody>of(CraftBody::new, MobCategory.MISC).sized(3.2F, 2.4F).clientTrackingRange(32)
+			.updateInterval(1).noSummon()
+			.build(CRAFT_KEY));
+
+	private static final ResourceKey<EntityType<?>> CRAFT_PART_KEY = ResourceKey.create(Registries.ENTITY_TYPE,
+		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "craft_part"));
+
+	public static final EntityType<CraftPart> CRAFT_PART = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+		CRAFT_PART_KEY,
+		EntityType.Builder.<CraftPart>of(CraftPart::new, MobCategory.MISC).sized(7F, 3F).clientTrackingRange(32)
+			.updateInterval(1).noSummon()
+			.build(CRAFT_PART_KEY));
+
+	private static final ResourceKey<EntityType<?>> DECK_ANCHOR_KEY = ResourceKey.create(Registries.ENTITY_TYPE,
+		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "deck_anchor"));
+
+	public static final EntityType<DeckAnchor> DECK_ANCHOR = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+		DECK_ANCHOR_KEY,
+		EntityType.Builder.<DeckAnchor>of(DeckAnchor::new, MobCategory.MISC).sized(0.1F, 0.1F).clientTrackingRange(32)
+			.updateInterval(1).noSummon()
+			.build(DECK_ANCHOR_KEY));
 
 	private CivEntities() {
 	}

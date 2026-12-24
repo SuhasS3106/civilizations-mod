@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.mixin;
 
+import io.github.suhass3106.civilizations.military.craft.CraftBody;
 import io.github.suhass3106.civilizations.train.TrainAnchor;
 import io.github.suhass3106.civilizations.world.CivServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,6 +18,14 @@ public abstract class PlayerMixin {
 				&& player.isShiftKeyDown()) {
 			CivServer.find(player.level().getServer()).ifPresent(civ ->
 				callback.setReturnValue(civ.trainBodies().riders().mayDismount(player, civ)));
+		}
+	}
+
+	@Inject(method = "wantsToStopRiding", at = @At("HEAD"), cancellable = true)
+	private void civilizations$holdPilots(CallbackInfoReturnable<Boolean> callback) {
+		if ((Object) this instanceof ServerPlayer player && player.getVehicle() instanceof CraftBody craft
+				&& player.isShiftKeyDown()) {
+			callback.setReturnValue(craft.mayLeave());
 		}
 	}
 }

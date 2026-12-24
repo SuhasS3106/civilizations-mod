@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 public final class MotionCheck {
 	private static final double TOLERANCE = 1.05;
 	private static final double SLACK = 0.05;
+	private static final double HALF_TURN = 180;
 	private static final double DEGREES_SLACK = 0.1;
 
 	private MotionCheck() {
@@ -12,6 +13,8 @@ public final class MotionCheck {
 
 	public static boolean accepts(CraftMotion before, CraftMotion after, MovementProfile profile, int ticks) {
 		return isFinite(after)
+			&& Math.abs(after.yaw()) <= HALF_TURN
+			&& Math.abs(after.roll()) <= HALF_TURN
 			&& distanceIsPossible(before, after, profile, ticks)
 			&& speedIsPossible(before, after, profile, ticks)
 			&& turnIsPossible(before, after, profile, ticks);

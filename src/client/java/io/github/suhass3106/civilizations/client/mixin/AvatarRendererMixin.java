@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.client.mixin;
 
 import io.github.suhass3106.civilizations.client.gun.GunPose;
 import io.github.suhass3106.civilizations.sim.rail.train.RiderMode;
+import io.github.suhass3106.civilizations.military.craft.DeckAnchor;
 import io.github.suhass3106.civilizations.train.TrainAnchor;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
@@ -19,6 +20,9 @@ public abstract class AvatarRendererMixin {
 		at = @At("TAIL"))
 	private void civilizations$standInTrains(Avatar avatar, AvatarRenderState state, float partialTick,
 			CallbackInfo callback) {
+		if (avatar.getVehicle() instanceof DeckAnchor) {
+			state.isPassenger = false;
+		}
 		if (avatar.getVehicle() instanceof TrainAnchor anchor && anchor.spot().mode() != RiderMode.SEATED) {
 			state.isPassenger = false;
 		}

@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.economy.SeatInteraction;
 import io.github.suhass3106.civilizations.economy.CivItems;
 import io.github.suhass3106.civilizations.growth.GrowthService;
 import io.github.suhass3106.civilizations.growth.OutpostService;
+import io.github.suhass3106.civilizations.military.craft.CraftDriving;
 import io.github.suhass3106.civilizations.military.gun.GunActions;
 import io.github.suhass3106.civilizations.network.CivPayloads;
 import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
@@ -99,6 +100,7 @@ public final class CivilizationsMod implements ModInitializer {
 		RiverParticles.register();
 		RiverSync.register();
 		GunActions.register();
+		CraftDriving.register();
 		CivCommands.register();
 		DebugOverlay.register();
 		BuilderDebug.register();
