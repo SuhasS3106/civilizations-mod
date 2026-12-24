@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.citizen;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.military.body.SoldierBody;
 import io.github.suhass3106.civilizations.train.TrainAnchor;
 import io.github.suhass3106.civilizations.train.TrainEntity;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
@@ -40,11 +41,20 @@ public final class CivEntities {
 			.clientTrackingRange(10).updateInterval(1).noSummon()
 			.build(TRAIN_ANCHOR_KEY));
 
+	private static final ResourceKey<EntityType<?>> SOLDIER_KEY = ResourceKey.create(Registries.ENTITY_TYPE,
+		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "soldier"));
+
+	public static final EntityType<SoldierBody> SOLDIER = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+		SOLDIER_KEY,
+		EntityType.Builder.of(SoldierBody::new, MobCategory.MISC).sized(0.6F, 1.9F).clientTrackingRange(10)
+			.build(SOLDIER_KEY));
+
 	private CivEntities() {
 	}
 
 	public static void register() {
 		FabricDefaultAttributeRegistry.register(CITIZEN,
 			Villager.createAttributes().add(Attributes.ATTACK_DAMAGE, 3.0));
+		FabricDefaultAttributeRegistry.register(SOLDIER, SoldierBody.createAttributes());
 	}
 }

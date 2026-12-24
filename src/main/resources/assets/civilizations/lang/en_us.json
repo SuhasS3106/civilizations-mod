@@ -10,6 +10,7 @@
 	"block.civilizations.settlement_flag": "Settlement Flag",
 	"item.civilizations.settlement_flag": "Settlement Flag",
 	"entity.civilizations.citizen": "Citizen",
+	"entity.civilizations.soldier": "Soldier",
 	"entity.civilizations.train": "Train",
 	"civilizations.command.no_citizen": "no citizen with id %s",
 	"civilizations.command.no_trade_data": "only a citizen with trade offers can be a trader",
