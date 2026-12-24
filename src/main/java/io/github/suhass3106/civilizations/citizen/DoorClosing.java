@@ -5,10 +5,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
@@ -44,6 +48,9 @@ public final class DoorClosing {
 			return true;
 		}
 		BlockState state = level.getBlockState(pos);
+		if (state.getBlock() instanceof FenceGateBlock) {
+			return settleGate(level, pos, state);
+		}
 		if (!(state.getBlock() instanceof DoorBlock door) || !door.isOpen(state)) {
 			return true;
 		}
@@ -51,6 +58,18 @@ public final class DoorClosing {
 			return false;
 		}
 		door.setOpen(null, level, state, pos, false);
+		return true;
+	}
+
+	private static boolean settleGate(Level level, BlockPos pos, BlockState state) {
+		if (!state.getValue(FenceGateBlock.OPEN)) {
+			return true;
+		}
+		if (inUse(level, pos)) {
+			return false;
+		}
+		level.setBlock(pos, state.setValue(FenceGateBlock.OPEN, false), Block.UPDATE_ALL);
+		level.playSound(null, pos, SoundEvents.FENCE_GATE_CLOSE, SoundSource.BLOCKS, 1.0F, 1.0F);
 		return true;
 	}
 

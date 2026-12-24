@@ -8,10 +8,14 @@ import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.ForcedChunks;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
 import java.util.Set;
+import java.util.concurrent.locks.LockSupport;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 
 public final class TestVillages {
 	private static final int CLEAR_HEIGHT = 8;
+	private static final long REAL_TICK_NANOS = 50_000_000;
+	private static final long PAUSE_NANOS = 500_000;
 
 	private static void forceChunks(net.minecraft.gametest.framework.GameTestHelper context) {
 		net.minecraft.core.BlockPos base = context.absolutePos(net.minecraft.core.BlockPos.ZERO);
@@ -35,10 +39,20 @@ public final class TestVillages {
 		for (int cx = minCx; cx <= maxCx; cx++) {
 			for (int cz = minCz; cz <= maxCz; cz++) {
 				net.minecraft.core.BlockPos sample = new net.minecraft.core.BlockPos((cx << 4) + 8, base.getY(), (cz << 4) + 8);
-				context.assertTrue(context.getLevel().isPositionEntityTicking(sample),
+				context.assertTrue(becomesEntityTicking(context.getLevel(), sample),
 					"chunk " + cx + "," + cz + " is not entity ticking");
 			}
 		}
+	}
+
+	private static boolean becomesEntityTicking(ServerLevel level, net.minecraft.core.BlockPos pos) {
+		long end = System.nanoTime() + REAL_TICK_NANOS;
+		while (!level.isPositionEntityTicking(pos) && System.nanoTime() < end) {
+			if (!level.getChunkSource().pollTask()) {
+				LockSupport.parkNanos(PAUSE_NANOS);
+			}
+		}
+		return level.isPositionEntityTicking(pos);
 	}
 
 	public static void floor(net.minecraft.gametest.framework.GameTestHelper context) {

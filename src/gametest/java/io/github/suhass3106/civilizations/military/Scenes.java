@@ -4,11 +4,13 @@ import io.github.suhass3106.civilizations.citizen.CitizenEntity;
 import io.github.suhass3106.civilizations.citizen.CivEntities;
 import io.github.suhass3106.civilizations.citizen.TestVillages;
 import io.github.suhass3106.civilizations.military.FightCounters.Sample;
+import io.github.suhass3106.civilizations.military.SoldierDriver.FailedSearch;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.military.mind.EnemyClaims;
+import io.github.suhass3106.civilizations.sim.military.mind.SoldierAction;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TestCleanup;
@@ -31,12 +33,12 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.world.level.pathfinder.Path;
 
 final class Scenes {
 	private static final int SWING_INTERVAL = 20;
@@ -47,9 +49,10 @@ final class Scenes {
 	final List<CitizenEntity> guards = new ArrayList<>();
 	final List<Mob> enemies = new ArrayList<>();
 	final FightCounters counters = new FightCounters();
-	private final Map<CitizenEntity, Path> paths = new IdentityHashMap<>();
+	private final Map<CitizenEntity, FailedSearch> failures = new IdentityHashMap<>();
 	private final Map<LivingEntity, Float> health = new IdentityHashMap<>();
 	private final Set<CitizenEntity> swinging = new HashSet<>();
+	private long changesSeen;
 	private BlockPos narrow;
 	private boolean closed;
 
@@ -196,6 +199,7 @@ final class Scenes {
 	}
 
 	void sample() {
+		learnChanges();
 		countHits();
 		Map<Integer, Sample> samples = new HashMap<>();
 		Set<Integer> atNarrow = new HashSet<>();
@@ -207,23 +211,41 @@ final class Scenes {
 			LivingEntity target = guard.getTarget();
 			boolean inReach = enemies.stream().anyMatch(e -> e.isAlive() && guard.distanceTo(e) < 2.5);
 			samples.put(guard.getId(), new Sample(at(guard), !closed && !enemiesAreDead(),
-				target == null ? OptionalInt.empty() : OptionalInt.of(target.getId()), !guard.getNavigation().isDone(),
-				inReach, guard.hurtTime > 0));
+				target == null ? OptionalInt.empty() : OptionalInt.of(target.getId()), share(guard),
+				hasPlace(guard),
+				!guard.getNavigation().isDone(), inReach, guard.hurtTime > 0));
 			if (narrow != null && guard.blockPosition().closerThan(narrow, NARROW_DISTANCE)) {
 				atNarrow.add(guard.getId());
 			}
 		}
-		counters.tick(samples, EnemyClaims.max(SWING_INTERVAL, false), atNarrow);
+		counters.tick(samples, atNarrow);
+	}
+
+	private double share(CitizenEntity guard) {
+		return EnemyClaims.share(civ().garrisons().post(guard)
+			.map(post -> post.soldier().combat.attackInterval()).orElse(SWING_INTERVAL));
+	}
+
+	private boolean hasPlace(CitizenEntity guard) {
+		return civ().garrisons().post(guard)
+			.flatMap(post -> post.group().plan(post.squad()).map(plan -> plan.places().containsKey(post.soldier().id)))
+			.orElse(false);
+	}
+
+	private void learnChanges() {
+		long now = context.getLevel().getGameTime();
+		civ().garrisons().group(village.id).ifPresent(group ->
+			group.changesSince(changesSeen).forEach(counters::blockChanged));
+		changesSeen = now;
 	}
 
 	private void countSearch(CitizenEntity guard) {
-		Path path = guard.getNavigation().getPath();
-		if (path != null && paths.put(guard, path) != path && !path.canReach()) {
-			BlockPos to = path.getTarget();
-			BlockPos from = guard.blockPosition();
-			counters.failedSearch(guard.getId(), new Vec3d(from.getX(), from.getY(), from.getZ()),
-				new Vec3d(to.getX(), to.getY(), to.getZ()));
-		}
+		guard.driver().lastFailure().filter(failure -> failures.put(guard, failure) != failure).ifPresent(failure ->
+			counters.failedSearch(guard.getId(), vector(failure.from()), vector(failure.to())));
+	}
+
+	private static Vec3d vector(BlockPos pos) {
+		return new Vec3d(pos.getX(), pos.getY(), pos.getZ());
 	}
 
 	private void countHits() {
@@ -233,8 +255,10 @@ final class Scenes {
 			if (!guard.swinging) {
 				swinging.remove(guard);
 			}
-			if (starts && guard.getTarget() != null && guard.distanceTo(guard.getTarget()) < 3) {
-				swings.merge(guard.getTarget(), 1, Integer::sum);
+			LivingEntity target = guard.driver().action() instanceof SoldierAction.Hit hit
+				&& context.getLevel().getEntity(hit.target()) instanceof LivingEntity struck ? struck : guard.getTarget();
+			if (starts && !guard.getMainHandItem().is(Items.BOW) && target != null && guard.distanceTo(target) < 3) {
+				swings.merge(target, 1, Integer::sum);
 			}
 		}
 		swings.forEach((target, count) -> {

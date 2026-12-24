@@ -23,6 +23,7 @@
 		"RegionFileStorageMixin",
 		"ResultSlotMixin",
 		"ServerExplosionMixin",
+		"ServerLevelMixin",
 		"ServerPlayerMixin"
 	],
 	"injectors": {

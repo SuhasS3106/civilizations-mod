@@ -47,7 +47,8 @@ class MilitaryStateTest {
 			m -> m.armies.removeFirst(),
 			m -> m.armies.getFirst().squads.getFirst().members.getFirst().healthPart = 0.5,
 			m -> m.crafts.getFirst().fuel = 3,
-			m -> m.battles.getFirst().near = true));
+			m -> m.battles.getFirst().near = true,
+			m -> m.alarms.add(2)));
 	}
 
 	@Test
@@ -58,7 +59,8 @@ class MilitaryStateTest {
 			a -> a.general = OTHER,
 			a -> a.squads.getFirst().morale = 3,
 			a -> a.strategyId = "siege",
-			a -> a.supplyDays = 0.5));
+			a -> a.supplyDays = 0.5,
+			a -> a.garrison = true));
 	}
 
 	@Test

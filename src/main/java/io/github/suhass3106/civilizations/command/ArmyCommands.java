@@ -170,7 +170,8 @@ public final class ArmyCommands {
 	private static int list(CommandContext<CommandSourceStack> context) {
 		CivWorldState state = CivServer.get(context.getSource().getServer()).state();
 		return onKingdom(context, kingdom -> {
-			List<Army> armies = state.military.armies.stream().filter(a -> a.kingdomId == kingdom.id).toList();
+			List<Army> armies = state.military.armies.stream().filter(a -> a.kingdomId == kingdom.id && !a.garrison)
+				.toList();
 			return succeed(context, armies.isEmpty()
 				? Component.translatable("civilizations.command.no_armies")
 				: Component.literal(armies.stream().map(ArmyCommands::describe).collect(Collectors.joining("\n"))));

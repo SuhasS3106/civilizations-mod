@@ -19,6 +19,7 @@ import io.github.suhass3106.civilizations.realm.WorldForecast;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.NpcResourceLand;
+import io.github.suhass3106.civilizations.military.Garrisons;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.CombatValues;
 import io.github.suhass3106.civilizations.sim.military.UnknownTypes;
@@ -88,6 +89,7 @@ public final class CivServer {
 	private final Set<ChunkKey> railLoadedChunks = ConcurrentHashMap.newKeySet();
 	private final Set<Integer> railResumes = ConcurrentHashMap.newKeySet();
 	private final CitizenBodies bodies = new CitizenBodies();
+	private final Garrisons garrisons = new Garrisons();
 	private final ViewSync viewSync = new ViewSync();
 	private final MapTiles mapTiles = new MapTiles();
 	private final KingdomActivation kingdomActivation = new KingdomActivation();
@@ -181,6 +183,10 @@ public final class CivServer {
 
 	public WorldRoads roads() {
 		return roads;
+	}
+
+	public Garrisons garrisons() {
+		return garrisons;
 	}
 
 	public CitizenBodies bodies() {

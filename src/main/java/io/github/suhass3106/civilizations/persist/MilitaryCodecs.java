@@ -149,13 +149,15 @@ public final class MilitaryCodecs {
 		SOLDIER_ID.optionalFieldOf("general").forGetter(a -> Optional.ofNullable(a.general)),
 		SQUAD.listOf().optionalFieldOf("squads", List.of()).forGetter(a -> a.squads),
 		Codec.STRING.optionalFieldOf("strategy", Army.NO_STRATEGY).forGetter(a -> a.strategyId),
-		Limits.atLeastZero("supply_days").optionalFieldOf("supply_days", 1.0).forGetter(a -> a.supplyDays)
-	).apply(i, (id, kingdom, name, home, general, squads, strategy, supplyDays) -> {
+		Limits.atLeastZero("supply_days").optionalFieldOf("supply_days", 1.0).forGetter(a -> a.supplyDays),
+		Codec.BOOL.optionalFieldOf("garrison", false).forGetter(a -> a.garrison)
+	).apply(i, (id, kingdom, name, home, general, squads, strategy, supplyDays, garrison) -> {
 		Army a = new Army(id, kingdom, name);
 		a.homeVillageId = home.orElse(null);
 		a.general = general.orElse(null);
 		a.squads.addAll(squads);
 		a.strategyId = strategy;
+		a.garrison = garrison;
 		a.supplyDays = supplyDays;
 		return a;
 	}));
@@ -298,8 +300,9 @@ public final class MilitaryCodecs {
 		APPOINTMENT.listOf().optionalFieldOf("appointments", List.of()).forGetter(m -> m.appointments),
 		Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("switches", Map.of()).forGetter(m -> m.switches),
 		RESEARCH.listOf().optionalFieldOf("research", List.of()).forGetter(m -> numbered(m.research)),
-		Codec.INT.listOf().optionalFieldOf("captured", List.of()).forGetter(m -> List.copyOf(m.captured))
-	).apply(i, (lastId, armies, crafts, battles, wars, appointments, switches, research, captured) -> {
+		Codec.INT.listOf().optionalFieldOf("captured", List.of()).forGetter(m -> List.copyOf(m.captured)),
+		Codec.INT.listOf().optionalFieldOf("alarms", List.of()).forGetter(m -> List.copyOf(m.alarms))
+	).apply(i, (lastId, armies, crafts, battles, wars, appointments, switches, research, captured, alarms) -> {
 		MilitaryState m = new MilitaryState();
 		m.lastId = lastId;
 		m.armies.addAll(armies);
@@ -310,6 +313,7 @@ public final class MilitaryCodecs {
 		m.switches.putAll(switches);
 		research.forEach(n -> m.research.put(n.kingdomId(), n.research()));
 		m.captured.addAll(captured);
+		m.alarms.addAll(alarms);
 		return m;
 	}));
 

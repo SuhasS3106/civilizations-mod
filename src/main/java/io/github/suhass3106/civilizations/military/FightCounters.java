@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.military;
 
+import io.github.suhass3106.civilizations.sim.military.mind.FailedGoals;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,15 +16,15 @@ public final class FightCounters {
 	public static final double MOST_BLOCKED = 0.05;
 	public static final int LONGEST_BLOCK = 40;
 	public static final double MOST_WASTED = 0.15;
+	private static final double FULL = 1.001;
 	private static final int MOVE_WINDOW = 20;
 	private static final double MOVED = 0.5;
 	private static final double TELEPORT = 2;
 	private static final int QUEUE_TICKS = 40;
 	private static final int QUEUE = 3;
-	private static final int RETRY_TICKS = 200;
 
-	public record Sample(Vec3d position, boolean canReachAnEnemy, OptionalInt target, boolean walks, boolean inReach,
-			boolean forced) {
+	public record Sample(Vec3d position, boolean canReachAnEnemy, OptionalInt target, double share, boolean hasPlace,
+			boolean walks, boolean inReach, boolean forced) {
 	}
 
 	private record Search(Vec3d from, Vec3d to) {
@@ -31,7 +32,7 @@ public final class FightCounters {
 
 	private static final class Track {
 		private final List<Vec3d> way = new ArrayList<>();
-		private final Map<Search, Long> failed = new HashMap<>();
+		private final FailedGoals<Search> failed = new FailedGoals<>();
 		private int blockedNow;
 	}
 
@@ -51,17 +52,18 @@ public final class FightCounters {
 	private int teleports;
 	private int falseReports;
 
-	public void tick(Map<Integer, Sample> soldiers, int mostClaims, Set<Integer> atANarrowPlace) {
+	public void tick(Map<Integer, Sample> soldiers, Set<Integer> atANarrowPlace) {
 		tick++;
-		Map<Integer, Integer> claims = new HashMap<>();
+		Map<Integer, Double> claims = new HashMap<>();
 		int waiting = 0;
 		for (Map.Entry<Integer, Sample> entry : soldiers.entrySet()) {
 			Track track = tracks.computeIfAbsent(entry.getKey(), id -> new Track());
 			boolean isBlocked = sample(track, entry.getValue());
 			waiting += isBlocked && atANarrowPlace.contains(entry.getKey()) ? 1 : 0;
-			entry.getValue().target().ifPresent(target -> claims.merge(target, 1, Integer::sum));
+			entry.getValue().target().ifPresent(target ->
+				claims.merge(target, entry.getValue().share(), Double::sum));
 		}
-		tooManyClaims += claims.values().stream().anyMatch(count -> count > mostClaims) ? 1 : 0;
+		tooManyClaims += claims.values().stream().anyMatch(shares -> shares > FULL) ? 1 : 0;
 		queueNow = waiting >= QUEUE ? queueNow + 1 : 0;
 		queues += queueNow == QUEUE_TICKS ? 1 : 0;
 	}
@@ -77,7 +79,8 @@ public final class FightCounters {
 		boolean stands = track.way.size() == MOVE_WINDOW
 			&& track.way.getFirst().subtract(sample.position()).length() < MOVED;
 		boolean isBlocked = sample.walks() && stands && !sample.inReach();
-		idle += sample.canReachAnEnemy() && sample.target().isEmpty() && !sample.walks() && stands ? 1 : 0;
+		boolean hasWork = sample.target().isPresent() || sample.hasPlace() || sample.walks();
+		idle += sample.canReachAnEnemy() && !hasWork && stands ? 1 : 0;
 		blocked += isBlocked ? 1 : 0;
 		track.blockedNow = isBlocked ? track.blockedNow + 1 : 0;
 		longestBlock = Math.max(longestBlock, track.blockedNow);
@@ -98,9 +101,14 @@ public final class FightCounters {
 	}
 
 	public void failedSearch(int soldier, Vec3d from, Vec3d to) {
-		Map<Search, Long> failed = tracks.computeIfAbsent(soldier, id -> new Track()).failed;
-		Long before = failed.put(new Search(from, to), tick);
-		sameFailedPaths += before != null && tick - before < RETRY_TICKS ? 1 : 0;
+		FailedGoals<Search> failed = tracks.computeIfAbsent(soldier, id -> new Track()).failed;
+		Search search = new Search(from, to);
+		sameFailedPaths += failed.mayTry(search, to, false, tick) ? 0 : 1;
+		failed.fail(search, from, to, tick);
+	}
+
+	public void blockChanged(Vec3d block) {
+		tracks.values().forEach(track -> track.failed.blockChanged(block));
 	}
 
 	public double idlePart() {

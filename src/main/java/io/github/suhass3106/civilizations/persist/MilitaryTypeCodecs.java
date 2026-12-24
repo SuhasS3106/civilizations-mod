@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.persist;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.suhass3106.civilizations.sim.military.Garrison;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import io.github.suhass3106.civilizations.sim.military.type.OrderType;
@@ -105,12 +106,18 @@ public final class MilitaryTypeCodecs {
 			.forGetter(OrderType::targets)
 	).apply(i, OrderType::new));
 
+	private static final Codec<Garrison.Units> GARRISON = RecordCodecBuilder.create(i -> i.group(
+		Codec.STRING.fieldOf("close").forGetter(Garrison.Units::close),
+		Codec.STRING.fieldOf("ranged").forGetter(Garrison.Units::ranged)
+	).apply(i, Garrison.Units::new));
+
 	public static final Codec<EraType> ERA = RecordCodecBuilder.create(i -> i.group(
 		Codec.STRING.fieldOf("id").forGetter(EraType::id),
 		Limits.atLeastOne("order").fieldOf("order").forGetter(EraType::order),
 		Codec.STRING.fieldOf("theme").forGetter(EraType::theme),
 		Codec.STRING.fieldOf("command_tool").forGetter(EraType::commandTool),
-		Limits.atLeastOne("command_range").fieldOf("command_range").forGetter(EraType::commandRange)
+		Limits.atLeastOne("command_range").fieldOf("command_range").forGetter(EraType::commandRange),
+		GARRISON.optionalFieldOf("garrison", EraType.NO_GARRISON).forGetter(EraType::garrison)
 	).apply(i, EraType::new));
 
 	private MilitaryTypeCodecs() {

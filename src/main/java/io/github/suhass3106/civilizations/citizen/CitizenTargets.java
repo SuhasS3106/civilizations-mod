@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.citizen;
 
+import io.github.suhass3106.civilizations.military.BodySides;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Hostility;
 import io.github.suhass3106.civilizations.sim.Hostility.Reaction;
@@ -21,15 +22,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.golem.IronGolem;
-import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.entity.monster.Enemy;
 
 public final class CitizenTargets {
 	public static final double GUARD_VISION = 24.0;
 	public static final double CITIZEN_VISION = 12.0;
-	public static final double MONSTER_RANGE = 16.0;
 	public static final int LEAVE_MARGIN = 32;
 
 	private static final int[][] OFFSETS = {
@@ -39,18 +36,14 @@ public final class CitizenTargets {
 	private CitizenTargets() {
 	}
 
-	public static boolean hasBow(CitizenEntity body) {
-		Optional<Village> village = body.village();
-		if (village.isEmpty()) {
+	public static boolean guardsAttack(CivServer civ, ServerLevel level, Kingdom kingdom, ServerPlayer player) {
+		if (player.isSpectator() || player.isCreative()) {
 			return false;
 		}
-		List<Integer> guards = village.get().citizens.stream()
-			.filter(c -> !c.dead && c.job == Job.GUARD)
-			.map(c -> c.id)
-			.sorted()
-			.toList();
-		int idx = guards.indexOf(body.citizenId());
-		return idx >= 0 && idx % 3 == 2;
+		PlayerRef ref = new PlayerRef(player.getUUID());
+		Standing standing = Standing.of(kingdom.reputation.getOrDefault(ref, 0), civ.kingdomSettings());
+		return (standing == Standing.HOSTILE || kingdom.exiles.contains(ref))
+			&& nearTerritory(civ, level, kingdom, player.blockPosition(), LEAVE_MARGIN);
 	}
 
 	public static Optional<ServerPlayer> findTargetPlayer(CitizenEntity body) {
@@ -84,19 +77,6 @@ public final class CitizenTargets {
 			.min(Comparator.comparingDouble(body::distanceToSqr));
 	}
 
-	public static Optional<Mob> findMonster(CitizenEntity body) {
-		if (body.job() != Job.GUARD) {
-			return Optional.empty();
-		}
-		boolean bow = hasBow(body);
-		double rangeSq = MONSTER_RANGE * MONSTER_RANGE;
-		return body.level().getEntitiesOfClass(Mob.class, body.getBoundingBox().inflate(MONSTER_RANGE),
-				mob -> mob instanceof Enemy && mob.isAlive() && mob.distanceToSqr(body) <= rangeSq
-					&& (!(mob instanceof Creeper) || bow))
-			.stream()
-			.min(Comparator.comparingDouble(body::distanceToSqr));
-	}
-
 	public static boolean keepTarget(CitizenEntity body, LivingEntity target) {
 		if (target == null || !target.isAlive() || !(body.level() instanceof ServerLevel level)) {
 			return false;
@@ -117,16 +97,16 @@ public final class CitizenTargets {
 			}
 			return nearTerritory(civ, level, kingdom.get(), player.blockPosition(), LEAVE_MARGIN);
 		}
-		if (body.job() != Job.GUARD) {
-			return false;
-		}
-		if (target instanceof Creeper && !hasBow(body)) {
-			return false;
-		}
-		return target.distanceToSqr(body) <= GUARD_VISION * GUARD_VISION;
+		return body.job() == Job.GUARD;
 	}
 
 	public static boolean isGolemHostile(IronGolem golem, LivingEntity candidate) {
+		if (golem.level() instanceof ServerLevel here && BodySides.fights(candidate)) {
+			CivServer civ = CivServer.get(here.getServer());
+			return candidate.isAlive() && kingdomAt(civ, here, golem.blockPosition())
+				.filter(kingdom -> BodySides.isEnemySoldierOf(civ.state(), kingdom.id, candidate))
+				.isPresent();
+		}
 		if (!(candidate instanceof ServerPlayer player) || !player.isAlive()
 				|| player.isSpectator() || player.isCreative()) {
 			return false;

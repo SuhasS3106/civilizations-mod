@@ -19,6 +19,7 @@ public final class MilitaryState {
 	public final Map<String, String> switches = new TreeMap<>();
 	public final Map<Integer, ResearchState> research = new TreeMap<>();
 	public final Set<Integer> captured = new TreeSet<>();
+	public final Set<Integer> alarms = new TreeSet<>();
 
 	public int newId() {
 		return ++lastId;
@@ -35,6 +36,7 @@ public final class MilitaryState {
 		m.switches.putAll(switches);
 		research.forEach((id, r) -> m.research.put(id, r.copy()));
 		m.captured.addAll(captured);
+		m.alarms.addAll(alarms);
 		return m;
 	}
 
@@ -49,11 +51,13 @@ public final class MilitaryState {
 			&& appointments.equals(m.appointments)
 			&& switches.equals(m.switches)
 			&& research.equals(m.research)
-			&& captured.equals(m.captured);
+			&& captured.equals(m.captured)
+			&& alarms.equals(m.alarms);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(lastId, armies, crafts, battles, wars, appointments, switches, research, captured);
+		return Objects.hash(lastId, armies, crafts, battles, wars, appointments, switches, research, captured,
+			alarms);
 	}
 }

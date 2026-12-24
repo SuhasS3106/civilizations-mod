@@ -1,5 +1,7 @@
 package io.github.suhass3106.civilizations.citizen;
 
+import io.github.suhass3106.civilizations.military.BodySides;
+import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -10,6 +12,7 @@ import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -65,7 +68,7 @@ public final class DoorwayTraffic {
 			return Optional.empty();
 		}
 		Hold hold = HOLDS.getOrDefault(body.level(), Map.of()).get(key);
-		if (hold == null || hold.owner() == body || !hold.owner().isAlive()) {
+		if (hold == null || hold.owner() == body || !hold.owner().isAlive() || areEnemies(hold.owner(), body)) {
 			YIELDS.remove(body);
 			return Optional.empty();
 		}
@@ -78,12 +81,17 @@ public final class DoorwayTraffic {
 
 	private static void claim(Map<BlockPos, Hold> holds, CitizenEntity body, Chokepoint choke, long now) {
 		Hold hold = holds.get(choke.key());
-		if (hold == null || hold.owner() == body) {
+		if (hold == null || hold.owner() == body || areEnemies(hold.owner(), body)) {
 			holds.put(choke.key(), new Hold(body, choke.travel(), choke.run(), now));
 			YIELDS.remove(body);
 		} else if (hold.travel() != choke.travel()) {
 			YIELDS.put(body, choke.key());
 		}
+	}
+
+	private static boolean areEnemies(CitizenEntity one, CitizenEntity other) {
+		return one.villageId() != other.villageId() && one.level() instanceof ServerLevel level
+			&& BodySides.enemies(CivServer.get(level.getServer()).state(), one, other);
 	}
 
 	private static boolean clearOf(CitizenEntity body, Set<BlockPos> run) {

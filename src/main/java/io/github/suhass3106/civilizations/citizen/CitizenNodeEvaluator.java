@@ -1,9 +1,11 @@
 package io.github.suhass3106.civilizations.citizen;
 
+import io.github.suhass3106.civilizations.sim.Job;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.PathType;
@@ -30,11 +32,18 @@ public final class CitizenNodeEvaluator extends WalkNodeEvaluator {
 			}
 			return PathType.WALKABLE;
 		}
+		if (opensGates() && context.getBlockState(pos).getBlock() instanceof FenceGateBlock) {
+			return PathType.DOOR_WOOD_CLOSED;
+		}
 		PathType base = super.getPathType(context, x, y, z);
 		if (base == PathType.OPEN && context.getBlockState(pos.below()).is(Blocks.SCAFFOLDING)) {
 			return PathType.WALKABLE;
 		}
 		return base;
+	}
+
+	private boolean opensGates() {
+		return mob instanceof CitizenEntity citizen && citizen.job() == Job.GUARD;
 	}
 
 	@Override

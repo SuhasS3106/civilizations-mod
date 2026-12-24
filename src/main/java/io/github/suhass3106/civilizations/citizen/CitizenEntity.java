@@ -8,7 +8,9 @@ import io.github.suhass3106.civilizations.citizen.goal.FarmFieldGoal;
 import io.github.suhass3106.civilizations.citizen.goal.FleeHostilesGoal;
 import io.github.suhass3106.civilizations.citizen.goal.LeaveSiteGoal;
 import io.github.suhass3106.civilizations.citizen.goal.PassDoorGoal;
-import io.github.suhass3106.civilizations.citizen.goal.PatrolGoal;
+import io.github.suhass3106.civilizations.citizen.goal.GuardGoal;
+import io.github.suhass3106.civilizations.military.SoldierDriver;
+import io.github.suhass3106.civilizations.sim.military.Alarm;
 import io.github.suhass3106.civilizations.citizen.goal.SleepInBedGoal;
 import io.github.suhass3106.civilizations.citizen.goal.StayInVillageGoal;
 import io.github.suhass3106.civilizations.citizen.goal.TeardownScaffoldingGoal;
@@ -42,6 +44,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
@@ -71,6 +74,7 @@ public class CitizenEntity extends Villager {
 	private WorkItem task;
 	private BlockPos destination;
 	private BuildTaskGoal buildTaskGoal;
+	private GuardGoal guardGoal;
 	private long lastRestockDay = -1;
 	private int startledUntilTick;
 
@@ -166,9 +170,10 @@ public class CitizenEntity extends Villager {
 			setCustomNameVisible(false);
 		}
 		if (job == Job.GUARD) {
-			Item wanted = CitizenTargets.hasBow(this) ? Items.BOW : Items.IRON_SWORD;
-			if (!getMainHandItem().is(wanted)) {
-				setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(wanted));
+			CivServer civ = CivServer.get(server.getServer());
+			ItemStack wanted = village().map(v -> civ.garrisons().weapon(civ, v, citizenId)).orElse(ItemStack.EMPTY);
+			if (!getMainHandItem().is(wanted.getItem())) {
+				setItemInHand(InteractionHand.MAIN_HAND, wanted);
 			}
 		} else if (previous == Job.GUARD) {
 			setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -190,8 +195,20 @@ public class CitizenEntity extends Villager {
 		boolean hurt = super.hurtServer(level, source, amount);
 		if (hurt) {
 			startledUntilTick = tickCount + STARTLED_TICKS;
+			if (source.getEntity() instanceof LivingEntity attacker) {
+				CivServer civ = CivServer.get(level.getServer());
+				civ.garrisons().attacked(civ, level, this, attacker);
+			}
 		}
 		return hurt;
+	}
+
+	public boolean guardsNow() {
+		return job == Job.GUARD && !isBaby() && (activity() == CitizenSchedule.Activity.WORK || startled());
+	}
+
+	public SoldierDriver driver() {
+		return guardGoal.driver();
 	}
 
 	public boolean startled() {
@@ -244,11 +261,12 @@ public class CitizenEntity extends Villager {
 		goalSelector.addGoal(1, new LeaveSiteGoal(this));
 		buildTaskGoal = new BuildTaskGoal(this);
 		goalSelector.addGoal(2, buildTaskGoal);
+		guardGoal = new GuardGoal(this);
+		goalSelector.addGoal(2, guardGoal);
 		goalSelector.addGoal(2, new TeardownScaffoldingGoal(this));
 		goalSelector.addGoal(3, new SleepInBedGoal(this));
 		goalSelector.addGoal(4, new FarmFieldGoal(this));
 		goalSelector.addGoal(4, new WorkInBuildingGoal(this));
-		goalSelector.addGoal(4, new PatrolGoal(this));
 		goalSelector.addGoal(5, new StayInVillageGoal(this));
 		goalSelector.addGoal(6, new TradeWithPlayerGoal(this));
 		goalSelector.addGoal(6, new LookAtTradingPlayerGoal(this));
@@ -284,7 +302,10 @@ public class CitizenEntity extends Villager {
 			return CitizenSchedule.Activity.IDLE;
 		}
 		Citizen c = record.get();
-		return CitizenSchedule.activity(level().getOverworldClockTime(), c.job, c.child, c.striking, task != null, c.id);
+		boolean alarm = level() instanceof ServerLevel server
+			&& Alarm.active(CivServer.get(server.getServer()).state(), villageId);
+		return CitizenSchedule.activity(level().getOverworldClockTime(), c.job, c.child, c.striking, task != null, c.id,
+			alarm);
 	}
 
 	@Override

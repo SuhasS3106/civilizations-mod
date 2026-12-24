@@ -1,1 +1,8 @@
-{ "id": "medieval", "order": 1, "theme": "medieval", "command_tool": "horn", "command_range": 96 }
+{
+	"id": "medieval",
+	"order": 1,
+	"theme": "medieval",
+	"command_tool": "horn",
+	"command_range": 96,
+	"garrison": { "close": "civilizations:guard", "ranged": "civilizations:archer" }
+}

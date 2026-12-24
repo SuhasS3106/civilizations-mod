@@ -16,7 +16,14 @@ public final class EnemyClaims {
 	private static final int PROTECTION_TICKS = 10;
 	private static final int FOR_A_STRONG_ENEMY = 2;
 
+	private static final double ROUNDING = 1.0e-6;
+
 	private final Map<SoldierId, Integer> claims = new HashMap<>();
+	private final Map<SoldierId, Double> shares = new HashMap<>();
+
+	public static double share(int attackInterval) {
+		return 1.0 / max(attackInterval, false);
+	}
 
 	public static int max(int attackInterval, boolean strong) {
 		return Math.max(1, attackInterval / PROTECTION_TICKS) + (strong ? FOR_A_STRONG_ENEMY : 0);
@@ -32,7 +39,14 @@ public final class EnemyClaims {
 	}
 
 	public boolean free(Soldier soldier, Enemy enemy) {
-		return othersOn(soldier.id, enemy.id()) < max(soldier.combat.attackInterval(), enemy.kind().strong());
+		double own = share(soldier.combat.attackInterval());
+		shares.put(soldier.id, own);
+		double others = claims.entrySet().stream()
+			.filter(entry -> entry.getValue() == enemy.id() && !entry.getKey().equals(soldier.id))
+			.mapToDouble(entry -> shares.getOrDefault(entry.getKey(), own))
+			.sum();
+		double most = 1 + (enemy.kind().strong() ? FOR_A_STRONG_ENEMY * own : 0);
+		return others + own <= most + ROUNDING;
 	}
 
 	public boolean claim(Soldier soldier, Enemy enemy) {

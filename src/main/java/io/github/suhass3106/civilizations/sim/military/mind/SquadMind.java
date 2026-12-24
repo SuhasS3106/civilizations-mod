@@ -31,6 +31,8 @@ public final class SquadMind {
 	private static final double CLOSE_STEP = 1;
 	private static final double CALM = 0.5;
 	private static final double SAME_YAW = 45;
+	private static final double SUPPORT_DISTANCE = 6;
+	private static final double SUPPORT_ANGLE = 25;
 
 	private record Layout(String formation, int count, Vec3d point, double yaw) {
 		private boolean fits(Layout other) {
@@ -44,6 +46,7 @@ public final class SquadMind {
 	private final PatrolRound patrol = new PatrolRound();
 	private final Map<SoldierId, FailedGoals<Integer>> failures = new HashMap<>();
 	private final Map<SoldierId, Vec3d> formationPlaces = new HashMap<>();
+	private Set<SoldierId> offDuty = Set.of();
 	private Layout layout;
 	private Vec3d retreat;
 
@@ -54,6 +57,15 @@ public final class SquadMind {
 
 	public void retreatTo(Vec3d place) {
 		retreat = place;
+	}
+
+	public void offDuty(Set<SoldierId> soldiers) {
+		offDuty = Set.copyOf(soldiers);
+		offDuty.forEach(claims::release);
+	}
+
+	private List<Soldier> onDuty(Squad squad) {
+		return squad.members.stream().filter(soldier -> !offDuty.contains(soldier.id)).toList();
 	}
 
 	public EnemyClaims claims() {
@@ -95,9 +107,9 @@ public final class SquadMind {
 		if (morale != Morale.State.STEADY || squad.order.type().equals(Order.RETREAT)) {
 			return fallBack(squad, inSight, morale, tick);
 		}
-		claims.assign(squad.members, inSight, (soldier, enemy) -> permitted(squad, soldier, enemy, tick));
-		Map<SoldierId, Vec3d> places = places(squad, inSight, ground, tick);
+		claims.assign(onDuty(squad), inSight, (soldier, enemy) -> permitted(squad, soldier, enemy, tick));
 		boolean closed = allClosed(squad, inSight, tick);
+		Map<SoldierId, Vec3d> places = places(squad, inSight, closed, ground, tick);
 		if (closed) {
 			takeCover(squad, inSight, ground, places);
 		}
@@ -168,11 +180,38 @@ public final class SquadMind {
 		};
 	}
 
-	private Map<SoldierId, Vec3d> places(Squad squad, List<Enemy> inSight, SquadGround ground, long tick) {
+	private Map<SoldierId, Vec3d> places(Squad squad, List<Enemy> inSight, boolean closed, SquadGround ground,
+			long tick) {
 		if (squad.order.target() instanceof OrderTarget.Route route && squad.order.type().equals(Order.PATROL)) {
-			return inSight.isEmpty() ? patrol.places(squad.members, route.points(), tick) : new HashMap<>();
+			Map<SoldierId, Vec3d> places = patrol.places(onDuty(squad), route.points(), tick);
+			if (!inSight.isEmpty() && !closed) {
+				support(squad, inSight, ground, places);
+			}
+			return places;
 		}
 		return post(squad.order).map(post -> formation(squad, post, inSight, ground)).orElseGet(HashMap::new);
+	}
+
+	private void support(Squad squad, List<Enemy> inSight, SquadGround ground, Map<SoldierId, Vec3d> places) {
+		int turn = 0;
+		for (Soldier soldier : onDuty(squad)) {
+			Enemy enemy = nearestTo(soldier.position, inSight).orElseThrow();
+			Vec3d away = soldier.position.subtract(enemy.place());
+			if (claims.of(soldier.id).isPresent() || away.length() > LEASH) {
+				continue;
+			}
+			turn++;
+			places.put(soldier.id, soldier.position);
+			if (away.horizontalLength() > SUPPORT_DISTANCE) {
+				double angle = Math.toRadians(SUPPORT_ANGLE * (turn / 2) * (turn % 2 == 0 ? 1 : -1));
+				Vec3d way = new Vec3d(away.x() * Math.cos(angle) - away.z() * Math.sin(angle), 0,
+					away.x() * Math.sin(angle) + away.z() * Math.cos(angle)).normalize().scale(SUPPORT_DISTANCE);
+				Vec3d place = new Vec3d(enemy.place().x() + way.x(), soldier.position.y(), enemy.place().z() + way.z());
+				if (ground.canStand(place)) {
+					places.put(soldier.id, place);
+				}
+			}
+		}
 	}
 
 	private Map<SoldierId, Vec3d> formation(Squad squad, Vec3d post, List<Enemy> inSight, SquadGround ground) {
@@ -216,7 +255,7 @@ public final class SquadMind {
 
 	private void search(Squad squad, KnownEnemies enemies, Map<SoldierId, Vec3d> places, long tick) {
 		for (Enemy lost : enemies.lost(tick)) {
-			List<Soldier> nearest = squad.members.stream()
+			List<Soldier> nearest = onDuty(squad).stream()
 				.filter(soldier -> claims.of(soldier.id).isEmpty() && mayTry(soldier, lost, tick))
 				.filter(soldier -> !squad.strict && permitted(squad, soldier, lost, tick))
 				.sorted(Comparator.comparingDouble(soldier -> soldier.position.subtract(lost.place()).length()))
@@ -236,7 +275,7 @@ public final class SquadMind {
 			if (wounded.healthPart >= WOUNDED_BELOW || claims.of(wounded.id).isEmpty()) {
 				continue;
 			}
-			squad.members.stream()
+			onDuty(squad).stream()
 				.filter(friend -> friend.healthPart >= WOUNDED_BELOW && claims.of(friend.id).isEmpty())
 				.filter(friend -> friend.combat.shoots() == wounded.combat.shoots())
 				.min(Comparator.comparingDouble(friend -> friend.position.subtract(wounded.position).length()))
@@ -251,12 +290,12 @@ public final class SquadMind {
 	}
 
 	private boolean allClosed(Squad squad, List<Enemy> inSight, long tick) {
-		return !inSight.isEmpty() && squad.members.stream().allMatch(soldier -> claims.of(soldier.id).isEmpty()
+		return !inSight.isEmpty() && onDuty(squad).stream().allMatch(soldier -> claims.of(soldier.id).isEmpty()
 			&& inSight.stream().noneMatch(enemy -> mayTry(soldier, enemy, tick)));
 	}
 
-	private static void takeCover(Squad squad, List<Enemy> inSight, SquadGround ground, Map<SoldierId, Vec3d> places) {
-		for (Soldier soldier : squad.members) {
+	private void takeCover(Squad squad, List<Enemy> inSight, SquadGround ground, Map<SoldierId, Vec3d> places) {
+		for (Soldier soldier : onDuty(squad)) {
 			nearestTo(soldier.position, inSight.stream().filter(enemy -> enemy.kind().shoots()).toList())
 				.flatMap(enemy -> ground.cover(soldier.position, enemy.place()))
 				.ifPresent(cover -> places.put(soldier.id, cover));

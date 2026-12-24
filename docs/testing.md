@@ -39,12 +39,6 @@ These tests check necessary behaviour, but they fail at random too frequently in
 
 | Test | Run it after a change to |
 |---|---|
-| `GuardGameTest.fullArmourStopsMostOfAnAxe` | The damage of citizens |
-| `GuardGameTest.fullArmourStopsMostOfASword` | The damage of guards |
-| `GuardGameTest.armourUnderAnElytraStopsAPartOfAnAxe` | The damage of citizens |
-| `GuardGameTest.guardKillsAZombie` | The targets and attacks of guards |
-| `GuardGameTest.hostilePlayerIsAttacked` | The targets and attacks of guards |
-| `GuardGameTest.neutralPlayerIsNot` | The targets and attacks of guards |
 | `CitizenBodiesGameTest.tradeUsesSurviveJobChange` | Traders and changes of jobs |
 | `RailConstructionGameTest.retiredThroatBedIsRemoved` | The removal of old station tracks |
 | `BehaviourGameTest.fleesFromZombie` | How citizens flee |

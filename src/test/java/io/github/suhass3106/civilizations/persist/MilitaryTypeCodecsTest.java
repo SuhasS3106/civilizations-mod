@@ -80,7 +80,8 @@ class MilitaryTypeCodecsTest {
 		LoadedCatalog catalog = TestCatalogs.real();
 		assertTrue(catalog.era("machine").reaches(catalog.era("industrial")));
 		assertFalse(catalog.era("medieval").reaches(catalog.era("gunpowder")));
-		assertTrue(new EraType("a", 3, "", "", 1).reaches(new EraType("z", 3, "", "", 1)));
+		assertTrue(new EraType("a", 3, "", "", 1, EraType.NO_GARRISON)
+			.reaches(new EraType("z", 3, "", "", 1, EraType.NO_GARRISON)));
 	}
 
 	@Test

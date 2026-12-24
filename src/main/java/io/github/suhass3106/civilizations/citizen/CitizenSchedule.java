@@ -23,7 +23,12 @@ public final class CitizenSchedule {
 
 	public static Activity activity(long dayTime, Job job, boolean child, boolean striking, boolean hasTask,
 			int citizenId) {
-		if (hasTask) {
+		return activity(dayTime, job, child, striking, hasTask, citizenId, false);
+	}
+
+	public static Activity activity(long dayTime, Job job, boolean child, boolean striking, boolean hasTask,
+			int citizenId, boolean alarm) {
+		if (hasTask || alarm && job == Job.GUARD && !striking) {
 			return Activity.WORK;
 		}
 		long t = Math.floorMod(dayTime, DAY);

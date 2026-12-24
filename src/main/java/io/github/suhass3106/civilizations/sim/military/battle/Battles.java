@@ -36,6 +36,7 @@ public final class Battles {
 			new BattleSide(List.of(second.id), List.of()), place, step, Dice.mix(id));
 		state.military.battles.add(battle);
 		state.military.armies.stream()
+			.filter(army -> !army.garrison)
 			.filter(army -> position(army).filter(at -> at.subtract(place).length() <= JOIN_DISTANCE).isPresent())
 			.forEach(army -> join(state, battle, army));
 		measureTheGap(state, rules, battle);

@@ -97,7 +97,9 @@ public final class Armies {
 		military.crafts.removeIf(c -> !kingdoms.contains(c.kingdomId));
 
 		Map<SoldierId, Citizen> adults = military.armies.isEmpty() ? Map.of() : adults(state);
-		military.armies.stream().flatMap(a -> a.squads.stream()).forEach(s -> removeLost(s, adults));
+		military.armies.removeIf(a -> a.garrison && Villages.byId(state, a.homeVillageId).isEmpty());
+		military.alarms.removeIf(id -> Villages.byId(state, id).isEmpty());
+		military.armies.forEach(a -> a.squads.forEach(s -> removeLost(s, adults, a.garrison ? Job.GUARD : Job.SOLDIER)));
 		Set<SoldierId> soldiers = squads(state).flatMap(s -> s.members.stream()).map(m -> m.id).collect(Collectors.toSet());
 		sendHomeWithoutASquad(state.villages, soldiers);
 
@@ -119,9 +121,10 @@ public final class Armies {
 		return adults;
 	}
 
-	private static void removeLost(Squad squad, Map<SoldierId, Citizen> adults) {
-		squad.members.removeIf(m -> m.state == SoldierState.DEAD || !adults.containsKey(m.id));
-		squad.members.forEach(m -> adults.get(m.id).job = Job.SOLDIER);
+	private static void removeLost(Squad squad, Map<SoldierId, Citizen> adults, Job job) {
+		squad.members.removeIf(m -> m.state == SoldierState.DEAD || !adults.containsKey(m.id)
+			|| job == Job.GUARD && adults.get(m.id).job != job);
+		squad.members.forEach(m -> adults.get(m.id).job = job);
 		if (squad.leader == null || squad.member(squad.leader).isEmpty()) {
 			squad.leader = squad.members.isEmpty() ? null : squad.members.getFirst().id;
 		}

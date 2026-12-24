@@ -21,6 +21,7 @@ public final class FailedGoals<G> {
 	private final Map<G, Failure> failures = new HashMap<>();
 
 	public void fail(G goal, Vec3d from, Vec3d to, long tick) {
+		failures.values().removeIf(failure -> tick - failure.tick >= RETRY_TICKS);
 		failures.put(goal, new Failure(from, to, tick));
 	}
 

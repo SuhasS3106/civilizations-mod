@@ -12,7 +12,7 @@ import org.slf4j.Logger;
 public final class SoldierSceneGameTest {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final int FIRST_ID = 9601;
-	private static final int FIGHT_TICKS = 400;
+	private static final int FIGHT_TICKS = 600;
 	private static final int CLOSED_TICKS = 300;
 
 	private static void fight(GameTestHelper context, String name, Function<GameTestHelper, Scenes> place,
@@ -46,7 +46,7 @@ public final class SoldierSceneGameTest {
 		}
 	}
 
-	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 700, manualOnly = true)
+	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 900)
 	public void sixAgainstThreeOnOpenGround(GameTestHelper context) {
 		fight(context, "open", c -> Scenes.open(c, FIRST_ID), scene -> {
 			line(scene, 6, 3);
@@ -56,7 +56,7 @@ public final class SoldierSceneGameTest {
 		}, true);
 	}
 
-	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 700, manualOnly = true)
+	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 900)
 	public void eightAtOneDoor(GameTestHelper context) {
 		fight(context, "door", c -> Scenes.door(c, FIRST_ID + 1), scene -> {
 			line(scene, 8, 4);
@@ -64,7 +64,7 @@ public final class SoldierSceneGameTest {
 		}, true);
 	}
 
-	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 700, manualOnly = true)
+	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 900)
 	public void aBridgeOfOneBlock(GameTestHelper context) {
 		fight(context, "bridge", c -> Scenes.bridge(c, FIRST_ID + 2), scene -> {
 			line(scene, 6, 4);
@@ -74,7 +74,7 @@ public final class SoldierSceneGameTest {
 		}, true);
 	}
 
-	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 700, manualOnly = true)
+	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 900)
 	public void anEnemyOnAPillarWithoutAnArcher(GameTestHelper context) {
 		fight(context, "pillar without an archer", c -> Scenes.pillar(c, FIRST_ID + 3), scene -> {
 			line(scene, 2, 6);
@@ -82,7 +82,7 @@ public final class SoldierSceneGameTest {
 		}, false);
 	}
 
-	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 700, manualOnly = true)
+	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 900)
 	public void anEnemyOnAPillarWithAnArcher(GameTestHelper context) {
 		fight(context, "pillar with an archer", c -> Scenes.pillar(c, FIRST_ID + 4), scene -> {
 			line(scene, 3, 6);
@@ -90,7 +90,7 @@ public final class SoldierSceneGameTest {
 		}, true);
 	}
 
-	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 700, manualOnly = true)
+	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 900)
 	public void aGuardInAPit(GameTestHelper context) {
 		fight(context, "pit", c -> Scenes.pit(c, FIRST_ID + 5), scene -> {
 			scene.guard(4, 4);
@@ -98,7 +98,7 @@ public final class SoldierSceneGameTest {
 		}, false);
 	}
 
-	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 700, manualOnly = true)
+	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 900)
 	public void aClosedWall(GameTestHelper context) {
 		fight(context, "closed wall", c -> Scenes.closedWall(c, FIRST_ID + 6), scene -> {
 			line(scene, 6, 4);

@@ -286,6 +286,46 @@ class SquadMindTest {
 		assertEquals(2, plan.claims().get(new SoldierId(1, 2)));
 	}
 
+	private static Order patrol(Vec3d... points) {
+		return Order.of(Order.PATROL, new OrderTarget.Route(List.of(points)), Order.Giver.NOBODY, 0);
+	}
+
+	@Test
+	void sleepingSoldierGetsNoClaimAndNoPlace() {
+		Squad squad = squad(3, patrol(at(0, 10)));
+		SoldierId sleeper = squad.members.get(1).id;
+		mind.offDuty(Set.of(sleeper));
+		see(1, at(1, 5), 0);
+		SquadPlan plan = mind.plan(squad, enemies, ground, 0);
+		assertFalse(plan.claims().containsKey(sleeper));
+		assertFalse(plan.places().containsKey(sleeper));
+		assertEquals(2, claimsOn(plan, 1));
+	}
+
+	@Test
+	void soldiersWithNoClaimSupportAtSixBlocks() {
+		Squad squad = squad(5, patrol(at(0, 40)));
+		Vec3d enemy = at(2, 12);
+		see(1, enemy, 0);
+		SquadPlan plan = mind.plan(squad, enemies, ground, 0);
+		List<Soldier> free = squad.members.stream().filter(s -> !plan.claims().containsKey(s.id)).toList();
+		assertEquals(3, free.size());
+		for (Soldier soldier : free) {
+			assertEquals(6, plan.places().get(soldier.id).subtract(enemy).horizontalLength(), 0.01);
+		}
+		assertEquals(3, free.stream().map(soldier -> plan.places().get(soldier.id)).distinct().count());
+	}
+
+	@Test
+	void patrolGoesOnWhenNoEnemyCanBeReached() {
+		Vec3d point = at(0, 40);
+		Squad squad = squad(1, patrol(point));
+		Soldier soldier = squad.members.getFirst();
+		see(1, at(0, 12), 0);
+		mind.cannotReach(soldier, enemies.get(1).orElseThrow(), 0);
+		assertEquals(point, mind.plan(squad, enemies, ground, 0).places().get(soldier.id));
+	}
+
 	@Test
 	void patrolSkipsAClosedPoint() {
 		Vec3d first = at(0, 10);

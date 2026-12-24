@@ -179,6 +179,22 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 - **Open:** some topics need buildings that do not exist yet. The kingdom thus cannot complete these topics before the later steps add the buildings.
 - **Open:** NPC kings cannot build a library before the author makes its structure. See `docs/issues.md`.
 
+### Step 6: soldier AI
+
+- **Ruling: a garrison is an army with the flag `garrison`.** Far battles and `/army list` do not use it. The era file gives its units: one archer for each three guards. A guard keeps the weapon when a different guard dies.
+- **Ruling: monsters do not raise the alarm.** An enemy soldier or a hostile player in sight raises it. An attack on a citizen also raises it. It ends when the squad knows no more enemies.
+- **Ruling: guards hear an enemy at 16 blocks**, with a height difference of 3 blocks or less, also without sight.
+- **Ruling: a soldier with no enemy to attack supports at 6 blocks.** The places are 25 degrees apart.
+- **Ruling: the patrol continues when no enemy can be reached.**
+- **Ruling: an enemy has room for one hit each 10 ticks.** Each attacker uses a part of this room that agrees with the attack interval of the weapon. Two swords or four bows thus fill it.
+- **Ruling: a hit waits for the end of the protection time of the target.**
+- **Ruling: a failed way is remembered for each start block.** Only a changed block at 8 blocks or less from the way, an enemy that moved 1.5 blocks, or 200 ticks permit a new search.
+- **Ruling: a claim that a soldier has gets a bonus of 6.** Without it, soldiers change the enemy too frequently.
+- **Ruling: morale recovers 0.5 at each plan without an enemy in sight.**
+- **Ruling: the interval of a bow is 40 ticks**, from the weapon file. The old guards used 25.
+- **Ruling: `Senses.NONE` until step 7b.** The rules do not read the senses. Only a trained mind does.
+- **Open for step 7:** `SoldierDriver` takes each `Mob`, but only citizens are friends in `isFriend`. The light body needs this also.
+
 ### Step 2c: musket
 
 - **Ruling: gravity is 0.04, not 0.03.** With 0.03, the bullet falls less than 1.5 blocks at 60 blocks. The plan says to correct the value and not the test.

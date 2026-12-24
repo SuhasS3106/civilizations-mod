@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.military.body;
 
+import java.util.OptionalInt;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -28,9 +29,18 @@ public class SoldierBody extends Mob {
 	private Vec3 place;
 	private double speed;
 	private int knockbackTicks;
+	private OptionalInt kingdomId = OptionalInt.empty();
 
 	public SoldierBody(EntityType<? extends SoldierBody> type, Level level) {
 		super(type, level);
+	}
+
+	public OptionalInt kingdomId() {
+		return kingdomId;
+	}
+
+	public void serve(int kingdom) {
+		kingdomId = OptionalInt.of(kingdom);
 	}
 
 	public static AttributeSupplier.Builder createAttributes() {
