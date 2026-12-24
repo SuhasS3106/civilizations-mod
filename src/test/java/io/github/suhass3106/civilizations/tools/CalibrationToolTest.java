@@ -47,6 +47,28 @@ class CalibrationToolTest {
 	}
 
 	@Test
+	void shieldShareCountsOnlyHitsThatAShieldCouldStop() throws IOException {
+		List<String> lines = new ArrayList<>();
+		lines.add("tick,weapon_class,distance,ground,hit,damage,blocked,stopped_by_protection,shield");
+		for (int i = 0; i < 20; i++) {
+			lines.add(i + ",BOW,7.0,OPEN,true,1.0," + (i < 5) + ",false,true");
+			lines.add(i + ",BOW,7.0,OPEN,true,0.0,false,true,true");
+			lines.add(i + ",BOW,7.0,OPEN,true,1.0,false,false,false");
+		}
+		Files.write(folder.resolve("bow.csv"), lines);
+		String after = CalibrationTool.calibrate(folder, Files.readString(DEFAULT));
+		assertEquals(0.25, open(after, WeaponClass.BOW).shieldShare());
+	}
+
+	@Test
+	void logWithoutShieldsKeepsTheShieldShare() throws IOException {
+		write("BOW", 7, 50, 21);
+		String before = Files.readString(DEFAULT);
+		assertEquals(open(before, WeaponClass.BOW).shieldShare(),
+			open(CalibrationTool.calibrate(folder, before), WeaponClass.BOW).shieldShare());
+	}
+
+	@Test
 	void sameInputGivesTheSameFile() throws IOException {
 		write("BOW", 7, 50, 21);
 		write("SWORD", 1, 50, 50);

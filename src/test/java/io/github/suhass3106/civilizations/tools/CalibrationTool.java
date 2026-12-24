@@ -29,6 +29,9 @@ public final class CalibrationTool {
 	private static final Map<String, WeaponClass> OLD_NAMES = Map.of("SWORD", WeaponClass.CLOSE_COMBAT);
 	private static final int FEWEST_ATTACKS = 10;
 	private static final double THOUSAND = 1000;
+	private static final int BLOCKED = 6;
+	private static final int STOPPED_BY_PROTECTION = 7;
+	private static final int SHIELD = 8;
 
 	private record Key(WeaponClass weaponClass, Ground ground) {
 	}
@@ -36,10 +39,24 @@ public final class CalibrationTool {
 	private static final class Count {
 		private final int[] attacks = new int[Calibration.DISTANCES];
 		private final int[] hits = new int[Calibration.DISTANCES];
+		private int atShields;
+		private int blocked;
 
 		private void add(int distance, boolean hit) {
 			attacks[distance]++;
 			hits[distance] += hit ? 1 : 0;
+		}
+
+		private void addShield(String[] fields) {
+			boolean stoppedByProtection = Boolean.parseBoolean(fields[STOPPED_BY_PROTECTION]);
+			if (fields.length > SHIELD && Boolean.parseBoolean(fields[SHIELD]) && !stoppedByProtection) {
+				atShields++;
+				blocked += Boolean.parseBoolean(fields[BLOCKED]) ? 1 : 0;
+			}
+		}
+
+		private double shieldShare(double before) {
+			return atShields < FEWEST_ATTACKS ? before : Math.round(THOUSAND * blocked / atShields) / THOUSAND;
 		}
 
 		private List<Double> chances(List<Double> before) {
@@ -72,8 +89,8 @@ public final class CalibrationTool {
 	private static ClassValues measured(ClassValues before, Ground ground, Count count) {
 		Map<Ground, Values> grounds = new EnumMap<>(before.grounds());
 		Values old = grounds.getOrDefault(ground, grounds.get(Ground.OPEN));
-		grounds.put(ground, new Values(old.contact(), count.chances(old.hitChance()), old.shieldShare(), old.gapTicks(),
-			old.blastCount(), old.closingTicks()));
+		grounds.put(ground, new Values(old.contact(), count.chances(old.hitChance()),
+			count.shieldShare(old.shieldShare()), old.gapTicks(), old.blastCount(), old.closingTicks()));
 		return new ClassValues(before.reaches(), grounds);
 	}
 
@@ -86,9 +103,10 @@ public final class CalibrationTool {
 				String[] fields = line.split(",");
 				WeaponClass weaponClass = OLD_NAMES.containsKey(fields[1]) ? OLD_NAMES.get(fields[1])
 					: WeaponClass.valueOf(fields[1].toUpperCase(Locale.ROOT));
-				counts.computeIfAbsent(new Key(weaponClass, Ground.valueOf(fields[3])), key -> new Count())
-					.add(nearest(distances.getOrDefault(weaponClass, List.of()), Double.parseDouble(fields[2])),
-						Boolean.parseBoolean(fields[4]));
+				Count count = counts.computeIfAbsent(new Key(weaponClass, Ground.valueOf(fields[3])), key -> new Count());
+				count.add(nearest(distances.getOrDefault(weaponClass, List.of()), Double.parseDouble(fields[2])),
+					Boolean.parseBoolean(fields[4]));
+				count.addShield(fields);
 			}
 		}
 		return counts;
