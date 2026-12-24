@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.worldgen;
 
 import com.mojang.authlib.GameProfile;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.kingdom.Founding;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlan;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
@@ -26,16 +27,20 @@ final class BenchSupport {
 	}
 
 	static void foundKingdoms(ServerLevel level, int target) {
+		foundKingdoms(level, CivServer.get(level.getServer()).state(), target);
+	}
+
+	static void foundKingdoms(ServerLevel level, CivWorldState state, int target) {
 		CivServer civ = CivServer.get(level.getServer());
 		WorldPlan world = WorldPlan.of(level).orElseThrow();
-		for (int cx = -CELL_RADIUS; cx <= CELL_RADIUS && kingdoms(level) < target; cx++) {
-			for (int cz = -CELL_RADIUS; cz <= CELL_RADIUS && kingdoms(level) < target; cz++) {
+		for (int cx = -CELL_RADIUS; cx <= CELL_RADIUS && state.kingdoms.size() < target; cx++) {
+			for (int cz = -CELL_RADIUS; cz <= CELL_RADIUS && state.kingdoms.size() < target; cz++) {
 				List<SettlementSite> sites = world.sites().inCell(cx, cz);
 				if (sites.isEmpty()) {
 					continue;
 				}
 				List<SettlementPlan> plans = sites.stream().map(s -> world.settlement(s.key())).toList();
-				Founding.found(civ.state(), plans, world.shapes(),
+				Founding.found(state, plans, world.shapes(),
 					plot -> civ.definitions().get(plot.definitionId()).flatMap(d -> d.level(plot.level())).orElseThrow(),
 					civ.config());
 			}

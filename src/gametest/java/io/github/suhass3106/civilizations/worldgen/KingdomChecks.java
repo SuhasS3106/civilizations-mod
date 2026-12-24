@@ -2,19 +2,24 @@ package io.github.suhass3106.civilizations.worldgen;
 
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.DailyStep;
+import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
-import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.KingAi;
-import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 final class KingdomChecks {
 	private static final int KINGDOMS = 5;
 	private static final int DAYS = 365;
-	private static final int CITIZENS = 12;
-	private static final int SPACING = 1000;
+	private static final int REPORT_DAYS = 30;
 	private static final double MIN_MEAN_APPROVAL = 35;
 
 	private KingdomChecks() {
@@ -22,40 +27,91 @@ final class KingdomChecks {
 
 	static void register() {
 		WorldgenCheck.register("kingdomSurvivesAYear", KingdomChecks::survivesAYear);
+		WorldgenCheck.register("kingdomYearInOneJump", KingdomChecks::yearInOneJump);
+	}
+
+	private static CivWorldState founded(CheckContext context) {
+		CivWorldState state = new CivWorldState();
+		BenchSupport.foundKingdoms(context.level(), state, KINGDOMS);
+		if (state.kingdoms.size() != KINGDOMS) {
+			context.fail("only " + state.kingdoms.size() + " kingdoms were founded");
+		}
+		return state;
+	}
+
+	private static void yearInOneJump(CheckContext context) {
+		CivWorldState jumped = founded(context);
+		CivWorldState daily = jumped.copy();
+		new Simulation(SimConfig.defaults()).advance(jumped, DAYS * Simulation.DAY_TICKS);
+		Simulation simulation = new Simulation(SimConfig.defaults());
+		for (long day = 1; day <= DAYS; day++) {
+			simulation.advance(daily, day * Simulation.DAY_TICKS);
+		}
+		if (!jumped.equals(daily)) {
+			context.fail("one jump of " + DAYS + " days is different from " + DAYS + " days");
+		}
 	}
 
 	private static void survivesAYear(CheckContext context) {
-		CivWorldState state = new CivWorldState();
-		for (int i = 1; i <= KINGDOMS; i++) {
-			Kingdom kingdom = Kingdoms.create(state, "Kingdom " + i, 0);
-			Village village = new Village(Kingdoms.nextVillageId(state), "Town " + i,
-				new Pos(i * SPACING, 64, 0), i);
-			for (int c = 0; c < CITIZENS; c++) {
-				village.citizens.add(new Citizen(c + 1, "c" + c, false, false));
+		CivWorldState state = founded(context);
+		SimConfig config = SimConfig.defaults();
+		Simulation simulation = new Simulation(config);
+		Map<String, String> firstFailures = new TreeMap<>();
+		state.villages.forEach(village -> context.note(line(village, 0, config)));
+		for (int day = 1; day <= DAYS; day++) {
+			simulation.advance(state, day * Simulation.DAY_TICKS);
+			for (Village village : state.villages) {
+				noteFirst(firstFailures, village, day);
+				if (day % REPORT_DAYS == 0 || day == DAYS) {
+					context.note(line(village, day, config));
+				}
 			}
-			state.villages.add(village);
-			Kingdoms.addVillage(state, kingdom, village);
 		}
-		new Simulation(SimConfig.defaults()).advance(state, (long) DAYS * Simulation.DAY_TICKS);
-		double approvalSum = 0;
-		int villages = 0;
+		firstFailures.forEach((what, when) -> context.note("first " + what + ": " + when));
+		judge(context, state);
+	}
+
+	private static void noteFirst(Map<String, String> firstFailures, Village village, int day) {
+		if (village.citizens.isEmpty()) {
+			firstFailures.putIfAbsent("empty day of " + village.name, "day " + day);
+		}
+		if (village.food == 0) {
+			firstFailures.putIfAbsent("day without food of " + village.name, "day " + day);
+		}
+		if (village.approval.value() <= MIN_MEAN_APPROVAL) {
+			firstFailures.putIfAbsent("low approval of " + village.name, "day " + day);
+		}
+	}
+
+	private static String line(Village village, int day, SimConfig config) {
+		long adults = village.citizens.stream().filter(Citizen::livingAdult).count();
+		String jobs = Arrays.stream(Job.values())
+			.map(job -> job + " " + village.citizens.stream().filter(c -> c.livingAdult() && c.job == job).count() + "/"
+				+ village.jobTargets.getOrDefault(job, 0))
+			.collect(Collectors.joining(", "));
+		return String.format(Locale.ROOT,
+			"day %d %s: %d citizens (%d adults), %d beds free, food %d (+%d -%d), treasury %d, approval %.0f, need %s, %s",
+			day, village.name, village.citizens.size(), adults, DailyStep.freeBeds(village), village.food,
+			DailyStep.foodProduction(village, config), DailyStep.foodConsumption(village, config),
+			village.treasury.balance(), village.approval.value(), village.need, jobs);
+	}
+
+	private static void judge(CheckContext context, CivWorldState state) {
 		for (Kingdom kingdom : state.kingdoms) {
 			if (kingdom.villageIds.size() > KingAi.FLAG_MAX_SETTLEMENTS) {
 				context.fail("kingdom " + kingdom.id + " has " + kingdom.villageIds.size() + " settlements");
 			}
-			for (int id : kingdom.villageIds) {
-				Village village = state.villages.stream().filter(v -> v.id == id).findFirst().orElseThrow();
-				if (village.citizens.isEmpty()) {
-					context.fail("settlement " + village.name + " is empty");
-				}
-				if (village.treasury.balance() < 0) {
-					context.fail("settlement " + village.name + " has a negative treasury");
-				}
-				approvalSum += village.approval.value();
-				villages++;
+		}
+		List<Village> villages = state.villages;
+		for (Village village : villages) {
+			if (village.citizens.isEmpty()) {
+				context.fail("settlement " + village.name + " is empty");
+			}
+			if (village.treasury.balance() < 0) {
+				context.fail("settlement " + village.name + " has a negative treasury");
 			}
 		}
-		double meanApproval = villages == 0 ? 0 : approvalSum / villages;
+		double meanApproval = villages.stream().mapToDouble(v -> v.approval.value()).average().orElse(0);
 		context.note("mean approval after " + DAYS + " days: " + Math.round(meanApproval));
 		if (meanApproval <= MIN_MEAN_APPROVAL) {
 			context.fail("mean approval " + Math.round(meanApproval) + " is not above " + MIN_MEAN_APPROVAL);
