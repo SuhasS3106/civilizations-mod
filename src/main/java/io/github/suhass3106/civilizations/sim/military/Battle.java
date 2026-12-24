@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Objects;
 
 public final class Battle {
+	public static final long NEVER = -1;
+
 	public final int id;
 	public final List<BattleSide> sides = new ArrayList<>();
 	public final Vec3d place;
@@ -14,6 +16,7 @@ public final class Battle {
 	public final long seed;
 	public boolean near;
 	public long doneStep;
+	public long placedStep;
 	public Ground ground = Ground.OPEN;
 	public double frontWidth;
 	public double gap;
@@ -28,6 +31,7 @@ public final class Battle {
 		this.place = place;
 		this.startStep = startStep;
 		this.doneStep = startStep;
+		this.placedStep = startStep;
 		this.seed = seed;
 	}
 
@@ -35,6 +39,7 @@ public final class Battle {
 		Battle b = new Battle(id, sides.get(0), sides.get(1), place, startStep, seed);
 		b.near = near;
 		b.doneStep = doneStep;
+		b.placedStep = placedStep;
 		b.ground = ground;
 		b.frontWidth = frontWidth;
 		b.gap = gap;
@@ -54,6 +59,7 @@ public final class Battle {
 			&& seed == b.seed
 			&& near == b.near
 			&& doneStep == b.doneStep
+			&& placedStep == b.placedStep
 			&& ground == b.ground
 			&& frontWidth == b.frontWidth
 			&& gap == b.gap
@@ -64,7 +70,7 @@ public final class Battle {
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(id, sides, place, startStep, seed, near, doneStep, ground, frontWidth, gap, closingSpeed, dead,
-			missing);
+		return Objects.hash(id, sides, place, startStep, seed, near, doneStep, placedStep, ground, frontWidth, gap,
+			closingSpeed, dead, missing);
 	}
 }

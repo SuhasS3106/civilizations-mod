@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.citizen;
 
+import io.github.suhass3106.civilizations.military.body.SoldierBodies;
 import io.github.suhass3106.civilizations.rail.RailCamps;
 import io.github.suhass3106.civilizations.sim.BodyLimit;
 import io.github.suhass3106.civilizations.sim.Building;
@@ -14,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.construction.BuilderDispatch;
 import io.github.suhass3106.civilizations.sim.construction.NearWork;
 import io.github.suhass3106.civilizations.sim.construction.SiteClaims;
+import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
@@ -141,10 +143,11 @@ public final class CitizenBodies {
 
 	private Set<Long> select(CivServer civ, ServerLevel level) {
 		List<BodyLimit.Candidate> candidates = new ArrayList<>();
+		Set<SoldierId> withTheArmy = SoldierBodies.withoutCitizenBody(civ.state());
 		for (Village village : civ.state().villages) {
 			boolean watched = BuilderDispatch.watched(level, civ, village);
 			for (Citizen citizen : village.citizens) {
-				if (!citizen.dead) {
+				if (!citizen.dead && !withTheArmy.contains(new SoldierId(village.id, citizen.id))) {
 					long key = key(village.id, citizen.id);
 					candidates.add(new BodyLimit.Candidate(key, position(level, village, citizen, bodies.get(key)),
 						watched && citizen.townBuilder()));

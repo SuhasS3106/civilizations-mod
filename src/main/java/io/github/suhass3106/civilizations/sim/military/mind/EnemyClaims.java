@@ -6,10 +6,12 @@ import io.github.suhass3106.civilizations.sim.military.mind.KnownEnemies.Enemy;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.function.BiPredicate;
 
 public final class EnemyClaims {
@@ -19,6 +21,7 @@ public final class EnemyClaims {
 	private static final double ROUNDING = 1.0e-6;
 
 	private final Map<SoldierId, Integer> claims = new HashMap<>();
+	private final Map<Integer, Set<SoldierId>> attackers = new HashMap<>();
 	private final Map<SoldierId, Double> shares = new HashMap<>();
 
 	public static double share(int attackInterval) {
@@ -35,16 +38,20 @@ public final class EnemyClaims {
 	}
 
 	public int count(int enemy) {
-		return (int) claims.values().stream().filter(claimed -> claimed == enemy).count();
+		return attackersOf(enemy).size();
+	}
+
+	private Set<SoldierId> attackersOf(int enemy) {
+		return attackers.getOrDefault(enemy, Set.of());
 	}
 
 	public boolean free(Soldier soldier, Enemy enemy) {
 		double own = share(soldier.combat.attackInterval());
 		shares.put(soldier.id, own);
-		double others = claims.entrySet().stream()
-			.filter(entry -> entry.getValue() == enemy.id() && !entry.getKey().equals(soldier.id))
-			.mapToDouble(entry -> shares.getOrDefault(entry.getKey(), own))
-			.sum();
+		double others = 0;
+		for (SoldierId attacker : attackersOf(enemy.id())) {
+			others += attacker.equals(soldier.id) ? 0 : shares.getOrDefault(attacker, own);
+		}
 		double most = 1 + (enemy.kind().strong() ? FOR_A_STRONG_ENEMY * own : 0);
 		return others + own <= most + ROUNDING;
 	}
@@ -53,49 +60,75 @@ public final class EnemyClaims {
 		if (!free(soldier, enemy)) {
 			return false;
 		}
-		claims.put(soldier.id, enemy.id());
+		put(soldier.id, enemy.id());
 		return true;
 	}
 
+	private void put(SoldierId soldier, int enemy) {
+		release(soldier);
+		claims.put(soldier, enemy);
+		attackers.computeIfAbsent(enemy, id -> new HashSet<>()).add(soldier);
+	}
+
 	public void release(SoldierId soldier) {
-		claims.remove(soldier);
+		Integer enemy = claims.remove(soldier);
+		if (enemy == null) {
+			return;
+		}
+		Set<SoldierId> left = attackers.get(enemy);
+		left.remove(soldier);
+		if (left.isEmpty()) {
+			attackers.remove(enemy);
+		}
 	}
 
 	public void dead(int enemy) {
-		claims.values().removeIf(claimed -> claimed == enemy);
+		Set<SoldierId> free = attackers.remove(enemy);
+		if (free != null) {
+			claims.keySet().removeAll(free);
+		}
 	}
 
 	public void give(SoldierId from, SoldierId to) {
-		Integer enemy = claims.remove(from);
+		Integer enemy = claims.get(from);
 		if (enemy != null) {
-			claims.put(to, enemy);
+			release(from);
+			put(to, enemy);
 		}
 	}
 
 	public void assign(List<Soldier> soldiers, Collection<Enemy> enemies, BiPredicate<Soldier, Enemy> permitted) {
+		Map<SoldierId, Double> distances = new HashMap<>();
+		soldiers.forEach(soldier -> distances.put(soldier.id, distanceToNearest(soldier, enemies)));
 		List<Soldier> nearestFirst = soldiers.stream()
-			.sorted(Comparator.comparingDouble((Soldier soldier) -> distanceToNearest(soldier, enemies))
+			.sorted(Comparator.comparingDouble((Soldier soldier) -> distances.get(soldier.id))
 				.thenComparing(soldier -> soldier.id.villageId())
 				.thenComparing(soldier -> soldier.id.citizenId()))
 			.toList();
 		for (Soldier soldier : nearestFirst) {
-			best(soldier, enemies, permitted).ifPresentOrElse(enemy -> claims.put(soldier.id, enemy.id()),
+			best(soldier, enemies, permitted).ifPresentOrElse(enemy -> put(soldier.id, enemy.id()),
 				() -> release(soldier.id));
 		}
 	}
 
 	private Optional<Enemy> best(Soldier soldier, Collection<Enemy> enemies, BiPredicate<Soldier, Enemy> permitted) {
-		OptionalInt current = of(soldier.id);
-		return enemies.stream()
-			.filter(enemy -> free(soldier, enemy) && permitted.test(soldier, enemy))
-			.min(Comparator.comparingDouble(enemy -> TargetScore.of(soldier.position, enemy,
-				othersOn(soldier.id, enemy.id()), current.isPresent() && current.getAsInt() == enemy.id())));
+		int current = claims.getOrDefault(soldier.id, Integer.MIN_VALUE);
+		Enemy best = null;
+		double lowest = Double.POSITIVE_INFINITY;
+		for (Enemy enemy : enemies) {
+			double score = TargetScore.of(soldier.position, enemy, othersOn(soldier.id, enemy.id()),
+				current == enemy.id());
+			if (score < lowest && free(soldier, enemy) && permitted.test(soldier, enemy)) {
+				best = enemy;
+				lowest = score;
+			}
+		}
+		return Optional.ofNullable(best);
 	}
 
 	private int othersOn(SoldierId soldier, int enemy) {
-		return (int) claims.entrySet().stream()
-			.filter(entry -> entry.getValue() == enemy && !entry.getKey().equals(soldier))
-			.count();
+		Set<SoldierId> all = attackersOf(enemy);
+		return all.size() - (all.contains(soldier) ? 1 : 0);
 	}
 
 	private static double distanceToNearest(Soldier soldier, Collection<Enemy> enemies) {

@@ -20,6 +20,8 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.NpcResourceLand;
 import io.github.suhass3106.civilizations.military.Garrisons;
+import io.github.suhass3106.civilizations.military.battle.NearBattles;
+import io.github.suhass3106.civilizations.military.body.SoldierBodies;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.CombatValues;
 import io.github.suhass3106.civilizations.sim.military.UnknownTypes;
@@ -90,6 +92,8 @@ public final class CivServer {
 	private final Set<Integer> railResumes = ConcurrentHashMap.newKeySet();
 	private final CitizenBodies bodies = new CitizenBodies();
 	private final Garrisons garrisons = new Garrisons();
+	private final SoldierBodies soldierBodies = new SoldierBodies();
+	private final NearBattles nearBattles = new NearBattles();
 	private final ViewSync viewSync = new ViewSync();
 	private final MapTiles mapTiles = new MapTiles();
 	private final KingdomActivation kingdomActivation = new KingdomActivation();
@@ -165,7 +169,8 @@ public final class CivServer {
 	}
 
 	public static BattleRules battleRules() {
-		return new BattleRules(CivilizationsMod.MILITARY.catalog(), CivilizationsMod.CALIBRATION.calibration());
+		return new BattleRules(CivilizationsMod.MILITARY.catalog(), CivilizationsMod.CALIBRATION.calibration(),
+			CivilizationsMod.CONFIG.battleBodyLimit(), CivilizationsMod.CONFIG.serverBodyLimit());
 	}
 
 	private void replaceUnknownTypes() {
@@ -187,6 +192,14 @@ public final class CivServer {
 
 	public Garrisons garrisons() {
 		return garrisons;
+	}
+
+	public SoldierBodies soldierBodies() {
+		return soldierBodies;
+	}
+
+	public NearBattles nearBattles() {
+		return nearBattles;
 	}
 
 	public CitizenBodies bodies() {

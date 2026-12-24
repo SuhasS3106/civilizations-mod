@@ -1,9 +1,12 @@
 package io.github.suhass3106.civilizations.military;
 
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
+import io.github.suhass3106.civilizations.citizen.CitizenPathNavigation;
 import io.github.suhass3106.civilizations.citizen.DoorClosing;
 import io.github.suhass3106.civilizations.citizen.DoorwayTraffic;
 import io.github.suhass3106.civilizations.military.body.SoldierArrow;
+import io.github.suhass3106.civilizations.military.body.SoldierBody;
+import io.github.suhass3106.civilizations.sim.military.CombatValues;
 import io.github.suhass3106.civilizations.sim.military.Morale;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
@@ -38,7 +41,9 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Path;
@@ -58,23 +63,29 @@ public final class SoldierDriver {
 	private static final double PROGRESS = 3;
 	private static final double STRAIGHT_DISTANCE = 4;
 	private static final double LEVEL_STEP = 0.6;
-	private static final double FOE_DISTANCE = 24;
 	private static final double REACH_HEIGHT = 2;
 	private static final double HALF_WIDTH = 0.3;
 	private static final double LINE_WIDTH = 0.8;
 	private static final double SLOT_WATCH = 6;
 	private static final double GATE_DISTANCE = 1.5;
 	private static final int PROTECTED_TICKS = 10;
+	private static final int AIM_TICKS = 10;
 	private static final int TRIES_FOR_A_LINE = 3;
 	private static final int DRY_RADIUS = 6;
 	private static final float ARROW_SPEED = 1.6F;
 	private static final float ARROW_SPREAD = 4.0F;
+	private static final double HALF_A_POINT = 0.5;
+	private static final double BOW_REACH = 2.5;
 	private static final double ARROW_RISE = 0.2;
 	private static final double CHEST_HEIGHT = 1.0 / 3.0;
 	private static final double NEAR_PLAYER = 32;
 	private static final double MIDDLE_PLAYER = 96;
 
-	public record Post(FightGroup group, Squad squad, Soldier soldier, PathBudget budget, LevelGround ground) {
+	public record Post(FightGroup group, Squad squad, Soldier soldier, PathBudget budget, LevelGround ground,
+			double sight, int ammunitionPerShot) {
+		private boolean hasAmmunition() {
+			return soldier.ammunition >= ammunitionPerShot;
+		}
 	}
 
 	public record FailedSearch(BlockPos from, BlockPos to) {
@@ -133,6 +144,10 @@ public final class SoldierDriver {
 		return action;
 	}
 
+	public void startCooldown(int ticks) {
+		cooldown = ticks;
+	}
+
 	public void stop() {
 		if (post != null) {
 			post.group.leave(post.soldier);
@@ -152,10 +167,12 @@ public final class SoldierDriver {
 		boolean weaponBecameReady = cooldown == 1;
 		cooldown = Math.max(0, cooldown - 1);
 		post.soldier.attackCooldown = cooldown;
-		post.soldier.position = position();
-		post.soldier.healthPart = body.getHealth() / body.getMaxHealth();
+		if (body instanceof CitizenEntity) {
+			post.soldier.position = position();
+			post.soldier.healthPart = body.getHealth() / body.getMaxHealth();
+		}
 		learnChanges();
-		openGates();
+		openDoors();
 		watchMovement();
 		OptionalInt claim = claim();
 		if (now >= nextDecision || !claim.equals(lastClaim) || weaponBecameReady && claim.isPresent()) {
@@ -174,7 +191,16 @@ public final class SoldierDriver {
 	}
 
 	private boolean archer() {
-		return post.soldier.combat.shoots();
+		return post.soldier.combat.shoots() && post.hasAmmunition();
+	}
+
+	private double closeReach() {
+		return Math.min(post.soldier.combat.reach(), post.soldier.combat.shoots() ? BOW_REACH : Double.MAX_VALUE);
+	}
+
+	private int attackInterval() {
+		return post.soldier.combat.shoots() && !archer() ? CombatValues.UNARMED.attackInterval()
+			: post.soldier.combat.attackInterval();
 	}
 
 	private OptionalInt claim() {
@@ -227,7 +253,7 @@ public final class SoldierDriver {
 		List<Foe> foes = new ArrayList<>();
 		boolean mayChoose = plan.morale() == Morale.State.STEADY && !post.squad.strict;
 		for (Enemy enemy : post.group.enemies().inSight(now)) {
-			living(enemy.id()).filter(entity -> entity.distanceTo(body) <= FOE_DISTANCE).ifPresent(entity -> foes.add(
+			living(enemy.id()).filter(entity -> entity.distanceTo(body) <= post.sight).ifPresent(entity -> foes.add(
 				new Foe(enemy.id(), LevelGround.vector(entity.position()), inReach(entity), enemy.kind().explodes(),
 					mayChoose && post.group.claims().free(post.soldier, enemy)
 						&& mind().filter(mind -> mind.mayTry(post.soldier, enemy, now)).isPresent())));
@@ -241,10 +267,20 @@ public final class SoldierDriver {
 		Way way = new Way(wayBack ? path : PathState.NONE, 0, 1, friendAhead, narrowFull, triedAgain,
 			body.hurtTime > 0, wayBack);
 		boolean aimedAt = foes.stream().anyMatch(foe -> level().getEntity(foe.id()) instanceof Mob mob
-			&& mob.getTarget() == body && mob.isUsingItem());
+			&& mob.getTarget() == body && aims(mob));
 		return new SoldierView(post.soldier.id, Senses.NONE, position(), body.getYRot(), inDanger(),
 			new Arms(cooldown == 0, archer(), post.soldier.combat.shield()), way, claim(), foes,
 			target.filter(body::hasLineOfSight).filter(this::mayStandHere).isPresent(), target.filter(this::friendInFront).isPresent(), aimedAt);
+	}
+
+	private static boolean aims(Mob mob) {
+		return mob instanceof SoldierBody soldier && soldier.driver().shootsSoon()
+			|| mob.isUsingItem() && mob.getUseItem().getItem() instanceof ProjectileWeaponItem;
+	}
+
+	private boolean shootsSoon() {
+		return post != null && archer() && cooldown <= AIM_TICKS && body.getTarget() != null
+			&& body.getTarget().distanceTo(body) <= RuleMind.SHOT_RANGE;
 	}
 
 	private boolean mayStandHere(LivingEntity target) {
@@ -257,12 +293,14 @@ public final class SoldierDriver {
 
 	private boolean inReach(LivingEntity entity) {
 		Vec3 way = entity.position().subtract(body.position());
-		double reach = Math.min(post.soldier.combat.reach(), archer() ? 2.5 : Double.MAX_VALUE);
-		return way.horizontalDistance() - entity.getBbWidth() / 2 + HALF_WIDTH <= reach
+		return way.horizontalDistance() - entity.getBbWidth() / 2 + HALF_WIDTH <= closeReach()
 			&& Math.abs(way.y) <= REACH_HEIGHT && body.hasLineOfSight(entity);
 	}
 
 	private boolean isFriend(Mob other) {
+		if (body instanceof SoldierBody own) {
+			return other != body && other instanceof SoldierBody friend && friend.kingdomId().equals(own.kingdomId());
+		}
 		return other != body && post.squad.members.stream().anyMatch(member -> other instanceof CitizenEntity citizen
 			&& member.id.villageId() == citizen.villageId() && member.id.citizenId() == citizen.citizenId());
 	}
@@ -369,17 +407,20 @@ public final class SoldierDriver {
 		}
 		linesTried = 0;
 		body.swing(InteractionHand.MAIN_HAND);
+		cooldown = attackInterval();
 		if (shoots) {
 			shoot(target);
 		} else {
 			body.doHurtTarget(level(), target);
 		}
-		cooldown = post.soldier.combat.attackInterval();
+		post.soldier.attackCooldown = cooldown;
 		decideAgain();
 	}
 
 	private void shoot(LivingEntity target) {
+		post.soldier.ammunition -= post.ammunitionPerShot;
 		SoldierArrow arrow = new SoldierArrow(level(), body, new ItemStack(Items.ARROW), body.getMainHandItem());
+		arrow.setBaseDamage((post.soldier.combat.attackDamage() - HALF_A_POINT) / ARROW_SPEED);
 		double x = target.getX() - body.getX();
 		double y = target.getY(CHEST_HEIGHT) - arrow.getY();
 		double z = target.getZ() - body.getZ();
@@ -469,7 +510,7 @@ public final class SoldierDriver {
 			fail(wanted);
 			return;
 		}
-		if (now < nextSearch || !post.budget.take(now)) {
+		if (now < nextSearch || !canSearch(body) || !post.budget.take(now)) {
 			return;
 		}
 		nextSearch = now + SEARCH_INTERVAL;
@@ -488,6 +529,10 @@ public final class SoldierDriver {
 		if (wanted.purpose == Purpose.ENEMY) {
 			post.group.slots().put(post.soldier.id, found.getTarget());
 		}
+	}
+
+	public static boolean canSearch(Mob body) {
+		return !(body.getNavigation() instanceof CitizenPathNavigation navigation) || navigation.canSearchNow();
 	}
 
 	private boolean helps(Path found, Vec3d aim) {
@@ -553,7 +598,7 @@ public final class SoldierDriver {
 	private void searchBack() {
 		boolean isNew = post.group.lastBlockChange() > backChecked || backChecked == Long.MIN_VALUE
 			|| now - backChecked >= FailedGoals.RETRY_TICKS;
-		if (!isNew || !post.budget.take(now)) {
+		if (!isNew || !canSearch(body) || !post.budget.take(now)) {
 			return;
 		}
 		backChecked = now;
@@ -608,13 +653,19 @@ public final class SoldierDriver {
 		decideAgain();
 	}
 
-	private void openGates() {
+	private void openDoors() {
 		Path current = body.getNavigation().getPath();
 		if (current == null || current.isDone()) {
 			return;
 		}
 		BlockPos next = current.getNextNodePos();
 		BlockState state = level().getBlockState(next);
+		if (body instanceof SoldierBody && state.getBlock() instanceof DoorBlock door && DoorBlock.isWoodenDoor(state)
+				&& !door.isOpen(state) && Vec3.atBottomCenterOf(next).distanceTo(body.position()) <= GATE_DISTANCE) {
+			door.setOpen(body, level(), state, next, true);
+			DoorClosing.remember(level(), next);
+			return;
+		}
 		if (state.getBlock() instanceof FenceGateBlock && !state.getValue(FenceGateBlock.OPEN)
 				&& Vec3.atBottomCenterOf(next).distanceTo(body.position()) <= GATE_DISTANCE) {
 			level().setBlock(next, state.setValue(FenceGateBlock.OPEN, true), Block.UPDATE_ALL);

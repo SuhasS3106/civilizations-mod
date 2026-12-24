@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.military;
 
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.military.type.Worn;
+import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.Holder;
@@ -19,20 +20,26 @@ public final class WornItems {
 	}
 
 	public static Worn of(UnitType unit) {
+		return of(equipment(unit));
+	}
+
+	public static Map<EquipmentSlot, ItemStack> equipment(UnitType unit) {
+		Map<EquipmentSlot, ItemStack> items = new EnumMap<>(EquipmentSlot.class);
+		unit.equipment().forEach((slot, id) -> item(id).ifPresent(item -> items.put(EquipmentSlot.byName(slot), item)));
+		return items;
+	}
+
+	public static Worn of(Map<EquipmentSlot, ItemStack> items) {
 		double armour = 0;
 		double toughness = 0;
 		double knockbackResistance = 0;
 		boolean shield = false;
-		for (Map.Entry<String, String> worn : unit.equipment().entrySet()) {
-			Optional<ItemStack> item = item(worn.getValue());
-			if (item.isEmpty()) {
-				continue;
-			}
-			EquipmentSlot slot = EquipmentSlot.byName(worn.getKey());
-			armour += total(item.get(), slot, Attributes.ARMOR);
-			toughness += total(item.get(), slot, Attributes.ARMOR_TOUGHNESS);
-			knockbackResistance += total(item.get(), slot, Attributes.KNOCKBACK_RESISTANCE);
-			shield |= slot == EquipmentSlot.OFFHAND && item.get().has(DataComponents.BLOCKS_ATTACKS);
+		for (Map.Entry<EquipmentSlot, ItemStack> worn : items.entrySet()) {
+			EquipmentSlot slot = worn.getKey();
+			armour += total(worn.getValue(), slot, Attributes.ARMOR);
+			toughness += total(worn.getValue(), slot, Attributes.ARMOR_TOUGHNESS);
+			knockbackResistance += total(worn.getValue(), slot, Attributes.KNOCKBACK_RESISTANCE);
+			shield |= slot == EquipmentSlot.OFFHAND && worn.getValue().has(DataComponents.BLOCKS_ATTACKS);
 		}
 		return new Worn(armour, toughness, knockbackResistance, shield);
 	}
@@ -42,7 +49,7 @@ public final class WornItems {
 			.map(ItemStack::new);
 	}
 
-	private static double total(ItemStack item, EquipmentSlot slot, Holder<Attribute> attribute) {
+	public static double total(ItemStack item, EquipmentSlot slot, Holder<Attribute> attribute) {
 		ItemAttributeModifiers modifiers = item.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS,
 			ItemAttributeModifiers.EMPTY);
 		return modifiers.modifiers().stream()

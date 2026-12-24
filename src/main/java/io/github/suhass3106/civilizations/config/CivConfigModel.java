@@ -135,6 +135,10 @@ public class CivConfigModel {
 	public int activationDistance = 4000;
 	@RangeConstraint(min = 0, max = 1000)
 	public int bodyLimit = 80;
+	@RangeConstraint(min = 2, max = 1000)
+	public int battleBodyLimit = 240;
+	@RangeConstraint(min = 2, max = 2000)
+	public int serverBodyLimit = 320;
 	@RangeConstraint(min = 0, max = 365)
 	public int lostProfessionDays = 3;
 	@RangeConstraint(min = 0, max = 32)

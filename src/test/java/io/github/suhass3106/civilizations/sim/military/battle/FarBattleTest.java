@@ -157,9 +157,9 @@ class FarBattleTest {
 	@Test
 	void twoBattlesShareTheServerLimitOf320() {
 		scene.battle(scene.army("Arden", BattleScene.SWORDSMAN, 120), scene.army("Brenn", BattleScene.SWORDSMAN, 120), 0);
-		assertEquals(1, Battles.share(scene.state));
+		assertEquals(1, Battles.share(scene.state, BattleScene.RULES));
 		scene.battle(scene.army("Corvo", BattleScene.SWORDSMAN, 120), scene.army("Dalen", BattleScene.SWORDSMAN, 120), 0);
-		assertEquals(320.0 / 480, Battles.share(scene.state), 1e-9);
+		assertEquals(320.0 / 480, Battles.share(scene.state, BattleScene.RULES), 1e-9);
 	}
 
 	@Test

@@ -1,5 +1,12 @@
 package io.github.suhass3106.civilizations.military.body;
 
+import io.github.suhass3106.civilizations.citizen.CitizenPathNavigation;
+import io.github.suhass3106.civilizations.military.SoldierDriver;
+import io.github.suhass3106.civilizations.military.SoldierDriver.Post;
+import io.github.suhass3106.civilizations.sim.military.SoldierId;
+import io.github.suhass3106.civilizations.sim.military.mind.SquadPlan;
+import io.github.suhass3106.civilizations.world.CivServer;
+import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -7,10 +14,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -20,6 +29,7 @@ import net.minecraft.world.phys.Vec3;
 public class SoldierBody extends Mob {
 	private static final double FIST_DAMAGE = 3.0;
 	private static final double STEP_HEIGHT = 1.0;
+	private static final double PATH_RANGE = 48;
 	private static final int KNOCKBACK_TICKS = 10;
 	private static final double ARRIVED = 0.01;
 	private static final float ARROW_SPEED = 1.6F;
@@ -30,6 +40,10 @@ public class SoldierBody extends Mob {
 	private double speed;
 	private int knockbackTicks;
 	private OptionalInt kingdomId = OptionalInt.empty();
+	private Optional<SoldierId> soldierId = Optional.empty();
+	private String unitId = "";
+	private boolean equipmentChanged;
+	private final SoldierDriver driver = new SoldierDriver(this);
 
 	public SoldierBody(EntityType<? extends SoldierBody> type, Level level) {
 		super(type, level);
@@ -43,9 +57,61 @@ public class SoldierBody extends Mob {
 		kingdomId = OptionalInt.of(kingdom);
 	}
 
+	public void bind(SoldierId soldier, int kingdom) {
+		soldierId = Optional.of(soldier);
+		serve(kingdom);
+	}
+
+	public Optional<SoldierId> soldierId() {
+		return soldierId;
+	}
+
+	public SoldierDriver driver() {
+		return driver;
+	}
+
+	String unit() {
+		return unitId;
+	}
+
+	void unit(String id) {
+		unitId = id;
+	}
+
+	void protect(int ticks, float damage) {
+		invulnerableTime = ticks;
+		lastHurt = damage;
+	}
+
+	float lastDamage() {
+		return lastHurt;
+	}
+
+	boolean equipmentChanged() {
+		return equipmentChanged;
+	}
+
+	void equipmentIsKnown() {
+		equipmentChanged = false;
+	}
+
+	@Override
+	public void onEquipItem(EquipmentSlot slot, ItemStack before, ItemStack after) {
+		super.onEquipItem(slot, before, after);
+		equipmentChanged = true;
+	}
+
+	@Override
+	protected PathNavigation createNavigation(Level level) {
+		CitizenPathNavigation navigation = new CitizenPathNavigation(this, level);
+		navigation.setCanOpenDoors(true);
+		return navigation;
+	}
+
 	public static AttributeSupplier.Builder createAttributes() {
 		return Mob.createMobAttributes()
 			.add(Attributes.ATTACK_DAMAGE, FIST_DAMAGE)
+			.add(Attributes.FOLLOW_RANGE, PATH_RANGE)
 			.add(Attributes.STEP_HEIGHT, STEP_HEIGHT);
 	}
 
@@ -105,6 +171,12 @@ public class SoldierBody extends Mob {
 
 	@Override
 	protected void customServerAiStep(ServerLevel level) {
+		if (soldierId.isPresent()) {
+			Optional<Post> post = CivServer.get(level.getServer()).soldierBodies().post(this);
+			Optional<SquadPlan> plan = post.flatMap(p -> p.group().plan(p.squad()));
+			plan.ifPresentOrElse(p -> driver.tick(post.get(), p), driver::stop);
+			return;
+		}
 		if (inKnockback()) {
 			knockbackTicks--;
 		} else if (place != null) {

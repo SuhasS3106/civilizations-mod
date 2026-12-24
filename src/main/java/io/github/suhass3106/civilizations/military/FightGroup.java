@@ -124,18 +124,32 @@ public final class FightGroup {
 	}
 
 	public void plan(List<Squad> squads, Set<SoldierId> offDuty, LevelGround ground, Vec3d retreat, long tick) {
+		for (Squad squad : squads) {
+			plan(squad, offDuty, ground, retreat, Optional.empty(), tick);
+		}
+		keepOnly(squads, tick);
+	}
+
+	public void plan(Squad squad, Set<SoldierId> offDuty, LevelGround ground, Vec3d retreat, Optional<Vec3d> goal,
+			long tick) {
+		SquadMind mind = minds.computeIfAbsent(squad.id, id -> new SquadMind(claims, retreat));
+		mind.retreatTo(retreat);
+		mind.goal(goal);
+		mind.offDuty(offDuty);
+		plans.put(squad.id, mind.plan(squad, enemies, ground, tick));
+	}
+
+	public void keepOnly(List<Squad> squads, long tick) {
 		changes.values().removeIf(changed -> tick - changed > CHANGE_TICKS);
 		Set<Integer> ids = new HashSet<>();
+		Set<SoldierId> members = new HashSet<>();
 		for (Squad squad : squads) {
 			ids.add(squad.id);
-			SquadMind mind = minds.computeIfAbsent(squad.id, id -> new SquadMind(claims, retreat));
-			mind.retreatTo(retreat);
-			mind.offDuty(offDuty);
-			plans.put(squad.id, mind.plan(squad, enemies, ground, tick));
+			squad.members.forEach(member -> members.add(member.id));
 		}
 		minds.keySet().retainAll(ids);
 		plans.keySet().retainAll(ids);
-		slots.keySet().removeIf(id -> squads.stream().allMatch(squad -> squad.member(id).isEmpty()));
+		slots.keySet().retainAll(members);
 	}
 
 	public long lastBlockChange() {

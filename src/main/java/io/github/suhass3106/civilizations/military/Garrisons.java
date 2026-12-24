@@ -41,6 +41,7 @@ public final class Garrisons {
 	private static final int INTERVAL = 10;
 	private static final int ROUTE_INTERVAL = 1200;
 	private static final int BLOCK_MARGIN = 48;
+	private static final int FREE_AMMUNITION = 0;
 	private static final String MAIN_HAND = "mainhand";
 
 	private static final class Watch {
@@ -113,7 +114,8 @@ public final class Garrisons {
 			}
 			for (Soldier soldier : squad.members) {
 				soldier.combat = catalog().combat(soldier.unitId);
-				watch.posts.put(soldier.id, new Post(watch.group, squad, soldier, budget, ground));
+				watch.posts.put(soldier.id, new Post(watch.group, squad, soldier, budget, ground,
+					CitizenTargets.GUARD_VISION, FREE_AMMUNITION));
 			}
 		}
 		List<CitizenEntity> onDuty = guards.stream().filter(CitizenEntity::guardsNow).toList();
@@ -196,6 +198,7 @@ public final class Garrisons {
 		if (level != level.getServer().overworld()) {
 			return;
 		}
+		CivServer.find(level.getServer()).ifPresent(civ -> civ.soldierBodies().bands().blockChanged(pos, level.getGameTime()));
 		CivServer.find(level.getServer()).filter(civ -> !civ.garrisons().watches.isEmpty()).ifPresent(civ -> {
 			for (Village village : civ.state().villages) {
 				Watch watch = civ.garrisons().watches.get(village.id);

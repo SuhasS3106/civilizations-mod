@@ -12,6 +12,10 @@ public class SoldierArrow extends Arrow {
 		super(level, owner, arrow, weapon.isEmpty() ? null : weapon);
 	}
 
+	public boolean isFlying() {
+		return isAlive() && !isInGround();
+	}
+
 	@Override
 	protected void tickDespawn() {
 		if (inGroundTime >= LANDED_TICKS) {

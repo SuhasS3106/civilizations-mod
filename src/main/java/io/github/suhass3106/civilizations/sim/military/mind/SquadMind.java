@@ -49,6 +49,7 @@ public final class SquadMind {
 	private Set<SoldierId> offDuty = Set.of();
 	private Layout layout;
 	private Vec3d retreat;
+	private Optional<Vec3d> goal = Optional.empty();
 
 	public SquadMind(EnemyClaims claims, Vec3d retreat) {
 		this.claims = claims;
@@ -57,6 +58,10 @@ public final class SquadMind {
 
 	public void retreatTo(Vec3d place) {
 		retreat = place;
+	}
+
+	public void goal(Optional<Vec3d> place) {
+		goal = place;
 	}
 
 	public void offDuty(Set<SoldierId> soldiers) {
@@ -189,7 +194,8 @@ public final class SquadMind {
 			}
 			return places;
 		}
-		return post(squad.order).map(post -> formation(squad, post, inSight, ground)).orElseGet(HashMap::new);
+		return post(squad.order).or(() -> goal).map(post -> formation(squad, post, inSight, ground))
+			.orElseGet(HashMap::new);
 	}
 
 	private void support(Squad squad, List<Enemy> inSight, SquadGround ground, Map<SoldierId, Vec3d> places) {

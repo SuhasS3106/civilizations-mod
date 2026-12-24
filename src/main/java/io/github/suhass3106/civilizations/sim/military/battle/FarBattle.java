@@ -1,7 +1,6 @@
 package io.github.suhass3106.civilizations.sim.military.battle;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
-import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.CombatValues;
 import io.github.suhass3106.civilizations.sim.military.Craft;
@@ -95,15 +94,7 @@ public final class FarBattle {
 	}
 
 	private int able(int side) {
-		int able = 0;
-		for (Squad squad : Line.squads(state, battle.sides.get(side))) {
-			if (Line.fights(squad)) {
-				for (Soldier soldier : squad.members) {
-					able += Line.fights(soldier) ? 1 : 0;
-				}
-			}
-		}
-		return able;
+		return Battles.able(state, battle, side).size();
 	}
 
 	private boolean isBeaten(int side) {
@@ -359,10 +350,8 @@ public final class FarBattle {
 	}
 
 	private void kill(Soldier soldier) {
-		soldier.healthPart = 0;
-		soldier.state = SoldierState.DEAD;
+		Losses.die(state, soldier);
 		battle.dead.add(soldier.id);
-		Armies.citizen(state, soldier.id).ifPresent(citizen -> citizen.dead = true);
 	}
 
 	private void destroy(Fighter fighter) {

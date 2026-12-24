@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.village;
 
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
+import io.github.suhass3106.civilizations.military.body.SoldierBody;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
@@ -9,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import io.github.suhass3106.civilizations.sim.reputation.ReputationEvent;
@@ -119,25 +121,36 @@ public final class ReputationListeners {
 		if (victim.level() instanceof ServerLevel level) {
 			attacker(source).filter(player -> costsReputation(level, player, victim))
 				.ifPresent(player -> killEvent(level, victim).ifPresent(event -> {
-				Optional<Village> village = victim instanceof CitizenEntity citizen ? citizen.village() : Optional.empty();
-				record(level, player, victim.blockPosition(), event, village);
+				record(level, player, victim.blockPosition(), event, homeOf(level, victim));
 			}));
 		}
 	}
 
-	private static boolean costsReputation(ServerLevel level, ServerPlayer player, LivingEntity victim) {
-		if (!(victim instanceof CitizenEntity body)) {
-			return true;
+	private static Optional<Village> homeOf(ServerLevel level, LivingEntity victim) {
+		if (victim instanceof SoldierBody soldier) {
+			return soldier.soldierId()
+				.flatMap(id -> Villages.byId(CivServer.get(level.getServer()).state(), id.villageId()));
 		}
+		return victim instanceof CitizenEntity citizen ? citizen.village() : Optional.empty();
+	}
+
+	private static boolean costsReputation(ServerLevel level, ServerPlayer player, LivingEntity victim) {
 		CivWorldState state = CivServer.get(level.getServer()).state();
-		Optional<Citizen> citizen = body.record();
-		Optional<Kingdom> kingdom = body.village().flatMap(v -> Kingdoms.of(state, v.id));
+		Optional<Citizen> citizen = victim instanceof CitizenEntity body ? body.record()
+			: victim instanceof SoldierBody soldier ? soldier.soldierId().flatMap(id -> Armies.citizen(state, id))
+			: Optional.empty();
+		Optional<Kingdom> kingdom = homeOf(level, victim).flatMap(v -> Kingdoms.of(state, v.id));
 		return citizen.isEmpty() || kingdom.isEmpty() || Sides.hurtingCostsReputation(state,
 			new PlayerRef(player.getUUID()), kingdom.get().id, citizen.get());
 	}
 
+	private static boolean isPerson(LivingEntity victim) {
+		return victim instanceof Villager
+			|| victim instanceof SoldierBody soldier && soldier.soldierId().isPresent();
+	}
+
 	private static Optional<ReputationEvent> killEvent(ServerLevel level, LivingEntity victim) {
-		if (victim instanceof Villager) {
+		if (isPerson(victim)) {
 			return Optional.of(ReputationEvent.KILL_VILLAGER);
 		}
 		if (victim instanceof IronGolem) {
@@ -157,12 +170,10 @@ public final class ReputationListeners {
 
 	private static void afterDamage(LivingEntity victim, DamageSource source, float baseDamage, float damage, boolean blocked) {
 		if (victim.isAlive()
-			&& victim instanceof Villager
+			&& isPerson(victim)
 			&& victim.level() instanceof ServerLevel level) {
-			attacker(source).filter(player -> costsReputation(level, player, victim)).ifPresent(player -> {
-				Optional<Village> village = victim instanceof CitizenEntity citizen ? citizen.village() : Optional.empty();
-				record(level, player, victim.blockPosition(), ReputationEvent.HURT_VILLAGER, village);
-			});
+			attacker(source).filter(player -> costsReputation(level, player, victim)).ifPresent(player ->
+				record(level, player, victim.blockPosition(), ReputationEvent.HURT_VILLAGER, homeOf(level, victim)));
 		}
 	}
 

@@ -8,6 +8,9 @@ import io.github.suhass3106.civilizations.sim.military.Morale;
 import io.github.suhass3106.civilizations.sim.military.Morale.MoraleInput;
 import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
+import io.github.suhass3106.civilizations.sim.military.Soldier;
+import io.github.suhass3106.civilizations.sim.military.SoldierId;
+import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.SquadReport;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
@@ -19,11 +22,13 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 public final class Battles {
 	public static final int SERVER_LIMIT = 320;
 	public static final double JOIN_DISTANCE = 64;
+	private static final double APART = 4;
 	private static final double SMALLEST_GAP = 8;
 	private static final double LARGEST_GAP = 48;
 
@@ -40,7 +45,20 @@ public final class Battles {
 			.filter(army -> position(army).filter(at -> at.subtract(place).length() <= JOIN_DISTANCE).isPresent())
 			.forEach(army -> join(state, battle, army));
 		measureTheGap(state, rules, battle);
+		battle.placedStep = areApart(state, battle) ? step : Battle.NEVER;
 		return battle;
+	}
+
+	private static boolean areApart(CivWorldState state, Battle battle) {
+		Optional<Vec3d> first = middle(soldiers(state, battle, 0));
+		Optional<Vec3d> second = middle(soldiers(state, battle, 1));
+		return first.isPresent() && second.isPresent()
+			&& first.get().subtract(second.get()).horizontalLength() >= APART;
+	}
+
+	public static Optional<Vec3d> middle(List<Soldier> soldiers) {
+		return soldiers.stream().map(soldier -> soldier.position).reduce(Vec3d::add)
+			.map(sum -> sum.scale(1.0 / soldiers.size()));
 	}
 
 	public static boolean join(CivWorldState state, Battle battle, Army army) {
@@ -103,7 +121,7 @@ public final class Battles {
 		}
 		List<BattleReport> reports = new ArrayList<>();
 		long begin = System.nanoTime();
-		double share = share(state);
+		double share = share(state, rules);
 		for (Battle battle : List.copyOf(state.military.battles)) {
 			if (battle.near) {
 				battle.doneStep = step;
@@ -111,7 +129,7 @@ public final class Battles {
 			}
 			while (battle.doneStep < step && !budget.isUsed()) {
 				BattleReport report = FarBattle.step(battle, state, rules.catalog(), rules.calibration(),
-					battle.doneStep + 1, (int) (wanted(state, battle) * share));
+					battle.doneStep + 1, (int) (wanted(state, rules, battle) * share));
 				long now = System.nanoTime();
 				budget.use(now - begin);
 				begin = now;
@@ -125,19 +143,63 @@ public final class Battles {
 		return reports;
 	}
 
-	static double share(CivWorldState state) {
-		int wanted = state.military.battles.stream().mapToInt(battle -> wanted(state, battle)).sum();
-		return wanted <= SERVER_LIMIT ? 1 : (double) SERVER_LIMIT / wanted;
+	public static Optional<BattleReport> settleNear(CivWorldState state, Battle battle) {
+		for (BattleSide side : battle.sides) {
+			for (Squad squad : Line.squads(state, side)) {
+				if (Morale.state(squad.morale) == Morale.State.BROKEN) {
+					squad.members.stream().filter(Line::fights).forEach(m -> m.state = SoldierState.BROKEN);
+				}
+			}
+		}
+		boolean firstIsBeaten = able(state, battle, 0).isEmpty();
+		boolean secondIsBeaten = able(state, battle, 1).isEmpty();
+		if (!firstIsBeaten && !secondIsBeaten) {
+			return Optional.empty();
+		}
+		boolean both = firstIsBeaten && secondIsBeaten;
+		BattleReport report = new BattleReport(both ? BattleReport.NOBODY : firstIsBeaten ? 1 : 0, battle.dead,
+			battle.missing, (int) (battle.doneStep - battle.startStep),
+			both ? BattleReport.BOTH_BEATEN : BattleReport.BEATEN);
+		end(state, battle, report);
+		return Optional.of(report);
 	}
 
-	private static int wanted(CivWorldState state, Battle battle) {
+	public static List<Soldier> front(CivWorldState state, BattleRules rules, Battle battle, int side,
+			Predicate<SoldierId> alreadyThere) {
+		List<List<Soldier>> able = List.of(able(state, battle, 0), able(state, battle, 1));
+		int limit = (int) (wanted(state, rules, battle) * share(state, rules));
+		int places = FarBattle.places(able.get(0).size(), able.get(1).size(), limit)[side];
+		return able.get(side).stream()
+			.sorted(Comparator.comparing((Soldier soldier) -> !alreadyThere.test(soldier.id)))
+			.limit(places)
+			.toList();
+	}
+
+	public static List<Soldier> able(CivWorldState state, Battle battle, int side) {
+		return Line.squads(state, battle.sides.get(side)).stream()
+			.filter(Line::fights)
+			.flatMap(squad -> squad.members.stream())
+			.filter(Line::fights)
+			.toList();
+	}
+
+	public static List<Soldier> soldiers(CivWorldState state, Battle battle, int side) {
+		return Line.squads(state, battle.sides.get(side)).stream().flatMap(squad -> squad.members.stream()).toList();
+	}
+
+	static double share(CivWorldState state, BattleRules rules) {
+		int wanted = state.military.battles.stream().mapToInt(battle -> wanted(state, rules, battle)).sum();
+		return wanted <= rules.serverLimit() ? 1 : (double) rules.serverLimit() / wanted;
+	}
+
+	private static int wanted(CivWorldState state, BattleRules rules, Battle battle) {
 		int soldiers = 0;
 		for (BattleSide side : battle.sides) {
 			for (Squad squad : Line.squads(state, side)) {
 				soldiers += Line.fights(squad) ? squad.members.size() : 0;
 			}
 		}
-		return Math.min(FarBattle.FRONT_LIMIT, soldiers);
+		return Math.min(rules.frontLimit(), soldiers);
 	}
 
 	private static void end(CivWorldState state, Battle battle, BattleReport report) {

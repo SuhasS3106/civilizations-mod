@@ -32,6 +32,10 @@ public final class CitizenPathNavigation extends GroundPathNavigation {
 		return super.canUpdatePath() || mob.onClimbable() || isTouchingScaffolding();
 	}
 
+	public boolean canSearchNow() {
+		return canUpdatePath();
+	}
+
 	@Override
 	public boolean canCutCorner(PathType type) {
 		if (path != null && !path.isDone()) {

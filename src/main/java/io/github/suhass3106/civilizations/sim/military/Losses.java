@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim.military;
 
+import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Morale.MoraleInput;
 
 public final class Losses {
@@ -18,6 +19,12 @@ public final class Losses {
 		if (leaderDied) {
 			squad.leader = squad.members.isEmpty() ? null : squad.members.getFirst().id;
 		}
+	}
+
+	public static void die(CivWorldState state, Soldier soldier) {
+		soldier.healthPart = 0;
+		soldier.state = SoldierState.DEAD;
+		Armies.citizen(state, soldier.id).ifPresent(citizen -> citizen.dead = true);
 	}
 
 	private static boolean isGone(Soldier soldier) {
