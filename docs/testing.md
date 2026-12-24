@@ -135,6 +135,9 @@ Run one of them, for example:
 - The server runs the ticks without a pause between them. The sent bytes for each second are calculated for 20 ticks each second.
 - The sent bytes are the packets before compression. The real network load is lower.
 - The report has the time for movement, thinking, hits, arrows and blasts, the total tick, the arrows, the sent bytes and the memory. The check fails when a limit of the master plan (section 8.4) is not met.
+- `battleBodies0` is the control. It has no soldiers and shows the cost of the world alone.
+- The report lists each tick above 50 ms with the part of the soldiers, the blasts and the garbage collector. The check fails when the battle part is above 100 ms more than one time. In the first 200 ticks it uses the full tick.
+- The other citizens near the field cannot be hurt, so that their number stays constant.
 - `build/battle-bench/<name>.csv` has one line for each attack.
 - If the server stops too early, the report says `not complete`.
 - Run it alone. Other work on the computer changes the times.

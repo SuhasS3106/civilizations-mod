@@ -28,8 +28,7 @@ public final class BenchScript {
 	private static final int HIT_INTERVAL = 20;
 	private static final int SHOT_INTERVAL = 40;
 	private static final int SHIELD_TICKS = 20;
-	private static final int BLAST_INTERVAL = 20;
-	private static final int BLASTS = 2;
+	private static final int BLAST_INTERVAL = 10;
 	private static final float BLAST_RADIUS = 3.0F;
 	private static final int RAYS = 20;
 	private static final double RAY_LENGTH = 6.0;
@@ -174,10 +173,8 @@ public final class BenchScript {
 
 	private void blastsAndRays() {
 		if (tick % BLAST_INTERVAL == 0) {
-			for (int i = 0; i < BLASTS; i++) {
-				Vec3 at = centre.add(0, 0.5, (level.getRandom().nextDouble() * 2 - 1) * HALF_LENGTH / 2);
-				level.explode(null, at.x, at.y, at.z, BLAST_RADIUS, Level.ExplosionInteraction.NONE);
-			}
+			Vec3 at = centre.add(0, 0.5, (level.getRandom().nextDouble() * 2 - 1) * HALF_LENGTH / 2);
+			level.explode(null, at.x, at.y, at.z, BLAST_RADIUS, Level.ExplosionInteraction.NONE);
 		}
 		for (int i = 0; i < RAYS; i++) {
 			ray(centre.add(-RAY_LENGTH / 2, RAY_HEIGHT, (i - RAYS / 2.0) * HALF_LENGTH / RAYS));

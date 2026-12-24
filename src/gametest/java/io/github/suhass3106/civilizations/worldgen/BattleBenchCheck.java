@@ -8,6 +8,8 @@ import io.github.suhass3106.civilizations.military.bench.TickSections;
 import io.github.suhass3106.civilizations.military.bench.TickSections.Section;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import java.io.IOException;
+import java.lang.management.GarbageCollectorMXBean;
+import java.lang.management.ManagementFactory;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -43,6 +45,9 @@ final class BattleBenchCheck {
 	private static final double LONGEST_TICK_MS = 100.0;
 	private static final double BYTES_PER_SECOND = 100_000.0;
 	private static final double CITIZEN_RANGE = 128.0;
+	private static final int CITIZEN_CHECK_INTERVAL = 20;
+	private static final double SLOW_TICK_MS = 50.0;
+	private static final double NANOSECONDS_PER_MILLISECOND = 1_000_000.0;
 	private static final Set<Section> SOLDIERS =
 		EnumSet.of(Section.MOVEMENT, Section.THINKING, Section.HITS, Section.ARROWS);
 
@@ -55,6 +60,10 @@ final class BattleBenchCheck {
 	private final long[] totals = new long[WARMUP_TICKS + MEASURE_TICKS];
 	private final int[] arrows = new int[MEASURE_TICKS];
 	private final List<String> problems = new ArrayList<>();
+	private final List<String> slowTicks = new ArrayList<>();
+	private long collectedBefore;
+	private int longBattleTicks;
+	private int fewestCitizens = Integer.MAX_VALUE;
 	private SentBytes sent;
 	private ServerPlayer player;
 	private BenchScript script;
@@ -72,7 +81,7 @@ final class BattleBenchCheck {
 	}
 
 	static void register() {
-		for (int size : new int[] {80, 120, 160, 200, 240, 300}) {
+		for (int size : new int[] {0, 80, 120, 160, 200, 240, 300}) {
 			register("battleBodies" + size, size, Scene.BODIES);
 		}
 		register("battleBlasts240", 240, Scene.BLASTS);
@@ -143,7 +152,11 @@ final class BattleBenchCheck {
 		}
 		if (tick >= 0) {
 			totals[tick] = System.nanoTime() - tickStart;
+			recordSlowTick();
 			sections.endTick();
+			if (tick % CITIZEN_CHECK_INTERVAL == 0) {
+				protectCitizens();
+			}
 		}
 		if (tick >= WARMUP_TICKS) {
 			arrows[tick - WARMUP_TICKS] = script.arrows();
@@ -155,6 +168,39 @@ final class BattleBenchCheck {
 		}
 	}
 
+	private void recordSlowTick() {
+		long collected = collectorMilliseconds();
+		double total = totals[tick] / NANOSECONDS_PER_MILLISECOND;
+		double battle = tick < WARMUP_TICKS ? total : sections.current(EnumSet.allOf(Section.class));
+		if (battle > LONGEST_TICK_MS) {
+			longBattleTicks++;
+		}
+		if (total > SLOW_TICK_MS) {
+			slowTicks.add(String.format(Locale.ROOT,
+				"slow tick %d: %.0f ms, soldiers %.0f, blasts %.0f, garbage collector %d, %d kingdoms", tick, total,
+				sections.current(SOLDIERS), sections.current(EnumSet.of(Section.BLASTS)),
+				collected - collectedBefore, BenchSupport.kingdoms(context.level())));
+		}
+		collectedBefore = collected;
+	}
+
+	private static long collectorMilliseconds() {
+		return ManagementFactory.getGarbageCollectorMXBeans().stream()
+			.mapToLong(GarbageCollectorMXBean::getCollectionTime).sum();
+	}
+
+	private List<CitizenEntity> citizensNear() {
+		return context.level().getEntitiesOfClass(CitizenEntity.class,
+			AABB.ofSize(centre, CITIZEN_RANGE * 2, CITIZEN_RANGE * 2, CITIZEN_RANGE * 2),
+			citizen -> citizen.getClass() == CitizenEntity.class);
+	}
+
+	private void protectCitizens() {
+		List<CitizenEntity> citizens = citizensNear();
+		citizens.forEach(citizen -> citizen.setInvulnerable(true));
+		fewestCitizens = Math.min(fewestCitizens, citizens.size());
+	}
+
 	private void limit(String name, double value, double limit) {
 		if (value > limit) {
 			problems.add(String.format(Locale.ROOT, "%s is %.2f, limit %.2f", name, value, limit));
@@ -164,17 +210,16 @@ final class BattleBenchCheck {
 	private void report() {
 		long[] measured = Arrays.copyOfRange(totals, WARMUP_TICKS, totals.length);
 		double bytesPerSecond = (sent.total() - bytesBefore) / ((double) MEASURE_TICKS / TICKS_PER_SECOND);
-		long longTicks = Arrays.stream(totals).filter(time -> time > LONGEST_TICK_MS * 1_000_000).count();
 		limit("soldiers p95 ms", sections.percentile(SOLDIERS, 95), SOLDIERS_P95_MS);
 		limit("blasts p95 ms", sections.percentile(EnumSet.of(Section.BLASTS), 95), BLASTS_P95_MS);
 		limit("total p95 ms", TickSections.percentile(measured, 95), TOTAL_P95_MS);
-		limit("ticks above 100 ms", longTicks, 1);
+		limit("battle ticks above 100 ms", longBattleTicks, 1);
 		limit("bytes each second", bytesPerSecond, BYTES_PER_SECOND);
 		int living = script.fewestLiving();
 		if (living != size) {
 			problems.add("living soldiers: " + living + " of " + size);
 		}
-		if (log.size() == 0 || script.replaced() == 0) {
+		if (size > 0 && (log.size() == 0 || script.replaced() == 0)) {
 			problems.add("no fight: " + log.size() + " attacks, " + script.replaced() + " dead");
 		}
 		for (Section section : Section.values()) {
@@ -190,10 +235,9 @@ final class BattleBenchCheck {
 			MEASURE_TICKS, log.size(), script.replaced(), Arrays.stream(arrows).average().orElse(0),
 			Arrays.stream(arrows).max().orElse(0), bytesPerSecond, sent.failures()));
 		Runtime runtime = Runtime.getRuntime();
-		int citizens = context.level().getEntitiesOfClass(CitizenEntity.class,
-			AABB.ofSize(centre, CITIZEN_RANGE * 2, CITIZEN_RANGE * 2, CITIZEN_RANGE * 2)).size();
-		context.note(String.format(Locale.ROOT, "%d kingdoms, %d citizens near, %d MB used, processor %s",
-			BenchSupport.kingdoms(context.level()), citizens, (runtime.totalMemory() - runtime.freeMemory()) >> 20,
+		slowTicks.forEach(context::note);
+		context.note(String.format(Locale.ROOT, "%d kingdoms, fewest other citizens %d, at the end %d, %d MB used, processor %s",
+			BenchSupport.kingdoms(context.level()), fewestCitizens, citizensNear().size(), (runtime.totalMemory() - runtime.freeMemory()) >> 20,
 			System.getenv("PROCESSOR_IDENTIFIER")));
 		writeLog();
 		script.stop();

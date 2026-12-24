@@ -32,6 +32,11 @@ class BenchPlacesTest {
 	}
 
 	@Test
+	void theControlBattleHasNoSoldiers() {
+		assertEquals(List.of(), BenchPlace.battle(0));
+	}
+
+	@Test
 	void noArcherStandsDirectlyBehindAnArcher() {
 		List<BenchPlace> archers = BenchPlace.battle(300).stream().filter(BenchPlace::archer).toList();
 		for (BenchPlace archer : archers) {

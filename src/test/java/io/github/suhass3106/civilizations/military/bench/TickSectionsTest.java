@@ -42,6 +42,15 @@ class TickSectionsTest {
 	}
 
 	@Test
+	void theCurrentTickStartsAtZeroAfterTheEndOfATick() {
+		spend(Section.HITS, 10);
+		spend(Section.ARROWS, 5);
+		assertEquals(15.0, sections.current(EnumSet.of(Section.HITS, Section.ARROWS)));
+		sections.endTick();
+		assertEquals(0.0, sections.current(EnumSet.of(Section.HITS, Section.ARROWS)));
+	}
+
+	@Test
 	void sectionsOfOneTickAreAddedBeforeThePercentile() {
 		spend(Section.HITS, 10);
 		sections.endTick();

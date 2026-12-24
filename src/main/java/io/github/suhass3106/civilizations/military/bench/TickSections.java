@@ -36,9 +36,16 @@ public final class TickSections {
 		ticks.clear();
 	}
 
+	public double current(Set<Section> sections) {
+		return sum(now, sections) / NANOSECONDS_PER_MILLISECOND;
+	}
+
 	public double percentile(Set<Section> sections, int percent) {
-		return percentile(ticks.stream()
-			.mapToLong(tick -> sections.stream().mapToLong(section -> tick[section.ordinal()]).sum()).toArray(), percent);
+		return percentile(ticks.stream().mapToLong(tick -> sum(tick, sections)).toArray(), percent);
+	}
+
+	private static long sum(long[] tick, Set<Section> sections) {
+		return sections.stream().mapToLong(section -> tick[section.ordinal()]).sum();
 	}
 
 	public static double percentile(long[] nanoseconds, int percent) {
