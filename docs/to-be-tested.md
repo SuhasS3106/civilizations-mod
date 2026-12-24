@@ -528,6 +528,16 @@ You must rule a kingdom. The library has no structure yet, so most topics show w
 - [ ] Do the same with a player who is not a ruler. Expected: this player cannot start or cancel a topic.
 - [ ] With an ally who has a topic that you research, look at the card. Expected: it shows the help of the ally.
 
+## War engine step 7: near battles (manual)
+
+Use the creative mode in a world with two or more kingdoms. Stand on open ground.
+
+- [ ] Do `/civ army skirmish civilizations:swordsman civilizations:swordsman 12`. Expected: two groups of 12 soldiers appear, walk to each other and fight until one side is beaten.
+- [ ] Do the same with `civilizations:swordsman civilizations:archer 24`. Expected: swordsmen raise the shield when an archer is ready to shoot, but they continue to walk to the archers.
+- [ ] Fly more than 100 blocks away and look back. Expected: you see the soldiers as simple figures up to approximately 160 blocks, and the change of the figure at 96 blocks does not disturb you.
+- [ ] Fly 500 blocks away, wait 10 seconds and come back. Expected: the battle continued. No soldier has more health than before.
+- [ ] Do a skirmish with 120. Expected: the game stays smooth.
+
 ## War engine step 5c: guns, gun table and gunsmith (manual)
 
 Use the creative mode to get the items. The table work needs a kingdom with the topic Musketeers.

@@ -225,3 +225,15 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 - **Ruling: a gunsmith makes a new masterwork only after a player buys the last one.** Thirty days must also pass.
 - **Moved to step 14:** the equipment of a full squad and the work in an arsenal, because soldiers get guns there.
 - **Open:** the shop and the factory need structures from the author. The sizes are in `docs/template-dimensions.md`.
+
+### Step 7: near battles
+
+- **State:** tasks 1 to 3 are written. The author has not seen a near battle or the distant soldiers in the game. Tasks 4 and 5 (recorder, calibration, comparison of near and far, load test with the real AI) are not done.
+- **Ruling: no class `BodyShares`.** `Battles.front` and `FarBattle.places` already divide the bodies for the far battle. The near battle uses the same code.
+- **Ruling: distant soldiers are one mesh for all squads, not one for each squad.** One mesh has fewer draw calls.
+- **Ruling: `visibleSoldiers` hides the soldiers that are farthest away.** The default is 320, the same as the server limit.
+- **Ruling: an army without a battle also gets bodies near a player.** A garrison at home does not. Its guards stay citizens.
+- **Ruling: a band selects a retreat place that one of its soldiers can walk to.** It examines this again each 200 ticks. If no place is good, the band retreats to its own position.
+- **Ruling: a soldier in the air does not search a path.** Minecraft gives no path then. Before this, each hit could make a soldier "trapped" for 200 ticks, and a full side could lose with no dead soldier. The guards of step 6 had the same fault.
+- **Ruling: a soldier raises the shield only against an archer that shoots soon.** Before this, a raised shield of the enemy was sufficient. Two lines of shields then waited forever.
+- **Difference from the design:** a soldier is "trapped" when it has no path to the retreat place. The design also asks for no path to the squad. See `docs/issues.md`.

@@ -28,6 +28,7 @@ import net.minecraft.server.permissions.LevelBasedPermissionSet;
 
 public final class ArmyCommandsGameTest {
 	private static final int FIRST_VILLAGE = 9711;
+	private static final int SKIRMISH_VILLAGE = 8861;
 
 	private static final class Scene {
 		final GameTestHelper context;
@@ -64,6 +65,24 @@ public final class ArmyCommandsGameTest {
 			TestKingdoms.remove(state, home);
 			TestKingdoms.remove(state, other);
 		}
+	}
+
+	@GameTest(setupTicks = 0)
+	public void skirmishStartsABattleBetweenTwoKingdoms(GameTestHelper context) throws CommandSyntaxException {
+		Scene scene = new Scene(context, SKIRMISH_VILLAGE);
+		try {
+			scene.run("civ war declare " + scene.kingdom.id + " " + scene.enemy.id);
+			scene.run("civ army skirmish civilizations:swordsman civilizations:archer 6");
+			Army own = scene.armies(scene.kingdom).getFirst();
+			Army enemy = scene.armies(scene.enemy).getFirst();
+			context.assertValueEqual(own.squads.getFirst().unitId, "civilizations:swordsman", "own unit");
+			context.assertValueEqual(enemy.squads.getFirst().unitId, "civilizations:archer", "enemy unit");
+			context.assertTrue(scene.state.military.battles.removeIf(battle ->
+				battle.sides.get(0).armyIds().contains(own.id) && battle.sides.get(1).armyIds().contains(enemy.id)), "battle");
+		} finally {
+			scene.forget();
+		}
+		context.succeed();
 	}
 
 	@GameTest(setupTicks = 0)

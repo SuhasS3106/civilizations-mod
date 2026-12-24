@@ -230,7 +230,7 @@ public final class HandoverGameTest {
 		throw context.assertionException("no loaded chunk without entity ticks");
 	}
 
-	@GameTest(environment = ENVIRONMENT, maxTicks = 200)
+	@GameTest(environment = "civilizations:one_battle", maxTicks = 200)
 	public void arrowInTheAirIsAMissAfter40Ticks(GameTestHelper context) {
 		Battle[] battle = new Battle[1];
 		SoldierArrow[] arrow = new SoldierArrow[1];

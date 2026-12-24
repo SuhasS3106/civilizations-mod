@@ -32,6 +32,7 @@ import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -46,6 +47,9 @@ import net.minecraft.world.phys.Vec3;
 
 public final class ArmyCommands {
 	private static final int MOST_SPAWNED = 480;
+
+	private static final String SKIRMISH = "skirmish";
+	private static final double SKIRMISH_DISTANCE = 12;
 
 	private ArmyCommands() {
 	}
@@ -77,6 +81,11 @@ public final class ArmyCommands {
 				.then(Commands.argument("unit", IdentifierArgument.id())
 					.then(Commands.argument("count", IntegerArgumentType.integer(1, MOST_SPAWNED))
 						.executes(ArmyCommands::spawn))))
+			.then(Commands.literal("skirmish")
+				.then(Commands.argument("unit", IdentifierArgument.id())
+					.then(Commands.argument("enemyUnit", IdentifierArgument.id())
+						.then(Commands.argument("count", IntegerArgumentType.integer(1, MOST_SPAWNED))
+							.executes(ArmyCommands::skirmish)))))
 			.then(order());
 	}
 
@@ -226,6 +235,40 @@ public final class ArmyCommands {
 		army.homeVillageId = home.id;
 		addSoldiers(state, army, home, unit, count, place);
 		return army;
+	}
+
+	private static Optional<UnitType> soldierUnit(CommandContext<CommandSourceStack> context, String argument) {
+		return CivilizationsMod.MILITARY.catalog().unit(IdentifierArgument.getId(context, argument).toString())
+			.filter(unit -> !unit.isCraft());
+	}
+
+	private static int skirmish(CommandContext<CommandSourceStack> context) {
+		CivServer civ = CivServer.get(context.getSource().getServer());
+		CivWorldState state = civ.state();
+		for (String argument : List.of("unit", "enemyUnit")) {
+			if (soldierUnit(context, argument).isEmpty()) {
+				return fail(context, "civilizations.command.unknown_unit", IdentifierArgument.getId(context, argument));
+			}
+		}
+		return onKingdom(context, kingdom -> {
+			Optional<Kingdom> enemy = state.kingdoms.stream()
+				.filter(other -> other.id != kingdom.id && Villages.byId(state, other.capitalId).isPresent())
+				.min(Comparator.comparing(other -> !Wars.atWar(state, kingdom.id, other.id)));
+			if (enemy.isEmpty()) {
+				return fail(context, "civilizations.message.no_such_kingdom");
+			}
+			if (!Wars.atWar(state, kingdom.id, enemy.get().id)) {
+				Wars.declare(state, kingdom, enemy.get(), SKIRMISH, state.lastTick);
+			}
+			int count = IntegerArgumentType.getInteger(context, "count");
+			Vec3d place = position(context.getSource());
+			Vec3d apart = new Vec3d(0, 0, SKIRMISH_DISTANCE);
+			Army own = spawn(state, kingdom, soldierUnit(context, "unit").orElseThrow(), count, place.subtract(apart));
+			Army other = spawn(state, enemy.get(), soldierUnit(context, "enemyUnit").orElseThrow(), count, place.add(apart));
+			startBattle(state, own, other, place);
+			civ.markDirty();
+			return succeed(context, Component.translatable("civilizations.command.battle_started", own.id, other.id));
+		});
 	}
 
 	private static int battle(CommandContext<CommandSourceStack> context) {

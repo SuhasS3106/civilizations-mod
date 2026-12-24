@@ -280,6 +280,13 @@ Status on 2026-12-24, branch `war/3`.
 - **NPC kings cannot get a library.** The library has no structure. The author makes it. Until then, no NPC kingdom starts a topic.
 - **The growth of a settlement builds a library of level 1 only.** Topics that need a higher level wait. Next step: when the structures exist, let the king ask for the next level.
 
+## War engine step 7: near battles
+
+Status on 2026-12-24, branch `war/3`.
+
+- **A soldier is "trapped" too early.** The design (`2026-12-23-soldier-ai-design.md`, section 6) says: no path to the squad and no path to the retreat place. The code examines only the retreat place. A trapped soldier does not count as a fighter, so a side can lose while its soldiers live. The retreat place is now always one that a soldier can walk to, so this occurs only when the ground changes. Next step: examine the path to the squad also, in `SoldierDriver.searchBack`.
+- **The load of 240 soldiers with the real AI is not measured.** The load test uses a script. Next step: task 5 of step 7.
+
 ## Plan 7 Task 1: shift-click crafting of flags
 
 Status on 2026-12-20, branch `main`.
