@@ -42,6 +42,7 @@ public final class CitizensSection {
 		middleTargets.child(target(theme, part, Job.STAFF));
 		root.child(middleTargets);
 		FlowLayout bottomTargets = Sections.row(8);
+		bottomTargets.child(target(theme, part, Job.GUNSMITH));
 		bottomTargets.child(traders(theme, part));
 		root.child(bottomTargets);
 		root.child(idle(theme, part));

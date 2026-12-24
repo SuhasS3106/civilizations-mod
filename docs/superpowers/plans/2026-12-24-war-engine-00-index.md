@@ -203,3 +203,25 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 - **Ruling: the stock recipe has the shape of an L.** Three planks in a line are the slab recipe of Minecraft.
 - **The author tested the musket on 2026-12-24.** The first version had too much smoke, and the gun did not point at the crosshair. Changes: the shooter sees only a small puff, and other players see the full cloud. The gun moves to the eye when the player aims. The bullet is a bright line that starts at the end of the barrel, also in third person. The recoil is 2.5 and not 6. The author accepted the look in third person. The author has not tested the musket with two players or with a delay.
 - **Ruling: the musket uses sounds of Minecraft.** The author has not approved sounds or gun models. The models are boxes.
+
+### Step 5c: gun table and gunsmith
+
+- **State:** tasks 1 to 5 are written, and their tests pass. The author has not seen the screens, the models or the shop in the game.
+- **Ruling: copper is an attachment file with the slot `metal`.** All barrels of one gun must have one metal.
+- **Ruling: the table opens for all players.** To assemble a gun or attach a part, the kingdom must have the topic. To take off a part, or to change the name or colour, is free.
+- **Ruling: a bayonet stabs only when the gun is empty.**
+- **Ruling: the additional slot of a masterwork takes each attachment that is not on the gun.**
+- **Ruling: a worn gun does not fire and does not break.** An iron ingot repairs it.
+- **Ruling: the cooldown of Ender Round stops only the teleport.** The gun continues to fire. Only the first ball of a shot carries the player.
+- **Ruling: Ender Round does not enter a settlement of a different kingdom without a war.** The area is the build radius. Step 12 can make it larger.
+- **Ruling: Frostbite is Slowness II.** Hellfire and Frostbite operate only when the hit does damage.
+- **Ruling: the powder factory and the refinery share the ore in the order of the building numbers.** The two leave 64 wood in the storage. The class is `FactoryStep`.
+- **Ruling: a ruler takes powder on the resources screen, in the settlement only.** The explosion of stored powder is step 12.
+- **Ruling: the shop is one data file, `civ_gunsmith/shop.json`.** It has the levels, the offers, the prices and the names of the masterworks. All these are first values.
+- **Ruling: a gunsmith makes two guns each day from metal and wood of the settlement.** He stops at 8 guns in the storage. Each gun and each order gives experience.
+- **Ruling: the shop uses the trade screen of Minecraft.** Repairs and ready orders are offers in the list. The price is in emeralds.
+- **Ruling: an order is a paper that the player keeps.** Each gunsmith of the settlement gives the gun for it. If the player loses the paper, the gun is lost.
+- **Ruling: the daily limits of the shop are not saved.** They start again when the body of the gunsmith loads again. The gunsmith never buys, so a player gets no profit from this.
+- **Ruling: a gunsmith makes a new masterwork only after a player buys the last one.** Thirty days must also pass.
+- **Moved to step 14:** the equipment of a full squad and the work in an arsenal, because soldiers get guns there.
+- **Open:** the shop and the factory need structures from the author. The sizes are in `docs/template-dimensions.md`.

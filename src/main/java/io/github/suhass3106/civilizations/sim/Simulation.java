@@ -17,6 +17,8 @@ import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.battle.BattleRules;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.battle.WorkBudget;
+import io.github.suhass3106.civilizations.sim.military.gun.Gunsmith;
+import io.github.suhass3106.civilizations.sim.military.gun.GunsmithShop;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.research.ResearchNotices;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
@@ -41,6 +43,7 @@ public final class Simulation {
 	private final KingdomSettings kingdomSettings;
 	private final Supplier<BattleRules> battleRules;
 	private final Supplier<TopicTree> topics;
+	private final Supplier<GunsmithShop> gunsmithShop;
 	private double labourMultiplier = 1.0;
 
 	public Simulation(SimConfig config) {
@@ -58,6 +61,12 @@ public final class Simulation {
 
 	public Simulation(SimConfig config, RailSettings railSettings, KingdomSettings kingdomSettings,
 			Supplier<BattleRules> battleRules, Supplier<TopicTree> topics) {
+		this(config, railSettings, kingdomSettings, battleRules, topics, () -> GunsmithShop.NONE);
+	}
+
+	public Simulation(SimConfig config, RailSettings railSettings, KingdomSettings kingdomSettings,
+			Supplier<BattleRules> battleRules, Supplier<TopicTree> topics, Supplier<GunsmithShop> gunsmithShop) {
+		this.gunsmithShop = gunsmithShop;
 		this.battleRules = battleRules;
 		this.topics = topics;
 		this.config = config;
@@ -114,6 +123,7 @@ public final class Simulation {
 				state.kingdoms.stream()
 					.sorted(Comparator.comparingInt(k -> k.id))
 					.forEach(k -> Reputation.decay(k, day, config));
+				Gunsmith.forgetTheDead(state);
 				Claims.followParents(state);
 				Claims.settle(state);
 				OutpostLinks.refresh(state);
@@ -146,6 +156,7 @@ public final class Simulation {
 					StationTowns.daily(state, v, tick / DAY_TICKS);
 					DailyStep.run(v, payer, config, new NameGenerator(v.seed), tick / DAY_TICKS,
 						servicesMissing(state, v));
+					Gunsmith.daily(state, gunsmithShop.get(), v, tick / DAY_TICKS);
 				}
 			}
 			LinkStep.run(state, tick - STEP_TICKS, tick);

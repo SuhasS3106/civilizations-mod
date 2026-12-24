@@ -5,7 +5,8 @@ import java.util.EnumMap;
 import java.util.List;
 
 public final class JobAssigner {
-	private static final List<Job> FILL_ORDER = List.of(Job.BUILDER, Job.FARMER, Job.GUARD, Job.STAFF, Job.TRADER);
+	private static final List<Job> FILL_ORDER =
+		List.of(Job.BUILDER, Job.FARMER, Job.GUARD, Job.STAFF, Job.GUNSMITH, Job.TRADER);
 
 	private JobAssigner() {
 	}

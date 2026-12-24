@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.citizen.goal.LeaveSiteGoal;
 import io.github.suhass3106.civilizations.citizen.goal.PassDoorGoal;
 import io.github.suhass3106.civilizations.citizen.goal.GuardGoal;
 import io.github.suhass3106.civilizations.military.SoldierDriver;
+import io.github.suhass3106.civilizations.military.gun.GunsmithTrades;
 import io.github.suhass3106.civilizations.sim.military.Alarm;
 import io.github.suhass3106.civilizations.citizen.goal.SleepInBedGoal;
 import io.github.suhass3106.civilizations.citizen.goal.StayInVillageGoal;
@@ -58,6 +59,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
@@ -70,6 +72,7 @@ public class CitizenEntity extends Villager {
 
 	private int villageId = -1;
 	private int citizenId = -1;
+	private final GunsmithTrades gunsmithTrades = new GunsmithTrades();
 	private Job job = Job.IDLE;
 	private WorkItem task;
 	private BlockPos destination;
@@ -315,10 +318,41 @@ public class CitizenEntity extends Villager {
 
 	@Override
 	public MerchantOffers getOffers() {
+		if (job == Job.GUNSMITH) {
+			return gunsmithTrades.offers();
+		}
 		if (job != Job.TRADER) {
 			return new MerchantOffers();
 		}
 		return super.getOffers();
+	}
+
+	@Override
+	protected void rewardTradeXp(MerchantOffer offer) {
+		if (job != Job.GUNSMITH) {
+			super.rewardTradeXp(offer);
+		} else if (getTradingPlayer() instanceof ServerPlayer player) {
+			gunsmithTrades.sold(player, offer);
+		}
+	}
+
+	@Override
+	public boolean showProgressBar() {
+		return job != Job.GUNSMITH && super.showProgressBar();
+	}
+
+	private boolean openShop(ServerPlayer player) {
+		Optional<Village> village = village();
+		if (job != Job.GUNSMITH || isBaby() || isSleeping() || isTrading() || village.isEmpty()) {
+			return false;
+		}
+		gunsmithTrades.prepare(CivServer.get(player.level().getServer()), village.get(), citizenId, player);
+		if (gunsmithTrades.offers().isEmpty()) {
+			return false;
+		}
+		setTradingPlayer(player);
+		openTradingScreen(player, getDisplayName(), gunsmithTrades.level());
+		return true;
 	}
 
 	@Override
@@ -329,6 +363,9 @@ public class CitizenEntity extends Villager {
 		boolean trades = job == Job.TRADER && !isBaby() && !isSleeping() && !getOffers().isEmpty();
 		if (!refused && (trades || held.is(Items.NAME_TAG) || held.is(Items.LEAD))) {
 			return super.mobInteract(player, hand);
+		}
+		if (!refused && player instanceof ServerPlayer serverPlayer && openShop(serverPlayer)) {
+			return InteractionResult.SUCCESS;
 		}
 		if (!level().isClientSide()) {
 			if (refused) {

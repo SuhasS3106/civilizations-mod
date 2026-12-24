@@ -35,9 +35,11 @@ public final class DefinitionCodecs {
 		Codec.STRING.optionalFieldOf("produces").forGetter(e -> Optional.ofNullable(e.produces())),
 		Codec.LONG.optionalFieldOf("produces_per_day", 0L).forGetter(Effects::producesPerDay),
 		Codec.LONG.optionalFieldOf("refines_per_day", 0L).forGetter(Effects::refinesPerDay),
-		Codec.LONG.optionalFieldOf("powder_per_day", 0L).forGetter(Effects::powderPerDay)
-	).apply(i, (beds, jobSlots, food, radius, seat, storage, staff, produces, perDay, refines, powder) ->
-		new Effects(beds, jobSlots, food, radius, seat, storage, staff, produces.orElse(null), perDay, refines, powder)));
+		Codec.LONG.optionalFieldOf("powder_per_day", 0L).forGetter(Effects::powderPerDay),
+		Codec.INT.optionalFieldOf("gunsmiths", 0).forGetter(Effects::gunsmiths)
+	).apply(i, (beds, jobSlots, food, radius, seat, storage, staff, produces, perDay, refines, powder, gunsmiths) ->
+		new Effects(beds, jobSlots, food, radius, seat, storage, staff, produces.orElse(null), perDay, refines, powder,
+			gunsmiths)));
 
 	private static final MapCodec<CoinsCost> COINS_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 		Codec.LONG.validate(DefinitionCodecs::nonNegative).fieldOf("amount").forGetter(CoinsCost::amount)

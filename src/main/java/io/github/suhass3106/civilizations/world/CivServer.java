@@ -120,7 +120,7 @@ public final class CivServer {
 		this.withdrawStack = settings.withdrawStack();
 		this.overlayMaxParticlesPerTick = settings.overlayMaxParticlesPerTick();
 		this.simulation = new Simulation(config, railSettings, kingdomSettings, CivServer::battleRules,
-			CivilizationsMod.TOPICS::tree);
+			CivilizationsMod.TOPICS::tree, CivilizationsMod.GUNS::shop);
 	}
 
 	public static void register() {

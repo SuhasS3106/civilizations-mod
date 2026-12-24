@@ -25,6 +25,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.UseEffects;
 import net.minecraft.world.level.block.Block;
 
@@ -53,13 +54,14 @@ public final class GunParts {
 	private GunParts() {
 	}
 
-	private static <T> DataComponentType<T> register(String name, Codec<T> codec) {
+	static <T> DataComponentType<T> register(String name, Codec<T> codec) {
 		return Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
 			Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, name),
 			DataComponentType.<T>builder().persistent(codec).networkSynchronized(ByteBufCodecs.fromCodec(codec)).build());
 	}
 
 	public static void register() {
+		GunOrder.register();
 	}
 
 	public static Feel feel(ItemStack stack) {
@@ -122,6 +124,10 @@ public final class GunParts {
 		GunBuild before = stack.set(BUILD, build);
 		if (!build.name().equals(before == null ? "" : before.name())) {
 			writeName(stack, build);
+		}
+		if (!build.maker().isEmpty()) {
+			stack.set(DataComponents.LORE,
+				new ItemLore(List.of(Component.translatable("civilizations.gunsmith.made_by", build.maker()))));
 		}
 		stats(build).map(GunStats::handling).ifPresent(handling -> {
 			stack.set(FEEL, new Feel(handling.aimTicks(), (float) handling.aimedView()));

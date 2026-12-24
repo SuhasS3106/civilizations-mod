@@ -1,6 +1,8 @@
 package io.github.suhass3106.civilizations.citizen;
 
+import io.github.suhass3106.civilizations.block.CivBlocks;
 import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Template;
@@ -10,13 +12,36 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 
 public final class WorkSpots {
 	private static final int MAX_SCAN_HEIGHT = 3;
 
 	private WorkSpots() {
+	}
+
+	public static List<BlockPos> spots(ServerLevel level, Building building, Job job) {
+		List<BlockPos> atTable = job == Job.GUNSMITH ? besideTables(level, building) : List.of();
+		return atTable.isEmpty() ? spots(level, building) : atTable;
+	}
+
+	private static List<BlockPos> besideTables(ServerLevel level, Building building) {
+		int baseY = building.origin().y();
+		return building.footprint().stream()
+			.flatMap(column -> IntStream.rangeClosed(baseY, baseY + MAX_SCAN_HEIGHT)
+				.mapToObj(y -> new BlockPos(column.x(), y, column.z())))
+			.filter(pos -> level.isLoaded(pos) && level.getBlockState(pos).is(CivBlocks.GUN_TABLE))
+			.flatMap(table -> Direction.Plane.HORIZONTAL.stream().map(table::relative))
+			.filter(feet -> level.isLoaded(feet) && isFloor(level, feet))
+			.toList();
+	}
+
+	private static boolean isFloor(ServerLevel level, BlockPos feet) {
+		return level.getBlockState(feet.below()).isSolid() && level.getBlockState(feet).isAir()
+			&& level.getBlockState(feet.above()).isAir();
 	}
 
 	public static List<BlockPos> spots(ServerLevel level, Building building) {
@@ -52,9 +77,7 @@ public final class WorkSpots {
 				if (!level.isLoaded(feet)) {
 					break;
 				}
-				if (level.getBlockState(feet.below()).isSolid()
-						&& level.getBlockState(feet).isAir()
-						&& level.getBlockState(feet.above()).isAir()) {
+				if (isFloor(level, feet)) {
 					cells.add(feet);
 					break;
 				}

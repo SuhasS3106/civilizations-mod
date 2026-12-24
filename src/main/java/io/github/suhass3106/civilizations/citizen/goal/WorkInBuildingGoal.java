@@ -29,7 +29,8 @@ public final class WorkInBuildingGoal extends Goal {
 
 	@Override
 	public boolean canUse() {
-		return body.job() == Job.STAFF && body.activity() == Activity.WORK && building().isPresent();
+		boolean worksInside = body.job() == Job.STAFF || body.job() == Job.GUNSMITH;
+		return worksInside && body.activity() == Activity.WORK && building().isPresent();
 	}
 
 	@Override
@@ -79,7 +80,7 @@ public final class WorkInBuildingGoal extends Goal {
 			target = null;
 			return;
 		}
-		List<BlockPos> spots = WorkSpots.spots((ServerLevel) body.level(), building.get());
+		List<BlockPos> spots = WorkSpots.spots((ServerLevel) body.level(), building.get(), body.job());
 		if (spots.isEmpty()) {
 			target = null;
 			return;

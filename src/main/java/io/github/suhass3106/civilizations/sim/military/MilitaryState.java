@@ -1,7 +1,9 @@
 package io.github.suhass3106.civilizations.sim.military;
 
+import io.github.suhass3106.civilizations.sim.military.gun.GunsmithWork;
 import io.github.suhass3106.civilizations.sim.research.ResearchState;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -20,6 +22,8 @@ public final class MilitaryState {
 	public final Map<Integer, ResearchState> research = new TreeMap<>();
 	public final Set<Integer> captured = new TreeSet<>();
 	public final Set<Integer> alarms = new TreeSet<>();
+	public final Map<SoldierId, GunsmithWork> gunsmiths = new TreeMap<>(
+		Comparator.comparingInt(SoldierId::villageId).thenComparingInt(SoldierId::citizenId));
 
 	public int newId() {
 		return ++lastId;
@@ -37,6 +41,7 @@ public final class MilitaryState {
 		research.forEach((id, r) -> m.research.put(id, r.copy()));
 		m.captured.addAll(captured);
 		m.alarms.addAll(alarms);
+		m.gunsmiths.putAll(gunsmiths);
 		return m;
 	}
 
@@ -52,12 +57,13 @@ public final class MilitaryState {
 			&& switches.equals(m.switches)
 			&& research.equals(m.research)
 			&& captured.equals(m.captured)
-			&& alarms.equals(m.alarms);
+			&& alarms.equals(m.alarms)
+			&& gunsmiths.equals(m.gunsmiths);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(lastId, armies, crafts, battles, wars, appointments, switches, research, captured,
-			alarms);
+			alarms, gunsmiths);
 	}
 }

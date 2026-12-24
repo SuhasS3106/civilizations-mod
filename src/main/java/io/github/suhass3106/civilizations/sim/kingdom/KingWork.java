@@ -30,6 +30,10 @@ public final class KingWork {
 		left -= put(targets, Job.FARMER, farmers(village, config), left);
 		left -= put(targets, Job.GUARD, guards(village), left);
 		left -= put(targets, Job.STAFF, Staffing.required(village), left);
+		int gunsmiths = Staffing.gunsmithPlaces(village);
+		if (gunsmiths > 0) {
+			left -= put(targets, Job.GUNSMITH, gunsmiths, left);
+		}
 		left -= Math.min(campPlaces, left);
 		put(targets, Job.BUILDER, capital ? CAPITAL_BUILDERS : TOWN_BUILDERS, left);
 		return targets;

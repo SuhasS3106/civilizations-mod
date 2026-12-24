@@ -1,0 +1,36 @@
+{
+  "id": "civilizations:gunsmith_shop",
+  "category": "industry",
+  "levels": [
+    {
+      "template": "civilizations:gunsmith_shop/level_1",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 200 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 100 }
+      ],
+      "requires": [{ "type": "civilizations:research", "topic": "musketeers" }],
+      "effects": { "job_slots": 1, "gunsmiths": 1 }
+    },
+    {
+      "template": "civilizations:gunsmith_shop/level_2",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 450 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 160 },
+        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 40 }
+      ],
+      "requires": [{ "type": "civilizations:research", "topic": "musketeers" }],
+      "effects": { "job_slots": 2, "gunsmiths": 2 }
+    },
+    {
+      "template": "civilizations:gunsmith_shop/level_3",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 900 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 300 },
+        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 80 }
+      ],
+      "requires": [{ "type": "civilizations:research", "topic": "musketeers" }],
+      "effects": { "job_slots": 3, "gunsmiths": 3 }
+    }
+  ],
+  "buffer": 2
+}

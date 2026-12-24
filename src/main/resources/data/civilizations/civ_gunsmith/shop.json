@@ -1,0 +1,47 @@
+{
+	"id": "civilizations:shop",
+	"topic": "musketeers",
+	"levels": [0, 10, 30, 70, 150],
+	"guns_per_day": 2,
+	"most_guns": 8,
+	"metal": 4,
+	"wood": 2,
+	"order_days": 2,
+	"repair_price": 12,
+	"masterwork": {
+		"gun": "civilizations:musket",
+		"days": 30,
+		"price": 96,
+		"names": [
+			"Long Mercy", "Old Thunder", "The Last Word", "Grey Widow", "Honest Tom", "Morning Bell",
+			"King's Answer", "Quiet Margaret", "Winter's Reach", "The Tall Debt", "Red Lantern", "Saint Ember"
+		]
+	},
+	"offers": [
+		{ "kind": "goods", "item": "civilizations:paper_cartridge", "count": 8, "price": 2, "level": 1, "uses": 16 },
+		{ "kind": "goods", "item": "civilizations:gun_barrel", "price": 6, "level": 1, "uses": 4 },
+		{ "kind": "goods", "item": "civilizations:flintlock", "price": 5, "level": 1, "uses": 4 },
+		{ "kind": "goods", "item": "civilizations:gun_stock", "price": 2, "level": 1, "uses": 4 },
+		{ "kind": "gun", "item": "civilizations:pistol", "price": 14, "level": 1 },
+		{ "kind": "gun", "item": "civilizations:musket", "price": 20, "level": 1 },
+		{ "kind": "gun", "item": "civilizations:blunderbuss", "price": 18, "level": 2 },
+		{ "kind": "goods", "item": "civilizations:bayonet", "price": 8, "level": 2, "uses": 2 },
+		{ "kind": "goods", "item": "civilizations:heavy_stock", "price": 10, "level": 3, "uses": 2 },
+		{ "kind": "goods", "item": "civilizations:ring_sight", "price": 14, "level": 4, "uses": 2 },
+		{ "kind": "goods", "item": "civilizations:long_barrel", "price": 16, "level": 5, "uses": 2 },
+		{
+			"kind": "order", "item": "civilizations:musket", "price": 26, "level": 2, "uses": 2,
+			"attachments": { "barrel": "civilizations:bayonet" }
+		},
+		{
+			"kind": "order", "item": "civilizations:musket", "price": 42, "level": 4, "uses": 2,
+			"attachments": { "sight": "civilizations:ring_sight", "stock": "civilizations:heavy_stock" }
+		},
+		{
+			"kind": "order", "item": "civilizations:musket", "price": 56, "level": 5, "uses": 1,
+			"attachments": {
+				"barrel": "civilizations:long_barrel", "sight": "civilizations:ring_sight", "stock": "civilizations:heavy_stock"
+			}
+		}
+	]
+}

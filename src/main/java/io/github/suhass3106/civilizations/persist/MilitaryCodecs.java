@@ -301,8 +301,10 @@ public final class MilitaryCodecs {
 		Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("switches", Map.of()).forGetter(m -> m.switches),
 		RESEARCH.listOf().optionalFieldOf("research", List.of()).forGetter(m -> numbered(m.research)),
 		Codec.INT.listOf().optionalFieldOf("captured", List.of()).forGetter(m -> List.copyOf(m.captured)),
-		Codec.INT.listOf().optionalFieldOf("alarms", List.of()).forGetter(m -> List.copyOf(m.alarms))
-	).apply(i, (lastId, armies, crafts, battles, wars, appointments, switches, research, captured, alarms) -> {
+		Codec.INT.listOf().optionalFieldOf("alarms", List.of()).forGetter(m -> List.copyOf(m.alarms)),
+		GunsmithCodecs.WORK.optionalFieldOf("gunsmiths", List.of()).forGetter(m -> List.copyOf(m.gunsmiths.entrySet()))
+	).apply(i, (lastId, armies, crafts, battles, wars, appointments, switches, research, captured, alarms,
+			gunsmiths) -> {
 		MilitaryState m = new MilitaryState();
 		m.lastId = lastId;
 		m.armies.addAll(armies);
@@ -314,6 +316,7 @@ public final class MilitaryCodecs {
 		research.forEach(n -> m.research.put(n.kingdomId(), n.research()));
 		m.captured.addAll(captured);
 		m.alarms.addAll(alarms);
+		gunsmiths.forEach(e -> m.gunsmiths.put(e.getKey(), e.getValue()));
 		return m;
 	}));
 

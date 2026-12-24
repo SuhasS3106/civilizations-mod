@@ -172,14 +172,14 @@ public final class RealmViews {
 			: definition.level(building.level() + 1);
 		Optional<ViewPart.NextLevel> next = nextLevel.map(level ->
 			new ViewPart.NextLevel(costRows(village, level), requirements(village, level), affordable(village, level),
-				level.effects().staff()));
+				level.effects().workers()));
 		boolean upgradable = !busy
 			&& nextLevel.isPresent()
 			&& PlacementValidator.requirementsMet(village, nextLevel.get())
 			&& affordable(village, nextLevel.get());
 		Effects currentEffects = village.buildingEffects.get(building.id());
-		int staffRequired = currentEffects != null ? currentEffects.staff()
-			: definition == null ? 0 : definition.level(building.level()).map(l -> l.effects().staff()).orElse(0);
+		int staffRequired = currentEffects != null ? currentEffects.workers()
+			: definition == null ? 0 : definition.level(building.level()).map(l -> l.effects().workers()).orElse(0);
 		int staffWorking = Staffing.working(village, building.id());
 		return new ViewPart.BuildingRow(building.id(), building.definitionId(), building.level(), busy,
 			staffWorking, staffRequired, next, upgradable);

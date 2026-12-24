@@ -528,6 +528,18 @@ You must rule a kingdom. The library has no structure yet, so most topics show w
 - [ ] Do the same with a player who is not a ruler. Expected: this player cannot start or cancel a topic.
 - [ ] With an ally who has a topic that you research, look at the card. Expected: it shows the help of the ally.
 
+## War engine step 5c: guns, gun table and gunsmith (manual)
+
+Use the creative mode to get the items. The table work needs a kingdom with the topic Musketeers.
+
+- [ ] Hold the musket, the pistol and the blunderbuss in first and third person. Expected: the models look correct, and the bullet starts at the end of the barrel of each gun.
+- [ ] Put a gun table down and assemble each gun. Expected: the screen shows the parts that you need, and the gun comes out.
+- [ ] Attach and take off a bayonet, a ring sight, a long barrel and a heavy stock. Expected: the part shows on the gun, and the numbers change. Change the name and the colour also.
+- [ ] Fire a gun with each of the eight enchantments. Expected: you can see what each one does. Look at the line of a Ricochet bullet after it hits a wall.
+- [ ] In a settlement with powder, open the resources screen and click "Take 64". Expected: you get gunpowder, and the number becomes smaller.
+- [ ] Look at the citizens page at the GUI scales 2, 3 and 4. Expected: the gunsmith has a box beside the traders, and all text fits.
+- [ ] Talk to a gunsmith. Buy a gun, repair a worn gun and order a gun. Expected: the order paper is an offer with a red cross until the gun is ready. This needs the structure of the shop.
+
 ## Plan 7 Task 7: the eight success criteria (manual, in one new single-player world)
 
 Not run yet. The Minecraft side of several criteria is open in `docs/to-be-done.md`, so a failed step there is expected until that work is done.

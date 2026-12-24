@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.client.screen;
 
 import io.github.suhass3106.civilizations.client.theme.Theme;
+import io.github.suhass3106.civilizations.economy.CivItems;
 import io.github.suhass3106.civilizations.sim.DayAccount;
 import io.github.suhass3106.civilizations.ui.view.Meters;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -197,6 +198,8 @@ public final class Sections {
 			case "mining_camp" -> Items.IRON_PICKAXE;
 			case "outpost" -> Items.LANTERN;
 			case "refinery" -> Items.BLAST_FURNACE;
+			case "gunpowder_factory" -> Items.GUNPOWDER;
+			case "gunsmith_shop" -> CivItems.MUSKET;
 			case "wheat_field" -> Items.WHEAT;
 			case "large_field" -> Items.HAY_BLOCK;
 			case "warehouse" -> Items.BARREL;

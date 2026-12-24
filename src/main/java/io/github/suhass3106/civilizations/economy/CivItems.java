@@ -45,6 +45,7 @@ public final class CivItems {
 	public static final Item LONG_BARREL = register("long_barrel", Item::new);
 	public static final Item RING_SIGHT = register("ring_sight", Item::new);
 	public static final Item HEAVY_STOCK = register("heavy_stock", Item::new);
+	public static final Item GUN_ORDER = register("gun_order", properties -> new Item(properties.stacksTo(1)));
 	private static final int GUN_ENCHANTABILITY = 12;
 	public static final Item MUSKET = gun("musket", 0, 400);
 	public static final Item PISTOL = gun("pistol", 11, 400);
