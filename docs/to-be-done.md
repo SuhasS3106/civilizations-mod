@@ -81,8 +81,12 @@ This file lists the work that plan 6 still needs. Items marked **author** need a
 
 - [ ] **author** Flag texture: `assets/civilizations/textures/item/settlement_flag.png`. The item uses the iron ingot as a placeholder.
 - [ ] **author** Royal screen: show the flag layout and the amount for the player in `RealmSection` and `PreCrownScreen` (Plan 7 Task 1, Ruling 72). A placeholder text line is planned.
-- [ ] **author** Settlement structures for flag villages (the town hall template at the flag). Needed for Plan 7 Task 2.
-- [ ] **code** Plan 7 Task 2 Minecraft side: the flag preview screen, the place rule (overworld, solid ground, height difference 8 in 24), the `FlagPlanting` block placement, `Settlers` bodies walking to the flag, the flag block restore on chunk load, and the reputation loss (-30) in each kingdom that loses land.
+- [ ] **author** Settlement structures for flag villages, if they must be different from the usual town hall.
+- [x] **code** Plan 7 Task 2: right-click planting, the place rule, the flag block and its return (`FlagPlanting`, `FlagGround`, ADR 0064).
+- [ ] **code** Plan 7 Task 2: a new flag settlement orders its first street and its town hall. Until then, the player makes a path at the flag and orders the town hall. Automatic growth starts only when the town hall exists.
+- [ ] **code** Plan 7 Task 2: the flag preview screen, `Settlers` bodies that walk to the flag (now they appear at the flag), and the reputation loss (-30) in each kingdom that loses land.
+- [ ] **code** Plan 7 Task 2: `Territory` reads the flag sites. Now a flag settlement owns no land on the map.
+- [ ] **code** NPC kings plant a flag without a terrain check. The position is always 401 blocks east of the capital.
 - [ ] **code** Plan 7 Task 2: `Flags.preview` uses `Territory` for the real chunks and the lost land (Ruling 76).
 - [ ] **code** Plan 7 Task 3: `Relations.Borders` uses `Territory` for common borders and contested land (Ruling 77). Raise the land-taken event (-40) from the flag planting.
 - [ ] **code** Plan 7 Task 4: NPC king rules 2 to 4 (targets, first public service, free resource land with road links) and the staggered daily ticks (Ruling 78).

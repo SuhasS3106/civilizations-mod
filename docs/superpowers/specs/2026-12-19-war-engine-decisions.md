@@ -2,6 +2,8 @@
 
 Status: decisions from the conversation of 2026-12-19. This is not a specification. The full design of part 2 comes after part 1 is built. Part 1 is [factions and territory](2026-12-19-factions-territory-design.md).
 
+Newer decisions are in the [decisions of 2026-12-24](2026-12-24-war-engine-author-decisions.md).
+
 ## Intent
 
 Players must be free to use any tactic or strategy with their friends. The rules must be realistic enough that logistics decide wars. Example: an army with no supply line is weaker, so an attack on it has a better chance.

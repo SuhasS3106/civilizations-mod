@@ -5,12 +5,16 @@ import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.FlagSite;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.NameGenerator;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -49,25 +53,31 @@ public final class Flags {
 			: Kingdoms.byId(state, order.flagKingdomId());
 		if (order.flagKingdomId() != null && (bound.isEmpty()
 				|| order.player() != null && !bound.get().rulers.contains(order.player()))) {
-			return new FlagResult.Refused("Only the ruler of this kingdom can plant its flag.");
+			return new FlagResult.Refused(FlagRefusal.NOT_THE_RULER);
 		}
 		if (tooClose(state, order.pos())) {
-			return new FlagResult.Refused("A flag must stand 400 blocks from every settlement and flag.");
+			return new FlagResult.Refused(FlagRefusal.TOO_CLOSE);
 		}
 		Optional<Kingdom> ruled = bound.isPresent() ? bound : Kingdoms.ruledBy(state, order.player());
 		Optional<Village> source = Optional.empty();
 		if (ruled.isPresent()) {
-			source = source(state, ruled.get(), order.sourceVillageId());
+			source = source(state, ruled.get(), order);
 			if (source.isEmpty()) {
-				return new FlagResult.Refused("No settlement of yours has 10 adults to send.");
+				return new FlagResult.Refused(FlagRefusal.NOT_ENOUGH_SETTLERS);
 			}
 		}
 		Kingdom kingdom = ruled.orElseGet(() -> {
-			Kingdom created = Kingdoms.create(state, "Kingdom " + (state.kingdoms.size() + 1), 0);
+			Kingdom created = Kingdoms.create(state, "Kingdom " + (state.kingdoms.size() + 1),
+				freeColour(state));
+			created.banner = Banner.fromSeed(order.seed(), created.colour);
 			created.rulers.add(order.player());
 			return created;
 		});
-		Village village = new Village(Kingdoms.nextVillageId(state), "Flag " + order.seed(), order.pos(), order.seed());
+		Village village = new Village(Kingdoms.nextVillageId(state), KingdomNames.settlement(order.seed()), order.pos(),
+			order.seed());
+		village.buildRadius = SimConfig.defaults().initialBuildRadius();
+		village.autoGrowth = true;
+		village.jobTargets.put(Job.BUILDER, SETTLERS / 2);
 		List<Citizen> settlers = source.isPresent()
 			? takeAdults(source.get(), village, SETTLERS)
 			: newSettlers(village, order.seed());
@@ -77,6 +87,14 @@ public final class Flags {
 		Kingdoms.addVillage(state, kingdom, village);
 		state.flags.add(new FlagSite(state.flags.size() + 1, order.pos().x(), order.pos().z(), village.id));
 		return new FlagResult.Planted(village.id, preview(order.pos()));
+	}
+
+	private static int freeColour(CivWorldState state) {
+		List<Integer> palette = KingdomNames.palette();
+		return palette.stream()
+			.filter(colour -> state.kingdoms.stream().noneMatch(k -> k.colour == colour))
+			.findFirst()
+			.orElse(palette.get(state.kingdoms.size() % palette.size()));
 	}
 
 	private static boolean tooClose(CivWorldState state, Pos pos) {
@@ -91,13 +109,14 @@ public final class Flags {
 		});
 	}
 
-	private static Optional<Village> source(CivWorldState state, Kingdom kingdom, Integer sourceId) {
+	private static Optional<Village> source(CivWorldState state, Kingdom kingdom, PlantOrder order) {
 		return kingdom.villageIds.stream()
-			.filter(id -> sourceId == null || id == sourceId)
+			.filter(id -> order.sourceVillageId() == null || id.equals(order.sourceVillageId()))
 			.map(id -> Villages.byId(state, id))
 			.flatMap(Optional::stream)
+			.filter(v -> v.kind == VillageKind.SETTLEMENT)
 			.filter(v -> v.citizens.stream().filter(Citizen::livingAdult).count() >= KING_SOURCE_MIN_ADULTS)
-			.findFirst();
+			.min(Comparator.comparingDouble(v -> v.centre.horizontalDistance(order.pos())));
 	}
 
 	private static List<Citizen> takeAdults(Village source, Village target, int count) {
@@ -122,9 +141,11 @@ public final class Flags {
 	}
 
 	private static List<Citizen> newSettlers(Village village, long seed) {
+		NameGenerator names = new NameGenerator(seed);
 		List<Citizen> settlers = new ArrayList<>();
 		for (int i = 0; i < SETTLERS; i++) {
-			settlers.add(new Citizen(village.newId(), "Settler " + (seed + i), false, false));
+			int id = village.newId();
+			settlers.add(new Citizen(id, names.forCitizen(id), false, false));
 		}
 		return settlers;
 	}

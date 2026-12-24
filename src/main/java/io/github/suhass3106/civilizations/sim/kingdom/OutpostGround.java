@@ -23,6 +23,8 @@ public record OutpostGround(Pos centre, Set<Pos> track) {
 	private static final int HALF_WIDTH = 16;
 	private static final int SAMPLE_STEP = 4;
 	private static final int MAX_RELIEF = 16;
+	private static final Set<String> UNDER_LIQUID = Set.of("minecraft:water", "minecraft:lava", "minecraft:seagrass",
+		"minecraft:tall_seagrass", "minecraft:kelp", "minecraft:kelp_plant", "minecraft:bubble_column");
 
 	private record Candidate(OutpostGround ground, int relief, double distance) {
 	}
@@ -91,9 +93,14 @@ public record OutpostGround(Pos centre, Set<Pos> track) {
 		return true;
 	}
 
-	private static boolean isWet(TerrainView terrain, Pos column, int surface) {
-		String above = terrain.blockAt(new Pos(column.x(), surface + 1, column.z()));
-		return above.startsWith("minecraft:water") || above.startsWith("minecraft:lava");
+	static boolean isWet(TerrainView terrain, Pos column, int surface) {
+		return UNDER_LIQUID.contains(id(terrain.blockAt(new Pos(column.x(), surface + 1, column.z()))))
+			|| id(terrain.blockAt(new Pos(column.x(), surface, column.z()))).equals("minecraft:ice");
+	}
+
+	private static String id(String block) {
+		int properties = block.indexOf('[');
+		return properties < 0 ? block : block.substring(0, properties);
 	}
 
 	private static Set<Pos> track(TerrainView terrain, Pos centre, Axis axis) {

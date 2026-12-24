@@ -466,13 +466,18 @@ Use a new world with the default seed. Spec success criteria 1 to 5.
 ## Plan 7 Task 1: flag crafting (manual)
 
 - [ ] Craft a flag as a king with 16 of each slot (iron, bread, iron / bread, gold, bread / log, log, log). Expected: the result is a Settlement Flag, and the grid is empty after the craft.
-- [ ] Shift-click the flag with 32 of each slot. Expected: two flags, and the grid is empty. Known issue: see `docs/issues.md`, Plan 7 Task 1.
+- [ ] Shift-click the flag with 32 of each slot. Expected: two flags, and the grid is empty.
 - [ ] Craft as a player with no kingdom. Expected: 64 of each slot is needed.
 
-## Plan 7 Task 2: planting a flag (manual, after the Minecraft side is built)
+## Plan 7 Task 2: planting a flag (manual)
 
-- [ ] Plant a flag 399 blocks from a settlement. Expected: refused, and the flag stays in your hand.
-- [ ] Plant a flag 400 blocks away. Expected: a new settlement appears with 5 settlers.
+Get a flag with `/civ flag give`. The flag block is a white cube until the author makes the art.
+
+- [ ] Plant a flag less than 400 blocks from a settlement. Expected: refused with the reason, and the flag stays in your hand.
+- [ ] Plant a flag 400 blocks or more away on flat ground. Expected: the block appears, the text shows the name of the settlement, and 5 settlers appear at the flag in approximately 5 seconds.
+- [ ] Try a cliff, a lake and the Nether. Expected: each refusal shows its reason.
+- [ ] Break the flag block. Expected: it returns in 5 seconds or less.
+- [ ] Make a path that touches the flag, and order a town hall next to it on the royal screen. Expected: the settlers build it, and the settlement then grows.
 
 ## Plan 7 Task 7: the eight success criteria (manual, in one new single-player world)
 
@@ -485,4 +490,4 @@ Not run yet. The Minecraft side of several criteria is open in `docs/to-be-done.
 - [ ] 5. Open the map. Expected: the borders of other kingdoms show.
 - [ ] 6. Claim resource land, collect ore, move it home, refine it into metal. Expected: the metal appears in the home settlement.
 - [ ] 7. Annex a second kingdom by reputation. Expected: the offer appears at its capital, the price is paid, and every settlement joins you. Known gap: the offer button is not built yet (see `docs/to-be-done.md`, Plan 7 Task 5).
-- [ ] 8. Plant a flag and start a new settlement. Expected: the flag preview shows, the settlers walk to the spot, and a new settlement starts there. Known gap: the preview and the settler walk are not built yet (see `docs/to-be-done.md`, Plan 7 Task 2).
+- [ ] 8. Plant a flag and start a new settlement. Expected: the flag preview shows, the settlers walk to the spot, and a new settlement starts there. Known gap: the preview, the settler walk and the automatic town hall are not built yet (see `docs/to-be-done.md`, Plan 7 Task 2).

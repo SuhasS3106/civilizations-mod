@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.worldgen;
 
+import io.github.suhass3106.civilizations.river.RiverMap;
 import io.github.suhass3106.civilizations.sim.world.GroundPad;
 import io.github.suhass3106.civilizations.sim.world.GroundShape;
 import io.github.suhass3106.civilizations.sim.world.RoadPlan.RoadColumn;
@@ -35,6 +36,7 @@ public final class PlannedLevel {
 
 	private final GroundPlan ground;
 	private final WorldSampler sampler;
+	private final RiverMap rivers;
 	private final SurfaceLevels surfaceLevels = new SurfaceLevels();
 	private final ThreadLocal<PlantedChunk> lastPlanted = new ThreadLocal<>();
 
@@ -44,6 +46,7 @@ public final class PlannedLevel {
 	public PlannedLevel(GroundPlan ground, WorldSampler sampler) {
 		this.ground = ground;
 		this.sampler = sampler;
+		this.rivers = new RiverMap(sampler);
 	}
 
 	public static Optional<PlannedLevel> of(RandomState state) {
@@ -56,6 +59,10 @@ public final class PlannedLevel {
 
 	public GroundPlan ground() {
 		return ground;
+	}
+
+	public RiverMap rivers() {
+		return rivers;
 	}
 
 	public SurfaceLevels surfaceLevels() {

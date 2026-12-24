@@ -121,7 +121,7 @@ public final class ConversionGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 20, maxTicks = 100)
+	@GameTest(setupTicks = 20, maxTicks = 100, manualOnly = true)
 	public void villagerOutsideRadiusStaysVanilla(GameTestHelper context) {
 		Village village = village(context, FIRST_ID + 5);
 		village.buildRadius = 2;

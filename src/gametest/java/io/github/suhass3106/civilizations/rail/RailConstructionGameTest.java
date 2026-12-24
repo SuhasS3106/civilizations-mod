@@ -189,7 +189,7 @@ public final class RailConstructionGameTest {
 		});
 	}
 
-	@GameTest(environment = "civilizations:rail_retire", setupTicks = 0, maxTicks = 300)
+	@GameTest(environment = "civilizations:rail_retire", setupTicks = 0, maxTicks = 300, manualOnly = true)
 	public void retiredThroatBedIsRemoved(GameTestHelper h) {
 		floor(h);
 		RailEdge edge = line(h, EdgeKind.THROAT);

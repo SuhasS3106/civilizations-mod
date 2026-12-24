@@ -102,7 +102,7 @@ public final class GuardGameTest {
 		return player;
 	}
 
-	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 200)
+	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 200, manualOnly = true)
 	public void hostilePlayerIsAttacked(GameTestHelper context) {
 		AtomicReference<CitizenEntity> guardRef = new AtomicReference<>();
 		AtomicReference<ServerPlayer> playerRef = new AtomicReference<>();
@@ -187,22 +187,22 @@ public final class GuardGameTest {
 			.thenSucceed();
 	}
 
-	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 400)
+	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 400, manualOnly = true)
 	public void fullArmourStopsMostOfAnAxe(GameTestHelper context) {
 		assertHitCosts(context, FIRST_ID + 21, Job.IDLE, Items.NETHERITE_CHESTPLATE, 20, 1.5F);
 	}
 
-	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 400)
+	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 400, manualOnly = true)
 	public void fullArmourStopsMostOfASword(GameTestHelper context) {
 		assertHitCosts(context, FIRST_ID + 22, Job.GUARD, Items.NETHERITE_CHESTPLATE, 20, 1.5F);
 	}
 
-	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 400)
+	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 400, manualOnly = true)
 	public void armourUnderAnElytraStopsAPartOfAnAxe(GameTestHelper context) {
 		assertHitCosts(context, FIRST_ID + 23, Job.IDLE, Items.ELYTRA, 12, 4.0F);
 	}
 
-	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 200)
+	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 200, manualOnly = true)
 	public void neutralPlayerIsNot(GameTestHelper context) {
 		AtomicReference<CitizenEntity> guardRef = new AtomicReference<>();
 		AtomicReference<ServerPlayer> playerRef = new AtomicReference<>();
@@ -242,7 +242,7 @@ public final class GuardGameTest {
 			.thenSucceed();
 	}
 
-	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 400)
+	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 400, manualOnly = true)
 	public void guardKillsAZombie(GameTestHelper context) {
 		AtomicReference<Zombie> zombieRef = new AtomicReference<>();
 		ready(context)

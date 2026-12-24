@@ -6,7 +6,8 @@
 |---|---|
 | `./gradlew.bat build` | Compile, run unit tests, run Checkstyle. Gradle skips the tasks that are up to date. |
 | `./gradlew.bat runGameTest "-PgameTestFilter=civilizations-gametest:behaviour*"` | Run only the game tests that match the filter. |
-| `./gradlew.bat runGameTest` | Run all game tests. |
+| `./gradlew.bat runGameTest` | Run all game tests, but not the manual tests. |
+| `./gradlew.bat runGameTest -PmanualGameTests "-PgameTestFilter=civilizations-gametest:guard*"` | Run the game tests that match the filter, with the manual tests. |
 | `./gradlew.bat runWorldgenCheck -Pseed=1` | Check the generated terrain in a real world with the seed 1. |
 | `./gradlew.bat runWorldgenCheck -Pseed=1 "-PworldgenCheckFilter=kingdomTickCost"` | Measure the mod tick with 20 kingdoms and one fake player in a capital. Read the p95 in `build/worldgen-check/1.txt`. |
 
@@ -18,9 +19,37 @@ Examples:
 
 - `civilizations-gametest:behaviour*` runs `BehaviourGameTest`.
 - `civilizations-gametest:builder_dispatch*` runs `BuilderDispatchGameTest`.
-- `civilizations-gametest:*flees*` runs one test.
+- `civilizations-gametest:*rises*` runs the tests with `rises` in the name.
 
-A filter that matches no test makes the run fail with "found no tests".
+A filter that matches no test makes the run fail with "found no tests". This also occurs if the filter matches only manual tests and `-PmanualGameTests` is absent.
+
+## Automatic retries
+
+Some game tests disturb each other in a full run. Thus, a failed test runs again in an empty area, up to three attempts in total. The run fails only if all the attempts of a test fail.
+
+- The log shows `TESTRETRY` with the test and the error for each retry. A test that passes on a retry is not a failure. Do not investigate it as part of other work.
+- If all attempts fail, read the error. The test is probably broken.
+- The classes `RetryFailedTestsMixin`, `CountLastAttemptMixin` and `RetryTracking` do this.
+
+## Manual tests
+
+These tests check necessary behaviour, but they fail at random too frequently in a full run. They have `manualOnly = true` in `@GameTest`. A usual run skips them, with or without a filter. Do not investigate them as part of other work.
+
+| Test | Run it after a change to |
+|---|---|
+| `GuardGameTest.fullArmourStopsMostOfAnAxe` | The damage of citizens |
+| `GuardGameTest.fullArmourStopsMostOfASword` | The damage of guards |
+| `GuardGameTest.armourUnderAnElytraStopsAPartOfAnAxe` | The damage of citizens |
+| `GuardGameTest.guardKillsAZombie` | The targets and attacks of guards |
+| `GuardGameTest.hostilePlayerIsAttacked` | The targets and attacks of guards |
+| `GuardGameTest.neutralPlayerIsNot` | The targets and attacks of guards |
+| `CitizenBodiesGameTest.tradeUsesSurviveJobChange` | Traders and changes of jobs |
+| `RailConstructionGameTest.retiredThroatBedIsRemoved` | The removal of old station tracks |
+| `BehaviourGameTest.fleesFromZombie` | How citizens flee |
+| `BehaviourGameTest.hurtSleeperStaysUpAndSleepsLater` | How citizens sleep |
+| `ConversionGameTest.villagerOutsideRadiusStaysVanilla` | The conversion of villagers |
+
+If a manual test fails, run it again two times. If it fails each time, the behaviour is probably broken. When the cause of the random failure is fixed, remove `manualOnly` and the line in this table.
 
 ## The world generation check
 

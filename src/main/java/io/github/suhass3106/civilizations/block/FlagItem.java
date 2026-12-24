@@ -2,13 +2,18 @@ package io.github.suhass3106.civilizations.block;
 
 import com.mojang.serialization.Codec;
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.village.FlagPlanting;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 
 public final class FlagItem extends Item {
 	public static final DataComponentType<Integer> FLAG_KINGDOM = Registry.register(
@@ -21,6 +26,12 @@ public final class FlagItem extends Item {
 
 	public FlagItem(Properties properties) {
 		super(properties);
+	}
+
+	@Override
+	public InteractionResult useOn(UseOnContext context) {
+		return context.getPlayer() instanceof ServerPlayer player
+			? FlagPlanting.use(player, new BlockPlaceContext(context)) : InteractionResult.SUCCESS;
 	}
 
 	public static ItemStack stack(Item flag, Integer kingdomId) {

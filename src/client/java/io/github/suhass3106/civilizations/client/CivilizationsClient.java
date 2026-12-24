@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.client.rail.RailTrackRenderer;
 import io.github.suhass3106.civilizations.client.realm.ClientRealm;
 import io.github.suhass3106.civilizations.client.placement.PlacementHud;
 import io.github.suhass3106.civilizations.client.placement.PlacementSession;
+import io.github.suhass3106.civilizations.client.river.ClientRivers;
 import io.github.suhass3106.civilizations.client.train.AnchorPrediction;
 import io.github.suhass3106.civilizations.client.train.TrainRenderer;
 import io.github.suhass3106.civilizations.generated.CoachModel;
@@ -60,6 +61,7 @@ public final class CivilizationsClient implements ClientModInitializer {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> session.end());
 		GhostRenderer.register();
 		RailTrackRenderer.register();
+		ClientRivers.register();
 		PlacementHud.register();
 		ResourceHud.register();
 	}

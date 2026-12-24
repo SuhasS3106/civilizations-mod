@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 
 public final class CivBlocks {
 	public static final LayerBlock BALLAST_LAYER = layer("ballast_layer",
@@ -25,7 +26,8 @@ public final class CivBlocks {
 		ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "settlement_flag"));
 	public static final SettlementFlagBlock SETTLEMENT_FLAG = Registry.register(BuiltInRegistries.BLOCK,
 		SETTLEMENT_FLAG_KEY, new SettlementFlagBlock(BlockBehaviour.Properties.of().setId(SETTLEMENT_FLAG_KEY)
-			.mapColor(MapColor.WOOL).strength(1.0F).noLootTable()));
+			.mapColor(MapColor.WOOL).sound(SoundType.WOOL).strength(1.0F).pushReaction(PushReaction.BLOCK)
+			.noLootTable()));
 
 	public static final TagKey<Block> RAIL_BED =
 		TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "rail_bed"));

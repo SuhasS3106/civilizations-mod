@@ -1,0 +1,181 @@
+package io.github.suhass3106.civilizations.village;
+
+import io.github.suhass3106.civilizations.block.CivBlocks;
+import io.github.suhass3106.civilizations.citizen.CitizenEntity;
+import io.github.suhass3106.civilizations.economy.CivItems;
+import io.github.suhass3106.civilizations.growth.GrowthService;
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
+import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.growth.SiteSearch;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.world.Positions;
+import java.util.Set;
+import java.util.UUID;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+
+public final class FlagGameTest {
+	private static final int CLIFF_HEIGHT = 9;
+	private static final int BODY_TICKS = 1200;
+
+	private static void assertRefused(GameTestHelper context, FlagSiteArea area, ItemStack left, String why) {
+		context.assertTrue(left.is(CivItems.FLAG) && left.getCount() == 1, "the flag stays in the hand: " + why);
+		context.assertTrue(!area.flagStands(), "no flag block: " + why);
+		context.assertTrue(area.planted().isEmpty(), "no settlement: " + why);
+	}
+
+	@GameTest(setupTicks = 0)
+	public void aPlayerWithoutAKingdomFoundsOne(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 0);
+		ItemStack left = area.use(null);
+		context.assertTrue(left.isEmpty(), "the flag is used");
+		context.assertTrue(area.flagStands(), "the flag block stands");
+		context.assertValueEqual(area.planted().size(), 1, "settlements");
+		Village village = area.planted().getFirst();
+		context.assertValueEqual(village.centre, Positions.toPos(area.spot), "centre");
+		context.assertValueEqual(village.citizens.size(), 5, "settlers");
+		context.assertValueEqual(village.treasury.balance(), 640L, "coins of a flag without a kingdom");
+		context.assertValueEqual(Kingdoms.ruledBy(area.civ.state(), area.ref()).orElseThrow().capitalId, village.id,
+			"capital of the new kingdom");
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void aRulerSendsSettlersWithAKingsFlag(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 1);
+		Kingdom kingdom = area.home(area.ref(), 12);
+		context.assertTrue(area.use(kingdom.id).isEmpty(), "the flag is used");
+		Village village = area.planted().getFirst();
+		context.assertTrue(kingdom.villageIds.contains(village.id), "the settlement joins the kingdom");
+		context.assertValueEqual(village.treasury.balance(), 160L, "coins of a king's flag");
+		context.assertValueEqual(area.settlements().stream().filter(v -> v != village).findFirst().orElseThrow()
+			.citizens.size(), 7, "adults that stay at home");
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void boundFlagNeedsItsRuler(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 2);
+		Kingdom kingdom = area.home(new PlayerRef(new UUID(0, 4242)), 12);
+		assertRefused(context, area, area.use(kingdom.id), "the flag of another ruler");
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void aCliffKeepsTheFlag(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 3);
+		for (int up = 0; up < CLIFF_HEIGHT; up++) {
+			area.set(area.spot.offset(10, up, 0), Blocks.STONE);
+		}
+		assertRefused(context, area, area.use(null), "a cliff is near");
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void waterKeepsTheFlag(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 4);
+		area.set(area.spot, Blocks.WATER);
+		assertRefused(context, area, area.use(null), "the flag is in water");
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void aWallKeepsTheFlag(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 5);
+		BlockPos wall = area.spot.offset(1, 1, 0);
+		area.set(wall.below(), Blocks.STONE);
+		area.set(wall, Blocks.STONE);
+		area.use(null, wall, Direction.WEST);
+		context.assertTrue(area.planted().isEmpty(), "a flag on a wall starts no settlement");
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void theNetherKeepsTheFlag(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 6);
+		ServerLevel nether = area.level.getServer().getLevel(Level.NETHER);
+		context.assertTrue(nether != null, "the test server has a nether");
+		int villages = area.civ.state().villages.size();
+		area.player.setServerLevel(nether);
+		ItemStack left = area.use(null);
+		area.player.setServerLevel(area.level);
+		assertRefused(context, area, left, "the nether");
+		context.assertValueEqual(area.civ.state().villages.size(), villages, "settlements");
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void grassMakesRoomForTheFlag(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 7);
+		area.set(area.spot, Blocks.SHORT_GRASS);
+		context.assertTrue(area.use(null, area.spot, Direction.UP).isEmpty(), "the flag is used");
+		context.assertTrue(area.flagStands(), "the flag stands in the place of the grass");
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 300)
+	public void brokenFlagReturns(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 8);
+		area.use(null);
+		context.assertTrue(area.flagStands(), "the flag stands");
+		area.level.destroyBlock(area.spot, true);
+		context.assertTrue(!area.flagStands(), "the flag is broken");
+		context.assertValueEqual(area.planted().size(), 1, "the settlement stays");
+		context.succeedWhen(() -> context.assertTrue(area.flagStands(), "the flag returns"));
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 300)
+	public void theFlagDoesNotReplaceABlock(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 9);
+		area.use(null);
+		area.level.setBlockAndUpdate(area.spot, Blocks.CHEST.defaultBlockState());
+		context.runAfterDelay(220, () -> {
+			context.assertTrue(area.level.getBlockState(area.spot).is(Blocks.CHEST), "the chest stays");
+			context.succeed();
+		});
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = BODY_TICKS)
+	public void theSettlersAppearAtTheFlag(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 10);
+		area.use(null);
+		context.succeedWhen(() -> context.assertValueEqual(
+			area.level.getEntitiesOfClass(CitizenEntity.class, new AABB(area.spot).inflate(40)).size(), 5, "bodies"));
+	}
+
+	@GameTest(setupTicks = 0)
+	public void aTownHallFitsNextToAPathAtTheFlag(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 11);
+		area.use(null);
+		for (int along = 1; along <= 20; along++) {
+			area.set(area.spot.offset(along, -1, 0), Blocks.DIRT_PATH);
+		}
+		Village village = area.planted().getFirst();
+		BuildingDefinition hall = area.civ.definitions().get(Building.TOWN_HALL).orElseThrow();
+		LevelDefinition first = hall.levels().getFirst();
+		Set<Pos> network = area.civ.roads().network(area.level, village);
+		context.assertTrue(SiteSearch.find(village, first, hall.buffer(), GrowthService.rotations(area.civ, first),
+			network, area.civ.config().growthSiteTries(), area.civ.state().villages).isPresent(),
+			"the town hall has a site that the settlement can pay");
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void theFlagBlockHasNoItem(GameTestHelper context) {
+		context.assertTrue(CivBlocks.SETTLEMENT_FLAG.asItem() != CivItems.FLAG,
+			"the pick block key does not give a flag");
+		context.succeed();
+	}
+}

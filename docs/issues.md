@@ -8,7 +8,8 @@
 
 ## Open items from 2026-12-22
 
-- **Town hall upgrade test:** `build_commands_game_test_upgrade_town_hall_raises_radius_after_finish` fails in each run, also on commit `e63cbf4`. The command returns 0. The cause is not known. (any)
+- **Town hall upgrade test:** `build_commands_game_test_upgrade_town_hall_raises_radius_after_finish` Closed on 2026-12-24. The upgrade was refused with `not_on_road`. The test made a road to the entrance of an old structure file. It now reads the entrance from the file.
+- **Upgrades grow into the street:** an upgrade keeps the origin corner, and the entrance is on the opposite side. From level 1 to level 5, the front of a town hall moves 12 blocks towards the street, and the front of a warehouse moves 16. No rule refuses it. This comes from reading the code, not from a test. The fix is step 1 of `docs/superpowers/specs/2026-12-24-larger-settlements-design.md`.
 - **Sleeper tests:** `sleeperWithABrokenBedStaysUp` and `hurtSleeperStaysUpAndSleepsLater` fail in some filtered runs with "is not entity ticking". The test does not start, because a chunk of its floor is not ready. They passed in two full runs. (any)
 
 ## Open items from plan 3
@@ -125,7 +126,7 @@ Fix: the tests never unforce chunks. The runner unforces all chunks at the end o
 Status on 2026-12-14, branch `railways` and `main` (d596dea):
 
 - `executor_game_test_door_and_bed_halves_survive` ("lower door half on tick 0") fails on `main` alone and in a full run. It is not a flake: the test is broken. Fix open.
-- `build_commands_game_test_upgrade_town_hall_raises_radius_after_finish` ("upgrade command result to be 1: was 0") fails each time on `main` (be231b8), alone and in a full run (2026-12-22). It is not a flake. Fix open.
+- `build_commands_game_test_upgrade_town_hall_raises_radius_after_finish` ("upgrade command result to be 1: was 0") fails each time on `main` (be231b8), alone and in a full run (2026-12-22). Closed on 2026-12-24: the road of the test was at the wrong position.
 - `citizen_bodies_game_test_trade_uses_survive_job_change` ("Index 0 out of bounds for length 0") fails in approximately 1 of 4 runs (e63cbf4, 2026-12-22). `citizen_bodies_game_test_death_marks_record_dead` failed 1 time in a parallel run: a newcomer joined the village, and thus the last line of the chronicle was different. Fix open.
 - `time_driver_game_test_sleep_skip_counts_each_dawn_once` ("ticks gained: 96004 on tick 5") fails in 2 of 4 runs of `time_driver*` on a clean checkout (ae46341, 2026-12-23). `time_driver_game_test_dawn_runs_daily_step_once` failed in 1 of the same 4 runs. Fix open.
 - The worldgen check `royalScreenNeverWaitsForTerritory` can fail with "the map is not complete" when other tests use the processor (2026-12-22). It passes alone. The check thinks that a slow map is a complete map. Fix open.
@@ -221,11 +222,11 @@ Status on 2026-12-23, branch `feat/smarter-builders`.
 
 - **Railway builders still use the old rules.** `BuildTaskGoal` tells only a village site that a builder reached its item. No code tells the railway queue. Thus, near a player, railway items are probably placed only when the grace time of 300 ticks ends. This comes from reading the code, not from a test. Next step: write a game test that measures it, and then move railway work to `SiteClaims`.
 - **A builder can place a block out of its reach as a last resort.** This occurs only after 6 failures on one block. The log then shows "No builder can reach the work at". If this occurs on a real building, find the cause.
-- **Some game tests fail only in a full run.** Four full runs on 2026-12-23, two of this branch and two of `main` at `2cbd4bd`, gave different failures each time. Only `upgradeTownHallRaisesRadiusAfterFinish` failed in all four, and it also fails alone. An earlier full run of this branch failed `hurtSleeperStaysUpAndSleepsLater` one time and `fullArmourStopsMostOfASword` one time. We did not see these two fail on `main`. They pass alone. The cause is not known. Next step: find which tests disturb each other in a full run.
+- **Some game tests fail only in a full run.** Four full runs on 2026-12-23, two of this branch and two of `main` at `2cbd4bd`, gave different failures each time. Only `upgradeTownHallRaisesRadiusAfterFinish` failed in all four, and it also fails alone. An earlier full run of this branch failed `hurtSleeperStaysUpAndSleepsLater` one time and `fullArmourStopsMostOfASword` one time. We did not see these two fail on `main`. They pass alone. The cause is not known. Since 2026-12-24, a failed test runs again in an empty area, and a full run skips 11 manual tests. See `docs/testing.md`. Two ideas did not help: more space between the guard tests, and a fixed start position near the origin. `retiredThroatBedIsRemoved` can fail in an empty area too, so its cause is probably shared state and not a neighbour. Next step: find which tests disturb each other in a full run.
 
 ## Plan 7 Task 1: shift-click crafting of flags
 
 Status on 2026-12-20, branch `main`.
 
-- **Shift-click does not pay for each flag in the crafting menu.** With 32 of each slot, one shift-click (`quickMoveStack` on the result slot) leaves 62 items in the first grid slot. Four clicks leave 64. Direct `ResultSlot.onTake` charges correctly: the mixin reads the cost at `HEAD` and removes `perSlot - 1` at `TAIL`. The cause of the grid refill during the vanilla shift-click path is not known. Next step: log the grid and the player inventory after each step of `quickMoveStack`, and compare with the vanilla bytecode of `CraftingMenu.quickMoveStack`.
-- The game test `shiftClickPaysForEachFlag` was removed until this is fixed.
+- **`builder_under_aroof_stays_below_it` fails in some runs.** On 2026-12-24 it failed three attempts in 1 of 25 runs alone, on code without flag planting. If a run fails, all its attempts fail. The errors are "builder stays under the roof: -60.0" and "backlog applied: 1". The cause is not known. Next step: compare the start of a failed run with a good run.
+- **Shift-click does not pay for each flag in the crafting menu.** Closed: commit `00521b9` fixed it. The game test `shiftClickPaysForEachFlag` is back and passes.

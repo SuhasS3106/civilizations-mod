@@ -175,6 +175,7 @@ public final class Simulation {
 
 	private void complete(Village village, ConstructionJob job) {
 		int id = job.target.id();
+		long keptCapacity = job.type == ConstructionJob.Type.DEMOLISH ? 0 : village.stockpile.capacity();
 		village.buildings.removeIf(b -> b.id() == id);
 		village.buildingEffects.remove(id);
 		if (job.type != ConstructionJob.Type.DEMOLISH) {
@@ -185,7 +186,7 @@ public final class Simulation {
 				.filter(c -> Integer.valueOf(id).equals(c.homeBuildingId))
 				.forEach(c -> c.homeBuildingId = null);
 		}
-		applyEffects(village, config);
+		applyEffects(village, config, keptCapacity);
 		Homes.assign(village);
 		Staffing.assign(village);
 		village.log(job.target.definitionId() + (job.type == ConstructionJob.Type.DEMOLISH ? " demolished" : " finished"));
@@ -197,8 +198,12 @@ public final class Simulation {
 	}
 
 	public static void applyEffects(Village village, SimConfig config) {
+		applyEffects(village, config, 0);
+	}
+
+	private static void applyEffects(Village village, SimConfig config, long keptCapacity) {
 		refreshRadius(village, config);
 		long storage = village.buildingEffects.values().stream().mapToLong(Effects::storage).sum();
-		village.stockpile.setCapacity(config.stockpileBaseCapacity() + storage);
+		village.stockpile.setCapacity(Math.max(keptCapacity, config.stockpileBaseCapacity() + storage));
 	}
 }

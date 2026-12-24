@@ -89,7 +89,7 @@ Each item shows when it occurs: **slice** (the first build) or **later**.
 
 ### World generation (later)
 
-- Rivers have a direction of flow to the ocean. Water wheels use that flow for power. The realism of the flow is **not decided** (a gentle current, or real flowing water).
+- Rivers have a direction of flow to the ocean. Water wheels use that flow for power. The flow is a gentle current in the rivers of vanilla. The mod does not change the shape of rivers (decided 2026-12-24, see `docs/river-direction-research.md`).
 - Ore deposits contain a large quantity of one ore only, for example an iron field or a tin field. This includes new ores (aluminium, tin, and others).
 - Villages are larger and better. Their farm fields are large enough to feed the population.
 - Village generation is tuned so that each house connects to a proper paved path.

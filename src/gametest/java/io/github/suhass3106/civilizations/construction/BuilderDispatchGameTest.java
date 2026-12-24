@@ -256,7 +256,7 @@ public final class BuilderDispatchGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 5000)
 	public void twoBuildersShareTowersInsteadOfBuildingThemSideBySide(GameTestHelper context) {
-		roofHouse(context, OFFSET_TWO_BUILDERS, 9150, false, true);
+		roofHouse(context, OFFSET_TWO_BUILDERS, 9790, false, true);
 	}
 
 	private static void roofHouse(GameTestHelper context, int offset, int villageId, boolean atticFloor,

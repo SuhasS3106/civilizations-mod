@@ -2,16 +2,24 @@ package io.github.suhass3106.civilizations.sim.kingdom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
+import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.VillageKind;
+import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -140,6 +148,76 @@ class FlagsTest {
 		FlagResult.Planted planted = assertInstanceOf(FlagResult.Planted.class,
 			Flags.plant(state, order(new Pos(400, 64, 0), null, town.id, 16)));
 		assertEquals(Flags.preview(new Pos(400, 64, 0)), planted.preview());
+	}
+
+	private static FlagRefusal refusal(CivWorldState state, Flags.PlantOrder order) {
+		return assertInstanceOf(FlagResult.Refused.class, Flags.plant(state, order)).reason();
+	}
+
+	@Test
+	void eachRefusalNamesItsReason() {
+		CivWorldState state = new CivWorldState();
+		Village town = town(state, 9);
+		Kingdom mine = ruledBy(state, town, PLAYER);
+		assertEquals(FlagRefusal.NOT_THE_RULER, refusal(state, order(new Pos(400, 64, 0), mine.id + 1, null, 16)));
+		assertEquals(FlagRefusal.TOO_CLOSE, refusal(state, order(new Pos(399, 64, 0), null, null, 16)));
+		assertEquals(FlagRefusal.NOT_ENOUGH_SETTLERS, refusal(state, order(new Pos(400, 64, 0), null, null, 16)));
+	}
+
+	@Test
+	void theNearestSettlementSendsTheSettlers() {
+		CivWorldState state = new CivWorldState();
+		Village far = town(state, 10);
+		Kingdom mine = ruledBy(state, far, PLAYER);
+		Village near = town(state, 10);
+		near.centre = new Pos(1000, 64, 0);
+		Kingdoms.addVillage(state, mine, near);
+		Flags.plant(state, order(new Pos(1500, 64, 0), mine.id, null, 16));
+		assertEquals(10, far.citizens.size());
+		assertEquals(5, near.citizens.size());
+	}
+
+	@Test
+	void anOutpostSendsNoSettlers() {
+		CivWorldState state = new CivWorldState();
+		Village outpost = town(state, 10);
+		outpost.kind = VillageKind.OUTPOST;
+		Kingdom mine = ruledBy(state, outpost, PLAYER);
+		assertEquals(FlagRefusal.NOT_ENOUGH_SETTLERS, refusal(state, order(new Pos(400, 64, 0), mine.id, null, 16)));
+	}
+
+	@Test
+	void theNewSettlementCanBuildAndGrow() {
+		CivWorldState state = new CivWorldState();
+		Flags.plant(state, order(new Pos(400, 64, 0), null, null, 64));
+		Village flag = state.villages.getFirst();
+		assertEquals(SimConfig.defaults().initialBuildRadius(), flag.buildRadius);
+		assertTrue(flag.autoGrowth);
+		assertEquals(2, flag.jobTargets.get(Job.BUILDER));
+	}
+
+	@Test
+	void aNewKingdomGetsAColourThatNobodyUses() {
+		CivWorldState state = new CivWorldState();
+		Kingdoms.create(state, "Old", KingdomNames.palette().getFirst());
+		Flags.plant(state, order(new Pos(400, 64, 0), null, null, 64));
+		Kingdom created = state.kingdoms.getLast();
+		assertTrue(KingdomNames.palette().contains(created.colour));
+		assertNotEquals(state.kingdoms.getFirst().colour, created.colour);
+	}
+
+	@Test
+	void theFirstBuildingKeepsAllSupplies() {
+		CivWorldState state = new CivWorldState();
+		Flags.plant(state, order(new Pos(400, 64, 0), null, null, 64));
+		Village flag = state.villages.getFirst();
+		Building hall = new Building(flag.newId(), Building.TOWN_HALL, 1, flag.centre, 0, Set.of(flag.centre), 0, 0);
+		ConstructionJob job = new ConstructionJob(flag.newId(), ConstructionJob.Type.BUILD, hall, Effects.NONE, List.of());
+		flag.constructionQueue.add(job);
+		new Simulation(SimConfig.defaults()).finishJob(flag, job.id);
+		assertEquals(1, flag.buildings.size());
+		assertEquals(192, flag.stockpile.count(Goods.WOOD));
+		assertEquals(Flags.FIRST_CAPACITY, flag.stockpile.capacity());
 	}
 
 	@Test

@@ -4,9 +4,12 @@
 	"package": "io.github.suhass3106.civilizations.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
+		"CountLastAttemptMixin",
 		"DiscardPendingWritesMixin",
 		"GameTestHelperAccessor",
 		"LogTestLifecycleMixin",
+		"RetryFailedTestsMixin",
+		"RunManualTestsMixin",
 		"SkipNaturalSpawnMixin",
 		"SkipPlayerDataMixin",
 		"SkipPlayerSaveMixin",

@@ -2,6 +2,8 @@
 
 Status: Draft, waits for the author. Date: 2026-12-23. Branch: `plan/soldier-ai`.
 
+**The [decisions of 2026-12-24](2026-12-24-war-engine-author-decisions.md) change parts of this plan: eras, messengers, saves, the Nether, the military complex and the build order. If the two are different, the newer document is correct.**
+
 This document plans the full military, from the first spearmen to jet aircraft. It has one goal above all others: later eras must add **data and content**, not a new structure. The behaviour of soldiers is in [soldier AI](2026-12-23-soldier-ai-design.md).
 
 Labels:
@@ -23,7 +25,7 @@ Labels:
 7. The player can take the place of the driver, the pilot or the helmsman. The crew does the rest.
 8. The order bar has nine slots in each era. Slots 1 to 5 always have the same meaning.
 9. Coal and oil are calculated from the seed. Thus, old worlds also have them. A kingdom without oil can make fuel from coal, or trade.
-10. The build order has 19 steps. Each step has a proof. The two largest technical risks are tested before all other work.
+10. The build order is in the [decisions of 2026-12-24](2026-12-24-war-engine-author-decisions.md). Each step has a proof. The two largest technical risks are tested before all other work.
 
 ## 1. Eras
 
@@ -38,11 +40,11 @@ Labels:
 | Artillery | Ram, catapult | Cannon, mortar | Field gun, howitzer | Self-propelled gun, anti-air gun | Rocket artillery, guided missile |
 | Air | None | None | Observation balloon | Scout, fighter, bomber, transport aircraft | Jet fighter, jet bomber, helicopter, drone |
 | Sea | Cog (transport), galley | Sailing warship | Steam ironclad, gunboat, transport steamer | Destroyer, cruiser, submarine, landing ship, carrier | Missile destroyer, jet carrier, modern submarine |
-| New buildings | Army camp, field camp, stable, siege workshop, dock | Powder mill, arsenal, star fort parts | Steelworks, vehicle works, shipyard, rail depot | Fuel works, airfield, aircraft works, power station, radio mast, bunker | Missile site, radar station, jet runway |
+| New buildings | Army camp, field camp, stable, siege workshop, dock | Gunpowder factory, gunsmith shop, arsenal, star fort parts | Steelworks, vehicle works, shipyard, rail depot | Fuel works, airfield, aircraft works, power station, radio mast, bunker | Missile site, radar station, jet runway |
 | New resources | Food, wood, ore, metal exist | Powder | Coal, steel | Oil, fuel, electricity | Electronics |
 | Command tool | War horn | War horn and signal flags | Field telephone | Radio | Radio with data link |
 | Command range on the field | 96 blocks | 128 blocks | 256 blocks, or along a wire | The full battle area | All own forces |
-| Messenger delay far away | None. Orders work at once in all eras. | None | None | None | None |
+| News and orders far away | Messenger | Messenger | Telegraph wire, or messenger | Radio, at once | Radio, at once |
 | Defence | Wall, gate, tower | Thick low wall, cannon post | Trench, barbed wire, armoured train line | Bunker, anti-air gun, minefield, coast battery | Radar and missiles |
 | Roads | Paved paths | Paved paths | Paved roads (agreed, vision) | Paved roads | Fast roads |
 
@@ -56,23 +58,22 @@ Rules for this table:
 
 ### 1.2 How a kingdom moves to the next era
 
-**Agreed (vision):** the era changes when the average building level gets to a target, and special key buildings exist.
+**Replaced by the [decisions of 2026-12-24](2026-12-24-war-engine-author-decisions.md), section 2.** A kingdom gets Knowledge from its buildings. Research needs Knowledge and goods. The last topic of an era starts the next era.
 
-**Proposed values:**
+The key buildings of each era stay:
 
-| Step | Average building level | Key buildings | Goods for the change |
-|---|---|---|---|
-| To Gunpowder | 2.0 | Army camp level 2, refinery level 2, powder mill | Metal, crowns |
-| To Industrial | 2.8 | Arsenal, train station, coal mine, steelworks | Steel, coal, crowns |
-| To Machine | 3.5 | Vehicle works, power station, fuel source (oil field, coal fuel works or a trade contract) | Steel, fuel, crowns |
-| To Modern | 4.2 | Aircraft works or shipyard, radio mast, power station level 3 | Steel, electronics, crowns |
+| Step | Key buildings |
+|---|---|
+| To Gunpowder | Army camp level 2, refinery level 2, gunpowder factory |
+| To Industrial | Arsenal, train station, coal mine, steelworks |
+| To Machine | Vehicle works, power station, fuel source (oil field, coal fuel works or a trade contract) |
+| To Modern | Aircraft works or shipyard, radio mast, power station level 3 |
 
 - A key building of the next era can be built one era early. This is how the kingdom prepares. Thus, no condition is impossible.
-- When all conditions are true, the ruler starts the change. It takes 3 days. Citizens do the work in the key buildings. If they stop, the change stops. It is thus labour, not only a timer (agreed pillar of the vision).
 - The era belongs to the kingdom. It never goes down. If a kingdom loses key buildings, its units and factories stop, but its era stays.
 - A captured settlement gets the era of its new ruler. Its buildings stay as they are.
 - An alliance or a trade contract can sell weapons to a kingdom of an earlier era. That kingdom can use them and repair small damage. It cannot make them.
-- NPC kingdoms use the same conditions. **Checked:** the issue list says that NPC towns are empty after 365 days (`kingdomSurvivesAYear`). NPC kingdoms will not get to a new era until this economy is repaired. This is step 8 of the build order.
+- NPC kingdoms use the same conditions. **Checked:** the issue list says that NPC towns are empty after 365 days (`kingdomSurvivesAYear`). NPC kingdoms will not get to a new era until this economy is repaired. This is step 2b of the new build order.
 
 ### 1.3 Where the era is stored
 
@@ -165,8 +166,8 @@ An order is data:
 |---|---|---|
 | Close combat: sword, spear, axe, bayonet | `doHurtTarget` with the real item in the hand | Minecraft |
 | Bow, crossbow | A real arrow entity | Minecraft: speed and base damage |
-| Firearm: musket, rifle | One ray at the time of the shot, with spread. The first block or body stops it. | `hurtServer` with a damage type of the mod, which has the tag "is projectile" |
-| Machine gun, aircraft gun | A burst is one ray each 10 ticks. It moves from target to target. | As a firearm. One damage event for each burst, because of the protection time. |
+| Firearm: musket, rifle | A flying bullet with spread, tested with one ray each tick. It is not an entity. See section 13 of the [decisions of 2026-12-24](2026-12-24-war-engine-author-decisions.md). | `hurtServer` with a damage type of the mod, which has the tag "is projectile" |
+| Machine gun, aircraft gun | Flying bullets. Fire moves from target to target. | As a firearm. Bullets that hit in the protection time are added together. |
 | Cannon, shell, stone, tank gun, ship gun | A real projectile entity. A direct hit, then a small Minecraft explosion. | `hurtServer`, then `ServerExplosion` |
 | Bomb, rocket, missile, torpedo | A real projectile entity with its own flight | `ServerExplosion` |
 | Vehicle that drives into a soldier | Contact, maximum one time each 10 ticks | `hurtServer`, from the speed |
@@ -473,7 +474,7 @@ Information is honest: the commander knows only what its side can see (agreed in
 | Food, wood, ore, metal | Exist now | All | 1 |
 | Fabric (agreed as a good, use not decided) | Sheep, cotton | Tents, light armour, parachutes, balloons | 1 |
 | Light ammunition, heavy ammunition | Army camp, arsenal | Weapons | 1 |
-| Powder | Powder mill: charcoal, sulphur and saltpetre as one step from wood and ore | Ammunition from era 2 | 2 |
+| Powder | Gunpowder factory: charcoal, sulphur and saltpetre as one step from wood and ore | Ammunition from era 2 | 2 |
 | Coal | Coal land, small quantity from each ore camp | Steel, trains, ships, power | 3 |
 | Steel | Steelworks: metal and coal | Craft, guns, rails | 3 |
 | Oil, fuel | Oil land, fuel works | Craft with an engine | 4 |
@@ -651,7 +652,7 @@ Real places, real blocks, monsters and the player take part. A good position or 
   - neighbours fear a kingdom that grows quickly. They make alliances against it. The difficulty setting changes the strength of this;
   - an NPC king of an earlier era avoids open battle, asks for allies or peace, and buys weapons.
 - In far battles, damage, armour and the armour threshold of craft give the result without a special case for eras. The pairs with mixed eras are a part of the battle test.
-- **Proposed limit:** the first NPC kingdom can enter an era only after the date of a pace table in the settings. This prevents tanks on day 60 in a world where the player is in era 1. The default pace is: era 2 at day 100, era 3 at day 250, era 4 at day 450, era 5 at day 700. A player has no such limit.
+- There is no date for the eras of NPC kingdoms ([decisions of 2026-12-24](2026-12-24-war-engine-author-decisions.md)).
 
 ## 8. Multiplayer, saves, versions and performance
 
@@ -675,7 +676,7 @@ Real places, real blocks, monsters and the player take part. A good position or 
 **Proposed:**
 
 - One new optional top-level field `military`, with its own version number and its own codec. It contains armies, squads, craft, battles, wars and structure damage. A save without it loads with an empty military.
-- From the first military version, each change of this field has a migration and a saved example file. A test loads all old examples.
+- Old worlds do not have to load while the mod is in development ([decisions of 2026-12-24](2026-12-24-war-engine-author-decisions.md)). There are no migrations and no saved example files.
 - Unit, weapon and order ids are strings. An unknown id does not stop the load (2.3, 2.7). This is a planned exception to the strict rule and needs an ADR.
 - Numbers in data files are not copied into the save. A balance change thus works in old saves. Health is stored as a part of the maximum. The combat values of a soldier (7.1) are saved, but the mod calculates them again after each load when the soldier first gets a body or the data version changes.
 - **Size, estimate:** 32 kingdoms with 60 soldiers and 10 craft are 1,920 soldiers and 320 craft. With 400 bytes for each, because of the items and combat values, this is less than 1 MB before compression.
@@ -721,12 +722,12 @@ The mod tick has a limit of 10 ms, and entity work is not in that number. Thus, 
 | Close combat | 140 soldiers with one attack each 20 ticks: maximum 7 hits in one tick | None. The agent expects that hits cost less than movement (estimate). |
 | Arrows in the air | 100 archers, one arrow each 40 ticks: 2.5 new arrows in one tick. A flight of 16 blocks is approximately 11 ticks: 28 arrows in the air. | 120 in the air for each battle. More archers wait for their turn. |
 | Arrows in the ground | Minecraft keeps them for 1,200 ticks (checked). This would be 3,000 entities. | An arrow of a soldier disappears 20 ticks after it lands: 50 entities |
-| Bullets | One ray for each shot, no entity | 20 rays in one tick |
+| Bullets | One ray each tick for each bullet in the air, no entity | 20 rays in one tick |
 | Blasts | An explosion sends approximately 45 rays to each body in range (calculated from `getSeenPercent` for a body of 0.6 by 1.9 blocks). A blast with 24 bodies in range is 1,080 rays. | 2 blasts in one tick |
 | Knockback | A body that was hit needs normal physics until it stands again | Movement on the squad path stops for that time |
 
 - If a limit is reached, the shot comes some ticks later. It is not lost, and it does not become weaker. The far calculation has the same limits.
-- An arrow of a soldier is a small subclass of the Minecraft arrow. It has the same flight and damage. It only disappears earlier, and it does not hit a friend (soldier AI, decision 10).
+- An arrow of a soldier is a small subclass of the Minecraft arrow. It has the same flight and damage. It only disappears earlier. It can hit a friend ([decisions of 2026-12-24](2026-12-24-war-engine-author-decisions.md), section 5).
 
 **Effect on the 240 target.** Compared to the first plan, this adds approximately 80 moving or landed arrow entities, and normal physics for the soldiers in contact. The levels of detail save less, because a fight far from the player has the same hits. **Estimate:** the soldier budget goes from 10 ms to 13 ms at p95. The target stays 240, and the minimum stays 200.
 
@@ -835,6 +836,8 @@ If the AI that comes later costs more than 3 ms at p95, the step that adds it is
 
 ## 10. Build order
 
+**The order of the steps is replaced by the [decisions of 2026-12-24](2026-12-24-war-engine-author-decisions.md), section 11.** The content and the proof of each step below stay valid. The step numbers in this document are the numbers of this table.
+
 The full scope is planned now. The order below is only the order of work. No step is a small version that a later step replaces.
 
 **General proof for each step:** all existing tests pass, the test pack of 2.7 passes, and the battle scene of 8.5 stays in its limits. Each step from 10 that adds a weapon class also adds its calibration, and the battle tests of 7.1 pass with it.
@@ -843,7 +846,7 @@ The full scope is planned now. The order below is only the order of work. No ste
 |---|---|---|
 | **1. Battle load test** | Tests A, B and C of 8.5, with real Minecraft hits and real arrows | A report with numbers. B and C pass all limits with 240 soldiers, or with 200 after the list in 8.3. If not, stop and ask the author. |
 | **2. Craft test** | One simple aircraft, tank and long ship, with a player inside and no weapons. Chunk load at speeds 1.0 to 3.0. Two players. | The highest speed at which no land is missing in 5 flights of 5,000 blocks over new land. The ship turns at a dock with no jump. A second player sees smooth movement at a delay of 100 ms. |
-| **3. The core** | Records, data files, orders, war record, roles, save format with version, test pack. No game content. | The test of 2.7. A save example loads. |
+| **3. The core** | Records, data files, orders, war record, roles, save format with version, test pack. No game content. | The test of 2.7. A save loads again with the same content. |
 | **4. Hit prediction and far battles** | Combat values, exact part, calibrated part with first numbers from the records of step 1, zones, morale, supply inputs, all weapon classes as data | The single-hit test of 7.1. Statistics tests: equal sides are equal; more soldiers never make a side weaker. Cost of 4.6. |
 | **5. The soldier** | Guards first: the full soldier AI in the approved document | The scenes and limits of soldier AI, 14 |
 | **6. Near battles and calibration** | Bodies with Minecraft hits, levels of detail, change from far to near and back, reserve, recorder, calibration with the real soldier AI | 240 soldiers in the limits. All battle tests of 7.1 pass. A change of state keeps health, deaths and ammunition. |
@@ -907,7 +910,7 @@ Why no step needs a redesign:
 | Point | Section |
 |---|---|
 | Five eras and their content | 1 |
-| Conditions for a new era, and a pace for NPC kingdoms | 1.2, 7.6 |
+| Key buildings for a new era | 1.2 |
 | How each weapon class uses the Minecraft damage system. Armour thresholds for craft. | 2.4 |
 | The hit prediction for far battles, its calibration and the permitted differences | 7.1 |
 | Light soldier bodies that extend `Mob`, limits for arrows and blasts, and the list of actions if the load test fails | 8.3 |
@@ -939,7 +942,7 @@ The agent did not change these documents. **Settled** means that the author deci
 | 13 | Slice design: damage to a building does not change its effect. War engine decisions: damaged buildings stop. | The war engine rule is newer. It is valid for damage in a war. |
 | 14 | UI concept: four squads in the hand view. A side of 120 soldiers has 10 or more. | Battle groups (9.2) |
 | 15 | Smarter builders: builders at a watched site get bodies first. | The battle has its own limit. Thus, the two rules do not meet. |
-| 16 | Old saves are refused after a version change (code). The author does not want changes later. | The military has its own version with migrations (8.2). |
+| 16 | Old saves are refused after a version change (code). The author does not want changes later. | **Settled.** Old worlds do not have to load during development (8.2). |
 | 17 | Vision: Fabric API and owo-lib only. Animated craft need moving parts. | Use the model system of the mod for trains. No new library. |
 
 ### 11.5 Questions that can force a change of the plan later

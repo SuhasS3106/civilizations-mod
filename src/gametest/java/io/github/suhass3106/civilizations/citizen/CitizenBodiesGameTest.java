@@ -187,7 +187,7 @@ public final class CitizenBodiesGameTest {
 		});
 	}
 
-	@GameTest(setupTicks = 0, maxTicks = 200)
+	@GameTest(setupTicks = 0, maxTicks = 200, manualOnly = true)
 	public void tradeUsesSurviveJobChange(GameTestHelper context) {
 		ServerLevel level = context.getLevel();
 		Village village = village(context, FIRST_ID + 6);

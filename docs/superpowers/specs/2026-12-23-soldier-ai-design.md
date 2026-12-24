@@ -2,6 +2,8 @@
 
 Status: Draft, waits for the author. Date: 2026-12-23. Branch: `plan/soldier-ai`.
 
+**The author answered the open decisions of section 12 on 2026-12-24. See the [decisions of 2026-12-24](2026-12-24-war-engine-author-decisions.md), section 5. That document is correct if the two are different.**
+
 This document plans how soldiers think, move and fight. The [military master plan](2026-12-23-military-master-plan.md) contains all eras, all unit types, the economy, war and the build order. This document contains the detail of one part: soldiers on foot. If the two documents are different, the master plan is correct. The agreed rules are in [war engine decisions](2026-12-19-war-engine-decisions.md).
 
 The author made new decisions on 2026-12-23. The largest one for this document: the biggest battles have 200 or more visible soldiers.
@@ -287,7 +289,7 @@ Garrison: alarm in the settlement ───┘        ◄─ report ◄─ reaso
 - **Player:** far orders on the map, near orders on the battlefield (agreed). The author prefers the army map mixed with the war horn. The order bar is in the master plan (9.1).
 - **NPC king:** `KingOrders.daily` runs one time each day. That is good for a war goal, but too slow for a fight. Each NPC army needs a **commander** that decides each few seconds: attack, hold, go around, or retreat. The commander is plain Java, as `KingAi`.
 - **Priority:** the newest order of the ruler wins. Only a broken squad ignores orders, and the player gets a message.
-- An order works at once in the first version. Messengers are not planned.
+- An order with the horn works at once. An order from far away goes by messenger ([decisions of 2026-12-24](2026-12-24-war-engine-author-decisions.md), section 3).
 - An order that a squad cannot do comes back to the ruler with a reason in words, for example "The gate is closed".
 
 ## 9. Near and far fights
@@ -425,6 +427,8 @@ The squad decides **what**: the order, the formation, the open claims, the moral
 
 ## 12. Decisions for the author
 
+**Answered on 2026-12-24:** the recommended answer is valid for numbers 2, 3, 4, 7, 8 and 9. For number 10, an arrow hits each body in its way, also a friend.
+
 The most important decisions are first.
 
 ### 1. How large can a visible battle be? Decided.
@@ -556,7 +560,7 @@ The test counts these values for each soldier. The limits are first values. The 
 | Too many on one enemy | Ticks with more claims than permitted | 0 |
 | Same failed path | Searches for the same goal from the same place with no change in the world | 0 before the retry time |
 | Queue | 3 or more soldiers behind each other at a narrow place for more than 40 ticks, with a different action possible | 0 |
-| Hits on friends | Arrows that hit the same side | 0 in the fixed scenes |
+| Hits on friends | Arrows that hit the same side | Measured only. Friendly hits are permitted. |
 | Teleport | More than 2 blocks in one tick with no fall, push or vehicle | 0 |
 | False "done" | An order is done, but its condition is not true | 0 |
 

@@ -9,6 +9,8 @@
 		"ChunkMapMixin",
 		"ConfiguredFeatureMixin",
 		"CraftingMenuMixin",
+		"FlowingFluidMixin",
+		"FluidTrackerMixin",
 		"IOWorkerMixin",
 		"IronGolemMixin",
 		"MinecraftServerMixin",

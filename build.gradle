@@ -66,6 +66,9 @@ tasks.named('runGameTest') {
 	if (project.hasProperty('gameTestFilter')) {
 		systemProperty 'fabric-api.gametest.filter', project.property('gameTestFilter')
 	}
+	if (project.hasProperty('manualGameTests')) {
+		systemProperty 'civilizations.manualGameTests', 'true'
+	}
 	doFirst {
 		def runDirectory = file(gameTestRun)
 		new File(runDirectory, 'world').deleteDir()

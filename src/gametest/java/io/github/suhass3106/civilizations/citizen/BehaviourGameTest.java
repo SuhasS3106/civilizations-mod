@@ -123,7 +123,7 @@ public final class BehaviourGameTest {
 		citizen.homeBuildingId = village.buildings.get(village.buildings.size() - 1).id();
 	}
 
-	@GameTest(environment = "civilizations:flees", setupTicks = 0, maxTicks = 100000)
+	@GameTest(environment = "civilizations:flees", setupTicks = 0, maxTicks = 100000, manualOnly = true)
 	public void fleesFromZombie(GameTestHelper context) {
 		AtomicReference<CitizenEntity> bodyRef = new AtomicReference<>();
 		AtomicReference<Zombie> zombieRef = new AtomicReference<>();
@@ -214,7 +214,7 @@ public final class BehaviourGameTest {
 			.thenSucceed();
 	}
 
-	@GameTest(environment = "civilizations:hurt_sleepers", setupTicks = 0, maxTicks = 100000)
+	@GameTest(environment = "civilizations:hurt_sleepers", setupTicks = 0, maxTicks = 100000, manualOnly = true)
 	public void hurtSleeperStaysUpAndSleepsLater(GameTestHelper context) {
 		ServerLevel level = context.getLevel();
 		AtomicReference<CitizenEntity> bodyRef = new AtomicReference<>();

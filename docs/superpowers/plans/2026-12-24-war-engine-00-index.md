@@ -1,0 +1,121 @@
+# War engine: plan index
+
+**Specs, the newest is correct:**
+
+1. [Decisions of 2026-12-24](../specs/2026-12-24-war-engine-author-decisions.md) ("D" in the plans)
+2. [Military master plan](../specs/2026-12-23-military-master-plan.md) ("M")
+3. [Soldier AI](../specs/2026-12-23-soldier-ai-design.md) ("S")
+4. [War engine decisions](../specs/2026-12-19-war-engine-decisions.md) ("W")
+
+The step numbers are those of D 11. Read this file before each plan. Record progress and rulings at the end of this file, in the commit that completes a task.
+
+## Plans of era 1
+
+| Step | Plan `2026-12-24-war-engine-…` | Gives | Needs |
+|---|---|---|---|
+| 1 | No plan. In progress. | Clean test suite, first multiplayer test | none |
+| 2a | `02a-load-test.md` | `SoldierBody`, a report for 240 soldiers | 1 |
+| 2b | `02b-npc-economy.md` | NPC settlements that live for a year | 1 |
+| 2c | `02c-musket.md` | A musket with flying bullets | 1 |
+| 3 | `03-craft-test.md` | Aircraft, tank and ship as boxes, highest safe speed | 2a |
+| 4 | `04-core.md` | Records, data files, orders, wars, saves, switches | 2a, 2c, 3 |
+| 5a | `05a-far-battles.md` | Hit prediction, far battles, battle simulator | 4 |
+| 5b | `05b-research.md` | Knowledge, research, tree screen | 4 |
+| 5c | `05c-gun-table.md` | Gun table, attachments, enchantments, gunsmith | 2c, 5b |
+| 6 | `06-soldier-ai.md` | Decisions of soldiers and squads, better guards | 4 |
+| 7 | `07-near-battles.md` | Near battles, handover, calibration | 5a, 6 |
+| 7b | `07b-brains.md` | Trained networks for soldiers and squads | 7 |
+| 8 | `08-army-life.md` | Camp, pay, supply, marches, military complex, export | 7, 5b |
+| 9 | `09-messengers.md` | Messengers, reports, frozen panels, sleep | 8 |
+| 10 | Not written. See "Plans that wait". | Command UI | 9 and the review of the author |
+| 11 | `11-medieval-craft.md` | Medieval units and craft, siege weapons, gate, deposits | 3, 8 |
+| 12 | `12-war.md` | War reasons, siege, occupation, peace, NPC commander | 2b, 9, 11 |
+| 13 | `13-portals.md` | NPC portal rule, Nether road, portal guard | 9, 12 |
+
+Steps that can run at the same time: 2a, 2b and 2c. Then 5a, 5b and 6. The larger settlements design must supply its lots before step 8.
+
+## Plans that wait
+
+These plans are not written, because each one needs a result that does not exist now. The content is fixed in the specs. Write each plan when its gate opens.
+
+| Step | Content (spec) | Gate |
+|---|---|---|
+| 10 | Army tab, order bar, horn, map, reports, battle groups (M 9) | The author reviews concepts 10a to 10d (D 10) |
+| 14 | Era 2: key buildings, soldiers with guns, cannon, star fort, sailing warship, unit upgrades | Step 13. Calibration of the first weapon class shows the real work for one class. |
+| 15 | Era 3: coal, steel, machine guns, trenches, telegraph, ironclad, armoured train | Step 14 |
+| 16 | Air: airfield, runway control, missions, anti-air, oil and fuel | Step 15, and the speed from step 3 |
+| 17 | Tanks, vehicle path, modern sea, carrier | Step 16 |
+| 18 | Combined operations: requests, battle plans, landings | Step 17 |
+| 19 | Era 5: jets, helicopter, missiles, radar | Step 18 |
+| 20 | Large multiplayer: vote, permission screens, 8 players | Step 19 |
+| 21 | Balance and texts | Step 20 |
+
+**What protects these steps from a redesign:** the test pack of plan 4 contains a test tank, a test aircraft, a test ship and a unit with an unknown behaviour. It runs in each `./gradlew.bat build`. If a step from 14 to 19 needs a change in `sim/military/` that is not a new registry entry, stop and report it to the author (M 10, step 17).
+
+## Before you start
+
+- On 2026-12-24 the working tree of `main` contains uncommitted work (rivers, flags, test retries). Commit it before you make a branch.
+- Make one branch for each plan: `war/<step>`. Merge a branch only when its proof passes.
+- Step 2a and step 3 are gates. If 2a fails after all actions of M 8.3, stop and ask the author.
+
+## Facts from the code (checked on 2026-12-24)
+
+- Citizen ids are unique in one village only. A soldier id is thus the pair (village id, citizen id).
+- `StateCodecs.CITIZEN` and `KINGDOM_CORE` have 16 fields. They are full. `STATE_RECORD` has 11 and `DIPLOMACY` has 8.
+- `Mob.serverAiStep` is `final`. To remove its fixed work, a mixin is necessary.
+- `LivingEntity.lastHurt` is protected. A hit in the protection time does `damage - lastHurt`, and does nothing if `damage <= lastHurt`.
+- `NetherPortalBlock.entityInside` and `Entity.handlePortal` both ask `Entity.canUsePortal`.
+- `kingdomSurvivesAYear` makes settlements with 12 citizens and no buildings. Plan 2b corrects this first.
+- The era text "medieval" is a constant in six classes: `ResourceHud`, `CoronationScreen`, `PreCrownScreen`, `Theme`, `CivToast` and `ViewSync`.
+- `Relations.WAR_AT` gives `RelationState.WAR`. `Annexation` reads it.
+
+## Shared rules (each plan includes them)
+
+- No comments in Java. Checkstyle fails on them.
+- `sim/` imports no `net.minecraft`, `com.mojang` or `net.fabricmc` type (`CoreIsolationTest`).
+- Each saved class has `copy`, `equals` and `hashCode` with all fields. Each new saved field uses `optionalFieldOf` with a default.
+- The mod never loads or forces a chunk for a far battle, a march or a messenger.
+- All numbers of units, weapons, orders and topics are in data files. Code never compares era names or unit names.
+- No code contains an assumed size of a structure. It reads the template.
+- All orders are server commands with a player, a kingdom and a role.
+- Only Fabric API and owo-lib. Tabs for indents. ASD-STE100 for documents. No attribution lines in commits.
+- A new game test class goes into `src/gametest/resources/fabric.mod.json`. A test that changes the clock or the military state has its own test environment (ADR 0009).
+- Player texts go into `en_us.json`.
+- Unit tests: `./gradlew.bat test --tests "<pattern>"`. Game tests: `./gradlew.bat runGameTest "-PgameTestFilter=civilizations-gametest:<name>*"`. Run them in the background and continue with an independent task.
+- Each step is tested with two or more players. Add its manual checks to `docs/to-be-tested.md`. Do not wait for them.
+- **Task cycle:** write the named tests, run them and see them fail, implement, run them and see them pass, run `./gradlew.bat build`, commit. The plans give the tests and the interfaces. They do not repeat this cycle.
+
+In the plans, `M/` is `src/main/java/io/github/suhass3106/civilizations/`, `C/` is `src/client/java/io/github/suhass3106/civilizations/client/`, `T/` is `src/test/java/io/github/suhass3106/civilizations/` and `G/` is `src/gametest/java/io/github/suhass3106/civilizations/`.
+
+## ADRs
+
+| ADR | Plan |
+|---|---|
+| 0065 light soldier bodies that extend `Mob` | 2a |
+| 0066 bullets are records, not entities | 2c |
+| 0067 a craft is a record with a body that is not alive | 3 |
+| 0068 unknown military ids do not stop a load | 4 |
+| 0069 a war is a record, and -30 means hostile | 4 |
+| 0070 the far battle predicts the near battle | 5a |
+| 0071 Knowledge is calculated, research is a timer | 5b |
+| 0072 a soldier body gets health and place from the record | 7 |
+| 0073 trained networks are a part of the mod | 7b |
+| 0074 far news travels with a messenger | 9 |
+| 0075 one gate item covers its opening | 11 |
+| 0076 an NPC never uses a portal of a player | 13 |
+
+## Work of the author
+
+The code never waits for a model or a structure. It uses a box or a stand-in (`bakeStandIns`). A step is not complete if a box is still in the game (D 8). The [building list](../../building-list.md) contains the structures.
+
+| Before the end of step | Structure or approval |
+|---|---|
+| 5b | Library |
+| 5c | Gunsmith shop, gunpowder factory; approval of the gun models |
+| 8 | Army camp, field camp, hospital, supply depot |
+| 11 | Stable, siege workshop, dock, wall tower; approval of the craft models |
+| 13 | Portal guard, portal building, Nether road parts |
+
+## Progress and rulings
+
+No step is complete.

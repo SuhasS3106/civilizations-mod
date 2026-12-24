@@ -134,8 +134,8 @@ Blocked by the author: see section 4.1. Do not start tasks that depend on those 
 
 The sim core is in place. Each part has unit tests.
 
-- Settlement flag: crafted from a grid. The king amount is 16 of each slot and the kingless amount is 64. Shift-click does not pay each flag yet (`docs/issues.md`).
-- Flag planting: 400 blocks from every settlement and flag. A king sends 5 adults. A kingless player gets a new kingdom and 5 settlers.
+- Settlement flag: crafted from a grid. The king amount is 16 of each slot and the kingless amount is 64.
+- Flag planting: a right-click plants the flag on dry, even ground in the Overworld, 400 blocks from every settlement and flag (ADR 0064). The nearest settlement of a king sends 5 adults. A kingless player gets a new kingdom and 5 settlers. The town hall is not automatic yet, and the settlement has no land on the map yet.
 - Relations: each pair of kingdoms has a value from -100 to 100. Personality, trade and alliance rules apply. Borders do not change the relation yet.
 - NPC kings: the tax rule and the flag rule. Staffing, public services and outposts are not done.
 - Annexation: the price, the refusals, the join and the relation events. The offer button is not built.
