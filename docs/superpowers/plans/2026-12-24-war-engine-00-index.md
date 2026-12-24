@@ -118,4 +118,8 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 
 ## Progress and rulings
 
-No step is complete.
+### Step 2a: battle load test
+
+- **State: the server part is measured. The client part is open.** The step is complete when the author sees a frame p95 below 16.7 ms. See the [report](../../battle-load-report.md).
+- **Result:** 240 light bodies pass all p95 limits of the server. One start tick of 468 ms in 10 blast runs is above the limit of 100 ms, and its cause is not known.
+- The rulings of this step are in the report.
