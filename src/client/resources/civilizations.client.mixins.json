@@ -5,6 +5,10 @@
 	"compatibilityLevel": "JAVA_21",
 	"client": [
 		"AvatarRendererMixin",
+		"GunArmMixin",
+		"GunHandMixin",
+		"GunZoomMixin",
+		"MinecraftAttackMixin",
 		"ToastManagerAccessor"
 	],
 	"injectors": {

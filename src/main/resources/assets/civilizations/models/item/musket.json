@@ -1,0 +1,132 @@
+{
+	"textures": {
+		"metal": "minecraft:block/iron_block",
+		"dark": "minecraft:block/anvil",
+		"wood": "minecraft:block/dark_oak_planks",
+		"particle": "minecraft:block/dark_oak_planks"
+	},
+	"elements": [
+		{
+			"name": "barrel",
+			"from": [7.25, 8, -14],
+			"to": [8.75, 9.5, 6],
+			"faces": {
+				"north": {"uv": [0, 0, 2, 2], "texture": "#dark"},
+				"south": {"uv": [0, 0, 2, 2], "texture": "#metal"},
+				"east": {"uv": [0, 0, 16, 2], "texture": "#metal"},
+				"west": {"uv": [0, 0, 16, 2], "texture": "#metal"},
+				"up": {"uv": [0, 0, 2, 16], "texture": "#metal"},
+				"down": {"uv": [0, 0, 2, 16], "texture": "#metal"}
+			}
+		},
+		{
+			"name": "forestock",
+			"from": [7, 6.75, -9],
+			"to": [9, 8, 6],
+			"faces": {
+				"north": {"uv": [0, 0, 2, 1], "texture": "#wood"},
+				"south": {"uv": [0, 0, 2, 1], "texture": "#wood"},
+				"east": {"uv": [0, 0, 16, 2], "texture": "#wood"},
+				"west": {"uv": [0, 0, 16, 2], "texture": "#wood"},
+				"up": {"uv": [0, 0, 16, 2], "rotation": 90, "texture": "#wood"},
+				"down": {"uv": [0, 0, 16, 2], "rotation": 90, "texture": "#wood"}
+			}
+		},
+		{
+			"name": "wrist",
+			"from": [7, 6, 6],
+			"to": [9, 8.75, 10],
+			"faces": {
+				"north": {"uv": [0, 0, 2, 3], "texture": "#wood"},
+				"south": {"uv": [0, 0, 2, 3], "texture": "#wood"},
+				"east": {"uv": [0, 0, 4, 3], "texture": "#wood"},
+				"west": {"uv": [0, 0, 4, 3], "texture": "#wood"},
+				"up": {"uv": [0, 0, 2, 4], "texture": "#wood"},
+				"down": {"uv": [0, 0, 2, 4], "texture": "#wood"}
+			}
+		},
+		{
+			"name": "butt",
+			"from": [6.9, 3.75, 10],
+			"to": [9.1, 8.25, 17],
+			"faces": {
+				"north": {"uv": [0, 0, 2, 4], "texture": "#wood"},
+				"south": {"uv": [0, 0, 2, 4], "texture": "#dark"},
+				"east": {"uv": [0, 0, 7, 4], "texture": "#wood"},
+				"west": {"uv": [0, 0, 7, 4], "texture": "#wood"},
+				"up": {"uv": [0, 0, 2, 7], "texture": "#wood"},
+				"down": {"uv": [0, 0, 2, 7], "texture": "#wood"}
+			}
+		},
+		{
+			"name": "lock",
+			"from": [8.75, 7.25, 3.5],
+			"to": [9.4, 9, 7.5],
+			"faces": {
+				"north": {"uv": [0, 0, 1, 2], "texture": "#dark"},
+				"south": {"uv": [0, 0, 1, 2], "texture": "#dark"},
+				"east": {"uv": [0, 0, 4, 2], "texture": "#dark"},
+				"up": {"uv": [0, 0, 1, 4], "texture": "#dark"},
+				"down": {"uv": [0, 0, 1, 4], "texture": "#dark"}
+			}
+		},
+		{
+			"name": "front_sight",
+			"from": [7.8, 9.5, -13.5],
+			"to": [8.2, 10.1, -12.5],
+			"faces": {
+				"north": {"uv": [0, 0, 1, 1], "texture": "#dark"},
+				"south": {"uv": [0, 0, 1, 1], "texture": "#dark"},
+				"east": {"uv": [0, 0, 1, 1], "texture": "#dark"},
+				"west": {"uv": [0, 0, 1, 1], "texture": "#dark"},
+				"up": {"uv": [0, 0, 1, 1], "texture": "#dark"}
+			}
+		},
+		{
+			"name": "hammer",
+			"from": [8.8, 9, 5.75],
+			"to": [9.3, 9.9, 6.75],
+			"faces": {
+				"north": {"uv": [0, 0, 1, 2], "texture": "#metal"},
+				"south": {"uv": [0, 0, 1, 2], "texture": "#metal"},
+				"east": {"uv": [0, 0, 1, 2], "texture": "#metal"},
+				"west": {"uv": [0, 0, 1, 2], "texture": "#metal"},
+				"up": {"uv": [0, 0, 1, 1], "texture": "#metal"}
+			}
+		},
+		{
+			"name": "ramrod",
+			"from": [7.65, 6.25, -12],
+			"to": [8.35, 6.95, 2],
+			"faces": {
+				"north": {"uv": [0, 0, 1, 1], "texture": "#dark"},
+				"east": {"uv": [0, 0, 14, 1], "texture": "#dark"},
+				"west": {"uv": [0, 0, 14, 1], "texture": "#dark"},
+				"up": {"uv": [0, 0, 1, 14], "texture": "#dark"},
+				"down": {"uv": [0, 0, 1, 14], "texture": "#dark"}
+			}
+		},
+		{
+			"name": "trigger",
+			"from": [7.75, 4.9, 6.75],
+			"to": [8.25, 6, 7.5],
+			"faces": {
+				"north": {"uv": [0, 0, 1, 1], "texture": "#metal"},
+				"south": {"uv": [0, 0, 1, 1], "texture": "#metal"},
+				"east": {"uv": [0, 0, 1, 1], "texture": "#metal"},
+				"west": {"uv": [0, 0, 1, 1], "texture": "#metal"},
+				"down": {"uv": [0, 0, 1, 1], "texture": "#metal"}
+			}
+		}
+	],
+	"display": {
+		"thirdperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 1, -2], "scale": [0.9, 0.9, 0.9]},
+		"thirdperson_lefthand": {"rotation": [0, 0, 0], "translation": [0, 1, -2], "scale": [0.9, 0.9, 0.9]},
+		"firstperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 2.5, -5], "scale": [0.6, 0.6, 0.6]},
+		"firstperson_lefthand": {"rotation": [0, 0, 0], "translation": [0, 2.5, -5], "scale": [0.6, 0.6, 0.6]},
+		"gui": {"rotation": [30, -60, 0], "translation": [0.5, 0.5, 0], "scale": [0.55, 0.55, 0.55]},
+		"ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.5, 0.5, 0.5]},
+		"fixed": {"rotation": [0, 90, 0], "translation": [0, 0, 0], "scale": [0.6, 0.6, 0.6]},
+		"head": {"rotation": [0, 0, 0], "translation": [0, 14, 0], "scale": [0.8, 0.8, 0.8]}
+	}
+}

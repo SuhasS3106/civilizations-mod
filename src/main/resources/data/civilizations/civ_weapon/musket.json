@@ -1,0 +1,17 @@
+{
+	"id": "civilizations:musket",
+	"damage": 14,
+	"pellets": 1,
+	"shots": 1,
+	"reload_ticks": 60,
+	"fire_interval_ticks": 10,
+	"good_range": 60,
+	"speed": 6.0,
+	"gravity": 0.04,
+	"spread_aimed": 0.6,
+	"spread_hip": 4,
+	"recoil": 2.5,
+	"push": 0,
+	"ammunition": "civilizations:paper_cartridge",
+	"slots": ["barrel", "sight", "stock"]
+}

@@ -10,6 +10,10 @@
 - **A settlement that an NPC king founds starves, but does not end.** It occurs on seeds 1 to 5. At the end of the year, 2 to 4 settlements of each world have 0 food. The first day without food is day 26. On seed 1, these settlements have 5 citizens, no beds and an approval of 24 from day 30 to day 360. The check `kingdomSurvivesAYear` accepts this, because the settlements are not empty. The cause: a new settlement has no buildings, and a far settlement cannot build. The upgrades of plan 2b, task 3, do not help, because there is no building to upgrade. Next step: give a new settlement of an NPC king its first house and field when its citizens arrive. Then make the check fail on a settlement that has 0 food for 30 days.
 - **Far settlements do not grow.** The settlements of the start stay at the same number of citizens for the full year, because they have no free beds and `GrowthService` works only in a loaded area. They have sufficient food, and their treasury increases.
 
+## War engine step 2c: musket
+
+- **A player who breaks a block of a settlement pays nothing.** The mod has no reputation event for it. The plan expects "the usual reputation" for glass that a bullet breaks. Next step: the author decides if a broken block costs reputation. Then use the same event for hands and bullets.
+
 ## Open items from the final review of plan 2
 
 - **Container rule:** Closed. A take costs reputation only when the player carries more items at close (ADR 0023). A player who takes own smelted output in a village can still lose reputation. The author may change the rule.

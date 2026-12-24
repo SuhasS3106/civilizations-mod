@@ -1,0 +1,14 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"P": "#minecraft:planks"
+	},
+	"pattern": [
+		"PP",
+		"P "
+	],
+	"result": {
+		"id": "civilizations:gun_stock"
+	}
+}

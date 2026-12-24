@@ -1,0 +1,12 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		"minecraft:flint",
+		"minecraft:iron_ingot",
+		"minecraft:redstone"
+	],
+	"result": {
+		"id": "civilizations:flintlock"
+	}
+}

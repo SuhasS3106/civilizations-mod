@@ -1,0 +1,16 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"B": "civilizations:gun_barrel",
+		"F": "civilizations:flintlock",
+		"S": "civilizations:gun_stock"
+	},
+	"pattern": [
+		"BB ",
+		" FS"
+	],
+	"result": {
+		"id": "civilizations:musket"
+	}
+}

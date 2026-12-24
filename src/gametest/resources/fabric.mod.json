@@ -54,6 +54,8 @@
 			"io.github.suhass3106.civilizations.train.TrainEntityGameTest",
 			"io.github.suhass3106.civilizations.military.SoldierBodyGameTest",
 			"io.github.suhass3106.civilizations.military.BattleCommandsGameTest",
+			"io.github.suhass3106.civilizations.military.gun.BulletsGameTest",
+			"io.github.suhass3106.civilizations.military.gun.MusketGameTest",
 			"io.github.suhass3106.civilizations.worldgen.GroundPlanGameTest",
 			"io.github.suhass3106.civilizations.worldgen.LandTagsGameTest"
 		]

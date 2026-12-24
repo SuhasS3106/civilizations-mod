@@ -2,6 +2,8 @@ package io.github.suhass3106.civilizations.economy;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.block.FlagItem;
+import io.github.suhass3106.civilizations.military.gun.GunItem;
+import java.util.function.Function;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -26,10 +28,35 @@ public final class CivItems {
 	public static final FlagItem FLAG = Registry.register(
 		BuiltInRegistries.ITEM, FLAG_KEY, new FlagItem(new Item.Properties().setId(FLAG_KEY).stacksTo(1)));
 
+	private static final ResourceKey<CreativeModeTab> COMBAT_TAB =
+		ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("combat"));
+
+	public static final Item GUN_BARREL = register("gun_barrel", Item::new);
+	public static final Item FLINTLOCK = register("flintlock", Item::new);
+	public static final Item GUN_STOCK = register("gun_stock", Item::new);
+	public static final Item PAPER_CARTRIDGE = register("paper_cartridge", Item::new);
+	public static final Item MUSKET = register("musket",
+		properties -> new GunItem(CivilizationsMod.MOD_ID + ":musket", properties));
+
 	private CivItems() {
 	}
 
+	private static Item register(String name, Function<Item.Properties, Item> maker) {
+		ResourceKey<Item> key =
+			ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, name));
+		return Registry.register(BuiltInRegistries.ITEM, key, maker.apply(new Item.Properties().setId(key)));
+	}
+
 	public static void register() {
-		CreativeModeTabEvents.modifyOutputEvent(INGREDIENTS_TAB).register(output -> output.accept(CROWN));
+		CreativeModeTabEvents.modifyOutputEvent(INGREDIENTS_TAB).register(output -> {
+			output.accept(CROWN);
+			output.accept(GUN_BARREL);
+			output.accept(FLINTLOCK);
+			output.accept(GUN_STOCK);
+		});
+		CreativeModeTabEvents.modifyOutputEvent(COMBAT_TAB).register(output -> {
+			output.accept(MUSKET);
+			output.accept(PAPER_CARTRIDGE);
+		});
 	}
 }

@@ -128,3 +128,12 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 
 - **Ruling: open places in a camp come before builders.** The king first gave work to each idle adult. No adult was then free to go to a camp, and two tests of `OutpostEconomyTest` failed. The king now keeps idle adults for the open places. The test town got one more adult, because one adult is now a guard.
 - **Ruling: no upgrades of far settlements (task 3).** No settlement fails the check because of missing buildings, and the plan then says not to do the task. The settlements that a king founds do starve. See `docs/issues.md`.
+
+### Step 2c: musket
+
+- **Ruling: gravity is 0.04, not 0.03.** With 0.03, the bullet falls less than 1.5 blocks at 60 blocks. The plan says to correct the value and not the test.
+- **Ruling: no test `glassInAProtectedSettlementCostsTheUsualReputation`.** The mod has no reputation cost for a player who breaks a block of a settlement. See `docs/issues.md`.
+- **Ruling: `BulletFired` also contains the shooter and the recoil.** The client of the shooter needs them for the movement of the camera.
+- **Ruling: the stock recipe has the shape of an L.** Three planks in a line are the slab recipe of Minecraft.
+- **The author tested the musket on 2026-12-24.** The first version had too much smoke, and the gun did not point at the crosshair. Changes: the shooter sees only a small puff, and other players see the full cloud. The gun moves to the eye when the player aims. The bullet is a bright line that starts at the end of the barrel, also in third person. The recoil is 2.5 and not 6. The author accepted the look in third person. The author has not tested the musket with two players or with a delay.
+- **Ruling: the musket uses sounds of Minecraft.** The author has not approved sounds or gun models. The models are boxes.

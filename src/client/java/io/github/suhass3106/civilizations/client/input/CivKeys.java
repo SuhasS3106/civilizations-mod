@@ -14,6 +14,7 @@ public final class CivKeys {
 	public static final KeyMapping CANCEL = register("cancel", RawKeys.CANCEL);
 
 	public static final KeyMapping ROYAL = register("royal", RawKeys.ROYAL);
+	public static final KeyMapping RELOAD = register("reload", RawKeys.RELOAD);
 
 	private CivKeys() {
 	}
