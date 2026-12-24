@@ -256,6 +256,14 @@ tasks.register('bakeTemplates', JavaExec) {
 	args 'src/main/templates', 'src/main/resources/data/civilizations/structure'
 }
 
+tasks.register('calibrate', JavaExec) {
+	dependsOn 'testClasses'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'io.github.suhass3106.civilizations.tools.CalibrationTool'
+	args providers.gradleProperty('battles').getOrElse('build/battle-bench'),
+		'src/main/resources/data/civilizations/civ_calibration/default.json'
+}
+
 tasks.register('printSettlements', JavaExec) {
 	dependsOn 'testClasses'
 	classpath = sourceSets.test.runtimeClasspath
