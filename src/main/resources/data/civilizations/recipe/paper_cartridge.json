@@ -1,0 +1,13 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		"minecraft:paper",
+		"minecraft:gunpowder",
+		"minecraft:iron_nugget"
+	],
+	"result": {
+		"count": 4,
+		"id": "civilizations:paper_cartridge"
+	}
+}

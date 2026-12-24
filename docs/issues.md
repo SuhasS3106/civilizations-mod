@@ -1,5 +1,9 @@
 # Issues
 
+## War engine step 2c: musket
+
+- **A player who breaks a block of a settlement pays nothing.** The mod has no reputation event for it. The plan expects "the usual reputation" for glass that a bullet breaks. Next step: the author decides if a broken block costs reputation. Then use the same event for hands and bullets.
+
 ## Open items from the final review of plan 2
 
 - **Container rule:** Closed. A take costs reputation only when the player carries more items at close (ADR 0023). A player who takes own smelted output in a village can still lose reputation. The author may change the rule.

@@ -2,6 +2,22 @@
 
 Each item has steps, an expected result and the commit SHA.
 
+## War engine step 2c: musket (branch `war/2c`)
+
+The values for speed, fall, recoil and reload time are only in `civ_weapon/musket.json`. `/reload` reads them again.
+
+- [ ] Make the musket and four cartridges in survival. Expected: all five recipes work.
+- [ ] Hold the musket, press `R` and wait 3 seconds. Expected: the screen shows the reload, one cartridge goes at the end, and the gun has one shot.
+- [ ] Start a reload and change the slot. Expected: the reload stops, the cartridge stays, and the gun stays empty.
+- [ ] Hold the right mouse button. Expected: the view goes nearer and you walk more slowly. Click the left button. Expected: flash, smoke, sound, and a push of the camera.
+- [ ] Shoot at a target at 20, 60 and 100 blocks. Expected: you see the bullet fly. At 20 blocks it goes almost straight. At 100 blocks you must aim higher.
+- [ ] Shoot at a window and at a stone wall. Expected: the glass breaks, and the stone does not.
+- [ ] Click the left button on a block and on a cow in front of you with an empty musket. Expected: no block breaks, and the cow gets no hit.
+- [ ] Change the reload key in the controls. Expected: the new key reloads, and `R` does not.
+- [ ] Look at the musket in the hand, on the ground, in an item frame and on a different player. Expected: the barrel points forward. The model is a stand-in.
+- [ ] Two players shoot at each other. Expected: each player sees the bullet and the smoke of the other.
+- [ ] Do this again with a delay of 100 ms. Expected: the shot still feels immediate.
+
 ## Smarter builders (branch `feat/smarter-builders`)
 
 - [ ] Order a house and stand near it until it is complete. Expected: builders walk to the work, each in a different part. No builder teleports, and no block appears with no builder near it.

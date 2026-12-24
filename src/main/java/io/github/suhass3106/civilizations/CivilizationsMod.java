@@ -13,10 +13,12 @@ import io.github.suhass3106.civilizations.command.DebugOverlay;
 import io.github.suhass3106.civilizations.config.CivConfig;
 import io.github.suhass3106.civilizations.construction.WorldExecutor;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;
+import io.github.suhass3106.civilizations.data.WeaponDefinitions;
 import io.github.suhass3106.civilizations.economy.SeatInteraction;
 import io.github.suhass3106.civilizations.economy.CivItems;
 import io.github.suhass3106.civilizations.growth.GrowthService;
 import io.github.suhass3106.civilizations.growth.OutpostService;
+import io.github.suhass3106.civilizations.military.gun.GunActions;
 import io.github.suhass3106.civilizations.network.CivPayloads;
 import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
 import io.github.suhass3106.civilizations.network.RealmPayloads;
@@ -53,11 +55,14 @@ public final class CivilizationsMod implements ModInitializer {
 	public static final CivConfig CONFIG = CivConfig.createAndLoad();
 
 	public static final BuildingDefinitions DEFINITIONS = new BuildingDefinitions();
+	public static final WeaponDefinitions WEAPONS = new WeaponDefinitions();
 
 	@Override
 	public void onInitialize() {
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(
 			Identifier.fromNamespaceAndPath(MOD_ID, "civ_building"), DEFINITIONS);
+		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(
+			Identifier.fromNamespaceAndPath(MOD_ID, WeaponDefinitions.DIRECTORY), WEAPONS);
 		CivBlocks.register();
 		CivItems.register();
 		CivEntities.register();
@@ -93,6 +98,7 @@ public final class CivilizationsMod implements ModInitializer {
 		RailSync.register();
 		RiverParticles.register();
 		RiverSync.register();
+		GunActions.register();
 		CivCommands.register();
 		DebugOverlay.register();
 		BuilderDebug.register();

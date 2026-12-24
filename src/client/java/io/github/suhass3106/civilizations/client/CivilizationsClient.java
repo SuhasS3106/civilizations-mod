@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.client;
 
 import io.github.suhass3106.civilizations.client.citizen.CitizenModel;
+import io.github.suhass3106.civilizations.client.gun.GunControls;
 import io.github.suhass3106.civilizations.client.hud.ResourceHud;
 import io.github.suhass3106.civilizations.client.input.CivKeys;
 import io.github.suhass3106.civilizations.client.military.SoldierRenderer;
@@ -68,5 +69,6 @@ public final class CivilizationsClient implements ClientModInitializer {
 		ClientRivers.register();
 		PlacementHud.register();
 		ResourceHud.register();
+		GunControls.register();
 	}
 }
