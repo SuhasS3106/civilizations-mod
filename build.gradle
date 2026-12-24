@@ -92,6 +92,7 @@ loom {
 			property 'civilizations.worldgenCheck', 'true'
 			property 'civilizations.worldgenCheck.report', checkReport.absolutePath
 			property 'civilizations.battleBench.ticks', (project.findProperty('battleBenchTicks') ?: '12000').toString()
+			property 'civilizations.flightCheck.flights', (project.findProperty('flights') ?: '5').toString()
 			property 'civilizations.worldgenCheck.filter', (project.findProperty('worldgenCheckFilter') ?: '.*').toString()
 		}
 	}
