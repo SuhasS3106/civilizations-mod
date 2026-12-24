@@ -1,5 +1,10 @@
 # Issues
 
+## War engine step 2a: battle load test
+
+- **One tick of 468 ms at the start of a blast battle.** It occurred in 1 of 10 runs of `battleBlasts240`, at the first blast. The limit is 100 ms. The cause is not known. The check printed PASS, because it permits one battle tick of any length above 100 ms. Fix open: find the cause and give that one tick a limit.
+- **Ticks of 35 to 60 ms in the soldier code.** They occur from 0 to 3 times in 12,000 ticks with 240 soldiers. The garbage collector is not the cause in most of them. Fix open. See `docs/battle-load-report.md`.
+
 ## Open items from the final review of plan 2
 
 - **Container rule:** Closed. A take costs reputation only when the player carries more items at close (ADR 0023). A player who takes own smelted output in a village can still lose reputation. The author may change the rule.
