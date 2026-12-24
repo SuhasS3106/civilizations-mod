@@ -22,6 +22,7 @@ import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.JobStage;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Requirement;
+import io.github.suhass3106.civilizations.sim.construction.ResearchRequirement;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
@@ -57,14 +58,14 @@ public final class RealmViews {
 		return build(new CivWorldState(), village, era, config, definitions, seatIsBell, citizenMarkers, map, day,
 			lines, territory, kingdoms, new ViewPart.SettlementsPart(List.of(), new ViewPart.Rect(
 				village.centre.x(), village.centre.z(), village.centre.x(), village.centre.z())),
-			new ViewPart.SightPart(0, 0, 0, new byte[0]), List.of());
+			new ViewPart.SightPart(0, 0, 0, new byte[0]), List.of(), ViewPart.ResearchPart.EMPTY);
 	}
 
 	public static RealmView build(CivWorldState state, Village village, String era, SimConfig config,
 			Collection<BuildingDefinition> definitions, boolean seatIsBell, List<ViewPart.Marker> citizenMarkers,
 			ViewPart.MapPart map, long day, ViewPart.LinesPart lines, ViewPart.TerritoryPart territory,
 			ViewPart.KingdomsPart kingdoms, ViewPart.SettlementsPart settlements, ViewPart.SightPart sight,
-			List<ViewPart.LandRow> lands) {
+			List<ViewPart.LandRow> lands, ViewPart.ResearchPart research) {
 		Map<String, BuildingDefinition> byId = new HashMap<>();
 		definitions.forEach(d -> byId.put(d.id(), d));
 		return new RealmView(
@@ -78,7 +79,7 @@ public final class RealmViews {
 			map,
 			lines,
 			territory,
-			kingdoms, ResourcesViews.resources(state, village, config, lands), settlements, sight);
+			kingdoms, ResourcesViews.resources(state, village, config, lands), settlements, sight, research);
 	}
 
 	public static ViewPart.KingdomsPart kingdoms(CivWorldState state, PlayerRef viewer, Set<Integer> knownIds,
@@ -199,9 +200,12 @@ public final class RealmViews {
 	}
 
 	private static ViewPart.RequirementRow requirementRow(Village village, Requirement requirement) {
-		BuildingCountRequirement count = (BuildingCountRequirement) requirement;
-		int have = (int) village.buildings.stream().filter(b -> b.definitionId().equals(count.building())).count();
-		return new ViewPart.RequirementRow(count.building(), count.min(), have);
+		return switch (requirement) {
+			case BuildingCountRequirement count -> new ViewPart.RequirementRow(count.building(), count.min(),
+				(int) village.buildings.stream().filter(b -> b.definitionId().equals(count.building())).count());
+			case ResearchRequirement research ->
+				new ViewPart.RequirementRow(ViewPart.RequirementRow.TOPIC + research.topic(), 1, 0);
+		};
 	}
 
 	private static ViewPart.TreasuryPart treasury(Village village, SimConfig config, boolean seatIsBell, long day) {

@@ -26,6 +26,7 @@ import io.github.suhass3106.civilizations.sim.military.battle.Reach;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.type.TargetKind;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.research.ResearchState;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -260,6 +261,34 @@ public final class MilitaryCodecs {
 		Codec.INT.optionalFieldOf("army").forGetter(Appointment::armyId)
 	).apply(i, Appointment::new));
 
+	private record NumberedResearch(int kingdomId, ResearchState research) {
+	}
+
+	private static final Codec<NumberedResearch> RESEARCH = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("kingdom").forGetter(NumberedResearch::kingdomId),
+		Codec.STRING.listOf().optionalFieldOf("finished", List.of()).forGetter(n -> List.copyOf(n.research.finished)),
+		Codec.STRING.optionalFieldOf("active", "").forGetter(n -> n.research.active),
+		Codec.LONG.optionalFieldOf("remaining_ticks", 0L).forGetter(n -> n.research.remainingTicks),
+		Codec.STRING.listOf().optionalFieldOf("queue", List.of()).forGetter(n -> n.research.queue),
+		Codec.INT.listOf().optionalFieldOf("speeded_by", List.of()).forGetter(n -> List.copyOf(n.research.speededBy)),
+		Codec.STRING.listOf().optionalFieldOf("half_done", List.of()).forGetter(n -> List.copyOf(n.research.halfDone)),
+		Codec.STRING.optionalFieldOf("waiting_for", "").forGetter(n -> n.research.waitingFor)
+	).apply(i, (kingdomId, finished, active, remainingTicks, queue, speededBy, halfDone, waitingFor) -> {
+		ResearchState r = new ResearchState();
+		r.finished.addAll(finished);
+		r.active = active;
+		r.remainingTicks = remainingTicks;
+		r.queue.addAll(queue);
+		r.speededBy.addAll(speededBy);
+		r.halfDone.addAll(halfDone);
+		r.waitingFor = waitingFor;
+		return new NumberedResearch(kingdomId, r);
+	}));
+
+	private static List<NumberedResearch> numbered(Map<Integer, ResearchState> research) {
+		return research.entrySet().stream().map(e -> new NumberedResearch(e.getKey(), e.getValue())).toList();
+	}
+
 	static final Codec<MilitaryState> MILITARY = RecordCodecBuilder.create(i -> i.group(
 		Codec.INT.optionalFieldOf("last_id", 0).forGetter(m -> m.lastId),
 		ARMY.listOf().optionalFieldOf("armies", List.of()).forGetter(m -> m.armies),
@@ -267,8 +296,10 @@ public final class MilitaryCodecs {
 		BATTLE.listOf().optionalFieldOf("battles", List.of()).forGetter(m -> m.battles),
 		WAR.listOf().optionalFieldOf("wars", List.of()).forGetter(m -> m.wars),
 		APPOINTMENT.listOf().optionalFieldOf("appointments", List.of()).forGetter(m -> m.appointments),
-		Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("switches", Map.of()).forGetter(m -> m.switches)
-	).apply(i, (lastId, armies, crafts, battles, wars, appointments, switches) -> {
+		Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("switches", Map.of()).forGetter(m -> m.switches),
+		RESEARCH.listOf().optionalFieldOf("research", List.of()).forGetter(m -> numbered(m.research)),
+		Codec.INT.listOf().optionalFieldOf("captured", List.of()).forGetter(m -> List.copyOf(m.captured))
+	).apply(i, (lastId, armies, crafts, battles, wars, appointments, switches, research, captured) -> {
 		MilitaryState m = new MilitaryState();
 		m.lastId = lastId;
 		m.armies.addAll(armies);
@@ -277,6 +308,8 @@ public final class MilitaryCodecs {
 		m.wars.addAll(wars);
 		m.appointments.addAll(appointments);
 		m.switches.putAll(switches);
+		research.forEach(n -> m.research.put(n.kingdomId(), n.research()));
+		m.captured.addAll(captured);
 		return m;
 	}));
 

@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
+import io.github.suhass3106.civilizations.sim.research.Missing;
 import java.util.Arrays;
 import java.util.BitSet;
 import java.util.List;
@@ -57,6 +58,11 @@ public sealed interface ViewPart {
 	}
 
 	record RequirementRow(String building, int min, int have) {
+		public static final String TOPIC = "topic:";
+
+		public Optional<String> topic() {
+			return building.startsWith(TOPIC) ? Optional.of(building.substring(TOPIC.length())) : Optional.empty();
+		}
 	}
 
 	record CostRow(String good, long amount, long have) {
@@ -262,5 +268,40 @@ public sealed interface ViewPart {
 	}
 
 	record SettlementsPart(List<SettlementShape> rows, Rect reach) implements ViewPart {
+	}
+
+	enum TopicState {
+		FINISHED, ACTIVE, QUEUED, OPEN, LOCKED
+	}
+
+	record TopicLink(String from, boolean finished) {
+	}
+
+	record TopicRow(String id, TopicState state, int branch, int row, int hours, List<TopicLink> links,
+			List<CostRow> cost, List<Missing> missing, List<String> unlocks) {
+		public static final int FULL_BAR = -1;
+
+		public boolean fullBar() {
+			return branch == FULL_BAR;
+		}
+	}
+
+	record EraBand(String era, List<TopicRow> topics) {
+	}
+
+	record ActiveTopic(String id, int percent, long hoursLeft, boolean paused) {
+	}
+
+	record AllyTopic(int kingdomId, String kingdom, String topic) {
+	}
+
+	record ResearchPart(int knowledge, List<EraBand> bands, Optional<ActiveTopic> active, List<String> queue,
+			List<AllyTopic> allies) implements ViewPart {
+		public static final ResearchPart EMPTY =
+			new ResearchPart(0, List.of(), Optional.empty(), List.of(), List.of());
+
+		public Optional<TopicRow> topic(String id) {
+			return bands.stream().flatMap(band -> band.topics().stream()).filter(row -> row.id().equals(id)).findFirst();
+		}
 	}
 }

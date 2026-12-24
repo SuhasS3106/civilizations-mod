@@ -8,7 +8,6 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
-import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
@@ -193,7 +192,7 @@ public final class CivCommandsGameTest {
 			long balanceBefore = village.treasury.balance();
 			run(context, gamemaster(player), "civ sim advance 1 days");
 			CivWorldState actual = civ(context).state();
-			new Simulation(civ(context).config()).advance(expected, actual.lastTick);
+			civ(context).simulation().advance(expected, actual.lastTick);
 			Village expectedVillage = expected.villages.stream().filter(v -> v.id == village.id).findFirst().orElseThrow();
 			context.assertValueEqual(village, expectedVillage, "village after one day");
 			context.assertTrue(village.treasury.balance() > balanceBefore, "treasury went up");

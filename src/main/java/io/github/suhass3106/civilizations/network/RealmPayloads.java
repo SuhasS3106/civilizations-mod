@@ -425,6 +425,42 @@ public final class RealmPayloads {
 		}
 	}
 
+	public record StartResearch(String topicId) implements CustomPacketPayload {
+		public static final Type<StartResearch> TYPE = typeOf("start_research");
+		public static final StreamCodec<RegistryFriendlyByteBuf, StartResearch> CODEC = StreamCodec.of(
+			(buf, p) -> buf.writeUtf(p.topicId()),
+			buf -> new StartResearch(buf.readUtf()));
+
+		@Override
+		public Type<StartResearch> type() {
+			return TYPE;
+		}
+	}
+
+	public record CancelResearch(String topicId) implements CustomPacketPayload {
+		public static final Type<CancelResearch> TYPE = typeOf("cancel_research");
+		public static final StreamCodec<RegistryFriendlyByteBuf, CancelResearch> CODEC = StreamCodec.of(
+			(buf, p) -> buf.writeUtf(p.topicId()),
+			buf -> new CancelResearch(buf.readUtf()));
+
+		@Override
+		public Type<CancelResearch> type() {
+			return TYPE;
+		}
+	}
+
+	public record SpeedUpResearch(int kingdomId) implements CustomPacketPayload {
+		public static final Type<SpeedUpResearch> TYPE = typeOf("speed_up_research");
+		public static final StreamCodec<RegistryFriendlyByteBuf, SpeedUpResearch> CODEC = StreamCodec.of(
+			(buf, p) -> buf.writeVarInt(p.kingdomId()),
+			buf -> new SpeedUpResearch(buf.readVarInt()));
+
+		@Override
+		public Type<SpeedUpResearch> type() {
+			return TYPE;
+		}
+	}
+
 	public record MapFocus(int chunkX, int chunkZ) implements CustomPacketPayload {
 		public static final Type<MapFocus> TYPE = typeOf("map_focus");
 		public static final StreamCodec<RegistryFriendlyByteBuf, MapFocus> CODEC = StreamCodec.of(
@@ -515,6 +551,9 @@ public final class RealmPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(SetKingdomColour.TYPE, SetKingdomColour.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetBanner.TYPE, SetBanner.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PayFine.TYPE, PayFine.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(StartResearch.TYPE, StartResearch.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(CancelResearch.TYPE, CancelResearch.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SpeedUpResearch.TYPE, SpeedUpResearch.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(MapFocus.TYPE, MapFocus.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(TerrainTiles.TYPE, TerrainTiles.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ResourceBar.TYPE, ResourceBar.CODEC);

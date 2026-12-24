@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.GoodsCost;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Requirement;
+import io.github.suhass3106.civilizations.sim.construction.ResearchRequirement;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -21,6 +22,7 @@ public final class DefinitionCodecs {
 	private static final String COINS = "civilizations:coins";
 	private static final String GOODS = "civilizations:goods";
 	private static final String BUILDING_COUNT = "civilizations:building_count";
+	private static final String RESEARCH = "civilizations:research";
 
 	public static final Codec<Effects> EFFECTS = RecordCodecBuilder.create(i -> i.group(
 		Codec.INT.optionalFieldOf("beds", 0).forGetter(Effects::beds),
@@ -53,7 +55,8 @@ public final class DefinitionCodecs {
 	private static final Map<String, MapCodec<? extends Cost>> COST_CODECS = Map.of(COINS, COINS_CODEC, GOODS, GOODS_CODEC);
 
 	private static final Map<String, MapCodec<? extends Requirement>> REQUIREMENT_CODECS =
-		Map.of(BUILDING_COUNT, BUILDING_COUNT_CODEC);
+		Map.of(BUILDING_COUNT, BUILDING_COUNT_CODEC,
+			RESEARCH, Codec.STRING.fieldOf("topic").xmap(ResearchRequirement::new, ResearchRequirement::topic));
 
 	public static final Codec<Cost> COST = Codec.STRING
 		.validate(key -> knownKey(key, COST_CODECS.keySet(), "cost"))
@@ -107,6 +110,7 @@ public final class DefinitionCodecs {
 	private static String requirementKey(Requirement requirement) {
 		return switch (requirement) {
 			case BuildingCountRequirement ignored -> BUILDING_COUNT;
+			case ResearchRequirement ignored -> RESEARCH;
 		};
 	}
 }

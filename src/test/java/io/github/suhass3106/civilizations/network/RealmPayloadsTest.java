@@ -147,6 +147,9 @@ class RealmPayloadsTest {
 		roundTripPayload(RealmPayloads.SetKingdomColour.CODEC, new RealmPayloads.SetKingdomColour(0xC0392B));
 		roundTripPayload(RealmPayloads.SetBanner.CODEC, new RealmPayloads.SetBanner(banner));
 		roundTripPayload(RealmPayloads.PayFine.CODEC, new RealmPayloads.PayFine(3));
+		roundTripPayload(RealmPayloads.StartResearch.CODEC, new RealmPayloads.StartResearch("spearmen"));
+		roundTripPayload(RealmPayloads.CancelResearch.CODEC, new RealmPayloads.CancelResearch("spearmen"));
+		roundTripPayload(RealmPayloads.SpeedUpResearch.CODEC, new RealmPayloads.SpeedUpResearch(3));
 		roundTripPayload(RealmPayloads.MapFocus.CODEC, new RealmPayloads.MapFocus(-1200, 34));
 	}
 

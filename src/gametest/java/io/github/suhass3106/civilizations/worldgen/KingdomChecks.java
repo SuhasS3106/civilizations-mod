@@ -8,17 +8,27 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.KingAi;
+import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
+import io.github.suhass3106.civilizations.sim.military.battle.BattleRules;
+import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import io.github.suhass3106.civilizations.sim.research.Knowledge;
+import io.github.suhass3106.civilizations.sim.research.Research;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 final class KingdomChecks {
 	private static final int KINGDOMS = 5;
 	private static final int DAYS = 365;
+	private static final int LIBRARY_LEVEL = 3;
 	private static final int REPORT_DAYS = 30;
 	private static final double MIN_MEAN_APPROVAL = 35;
 
@@ -36,14 +46,22 @@ final class KingdomChecks {
 		if (state.kingdoms.size() != KINGDOMS) {
 			context.fail("only " + state.kingdoms.size() + " kingdoms were founded");
 		}
+		state.kingdoms.forEach(kingdom -> Villages.byId(state, kingdom.capitalId).ifPresent(capital ->
+			capital.buildings.add(new Building(capital.newId(), Knowledge.LIBRARY, LIBRARY_LEVEL, capital.centre, 0,
+				Set.of(), 0, 0))));
 		return state;
+	}
+
+	private static Simulation simulation() {
+		return new Simulation(SimConfig.defaults(), RailSettings.defaults(), KingdomSettings.defaults(),
+			() -> BattleRules.NONE, CivilizationsMod.TOPICS::tree);
 	}
 
 	private static void yearInOneJump(CheckContext context) {
 		CivWorldState jumped = founded(context);
 		CivWorldState daily = jumped.copy();
-		new Simulation(SimConfig.defaults()).advance(jumped, DAYS * Simulation.DAY_TICKS);
-		Simulation simulation = new Simulation(SimConfig.defaults());
+		simulation().advance(jumped, DAYS * Simulation.DAY_TICKS);
+		Simulation simulation = simulation();
 		for (long day = 1; day <= DAYS; day++) {
 			simulation.advance(daily, day * Simulation.DAY_TICKS);
 		}
@@ -55,7 +73,7 @@ final class KingdomChecks {
 	private static void survivesAYear(CheckContext context) {
 		CivWorldState state = founded(context);
 		SimConfig config = SimConfig.defaults();
-		Simulation simulation = new Simulation(config);
+		Simulation simulation = simulation();
 		Map<String, String> firstFailures = new TreeMap<>();
 		state.villages.forEach(village -> context.note(line(village, 0, config)));
 		for (int day = 1; day <= DAYS; day++) {
@@ -68,6 +86,8 @@ final class KingdomChecks {
 			}
 		}
 		firstFailures.forEach((what, when) -> context.note("first " + what + ": " + when));
+		state.kingdoms.forEach(kingdom -> context.note("topics of kingdom " + kingdom.id + " (" + kingdom.personality
+			+ ", knowledge " + (int) Knowledge.of(state, kingdom) + "): " + Research.finished(state, kingdom.id)));
 		judge(context, state);
 	}
 

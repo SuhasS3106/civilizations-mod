@@ -137,6 +137,7 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 - **Ruling: an empty aircraft in the air goes away.** The rule for a crew is a part of step 16.
 - **Ruling: one flight of 5,000 blocks for each speed and each seed, not five.** Five flights take approximately one hour for each seed. Repeat with `-Pflights=5` before a decision about jets.
 - **Ruling: the landing box of the test is even ground.** It is 8 blocks high and 48 blocks long. The runway of step 16 replaces it.
+- **Result of the flight test:** 2.0 blocks each tick is safe on the seeds 1, 2 and 3. Seeds 1 and 2 are safe up to 3.0, but seed 3 is not safe at 2.5. A jet thus flies at 2.0. Other builds used the computer during a part of seed 3, so the true limit can be higher. See `docs/craft-test-report.md`.
 
 ### Step 4: core
 
@@ -162,6 +163,20 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 - **Open for step 7:** the attack log does not show which target has a shield. The tool thus does not change `shield_share`. Add a column.
 - **Ruling: a soldier with no ammunition fights with a damage of 3**, as a Minecraft monster without a weapon does.
 - **Ruling: when a craft is destroyed, each crew member lives with a chance of 50 percent.** Step 16 can change this for aircraft and ships.
+
+### Step 5b: research
+
+- **State:** tasks 1 to 4 are written. The author has not seen the research screen in the game.
+- **Ruling: one topic file for each era.** There are 50 topics: 11, 8, 11, 11 and 9.
+- **Ruling: one ladder for the buildings.** Levels 1 to 3 are the library, 4 to 6 the university, and 7 to 9 the laboratory.
+- **Ruling: the last topic of an era needs all the other topics of the era.** The data does not repeat them.
+- **Ruling: the hours are hours of the game.** One hour is 1,000 ticks.
+- **Ruling: a captured library counts only if the approval of its settlement is 50 or more.** Step 12 fills the list of captured settlements.
+- **Ruling: the topic tree shows icons, and a card shows the name.** A column is too narrow for the names.
+- **Ruling: the help of an ally shows only for the topic that you research.**
+- **Ruling: the year check gives each capital a library of level 3.** Without a structure, no kingdom can build one.
+- **Open:** some topics need buildings that do not exist yet. The kingdom thus cannot complete these topics before the later steps add the buildings.
+- **Open:** NPC kings cannot build a library before the author makes its structure. See `docs/issues.md`.
 
 ### Step 2c: musket
 

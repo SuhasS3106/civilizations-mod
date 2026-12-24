@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.config.CivConfig;
 import io.github.suhass3106.civilizations.construction.WorldExecutor;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;
 import io.github.suhass3106.civilizations.data.CalibrationData;
+import io.github.suhass3106.civilizations.data.TopicDefinitions;
 import io.github.suhass3106.civilizations.data.MilitaryDefinitions;
 import io.github.suhass3106.civilizations.economy.SeatInteraction;
 import io.github.suhass3106.civilizations.economy.CivItems;
@@ -59,6 +60,7 @@ public final class CivilizationsMod implements ModInitializer {
 	public static final BuildingDefinitions DEFINITIONS = new BuildingDefinitions();
 	public static final MilitaryDefinitions MILITARY = new MilitaryDefinitions();
 	public static final CalibrationData CALIBRATION = new CalibrationData();
+	public static final TopicDefinitions TOPICS = new TopicDefinitions();
 
 	@Override
 	public void onInitialize() {
@@ -68,6 +70,8 @@ public final class CivilizationsMod implements ModInitializer {
 			Identifier.fromNamespaceAndPath(MOD_ID, MilitaryDefinitions.ID), MILITARY);
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(
 			Identifier.fromNamespaceAndPath(MOD_ID, CalibrationData.ID), CALIBRATION);
+		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(
+			Identifier.fromNamespaceAndPath(MOD_ID, TopicDefinitions.ID), TOPICS);
 		CivBlocks.register();
 		CivItems.register();
 		CivEntities.register();

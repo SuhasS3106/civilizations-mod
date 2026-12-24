@@ -1,0 +1,48 @@
+{
+  "era": "modern",
+  "topics": [
+    {
+      "id": "helicopters", "branch": "soldiers", "row": 1, "knowledge": 42, "hours": 96, "library": 8,
+      "cost": [{ "type": "civilizations:coins", "amount": 8000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 1000 }],
+      "unlocks": ["civilizations:helicopter"]
+    },
+    {
+      "id": "guided_missiles", "branch": "artillery", "row": 2, "knowledge": 45, "hours": 192, "library": 9,
+      "cost": [{ "type": "civilizations:coins", "amount": 12000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 1500 }],
+      "unlocks": ["civilizations:guided_missile"]
+    },
+    {
+      "id": "battle_tanks", "branch": "vehicles", "row": 1, "knowledge": 42, "hours": 144, "library": 8,
+      "cost": [{ "type": "civilizations:coins", "amount": 10000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 2000 }],
+      "unlocks": ["civilizations:battle_tank"]
+    },
+    {
+      "id": "radar", "branch": "messages", "row": 1, "knowledge": 42, "hours": 96, "library": 8,
+      "cost": [{ "type": "civilizations:coins", "amount": 7000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 500 }],
+      "unlocks": ["civilizations:radar_station"]
+    },
+    {
+      "id": "drones", "branch": "messages", "row": 2, "knowledge": 45, "hours": 192, "library": 9, "needs": ["radar"],
+      "cost": [{ "type": "civilizations:coins", "amount": 10000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 800 }],
+      "unlocks": ["civilizations:drone"]
+    },
+    {
+      "id": "missile_destroyer", "branch": "ships", "row": 2, "knowledge": 45, "hours": 192, "library": 9, "needs": ["guided_missiles"],
+      "cost": [{ "type": "civilizations:coins", "amount": 14000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 3000 }],
+      "unlocks": ["civilizations:missile_destroyer"]
+    },
+    {
+      "id": "jet_fighters", "branch": "aircraft", "row": 1, "knowledge": 43, "hours": 144, "library": 8,
+      "cost": [{ "type": "civilizations:coins", "amount": 12000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 2000 }],
+      "unlocks": ["civilizations:jet_fighter"]
+    },
+    {
+      "id": "professional_soldiers", "branch": "tactics", "row": 1, "knowledge": 42, "hours": 144, "library": 8,
+      "cost": [{ "type": "civilizations:coins", "amount": 10000 }]
+    },
+    {
+      "id": "air_strike_first", "branch": "tactics", "row": 2, "knowledge": 45, "hours": 192, "library": 9, "needs": ["professional_soldiers"],
+      "cost": [{ "type": "civilizations:coins", "amount": 12000 }]
+    }
+  ]
+}

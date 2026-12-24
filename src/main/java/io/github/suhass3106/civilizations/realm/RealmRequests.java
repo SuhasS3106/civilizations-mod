@@ -4,7 +4,13 @@ import com.mojang.datafixers.util.Either;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementStart;
 import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
+import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.network.RealmPayloads.BuildRequest;
+import io.github.suhass3106.civilizations.network.RealmPayloads.CancelResearch;
+import io.github.suhass3106.civilizations.network.RealmPayloads.SpeedUpResearch;
+import io.github.suhass3106.civilizations.network.RealmPayloads.StartResearch;
+import io.github.suhass3106.civilizations.sim.research.Research;
+import java.util.Locale;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ClaimLand;
 import io.github.suhass3106.civilizations.network.RealmPayloads.DemolishRequest;
 import io.github.suhass3106.civilizations.network.RealmPayloads.PayFine;
@@ -80,6 +86,12 @@ public final class RealmRequests {
 			reply(c.player(), setBanner(c.player(), p)));
 		ServerPlayNetworking.registerGlobalReceiver(PayFine.TYPE, (p, c) ->
 			reply(c.player(), payFine(c.player(), p)));
+		ServerPlayNetworking.registerGlobalReceiver(StartResearch.TYPE, (p, c) ->
+			reply(c.player(), startResearch(c.player(), p)));
+		ServerPlayNetworking.registerGlobalReceiver(CancelResearch.TYPE, (p, c) ->
+			reply(c.player(), cancelResearch(c.player(), p)));
+		ServerPlayNetworking.registerGlobalReceiver(SpeedUpResearch.TYPE, (p, c) ->
+			reply(c.player(), speedUpResearch(c.player(), p)));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
 			LAST_REQUEST.remove(handler.player.getUUID()));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> LAST_REQUEST.clear());
@@ -269,6 +281,26 @@ public final class RealmRequests {
 			civ.viewSync().send(player, civ.viewSync().reputationView(civ, player));
 		}
 		return Optional.of(done());
+	}
+
+	public static Optional<ActionResult> startResearch(ServerPlayer player, StartResearch request) {
+		return withKingdom(player, (civ, kingdom) -> told(
+			Research.start(civ.state(), CivilizationsMod.TOPICS.tree(), kingdom.id, request.topicId())));
+	}
+
+	public static Optional<ActionResult> cancelResearch(ServerPlayer player, CancelResearch request) {
+		return withKingdom(player, (civ, kingdom) -> told(
+			Research.cancel(civ.state(), CivilizationsMod.TOPICS.tree(), kingdom.id, request.topicId())));
+	}
+
+	public static Optional<ActionResult> speedUpResearch(ServerPlayer player, SpeedUpResearch request) {
+		return withKingdom(player, (civ, kingdom) -> told(
+			Research.speedUp(civ.state(), CivilizationsMod.TOPICS.tree(), kingdom.id, request.kingdomId())));
+	}
+
+	private static ActionResult told(Research.Result result) {
+		return new ActionResult(result.accepted(),
+			"civilizations.research.result." + result.name().toLowerCase(Locale.ROOT), List.of());
 	}
 
 	private static Optional<ActionResult> withKingdom(ServerPlayer player,

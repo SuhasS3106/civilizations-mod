@@ -65,7 +65,7 @@ public final class GrowthService {
 		if (!areaLoaded(level, village)) {
 			return "area not loaded";
 		}
-		Optional<BuildingDefinition> chosen = GrowthNeeds.definitionFor(village, need, usableDefinitions(civ));
+		Optional<BuildingDefinition> chosen = GrowthNeeds.definitionFor(village, need, usableDefinitions(civ, village));
 		if (chosen.isEmpty()) {
 			return finish(village, "no building gives " + name(need));
 		}
@@ -107,9 +107,9 @@ public final class GrowthService {
 		return need.name().toLowerCase(Locale.ROOT);
 	}
 
-	private static List<BuildingDefinition> usableDefinitions(CivServer civ) {
+	private static List<BuildingDefinition> usableDefinitions(CivServer civ, Village village) {
 		List<BuildingDefinition> usable = new ArrayList<>();
-		for (BuildingDefinition definition : civ.definitions().all()) {
+		for (BuildingDefinition definition : civ.definitionsFor(village)) {
 			if (definition.levels().isEmpty()) {
 				continue;
 			}

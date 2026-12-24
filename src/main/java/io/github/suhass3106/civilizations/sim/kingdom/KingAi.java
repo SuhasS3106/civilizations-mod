@@ -41,6 +41,7 @@ public final class KingAi {
 				.flatMap(v -> newTargets(v, view.config(), v.id == capital.get().id, campPlaces(state, v)))
 				.ifPresent(orders::add);
 		}
+		KingResearch.order(state, kingdom, view.topics()).ifPresent(orders::add);
 		if (canPlantFlag(kingdom, capital.get(), day) && view.flagSpot().isPresent()) {
 			orders.add(new KingOrder.PlantFlag(capital.get().id, view.flagSpot().get()));
 		}

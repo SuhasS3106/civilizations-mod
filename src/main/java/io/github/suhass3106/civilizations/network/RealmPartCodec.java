@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
+import io.github.suhass3106.civilizations.sim.research.Missing;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.netty.handler.codec.DecoderException;
 import java.util.ArrayList;
@@ -45,6 +46,7 @@ public final class RealmPartCodec {
 	private static final int RESOURCES = 10;
 	private static final int SETTLEMENTS = 11;
 	private static final int SIGHT = 12;
+	private static final int RESEARCH = 13;
 
 	private static final int DEFAULT_MAX_LIST_SIZE = 16384;
 
@@ -219,7 +221,55 @@ public final class RealmPartCodec {
 				buf.writeVarInt(s.size());
 				buf.writeByteArray(s.seen());
 			}
+			case ViewPart.ResearchPart r -> {
+				buf.writeByte(RESEARCH);
+				buf.writeVarInt(r.knowledge());
+				writeList(buf, r.bands(), (b, band) -> {
+					b.writeUtf(band.era());
+					writeList(b, band.topics(), RealmPartCodec::writeTopic);
+				});
+				writeOptional(buf, r.active(), (b, a) -> {
+					b.writeUtf(a.id());
+					b.writeVarInt(a.percent());
+					b.writeVarLong(a.hoursLeft());
+					b.writeBoolean(a.paused());
+				});
+				writeList(buf, r.queue(), FriendlyByteBuf::writeUtf);
+				writeList(buf, r.allies(), (b, a) -> {
+					b.writeVarInt(a.kingdomId());
+					b.writeUtf(a.kingdom());
+					b.writeUtf(a.topic());
+				});
+			}
 		}
+	}
+
+	private static void writeTopic(FriendlyByteBuf buf, ViewPart.TopicRow t) {
+		buf.writeUtf(t.id());
+		buf.writeEnum(t.state());
+		buf.writeByte(t.branch());
+		buf.writeVarInt(t.row());
+		buf.writeVarInt(t.hours());
+		writeList(buf, t.links(), (b, l) -> {
+			b.writeUtf(l.from());
+			b.writeBoolean(l.finished());
+		});
+		writeCosts(buf, t.cost());
+		writeList(buf, t.missing(), (b, m) -> {
+			b.writeEnum(m.kind());
+			b.writeUtf(m.what());
+			b.writeVarLong(m.wanted());
+			b.writeVarLong(m.have());
+		});
+		writeList(buf, t.unlocks(), FriendlyByteBuf::writeUtf);
+	}
+
+	private static ViewPart.TopicRow readTopic(FriendlyByteBuf buf) {
+		return new ViewPart.TopicRow(buf.readUtf(), buf.readEnum(ViewPart.TopicState.class), buf.readByte(),
+			buf.readVarInt(), buf.readVarInt(),
+			readList(buf, b -> new ViewPart.TopicLink(b.readUtf(), b.readBoolean())), readCosts(buf),
+			readList(buf, b -> new Missing(b.readEnum(Missing.Kind.class), b.readUtf(), b.readVarLong(), b.readVarLong())),
+			readList(buf, FriendlyByteBuf::readUtf));
 	}
 
 	public static ViewPart read(FriendlyByteBuf buf) {
@@ -265,6 +315,12 @@ public final class RealmPartCodec {
 			case SETTLEMENTS -> new ViewPart.SettlementsPart(readList(buf, RealmPartCodec::readSettlement),
 				readRect(buf));
 			case SIGHT -> new ViewPart.SightPart(buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readByteArray());
+			case RESEARCH -> new ViewPart.ResearchPart(buf.readVarInt(),
+				readList(buf, b -> new ViewPart.EraBand(b.readUtf(), readList(b, RealmPartCodec::readTopic))),
+				readOptional(buf, b ->
+					new ViewPart.ActiveTopic(b.readUtf(), b.readVarInt(), b.readVarLong(), b.readBoolean())),
+				readList(buf, FriendlyByteBuf::readUtf),
+				readList(buf, b -> new ViewPart.AllyTopic(b.readVarInt(), b.readUtf(), b.readUtf())));
 			default -> throw new IllegalArgumentException("Unknown realm part tag " + tag);
 		};
 	}

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class ViewDiffTest {
 	@Test
 	void firstViewSendsAll() {
-		assertEquals(13,ViewDiff.changed(null, RealmViewsTest.view(RealmViewsTest.village())).size());
+		assertEquals(14, ViewDiff.changed(null, RealmViewsTest.view(RealmViewsTest.village())).size());
 	}
 
 	@Test

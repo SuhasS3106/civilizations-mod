@@ -5,10 +5,12 @@ import io.github.suhass3106.civilizations.network.RealmPayloads.LineAction;
 import io.github.suhass3106.civilizations.network.RealmPayloads.LineVerb;
 import io.github.suhass3106.civilizations.realm.RailRequests;
 import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
@@ -25,6 +27,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
+import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -84,6 +87,19 @@ public final class RailRoutePlannerGameTest {
 		return civ(h).state().rail.edge(line.edgeId).orElseThrow();
 	}
 
+	private static void assertQuoted(GameTestHelper h, int edgeId, String what) {
+		CivWorldState state = civ(h).state();
+		RailEdge edge = state.rail.edge(edgeId).orElseThrow();
+		String reason = Villages.byId(state, edge.ownerVillageId).map(v -> String.valueOf(v.chronicle.peekLast())).orElse("no owner");
+		String edges = state.rail.edges.stream()
+			.map(e -> e.id + " " + e.kind + " " + e.status + " of " + e.ownerVillageId + " from "
+				+ (e.segments.isEmpty() ? "-" : e.spline().sampleAt(0) + " to " + e.spline().sampleAt(e.spline().length())))
+			.collect(Collectors.joining("; "));
+		h.assertTrue(edge.status == EdgeStatus.QUOTED, what + " is " + edge.status + ": " + reason + " | edges: " + edges
+			+ " | reserved: " + state.rail.reservedByNode.keySet() + " | villages: "
+			+ state.villages.stream().map(v -> v.id + "@" + v.centre.x() + "," + v.centre.z()).toList());
+	}
+
 	@GameTest(setupTicks = 0)
 	public void probeReadsNoiseHeightWithoutLoading(GameTestHelper h) {
 		int x = 20_000;
@@ -132,7 +148,7 @@ public final class RailRoutePlannerGameTest {
 		RailRoutePlanner.submit(h.getLevel().getServer(), civ(h), line.edgeId);
 		h.runAfterDelay(5, () -> {
 			try {
-				h.assertValueEqual(edge(h, line).status, EdgeStatus.QUOTED, "quoted first");
+				assertQuoted(h, line.edgeId, "the line");
 				Optional<ActionResult> result = RailRequests.lineAction(player, new LineAction(line.edgeId, LineVerb.BUILD));
 				h.assertTrue(result.isPresent() && result.get().ok(), "build accepted");
 				h.assertValueEqual(edge(h, line).status, EdgeStatus.BUILDING, "status");
@@ -219,7 +235,7 @@ public final class RailRoutePlannerGameTest {
 		int first = ((RailOrders.Ordered) RailOrders.order(civ(h).state(), a.id, nodeA, nodeB)).edgeId();
 		RailRoutePlanner.submit(h.getLevel().getServer(), civ(h), first);
 		h.runAfterDelay(5, () -> {
-			h.assertValueEqual(civ(h).state().rail.edge(first).orElseThrow().status, EdgeStatus.QUOTED, "first");
+			assertQuoted(h, first, "the first line");
 			int second = ((RailOrders.Ordered) RailOrders.order(civ(h).state(), a.id, nodeA, nodeC)).edgeId();
 			RailRoutePlanner.submit(h.getLevel().getServer(), civ(h), second);
 			h.runAfterDelay(5, () -> {

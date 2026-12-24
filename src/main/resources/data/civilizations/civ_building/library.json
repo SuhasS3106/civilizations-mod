@@ -1,0 +1,36 @@
+{
+  "id": "civilizations:library",
+  "category": "civic",
+  "levels": [
+    {
+      "template": "civilizations:library/level_1",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 200 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 80 }
+      ],
+      "requires": [],
+      "effects": {}
+    },
+    {
+      "template": "civilizations:library/level_2",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 500 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 180 },
+        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 10 }
+      ],
+      "requires": [],
+      "effects": {}
+    },
+    {
+      "template": "civilizations:library/level_3",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 1000 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 400 },
+        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 40 }
+      ],
+      "requires": [],
+      "effects": {}
+    }
+  ],
+  "buffer": 2
+}

@@ -39,6 +39,11 @@
 		"good_energy": "#E2752B",
 		"good_other": "#7C9A5A",
 		"hud_gain": "#8CE36B",
+		"topic_finished": "#E6B245",
+		"topic_line": "#9C7B45",
+		"topic_queued": "#3A5A8C",
+		"topic_locked": "#8A7550",
+		"topic_selected": "#24170A",
 		"callout_gold": "#E6B245",
 		"callout_gold_hi": "#FFE188"
 	}

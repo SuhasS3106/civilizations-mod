@@ -30,7 +30,11 @@ import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.WorldTimeFollower;
 import io.github.suhass3106.civilizations.network.EdgeView;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
+import io.github.suhass3106.civilizations.sim.research.Research;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -113,7 +117,8 @@ public final class CivServer {
 		this.kingdomSettings = ConfigMapping.kingdomSettings(settings);
 		this.withdrawStack = settings.withdrawStack();
 		this.overlayMaxParticlesPerTick = settings.overlayMaxParticlesPerTick();
-		this.simulation = new Simulation(config, railSettings, kingdomSettings, CivServer::battleRules);
+		this.simulation = new Simulation(config, railSettings, kingdomSettings, CivServer::battleRules,
+			CivilizationsMod.TOPICS::tree);
 	}
 
 	public static void register() {
@@ -272,6 +277,15 @@ public final class CivServer {
 
 	public BuildingDefinitions definitions() {
 		return CivilizationsMod.DEFINITIONS;
+	}
+
+	public List<BuildingDefinition> definitionsFor(Village village) {
+		Set<String> finished = Research.finishedFor(state(), village);
+		return definitions().all().stream().map(definition -> definition.withTopics(finished)).toList();
+	}
+
+	public Optional<BuildingDefinition> definitionFor(Village village, String id) {
+		return definitions().get(id).map(definition -> definition.withTopics(Research.finishedFor(state(), village)));
 	}
 
 	public SimClock clock() {

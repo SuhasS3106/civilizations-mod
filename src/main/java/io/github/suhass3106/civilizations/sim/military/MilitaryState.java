@@ -1,10 +1,13 @@
 package io.github.suhass3106.civilizations.sim.military;
 
+import io.github.suhass3106.civilizations.sim.research.ResearchState;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 public final class MilitaryState {
 	public int lastId;
@@ -14,6 +17,8 @@ public final class MilitaryState {
 	public final List<War> wars = new ArrayList<>();
 	public final List<Appointment> appointments = new ArrayList<>();
 	public final Map<String, String> switches = new TreeMap<>();
+	public final Map<Integer, ResearchState> research = new TreeMap<>();
+	public final Set<Integer> captured = new TreeSet<>();
 
 	public int newId() {
 		return ++lastId;
@@ -28,6 +33,8 @@ public final class MilitaryState {
 		wars.forEach(w -> m.wars.add(w.copy()));
 		m.appointments.addAll(appointments);
 		m.switches.putAll(switches);
+		research.forEach((id, r) -> m.research.put(id, r.copy()));
+		m.captured.addAll(captured);
 		return m;
 	}
 
@@ -40,11 +47,13 @@ public final class MilitaryState {
 			&& battles.equals(m.battles)
 			&& wars.equals(m.wars)
 			&& appointments.equals(m.appointments)
-			&& switches.equals(m.switches);
+			&& switches.equals(m.switches)
+			&& research.equals(m.research)
+			&& captured.equals(m.captured);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(lastId, armies, crafts, battles, wars, appointments, switches);
+		return Objects.hash(lastId, armies, crafts, battles, wars, appointments, switches, research, captured);
 	}
 }

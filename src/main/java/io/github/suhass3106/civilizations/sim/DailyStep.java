@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.economy.RefineryStep;
 import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
+import io.github.suhass3106.civilizations.sim.growth.Need;
 import java.util.Comparator;
 import java.util.List;
 
@@ -44,7 +45,8 @@ public final class DailyStep {
 			village.growthJobId = null;
 		}
 		village.need = village.kind == VillageKind.OUTPOST ? null
-			: GrowthNeeds.need(village, config, servicesMissing).orElse(null);
+			: GrowthNeeds.need(village, config, servicesMissing)
+				.orElse(village.need == Need.KNOWLEDGE ? Need.KNOWLEDGE : null);
 	}
 
 	private static void settlementRules(Village village, SimConfig config, NameGenerator names, boolean foodSurplus) {

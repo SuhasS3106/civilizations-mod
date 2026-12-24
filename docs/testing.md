@@ -9,7 +9,9 @@
 | `./gradlew.bat runGameTest` | Run all game tests, but not the manual tests. |
 | `./gradlew.bat runGameTest -PmanualGameTests "-PgameTestFilter=civilizations-gametest:guard*"` | Run the game tests that match the filter, with the manual tests. |
 | `./gradlew.bat runWorldgenCheck -Pseed=1` | Check the generated terrain in a real world with the seed 1. |
-| `./gradlew.bat runWorldgenCheck -Pseed=1 "-PworldgenCheckFilter=kingdomTickCost"` | Measure the mod tick with 20 kingdoms and one fake player in a capital. Read the p95 in `build/worldgen-check/1.txt`. |
+| `./gradlew.bat runWorldgenCheck -Pseed=1 "-PworldgenCheckFilter=kingdomTickCost"` | Measure the mod tick with 20 kingdoms, one far battle for each four kingdoms, and one fake player in a capital. Read the p95 in `build/worldgen-check/1.txt`. |
+| `./gradlew.bat runWorldgenCheck -Pseed=1 "-PworldgenCheckFilter=flightSpeed" -Pflights=1` | Measure the highest speed at which new land loads in time. One flight for each speed takes approximately 15 minutes. The default is 5 flights. Run it alone. |
+| `./gradlew.bat calibrate -Pbattles=<folder>` | Make the hit chances of far battles from the attack logs in the folder. |
 
 ## The filter
 

@@ -1,0 +1,53 @@
+{
+  "era": "gunpowder",
+  "topics": [
+    {
+      "id": "musketeers", "branch": "soldiers", "row": 1, "knowledge": 14, "hours": 12, "library": 3,
+      "cost": [{ "type": "civilizations:coins", "amount": 400 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 30 }],
+      "unlocks": ["civilizations:musketeer"]
+    },
+    {
+      "id": "grenadiers", "branch": "soldiers", "row": 2, "knowledge": 16, "hours": 24, "library": 4, "needs": ["musketeers"],
+      "cost": [{ "type": "civilizations:coins", "amount": 600 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 50 }],
+      "unlocks": ["civilizations:grenadier"]
+    },
+    {
+      "id": "cannon", "branch": "artillery", "row": 1, "knowledge": 15, "hours": 24, "library": 3,
+      "cost": [{ "type": "civilizations:coins", "amount": 600 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 80 }],
+      "unlocks": ["civilizations:cannon"]
+    },
+    {
+      "id": "mortar", "branch": "artillery", "row": 2, "knowledge": 17, "hours": 36, "library": 4, "needs": ["cannon"],
+      "cost": [{ "type": "civilizations:coins", "amount": 800 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 100 }],
+      "unlocks": ["civilizations:mortar"]
+    },
+    {
+      "id": "star_forts", "branch": "defences", "row": 2, "knowledge": 17, "hours": 36, "library": 4, "needs": ["cannon"],
+      "cost": [{ "type": "civilizations:coins", "amount": 800 }, { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 300 }],
+      "unlocks": ["civilizations:star_fort"]
+    },
+    {
+      "id": "sailing_warship", "branch": "ships", "row": 2, "knowledge": 17, "hours": 36, "library": 4,
+      "cost": [{ "type": "civilizations:coins", "amount": 800 }, { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 400 }],
+      "unlocks": ["civilizations:sailing_warship"]
+    },
+    {
+      "id": "drilled_soldiers", "branch": "tactics", "row": 1, "knowledge": 15, "hours": 24, "library": 3,
+      "cost": [{ "type": "civilizations:coins", "amount": 700 }]
+    },
+    {
+      "id": "steam_and_steel", "row": 3, "knowledge": 20, "hours": 144, "library": 4, "starts_era": "industrial",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 2500 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 500 },
+        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 250 }
+      ],
+      "buildings": {
+        "civilizations:arsenal": 1,
+        "civilizations:train_station": 1,
+        "civilizations:coal_mine": 1,
+        "civilizations:steelworks": 1
+      }
+    }
+  ]
+}

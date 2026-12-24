@@ -15,10 +15,11 @@ public record RealmView(
 	ViewPart.KingdomsPart kingdoms,
 	ViewPart.ResourcesPart resources,
 	ViewPart.SettlementsPart settlements,
-	ViewPart.SightPart sight
+	ViewPart.SightPart sight,
+	ViewPart.ResearchPart research
 ) {
 	public List<ViewPart> parts() {
 		return List.of(header, citizens, build, treasury, approval, markers, map, lines, territory, kingdoms,
-			resources, settlements, sight);
+			resources, settlements, sight, research);
 	}
 }

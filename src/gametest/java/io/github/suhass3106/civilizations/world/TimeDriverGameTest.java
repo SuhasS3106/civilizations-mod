@@ -7,7 +7,6 @@ import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
-import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.reputation.ReputationEvent;
@@ -105,7 +104,7 @@ public final class TimeDriverGameTest {
 				long daysRun = Math.floorDiv(actual.lastTick, DAY) - Math.floorDiv(lastTickBefore, DAY);
 				context.assertTrue(gained >= days * DAY && gained < days * DAY + 2 * settle, "ticks gained: " + gained);
 				context.assertValueEqual(daysRun, (long) days, "daily steps run");
-				new Simulation(civ.config()).advance(expected, actual.lastTick);
+				civ.simulation().advance(expected, actual.lastTick);
 				context.assertValueEqual(own, expected.villages.get(0), "village after the clock moved");
 				long balanceAfter = own.treasury.balance();
 				context.assertTrue(balanceAfter > balanceBefore, "treasury went up: " + balanceBefore + " to " + balanceAfter);

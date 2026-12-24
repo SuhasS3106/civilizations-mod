@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.construction.Cost;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.research.Knowledge;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.Optional;
@@ -28,7 +29,7 @@ public final class GrowthNeeds {
 	public static Optional<BuildingDefinition> definitionFor(Village v, Need need,
 			Collection<BuildingDefinition> definitions) {
 		return definitions.stream()
-			.filter(d -> d.level(1).map(l -> gives(need, l.effects()) && l.requires().stream().allMatch(r -> r.isMet(v)))
+			.filter(d -> d.level(1).map(l -> gives(need, d.id(), l.effects()) && l.requires().stream().allMatch(r -> r.isMet(v)))
 				.orElse(false))
 			.min(Comparator.comparingLong((BuildingDefinition d) -> coinCost(d.levels().get(0)))
 				.thenComparing(BuildingDefinition::id));
@@ -39,11 +40,12 @@ public final class GrowthNeeds {
 			&& v.treasury.balance() - coinCost(level) >= c.growthReserve();
 	}
 
-	private static boolean gives(Need need, Effects effects) {
+	private static boolean gives(Need need, String definitionId, Effects effects) {
 		return switch (need) {
 			case FOOD -> effects.foodPerDay() > 0;
 			case BEDS -> effects.beds() > 0;
 			case STORAGE -> effects.storage() > 0;
+			case KNOWLEDGE -> Knowledge.LIBRARY.equals(definitionId);
 		};
 	}
 

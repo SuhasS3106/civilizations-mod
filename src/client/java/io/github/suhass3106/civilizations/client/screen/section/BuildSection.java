@@ -20,6 +20,7 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
+import io.wispforest.owo.ui.core.UIComponent;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -166,9 +167,15 @@ public final class BuildSection {
 	private static FlowLayout missing(Theme theme, List<ViewPart.RequirementRow> requirements) {
 		FlowLayout line = Sections.fixedRow(WORDS_WIDTH, CHIP_HEIGHT, CHIP_GAP);
 		line.child(Sections.text(theme, "negative", "civilizations.build.needs_label"));
-		requirements.stream().filter(r -> r.have() < r.min()).forEach(r -> line.child(chip(theme, "negative",
-			Sections.buildingItem(r.building()), r.have() + "/" + r.min(), Sections.buildingName(r.building()))));
+		requirements.stream().filter(r -> r.have() < r.min()).forEach(r -> line.child(missing(theme, r)));
 		return line;
+	}
+
+	private static UIComponent missing(Theme theme, ViewPart.RequirementRow row) {
+		return row.topic()
+			.<UIComponent>map(topic -> Sections.text(theme, "negative", "civilizations.topic." + topic))
+			.orElseGet(() -> chip(theme, "negative", Sections.buildingItem(row.building()), row.have() + "/" + row.min(),
+				Sections.buildingName(row.building())));
 	}
 
 	private static FlowLayout price(Theme theme, List<ViewPart.CostRow> cost) {

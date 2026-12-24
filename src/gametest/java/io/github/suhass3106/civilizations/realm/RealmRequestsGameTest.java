@@ -22,7 +22,12 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.network.RealmPayloads.CancelResearch;
+import io.github.suhass3106.civilizations.network.RealmPayloads.StartResearch;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.research.Knowledge;
+import io.github.suhass3106.civilizations.sim.research.Research;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.MockPlayers;
@@ -424,6 +429,42 @@ public final class RealmRequestsGameTest {
 			.thenExecute(() -> {
 				Optional<ActionResult> ok = RealmRequests.setKingdomColour(player, new SetKingdomColour(0xC0392B));
 				context.assertTrue(ok.isPresent() && ok.get().ok(), "unused colour accepted");
+			})
+			.thenSucceed();
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 40)
+	public void onlyARulerStartsResearch(GameTestHelper context) {
+		int id = 9250;
+		ServerPlayer ruler = MockPlayers.make(context);
+		ServerPlayer stranger = MockPlayers.make(context);
+		Village village = ruleId(context, ruler, id);
+		CivWorldState state = CivServer.get(context.getLevel().getServer()).state();
+		Kingdom kingdom = Kingdoms.byId(state, id).orElseThrow();
+		kingdom.capitalId = village.id;
+		String topic = "siege_tactics";
+		village.buildings.add(new Building(village.newId(), Knowledge.LIBRARY, 3, village.centre, 0, Set.of(), 0, 0));
+		for (int i = 0; i < 3; i++) {
+			village.buildings.add(new Building(village.newId(), "test:building_" + i, 3, village.centre, 0, Set.of(), 0, 0));
+		}
+		TestCleanup.onFinish(context, () -> {
+			state.military.research.remove(id);
+			forgetId(context, id, ruler);
+			context.getLevel().getServer().getPlayerList().remove(stranger);
+		});
+		context.startSequence()
+			.thenExecute(() -> {
+				assertRefused(context, RealmRequests.startResearch(stranger, new StartResearch(topic)),
+					"civilizations.message.no_village");
+				context.assertTrue(Research.of(state, id).isEmpty(), "nothing starts for a stranger");
+				Optional<ActionResult> started = RealmRequests.startResearch(ruler, new StartResearch(topic));
+				context.assertTrue(started.isPresent() && started.get().ok(), "the ruler starts a topic: " + started);
+				context.assertValueEqual(Research.of(state, id).orElseThrow().active, topic, "active topic");
+			})
+			.thenIdle(3)
+			.thenExecute(() -> {
+				Optional<ActionResult> cancelled = RealmRequests.cancelResearch(ruler, new CancelResearch(topic));
+				context.assertTrue(cancelled.isPresent() && cancelled.get().ok(), "the ruler cancels the topic");
 			})
 			.thenSucceed();
 	}

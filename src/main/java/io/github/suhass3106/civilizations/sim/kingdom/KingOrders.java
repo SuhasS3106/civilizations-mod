@@ -7,6 +7,9 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.research.Research;
+import io.github.suhass3106.civilizations.sim.research.TopicTree;
 import java.util.Comparator;
 import java.util.Optional;
 
@@ -15,13 +18,18 @@ public final class KingOrders {
 	}
 
 	public static void daily(CivWorldState state, long day, SimConfig config, KingdomSettings settings) {
+		daily(state, day, config, settings, TopicTree.EMPTY);
+	}
+
+	public static void daily(CivWorldState state, long day, SimConfig config, KingdomSettings settings,
+			TopicTree topics) {
 		state.kingdoms.stream()
 			.sorted(Comparator.comparingInt(k -> k.id))
 			.filter(k -> !k.playerRuled())
 			.forEach(k -> {
 				Optional<Pos> spot = Villages.byId(state, k.capitalId).map(KingOrders::flagSpot);
-				KingAi.decide(state, k, new KingView(spot, config), day)
-					.forEach(order -> apply(state, k, order, day, settings));
+				KingAi.decide(state, k, new KingView(spot, config, topics), day)
+					.forEach(order -> apply(state, k, order, day, settings, topics));
 			});
 	}
 
@@ -30,7 +38,7 @@ public final class KingOrders {
 	}
 
 	private static void apply(CivWorldState state, Kingdom kingdom, KingOrder order, long day,
-			KingdomSettings settings) {
+			KingdomSettings settings, TopicTree topics) {
 		if (order instanceof KingOrder.SetTax tax) {
 			Villages.byId(state, tax.villageId()).ifPresent(v -> v.taxRate = tax.rate());
 		} else if (order instanceof KingOrder.SetTargets work) {
@@ -40,6 +48,10 @@ public final class KingOrders {
 			});
 		} else if (order instanceof KingOrder.PlantFlag flag) {
 			plantFlag(state, kingdom, flag, day, settings);
+		} else if (order instanceof KingOrder.AskForLibrary library) {
+			Villages.byId(state, library.villageId()).ifPresent(v -> v.need = Need.KNOWLEDGE);
+		} else if (order instanceof KingOrder.Research research) {
+			Research.start(state, topics, kingdom.id, research.topicId());
 		}
 	}
 

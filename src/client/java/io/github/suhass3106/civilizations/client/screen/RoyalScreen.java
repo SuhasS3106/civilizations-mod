@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.client.screen.section.CitizensSection;
 import io.github.suhass3106.civilizations.client.screen.section.DiplomacySection;
 import io.github.suhass3106.civilizations.client.screen.section.RealmSection;
 import io.github.suhass3106.civilizations.client.screen.section.RailSection;
+import io.github.suhass3106.civilizations.client.screen.section.ResearchSection;
 import io.github.suhass3106.civilizations.client.screen.section.ResourcesSection;
 import io.github.suhass3106.civilizations.client.screen.section.TreasurySection;
 import io.github.suhass3106.civilizations.client.theme.Theme;
@@ -53,7 +54,8 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		RESOURCES,
 		APPROVAL,
 		RAIL,
-		DIPLOMACY
+		DIPLOMACY,
+		RESEARCH
 	}
 
 	private static final int MIN_TAB_WIDTH = 80;
@@ -219,6 +221,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 			case APPROVAL -> Sections.icon(Items.EMERALD, 16);
 			case RAIL -> Sections.icon(Items.RAIL, 16);
 			case DIPLOMACY -> Sections.icon(Items.SHIELD, 16);
+			case RESEARCH -> Sections.icon(Items.BOOK, 16);
 		});
 		return holder;
 	}
@@ -316,6 +319,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 			case APPROVAL -> ApprovalSection.build(v, content);
 			case RAIL -> RailSection.build(v, content, this::refill);
 			case DIPLOMACY -> DiplomacySection.build(v, content);
+			case RESEARCH -> ResearchSection.build(v, content);
 		};
 		body.child(contentWidth < Sections.WIDTH && current != Section.REALM
 			? UIContainers.horizontalScroll(Sizing.fixed(contentWidth), Sizing.fixed(content), section)
@@ -342,6 +346,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 			case RAIL -> part instanceof ViewPart.LinesPart || part instanceof ViewPart.Header
 				|| part instanceof ViewPart.TreasuryPart;
 			case DIPLOMACY -> part instanceof ViewPart.Header || part instanceof ViewPart.KingdomsPart;
+			case RESEARCH -> part instanceof ViewPart.ResearchPart;
 		};
 	}
 

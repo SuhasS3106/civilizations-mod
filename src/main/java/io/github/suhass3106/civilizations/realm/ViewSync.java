@@ -24,6 +24,7 @@ import io.github.suhass3106.civilizations.ui.view.MapWindow;
 import io.github.suhass3106.civilizations.ui.view.RailLines;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.RealmViews;
+import io.github.suhass3106.civilizations.ui.view.ResearchViews;
 import io.github.suhass3106.civilizations.ui.view.ResourcesViews;
 import io.github.suhass3106.civilizations.ui.view.ResourcesViews.KnownLand;
 import io.github.suhass3106.civilizations.ui.view.ViewDiff;
@@ -245,10 +246,11 @@ public final class ViewSync {
 		}
 		ViewPart.KingdomsPart kingdomsPart = RealmViews.kingdoms(civ.state(), ref, knownKingdoms, civ.kingdomSettings());
 		String theme = CivilizationsMod.MILITARY.catalog().era(ownKingdom == null ? EraType.START : ownKingdom.era).theme();
-		return RealmViews.build(civ.state(), village, theme, civ.config(), civ.definitions().all(),
+		return RealmViews.build(civ.state(), village, theme, civ.config(), civ.definitionsFor(village),
 			seatIsBell(civ, village), citizens, map, day, RailLines.of(civ.state(), village.id, civ.railSettings()),
 			territory.part(), kingdomsPart, settlements(civ, viewer, village, reach, territory.sight(), overworld),
-			territory.sight(), lands(civ, overworld, player, village, territory.lands()));
+			territory.sight(), lands(civ, overworld, player, village, territory.lands()),
+			ResearchViews.research(civ.state(), ownKingdom, CivilizationsMod.TOPICS.tree()));
 	}
 
 	private static List<ViewPart.LandRow> lands(CivServer civ, ServerLevel overworld, ServerPlayer player,

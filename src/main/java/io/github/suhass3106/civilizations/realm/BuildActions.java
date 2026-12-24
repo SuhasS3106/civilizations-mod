@@ -55,7 +55,7 @@ public final class BuildActions {
 			return fail("civilizations.command.no_such_building", String.valueOf(buildingId));
 		}
 		Building building = found.get();
-		Optional<BuildingDefinition> definition = civ.definitions().get(building.definitionId());
+		Optional<BuildingDefinition> definition = civ.definitionFor(village, building.definitionId());
 		if (definition.isEmpty()) {
 			return fail("civilizations.command.unknown_definition", building.definitionId());
 		}

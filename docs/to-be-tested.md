@@ -517,6 +517,17 @@ The craft are boxes. Right click one to drive it. W and S change the power, A an
 - [ ] A second player looks at each craft with a delay of 100 ms. Expected: smooth movement for both players.
 - [ ] Disconnect in the air and join again. Expected: you stand on safe ground.
 
+## War engine step 5b: the research screen (manual)
+
+You must rule a kingdom. The library has no structure yet, so most topics show what is missing.
+
+- [ ] Open the royal screen and select the research section. Look at it at the GUI scales 2, 3 and 4. Expected: no icon or text goes out of its box, and you can scroll to all five eras.
+- [ ] Click an icon. Expected: a card shows the name, the cost, the time and each missing requirement.
+- [ ] Start a topic, add a second one to the queue, and cancel the first. Expected: the bar shows the time that is left, and the second topic starts.
+- [ ] Scroll down and wait 10 seconds. Expected: the scroll position does not change when the data changes.
+- [ ] Do the same with a player who is not a ruler. Expected: this player cannot start or cancel a topic.
+- [ ] With an ally who has a topic that you research, look at the card. Expected: it shows the help of the ally.
+
 ## Plan 7 Task 7: the eight success criteria (manual, in one new single-player world)
 
 Not run yet. The Minecraft side of several criteria is open in `docs/to-be-done.md`, so a failed step there is expected until that work is done.

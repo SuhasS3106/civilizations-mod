@@ -13,4 +13,10 @@ public sealed interface KingOrder {
 
 	record PlantFlag(int sourceVillageId, Pos pos) implements KingOrder {
 	}
+
+	record AskForLibrary(int villageId) implements KingOrder {
+	}
+
+	record Research(String topicId) implements KingOrder {
+	}
 }

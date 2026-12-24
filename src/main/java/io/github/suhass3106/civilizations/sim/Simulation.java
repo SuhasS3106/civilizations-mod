@@ -18,6 +18,8 @@ import io.github.suhass3106.civilizations.sim.military.battle.BattleRules;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.battle.WorkBudget;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import io.github.suhass3106.civilizations.sim.research.ResearchNotices;
+import io.github.suhass3106.civilizations.sim.research.TopicTree;
 import java.util.Optional;
 import java.util.function.Supplier;
 import io.github.suhass3106.civilizations.sim.rail.train.Trains;
@@ -38,6 +40,7 @@ public final class Simulation {
 	private final RailSettings railSettings;
 	private final KingdomSettings kingdomSettings;
 	private final Supplier<BattleRules> battleRules;
+	private final Supplier<TopicTree> topics;
 	private double labourMultiplier = 1.0;
 
 	public Simulation(SimConfig config) {
@@ -50,7 +53,13 @@ public final class Simulation {
 
 	public Simulation(SimConfig config, RailSettings railSettings, KingdomSettings kingdomSettings,
 			Supplier<BattleRules> battleRules) {
+		this(config, railSettings, kingdomSettings, battleRules, () -> TopicTree.EMPTY);
+	}
+
+	public Simulation(SimConfig config, RailSettings railSettings, KingdomSettings kingdomSettings,
+			Supplier<BattleRules> battleRules, Supplier<TopicTree> topics) {
 		this.battleRules = battleRules;
+		this.topics = topics;
 		this.config = config;
 		this.railSettings = railSettings;
 		this.kingdomSettings = kingdomSettings;
@@ -109,7 +118,7 @@ public final class Simulation {
 				Claims.settle(state);
 				OutpostLinks.refresh(state);
 				Relations.daily(state, Relations.Borders.none());
-				KingOrders.daily(state, day, config, kingdomSettings);
+				KingOrders.daily(state, day, config, kingdomSettings, topics.get());
 				state.kingdoms.stream()
 					.sorted(Comparator.comparingInt(k -> k.id))
 					.forEach(k -> Revolt.daily(state, k));
@@ -142,6 +151,7 @@ public final class Simulation {
 			LinkStep.run(state, tick - STEP_TICKS, tick);
 			Battles.advance(state, battleRules.get(), tick / STEP_TICKS, battleWork);
 			Armies.removeDeadLinks(state);
+			ResearchNotices.step(state, topics.get(), STEP_TICKS);
 		}
 		Battles.advance(state, battleRules.get(), toTick / STEP_TICKS, battleWork);
 		Trains.advance(state, trainTick, toTick, config, railSettings, live);

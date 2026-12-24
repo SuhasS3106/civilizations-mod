@@ -54,7 +54,7 @@ public final class PlacementService {
 			return Either.left("you rule no village");
 		}
 		Village village = ruled.get();
-		Optional<BuildingDefinition> definition = civ.definitions().get(definitionId);
+		Optional<BuildingDefinition> definition = civ.definitionFor(village, definitionId);
 		if (definition.isEmpty() || level < 1 || level > definition.get().levels().size()) {
 			return Either.left("unknown building " + definitionId + " level " + level);
 		}
@@ -137,7 +137,7 @@ public final class PlacementService {
 		if (!evaluation.problems().isEmpty()) {
 			return Either.left(describeAll(evaluation.problems()));
 		}
-		BuildingDefinition definition = civ.definitions().get(definitionId).orElseThrow();
+		BuildingDefinition definition = civ.definitionFor(evaluation.village(), definitionId).orElseThrow();
 		if (!loaded(serverLevel, evaluation.site().footprint(), definition.buffer())) {
 			return Either.left("the building site is not loaded");
 		}
