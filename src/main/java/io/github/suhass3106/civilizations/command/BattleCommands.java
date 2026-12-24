@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import io.github.suhass3106.civilizations.military.battle.HitRecorder;
 import io.github.suhass3106.civilizations.military.bench.AttackLog;
 import io.github.suhass3106.civilizations.military.bench.BenchScript;
 import io.github.suhass3106.civilizations.military.bench.TickSections;
@@ -11,6 +12,8 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Optional;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -26,6 +29,7 @@ import net.minecraft.world.phys.Vec3;
 public final class BattleCommands {
 	private static final int SMALLEST = 2;
 	private static final int LARGEST = 300;
+	private static final String LOG_FOLDER = "battle-logs";
 
 	private static Battle running;
 
@@ -52,9 +56,32 @@ public final class BattleCommands {
 	static LiteralArgumentBuilder<CommandSourceStack> battle() {
 		return Commands.literal("battle")
 			.then(Commands.literal("stop").executes(BattleCommands::stop))
+			.then(Commands.literal("record").executes(BattleCommands::record))
 			.then(Commands.argument("size", IntegerArgumentType.integer(SMALLEST, LARGEST))
 				.executes(BattleCommands::field)
 				.then(Commands.literal("town").executes(BattleCommands::town)));
+	}
+
+	private static int record(CommandContext<CommandSourceStack> context) {
+		CommandSourceStack source = context.getSource();
+		HitRecorder recorder = CivServer.get(source.getServer()).hitRecorder();
+		if (!recorder.isRecording()) {
+			recorder.start();
+			source.sendSuccess(() -> Component.translatable("civilizations.command.recording_started"), false);
+			return 1;
+		}
+		AttackLog log = recorder.stop().orElseThrow();
+		Path file = source.getServer().getServerDirectory().resolve(LOG_FOLDER)
+			.resolve(source.getLevel().getGameTime() + ".csv");
+		try {
+			log.write(file);
+		} catch (IOException e) {
+			source.sendFailure(Component.translatable("civilizations.command.recording_failed", e.getMessage()));
+			return 0;
+		}
+		source.sendSuccess(() -> Component.translatable("civilizations.command.recording_written", log.size(),
+			file.toString()), false);
+		return 1;
 	}
 
 	private static int field(CommandContext<CommandSourceStack> context) {

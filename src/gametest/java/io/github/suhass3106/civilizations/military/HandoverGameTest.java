@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.military;
 
 import io.github.suhass3106.civilizations.military.battle.Handover;
 import io.github.suhass3106.civilizations.military.battle.NearBattles;
+import io.github.suhass3106.civilizations.military.bench.AttackLog;
 import io.github.suhass3106.civilizations.military.body.SoldierArrow;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
@@ -216,6 +217,24 @@ public final class HandoverGameTest {
 			context.assertTrue(fight.battle.near, "the battle is still near");
 			context.assertTrue(fight.field.hasBody(BattleField.soldier(fight.first, 0)), "the soldiers have bodies again");
 		});
+	}
+
+	@GameTest(environment = ENVIRONMENT, maxTicks = 1500)
+	public void recorderGetsTheHitsOfANearBattle(GameTestHelper context) {
+		Fight[] fight = new Fight[1];
+		AttackLog[] log = new AttackLog[1];
+		Scenes.ready(context)
+			.thenExecute(() -> {
+				fight[0] = new Fight(context, 10, BattleField.ARCHER, 4);
+				fight[0].field.civ().hitRecorder().start();
+				fight[0].near();
+			})
+			.thenExecuteAfter(200, () -> {
+				log[0] = fight[0].field.civ().hitRecorder().stop().orElseThrow();
+				context.assertTrue(log[0].size() > 0, "the log has attacks");
+				context.assertFalse(fight[0].field.civ().hitRecorder().isRecording(), "the recorder stops");
+			})
+			.thenSucceed();
 	}
 
 	private static Vec3d loadedPlaceWithoutTicks(GameTestHelper context, Vec3d from) {

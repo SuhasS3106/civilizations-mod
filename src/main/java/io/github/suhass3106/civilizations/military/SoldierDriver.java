@@ -25,7 +25,9 @@ import io.github.suhass3106.civilizations.sim.military.mind.SoldierView.PathStat
 import io.github.suhass3106.civilizations.sim.military.mind.SoldierView.Way;
 import io.github.suhass3106.civilizations.sim.military.mind.SquadMind;
 import io.github.suhass3106.civilizations.sim.military.mind.SquadPlan;
+import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -407,7 +409,8 @@ public final class SoldierDriver {
 		if (shoots) {
 			shoot(target);
 		} else {
-			body.doHurtTarget(level(), target);
+			CivServer.get(level().getServer()).hitRecorder().attack(WeaponClass.CLOSE_COMBAT, body.distanceTo(target),
+				target, () -> body.doHurtTarget(level(), target));
 		}
 		post.soldier.attackCooldown = cooldown;
 		decideAgain();

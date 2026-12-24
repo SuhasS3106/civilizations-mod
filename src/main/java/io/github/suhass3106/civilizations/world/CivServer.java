@@ -20,6 +20,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.NpcResourceLand;
 import io.github.suhass3106.civilizations.military.Garrisons;
+import io.github.suhass3106.civilizations.military.battle.HitRecorder;
 import io.github.suhass3106.civilizations.military.battle.NearBattles;
 import io.github.suhass3106.civilizations.military.body.SoldierBodies;
 import io.github.suhass3106.civilizations.sim.military.Armies;
@@ -94,6 +95,7 @@ public final class CivServer {
 	private final Garrisons garrisons = new Garrisons();
 	private final SoldierBodies soldierBodies = new SoldierBodies();
 	private final NearBattles nearBattles = new NearBattles();
+	private final HitRecorder hitRecorder = new HitRecorder();
 	private final ViewSync viewSync = new ViewSync();
 	private final MapTiles mapTiles = new MapTiles();
 	private final KingdomActivation kingdomActivation = new KingdomActivation();
@@ -196,6 +198,10 @@ public final class CivServer {
 
 	public SoldierBodies soldierBodies() {
 		return soldierBodies;
+	}
+
+	public HitRecorder hitRecorder() {
+		return hitRecorder;
 	}
 
 	public NearBattles nearBattles() {
