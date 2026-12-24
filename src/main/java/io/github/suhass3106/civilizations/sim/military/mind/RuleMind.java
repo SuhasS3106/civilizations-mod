@@ -89,7 +89,7 @@ public final class RuleMind implements SoldierMind {
 		if (canShoot(view, foe)) {
 			return Optional.of(view.friendInFront() ? stepAside(view, foe) : new SoldierAction.Watch(yawTo(view, foe)));
 		}
-		if (foe.inReach() || view.aimedAt() && view.arms().shield()) {
+		if (foe.inReach()) {
 			return Optional.of(waitForWeapon(view, foe));
 		}
 		return Blocked.cause(view.way(), true).isPresent()

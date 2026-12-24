@@ -124,6 +124,7 @@ public final class SoldierDriver {
 	private PathState path = PathState.GOOD;
 	private boolean triedAgain;
 	private boolean friendAhead;
+	private boolean aimedAt;
 	private boolean wantsToMove;
 	private boolean wayBack = true;
 	private long backChecked = Long.MIN_VALUE;
@@ -264,7 +265,7 @@ public final class SoldierDriver {
 		boolean narrowFull = body instanceof CitizenEntity citizen && DoorwayTraffic.mustYield(citizen).isPresent();
 		Way way = new Way(wayBack ? path : PathState.NONE, 0, 1, friendAhead, narrowFull, triedAgain,
 			body.hurtTime > 0, wayBack);
-		boolean aimedAt = foes.stream().anyMatch(foe -> level().getEntity(foe.id()) instanceof Mob mob
+		aimedAt = foes.stream().anyMatch(foe -> level().getEntity(foe.id()) instanceof Mob mob
 			&& mob.getTarget() == body && aims(mob));
 		return new SoldierView(post.soldier.id, Senses.NONE, position(), body.getYRot(), inDanger(),
 			new Arms(cooldown == 0, archer(), post.soldier.combat.shield()), way, claim(), foes,
@@ -343,11 +344,23 @@ public final class SoldierDriver {
 			case SoldierAction.RaiseShield ignored -> raiseShield();
 			case SoldierAction.ReportTrapped ignored -> stand();
 		}
-		if (body.isUsingItem() && !(action instanceof SoldierAction.RaiseShield)) {
+		if (walksBehindTheShield()) {
+			holdShield();
+		} else if (body.isUsingItem() && !(action instanceof SoldierAction.RaiseShield)) {
 			body.stopUsingItem();
 		}
 		if (wantsToMove && !moved) {
 			setMark();
+		}
+	}
+
+	private boolean walksBehindTheShield() {
+		return aimedAt && post.soldier.combat.shield() && action instanceof SoldierAction.GoToSlot;
+	}
+
+	private void holdShield() {
+		if (!body.isUsingItem()) {
+			body.startUsingItem(InteractionHand.OFF_HAND);
 		}
 	}
 
@@ -376,9 +389,7 @@ public final class SoldierDriver {
 		if (body.getTarget() != null) {
 			body.getLookControl().setLookAt(body.getTarget(), 30.0F, 30.0F);
 		}
-		if (!body.isUsingItem()) {
-			body.startUsingItem(InteractionHand.OFF_HAND);
-		}
+		holdShield();
 	}
 
 	private void takeClaim(int enemy) {

@@ -126,7 +126,11 @@ class RuleMindTest {
 	@Test
 	void shieldIsUpWhileTheWeaponWaits() {
 		assertInstanceOf(SoldierAction.RaiseShield.class, decide(view().shield().notReady().foe(7, 1.5).claim(7), NOTHING));
-		assertInstanceOf(SoldierAction.RaiseShield.class, decide(view().shield().aimedAt().foe(7, 9).claim(7), NOTHING));
+	}
+
+	@Test
+	void archerThatAimsDoesNotStopASoldierWithAShield() {
+		assertInstanceOf(SoldierAction.GoToSlot.class, decide(view().shield().aimedAt().foe(7, 9).claim(7), NOTHING));
 	}
 
 	@Test
