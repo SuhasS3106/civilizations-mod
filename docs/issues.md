@@ -256,6 +256,23 @@ Before the new soldier AI:
 | Closed wall | 0 % | 299 | 129 | 4 | Fails |
 | Guard in a pit | 0 % | 0 | 0 | 0 | Passes, but the guard reports nothing |
 
+With the new soldier AI, 10 runs of all scenes at commit `a30e42f`:
+
+| Scene | Wasted hits | Too many claims | Same failed path | Longest block (ticks) | Time without movement | Result |
+|---|---|---|---|---|---|---|
+| 6 against 3, open ground | 0 % | 0 | 0 | 1 to 4 | 0.3 to 2.1 % | Passes |
+| 8 at one door | 0 % | 0 | 0 | 0 to 4 | 0 to 1.1 % | Passes |
+| Bridge of one block | 0 % | 0 | 0 | 1 to 10 | 0.2 to 2.8 % | Passes |
+| Pillar, no archer | 0 % | 0 | 0 | 1 to 4 | 0.2 to 1.3 % | Passes |
+| Pillar, one archer | 0 % | 0 | 0 | 1 to 9 | 0.1 to 1.5 % | Passes |
+| Closed wall | 0 % | 0 | 0 to 1 | 3 to 6 | 0.7 to 2.2 % | Passes, but 2 of 12 attempts were over the limit |
+| Guard in a pit | 0 % | 0 | 0 | 0 | 0 % | Passes |
+
+You cannot compare two columns directly, because the new test measures them differently:
+
+- **Too many claims:** the limit is now the room of an enemy. Two swords or four bows fill it. Before, the limit was 2 guards of each type.
+- **Same failed path:** a new search is now correct after a block near the way changes. Before, each new search was a sign.
+
 ## War engine step 5b: research
 
 Status on 2026-12-24, branch `war/3`.
