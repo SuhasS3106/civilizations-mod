@@ -167,6 +167,7 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 ### Step 5b: research
 
 - **State:** tasks 1 to 4 are written. The author has not seen the research screen in the game.
+- **Result:** the mod tick has a p95 of 1.41 ms (limit: 10 ms) with 26 kingdoms, 95 villages and 17 far battles (seed 1). One tick took 49 ms. The year check and the jump of one year pass. After one year, each of the five kingdoms in the report has one to four topics.
 - **Ruling: one topic file for each era.** There are 50 topics: 11, 8, 11, 11 and 9.
 - **Ruling: one ladder for the buildings.** Levels 1 to 3 are the library, 4 to 6 the university, and 7 to 9 the laboratory.
 - **Ruling: the last topic of an era needs all the other topics of the era.** The data does not repeat them.

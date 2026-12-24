@@ -1,0 +1,26 @@
+package io.github.suhass3106.civilizations.sim.military;
+
+import io.github.suhass3106.civilizations.sim.military.Morale.MoraleInput;
+
+public final class Losses {
+	private Losses() {
+	}
+
+	public static void settle(Squad squad, boolean holds, double enemiesForEachFriend) {
+		int lost = (int) squad.members.stream().filter(Losses::isGone).count();
+		if (lost == 0) {
+			return;
+		}
+		boolean leaderDied = squad.members.stream().anyMatch(m -> isGone(m) && m.id.equals(squad.leader));
+		Morale.apply(squad, MoraleInput.losses((double) lost / squad.members.size(), leaderDied, holds,
+			enemiesForEachFriend));
+		squad.members.removeIf(Losses::isGone);
+		if (leaderDied) {
+			squad.leader = squad.members.isEmpty() ? null : squad.members.getFirst().id;
+		}
+	}
+
+	private static boolean isGone(Soldier soldier) {
+		return soldier.state == SoldierState.DEAD || soldier.state == SoldierState.MISSING;
+	}
+}

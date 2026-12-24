@@ -8,6 +8,7 @@ public record Order(String type, OrderTarget target, String formation, Limits li
 	public static final String HOLD = "hold";
 	public static final String RETREAT = "retreat";
 	public static final String ATTACK = "attack";
+	public static final String PATROL = "patrol";
 	public static final String NO_FORMATION = "none";
 
 	public enum Fire {

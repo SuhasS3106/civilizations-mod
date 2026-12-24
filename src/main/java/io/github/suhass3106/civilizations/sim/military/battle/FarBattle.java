@@ -5,8 +5,8 @@ import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.CombatValues;
 import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.Losses;
 import io.github.suhass3106.civilizations.sim.military.Morale;
-import io.github.suhass3106.civilizations.sim.military.Morale.MoraleInput;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
@@ -348,22 +348,8 @@ public final class FarBattle {
 	}
 
 	private void settle(Squad squad, double enemiesForEach) {
-		int lost = 0;
-		boolean leaderDied = false;
-		for (Soldier soldier : squad.members) {
-			if (soldier.state == SoldierState.DEAD || soldier.state == SoldierState.MISSING) {
-				lost++;
-				leaderDied |= soldier.id.equals(squad.leader);
-			}
-		}
-		if (lost > 0) {
-			boolean holds = catalog.orderKind(squad.order.type()).filter(kind -> kind == OrderKind.STAY).isPresent();
-			Morale.apply(squad, MoraleInput.losses((double) lost / squad.members.size(), leaderDied, holds, enemiesForEach));
-			squad.members.removeIf(m -> m.state == SoldierState.DEAD || m.state == SoldierState.MISSING);
-			if (leaderDied) {
-				squad.leader = squad.members.isEmpty() ? null : squad.members.getFirst().id;
-			}
-		}
+		boolean holds = catalog.orderKind(squad.order.type()).filter(kind -> kind == OrderKind.STAY).isPresent();
+		Losses.settle(squad, holds, enemiesForEach);
 		if (Morale.state(squad.morale) == Morale.State.BROKEN) {
 			squad.members.stream().filter(Line::fights).forEach(m -> m.state = SoldierState.BROKEN);
 			squad.report = new SquadReport(SquadReport.State.RETREATING, "broken");
