@@ -1,6 +1,8 @@
 package io.github.suhass3106.civilizations.military;
 
 import io.github.suhass3106.civilizations.military.battle.Handover;
+import io.github.suhass3106.civilizations.military.battle.NearBattles;
+import io.github.suhass3106.civilizations.military.body.SoldierArrow;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
@@ -18,12 +20,18 @@ import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 
 public final class HandoverGameTest {
 	private static final String ENVIRONMENT = "civilizations:battles";
 	private static final int FIRST_ID = 8831;
 	private static final int FIGHT_TICKS = 1200;
+	private static final int CHUNK = 16;
+	private static final int FARTHEST_BORDER = 320;
 	private static final int WALL_FROM = -1;
 	private static final int WALL_TO = 18;
 	private static final int WALL_HEIGHT = 3;
@@ -208,6 +216,84 @@ public final class HandoverGameTest {
 			context.assertTrue(fight.battle.near, "the battle is still near");
 			context.assertTrue(fight.field.hasBody(BattleField.soldier(fight.first, 0)), "the soldiers have bodies again");
 		});
+	}
+
+	private static Vec3d loadedPlaceWithoutTicks(GameTestHelper context, Vec3d from) {
+		ServerLevel level = context.getLevel();
+		for (int distance = 0; distance <= FARTHEST_BORDER; distance += CHUNK) {
+			Vec3d place = from.add(new Vec3d(0, 0, -distance));
+			BlockPos block = LevelGround.block(place);
+			if (level.isLoaded(block) && !level.isPositionEntityTicking(block)) {
+				return place;
+			}
+		}
+		throw context.assertionException("no loaded chunk without entity ticks");
+	}
+
+	@GameTest(environment = ENVIRONMENT, maxTicks = 200)
+	public void arrowInTheAirIsAMissAfter40Ticks(GameTestHelper context) {
+		Battle[] battle = new Battle[1];
+		SoldierArrow[] arrow = new SoldierArrow[1];
+		Scenes.ready(context)
+			.thenExecute(() -> {
+				Fight fight = new Fight(context, 8, BattleField.ARCHER, 2);
+				Vec3d place = loadedPlaceWithoutTicks(context, fight.battle.place);
+				battle[0] = new Battle(fight.field.state().military.newId(), fight.battle.sides.get(0),
+					fight.battle.sides.get(1), place, 0, 1);
+				fight.field.state().military.battles.remove(fight.battle);
+				fight.field.state().military.battles.add(battle[0]);
+				Handover.toNear(context.getLevel().getServer(), battle[0]);
+				arrow[0] = new SoldierArrow(context.getLevel(), fight.field.body(BattleField.soldier(fight.first, 0)),
+					new ItemStack(Items.ARROW), ItemStack.EMPTY);
+				arrow[0].setPos(LevelGround.vector(place).add(0, 3, 0));
+				context.getLevel().addFreshEntity(arrow[0]);
+			})
+			.thenExecuteAfter(NearBattles.ARROW_TICKS - 5, () -> {
+				context.assertTrue(battle[0].near, "the battle waits for the arrow");
+				context.assertFalse(arrow[0].isRemoved(), "the arrow is in the air");
+			})
+			.thenExecuteAfter(10, () -> {
+				context.assertFalse(battle[0].near, "the battle is far");
+				context.assertTrue(arrow[0].isRemoved(), "the arrow is a miss");
+			})
+			.thenSucceed();
+	}
+
+	@GameTest(environment = ENVIRONMENT, maxTicks = 300)
+	public void bodiesKeepAwayFromAPlayerExceptAfterALogin(GameTestHelper context) {
+		Fight[] fight = new Fight[1];
+		ServerPlayer[] player = new ServerPlayer[1];
+		Vec3d[] recorded = new Vec3d[1];
+		Scenes.ready(context)
+			.thenExecute(() -> {
+				fight[0] = new Fight(context, 9, BattleField.SWORDSMAN, 2);
+				fight[0].battle.near = false;
+				recorded[0] = BattleField.soldier(fight[0].first, 0).position;
+				player[0] = context.makeMockServerPlayerInLevel();
+				player[0].snapTo(LevelGround.vector(fight[0].field.place(8, 8)));
+			})
+			.thenExecuteAfter(2, () -> {
+				fight[0].near();
+				context.assertValueEqual(BattleField.soldier(fight[0].first, 0).position, recorded[0],
+					"place directly after a login");
+				fight[0].far();
+				fight[0].field.state().military.battles.remove(fight[0].battle);
+				fight[0].field.state().military.armies.remove(fight[0].first);
+				fight[0].field.state().military.armies.remove(fight[0].second);
+			})
+			.thenExecuteAfter(NearBattles.ARRIVAL_TICKS + 5, () -> {
+				fight[0].field.state().military.armies.add(fight[0].first);
+				fight[0].field.state().military.armies.add(fight[0].second);
+				fight[0].field.state().military.battles.add(fight[0].battle);
+				Soldier soldier = BattleField.soldier(fight[0].first, 0);
+				soldier.position = recorded[0];
+				Vec3d at = LevelGround.vector(player[0].position());
+				double before = recorded[0].subtract(at).horizontalLength();
+				fight[0].near();
+				context.assertTrue(soldier.position.subtract(at).horizontalLength() > before + CHUNK / 2.0,
+					"the body appears farther from the player");
+			})
+			.thenSucceed();
 	}
 
 	@GameTest(environment = ENVIRONMENT)

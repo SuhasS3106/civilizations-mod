@@ -163,6 +163,24 @@ class FarBattleTest {
 	}
 
 	@Test
+	void sharesFollowTheNumbers() {
+		assertArrayEquals(new int[] {180, 60}, FarBattle.places(270, 90, 240));
+		Battle battle = scene.battle(scene.army("Arden", BattleScene.SWORDSMAN, 270),
+			scene.army("Brenn", BattleScene.SWORDSMAN, 90), 0);
+		assertEquals(180, Battles.front(scene.state, BattleScene.RULES, battle, 0, id -> false).size());
+		assertEquals(60, Battles.front(scene.state, BattleScene.RULES, battle, 1, id -> false).size());
+	}
+
+	@Test
+	void soldiersWithABodyKeepTheirPlaceInTheFront() {
+		Army large = scene.army("Arden", BattleScene.SWORDSMAN, 270);
+		Battle battle = scene.battle(large, scene.army("Brenn", BattleScene.SWORDSMAN, 90), 0);
+		Soldier last = BattleScene.soldiers(large).getLast();
+		assertFalse(Battles.front(scene.state, BattleScene.RULES, battle, 0, id -> false).contains(last));
+		assertTrue(Battles.front(scene.state, BattleScene.RULES, battle, 0, last.id::equals).contains(last));
+	}
+
+	@Test
 	void neutralArmyStaysOut() {
 		Army first = scene.army("Arden", BattleScene.SWORDSMAN, 6);
 		Army second = scene.army("Brenn", BattleScene.SWORDSMAN, 6);

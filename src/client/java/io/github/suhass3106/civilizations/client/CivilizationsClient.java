@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.client.craft.CraftPrediction;
 import io.github.suhass3106.civilizations.client.gun.GunControls;
 import io.github.suhass3106.civilizations.client.hud.ResourceHud;
 import io.github.suhass3106.civilizations.client.input.CivKeys;
+import io.github.suhass3106.civilizations.client.military.FarSoldiers;
 import io.github.suhass3106.civilizations.client.military.SoldierRenderer;
 import io.github.suhass3106.civilizations.client.placement.GhostRenderer;
 import io.github.suhass3106.civilizations.client.rail.RailTrackRenderer;
@@ -55,6 +56,7 @@ public final class CivilizationsClient implements ClientModInitializer {
 		ModelLayerRegistry.registerModelLayer(CitizenRenderer.NO_HAT_LAYER, CitizenModel::createNoHatLayer);
 		EntityRendererRegistry.register(CivEntities.CITIZEN, CitizenRenderer::new);
 		EntityRendererRegistry.register(CivEntities.SOLDIER, SoldierRenderer::new);
+		FarSoldiers.register();
 		BuilderDebugClient.register();
 		RailDebugClient.register();
 		FrameBench.register();

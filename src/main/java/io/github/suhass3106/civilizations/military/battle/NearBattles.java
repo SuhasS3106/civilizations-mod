@@ -32,7 +32,7 @@ public final class NearBattles {
 	private static final int INTERVAL = 10;
 	private static final int STEP_TICKS = 20;
 	private static final double TELEPORT = 32;
-	private static final int ARRIVAL_TICKS = 100;
+	public static final int ARRIVAL_TICKS = 100;
 	private static final double EYES = 1.6;
 
 	private static final class Near {

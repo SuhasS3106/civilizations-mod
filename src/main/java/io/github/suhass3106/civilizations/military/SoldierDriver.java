@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.citizen.CitizenEntity;
 import io.github.suhass3106.civilizations.citizen.CitizenPathNavigation;
 import io.github.suhass3106.civilizations.citizen.DoorClosing;
 import io.github.suhass3106.civilizations.citizen.DoorwayTraffic;
+import io.github.suhass3106.civilizations.military.body.Detail;
 import io.github.suhass3106.civilizations.military.body.SoldierArrow;
 import io.github.suhass3106.civilizations.military.body.SoldierBody;
 import io.github.suhass3106.civilizations.sim.military.CombatValues;
@@ -78,8 +79,6 @@ public final class SoldierDriver {
 	private static final double BOW_REACH = 2.5;
 	private static final double ARROW_RISE = 0.2;
 	private static final double CHEST_HEIGHT = 1.0 / 3.0;
-	private static final double NEAR_PLAYER = 32;
-	private static final double MIDDLE_PLAYER = 96;
 
 	public record Post(FightGroup group, Squad squad, Soldier soldier, PathBudget budget, LevelGround ground,
 			double sight, int ammunitionPerShot) {
@@ -234,11 +233,8 @@ public final class SoldierDriver {
 	}
 
 	private int interval(boolean contact) {
-		Player player = level().getNearestPlayer(body, MIDDLE_PLAYER);
-		if (contact || player != null && player.distanceTo(body) < NEAR_PLAYER) {
-			return 10;
-		}
-		return player == null ? 40 : 20;
+		Player player = level().getNearestPlayer(body, Detail.GROUP.farthest());
+		return Detail.at(player == null ? Double.POSITIVE_INFINITY : player.distanceTo(body)).decisionTicks(contact);
 	}
 
 	private void aim(Optional<LivingEntity> target) {

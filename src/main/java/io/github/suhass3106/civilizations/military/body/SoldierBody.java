@@ -211,6 +211,11 @@ public class SoldierBody extends Mob {
 	}
 
 	@Override
+	public boolean shouldRenderAtSqrDistance(double distance) {
+		return distance < Detail.GROUP.farthest() * Detail.GROUP.farthest();
+	}
+
+	@Override
 	public boolean shouldBeSaved() {
 		return false;
 	}

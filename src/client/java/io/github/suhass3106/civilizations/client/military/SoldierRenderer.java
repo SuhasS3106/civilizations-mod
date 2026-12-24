@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.client.debug.CitizenRenderer;
 import io.github.suhass3106.civilizations.military.body.SoldierBody;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.ArmorModelSet;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
@@ -18,6 +19,7 @@ public final class SoldierRenderer extends HumanoidMobRenderer<SoldierBody, Huma
 	private static final Identifier TEXTURE =
 		Identifier.withDefaultNamespace("textures/entity/villager/villager.png");
 	private static final float SHADOW = 0.5F;
+	private static final double ITEMS_UNTIL = 64;
 
 	public SoldierRenderer(EntityRendererProvider.Context context) {
 		super(context, new SoldierModel(context.bakeLayer(CitizenRenderer.LAYER)), SHADOW);
@@ -30,6 +32,20 @@ public final class SoldierRenderer extends HumanoidMobRenderer<SoldierBody, Huma
 	@Override
 	public HumanoidRenderState createRenderState() {
 		return new HumanoidRenderState();
+	}
+
+	@Override
+	public boolean shouldRender(SoldierBody soldier, Frustum frustum, double x, double y, double z) {
+		return !FarSoldiers.isHidden(soldier) && super.shouldRender(soldier, frustum, x, y, z);
+	}
+
+	@Override
+	public void extractRenderState(SoldierBody soldier, HumanoidRenderState state, float partialTick) {
+		super.extractRenderState(soldier, state, partialTick);
+		if (state.distanceToCameraSq > ITEMS_UNTIL * ITEMS_UNTIL) {
+			state.rightHandItemState.clear();
+			state.leftHandItemState.clear();
+		}
 	}
 
 	@Override
