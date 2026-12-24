@@ -240,6 +240,22 @@ Status on 2026-12-23, branch `feat/smarter-builders`.
 
 - **Three tests of the rail route planner fail in some full runs.** On 2026-12-24, branch `war/3`, one full run failed `buildOnAQuoteStartsConstruction`, `planningEdgesResumeOnStart` and `secondLineFromSameNodePlans`, with all their attempts. The status was FAILED and not QUOTED, on tick 5. The three tests then passed in three runs alone and in the next full run (387 of 387). A later full run on the same day failed `buildOnAQuoteStartsConstruction` and `secondLineFromSameNodePlans` in the same way, and the next one passed (389 of 389). The order of the tests does not explain it. The cause is not known. The message of these two tests now shows the reason of the planner, all edges, all reserved nodes and all villages. Next step: read this message after the next failure.
 
+## War engine step 6: the behaviour of guards
+
+Status on 2026-12-24, branch `war/3`. The scenes are in `SoldierSceneGameTest`. The limits are in section 14.3 of the soldier AI design. "Too many claims" is the number of ticks in which more than 2 guards attacked one enemy.
+
+Before the new soldier AI:
+
+| Scene | Wasted hits | Too many claims | Same failed path | Longest block (ticks) | Result |
+|---|---|---|---|---|---|
+| 6 against 3, open ground | 44 to 54 % | 177 to 242 | 0 to 2 | 2 | Fails |
+| 8 at one door | 33 to 50 % | 47 to 48 | 0 | 5 to 6 | Fails |
+| Bridge of one block | 36 to 42 % | 148 to 149 | 0 | 2 to 6 | Fails |
+| Pillar, no archer | 0 % | 0 | 2 | 0 | Fails |
+| Pillar, one archer | 0 % | 303 | 2 to 4 | 0 to 2 | Fails |
+| Closed wall | 0 % | 299 | 129 | 4 | Fails |
+| Guard in a pit | 0 % | 0 | 0 | 0 | Passes, but the guard reports nothing |
+
 ## War engine step 5b: research
 
 Status on 2026-12-24, branch `war/3`.

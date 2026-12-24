@@ -55,6 +55,7 @@
 			"io.github.suhass3106.civilizations.military.ArmyCommandsGameTest",
 			"io.github.suhass3106.civilizations.military.SingleHitGameTest",
 			"io.github.suhass3106.civilizations.military.SoldierBodyGameTest",
+			"io.github.suhass3106.civilizations.military.SoldierSceneGameTest",
 			"io.github.suhass3106.civilizations.military.BattleCommandsGameTest",
 			"io.github.suhass3106.civilizations.military.craft.CraftGameTest",
 			"io.github.suhass3106.civilizations.military.gun.BulletsGameTest",

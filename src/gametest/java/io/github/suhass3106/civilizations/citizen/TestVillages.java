@@ -10,7 +10,7 @@ import io.github.suhass3106.civilizations.world.TestKingdoms;
 import java.util.Set;
 import net.minecraft.server.MinecraftServer;
 
-final class TestVillages {
+public final class TestVillages {
 	private static final int CLEAR_HEIGHT = 8;
 
 	private static void forceChunks(net.minecraft.gametest.framework.GameTestHelper context) {
@@ -26,7 +26,7 @@ final class TestVillages {
 		}
 	}
 
-	static void assertEntityTicking(net.minecraft.gametest.framework.GameTestHelper context) {
+	public static void assertEntityTicking(net.minecraft.gametest.framework.GameTestHelper context) {
 		net.minecraft.core.BlockPos base = context.absolutePos(net.minecraft.core.BlockPos.ZERO);
 		int minCx = (base.getX() - 2) >> 4;
 		int maxCx = (base.getX() + 20) >> 4;
@@ -41,7 +41,7 @@ final class TestVillages {
 		}
 	}
 
-	static void floor(net.minecraft.gametest.framework.GameTestHelper context) {
+	public static void floor(net.minecraft.gametest.framework.GameTestHelper context) {
 		forceChunks(context);
 		net.minecraft.core.BlockPos base = context.absolutePos(net.minecraft.core.BlockPos.ZERO);
 		for (int x = -2; x <= 20; x++) {
@@ -57,7 +57,7 @@ final class TestVillages {
 	private TestVillages() {
 	}
 
-	static Village contented(MinecraftServer server, int id, Pos centre) {
+	public static Village contented(MinecraftServer server, int id, Pos centre) {
 		Village village = new Village(id, "Test " + id, centre, 1L);
 		village.food = 1_000_000_000L;
 		village.taxRate = 0;
