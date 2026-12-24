@@ -240,11 +240,14 @@ public final class HandoverGameTest {
 
 	private static Vec3d loadedPlaceWithoutTicks(GameTestHelper context, Vec3d from) {
 		ServerLevel level = context.getLevel();
+		Vec3d outermost = null;
 		for (int distance = 0; distance <= FARTHEST_BORDER; distance += CHUNK) {
 			Vec3d place = from.add(new Vec3d(0, 0, -distance));
 			BlockPos block = LevelGround.block(place);
 			if (level.isLoaded(block) && !level.isPositionEntityTicking(block)) {
-				return place;
+				outermost = place;
+			} else if (outermost != null) {
+				return outermost;
 			}
 		}
 		throw context.assertionException("no loaded chunk without entity ticks");
