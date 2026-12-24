@@ -283,7 +283,7 @@ public final class HandoverGameTest {
 			.thenSucceed();
 	}
 
-	@GameTest(environment = ENVIRONMENT, maxTicks = 300)
+	@GameTest(environment = "civilizations:player_near_battle", maxTicks = 300)
 	public void bodiesKeepAwayFromAPlayerExceptAfterALogin(GameTestHelper context) {
 		Fight[] fight = new Fight[1];
 		ServerPlayer[] player = new ServerPlayer[1];
