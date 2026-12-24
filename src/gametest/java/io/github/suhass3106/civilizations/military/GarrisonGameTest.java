@@ -93,10 +93,11 @@ public final class GarrisonGameTest {
 			.thenSucceed();
 	}
 
-	@GameTest(environment = "civilizations:guards", setupTicks = 0, maxTicks = 300)
+	@GameTest(environment = "civilizations:one_guard", setupTicks = 0, maxTicks = 300)
 	public void hitIntervalIsTwentyTicks(GameTestHelper context) {
 		AtomicReference<Scenes> scene = new AtomicReference<>();
 		List<Long> hits = new ArrayList<>();
+		List<String> losses = new ArrayList<>();
 		float[] health = {0};
 		scene(context, 1, scene, s -> {
 			s.guard(8, 8);
@@ -108,10 +109,11 @@ public final class GarrisonGameTest {
 				if (now < health[0] && source != null && source.getEntity() == scene.get().guards.getFirst()) {
 					hits.add(context.getLevel().getGameTime());
 				}
+				if (now < health[0]) {
+					losses.add(context.getTick() + ": " + health[0] + " to " + now + " by " + source);
+				}
 				health[0] = now;
-				context.assertTrue(hits.size() >= 3, "waiting for three hits: " + hits.size() + ", health " + now
-					+ ", last damage " + source + ", guard at " + scene.get().guards.getFirst().position()
-					+ ", enemy at " + scene.get().enemies.getFirst().position());
+				context.assertTrue(hits.size() >= 3, "waiting for three hits: " + losses);
 			})
 			.thenExecute(() -> {
 				context.assertValueEqual(hits.get(1) - hits.get(0), 20L, "ticks between hits 1 and 2");
