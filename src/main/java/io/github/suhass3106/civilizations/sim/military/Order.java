@@ -7,6 +7,7 @@ import java.util.Optional;
 public record Order(String type, OrderTarget target, String formation, Limits limits, Giver giver, long tick) {
 	public static final String HOLD = "hold";
 	public static final String RETREAT = "retreat";
+	public static final String ATTACK = "attack";
 	public static final String NO_FORMATION = "none";
 
 	public enum Fire {

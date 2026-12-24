@@ -6,10 +6,17 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.command.ArmyCommands;
 import io.github.suhass3106.civilizations.sim.military.Army;
+import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.Role;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+import io.github.suhass3106.civilizations.sim.military.battle.FarBattle;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
 import java.util.List;
@@ -87,6 +94,31 @@ public final class ArmyCommandsGameTest {
 			context.assertValueEqual(scene.run("civ army create First Guard"), 1, "create result");
 			context.assertValueEqual(scene.armies(scene.kingdom).getFirst().name, "First Guard", "name");
 			context.assertValueEqual(scene.run("civ army list"), 1, "list result");
+		} finally {
+			scene.forget();
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void battleCommandFightsWithRealValues(GameTestHelper context) throws CommandSyntaxException {
+		Scene scene = new Scene(context, FIRST_VILLAGE + 6);
+		try {
+			UnitType archer = CivilizationsMod.MILITARY.catalog().unit("civilizations:archer").orElseThrow();
+			Vec3d place = new Vec3d(scene.other.centre.x(), scene.other.centre.y(), scene.other.centre.z());
+			Army first = ArmyCommands.spawn(scene.state, scene.kingdom, archer, 12, place);
+			Army second = ArmyCommands.spawn(scene.state, scene.enemy, archer, 12, place);
+			context.assertValueEqual(scene.run("civ army battle " + first.id + " " + second.id), 1, "battle result");
+			context.assertValueEqual(scene.run("civ army battle " + first.id + " " + second.id), 0, "second battle");
+			Battle battle = Battles.battleOf(scene.state, first.id).orElseThrow();
+			for (int i = 0; i < 200; i++) {
+				FarBattle.step(battle, scene.state, CivilizationsMod.MILITARY.catalog(),
+					CivilizationsMod.CALIBRATION.calibration(), battle.doneStep + 1);
+			}
+			context.assertFalse(battle.dead.isEmpty(), "soldiers died");
+			context.assertValueEqual(first.squads.getFirst().members.getFirst().combat.weaponId(), "civilizations:bow", "weapon");
+			context.assertTrue(first.squads.getFirst().members.getFirst().combat.armour() > 0, "the archer has armour");
+			scene.state.military.battles.remove(battle);
 		} finally {
 			scene.forget();
 		}

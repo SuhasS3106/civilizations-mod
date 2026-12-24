@@ -152,7 +152,9 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 
 ### Step 5a: far battles
 
-- **State:** tasks 1 to 4 are complete, but `kingdomTickCost` has no battles yet. Task 5 (`Arena`) is open.
+- **State:** tasks 1 to 5 are complete. `kingdomTickCost` now has one far battle for each four kingdoms.
+- **The arena:** 12 against 12 take 3.7 ms (limit: 5 ms). All hits of one tick land together, so the first side has no advantage. The rules find the way around a wall, and the mind selects only the action.
+- **Added:** `/civ army battle <army> <enemy>` starts a far battle.
 - **Result:** one step with 240 soldiers and 20 craft takes 0.08 to 0.09 ms (limit: 0.2 ms). All 200 hit combinations agree with Minecraft.
 - **Ruling: the far battle uses 12 against 14 for the test of the narrow front.** 12 never win against 18, with or without a narrow front. In open ground, 12 win 0.35 percent against 14. In a front of 5 blocks, they win 2.7 percent.
 - **Open for step 7:** the far battle has little luck, because one more soldier has a large effect. Compare this with near battles before you change it.

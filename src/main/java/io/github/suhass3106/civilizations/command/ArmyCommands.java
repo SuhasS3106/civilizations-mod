@@ -10,12 +10,15 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.NameGenerator;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.debug.DebugActions;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
+import io.github.suhass3106.civilizations.sim.military.Battle;
+import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.OrderTarget;
 import io.github.suhass3106.civilizations.sim.military.Orders;
@@ -67,6 +70,9 @@ public final class ArmyCommands {
 				.then(Commands.argument("name", StringArgumentType.greedyString()).executes(ArmyCommands::create)))
 			.then(Commands.literal("disband")
 				.then(Commands.argument("army", IntegerArgumentType.integer(1)).executes(ArmyCommands::disband)))
+			.then(Commands.literal("battle")
+				.then(Commands.argument("army", IntegerArgumentType.integer(1))
+					.then(Commands.argument("enemy", IntegerArgumentType.integer(1)).executes(ArmyCommands::battle))))
 			.then(Commands.literal("spawn")
 				.then(Commands.argument("unit", IdentifierArgument.id())
 					.then(Commands.argument("count", IntegerArgumentType.integer(1, MOST_SPAWNED))
@@ -206,14 +212,47 @@ public final class ArmyCommands {
 			return fail(context, "civilizations.command.unknown_unit", unitId);
 		}
 		return onKingdom(context, kingdom -> {
-			Village home = Villages.byId(civ.state(), kingdom.capitalId).orElseThrow();
 			int count = IntegerArgumentType.getInteger(context, "count");
-			Army army = Armies.create(civ.state(), kingdom.id, kingdom.name);
-			army.homeVillageId = home.id;
-			addSoldiers(civ.state(), army, home, unit.get(), count, position(context.getSource()));
+			Army army = spawn(civ.state(), kingdom, unit.get(), count, position(context.getSource()));
 			civ.markDirty();
 			return succeed(context, Component.translatable("civilizations.command.army_spawned", count, army.id));
 		});
+	}
+
+	public static Army spawn(CivWorldState state, Kingdom kingdom, UnitType unit, int count, Vec3d place) {
+		Village home = Villages.byId(state, kingdom.capitalId).orElseThrow();
+		Army army = Armies.create(state, kingdom.id, kingdom.name);
+		army.homeVillageId = home.id;
+		addSoldiers(state, army, home, unit, count, place);
+		return army;
+	}
+
+	private static int battle(CommandContext<CommandSourceStack> context) {
+		CivServer civ = CivServer.get(context.getSource().getServer());
+		CivWorldState state = civ.state();
+		int first = IntegerArgumentType.getInteger(context, "army");
+		int second = IntegerArgumentType.getInteger(context, "enemy");
+		for (int id : List.of(first, second)) {
+			if (Armies.byId(state, id).isEmpty()) {
+				return fail(context, "civilizations.command.no_army", id);
+			}
+			if (Battles.battleOf(state, id).isPresent()) {
+				return fail(context, "civilizations.command.army_in_battle", id);
+			}
+		}
+		if (first == second) {
+			return fail(context, "civilizations.command.army_in_battle", first);
+		}
+		startBattle(state, Armies.byId(state, first).orElseThrow(), Armies.byId(state, second).orElseThrow(),
+			position(context.getSource()));
+		civ.markDirty();
+		return succeed(context, Component.translatable("civilizations.command.battle_started", first, second));
+	}
+
+	public static Battle startBattle(CivWorldState state, Army first, Army second, Vec3d place) {
+		first.squads.forEach(squad -> squad.order =
+			Order.of(Order.ATTACK, new OrderTarget.Place(place), squad.order.giver(), state.lastTick));
+		return Battles.start(state, CivServer.battleRules(), first, second, place, state.lastTick / Simulation.STEP_TICKS);
 	}
 
 	private static void addSoldiers(CivWorldState state, Army army, Village home, UnitType unit, int count, Vec3d place) {
@@ -225,7 +264,10 @@ public final class ArmyCommands {
 			for (int m = 0; m < members; m++) {
 				Citizen citizen = DebugActions.spawnCitizen(home, null, names);
 				Armies.enlist(state, squad.id, new SoldierId(home.id, citizen.id), unit.id())
-					.ifPresent(soldier -> soldier.position = place);
+					.ifPresent(soldier -> {
+						soldier.position = place;
+						soldier.ammunition = (int) unit.supply().ammunitionPerDay();
+					});
 			}
 		}
 	}

@@ -238,6 +238,8 @@ Status on 2026-12-23, branch `feat/smarter-builders`.
 - **A builder can place a block out of its reach as a last resort.** This occurs only after 6 failures on one block. The log then shows "No builder can reach the work at". If this occurs on a real building, find the cause.
 - **Some game tests fail only in a full run.** Four full runs on 2026-12-23, two of this branch and two of `main` at `2cbd4bd`, gave different failures each time. Only `upgradeTownHallRaisesRadiusAfterFinish` failed in all four, and it also fails alone. An earlier full run of this branch failed `hurtSleeperStaysUpAndSleepsLater` one time and `fullArmourStopsMostOfASword` one time. We did not see these two fail on `main`. They pass alone. The cause is not known. Since 2026-12-24, a failed test runs again in an empty area, and a full run skips 11 manual tests. See `docs/testing.md`. Two ideas did not help: more space between the guard tests, and a fixed start position near the origin. `retiredThroatBedIsRemoved` can fail in an empty area too, so its cause is probably shared state and not a neighbour. Next step: find which tests disturb each other in a full run.
 
+- **Three tests of the rail route planner fail in some full runs.** On 2026-12-24, branch `war/3`, one full run failed `buildOnAQuoteStartsConstruction`, `planningEdgesResumeOnStart` and `secondLineFromSameNodePlans`, with all their attempts. The status was FAILED and not QUOTED, on tick 5. The three tests then passed in three runs alone and in the next full run (387 of 387). The cause is not known. Next step: write the reason of the planner in the message of the test, because the log does not show it.
+
 ## Plan 7 Task 1: shift-click crafting of flags
 
 Status on 2026-12-20, branch `main`.

@@ -493,6 +493,8 @@
 	"civilizations.command.no_kingdom_here": "You do not rule a kingdom, and there is no kingdom here",
 	"civilizations.command.unknown_unit": "There is no unit %s",
 	"civilizations.command.army_spawned": "%s soldiers joined the army %s",
+	"civilizations.command.army_in_battle": "Army %s cannot start this battle",
+	"civilizations.command.battle_started": "Army %s attacks army %s",
 	"civilizations.command.war_started": "War %s: %s against %s",
 	"civilizations.command.war_ended": "The war is over",
 	"civilizations.command.no_war": "Those kingdoms are not at war",

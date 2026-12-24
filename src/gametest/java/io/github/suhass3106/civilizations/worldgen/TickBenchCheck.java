@@ -21,6 +21,7 @@ final class TickBenchCheck {
 	private final Runnable done;
 	private final long[] modSamples = new long[MEASURE_TICKS];
 	private final long[] totalSamples = new long[MEASURE_TICKS];
+	private final BenchBattles battles = new BenchBattles();
 	private ServerPlayer player;
 	private long tickStartNs;
 	private long worldEndNs;
@@ -59,6 +60,7 @@ final class TickBenchCheck {
 			return;
 		}
 		tickCount++;
+		battles.keepRunning(CivServer.get(context.level().getServer()).state());
 		if (tickCount <= WARMUP_TICKS) {
 			return;
 		}
@@ -84,8 +86,8 @@ final class TickBenchCheck {
 		int villages = civ.state().villages.size();
 		int citizens = civ.state().villages.stream().mapToInt(v -> v.citizens.size()).sum();
 		String stats = String.format(Locale.ROOT,
-			"%d kingdoms at start, %d at end (%d villages, %d citizens), %d ticks: mod p50=%.3f ms, p95=%.3f ms, max=%.3f ms, total p95=%.3f ms",
-			kingdomsAtStart, kingdoms, villages, citizens, MEASURE_TICKS, modP50, modP95, modMax, totalP95);
+			"%d kingdoms at start, %d at end (%d villages, %d citizens), %d far battles, %d ticks: mod p50=%.3f ms, p95=%.3f ms, max=%.3f ms, total p95=%.3f ms",
+			kingdomsAtStart, kingdoms, villages, citizens, battles.started(), MEASURE_TICKS, modP50, modP95, modMax, totalP95);
 		if (modP95 >= MAX_P95_MS) {
 			context.report().add("FAIL " + NAME + ": " + stats);
 		} else {
