@@ -94,7 +94,7 @@ public final class Simulation {
 				Claims.settle(state);
 				OutpostLinks.refresh(state);
 				Relations.daily(state, Relations.Borders.none());
-				KingOrders.daily(state, day, kingdomSettings);
+				KingOrders.daily(state, day, config, kingdomSettings);
 				state.kingdoms.stream()
 					.sorted(Comparator.comparingInt(k -> k.id))
 					.forEach(k -> Revolt.daily(state, k));

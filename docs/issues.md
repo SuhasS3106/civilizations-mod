@@ -5,6 +5,11 @@
 - **One tick of 468 ms at the start of a blast battle.** It occurred in 1 of 10 runs of `battleBlasts240`, at the first blast. The limit is 100 ms. The cause is not known. The check printed PASS, because it permits one battle tick of any length above 100 ms. Fix open: find the cause and give that one tick a limit.
 - **Ticks of 35 to 60 ms in the soldier code.** They occur from 0 to 3 times in 12,000 ticks with 240 soldiers. The garbage collector is not the cause in most of them. Fix open. See `docs/battle-load-report.md`.
 
+## War engine step 2b: settlements that a king founds
+
+- **A settlement that an NPC king founds starves, but does not end.** It occurs on seeds 1 to 5. At the end of the year, 2 to 4 settlements of each world have 0 food. The first day without food is day 26. On seed 1, these settlements have 5 citizens, no beds and an approval of 24 from day 30 to day 360. The check `kingdomSurvivesAYear` accepts this, because the settlements are not empty. The cause: a new settlement has no buildings, and a far settlement cannot build. The upgrades of plan 2b, task 3, do not help, because there is no building to upgrade. Next step: give a new settlement of an NPC king its first house and field when its citizens arrive. Then make the check fail on a settlement that has 0 food for 30 days.
+- **Far settlements do not grow.** The settlements of the start stay at the same number of citizens for the full year, because they have no free beds and `GrowthService` works only in a loaded area. They have sufficient food, and their treasury increases.
+
 ## Open items from the final review of plan 2
 
 - **Container rule:** Closed. A take costs reputation only when the player carries more items at close (ADR 0023). A player who takes own smelted output in a village can still lose reputation. The author may change the rule.
@@ -135,7 +140,7 @@ Status on 2026-12-14, branch `railways` and `main` (d596dea):
 - `citizen_bodies_game_test_trade_uses_survive_job_change` ("Index 0 out of bounds for length 0") fails in approximately 1 of 4 runs (e63cbf4, 2026-12-22). `citizen_bodies_game_test_death_marks_record_dead` failed 1 time in a parallel run: a newcomer joined the village, and thus the last line of the chronicle was different. Fix open.
 - `time_driver_game_test_sleep_skip_counts_each_dawn_once` ("ticks gained: 96004 on tick 5") fails in 2 of 4 runs of `time_driver*` on a clean checkout (ae46341, 2026-12-23). `time_driver_game_test_dawn_runs_daily_step_once` failed in 1 of the same 4 runs. Fix open.
 - The worldgen check `royalScreenNeverWaitsForTerritory` can fail with "the map is not complete" when other tests use the processor (2026-12-22). It passes alone. The check thinks that a slow map is a complete map. Fix open.
-- The worldgen check `kingdomSurvivesAYear` fails on `main` (be231b8) with seed 1: "settlement Town 1 is empty" and the same for Towns 2 to 5 (2026-12-22). Fix open.
+- The worldgen check `kingdomSurvivesAYear` fails on `main` (be231b8) with seed 1: "settlement Town 1 is empty" and the same for Towns 2 to 5 (2026-12-22). Closed on 2026-12-24: the check now uses real settlements, and the king sets the work. It passes with seeds 1 to 5 on branch `war/2b`.
 - In full runs, the set of failed tests changes from run to run. One full run on `main` failed `behaviour_game_test_returns_into_village`, `citizen_bodies_game_test_missing_body_respawns_after_delay` and the door test. One full run on `railways` failed `builder_dispatch_game_test_builder_tears_down_tall_tower_from_ground` and the door test. The tower test passes alone on both branches.
 
 `reputation_game_test`: closed. The cause was not the floor. `ReputationListeners.villageAt` first looks for a village that contains the event position. A village from a test that runs at the same time in the default batch captured the event, so no village was found at the bell. The 17 tests now use their own test environment `civilizations:reputation`, which is its own batch. Three full runs after the change had no reputation failure.

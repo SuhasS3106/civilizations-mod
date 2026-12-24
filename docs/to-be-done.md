@@ -90,7 +90,7 @@ This file lists the work that plan 6 still needs. Items marked **author** need a
 - [ ] **code** Plan 7 Task 2: `Flags.preview` uses `Territory` for the real chunks and the lost land (Ruling 76).
 - [ ] **code** Plan 7 Task 3: `Relations.Borders` uses `Territory` for common borders and contested land (Ruling 77). Raise the land-taken event (-40) from the flag planting.
 - [ ] **code** Plan 7 Task 4: NPC king rules 2 to 4 (targets, first public service, free resource land with road links) and the staggered daily ticks (Ruling 78).
-- [ ] **code** Plan 7 Task 4: the worldgen check `kingdomSurvivesAYear` (5 kingdoms, 365 days).
+- [x] **code** Plan 7 Task 4: the worldgen check `kingdomSurvivesAYear` (5 kingdoms, 365 days).
 - [ ] **code** Plan 7 Task 5 Minecraft side: the annex offer button at the lectern and bell of a capital, the game test `offerAtTheCapitalWorks`, `Territory` reads `Kingdom.heldCells`, claims and links join the annexed kingdom (Ruling 79).
 - [ ] **code** Plan 7 Task 6 Minecraft side: the exile state (guards attack, civilians ignore, one day for a citizen the exile hurt), the exile fine at 4 times the price, the game tests `guardsAttackAnExile`, `civiliansIgnoreAnExile`, `inventoryStays` (Ruling 80).
 - [ ] **author** Kingdom name list for flag kingdoms (the placeholder is "Kingdom n").

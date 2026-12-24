@@ -46,6 +46,17 @@ public final class CampStep {
 		return amount;
 	}
 
+	public static int openPlaces(Village outpost) {
+		long open = 0;
+		for (Building building : outpost.buildings) {
+			Effects effects = outpost.buildingEffects.get(building.id());
+			if (effects != null && effects.produces() != null) {
+				open += Math.max(0, effects.jobSlots() - workersAt(outpost, building));
+			}
+		}
+		return (int) Math.min(open, Math.max(0, DailyStep.freeBeds(outpost)));
+	}
+
 	public static void recruit(Village parent, Village outpost) {
 		for (Building building : outpost.buildings) {
 			Effects effects = outpost.buildingEffects.get(building.id());

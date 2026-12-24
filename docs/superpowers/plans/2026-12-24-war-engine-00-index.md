@@ -123,3 +123,8 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 - **State: the server part is measured. The client part is open.** The step is complete when the author sees a frame p95 below 16.7 ms. See the [report](../../battle-load-report.md).
 - **Result:** 240 light bodies pass all p95 limits of the server. One start tick of 468 ms in 10 blast runs is above the limit of 100 ms, and its cause is not known.
 - The rulings of this step are in the report.
+
+### Step 2b: NPC economy
+
+- **Ruling: open places in a camp come before builders.** The king first gave work to each idle adult. No adult was then free to go to a camp, and two tests of `OutpostEconomyTest` failed. The king now keeps idle adults for the open places. The test town got one more adult, because one adult is now a guard.
+- **Ruling: no upgrades of far settlements (task 3).** No settlement fails the check because of missing buildings, and the plan then says not to do the task. The settlements that a king founds do starve. See `docs/issues.md`.

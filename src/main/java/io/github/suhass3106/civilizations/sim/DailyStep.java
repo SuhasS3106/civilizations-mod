@@ -67,7 +67,11 @@ public final class DailyStep {
 	}
 
 	public static long foodProduction(Village village, SimConfig config) {
-		long farmersLeft = count(village, Job.FARMER);
+		return foodProduction(village, count(village, Job.FARMER));
+	}
+
+	public static long foodProduction(Village village, long farmers) {
+		long farmersLeft = farmers;
 		long production = 0;
 		List<Building> byId = village.buildings.stream().sorted(Comparator.comparingInt(Building::id)).toList();
 		for (Building building : byId) {
