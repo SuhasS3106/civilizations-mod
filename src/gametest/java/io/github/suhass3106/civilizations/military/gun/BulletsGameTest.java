@@ -25,7 +25,7 @@ public final class BulletsGameTest {
 	private static final int FAR_AWAY = 1_000_000;
 
 	private static GunStats exactMusket() {
-		GunStats gun = CivilizationsMod.WEAPONS.get("civilizations:musket").orElseThrow();
+		GunStats gun = CivilizationsMod.MILITARY.gun("civilizations:musket").orElseThrow();
 		return new GunStats(gun.id(), gun.damage(), gun.pellets(), gun.shots(), gun.reloadTicks(), gun.fireIntervalTicks(),
 			gun.goodRange(), gun.speed(), 0, 0, 0, gun.recoil(), gun.push(), gun.ammunition(), gun.slots());
 	}

@@ -1,0 +1,268 @@
+package io.github.suhass3106.civilizations.persist;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.suhass3106.civilizations.sim.military.Appointment;
+import io.github.suhass3106.civilizations.sim.military.Army;
+import io.github.suhass3106.civilizations.sim.military.Battle;
+import io.github.suhass3106.civilizations.sim.military.BattleSide;
+import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.MilitaryState;
+import io.github.suhass3106.civilizations.sim.military.Order;
+import io.github.suhass3106.civilizations.sim.military.Order.Fire;
+import io.github.suhass3106.civilizations.sim.military.Order.Giver;
+import io.github.suhass3106.civilizations.sim.military.OrderTarget;
+import io.github.suhass3106.civilizations.sim.military.Role;
+import io.github.suhass3106.civilizations.sim.military.Soldier;
+import io.github.suhass3106.civilizations.sim.military.SoldierId;
+import io.github.suhass3106.civilizations.sim.military.SoldierState;
+import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.SquadReport;
+import io.github.suhass3106.civilizations.sim.military.War;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.type.TargetKind;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+public final class MilitaryCodecs {
+	private static final Codec<Vec3d> PLACE = RailCodecs.VEC3D;
+
+	private static final Codec<SoldierId> SOLDIER_ID = Codec.INT.listOf().comapFlatMap(
+		list -> list.size() == 2 ? DataResult.success(new SoldierId(list.get(0), list.get(1)))
+			: DataResult.error(() -> "A soldier id has two numbers: " + list),
+		id -> List.of(id.villageId(), id.citizenId()));
+
+	private static final Codec<Soldier> SOLDIER = RecordCodecBuilder.create(i -> i.group(
+		SOLDIER_ID.fieldOf("id").forGetter(s -> s.id),
+		Codec.STRING.fieldOf("unit").forGetter(s -> s.unitId),
+		Limits.between("health", 0, 1).optionalFieldOf("health", 1.0).forGetter(s -> s.healthPart),
+		PLACE.optionalFieldOf("position", Vec3d.ZERO).forGetter(s -> s.position),
+		Limits.atLeastZero("experience").optionalFieldOf("experience", 0.0).forGetter(s -> s.experience),
+		Limits.oneOf(SoldierState.class).optionalFieldOf("state", SoldierState.READY).forGetter(s -> s.state),
+		Codec.INT.optionalFieldOf("ammunition", 0).forGetter(s -> s.ammunition),
+		Codec.INT.optionalFieldOf("protection_ticks", 0).forGetter(s -> s.protectionTicks),
+		Codec.DOUBLE.optionalFieldOf("last_damage", 0.0).forGetter(s -> s.lastDamage),
+		Codec.INT.optionalFieldOf("attack_cooldown", 0).forGetter(s -> s.attackCooldown)
+	).apply(i, (id, unit, health, position, experience, state, ammunition, protectionTicks, lastDamage, attackCooldown) -> {
+		Soldier s = new Soldier(id, unit);
+		s.healthPart = health;
+		s.position = position;
+		s.experience = experience;
+		s.state = state;
+		s.ammunition = ammunition;
+		s.protectionTicks = protectionTicks;
+		s.lastDamage = lastDamage;
+		s.attackCooldown = attackCooldown;
+		return s;
+	}));
+
+	private static final Codec<OrderTarget> TARGET = Limits.oneOf(TargetKind.class)
+		.dispatch("kind", TargetKind::of, MilitaryCodecs::target);
+
+	private static MapCodec<? extends OrderTarget> target(TargetKind kind) {
+		return switch (kind) {
+			case PLACE -> PLACE.fieldOf("position").xmap(OrderTarget.Place::new, OrderTarget.Place::position);
+			case AREA -> RecordCodecBuilder.<OrderTarget.Area>mapCodec(i -> i.group(
+				PLACE.fieldOf("centre").forGetter(OrderTarget.Area::centre),
+				Limits.aboveZero("radius").fieldOf("radius").forGetter(OrderTarget.Area::radius)
+			).apply(i, OrderTarget.Area::new));
+			case SQUAD -> Codec.INT.fieldOf("squad").xmap(OrderTarget.SquadTarget::new, OrderTarget.SquadTarget::squadId);
+			case CRAFT -> Codec.INT.fieldOf("craft").xmap(OrderTarget.CraftTarget::new, OrderTarget.CraftTarget::craftId);
+			case SETTLEMENT -> Codec.INT.fieldOf("village").xmap(OrderTarget.Settlement::new,
+				OrderTarget.Settlement::villageId);
+			case STRUCTURE -> RecordCodecBuilder.<OrderTarget.Structure>mapCodec(i -> i.group(
+				Codec.INT.fieldOf("village").forGetter(OrderTarget.Structure::villageId),
+				Codec.INT.fieldOf("building").forGetter(OrderTarget.Structure::buildingId)
+			).apply(i, OrderTarget.Structure::new));
+			case ROUTE -> PLACE.listOf().fieldOf("points").xmap(OrderTarget.Route::new, OrderTarget.Route::points);
+			case PLAYER -> StateCodecs.PLAYER.fieldOf("player").xmap(OrderTarget.PlayerTarget::new,
+				OrderTarget.PlayerTarget::player);
+		};
+	}
+
+	private static final Codec<Order.Limits> ORDER_LIMITS = RecordCodecBuilder.create(i -> i.group(
+		Codec.DOUBLE.fieldOf("retreat_morale").forGetter(Order.Limits::retreatMorale),
+		Codec.DOUBLE.fieldOf("minimum_fuel").forGetter(Order.Limits::minimumFuel),
+		Limits.oneOf(Fire.class).fieldOf("fire").forGetter(Order.Limits::fire)
+	).apply(i, Order.Limits::new));
+
+	private static final Codec<Giver> GIVER = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("kingdom").forGetter(Giver::kingdomId),
+		StateCodecs.PLAYER.optionalFieldOf("player").forGetter(Giver::player),
+		Limits.oneOf(Role.class).fieldOf("role").forGetter(Giver::role)
+	).apply(i, Giver::new));
+
+	private static final Codec<Order> ORDER = RecordCodecBuilder.create(i -> i.group(
+		Codec.STRING.fieldOf("type").forGetter(Order::type),
+		TARGET.fieldOf("target").forGetter(Order::target),
+		Codec.STRING.optionalFieldOf("formation", Order.NO_FORMATION).forGetter(Order::formation),
+		ORDER_LIMITS.optionalFieldOf("limits", Order.Limits.NORMAL).forGetter(Order::limits),
+		GIVER.optionalFieldOf("giver", Giver.NOBODY).forGetter(Order::giver),
+		Codec.LONG.optionalFieldOf("tick", 0L).forGetter(Order::tick)
+	).apply(i, Order::new));
+
+	private static final Codec<SquadReport> REPORT = RecordCodecBuilder.create(i -> i.group(
+		Limits.oneOf(SquadReport.State.class).fieldOf("state").forGetter(SquadReport::state),
+		Codec.STRING.optionalFieldOf("reason", "").forGetter(SquadReport::reason)
+	).apply(i, SquadReport::new));
+
+	private static final Codec<Squad> SQUAD = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("id").forGetter(s -> s.id),
+		Codec.STRING.fieldOf("unit").forGetter(s -> s.unitId),
+		SOLDIER.listOf().optionalFieldOf("members", List.of()).forGetter(s -> s.members),
+		Codec.INT.listOf().optionalFieldOf("crafts", List.of()).forGetter(s -> s.crafts),
+		SOLDIER_ID.optionalFieldOf("leader").forGetter(s -> Optional.ofNullable(s.leader)),
+		ORDER.fieldOf("order").forGetter(s -> s.order),
+		REPORT.optionalFieldOf("report", SquadReport.IN_POSITION).forGetter(s -> s.report),
+		Limits.between("morale", 0, Squad.FULL_MORALE).optionalFieldOf("morale", Squad.FULL_MORALE)
+			.forGetter(s -> s.morale),
+		Limits.atLeastZero("fatigue").optionalFieldOf("fatigue", 0.0).forGetter(s -> s.fatigue),
+		Codec.STRING.optionalFieldOf("formation", Order.NO_FORMATION).forGetter(s -> s.formation),
+		Codec.BOOL.optionalFieldOf("strict", false).forGetter(s -> s.strict),
+		Codec.BOOL.optionalFieldOf("inactive", false).forGetter(s -> s.inactive)
+	).apply(i, (id, unit, members, crafts, leader, order, report, morale, fatigue, formation, strict, inactive) -> {
+		Squad s = new Squad(id, unit, order);
+		s.members.addAll(members);
+		s.crafts.addAll(crafts);
+		s.leader = leader.orElse(null);
+		s.report = report;
+		s.morale = morale;
+		s.fatigue = fatigue;
+		s.formation = formation;
+		s.strict = strict;
+		s.inactive = inactive;
+		return s;
+	}));
+
+	private static final Codec<Army> ARMY = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("id").forGetter(a -> a.id),
+		Codec.INT.fieldOf("kingdom").forGetter(a -> a.kingdomId),
+		Codec.STRING.fieldOf("name").forGetter(a -> a.name),
+		Codec.INT.optionalFieldOf("home").forGetter(a -> Optional.ofNullable(a.homeVillageId)),
+		SOLDIER_ID.optionalFieldOf("general").forGetter(a -> Optional.ofNullable(a.general)),
+		SQUAD.listOf().optionalFieldOf("squads", List.of()).forGetter(a -> a.squads),
+		Codec.STRING.optionalFieldOf("strategy", Army.NO_STRATEGY).forGetter(a -> a.strategyId),
+		Limits.atLeastZero("supply_days").optionalFieldOf("supply_days", 1.0).forGetter(a -> a.supplyDays)
+	).apply(i, (id, kingdom, name, home, general, squads, strategy, supplyDays) -> {
+		Army a = new Army(id, kingdom, name);
+		a.homeVillageId = home.orElse(null);
+		a.general = general.orElse(null);
+		a.squads.addAll(squads);
+		a.strategyId = strategy;
+		a.supplyDays = supplyDays;
+		return a;
+	}));
+
+	private static final Codec<CraftMotion> MOTION = RecordCodecBuilder.create(i -> i.group(
+		PLACE.fieldOf("position").forGetter(CraftMotion::position),
+		Codec.DOUBLE.optionalFieldOf("yaw", 0.0).forGetter(CraftMotion::yaw),
+		Codec.DOUBLE.optionalFieldOf("pitch", 0.0).forGetter(CraftMotion::pitch),
+		Codec.DOUBLE.optionalFieldOf("roll", 0.0).forGetter(CraftMotion::roll),
+		Codec.DOUBLE.optionalFieldOf("speed", 0.0).forGetter(CraftMotion::speed)
+	).apply(i, CraftMotion::new));
+
+	private static final Codec<Craft> CRAFT = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("id").forGetter(c -> c.id),
+		Codec.STRING.optionalFieldOf("name", "").forGetter(c -> c.name),
+		Codec.STRING.fieldOf("type").forGetter(c -> c.typeId),
+		Codec.INT.fieldOf("kingdom").forGetter(c -> c.kingdomId),
+		MOTION.fieldOf("motion").forGetter(c -> c.motion),
+		Codec.unboundedMap(Codec.STRING, Limits.between("part health", 0, 1)).optionalFieldOf("parts", Map.of())
+			.forGetter(c -> c.partHealth),
+		Limits.atLeastZero("fuel").optionalFieldOf("fuel", 0.0).forGetter(c -> c.fuel),
+		Codec.INT.optionalFieldOf("light_ammunition", 0).forGetter(c -> c.lightAmmunition),
+		Codec.INT.optionalFieldOf("heavy_ammunition", 0).forGetter(c -> c.heavyAmmunition),
+		Codec.unboundedMap(Codec.STRING, SOLDIER_ID).optionalFieldOf("crew", Map.of()).forGetter(c -> c.crew),
+		Codec.INT.optionalFieldOf("home").forGetter(c -> Optional.ofNullable(c.homeVillageId))
+	).apply(i, (id, name, type, kingdom, motion, parts, fuel, light, heavy, crew, home) -> {
+		Craft c = new Craft(id, name, type, kingdom, motion);
+		c.partHealth.putAll(parts);
+		c.fuel = fuel;
+		c.lightAmmunition = light;
+		c.heavyAmmunition = heavy;
+		c.crew.putAll(crew);
+		c.homeVillageId = home.orElse(null);
+		return c;
+	}));
+
+	private static final Codec<BattleSide> SIDE = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.listOf().fieldOf("armies").forGetter(BattleSide::armyIds),
+		Codec.INT.listOf().optionalFieldOf("reserve", List.of()).forGetter(BattleSide::reserveSquadIds)
+	).apply(i, BattleSide::new));
+
+	private static final Codec<Battle> BATTLE = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("id").forGetter(b -> b.id),
+		SIDE.fieldOf("first").forGetter(b -> b.sides.get(0)),
+		SIDE.fieldOf("second").forGetter(b -> b.sides.get(1)),
+		PLACE.fieldOf("place").forGetter(b -> b.place),
+		Codec.LONG.fieldOf("start_step").forGetter(b -> b.startStep),
+		Codec.LONG.fieldOf("seed").forGetter(b -> b.seed),
+		Codec.BOOL.optionalFieldOf("near", false).forGetter(b -> b.near)
+	).apply(i, (id, first, second, place, startStep, seed, near) -> {
+		Battle b = new Battle(id, first, second, place, startStep, seed);
+		b.near = near;
+		return b;
+	}));
+
+	private static final Codec<Map<Integer, Integer>> SCORE = Codec.unboundedMap(
+		Codec.STRING.comapFlatMap(MilitaryCodecs::number, String::valueOf), Codec.INT);
+
+	private static DataResult<Integer> number(String text) {
+		try {
+			return DataResult.success(Integer.valueOf(text));
+		} catch (NumberFormatException e) {
+			return DataResult.error(() -> "Not a number: " + text);
+		}
+	}
+
+	private static final Codec<War> WAR = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("id").forGetter(w -> w.id),
+		Codec.INT.listOf().fieldOf("attackers").forGetter(w -> List.copyOf(w.attackers)),
+		Codec.INT.listOf().fieldOf("defenders").forGetter(w -> List.copyOf(w.defenders)),
+		Codec.STRING.optionalFieldOf("reason", "").forGetter(w -> w.reason),
+		Codec.LONG.optionalFieldOf("start_tick", 0L).forGetter(w -> w.startTick),
+		SCORE.optionalFieldOf("score", Map.of()).forGetter(w -> w.score),
+		Codec.INT.listOf().optionalFieldOf("occupied", List.of()).forGetter(w -> List.copyOf(w.occupied))
+	).apply(i, (id, attackers, defenders, reason, startTick, score, occupied) -> {
+		War w = new War(id, reason, startTick);
+		w.attackers.addAll(attackers);
+		w.defenders.addAll(defenders);
+		w.score.putAll(score);
+		w.occupied.addAll(occupied);
+		return w;
+	}));
+
+	private static final Codec<Appointment> APPOINTMENT = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("kingdom").forGetter(Appointment::kingdomId),
+		StateCodecs.PLAYER.fieldOf("player").forGetter(Appointment::player),
+		Limits.oneOf(Role.class).fieldOf("role").forGetter(Appointment::role),
+		Codec.INT.optionalFieldOf("army").forGetter(Appointment::armyId)
+	).apply(i, Appointment::new));
+
+	static final Codec<MilitaryState> MILITARY = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.optionalFieldOf("last_id", 0).forGetter(m -> m.lastId),
+		ARMY.listOf().optionalFieldOf("armies", List.of()).forGetter(m -> m.armies),
+		CRAFT.listOf().optionalFieldOf("crafts", List.of()).forGetter(m -> m.crafts),
+		BATTLE.listOf().optionalFieldOf("battles", List.of()).forGetter(m -> m.battles),
+		WAR.listOf().optionalFieldOf("wars", List.of()).forGetter(m -> m.wars),
+		APPOINTMENT.listOf().optionalFieldOf("appointments", List.of()).forGetter(m -> m.appointments),
+		Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("switches", Map.of()).forGetter(m -> m.switches)
+	).apply(i, (lastId, armies, crafts, battles, wars, appointments, switches) -> {
+		MilitaryState m = new MilitaryState();
+		m.lastId = lastId;
+		m.armies.addAll(armies);
+		m.crafts.addAll(crafts);
+		m.battles.addAll(battles);
+		m.wars.addAll(wars);
+		m.appointments.addAll(appointments);
+		m.switches.putAll(switches);
+		return m;
+	}));
+
+	private MilitaryCodecs() {
+	}
+}

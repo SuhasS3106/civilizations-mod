@@ -1,0 +1,287 @@
+package io.github.suhass3106.civilizations.command;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.NameGenerator;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.debug.DebugActions;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.military.Armies;
+import io.github.suhass3106.civilizations.sim.military.Army;
+import io.github.suhass3106.civilizations.sim.military.Order;
+import io.github.suhass3106.civilizations.sim.military.OrderTarget;
+import io.github.suhass3106.civilizations.sim.military.Orders;
+import io.github.suhass3106.civilizations.sim.military.PlaytestSwitch;
+import io.github.suhass3106.civilizations.sim.military.Roles;
+import io.github.suhass3106.civilizations.sim.military.SoldierId;
+import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.War;
+import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.Positions;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
+
+public final class ArmyCommands {
+	private static final int MOST_SPAWNED = 480;
+
+	private ArmyCommands() {
+	}
+
+	public static LiteralArgumentBuilder<CommandSourceStack> playtest() {
+		LiteralArgumentBuilder<CommandSourceStack> playtest = Commands.literal("playtest");
+		for (PlaytestSwitch playtestSwitch : PlaytestSwitch.values()) {
+			LiteralArgumentBuilder<CommandSourceStack> node = Commands.literal(playtestSwitch.id())
+				.executes(context -> showSwitch(context, playtestSwitch));
+			for (String choice : playtestSwitch.choices()) {
+				node.then(Commands.literal(choice).executes(context -> setSwitch(context, playtestSwitch, choice)));
+			}
+			playtest.then(node);
+		}
+		return playtest;
+	}
+
+	public static LiteralArgumentBuilder<CommandSourceStack> army() {
+		return Commands.literal("army")
+			.then(Commands.literal("list").executes(ArmyCommands::list))
+			.then(Commands.literal("create")
+				.then(Commands.argument("name", StringArgumentType.greedyString()).executes(ArmyCommands::create)))
+			.then(Commands.literal("disband")
+				.then(Commands.argument("army", IntegerArgumentType.integer(1)).executes(ArmyCommands::disband)))
+			.then(Commands.literal("spawn")
+				.then(Commands.argument("unit", IdentifierArgument.id())
+					.then(Commands.argument("count", IntegerArgumentType.integer(1, MOST_SPAWNED))
+						.executes(ArmyCommands::spawn))))
+			.then(order());
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> order() {
+		return Commands.literal("order")
+			.then(Commands.argument("squad", IntegerArgumentType.integer(1))
+				.then(Commands.argument("order", StringArgumentType.word())
+					.executes(context -> order(context, here(context.getSource())))
+					.then(target("area", "radius", (place, radius) -> new OrderTarget.Area(place, radius)))
+					.then(target("squad", "id", (place, id) -> new OrderTarget.SquadTarget(id)))
+					.then(target("craft", "id", (place, id) -> new OrderTarget.CraftTarget(id)))
+					.then(target("settlement", "id", (place, id) -> new OrderTarget.Settlement(id)))));
+	}
+
+	private interface TargetMaker {
+		OrderTarget make(Vec3d place, int number);
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> target(String kind, String number, TargetMaker maker) {
+		return Commands.literal(kind).then(Commands.argument(number, IntegerArgumentType.integer(1))
+			.executes(context -> order(context,
+				maker.make(position(context.getSource()), IntegerArgumentType.getInteger(context, number)))));
+	}
+
+	public static LiteralArgumentBuilder<CommandSourceStack> war() {
+		return Commands.literal("war")
+			.then(betweenKingdoms("declare", ArmyCommands::declare))
+			.then(betweenKingdoms("end", ArmyCommands::end));
+	}
+
+	private interface PairAction {
+		int run(CommandSourceStack source, CivWorldState state, Kingdom from, Kingdom to);
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> betweenKingdoms(String name, PairAction action) {
+		return Commands.literal(name)
+			.then(Commands.argument("from", IntegerArgumentType.integer(1))
+				.then(Commands.argument("to", IntegerArgumentType.integer(1))
+					.executes(context -> onPair(context, action))));
+	}
+
+	private static int onPair(CommandContext<CommandSourceStack> context, PairAction action) {
+		CivServer civ = CivServer.get(context.getSource().getServer());
+		Optional<Kingdom> from = Kingdoms.byId(civ.state(), IntegerArgumentType.getInteger(context, "from"));
+		Optional<Kingdom> to = Kingdoms.byId(civ.state(), IntegerArgumentType.getInteger(context, "to"));
+		if (from.isEmpty() || to.isEmpty() || from.get().id == to.get().id) {
+			return fail(context, "civilizations.message.no_such_kingdom");
+		}
+		int result = action.run(context.getSource(), civ.state(), from.get(), to.get());
+		civ.markDirty();
+		return result;
+	}
+
+	private static int declare(CommandSourceStack source, CivWorldState state, Kingdom from, Kingdom to) {
+		War war = Wars.declare(state, from, to, "command", state.lastTick);
+		source.sendSuccess(() -> Component.translatable("civilizations.command.war_started", war.id,
+			names(state, war.attackers), names(state, war.defenders)), false);
+		return 1;
+	}
+
+	private static String names(CivWorldState state, Set<Integer> kingdoms) {
+		return kingdoms.stream()
+			.flatMap(id -> Kingdoms.byId(state, id).stream())
+			.map(k -> k.name)
+			.collect(Collectors.joining(", "));
+	}
+
+	private static int end(CommandSourceStack source, CivWorldState state, Kingdom from, Kingdom to) {
+		Optional<War> war = Wars.between(state, from.id, to.id);
+		if (war.isEmpty()) {
+			source.sendFailure(Component.translatable("civilizations.command.no_war"));
+			return 0;
+		}
+		Wars.end(state, war.get().id);
+		source.sendSuccess(() -> Component.translatable("civilizations.command.war_ended"), false);
+		return 1;
+	}
+
+	private static int showSwitch(CommandContext<CommandSourceStack> context, PlaytestSwitch playtestSwitch) {
+		String value = playtestSwitch.value(CivServer.get(context.getSource().getServer()).state());
+		return succeed(context, Component.translatable("civilizations.command.playtest", playtestSwitch.id(), value));
+	}
+
+	private static int setSwitch(CommandContext<CommandSourceStack> context, PlaytestSwitch playtestSwitch, String choice) {
+		CivServer civ = CivServer.get(context.getSource().getServer());
+		playtestSwitch.set(civ.state(), choice);
+		civ.markDirty();
+		return showSwitch(context, playtestSwitch);
+	}
+
+	private static int list(CommandContext<CommandSourceStack> context) {
+		CivWorldState state = CivServer.get(context.getSource().getServer()).state();
+		return onKingdom(context, kingdom -> {
+			List<Army> armies = state.military.armies.stream().filter(a -> a.kingdomId == kingdom.id).toList();
+			return succeed(context, armies.isEmpty()
+				? Component.translatable("civilizations.command.no_armies")
+				: Component.literal(armies.stream().map(ArmyCommands::describe).collect(Collectors.joining("\n"))));
+		});
+	}
+
+	private static String describe(Army army) {
+		return "#" + army.id + " " + army.name + army.squads.stream()
+			.map(s -> "\n  squad " + s.id + " " + s.unitId + " x" + s.members.size() + " " + s.order.type())
+			.collect(Collectors.joining());
+	}
+
+	private static int create(CommandContext<CommandSourceStack> context) {
+		CivServer civ = CivServer.get(context.getSource().getServer());
+		return onKingdom(context, kingdom -> {
+			Army army = Armies.create(civ.state(), kingdom.id, StringArgumentType.getString(context, "name"));
+			civ.markDirty();
+			return succeed(context, Component.translatable("civilizations.command.army_created", army.name, army.id));
+		});
+	}
+
+	private static int disband(CommandContext<CommandSourceStack> context) {
+		CivServer civ = CivServer.get(context.getSource().getServer());
+		int id = IntegerArgumentType.getInteger(context, "army");
+		Optional<Army> army = Armies.byId(civ.state(), id);
+		if (army.isEmpty()) {
+			return fail(context, "civilizations.command.no_army", id);
+		}
+		Armies.disband(civ.state(), id);
+		civ.markDirty();
+		return succeed(context, Component.translatable("civilizations.command.army_disbanded", army.get().name));
+	}
+
+	private static int spawn(CommandContext<CommandSourceStack> context) {
+		CivServer civ = CivServer.get(context.getSource().getServer());
+		String unitId = IdentifierArgument.getId(context, "unit").toString();
+		Optional<UnitType> unit = CivilizationsMod.MILITARY.catalog().unit(unitId).filter(u -> !u.isCraft());
+		if (unit.isEmpty()) {
+			return fail(context, "civilizations.command.unknown_unit", unitId);
+		}
+		return onKingdom(context, kingdom -> {
+			Village home = Villages.byId(civ.state(), kingdom.capitalId).orElseThrow();
+			int count = IntegerArgumentType.getInteger(context, "count");
+			Army army = Armies.create(civ.state(), kingdom.id, kingdom.name);
+			army.homeVillageId = home.id;
+			addSoldiers(civ.state(), army, home, unit.get(), count, position(context.getSource()));
+			civ.markDirty();
+			return succeed(context, Component.translatable("civilizations.command.army_spawned", count, army.id));
+		});
+	}
+
+	private static void addSoldiers(CivWorldState state, Army army, Village home, UnitType unit, int count, Vec3d place) {
+		int squads = Math.ceilDiv(count, unit.squad().maximum());
+		NameGenerator names = new NameGenerator(home.seed);
+		for (int i = 0; i < squads; i++) {
+			Squad squad = Armies.addSquad(state, army, unit.id(), place);
+			int members = count / squads + (i < count % squads ? 1 : 0);
+			for (int m = 0; m < members; m++) {
+				Citizen citizen = DebugActions.spawnCitizen(home, null, names);
+				Armies.enlist(state, squad.id, new SoldierId(home.id, citizen.id), unit.id())
+					.ifPresent(soldier -> soldier.position = place);
+			}
+		}
+	}
+
+	private static int order(CommandContext<CommandSourceStack> context, OrderTarget target) {
+		CommandSourceStack source = context.getSource();
+		CivServer civ = CivServer.get(source.getServer());
+		int squadId = IntegerArgumentType.getInteger(context, "squad");
+		Order.Giver giver = giver(source, civ.state(), squadId);
+		Order order = Order.of(StringArgumentType.getString(context, "order"), target, giver, civ.state().lastTick);
+		return switch (Orders.give(civ.state(), CivilizationsMod.MILITARY.catalog(), giver, squadId, order)) {
+			case Orders.Refused refused -> fail(context, "civilizations.order.refused." + refused.reasonKey());
+			case Orders.Accepted accepted -> {
+				civ.markDirty();
+				yield succeed(context, Component.translatable("civilizations.order.accepted", squadId, order.type()));
+			}
+		};
+	}
+
+	private static Order.Giver giver(CommandSourceStack source, CivWorldState state, int squadId) {
+		Optional<PlayerRef> player = player(source);
+		Optional<Kingdom> own = player.flatMap(p -> Roles.kingdomOf(state, p));
+		return own.map(kingdom -> Orders.giver(state, kingdom.id, player.get()))
+			.orElseGet(() -> Order.Giver.king(Armies.ofSquad(state, squadId).map(a -> a.kingdomId).orElse(0)));
+	}
+
+	private static int onKingdom(CommandContext<CommandSourceStack> context, Function<Kingdom, Integer> action) {
+		CommandSourceStack source = context.getSource();
+		CivWorldState state = CivServer.get(source.getServer()).state();
+		return player(source).flatMap(p -> Roles.kingdomOf(state, p))
+			.or(() -> Villages.nearest(state, Positions.toPos(BlockPos.containing(source.getPosition())))
+				.flatMap(v -> Kingdoms.of(state, v.id)))
+			.map(action)
+			.orElseGet(() -> fail(context, "civilizations.command.no_kingdom_here"));
+	}
+
+	private static Optional<PlayerRef> player(CommandSourceStack source) {
+		return Optional.ofNullable(source.getPlayer()).map(p -> new PlayerRef(p.getUUID()));
+	}
+
+	private static OrderTarget here(CommandSourceStack source) {
+		return new OrderTarget.Place(position(source));
+	}
+
+	private static Vec3d position(CommandSourceStack source) {
+		Vec3 position = source.getPosition();
+		return new Vec3d(position.x, position.y, position.z);
+	}
+
+	private static int succeed(CommandContext<CommandSourceStack> context, Component message) {
+		context.getSource().sendSuccess(() -> message, false);
+		return 1;
+	}
+
+	private static int fail(CommandContext<CommandSourceStack> context, String key, Object... arguments) {
+		context.getSource().sendFailure(Component.translatable(key, arguments));
+		return 0;
+	}
+}

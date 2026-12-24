@@ -1,0 +1,21 @@
+{
+	"id": "testpack:test_tank",
+	"family": "test_tank",
+	"era": "machine",
+	"domain": "land",
+	"movement": { "kind": "track", "speed": 0.4, "turn_radius": 3 },
+	"crew": { "seats": ["driver", "gunner", "loader"], "minimum": 2 },
+	"health": 100,
+	"parts": {
+		"body": { "health": 100, "armour_threshold": 8 },
+		"engine": { "health": 40, "armour_threshold": 6 },
+		"weapon": { "health": 40, "armour_threshold": 6 }
+	},
+	"weapons": ["testpack:test_cannon"],
+	"supply": { "food_per_day": 3, "ammunition_per_day": 10, "fuel_per_block": 0.01 },
+	"cost": { "goods": { "civilizations:metal": 40 }, "labour": 400, "made_in": "testpack:works" },
+	"squad": { "minimum": 1, "maximum": 5, "orders": ["move", "hold", "attack", "retreat", "support"] },
+	"ai": { "behaviour": "crew", "parameters": { "distance": 40 } },
+	"body": { "kind": "craft", "model": "testpack:tank", "width": 3.2, "height": 2.4, "icon": "tank" },
+	"counts_as": 6
+}

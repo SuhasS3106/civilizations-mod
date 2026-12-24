@@ -1,0 +1,1 @@
+{ "id": "escort", "kind": "accompany", "targets": ["squad", "craft", "player"] }

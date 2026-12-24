@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim;
 
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.Personality;
+import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -14,7 +15,7 @@ public final class Kingdom {
 	public final int id;
 	public final List<PlayerRef> rulers = new ArrayList<>();
 	public String governance = "monarchy";
-	public String era = "medieval";
+	public String era = EraType.START;
 	public final List<Integer> villageIds = new ArrayList<>();
 	public String name = "";
 	public int colour;

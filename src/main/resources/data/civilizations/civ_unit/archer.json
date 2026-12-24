@@ -1,0 +1,22 @@
+{
+	"id": "civilizations:archer",
+	"family": "archer",
+	"era": "medieval",
+	"domain": "land",
+	"movement": { "kind": "foot", "speed": 0.2 },
+	"health": 20,
+	"equipment": {
+		"mainhand": "minecraft:bow",
+		"chest": "minecraft:leather_chestplate"
+	},
+	"weapons": ["civilizations:bow"],
+	"supply": { "food_per_day": 1, "ammunition_per_day": 16 },
+	"cost": { "goods": { "civilizations:wood": 3 }, "labour": 0, "made_in": "civilizations:army_camp" },
+	"squad": {
+		"minimum": 5,
+		"maximum": 12,
+		"orders": ["move", "hold", "attack", "retreat", "follow", "patrol", "escort", "besiege", "cut_road"]
+	},
+	"ai": { "behaviour": "soldier" },
+	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "archer" }
+}

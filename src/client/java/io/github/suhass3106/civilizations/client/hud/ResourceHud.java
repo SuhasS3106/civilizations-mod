@@ -29,7 +29,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 public final class ResourceHud {
-	private static final String ERA = "medieval";
 	private static final int MARGIN = 6;
 	private static final int BAR_WIDTH = 78;
 	private static final int BAR_HEIGHT = 13;
@@ -95,7 +94,7 @@ public final class ResourceHud {
 		}
 		long now = Util.getMillis();
 		int taken = Math.max(effectRows(client.player.getActiveEffects()) * EFFECT_ROW, toastsHeight(client));
-		paint(graphics, client.font, Theme.forEra(ERA), tally.get(), TOP.towards(MARGIN + taken, now), now);
+		paint(graphics, client.font, Theme.current(), tally.get(), TOP.towards(MARGIN + taken, now), now);
 	}
 
 	private static int toastsHeight(Minecraft client) {

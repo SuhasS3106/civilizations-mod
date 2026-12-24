@@ -106,6 +106,8 @@ public final class Armies {
 		military.crafts.forEach(c -> c.crew.values().removeIf(id -> !soldiers.contains(id)));
 		military.armies.stream().filter(a -> !soldiers.contains(a.general)).forEach(a -> a.general = null);
 		removeEndedBattles(state);
+		Wars.removeDeadLinks(state);
+		Roles.removeDeadLinks(state);
 	}
 
 	private static Map<SoldierId, Citizen> adults(CivWorldState state) {

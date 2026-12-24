@@ -1,0 +1,24 @@
+{
+	"id": "civilizations:swordsman",
+	"family": "swordsman",
+	"era": "medieval",
+	"domain": "land",
+	"movement": { "kind": "foot", "speed": 0.2 },
+	"health": 20,
+	"equipment": {
+		"mainhand": "minecraft:iron_sword",
+		"offhand": "minecraft:shield",
+		"head": "minecraft:iron_helmet",
+		"chest": "minecraft:chainmail_chestplate"
+	},
+	"weapons": ["civilizations:iron_sword"],
+	"supply": { "food_per_day": 1 },
+	"cost": { "goods": { "civilizations:metal": 3, "civilizations:wood": 1 }, "labour": 0, "made_in": "civilizations:army_camp" },
+	"squad": {
+		"minimum": 5,
+		"maximum": 12,
+		"orders": ["move", "hold", "attack", "retreat", "follow", "patrol", "escort", "besiege", "cut_road"]
+	},
+	"ai": { "behaviour": "soldier" },
+	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "swordsman" }
+}

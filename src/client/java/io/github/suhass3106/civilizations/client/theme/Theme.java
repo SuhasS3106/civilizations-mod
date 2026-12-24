@@ -3,6 +3,8 @@ package io.github.suhass3106.civilizations.client.theme;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.client.realm.ClientRealm;
+import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import io.wispforest.owo.ui.core.Color;
 import java.io.IOException;
 import java.io.Reader;
@@ -12,7 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
 public final class Theme {
-	private static final String DEFAULT_ERA = "medieval";
+	private static final String DEFAULT_ERA = EraType.START;
 	private static final int FALLBACK = 0xFFFF00FF;
 	private static final Map<String, Theme> CACHE = new HashMap<>();
 
@@ -23,7 +25,17 @@ public final class Theme {
 	}
 
 	public static Theme forEra(String era) {
-		return CACHE.computeIfAbsent(era, Theme::load);
+		Theme known = CACHE.get(era);
+		if (known != null) {
+			return known;
+		}
+		Theme loaded = load(era);
+		CACHE.put(era, loaded);
+		return loaded;
+	}
+
+	public static Theme current() {
+		return forEra(ClientRealm.get().view().map(view -> view.header().era()).orElse(DEFAULT_ERA));
 	}
 
 	public static void clearCache() {

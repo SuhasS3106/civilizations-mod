@@ -1,0 +1,64 @@
+package io.github.suhass3106.civilizations.sim.military.type;
+
+import java.util.List;
+import java.util.Map;
+
+public record UnitType(String id, String family, String era, Domain domain, Travel movement, Crew crew, double health,
+		Map<String, String> equipment, Map<String, Part> parts, List<String> weapons, Supply supply, Cost cost,
+		SquadRule squad, Mind ai, Body body, int countsAs) {
+	public UnitType {
+		equipment = Map.copyOf(equipment);
+		parts = Map.copyOf(parts);
+		weapons = List.copyOf(weapons);
+	}
+
+	public enum Domain {
+		LAND,
+		AIR,
+		SEA
+	}
+
+	public record Travel(String kind, double speed, double turnRadius, double slope, double waterDepth,
+			double minimumSpeed) {
+	}
+
+	public record Crew(List<String> seats, int minimum) {
+		public static final Crew NONE = new Crew(List.of(), 0);
+
+		public Crew {
+			seats = List.copyOf(seats);
+		}
+	}
+
+	public record Part(double health, double armourThreshold) {
+	}
+
+	public record Supply(double foodPerDay, double ammunitionPerDay, double fuelPerBlock) {
+		public static final Supply NONE = new Supply(0, 0, 0);
+	}
+
+	public record Cost(Map<String, Integer> goods, int labour, String madeIn) {
+		public Cost {
+			goods = Map.copyOf(goods);
+		}
+	}
+
+	public record SquadRule(int minimum, int maximum, List<String> orderSet) {
+		public SquadRule {
+			orderSet = List.copyOf(orderSet);
+		}
+	}
+
+	public record Mind(String behaviour, Map<String, Double> parameters) {
+		public Mind {
+			parameters = Map.copyOf(parameters);
+		}
+	}
+
+	public record Body(String kind, String model, double width, double height, String icon) {
+	}
+
+	public boolean isCraft() {
+		return !parts.isEmpty();
+	}
+}

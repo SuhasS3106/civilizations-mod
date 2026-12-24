@@ -1,0 +1,13 @@
+{
+	"id": "testpack:test_dreamer",
+	"family": "test_dreamer",
+	"era": "medieval",
+	"domain": "land",
+	"movement": { "kind": "foot", "speed": 0.2 },
+	"health": 20,
+	"weapons": [],
+	"cost": { "made_in": "testpack:works" },
+	"squad": { "minimum": 5, "maximum": 12, "orders": ["move", "hold", "attack"] },
+	"ai": { "behaviour": "testpack:dreams" },
+	"body": { "kind": "soldier", "width": 0.6, "height": 1.95 }
+}

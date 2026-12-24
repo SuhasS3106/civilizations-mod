@@ -138,6 +138,18 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 - **Ruling: one flight of 5,000 blocks for each speed and each seed, not five.** Five flights take approximately one hour for each seed. Repeat with `-Pflights=5` before a decision about jets.
 - **Ruling: the landing box of the test is even ground.** It is 8 blocks high and 48 blocks long. The runway of step 16 replaces it.
 
+### Step 4: core
+
+- **Result:** a save with 1,920 soldiers and 320 craft has a military part of 543 KB (limit: 1 MB).
+- **Ruling: there is no `Armies.daily`.** `Armies.removeDeadLinks` runs at the end of each simulation step. A dead citizen or an annexed kingdom thus never leaves a wrong link.
+- **Ruling: the armies of an annexed kingdom go home.** The new kingdom does not get them.
+- **Ruling: a weapon file has a part `gun`.** The musket of step 2c reads it. `MilitaryDefinitions` replaces `WeaponDefinitions`.
+- **Ruling: a broken squad is a squad with a broken soldier and no ready soldier.** One ready soldier can still take an order.
+- **Ruling: a kingdom that is an ally of the two sides stays out of the war.**
+- **Ruling: a guard is a fighter.** An attack on an enemy guard in a war does not cost reputation.
+- **Ruling: `/civ war declare|end` is also in this step.** Tests need a war before the NPC kings can start one.
+- **Open:** no command gives a player a role. The army screens of step 10 add this.
+
 ### Step 2c: musket
 
 - **Ruling: gravity is 0.04, not 0.03.** With 0.03, the bullet falls less than 1.5 blocks at 60 blocks. The plan says to correct the value and not the test.

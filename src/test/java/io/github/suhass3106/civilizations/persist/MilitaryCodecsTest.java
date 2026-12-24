@@ -1,0 +1,222 @@
+package io.github.suhass3106.civilizations.persist;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.JsonOps;
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.military.Appointment;
+import io.github.suhass3106.civilizations.sim.military.Army;
+import io.github.suhass3106.civilizations.sim.military.ArmyScene;
+import io.github.suhass3106.civilizations.sim.military.Armies;
+import io.github.suhass3106.civilizations.sim.military.Battle;
+import io.github.suhass3106.civilizations.sim.military.BattleSide;
+import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.MilitaryState;
+import io.github.suhass3106.civilizations.sim.military.Order;
+import io.github.suhass3106.civilizations.sim.military.OrderTarget;
+import io.github.suhass3106.civilizations.sim.military.PlaytestSwitch;
+import io.github.suhass3106.civilizations.sim.military.Role;
+import io.github.suhass3106.civilizations.sim.military.Roles;
+import io.github.suhass3106.civilizations.sim.military.Soldier;
+import io.github.suhass3106.civilizations.sim.military.SoldierState;
+import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.SquadReport;
+import io.github.suhass3106.civilizations.sim.military.UnknownTypes;
+import io.github.suhass3106.civilizations.sim.military.War;
+import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
+import org.junit.jupiter.api.Test;
+
+class MilitaryCodecsTest {
+	private static final int ONE_MEGABYTE = 1 << 20;
+	private static final PlayerRef PLAYER = new PlayerRef(new UUID(1, 2));
+	private static final List<OrderTarget> TARGETS = List.of(
+		new OrderTarget.Place(ArmyScene.PLACE), new OrderTarget.Area(ArmyScene.PLACE, 24), new OrderTarget.SquadTarget(2),
+		new OrderTarget.CraftTarget(3), new OrderTarget.Settlement(1), new OrderTarget.Structure(1, 4),
+		new OrderTarget.Route(List.of(ArmyScene.PLACE, Vec3d.ZERO)), new OrderTarget.PlayerTarget(PLAYER));
+
+	private static <T> T through(DynamicOps<T> ops, Codec<CivWorldState> codec, CivWorldState state,
+			Consumer<CivWorldState> result) {
+		T encoded = codec.encodeStart(ops, state).getOrThrow();
+		result.accept(codec.parse(ops, encoded).getOrThrow());
+		return encoded;
+	}
+
+	private static void assertSurvives(CivWorldState state) {
+		Codec<CivWorldState> strict = StateCodecs.strict(StateCodecs.STATE);
+		through(JsonOps.INSTANCE, strict, state, loaded -> assertEquals(state, loaded));
+		through(NbtOps.INSTANCE, strict, state, loaded -> assertEquals(state, loaded));
+	}
+
+	private static Soldier changedSoldier(Soldier soldier) {
+		soldier.healthPart = 0.4;
+		soldier.position = new Vec3d(1.5, 70, -3);
+		soldier.experience = 12;
+		soldier.state = SoldierState.WOUNDED;
+		soldier.ammunition = 9;
+		soldier.protectionTicks = 4;
+		soldier.lastDamage = 3.5;
+		soldier.attackCooldown = 11;
+		return soldier;
+	}
+
+	private static CivWorldState full() {
+		ArmyScene scene = new ArmyScene();
+		Kingdom first = scene.kingdom("Arden", 20);
+		Kingdom second = scene.kingdom("Brenn", 10);
+		Squad squad = scene.squad(first, 8);
+		scene.squad(second, 6);
+		changedSoldier(squad.members.getFirst());
+		MilitaryState military = scene.state.military;
+		Army army = military.armies.getFirst();
+		army.homeVillageId = first.capitalId;
+		army.general = squad.members.get(1).id;
+		army.strategyId = "siege";
+		army.supplyDays = 0.25;
+		squad.order = new Order("attack", TARGETS.get(1), "line", new Order.Limits(20, 0.3, Order.Fire.RETURN_ONLY),
+			new Order.Giver(first.id, Optional.of(PLAYER), Role.GENERAL), 900);
+		squad.report = SquadReport.cannot("no_path");
+		squad.morale = 55;
+		squad.fatigue = 3;
+		squad.formation = "arc";
+		squad.strict = true;
+		Craft craft = new Craft(military.newId(), "Mary", "testpack:test_ship", first.id,
+			new CraftMotion(ArmyScene.PLACE, 10, 2, 3, 0.4));
+		craft.partHealth.put("engine", 0.5);
+		craft.fuel = 7;
+		craft.lightAmmunition = 8;
+		craft.heavyAmmunition = 9;
+		craft.crew.put("driver", squad.members.get(2).id);
+		craft.homeVillageId = first.capitalId;
+		military.crafts.add(craft);
+		squad.crafts.add(craft.id);
+		Battle battle = new Battle(military.newId(), new BattleSide(List.of(army.id), List.of(squad.id)),
+			new BattleSide(List.of(military.armies.get(1).id), List.of()), ArmyScene.PLACE, 44, -9L);
+		battle.near = true;
+		military.battles.add(battle);
+		return scene.state;
+	}
+
+	@Test
+	void fullMilitaryRoundTrip() {
+		assertSurvives(full());
+	}
+
+	@Test
+	void warsAndRolesAreSaved() {
+		CivWorldState state = full();
+		War war = Wars.declare(state, state.kingdoms.get(0), state.kingdoms.get(1), "land", 77);
+		war.score.put(state.kingdoms.get(0).id, 12);
+		war.occupied.add(state.villages.get(1).id);
+		int kingdom = state.kingdoms.getFirst().id;
+		Roles.appoint(state, new Appointment(kingdom, PLAYER, Role.CAPTAIN,
+			Optional.of(state.military.armies.getFirst().id)));
+		assertSurvives(state);
+	}
+
+	@Test
+	void switchIsSaved() {
+		CivWorldState state = full();
+		PlaytestSwitch.PLAYER_COMBAT.set(state, "counter");
+		assertSurvives(state);
+	}
+
+	@Test
+	void everyOrderTargetSurvives() {
+		for (OrderTarget target : TARGETS) {
+			CivWorldState state = full();
+			state.military.armies.getFirst().squads.getFirst().order = Order.of("move", target, Order.Giver.NOBODY, 3);
+			assertSurvives(state);
+		}
+	}
+
+	@Test
+	void saveWithoutMilitaryLoadsEmpty() {
+		JsonObject json = StateCodecs.STATE.encodeStart(JsonOps.INSTANCE, full()).getOrThrow().getAsJsonObject();
+		json.remove("military");
+		assertEquals(new MilitaryState(), StateCodecs.STATE.parse(JsonOps.INSTANCE, json).getOrThrow().military);
+	}
+
+	@Test
+	void unknownOrderBecomesHold() {
+		CivWorldState state = full();
+		Squad squad = state.military.armies.getFirst().squads.getFirst();
+		squad.order = Order.of("othermod:dance", TARGETS.getFirst(), Order.Giver.NOBODY, 3);
+		assertSurvives(state);
+		List<UnknownTypes.Change> changes = UnknownTypes.replace(state, TestCatalogs.real());
+		assertEquals(Order.HOLD, squad.order.type());
+		assertEquals(TARGETS.getFirst(), squad.order.target());
+		assertEquals(1, changes.size());
+		assertEquals("othermod:dance", changes.getFirst().unknownId());
+		assertEquals(8, squad.members.size());
+	}
+
+	@Test
+	void unknownUnitMakesTheSquadInactiveAndSendsPeopleHome() {
+		CivWorldState state = full();
+		Squad squad = state.military.armies.getFirst().squads.getFirst();
+		squad.unitId = "othermod:knight";
+		UnknownTypes.replace(state, TestCatalogs.real());
+		assertTrue(squad.inactive);
+		assertTrue(squad.members.isEmpty());
+		Village capital = state.villages.getFirst();
+		assertEquals(20, capital.citizens.size());
+		assertTrue(capital.citizens.stream().noneMatch(Citizen::soldier));
+		assertFalse(state.military.armies.get(1).squads.getFirst().inactive);
+		assertEquals(List.of(), UnknownTypes.replace(state, TestCatalogs.real()));
+	}
+
+	@Test
+	void brokenHealthValueStillStopsTheLoad() {
+		JsonElement json = StateCodecs.STATE.encodeStart(JsonOps.INSTANCE, full()).getOrThrow();
+		json.getAsJsonObject().getAsJsonObject("military").getAsJsonArray("armies").get(0).getAsJsonObject()
+			.getAsJsonArray("squads").get(0).getAsJsonObject().getAsJsonArray("members").get(0).getAsJsonObject()
+			.addProperty("health", 1.5);
+		assertTrue(StateCodecs.strict(StateCodecs.STATE).parse(JsonOps.INSTANCE, json).isError());
+	}
+
+	@Test
+	void sizeOf1920SoldiersAnd320Craft() throws IOException {
+		ArmyScene scene = new ArmyScene();
+		Kingdom kingdom = scene.kingdom("Arden", 1920);
+		for (int i = 0; i < 160; i++) {
+			scene.squad(kingdom, 12).members.forEach(MilitaryCodecsTest::changedSoldier);
+		}
+		for (int i = 0; i < 320; i++) {
+			Craft craft = new Craft(scene.state.military.newId(), "Craft " + i, "testpack:test_tank", kingdom.id,
+				CraftMotion.at(ArmyScene.PLACE, i));
+			craft.partHealth.put("engine", 0.5);
+			craft.partHealth.put("body", 0.5);
+			craft.partHealth.put("weapon", 0.5);
+			craft.fuel = i;
+			scene.state.military.crafts.add(craft);
+		}
+		assertEquals(1920, Armies.squads(scene.state).mapToInt(s -> s.members.size()).sum());
+		CompoundTag tag = (CompoundTag) MilitaryCodecs.MILITARY.encodeStart(NbtOps.INSTANCE, scene.state.military).getOrThrow();
+		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+		NbtIo.write(tag, new DataOutputStream(bytes));
+		System.out.println("Military save: " + bytes.size() + " bytes");
+		assertTrue(bytes.size() < ONE_MEGABYTE, "size " + bytes.size());
+	}
+}

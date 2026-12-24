@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.military.Wars;
 import java.util.List;
 import java.util.Optional;
 
@@ -44,8 +45,11 @@ public final class Annexation {
 		if (target.playerRuled()) {
 			return refused(AnnexRefusal.PLAYER_RULED);
 		}
-		if (Relations.state(receiver, target) == RelationState.WAR) {
+		if (Wars.atWar(state, receiver.id, target.id)) {
 			return refused(AnnexRefusal.WAR);
+		}
+		if (Relations.state(receiver, target) == RelationState.HOSTILE) {
+			return refused(AnnexRefusal.HOSTILE);
 		}
 		if (target.reputation.getOrDefault(ruler, 0) < MIN_REPUTATION) {
 			return refused(AnnexRefusal.LOW_REPUTATION);

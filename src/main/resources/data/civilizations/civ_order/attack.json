@@ -1,0 +1,1 @@
+{ "id": "attack", "kind": "fight", "targets": ["place", "area", "squad", "craft", "settlement", "structure", "player"] }

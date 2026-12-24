@@ -19,6 +19,7 @@ import io.github.suhass3106.civilizations.realm.WorldForecast;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.NpcResourceLand;
+import io.github.suhass3106.civilizations.sim.military.UnknownTypes;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.SimClock;
@@ -43,8 +44,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.LevelResource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class CivServer {
+	private static final Logger LOGGER = LoggerFactory.getLogger(CivServer.class);
 	private static final Map<MinecraftServer, CivServer> INSTANCES = new ConcurrentHashMap<>();
 
 	private final CivSavedData data;
@@ -123,6 +127,7 @@ public final class CivServer {
 			CivServer civ = INSTANCES.get(server);
 			if (civ != null) {
 				civ.templates.clear();
+				civ.replaceUnknownTypes();
 			}
 		});
 	}
@@ -144,7 +149,16 @@ public final class CivServer {
 		};
 		CivSavedData data = CivSavedData.load(server.getDataStorage(), server.getWorldPath(LevelResource.DATA),
 			defaultNpcOwns);
-		INSTANCES.put(server, new CivServer(server, data, CivilizationsMod.CONFIG));
+		CivServer civ = new CivServer(server, data, CivilizationsMod.CONFIG);
+		INSTANCES.put(server, civ);
+		civ.replaceUnknownTypes();
+	}
+
+	private void replaceUnknownTypes() {
+		for (UnknownTypes.Change change : UnknownTypes.replace(state(), CivilizationsMod.MILITARY.catalog())) {
+			LOGGER.warn("Squad {} of kingdom {}: {} {}", change.squadId(), change.kingdomId(), change.reason(),
+				change.unknownId());
+		}
 	}
 
 	public Templates templates() {

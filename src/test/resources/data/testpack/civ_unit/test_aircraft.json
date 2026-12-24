@@ -1,0 +1,20 @@
+{
+	"id": "testpack:test_aircraft",
+	"family": "test_aircraft",
+	"era": "machine",
+	"domain": "air",
+	"movement": { "kind": "wing", "speed": 1.8, "turn_radius": 30, "minimum_speed": 0.9 },
+	"crew": { "seats": ["driver"], "minimum": 1 },
+	"health": 40,
+	"parts": {
+		"body": { "health": 40 },
+		"engine": { "health": 20 }
+	},
+	"weapons": ["testpack:test_cannon"],
+	"supply": { "fuel_per_block": 0.02 },
+	"cost": { "goods": { "civilizations:metal": 30 }, "labour": 500, "made_in": "testpack:works" },
+	"squad": { "minimum": 1, "maximum": 5, "orders": ["patrol", "intercept", "strike", "scout", "land"] },
+	"ai": { "behaviour": "crew" },
+	"body": { "kind": "craft", "width": 10, "height": 2.6 },
+	"counts_as": 4
+}

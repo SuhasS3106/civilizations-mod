@@ -1,0 +1,19 @@
+{
+	"id": "testpack:test_ship",
+	"family": "test_ship",
+	"era": "industrial",
+	"domain": "sea",
+	"movement": { "kind": "hull", "speed": 0.6, "water_depth": 4 },
+	"crew": { "seats": ["driver", "gunner", "gunner_2", "engineer"], "minimum": 2 },
+	"health": 600,
+	"parts": {
+		"body": { "health": 600, "armour_threshold": 10 },
+		"engine": { "health": 100 }
+	},
+	"weapons": ["testpack:test_cannon"],
+	"cost": { "goods": { "civilizations:metal": 200 }, "labour": 4000, "made_in": "testpack:works" },
+	"squad": { "minimum": 1, "maximum": 1, "orders": ["move", "bombard", "blockade", "transport", "escort"] },
+	"ai": { "behaviour": "crew" },
+	"body": { "kind": "long_craft", "width": 8, "height": 12 },
+	"counts_as": 20
+}

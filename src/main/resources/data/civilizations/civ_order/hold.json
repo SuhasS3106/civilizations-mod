@@ -1,0 +1,1 @@
+{ "id": "hold", "kind": "stay", "targets": ["place", "area", "settlement", "structure"] }

@@ -23,7 +23,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
 public final class PreCrownScreen extends BaseOwoScreen<FlowLayout> {
-	private static final String ERA = "medieval";
 	private static final int WIDTH = 236;
 	private static final int PADDING = 8;
 	private static final int INNER = WIDTH - 2 * PADDING;
@@ -51,7 +50,7 @@ public final class PreCrownScreen extends BaseOwoScreen<FlowLayout> {
 
 	@Override
 	protected void build(FlowLayout root) {
-		Theme theme = Theme.forEra(ERA);
+		Theme theme = Theme.current();
 		root.surface(Surface.VANILLA_TRANSLUCENT);
 		root.alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
 		FlowLayout frame = Sections.column(3);
@@ -66,7 +65,7 @@ public final class PreCrownScreen extends BaseOwoScreen<FlowLayout> {
 	public void onResult(ActionResult result) {
 		if (advice != null) {
 			advice.text(Component.translatable(result.messageKey(), result.args().toArray()));
-			advice.color(Theme.forEra(ERA).color(result.ok() ? "positive" : "negative"));
+			advice.color(Theme.current().color(result.ok() ? "positive" : "negative"));
 		}
 	}
 

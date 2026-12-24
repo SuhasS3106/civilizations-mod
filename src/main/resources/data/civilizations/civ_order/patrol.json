@@ -1,0 +1,1 @@
+{ "id": "patrol", "kind": "go", "targets": ["route", "area", "settlement"] }

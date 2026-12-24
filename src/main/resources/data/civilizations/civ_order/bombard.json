@@ -1,0 +1,1 @@
+{ "id": "bombard", "kind": "fight", "targets": ["place", "area", "settlement", "structure"] }

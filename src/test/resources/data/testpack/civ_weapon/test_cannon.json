@@ -1,0 +1,11 @@
+{
+	"id": "testpack:test_cannon",
+	"class": "cannon",
+	"damage": 30,
+	"interval": 80,
+	"reach": 96,
+	"hit_distances": [20, 40, 60, 80, 96],
+	"blast": { "power": 2, "block_radius": 2, "max_blocks": 12 },
+	"ammunition": "testpack:shell",
+	"ammunition_per_shot": 1
+}

@@ -33,4 +33,8 @@ public record Order(String type, OrderTarget target, String formation, Limits li
 	public static Order hold(Vec3d place) {
 		return of(HOLD, new OrderTarget.Place(place), Giver.NOBODY, 0);
 	}
+
+	public Order asHold() {
+		return new Order(HOLD, target, formation, limits, giver, tick);
+	}
 }

@@ -26,7 +26,7 @@ public class WeaponCodecsTest {
 	}
 
 	public static GunStats musket() {
-		return WeaponCodecs.GUN.parse(JsonOps.INSTANCE, musketJson()).getOrThrow();
+		return WeaponCodecs.WEAPON.parse(JsonOps.INSTANCE, musketJson()).getOrThrow().gun().orElseThrow();
 	}
 
 	@Test
@@ -45,13 +45,13 @@ public class WeaponCodecsTest {
 	void negativeDamageIsRefused() {
 		JsonObject json = musketJson();
 		json.addProperty("damage", -1);
-		assertTrue(WeaponCodecs.GUN.parse(JsonOps.INSTANCE, json).isError());
+		assertTrue(WeaponCodecs.WEAPON.parse(JsonOps.INSTANCE, json).isError());
 	}
 
 	@Test
 	void bulletWithoutSpeedIsRefused() {
 		JsonObject json = musketJson();
-		json.addProperty("speed", 0);
-		assertTrue(WeaponCodecs.GUN.parse(JsonOps.INSTANCE, json).isError());
+		json.getAsJsonObject("gun").addProperty("speed", 0);
+		assertTrue(WeaponCodecs.WEAPON.parse(JsonOps.INSTANCE, json).isError());
 	}
 }

@@ -32,6 +32,11 @@ public final class Squad {
 		return members.stream().filter(m -> m.id.equals(soldier)).findFirst();
 	}
 
+	public boolean broken() {
+		return members.stream().anyMatch(m -> m.state == SoldierState.BROKEN)
+			&& members.stream().noneMatch(m -> m.state == SoldierState.READY);
+	}
+
 	public Squad copy() {
 		Squad s = new Squad(id, unitId, order);
 		members.forEach(m -> s.members.add(m.copy()));

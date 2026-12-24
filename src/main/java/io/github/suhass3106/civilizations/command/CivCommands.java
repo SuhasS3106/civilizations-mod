@@ -108,6 +108,9 @@ public final class CivCommands {
 			.then(KingdomCommands.reputation())
 			.then(KingdomCommands.relation())
 			.then(KingdomCommands.flag())
+			.then(ArmyCommands.playtest())
+			.then(ArmyCommands.army())
+			.then(ArmyCommands.war())
 			.then(debug()));
 	}
 

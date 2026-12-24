@@ -1,17 +1,23 @@
 {
 	"id": "civilizations:musket",
+	"class": "firearm",
 	"damage": 14,
-	"pellets": 1,
-	"shots": 1,
-	"reload_ticks": 60,
-	"fire_interval_ticks": 10,
-	"good_range": 60,
-	"speed": 6.0,
-	"gravity": 0.04,
-	"spread_aimed": 0.6,
-	"spread_hip": 4,
-	"recoil": 2.5,
-	"push": 0,
+	"interval": 10,
+	"reach": 60,
+	"hit_distances": [10, 20, 30, 45, 60],
 	"ammunition": "civilizations:paper_cartridge",
-	"slots": ["barrel", "sight", "stock"]
+	"ammunition_per_shot": 1,
+	"gun": {
+		"pellets": 1,
+		"shots": 1,
+		"reload_ticks": 60,
+		"good_range": 60,
+		"speed": 6.0,
+		"gravity": 0.04,
+		"spread_aimed": 0.6,
+		"spread_hip": 4,
+		"recoil": 2.5,
+		"push": 0,
+		"slots": ["barrel", "sight", "stock"]
+	}
 }

@@ -1,0 +1,7 @@
+{
+	"id": "civilizations:iron_sword",
+	"class": "close_combat",
+	"damage": 6,
+	"interval": 20,
+	"reach": 2.5
+}

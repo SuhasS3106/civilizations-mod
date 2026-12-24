@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.village;
 
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
+import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
@@ -8,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import io.github.suhass3106.civilizations.sim.reputation.ReputationEvent;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
@@ -115,11 +117,23 @@ public final class ReputationListeners {
 
 	private static void afterDeath(LivingEntity victim, DamageSource source) {
 		if (victim.level() instanceof ServerLevel level) {
-			attacker(source).ifPresent(player -> killEvent(level, victim).ifPresent(event -> {
+			attacker(source).filter(player -> costsReputation(level, player, victim))
+				.ifPresent(player -> killEvent(level, victim).ifPresent(event -> {
 				Optional<Village> village = victim instanceof CitizenEntity citizen ? citizen.village() : Optional.empty();
 				record(level, player, victim.blockPosition(), event, village);
 			}));
 		}
+	}
+
+	private static boolean costsReputation(ServerLevel level, ServerPlayer player, LivingEntity victim) {
+		if (!(victim instanceof CitizenEntity body)) {
+			return true;
+		}
+		CivWorldState state = CivServer.get(level.getServer()).state();
+		Optional<Citizen> citizen = body.record();
+		Optional<Kingdom> kingdom = body.village().flatMap(v -> Kingdoms.of(state, v.id));
+		return citizen.isEmpty() || kingdom.isEmpty() || Sides.hurtingCostsReputation(state,
+			new PlayerRef(player.getUUID()), kingdom.get().id, citizen.get());
 	}
 
 	private static Optional<ReputationEvent> killEvent(ServerLevel level, LivingEntity victim) {
@@ -145,7 +159,7 @@ public final class ReputationListeners {
 		if (victim.isAlive()
 			&& victim instanceof Villager
 			&& victim.level() instanceof ServerLevel level) {
-			attacker(source).ifPresent(player -> {
+			attacker(source).filter(player -> costsReputation(level, player, victim)).ifPresent(player -> {
 				Optional<Village> village = victim instanceof CitizenEntity citizen ? citizen.village() : Optional.empty();
 				record(level, player, victim.blockPosition(), ReputationEvent.HURT_VILLAGER, village);
 			});

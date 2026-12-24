@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.military.Wars;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -63,12 +64,21 @@ class AnnexationTest {
 	}
 
 	@Test
-	void warRefuses() {
+	void annexationIsRefusedInAWar() {
 		CivWorldState state = new CivWorldState();
 		Kingdom mine = ruledKingdom(state, RULER, 1000);
 		Kingdom target = npcKingdom(state, 1);
-		mine.relations.put(target.id, Relations.WAR_AT);
+		Wars.declare(state, target, mine, "land", 0);
 		assertEquals(AnnexRefusal.WAR, refusal(Annexation.annex(state, RULER, target)));
+	}
+
+	@Test
+	void annexationIsRefusedWhenHostile() {
+		CivWorldState state = new CivWorldState();
+		Kingdom mine = ruledKingdom(state, RULER, 1000);
+		Kingdom target = npcKingdom(state, 1);
+		mine.relations.put(target.id, Relations.HOSTILE_AT);
+		assertEquals(AnnexRefusal.HOSTILE, refusal(Annexation.annex(state, RULER, target)));
 	}
 
 	@Test

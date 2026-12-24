@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.realm;
 
+import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.construction.SeatLocator;
 import io.github.suhass3106.civilizations.network.RealmPayloads.MapFocus;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmClose;
@@ -15,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
+import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import io.github.suhass3106.civilizations.ui.view.ForecastTile;
@@ -48,7 +50,6 @@ import net.minecraft.server.level.ServerPlayer;
 
 public final class ViewSync {
 	public static final int INTERVAL_TICKS = 10;
-	private static final String ERA = "medieval";
 
 	@FunctionalInterface
 	public interface Sender {
@@ -243,7 +244,8 @@ public final class ViewSync {
 			knownKingdoms.remove(ownKingdom.id);
 		}
 		ViewPart.KingdomsPart kingdomsPart = RealmViews.kingdoms(civ.state(), ref, knownKingdoms, civ.kingdomSettings());
-		return RealmViews.build(civ.state(), village, ERA, civ.config(), civ.definitions().all(),
+		String theme = CivilizationsMod.MILITARY.catalog().era(ownKingdom == null ? EraType.START : ownKingdom.era).theme();
+		return RealmViews.build(civ.state(), village, theme, civ.config(), civ.definitions().all(),
 			seatIsBell(civ, village), citizens, map, day, RailLines.of(civ.state(), village.id, civ.railSettings()),
 			territory.part(), kingdomsPart, settlements(civ, viewer, village, reach, territory.sight(), overworld),
 			territory.sight(), lands(civ, overworld, player, village, territory.lands()));

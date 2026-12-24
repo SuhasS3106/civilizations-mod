@@ -1,0 +1,19 @@
+{
+	"id": "civilizations:guard",
+	"family": "guard",
+	"era": "medieval",
+	"domain": "land",
+	"movement": { "kind": "foot", "speed": 0.2 },
+	"health": 20,
+	"equipment": { "mainhand": "minecraft:iron_sword" },
+	"weapons": ["civilizations:iron_sword"],
+	"supply": { "food_per_day": 1 },
+	"cost": { "made_in": "civilizations:town_hall" },
+	"squad": {
+		"minimum": 5,
+		"maximum": 12,
+		"orders": ["move", "hold", "attack", "retreat", "follow", "patrol", "escort"]
+	},
+	"ai": { "behaviour": "soldier" },
+	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "guard" }
+}

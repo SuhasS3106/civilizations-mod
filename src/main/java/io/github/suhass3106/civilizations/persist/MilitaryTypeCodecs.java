@@ -1,0 +1,118 @@
+package io.github.suhass3106.civilizations.persist;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.type.EraType;
+import io.github.suhass3106.civilizations.sim.military.type.OrderType;
+import io.github.suhass3106.civilizations.sim.military.type.TargetKind;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType.Body;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType.Cost;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType.Crew;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType.Domain;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType.Mind;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType.Part;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType.SquadRule;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType.Supply;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType.Travel;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+public final class MilitaryTypeCodecs {
+	private static final Codec<Map<String, String>> TEXTS = Codec.unboundedMap(Codec.STRING, Codec.STRING);
+
+	private static final Codec<Travel> TRAVEL = RecordCodecBuilder.create(i -> i.group(
+		Codec.STRING.fieldOf("kind").forGetter(Travel::kind),
+		Limits.atLeastZero("speed").fieldOf("speed").forGetter(Travel::speed),
+		Limits.atLeastZero("turn_radius").optionalFieldOf("turn_radius", 0.0).forGetter(Travel::turnRadius),
+		Limits.atLeastZero("slope").optionalFieldOf("slope", 1.0).forGetter(Travel::slope),
+		Limits.atLeastZero("water_depth").optionalFieldOf("water_depth", 0.0).forGetter(Travel::waterDepth),
+		Limits.atLeastZero("minimum_speed").optionalFieldOf("minimum_speed", 0.0).forGetter(Travel::minimumSpeed)
+	).apply(i, Travel::new));
+
+	private static final Codec<Crew> CREW = RecordCodecBuilder.<Crew>create(i -> i.group(
+		Codec.STRING.listOf().fieldOf("seats").forGetter(Crew::seats),
+		Limits.atLeastOne("minimum").fieldOf("minimum").forGetter(Crew::minimum)
+	).apply(i, Crew::new)).validate(crew -> crew.minimum() <= crew.seats().size() ? DataResult.success(crew)
+		: DataResult.error(() -> "The minimum crew " + crew.minimum() + " is above the seats " + crew.seats()));
+
+	private static final Codec<Part> PART = RecordCodecBuilder.create(i -> i.group(
+		Limits.aboveZero("health").fieldOf("health").forGetter(Part::health),
+		Limits.atLeastZero("armour_threshold").optionalFieldOf("armour_threshold", 0.0).forGetter(Part::armourThreshold)
+	).apply(i, Part::new));
+
+	private static final Codec<Supply> SUPPLY = RecordCodecBuilder.create(i -> i.group(
+		Limits.atLeastZero("food_per_day").optionalFieldOf("food_per_day", 0.0).forGetter(Supply::foodPerDay),
+		Limits.atLeastZero("ammunition_per_day").optionalFieldOf("ammunition_per_day", 0.0)
+			.forGetter(Supply::ammunitionPerDay),
+		Limits.atLeastZero("fuel_per_block").optionalFieldOf("fuel_per_block", 0.0).forGetter(Supply::fuelPerBlock)
+	).apply(i, Supply::new));
+
+	private static final Codec<Cost> COST = RecordCodecBuilder.create(i -> i.group(
+		Codec.unboundedMap(Codec.STRING, Limits.atLeastOne("goods")).optionalFieldOf("goods", Map.of())
+			.forGetter(Cost::goods),
+		Limits.wholeAtLeastZero("labour").optionalFieldOf("labour", 0).forGetter(Cost::labour),
+		Codec.STRING.fieldOf("made_in").forGetter(Cost::madeIn)
+	).apply(i, Cost::new));
+
+	private static final Codec<SquadRule> SQUAD = RecordCodecBuilder.<SquadRule>create(i -> i.group(
+		Limits.atLeastOne("minimum").fieldOf("minimum").forGetter(SquadRule::minimum),
+		Limits.atLeastOne("maximum").fieldOf("maximum").forGetter(SquadRule::maximum),
+		Codec.STRING.listOf().fieldOf("orders").forGetter(SquadRule::orderSet)
+	).apply(i, SquadRule::new)).validate(rule -> rule.minimum() <= rule.maximum() && rule.maximum() <= Squad.MAX_SOLDIERS
+		? DataResult.success(rule)
+		: DataResult.error(() -> "Squad size " + rule.minimum() + " to " + rule.maximum() + " is not possible"));
+
+	private static final Codec<Mind> MIND = RecordCodecBuilder.create(i -> i.group(
+		Codec.STRING.fieldOf("behaviour").forGetter(Mind::behaviour),
+		Codec.unboundedMap(Codec.STRING, Codec.DOUBLE).optionalFieldOf("parameters", Map.of()).forGetter(Mind::parameters)
+	).apply(i, Mind::new));
+
+	private static final Codec<Body> BODY = RecordCodecBuilder.create(i -> i.group(
+		Codec.STRING.fieldOf("kind").forGetter(Body::kind),
+		Codec.STRING.optionalFieldOf("model", "").forGetter(Body::model),
+		Limits.aboveZero("width").fieldOf("width").forGetter(Body::width),
+		Limits.aboveZero("height").fieldOf("height").forGetter(Body::height),
+		Codec.STRING.optionalFieldOf("icon", "").forGetter(Body::icon)
+	).apply(i, Body::new));
+
+	public static final Codec<UnitType> UNIT = RecordCodecBuilder.create(i -> i.group(
+		Codec.STRING.fieldOf("id").forGetter(UnitType::id),
+		Codec.STRING.fieldOf("family").forGetter(UnitType::family),
+		Codec.STRING.fieldOf("era").forGetter(UnitType::era),
+		Limits.oneOf(Domain.class).fieldOf("domain").forGetter(UnitType::domain),
+		TRAVEL.fieldOf("movement").forGetter(UnitType::movement),
+		CREW.optionalFieldOf("crew", Crew.NONE).forGetter(UnitType::crew),
+		Limits.aboveZero("health").fieldOf("health").forGetter(UnitType::health),
+		TEXTS.optionalFieldOf("equipment", Map.of()).forGetter(UnitType::equipment),
+		Codec.unboundedMap(Codec.STRING, PART).optionalFieldOf("parts", Map.of()).forGetter(UnitType::parts),
+		Codec.STRING.listOf().optionalFieldOf("weapons", List.of()).forGetter(UnitType::weapons),
+		SUPPLY.optionalFieldOf("supply", Supply.NONE).forGetter(UnitType::supply),
+		COST.fieldOf("cost").forGetter(UnitType::cost),
+		SQUAD.fieldOf("squad").forGetter(UnitType::squad),
+		MIND.fieldOf("ai").forGetter(UnitType::ai),
+		BODY.fieldOf("body").forGetter(UnitType::body),
+		Limits.atLeastOne("counts_as").optionalFieldOf("counts_as", 1).forGetter(UnitType::countsAs)
+	).apply(i, UnitType::new));
+
+	public static final Codec<OrderType> ORDER = RecordCodecBuilder.create(i -> i.group(
+		Codec.STRING.fieldOf("id").forGetter(OrderType::id),
+		Codec.STRING.fieldOf("kind").forGetter(OrderType::kind),
+		Limits.oneOf(TargetKind.class).listOf().<Set<TargetKind>>xmap(Set::copyOf, List::copyOf).fieldOf("targets")
+			.forGetter(OrderType::targets)
+	).apply(i, OrderType::new));
+
+	public static final Codec<EraType> ERA = RecordCodecBuilder.create(i -> i.group(
+		Codec.STRING.fieldOf("id").forGetter(EraType::id),
+		Limits.atLeastOne("order").fieldOf("order").forGetter(EraType::order),
+		Codec.STRING.fieldOf("theme").forGetter(EraType::theme),
+		Codec.STRING.fieldOf("command_tool").forGetter(EraType::commandTool),
+		Limits.atLeastOne("command_range").fieldOf("command_range").forGetter(EraType::commandRange)
+	).apply(i, EraType::new));
+
+	private MilitaryTypeCodecs() {
+	}
+}

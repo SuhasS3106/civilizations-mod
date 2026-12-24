@@ -1,0 +1,10 @@
+{
+	"id": "civilizations:bow",
+	"class": "bow",
+	"damage": 5,
+	"interval": 40,
+	"reach": 16,
+	"hit_distances": [4, 7, 10, 13, 16],
+	"ammunition": "minecraft:arrow",
+	"ammunition_per_shot": 1
+}

@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 
 public final class Relations {
 	public static final int LIMIT = 100;
-	public static final int WAR_AT = -30;
+	public static final int HOSTILE_AT = -30;
 	public static final int TRADE_AT = 30;
 	public static final int ALLIANCE_AT = 60;
 	public static final int STEP = 2;
@@ -75,8 +75,8 @@ public final class Relations {
 			return RelationState.NEUTRAL;
 		}
 		int low = Math.min(a.relations.getOrDefault(b.id, 0), b.relations.getOrDefault(a.id, 0));
-		if (low <= WAR_AT) {
-			return RelationState.WAR;
+		if (low <= HOSTILE_AT) {
+			return RelationState.HOSTILE;
 		}
 		boolean bothAggressive = a.personality == Personality.AGGRESSIVE && b.personality == Personality.AGGRESSIVE;
 		if (low >= ALLIANCE_AT && !bothAggressive) {

@@ -17,7 +17,6 @@ import net.minecraft.client.gui.components.toasts.Toast.Visibility;
 import net.minecraft.network.chat.Component;
 
 public final class CivToast extends BaseOwoToast<FlowLayout> {
-	private static final String ERA = "medieval";
 	private static final int WIDTH = 200;
 	private static final int TEXT_INSET = 12;
 	private static final long SHOWN_MILLIS = Duration.ofSeconds(5).toMillis();
@@ -55,7 +54,7 @@ public final class CivToast extends BaseOwoToast<FlowLayout> {
 	}
 
 	private static FlowLayout content(Component text) {
-		Theme theme = Theme.forEra(ERA);
+		Theme theme = Theme.current();
 		FlowLayout box = UIContainers.verticalFlow(Sizing.fixed(WIDTH), Sizing.content());
 		box.surface(Surface.flat(theme.colour("panel")).and(Surface.outline(theme.colour("accent"))));
 		box.padding(Insets.of(TEXT_INSET / 2));

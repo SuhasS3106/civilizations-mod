@@ -18,8 +18,6 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.network.chat.Component;
 
 public final class CoronationScreen extends BaseOwoScreen<FlowLayout> {
-	private static final String ERA = "medieval";
-
 	private final CoronationOffer offer;
 	private LabelComponent status;
 
@@ -35,7 +33,7 @@ public final class CoronationScreen extends BaseOwoScreen<FlowLayout> {
 
 	@Override
 	protected void build(FlowLayout root) {
-		Theme theme = Theme.forEra(ERA);
+		Theme theme = Theme.current();
 		root.alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
 		FlowLayout card = Sections.panel(theme, Sizing.fixed(260), Sizing.content());
 		card.surface(Surface.flat(theme.colour("panel")).and(Surface.outline(theme.colour("frame"))));

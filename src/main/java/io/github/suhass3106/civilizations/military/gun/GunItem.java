@@ -30,7 +30,7 @@ public final class GunItem extends Item {
 	}
 
 	public static Optional<GunStats> stats(ItemStack stack) {
-		return stack.getItem() instanceof GunItem gun ? CivilizationsMod.WEAPONS.get(gun.weaponId) : Optional.empty();
+		return stack.getItem() instanceof GunItem gun ? CivilizationsMod.MILITARY.gun(gun.weaponId) : Optional.empty();
 	}
 
 	public static boolean isHeldBy(Player player) {

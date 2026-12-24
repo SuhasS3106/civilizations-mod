@@ -1,45 +1,70 @@
 package io.github.suhass3106.civilizations.persist;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.suhass3106.civilizations.sim.military.gun.GunStats;
+import io.github.suhass3106.civilizations.sim.military.type.Blast;
+import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
+import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import java.util.List;
+import java.util.Optional;
 
 public final class WeaponCodecs {
-	public static final Codec<GunStats> GUN = RecordCodecBuilder.create(i -> i.group(
-		Codec.STRING.fieldOf("id").forGetter(GunStats::id),
-		atLeastZero("damage").fieldOf("damage").forGetter(GunStats::damage),
-		atLeastOne("pellets").optionalFieldOf("pellets", 1).forGetter(GunStats::pellets),
-		atLeastOne("shots").fieldOf("shots").forGetter(GunStats::shots),
-		atLeastOne("reload_ticks").fieldOf("reload_ticks").forGetter(GunStats::reloadTicks),
-		atLeastOne("fire_interval_ticks").fieldOf("fire_interval_ticks").forGetter(GunStats::fireIntervalTicks),
-		aboveZero("good_range").fieldOf("good_range").forGetter(GunStats::goodRange),
-		aboveZero("speed").fieldOf("speed").forGetter(GunStats::speed),
-		atLeastZero("gravity").fieldOf("gravity").forGetter(GunStats::gravity),
-		atLeastZero("spread_aimed").fieldOf("spread_aimed").forGetter(GunStats::spreadAimed),
-		atLeastZero("spread_hip").fieldOf("spread_hip").forGetter(GunStats::spreadHip),
-		atLeastZero("recoil").optionalFieldOf("recoil", 0.0).forGetter(GunStats::recoil),
-		atLeastZero("push").optionalFieldOf("push", 0.0).forGetter(GunStats::push),
-		Codec.STRING.fieldOf("ammunition").forGetter(GunStats::ammunition),
-		Codec.STRING.listOf().optionalFieldOf("slots", List.of()).forGetter(GunStats::slots)
-	).apply(i, GunStats::new));
+	private record GunPart(int pellets, int shots, int reloadTicks, double goodRange, double speed, double gravity,
+			double spreadAimed, double spreadHip, double recoil, double push, List<String> slots) {
+		private static GunPart of(GunStats gun) {
+			return new GunPart(gun.pellets(), gun.shots(), gun.reloadTicks(), gun.goodRange(), gun.speed(), gun.gravity(),
+				gun.spreadAimed(), gun.spreadHip(), gun.recoil(), gun.push(), gun.slots());
+		}
+
+		private GunStats complete(String id, double damage, int interval, String ammunition) {
+			return new GunStats(id, damage, pellets, shots, reloadTicks, interval, goodRange, speed, gravity, spreadAimed,
+				spreadHip, recoil, push, ammunition, slots);
+		}
+	}
+
+	private static final Codec<GunPart> GUN = RecordCodecBuilder.create(i -> i.group(
+		Limits.atLeastOne("pellets").optionalFieldOf("pellets", 1).forGetter(GunPart::pellets),
+		Limits.atLeastOne("shots").fieldOf("shots").forGetter(GunPart::shots),
+		Limits.atLeastOne("reload_ticks").fieldOf("reload_ticks").forGetter(GunPart::reloadTicks),
+		Limits.aboveZero("good_range").fieldOf("good_range").forGetter(GunPart::goodRange),
+		Limits.aboveZero("speed").fieldOf("speed").forGetter(GunPart::speed),
+		Limits.atLeastZero("gravity").fieldOf("gravity").forGetter(GunPart::gravity),
+		Limits.atLeastZero("spread_aimed").fieldOf("spread_aimed").forGetter(GunPart::spreadAimed),
+		Limits.atLeastZero("spread_hip").fieldOf("spread_hip").forGetter(GunPart::spreadHip),
+		Limits.atLeastZero("recoil").optionalFieldOf("recoil", 0.0).forGetter(GunPart::recoil),
+		Limits.atLeastZero("push").optionalFieldOf("push", 0.0).forGetter(GunPart::push),
+		Codec.STRING.listOf().optionalFieldOf("slots", List.of()).forGetter(GunPart::slots)
+	).apply(i, GunPart::new));
+
+	private static final Codec<Blast> BLAST = RecordCodecBuilder.create(i -> i.group(
+		Limits.aboveZero("power").fieldOf("power").forGetter(Blast::power),
+		Limits.atLeastZero("block_radius").fieldOf("block_radius").forGetter(Blast::blockRadius),
+		Limits.wholeAtLeastZero("max_blocks").fieldOf("max_blocks").forGetter(Blast::maxBlocks)
+	).apply(i, Blast::new));
+
+	public static final Codec<WeaponType> WEAPON = RecordCodecBuilder.create(i -> i.group(
+		Codec.STRING.fieldOf("id").forGetter(WeaponType::id),
+		Limits.oneOf(WeaponClass.class).fieldOf("class").forGetter(WeaponType::weaponClass),
+		Limits.atLeastZero("damage").fieldOf("damage").forGetter(WeaponType::damage),
+		Limits.atLeastOne("interval").fieldOf("interval").forGetter(WeaponType::interval),
+		Limits.aboveZero("reach").fieldOf("reach").forGetter(WeaponType::reach),
+		Limits.aboveZero("hit_distances").listOf().optionalFieldOf("hit_distances", List.of())
+			.forGetter(WeaponType::hitDistances),
+		GUN.optionalFieldOf("gun").forGetter(w -> w.gun().map(GunPart::of)),
+		BLAST.optionalFieldOf("blast").forGetter(WeaponType::blast),
+		Codec.STRING.optionalFieldOf("ammunition", WeaponType.NO_AMMUNITION).forGetter(WeaponType::ammunition),
+		Limits.wholeAtLeastZero("ammunition_per_shot").optionalFieldOf("ammunition_per_shot", 0)
+			.forGetter(WeaponType::ammunitionPerShot)
+	).apply(i, WeaponCodecs::weapon));
 
 	private WeaponCodecs() {
 	}
 
-	private static Codec<Double> atLeastZero(String field) {
-		return Codec.DOUBLE.validate(value -> value >= 0 ? DataResult.success(value)
-			: DataResult.error(() -> field + " must not be negative: " + value));
-	}
-
-	private static Codec<Double> aboveZero(String field) {
-		return Codec.DOUBLE.validate(value -> value > 0 ? DataResult.success(value)
-			: DataResult.error(() -> field + " must be above zero: " + value));
-	}
-
-	private static Codec<Integer> atLeastOne(String field) {
-		return Codec.INT.validate(value -> value >= 1 ? DataResult.success(value)
-			: DataResult.error(() -> field + " must be at least one: " + value));
+	private static WeaponType weapon(String id, WeaponClass weaponClass, double damage, int interval, double reach,
+			List<Double> hitDistances, Optional<GunPart> gun, Optional<Blast> blast, String ammunition,
+			int ammunitionPerShot) {
+		return new WeaponType(id, weaponClass, damage, interval, reach, hitDistances,
+			gun.map(part -> part.complete(id, damage, interval, ammunition)), blast, ammunition, ammunitionPerShot);
 	}
 }

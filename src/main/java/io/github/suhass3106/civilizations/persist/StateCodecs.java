@@ -36,6 +36,8 @@ import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.Personality;
+import io.github.suhass3106.civilizations.sim.military.MilitaryState;
+import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -359,7 +361,7 @@ public final class StateCodecs {
 		Codec.INT.fieldOf("id").forGetter(k -> k.id),
 		PLAYER.listOf().optionalFieldOf("rulers", List.of()).forGetter(k -> k.rulers),
 		Codec.STRING.optionalFieldOf("governance", "monarchy").forGetter(k -> k.governance),
-		Codec.STRING.optionalFieldOf("era", "medieval").forGetter(k -> k.era),
+		Codec.STRING.optionalFieldOf("era", EraType.START).forGetter(k -> k.era),
 		Codec.INT.listOf().optionalFieldOf("villageIds", List.of()).forGetter(k -> k.villageIds),
 		Codec.STRING.optionalFieldOf("name", "").forGetter(k -> k.name),
 		Codec.INT.optionalFieldOf("colour", 0).forGetter(k -> k.colour),
@@ -475,9 +477,11 @@ public final class StateCodecs {
 			.forGetter(s -> s.explored),
 		entries(PLAYER, EXPLORED_CHUNKS).optionalFieldOf("explored_chunks", Map.of()).forGetter(s -> s.exploredChunks),
 		LINK.listOf().optionalFieldOf("links", List.of()).forGetter(s -> s.links),
-		FLAG_SITE.listOf().optionalFieldOf("flags", List.of()).forGetter(s -> s.flags)
+		FLAG_SITE.listOf().optionalFieldOf("flags", List.of()).forGetter(s -> s.flags),
+		Codec.lazyInitialized(() -> MilitaryCodecs.MILITARY).optionalFieldOf("military")
+			.forGetter(s -> Optional.of(s.military))
 	).apply(i, (schemaVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand, explored,
-			exploredChunks, links, flags) -> {
+			exploredChunks, links, flags, military) -> {
 		CivWorldState s = new CivWorldState();
 		s.schemaVersion = schemaVersion;
 		s.kingdoms.addAll(kingdoms);
@@ -490,6 +494,7 @@ public final class StateCodecs {
 		s.exploredChunks.putAll(exploredChunks);
 		s.links.addAll(links);
 		s.flags.addAll(flags);
+		s.military = military.orElseGet(MilitaryState::new);
 		return s;
 	}));
 
