@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.command.ArmyCommands;
 import io.github.suhass3106.civilizations.military.LevelGround;
 import io.github.suhass3106.civilizations.military.battle.Handover;
+import io.github.suhass3106.civilizations.military.bench.TickSections;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
@@ -22,6 +23,7 @@ import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -39,6 +41,10 @@ final class BattlePairsCheck {
 	private static final String ARCHER = "civilizations:archer";
 	private static final String GUARD = "civilizations:guard";
 	private static final int NEAR = Integer.getInteger("civilizations.battlePairs.near", 100);
+	private static final String LARGE = "largePairs";
+	private static final int SMALL_FOR_EACH_LARGE = 5;
+	private static final double TOTAL_P95_MS = 30;
+	private static final double LONGEST_TICK_MS = 100;
 	private static final int FAR_FOR_EACH_NEAR = 10;
 	private static final int FIELD_OFFSET = 400;
 	private static final int FIELD_HALF = 80;
@@ -58,6 +64,13 @@ final class BattlePairsCheck {
 	private static final double AMMUNITION = 0.20;
 
 	private record Pair(String name, String unit, int count, String enemyUnit, int enemyCount) {
+		private boolean isLarge() {
+			return name.startsWith(LARGE);
+		}
+
+		private int nearBattles() {
+			return isLarge() ? Math.max(1, NEAR / SMALL_FOR_EACH_LARGE) : NEAR;
+		}
 	}
 
 	private static final List<Pair> PAIRS = List.of(
@@ -66,7 +79,10 @@ final class BattlePairsCheck {
 		new Pair("pairs.swords10v6", SWORDSMAN, 10, SWORDSMAN, 6),
 		new Pair("pairs.archersVshields", ARCHER, 10, SWORDSMAN, 10),
 		new Pair("pairs.archersVguards", ARCHER, 10, GUARD, 10),
-		new Pair("pairs.armourVnone", SWORDSMAN, 10, GUARD, 10));
+		new Pair("pairs.armourVnone", SWORDSMAN, 10, GUARD, 10),
+		new Pair(LARGE + ".swords100v100", SWORDSMAN, 100, SWORDSMAN, 100),
+		new Pair(LARGE + ".swords120v80", SWORDSMAN, 120, SWORDSMAN, 80),
+		new Pair(LARGE + ".swords120v120", SWORDSMAN, 120, SWORDSMAN, 120));
 
 	private record Fight(Army first, Army second, Battle battle, int ammunition) {
 	}
@@ -105,6 +121,8 @@ final class BattlePairsCheck {
 	private SentBytes sent;
 	private ServerPlayer player;
 	private Fight fight;
+	private final List<Long> tickTimes = new ArrayList<>();
+	private long tickStart;
 	private int fightTicks;
 	private int tick = -SETTLE_TICKS;
 	private boolean finished;
@@ -119,6 +137,7 @@ final class BattlePairsCheck {
 		PAIRS.forEach(pair -> WorldgenCheck.registerNamedBench(pair.name(), (context, done) -> {
 			BattlePairsCheck check = new BattlePairsCheck(context, pair, done);
 			check.setup();
+			ServerTickEvents.START_SERVER_TICK.register(server -> check.tickStart = System.nanoTime());
 			ServerTickEvents.END_SERVER_TICK.register(server -> check.afterTick());
 		}));
 	}
@@ -177,6 +196,7 @@ final class BattlePairsCheck {
 			return;
 		}
 		fightTicks++;
+		tickTimes.add(System.nanoTime() - tickStart);
 		if (fightTicks >= LONGEST_BATTLE && !isOver(fight)) {
 			context.note("unfinished: " + describe(fight.first()) + " | " + describe(fight.second()));
 		}
@@ -186,7 +206,7 @@ final class BattlePairsCheck {
 			for (int i = 0; i < FAR_FOR_EACH_NEAR; i++) {
 				fightFar();
 			}
-			if (near.battles == NEAR) {
+			if (near.battles == pair.nearBattles()) {
 				finished = true;
 				report();
 			} else {
@@ -284,8 +304,11 @@ final class BattlePairsCheck {
 	private void report() {
 		context.note(near.line("near"));
 		context.note(far.line("far"));
-		limit("wins of the first side", near.each(near.firstWins), far.each(far.firstWins), WINS);
-		limit("wins of the second side", near.each(near.secondWins), far.each(far.secondWins), WINS);
+		reportTicks();
+		if (!pair.isLarge()) {
+			limit("wins of the first side", near.each(near.firstWins), far.each(far.firstWins), WINS);
+			limit("wins of the second side", near.each(near.secondWins), far.each(far.secondWins), WINS);
+		}
 		limit("alive on the first side", near.each(near.firstAlive), far.each(far.firstAlive), SURVIVORS);
 		limit("alive on the second side", near.each(near.secondAlive), far.each(far.secondAlive), SURVIVORS);
 		double ticks = near.each(near.ticks);
@@ -300,6 +323,17 @@ final class BattlePairsCheck {
 			context.fail("The attack log was not written: " + e);
 		}
 		done.run();
+	}
+
+	private void reportTicks() {
+		long[] times = tickTimes.stream().mapToLong(Long::longValue).toArray();
+		double p95 = TickSections.percentile(times, 95);
+		double longest = TickSections.percentile(times, 100);
+		context.note(String.format(Locale.ROOT, "total tick p50=%.2f p95=%.2f max=%.2f ms in %d ticks",
+			TickSections.percentile(times, 50), p95, longest, times.length));
+		if (p95 > TOTAL_P95_MS || longest > LONGEST_TICK_MS) {
+			context.fail(String.format(Locale.ROOT, "the tick is too long: p95 %.2f, max %.2f ms", p95, longest));
+		}
 	}
 
 	private void limit(String what, double nearValue, double farValue, double permitted) {

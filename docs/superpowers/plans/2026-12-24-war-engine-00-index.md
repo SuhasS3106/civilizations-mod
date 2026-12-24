@@ -228,7 +228,8 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 
 ### Step 7: near battles
 
-- **State:** tasks 1 to 3 are written. The author has not seen a near battle or the distant soldiers in the game. Tasks 4 and 5 (recorder, calibration, comparison of near and far, load test with the real AI) are not done.
+- **State:** tasks 1 to 3 are written. The author has not seen a near battle or the distant soldiers in the game. Task 4 (recorder and calibration) is done for open ground. Task 5 is not closed: one of six pairs is in all limits, and the other five miss one limit each. The table is in `docs/battle-load-report.md`. Forest, narrow place, town, a gate and `changedPairs` are not done.
+- **Ruling: a squad counts its dead one by one.** Before this, four soldiers who died in one step of a far battle cost less morale than four who died one after the other. Far battles were thus too bloody.
 - **Ruling: no class `BodyShares`.** `Battles.front` and `FarBattle.places` already divide the bodies for the far battle. The near battle uses the same code.
 - **Ruling: distant soldiers are one mesh for all squads, not one for each squad.** One mesh has fewer draw calls.
 - **Ruling: `visibleSoldiers` hides the soldiers that are farthest away.** The default is 320, the same as the server limit.

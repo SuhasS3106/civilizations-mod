@@ -68,6 +68,23 @@ Each report lists the ticks above 50 ms with their parts.
 - **The bench runs the ticks as fast as possible.** It does not wait 50 ms for each tick. Pauses of the garbage collector can thus be different in a real game.
 - **Bytes are counted before compression.** The real network load is lower.
 
+## Near battles against far battles (step 7)
+
+Commit `d959d1b`, seed 1, 100 near and 1,000 far battles for each pair, on open ground. The first number is for the first side. "Alive" is the part of the soldiers that live at the end.
+
+| Pair | Wins near | Wins far | Alive near | Alive far | Ticks near | Ticks far | Out of the limits |
+|---|---|---|---|---|---|---|---|
+| 5 swords v 5 | 53 / 45 % | 38 / 47 % | 54 / 40 % | 50 / 51 % | 161 | 182 | wins, by a fraction of 1 point |
+| 10 swords v 10 | 33 / 66 % | 33 / 49 % | 49 / 50 % | 53 / 51 % | 152 | 182 | wins, by 2 points |
+| 10 swords v 6 | 100 / 0 % | 100 / 0 % | 100 / 22 % | 100 / 31 % | 124 | 162 | duration, 31 % |
+| 10 archers v 10 shields | 53 / 46 % | 46 / 53 % | 62 / 43 % | 67 / 59 % | 660 | 634 | alive, by 1 point |
+| 10 archers v 10 guards | 99 / 1 % | 100 / 0 % | 91 / 29 % | 100 / 41 % | 346 | 376 | ammunition, 28 % |
+| 10 swords v 10 guards | 71 / 26 % | 60 / 19 % | 63 / 28 % | 63 / 36 % | 148 | 176 | none |
+
+- Before this work, soldiers with shields won all far battles against archers, and archers won all near ones.
+- The six pairs take approximately 5 minutes together.
+- Not measured: forest, narrow place, town, a gate, and a change from near to far in the middle of a battle.
+
 ## Open items
 
 1. The author measures the client with `/civ debug battle 240`. The steps are in [to be tested](to-be-tested.md), "War engine step 2a".
