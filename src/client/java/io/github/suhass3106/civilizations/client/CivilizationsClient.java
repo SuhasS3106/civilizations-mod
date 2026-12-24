@@ -24,6 +24,7 @@ import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import io.github.suhass3106.civilizations.client.debug.BuilderDebugClient;
+import io.github.suhass3106.civilizations.client.debug.FrameBench;
 import io.github.suhass3106.civilizations.client.debug.RailDebugClient;
 import io.github.suhass3106.civilizations.client.debug.CitizenRenderer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -49,6 +50,7 @@ public final class CivilizationsClient implements ClientModInitializer {
 		EntityRendererRegistry.register(CivEntities.SOLDIER, SoldierRenderer::new);
 		BuilderDebugClient.register();
 		RailDebugClient.register();
+		FrameBench.register();
 		EntityRendererRegistry.register(CivEntities.TRAIN, TrainRenderer::new);
 		EntityRendererRegistry.register(CivEntities.TRAIN_ANCHOR, NoopRenderer::new);
 		AnchorPrediction.register();

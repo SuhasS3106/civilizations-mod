@@ -569,6 +569,7 @@ public final class CivCommands {
 			.then(Commands.literal("village").executes(CivCommands::toggleOverlay))
 			.then(Commands.literal("builder").executes(CivCommands::toggleBuilderDebug))
 			.then(Commands.literal("rail").executes(CivCommands::toggleRailDebug))
+			.then(BattleCommands.battle())
 			.then(Commands.literal("structures").executes(CivCommands::placeStructureGallery))
 			.then(Commands.literal("structure").executes(CivCommands::placeStructureGallery))
 			.then(Commands.literal("rail_plan").then(Commands.argument("fromNode", IntegerArgumentType.integer(1))

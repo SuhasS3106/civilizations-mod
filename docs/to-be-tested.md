@@ -479,6 +479,15 @@ Get a flag with `/civ flag give`. The flag block is a white cube until the autho
 - [ ] Break the flag block. Expected: it returns in 5 seconds or less.
 - [ ] Make a path that touches the flag, and order a town hall next to it on the royal screen. Expected: the settlers build it, and the settlement then grows.
 
+## War engine step 2a: the battle on the client (manual)
+
+This test decides if 240 soldiers are possible. Use the computer that you play on. Set the view distance to 12, switch VSync off and set the maximum frame rate to unlimited. If you do not, the frame time shows the limit and not the work.
+
+- [ ] Stand in an open field and look at the ground in front of you for 10 seconds. Run `/civ debug battle 240`. Expected: two sides of 120 soldiers walk together and fight. Look at the soldiers: the villager face, the iron armour, the bows and the raised shields must look correct.
+- [ ] Watch the battle for 10 minutes. Then run `/civ debug battle stop`. Expected: all soldiers go away, and `logs/frame-bench.txt` in the game folder has a new entry. The p95 during the battle must be below 16.7 ms, and at most 5 ms above the p95 before the battle.
+- [ ] Do the same near a town with `/civ debug battle 240 town`. Expected: the battle starts at the centre of the nearest settlement, and no soldier starts inside a block.
+- [ ] Do the field test again with two players. Expected: each player gets an entry in the file on their own computer.
+
 ## Plan 7 Task 7: the eight success criteria (manual, in one new single-player world)
 
 Not run yet. The Minecraft side of several criteria is open in `docs/to-be-done.md`, so a failed step there is expected until that work is done.

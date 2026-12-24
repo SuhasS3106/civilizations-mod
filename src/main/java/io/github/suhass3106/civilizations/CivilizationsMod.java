@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.citizen.CitizenBodies;
 import io.github.suhass3106.civilizations.citizen.DoorwayTraffic;
 import io.github.suhass3106.civilizations.citizen.CivEntities;
 import io.github.suhass3106.civilizations.command.CivCommands;
+import io.github.suhass3106.civilizations.command.BattleCommands;
 import io.github.suhass3106.civilizations.command.BuilderDebug;
 import io.github.suhass3106.civilizations.command.RailDebug;
 import io.github.suhass3106.civilizations.command.RailPlanDebug;
@@ -96,6 +97,7 @@ public final class CivilizationsMod implements ModInitializer {
 		DebugOverlay.register();
 		BuilderDebug.register();
 		RailDebug.register();
+		BattleCommands.register();
 		RailPlanDebug.register();
 	}
 }
