@@ -134,7 +134,7 @@ public final class CitizensSection {
 	static Optional<Job> next(Optional<Job> current, boolean canTrade) {
 		Job[] jobs = Job.values();
 		int index = current.map(j -> j.ordinal() + 1).orElse(0);
-		if (index < jobs.length && jobs[index] == Job.TRADER && !canTrade) {
+		while (index < jobs.length && (jobs[index] == Job.TRADER && !canTrade || !jobs[index].canBeChosen())) {
 			index++;
 		}
 		return index < jobs.length ? Optional.of(jobs[index]) : Optional.empty();

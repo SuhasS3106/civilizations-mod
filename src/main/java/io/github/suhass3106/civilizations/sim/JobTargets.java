@@ -29,9 +29,9 @@ public final class JobTargets {
 	}
 
 	public static int free(Village village) {
-		long adults = village.citizens.stream().filter(Citizen::livingAdult).count();
+		long adults = village.citizens.stream().filter(Citizen::civilianAdult).count();
 		long canTrade = village.citizens.stream()
-			.filter(c -> c.livingAdult() && JobAssigner.allowed(c, Job.TRADER))
+			.filter(c -> c.civilianAdult() && JobAssigner.allowed(c, Job.TRADER))
 			.count();
 		long traders = Math.min(canTrade, village.jobTargets.getOrDefault(Job.TRADER, 0));
 		return (int) (adults - traders);

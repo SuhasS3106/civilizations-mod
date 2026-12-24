@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Revolt;
 import io.github.suhass3106.civilizations.sim.kingdom.KingOrders;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns;
+import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import java.util.Optional;
 import io.github.suhass3106.civilizations.sim.rail.train.Trains;
@@ -125,6 +126,7 @@ public final class Simulation {
 				}
 			}
 			LinkStep.run(state, tick - STEP_TICKS, tick);
+			Armies.removeDeadLinks(state);
 		}
 		Trains.advance(state, trainTick, toTick, config, railSettings, live);
 		state.lastTick = toTick;

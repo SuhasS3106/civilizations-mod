@@ -1,0 +1,58 @@
+package io.github.suhass3106.civilizations.sim.military;
+
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.Objects;
+
+public final class Soldier {
+	public final SoldierId id;
+	public String unitId;
+	public double healthPart = 1;
+	public Vec3d position = Vec3d.ZERO;
+	public double experience;
+	public SoldierState state = SoldierState.READY;
+	public int ammunition;
+	public int protectionTicks;
+	public double lastDamage;
+	public int attackCooldown;
+	public CombatValues combat = CombatValues.UNARMED;
+
+	public Soldier(SoldierId id, String unitId) {
+		this.id = id;
+		this.unitId = unitId;
+	}
+
+	public Soldier copy() {
+		Soldier s = new Soldier(id, unitId);
+		s.healthPart = healthPart;
+		s.position = position;
+		s.experience = experience;
+		s.state = state;
+		s.ammunition = ammunition;
+		s.protectionTicks = protectionTicks;
+		s.lastDamage = lastDamage;
+		s.attackCooldown = attackCooldown;
+		s.combat = combat;
+		return s;
+	}
+
+	@Override
+	public boolean equals(Object o) {
+		return o instanceof Soldier s
+			&& id.equals(s.id)
+			&& unitId.equals(s.unitId)
+			&& healthPart == s.healthPart
+			&& position.equals(s.position)
+			&& experience == s.experience
+			&& state == s.state
+			&& ammunition == s.ammunition
+			&& protectionTicks == s.protectionTicks
+			&& lastDamage == s.lastDamage
+			&& attackCooldown == s.attackCooldown;
+	}
+
+	@Override
+	public int hashCode() {
+		return Objects.hash(id, unitId, healthPart, position, experience, state, ammunition, protectionTicks, lastDamage,
+			attackCooldown);
+	}
+}

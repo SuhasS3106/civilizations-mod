@@ -7,5 +7,10 @@ public enum Job {
 	IDLE,
 	STAFF,
 	GUARD,
-	CAMP_WORKER
+	CAMP_WORKER,
+	SOLDIER;
+
+	public boolean canBeChosen() {
+		return this != SOLDIER;
+	}
 }

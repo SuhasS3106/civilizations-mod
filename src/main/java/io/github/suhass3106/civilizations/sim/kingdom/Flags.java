@@ -115,7 +115,7 @@ public final class Flags {
 			.map(id -> Villages.byId(state, id))
 			.flatMap(Optional::stream)
 			.filter(v -> v.kind == VillageKind.SETTLEMENT)
-			.filter(v -> v.citizens.stream().filter(Citizen::livingAdult).count() >= KING_SOURCE_MIN_ADULTS)
+			.filter(v -> v.citizens.stream().filter(Citizen::civilianAdult).count() >= KING_SOURCE_MIN_ADULTS)
 			.min(Comparator.comparingDouble(v -> v.centre.horizontalDistance(order.pos())));
 	}
 
@@ -125,7 +125,7 @@ public final class Flags {
 			if (taken.size() == count) {
 				break;
 			}
-			if (c.livingAdult()) {
+			if (c.civilianAdult()) {
 				source.citizens.remove(c);
 				Citizen moved = c.copyWithId(target.newId());
 				moved.homeBuildingId = null;

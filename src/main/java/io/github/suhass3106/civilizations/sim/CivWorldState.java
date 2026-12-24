@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim;
 
 import io.github.suhass3106.civilizations.sim.economy.Link;
+import io.github.suhass3106.civilizations.sim.military.MilitaryState;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -25,6 +26,7 @@ public final class CivWorldState {
 	public final Map<PlayerRef, ExploredChunks> exploredChunks = new HashMap<>();
 	public final List<Link> links = new ArrayList<>();
 	public final List<FlagSite> flags = new ArrayList<>();
+	public MilitaryState military = new MilitaryState();
 
 	public CivWorldState copy() {
 		CivWorldState s = new CivWorldState();
@@ -39,6 +41,7 @@ public final class CivWorldState {
 		exploredChunks.forEach((p, chunks) -> s.exploredChunks.put(p, chunks.copy()));
 		links.forEach(l -> s.links.add(l.copy()));
 		s.flags.addAll(flags);
+		s.military = military.copy();
 		return s;
 	}
 
@@ -55,12 +58,13 @@ public final class CivWorldState {
 			&& explored.equals(s.explored)
 			&& exploredChunks.equals(s.exploredChunks)
 			&& links.equals(s.links)
-			&& flags.equals(s.flags);
+			&& flags.equals(s.flags)
+			&& military.equals(s.military);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(schemaVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand,
-			explored, exploredChunks, links, flags);
+			explored, exploredChunks, links, flags, military);
 	}
 }

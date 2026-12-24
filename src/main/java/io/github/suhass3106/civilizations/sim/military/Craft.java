@@ -1,0 +1,61 @@
+package io.github.suhass3106.civilizations.sim.military;
+
+import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
+
+public final class Craft {
+	public final int id;
+	public String name;
+	public final String typeId;
+	public int kingdomId;
+	public CraftMotion motion;
+	public final Map<String, Double> partHealth = new TreeMap<>();
+	public double fuel;
+	public int lightAmmunition;
+	public int heavyAmmunition;
+	public final Map<String, SoldierId> crew = new TreeMap<>();
+	public Integer homeVillageId;
+
+	public Craft(int id, String name, String typeId, int kingdomId, CraftMotion motion) {
+		this.id = id;
+		this.name = name;
+		this.typeId = typeId;
+		this.kingdomId = kingdomId;
+		this.motion = motion;
+	}
+
+	public Craft copy() {
+		Craft c = new Craft(id, name, typeId, kingdomId, motion);
+		c.partHealth.putAll(partHealth);
+		c.fuel = fuel;
+		c.lightAmmunition = lightAmmunition;
+		c.heavyAmmunition = heavyAmmunition;
+		c.crew.putAll(crew);
+		c.homeVillageId = homeVillageId;
+		return c;
+	}
+
+	@Override
+	public boolean equals(Object o) {
+		return o instanceof Craft c
+			&& id == c.id
+			&& name.equals(c.name)
+			&& typeId.equals(c.typeId)
+			&& kingdomId == c.kingdomId
+			&& motion.equals(c.motion)
+			&& partHealth.equals(c.partHealth)
+			&& fuel == c.fuel
+			&& lightAmmunition == c.lightAmmunition
+			&& heavyAmmunition == c.heavyAmmunition
+			&& crew.equals(c.crew)
+			&& Objects.equals(homeVillageId, c.homeVillageId);
+	}
+
+	@Override
+	public int hashCode() {
+		return Objects.hash(id, name, typeId, kingdomId, motion, partHealth, fuel, lightAmmunition, heavyAmmunition, crew,
+			homeVillageId);
+	}
+}

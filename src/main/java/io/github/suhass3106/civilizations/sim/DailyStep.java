@@ -106,7 +106,7 @@ public final class DailyStep {
 		double approval = village.approval.value();
 		if (approval < config.strikeThreshold()) {
 			List<Citizen> employed = village.citizens.stream()
-				.filter(c -> c.livingAdult() && c.employed())
+				.filter(c -> c.civilianAdult() && c.employed())
 				.sorted(Comparator.comparingInt((Citizen c) -> c.id).reversed())
 				.toList();
 			long strikers = (long) Math.ceil(employed.size() * config.strikeFraction());

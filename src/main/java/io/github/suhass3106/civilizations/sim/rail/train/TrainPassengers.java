@@ -20,7 +20,7 @@ public final class TrainPassengers {
 
 	public static int board(Village origin, Village destination, TrainState train, RailSettings settings) {
 		List<Citizen> movers = origin.citizens.stream()
-			.filter(c -> c.livingAdult() && (c.job == Job.IDLE || c.homeBuildingId == null))
+			.filter(c -> c.civilianAdult() && (c.job == Job.IDLE || c.homeBuildingId == null))
 			.sorted(Comparator.comparingInt(c -> c.id))
 			.toList();
 		long seats = train.count(CarKind.COACH) * settings.coachSeats() - train.passengers.size();

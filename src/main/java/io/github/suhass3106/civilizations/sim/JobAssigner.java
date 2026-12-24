@@ -19,6 +19,8 @@ public final class JobAssigner {
 		for (Citizen c : free) {
 			if (!c.livingAdult()) {
 				c.job = Job.IDLE;
+			} else if (c.soldier()) {
+				continue;
 			} else if (c.jobOverride != null && allowed(c, c.jobOverride)) {
 				c.job = c.jobOverride;
 				filled.merge(c.job, 1, Integer::sum);
@@ -44,6 +46,9 @@ public final class JobAssigner {
 	}
 
 	public static boolean allowed(Citizen citizen, Job job) {
+		if (!job.canBeChosen()) {
+			return false;
+		}
 		if (job == Job.TRADER) {
 			return citizen.profession != null;
 		}

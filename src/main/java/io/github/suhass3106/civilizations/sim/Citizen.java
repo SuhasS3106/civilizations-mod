@@ -31,6 +31,14 @@ public final class Citizen {
 		return !dead && !child;
 	}
 
+	public boolean soldier() {
+		return livingAdult() && job == Job.SOLDIER;
+	}
+
+	public boolean civilianAdult() {
+		return livingAdult() && job != Job.SOLDIER;
+	}
+
 	public boolean townBuilder() {
 		return builderAtWork() && railEdgeId == null;
 	}
