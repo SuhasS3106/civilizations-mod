@@ -32,6 +32,7 @@ public final class HandoverGameTest {
 	private static final int FIRST_ID = 8831;
 	private static final int FIGHT_TICKS = 1200;
 	private static final int CHUNK = 16;
+	private static final int CHUNKS_SETTLE_TICKS = 60;
 	private static final int FARTHEST_BORDER = 320;
 	private static final int WALL_FROM = -1;
 	private static final int WALL_TO = 18;
@@ -254,7 +255,7 @@ public final class HandoverGameTest {
 		Battle[] battle = new Battle[1];
 		SoldierArrow[] arrow = new SoldierArrow[1];
 		Scenes.ready(context)
-			.thenExecute(() -> {
+			.thenExecuteAfter(CHUNKS_SETTLE_TICKS, () -> {
 				Fight fight = new Fight(context, 8, BattleField.ARCHER, 2);
 				Vec3d place = loadedPlaceWithoutTicks(context, fight.battle.place);
 				battle[0] = new Battle(fight.field.state().military.newId(), fight.battle.sides.get(0),
@@ -272,7 +273,8 @@ public final class HandoverGameTest {
 				context.assertFalse(arrow[0].isRemoved(), "the arrow is in the air");
 			})
 			.thenExecuteAfter(10, () -> {
-				context.assertFalse(battle[0].near, "the battle is far");
+				context.assertFalse(battle[0].near, "the battle is far, place active: "
+					+ context.getLevel().isPositionEntityTicking(LevelGround.block(battle[0].place)));
 				context.assertTrue(arrow[0].isRemoved(), "the arrow is a miss");
 			})
 			.thenSucceed();
