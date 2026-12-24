@@ -27,7 +27,7 @@ public final class BulletsGameTest {
 	private static GunStats exactMusket() {
 		GunStats gun = CivilizationsMod.MILITARY.gun("civilizations:musket").orElseThrow();
 		return new GunStats(gun.id(), gun.damage(), gun.pellets(), gun.shots(), gun.reloadTicks(), gun.fireIntervalTicks(),
-			gun.goodRange(), gun.speed(), 0, 0, 0, gun.recoil(), gun.push(), gun.ammunition(), gun.slots());
+			gun.goodRange(), gun.speed(), 0, 0, 0, gun.recoil(), gun.push(), gun.ammunition(), gun.slots(), gun.handling());
 	}
 
 	private static SoldierBody body(GameTestHelper context, double x, double y) {

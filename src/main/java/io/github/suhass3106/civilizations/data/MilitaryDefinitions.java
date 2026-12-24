@@ -51,7 +51,7 @@ public final class MilitaryDefinitions extends SimplePreparableReloadListener<Lo
 			LOGGER::error, WornItems::of);
 	}
 
-	private static <T> List<T> read(ResourceManager resources, String directory, Codec<T> codec, Function<T, String> id,
+	static <T> List<T> read(ResourceManager resources, String directory, Codec<T> codec, Function<T, String> id,
 			Function<Identifier, String> expected) {
 		Map<Identifier, T> found = new HashMap<>();
 		SimpleJsonResourceReloadListener.scanDirectory(resources, FileToIdConverter.json(directory), JsonOps.INSTANCE,

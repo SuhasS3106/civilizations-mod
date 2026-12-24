@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.network.GunPayloads.GunReload;
 import io.github.suhass3106.civilizations.sim.military.gun.Ballistics;
 import io.github.suhass3106.civilizations.sim.military.gun.Bullet;
 import io.github.suhass3106.civilizations.sim.military.gun.GunStats;
+import io.github.suhass3106.civilizations.sim.military.gun.GunStats.Handling;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -27,14 +28,22 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 public final class GunActions {
+	private static final double STAB_REACH = 3;
+	private static final int STAB_TICKS = 20;
 	private static final double MUZZLE = 1.4;
 	private static final int SMOKE = 14;
 	private static final int SPARKS = 5;
@@ -51,7 +60,7 @@ public final class GunActions {
 	public static void register() {
 		Bullets.register();
 		ServerPlayNetworking.registerGlobalReceiver(GunFire.TYPE, (payload, context) ->
-			fire(context.player(), payload.aimed() && GunItem.isAimedBy(context.player())));
+			fire(context.player(), payload.aimed() && GunItem.isReadyToAim(context.player())));
 		ServerPlayNetworking.registerGlobalReceiver(GunReload.TYPE, (payload, context) -> startReload(context.player()));
 		ServerTickEvents.END_SERVER_TICK.register(GunActions::tick);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> RELOADS.clear());
@@ -74,6 +83,9 @@ public final class GunActions {
 		}
 		GunState state = GunState.of(stack);
 		if (state.loaded() <= 0) {
+			if (gun.handling().closeDamage() > Handling.USUAL.closeDamage() && stab(player, stack, gun)) {
+				return true;
+			}
 			play(player, SoundEvents.DISPENSER_FAIL, 0.5F, 1.4F);
 			return false;
 		}
@@ -82,6 +94,24 @@ public final class GunActions {
 		List<Bullet> bullets = Bullets.of(player.level()).fire(player, gun, aimed);
 		announce(player, gun, bullets);
 		showShot(player);
+		return true;
+	}
+
+	private static boolean stab(ServerPlayer player, ItemStack stack, GunStats gun) {
+		Vec3 eye = player.getEyePosition();
+		Vec3 end = eye.add(player.getLookAngle().scale(STAB_REACH));
+		Vec3 wall = player.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+			CollisionContext.empty())).getLocation();
+		EntityHitResult hit = ProjectileUtil.getEntityHitResult(player.level(), player, eye, wall,
+			new AABB(eye, wall).inflate(1), entity -> entity.isPickable() && !entity.isPassengerOfSameVehicle(player), 0);
+		if (hit == null) {
+			return false;
+		}
+		player.swing(InteractionHand.MAIN_HAND, true);
+		player.getCooldowns().addCooldown(stack, STAB_TICKS);
+		hit.getEntity().hurtServer(player.level(), player.level().damageSources().playerAttack(player),
+			(float) gun.handling().closeDamage());
+		play(player, SoundEvents.PLAYER_ATTACK_STRONG, 1, 1);
 		return true;
 	}
 
@@ -187,7 +217,7 @@ public final class GunActions {
 
 	private static void showShot(ServerPlayer player) {
 		ServerLevel level = player.level();
-		Vec3 muzzle = player.getEyePosition().add(player.getLookAngle().scale(MUZZLE)).subtract(0, 0.15, 0);
+		Vec3 muzzle = player.getEyePosition().add(player.getLookAngle().scale(MUZZLE - GunItem.missingLength(player))).subtract(0, 0.15, 0);
 		for (ServerPlayer watcher : PlayerLookup.tracking(player)) {
 			if (watcher != player) {
 				level.sendParticles(watcher, ParticleTypes.LARGE_SMOKE, true, false, muzzle.x, muzzle.y, muzzle.z,

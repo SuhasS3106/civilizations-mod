@@ -21,6 +21,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
@@ -103,6 +104,7 @@ public final class Bullets {
 				double travelled = flight.bullet().travelled()
 					+ body.getLocation().distanceTo(toWorld(flight.bullet().position()));
 				hurt(body.getEntity(), shooter, Ballistics.damageAt(flight.gun(), travelled));
+				push(body.getEntity(), next, flight.gun());
 				return false;
 			}
 			if (wall.getType() == HitResult.Type.MISS) {
@@ -133,6 +135,16 @@ public final class Bullets {
 	private void hurt(Entity target, Entity shooter, double damage) {
 		double total = totals.add(target.getId(), damage, level.getGameTime());
 		target.hurtServer(level, CivDamage.bullet(level, shooter), (float) total);
+	}
+
+	private static void push(Entity target, Bullet bullet, GunStats gun) {
+		if (gun.push() <= 0 || !(target instanceof LivingEntity living) || living.isBlocking()) {
+			return;
+		}
+		double resistance = living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+		Vec3 way = toWorld(bullet.velocity()).multiply(1, 0, 1).normalize();
+		living.push(way.scale(gun.push() / gun.pellets() * (1 - resistance)));
+		living.hurtMarked = true;
 	}
 
 	private boolean breaksGlass(BlockPos pos, Entity shooter) {

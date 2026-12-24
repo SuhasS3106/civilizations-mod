@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.persist;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.suhass3106.civilizations.sim.military.gun.GunStats;
+import io.github.suhass3106.civilizations.sim.military.gun.GunStats.Handling;
 import io.github.suhass3106.civilizations.sim.military.type.Blast;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
@@ -11,17 +12,28 @@ import java.util.Optional;
 
 public final class WeaponCodecs {
 	private record GunPart(int pellets, int shots, int reloadTicks, double goodRange, double speed, double gravity,
-			double spreadAimed, double spreadHip, double recoil, double push, List<String> slots) {
+			double spreadAimed, double spreadHip, double recoil, double push, List<String> slots, Handling handling) {
 		private static GunPart of(GunStats gun) {
 			return new GunPart(gun.pellets(), gun.shots(), gun.reloadTicks(), gun.goodRange(), gun.speed(), gun.gravity(),
-				gun.spreadAimed(), gun.spreadHip(), gun.recoil(), gun.push(), gun.slots());
+				gun.spreadAimed(), gun.spreadHip(), gun.recoil(), gun.push(), gun.slots(), gun.handling());
 		}
 
 		private GunStats complete(String id, double damage, int interval, String ammunition) {
 			return new GunStats(id, damage, pellets, shots, reloadTicks, interval, goodRange, speed, gravity, spreadAimed,
-				spreadHip, recoil, push, ammunition, slots);
+				spreadHip, recoil, push, ammunition, slots, handling);
 		}
 	}
+
+	private static final Codec<Handling> HANDLING = RecordCodecBuilder.create(i -> i.group(
+		Limits.atLeastOne("aim_ticks").optionalFieldOf("aim_ticks", Handling.USUAL.aimTicks())
+			.forGetter(Handling::aimTicks),
+		Limits.aboveZero("aimed_walk").optionalFieldOf("aimed_walk", Handling.USUAL.aimedWalk())
+			.forGetter(Handling::aimedWalk),
+		Limits.aboveZero("aimed_view").optionalFieldOf("aimed_view", Handling.USUAL.aimedView())
+			.forGetter(Handling::aimedView),
+		Limits.atLeastZero("close_damage").optionalFieldOf("close_damage", Handling.USUAL.closeDamage())
+			.forGetter(Handling::closeDamage)
+	).apply(i, Handling::new));
 
 	private static final Codec<GunPart> GUN = RecordCodecBuilder.create(i -> i.group(
 		Limits.atLeastOne("pellets").optionalFieldOf("pellets", 1).forGetter(GunPart::pellets),
@@ -34,7 +46,8 @@ public final class WeaponCodecs {
 		Limits.atLeastZero("spread_hip").fieldOf("spread_hip").forGetter(GunPart::spreadHip),
 		Limits.atLeastZero("recoil").optionalFieldOf("recoil", 0.0).forGetter(GunPart::recoil),
 		Limits.atLeastZero("push").optionalFieldOf("push", 0.0).forGetter(GunPart::push),
-		Codec.STRING.listOf().optionalFieldOf("slots", List.of()).forGetter(GunPart::slots)
+		Codec.STRING.listOf().optionalFieldOf("slots", List.of()).forGetter(GunPart::slots),
+		HANDLING.optionalFieldOf("handling", Handling.USUAL).forGetter(GunPart::handling)
 	).apply(i, GunPart::new));
 
 	private static final Codec<Blast> BLAST = RecordCodecBuilder.create(i -> i.group(

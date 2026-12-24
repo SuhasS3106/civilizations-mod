@@ -1,0 +1,8 @@
+{
+	"parent": "civilizations:attachment/ring_sight",
+	"display": {
+		"gui": {"rotation": [15, -25, 0], "translation": [0, 0, 0], "scale": [4, 4, 4]},
+		"thirdperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [1.5, 1.5, 1.5]},
+		"firstperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [1.5, 1.5, 1.5]}
+	}
+}

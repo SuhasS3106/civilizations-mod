@@ -2,12 +2,13 @@ package io.github.suhass3106.civilizations.client.gun;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.suhass3106.civilizations.military.gun.GunItem;
+import io.github.suhass3106.civilizations.military.gun.GunParts;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 
 public final class GunAim {
-	private static final float PER_TICK = 0.25F;
+	private static final float DOWN_PER_TICK = 0.25F;
 	private static final float TO_CENTRE = 0.56F;
 	private static final float TO_EYE = 0.265F;
 
@@ -20,7 +21,7 @@ public final class GunAim {
 	static void tick(Minecraft client) {
 		before = now;
 		boolean aims = GunControls.active(client) && GunItem.isAimedBy(client.player);
-		now = Mth.clamp(now + (aims ? PER_TICK : -PER_TICK), 0, 1);
+		now = Mth.clamp(now + (aims ? 1F / GunParts.feel(client.player.getUseItem()).aimTicks() : -DOWN_PER_TICK), 0, 1);
 	}
 
 	public static void moveToEye(PoseStack pose, HumanoidArm arm, float partialTick) {

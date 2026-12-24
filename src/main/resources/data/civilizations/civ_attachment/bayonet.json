@@ -1,0 +1,6 @@
+{
+	"id": "civilizations:bayonet",
+	"slot": "barrel",
+	"era": "gunpowder",
+	"factors": { "close_damage": 6, "aim_ticks": 1.2 }
+}

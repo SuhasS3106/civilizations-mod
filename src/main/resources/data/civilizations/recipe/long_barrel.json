@@ -1,0 +1,11 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		"civilizations:gun_barrel",
+		"minecraft:iron_ingot"
+	],
+	"result": {
+		"id": "civilizations:long_barrel"
+	}
+}

@@ -35,10 +35,20 @@ public final class CivItems {
 	public static final Item FLINTLOCK = register("flintlock", Item::new);
 	public static final Item GUN_STOCK = register("gun_stock", Item::new);
 	public static final Item PAPER_CARTRIDGE = register("paper_cartridge", Item::new);
-	public static final Item MUSKET = register("musket",
-		properties -> new GunItem(CivilizationsMod.MOD_ID + ":musket", properties));
+	public static final Item BAYONET = register("bayonet", Item::new);
+	public static final Item LONG_BARREL = register("long_barrel", Item::new);
+	public static final Item RING_SIGHT = register("ring_sight", Item::new);
+	public static final Item HEAVY_STOCK = register("heavy_stock", Item::new);
+	public static final Item MUSKET = gun("musket", 0);
+	public static final Item PISTOL = gun("pistol", 11);
+	public static final Item BLUNDERBUSS = gun("blunderbuss", 5);
 
 	private CivItems() {
+	}
+
+	private static Item gun(String name, int shorterThanMusket) {
+		return register(name,
+			properties -> new GunItem(CivilizationsMod.MOD_ID + ":" + name, shorterThanMusket, properties));
 	}
 
 	private static Item register(String name, Function<Item.Properties, Item> maker) {
@@ -53,9 +63,15 @@ public final class CivItems {
 			output.accept(GUN_BARREL);
 			output.accept(FLINTLOCK);
 			output.accept(GUN_STOCK);
+			output.accept(BAYONET);
+			output.accept(LONG_BARREL);
+			output.accept(RING_SIGHT);
+			output.accept(HEAVY_STOCK);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(COMBAT_TAB).register(output -> {
+			output.accept(PISTOL);
 			output.accept(MUSKET);
+			output.accept(BLUNDERBUSS);
 			output.accept(PAPER_CARTRIDGE);
 		});
 	}

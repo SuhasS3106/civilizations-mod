@@ -1,0 +1,6 @@
+{
+	"id": "civilizations:copper",
+	"slot": "metal",
+	"era": "gunpowder",
+	"factors": { "reload_ticks": 0.85, "damage": 0.9 }
+}

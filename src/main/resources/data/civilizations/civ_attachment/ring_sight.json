@@ -1,0 +1,6 @@
+{
+	"id": "civilizations:ring_sight",
+	"slot": "sight",
+	"era": "gunpowder",
+	"factors": { "spread_aimed": 0.7, "aimed_view": 0.9 }
+}

@@ -31,6 +31,8 @@ public final class GunPose {
 	private static final double OWN_HIP_DROP = 0.336;
 	private static final double OWN_AIMED_DROP = 0.05;
 	private static final double HAND_FOV = 70;
+	private static final double BODY_SCALE = 0.9;
+	private static final double OWN_SCALE = 0.6;
 
 	private static final Map<Integer, Integer> RAISED_FOR = new HashMap<>();
 
@@ -75,16 +77,18 @@ public final class GunPose {
 		double height = SHOULDER_HEIGHT - (shooter.isCrouching() ? CROUCH_DROP : 0);
 		return shooter.position().add(0, height * shooter.getScale(), 0)
 			.add(right(shooter.yBodyRot).scale(side * SHOULDER_SIDE * shooter.getScale()))
-			.add(alongBarrel(shooter, side * BARREL_SIDE, BARREL_HEIGHT, BARREL_LENGTH).scale(shooter.getScale()));
+			.add(alongBarrel(shooter, side * BARREL_SIDE, BARREL_HEIGHT,
+				BARREL_LENGTH - BODY_SCALE * GunItem.missingLength(shooter)).scale(shooter.getScale()));
 	}
 
 	private static Vec3 muzzleInOwnView(LivingEntity shooter, Minecraft client) {
+		double length = OWN_BARREL_LENGTH - OWN_SCALE * GunItem.missingLength(shooter);
 		if (GunItem.isAimedBy(shooter)) {
-			return shooter.getEyePosition().add(alongBarrel(shooter, 0, -OWN_AIMED_DROP, OWN_BARREL_LENGTH));
+			return shooter.getEyePosition().add(alongBarrel(shooter, 0, -OWN_AIMED_DROP, length));
 		}
 		double wider = Math.tan(Math.toRadians(client.options.fov().get() / 2.0)) / Math.tan(Math.toRadians(HAND_FOV / 2));
 		return shooter.getEyePosition().add(alongBarrel(shooter, sideOf(shooter) * OWN_HIP_SIDE * wider,
-			-OWN_HIP_DROP * wider, OWN_BARREL_LENGTH));
+			-OWN_HIP_DROP * wider, length));
 	}
 
 	private static Vec3 alongBarrel(LivingEntity shooter, double side, double up, double forward) {

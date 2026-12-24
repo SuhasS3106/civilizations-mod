@@ -1,12 +1,15 @@
 package io.github.suhass3106.civilizations.military.gun;
 
-import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.sim.military.gun.GunBuild;
 import io.github.suhass3106.civilizations.sim.military.gun.GunStats;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -20,17 +23,33 @@ public final class GunItem extends Item {
 	private static final int AIM_DURATION = 72000;
 	private static final float AIM_WALK_SPEED = 0.4F;
 
-	private final String weaponId;
+	private static final double MODEL_PIXELS = 16;
 
-	public GunItem(String weaponId, Item.Properties properties) {
+	private final String weaponId;
+	private final int shorterThanMusket;
+
+	public GunItem(String weaponId, int shorterThanMusket, Item.Properties properties) {
 		super(properties.stacksTo(1)
 			.component(GunState.TYPE, GunState.EMPTY)
 			.component(DataComponents.USE_EFFECTS, new UseEffects(false, true, AIM_WALK_SPEED)));
 		this.weaponId = weaponId;
+		this.shorterThanMusket = shorterThanMusket;
+	}
+
+	public static double missingLength(LivingEntity shooter) {
+		return shooter.getMainHandItem().getItem() instanceof GunItem gun ? gun.shorterThanMusket / MODEL_PIXELS : 0;
 	}
 
 	public static Optional<GunStats> stats(ItemStack stack) {
-		return stack.getItem() instanceof GunItem gun ? CivilizationsMod.MILITARY.gun(gun.weaponId) : Optional.empty();
+		return GunParts.build(stack).flatMap(GunParts::stats);
+	}
+
+	public String weaponId() {
+		return weaponId;
+	}
+
+	public static boolean isReadyToAim(LivingEntity shooter) {
+		return isAimedBy(shooter) && shooter.getTicksUsingItem() >= GunParts.feel(shooter.getUseItem()).aimTicks();
 	}
 
 	public static boolean isHeldBy(Player player) {
@@ -48,6 +67,13 @@ public final class GunItem extends Item {
 		}
 		player.startUsingItem(hand);
 		return InteractionResult.CONSUME;
+	}
+
+	@Override
+	public void inventoryTick(ItemStack stack, ServerLevel level, Entity holder, EquipmentSlot slot) {
+		if (!stack.has(GunParts.BUILD)) {
+			GunParts.write(stack, GunBuild.plain(weaponId));
+		}
 	}
 
 	@Override

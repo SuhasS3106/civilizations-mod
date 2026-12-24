@@ -1,0 +1,6 @@
+{
+	"id": "civilizations:heavy_stock",
+	"slot": "stock",
+	"era": "gunpowder",
+	"factors": { "recoil": 0.7, "aimed_walk": 0.85 }
+}

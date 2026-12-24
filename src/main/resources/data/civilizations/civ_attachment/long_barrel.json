@@ -1,0 +1,6 @@
+{
+	"id": "civilizations:long_barrel",
+	"slot": "barrel",
+	"era": "gunpowder",
+	"factors": { "good_range": 1.3, "aim_ticks": 1.25 }
+}

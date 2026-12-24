@@ -1,0 +1,11 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		"civilizations:gun_stock",
+		"minecraft:iron_ingot"
+	],
+	"result": {
+		"id": "civilizations:heavy_stock"
+	}
+}
