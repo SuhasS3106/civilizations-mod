@@ -43,6 +43,10 @@ public final class Ballistics {
 		return (int) Math.ceil(LAST_RANGE * gun.goodRange() / gun.speed());
 	}
 
+	public static int lifeTicks(Bullet bullet, GunStats gun) {
+		return (int) Math.ceil(Math.max(0, LAST_RANGE * gun.goodRange() - bullet.travelled()) / gun.speed());
+	}
+
 	private static Vec3d spread(Vec3d forward, double cone, SplittableRandom random) {
 		double angle = cone * Math.sqrt(random.nextDouble());
 		double turn = random.nextDouble() * 2 * Math.PI;

@@ -1,0 +1,16 @@
+{
+	"description": {"translate": "enchantment.civilizations.through_shot"},
+	"supported_items": "#civilizations:enchantable/gun",
+	"exclusive_set": "#civilizations:exclusive_set/bullet_way",
+	"slots": ["mainhand"],
+	"weight": 6,
+	"max_level": 3,
+	"min_cost": {"base": 5, "per_level_above_first": 12},
+	"max_cost": {"base": 50, "per_level_above_first": 0},
+	"anvil_cost": 2,
+	"effects": {
+		"civilizations:gun": {
+			"more_bodies": {"type": "minecraft:linear", "base": 1, "per_level_above_first": 1}
+		}
+	}
+}

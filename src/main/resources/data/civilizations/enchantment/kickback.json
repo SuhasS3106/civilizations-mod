@@ -1,0 +1,16 @@
+{
+	"description": {"translate": "enchantment.civilizations.kickback"},
+	"supported_items": "#civilizations:enchantable/gun",
+	"exclusive_set": "#civilizations:exclusive_set/shooter_way",
+	"slots": ["mainhand"],
+	"weight": 4,
+	"max_level": 2,
+	"min_cost": {"base": 10, "per_level_above_first": 15},
+	"max_cost": {"base": 50, "per_level_above_first": 0},
+	"anvil_cost": 3,
+	"effects": {
+		"civilizations:gun": {
+			"push_back": {"type": "minecraft:linear", "base": 0.6, "per_level_above_first": 0.6}
+		}
+	}
+}

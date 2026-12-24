@@ -1,0 +1,16 @@
+{
+	"description": {"translate": "enchantment.civilizations.ender_round"},
+	"supported_items": "#civilizations:enchantable/gun",
+	"exclusive_set": "#civilizations:exclusive_set/shooter_way",
+	"slots": ["mainhand"],
+	"weight": 1,
+	"max_level": 1,
+	"min_cost": {"base": 25, "per_level_above_first": 0},
+	"max_cost": {"base": 50, "per_level_above_first": 0},
+	"anvil_cost": 8,
+	"effects": {
+		"civilizations:gun": {
+			"teleport_cooldown": 400
+		}
+	}
+}

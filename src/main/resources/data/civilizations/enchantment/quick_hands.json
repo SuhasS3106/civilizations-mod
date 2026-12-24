@@ -1,0 +1,15 @@
+{
+	"description": {"translate": "enchantment.civilizations.quick_hands"},
+	"supported_items": "#civilizations:enchantable/gun",
+	"slots": ["mainhand"],
+	"weight": 8,
+	"max_level": 3,
+	"min_cost": {"base": 8, "per_level_above_first": 12},
+	"max_cost": {"base": 50, "per_level_above_first": 0},
+	"anvil_cost": 2,
+	"effects": {
+		"civilizations:gun": {
+			"faster_reload": {"type": "minecraft:linear", "base": 0.2, "per_level_above_first": 0.2}
+		}
+	}
+}

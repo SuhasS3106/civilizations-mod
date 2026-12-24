@@ -3,16 +3,26 @@ package io.github.suhass3106.civilizations.military.gun;
 import io.github.suhass3106.civilizations.sim.military.gun.Ballistics;
 import io.github.suhass3106.civilizations.sim.military.gun.Bullet;
 import io.github.suhass3106.civilizations.sim.military.gun.BulletTotals;
+import io.github.suhass3106.civilizations.network.GunPayloads.BulletFired;
+import io.github.suhass3106.civilizations.sim.military.gun.GunPower;
+import io.github.suhass3106.civilizations.sim.military.gun.GunPowers;
 import io.github.suhass3106.civilizations.sim.military.gun.GunStats;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.SplittableRandom;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -36,6 +46,10 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 public final class Bullets {
 	static final int RAYS_PER_TICK = 20;
 	private static final int DUST = 16;
+	private static final int TICKS_PER_SECOND = 20;
+	private static final int SLOW_STRENGTH = 1;
+	private static final double OFF_THE_WALL = 0.01;
+	private static final int NOBODY = -1;
 	private static final Map<ServerLevel, Bullets> BY_LEVEL = new HashMap<>();
 
 	private final ServerLevel level;
@@ -44,7 +58,25 @@ public final class Bullets {
 	private final SplittableRandom random;
 	private int nextId;
 
-	private record Flight(Bullet bullet, GunStats gun) {
+	private record Flight(Bullet bullet, GunStats gun, GunPowers powers, int bouncesLeft, boolean carries,
+			Set<Integer> bodies) {
+		Flight at(Bullet next) {
+			return new Flight(next, gun, powers, bouncesLeft, carries, bodies);
+		}
+
+		Flight bounced(Bullet next) {
+			return new Flight(next, gun, powers, bouncesLeft - 1, carries, bodies);
+		}
+
+		Flight through(Entity body) {
+			Set<Integer> all = new HashSet<>(bodies);
+			all.add(body.getId());
+			return new Flight(bullet, gun, powers, bouncesLeft, carries, all);
+		}
+
+		boolean isStopped() {
+			return bodies.size() > powers.whole(GunPower.MORE_BODIES);
+		}
 	}
 
 	Bullets(ServerLevel level) {
@@ -59,7 +91,10 @@ public final class Bullets {
 				bullets.tick();
 			}
 		});
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> BY_LEVEL.clear());
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			BY_LEVEL.clear();
+			EnderRound.forgetAll();
+		});
 	}
 
 	public static Bullets of(ServerLevel level) {
@@ -67,11 +102,19 @@ public final class Bullets {
 	}
 
 	public List<Bullet> fire(LivingEntity shooter, GunStats gun, boolean aimed) {
+		return fire(shooter, gun, aimed, GunPowers.NONE);
+	}
+
+	public List<Bullet> fire(LivingEntity shooter, GunStats gun, boolean aimed, GunPowers powers) {
 		List<Bullet> fired = Ballistics
 			.fire(gun, toSim(shooter.getEyePosition()), toSim(shooter.getLookAngle()), aimed, random).stream()
 			.map(bullet -> bullet.firedBy(nextId++, shooter.getId()))
 			.toList();
-		fired.forEach(bullet -> flights.add(new Flight(bullet, gun)));
+		boolean carries = powers.of(GunPower.TELEPORT_COOLDOWN) > 0 && EnderRound.isReady(shooter);
+		for (Bullet bullet : fired) {
+			flights.add(new Flight(bullet, gun, powers, powers.whole(GunPower.BOUNCES), carries, Set.of()));
+			carries = false;
+		}
 		return fired;
 	}
 
@@ -81,41 +124,87 @@ public final class Bullets {
 
 	void tick() {
 		for (int rays = Math.min(RAYS_PER_TICK, flights.size()); rays > 0; rays--) {
-			Flight flight = flights.poll();
-			Bullet next = Ballistics.step(flight.bullet(), flight.gun());
-			if (flies(flight, next) && !Ballistics.spent(next, flight.gun())) {
-				flights.add(new Flight(next, flight.gun()));
-			}
+			fly(flights.poll()).filter(flight -> !Ballistics.spent(flight.bullet(), flight.gun())).ifPresent(flights::add);
 		}
 	}
 
-	private boolean flies(Flight flight, Bullet next) {
+	private Optional<Flight> fly(Flight start) {
+		Flight flight = start;
+		Bullet next = Ballistics.step(flight.bullet(), flight.gun());
 		Vec3 from = toWorld(flight.bullet().position());
 		Vec3 to = toWorld(next.position());
 		if (!loaded(from, to)) {
-			return false;
+			return Optional.empty();
 		}
 		Entity shooter = level.getEntity(next.shooterEntity());
 		while (true) {
 			BlockHitResult wall = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
 				ClipContext.Fluid.NONE, CollisionContext.empty()));
-			EntityHitResult body = bodyBetween(shooter, from, wall.getLocation());
+			EntityHitResult body = bodyBetween(shooter, from, wall.getLocation(), flight.bodies());
 			if (body != null) {
-				double travelled = flight.bullet().travelled()
-					+ body.getLocation().distanceTo(toWorld(flight.bullet().position()));
-				hurt(body.getEntity(), shooter, Ballistics.damageAt(flight.gun(), travelled));
-				push(body.getEntity(), next, flight.gun());
-				return false;
-			}
-			if (wall.getType() == HitResult.Type.MISS) {
-				return true;
-			}
-			if (!breaksGlass(wall.getBlockPos(), shooter)) {
+				strike(flight, body, shooter);
+				flight = flight.through(body.getEntity());
+				from = body.getLocation();
+				if (flight.isStopped()) {
+					carry(flight, shooter, from);
+					return Optional.empty();
+				}
+			} else if (wall.getType() == HitResult.Type.MISS) {
+				return Optional.of(flight.at(next));
+			} else if (breaksGlass(wall.getBlockPos(), shooter)) {
+				from = wall.getLocation();
+			} else {
 				showImpact(wall);
-				return false;
+				if (flight.bouncesLeft() > 0) {
+					return Optional.of(bounce(flight, wall));
+				}
+				carry(flight, shooter, wall.getLocation());
+				return Optional.empty();
 			}
-			from = wall.getLocation();
 		}
+	}
+
+	private void strike(Flight flight, EntityHitResult body, Entity shooter) {
+		Entity target = body.getEntity();
+		double travelled = flight.bullet().travelled()
+			+ body.getLocation().distanceTo(toWorld(flight.bullet().position()));
+		boolean hurt = hurt(target, shooter, Ballistics.damageAt(flight.gun(), travelled));
+		push(target, flight.bullet(), flight.gun());
+		if (!hurt) {
+			return;
+		}
+		double fire = flight.powers().of(GunPower.FIRE_SECONDS);
+		if (fire > 0) {
+			target.igniteForSeconds((float) fire);
+		}
+		double slow = flight.powers().of(GunPower.SLOW_SECONDS);
+		if (slow > 0 && target instanceof LivingEntity living) {
+			living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, (int) (slow * TICKS_PER_SECOND), SLOW_STRENGTH),
+				shooter);
+		}
+	}
+
+	private static void carry(Flight flight, Entity shooter, Vec3 hit) {
+		if (flight.carries() && shooter != null && shooter.level() instanceof ServerLevel level) {
+			EnderRound.carry(level, shooter, hit, toWorld(flight.bullet().velocity()),
+				flight.powers().whole(GunPower.TELEPORT_COOLDOWN));
+		}
+	}
+
+	private Flight bounce(Flight flight, BlockHitResult wall) {
+		Bullet bullet = flight.bullet();
+		Vec3 normal = wall.getDirection().getUnitVec3();
+		Vec3 velocity = toWorld(bullet.velocity());
+		Vec3 away = velocity.subtract(normal.scale(2 * velocity.dot(normal)));
+		Vec3 at = wall.getLocation().add(normal.scale(OFF_THE_WALL));
+		Bullet next = new Bullet(bullet.id(), bullet.shooterEntity(), bullet.weaponId(), toSim(at), toSim(away),
+			bullet.travelled() + at.distanceTo(toWorld(bullet.position())), bullet.age() + 1);
+		BulletFired message = new BulletFired(at, away, (float) flight.gun().gravity(),
+			Ballistics.lifeTicks(next, flight.gun()), NOBODY, 0);
+		PlayerLookup.tracking(level, wall.getBlockPos()).stream()
+			.filter(player -> ServerPlayNetworking.canSend(player, BulletFired.TYPE))
+			.forEach(player -> ServerPlayNetworking.send(player, message));
+		return flight.bounced(next);
 	}
 
 	private boolean loaded(Vec3 from, Vec3 to) {
@@ -123,18 +212,19 @@ public final class Bullets {
 			Mth.floor(Math.max(from.x, to.x)), Mth.floor(Math.max(from.z, to.z)));
 	}
 
-	private EntityHitResult bodyBetween(Entity shooter, Vec3 from, Vec3 to) {
+	private EntityHitResult bodyBetween(Entity shooter, Vec3 from, Vec3 to, Set<Integer> alreadyHit) {
 		return ProjectileUtil.getEntityHitResult(level, shooter, from, to, new AABB(from, to).inflate(1),
-			entity -> entity.canBeHitByProjectile() && !ridesWith(shooter, entity), 0);
+			entity -> entity.canBeHitByProjectile() && !alreadyHit.contains(entity.getId())
+				&& !ridesWith(shooter, entity), 0);
 	}
 
 	private static boolean ridesWith(Entity shooter, Entity entity) {
 		return shooter != null && (shooter == entity || shooter.isPassengerOfSameVehicle(entity));
 	}
 
-	private void hurt(Entity target, Entity shooter, double damage) {
+	private boolean hurt(Entity target, Entity shooter, double damage) {
 		double total = totals.add(target.getId(), damage, level.getGameTime());
-		target.hurtServer(level, CivDamage.bullet(level, shooter), (float) total);
+		return target.hurtServer(level, CivDamage.bullet(level, shooter), (float) total);
 	}
 
 	private static void push(Entity target, Bullet bullet, GunStats gun) {

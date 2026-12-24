@@ -26,6 +26,7 @@ import io.github.suhass3106.civilizations.military.craft.CraftDriving;
 import io.github.suhass3106.civilizations.military.gun.GunActions;
 import io.github.suhass3106.civilizations.military.gun.GunParts;
 import io.github.suhass3106.civilizations.military.gun.GunTableMenu;
+import io.github.suhass3106.civilizations.military.gun.GunEnchantments;
 import io.github.suhass3106.civilizations.military.gun.StockRecipe;
 import io.github.suhass3106.civilizations.network.CivPayloads;
 import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
@@ -84,6 +85,7 @@ public final class CivilizationsMod implements ModInitializer {
 		CivItems.register();
 		GunParts.register();
 		StockRecipe.register();
+		GunEnchantments.register();
 		CivEntities.register();
 		CitizenBodies.register();
 		Garrisons.register();

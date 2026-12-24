@@ -5,7 +5,11 @@ import io.github.suhass3106.civilizations.network.GunPayloads.GunFire;
 import io.github.suhass3106.civilizations.network.GunPayloads.GunReload;
 import io.github.suhass3106.civilizations.sim.military.gun.Ballistics;
 import io.github.suhass3106.civilizations.sim.military.gun.Bullet;
+import io.github.suhass3106.civilizations.sim.military.gun.GunPower;
+import io.github.suhass3106.civilizations.sim.military.gun.GunPowers;
 import io.github.suhass3106.civilizations.sim.military.gun.GunStats;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EquipmentSlot;
 import io.github.suhass3106.civilizations.sim.military.gun.GunStats.Handling;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -81,6 +85,11 @@ public final class GunActions {
 		if (player.getCooldowns().isOnCooldown(stack)) {
 			return false;
 		}
+		if (stack.nextDamageWillBreak()) {
+			player.sendOverlayMessage(Component.translatable("civilizations.gun.worn_out"));
+			play(player, SoundEvents.DISPENSER_FAIL, 0.5F, 1.4F);
+			return false;
+		}
 		GunState state = GunState.of(stack);
 		if (state.loaded() <= 0) {
 			if (gun.handling().closeDamage() > Handling.USUAL.closeDamage() && stab(player, stack, gun)) {
@@ -89,12 +98,26 @@ public final class GunActions {
 			play(player, SoundEvents.DISPENSER_FAIL, 0.5F, 1.4F);
 			return false;
 		}
-		state.withLoaded(state.loaded() - 1).writeTo(stack);
+		GunPowers powers = GunEnchantments.of(stack);
+		if (player.getRandom().nextDouble() < powers.of(GunPower.FREE_SHOT)) {
+			play(player, SoundEvents.AMETHYST_BLOCK_CHIME, 1, 1.4F);
+		} else {
+			state.withLoaded(state.loaded() - 1).writeTo(stack);
+		}
 		player.getCooldowns().addCooldown(stack, gun.fireIntervalTicks());
-		List<Bullet> bullets = Bullets.of(player.level()).fire(player, gun, aimed);
+		List<Bullet> bullets = Bullets.of(player.level()).fire(player, gun, aimed, powers);
 		announce(player, gun, bullets);
 		showShot(player);
+		pushBack(player, powers.of(GunPower.PUSH_BACK));
+		stack.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
 		return true;
+	}
+
+	private static void pushBack(ServerPlayer player, double push) {
+		if (push > 0) {
+			player.push(player.getLookAngle().scale(-push));
+			player.hurtMarked = true;
+		}
 	}
 
 	private static boolean stab(ServerPlayer player, ItemStack stack, GunStats gun) {
@@ -111,6 +134,7 @@ public final class GunActions {
 		player.getCooldowns().addCooldown(stack, STAB_TICKS);
 		hit.getEntity().hurtServer(player.level(), player.level().damageSources().playerAttack(player),
 			(float) gun.handling().closeDamage());
+		stack.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
 		play(player, SoundEvents.PLAYER_ATTACK_STRONG, 1, 1);
 		return true;
 	}
@@ -125,7 +149,7 @@ public final class GunActions {
 		if (isReloading(player) || state.loaded() >= gun.shots() || cartridges(player, gun) == 0) {
 			return false;
 		}
-		long ends = player.level().getGameTime() + gun.reloadTicks();
+		long ends = player.level().getGameTime() + GunEnchantments.of(stack).reloadTicks(gun);
 		state.reloadingUntil(ends).writeTo(stack);
 		RELOADS.put(player.getUUID(), ends);
 		play(player, SoundEvents.CROSSBOW_LOADING_START.value(), 1, 0.8F);

@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 
 public final class CivItems {
 	private static final ResourceKey<Item> CROWN_KEY =
@@ -44,9 +45,10 @@ public final class CivItems {
 	public static final Item LONG_BARREL = register("long_barrel", Item::new);
 	public static final Item RING_SIGHT = register("ring_sight", Item::new);
 	public static final Item HEAVY_STOCK = register("heavy_stock", Item::new);
-	public static final Item MUSKET = gun("musket", 0);
-	public static final Item PISTOL = gun("pistol", 11);
-	public static final Item BLUNDERBUSS = gun("blunderbuss", 5);
+	private static final int GUN_ENCHANTABILITY = 12;
+	public static final Item MUSKET = gun("musket", 0, 400);
+	public static final Item PISTOL = gun("pistol", 11, 400);
+	public static final Item BLUNDERBUSS = gun("blunderbuss", 5, 300);
 
 	public static final Item GUN_TABLE = register("gun_table",
 		properties -> new BlockItem(CivBlocks.GUN_TABLE, properties.useBlockDescriptionPrefix()));
@@ -54,9 +56,9 @@ public final class CivItems {
 	private CivItems() {
 	}
 
-	private static Item gun(String name, int shorterThanMusket) {
-		return register(name,
-			properties -> new GunItem(CivilizationsMod.MOD_ID + ":" + name, shorterThanMusket, properties));
+	private static Item gun(String name, int shorterThanMusket, int durability) {
+		return register(name, properties -> new GunItem(CivilizationsMod.MOD_ID + ":" + name, shorterThanMusket,
+			properties.durability(durability).repairable(Items.IRON_INGOT).enchantable(GUN_ENCHANTABILITY)));
 	}
 
 	private static Item register(String name, Function<Item.Properties, Item> maker) {
