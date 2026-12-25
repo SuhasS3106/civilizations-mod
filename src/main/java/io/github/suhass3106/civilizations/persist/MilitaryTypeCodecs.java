@@ -19,6 +19,7 @@ import io.github.suhass3106.civilizations.sim.military.type.UnitType.Part;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.SquadRule;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Supply;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Travel;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType.Upkeep;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -49,8 +50,17 @@ public final class MilitaryTypeCodecs {
 
 	private static final Codec<Part> PART = RecordCodecBuilder.create(i -> i.group(
 		Limits.aboveZero("health").fieldOf("health").forGetter(Part::health),
-		Limits.atLeastZero("armour_threshold").optionalFieldOf("armour_threshold", 0.0).forGetter(Part::armourThreshold)
+		Limits.atLeastZero("armour_threshold").optionalFieldOf("armour_threshold", 0.0).forGetter(Part::armourThreshold),
+		Limits.atLeastZero("armour").optionalFieldOf("armour", 0.0).forGetter(Part::armour),
+		Codec.unboundedMap(Codec.STRING, Limits.atLeastZero("side")).optionalFieldOf("sides", Map.of())
+			.forGetter(Part::sides)
 	).apply(i, Part::new));
+
+	private static final Codec<Upkeep> UPKEEP = RecordCodecBuilder.create(i -> i.group(
+		Codec.unboundedMap(Codec.STRING, Limits.atLeastOne("goods")).optionalFieldOf("goods", Map.of())
+			.forGetter(Upkeep::goods),
+		Limits.wholeAtLeastZero("crowns").optionalFieldOf("crowns", 0).forGetter(Upkeep::crowns)
+	).apply(i, Upkeep::new));
 
 	private static final Codec<Supply> SUPPLY = RecordCodecBuilder.create(i -> i.group(
 		Limits.atLeastZero("food_per_day").optionalFieldOf("food_per_day", 0.0).forGetter(Supply::foodPerDay),
@@ -63,7 +73,8 @@ public final class MilitaryTypeCodecs {
 		Codec.unboundedMap(Codec.STRING, Limits.atLeastOne("goods")).optionalFieldOf("goods", Map.of())
 			.forGetter(Cost::goods),
 		Limits.wholeAtLeastZero("labour").optionalFieldOf("labour", 0).forGetter(Cost::labour),
-		Codec.STRING.fieldOf("made_in").forGetter(Cost::madeIn)
+		Codec.STRING.fieldOf("made_in").forGetter(Cost::madeIn),
+		UPKEEP.optionalFieldOf("upkeep", Upkeep.NONE).forGetter(Cost::upkeep)
 	).apply(i, Cost::new));
 
 	private static final Codec<SquadRule> SQUAD = RecordCodecBuilder.<SquadRule>create(i -> i.group(

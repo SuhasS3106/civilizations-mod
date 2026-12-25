@@ -1,6 +1,9 @@
 package io.github.suhass3106.civilizations.sim.military;
 
+import io.github.suhass3106.civilizations.sim.military.craft.CraftCapture;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftCare;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.craft.PartShield;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
@@ -17,6 +20,9 @@ public final class Craft {
 	public int heavyAmmunition;
 	public final Map<String, SoldierId> crew = new TreeMap<>();
 	public Integer homeVillageId;
+	public CraftCare care = CraftCare.NEW;
+	public CraftCapture capture;
+	public final Map<String, PartShield> partShields = new TreeMap<>();
 
 	public Craft(int id, String name, String typeId, int kingdomId, CraftMotion motion) {
 		this.id = id;
@@ -34,6 +40,9 @@ public final class Craft {
 		c.heavyAmmunition = heavyAmmunition;
 		c.crew.putAll(crew);
 		c.homeVillageId = homeVillageId;
+		c.care = care;
+		c.capture = capture;
+		c.partShields.putAll(partShields);
 		return c;
 	}
 
@@ -50,12 +59,14 @@ public final class Craft {
 			&& lightAmmunition == c.lightAmmunition
 			&& heavyAmmunition == c.heavyAmmunition
 			&& crew.equals(c.crew)
-			&& Objects.equals(homeVillageId, c.homeVillageId);
+			&& Objects.equals(homeVillageId, c.homeVillageId)
+			&& care.equals(c.care)
+			&& Objects.equals(capture, c.capture);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, name, typeId, kingdomId, motion, partHealth, fuel, lightAmmunition, heavyAmmunition, crew,
-			homeVillageId);
+			homeVillageId, care, capture);
 	}
 }

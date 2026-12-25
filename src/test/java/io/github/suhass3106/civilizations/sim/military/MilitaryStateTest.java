@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftCapture;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
@@ -104,7 +105,9 @@ class MilitaryStateTest {
 			c -> c.lightAmmunition = 1,
 			c -> c.heavyAmmunition = 1,
 			c -> c.crew.put("driver", OTHER),
-			c -> c.homeVillageId = 1)));
+			c -> c.homeVillageId = 1,
+			c -> c.care = c.care.better(-0.5),
+			c -> c.capture = new CraftCapture(2, 40))));
 	}
 
 	@Test

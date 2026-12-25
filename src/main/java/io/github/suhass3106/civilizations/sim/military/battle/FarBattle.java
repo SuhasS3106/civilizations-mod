@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.SquadReport;
 import io.github.suhass3106.civilizations.sim.military.battle.Calibration.Values;
+import io.github.suhass3106.civilizations.sim.military.craft.Wrecks;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.OrderKind;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
@@ -29,7 +30,6 @@ public final class FarBattle {
 	private static final double AIR_DISTANCE = 12;
 	private static final double FIST = 3;
 	private static final double SHOT_AT_CRAFT = 0.2;
-	private static final double CREW_LIVES = 0.5;
 
 	private record Strike(int tick, Fighter attacker, Fighter target, double damage, boolean shieldRaised, double roll,
 			double gapTicks) {
@@ -321,13 +321,13 @@ public final class FarBattle {
 		List<Fighter> all = new ArrayList<>(own.strength());
 		own.addAll(all);
 		for (Fighter fighter : all) {
+			fighter.rest(STEP_TICKS);
 			if (fighter.isCraft()) {
 				if (fighter.diedAt != Fighter.ALIVE) {
 					destroy(fighter);
 				}
 				continue;
 			}
-			fighter.rest(STEP_TICKS);
 			fighter.soldier.attackCooldown += (int) Math.round(fighter.lostTicks);
 			if (fighter.diedAt != Fighter.ALIVE) {
 				kill(fighter.soldier);
@@ -356,14 +356,7 @@ public final class FarBattle {
 	}
 
 	private void destroy(Fighter fighter) {
-		Craft craft = fighter.craft;
-		state.military.crafts.remove(craft);
-		fighter.squad.crafts.remove(Integer.valueOf(craft.id));
-		for (Soldier soldier : fighter.squad.members) {
-			if (!craft.crew.containsValue(soldier.id) || fighter.dice.chance(CREW_LIVES)) {
-				continue;
-			}
-			kill(soldier);
-		}
+		battle.dead.addAll(Wrecks.destroy(state, fighter.craftType, fighter.craft,
+			() -> fighter.dice.chance(Wrecks.CREW_LIVES)));
 	}
 }
