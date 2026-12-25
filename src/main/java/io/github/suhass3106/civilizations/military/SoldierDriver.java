@@ -355,7 +355,8 @@ public final class SoldierDriver {
 	}
 
 	private boolean walksBehindTheShield() {
-		return aimedAt && post.soldier.combat.shield() && action instanceof SoldierAction.GoToSlot;
+		return post.soldier.combat.shield() && action instanceof SoldierAction.GoToSlot
+			&& (aimedAt || body.getTarget() != null && HeroCounters.against(body.getTarget()));
 	}
 
 	private void holdShield() {
@@ -421,10 +422,15 @@ public final class SoldierDriver {
 			shoot(target);
 		} else {
 			CivServer.get(level().getServer()).hitRecorder().attack(WeaponClass.CLOSE_COMBAT, body.distanceTo(target),
-				target, () -> body.doHurtTarget(level(), target));
+				target, () -> hit(target));
 		}
 		post.soldier.attackCooldown = cooldown;
 		decideAgain();
+	}
+
+	private boolean hit(LivingEntity target) {
+		return HeroCounters.against(target) ? HeroCounters.hit(level(), body, target)
+			: body.doHurtTarget(level(), target);
 	}
 
 	private void shoot(LivingEntity target) {

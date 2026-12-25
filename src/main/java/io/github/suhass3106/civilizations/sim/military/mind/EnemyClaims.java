@@ -17,6 +17,7 @@ import java.util.function.BiPredicate;
 public final class EnemyClaims {
 	private static final int PROTECTION_TICKS = 10;
 	private static final int FOR_A_STRONG_ENEMY = 2;
+	private static final double HERO_FIRST = 100;
 
 	private static final double ROUNDING = 1.0e-6;
 
@@ -48,12 +49,19 @@ public final class EnemyClaims {
 	public boolean free(Soldier soldier, Enemy enemy) {
 		double own = share(soldier.combat.attackInterval());
 		shares.put(soldier.id, own);
+		if (sharesTheHero(soldier, enemy)) {
+			return true;
+		}
 		double others = 0;
 		for (SoldierId attacker : attackersOf(enemy.id())) {
 			others += attacker.equals(soldier.id) ? 0 : shares.getOrDefault(attacker, own);
 		}
 		double most = 1 + (enemy.kind().strong() ? FOR_A_STRONG_ENEMY * own : 0);
 		return others + own <= most + ROUNDING;
+	}
+
+	private static boolean sharesTheHero(Soldier soldier, Enemy enemy) {
+		return enemy.kind().hero() && soldier.combat.shoots();
 	}
 
 	public boolean claim(Soldier soldier, Enemy enemy) {
@@ -117,7 +125,7 @@ public final class EnemyClaims {
 		double lowest = Double.POSITIVE_INFINITY;
 		for (Enemy enemy : enemies) {
 			double score = TargetScore.of(soldier.position, enemy, othersOn(soldier.id, enemy.id()),
-				current == enemy.id());
+				current == enemy.id()) - (sharesTheHero(soldier, enemy) ? HERO_FIRST : 0);
 			if (score < lowest && free(soldier, enemy) && permitted.test(soldier, enemy)) {
 				best = enemy;
 				lowest = score;

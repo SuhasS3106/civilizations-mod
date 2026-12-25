@@ -33,8 +33,6 @@ public final class FightGroup {
 	private static final double HEARING = 16;
 	private static final double HEARING_HEIGHT = 3;
 	private static final int LOOKERS_FOR_ONE_ENEMY = 3;
-	private static final int STRONG_ARMOUR = 15;
-	private static final double STRONG_HEALTH = 40;
 	private static final double AIR_BELOW = 3;
 	private static final int CHANGE_TICKS = 20;
 
@@ -110,12 +108,12 @@ public final class FightGroup {
 	}
 
 	private static Kind kind(LivingEntity entity) {
-		boolean strong = entity.getArmorValue() >= STRONG_ARMOUR || entity.getMaxHealth() >= STRONG_HEALTH;
+		boolean strong = HeroCounters.isStrong(entity);
 		boolean flies = !entity.onGround()
 			&& entity.level().noCollision(entity, entity.getBoundingBox().expandTowards(0, -AIR_BELOW, 0));
 		boolean shoots = entity.getMainHandItem().getItem() instanceof ProjectileWeaponItem
 			|| entity instanceof RangedAttackMob && entity.getMainHandItem().isEmpty();
-		return new Kind(strong, entity instanceof Creeper, flies, shoots);
+		return new Kind(strong, entity instanceof Creeper, flies, shoots, strong && HeroCounters.against(entity));
 	}
 
 	private static double danger(LivingEntity entity) {

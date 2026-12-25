@@ -109,6 +109,18 @@ class SquadMindTest {
 	}
 
 	@Test
+	void archersShareAHeroAndSwordsmenDoNot() {
+		Kind hero = new Kind(true, false, false, false, true);
+		enemies.see(new Enemy(1, at(0, 14), 0, 1, hero, 0));
+		see(2, at(0, 5), 0);
+		Squad archers = squad(8, hold(at(0, 0)));
+		archers.members.forEach(soldier -> soldier.combat = BOW);
+		assertEquals(8, claimsOn(mind.plan(archers, enemies, ground, 0), 1));
+		Squad swords = squad(8, hold(at(0, 0)));
+		assertEquals(4, claimsOn(new SquadMind(new EnemyClaims(), HOME).plan(swords, enemies, ground, 0), 1));
+	}
+
+	@Test
 	void almostEqualEnemiesCauseNoChange() {
 		Squad squad = squad(1, hold(at(0, 0)));
 		see(1, at(0, 8), 0);

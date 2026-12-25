@@ -25,8 +25,12 @@ public final class KnownEnemies {
 		}
 	}
 
-	public record Kind(boolean strong, boolean explodes, boolean flies, boolean shoots) {
+	public record Kind(boolean strong, boolean explodes, boolean flies, boolean shoots, boolean hero) {
 		public static final Kind NORMAL = new Kind(false, false, false, false);
+
+		public Kind(boolean strong, boolean explodes, boolean flies, boolean shoots) {
+			this(strong, explodes, flies, shoots, false);
+		}
 	}
 
 	private final Map<Integer, Enemy> known = new TreeMap<>();
