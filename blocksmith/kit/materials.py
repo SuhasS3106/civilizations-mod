@@ -131,12 +131,12 @@ def beam(name, ramp, level, axis=None):
     return Skin(name, shade)
 
 
-def boards(name, ramp, level, along, width=5, joint=34, nail=IRON[1]):
+def boards(name, ramp, level, along, width=5, joint=34, nail=IRON[1], butt=None):
     grain = AXES.index(along)
 
     def shade(point):
         if point.normal == grain:
-            return end_grain(point, ramp, level)
+            return end_grain(point, ramp, level) if butt is None else pick(ramp, butt)
         axis = cross_axis(point, grain)
         across, length = point.at[axis], point.at[grain]
         if point.size[axis] < 4:
@@ -301,7 +301,8 @@ def grille(name, step=4):
     def shade(point):
         across = [axis for axis in range(3) if axis != point.normal]
         margin = min(min(point.at[axis], point.size[axis] - point.at[axis]) for axis in across)
-        if margin < 1.5 or point.normal != 2:
+        flat = min(range(3), key=lambda axis: point.size[axis])
+        if margin < 1.5 or point.normal != flat:
             return IRON[2 if margin > 1 else 3]
         bar = any(int(point.at[axis] - 1.5) % step == step - 1 for axis in across)
         return IRON[3] if bar else OAK[0]
@@ -320,6 +321,26 @@ def ring(name, thickness):
         return half - thickness < reach < half
 
     return cutout(name, metal, inside)
+
+
+def lateen(name, inner, drop):
+    def below_yard(point):
+        return point.at[1] >= drop * (1 - point.at[2] / point.size[2])
+
+    return cutout(name, inner, below_yard)
+
+
+def shield(name, field, sign):
+    def shade(point):
+        reach = math.hypot(*(point.at[axis] - point.size[axis] / 2 for axis in (1, 2)))
+        if reach < 1.6:
+            return IRON[4]
+        if reach > point.size[1] / 2 - 1:
+            return IRON[2]
+        quarter = (point.at[1] < point.size[1] / 2) == (point.at[2] < point.size[2] / 2)
+        return field if quarter else sign
+
+    return disc(name, Skin(f"{name}_field", shade))
 
 
 def disc(name, inner):

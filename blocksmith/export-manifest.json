@@ -2,6 +2,7 @@
   "files": [
     "assets/civilizations/textures/entity/catapult.png",
     "assets/civilizations/textures/entity/coach.png",
+    "assets/civilizations/textures/entity/cog.png",
     "assets/civilizations/textures/entity/gate.png",
     "assets/civilizations/textures/entity/ram.png",
     "assets/civilizations/textures/entity/supply_wagon.png",
@@ -11,6 +12,8 @@
     "java/io/github/suhass3106/civilizations/generated/CatapultModel.java",
     "java/io/github/suhass3106/civilizations/generated/CoachAnimations.java",
     "java/io/github/suhass3106/civilizations/generated/CoachModel.java",
+    "java/io/github/suhass3106/civilizations/generated/CogAnimations.java",
+    "java/io/github/suhass3106/civilizations/generated/CogModel.java",
     "java/io/github/suhass3106/civilizations/generated/GateAnimations.java",
     "java/io/github/suhass3106/civilizations/generated/GateModel.java",
     "java/io/github/suhass3106/civilizations/generated/RamAnimations.java",
