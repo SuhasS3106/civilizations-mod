@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.military.body;
 import io.github.suhass3106.civilizations.military.LevelGround;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import java.util.Optional;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 final class SoldierSync {
@@ -44,7 +45,8 @@ final class SoldierSync {
 			soldier.combat = Equipment.values(body);
 			body.equipmentIsKnown();
 		}
-		soldier.rides = body.getVehicle() instanceof SoldierHorse;
+		boolean inTheOverworld = body.level().dimension() == Level.OVERWORLD;
+		soldier.rides = inTheOverworld ? body.getVehicle() instanceof SoldierHorse : soldier.rides;
 		boolean changed = soldier.protectionTicks != body.invulnerableTime;
 		soldier.protectionTicks = body.invulnerableTime;
 		if (health != body.getHealth()) {
@@ -62,7 +64,7 @@ final class SoldierSync {
 			changed = true;
 		}
 		Vec3 now = body.getRootVehicle().position();
-		if (!position.equals(now)) {
+		if (inTheOverworld && !position.equals(now)) {
 			position = now;
 			soldier.position = LevelGround.vector(position);
 			changed = true;

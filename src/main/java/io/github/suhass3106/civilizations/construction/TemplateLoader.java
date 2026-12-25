@@ -37,13 +37,39 @@ public final class TemplateLoader {
 		return manager.get(identifier).flatMap(structure -> convert(structure, id, rotation));
 	}
 
-	static Optional<Template> convert(StructureTemplate structure, String id, int rotation) {
+	public static Map<BlockPos, BlockState> solidBlocks(StructureTemplate structure, int rotation) {
 		CompoundTag saved = structure.save(new CompoundTag());
+		List<BlockState> palette = palette(saved);
+		ListTag blocks = saved.getListOrEmpty("blocks");
+		Map<BlockPos, BlockState> placed = new HashMap<>();
+		for (int i = 0; i < blocks.size(); i++) {
+			CompoundTag block = blocks.getCompoundOrEmpty(i);
+			BlockState state = palette.get(block.getIntOr("state", 0));
+			if (!state.isAir() && !state.is(Blocks.STRUCTURE_VOID) && !state.is(Blocks.STRUCTURE_BLOCK)) {
+				placed.put(position(block, rotation), TemplateTransform.rotate(state, rotation));
+			}
+		}
+		return placed;
+	}
+
+	private static List<BlockState> palette(CompoundTag saved) {
 		ListTag paletteTag = saved.getListOrEmpty("palette");
 		List<BlockState> palette = new ArrayList<>();
 		for (int i = 0; i < paletteTag.size(); i++) {
 			palette.add(NbtUtils.readBlockState(BuiltInRegistries.BLOCK, paletteTag.getCompoundOrEmpty(i)));
 		}
+		return palette;
+	}
+
+	private static BlockPos position(CompoundTag block, int rotation) {
+		ListTag raw = block.getListOrEmpty("pos");
+		return TemplateTransform.rotate(new BlockPos(raw.getIntOr(0, 0), raw.getIntOr(1, 0), raw.getIntOr(2, 0)),
+			rotation);
+	}
+
+	static Optional<Template> convert(StructureTemplate structure, String id, int rotation) {
+		CompoundTag saved = structure.save(new CompoundTag());
+		List<BlockState> palette = palette(saved);
 		ListTag blocks = saved.getListOrEmpty("blocks");
 		Map<Pos, String> placed = new HashMap<>();
 		List<Pos> entrances = new ArrayList<>();
@@ -51,9 +77,7 @@ public final class TemplateLoader {
 		Pos ledger = null;
 		for (int i = 0; i < blocks.size(); i++) {
 			CompoundTag block = blocks.getCompoundOrEmpty(i);
-			ListTag raw = block.getListOrEmpty("pos");
-			Pos position = Positions.toPos(TemplateTransform.rotate(
-				new BlockPos(raw.getIntOr(0, 0), raw.getIntOr(1, 0), raw.getIntOr(2, 0)), rotation));
+			Pos position = Positions.toPos(position(block, rotation));
 			BlockState state = palette.get(block.getIntOr("state", 0));
 			String metadata = block.getCompoundOrEmpty("nbt").getStringOr("metadata", "");
 			boolean entrance = ENTRANCE_METADATA.equals(metadata);

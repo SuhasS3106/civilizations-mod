@@ -28,7 +28,8 @@ class DefinitionCodecsTest {
 		"large_field");
 	private static final List<String> ALL_FILES = List.of("town_hall", "town_square", "house", "bunkhouse", "wheat_field",
 		"large_field", "warehouse", "train_station", "lumber_camp", "mining_camp", "refinery", "gunpowder_factory", "gunsmith_shop",
-		"outpost", "army_camp", "field_camp", "hospital", "supply_depot", "stable", "portal_guard");
+		"outpost", "army_camp", "field_camp", "hospital", "supply_depot", "stable", "portal_guard",
+		"portal_building");
 
 	private static JsonElement resource(String name) throws IOException {
 		try (InputStream stream = DefinitionCodecsTest.class.getResourceAsStream("/data/civilizations/civ_building/" + name + ".json")) {

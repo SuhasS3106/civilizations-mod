@@ -22,6 +22,7 @@ import io.github.suhass3106.civilizations.world.Positions;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -145,19 +146,31 @@ public final class CitizenBodies {
 
 	private Set<Long> select(CivServer civ, ServerLevel level) {
 		List<BodyLimit.Candidate> candidates = new ArrayList<>();
+		Set<Long> inTheNether = new HashSet<>();
 		Set<SoldierId> withTheArmy = SoldierBodies.withoutCitizenBody(civ.state());
 		for (Village village : civ.state().villages) {
 			boolean watched = BuilderDispatch.watched(level, civ, village);
 			for (Citizen citizen : village.citizens) {
 				if (!citizen.dead && !withTheArmy.contains(new SoldierId(village.id, citizen.id))) {
 					long key = key(village.id, citizen.id);
+					ServerLevel ownLevel = MessengerBodies.level(level, village.id, citizen.id);
+					if (ownLevel != level) {
+						if (MessengerBodies.place(ownLevel, village.id, citizen.id)
+								.filter(ownLevel::isPositionEntityTicking).isPresent()) {
+							inTheNether.add(key);
+						}
+						continue;
+					}
 					candidates.add(new BodyLimit.Candidate(key, position(level, village, citizen, bodies.get(key)),
 						watched && citizen.townBuilder()));
 				}
 			}
 		}
 		List<Pos> players = level.players().stream().map(p -> Positions.toPos(p.blockPosition())).toList();
-		return BodyLimit.select(candidates, players, bodies.keySet(), civ.kingdomSettings().bodyLimit());
+		Set<Long> selected = new HashSet<>(
+			BodyLimit.select(candidates, players, bodies.keySet(), civ.kingdomSettings().bodyLimit()));
+		selected.addAll(inTheNether);
+		return selected;
 	}
 
 	private static Pos position(ServerLevel level, Village village, Citizen citizen, CitizenEntity body) {
@@ -170,8 +183,9 @@ public final class CitizenBodies {
 			.orElse(village.centre);
 	}
 
-	private void syncBodies(CivServer civ, ServerLevel level, Set<Long> selected) {
+	private void syncBodies(CivServer civ, ServerLevel overworld, Set<Long> selected) {
 		for (CitizenEntity body : new ArrayList<>(bodies.values())) {
+			ServerLevel level = body.level() instanceof ServerLevel own ? own : overworld;
 			Optional<Citizen> record = record(civ, body.villageId(), body.citizenId());
 			if (record.isEmpty() || record.get().dead) {
 				releaseNearWork(civ, body.villageId(), body.citizenId());
@@ -248,7 +262,7 @@ public final class CitizenBodies {
 		}
 	}
 
-	private void respawn(CivServer civ, ServerLevel level, Set<Long> selected) {
+	private void respawn(CivServer civ, ServerLevel overworld, Set<Long> selected) {
 		List<Village> villages = civ.state().villages.stream()
 			.sorted(Comparator.comparingInt(v -> v.id))
 			.toList();
@@ -259,6 +273,7 @@ public final class CitizenBodies {
 					missingTicks.remove(key);
 					continue;
 				}
+				ServerLevel level = MessengerBodies.level(overworld, village.id, citizen.id);
 				BlockPos spot = spot(level, village, citizen);
 				if (!level.areEntitiesLoaded(ChunkPos.pack(spot))) {
 					continue;

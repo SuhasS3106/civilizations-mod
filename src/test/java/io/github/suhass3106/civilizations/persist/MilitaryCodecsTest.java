@@ -44,6 +44,8 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.Training;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.march.March;
+import io.github.suhass3106.civilizations.sim.military.portal.PortalLink;
+import io.github.suhass3106.civilizations.sim.military.portal.RoadSize;
 import io.github.suhass3106.civilizations.sim.military.news.Message;
 import io.github.suhass3106.civilizations.sim.military.news.Report;
 import io.github.suhass3106.civilizations.sim.military.siege.Gate;
@@ -168,6 +170,15 @@ class MilitaryCodecsTest {
 		military.records.siegeDamage.structures.put(farm,
 			new StructureDamage(farm, 80, 80, Stage.WHOLE, Optional.of(Effects.workshop(3, 2))));
 		military.records.siegeDamage.gates.put(11, new Gate(11, town, new Pos(4, 64, 9), true, 5, 6, true, 30));
+		PortalLink link = new PortalLink(military.newId(), first.id, first.capitalId, town, new Pos(10, 64, 20),
+			new Pos(900, 70, -20), new RoadSize(7, 8, 6));
+		link.finishedParts = 12;
+		link.laid.addAll(List.of(0, 1, 5));
+		link.broken.add(5);
+		military.portalLinks.add(link);
+		military.ruinedPortals.put(town, new Pos(900, 70, -20));
+		military.armies.get(1).march = new March(ArmyScene.PLACE, List.of(March.Leg.portal(new Vec3d(5, 41, 5), link.id),
+			new March.Leg(new Vec3d(5, 41, 90), 1), March.Leg.portal(new Vec3d(900, 70, -20), link.id)), 20);
 		return scene.state;
 	}
 

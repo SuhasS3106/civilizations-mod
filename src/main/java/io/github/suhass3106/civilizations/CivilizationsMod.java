@@ -32,6 +32,8 @@ import io.github.suhass3106.civilizations.military.gun.GunParts;
 import io.github.suhass3106.civilizations.military.gun.GunTableMenu;
 import io.github.suhass3106.civilizations.military.gun.GunEnchantments;
 import io.github.suhass3106.civilizations.military.gun.StockRecipe;
+import io.github.suhass3106.civilizations.military.portal.NetherRoads;
+import io.github.suhass3106.civilizations.military.portal.RuinedPortals;
 import io.github.suhass3106.civilizations.military.siege.Blasts;
 import io.github.suhass3106.civilizations.military.siege.Ruins;
 import io.github.suhass3106.civilizations.network.CivPayloads;
@@ -145,6 +147,8 @@ public final class CivilizationsMod implements ModInitializer {
 		CraftDriving.register();
 		Blasts.register();
 		Ruins.register();
+		NetherRoads.register();
+		RuinedPortals.register();
 		CivCommands.register();
 		DebugOverlay.register();
 		BuilderDebug.register();

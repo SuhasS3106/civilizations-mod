@@ -23,6 +23,7 @@ import io.github.suhass3106.civilizations.military.Garrisons;
 import io.github.suhass3106.civilizations.military.battle.HitRecorder;
 import io.github.suhass3106.civilizations.military.battle.NearBattles;
 import io.github.suhass3106.civilizations.military.body.SoldierBodies;
+import io.github.suhass3106.civilizations.military.portal.NetherRoads;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.CombatValues;
 import io.github.suhass3106.civilizations.sim.military.UnknownTypes;
@@ -96,6 +97,7 @@ public final class CivServer {
 	private final CitizenBodies bodies = new CitizenBodies();
 	private final Garrisons garrisons = new Garrisons();
 	private final SoldierBodies soldierBodies = new SoldierBodies();
+	private final NetherRoads netherRoads;
 	private final NearBattles nearBattles = new NearBattles();
 	private final HitRecorder hitRecorder = new HitRecorder();
 	private final ViewSync viewSync = new ViewSync();
@@ -131,6 +133,8 @@ public final class CivServer {
 		this.overlayMaxParticlesPerTick = settings.overlayMaxParticlesPerTick();
 		this.simulation = new Simulation(config, railSettings, kingdomSettings, CivServer::battleRules,
 			CivilizationsMod.TOPICS::tree, CivilizationsMod.GUNS::shop);
+		this.netherRoads = new NetherRoads(server);
+		this.simulation.setNetherRoadSize(netherRoads::size);
 		this.simulation.setRoutePlanner(new LandRoutes(server));
 		this.simulation.setEnergySources(CivilizationsMod.ENERGY::sources);
 		this.simulation.setPlayerPlaces(player -> Optional.ofNullable(server.getPlayerList())
@@ -153,6 +157,7 @@ public final class CivServer {
 			CivServer civ = INSTANCES.get(server);
 			if (civ != null) {
 				civ.templates.clear();
+				civ.netherRoads.clear();
 				civ.replaceUnknownTypes();
 			}
 		});
@@ -209,6 +214,10 @@ public final class CivServer {
 
 	public SoldierBodies soldierBodies() {
 		return soldierBodies;
+	}
+
+	public NetherRoads netherRoads() {
+		return netherRoads;
 	}
 
 	public HitRecorder hitRecorder() {

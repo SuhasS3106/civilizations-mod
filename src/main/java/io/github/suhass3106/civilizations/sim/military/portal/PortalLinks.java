@@ -43,7 +43,7 @@ public final class PortalLinks {
 			return;
 		}
 		state.military.ruinedPortals.keySet().removeIf(id -> Villages.byId(state, id).isEmpty());
-		state.military.portalLinks.removeIf(link -> !isValid(state, link));
+		state.military.portalLinks.removeIf(link -> !link.size.equals(size.get()) || !isValid(state, link));
 		state.kingdoms.stream().filter(kingdom -> Research.has(state, kingdom, MESSENGERS))
 			.forEach(kingdom -> plan(state, kingdom, size.get()));
 		state.military.portalLinks.forEach(link -> build(state, link));

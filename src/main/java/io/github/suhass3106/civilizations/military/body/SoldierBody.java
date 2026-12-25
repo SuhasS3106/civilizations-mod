@@ -171,7 +171,7 @@ public class SoldierBody extends Mob {
 
 	@Override
 	protected void customServerAiStep(ServerLevel level) {
-		if (soldierId.isPresent()) {
+		if (soldierId.isPresent() && level.dimension() != Level.NETHER) {
 			Optional<Post> post = CivServer.get(level.getServer()).soldierBodies().post(this);
 			Optional<SquadPlan> plan = post.flatMap(p -> p.group().plan(p.squad()));
 			plan.ifPresentOrElse(p -> driver.tick(post.get(), p), driver::stop);

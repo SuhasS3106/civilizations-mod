@@ -32,7 +32,10 @@ public final class TemplateContract {
 		Map.entry("hospital/level_1", new Size(19, 18, 16)),
 		Map.entry("supply_depot/level_1", new Size(19, 14, 17)),
 		Map.entry("stable/level_1", new Size(21, 17, 15)),
-		Map.entry("portal_guard/level_1", new Size(13, 27, 13)));
+		Map.entry("portal_guard/level_1", new Size(13, 27, 13)),
+		Map.entry("portal_building/level_1", new Size(15, 17, 13)),
+		Map.entry("nether_road_straight/level_1", new Size(7, 6, 8)),
+		Map.entry("nether_road_corner/level_1", new Size(7, 6, 7)));
 
 	private static final Path STRUCTURES = Path.of("src/main/resources/data/civilizations/structure");
 

@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.military.BodySides;
 import io.github.suhass3106.civilizations.military.LevelGround;
 import io.github.suhass3106.civilizations.military.SoldierDriver.Post;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Prisoners;
@@ -20,6 +21,7 @@ import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.march.Marches;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.ArrayList;
@@ -38,6 +40,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class SoldierBodies {
@@ -51,7 +54,7 @@ public final class SoldierBodies {
 	private record Entry(Army army, Squad squad, Soldier soldier, SoldierBody body, SoldierSync sync) {
 	}
 
-	private record Candidate(Army army, Squad squad, Soldier soldier) {
+	private record Candidate(Army army, Squad squad, Soldier soldier, ServerLevel level, Vec3d place) {
 	}
 
 	private final Map<SoldierId, Entry> entries = new LinkedHashMap<>();
@@ -161,32 +164,57 @@ public final class SoldierBodies {
 		if (changed) {
 			civ.markDirty();
 		}
-		Spacing.keepApart(bodies());
+		Spacing.keepApart(bodies(level));
+		if (now % NetherColumn.INTERVAL == 0) {
+			steerInTheNether(civ.state());
+		}
 		bands.tick(civ, level, now, this);
 	}
 
-	private List<SoldierBody> bodies() {
-		return entries.values().stream().map(Entry::body).toList();
+	private void steerInTheNether(CivWorldState state) {
+		for (Army army : state.military.armies) {
+			if (!Marches.inTheNether(army)) {
+				continue;
+			}
+			int index = 0;
+			for (Squad squad : army.squads) {
+				for (Soldier soldier : squad.members) {
+					Vec3 place = LevelGround.vector(Marches.placeInTheColumn(army.march, index));
+					index++;
+					body(soldier.id).filter(body -> body.level().dimension() == Level.NETHER)
+						.ifPresent(body -> NetherColumn.steer(body, place, soldier,
+							attacker -> !isRuler(state, army.kingdomId, attacker)));
+				}
+			}
+		}
+	}
+
+	private static boolean isRuler(CivWorldState state, int kingdomId, LivingEntity attacker) {
+		return Kingdoms.byId(state, kingdomId)
+			.filter(kingdom -> kingdom.rulers.contains(new PlayerRef(attacker.getUUID()))).isPresent();
+	}
+
+	private List<SoldierBody> bodies(ServerLevel level) {
+		return entries.values().stream().map(Entry::body).filter(body -> body.level() == level).toList();
 	}
 
 	public void update(CivServer civ, ServerLevel level) {
 		Map<SoldierId, Candidate> wanted = wanted(civ, level);
 		for (Entry entry : List.copyOf(entries.values())) {
 			Candidate candidate = wanted.get(entry.soldier.id);
-			if (candidate == null || candidate.soldier != entry.soldier || entry.body.isRemoved()) {
+			if (candidate == null || candidate.soldier != entry.soldier || entry.body.isRemoved()
+					|| candidate.level != entry.body.level()) {
 				remove(entry);
 			} else if (candidate.army != entry.army || candidate.squad != entry.squad) {
 				entries.put(entry.soldier.id,
 					new Entry(candidate.army, candidate.squad, entry.soldier, entry.body, entry.sync));
 			}
 		}
-		Set<BlockPos> taken = new HashSet<>();
-		bodies().forEach(body -> taken.add(body.blockPosition()));
+		Map<ServerLevel, Set<BlockPos>> taken = new HashMap<>();
 		int limit = CivServer.battleRules().serverLimit();
-		LevelGround ground = new LevelGround(level);
 		for (Candidate candidate : wanted.values()) {
 			if (entries.size() < limit && !entries.containsKey(candidate.soldier.id)) {
-				spawn(level, ground, candidate, taken);
+				spawn(candidate, taken.computeIfAbsent(candidate.level, this::placesOfBodies));
 			}
 		}
 		Set<Integer> bodied = new HashSet<>();
@@ -194,7 +222,27 @@ public final class SoldierBodies {
 		civ.state().military.armies.forEach(army -> army.bodied = bodied.contains(army.id));
 	}
 
+	private Set<BlockPos> placesOfBodies(ServerLevel level) {
+		Set<BlockPos> places = new HashSet<>();
+		bodies(level).forEach(body -> places.add(body.blockPosition()));
+		return places;
+	}
+
+	private static void addThoseInTheNether(ServerLevel nether, Army army, Map<SoldierId, Candidate> wanted) {
+		int index = 0;
+		for (Squad squad : army.squads) {
+			for (Soldier soldier : squad.members) {
+				Vec3d place = Marches.placeInTheColumn(army.march, index);
+				index++;
+				if (isAlive(soldier) && isActive(nether, place)) {
+					wanted.put(soldier.id, new Candidate(army, squad, soldier, nether, place));
+				}
+			}
+		}
+	}
+
 	private Map<SoldierId, Candidate> wanted(CivServer civ, ServerLevel level) {
+		Optional<ServerLevel> nether = Optional.ofNullable(level.getServer().getLevel(Level.NETHER));
 		CivWorldState state = civ.state();
 		Map<Integer, Battle> battles = new HashMap<>();
 		for (Battle battle : state.military.battles) {
@@ -204,6 +252,10 @@ public final class SoldierBodies {
 		}
 		Map<SoldierId, Candidate> wanted = new LinkedHashMap<>();
 		for (Army army : state.military.armies) {
+			if (Marches.inTheNether(army)) {
+				nether.ifPresent(there -> addThoseInTheNether(there, army, wanted));
+				continue;
+			}
 			Battle battle = battles.get(army.id);
 			if (battle == null ? army.garrison : !battle.near) {
 				continue;
@@ -213,7 +265,7 @@ public final class SoldierBodies {
 					boolean hasPlace = battle == null || entries.containsKey(soldier.id)
 						|| civ.nearBattles().isInFront(soldier.id);
 					if (hasPlace && isAlive(soldier) && isActive(level, soldier.position)) {
-						wanted.put(soldier.id, new Candidate(army, squad, soldier));
+						wanted.put(soldier.id, new Candidate(army, squad, soldier, level, soldier.position));
 					}
 				}
 			}
@@ -229,9 +281,10 @@ public final class SoldierBodies {
 		return !position.equals(Vec3d.ZERO) && level.isPositionEntityTicking(LevelGround.block(position));
 	}
 
-	private void spawn(ServerLevel level, LevelGround ground, Candidate candidate, Set<BlockPos> taken) {
+	private void spawn(Candidate candidate, Set<BlockPos> taken) {
+		ServerLevel level = candidate.level;
 		CivilizationsMod.MILITARY.catalog().unit(candidate.soldier.unitId).ifPresent(unit -> {
-			Vec3 place = freePlace(ground, candidate.soldier.position, taken);
+			Vec3 place = freePlace(new LevelGround(level), candidate.place, taken);
 			SoldierBody body = new SoldierBody(CivEntities.SOLDIER, level);
 			body.bind(candidate.soldier.id, candidate.army.kingdomId);
 			body.setPos(place);
@@ -239,7 +292,7 @@ public final class SoldierBodies {
 			SoldierSync sync = new SoldierSync(body, candidate.soldier);
 			sync.start();
 			if (level.addFreshEntity(body)) {
-				Horses.of(candidate.soldier, unit)
+				Horses.of(candidate.soldier, unit).filter(mount -> level.dimension() != Level.NETHER)
 					.flatMap(mount -> SoldierHorse.under(level, body, candidate.soldier, unit, mount))
 					.ifPresent(sync::ride);
 				taken.add(body.blockPosition());
