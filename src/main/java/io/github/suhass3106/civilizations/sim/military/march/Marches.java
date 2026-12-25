@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.SquadReport;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
 import io.github.suhass3106.civilizations.sim.military.mind.Formations;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -54,7 +55,8 @@ public final class Marches {
 			if (army.bodied) {
 				followTheLeader(army);
 			} else {
-				army.march = army.march.walk(speed(army, catalog) * ticks);
+				double speed = Math.min(speed(army, catalog), craftSpeed(state, army, catalog));
+				army.march = army.march.walk(speed * ticks);
 				placeInAColumn(army);
 			}
 			if (army.march.arrived()) {
@@ -72,6 +74,15 @@ public final class Marches {
 			.filter(speed -> speed > 0)
 			.min().orElse(WALKING_SPEED);
 		return army.hungryTicks > 0 ? slowest * HUNGRY_SPEED : slowest;
+	}
+
+	private static double craftSpeed(CivWorldState state, Army army, MilitaryCatalog catalog) {
+		return state.military.crafts.stream()
+			.filter(craft -> !craft.crew.isEmpty() && army.squads.stream().anyMatch(squad -> squad.crafts.contains(craft.id)))
+			.flatMapToDouble(craft -> catalog.unit(craft.typeId).stream()
+				.mapToDouble(type -> type.movement().speed() * CraftParts.speedFactor(craft)))
+			.filter(speed -> speed > 0)
+			.min().orElse(Double.MAX_VALUE);
 	}
 
 	private static void followTheLeader(Army army) {
