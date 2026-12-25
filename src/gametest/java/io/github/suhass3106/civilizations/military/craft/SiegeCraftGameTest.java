@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.military.siege.Gates;
 import io.github.suhass3106.civilizations.sim.military.type.Blast;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.ForcedChunks;
 import io.github.suhass3106.civilizations.world.MockPlayers;
 import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TestCleanup;
@@ -130,10 +131,14 @@ public final class SiegeCraftGameTest {
 		site.war();
 		int id = site.gateAt(20);
 		Vec3d middle = site.gate(id).middle();
-		site.body();
 		Vec3 target = new Vec3(middle.x(), middle.y(), middle.z());
-		StoneProjectile.launch(h.getLevel(), target.add(0, 6, 0), target, new Blast(2.5, 2, 8), site.body());
-		h.succeedWhen(() -> h.assertTrue(Gates.of(site.state, site.town.id).stream()
-			.anyMatch(gate -> gate.id() == id && gate.lost() > 0), "the stone did not hit the gate"));
+		BlockPos place = BlockPos.containing(target);
+		ForcedChunks.force(h.getLevel(), place.getX() >> 4, place.getZ() >> 4);
+		h.startSequence()
+			.thenWaitUntil(() -> h.assertTrue(h.getLevel().isPositionEntityTicking(place), "the gate is not in an active chunk"))
+			.thenExecute(() -> StoneProjectile.launch(h.getLevel(), target.add(0, 6, 0), target, new Blast(2.5, 2, 8),
+				site.body()))
+			.thenWaitUntil(() -> h.assertTrue(site.gate(id).lost() > 0, "the stone did not hit the gate"))
+			.thenSucceed();
 	}
 }
