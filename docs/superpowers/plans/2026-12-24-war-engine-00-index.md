@@ -34,6 +34,25 @@ The step numbers are those of D 11. Read this file before each plan. Record prog
 
 Steps that can run at the same time: 2a, 2b and 2c. Then 5a, 5b and 6. The larger settlements design must supply its lots before step 8.
 
+## Plans of eras 2 to 5
+
+The agent wrote these plans on 2026-12-25, before their gates opened, because the author asked for them. No code exists for them. The names of the files start with `2026-12-25-war-engine-`.
+
+| Step | Plan | Content | Needs |
+|---|---|---|---|
+| 14 | `14-gunpowder-era.md` | Soldiers with guns, unit upgrades, arsenal, cannon, star fort, sailing warship | 11, 12, 13 |
+| 15 | `15-industrial-era.md` | Claims of coal and oil, steel, machine guns, cover and trenches, telegraph, armoured train, ironclad, balloon | 14. Tasks 1 to 3 need only the merge of `war/3` and `war/13`. |
+| 16 | `16-air.md` | Oil well, fuel, airfield, flight, missions, air fight, anti-air, radio | 15 |
+| 17 | `17-tanks-and-modern-sea.md` | Vehicle path, tanks, bunkers, mines, submarine, carrier | 16 |
+| 18 | `18-combined-operations.md` | Requests, battle plans, landings, paratroopers | 17 |
+| 19 | `19-modern-era.md` | Radar, missiles, jets, helicopter, drone, modern ships | 18 |
+
+Before you start one of these plans:
+
+- Compare its class names with the code. The code can change before the gate opens.
+- Read its section "Decisions of the agent". The author did not approve these points yet.
+- Correct the numbers of the work if the calibration of the first gun in step 14 takes more time than one task.
+
 ## Plans that wait
 
 These plans are not written, because each one needs a result that does not exist now. The content is fixed in the specs. Write each plan when its gate opens.
@@ -41,16 +60,10 @@ These plans are not written, because each one needs a result that does not exist
 | Step | Content (spec) | Gate |
 |---|---|---|
 | 10 | Army tab, order bar, horn, map, reports, battle groups (M 9) | The author reviews concepts 10a to 10d (D 10) |
-| 14 | Era 2: key buildings, soldiers with guns, cannon, star fort, sailing warship, unit upgrades | Step 13. Calibration of the first weapon class shows the real work for one class. |
-| 15 | Era 3: coal, steel, machine guns, trenches, telegraph, ironclad, armoured train | Step 14 |
-| 16 | Air: airfield, runway control, missions, anti-air, oil and fuel | Step 15, and the speed from step 3 |
-| 17 | Tanks, vehicle path, modern sea, carrier | Step 16 |
-| 18 | Combined operations: requests, battle plans, landings | Step 17 |
-| 19 | Era 5: jets, helicopter, missiles, radar | Step 18 |
 | 20 | Large multiplayer: vote, permission screens, 8 players | Step 19 |
 | 21 | Balance and texts | Step 20 |
 
-**What protects these steps from a redesign:** the test pack of plan 4 contains a test tank, a test aircraft, a test ship and a unit with an unknown behaviour. It runs in each `./gradlew.bat build`. If a step from 14 to 19 needs a change in `sim/military/` that is not a new registry entry, stop and report it to the author (M 10, step 17).
+**What protects these steps from a redesign:** the test pack of plan 4 contains a test tank, a test aircraft, a test ship and a unit with an unknown behaviour. It runs in each `./gradlew.bat build`. A step from 14 to 19 can add the classes and the changes that its plan names. If it needs a different change of the core in `sim/military/`, stop and report it to the author (M 10, step 17).
 
 ## Before you start
 
@@ -116,6 +129,8 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 | 8 | Army camp, field camp, hospital, supply depot |
 | 11 | Stable, siege workshop, dock, wall tower; approval of the craft models |
 | 13 | Portal guard, portal building, Nether road parts |
+| 14 to 19 | Approval of the models of each unit. Level 1 of the later buildings exists. |
+| 17 | Levels 2 and 3 of the power station. The topic `electronics` needs level 3, and only level 1 exists. |
 
 ## Progress and rulings
 
