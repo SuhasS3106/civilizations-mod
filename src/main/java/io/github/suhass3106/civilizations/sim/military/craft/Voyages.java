@@ -70,10 +70,14 @@ public final class Voyages {
 		if (manned.isEmpty()) {
 			return new Refused(NO_SAILORS);
 		}
-		int depth = manned.stream().flatMap(ship -> catalog.unit(ship.typeId).stream())
-			.mapToInt(type -> (int) Math.ceil(type.movement().waterDepth())).max().orElse(1);
 		return room < load ? new Refused(SHIPS_TOO_SMALL)
-			: new Ready(manned.stream().map(ship -> ship.id).toList(), manned.getFirst().motion.position(), depth);
+			: new Ready(manned.stream().map(ship -> ship.id).toList(), manned.getFirst().motion.position(),
+				depth(manned, catalog));
+	}
+
+	public static int depth(List<Craft> ships, MilitaryCatalog catalog) {
+		return ships.stream().flatMap(ship -> catalog.unit(ship.typeId).stream())
+			.mapToInt(type -> (int) Math.ceil(type.movement().waterDepth())).max().orElse(1);
 	}
 
 	public static boolean board(CivWorldState state, MilitaryCatalog catalog, Army army, List<Integer> ships) {

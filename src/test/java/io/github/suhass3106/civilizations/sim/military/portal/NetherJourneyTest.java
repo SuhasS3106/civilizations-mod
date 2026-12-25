@@ -16,13 +16,17 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.ArmyScene;
+import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.PlaytestSwitch;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.SquadReport;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftLife;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
 import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
+import io.github.suhass3106.civilizations.sim.military.march.Supply;
 import io.github.suhass3106.civilizations.sim.military.news.Message;
 import io.github.suhass3106.civilizations.sim.military.news.Messages;
 import io.github.suhass3106.civilizations.sim.military.news.NewsRoute;
@@ -186,6 +190,49 @@ class NetherJourneyTest {
 		Army army = army();
 		army.squads.getFirst().crafts.add(99);
 		assertTrue(route(army).gates().isEmpty());
+	}
+
+	private Craft craft(Army army, String type) {
+		Craft craft = new Craft(state.military.newId(), type, type, arden.id,
+			CraftMotion.at(NewsRoute.middle(capital), 0));
+		craft.crew.put("driver", army.squads.getFirst().members.getFirst().id);
+		army.squads.getFirst().crafts.add(craft.id);
+		state.military.crafts.add(craft);
+		return craft;
+	}
+
+	private Optional<Passage> passage(Army army) {
+		return RoutePlanner.passage(state, army, craft -> Supply.isWagon(CATALOG, craft), NewsRoute.middle(capital),
+			NewsRoute.middle(town));
+	}
+
+	@Test
+	void onlyAWagonFitsThroughAPortal() {
+		openRoad();
+		Army army = army();
+		craft(army, "civilizations:supply_wagon");
+		assertTrue(passage(army).isPresent());
+		craft(army, "civilizations:ram");
+		assertTrue(passage(army).isEmpty());
+	}
+
+	@Test
+	void wagonGoesThroughTheNetherWithItsArmy() {
+		openRoad();
+		Army army = army();
+		March march = route(army);
+		Craft wagon = craft(army, "civilizations:supply_wagon");
+		Marches.start(state, army.id, march, Order.Giver.NOBODY);
+		walkUntilInTheNether(army);
+		CraftLife.step(state, CATALOG, STEP);
+		assertTrue(wagon.stowed);
+		for (int i = 0; i < 2000 && army.march != null; i++) {
+			Marches.advance(state, CATALOG, STEP);
+			CraftLife.step(state, CATALOG, STEP);
+		}
+		assertNull(army.march);
+		assertFalse(wagon.stowed);
+		assertTrue(wagon.motion.position().subtract(NewsRoute.middle(town)).horizontalLength() < 20);
 	}
 
 	@Test

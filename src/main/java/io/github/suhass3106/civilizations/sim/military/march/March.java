@@ -95,6 +95,35 @@ public record March(Vec3d start, List<Leg> legs, double done) {
 		return legs.stream().anyMatch(leg -> leg.way == Way.SHIP);
 	}
 
+	public List<Vec3d> shipRoute() {
+		List<Vec3d> route = new ArrayList<>();
+		if (way() != Way.SHIP) {
+			return route;
+		}
+		route.add(place(done));
+		double legEnd = 0;
+		Vec3d from = start;
+		for (Leg leg : legs) {
+			legEnd += leg.length(from);
+			from = leg.to;
+			if (leg.way == Way.SHIP && legEnd > done) {
+				route.add(leg.to);
+			}
+		}
+		return route;
+	}
+
+	public March withShipRoute(List<Vec3d> route) {
+		List<Leg> next = new ArrayList<>();
+		route.stream().skip(1).forEach(place -> next.add(new Leg(place, 1, Way.SHIP)));
+		int landing = 0;
+		for (int i = 0; i < legs.size(); i++) {
+			landing = legs.get(i).way == Way.SHIP ? i + 1 : landing;
+		}
+		next.addAll(legs.subList(landing, legs.size()));
+		return new March(route.getFirst(), next, 0);
+	}
+
 	public double ahead(double blocks) {
 		return Math.min(done + blocks, stretch().end);
 	}

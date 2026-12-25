@@ -14,6 +14,12 @@ import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.sim.military.Armies;
+import io.github.suhass3106.civilizations.sim.military.Army;
+import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.Role;
+import io.github.suhass3106.civilizations.sim.military.Roles;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
@@ -53,6 +59,7 @@ public final class CivCommandsGameTest {
 	private static final int DAY = 24000;
 	private static final int SETTLE_TICKS = 2;
 	private static final int FIRST_ID = 9101;
+	private static final int ROLES_VILLAGE = 9190;
 
 	private static ServerPlayer player(GameTestHelper context) {
 		ServerPlayer player = context.makeMockServerPlayerInLevel();
@@ -97,6 +104,42 @@ public final class CivCommandsGameTest {
 
 	private static Holder<WorldClock> overworldClock(MinecraftServer server) {
 		return server.registryAccess().get(WorldClocks.OVERWORLD).orElseThrow();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void rulerGivesRolesAndPutsACraftIntoReserve(GameTestHelper context) throws CommandSyntaxException {
+		CivWorldState state = civ(context).state();
+		ServerPlayer ruler = player(context);
+		ServerPlayer friend = player(context);
+		PlayerRef friendRef = new PlayerRef(friend.getUUID());
+		Village village = villageAtCentre(context, ROLES_VILLAGE);
+		Kingdom kingdom = Kingdoms.of(state, village.id).orElseThrow();
+		kingdom.rulers.add(new PlayerRef(ruler.getUUID()));
+		Army army = Armies.create(state, kingdom.id, "First");
+		Craft wagon = new Craft(state.military.newId(), "Wagon", "civilizations:supply_wagon", kingdom.id,
+			CraftMotion.at(Vec3d.ZERO, 0));
+		state.military.crafts.add(wagon);
+		friend.setPos(ruler.position().add(0, 4, 0));
+		CommandSourceStack source = gamemaster(ruler).withPosition(friend.position());
+		try {
+			String at = " @p";
+			context.assertValueEqual(run(context, source, "civ army role captain" + at + " " + army.id), 1, "captain");
+			context.assertValueEqual(Roles.of(state, kingdom.id, friendRef), Role.CAPTAIN, "role");
+			context.assertValueEqual(run(context, gamemaster(friend), "civ army role general" + at), 0, "captain gives a role");
+			context.assertValueEqual(run(context, source, "civ army role none" + at), 1, "dismissal");
+			context.assertValueEqual(Roles.of(state, kingdom.id, friendRef), Role.NONE, "role after the dismissal");
+			context.assertValueEqual(run(context, source, "civ army reserve " + wagon.id), 1, "reserve");
+			context.assertTrue(wagon.care.inReserve(), "the wagon is not in reserve");
+			context.assertValueEqual(run(context, source, "civ army reserve " + wagon.id), 0, "second reserve");
+			context.assertValueEqual(run(context, source, "civ army wake " + wagon.id), 1, "wake");
+			context.assertFalse(wagon.care.inReserve(), "the wagon stays in reserve");
+		} finally {
+			state.military.crafts.remove(wagon);
+			Armies.disband(state, army.id);
+			Roles.dismiss(state, friendRef);
+			forget(context, village);
+		}
+		context.succeed();
 	}
 
 	@GameTest(setupTicks = 0)

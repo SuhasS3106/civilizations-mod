@@ -2,19 +2,23 @@ package io.github.suhass3106.civilizations.sim.military.march;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.persist.TestCatalogs;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.ArmyScene;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.SquadReport;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftLife;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.craft.SeaRoute.Cell;
 import io.github.suhass3106.civilizations.sim.military.craft.TestSea;
 import io.github.suhass3106.civilizations.sim.military.craft.Voyages;
 import io.github.suhass3106.civilizations.sim.military.march.March.Leg;
@@ -115,6 +119,74 @@ class SeaMarchTest {
 		assertTrue(cog.motion.position().x() > 700, "the ship stays at " + cog.motion.position());
 		assertTrue(army.squads.stream().flatMap(squad -> squad.members.stream())
 			.allMatch(soldier -> soldier.position.subtract(TARGET).horizontalLength() < 20));
+	}
+
+	private Craft sailUntilAtSea() {
+		sailors(4);
+		Craft cog = cog(SHIP);
+		Voyages.board(state, CATALOG, army, List.of(cog.id));
+		assertTrue(Marches.start(state, army.id, crossing(), Order.Giver.NOBODY));
+		for (int step = 0; step < MOST_STEPS && army.march.way() != Way.SHIP; step++) {
+			sail();
+		}
+		assertEquals(Way.SHIP, army.march.way());
+		return cog;
+	}
+
+	private void sail() {
+		Marches.advance(state, CATALOG, STEP);
+		CraftLife.step(state, CATALOG, STEP);
+	}
+
+	private static SeaLookout.Search search() {
+		return (march, depth, blocked, then) -> then.accept(SeaMarch.around(TWO_COASTS, march, depth, blocked));
+	}
+
+	private static boolean isWall(Pos place) {
+		return place.x() >= 400 && place.x() <= 402 && Math.abs(place.z()) <= 60;
+	}
+
+	@Test
+	void shipSailsAroundAWallOfAPlayer() {
+		Craft cog = sailUntilAtSea();
+		SeaLookout lookout = new SeaLookout();
+		for (int step = 0; step < MOST_STEPS && army.march != null; step++) {
+			lookout.look(state, CATALOG, SeaMarchTest::isWall, search());
+			sail();
+			Vec3d place = cog.motion.position();
+			assertFalse(isWall(new Pos((int) Math.floor(place.x()), 0, (int) Math.floor(place.z()))),
+				"the ship is in the wall at " + place);
+		}
+		assertNull(army.march);
+		assertTrue(cog.motion.position().x() > 700, "the ship stays at " + cog.motion.position());
+	}
+
+	@Test
+	void docksAtBothEndsDoNotStopAShip() {
+		sailUntilAtSea();
+		List<Pos> route = SeaMarch.places(army.march.shipRoute());
+		Set<Cell> docks = Set.of(Cell.of(route.getFirst()), Cell.of(route.getLast()));
+		SeaLookout lookout = new SeaLookout();
+		for (int second = 0; second < 5; second++) {
+			lookout.look(state, CATALOG, place -> docks.contains(Cell.of(place)), search());
+		}
+		assertFalse(army.waitsAtSea);
+	}
+
+	@Test
+	void shipWaitsWhileNoOtherWayExists() {
+		Craft cog = sailUntilAtSea();
+		SeaLookout lookout = new SeaLookout();
+		Vec3d before = cog.motion.position();
+		for (int step = 0; step < 50; step++) {
+			lookout.look(state, CATALOG, place -> place.x() == 400, (march, depth, blocked, then) -> then.accept(Optional.empty()));
+			sail();
+		}
+		assertEquals(before, cog.motion.position());
+		assertEquals(SquadReport.cannot(SeaLookout.BLOCKED), army.squads.getFirst().report);
+		lookout.look(state, CATALOG, place -> false, search());
+		sail();
+		assertNotEquals(before, cog.motion.position());
 	}
 
 	private static boolean isWater(Craft ship) {

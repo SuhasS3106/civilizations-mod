@@ -26,6 +26,7 @@ import io.github.suhass3106.civilizations.sim.military.PlaytestSwitch;
 import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.SquadReport;
 import io.github.suhass3106.civilizations.sim.military.War;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
@@ -34,6 +35,7 @@ import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -43,6 +45,8 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.phys.Vec3;
 
 public final class ArmyCommands {
@@ -88,6 +92,9 @@ public final class ArmyCommands {
 					.then(Commands.argument("enemyUnit", IdentifierArgument.id())
 						.then(Commands.argument("count", IntegerArgumentType.integer(1, MOST_SPAWNED))
 							.executes(ArmyCommands::skirmish)))))
+			.then(RoleCommands.role())
+			.then(ReserveCommands.reserve())
+			.then(ReserveCommands.wake())
 			.then(order());
 	}
 
@@ -185,14 +192,22 @@ public final class ArmyCommands {
 				.toList();
 			return succeed(context, armies.isEmpty()
 				? Component.translatable("civilizations.command.no_armies")
-				: Component.literal(armies.stream().map(ArmyCommands::describe).collect(Collectors.joining("\n"))));
+				: ComponentUtils.formatList(armies, Component.literal("\n"), ArmyCommands::describe));
 		});
 	}
 
-	private static String describe(Army army) {
-		return "#" + army.id + " " + army.name + army.squads.stream()
-			.map(s -> "\n  squad " + s.id + " " + s.unitId + " x" + s.members.size() + " " + s.order.type())
-			.collect(Collectors.joining());
+	private static Component describe(Army army) {
+		MutableComponent text = Component.literal("#" + army.id + " " + army.name);
+		army.squads.forEach(squad -> text
+			.append("\n  squad " + squad.id + " " + squad.unitId + " x" + squad.members.size() + " " + squad.order.type() + ": ")
+			.append(describe(squad.report)));
+		return text;
+	}
+
+	static Component describe(SquadReport report) {
+		return report.state() == SquadReport.State.CANNOT
+			? Component.translatable("civilizations.report.cannot." + report.reason())
+			: Component.translatable("civilizations.report." + report.state().name().toLowerCase(Locale.ROOT));
 	}
 
 	private static int create(CommandContext<CommandSourceStack> context) {

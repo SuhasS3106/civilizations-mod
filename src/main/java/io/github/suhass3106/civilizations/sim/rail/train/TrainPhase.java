@@ -6,9 +6,5 @@ public enum TrainPhase {
 	ACCELERATING,
 	CRUISING,
 	BRAKING,
-	ARRIVING;
-
-	public boolean moving() {
-		return this == ACCELERATING || this == CRUISING || this == BRAKING;
-	}
+	ARRIVING
 }

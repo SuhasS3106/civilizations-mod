@@ -51,21 +51,6 @@ public final class NearWork {
 		}
 	}
 
-	public void extendGrace(int citizenId, long tick, int graceTicks, int maxTotalTicks) {
-		for (int i = claims.size() - 1; i >= 0; i--) {
-			Claim c = claims.get(i);
-			if (c.citizenId() == citizenId) {
-				if (c.reached()) {
-					return;
-				}
-				long capSince = c.firstSince() + Math.max(0, maxTotalTicks - graceTicks);
-				long refreshed = Math.max(c.since(), Math.min(tick, capSince));
-				claims.set(i, new Claim(c.citizenId(), refreshed, c.firstSince(), false));
-				return;
-			}
-		}
-	}
-
 	public int ready(long tick, int graceTicks) {
 		int n = 0;
 		while (n < claims.size() && (claims.get(n).reached() || tick - claims.get(n).since() >= graceTicks)) {

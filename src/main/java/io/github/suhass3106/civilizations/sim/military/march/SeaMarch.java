@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.military.march;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.military.craft.SeaRoute;
 import io.github.suhass3106.civilizations.sim.military.craft.SeaRoute.Beach;
+import io.github.suhass3106.civilizations.sim.military.craft.SeaRoute.Cell;
 import io.github.suhass3106.civilizations.sim.military.march.March.Leg;
 import io.github.suhass3106.civilizations.sim.military.march.March.Way;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -10,11 +11,14 @@ import io.github.suhass3106.civilizations.sim.world.WorldSampler;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
 
 public final class SeaMarch {
 	private static final int NEAR_THE_SHIP = 96;
 	private static final int NEAR_THE_TARGET = 384;
 	private static final int BEACHES = 8;
+	private static final int PLACES_TO_TURN = 2;
 
 	private SeaMarch() {
 	}
@@ -29,6 +33,23 @@ public final class SeaMarch {
 			}
 		}
 		return Optional.empty();
+	}
+
+	public static Optional<March> around(WorldSampler sampler, March march, int depth, Set<Cell> blocked) {
+		List<Vec3d> route = march.shipRoute();
+		for (int sailed = 1; sailed <= Math.min(PLACES_TO_TURN, route.size() - 1); sailed++) {
+			List<Vec3d> before = route.subList(0, sailed);
+			Optional<List<Pos>> sea = SeaRoute.find(sampler, pos(before.getLast()), pos(route.getLast()), depth, blocked);
+			if (sea.isPresent()) {
+				Stream<Vec3d> after = sea.get().stream().skip(1).map(SeaMarch::place);
+				return Optional.of(march.withShipRoute(Stream.concat(before.stream(), after).toList()));
+			}
+		}
+		return Optional.empty();
+	}
+
+	static List<Pos> places(List<Vec3d> route) {
+		return route.stream().map(SeaMarch::pos).toList();
 	}
 
 	private static Optional<March> cross(WorldSampler sampler, MarchCosts costs, March walk, Beach home, Vec3d ship,

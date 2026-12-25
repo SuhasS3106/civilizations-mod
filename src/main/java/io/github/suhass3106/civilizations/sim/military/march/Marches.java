@@ -65,6 +65,10 @@ public final class Marches {
 			if (army.march == null || Battles.battleOf(state, army.id).isPresent()) {
 				continue;
 			}
+			if (army.isAboard() && army.waitsAtSea) {
+				army.squads.forEach(squad -> squad.report = SquadReport.cannot(SeaLookout.BLOCKED));
+				continue;
+			}
 			boolean blocked = false;
 			if (army.isAboard()) {
 				army.march = army.march.walk(speedAtSea(state, army, catalog) * ticks);

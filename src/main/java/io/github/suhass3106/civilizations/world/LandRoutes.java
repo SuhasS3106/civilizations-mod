@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.world;
 
+import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.craft.Voyages;
@@ -8,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.military.march.MarchCosts;
 import io.github.suhass3106.civilizations.sim.military.march.MarchRoute;
 import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
 import io.github.suhass3106.civilizations.sim.military.march.SeaMarch;
+import io.github.suhass3106.civilizations.sim.military.march.Supply;
 import io.github.suhass3106.civilizations.sim.military.portal.Passage;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.worldgen.WorldPlan;
@@ -36,7 +38,8 @@ public record LandRoutes(MinecraftServer server) implements RoutePlanner {
 			return;
 		}
 		MarchCosts costs = MarchCosts.of(state);
-		Optional<Passage> passage = RoutePlanner.passage(state, army, from, to);
+		Optional<Passage> passage = RoutePlanner.passage(state, army,
+			craft -> Supply.isWagon(CivilizationsMod.MILITARY.catalog(), craft), from, to);
 		Supplier<Optional<March>> byLand = () -> Passage.fastest(passage, from, to,
 			(start, end) -> MarchRoute.find(plan.get().sampler(), costs, start, end));
 		Supplier<Optional<March>> bySea = () -> fleet instanceof Voyages.Ready ready

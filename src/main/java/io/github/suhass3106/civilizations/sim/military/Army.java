@@ -22,6 +22,7 @@ public final class Army {
 	public March march;
 	public Tactic tactic;
 	public boolean bodied;
+	public boolean waitsAtSea;
 
 	public Army(int id, int kingdomId, String name) {
 		this.id = id;
@@ -45,6 +46,7 @@ public final class Army {
 		a.march = march;
 		a.tactic = tactic;
 		a.bodied = bodied;
+		a.waitsAtSea = waitsAtSea;
 		return a;
 	}
 

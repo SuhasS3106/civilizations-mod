@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.military.craft;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftControl;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.SampleCraft;
@@ -8,14 +9,19 @@ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.MockPlayers;
 import io.github.suhass3106.civilizations.world.TestCleanup;
 import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -39,6 +45,20 @@ public final class CraftGameTest {
 
 	private static CraftBody flying(GameTestHelper h) {
 		return craft(h, SampleCraft.AIRCRAFT, SampleCraft.AIRCRAFT.length(), HIGH, 0.9);
+	}
+
+	@GameTest
+	public void onlySolidBlocksAtTheSurfaceStopAShip(GameTestHelper h) {
+		BlockPos place = h.absolutePos(BlockPos.ZERO).atY(h.getLevel().getSeaLevel() - 1);
+		BlockState before = h.getLevel().getBlockState(place);
+		TestCleanup.onFinish(h, () -> h.getLevel().setBlock(place, before, Block.UPDATE_CLIENTS));
+		Map<Block, Boolean> walls = Map.of(Blocks.STONE_BRICKS, true, Blocks.WATER, false, Blocks.AIR, false,
+			Blocks.ICE, false, Blocks.PACKED_ICE, false);
+		walls.forEach((block, isWall) -> {
+			h.getLevel().setBlock(place, block.defaultBlockState(), Block.UPDATE_CLIENTS);
+			h.assertValueEqual(SeaWatch.isWall(h.getLevel(), new Pos(place.getX(), 0, place.getZ())), isWall, block.toString());
+		});
+		h.succeed();
 	}
 
 	private static ServerPlayer player(GameTestHelper h) {

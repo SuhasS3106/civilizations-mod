@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.march.March;
+import io.github.suhass3106.civilizations.sim.military.march.Marches;
 import io.github.suhass3106.civilizations.sim.military.mind.Formations;
 import io.github.suhass3106.civilizations.sim.military.type.Kinds;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
@@ -50,7 +51,7 @@ public final class CraftLife {
 		}
 		boolean isShip = Voyages.isShip(type);
 		March.Way way = army.filter(a -> a.march != null).map(a -> a.march.way()).orElse(March.Way.LAND);
-		craft.stowed = !isShip && way != March.Way.LAND;
+		craft.stowed = !isShip && (way != March.Way.LAND || army.filter(Marches::inTheNether).isPresent());
 		if (!craft.steered && (!isShip || way == March.Way.SHIP)) {
 			followTheDriver(state, craft, type, ticks);
 		}

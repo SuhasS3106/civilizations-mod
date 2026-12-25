@@ -97,6 +97,7 @@ public final class ArmyCommandsGameTest {
 			context.assertValueEqual(squad.order.type(), "move", "order");
 			context.assertValueEqual(squad.order.giver().role(), Role.RULER, "role of the giver");
 			context.assertValueEqual(scene.run("civ army order " + squad.id + " dance"), 0, "unknown order");
+			context.assertValueEqual(scene.run("civ army list"), 1, "list with the reports of the squads");
 			context.assertValueEqual(scene.run("civ army disband " + army.id), 1, "disband result");
 			context.assertTrue(scene.home.citizens.stream().noneMatch(c -> c.soldier()), "all soldiers went home");
 			context.assertValueEqual(scene.home.citizens.size(), 20, "citizens at home");

@@ -68,8 +68,4 @@ public final class Blocked {
 			case NO_WAY_OUT -> Answer.REPORT_TRAPPED;
 		};
 	}
-
-	public static boolean isFinal(PathState path) {
-		return path == PathState.PARTIAL || path == PathState.NONE;
-	}
 }

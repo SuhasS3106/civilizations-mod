@@ -3,13 +3,30 @@ package io.github.suhass3106.civilizations.sim.military.craft;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.Craft;
+import java.util.Optional;
 
 public final class CraftReserve {
+	public static final String IN_RESERVE = "in_reserve";
+	public static final String AT_WAR = "at_war";
+	public static final String IN_USE = "in_use";
+
 	private CraftReserve() {
 	}
 
+	public static Optional<String> refusal(CivWorldState state, Craft craft) {
+		if (craft.care.inReserve()) {
+			return Optional.of(IN_RESERVE);
+		}
+		if (isAtWar(state, craft.kingdomId)) {
+			return Optional.of(AT_WAR);
+		}
+		boolean travels = state.military.armies.stream()
+			.anyMatch(army -> army.march != null && army.squads.stream().anyMatch(squad -> squad.crafts.contains(craft.id)));
+		return craft.steered || travels ? Optional.of(IN_USE) : Optional.empty();
+	}
+
 	public static boolean put(CivWorldState state, Craft craft) {
-		if (craft.care.inReserve() || isAtWar(state, craft.kingdomId)) {
+		if (refusal(state, craft).isPresent()) {
 			return false;
 		}
 		Crew.leaveAll(craft);

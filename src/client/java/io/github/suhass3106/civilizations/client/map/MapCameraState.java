@@ -28,7 +28,6 @@ public final class MapCameraState {
 	public static final float ZOOM_STEP = 1.25f;
 
 	private static final String[] LABELS = {"N", "E", "S", "W"};
-	private static final String[] DIR_SUFFIXES = {"n", "e", "s", "w"};
 
 	private int rotation;
 	private float zoom = DEFAULT_ZOOM;
@@ -46,10 +45,6 @@ public final class MapCameraState {
 
 	public String compassLabel() {
 		return LABELS[rotation];
-	}
-
-	public String directionSuffix() {
-		return DIR_SUFFIXES[rotation];
 	}
 
 	public float zoom() {

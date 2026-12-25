@@ -28,6 +28,7 @@ import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -260,6 +261,22 @@ class CraftLifeTest {
 		steps(1);
 		assertTrue(tank.care.isReady());
 		board(squad, 2);
+	}
+
+	@Test
+	void craftInUseStaysOutOfTheReserve() {
+		Squad squad = squad(arden, 2, ArmyScene.PLACE);
+		board(squad, 2);
+		Army army = armyOf(squad);
+		Marches.start(scene.state, army.id, March.straight(ArmyScene.PLACE, ArmyScene.PLACE.add(new Vec3d(500, 0, 0)), 1),
+			Order.Giver.NOBODY);
+		assertEquals(Optional.of(CraftReserve.IN_USE), CraftReserve.refusal(scene.state, tank));
+		Marches.stop(army);
+		tank.steered = true;
+		assertEquals(Optional.of(CraftReserve.IN_USE), CraftReserve.refusal(scene.state, tank));
+		tank.steered = false;
+		assertTrue(CraftReserve.put(scene.state, tank));
+		assertEquals(Optional.of(CraftReserve.IN_RESERVE), CraftReserve.refusal(scene.state, tank));
 	}
 
 	@Test

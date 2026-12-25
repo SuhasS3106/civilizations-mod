@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.citizen.CitizenEntity;
 import io.github.suhass3106.civilizations.construction.ScaffoldingSupport;
 import io.github.suhass3106.civilizations.construction.StandFinder;
 import io.github.suhass3106.civilizations.construction.TrapGuard;
+import io.github.suhass3106.civilizations.rail.RailBuilderDispatch;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -424,6 +425,7 @@ public final class BuildTaskGoal extends Goal {
 		if (swings >= 2) {
 			failuresInARow = 0;
 			claims(civ).ifPresent(c -> c.reached(body.citizenId()));
+			RailBuilderDispatch.reached(civ, body);
 		}
 	}
 }

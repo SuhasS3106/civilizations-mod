@@ -597,6 +597,12 @@ Research the topics Siege workshop and Cogs and galleys first. Both need a libra
 - [ ] Stand on an island and run `/civ army march <army>`. Expected: the army walks to the coast, goes away onto the ship, sails, lands and walks to you.
 - [ ] Do this without a ship. Expected: a message tells you that the kingdom has no ship near the army.
 - [ ] Save and load the world while the army is at sea. Expected: the voyage continues.
+- [ ] Look at a cog and a galley in the water. Expected: each has its model and not boxes. The bottom of the hull is approximately 1.5 blocks under water, and the crew stands on the deck.
+- [ ] Build a stone wall in the sea across the route of a ship, and stay near it. Expected: the ship stops, and then sails around the wall. Close a strait fully. Expected: the ship waits, `/civ army list` shows why, and the ship continues when you open the wall.
+- [ ] As a ruler, run `/civ army role general <player>`, and then `captain <player> <army>`, `member` and `none`. Expected: a general commands all armies, and a captain commands one. A player who is not the ruler is refused.
+- [ ] In peace, run `/civ army reserve <craft>`. Expected: the crew leaves, and the upkeep is one fifth. `/civ army wake <craft>` ends it, and the craft is ready one day later. In a war, the reserve is refused.
+- [ ] Send an army with a supply wagon to a town with a Nether road. Expected: the wagon disappears at the portal and appears again at the other end. An army with a ram takes the land.
+- [ ] Stand near a railway in construction. Expected: a block appears when the builder hits its place, not 15 seconds later.
 
 ## War engine steps 8, 9 and 12: army life, news, sleep and peace (manual)
 

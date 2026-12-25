@@ -9,6 +9,11 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 public final class Roles {
+	public static final String NOT_THE_RULER = "not_the_ruler";
+	public static final String IS_A_RULER = "is_a_ruler";
+	public static final String SERVES_ANOTHER_KINGDOM = "serves_another_kingdom";
+	public static final String NO_ARMY = "no_army";
+
 	private Roles() {
 	}
 
@@ -17,6 +22,22 @@ public final class Roles {
 			return Role.RULER;
 		}
 		return appointment(state, kingdomId, player).map(Appointment::role).orElse(Role.NONE);
+	}
+
+	public static Optional<String> refusal(CivWorldState state, int kingdomId, PlayerRef giver, PlayerRef player,
+			Optional<Integer> armyId) {
+		if (of(state, kingdomId, giver) != Role.RULER) {
+			return Optional.of(NOT_THE_RULER);
+		}
+		if (Kingdoms.ruledBy(state, player).isPresent()) {
+			return Optional.of(IS_A_RULER);
+		}
+		if (kingdomOf(state, player).filter(kingdom -> kingdom.id != kingdomId).isPresent()) {
+			return Optional.of(SERVES_ANOTHER_KINGDOM);
+		}
+		boolean ownArmy = armyId.isEmpty() || armyId.flatMap(id -> Armies.byId(state, id))
+			.filter(army -> army.kingdomId == kingdomId && !army.garrison).isPresent();
+		return ownArmy ? Optional.empty() : Optional.of(NO_ARMY);
 	}
 
 	public static void appoint(CivWorldState state, Appointment appointment) {

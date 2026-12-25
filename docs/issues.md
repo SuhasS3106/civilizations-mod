@@ -234,7 +234,7 @@ Status on 2026-12-20, branch `main`.
 
 Status on 2026-12-23, branch `feat/smarter-builders`.
 
-- **Railway builders still use the old rules.** `BuildTaskGoal` tells only a village site that a builder reached its item. No code tells the railway queue. Thus, near a player, railway items are probably placed only when the grace time of 300 ticks ends. This comes from reading the code, not from a test. Next step: write a game test that measures it, and then move railway work to `SiteClaims`.
+- **Railway builders still use the old rules.** Closed on 2026-12-25: `BuildTaskGoal` now also tells the railway queue that a builder reached its item. The game test is `railBuilderTellsTheRailwayThatItReachedItsWork`.
 - **A builder can place a block out of its reach as a last resort.** This occurs only after 6 failures on one block. The log then shows "No builder can reach the work at". If this occurs on a real building, find the cause.
 - **Some game tests fail only in a full run.** Four full runs on 2026-12-23, two of this branch and two of `main` at `2cbd4bd`, gave different failures each time. Only `upgradeTownHallRaisesRadiusAfterFinish` failed in all four, and it also fails alone. An earlier full run of this branch failed `hurtSleeperStaysUpAndSleepsLater` one time and `fullArmourStopsMostOfASword` one time. We did not see these two fail on `main`. They pass alone. The cause is not known. Since 2026-12-24, a failed test runs again in an empty area, and a full run skips 11 manual tests. See `docs/testing.md`. Two ideas did not help: more space between the guard tests, and a fixed start position near the origin. `retiredThroatBedIsRemoved` can fail in an empty area too, so its cause is probably shared state and not a neighbour. Next step: find which tests disturb each other in a full run.
 
@@ -294,10 +294,12 @@ Status on 2026-12-24, branch `war/3`.
 - **Nobody tested builders that put blocks under water.** Next step: build a dock in the game.
 - **A squad does not follow a ram or a catapult that a player steers away.** Next step: give the squad an order to move when the craft is more than 6 blocks away.
 - **A refinery burns lava buckets from the store, and the empty bucket is lost.** Before 2026-12-25, no code stored their energy. Next step: the author decides if the town gets the bucket back.
-- **The author has not approved the craft models yet.** The ram, the catapult, the supply wagon and the gate use the models of the agent. See `docs/superpowers/mockups/2026-12-25-craft-models/`.
+- **The author has not approved the craft models yet.** The ram, the catapult, the supply wagon, the cog, the galley and the gate use the models of the agent. See `docs/superpowers/mockups/2026-12-25-craft-models/`.
 - **A wreck goes away immediately.** Its metal goes to the village that holds the ground. The design says that the wreck stays for one day. Next step: a wreck record in the save.
 - **A crew repairs a craft with metal from its home town at any distance.** Next step: use the supply of the army.
-- **A player cannot put a craft into reserve.** Next step: a command and a screen.
+- **The reserve and the roles have commands but no screen.** Use `/civ army reserve`, `/civ army wake` and `/civ army role`. Next step: a screen.
+- **A squad ignores some targets of an order.** `SquadMind` knows only a place and an area as a target. An order with a squad, a craft, a settlement, a player or a structure as its target is accepted, but the squad does not go there. Next step: give each of these targets a place in `SquadMind.post`.
+- **An army waits at sea without a time limit when a wall closes its route** (ADR 0083). Next step: the author decides if it goes home.
 - **Energy sources are not data yet.** Closed on 2026-12-25: `civ_energy/*.json`, and the refinery uses them.
 - **A player cannot claim a deposit.** The realm map shows coal and oil on explored land from the era in `civ_deposit/*.json`. A claim gives nothing, because no building uses coal or oil. Next step: connect the claim together with the mine and the oil well.
 - **An NPC town builds only while its area is loaded.** A king thus gets a library and a camp only when a player stays near the capital. The simulation can finish a building that is already ordered.
@@ -313,7 +315,7 @@ Status on 2026-12-25, branch `war/13`.
 - **No kingdom can get to the Industrial era.** The topic `steam_and_steel` needs a coal mine and steelworks, which do not exist as data. Also, `civ_deposit/coal.json` shows coal only from the Industrial era. Next step: tasks 1 to 3 of the plan of step 15.
 - **An old road stays in the Nether.** When a town loses its portal, its road is not used and nobody removes the blocks.
 - **Soldiers in the Nether use a simple fight.** They hit back in a range of 10 blocks and do not use formations, bows or shields. Next step: open this if a player finds that an ambush is too easy.
-- **Wagons in the Nether are not decided in the code.** The author permits wagons, but no wagon data exists. An army with any craft takes the land. Next step: permit the wagon in `RoutePlanner` when its unit file is there.
+- **Wagons in the Nether are not decided in the code.** Closed on 2026-12-25: an army whose only craft are supply wagons can use the road. The wagon has no body in the Nether. An army with a different craft takes the land.
 - **An army waits without a time limit in front of a road that nobody repairs.** This occurs if both towns have no builder. Next step: find a land route again after one day.
 
 ## War engine step 7: near battles

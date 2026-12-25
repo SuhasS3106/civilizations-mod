@@ -56,6 +56,31 @@ class OrdersTest {
 		assertInstanceOf(Orders.Accepted.class, result);
 	}
 
+	private Optional<String> refusal(PlayerRef giver, PlayerRef player, Squad squad) {
+		return Roles.refusal(scene.state, arden.id, giver, player,
+			Armies.ofSquad(scene.state, squad.id).map(army -> army.id));
+	}
+
+	@Test
+	void onlyTheRulerGivesRoles() {
+		PlayerRef newcomer = new PlayerRef(new UUID(6, 0));
+		assertEquals(Optional.empty(), refusal(RULER, newcomer, first));
+		assertEquals(Optional.empty(), refusal(RULER, MEMBER, first));
+		assertEquals(Optional.of(Roles.NOT_THE_RULER), refusal(GENERAL, newcomer, first));
+		assertEquals(Optional.of(Roles.IS_A_RULER), refusal(RULER, RULER, first));
+		assertEquals(Optional.of(Roles.IS_A_RULER), refusal(RULER, STRANGER, first));
+	}
+
+	@Test
+	void roleNeedsAnOwnArmyAndAPlayerWithoutAnotherKingdom() {
+		PlayerRef newcomer = new PlayerRef(new UUID(6, 0));
+		assertEquals(Optional.of(Roles.NO_ARMY), refusal(RULER, newcomer, scene.squad(brenn, 2)));
+		Roles.appoint(scene.state, new Appointment(brenn.id, newcomer, Role.MEMBER, Optional.empty()));
+		assertEquals(Optional.of(Roles.SERVES_ANOTHER_KINGDOM), refusal(RULER, newcomer, first));
+		Roles.dismiss(scene.state, newcomer);
+		assertEquals(Optional.empty(), refusal(RULER, newcomer, first));
+	}
+
 	@Test
 	void memberCannotOrderASquad() {
 		refused(Orders.NO_RIGHT, give(MEMBER, first, "move", 1));

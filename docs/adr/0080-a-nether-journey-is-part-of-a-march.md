@@ -11,7 +11,7 @@ Soldiers and messengers use a Nether road between two portals of their kingdom (
 - A march can contain **portal legs**. A portal leg has no length. The first one goes into the Nether, and the next one goes out. `March.inTheNether()` tells where the march is.
 - **The record of a soldier in the Nether keeps the overworld place of the portal that the soldier went into.** Only the march knows the place in the road.
 - `PortalLinks` makes one road from the capital to each other town with a permitted portal. If the capital has no portal, the town with the lowest id takes its place. The kingdom needs the topic "Portal messengers". An army also needs "Portal armies".
-- An army takes the road only if it is faster than the land. An army with a craft takes the land.
+- An army takes the road only if it is faster than the land. A supply wagon can use the road, and it has no body in the Nether. An army with a different craft takes the land.
 - Each builder of the two towns finishes 4 road parts each day. This is a number. No chunk is loaded.
 - `NetherRoads` puts a finished part into the world when its chunks are loaded. It fills air also, so lava in the way is removed. It sends no block updates, so lava near an open end does not flow in.
 - A road is always an L with one corner. Its height comes from the id of the link, so roads of different links do not touch at the same height.

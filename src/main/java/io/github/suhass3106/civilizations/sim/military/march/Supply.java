@@ -60,6 +60,10 @@ public final class Supply {
 		return CARRIED_DAYS + rations / Math.max(1, soldiers);
 	}
 
+	public static boolean isWagon(MilitaryCatalog catalog, Craft craft) {
+		return catalog.unit(craft.typeId).filter(unit -> unit.ai().parameters().getOrDefault(RATIONS, 0.0) > 0).isPresent();
+	}
+
 	private static boolean isPulledBy(Army army, Craft craft) {
 		return craft.kingdomId == army.kingdomId && army.squads.stream().flatMap(squad -> squad.members.stream())
 			.anyMatch(soldier -> craft.crew.containsValue(soldier.id));

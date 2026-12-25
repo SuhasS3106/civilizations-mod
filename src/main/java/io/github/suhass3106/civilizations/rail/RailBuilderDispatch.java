@@ -52,6 +52,13 @@ public final class RailBuilderDispatch {
 		}
 	}
 
+	public static void reached(CivServer civ, CitizenEntity body) {
+		body.village().stream().flatMap(village -> village.citizens.stream())
+			.filter(citizen -> citizen.id == body.citizenId() && citizen.railBuilder())
+			.flatMap(citizen -> Optional.ofNullable(civ.railNearWork().get(citizen.railEdgeId)).stream())
+			.forEach(work -> work.reached(body.citizenId()));
+	}
+
 	private static void work(ServerLevel level, CivServer civ, RailEdge edge, Bucket bucket, List<Citizen> builders,
 			BiConsumer<Bucket, WorkItem> apply, Consumer<Bucket> completed) {
 		NearWork work = civ.railNearWork().computeIfAbsent(edge.id, id -> new NearWork());

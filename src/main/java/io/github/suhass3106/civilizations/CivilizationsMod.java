@@ -28,6 +28,7 @@ import io.github.suhass3106.civilizations.economy.CivItems;
 import io.github.suhass3106.civilizations.growth.GrowthService;
 import io.github.suhass3106.civilizations.growth.OutpostService;
 import io.github.suhass3106.civilizations.military.craft.CraftBodies;
+import io.github.suhass3106.civilizations.military.craft.SeaWatch;
 import io.github.suhass3106.civilizations.military.craft.CraftDriving;
 import io.github.suhass3106.civilizations.military.craft.CraftShapes;
 import io.github.suhass3106.civilizations.military.gun.GunActions;
@@ -115,6 +116,7 @@ public final class CivilizationsMod implements ModInitializer {
 		Garrisons.register();
 		SoldierBodies.register();
 		CraftBodies.register();
+		SeaWatch.register();
 		SquadLooks.register();
 		DoorwayTraffic.register();
 		VillagerConversion.register();

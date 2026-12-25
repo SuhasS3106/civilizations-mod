@@ -80,17 +80,6 @@ class NearWorkTest {
 	}
 
 	@Test
-	void extendGraceRefreshesUpToCap() {
-		NearWork work = new NearWork();
-		work.assign(List.of(3), 1, 100, i -> false);
-		work.extendGrace(3, 250, 300, 600);
-		assertEquals(0, work.ready(549, 300));
-		work.extendGrace(3, 500, 300, 600);
-		assertEquals(0, work.ready(699, 300));
-		assertEquals(1, work.ready(700, 300));
-	}
-
-	@Test
 	void releaseUnblocksPrefixWithoutShiftingClaims() {
 		NearWork work = new NearWork();
 		work.assign(List.of(3, 5), 4, 0, i -> false);

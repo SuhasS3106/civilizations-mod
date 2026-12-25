@@ -295,7 +295,7 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 - **Ruling: half of the hits on a rider hit the horse.** This is the same in far battles and for the close hits of soldiers near players. In a far battle, riders attack the archers first.
 - **Ruling: each building counts only the soldiers that it trains.** A full army camp thus does not block the stable.
 - **Siege craft and the gate (tasks 4 and 6):** the ram, the catapult, the supply wagon and the gate operate in the game, with models, unit tests and game tests (ADR 0075, ADR 0081). The author has not approved the models and has not tested them.
-- **Ships and docks (task 5):** a dock, a cog and a galley are data files. An army marches to a ship, sails and lands (ADR 0082). The models of the two ships are in the code, but no renderer uses them, thus the game draws the ships as boxes. No game test has an army at sea.
+- **Ships and docks (task 5):** a dock, a cog and a galley are data files. An army marches to a ship, sails and lands (ADR 0082). The game draws the two ships with their models. A ship goes around a wall or waits in front of it (ADR 0083). No game test has an army at sea.
 - **Ruling: `/civ army march` uses the sea only when there is no route on land.** `/civ army sail` always uses the sea.
 - **Ruling: NPC kings train no militia and no scouts.** The value is `npc_share` in the data of the unit.
 - **Not measured:** there are no scenes for the three new units, and the spear uses the calibration of close combat.

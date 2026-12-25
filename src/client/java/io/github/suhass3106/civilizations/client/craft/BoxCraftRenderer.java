@@ -45,7 +45,7 @@ public class BoxCraftRenderer extends EntityRenderer<CraftBody, CraftRenderState
 	private record Box(double x0, double y0, double z0, double x1, double y1, double z1, int rgb) {
 	}
 
-	private record Drawn(CraftModel model, Identifier texture) {
+	private record Drawn(CraftModel model, Identifier texture, float draught) {
 	}
 
 	private final Map<String, Drawn> drawn = new HashMap<>();
@@ -53,7 +53,7 @@ public class BoxCraftRenderer extends EntityRenderer<CraftBody, CraftRenderState
 	public BoxCraftRenderer(EntityRendererProvider.Context context) {
 		super(context);
 		CraftLook.ALL.forEach(look -> drawn.put(look.model(),
-			new Drawn(new CraftModel(context.bakeLayer(look.layer()), look), look.texture())));
+			new Drawn(new CraftModel(context.bakeLayer(look.layer()), look), look.texture(), look.draught())));
 	}
 
 	@Override
@@ -91,6 +91,7 @@ public class BoxCraftRenderer extends EntityRenderer<CraftBody, CraftRenderState
 
 	private static void submitModel(Drawn look, CraftRenderState state, PoseStack poseStack,
 			SubmitNodeCollector collector) {
+		poseStack.translate(0, -look.draught(), 0);
 		poseStack.mulPose(Axis.YP.rotationDegrees(180 - state.yaw));
 		poseStack.mulPose(Axis.XP.rotationDegrees(-state.pitch));
 		poseStack.mulPose(Axis.ZP.rotationDegrees(-state.roll));
