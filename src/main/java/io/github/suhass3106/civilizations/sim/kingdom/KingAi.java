@@ -42,6 +42,7 @@ public final class KingAi {
 				.ifPresent(orders::add);
 		}
 		KingBuildings.order(state, kingdom, view.topics(), day).ifPresent(orders::add);
+		KingTrade.order(capital.get()).ifPresent(orders::add);
 		KingResearch.order(state, kingdom, view.topics()).ifPresent(orders::add);
 		if (canPlantFlag(kingdom, capital.get(), day) && view.flagSpot().isPresent()) {
 			orders.add(new KingOrder.PlantFlag(capital.get().id, view.flagSpot().get()));

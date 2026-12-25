@@ -6,11 +6,15 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.military.Recruitment;
 import io.github.suhass3106.civilizations.sim.research.Knowledge;
+import io.github.suhass3106.civilizations.sim.research.Research;
+import io.github.suhass3106.civilizations.sim.research.Topic;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public final class KingBuildings {
 	private KingBuildings() {
@@ -27,13 +31,42 @@ public final class KingBuildings {
 
 	private static List<Need> wishes(CivWorldState state, Kingdom kingdom, Village capital, TopicTree topics) {
 		List<Need> wishes = new ArrayList<>();
-		if (!topics.all().isEmpty() && Knowledge.libraryLevel(state, kingdom) == 0 && !builds(capital, Knowledge.LIBRARY)) {
+		if (wantsALibrary(state, kingdom, topics) && !builds(capital, Knowledge.LIBRARY)) {
 			wishes.add(Need.KNOWLEDGE);
 		}
-		if (!has(capital, Building.ARMY_CAMP) && !builds(capital, Building.ARMY_CAMP)) {
+		if (wantsACamp(state, kingdom, capital) && !builds(capital, Building.ARMY_CAMP)) {
 			wishes.add(Need.SOLDIERS);
 		}
+		if (wantsAStable(state, kingdom, capital, topics) && !builds(capital, Building.STABLE)) {
+			wishes.add(Need.HORSES);
+		}
 		return wishes;
+	}
+
+	private static boolean wantsALibrary(CivWorldState state, Kingdom kingdom, TopicTree topics) {
+		int level = Knowledge.libraryLevel(state, kingdom);
+		if (level == 0) {
+			return !topics.all().isEmpty();
+		}
+		Set<String> finished = Research.finished(state, kingdom.id);
+		List<Topic> open = topics.all().stream()
+			.filter(topic -> !finished.contains(topic.id()) && topics.hasEra(kingdom, topic)).toList();
+		return !open.isEmpty() && open.stream().allMatch(topic -> topic.libraryLevel() > level);
+	}
+
+	private static boolean wantsACamp(CivWorldState state, Kingdom kingdom, Village capital) {
+		if (!has(capital, Building.ARMY_CAMP)) {
+			return true;
+		}
+		int places = Recruitment.places(capital, Building.ARMY_CAMP);
+		return kingdom.personality != Personality.TRADER && places > 0
+			&& Recruitment.soldiers(state, kingdom) >= places && Recruitment.largestArmy(state, kingdom) > places;
+	}
+
+	private static boolean wantsAStable(CivWorldState state, Kingdom kingdom, Village capital, TopicTree topics) {
+		return !has(capital, Building.STABLE)
+			&& topics.all().stream().anyMatch(topic -> topic.unlocks().contains(Building.STABLE))
+			&& !Recruitment.isLocked(state, topics, kingdom.id, Building.STABLE);
 	}
 
 	private static boolean has(Village capital, String definitionId) {

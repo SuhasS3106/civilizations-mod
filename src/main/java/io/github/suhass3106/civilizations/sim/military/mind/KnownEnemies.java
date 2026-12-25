@@ -25,8 +25,13 @@ public final class KnownEnemies {
 		}
 	}
 
-	public record Kind(boolean strong, boolean explodes, boolean flies, boolean shoots, boolean hero) {
+	public record Kind(boolean strong, boolean explodes, boolean flies, boolean shoots, boolean hero,
+			boolean hasASpear) {
 		public static final Kind NORMAL = new Kind(false, false, false, false);
+
+		public Kind(boolean strong, boolean explodes, boolean flies, boolean shoots, boolean hero) {
+			this(strong, explodes, flies, shoots, hero, false);
+		}
 
 		public Kind(boolean strong, boolean explodes, boolean flies, boolean shoots) {
 			this(strong, explodes, flies, shoots, false);

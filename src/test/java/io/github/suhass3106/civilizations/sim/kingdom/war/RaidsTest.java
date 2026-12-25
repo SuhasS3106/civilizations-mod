@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.persist.TestCatalogs;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.military.Army;
@@ -59,7 +60,8 @@ class RaidsTest {
 	private void nextDay() {
 		state.lastTick = day * 24_000;
 		PlayerPlaces online = player -> Optional.of(ArmyScene.PLACE);
-		KingWar.daily(state, TestCatalogs.real(), TopicTree.EMPTY, online, RoutePlanner.STRAIGHT, day);
+		KingWar.daily(state, SimConfig.defaults(), TestCatalogs.real(), TopicTree.EMPTY, online,
+			RoutePlanner.STRAIGHT, day);
 		day++;
 	}
 

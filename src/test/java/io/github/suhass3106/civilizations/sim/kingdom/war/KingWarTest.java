@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
@@ -60,7 +61,7 @@ class KingWarTest {
 	}
 
 	private void day() {
-		KingWar.daily(state, TestCatalogs.real(), TopicTree.EMPTY, players, routes, DAY);
+		KingWar.daily(state, SimConfig.defaults(), TestCatalogs.real(), TopicTree.EMPTY, players, routes, DAY);
 	}
 
 	@Test
@@ -147,6 +148,26 @@ class KingWarTest {
 		assertEquals(Optional.empty(), WarReason.of(state, arden, brenn, 1));
 		arden.personality = Personality.AGGRESSIVE;
 		assertEquals(Optional.of(WarReason.WEAKNESS), WarReason.of(state, arden, brenn, 1));
+	}
+
+	@Test
+	void unpopularKingIsWeak() {
+		double probable = WarReason.EASY_VICTORY - 0.1;
+		arden.personality = Personality.AGGRESSIVE;
+		assertEquals(Optional.empty(), WarReason.of(state, arden, brenn, probable));
+		scene.capital(brenn).approval.set(WarReason.LOW_APPROVAL - 1);
+		assertEquals(Optional.of(WarReason.WEAKNESS), WarReason.of(state, arden, brenn, probable));
+	}
+
+	@Test
+	void kingWithAnArmyAwayIsWeak() {
+		double probable = WarReason.EASY_VICTORY - 0.1;
+		arden.personality = Personality.AGGRESSIVE;
+		Army away = army(brenn, 10);
+		assertEquals(Optional.empty(), WarReason.of(state, arden, brenn, probable));
+		RoutePlanner.STRAIGHT.plan(state, TownHallClock.hallPlace(scene.capital(brenn)),
+			TownHallClock.hallPlace(scene.capital(arden)), march -> away.march = march);
+		assertEquals(Optional.of(WarReason.WEAKNESS), WarReason.of(state, arden, brenn, probable));
 	}
 
 	private void outpost(Kingdom kingdom, ResourceLands.Resource resource) {

@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.world.ForcedChunks;
 import java.util.HashSet;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -45,6 +46,54 @@ public final class GrowthGameTest {
 			site.close();
 		}
 		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void kingUpgradesTheCampOnceAndStopsWithoutAHigherTemplate(GameTestHelper context) {
+		GrowthSite site = new GrowthSite(context, 9310, 5000);
+		try {
+			site.road(2, FORCE);
+			widen(site, 3 * RADIUS);
+			site.village.stockpile.setCapacity(5000);
+			site.village.stockpile.add(Goods.WOOD, 2000);
+			site.village.stockpile.add(Goods.METAL, 500);
+			site.village.need = Need.SOLDIERS;
+			String built = GrowthService.runNow(site.level, site.village);
+			context.assertValueEqual(built, "civilizations:army_camp planned by the village", "first level");
+			finishTheJob(site.village);
+			site.village.need = Need.SOLDIERS;
+			String upgraded = GrowthService.runNow(site.level, site.village);
+			context.assertValueEqual(upgraded, "civilizations:army_camp upgrade planned by the king", "second level");
+			ConstructionJob job = site.village.constructionQueue.getLast();
+			context.assertValueEqual(job.type, ConstructionJob.Type.UPGRADE, "job type");
+			context.assertValueEqual(job.target.level(), 2, "level");
+			context.assertValueEqual(site.village.growthJobId, job.id, "growth job id");
+			finishTheJob(site.village);
+			site.village.need = Need.SOLDIERS;
+			String last = GrowthService.runNow(site.level, site.village);
+			context.assertValueEqual(last, "no higher level of civilizations:army_camp", "third level");
+		} finally {
+			site.close();
+		}
+		context.succeed();
+	}
+
+	private static void widen(GrowthSite site, int radius) {
+		site.village.buildRadius = radius;
+		int force = radius + FORCE - RADIUS;
+		for (int cx = (site.base.getX() - force) >> 4; cx <= (site.base.getX() + force) >> 4; cx++) {
+			for (int cz = (site.base.getZ() - force) >> 4; cz <= (site.base.getZ() + force) >> 4; cz++) {
+				ForcedChunks.force(site.level, cx, cz);
+			}
+		}
+	}
+
+	private static void finishTheJob(Village village) {
+		Building finished = village.constructionQueue.getLast().target;
+		village.constructionQueue.clear();
+		village.growthJobId = null;
+		village.buildings.removeIf(building -> building.id() == finished.id());
+		village.buildings.add(finished);
 	}
 
 	@GameTest(setupTicks = 0)

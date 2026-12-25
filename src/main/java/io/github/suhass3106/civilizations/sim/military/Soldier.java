@@ -16,6 +16,7 @@ public final class Soldier {
 	public int attackCooldown;
 	public double horseHealthPart = 1;
 	public CombatValues combat = CombatValues.UNARMED;
+	public boolean rides;
 
 	public Soldier(SoldierId id, String unitId) {
 		this.id = id;
@@ -34,6 +35,7 @@ public final class Soldier {
 		s.attackCooldown = attackCooldown;
 		s.horseHealthPart = horseHealthPart;
 		s.combat = combat;
+		s.rides = rides;
 		return s;
 	}
 

@@ -44,6 +44,7 @@ final class SoldierSync {
 			soldier.combat = Equipment.values(body);
 			body.equipmentIsKnown();
 		}
+		soldier.rides = body.getVehicle() instanceof SoldierHorse;
 		boolean changed = soldier.protectionTicks != body.invulnerableTime;
 		soldier.protectionTicks = body.invulnerableTime;
 		if (health != body.getHealth()) {

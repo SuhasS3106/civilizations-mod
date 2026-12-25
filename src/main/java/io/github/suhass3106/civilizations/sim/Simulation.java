@@ -200,7 +200,7 @@ public final class Simulation {
 			if (tick % DAY_TICKS == 0) {
 				ArmyLife.daily(state, battleRules.get());
 				Raids.daily(state, routePlanner);
-				KingWar.daily(state, battleRules.get().catalog(), topics.get(), playerPlaces, routePlanner,
+				KingWar.daily(state, config, battleRules.get().catalog(), topics.get(), playerPlaces, routePlanner,
 					tick / DAY_TICKS);
 			}
 			Commander.step(state, battleRules.get().catalog(), battleRules.get().strategies(), playerPlaces, tick,

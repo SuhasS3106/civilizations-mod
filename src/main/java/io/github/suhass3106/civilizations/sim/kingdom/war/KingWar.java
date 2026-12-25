@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.kingdom.war;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
@@ -43,8 +44,8 @@ public final class KingWar {
 	private KingWar() {
 	}
 
-	public static void daily(CivWorldState state, MilitaryCatalog catalog, TopicTree topics, PlayerPlaces players,
-			RoutePlanner routes, long day) {
+	public static void daily(CivWorldState state, SimConfig config, MilitaryCatalog catalog, TopicTree topics,
+			PlayerPlaces players, RoutePlanner routes, long day) {
 		state.kingdoms.stream()
 			.sorted(Comparator.comparingInt(k -> k.id))
 			.filter(k -> !k.playerRuled())
@@ -59,7 +60,7 @@ public final class KingWar {
 				}
 				List.copyOf(state.military.armies).stream()
 					.filter(army -> army.kingdomId == king.id && isFree(state, army))
-					.forEach(army -> command(state, routes, king, army));
+					.forEach(army -> command(state, config, routes, king, army));
 			});
 	}
 
@@ -174,7 +175,7 @@ public final class KingWar {
 			&& Battles.battleOf(state, army.id).isEmpty();
 	}
 
-	private static void command(CivWorldState state, RoutePlanner routes, Kingdom king, Army army) {
+	private static void command(CivWorldState state, SimConfig config, RoutePlanner routes, Kingdom king, Army army) {
 		Optional<Vec3d> middle = Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList());
 		if (middle.isEmpty()) {
 			return;
@@ -185,8 +186,10 @@ public final class KingWar {
 			.min(Comparator.comparingDouble(town -> distance(town, middle.get())));
 		double chance = target.map(town ->
 			VictoryChance.of(VictoryChance.strength(army), VictoryChance.defence(state, town))).orElse(0.0);
-		if (chance < needed(king) && chance >= SIEGE_CHANCE) {
-			if (!Sieges.isAtTheRing(target.get(), army)) {
+		boolean besieges = target.filter(town -> Sieges.isAtTheRing(town, army)).isPresent();
+		if (chance < needed(king) && chance >= SIEGE_CHANCE
+				&& (besieges || Sieges.canOutlast(army, target.get(), config))) {
+			if (!besieges) {
 				routes.plan(state, middle.get(), Sieges.camp(target.get(), middle.get()),
 					march -> start(state, king, army.id, march));
 			}

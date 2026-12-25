@@ -50,6 +50,8 @@ public final class KingOrders {
 			plantFlag(state, kingdom, flag, day, settings);
 		} else if (order instanceof KingOrder.AskFor wish) {
 			Villages.byId(state, wish.villageId()).ifPresent(v -> v.need = wish.need());
+		} else if (order instanceof KingOrder.BuyMetal purchase) {
+			Villages.byId(state, purchase.villageId()).ifPresent(v -> KingTrade.buy(v, purchase.amount()));
 		} else if (order instanceof KingOrder.Research research) {
 			Research.start(state, topics, kingdom.id, research.topicId());
 		}

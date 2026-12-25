@@ -104,9 +104,38 @@ final class GrowingWorld {
 		if (town.need == null || !GrowthNeeds.allowed(town, CONFIG)) {
 			return;
 		}
+		Optional<Building> standing = GrowthNeeds.toUpgrade(town, town.need);
+		if (standing.isPresent()) {
+			upgrade(town, standing.get());
+			return;
+		}
 		GrowthNeeds.definitionFor(town, town.need, DEFINITIONS)
 			.filter(definition -> GrowthNeeds.affordable(town, definition.levels().getFirst(), CONFIG))
 			.ifPresent(definition -> build(town, definition));
+	}
+
+	private void upgrade(Village town, Building building) {
+		boolean isTheFirstCamp = building.definitionId().equals(Building.ARMY_CAMP) && building.level() == 1;
+		if (!isTheFirstCamp) {
+			town.need = null;
+			return;
+		}
+		String template = building.definitionId() + "/level_";
+		LevelDefinition next = TestDefinitions.level(
+			new Plot(building.definitionId(), 2, template + 2, new Pos(0, 0, 0), 0));
+		if (!GrowthNeeds.affordable(town, next, CONFIG)) {
+			return;
+		}
+		BuildingDefinition definition =
+			new BuildingDefinition(building.definitionId(), "test", List.of(levelOne(building.definitionId()), next), 2);
+		if (ConstructionOrders.upgrade(town, building, definition,
+				SHAPES.get(template + 1, building.rotation()).at(building.origin()),
+				SHAPES.get(template + 2, building.rotation()).at(building.origin()), new Flat(),
+				streets(plans.get(town.siteKey)), List.of(), CONFIG, state.rail)
+				instanceof ConstructionOrders.Ordered ordered) {
+			town.growthJobId = ordered.jobIds().getLast();
+		}
+		town.need = null;
 	}
 
 	private void build(Village town, BuildingDefinition definition) {

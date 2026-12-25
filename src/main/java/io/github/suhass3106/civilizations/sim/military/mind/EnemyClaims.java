@@ -125,7 +125,8 @@ public final class EnemyClaims {
 		double lowest = Double.POSITIVE_INFINITY;
 		for (Enemy enemy : enemies) {
 			double score = TargetScore.of(soldier.position, enemy, othersOn(soldier.id, enemy.id()),
-				current == enemy.id()) - (sharesTheHero(soldier, enemy) ? HERO_FIRST : 0);
+				current == enemy.id()) - (sharesTheHero(soldier, enemy) ? HERO_FIRST : 0)
+				+ (soldier.rides ? TargetScore.forARider(enemy.kind()) : 0);
 			if (score < lowest && free(soldier, enemy) && permitted.test(soldier, enemy)) {
 				best = enemy;
 				lowest = score;

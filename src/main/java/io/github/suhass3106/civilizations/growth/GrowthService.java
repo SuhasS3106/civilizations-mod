@@ -3,6 +3,9 @@ package io.github.suhass3106.civilizations.growth;
 import io.github.suhass3106.civilizations.construction.PlacementService;
 import io.github.suhass3106.civilizations.construction.WorldRoads;
 import io.github.suhass3106.civilizations.construction.WorldTerrain;
+import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
+import io.github.suhass3106.civilizations.realm.BuildActions;
+import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
@@ -67,6 +70,10 @@ public final class GrowthService {
 		if (!areaLoaded(level, village)) {
 			return "area not loaded";
 		}
+		Optional<Building> standing = GrowthNeeds.toUpgrade(village, need);
+		if (standing.isPresent()) {
+			return upgrade(level, civ, village, standing.get());
+		}
 		Optional<BuildingDefinition> chosen = GrowthNeeds.definitionFor(village, need, usableDefinitions(civ, village));
 		if (chosen.isEmpty()) {
 			return finish(village, "no building gives " + name(need));
@@ -96,6 +103,24 @@ public final class GrowthService {
 		}
 		PlacementValidator.Invalid problem = ((ConstructionOrders.Rejected) result).problems().get(0);
 		return finish(village, definition.id() + " rejected: " + PlacementService.describe(problem));
+	}
+
+	private static String upgrade(ServerLevel level, CivServer civ, Village village, Building building) {
+		Optional<LevelDefinition> next = civ.definitionFor(village, building.definitionId())
+			.flatMap(definition -> definition.level(building.level() + 1))
+			.filter(higher -> civ.templates().get(higher.template(), building.rotation()).isPresent());
+		if (next.isEmpty()) {
+			return finish(village, "no higher level of " + building.definitionId());
+		}
+		if (!GrowthNeeds.affordable(village, next.get(), civ.config())) {
+			return "cannot afford the upgrade of " + building.definitionId();
+		}
+		ActionResult result = BuildActions.upgrade(level, village, building.id());
+		if (result.ok()) {
+			village.growthJobId = village.constructionQueue.getLast().id;
+		}
+		return finish(village, building.definitionId() + (result.ok() ? " upgrade planned by the king"
+			: " upgrade rejected: " + result.messageKey()));
 	}
 
 	private static Set<Pos> wallColumns(ServerLevel level, Village village) {

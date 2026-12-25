@@ -109,6 +109,18 @@ class SquadMindTest {
 	}
 
 	@Test
+	void ridersPassTheSpearsAndStrikeTheArchers() {
+		enemies.see(new Enemy(1, at(0, 4), 0, 1, new Kind(false, false, false, false, false, true), 0));
+		see(2, at(0, 8), 0);
+		enemies.see(new Enemy(3, at(0, 12), 0, 1, new Kind(false, false, false, true), 0));
+		Squad onFoot = squad(1, hold(at(0, 0)));
+		assertEquals(1, claimsOn(mind.plan(onFoot, enemies, ground, 0), 1));
+		Squad riders = squad(1, hold(at(0, 0)));
+		riders.members.forEach(soldier -> soldier.rides = true);
+		assertEquals(1, claimsOn(new SquadMind(new EnemyClaims(), HOME).plan(riders, enemies, ground, 0), 3));
+	}
+
+	@Test
 	void archersShareAHeroAndSwordsmenDoNot() {
 		Kind hero = new Kind(true, false, false, false, true);
 		enemies.see(new Enemy(1, at(0, 14), 0, 1, hero, 0));

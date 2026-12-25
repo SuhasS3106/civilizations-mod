@@ -29,6 +29,7 @@ public enum WarReason {
 	public static final double LAND_DISTANCE = 1500;
 	public static final int REVENGE_AT = -20;
 	public static final double EASY_VICTORY = 0.8;
+	public static final double LOW_APPROVAL = 40;
 	public static final long LITTLE = 20;
 	public static final long MUCH = 200;
 	private static final List<String> NEEDED_GOODS = List.of(Goods.WOOD, Goods.METAL);
@@ -61,7 +62,18 @@ public enum WarReason {
 		if (hasLandThatWeWant(state, king, enemy)) {
 			return Optional.of(LAND);
 		}
-		return chance >= EASY_VICTORY ? Optional.of(WEAKNESS) : Optional.empty();
+		return chance >= EASY_VICTORY || hasAnArmyAway(state, enemy) || isUnpopular(state, enemy)
+			? Optional.of(WEAKNESS) : Optional.empty();
+	}
+
+	private static boolean hasAnArmyAway(CivWorldState state, Kingdom enemy) {
+		return state.military.armies.stream()
+			.anyMatch(army -> army.kingdomId == enemy.id && !army.garrison && army.march != null);
+	}
+
+	private static boolean isUnpopular(CivWorldState state, Kingdom enemy) {
+		return Villages.byId(state, enemy.capitalId)
+			.filter(capital -> capital.approval.value() < LOW_APPROVAL).isPresent();
 	}
 
 	private static boolean hasLandThatWeWant(CivWorldState state, Kingdom king, Kingdom enemy) {

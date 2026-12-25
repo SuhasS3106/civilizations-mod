@@ -22,6 +22,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Creeper;
@@ -113,7 +114,8 @@ public final class FightGroup {
 			&& entity.level().noCollision(entity, entity.getBoundingBox().expandTowards(0, -AIR_BELOW, 0));
 		boolean shoots = entity.getMainHandItem().getItem() instanceof ProjectileWeaponItem
 			|| entity instanceof RangedAttackMob && entity.getMainHandItem().isEmpty();
-		return new Kind(strong, entity instanceof Creeper, flies, shoots, strong && HeroCounters.against(entity));
+		return new Kind(strong, entity instanceof Creeper, flies, shoots, strong && HeroCounters.against(entity),
+			entity.getMainHandItem().is(ItemTags.SPEARS));
 	}
 
 	private static double danger(LivingEntity entity) {

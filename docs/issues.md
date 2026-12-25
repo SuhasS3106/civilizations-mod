@@ -277,12 +277,13 @@ You cannot compare two columns directly, because the new test measures them diff
 
 Status on 2026-12-24, branch `war/3`.
 
-- **The growth of a settlement builds level 1 only.** Topics that need a library of a higher level wait, and NPC kings stop after four topics. Levels 2 and 3 of the library have no structure. Next step: let the king ask for the next level.
-- **NPC kings of equal strength start no war.** In a test of 200 days with three generated kingdoms, each king had 20 soldiers, which is the limit of an army camp of level 1. No king had the necessary chance to win, and there was no war. An aggressive king does attack a kingdom without an army. Next step: let kings upgrade the camp to level 2, which gives 40 places. This costs 20 metal, and the capitals in the test had 0 to 6 metal, so the kings also need a source of metal.
-- **NPC capitals collect many crowns and do not use them.** In the same test, a capital had approximately 30,000 crowns after 200 days.
+- **NPC kings stop after four topics.** A king now asks for a higher level of the library, but levels 2 and 3 have no structure. The king waits until the structure is there. Next step: the author makes `library/level_2`.
+- **NPC kings of equal strength start no war.** Kings now upgrade the army camp to level 2, but a trader does not. In a test of 150 days, an aggressive king had 40 soldiers and a trader had 20 soldiers and 10 guards. The chance to win was 64 %. The aggressive king did not attack, because no reason of section 6.1 of the author decisions was there: the army of the trader was at home, and its approval was not low. Next step: the author decides if a much larger army is a reason to attack. If yes, decrease `WarReason.EASY_VICTORY` from 0.8 to 0.6.
+- **NPC capitals collect many crowns and do not use them.** After 150 days, a capital had approximately 25,000 crowns. The king now buys metal, but this uses only a small part.
+- **A king who buys metal has a shortage of metal less frequently.** A shortage is a reason for a raid, so there can be fewer raids. `KingTrade` buys metal from nowhere: no trader brings it. Next step: replace it with a market between kingdoms.
 - **A kingdom cannot train knights in a normal game.** The topic "Cavalry" needs a library of level 2, and that level has no structure. The spawn commands work. Next step: the author makes `library/level_2`, or the topic needs level 1 only.
-- **NPC kings build no stable.** `KingBuildings` knows only the library and the army camp. Next step: add the stable after the topic is available to kings.
-- **Knights near players do not select archers first, and do not avoid spears.** Far battles send riders to the archers, but `RuleMind` uses the same target rules for all soldiers.
+- **An NPC army becomes hungry before the siege ends.** An army carries food for one day, and one soldier of each squad leaves each day from the third hungry day. A town surrenders after 4 to 10 days. A king now starts a siege only if at least 10 soldiers stay until the end. The army still gets no food in the siege. Next step: let a supply wagon follow the army, when its model is approved.
+- **Reserve, upkeep, energy and deposits have no code in the game.** They are only for craft and for later eras. No craft has an approved model, so a player cannot see a result. Next step: start them together with the first craft.
 - **An NPC town builds only while its area is loaded.** A king thus gets a library and a camp only when a player stays near the capital. The simulation can finish a building that is already ordered.
 
 ## War engine step 7: near battles

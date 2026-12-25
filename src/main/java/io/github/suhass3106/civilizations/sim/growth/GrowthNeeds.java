@@ -35,6 +35,12 @@ public final class GrowthNeeds {
 				.thenComparing(BuildingDefinition::id));
 	}
 
+	public static Optional<Building> toUpgrade(Village v, Need need) {
+		return v.buildings.stream()
+			.filter(building -> need.fromTheKing && gives(need, building.definitionId(), Effects.NONE))
+			.min(Comparator.comparingInt(Building::id));
+	}
+
 	public static boolean affordable(Village v, LevelDefinition level, SimConfig c) {
 		return level.cost().stream().allMatch(cost -> cost.canPay(v))
 			&& v.treasury.balance() - coinCost(level) >= c.growthReserve();
@@ -47,6 +53,7 @@ public final class GrowthNeeds {
 			case STORAGE -> effects.storage() > 0;
 			case KNOWLEDGE -> Knowledge.LIBRARY.equals(definitionId);
 			case SOLDIERS -> Building.ARMY_CAMP.equals(definitionId);
+			case HORSES -> Building.STABLE.equals(definitionId);
 		};
 	}
 

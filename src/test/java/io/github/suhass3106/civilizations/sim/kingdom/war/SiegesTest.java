@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.kingdom.war;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.persist.TestCatalogs;
@@ -136,9 +137,24 @@ class SiegesTest {
 	void kingBesiegesATownThatIsTooStrongToStorm() {
 		Army attackers = army(arden, 12, TownHallClock.hallPlace(scene.capital(arden)));
 		army(brenn, 12, TownHallClock.hallPlace(scene.capital(brenn)));
-		KingWar.daily(state, TestCatalogs.real(), TopicTree.EMPTY, PlayerPlaces.NOBODY, RoutePlanner.STRAIGHT, 50);
+		scene.capital(brenn).food = 0;
+		kingsDecide();
 		double distance = TownHallClock.hallPlace(scene.capital(brenn)).subtract(attackers.march.end())
 			.horizontalLength();
 		assertEquals(scene.capital(brenn).buildRadius + Sieges.CAMP_DISTANCE, distance, 1);
+	}
+
+	@Test
+	void kingDoesNotBesiegeATownWithMoreFoodThanTheArmyCanWait() {
+		Army attackers = army(arden, 12, TownHallClock.hallPlace(scene.capital(arden)));
+		army(brenn, 12, TownHallClock.hallPlace(scene.capital(brenn)));
+		scene.capital(brenn).food = 100 * DailyStep.foodConsumption(scene.capital(brenn), CONFIG);
+		kingsDecide();
+		assertNull(attackers.march);
+	}
+
+	private void kingsDecide() {
+		KingWar.daily(state, CONFIG, TestCatalogs.real(), TopicTree.EMPTY, PlayerPlaces.NOBODY, RoutePlanner.STRAIGHT,
+			50);
 	}
 }

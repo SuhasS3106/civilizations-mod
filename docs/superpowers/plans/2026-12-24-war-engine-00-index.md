@@ -322,3 +322,12 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 - **Ruling: a peace between two kingdoms ends the full war, also for their allies.** An ally can thus end the war for all. The author can change this.
 - **Ruling: the last settlement of a kingdom cannot be a term.** Only a capture can end a kingdom.
 - **Ruling: citizens of a captured settlement who are soldiers stay in their old army.**
+
+Rulings for the buildings of NPC kings (2026-12-25):
+
+- **Ruling: an NPC king buys metal.** The king buys 10 metal each day for 20 crowns each, until the capital has 60 metal. The king keeps 1,000 crowns. These are first values.
+- **Ruling: a king upgrades the army camp when it is full.** A trader does not upgrade it. A king asks for a higher level of the library when all open topics need it, and for a stable when the topic "Cavalry" is finished.
+- **Ruling: "the army is away" is an army on a march, and "low approval" is below 40 in the capital.** A chance to win of 80 % is also a weakness. The author can change these values.
+- **Ruling: a fletcher stops when the store has ammunition for 10 days.** Before, the store of a capital filled with ammunition and had no place for wood.
+- **Ruling: a king starts a siege only if at least 10 soldiers stay until the town surrenders.** The calculation uses the food of the town and the soldiers who leave because of hunger. An army that is already there stays.
+- **Ruling: a rider near a player goes first to an archer and last to a spear.** An archer counts as 12 blocks nearer, and a spear as 10 blocks farther away.

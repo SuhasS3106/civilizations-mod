@@ -8,8 +8,10 @@ import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.SiteClaims;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -19,10 +21,12 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -259,6 +263,20 @@ public final class BuilderDispatchGameTest {
 		roofHouse(context, OFFSET_TWO_BUILDERS, 9790, false, true);
 	}
 
+	private static String activity(CitizenEntity body) {
+		List<String> goals = body.getGoalSelector().getAvailableGoals().stream().filter(goal -> goal.isRunning())
+			.map(goal -> goal.getGoal().getClass().getSimpleName()).toList();
+		List<String> monsters = body.level().getEntitiesOfClass(Monster.class, body.getBoundingBox().inflate(24))
+			.stream().map(monster -> monster.getType().toShortString()).toList();
+		CivServer civ = CivServer.get(body.level().getServer());
+		Optional<SiteClaims> claims = Optional.ofNullable(civ.siteClaims().get(body.villageId()));
+		return goals + " time " + body.level().getOverworldClockTime() + " monsters " + monsters
+			+ " task " + body.task() + " claim " + claims.flatMap(c -> c.claimOf(body.citizenId()))
+			+ " reached " + claims.map(SiteClaims::reached)
+			+ " watched " + body.village().map(v -> BuilderDispatch.watched((ServerLevel) body.level(), civ, v))
+			+ " registered " + civ.bodies().body(body.villageId(), body.citizenId()).filter(b -> b == body).isPresent();
+	}
+
 	private static void roofHouse(GameTestHelper context, int offset, int villageId, boolean atticFloor,
 			boolean secondBuilder) {
 		Fixture fixture = new Fixture(context, offset);
@@ -298,7 +316,8 @@ public final class BuilderDispatchGameTest {
 					.toList();
 				context.assertTrue(inside.isEmpty(), "scaffolding inside the house: " + inside);
 				context.assertTrue(village.backlog.isEmpty(), "backlog empty: " + village.backlog.size()
-					+ " body=" + body.blockPosition().subtract(fixture.base) + " columns=" + columnsUsed + " left="
+					+ " body=" + body.blockPosition().subtract(fixture.base) + " doing=" + activity(body)
+					+ " second doing=" + second.map(BuilderDispatchGameTest::activity) + " columns=" + columnsUsed + " left="
 					+ village.backlog.stream().map(w -> (w.pos().x() - fixture.base.getX()) + "," + (w.pos().y() - fixture.base.getY())
 						+ "," + (w.pos().z() - fixture.base.getZ())).toList());
 				context.assertTrue(village.scaffolding.isEmpty(), "scaffolding torn down: " + village.scaffolding.stream()

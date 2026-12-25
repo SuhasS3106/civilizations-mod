@@ -18,6 +18,9 @@ public sealed interface KingOrder {
 	record AskFor(int villageId, Need need) implements KingOrder {
 	}
 
+	record BuyMetal(int villageId, int amount) implements KingOrder {
+	}
+
 	record Research(String topicId) implements KingOrder {
 	}
 }

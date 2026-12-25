@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+import io.github.suhass3106.civilizations.sim.military.march.Supply;
 import io.github.suhass3106.civilizations.sim.military.news.NewsNotice;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
@@ -69,6 +70,11 @@ public final class Sieges {
 	static int lasts(Village village, SimConfig config) {
 		long eaten = Math.max(1, DailyStep.foodConsumption(village, config));
 		return (int) Math.clamp(village.food / eaten, SHORTEST, LONGEST);
+	}
+
+	static boolean canOutlast(Army army, Village village, SimConfig config) {
+		int daysWithDesertion = Math.max(0, lasts(village, config) - Supply.DESERTION_AFTER_DAYS + 1);
+		return fighters(army) - (long) army.squads.size() * daysWithDesertion >= SMALLEST_RING;
 	}
 
 	public static void takeTheHarvest(CivWorldState state, Village village, SimConfig config) {

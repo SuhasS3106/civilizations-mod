@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.kingdom.war.VictoryChance;
 import io.github.suhass3106.civilizations.sim.research.Knowledge;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.Test;
 
 class KingBuildingsTest {
 	private static final int DAYS = 60;
+	private static final int LONG = 150;
 
 	private final ResearchScene scene = new ResearchScene();
 	private final Kingdom arden = scene.kingdom("Arden");
@@ -69,6 +71,50 @@ class KingBuildingsTest {
 			assertFalse(Research.finished(world.state, kingdom.id).isEmpty(), kingdom.name + " learned nothing");
 			assertTrue(VictoryChance.fieldStrength(world.state, kingdom.id) >= 10, kingdom.name + " has no army");
 		}
+	}
+
+	@Test
+	void aggressiveKingUpgradesTheCampAndATraderDoesNot() {
+		GrowingWorld world = new GrowingWorld();
+		Kingdom strong = world.kingdom(0, 0, 11);
+		Kingdom trader = world.kingdom(1, 1500, 111);
+		strong.personality = Personality.AGGRESSIVE;
+		trader.personality = Personality.TRADER;
+		for (int day = 1; day <= LONG; day++) {
+			world.day();
+		}
+		double traderStrength = VictoryChance.fieldStrength(world.state, trader.id);
+		assertTrue(VictoryChance.fieldStrength(world.state, strong.id) > traderStrength);
+		assertTrue(campLevel(world.capital(strong)) == 2);
+		assertTrue(campLevel(world.capital(trader)) == 1);
+	}
+
+	private static int campLevel(Village town) {
+		return town.buildings.stream().filter(building -> building.definitionId().equals(Building.ARMY_CAMP))
+			.mapToInt(Building::level).max().orElse(0);
+	}
+
+	@Test
+	void kingWithCavalryAsksForAStable() {
+		scene.build(arden, Knowledge.LIBRARY, 1);
+		scene.build(arden, Building.ARMY_CAMP, 1);
+		assertEquals(Optional.empty(), order(1));
+		scene.research(arden).finished.add("cavalry");
+		assertEquals(ask(Need.HORSES), order(1));
+		scene.build(arden, Building.STABLE, 1);
+		assertEquals(Optional.empty(), order(1));
+	}
+
+	@Test
+	void richKingBuysMetalAndKeepsAReserve() {
+		Village capital = scene.scene.capital(arden);
+		capital.stockpile.remove(Goods.METAL, capital.stockpile.count(Goods.METAL));
+		KingTrade.buy(capital, KingTrade.METAL_IN_A_DAY);
+		assertEquals(KingTrade.METAL_IN_A_DAY, capital.stockpile.count(Goods.METAL));
+		assertEquals(100_000 - KingTrade.METAL_IN_A_DAY * KingTrade.PRICE_OF_METAL, capital.treasury.balance());
+		assertTrue(KingTrade.order(capital).isPresent());
+		capital.treasury.withdrawUpTo(capital.treasury.balance() - KingTrade.RESERVE);
+		assertTrue(KingTrade.order(capital).isEmpty());
 	}
 
 	@Test
