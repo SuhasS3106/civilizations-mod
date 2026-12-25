@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.BattleSide;
+import io.github.suhass3106.civilizations.sim.military.Experience;
 import io.github.suhass3106.civilizations.sim.military.Morale;
 import io.github.suhass3106.civilizations.sim.military.Morale.MoraleInput;
 import io.github.suhass3106.civilizations.sim.military.Sides;
@@ -210,6 +211,7 @@ public final class Battles {
 		for (Squad squad : Line.squads(state, battle.sides.get(report.winnerSide()))) {
 			if (Line.fights(squad)) {
 				Morale.apply(squad, new MoraleInput(0, false, false, false, true, false, 1));
+				Experience.win(squad);
 				squad.report = new SquadReport(SquadReport.State.DONE, "won");
 			}
 		}

@@ -101,7 +101,10 @@ public final class Armies {
 		military.alarms.removeIf(id -> Villages.byId(state, id).isEmpty());
 		military.armies.forEach(a -> a.squads.forEach(s -> removeLost(s, adults, a.garrison ? Job.GUARD : Job.SOLDIER)));
 		Set<SoldierId> soldiers = squads(state).flatMap(s -> s.members.stream()).map(m -> m.id).collect(Collectors.toSet());
-		sendHomeWithoutASquad(state.villages, soldiers);
+		military.chests.keySet().retainAll(kingdoms);
+		Set<SoldierId> atWork = new HashSet<>(soldiers);
+		military.training.forEach(t -> t.citizens().forEach(id -> atWork.add(new SoldierId(t.villageId(), id))));
+		sendHomeWithoutASquad(state.villages, atWork);
 
 		Set<Integer> crafts = military.crafts.stream().map(c -> c.id).collect(Collectors.toSet());
 		squads(state).forEach(s -> s.crafts.removeIf(id -> !crafts.contains(id)));

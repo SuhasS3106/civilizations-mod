@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.military.battle;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.military.tactic.Strategies;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.BattleSide;
@@ -77,10 +78,15 @@ final class Line {
 		return soldier.state == SoldierState.READY || soldier.state == SoldierState.WOUNDED;
 	}
 
+	private static boolean walksAround(Squad squad) {
+		return squad.order.type().equals(Order.MOVE) && squad.order.formation().equals(Strategies.AROUND);
+	}
+
 	private void collect(List<Squad> all, int places) {
 		List<Fighter> weak = new ArrayList<>();
+		boolean othersFight = all.stream().anyMatch(squad -> fights(squad) && !walksAround(squad));
 		for (Squad squad : all) {
-			if (!fights(squad)) {
+			if (!fights(squad) || othersFight && walksAround(squad)) {
 				continue;
 			}
 			squads.add(squad);

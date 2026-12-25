@@ -1,0 +1,8 @@
+{
+	"id": "ambush",
+	"topic": "ambush_and_feints",
+	"steps": [
+		{ "group": "all", "action": "hide", "until": { "kind": "enemy_near", "value": 16 } },
+		{ "group": "all", "action": "charge" }
+	]
+}

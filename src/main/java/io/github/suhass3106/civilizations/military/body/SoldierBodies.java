@@ -187,6 +187,9 @@ public final class SoldierBodies {
 				spawn(level, ground, candidate, taken);
 			}
 		}
+		Set<Integer> bodied = new HashSet<>();
+		entries.values().forEach(entry -> bodied.add(entry.army.id));
+		civ.state().military.armies.forEach(army -> army.bodied = bodied.contains(army.id));
 	}
 
 	private Map<SoldierId, Candidate> wanted(CivServer civ, ServerLevel level) {

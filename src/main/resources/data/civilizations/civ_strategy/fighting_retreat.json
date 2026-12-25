@@ -1,0 +1,9 @@
+{
+	"id": "fighting_retreat",
+	"steps": [
+		{ "group": "first_half", "action": "hold", "until": { "kind": "ticks", "value": 200 } },
+		{ "group": "first_half", "action": "go_back" },
+		{ "group": "second_half", "action": "go_back", "until": { "kind": "arrived" } },
+		{ "group": "second_half", "action": "hold" }
+	]
+}

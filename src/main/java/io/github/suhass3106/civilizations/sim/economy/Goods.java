@@ -8,6 +8,7 @@ public final class Goods {
 	public static final String ORE = "civilizations:ore";
 	public static final String METAL = "civilizations:metal";
 	public static final String POWDER = "civilizations:powder";
+	public static final String LIGHT_AMMUNITION = "civilizations:light_ammunition";
 
 	private static final List<String> WOOD_SUFFIXES = List.of("_log", "_wood", "_stem", "_hyphae");
 

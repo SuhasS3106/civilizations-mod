@@ -1,0 +1,8 @@
+{
+	"id": "feigned_retreat",
+	"topic": "ambush_and_feints",
+	"steps": [
+		{ "group": "all", "action": "go_back", "until": { "kind": "enemy_follows", "value": 12 } },
+		{ "group": "all", "action": "attack" }
+	]
+}

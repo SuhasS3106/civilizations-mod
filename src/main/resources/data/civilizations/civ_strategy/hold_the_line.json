@@ -1,0 +1,7 @@
+{
+	"id": "hold_the_line",
+	"steps": [
+		{ "group": "close", "action": "hold" },
+		{ "group": "ranged", "action": "hold" }
+	]
+}

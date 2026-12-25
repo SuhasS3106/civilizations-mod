@@ -1,0 +1,11 @@
+{
+	"id": "flank",
+	"topic": "flank_and_harass",
+	"steps": [
+		{ "group": "main", "action": "hold", "until": { "kind": "friends_fight" } },
+		{ "group": "main", "action": "attack" },
+		{ "group": "ranged", "action": "hold" },
+		{ "group": "side", "action": "go_to_the_side", "until": { "kind": "arrived" } },
+		{ "group": "side", "action": "attack" }
+	]
+}

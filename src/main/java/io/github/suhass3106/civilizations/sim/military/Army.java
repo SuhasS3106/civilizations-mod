@@ -1,5 +1,7 @@
 package io.github.suhass3106.civilizations.sim.military;
 
+import io.github.suhass3106.civilizations.sim.military.march.March;
+import io.github.suhass3106.civilizations.sim.military.tactic.Tactic;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -16,6 +18,10 @@ public final class Army {
 	public String strategyId = NO_STRATEGY;
 	public double supplyDays = 1;
 	public boolean garrison;
+	public long hungryTicks;
+	public March march;
+	public Tactic tactic;
+	public boolean bodied;
 
 	public Army(int id, int kingdomId, String name) {
 		this.id = id;
@@ -31,6 +37,10 @@ public final class Army {
 		a.strategyId = strategyId;
 		a.supplyDays = supplyDays;
 		a.garrison = garrison;
+		a.hungryTicks = hungryTicks;
+		a.march = march;
+		a.tactic = tactic;
+		a.bodied = bodied;
 		return a;
 	}
 
@@ -45,11 +55,15 @@ public final class Army {
 			&& squads.equals(a.squads)
 			&& strategyId.equals(a.strategyId)
 			&& supplyDays == a.supplyDays
-			&& garrison == a.garrison;
+			&& garrison == a.garrison
+			&& hungryTicks == a.hungryTicks
+			&& Objects.equals(march, a.march)
+			&& Objects.equals(tactic, a.tactic);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(id, kingdomId, name, homeVillageId, general, squads, strategyId, supplyDays, garrison);
+		return Objects.hash(id, kingdomId, name, homeVillageId, general, squads, strategyId, supplyDays, garrison,
+			hungryTicks, march, tactic);
 	}
 }

@@ -1,0 +1,6 @@
+{
+	"id": "all_out_charge",
+	"steps": [
+		{ "group": "all", "action": "charge" }
+	]
+}

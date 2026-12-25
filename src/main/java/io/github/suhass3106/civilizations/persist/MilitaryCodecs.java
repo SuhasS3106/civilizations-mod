@@ -34,7 +34,9 @@ import java.util.Optional;
 public final class MilitaryCodecs {
 	private static final Codec<Vec3d> PLACE = RailCodecs.VEC3D;
 
-	private static final Codec<SoldierId> SOLDIER_ID = Codec.INT.listOf().comapFlatMap(
+	static final Codec<Integer> NUMBER = Codec.STRING.comapFlatMap(MilitaryCodecs::number, String::valueOf);
+
+	static final Codec<SoldierId> SOLDIER_ID = Codec.INT.listOf().comapFlatMap(
 		list -> list.size() == 2 ? DataResult.success(new SoldierId(list.get(0), list.get(1)))
 			: DataResult.error(() -> "A soldier id has two numbers: " + list),
 		id -> List.of(id.villageId(), id.citizenId()));
@@ -126,8 +128,10 @@ public final class MilitaryCodecs {
 		Limits.atLeastZero("fatigue").optionalFieldOf("fatigue", 0.0).forGetter(s -> s.fatigue),
 		Codec.STRING.optionalFieldOf("formation", Order.NO_FORMATION).forGetter(s -> s.formation),
 		Codec.BOOL.optionalFieldOf("strict", false).forGetter(s -> s.strict),
-		Codec.BOOL.optionalFieldOf("inactive", false).forGetter(s -> s.inactive)
-	).apply(i, (id, unit, members, crafts, leader, order, report, morale, fatigue, formation, strict, inactive) -> {
+		Codec.BOOL.optionalFieldOf("inactive", false).forGetter(s -> s.inactive),
+		Limits.wholeAtLeastZero("unpaid_days").optionalFieldOf("unpaid_days", 0).forGetter(s -> s.unpaidDays)
+	).apply(i, (id, unit, members, crafts, leader, order, report, morale, fatigue, formation, strict, inactive,
+			unpaidDays) -> {
 		Squad s = new Squad(id, unit, order);
 		s.members.addAll(members);
 		s.crafts.addAll(crafts);
@@ -138,6 +142,7 @@ public final class MilitaryCodecs {
 		s.formation = formation;
 		s.strict = strict;
 		s.inactive = inactive;
+		s.unpaidDays = unpaidDays;
 		return s;
 	}));
 
@@ -150,8 +155,12 @@ public final class MilitaryCodecs {
 		SQUAD.listOf().optionalFieldOf("squads", List.of()).forGetter(a -> a.squads),
 		Codec.STRING.optionalFieldOf("strategy", Army.NO_STRATEGY).forGetter(a -> a.strategyId),
 		Limits.atLeastZero("supply_days").optionalFieldOf("supply_days", 1.0).forGetter(a -> a.supplyDays),
-		Codec.BOOL.optionalFieldOf("garrison", false).forGetter(a -> a.garrison)
-	).apply(i, (id, kingdom, name, home, general, squads, strategy, supplyDays, garrison) -> {
+		Codec.BOOL.optionalFieldOf("garrison", false).forGetter(a -> a.garrison),
+		Codec.LONG.optionalFieldOf("hungry_ticks", 0L).forGetter(a -> a.hungryTicks),
+		ArmyLifeCodecs.march(PLACE).optionalFieldOf("march").forGetter(a -> Optional.ofNullable(a.march)),
+		ArmyLifeCodecs.tactic(PLACE).optionalFieldOf("tactic").forGetter(a -> Optional.ofNullable(a.tactic))
+	).apply(i, (id, kingdom, name, home, general, squads, strategy, supplyDays, garrison, hungryTicks, march,
+			tactic) -> {
 		Army a = new Army(id, kingdom, name);
 		a.homeVillageId = home.orElse(null);
 		a.general = general.orElse(null);
@@ -159,6 +168,9 @@ public final class MilitaryCodecs {
 		a.strategyId = strategy;
 		a.garrison = garrison;
 		a.supplyDays = supplyDays;
+		a.hungryTicks = hungryTicks;
+		a.march = march.orElse(null);
+		a.tactic = tactic.orElse(null);
 		return a;
 	}));
 
@@ -230,8 +242,7 @@ public final class MilitaryCodecs {
 		return b;
 	}));
 
-	private static final Codec<Map<Integer, Integer>> SCORE = Codec.unboundedMap(
-		Codec.STRING.comapFlatMap(MilitaryCodecs::number, String::valueOf), Codec.INT);
+	private static final Codec<Map<Integer, Integer>> SCORE = Codec.unboundedMap(NUMBER, Codec.INT);
 
 	private static DataResult<Integer> number(String text) {
 		try {
@@ -304,9 +315,11 @@ public final class MilitaryCodecs {
 		RESEARCH.listOf().optionalFieldOf("research", List.of()).forGetter(m -> numbered(m.research)),
 		Codec.INT.listOf().optionalFieldOf("captured", List.of()).forGetter(m -> List.copyOf(m.captured)),
 		Codec.INT.listOf().optionalFieldOf("alarms", List.of()).forGetter(m -> List.copyOf(m.alarms)),
-		GunsmithCodecs.WORK.optionalFieldOf("gunsmiths", List.of()).forGetter(m -> List.copyOf(m.gunsmiths.entrySet()))
+		GunsmithCodecs.WORK.optionalFieldOf("gunsmiths", List.of()).forGetter(m -> List.copyOf(m.gunsmiths.entrySet())),
+		ArmyLifeCodecs.CHESTS.optionalFieldOf("chests", Map.of()).forGetter(m -> m.chests),
+		ArmyLifeCodecs.TRAINING.listOf().optionalFieldOf("training", List.of()).forGetter(m -> m.training)
 	).apply(i, (lastId, armies, crafts, battles, wars, appointments, switches, research, captured, alarms,
-			gunsmiths) -> {
+			gunsmiths, chests, training) -> {
 		MilitaryState m = new MilitaryState();
 		m.lastId = lastId;
 		m.armies.addAll(armies);
@@ -319,6 +332,8 @@ public final class MilitaryCodecs {
 		m.captured.addAll(captured);
 		m.alarms.addAll(alarms);
 		gunsmiths.forEach(e -> m.gunsmiths.put(e.getKey(), e.getValue()));
+		m.chests.putAll(chests);
+		m.training.addAll(training);
 		return m;
 	}));
 

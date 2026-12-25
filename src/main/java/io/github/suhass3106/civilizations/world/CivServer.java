@@ -172,7 +172,8 @@ public final class CivServer {
 
 	public static BattleRules battleRules() {
 		return new BattleRules(CivilizationsMod.MILITARY.catalog(), CivilizationsMod.CALIBRATION.calibration(),
-			CivilizationsMod.CONFIG.battleBodyLimit(), CivilizationsMod.CONFIG.serverBodyLimit());
+			CivilizationsMod.CONFIG.battleBodyLimit(), CivilizationsMod.CONFIG.serverBodyLimit(),
+			CivilizationsMod.STRATEGIES.strategies());
 	}
 
 	private void replaceUnknownTypes() {

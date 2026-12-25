@@ -13,7 +13,8 @@ public final class Losses {
 			return;
 		}
 		boolean leaderDied = squad.members.stream().anyMatch(m -> isGone(m) && m.id.equals(squad.leader));
-		Morale.apply(squad, MoraleInput.losses(lostOneByOne(squad.members.size(), lost), leaderDied, holds,
+		Morale.apply(squad, MoraleInput.losses(
+			lostOneByOne(squad.members.size(), lost) * Experience.courage(squad), leaderDied, holds,
 			enemiesForEachFriend));
 		squad.members.removeIf(Losses::isGone);
 		if (leaderDied) {

@@ -21,6 +21,7 @@ public final class Squad {
 	public String formation = Order.NO_FORMATION;
 	public boolean strict;
 	public boolean inactive;
+	public int unpaidDays;
 
 	public Squad(int id, String unitId, Order order) {
 		this.id = id;
@@ -48,6 +49,7 @@ public final class Squad {
 		s.formation = formation;
 		s.strict = strict;
 		s.inactive = inactive;
+		s.unpaidDays = unpaidDays;
 		return s;
 	}
 
@@ -65,12 +67,13 @@ public final class Squad {
 			&& fatigue == s.fatigue
 			&& formation.equals(s.formation)
 			&& strict == s.strict
-			&& inactive == s.inactive;
+			&& inactive == s.inactive
+			&& unpaidDays == s.unpaidDays;
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, unitId, members, crafts, leader, order, report, morale, fatigue, formation, strict,
-			inactive);
+			inactive, unpaidDays);
 	}
 }

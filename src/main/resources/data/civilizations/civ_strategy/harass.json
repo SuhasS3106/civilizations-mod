@@ -1,0 +1,13 @@
+{
+	"id": "harass",
+	"topic": "flank_and_harass",
+	"steps": [
+		{ "group": "ranged", "action": "attack", "until": { "kind": "ticks", "value": 400 } },
+		{ "group": "ranged", "action": "go_back", "until": { "kind": "arrived" } },
+		{ "group": "ranged", "action": "attack", "until": { "kind": "ticks", "value": 400 } },
+		{ "group": "ranged", "action": "go_back", "until": { "kind": "arrived" } },
+		{ "group": "ranged", "action": "attack" },
+		{ "group": "close", "action": "hold", "until": { "kind": "enemy_near", "value": 12 } },
+		{ "group": "close", "action": "attack" }
+	]
+}

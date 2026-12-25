@@ -1,0 +1,227 @@
+package io.github.suhass3106.civilizations.sim.military;
+
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.research.Research;
+import io.github.suhass3106.civilizations.sim.research.Topic;
+import io.github.suhass3106.civilizations.sim.research.TopicTree;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+
+public final class Recruitment {
+	public static final int TRAINING_DAYS = 2;
+	public static final double LARGEST_PART = 0.24;
+	public static final String NO_KINGDOM = "no_kingdom";
+	public static final String UNKNOWN_UNIT = "unknown_unit";
+	public static final String LOCKED = "locked";
+	public static final String NO_CAMP = "no_camp";
+	public static final String CAMP_FULL = "camp_full";
+	public static final String TOO_MANY = "too_many";
+	public static final String NO_PEOPLE = "no_people";
+	public static final String NO_GOODS = "no_goods";
+
+	public sealed interface Result {
+	}
+
+	public record Accepted(Training training) implements Result {
+	}
+
+	public record Refused(String reasonKey) implements Result {
+	}
+
+	private Recruitment() {
+	}
+
+	public static Result order(CivWorldState state, MilitaryCatalog catalog, TopicTree topics, int villageId,
+			String unitId, int count) {
+		Optional<Village> village = Villages.byId(state, villageId);
+		Optional<Kingdom> kingdom = Kingdoms.of(state, villageId);
+		Optional<UnitType> unit = catalog.unit(unitId).filter(u -> !u.isCraft());
+		if (village.isEmpty() || kingdom.isEmpty()) {
+			return new Refused(NO_KINGDOM);
+		}
+		if (unit.isEmpty() || count < 1) {
+			return new Refused(UNKNOWN_UNIT);
+		}
+		List<Citizen> able = able(village.get());
+		Optional<String> refusal = refusal(state, topics, kingdom.get(), village.get(), unit.get(), count, able.size());
+		if (refusal.isPresent()) {
+			return new Refused(refusal.get());
+		}
+		unit.get().cost().goods().forEach((good, amount) ->
+			village.get().stockpile.remove(good, (long) amount * count));
+		List<Citizen> recruits = able.subList(0, count);
+		recruits.forEach(Recruitment::leaveTheJob);
+		Training training = new Training(state.military.newId(), villageId, unitId,
+			recruits.stream().map(c -> c.id).toList(), TRAINING_DAYS);
+		state.military.training.add(training);
+		return new Accepted(training);
+	}
+
+	private static Optional<String> refusal(CivWorldState state, TopicTree topics, Kingdom kingdom, Village village,
+			UnitType unit, int count, int able) {
+		int places = places(village, unit.cost().madeIn());
+		if (isLocked(state, topics, kingdom.id, unit.id())) {
+			return Optional.of(LOCKED);
+		}
+		if (places == 0) {
+			return Optional.of(NO_CAMP);
+		}
+		if (soldiersOf(state, village.id) + count > places) {
+			return Optional.of(CAMP_FULL);
+		}
+		if (soldiers(state, kingdom) + count > largestArmy(state, kingdom)) {
+			return Optional.of(TOO_MANY);
+		}
+		if (able < count) {
+			return Optional.of(NO_PEOPLE);
+		}
+		boolean paid = unit.cost().goods().entrySet().stream()
+			.allMatch(e -> village.stockpile.count(e.getKey()) >= (long) e.getValue() * count);
+		return paid ? Optional.empty() : Optional.of(NO_GOODS);
+	}
+
+	public static boolean isLocked(CivWorldState state, TopicTree topics, int kingdomId, String thing) {
+		List<Topic> unlocking = topics.all().stream().filter(topic -> topic.unlocks().contains(thing)).toList();
+		Set<String> finished = Research.finished(state, kingdomId);
+		return !unlocking.isEmpty() && unlocking.stream().noneMatch(topic -> finished.contains(topic.id()));
+	}
+
+	public static int places(Village village, String buildingId) {
+		return village.buildings.stream()
+			.filter(building -> building.definitionId().equals(buildingId))
+			.map(Building::id)
+			.map(village.buildingEffects::get)
+			.filter(Objects::nonNull)
+			.mapToInt(Effects::soldiers)
+			.sum();
+	}
+
+	public static int largestArmy(CivWorldState state, Kingdom kingdom) {
+		long people = kingdom.villageIds.stream()
+			.flatMap(id -> Villages.byId(state, id).stream())
+			.flatMap(village -> village.citizens.stream())
+			.filter(citizen -> !citizen.dead)
+			.count();
+		return (int) Math.floor(people * LARGEST_PART);
+	}
+
+	public static int soldiers(CivWorldState state, Kingdom kingdom) {
+		return kingdom.villageIds.stream().mapToInt(id -> soldiersOf(state, id)).sum();
+	}
+
+	private static int soldiersOf(CivWorldState state, int villageId) {
+		return Villages.byId(state, villageId)
+			.map(village -> (int) village.citizens.stream().filter(Citizen::soldier).count())
+			.orElse(0);
+	}
+
+	private static List<Citizen> able(Village village) {
+		return village.citizens.stream()
+			.filter(c -> c.civilianAdult() && !c.nitwit && c.job != Job.GUARD)
+			.sorted(Comparator.comparing((Citizen c) -> c.job != Job.IDLE).thenComparing(c -> c.profession != null)
+				.thenComparingInt(c -> c.id))
+			.toList();
+	}
+
+	private static void leaveTheJob(Citizen citizen) {
+		citizen.job = Job.SOLDIER;
+		citizen.striking = false;
+		citizen.workplaceId = null;
+		citizen.railEdgeId = null;
+	}
+
+	public static void daily(CivWorldState state, MilitaryCatalog catalog) {
+		for (Training training : List.copyOf(state.military.training)) {
+			state.military.training.remove(training);
+			Optional<Village> village = Villages.byId(state, training.villageId());
+			Optional<UnitType> unit = catalog.unit(training.unitId());
+			if (village.isEmpty()) {
+				continue;
+			}
+			List<Integer> here = village.get().citizens.stream()
+				.filter(c -> c.soldier() && training.citizens().contains(c.id)).map(c -> c.id).toList();
+			if (unit.isEmpty() || places(village.get(), unit.get().cost().madeIn()) == 0) {
+				stop(village.get(), unit, here.size());
+			} else if (training.daysLeft() > 1) {
+				state.military.training.add(training.with(here, training.daysLeft() - 1));
+			} else {
+				join(state, village.get(), unit.get(), here);
+			}
+		}
+		Armies.removeDeadLinks(state);
+	}
+
+	private static void stop(Village village, Optional<UnitType> unit, int recruits) {
+		Map<String, Integer> goods = unit.map(u -> u.cost().goods()).orElse(Map.of());
+		goods.forEach((good, amount) -> village.stockpile.add(good, (long) amount * recruits));
+	}
+
+	private static void join(CivWorldState state, Village village, UnitType unit, List<Integer> recruits) {
+		Optional<Kingdom> kingdom = Kingdoms.of(state, village.id);
+		if (kingdom.isEmpty() || recruits.isEmpty()) {
+			return;
+		}
+		Vec3d place = musterPlace(village, unit.cost().madeIn());
+		Army army = homeArmy(state, village, kingdom.get());
+		List<Integer> left = new ArrayList<>(recruits);
+		while (!left.isEmpty()) {
+			Squad squad = squadWithRoom(state, army, unit, place);
+			SoldierId id = new SoldierId(village.id, left.removeFirst());
+			village.citizens.stream().filter(c -> c.id == id.citizenId()).findFirst().ifPresent(c -> c.job = Job.IDLE);
+			Armies.enlist(state, squad.id, id, unit.id()).ifPresent(soldier -> {
+				soldier.position = place;
+				soldier.ammunition = (int) unit.supply().ammunitionPerDay();
+			});
+		}
+	}
+
+	private static Army homeArmy(CivWorldState state, Village village, Kingdom kingdom) {
+		return state.military.armies.stream()
+			.filter(army -> !army.garrison && army.march == null && army.kingdomId == kingdom.id
+				&& Objects.equals(army.homeVillageId, village.id) && isAtHome(army, village))
+			.findFirst()
+			.orElseGet(() -> {
+				Army army = Armies.create(state, kingdom.id, village.name);
+				army.homeVillageId = village.id;
+				return army;
+			});
+	}
+
+	private static boolean isAtHome(Army army, Village village) {
+		return army.squads.stream().flatMap(squad -> squad.members.stream())
+			.allMatch(soldier -> Healing.isInside(village, soldier.position));
+	}
+
+	private static Squad squadWithRoom(CivWorldState state, Army army, UnitType unit, Vec3d place) {
+		int most = Math.min(Squad.MAX_SOLDIERS, unit.squad().maximum());
+		return army.squads.stream()
+			.filter(squad -> squad.unitId.equals(unit.id()) && squad.members.size() < most)
+			.findFirst()
+			.orElseGet(() -> Armies.addSquad(state, army, unit.id(), place));
+	}
+
+	private static Vec3d musterPlace(Village village, String camp) {
+		return village.buildings.stream()
+			.filter(building -> building.definitionId().equals(camp))
+			.map(Building::origin)
+			.findFirst()
+			.map(origin -> new Vec3d(origin.x() + 0.5, origin.y(), origin.z() + 0.5))
+			.orElseGet(() -> new Vec3d(village.centre.x() + 0.5, village.centre.y(), village.centre.z() + 0.5));
+	}
+}

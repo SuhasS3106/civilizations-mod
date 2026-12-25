@@ -1,5 +1,8 @@
 package io.github.suhass3106.civilizations.sim;
 
+import io.github.suhass3106.civilizations.sim.economy.AmmunitionStep;
+import io.github.suhass3106.civilizations.sim.military.ArmyLife;
+import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.economy.CampStep;
@@ -156,10 +159,16 @@ public final class Simulation {
 					StationTowns.daily(state, v, tick / DAY_TICKS);
 					DailyStep.run(v, payer, config, new NameGenerator(v.seed), tick / DAY_TICKS,
 						servicesMissing(state, v));
+					WarChest.collect(state, v, payer);
+					AmmunitionStep.daily(v, config.refineryWoodReserve());
 					Gunsmith.daily(state, gunsmithShop.get(), v, tick / DAY_TICKS);
 				}
 			}
 			LinkStep.run(state, tick - STEP_TICKS, tick);
+			if (tick % DAY_TICKS == 0) {
+				ArmyLife.daily(state, battleRules.get());
+			}
+			ArmyLife.step(state, battleRules.get(), tick, STEP_TICKS);
 			Battles.advance(state, battleRules.get(), tick / STEP_TICKS, battleWork);
 			Armies.removeDeadLinks(state);
 			ResearchNotices.step(state, topics.get(), STEP_TICKS);

@@ -24,6 +24,8 @@ public final class MilitaryState {
 	public final Set<Integer> alarms = new TreeSet<>();
 	public final Map<SoldierId, GunsmithWork> gunsmiths = new TreeMap<>(
 		Comparator.comparingInt(SoldierId::villageId).thenComparingInt(SoldierId::citizenId));
+	public final Map<Integer, WarChest> chests = new TreeMap<>();
+	public final List<Training> training = new ArrayList<>();
 
 	public int newId() {
 		return ++lastId;
@@ -42,6 +44,8 @@ public final class MilitaryState {
 		m.captured.addAll(captured);
 		m.alarms.addAll(alarms);
 		m.gunsmiths.putAll(gunsmiths);
+		m.chests.putAll(chests);
+		m.training.addAll(training);
 		return m;
 	}
 
@@ -58,12 +62,14 @@ public final class MilitaryState {
 			&& research.equals(m.research)
 			&& captured.equals(m.captured)
 			&& alarms.equals(m.alarms)
-			&& gunsmiths.equals(m.gunsmiths);
+			&& gunsmiths.equals(m.gunsmiths)
+			&& chests.equals(m.chests)
+			&& training.equals(m.training);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(lastId, armies, crafts, battles, wars, appointments, switches, research, captured,
-			alarms, gunsmiths);
+			alarms, gunsmiths, chests, training);
 	}
 }
