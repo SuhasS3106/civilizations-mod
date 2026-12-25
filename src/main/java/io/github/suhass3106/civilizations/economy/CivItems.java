@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.economy;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.block.CivBlocks;
 import io.github.suhass3106.civilizations.block.FlagItem;
+import io.github.suhass3106.civilizations.military.MessageItem;
 import io.github.suhass3106.civilizations.military.gun.GunItem;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
@@ -46,6 +47,7 @@ public final class CivItems {
 	public static final Item RING_SIGHT = register("ring_sight", Item::new);
 	public static final Item HEAVY_STOCK = register("heavy_stock", Item::new);
 	public static final Item GUN_ORDER = register("gun_order", properties -> new Item(properties.stacksTo(1)));
+	public static final Item MESSAGE = register("message", properties -> new MessageItem(properties.stacksTo(1)));
 	private static final int GUN_ENCHANTABILITY = 12;
 	public static final Item MUSKET = gun("musket", 0, 400);
 	public static final Item PISTOL = gun("pistol", 11, 400);

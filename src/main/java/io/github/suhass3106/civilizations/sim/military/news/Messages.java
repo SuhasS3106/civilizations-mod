@@ -2,10 +2,14 @@ package io.github.suhass3106.civilizations.sim.military.news;
 
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.military.Sides;
+import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
@@ -73,7 +77,39 @@ public final class Messages {
 			.filter(Citizen::civilianAdult)
 			.map(citizen -> new SoldierId(village.id, citizen.id))
 			.filter(id -> !busy.contains(id))
+			.min(Comparator.comparing(id -> hasUrgentWork(village, id)));
+	}
+
+	private static boolean hasUrgentWork(Village village, SoldierId id) {
+		return village.citizens.stream().anyMatch(citizen -> citizen.id == id.citizenId()
+			&& (citizen.job == Job.BUILDER || citizen.job == Job.GUARD || citizen.railBuilder()));
+	}
+
+	public static Optional<Message> carriedBy(CivWorldState state, SoldierId citizen) {
+		return state.military.messages.stream()
+			.filter(message -> !message.lost() && message.carrier().filter(citizen::equals).isPresent())
 			.findFirst();
+	}
+
+	public static boolean handOver(CivWorldState state, Message written, PlayerRef player, Vec3d place) {
+		Optional<Kingdom> receiver = Kingdoms.byId(state, written.kingdomId()).filter(Kingdom::playerRuled);
+		boolean accepted = receiver.filter(kingdom -> kingdom.rulers.contains(player)
+			|| !isEnemy(state, kingdom, player) && villageAt(state, kingdom, place).isPresent()).isPresent();
+		if (accepted) {
+			state.military.messages.removeIf(message -> isSameNews(message, written));
+			deliver(state, receiver.get(), written);
+		}
+		return accepted;
+	}
+
+	private static boolean isEnemy(CivWorldState state, Kingdom kingdom, PlayerRef player) {
+		return Kingdoms.ruledBy(state, player)
+			.filter(own -> Sides.relation(state, kingdom.id, own.id) == Relation.ENEMY).isPresent();
+	}
+
+	private static boolean isSameNews(Message message, Message written) {
+		return message.id() == written.id() || message.secondTry() && message.kingdomId() == written.kingdomId()
+			&& message.battleId() == written.battleId() && message.event().equals(written.event());
 	}
 
 	private static Optional<Vec3d> capital(CivWorldState state, Kingdom kingdom) {

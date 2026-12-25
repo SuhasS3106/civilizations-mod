@@ -2,11 +2,13 @@ package io.github.suhass3106.civilizations.sim.military.news;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.persist.TestCatalogs;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -14,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.economy.Link;
 import io.github.suhass3106.civilizations.sim.economy.LinkKind;
 import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.sim.military.ArmyScene;
+import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.HashMap;
@@ -148,6 +151,38 @@ class MessagesTest {
 		run(3 * travel);
 		assertTrue(state.military.messages.isEmpty());
 		assertTrue(arden.pendingNotices.isEmpty());
+	}
+
+	@Test
+	void builderCarriesAMessageOnlyWhenNobodyElseCan() {
+		town.citizens.getFirst().job = Job.BUILDER;
+		assertNotEquals(town.citizens.getFirst().id, send().carrier().orElseThrow().citizenId());
+	}
+
+	@Test
+	void foundMessageArrivesWhenAPlayerBringsItToASettlement() {
+		Message written = send();
+		run(STEP);
+		carrier().dead = true;
+		run(STEP);
+		assertFalse(Messages.handOver(state, written, OTHER_RULER, new Vec3d(-90_000, 64, 0)));
+		assertTrue(arden.pendingNotices.isEmpty());
+		assertTrue(Messages.handOver(state, written, OTHER_RULER, NewsRoute.middle(town)));
+		assertEquals(1, arden.pendingNotices.size());
+		assertTrue(state.military.messages.isEmpty());
+	}
+
+	@Test
+	void rulerReadsAFoundMessageAtEachPlace() {
+		assertTrue(Messages.handOver(state, send(), RULER, new Vec3d(-90_000, 64, 0)));
+	}
+
+	@Test
+	void enemyCannotDeliverAMessage() {
+		Kingdom brenn = scene.kingdom("Brenn", 10);
+		brenn.rulers.add(OTHER_RULER);
+		Wars.declare(state, brenn, arden, "test", 0);
+		assertFalse(Messages.handOver(state, send(), OTHER_RULER, NewsRoute.middle(town)));
 	}
 
 	@Test

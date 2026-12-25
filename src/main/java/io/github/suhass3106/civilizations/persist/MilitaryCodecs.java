@@ -25,6 +25,7 @@ import io.github.suhass3106.civilizations.sim.military.War;
 import io.github.suhass3106.civilizations.sim.military.battle.Ground;
 import io.github.suhass3106.civilizations.sim.military.battle.Reach;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.news.Message;
 import io.github.suhass3106.civilizations.sim.military.type.TargetKind;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.research.ResearchState;
@@ -39,6 +40,8 @@ public final class MilitaryCodecs {
 		list -> list.size() == 2 ? DataResult.success(new SoldierId(list.get(0), list.get(1)))
 			: DataResult.error(() -> "A soldier id has two numbers: " + list),
 		id -> List.of(id.villageId(), id.citizenId()));
+
+	public static final Codec<Message> MESSAGE = NewsCodecs.message(PLACE, SOLDIER_ID);
 
 	private static final Codec<Soldier> SOLDIER = RecordCodecBuilder.create(i -> i.group(
 		SOLDIER_ID.fieldOf("id").forGetter(s -> s.id),
@@ -311,7 +314,7 @@ public final class MilitaryCodecs {
 		GunsmithCodecs.WORK.optionalFieldOf("gunsmiths", List.of()).forGetter(m -> List.copyOf(m.gunsmiths.entrySet())),
 		ArmyLifeCodecs.CHESTS.optionalFieldOf("chests", Map.of()).forGetter(m -> m.chests),
 		ArmyLifeCodecs.TRAINING.listOf().optionalFieldOf("training", List.of()).forGetter(m -> m.training),
-		NewsCodecs.message(PLACE, SOLDIER_ID).listOf().optionalFieldOf("messages", List.of()).forGetter(m -> m.messages),
+		MESSAGE.listOf().optionalFieldOf("messages", List.of()).forGetter(m -> m.messages),
 		NewsCodecs.REPORT.listOf().optionalFieldOf("reports", List.of()).forGetter(m -> List.copyOf(m.reports.values())),
 		WarCodecs.RECORDS.optionalFieldOf("war_records", new WarRecords()).forGetter(m -> m.records)
 	).apply(i, (lastId, armies, crafts, battles, wars, appointments, switches, research, captured, alarms,

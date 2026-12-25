@@ -49,7 +49,9 @@ public final class CitizenBodies {
 		ServerTickEvents.END_SERVER_TICK.register(CitizenBodies::tick);
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (entity instanceof CitizenEntity body && entity.level() instanceof ServerLevel level) {
-				die(CivServer.get(level.getServer()), body);
+				CivServer civ = CivServer.get(level.getServer());
+				MessengerBodies.dropMessage(civ, level, body);
+				die(civ, body);
 			}
 		});
 	}
@@ -162,7 +164,8 @@ public final class CitizenBodies {
 		if (body != null) {
 			return Positions.toPos(body.blockPosition());
 		}
-		return railEdge(level, citizen).map(edge -> Positions.toPos(RailCamps.spot(level, edge)))
+		return MessengerBodies.place(level, village.id, citizen.id).map(Positions::toPos)
+			.or(() -> railEdge(level, citizen).map(edge -> Positions.toPos(RailCamps.spot(level, edge))))
 			.or(() -> CitizenBeds.home(village, citizen).map(Building::origin))
 			.orElse(village.centre);
 	}
@@ -210,6 +213,10 @@ public final class CitizenBodies {
 	}
 
 	private static boolean outOfPlace(CivServer civ, ServerLevel level, CitizenEntity body, Citizen record) {
+		boolean strayed = MessengerBodies.isOutOfPlace(level, body);
+		if (strayed || body.carriesMessage()) {
+			return strayed;
+		}
 		Optional<RailEdge> railEdge = railEdge(level, record);
 		if (railEdge.isPresent()) {
 			BlockPos camp = RailCamps.spot(level, railEdge.get());
@@ -266,6 +273,10 @@ public final class CitizenBodies {
 	}
 
 	public static BlockPos spot(ServerLevel level, Village village, Citizen citizen) {
+		Optional<BlockPos> message = MessengerBodies.place(level, village.id, citizen.id);
+		if (message.isPresent()) {
+			return message.get();
+		}
 		Optional<RailEdge> railEdge = railEdge(level, citizen);
 		if (railEdge.isPresent()) {
 			return RailCamps.spot(level, railEdge.get());

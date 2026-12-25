@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.citizen.goal.AttackTargetGoal;
 import io.github.suhass3106.civilizations.citizen.goal.BuildTaskGoal;
+import io.github.suhass3106.civilizations.citizen.goal.CarryMessageGoal;
 import io.github.suhass3106.civilizations.citizen.goal.FarmFieldGoal;
 import io.github.suhass3106.civilizations.citizen.goal.FleeHostilesGoal;
 import io.github.suhass3106.civilizations.citizen.goal.LeaveSiteGoal;
@@ -80,6 +81,7 @@ public class CitizenEntity extends Villager {
 	private GuardGoal guardGoal;
 	private long lastRestockDay = -1;
 	private int startledUntilTick;
+	private boolean carriesMessage;
 
 	public CitizenEntity(EntityType<? extends Villager> type, Level level) {
 		super(type, level);
@@ -132,6 +134,14 @@ public class CitizenEntity extends Villager {
 
 	public void clearDestination() {
 		destination = null;
+	}
+
+	boolean carriesMessage() {
+		return carriesMessage;
+	}
+
+	void setCarriesMessage(boolean carries) {
+		carriesMessage = carries;
 	}
 
 	public void show(Citizen record) {
@@ -261,6 +271,7 @@ public class CitizenEntity extends Villager {
 		goalSelector.addGoal(1, new FleeHostilesGoal(this));
 		goalSelector.addGoal(1, new AttackTargetGoal(this));
 		goalSelector.addGoal(1, new YieldAtDoorwayGoal(this));
+		goalSelector.addGoal(1, new CarryMessageGoal(this));
 		goalSelector.addGoal(1, new LeaveSiteGoal(this));
 		buildTaskGoal = new BuildTaskGoal(this);
 		goalSelector.addGoal(2, buildTaskGoal);
