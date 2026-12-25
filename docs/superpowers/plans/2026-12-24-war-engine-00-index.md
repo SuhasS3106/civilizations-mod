@@ -273,7 +273,7 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 ### Step 12: war and peace (first part)
 
 - **State:** the clock at the town hall, the capture, the war score, the peace and the offers of NPC kings are written, with unit tests. The commands are `/civ peace ...`. The author has not tested them in the game. This part was made before steps 10 and 11, because it does not need them.
-- **NPC kings:** a king with an army camp recruits, pays the soldiers, starts wars and sends each army to the nearest town of the enemy. The class is `KingWar`. **NPC towns do not build an army camp now, so an NPC king starts no war in a normal world.** A camp in an NPC town makes it work.
+- **NPC kings:** a king with an army camp recruits, pays the soldiers, starts wars and sends each army to the nearest town of the enemy. The class is `KingWar`. **NPC towns do not build an army camp now, so an NPC king starts no war in a normal world.** A camp in an NPC town makes it work. The author decided on 2026-12-25: NPC towns build camps only after the author supplies the structures `army_camp/level_1` to `level_3`. Do not use boxes for this.
 - **Not started:** demands and raids, the reason "land", the commander, sieges, the factories at 25 percent, prisoners, the weapon limit, the change of approval after a peace, and all screens.
 - **Ruling: the probable victory is a formula, not 50 simulated battles.** It is own² / (own² + enemy²), with the healthy soldiers of each side. The enemy side includes its allies and the guards of the town.
 - **Ruling: a king needs 10 soldiers for a war, and he is in only one war that he starts.** The town of the enemy must be in 4,000 blocks.
