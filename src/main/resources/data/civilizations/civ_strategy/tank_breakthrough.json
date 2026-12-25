@@ -1,0 +1,10 @@
+{
+	"id": "tank_breakthrough",
+	"topic": "tank_breakthrough",
+	"steps": [
+		{ "group": "vehicles", "action": "charge" },
+		{ "group": "all", "action": "hold", "until": { "kind": "friends_fight" } },
+		{ "group": "all", "action": "attack" }
+	],
+	"appeal": { "aggressive": 1.2, "trader": 0.6, "defensive": 0.4, "stronger": 0.4 }
+}

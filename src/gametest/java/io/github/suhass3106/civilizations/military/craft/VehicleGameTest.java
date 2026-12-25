@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
@@ -35,9 +36,12 @@ public final class VehicleGameTest {
 		private final CivServer civ;
 		private final Craft tank;
 		private final Vec3 wall;
+		private final GameTestHelper h;
+		private final Soldier driver;
 		private boolean touchedTheWall;
 
 		private Drive(GameTestHelper h) {
+			this.h = h;
 			civ = CivServer.get(h.getLevel().getServer());
 			CivWorldState state = civ.state();
 			Vec3d start = place(h, 1.5);
@@ -53,10 +57,10 @@ public final class VehicleGameTest {
 			home.citizens.add(citizen);
 			Army army = Armies.create(state, own.id, "Tanks");
 			Squad squad = Armies.addSquad(state, army, TANK, place(h, BEHIND));
-			SoldierId driver = new SoldierId(HOME, citizen.id);
-			Armies.enlist(state, squad.id, driver, TANK).orElseThrow();
+			driver = Armies.enlist(state, squad.id, new SoldierId(HOME, citizen.id), TANK).orElseThrow();
+			driver.position = place(h, BEHIND);
 			tank = new Craft(state.military.newId(), TANK, TANK, own.id, CraftMotion.at(start, 0));
-			tank.crew.put("driver", driver);
+			tank.crew.put("driver", driver.id);
 			squad.crafts.add(tank.id);
 			state.military.crafts.add(tank);
 			civ.craftBodies().update(civ, h.getLevel());
@@ -75,12 +79,14 @@ public final class VehicleGameTest {
 		}
 
 		private Vec3 body() {
-			return civ.craftBodies().body(tank.id).orElseThrow().position();
+			return civ.craftBodies().body(tank.id).map(CraftBody::position).orElseThrow(() -> h.assertionException(
+				"no body, motion " + tank.motion + " crew " + tank.crew + " driver " + driver.position + " stowed "
+					+ tank.stowed + " known " + civ.state().military.crafts.contains(tank)));
 		}
 
 		private void watch() {
 			Vec3 now = body();
-			touchedTheWall |= now.z >= wall.z && now.z < wall.z + 1 && now.x < wall.x + WALL_END + 1;
+			touchedTheWall |= now.z >= wall.z && now.z < wall.z + 1 && now.x >= wall.x && now.x < wall.x + WALL_END + 1;
 		}
 	}
 
@@ -93,7 +99,9 @@ public final class VehicleGameTest {
 			.thenWaitUntil(() -> {
 				Drive now = drive.getFirst();
 				now.watch();
-				h.assertTrue(now.body().z > now.wall.z + 5, "the tank is at " + now.body() + ", the wall at " + now.wall);
+				h.assertTrue(now.body().z > now.wall.z + 5, "the tank is at " + now.body() + ", the wall at " + now.wall
+					+ ", crew " + now.tank.crew + ", goal " + now.tank.motion.position() + ", squads "
+					+ Armies.squadOf(now.civ.state(), now.driver.id));
 			})
 			.thenExecute(() -> h.assertTrue(!drive.getFirst().touchedTheWall, "the tank went through the wall"))
 			.thenSucceed();

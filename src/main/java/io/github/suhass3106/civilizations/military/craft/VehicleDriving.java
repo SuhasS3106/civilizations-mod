@@ -32,14 +32,19 @@ final class VehicleDriving {
 	}
 
 	boolean drive(ServerLevel level, CivWorldState state, Craft craft, CraftBody body) {
-		boolean isVehicle = body.kind() == CraftKind.TRACK && !craft.isAPost() && !craft.crew.isEmpty()
+		boolean isVehicle = body.kind() == CraftKind.TRACK && !craft.isAPost()
 			&& CivilizationsMod.MILITARY.catalog().unit(craft.typeId)
 				.filter(type -> !type.movement().kind().equals(Kinds.TOWED)).isPresent();
 		Vec3d wanted = craft.motion.position();
-		if (!isVehicle || !CraftParts.canMove(craft)
-				|| wanted.subtract(body.motion().position()).horizontalLength() > Glide.LONGEST) {
+		if (!isVehicle || wanted.subtract(body.motion().position()).horizontalLength() > Glide.LONGEST) {
 			drivers.remove(craft.id);
 			return false;
+		}
+		if (craft.crew.isEmpty() || !CraftParts.canMove(craft)) {
+			drivers.remove(craft.id);
+			body.moveTo(CraftMotion.at(body.motion().position(), body.motion().yaw()));
+			craft.motion = body.motion();
+			return true;
 		}
 		look(level, state, craft, body);
 		VehicleDriver driver = drivers.computeIfAbsent(craft.id,

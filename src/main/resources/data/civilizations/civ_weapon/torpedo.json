@@ -1,0 +1,12 @@
+{
+	"id": "civilizations:torpedo",
+	"class": "cannon",
+	"damage": 260,
+	"interval": 300,
+	"reach": 60,
+	"hit_distances": [12, 24, 36, 48, 60],
+	"ammunition": "civilizations:heavy_ammunition",
+	"ammunition_per_shot": 4,
+	"blast": { "power": 3, "block_radius": 1, "max_blocks": 4 },
+	"aim": { "arc": "flat" }
+}

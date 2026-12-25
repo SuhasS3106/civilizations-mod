@@ -214,8 +214,12 @@ public final class Missions {
 			long ticks) {
 		Mission mission = craft.mission;
 		boolean out = mission.manoeuvre().goesOut() || mission.manoeuvre() == Manoeuvre.TAKE_OFF;
-		Vec3d goal = out ? mission.target() : field.strip().start();
 		Vec3d at = craft.motion.position();
+		if (mission.manoeuvre().usesTheRunway() && !out) {
+			comeDown(state, craft, type, field, ticks);
+			return;
+		}
+		Vec3d goal = out ? mission.target() : Flight.lineUp(field.strip());
 		Vec3d level = new Vec3d(goal.x(), Math.max(goal.y(), field.strip().start().y()) + Flight.CRUISE_HEIGHT, goal.z());
 		double way = level.subtract(at).horizontalLength();
 		double step = type.movement().speed() * CraftParts.speedFactor(craft) * ticks;
@@ -229,9 +233,23 @@ public final class Missions {
 		} else if (way > step) {
 			move(craft, at, level, way, step);
 			craft.mission = mission.now(Manoeuvre.RETURN);
-		} else if (mission.manoeuvre().usesTheRunway() || mayUseTheRunway(state, craft, type, field)) {
-			finish(state, craft, field);
+		} else if (mayUseTheRunway(state, craft, type, field)) {
+			move(craft, at, level, way, way);
+			craft.mission = mission.now(Manoeuvre.APPROACH);
 		}
+	}
+
+	private static void comeDown(CivWorldState state, Craft craft, UnitType type, Airfield field, long ticks) {
+		Vec3d at = craft.motion.position();
+		double step = type.movement().minimumSpeed() * ticks;
+		double way = field.strip().start().subtract(at).horizontalLength();
+		if (way <= step) {
+			finish(state, craft, field);
+			return;
+		}
+		move(craft, at, field.strip().start(), way, step);
+		craft.motion = Flight.onTheGlide(craft.motion, field.strip());
+		craft.mission = craft.mission.now(Manoeuvre.APPROACH);
 	}
 
 	private static void move(Craft craft, Vec3d at, Vec3d goal, double way, double step) {

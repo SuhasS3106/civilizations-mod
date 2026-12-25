@@ -1,0 +1,24 @@
+{
+	"id": "civilizations:submachine_gun",
+	"class": "firearm",
+	"damage": 5,
+	"interval": 3,
+	"reach": 48,
+	"hit_distances": [8, 16, 24, 36, 48],
+	"ammunition": "civilizations:paper_cartridge",
+	"ammunition_per_shot": 1,
+	"gun": {
+		"pellets": 1,
+		"shots": 30,
+		"reload_ticks": 50,
+		"good_range": 32,
+		"speed": 6.0,
+		"gravity": 0.04,
+		"spread_aimed": 1.4,
+		"spread_hip": 3.0,
+		"recoil": 0.7,
+		"push": 0,
+		"slots": ["barrel", "sight"],
+		"handling": { "aim_ticks": 3, "aimed_walk": 0.7, "aimed_view": 0.85 }
+	}
+}

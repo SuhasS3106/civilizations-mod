@@ -13,6 +13,13 @@ Each item has steps, an expected result and the commit SHA.
 - [ ] Build a shipyard at the coast. Expected: the water line of the structure is at the water level.
 - [ ] Order an ironclad, a gunboat, a steamer, a truck and a tank. Expected: each takes coal or fuel from the store, and moves slowly with an empty tank. They have box models.
 - [ ] Attack a town with a bunker and a coast battery. Expected: the guns stand at a correct place in the structure and fire.
+- [ ] Build an airfield, make a bomber, and run `/civ army fly <craft> strike <town>` in a war. Expected: the aircraft takes off from the runway, drops bombs on the enemy town, and lands. Look at the take-off and the landing.
+- [ ] Do the same with a fighter and `intercept`, and with a transport aircraft and `transport`. Expected: the fighter waits until an enemy comes. The transport takes food to your other settlement.
+- [ ] Damage the airfield while an aircraft is in the air. Expected: it lands, but no aircraft takes off until the repair.
+- [ ] Let an army with tanks go through a town with walls. Expected: the tanks use the streets, do not go through buildings, and do not stand still for more than 5 seconds.
+- [ ] Hold and fire the submachine gun. Expected: a small model, 30 shots, and a fast rate of fire.
+- [ ] Start a battle with tanks and `/civ army strategy <army> tank_breakthrough`. Expected: the tanks go first, and the soldiers follow when the fight starts.
+- [ ] Let a submarine meet a cruiser, and then a destroyer. Expected: the cruiser does not fire before the submarine does. The destroyer fires when it is near.
 - [ ] Open the realm screen in the industrial era. Expected: you can read all texts in the new colours.
 
 ## War engine step 14: gunpowder era (branch `war/14`)

@@ -1,0 +1,27 @@
+{
+	"id": "civilizations:submarine",
+	"family": "submarine",
+	"era": "machine",
+	"domain": "sea",
+	"movement": { "kind": "hull", "speed": 0.45, "turn_radius": 14, "water_depth": 8 },
+	"crew": { "seats": ["driver", "gunner", "sailor"], "minimum": 2 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 300, "armour_threshold": 12 },
+		"weapon": { "health": 160, "armour_threshold": 12 }
+	},
+	"weapons": ["civilizations:torpedo"],
+	"supply": {
+		"food_per_day": 1, "ammunition_per_day": 24, "fuel_per_block": 0.015, "fuel": "civilizations:fuel", "tank": 120
+	},
+	"cost": {
+		"goods": { "civilizations:steel": 200 },
+		"labour": 700,
+		"made_in": "civilizations:shipyard",
+		"upkeep": { "goods": { "civilizations:steel": 1 }, "crowns": 7 }
+	},
+	"squad": { "minimum": 1, "maximum": 6, "orders": ["move", "hold", "attack", "retreat", "follow"] },
+	"ai": { "behaviour": "crew", "parameters": { "best_range": 40, "hidden": 1 } },
+	"body": { "kind": "long_craft", "model": "civilizations:submarine", "width": 5, "height": 5, "length": 26, "seat_height": 1.5, "icon": "sailing_warship" },
+	"counts_as": 12
+}

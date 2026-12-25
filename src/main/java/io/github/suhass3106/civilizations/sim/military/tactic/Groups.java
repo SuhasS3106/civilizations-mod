@@ -13,6 +13,8 @@ final class Groups {
 	static final String CLOSE = "close";
 	static final String RANGED = "ranged";
 	static final String ARTILLERY = "artillery";
+	static final String VEHICLES = "vehicles";
+	private static final String LEADS = "leads";
 	static final String MAIN = "main";
 	static final String SIDE = "side";
 	static final String FIRST_HALF = "first_half";
@@ -26,7 +28,9 @@ final class Groups {
 		Map<Integer, String> groups = new LinkedHashMap<>();
 		List<Squad> close = new ArrayList<>();
 		for (Squad squad : squads) {
-			if (Artillery.is(catalog, squad)) {
+			if (wanted.contains(VEHICLES) && leads(catalog, squad)) {
+				groups.put(squad.id, VEHICLES);
+			} else if (Artillery.is(catalog, squad)) {
 				groups.put(squad.id, ARTILLERY);
 			} else if (wanted.contains(RANGED) && shoots(catalog, squad)) {
 				groups.put(squad.id, RANGED);
@@ -47,6 +51,10 @@ final class Groups {
 			groups.put(close.get(i).id, group);
 		}
 		return groups;
+	}
+
+	private static boolean leads(MilitaryCatalog catalog, Squad squad) {
+		return catalog.unit(squad.unitId).filter(type -> type.ai().parameters().getOrDefault(LEADS, 0.0) > 0).isPresent();
 	}
 
 	static boolean shoots(MilitaryCatalog catalog, Squad squad) {

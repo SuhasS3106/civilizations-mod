@@ -210,8 +210,10 @@ public final class MilitaryCodecs {
 		CraftCodecs.CARE.optionalFieldOf("care", CraftCare.NEW).forGetter(c -> c.care),
 		CraftCodecs.CAPTURE.optionalFieldOf("capture").forGetter(c -> Optional.ofNullable(c.capture)),
 		Codec.INT.optionalFieldOf("post").forGetter(c -> Optional.ofNullable(c.postId)),
-		CraftCodecs.MISSION.optionalFieldOf("mission").forGetter(c -> Optional.ofNullable(c.mission))
-	).apply(i, (id, name, type, kingdom, motion, parts, fuel, light, heavy, crew, home, care, capture, post, mission) -> {
+		CraftCodecs.MISSION.optionalFieldOf("mission").forGetter(c -> Optional.ofNullable(c.mission)),
+		Codec.LONG.optionalFieldOf("seen_until", 0L).forGetter(c -> c.seenUntil)
+	).apply(i, (id, name, type, kingdom, motion, parts, fuel, light, heavy, crew, home, care, capture, post, mission,
+			seenUntil) -> {
 		Craft c = new Craft(id, name, type, kingdom, motion);
 		c.partHealth.putAll(parts);
 		c.fuel = fuel;
@@ -223,6 +225,7 @@ public final class MilitaryCodecs {
 		c.capture = capture.orElse(null);
 		c.postId = post.orElse(null);
 		c.mission = mission.orElse(null);
+		c.seenUntil = seenUntil;
 		return c;
 	}));
 

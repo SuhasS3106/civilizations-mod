@@ -21,7 +21,7 @@
 		"upkeep": { "goods": { "civilizations:steel": 1 }, "crowns": 8 }
 	},
 	"squad": { "minimum": 1, "maximum": 12, "orders": ["move", "hold", "attack", "retreat", "follow", "bombard"] },
-	"ai": { "behaviour": "crew", "parameters": { "carries": 6, "best_range": 80 } },
+	"ai": { "behaviour": "crew", "parameters": { "carries": 6, "best_range": 80, "finds_hidden": 64 } },
 	"body": { "kind": "long_craft", "model": "civilizations:destroyer", "width": 7, "height": 8, "length": 36, "seat_height": 1.5, "icon": "sailing_warship" },
 	"counts_as": 16
 }

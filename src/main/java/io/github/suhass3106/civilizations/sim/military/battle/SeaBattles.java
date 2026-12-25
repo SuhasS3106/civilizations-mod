@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
+import io.github.suhass3106.civilizations.sim.military.craft.SeaSight;
 import io.github.suhass3106.civilizations.sim.military.craft.Voyages;
 import io.github.suhass3106.civilizations.sim.military.craft.Wrecks;
 import io.github.suhass3106.civilizations.sim.military.siege.Posts;
@@ -45,6 +46,7 @@ public final class SeaBattles {
 			.filter(other -> Wars.atWar(state, craft.kingdomId, other.kingdomId) && distance(craft, other) <= reach)
 			.filter(other -> isShip(catalog, other) ? !other.crew.isEmpty()
 				: isShip(catalog, craft) && other.isAPost() && Posts.isManned(state, other))
+			.filter(other -> SeaSight.sees(state, catalog, craft.kingdomId, other))
 			.min(Comparator.comparing((Craft other) -> !isArmed(state, catalog, other))
 				.thenComparingDouble(other -> distance(craft, other)).thenComparingInt(other -> other.id));
 	}
@@ -114,6 +116,7 @@ public final class SeaBattles {
 			for (int tick = (int) Math.floorMod(-clock, (long) interval); tick < FarBattle.STEP_TICKS
 					&& craft.heavyAmmunition >= gun.ammunitionPerShot(); tick += interval) {
 				craft.heavyAmmunition -= gun.ammunitionPerShot();
+				SeaSight.showAfterAShot(state, craft);
 				double chance = rules.calibration().of(gun.weaponClass(), Ground.OPEN)
 					.hitChanceAt(distance(craft, enemy), gun.hitDistances());
 				if (!dice.chance(chance)) {

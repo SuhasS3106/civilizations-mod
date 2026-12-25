@@ -20,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 final class AircraftFlight {
 	private static final int TICKS_BETWEEN_BOMBS = 10;
 	private static final double BOMBS_FROM = 100;
+	private static final double APPROACH_SPEED = 1.1;
 
 	private record LoadedGround(MotionGround ground) implements MotionGround {
 		@Override
@@ -43,6 +44,9 @@ final class AircraftFlight {
 
 	static CraftMotion start(ServerLevel level, Craft craft, UnitType type) {
 		Vec3d place = craft.motion.position();
+		if (craft.mission.manoeuvre().usesTheRunway()) {
+			return new CraftMotion(place, craft.motion.yaw(), 0, 0, type.movement().minimumSpeed() * APPROACH_SPEED);
+		}
 		double height = new LevelGround(level, level.getMinY()).height(place.x(), place.z()) + Flight.CRUISE_HEIGHT;
 		return new CraftMotion(new Vec3d(place.x(), Math.max(place.y(), height), place.z()), craft.motion.yaw(), 0, 0,
 			type.movement().speed());

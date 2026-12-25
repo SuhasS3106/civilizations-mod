@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.craft.GunSide;
+import io.github.suhass3106.civilizations.sim.military.craft.SeaSight;
 import io.github.suhass3106.civilizations.sim.military.mind.Formations;
 import io.github.suhass3106.civilizations.sim.military.siege.Bombardment;
 import io.github.suhass3106.civilizations.sim.military.siege.Gate;
@@ -155,6 +156,7 @@ public final class CraftGuns {
 	private void use(ServerLevel level, CivServer civ, Craft craft, CraftBody body, WeaponType weapon, GunSide side) {
 		readyAt.put(new Gun(craft.id, weapon.id(), side), level.getGameTime() + weapon.meanInterval());
 		craft.heavyAmmunition -= weapon.ammunitionPerShot();
+		SeaSight.showAfterAShot(civ.state(), craft);
 		body.showAttack();
 		civ.markDirty();
 	}

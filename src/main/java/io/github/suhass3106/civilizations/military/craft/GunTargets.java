@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.military.craft;
 
+import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.military.Attackers;
 import io.github.suhass3106.civilizations.military.BodySides;
 import io.github.suhass3106.civilizations.military.body.SoldierBody;
@@ -13,6 +14,8 @@ import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.craft.Crew;
+import io.github.suhass3106.civilizations.sim.military.craft.SeaSight;
 import io.github.suhass3106.civilizations.sim.military.siege.Bombardment;
 import io.github.suhass3106.civilizations.sim.military.siege.Gates;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
@@ -64,9 +67,14 @@ final class GunTargets {
 
 	private Stream<Vec3> crafts(WeaponType weapon) {
 		return level.getEntitiesOfClass(CraftBody.class, body.getBoundingBox().inflate(weapon.reach()), this::isEnemy)
-			.stream().filter(other -> isInReach(other.position(), weapon))
+			.stream().filter(other -> isInReach(other.position(), weapon) && isSeen(other))
 			.sorted(Comparator.comparingDouble(other -> other.distanceToSqr(body)))
 			.map(other -> other.position().add(0, other.shape().height() / 2, 0));
+	}
+
+	private boolean isSeen(CraftBody other) {
+		return other.craftId().flatMap(id -> Crew.craft(state, id))
+			.filter(found -> !SeaSight.sees(state, CivilizationsMod.MILITARY.catalog(), craft.kingdomId, found)).isEmpty();
 	}
 
 	private boolean isEnemy(Entity entity) {

@@ -117,6 +117,23 @@ class MissionsTest {
 	}
 
 	@Test
+	void aircraftComesHomeWhenOnlyTheAirfieldIsNearAPlayer() {
+		Craft bomber = craft(own, BOMBER);
+		give(bomber, Kind.STRIKE, target);
+		Airfield field = Airfield.homeOf(state, bomber).orElseThrow();
+		boolean cameDown = false;
+		for (int i = 0; i < LONGEST && !cameDown; i++) {
+			step();
+			double way = bomber.motion.position().subtract(field.strip().start()).horizontalLength();
+			cameDown = bomber.mission.manoeuvre() == Manoeuvre.APPROACH && way < 150;
+		}
+		assertTrue(cameDown);
+		double left = -field.strip().along(bomber.motion.position());
+		assertTrue(field.strip().aside(bomber.motion.position()) < 0.1);
+		assertEquals(65 + left * Math.tan(Math.toRadians(9)), bomber.motion.position().y(), 0.1);
+	}
+
+	@Test
 	void noBombWithoutAWar() {
 		state.military.wars.clear();
 		assertEquals(Result.NO_WAR, give(craft(own, BOMBER), Kind.STRIKE, target));

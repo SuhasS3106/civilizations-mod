@@ -6,8 +6,12 @@
 - **The gunsmith does not sell the rifle, the revolver and the machine gun.** An offer has a level, but no topic, so the shop would sell them too early. Next step: add a topic to an offer.
 - **A telegraph line has no poles.** The structure `telegraph_pole` exists, but no code puts it at the road. Next step: put one pole each 16 blocks.
 - **A craft that a player drives does not become slow with an empty tank.** The client also calculates the movement, and it does not know the tank. Next step: send the state of the tank to the client.
-- **Kings do not order a shipyard, a bunker or a coast battery.** Next step: task 8 of the plan of step 17.
-- **Some topics unlock names that do not exist yet.** These are `trench`, `engineer`, `armoured_train`, `balloon`, `paratrooper`, `submarine`, `aircraft_carrier`, `fighter` and `bomber`. Research of these topics gives nothing. Next step: the open tasks of steps 15 to 17.
+- **Kings do not order a shipyard or a coast battery.** Next step: task 8 of the plan of step 17.
+- **An aircraft sometimes stops on its approach in a full game test run.** `transportPlaneTakesOffDeliversAndLands` needed its second attempt in 2 of 7 full runs on 2026-12-25. The aircraft stood still approximately 280 blocks before the runway. The cause is not known. One possible cause is a simulation clock that stops, because the clock uses the time of the world. The message of the test now shows the clock and the body. Next step: read this message at the next failure.
+- **A submarine shows at the surface near a player.** The enemy guns ignore it, but the player can see it. Next step: `DiveMovement` and a client that gets no data of a hidden submarine.
+- **The modern ships, the aircraft and the submarine have no model of their own.** The game draws boxes of the correct size. Next step: models from the author.
+- **An airfield needs a flat place of 96 by 48 blocks in the settlement.** On hills, a town possibly never finds this place. Next step: an outpost for the airfield, as in the plan of step 16.
+- **Some topics unlock names that do not exist yet.** These are `trench`, `engineer`, `armoured_train`, `balloon`, `paratrooper` and `aircraft_carrier`. Research of these topics gives nothing. Next step: the open tasks of steps 15 to 17.
 
 ## War engine step 2a: battle load test
 

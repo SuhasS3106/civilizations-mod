@@ -79,6 +79,16 @@ public final class Flight {
 		return (flat(at, strip.point(-LINE_UP, 0)) + LINE_UP + strip.length()) * fuelPerBlock;
 	}
 
+	static Vec3d lineUp(Strip strip) {
+		return strip.point(-LINE_UP, 0);
+	}
+
+	static CraftMotion onTheGlide(CraftMotion motion, Strip strip) {
+		Vec3d at = motion.position();
+		double height = strip.start().y() + Math.max(0, -strip.along(at) * GLIDE);
+		return new CraftMotion(new Vec3d(at.x(), height, at.z()), motion.yaw(), 0, 0, motion.speed());
+	}
+
 	private static Manoeuvre approach(Vec3d at, Strip strip) {
 		double left = -strip.along(at);
 		if (left > FINAL) {

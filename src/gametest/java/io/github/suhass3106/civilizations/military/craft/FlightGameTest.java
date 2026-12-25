@@ -84,7 +84,7 @@ public final class FlightGameTest {
 		}
 	}
 
-	@GameTest(maxTicks = 6000)
+	@GameTest(environment = "civilizations:flight", maxTicks = 6000)
 	public void transportPlaneTakesOffDeliversAndLands(GameTestHelper h) {
 		Scene[] scene = new Scene[1];
 		TestVillages.floor(h);
@@ -103,7 +103,9 @@ public final class FlightGameTest {
 			.thenWaitUntil(() -> h.assertTrue(scene[0].second.food >= 100,
 				"the food arrives, " + scene[0].plane.mission + " " + scene[0].plane.motion))
 			.thenWaitUntil(() -> h.assertTrue(scene[0].plane.mission == null,
-				"the aircraft lands, " + scene[0].plane.mission + " " + scene[0].plane.motion))
+				"the aircraft lands, bodied " + scene[0].plane.bodied + " clock " + scene[0].civ.state().lastTick + " game "
+					+ h.getLevel().getGameTime() + " fuel " + scene[0].plane.fuel + " " + scene[0].plane.mission
+					+ " " + scene[0].plane.motion))
 			.thenExecute(() -> h.assertTrue(scene[0].civ.state().military.crafts.contains(scene[0].plane),
 				"the aircraft is not lost"))
 			.thenSucceed();

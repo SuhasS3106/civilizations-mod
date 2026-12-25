@@ -397,12 +397,20 @@ Step 15, industrial era (branch `war/14`, 2026-12-25). Complete: tasks 1 to 4. C
 - **Ruling: a telegraph line is a road or a railway between two settlements with an office.** It needs no saved state. A broken road cuts the wire, and the repair of the road repairs the wire.
 - **Ruling: the topic `field_guns` also gives the howitzer, and the topic `ironclad` also gives the shipyard, the gunboat and the steamer.** No topic exists for them.
 
-Steps 16 and 17 (branch `war/14`, 2026-12-25). Only data that needs no new core code is complete:
+Steps 16 and 17 (branch `war/14`, 2026-12-25). Complete in part. All numbers are first values:
 
-- **Complete in step 16:** oil well, fuel works, the good `civilizations:fuel`, radio mast, aircraft works. The radio itself already existed as the speed of messages in the machine era.
-- **Complete in step 17:** tank, self-propelled gun, bunker with a gun, coast battery, destroyer, cruiser, landing ship. They use the existing movement, guns, posts and sea battles.
-- **Open in step 16:** trade of goods between kings, airfield and runway, flight of aircraft without a player, missions, air fight, bombers, anti-air, air defence.
-- **Open in step 17:** `VehiclePath` and `VehicleSteering`, `VehicleMind`, soldiers of the machine era, rockets, mines, torpedoes, submarine, carrier, the strategy `tank_breakthrough`.
+- **Complete in step 16:** oil well, fuel works, the good `civilizations:fuel`, radio mast, aircraft works, airfield with a runway, flight without a player, the missions patrol, intercept, strike and transport, air fight, bombs, anti-air post, aircraft of NPC kings, the command `/civ army fly`, colours of the era. The radio itself already existed as the speed of messages in the machine era.
+- **Complete in step 17:** tank, self-propelled gun, bunker with a gun, coast battery, destroyer, cruiser, landing ship, path and driver for near vehicles, assault infantry with the submachine gun, submarine with torpedoes, the strategy `tank_breakthrough`.
+- **Open in step 16:** trade of goods between kings, scout, escort and support missions, fire of aircraft at soldiers, movement of aircraft between their place and the runway, parachutes, and speed, height and fuel on the screen.
+- **Open in step 17:** `VehicleMind`, sniper, rockets and the anti-tank crew, armoured car, half-track, mines, depth charges, a torpedo that runs under water, a submarine that dives in the world, the carrier, and kings that order a shipyard or a coast battery.
+- **Ruling: an airfield is a building of a settlement.** It needs a flat place of 96 by 48 blocks. The plan had an outpost with a road. The places of the runway are in the file of the building.
+- **Ruling: the workers of the airfield are the pilots.** No soldier flies, and no pilot dies.
+- **Ruling: air fights and anti-air fire are calculated, also near a player.** No bullets show. Bombs near a player are real.
+- **Ruling: a damaged airfield stops take-off, not landing.** Aircraft in the air are lost only when the airfield is gone.
+- **Ruling: a near vehicle drives its own path to the place of its driver.** If the place is more than 24 blocks away, it moves there directly, as before. On a narrow way, the vehicle with the higher number goes back.
+- **Ruling: a submarine is hidden from the guns of the enemy.** An enemy sees it for 60 seconds after each shot, or when a destroyer is within 64 blocks. Near a player, its body still shows at the surface.
+- **Ruling: only a unit with `leads` goes first in `tank_breakthrough`.** In all other strategies, tanks stay behind the front as guns do.
+- **Ruling: the topic `tanks` also gives the assault infantry and the submachine gun.** No topic exists for them.
 - **Ruling: the topic `bunkers` also gives the coast battery, the topic `tanks` also gives the self-propelled gun, and the topic `submarine` also gives the destroyer, the cruiser and the landing ship.** No topic exists for them.
 
 Rulings for craft (2026-12-25). All numbers are first values:

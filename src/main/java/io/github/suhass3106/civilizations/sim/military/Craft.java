@@ -26,6 +26,7 @@ public final class Craft {
 	public CraftCare care = CraftCare.NEW;
 	public CraftCapture capture;
 	public Mission mission;
+	public long seenUntil;
 	public final Map<String, PartShield> partShields = new TreeMap<>();
 	public boolean steered;
 	public boolean bodied;
@@ -52,6 +53,7 @@ public final class Craft {
 		c.care = care;
 		c.capture = capture;
 		c.mission = mission;
+		c.seenUntil = seenUntil;
 		c.partShields.putAll(partShields);
 		c.steered = steered;
 		c.bodied = bodied;
@@ -77,13 +79,14 @@ public final class Craft {
 			&& Objects.equals(postId, c.postId)
 			&& care.equals(c.care)
 			&& Objects.equals(capture, c.capture)
-			&& Objects.equals(mission, c.mission);
+			&& Objects.equals(mission, c.mission)
+			&& seenUntil == c.seenUntil;
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, name, typeId, kingdomId, motion, partHealth, fuel, lightAmmunition, heavyAmmunition, crew,
-			homeVillageId, postId, care, capture, mission);
+			homeVillageId, postId, care, capture, mission, seenUntil);
 	}
 
 	public boolean isAPost() {
