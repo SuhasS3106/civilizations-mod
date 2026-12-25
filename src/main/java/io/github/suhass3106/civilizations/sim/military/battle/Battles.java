@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.military.battle;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarScore;
+import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.BattleSide;
@@ -16,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.SquadReport;
+import io.github.suhass3106.civilizations.sim.military.march.Marches;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
@@ -214,6 +216,12 @@ public final class Battles {
 
 	private static void end(CivWorldState state, Battle battle, BattleReport report) {
 		state.military.battles.remove(battle);
+		for (int side = 0; side < 2; side++) {
+			if (side != report.winnerSide()) {
+				battle.sides.get(side).armyIds().stream().flatMap(id -> Armies.byId(state, id).stream())
+					.filter(army -> army.march != null).forEach(Marches::stop);
+			}
+		}
 		if (report.winnerSide() == BattleReport.NOBODY) {
 			return;
 		}

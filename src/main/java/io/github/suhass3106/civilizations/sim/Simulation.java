@@ -26,7 +26,10 @@ import io.github.suhass3106.civilizations.sim.kingdom.StationTowns;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.battle.BattleRules;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+import io.github.suhass3106.civilizations.sim.military.battle.Encounters;
 import io.github.suhass3106.civilizations.sim.military.battle.WorkBudget;
+import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
+import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import io.github.suhass3106.civilizations.sim.military.gun.Gunsmith;
 import io.github.suhass3106.civilizations.sim.military.gun.GunsmithShop;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
@@ -56,6 +59,7 @@ public final class Simulation {
 	private final Supplier<GunsmithShop> gunsmithShop;
 	private double labourMultiplier = 1.0;
 	private PlayerPlaces playerPlaces = PlayerPlaces.NOBODY;
+	private RoutePlanner routePlanner = RoutePlanner.STRAIGHT;
 
 	public Simulation(SimConfig config) {
 		this(config, RailSettings.defaults(), KingdomSettings.defaults());
@@ -87,6 +91,10 @@ public final class Simulation {
 
 	public void setPlayerPlaces(PlayerPlaces places) {
 		playerPlaces = places;
+	}
+
+	public void setRoutePlanner(RoutePlanner planner) {
+		routePlanner = planner;
 	}
 
 	public void setLabourMultiplier(double multiplier) {
@@ -182,9 +190,12 @@ public final class Simulation {
 			LinkStep.run(state, tick - STEP_TICKS, tick);
 			if (tick % DAY_TICKS == 0) {
 				ArmyLife.daily(state, battleRules.get());
-				KingWar.daily(state, battleRules.get().catalog(), topics.get(), playerPlaces, tick / DAY_TICKS);
+				KingWar.daily(state, battleRules.get().catalog(), topics.get(), playerPlaces, routePlanner,
+					tick / DAY_TICKS);
 			}
 			ArmyLife.step(state, battleRules.get(), tick, STEP_TICKS);
+			Encounters.step(state, battleRules.get(), battleRules.get().catalog().era(EraType.START).garrison(),
+				tick / STEP_TICKS);
 			Battles.advance(state, battleRules.get(), tick / STEP_TICKS, battleWork);
 			Messages.advance(state, battleRules.get().catalog(), playerPlaces, tick, STEP_TICKS);
 			TownHallClock.advance(state, topics.get(), playerPlaces, tick, STEP_TICKS, live);

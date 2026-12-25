@@ -128,6 +128,7 @@ public final class CivServer {
 		this.overlayMaxParticlesPerTick = settings.overlayMaxParticlesPerTick();
 		this.simulation = new Simulation(config, railSettings, kingdomSettings, CivServer::battleRules,
 			CivilizationsMod.TOPICS::tree, CivilizationsMod.GUNS::shop);
+		this.simulation.setRoutePlanner(new LandRoutes(server));
 		this.simulation.setPlayerPlaces(player -> Optional.ofNullable(server.getPlayerList())
 			.flatMap(list -> Optional.ofNullable(list.getPlayer(player.id())))
 			.filter(online -> online.level() == server.overworld())

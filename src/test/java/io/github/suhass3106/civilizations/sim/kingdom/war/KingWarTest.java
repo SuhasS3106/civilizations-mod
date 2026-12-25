@@ -20,9 +20,13 @@ import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.ArmyScene;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
+import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
 import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -37,6 +41,7 @@ class KingWarTest {
 	private final Kingdom arden = scene.kingdom("Arden", 60);
 	private final Kingdom brenn = scene.kingdom("Brenn", 60);
 	private PlayerPlaces players = PlayerPlaces.NOBODY;
+	private RoutePlanner routes = RoutePlanner.STRAIGHT;
 
 	private Army army(Kingdom kingdom, int soldiers) {
 		int half = soldiers / 2;
@@ -52,7 +57,30 @@ class KingWarTest {
 	}
 
 	private void day() {
-		KingWar.daily(state, TestCatalogs.real(), TopicTree.EMPTY, players, DAY);
+		KingWar.daily(state, TestCatalogs.real(), TopicTree.EMPTY, players, routes, DAY);
+	}
+
+	@Test
+	void armyWithoutALandRouteStaysAtHome() {
+		Army army = army(arden, 20);
+		hate();
+		routes = (world, from, to, then) -> { };
+		day();
+		assertTrue(war(), "the war starts");
+		assertNull(army.march, "there is no way to the enemy");
+	}
+
+	@Test
+	void lateRouteDoesNotReplaceAnotherOrder() {
+		Army army = army(arden, 20);
+		hate();
+		List<Runnable> late = new ArrayList<>();
+		routes = (world, from, to, then) -> late.add(() -> then.accept(March.straight(from, to, 1)));
+		day();
+		March other = March.straight(ArmyScene.PLACE, ArmyScene.PLACE, 1);
+		army.march = other;
+		late.forEach(Runnable::run);
+		assertEquals(other, army.march);
 	}
 
 	private void hate() {

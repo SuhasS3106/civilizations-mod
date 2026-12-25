@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Personality;
+import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.Pay;
@@ -15,8 +16,8 @@ import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.march.March;
-import io.github.suhass3106.civilizations.sim.military.march.MarchCosts;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
+import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
 import io.github.suhass3106.civilizations.sim.military.news.NewsNotice;
 import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
@@ -41,7 +42,7 @@ public final class KingWar {
 	}
 
 	public static void daily(CivWorldState state, MilitaryCatalog catalog, TopicTree topics, PlayerPlaces players,
-			long day) {
+			RoutePlanner routes, long day) {
 		state.kingdoms.stream()
 			.sorted(Comparator.comparingInt(k -> k.id))
 			.filter(k -> !k.playerRuled())
@@ -54,7 +55,7 @@ public final class KingWar {
 				}
 				List.copyOf(state.military.armies).stream()
 					.filter(army -> army.kingdomId == king.id && isFree(state, army))
-					.forEach(army -> command(state, king, army));
+					.forEach(army -> command(state, routes, king, army));
 			});
 	}
 
@@ -133,7 +134,7 @@ public final class KingWar {
 		return !army.garrison && army.march == null && Battles.battleOf(state, army.id).isEmpty();
 	}
 
-	private static void command(CivWorldState state, Kingdom king, Army army) {
+	private static void command(CivWorldState state, RoutePlanner routes, Kingdom king, Army army) {
 		Optional<Vec3d> middle = Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList());
 		if (middle.isEmpty()) {
 			return;
@@ -146,10 +147,14 @@ public final class KingWar {
 				>= needed(king));
 		target.or(() -> home(state, king, army)).ifPresent(town -> {
 			if (distance(town, middle.get()) > TownHallClock.RADIUS) {
-				Marches.start(state, army.id, March.straight(middle.get(), place(town), MarchCosts.OPEN),
-					Order.Giver.king(king.id));
+				routes.plan(state, middle.get(), place(town), march -> start(state, king, army.id, march));
 			}
 		});
+	}
+
+	private static void start(CivWorldState state, Kingdom king, int armyId, March march) {
+		Armies.byId(state, armyId).filter(army -> isFree(state, army) && army.kingdomId == king.id)
+			.ifPresent(army -> Marches.start(state, armyId, march, Order.Giver.king(king.id)));
 	}
 
 	private static Optional<Village> home(CivWorldState state, Kingdom king, Army army) {
