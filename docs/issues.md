@@ -291,6 +291,8 @@ Status on 2026-12-24, branch `war/3`.
 - **The load of 240 soldiers with the real AI is measured only in a short field battle with swords.** The tick was 12.5 ms at p95. Next step: the full load test with archers, a town and 20 kingdoms, 5 times.
 
 - **A player in the Nether or the End counts as offline for a capture.** `PlayerPlaces` knows only players in the overworld. The clock at the town hall stops, so a player can protect a settlement in this way. Next step: ask the player list if the player is online, not the place.
+- **An army of an NPC king walks in a straight line, also across water.** `KingWar` has no terrain. The command of the player uses `MarchRoute`. Next step: give the simulation a source of routes that works outside the server thread.
+- **Guards do not defend a town that is far from all players.** `Battles` ignores garrisons, and a garrison exists only when its bodies are loaded. An army can thus capture a far town with guards. Next step: make a garrison for a town when an enemy army comes near, and let it fight a far battle.
 - **Game tests can depend on the group that ran before.** The groups run in a random order, and all use one world clock. The guard scenes failed when the group before them left the night. `TestClock.dayShift` corrects this for the guard scenes. Next step: examine the other groups that need the day.
 
 ## Plan 7 Task 1: shift-click crafting of flags

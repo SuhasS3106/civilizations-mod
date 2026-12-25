@@ -1,0 +1,222 @@
+package io.github.suhass3106.civilizations.sim.kingdom.war;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.suhass3106.civilizations.persist.TestCatalogs;
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.sim.kingdom.Personality;
+import io.github.suhass3106.civilizations.sim.kingdom.Relations;
+import io.github.suhass3106.civilizations.sim.military.Army;
+import io.github.suhass3106.civilizations.sim.military.ArmyScene;
+import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.march.Marches;
+import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
+import io.github.suhass3106.civilizations.sim.research.TopicTree;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class KingWarTest {
+	private static final long DAY = 50;
+	private static final PlayerRef PLAYER = new PlayerRef(new UUID(1, 2));
+
+	private final ArmyScene scene = new ArmyScene();
+	private final CivWorldState state = scene.state;
+	private final Kingdom arden = scene.kingdom("Arden", 60);
+	private final Kingdom brenn = scene.kingdom("Brenn", 60);
+	private PlayerPlaces players = PlayerPlaces.NOBODY;
+
+	private Army army(Kingdom kingdom, int soldiers) {
+		int half = soldiers / 2;
+		scene.squad(kingdom, half);
+		Army army = state.military.armies.getLast();
+		Squad second = scene.squad(kingdom, soldiers - half);
+		army.squads.add(second);
+		state.military.armies.removeLast();
+		army.squads.stream().flatMap(squad -> squad.members.stream())
+			.forEach(soldier -> soldier.position = TownHallClock.hallPlace(scene.capital(kingdom)));
+		army.homeVillageId = kingdom.capitalId;
+		return army;
+	}
+
+	private void day() {
+		KingWar.daily(state, TestCatalogs.real(), TopicTree.EMPTY, players, DAY);
+	}
+
+	private void hate() {
+		Relations.event(arden, brenn.id, "attack", WarReason.REVENGE_AT);
+	}
+
+	private boolean war() {
+		return Wars.atWar(state, arden.id, brenn.id);
+	}
+
+	private String reason() {
+		return state.military.wars.getFirst().reason;
+	}
+
+	@Test
+	void noReasonMeansNoWar() {
+		army(arden, 14);
+		day();
+		assertFalse(war());
+	}
+
+	@Test
+	void revengeStartsAWarAndTheArmyMarches() {
+		Army army = army(arden, 14);
+		hate();
+		day();
+		assertTrue(war());
+		assertEquals(WarReason.REVENGE.key, reason());
+		assertNotNull(army.march);
+		assertEquals(TownHallClock.hallPlace(scene.capital(brenn)), army.march.end());
+	}
+
+	@Test
+	void lowChanceMeansNoWar() {
+		army(arden, 12);
+		army(brenn, 14);
+		hate();
+		day();
+		assertFalse(war());
+	}
+
+	@Test
+	void smallArmyStartsNoWar() {
+		army(arden, KingWar.SMALLEST_ARMY - 1);
+		hate();
+		day();
+		assertFalse(war());
+	}
+
+	@Test
+	void shortageIsAReason() {
+		army(arden, 14);
+		Village rich = scene.capital(brenn);
+		rich.stockpile.setCapacity(5000);
+		rich.stockpile.add(Goods.METAL, WarReason.MUCH);
+		day();
+		assertEquals(WarReason.SHORTAGE.key, reason());
+	}
+
+	@Test
+	void onlyAnAggressiveKingAttacksTheWeak() {
+		army(arden, 14);
+		day();
+		assertFalse(war());
+		arden.personality = Personality.AGGRESSIVE;
+		day();
+		assertEquals(WarReason.WEAKNESS.key, reason());
+	}
+
+	@Test
+	void attackOnAnAllyIsAReason() {
+		army(arden, 14);
+		Kingdom corin = scene.kingdom("Corin", 10);
+		arden.relations.put(corin.id, Relations.ALLIANCE_AT);
+		corin.relations.put(arden.id, Relations.ALLIANCE_AT);
+		assertEquals(Optional.empty(), WarReason.of(state, arden, brenn, 1));
+		Wars.declare(state, brenn, corin, "land", 0);
+		assertEquals(Optional.of(WarReason.ALLIANCE), WarReason.of(state, arden, brenn, 1));
+	}
+
+	@Test
+	void truceStopsAWar() {
+		army(arden, 14);
+		hate();
+		state.military.records.truces.add(new WarRecords.Truce(arden.id, brenn.id, DAY + 5));
+		day();
+		assertFalse(war());
+	}
+
+	@Test
+	void offlineKingdomGetsNoDeclaration() {
+		army(arden, 14);
+		hate();
+		brenn.rulers.add(PLAYER);
+		day();
+		assertFalse(war());
+		players = player -> Optional.of(ArmyScene.PLACE);
+		day();
+		assertTrue(war());
+		assertTrue(brenn.pendingNotices.getFirst().contains(KingWar.DECLARED + WarReason.REVENGE.key));
+	}
+
+	@Test
+	void kingMarchesAndCapturesAnUndefendedTown() {
+		Village town = scene.village(brenn, 10);
+		town.approval.set(100);
+		army(arden, 14);
+		hate();
+		day();
+		for (int step = 0; step < 24_000 / 20 && war(); step++) {
+			Marches.advance(state, TestCatalogs.real(), 20);
+			TownHallClock.advance(state, TopicTree.EMPTY, players, step * 20L, 20, false);
+		}
+		assertEquals(2, arden.villageIds.size());
+	}
+
+	@Test
+	void newRulerHasTenDaysOfPeace() {
+		army(arden, 14);
+		hate();
+		brenn.rulers.add(PLAYER);
+		brenn.crownedDay = DAY - KingWar.PEACE_FOR_A_NEW_RULER + 1;
+		players = player -> Optional.of(ArmyScene.PLACE);
+		day();
+		assertFalse(war());
+	}
+
+	@Test
+	void armyGoesHomeAfterTheWar() {
+		Army army = army(arden, 14);
+		army.squads.stream().flatMap(squad -> squad.members.stream())
+			.forEach(s -> s.position = TownHallClock.hallPlace(scene.capital(brenn)));
+		day();
+		assertEquals(TownHallClock.hallPlace(scene.capital(arden)), army.march.end());
+	}
+
+	@Test
+	void armyAtHomeStaysInPeace() {
+		Army army = army(arden, 14);
+		day();
+		assertNull(army.march);
+	}
+
+	@Test
+	void playerCommandsTheirOwnArmy() {
+		Army army = army(arden, 14);
+		arden.rulers.add(PLAYER);
+		hate();
+		day();
+		assertFalse(war());
+		assertNull(army.march);
+	}
+
+	@Test
+	void kingWithACampRecruitsAndPays() {
+		Village home = scene.capital(arden);
+		home.buildings.add(new Building(900, "civilizations:army_camp", 1, home.centre, 0, Set.of(), 0, 0));
+		home.buildingEffects.put(900, Effects.camp(20, 20, 0));
+		home.stockpile.setCapacity(5000);
+		home.stockpile.add(Goods.WOOD, 1000);
+		home.stockpile.add(Goods.METAL, 1000);
+		day();
+		assertEquals(KingWar.RECRUITS_IN_A_DAY, home.citizens.stream().filter(c -> c.soldier()).count());
+		day();
+		assertEquals(2, state.military.training.stream().map(training -> training.unitId()).distinct().count());
+	}
+}

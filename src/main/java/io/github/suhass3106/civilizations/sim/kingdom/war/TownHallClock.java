@@ -98,9 +98,13 @@ public final class TownHallClock {
 		return village.buildings.stream().filter(b -> b.definitionId().equals(Building.TOWN_HALL)).findFirst();
 	}
 
-	private static boolean isAtTheHall(Village village, Vec3d place) {
+	public static Vec3d hallPlace(Village village) {
 		Pos hall = hall(village).map(Building::origin).orElse(village.centre);
-		return Math.hypot(place.x() - hall.x(), place.z() - hall.z()) <= RADIUS;
+		return new Vec3d(hall.x(), hall.y(), hall.z());
+	}
+
+	private static boolean isAtTheHall(Village village, Vec3d place) {
+		return hallPlace(village).subtract(place).horizontalLength() <= RADIUS;
 	}
 
 	private static boolean countSoldiers(CivWorldState state, Village village, Kingdom owner,

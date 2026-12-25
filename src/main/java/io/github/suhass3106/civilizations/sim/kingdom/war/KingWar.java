@@ -1,0 +1,175 @@
+package io.github.suhass3106.civilizations.sim.kingdom.war;
+
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.VillageKind;
+import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Personality;
+import io.github.suhass3106.civilizations.sim.military.Army;
+import io.github.suhass3106.civilizations.sim.military.Order;
+import io.github.suhass3106.civilizations.sim.military.Pay;
+import io.github.suhass3106.civilizations.sim.military.Recruitment;
+import io.github.suhass3106.civilizations.sim.military.WarChest;
+import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+import io.github.suhass3106.civilizations.sim.military.march.March;
+import io.github.suhass3106.civilizations.sim.military.march.MarchCosts;
+import io.github.suhass3106.civilizations.sim.military.march.Marches;
+import io.github.suhass3106.civilizations.sim.military.news.NewsNotice;
+import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
+import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.research.TopicTree;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+
+public final class KingWar {
+	public static final int SMALLEST_ARMY = 10;
+	public static final int RECRUITS_IN_A_DAY = 5;
+	public static final int PEACE_FOR_A_NEW_RULER = 10;
+	public static final double NEEDED_CHANCE = 0.6;
+	public static final double AGGRESSIVE_CHANCE = 0.5;
+	public static final double LONGEST_MARCH = 4000;
+	public static final String DECLARED = "war_for_";
+	private static final int DAYS_OF_PAY = 5;
+
+	private KingWar() {
+	}
+
+	public static void daily(CivWorldState state, MilitaryCatalog catalog, TopicTree topics, PlayerPlaces players,
+			long day) {
+		state.kingdoms.stream()
+			.sorted(Comparator.comparingInt(k -> k.id))
+			.filter(k -> !k.playerRuled())
+			.forEach(king -> {
+				recruit(state, catalog, topics, king);
+				keepTheChestFull(state, king);
+				if (state.military.wars.stream().noneMatch(war -> war.attackers.contains(king.id)
+						|| war.defenders.contains(king.id))) {
+					startAWar(state, players, king, day);
+				}
+				List.copyOf(state.military.armies).stream()
+					.filter(army -> army.kingdomId == king.id && isFree(state, army))
+					.forEach(army -> command(state, king, army));
+			});
+	}
+
+	private static void recruit(CivWorldState state, MilitaryCatalog catalog, TopicTree topics, Kingdom king) {
+		for (int villageId : List.copyOf(king.villageIds)) {
+			catalog.units().stream().filter(unit -> !unit.isCraft())
+				.sorted(Comparator.comparingLong((UnitType unit) -> soldiers(state, king, unit)).thenComparing(UnitType::id))
+				.filter(unit -> Recruitment.order(state, catalog, topics, villageId, unit.id(), RECRUITS_IN_A_DAY)
+					instanceof Recruitment.Accepted)
+				.findFirst();
+		}
+	}
+
+	private static long soldiers(CivWorldState state, Kingdom king, UnitType unit) {
+		long trained = state.military.armies.stream().filter(army -> army.kingdomId == king.id)
+			.flatMap(army -> army.squads.stream()).flatMap(squad -> squad.members.stream())
+			.filter(soldier -> soldier.unitId.equals(unit.id())).count();
+		return trained + state.military.training.stream()
+			.filter(training -> king.villageIds.contains(training.villageId()) && training.unitId().equals(unit.id()))
+			.mapToLong(training -> training.citizens().size()).sum();
+	}
+
+	private static void keepTheChestFull(CivWorldState state, Kingdom king) {
+		long missing = DAYS_OF_PAY * Pay.dailyCost(state, king.id) - WarChest.balance(state, king.id);
+		if (missing > 0) {
+			Villages.byId(state, king.capitalId).ifPresent(capital ->
+				WarChest.deposit(state, king.id, capital.treasury.withdrawUpTo(missing)));
+		}
+	}
+
+	private static void startAWar(CivWorldState state, PlayerPlaces players, Kingdom king, long day) {
+		double own = VictoryChance.fieldStrength(state, king.id);
+		Optional<Village> capital = Villages.byId(state, king.capitalId);
+		if (own < SMALLEST_ARMY || capital.isEmpty()) {
+			return;
+		}
+		Vec3d home = place(capital.get());
+		state.kingdoms.stream()
+			.filter(enemy -> enemy.id != king.id && mayBeAttacked(state, players, king, enemy, day))
+			.filter(enemy -> nearestTown(state, enemy, home).isPresent())
+			.sorted(Comparator.comparingInt(enemy -> enemy.id))
+			.forEach(enemy -> {
+				double chance = nearestTown(state, enemy, home)
+					.map(town -> VictoryChance.of(own, VictoryChance.defence(state, town))).orElse(0.0);
+				if (chance >= needed(king) && !isAtWar(state, king)) {
+					WarReason.of(state, king, enemy, chance)
+						.ifPresent(reason -> declare(state, king, enemy, reason));
+				}
+			});
+	}
+
+	private static void declare(CivWorldState state, Kingdom king, Kingdom enemy, WarReason reason) {
+		Wars.declare(state, king, enemy, reason.key, state.lastTick);
+		enemy.rulers.forEach(ruler -> enemy.pendingNotices.add(
+			new NewsNotice(ruler, state.lastTick, DECLARED + reason.key, List.of(king.name)).text()));
+	}
+
+	private static boolean isAtWar(CivWorldState state, Kingdom king) {
+		return state.kingdoms.stream().anyMatch(other -> Wars.atWar(state, king.id, other.id));
+	}
+
+	private static boolean mayBeAttacked(CivWorldState state, PlayerPlaces players, Kingdom king, Kingdom enemy,
+			long day) {
+		if (Peace.truce(state, king.id, enemy.id, day)) {
+			return false;
+		}
+		return !enemy.playerRuled() || day - enemy.crownedDay >= PEACE_FOR_A_NEW_RULER
+			&& enemy.rulers.stream().anyMatch(ruler -> players.of(ruler).isPresent());
+	}
+
+	private static double needed(Kingdom king) {
+		return king.personality == Personality.AGGRESSIVE ? AGGRESSIVE_CHANCE : NEEDED_CHANCE;
+	}
+
+	private static boolean isFree(CivWorldState state, Army army) {
+		return !army.garrison && army.march == null && Battles.battleOf(state, army.id).isEmpty();
+	}
+
+	private static void command(CivWorldState state, Kingdom king, Army army) {
+		Optional<Vec3d> middle = Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList());
+		if (middle.isEmpty()) {
+			return;
+		}
+		Optional<Village> target = state.kingdoms.stream()
+			.filter(enemy -> Wars.atWar(state, king.id, enemy.id))
+			.flatMap(enemy -> nearestTown(state, enemy, middle.get()).stream())
+			.min(Comparator.comparingDouble(town -> distance(town, middle.get())))
+			.filter(town -> VictoryChance.of(VictoryChance.strength(army), VictoryChance.defence(state, town))
+				>= needed(king));
+		target.or(() -> home(state, king, army)).ifPresent(town -> {
+			if (distance(town, middle.get()) > TownHallClock.RADIUS) {
+				Marches.start(state, army.id, March.straight(middle.get(), place(town), MarchCosts.OPEN),
+					Order.Giver.king(king.id));
+			}
+		});
+	}
+
+	private static Optional<Village> home(CivWorldState state, Kingdom king, Army army) {
+		boolean ownsHome = army.homeVillageId != null && king.villageIds.contains(army.homeVillageId);
+		return Villages.byId(state, ownsHome ? army.homeVillageId : king.capitalId)
+			.filter(town -> Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList())
+				.filter(middle -> distance(town, middle) > town.buildRadius).isPresent());
+	}
+
+	private static Optional<Village> nearestTown(CivWorldState state, Kingdom kingdom, Vec3d from) {
+		return kingdom.villageIds.stream().flatMap(id -> Villages.byId(state, id).stream())
+			.filter(village -> village.kind != VillageKind.OUTPOST && distance(village, from) <= LONGEST_MARCH)
+			.min(Comparator.comparingDouble(village -> distance(village, from)));
+	}
+
+	private static double distance(Village village, Vec3d from) {
+		return place(village).subtract(from).horizontalLength();
+	}
+
+	private static Vec3d place(Village village) {
+		return TownHallClock.hallPlace(village);
+	}
+}

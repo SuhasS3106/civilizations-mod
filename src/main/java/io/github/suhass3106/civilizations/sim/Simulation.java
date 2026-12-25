@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim;
 
 import io.github.suhass3106.civilizations.sim.economy.AmmunitionStep;
 import io.github.suhass3106.civilizations.sim.kingdom.war.KingPeace;
+import io.github.suhass3106.civilizations.sim.kingdom.war.KingWar;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Occupation;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import io.github.suhass3106.civilizations.sim.kingdom.war.TownHallClock;
@@ -181,6 +182,7 @@ public final class Simulation {
 			LinkStep.run(state, tick - STEP_TICKS, tick);
 			if (tick % DAY_TICKS == 0) {
 				ArmyLife.daily(state, battleRules.get());
+				KingWar.daily(state, battleRules.get().catalog(), topics.get(), playerPlaces, tick / DAY_TICKS);
 			}
 			ArmyLife.step(state, battleRules.get(), tick, STEP_TICKS);
 			Battles.advance(state, battleRules.get(), tick / STEP_TICKS, battleWork);

@@ -266,7 +266,11 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 ### Step 12: war and peace (first part)
 
 - **State:** the clock at the town hall, the capture, the war score, the peace and the offers of NPC kings are written, with unit tests. The commands are `/civ peace ...`. The author has not tested them in the game. This part was made before steps 10 and 11, because it does not need them.
-- **Not started:** reasons, demands and raids of NPC kings, the commander, sieges, the factories at 25 percent, prisoners, the weapon limit, the change of approval after a peace, and all screens. **An NPC king does not start a war now.**
+- **NPC kings:** a king with an army camp recruits, pays the soldiers, starts wars and sends each army to the nearest town of the enemy. The class is `KingWar`. **NPC towns do not build an army camp now, so an NPC king starts no war in a normal world.** A camp in an NPC town makes it work.
+- **Not started:** demands and raids, the reason "land", the commander, sieges, the factories at 25 percent, prisoners, the weapon limit, the change of approval after a peace, and all screens.
+- **Ruling: the probable victory is a formula, not 50 simulated battles.** It is own² / (own² + enemy²), with the healthy soldiers of each side. The enemy side includes its allies and the guards of the town.
+- **Ruling: a king needs 10 soldiers for a war, and he is in only one war that he starts.** The town of the enemy must be in 4,000 blocks.
+- **Ruling: "shortage" is less than 20 wood or metal in the own capital, and 200 or more in the capital of the enemy.** "Revenge" is events of -20 or less.
 - **Ruling: a captured settlement changes its owner at once.** It does not wait for the peace. A peace does not give it back, unless it is a term.
 - **Ruling: a captured settlement needs one soldier for 15 citizens.** After 5 days with fewer soldiers, it goes back to its old kingdom. The danger ends when its approval is 40 or more. The only settlement of a kingdom does not rebel.
 - **Ruling: the clock starts again when no attacker is at the hall.** A defender only stops it.
