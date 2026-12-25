@@ -1,0 +1,99 @@
+size 11 6 11
+key ! @entrance
+key " minecraft:andesite
+key # minecraft:barrel[facing=up,open=false]
+key $ minecraft:bricks
+key % minecraft:coarse_dirt
+key & minecraft:cobbled_deepslate
+key ' minecraft:cobbled_deepslate_slab[type=bottom]
+key ( minecraft:cobblestone
+key ) minecraft:cracked_stone_bricks
+key * minecraft:dirt_path
+key + minecraft:granite
+key , minecraft:grass_block
+key - minecraft:gravel
+key / minecraft:lantern[hanging=false]
+key 0 minecraft:moss_block
+key 1 minecraft:mossy_stone_bricks
+key 2 minecraft:oak_leaves[persistent=true]
+key 3 minecraft:polished_andesite
+key 4 minecraft:spruce_fence[east=false,north=false,south=false,west=false]
+key 5 minecraft:spruce_planks
+key 6 minecraft:stone_brick_slab[type=bottom]
+key 7 minecraft:stone_brick_stairs[facing=north,half=bottom,shape=straight]
+key 8 minecraft:stone_brick_wall[east=none,north=none,south=none,up=true,west=none]
+key 9 minecraft:stone_bricks
+key : minecraft:stripped_spruce_log[axis=z]
+key ; minecraft:water_cauldron[level=3]
+layer 0
+%,,,,,,,,%,
+,,,555550,,
+,,)5555:9,,
+,,1555:59,,
+,,9:555:(,,
+,,(5:55:9%,
+,,"5:5559,,
+00955555),0
+,0"9*--99,,
+,,9"%**9(,,
+,,,,**%,,,,
+layer 1
+.,,,...,,,.
+.91(333((9.
+,9.......9,
+,9.......1,
+,9.......9,
+,(#.....&",
+,(#.....&9,
+."......;".
+.9.......(2
+2.4.....8..
+.....!.....
+layer 2
+...........
+.($9..."$9.
+.$.......$.
+.$.......$.
+.$.......$.
+.$.......+.
+.$#.....'$.
+.$.......$.
+.7.......7.
+..4...../..
+...........
+layer 3
+...........
+.969...96).
+.6.......6.
+.6.......6.
+.6.......6.
+.6.......6.
+.6.......6.
+.6.......6.
+...........
+..4........
+...........
+layer 4
+...........
+.8.6...6.8.
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+..4........
+...........
+layer 5
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+../........
+...........

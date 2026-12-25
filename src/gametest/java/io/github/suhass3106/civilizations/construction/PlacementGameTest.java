@@ -195,7 +195,7 @@ public final class PlacementGameTest {
 			context.assertTrue(confirmation.right().isPresent(), "order accepted: " + confirmation.left().orElse(""));
 			int jobId = village.constructionQueue.get(0).id;
 			fixture.civ.simulation().finishJob(village, jobId);
-			Pos expected = new Pos(origin.getX() + 6, origin.getY() + 2, origin.getZ() + 3);
+			Pos expected = new Pos(origin.getX() + 5, origin.getY() + 1, origin.getZ() + 4);
 			context.assertValueEqual(SeatLocator.seat(fixture.civ, village), expected, "seat after the town hall");
 		} finally {
 			fixture.forget();

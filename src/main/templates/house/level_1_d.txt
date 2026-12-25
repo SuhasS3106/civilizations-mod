@@ -1,114 +1,178 @@
-size 9 9 9
-key ! minecraft:barrel[facing=up]
-key " minecraft:cobblestone
-key # minecraft:cobblestone_slab[type=bottom]
-key $ minecraft:cobblestone_stairs[facing=north,half=bottom]
-key % minecraft:cobblestone_stairs[facing=north,half=top]
-key & minecraft:cobblestone_stairs[facing=south,half=bottom]
-key ' minecraft:cobblestone_stairs[facing=south,half=top]
-key ( minecraft:furnace[facing=west]
-key ) minecraft:glass_pane[east=true,west=true]
-key * minecraft:glass_pane[north=true,south=true]
-key + minecraft:green_bed[facing=east,occupied=false,part=foot]
-key , minecraft:green_bed[facing=east,occupied=false,part=head]
-key - minecraft:green_bed[facing=south,occupied=false,part=foot]
-key / minecraft:green_bed[facing=south,occupied=false,part=head]
-key 0 minecraft:lantern[hanging=true]
-key 1 minecraft:mossy_cobblestone
-key 2 minecraft:spruce_door[facing=south,half=lower,hinge=left,open=false]
-key 3 minecraft:spruce_door[facing=south,half=upper,hinge=left,open=false]
-key 4 minecraft:spruce_log[axis=x]
-key 5 minecraft:spruce_log[axis=y]
-key 6 minecraft:spruce_log[axis=z]
-key 7 minecraft:spruce_planks
-key 8 @entrance
+size 9 11 9
+key ! @entrance
+key " minecraft:andesite
+key # minecraft:barrel[facing=up,open=false]
+key $ minecraft:bookshelf
+key % minecraft:campfire[facing=south,lit=true,signal_fire=false,waterlogged=false]
+key & minecraft:candle[candles=2,lit=true,waterlogged=false]
+key ' minecraft:chest[facing=east,type=single,waterlogged=false]
+key ( minecraft:cobblestone
+key ) minecraft:cornflower
+key * minecraft:crafting_table
+key + minecraft:dark_oak_slab[type=bottom]
+key , minecraft:dark_oak_slab[type=double]
+key - minecraft:dark_oak_stairs[facing=east,half=bottom,shape=straight]
+key / minecraft:dark_oak_stairs[facing=north,half=bottom,shape=outer_left]
+key 0 minecraft:dark_oak_stairs[facing=north,half=bottom,shape=outer_right]
+key 1 minecraft:dark_oak_stairs[facing=north,half=bottom,shape=straight]
+key 2 minecraft:dark_oak_stairs[facing=south,half=bottom,shape=inner_left]
+key 3 minecraft:dark_oak_stairs[facing=south,half=bottom,shape=inner_right]
+key 4 minecraft:dark_oak_stairs[facing=south,half=bottom,shape=outer_left]
+key 5 minecraft:dark_oak_stairs[facing=south,half=bottom,shape=outer_right]
+key 6 minecraft:dark_oak_stairs[facing=south,half=bottom,shape=straight]
+key 7 minecraft:dark_oak_stairs[facing=west,half=bottom,shape=straight]
+key 8 minecraft:flowering_azalea
+key 9 minecraft:furnace[facing=west,lit=false]
+key : minecraft:glass_pane[east=false,north=false,south=false,west=false]
+key ; minecraft:glass_pane[east=false,north=true,south=true,west=false]
+key < minecraft:glass_pane[east=true,north=false,south=false,west=true]
+key = minecraft:glass_pane[east=true,north=true,south=false,west=true]
+key > minecraft:glass_pane[east=true,north=true,south=true,west=false]
+key ? minecraft:grass_block
+key A minecraft:gravel
+key B minecraft:green_bed[facing=south,occupied=false,part=foot]
+key C minecraft:green_bed[facing=south,occupied=false,part=head]
+key D minecraft:green_carpet
+key E minecraft:lantern[hanging=true]
+key F minecraft:moss_carpet
+key G minecraft:mossy_cobblestone
+key H minecraft:oak_leaves[persistent=true]
+key I minecraft:oxeye_daisy
+key J minecraft:poppy
+key K minecraft:potted_allium
+key L minecraft:potted_fern
+key M minecraft:spruce_door[facing=south,half=lower,hinge=left,open=false,powered=false]
+key N minecraft:spruce_door[facing=south,half=upper,hinge=left,open=false,powered=false]
+key O minecraft:spruce_log[axis=y]
+key P minecraft:spruce_log[axis=z]
+key Q minecraft:spruce_planks
+key R minecraft:spruce_slab[type=bottom]
+key S minecraft:spruce_stairs[facing=east,half=bottom,shape=straight]
+key T minecraft:spruce_stairs[facing=east,half=top,shape=straight]
+key U minecraft:spruce_stairs[facing=north,half=bottom,shape=outer_left]
+key V minecraft:spruce_stairs[facing=north,half=bottom,shape=outer_right]
+key W minecraft:spruce_stairs[facing=north,half=bottom,shape=straight]
+key X minecraft:spruce_stairs[facing=north,half=top,shape=straight]
+key Y minecraft:spruce_stairs[facing=south,half=bottom,shape=outer_left]
+key Z minecraft:spruce_stairs[facing=south,half=bottom,shape=outer_right]
+key [ minecraft:spruce_stairs[facing=south,half=bottom,shape=straight]
+key \ minecraft:spruce_stairs[facing=south,half=top,shape=straight]
+key ] minecraft:spruce_stairs[facing=west,half=bottom,shape=straight]
+key ^ minecraft:spruce_stairs[facing=west,half=top,shape=straight]
+key _ minecraft:spruce_trapdoor[facing=south,half=bottom,open=true]
+key ` minecraft:spruce_trapdoor[facing=west,half=bottom,open=true]
+key a minecraft:stone
+key b minecraft:stone_bricks
+key c minecraft:stripped_spruce_log[axis=x]
+key d minecraft:stripped_spruce_log[axis=z]
+key e minecraft:water_cauldron[level=3]
 layer 0
-111111111
-1"""77771
-1"""77771
-1"""77771
-177777771
-177777771
-177777771
-177777771
-111111111
+???"(A???
+?QQ(((QQ?
+?QQQQQQQ?
+?QQQQQQQ?
+?QQQQQQQ?
+?QQQQQQQ?
+?QQQQQQQ?
+?QQQQQQQ?
+?????????
 layer 1
-..8......
-.5..5445.
-....6+,6.
-.542...6.
-.6!...(6.
-.6-.-..6.
-.6/./."6.
-.5444445.
-.........
+H.\.!.\.)
+FbGOMO(b.
+."*...9(F
+8('.D.eG.
+T(.....GP
+JGB.B.B"P
+.aC$C#C(P
+.baG(a(b.
+.I.XHX.).
 layer 2
-.........
-.5..5))5.
-....6..6.
-.543...*.
-.6.....*.
-.*.....*.
-.6...."6.
-.54)))45.
-.........
+..L...K..
+.b<ONO<b.
+`".....a.
+.;...."(.
+.;.....;.
+.;.....>P
+`(.&...".
+.b(<<<Gb.
+.._..._..
 layer 3
 .........
-.5445445.
-.60.6..6.
-.544...6.
-.6..0..6.
-.6.....6.
-.6...."6.
-.5444445.
-.........
+.b<OcO<b.
+`G.....".
+.;....((.
+.;.E.E.;.
+.;.....;.
+`G.....(.
+.b(<<<(b.
+.._..._..
 layer 4
-&&&&&&&&&
-%7.....7%
-.7.....7.
-.7.....7.
-.7.....7.
-.7.....7.
-.7...."7.
-'7.....7'
-$$$$$$$$$
+Y[^.E.T[Z
+S,(ccc(,]
+Sa.....(]
+S(....((]
+Saccccc(]
+S(.....(]
+S(.....(]
+S,(((a(,]
+VWWWWWWWU
 layer 5
-.........
-&&&&&&&&&
-%7.....7%
-.7.....7.
-.7.....7.
-.7.....7.
-'7...."7'
-$$$$$$$$$
+..S^dT]..
+.4QO=OQ5.
+.-,...,7.
+.-....(7.
+.-.....7.
+.-.....7.
+.-,...,7.
+.011111/.
 .........
 layer 6
-.........
-.........
-&&&&&&&&&
-%7.....7%
-.7.....7.
-'7.....7'
-$$$$$$"$$
+...S.]...
+...-:7...
+..42.36..
+..-,.,"..
+..-...7..
+..-,.,7..
+..0111/..
 .........
 .........
 layer 7
+....R....
+....+....
+....+....
+...465(..
+...-,7...
+...01/...
 .........
-.........
-.........
-&&&&&&&&&
-'"""""""'
-$$$$$$$$$
-......"..
 .........
 .........
 layer 8
 .........
 .........
 .........
+......(..
+....+....
 .........
-#########
 .........
-......"..
+.........
+.........
+layer 9
+.........
+.........
+.........
+......(..
+.........
+.........
+.........
+.........
+.........
+layer 10
+.........
+.........
+.........
+......%..
+.........
+.........
+.........
 .........
 .........

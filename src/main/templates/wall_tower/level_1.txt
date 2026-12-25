@@ -1,0 +1,210 @@
+size 7 20 7
+key ! @entrance
+key " minecraft:andesite
+key # minecraft:barrel[facing=up,open=false]
+key $ minecraft:chest[facing=east,type=single,waterlogged=false]
+key % minecraft:chiseled_stone_bricks
+key & minecraft:cobblestone
+key ' minecraft:cobblestone_stairs[facing=east,half=bottom,shape=straight]
+key ( minecraft:cobblestone_stairs[facing=north,half=bottom,shape=outer_left]
+key ) minecraft:cobblestone_stairs[facing=north,half=bottom,shape=outer_right]
+key * minecraft:cobblestone_stairs[facing=north,half=bottom,shape=straight]
+key + minecraft:cobblestone_stairs[facing=south,half=bottom,shape=outer_left]
+key , minecraft:cobblestone_stairs[facing=south,half=bottom,shape=outer_right]
+key - minecraft:cobblestone_stairs[facing=south,half=bottom,shape=straight]
+key / minecraft:cobblestone_stairs[facing=west,half=bottom,shape=straight]
+key 0 minecraft:cracked_stone_bricks
+key 1 minecraft:fletching_table
+key 2 minecraft:grindstone[face=floor,facing=north]
+key 3 minecraft:iron_bars[east=false,north=true,south=true,west=false]
+key 4 minecraft:iron_bars[east=true,north=false,south=false,west=true]
+key 5 minecraft:ladder[facing=south,waterlogged=false]
+key 6 minecraft:lantern[hanging=true]
+key 7 minecraft:lightning_rod[facing=up]
+key 8 minecraft:mossy_stone_bricks
+key 9 minecraft:spruce_door[facing=north,half=lower,hinge=left,open=false,powered=false]
+key : minecraft:spruce_door[facing=north,half=upper,hinge=left,open=false,powered=false]
+key ; minecraft:spruce_fence[east=false,north=false,south=false,west=false]
+key < minecraft:spruce_log[axis=y]
+key = minecraft:spruce_planks
+key > minecraft:spruce_slab[type=bottom]
+key ? minecraft:spruce_slab[type=double]
+key A minecraft:spruce_stairs[facing=east,half=bottom,shape=straight]
+key B minecraft:spruce_stairs[facing=east,half=top,shape=straight]
+key C minecraft:spruce_stairs[facing=north,half=bottom,shape=outer_left]
+key D minecraft:spruce_stairs[facing=north,half=bottom,shape=outer_right]
+key E minecraft:spruce_stairs[facing=north,half=bottom,shape=straight]
+key F minecraft:spruce_stairs[facing=north,half=top,shape=straight]
+key G minecraft:spruce_stairs[facing=south,half=bottom,shape=outer_left]
+key H minecraft:spruce_stairs[facing=south,half=bottom,shape=outer_right]
+key I minecraft:spruce_stairs[facing=south,half=bottom,shape=straight]
+key J minecraft:spruce_stairs[facing=south,half=top,shape=straight]
+key K minecraft:spruce_stairs[facing=west,half=bottom,shape=straight]
+key L minecraft:spruce_stairs[facing=west,half=top,shape=straight]
+key M minecraft:stone_brick_slab[type=bottom]
+key N minecraft:stone_brick_stairs[facing=north,half=top,shape=straight]
+key O minecraft:stone_brick_stairs[facing=south,half=top,shape=straight]
+key P minecraft:stone_bricks
+key Q minecraft:stripped_spruce_log[axis=x]
+key R minecraft:stripped_spruce_log[axis=z]
+key S minecraft:target
+layer 0
+&&&&&&&
+&=====&
+&=====&
+&=====&
+&=====&
+&=====&
+&&&&&&&
+layer 1
+P&0"0&P
+8#...5P
+P#....0
+P.....&
+".....P
+0$...28
+P&P9&&P
+layer 2
+PP848PP
+0....5&
+".....P
+3.....3
+&.....8
+".....8
+PPP:P8P
+layer 3
+PPP0PPP
+P....5"
+"....."
+P..6..P
+P.....P
+P.....P
+P&P%PPP
+layer 4
+PQQQQQP
+P====5P
+P=====P
+P=====P
+P====="
+P=====P
+PQQQQQP
+layer 5
+PPP0P0P
+P....5"
+.......
+.......
+.......
+".....P
+PPPPPPP
+layer 6
+PP4P4PP
+P....5P
+.......
+.......
+.......
+P.....P
+PP4%4PP
+layer 7
+PP4P4PP
+P....5P
+N.....N
+.......
+O.....O
+P.....P
+PP4%4PP
+layer 8
+PP0PPPP
+P....5P
+P.....P
+"..6..0
+P.....0
+P.....P
+PPPPPPP
+layer 9
+PQQQQQP
+R====5R
+R=====R
+R=====R
+R=====R
+R=====R
+PQQQQQP
+layer 10
+<PPPPP<
+P#....P
+P.....P
+P.....P
+P.....P
+P1...SP
+<PP!PP<
+layer 11
+<MPMPM<
+M.....M
+P.....P
+M.....M
+P.....P
+M.....M
+<.P.P.<
+layer 12
+<.....<
+.......
+.......
+.......
+.......
+.......
+<.....<
+layer 13
+<L...B<
+F.....F
+.......
+...6...
+.......
+J.....J
+<L...B<
+layer 14
++-----,
+'?...?/
+'...../
+'QQQQQ/
+'...../
+'?...?/
+)*****(
+layer 15
+.......
+.GIIIH.
+.A?.?K.
+.A...K.
+.A?.?K.
+.DEEEC.
+.......
+layer 16
+.......
+.......
+..GIH..
+..A?K..
+..DEC..
+.......
+.......
+layer 17
+.......
+.......
+.......
+...>...
+.......
+.......
+.......
+layer 18
+.......
+.......
+.......
+...;...
+.......
+.......
+.......
+layer 19
+.......
+.......
+.......
+...7...
+.......
+.......
+.......

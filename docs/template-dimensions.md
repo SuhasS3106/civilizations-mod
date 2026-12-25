@@ -23,13 +23,19 @@ Keep these sizes for a replacement. The entrance is given as `x, y, z`.
 
 | File | Size | Entrance |
 |---|---|---|
-| `house/level_1` | 7 × 4 × 7 | 3, 1, 0 |
+| `house/level_1` | 9 × 11 × 9 | 4, 1, 0 |
+| `house/level_1_b` | 9 × 14 × 9 | 4, 1, 0 |
+| `house/level_1_c` | 9 × 12 × 9 | 4, 1, 0 |
+| `house/level_1_d` | 9 × 11 × 9 | 4, 1, 0 |
+| `house/level_1_e` | 11 × 12 × 11 | 5, 1, 0 |
+| `house/level_1_f` | 9 × 11 × 9 | 4, 1, 0 |
+| `house/level_2` | 11 × 15 × 11 | 5, 1, 0 |
 | `wheat_field/level_1` | 9 × 2 × 9 | 4, 1, 0 |
-| `town_hall/level_1` | 13 × 10 × 12 | 6, 1, 11 |
-| `town_hall/level_2` | 17 × 15 × 14 | 8, 1, 13 |
-| `town_hall/level_3` | 21 × 19 × 18 | 10, 0, 17 |
-| `town_hall/level_4` | 25 × 23 × 20 | 12, 0, 19 |
-| `town_hall/level_5` | 29 × 29 × 24 | 14, 0, 23 |
+| `town_hall/level_1` | 13 × 15 × 12 | 6, 1, 11 |
+| `town_hall/level_2` | 17 × 24 × 14 | 8, 1, 13 |
+| `town_hall/level_3` | 21 × 34 × 18 | 10, 1, 17 |
+| `town_hall/level_4` | 25 × 38 × 20 | 12, 1, 19 |
+| `town_hall/level_5` | 29 × 46 × 24 | 14, 1, 23 |
 | `warehouse/level_1` | 11 × 9 × 11 | 5, 1, 10 |
 | `warehouse/level_2` | 15 × 12 × 14 | 7, 1, 13 |
 | `warehouse/level_3` | 19 × 15 × 16 | 9, 1, 15 |
@@ -42,6 +48,62 @@ Keep these sizes for a replacement. The entrance is given as `x, y, z`.
 | `train_station/level_5` | 53 × 31 × 52 | 26, 0, 51 |
 
 The height of a building is free. A house can be larger: the tests pass with a footprint of 11 × 11. A station has no free space in the ring outside the wall, so do not move its rails. If a structure does not fit, the planner stops with the name and the size of the structure.
+
+## Structures without a building definition
+
+The mod has these files, but no file in `civ_building/` uses them. A settlement cannot build them yet. `/civ debug structures` shows them. The war engine plans add the definitions.
+
+The lowest layer of `dock/level_1`, `shipyard/level_1`, `trench_straight/level_1` and `trench_corner/level_1` is below the street level. Give these structures a vertical offset when you add their definitions.
+
+| File | Size | Entrance |
+|---|---|---|
+| `aircraft_works/level_1` | 40 × 17 × 31 | 15, 1, 30 |
+| `airfield/level_1` | 96 × 25 × 48 | 48, 1, 47 |
+| `anti_air_post/level_1` | 15 × 11 × 15 | 6, 1, 14 |
+| `army_camp/level_1` | 27 × 15 × 27 | 13, 1, 26 |
+| `army_camp/level_2` | 27 × 17 × 27 | 13, 1, 26 |
+| `arsenal/level_1` | 25 × 16 × 21 | 11, 1, 20 |
+| `balloon_site/level_1` | 24 × 17 × 24 | 12, 1, 23 |
+| `bunker/level_1` | 17 × 10 × 15 | 8, 1, 14 |
+| `cannon_post/level_1` | 11 × 6 × 11 | 5, 1, 10 |
+| `coal_mine/level_1` | 18 × 14 × 16 | 6, 1, 15 |
+| `coast_battery/level_1` | 23 × 13 × 17 | 11, 1, 16 |
+| `dock/level_1` | 32 × 21 × 24 | 16, 1, 23 |
+| `electronics_factory/level_1` | 31 × 18 × 24 | 11, 1, 23 |
+| `field_camp/level_1` | 15 × 9 × 15 | 7, 1, 14 |
+| `fuel_works/level_1` | 32 × 26 × 26 | 15, 1, 25 |
+| `gunpowder_factory/level_1` | 13 × 13 × 13 | 6, 1, 12 |
+| `gunsmith_shop/level_1` | 13 × 15 × 14 | 6, 1, 13 |
+| `helicopter_pad/level_1` | 18 × 10 × 18 | 7, 1, 17 |
+| `hospital/level_1` | 19 × 18 × 16 | 9, 1, 15 |
+| `jet_airfield/level_1` | 144 × 33 × 64 | 72, 1, 63 |
+| `laboratory/level_1` | 23 × 17 × 19 | 9, 1, 18 |
+| `library/level_1` | 17 × 18 × 15 | 8, 1, 14 |
+| `missile_site/level_1` | 26 × 13 × 26 | 12, 1, 25 |
+| `nether_road_corner/level_1` | 7 × 6 × 7 | 3, 1, 6 |
+| `nether_road_straight/level_1` | 7 × 6 × 8 | 3, 1, 7 |
+| `oil_well/level_1` | 19 × 21 × 16 | 9, 1, 15 |
+| `portal_building/level_1` | 15 × 17 × 13 | 7, 1, 12 |
+| `portal_guard/level_1` | 13 × 27 × 13 | 6, 1, 12 |
+| `power_station/level_1` | 27 × 27 × 22 | 10, 1, 21 |
+| `radar_station/level_1` | 18 × 21 × 18 | 6, 1, 17 |
+| `radio_mast/level_1` | 17 × 40 × 14 | 12, 1, 13 |
+| `rail_depot/level_1` | 39 × 15 × 20 | 18, 1, 19 |
+| `shipyard/level_1` | 70 × 21 × 20 | 35, 1, 19 |
+| `siege_workshop/level_1` | 24 × 17 × 20 | 12, 1, 19 |
+| `stable/level_1` | 21 × 17 × 15 | 10, 1, 14 |
+| `star_fort_corner/level_1` | 13 × 13 × 13 | 6, 5, 12 |
+| `star_fort_gate/level_1` | 9 × 12 × 5 | 4, 1, 4 |
+| `star_fort_wall/level_1` | 8 × 7 × 5 | 4, 5, 4 |
+| `steelworks/level_1` | 31 × 23 × 24 | 15, 1, 23 |
+| `supply_depot/level_1` | 19 × 14 × 17 | 9, 1, 16 |
+| `telegraph_office/level_1` | 13 × 19 × 13 | 5, 1, 12 |
+| `telegraph_pole/level_1` | 3 × 12 × 1 | 1, 11, 0 |
+| `trench_corner/level_1` | 5 × 5 × 5 | 2, 1, 4 |
+| `trench_straight/level_1` | 8 × 5 × 5 | 4, 3, 4 |
+| `university/level_1` | 27 × 22 × 21 | 13, 1, 20 |
+| `vehicle_works/level_1` | 36 × 20 × 26 | 13, 1, 25 |
+| `wall_tower/level_1` | 7 × 20 × 7 | 3, 10, 6 |
 
 ## Rules for each file
 
