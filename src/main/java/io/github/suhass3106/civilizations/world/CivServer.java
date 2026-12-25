@@ -27,6 +27,7 @@ import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.CombatValues;
 import io.github.suhass3106.civilizations.sim.military.UnknownTypes;
 import io.github.suhass3106.civilizations.sim.military.battle.BattleRules;
+import io.github.suhass3106.civilizations.sim.military.news.KnownVillages;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.SimClock;
@@ -98,6 +99,7 @@ public final class CivServer {
 	private final NearBattles nearBattles = new NearBattles();
 	private final HitRecorder hitRecorder = new HitRecorder();
 	private final ViewSync viewSync = new ViewSync();
+	private final KnownVillages knownVillages = new KnownVillages();
 	private final MapTiles mapTiles = new MapTiles();
 	private final KingdomActivation kingdomActivation = new KingdomActivation();
 	private final TerritoryService territory = new TerritoryService();
@@ -217,6 +219,10 @@ public final class CivServer {
 
 	public CitizenBodies bodies() {
 		return bodies;
+	}
+
+	public KnownVillages knownVillages() {
+		return knownVillages;
 	}
 
 	public ViewSync viewSync() {

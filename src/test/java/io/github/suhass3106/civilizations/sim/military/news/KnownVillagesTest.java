@@ -1,0 +1,76 @@
+package io.github.suhass3106.civilizations.sim.military.news;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Siege;
+import io.github.suhass3106.civilizations.sim.military.ArmyScene;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class KnownVillagesTest {
+	private static final Optional<Vec3d> FAR = Optional.of(new Vec3d(-90_000, 64, 0));
+
+	private final ArmyScene scene = new ArmyScene();
+	private final CivWorldState state = scene.state;
+	private final Kingdom arden = scene.kingdom("Arden", 10);
+	private final Village town = scene.village(arden, 10);
+	private final KnownVillages known = new KnownVillages();
+
+	@BeforeEach
+	void aPlayerRules() {
+		arden.rulers.add(new PlayerRef(new UUID(0, 1)));
+		town.food = 500;
+		state.lastTick = 1000;
+	}
+
+	private void besiege() {
+		state.military.records.sieges.put(town.id, new Siege(town.id, 99, 0, 5));
+		known.update(state);
+		town.food = 20;
+		state.lastTick = 4000;
+		known.update(state);
+	}
+
+	@Test
+	void peaceIsLive() {
+		known.update(state);
+		assertSame(town, known.known(town, FAR));
+		assertTrue(known.ticksWithoutNews(town, FAR, 1000).isEmpty());
+	}
+
+	@Test
+	void besiegedSettlementShowsTheLastReport() {
+		besiege();
+		assertEquals(500, known.known(town, FAR).food);
+		assertEquals(3000, known.ticksWithoutNews(town, FAR, 4000).orElseThrow());
+	}
+
+	@Test
+	void playerAtThePlaceSeesTheTruth() {
+		besiege();
+		assertSame(town, known.known(town, Optional.of(NewsRoute.middle(town))));
+	}
+
+	@Test
+	void playerInADifferentWorldSeesTheLastReport() {
+		besiege();
+		assertEquals(500, known.known(town, Optional.empty()).food);
+	}
+
+	@Test
+	void settlementIsLiveAgainAfterTheSiege() {
+		besiege();
+		state.military.records.sieges.clear();
+		known.update(state);
+		assertSame(town, known.known(town, FAR));
+	}
+}

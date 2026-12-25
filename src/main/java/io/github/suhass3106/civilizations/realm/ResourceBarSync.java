@@ -45,6 +45,8 @@ public final class ResourceBarSync {
 	}
 
 	public static Optional<ResourceTally> tally(CivServer civ, ServerPlayer player) {
-		return civ.viewSync().villageFor(civ, player).map(village -> ResourceTally.of(village, civ.config()));
+		return civ.viewSync().villageFor(civ, player)
+			.map(village -> ViewSync.known(civ, player, village))
+			.map(village -> ResourceTally.of(village, civ.config()));
 	}
 }

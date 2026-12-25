@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.realm;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.construction.SeatLocator;
+import io.github.suhass3106.civilizations.military.LevelGround;
 import io.github.suhass3106.civilizations.network.RealmPayloads.MapFocus;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmClose;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmDelta;
@@ -17,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
 import io.github.suhass3106.civilizations.sim.military.type.EraType;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import io.github.suhass3106.civilizations.ui.view.ForecastTile;
@@ -44,6 +46,7 @@ import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -51,6 +54,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 public final class ViewSync {
 	public static final int INTERVAL_TICKS = 10;
+	private static final long TICKS_IN_A_MINUTE = 1200;
 
 	@FunctionalInterface
 	public interface Sender {
@@ -151,10 +155,27 @@ public final class ViewSync {
 			send(player, reputationView(civ, player));
 			return;
 		}
+		civ.knownVillages().update(civ.state());
+		tellTheAgeOfTheNews(civ, player, village.get());
 		Viewer viewer = new Viewer(player, windowAround(village.get()));
-		viewer.last = view(civ, viewer, village.get());
+		viewer.last = view(civ, viewer, known(civ, player, village.get()));
 		viewers.put(player.getUUID(), viewer);
 		sender.send(player, new RealmDelta(true, viewer.last.parts()));
+	}
+
+	private static Optional<Vec3d> place(ServerPlayer player) {
+		return player.level() == player.level().getServer().overworld()
+			? Optional.of(LevelGround.vector(player.position())) : Optional.empty();
+	}
+
+	static Village known(CivServer civ, ServerPlayer player, Village village) {
+		return civ.knownVillages().known(village, place(player));
+	}
+
+	private static void tellTheAgeOfTheNews(CivServer civ, ServerPlayer player, Village village) {
+		civ.knownVillages().ticksWithoutNews(village, place(player), civ.state().lastTick).ifPresent(ticks ->
+			player.sendSystemMessage(Component.translatable("civilizations.message.no_news_from", village.name,
+				ticks / TICKS_IN_A_MINUTE)));
 	}
 
 	public void send(ServerPlayer player, CustomPacketPayload payload) {
@@ -194,6 +215,7 @@ public final class ViewSync {
 
 	public void sync(MinecraftServer server) {
 		CivServer civ = CivServer.get(server);
+		civ.knownVillages().update(civ.state());
 		for (Viewer viewer : new ArrayList<>(viewers.values())) {
 			Optional<Village> village = villageFor(civ, viewer.player);
 			if (village.isEmpty()) {
@@ -201,7 +223,7 @@ public final class ViewSync {
 				send(viewer.player, reputationView(civ, viewer.player));
 				continue;
 			}
-			RealmView next = view(civ, viewer, village.get());
+			RealmView next = view(civ, viewer, known(civ, viewer.player, village.get()));
 			List<ViewPart> changed = ViewDiff.changed(viewer.last, next);
 			viewer.last = next;
 			if (!changed.isEmpty()) {

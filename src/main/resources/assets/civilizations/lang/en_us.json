@@ -324,6 +324,7 @@
 	"civilizations.building.gunsmith_shop": "Gunsmith shop",
 	"item.civilizations.gun_order": "Gun Order",
 	"item.civilizations.message": "Message",
+	"civilizations.message.no_news_from": "No news from %s for %s minutes. You see the last report.",
 	"civilizations.message.message_to": "A message to %s. %s",
 	"civilizations.message.message_given": "You gave the message to %s",
 	"civilizations.gunsmith.order_ready": "Give this to a gunsmith of %s.",

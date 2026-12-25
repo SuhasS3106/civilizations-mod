@@ -59,8 +59,12 @@ public final class Messages {
 
 	static Optional<Village> villageAt(CivWorldState state, Kingdom kingdom, Vec3d place) {
 		return state.villages.stream()
-			.filter(village -> kingdom.villageIds.contains(village.id) && distance(village, place) <= reach(village))
+			.filter(village -> kingdom.villageIds.contains(village.id) && isAt(village, place))
 			.min(Comparator.comparingDouble(village -> distance(village, place)));
+	}
+
+	static boolean isAt(Village village, Vec3d place) {
+		return distance(village, place) <= reach(village);
 	}
 
 	private static double reach(Village village) {
