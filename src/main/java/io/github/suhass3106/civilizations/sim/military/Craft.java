@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim.military;
 
+import io.github.suhass3106.civilizations.sim.military.air.Mission;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftCapture;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftCare;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
@@ -24,6 +25,7 @@ public final class Craft {
 	public Integer postId;
 	public CraftCare care = CraftCare.NEW;
 	public CraftCapture capture;
+	public Mission mission;
 	public final Map<String, PartShield> partShields = new TreeMap<>();
 	public boolean steered;
 	public boolean bodied;
@@ -49,6 +51,7 @@ public final class Craft {
 		c.postId = postId;
 		c.care = care;
 		c.capture = capture;
+		c.mission = mission;
 		c.partShields.putAll(partShields);
 		c.steered = steered;
 		c.bodied = bodied;
@@ -73,13 +76,14 @@ public final class Craft {
 			&& Objects.equals(homeVillageId, c.homeVillageId)
 			&& Objects.equals(postId, c.postId)
 			&& care.equals(c.care)
-			&& Objects.equals(capture, c.capture);
+			&& Objects.equals(capture, c.capture)
+			&& Objects.equals(mission, c.mission);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, name, typeId, kingdomId, motion, partHealth, fuel, lightAmmunition, heavyAmmunition, crew,
-			homeVillageId, postId, care, capture);
+			homeVillageId, postId, care, capture, mission);
 	}
 
 	public boolean isAPost() {

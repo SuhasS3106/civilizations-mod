@@ -65,7 +65,8 @@ public final class WeaponCodecs {
 		Limits.oneOf(Aim.Arc.class).optionalFieldOf("arc", Aim.Arc.HIGH).forGetter(Aim::arc),
 		Codec.BOOL.optionalFieldOf("from_the_sides", false).forGetter(Aim::fromTheSides),
 		Limits.wholeAtLeastZero("bodies").optionalFieldOf("bodies", 0).forGetter(Aim::bodies),
-		Codec.BOOL.optionalFieldOf("observed", false).forGetter(Aim::observed)
+		Codec.BOOL.optionalFieldOf("observed", false).forGetter(Aim::observed),
+		Codec.BOOL.optionalFieldOf("at_aircraft", false).forGetter(Aim::atAircraft)
 	).apply(i, Aim::new));
 
 	public static final Codec<WeaponType> WEAPON = RecordCodecBuilder.create(i -> i.group(

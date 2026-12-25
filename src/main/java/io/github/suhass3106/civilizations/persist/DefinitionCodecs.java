@@ -13,9 +13,11 @@ import io.github.suhass3106.civilizations.sim.construction.GoodsCost;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Requirement;
 import io.github.suhass3106.civilizations.sim.construction.ResearchRequirement;
+import io.github.suhass3106.civilizations.sim.construction.RunwayPlan;
 import io.github.suhass3106.civilizations.sim.construction.Works;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.economy.Recipe;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -40,12 +42,21 @@ public final class DefinitionCodecs {
 		POSITIVE.fieldOf("times_per_day").forGetter(Recipe::timesPerDay)
 	).apply(i, Recipe::new));
 
-	private static final MapCodec<Works> WORKS =RecordCodecBuilder.mapCodec(i -> i.group(
+	private static final Codec<Vec3d> TEMPLATE_PLACE = Codec.DOUBLE.listOf(3, 3).xmap(
+		list -> new Vec3d(list.get(0), list.get(1), list.get(2)), place -> List.of(place.x(), place.y(), place.z()));
+	private static final Codec<RunwayPlan> RUNWAY = RecordCodecBuilder.create(i -> i.group(
+		TEMPLATE_PLACE.fieldOf("start").forGetter(RunwayPlan::start),
+		TEMPLATE_PLACE.fieldOf("end").forGetter(RunwayPlan::end),
+		TEMPLATE_PLACE.listOf().fieldOf("places").forGetter(RunwayPlan::places)
+	).apply(i, RunwayPlan::new));
+
+	private static final MapCodec<Works> WORKS = RecordCodecBuilder.mapCodec(i -> i.group(
 		Codec.LONG.optionalFieldOf("cartridges_per_day", 0L).forGetter(Works::cartridgesPerDay),
 		Codec.LONG.optionalFieldOf("shells_per_day", 0L).forGetter(Works::shellsPerDay),
 		Codec.STRING.optionalFieldOf("post", Works.NO_POST).forGetter(Works::post),
 		Codec.DOUBLE.optionalFieldOf("column_health", Works.USUAL_COLUMN_HEALTH).forGetter(Works::columnHealth),
-		RECIPE.listOf().optionalFieldOf("recipes", List.of()).forGetter(Works::recipes)
+		RECIPE.listOf().optionalFieldOf("recipes", List.of()).forGetter(Works::recipes),
+		RUNWAY.optionalFieldOf("runway").forGetter(Works::runway)
 	).apply(i, Works::new));
 
 	private static final MapCodec<Effects> TOWN_EFFECTS = RecordCodecBuilder.mapCodec(i -> i.group(

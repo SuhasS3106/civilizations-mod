@@ -2,30 +2,36 @@ package io.github.suhass3106.civilizations.sim.construction;
 
 import io.github.suhass3106.civilizations.sim.economy.Recipe;
 import java.util.List;
+import java.util.Optional;
 
-public record Works(long cartridgesPerDay, long shellsPerDay, String post, double columnHealth, List<Recipe> recipes) {
+public record Works(long cartridgesPerDay, long shellsPerDay, String post, double columnHealth, List<Recipe> recipes,
+		Optional<RunwayPlan> runway) {
 	public static final String NO_POST = "";
 	public static final double USUAL_COLUMN_HEALTH = 4;
-	public static final Works NONE = new Works(0, 0, NO_POST, USUAL_COLUMN_HEALTH, List.of());
+	public static final Works NONE = new Works(0, 0, NO_POST, USUAL_COLUMN_HEALTH, List.of(), Optional.empty());
 
 	public Works {
 		recipes = List.copyOf(recipes);
 	}
 
 	public static Works arsenal(long cartridgesPerDay, long shellsPerDay) {
-		return new Works(cartridgesPerDay, shellsPerDay, NO_POST, USUAL_COLUMN_HEALTH, List.of());
+		return new Works(cartridgesPerDay, shellsPerDay, NO_POST, USUAL_COLUMN_HEALTH, List.of(), Optional.empty());
 	}
 
 	public static Works post(String unitId) {
-		return new Works(0, 0, unitId, USUAL_COLUMN_HEALTH, List.of());
+		return new Works(0, 0, unitId, USUAL_COLUMN_HEALTH, List.of(), Optional.empty());
 	}
 
 	public static Works wall(double columnHealth) {
-		return new Works(0, 0, NO_POST, columnHealth, List.of());
+		return new Works(0, 0, NO_POST, columnHealth, List.of(), Optional.empty());
 	}
 
 	public static Works factory(Recipe... recipes) {
-		return new Works(0, 0, NO_POST, USUAL_COLUMN_HEALTH, List.of(recipes));
+		return new Works(0, 0, NO_POST, USUAL_COLUMN_HEALTH, List.of(recipes), Optional.empty());
+	}
+
+	public static Works airfield(RunwayPlan runway) {
+		return new Works(0, 0, NO_POST, USUAL_COLUMN_HEALTH, List.of(), Optional.of(runway));
 	}
 
 	public boolean hasAPost() {

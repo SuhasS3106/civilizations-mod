@@ -217,7 +217,7 @@ public final class Simulation {
 			LinkStep.run(state, tick - STEP_TICKS, tick);
 			Raids.step(state, routePlanner);
 			if (tick % DAY_TICKS == 0) {
-				ArmyLife.daily(state, battleRules.get());
+				ArmyLife.daily(state, battleRules.get(), tick);
 				Raids.daily(state, routePlanner);
 				KingWar.daily(state, config, battleRules.get().catalog(), topics.get(), playerPlaces, routePlanner,
 					tick / DAY_TICKS);

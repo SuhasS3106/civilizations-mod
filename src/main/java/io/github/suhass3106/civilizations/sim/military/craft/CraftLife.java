@@ -44,7 +44,7 @@ public final class CraftLife {
 		craft.care = craft.care.after(ticks);
 		CraftParts.rest(craft, (int) ticks);
 		CraftFuel.burn(type, craft, ticks);
-		if (craft.isAPost()) {
+		if (craft.isAPost() || craft.mission != null) {
 			return;
 		}
 		craft.crew.values().removeIf(id -> Armies.soldier(state, id).isEmpty());

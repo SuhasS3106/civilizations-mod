@@ -10,7 +10,7 @@ public final class Flight {
 	public static final double CRUISE_HEIGHT = 60;
 	static final double LOWEST_HEIGHT = 20;
 	private static final double OFF_THE_GROUND = 10;
-	private static final double ATTACK_FROM = 160;
+	static final double ATTACK_FROM = 160;
 	private static final double ATTACK_TO = 45;
 	private static final double AWAY = 220;
 	private static final double LINE_UP = 420;
@@ -43,7 +43,7 @@ public final class Flight {
 			case TURN_AWAY -> distance > AWAY ? Manoeuvre.CRUISE : now;
 			case RETURN -> flat(at, strip.point(-LINE_UP, 0)) < NEAR_THE_LINE ? Manoeuvre.APPROACH : now;
 			case APPROACH -> approach(at, strip);
-			case LAND -> now;
+			case WAIT, LAND -> now;
 		};
 	}
 
@@ -56,6 +56,7 @@ public final class Flight {
 		Vec3d at = motion.position();
 		double slow = profile.minSpeed() * SAFE_SPEED / profile.maxSpeed();
 		return switch (now) {
+			case WAIT -> new CraftControl(0, 0, motion.yaw(), 0, true);
 			case TAKE_OFF -> new CraftControl(1, 0, strip.yaw(),
 				motion.speed() < profile.minSpeed() * SAFE_SPEED ? 0 : -CLIMB_ANGLE, false);
 			case CLIMB -> new CraftControl(1, 0, motion.yaw(), -CLIMB_ANGLE, false);

@@ -1,0 +1,11 @@
+{
+	"id": "civilizations:aircraft_gun",
+	"class": "machine_gun",
+	"damage": 6,
+	"interval": 4,
+	"reach": 160,
+	"hit_distances": [32, 64, 96, 128, 160],
+	"ammunition": "civilizations:light_ammunition",
+	"ammunition_per_shot": 1,
+	"aim": { "arc": "flat", "at_aircraft": true }
+}

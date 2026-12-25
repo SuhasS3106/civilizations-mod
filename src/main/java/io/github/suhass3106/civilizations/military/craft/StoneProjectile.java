@@ -29,6 +29,12 @@ public class StoneProjectile extends ThrowableItemProjectile {
 		new StoneProjectile(CivEntities.STONE, level).fly(level, from, to, blast, shooter);
 	}
 
+	static void drop(ServerLevel level, Vec3 from, Vec3 to, Blast blast, Entity shooter) {
+		double ticks = Math.max(1, Math.sqrt(2 * Math.max(0, from.y - to.y) / Lob.GRAVITY));
+		new StoneProjectile(CivEntities.STONE, level).fly(level, from,
+			new Vec3d((to.x - from.x) / ticks, 0, (to.z - from.z) / ticks), blast, shooter);
+	}
+
 	protected final void fly(ServerLevel level, Vec3 from, Vec3 to, Blast newBlast, Entity newShooter) {
 		fly(level, from, Lob.velocity(new Vec3d(from.x, from.y, from.z), new Vec3d(to.x, to.y, to.z)), newBlast,
 			newShooter);

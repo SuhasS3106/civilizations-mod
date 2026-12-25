@@ -50,7 +50,8 @@ public record Effects(int beds, int jobSlots, int foodPerDay, int buildRadius, b
 	}
 
 	public Effects withoutWork() {
-		return new Effects(beds, 0, 0, buildRadius, seatOfGovernment, storage);
+		return new Effects(beds, 0, 0, buildRadius, seatOfGovernment, storage)
+			.with(works.runway().map(Works::airfield).orElse(Works.NONE));
 	}
 
 	public int workers() {

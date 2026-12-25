@@ -1,0 +1,95 @@
+package io.github.suhass3106.civilizations.military.craft;
+
+import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.air.Airfield;
+import io.github.suhass3106.civilizations.sim.military.air.Flight;
+import io.github.suhass3106.civilizations.sim.military.air.Manoeuvre;
+import io.github.suhass3106.civilizations.sim.military.air.Mission;
+import io.github.suhass3106.civilizations.sim.military.air.Missions;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftControl;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.Optional;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+
+final class AircraftFlight {
+	private static final int TICKS_BETWEEN_BOMBS = 10;
+	private static final double BOMBS_FROM = 100;
+
+	private record LoadedGround(MotionGround ground) implements MotionGround {
+		@Override
+		public double height(double x, double z) {
+			return ground.height(x, z);
+		}
+
+		@Override
+		public double waterDepth(double x, double z) {
+			return ground.waterDepth(x, z);
+		}
+
+		@Override
+		public boolean ready(int chunkX, int chunkZ) {
+			return true;
+		}
+	}
+
+	private AircraftFlight() {
+	}
+
+	static CraftMotion start(ServerLevel level, Craft craft, UnitType type) {
+		Vec3d place = craft.motion.position();
+		double height = new LevelGround(level, level.getMinY()).height(place.x(), place.z()) + Flight.CRUISE_HEIGHT;
+		return new CraftMotion(new Vec3d(place.x(), Math.max(place.y(), height), place.z()), craft.motion.yaw(), 0, 0,
+			type.movement().speed());
+	}
+
+	static void step(ServerLevel level, CivWorldState state, Craft craft, CraftBody body) {
+		Optional<UnitType> type = CivilizationsMod.MILITARY.catalog().unit(craft.typeId);
+		Optional<Airfield> home = Airfield.homeOf(state, craft);
+		if (type.isEmpty() || home.isEmpty()) {
+			return;
+		}
+		if (craft.mission.manoeuvre() == Manoeuvre.WAIT) {
+			body.moveTo(craft.motion);
+			return;
+		}
+		MotionGround ground = new LoadedGround(body.ground());
+		Manoeuvre next = Missions.next(state, craft, type.get(), home.get(), ground);
+		craft.mission = craft.mission.now(next);
+		CraftControl control = Flight.steer(next, craft.motion, craft.mission.target(), home.get().strip(),
+			body.profile(), ground);
+		craft.motion = body.movement().step(craft.motion, control, body.profile(), ground);
+		body.moveTo(craft.motion);
+		if (next == Manoeuvre.ATTACK_RUN) {
+			attack(level, state, craft, type.get(), body);
+		}
+		if (Flight.hasLanded(next, craft.motion, ground)) {
+			Missions.finish(state, craft, home.get());
+			body.moveTo(craft.motion);
+		}
+	}
+
+	private static void attack(ServerLevel level, CivWorldState state, Craft craft, UnitType type, CraftBody body) {
+		if (craft.mission.kind() == Mission.Kind.TRANSPORT) {
+			Missions.deliver(state, craft);
+			return;
+		}
+		Vec3d way = craft.mission.target().subtract(craft.motion.position());
+		if (craft.mission.kind() != Mission.Kind.STRIKE || level.getGameTime() % TICKS_BETWEEN_BOMBS != 0
+				|| way.horizontalLength() > BOMBS_FROM) {
+			return;
+		}
+		Missions.bomb(CivilizationsMod.MILITARY.catalog(), craft, type).ifPresent(bomb -> {
+			craft.heavyAmmunition -= bomb.ammunitionPerShot();
+			Vec3d at = craft.motion.position();
+			StoneProjectile.drop(level, new Vec3(at.x(), at.y() - 1, at.z()),
+				new Vec3(craft.mission.target().x(), craft.mission.target().y(), craft.mission.target().z()),
+				bomb.blast().orElseThrow(), body);
+		});
+	}
+}

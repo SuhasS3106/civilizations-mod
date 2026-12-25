@@ -1,0 +1,70 @@
+package io.github.suhass3106.civilizations.sim.military.air;
+
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Staffing;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.RunwayPlan;
+import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.siege.Stage;
+import io.github.suhass3106.civilizations.sim.military.siege.StructureHealth;
+import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+public record Airfield(Village village, Building building, Strip strip, List<Vec3d> places) {
+	public static Stream<Airfield> in(Village village) {
+		return village.buildings.stream().flatMap(building -> village.buildingEffects
+			.getOrDefault(building.id(), Effects.NONE).works().runway().stream()
+			.map(plan -> of(village, building, plan)));
+	}
+
+	public static Optional<Airfield> homeOf(CivWorldState state, Craft craft) {
+		return Optional.ofNullable(craft.homeVillageId).flatMap(id -> Villages.byId(state, id))
+			.flatMap(village -> in(village)
+				.filter(field -> craft.mission == null || craft.mission.airfieldId() == field.building.id()).findFirst());
+	}
+
+	public boolean isDamaged(CivWorldState state) {
+		return StructureHealth.stage(state, StructureId.building(village.id, building.id())) != Stage.WHOLE;
+	}
+
+	public boolean isStaffed() {
+		return Staffing.working(village, building.id()) > 0;
+	}
+
+	public CraftMotion place(CivWorldState state, Craft craft) {
+		int index = (int) state.military.crafts.stream()
+			.filter(other -> other.id < craft.id && Objects.equals(other.homeVillageId, village.id))
+			.filter(other -> other.typeId.equals(craft.typeId) || other.mission != null).count();
+		return CraftMotion.at(places.get(index % places.size()), strip.yaw());
+	}
+
+	private static Airfield of(Village village, Building building, RunwayPlan plan) {
+		return new Airfield(village, building, new Strip(world(building, plan.start()), world(building, plan.end())),
+			plan.places().stream().map(place -> world(building, place)).toList());
+	}
+
+	private static Vec3d world(Building building, Vec3d place) {
+		double x = switch (Math.floorMod(building.rotation(), 4)) {
+			case 1 -> -place.z();
+			case 2 -> -place.x();
+			case 3 -> place.z();
+			default -> place.x();
+		};
+		double z = switch (Math.floorMod(building.rotation(), 4)) {
+			case 1 -> place.x();
+			case 2 -> -place.z();
+			case 3 -> -place.x();
+			default -> place.z();
+		};
+		return new Vec3d(building.origin().x() + x + 0.5, building.origin().y() + place.y(),
+			building.origin().z() + z + 0.5);
+	}
+}

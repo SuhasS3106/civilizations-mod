@@ -1,0 +1,16 @@
+{
+	"id": "civilizations:anti_air_post",
+	"category": "military",
+	"levels": [
+		{
+			"template": "civilizations:anti_air_post/level_1",
+			"cost": [
+				{ "type": "civilizations:coins", "amount": 1500 },
+				{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 40 }
+			],
+			"requires": [{ "type": "civilizations:research", "topic": "fighters" }],
+			"effects": { "staff": 2, "job_slots": 2, "post": "civilizations:anti_air_gun" }
+		}
+	],
+	"buffer": 2
+}

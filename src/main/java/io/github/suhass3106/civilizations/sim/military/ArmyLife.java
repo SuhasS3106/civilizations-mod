@@ -1,6 +1,9 @@
 package io.github.suhass3106.civilizations.sim.military;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.military.air.AirFire;
+import io.github.suhass3106.civilizations.sim.military.air.KingAir;
+import io.github.suhass3106.civilizations.sim.military.air.Missions;
 import io.github.suhass3106.civilizations.sim.military.battle.BattleRules;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftLife;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
@@ -24,9 +27,11 @@ public final class ArmyLife {
 			Upgrades.step(state, rules.catalog(), ticks);
 		}
 		CraftLife.step(state, rules.catalog(), ticks);
+		Missions.step(state, rules.catalog(), ticks);
+		AirFire.step(state, rules.catalog(), tick, ticks);
 	}
 
-	public static void daily(CivWorldState state, BattleRules rules) {
+	public static void daily(CivWorldState state, BattleRules rules, long tick) {
 		Pay.daily(state);
 		Healing.daily(state);
 		Horses.daily(state, rules.catalog());
@@ -36,6 +41,7 @@ public final class ArmyLife {
 		Production.daily(state, rules.catalog());
 		Bombardment.daily(state, rules.catalog());
 		Posts.daily(state, rules.catalog());
+		KingAir.daily(state, rules.catalog(), tick);
 		StructureHealth.daily(state);
 	}
 }

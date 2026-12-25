@@ -1,0 +1,24 @@
+{
+	"id": "civilizations:airfield",
+	"category": "military",
+	"levels": [
+		{
+			"template": "civilizations:airfield/level_1",
+			"cost": [
+				{ "type": "civilizations:coins", "amount": 4000 },
+				{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 100 }
+			],
+			"requires": [{ "type": "civilizations:research", "topic": "fighters" }],
+			"effects": {
+				"staff": 6,
+				"job_slots": 6,
+				"runway": {
+					"start": [9, 1, 8],
+					"end": [86, 1, 8],
+					"places": [[15, 1, 29], [28, 1, 29], [41, 1, 29], [54, 1, 29], [67, 1, 29], [80, 1, 29]]
+				}
+			}
+		}
+	],
+	"buffer": 2
+}

@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Production;
 import io.github.suhass3106.civilizations.sim.military.Recruitment;
+import io.github.suhass3106.civilizations.sim.military.air.Missions;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
@@ -42,7 +43,8 @@ public final class CraftBuilding {
 	}
 
 	public static int missingCrew(CivWorldState state, Kingdom kingdom, UnitType unit) {
-		return Math.max(0, count(state, kingdom, unit) * unit.crew().seats().size() - soldiers(state, kingdom, unit));
+		return Missions.isAircraft(unit) ? 0
+			: Math.max(0, count(state, kingdom, unit) * unit.crew().seats().size() - soldiers(state, kingdom, unit));
 	}
 
 	public static Optional<String> recruitTheCrews(CivWorldState state, MilitaryCatalog catalog, TopicTree topics,

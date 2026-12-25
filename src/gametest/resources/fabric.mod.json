@@ -67,6 +67,7 @@
 			"io.github.suhass3106.civilizations.military.SoldierGunGameTest",
 			"io.github.suhass3106.civilizations.military.craft.CannonGameTest",
 			"io.github.suhass3106.civilizations.military.craft.WarshipGameTest",
+			"io.github.suhass3106.civilizations.military.craft.FlightGameTest",
 			"io.github.suhass3106.civilizations.military.HandoverGameTest",
 			"io.github.suhass3106.civilizations.military.SoldierSceneGameTest",
 			"io.github.suhass3106.civilizations.military.GarrisonGameTest",

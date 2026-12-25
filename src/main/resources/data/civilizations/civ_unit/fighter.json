@@ -1,0 +1,26 @@
+{
+	"id": "civilizations:fighter",
+	"family": "fighter",
+	"era": "machine",
+	"domain": "air",
+	"movement": { "kind": "wing", "speed": 1.8, "turn_radius": 30, "minimum_speed": 0.9 },
+	"crew": { "seats": ["driver"], "minimum": 1 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 60 },
+		"engine": { "health": 40 },
+		"weapon": { "health": 40 }
+	},
+	"weapons": ["civilizations:aircraft_gun"],
+	"supply": { "ammunition_per_day": 0, "fuel_per_block": 0.01, "fuel": "civilizations:fuel", "tank": 60 },
+	"cost": {
+		"goods": { "civilizations:steel": 60, "civilizations:metal": 40 },
+		"labour": 400,
+		"made_in": "civilizations:aircraft_works",
+		"upkeep": { "goods": { "civilizations:steel": 1 }, "crowns": 5 }
+	},
+	"squad": { "minimum": 1, "maximum": 5, "orders": ["hold"] },
+	"ai": { "behaviour": "crew", "parameters": { "light_ammunition": 120, "king_wants": 2 } },
+	"body": { "kind": "craft", "model": "civilizations:fighter", "width": 9, "height": 2.6, "length": 7, "seat_height": 1, "icon": "aircraft" },
+	"counts_as": 8
+}

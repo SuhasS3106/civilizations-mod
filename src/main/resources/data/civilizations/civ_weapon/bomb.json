@@ -1,0 +1,11 @@
+{
+	"id": "civilizations:bomb",
+	"class": "bomb",
+	"damage": 60,
+	"interval": 10,
+	"reach": 100,
+	"hit_distances": [20, 40, 60, 80, 100],
+	"ammunition": "civilizations:heavy_ammunition",
+	"ammunition_per_shot": 4,
+	"blast": { "power": 4, "block_radius": 3, "max_blocks": 24, "siege_damage": 150 }
+}

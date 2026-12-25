@@ -1,0 +1,24 @@
+{
+	"id": "civilizations:transport_plane",
+	"family": "transport_plane",
+	"era": "machine",
+	"domain": "air",
+	"movement": { "kind": "wing", "speed": 1.4, "turn_radius": 36, "minimum_speed": 0.9 },
+	"crew": { "seats": ["driver"], "minimum": 1 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 120 },
+		"engine": { "health": 80 }
+	},
+	"supply": { "fuel_per_block": 0.02, "fuel": "civilizations:fuel", "tank": 200 },
+	"cost": {
+		"goods": { "civilizations:steel": 80, "civilizations:metal": 60 },
+		"labour": 500,
+		"made_in": "civilizations:aircraft_works",
+		"upkeep": { "goods": { "civilizations:steel": 1 }, "crowns": 6 }
+	},
+	"squad": { "minimum": 1, "maximum": 5, "orders": ["hold"] },
+	"ai": { "behaviour": "crew", "parameters": { "carries": 200 } },
+	"body": { "kind": "craft", "model": "civilizations:transport_plane", "width": 10, "height": 3.6, "length": 10, "seat_height": 1, "icon": "aircraft" },
+	"counts_as": 4
+}

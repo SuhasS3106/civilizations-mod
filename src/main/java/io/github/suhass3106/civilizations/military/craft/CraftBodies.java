@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.craft.Glide;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.HashMap;
@@ -77,8 +78,8 @@ public final class CraftBodies {
 		});
 		for (Craft craft : state.military.crafts) {
 			if (!bodies.containsKey(craft.id) && isActive(level, craft)) {
-				CivilizationsMod.MILITARY.catalog().unit(craft.typeId).map(CraftShape::of)
-					.flatMap(shape -> CraftBody.spawn(level, shape, onTheGround(level, craft.motion), craft.id))
+				CivilizationsMod.MILITARY.catalog().unit(craft.typeId)
+					.flatMap(type -> CraftBody.spawn(level, CraftShape.of(type), start(level, craft, type), craft.id))
 					.ifPresent(body -> bodies.put(craft.id, body));
 			}
 			craft.bodied = bodies.containsKey(craft.id);
@@ -92,6 +93,14 @@ public final class CraftBodies {
 			&& level.isPositionEntityTicking(BlockPos.containing(place.x(), place.y(), place.z()));
 	}
 
+	private static CraftMotion start(ServerLevel level, Craft craft, UnitType type) {
+		if (craft.mission == null || !craft.mission.manoeuvre().flies()) {
+			return onTheGround(level, craft.motion);
+		}
+		craft.motion = AircraftFlight.start(level, craft, type);
+		return craft.motion;
+	}
+
 	private static CraftMotion onTheGround(ServerLevel level, CraftMotion motion) {
 		Vec3d place = motion.position();
 		double height = new LevelGround(level, place.y()).height(place.x(), place.z());
@@ -102,6 +111,10 @@ public final class CraftBodies {
 		craft.steered = body.driver().isPresent();
 		if (craft.steered) {
 			craft.motion = body.motion();
+			craft.mission = null;
+			civ.markDirty();
+		} else if (craft.mission != null) {
+			AircraftFlight.step(level, civ.state(), craft, body);
 			civ.markDirty();
 		} else if (ShipSteering.steer(civ.state(), craft, body, guns, level.getGameTime())) {
 			civ.markDirty();
