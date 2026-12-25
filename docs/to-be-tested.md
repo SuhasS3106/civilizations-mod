@@ -561,6 +561,15 @@ You need two players. Player A rules a kingdom with the topic Portal messengers 
 - [ ] Player A uses the same portal. Expected: player A arrives at the usual portal.
 - [ ] Demolish the guard and do the first step again. Expected: player B can light the portal.
 
+## War engine step 11: siege food, fuel and deposits (manual)
+
+- [ ] Besiege a town that is far from your home town. Expected: the army gets food each day, and the food of the home town decreases.
+- [ ] Put an enemy army on the straight line between the two. Expected: the food stops, and you get a message.
+- [ ] Put lava buckets and ore into the store of a town with a refinery. Wait one day. Expected: the town makes metal, and it uses a bucket before wood.
+- [ ] Open the realm map in the medieval era. Expected: no coal and no oil. In the industrial era, coal shows on explored land. In the machine era, oil also shows.
+
+Damage to buildings cannot be tested in the game yet, because no weapon causes it.
+
 ## War engine steps 8, 9 and 12: army life, news, sleep and peace (manual)
 
 Rule a kingdom first. The kingdom needs an army camp for the recruits. Levels 1 and 2 use the structures of the author.

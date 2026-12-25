@@ -1,4 +1,4 @@
-# 0076. Armies start battles when they meet
+# 0077. Armies start battles when they meet
 
 Date: 2026-12-25. Status: accepted.
 

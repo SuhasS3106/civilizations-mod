@@ -269,7 +269,9 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 
 ### Step 11: deposits and foot units (tasks 7 and 3)
 
-- **State:** the calculation of coal and oil is written, with unit tests (`Deposits`). Nothing uses it: the map does not show a deposit, and a kingdom cannot claim one.
+- **State:** the realm map shows coal and oil on explored land, from the era in `civ_deposit/*.json`. A kingdom cannot claim a deposit.
+- **Structures and sieges (tasks 4 to 6, without models):** buildings, walls and gates have health. Damage shows in three stages, and builders repair it. The code for blasts, gates and sea routes is written, but no weapon, gate item or ship uses it. The home town feeds a besieging army.
+- **Energy (task 2):** `civ_energy/*.json` gives the energy of each fuel. The refinery uses it.
 - **Foot units:** the spearman, the militia and the scout are data files. A spear has a reach of 4 blocks, and a sword has 2.5. A scout sees two times as far. The army camp trains all three.
 - **Production:** the queue of a workshop is written, with unit tests on the tank of the test pack (`Production`). **A player cannot use it now:** no unit, building, command or screen of the mod uses it. It needs the data and the models of the ram and the catapult.
 - **Ruling: one worker does 10 labour each day.** The goods are paid at the start. A lost workshop gives them back. Each craft needs a parking place (`parking` in the effects of a building).
@@ -277,17 +279,17 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 - **Ruling: a Minecraft horse carries the knight near players (`SoldierHorse`).** The path search of the horse replaces the path search of the rider. The horse is not saved. If the rider dies, the horse goes away after 10 seconds.
 - **Ruling: half of the hits on a rider hit the horse.** This is the same in far battles and for the close hits of soldiers near players. In a far battle, riders attack the archers first.
 - **Ruling: each building counts only the soldiers that it trains.** A full army camp thus does not block the stable.
-- **Not started:** craft with a crew, ram, catapult, wagon, ships and the gate; the reserve, the upkeep and the energy data of task 2.
+- **Not started:** the data, the models and the bodies of the ram, the catapult, the wagon, the ships and the gate.
 - **Ruling: NPC kings train no militia and no scouts.** The value is `npc_share` in the data of the unit.
 - **Not measured:** there are no scenes for the three new units, and the spear uses the calibration of close combat.
 - **Ruling: a deposit is one chunk.** Its key is `d:<tile>:<tile>:<kind>`.
 - **Ruling: rocky land has coal in 70 percent of the tiles, and other land in 10 percent.** Each square of 6 by 6 cells has one certain oil deposit, and other tiles have oil in 1 percent.
-- **Not done:** `depositIsHiddenBeforeItsEra`. The data of the eras must say which deposits they show.
 
 ### Step 13: portals
 
 - **State:** citizens and soldiers do not go through a portal, also not in a boat (task 1, ADR 0076). The game tests use a real Nether portal with a soldier and with a soldier in a boat. The tests of the plan for pistons, water, a lead, a minecart, a horse and the End portal are not written, because all of them use the same rule.
-- **Not started:** journeys, the Nether road and the portal guard (tasks 2 to 4). The road and the two buildings need structures from the author.
+- **Portal guard:** written (task 4, ADR 0079), with unit tests and game tests. The topic "Portal messengers" unlocks it. Not written as tests: an ally, a damaged guard and the message.
+- **Not started:** journeys and the Nether road (tasks 2 and 3). The structures of the road and of the portal building are there.
 
 ### Step 12: war and peace
 
