@@ -40,6 +40,7 @@ import io.github.suhass3106.civilizations.military.portal.NetherRoads;
 import io.github.suhass3106.civilizations.military.portal.RuinedPortals;
 import io.github.suhass3106.civilizations.military.siege.Blasts;
 import io.github.suhass3106.civilizations.military.siege.GateKeeper;
+import io.github.suhass3106.civilizations.military.siege.Mines;
 import io.github.suhass3106.civilizations.military.siege.Ruins;
 import io.github.suhass3106.civilizations.network.CivPayloads;
 import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
@@ -116,6 +117,7 @@ public final class CivilizationsMod implements ModInitializer {
 		Garrisons.register();
 		SoldierBodies.register();
 		CraftBodies.register();
+		Mines.register();
 		SeaWatch.register();
 		SquadLooks.register();
 		DoorwayTraffic.register();

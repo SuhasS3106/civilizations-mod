@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.RelationState;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarMood;
+import io.github.suhass3106.civilizations.sim.military.siege.Minefields;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -50,12 +51,14 @@ public final class Wars {
 	}
 
 	public static void end(CivWorldState state, int warId) {
+		state.military.wars.stream().filter(w -> w.id == warId).forEach(war -> Minefields.clearAfter(state, war));
 		state.military.wars.removeIf(w -> w.id == warId);
 	}
 
 	static void removeDeadLinks(CivWorldState state) {
 		Set<Integer> kingdoms = state.kingdoms.stream().map(k -> k.id).collect(Collectors.toSet());
 		Set<Integer> villages = state.villages.stream().map(v -> v.id).collect(Collectors.toSet());
+		state.military.records.minefields.removeIf(field -> !kingdoms.contains(field.kingdomId()));
 		for (War war : state.military.wars) {
 			war.attackers.retainAll(kingdoms);
 			war.defenders.retainAll(kingdoms);

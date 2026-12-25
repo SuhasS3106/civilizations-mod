@@ -11,7 +11,12 @@ import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.military.War;
+import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
+import io.github.suhass3106.civilizations.sim.military.siege.Minefield;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
@@ -27,6 +32,8 @@ import net.minecraft.world.phys.Vec3;
 public final class VehicleGameTest {
 	private static final String TANK = "civilizations:tank";
 	private static final int HOME = 14011;
+	private static final int MINED_HOME = 14012;
+	private static final int MINER_HOME = 14013;
 	private static final int FAR = 5000;
 	private static final int WALL = 8;
 	private static final int WALL_END = 8;
@@ -40,7 +47,7 @@ public final class VehicleGameTest {
 		private final Soldier driver;
 		private boolean touchedTheWall;
 
-		private Drive(GameTestHelper h) {
+		private Drive(GameTestHelper h, int homeId) {
 			this.h = h;
 			civ = CivServer.get(h.getLevel().getServer());
 			CivWorldState state = civ.state();
@@ -51,13 +58,13 @@ public final class VehicleGameTest {
 					h.setBlock(new BlockPos(x, y, WALL), Blocks.STONE_BRICKS);
 				}
 			}
-			Village home = new Village(HOME, "Drivers", Positions.toPos(h.absolutePos(BlockPos.ZERO).offset(0, 0, FAR)), 1L);
+			Village home = new Village(homeId, "Drivers", Positions.toPos(h.absolutePos(BlockPos.ZERO).offset(0, 0, FAR)), 1L);
 			Kingdom own = TestKingdoms.npc(state, home);
 			Citizen citizen = new Citizen(home.newId(), "Driver", false, false);
 			home.citizens.add(citizen);
 			Army army = Armies.create(state, own.id, "Tanks");
 			Squad squad = Armies.addSquad(state, army, TANK, place(h, BEHIND));
-			driver = Armies.enlist(state, squad.id, new SoldierId(HOME, citizen.id), TANK).orElseThrow();
+			driver = Armies.enlist(state, squad.id, new SoldierId(homeId, citizen.id), TANK).orElseThrow();
 			driver.position = place(h, BEHIND);
 			tank = new Craft(state.military.newId(), TANK, TANK, own.id, CraftMotion.at(start, 0));
 			tank.crew.put("driver", driver.id);
@@ -91,11 +98,35 @@ public final class VehicleGameTest {
 	}
 
 	@GameTest(maxTicks = 1200)
+	public void mineStopsAnEnemyTank(GameTestHelper h) {
+		List<Drive> drive = new java.util.ArrayList<>();
+		TestVillages.floor(h);
+		h.startSequence().thenWaitUntil(() -> TestVillages.assertEntityTicking(h))
+			.thenExecute(() -> {
+				Drive now = new Drive(h, MINED_HOME);
+				drive.add(now);
+				CivWorldState state = now.civ.state();
+				Village town = new Village(MINER_HOME, "Miners",
+					Positions.toPos(h.absolutePos(BlockPos.ZERO).offset(0, 0, FAR + FAR)), 1L);
+				Kingdom miners = TestKingdoms.npc(state, town);
+				War war = Wars.declare(state, miners, Kingdoms.of(state, MINED_HOME).orElseThrow(), "test", 0);
+				state.military.records.minefields.add(new Minefield(state.military.newId(), miners.id,
+					"civilizations:land_mine", now.tank.motion.position(), 40, 100_000));
+				TestCleanup.onFinish(h, () -> {
+					Wars.end(state, war.id);
+					TestKingdoms.remove(state, town);
+				});
+			})
+			.thenWaitUntil(() -> h.assertTrue(!CraftParts.canMove(drive.getFirst().tank), "the tank still moves"))
+			.thenSucceed();
+	}
+
+	@GameTest(maxTicks = 1200)
 	public void tankDrivesRoundAWall(GameTestHelper h) {
 		List<Drive> drive = new java.util.ArrayList<>();
 		TestVillages.floor(h);
 		h.startSequence().thenWaitUntil(() -> TestVillages.assertEntityTicking(h))
-			.thenExecute(() -> drive.add(new Drive(h)))
+			.thenExecute(() -> drive.add(new Drive(h, HOME)))
 			.thenWaitUntil(() -> {
 				Drive now = drive.getFirst();
 				now.watch();

@@ -1,0 +1,11 @@
+{
+	"id": "civilizations:land_mine",
+	"class": "bomb",
+	"damage": 130,
+	"interval": 20,
+	"reach": 12,
+	"hit_distances": [1, 2, 3, 4, 5],
+	"ammunition": "civilizations:heavy_ammunition",
+	"ammunition_per_shot": 1,
+	"blast": { "power": 2, "block_radius": 0, "max_blocks": 0 }
+}

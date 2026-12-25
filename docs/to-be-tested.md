@@ -19,6 +19,7 @@ Each item has steps, an expected result and the commit SHA.
 - [ ] Let an army with tanks go through a town with walls. Expected: the tanks use the streets, do not go through buildings, and do not stand still for more than 5 seconds.
 - [ ] Hold and fire the submachine gun. Expected: a small model, 30 shots, and a fast rate of fire.
 - [ ] Start a battle with tanks and `/civ army strategy <army> tank_breakthrough`. Expected: the tanks go first, and the soldiers follow when the fight starts.
+- [ ] Lay mines with `/civ army mine civilizations:land_mine 20`, and let an enemy tank and enemy soldiers go across. Expected: small flames show the edge only to you, some smoke shows to all, the tank stops, and your own soldiers are safe.
 - [ ] Let a submarine meet a cruiser, and then a destroyer. Expected: the cruiser does not fire before the submarine does. The destroyer fires when it is near.
 - [ ] Open the realm screen in the industrial era. Expected: you can read all texts in the new colours.
 

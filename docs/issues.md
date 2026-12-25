@@ -8,6 +8,7 @@
 - **A craft that a player drives does not become slow with an empty tank.** The client also calculates the movement, and it does not know the tank. Next step: send the state of the tank to the client.
 - **Kings do not order a shipyard or a coast battery.** Next step: task 8 of the plan of step 17.
 - **An aircraft sometimes stops on its approach in a full game test run.** `transportPlaneTakesOffDeliversAndLands` needed its second attempt in 2 of 7 full runs on 2026-12-25. The aircraft stood still approximately 280 blocks before the runway. The cause is not known. One possible cause is a simulation clock that stops, because the clock uses the time of the world. The message of the test now shows the clock and the body. Next step: read this message at the next failure.
+- **NPC kings do not lay mines, and no unit clears them.** Next step: the engineer of step 15.
 - **A submarine shows at the surface near a player.** The enemy guns ignore it, but the player can see it. Next step: `DiveMovement` and a client that gets no data of a hidden submarine.
 - **The modern ships, the aircraft and the submarine have no model of their own.** The game draws boxes of the correct size. Next step: models from the author.
 - **An airfield needs a flat place of 96 by 48 blocks in the settlement.** On hills, a town possibly never finds this place. Next step: an outpost for the airfield, as in the plan of step 16.

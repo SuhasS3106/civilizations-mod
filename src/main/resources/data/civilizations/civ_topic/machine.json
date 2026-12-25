@@ -10,7 +10,8 @@
       "id": "bunkers", "branch": "defences", "row": 1, "knowledge": 32, "hours": 72, "library": 6,
       "cost": [{ "type": "civilizations:coins", "amount": 3000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 500 }],
       "unlocks": [
-        "civilizations:bunker", "civilizations:bunker_gun", "civilizations:coast_battery", "civilizations:coast_gun"
+        "civilizations:bunker", "civilizations:bunker_gun", "civilizations:coast_battery", "civilizations:coast_gun",
+        "civilizations:land_mine"
       ],
       "king_builds": ["civilizations:bunker"]
     },

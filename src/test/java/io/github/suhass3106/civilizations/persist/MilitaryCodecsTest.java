@@ -50,6 +50,7 @@ import io.github.suhass3106.civilizations.sim.military.portal.RoadSize;
 import io.github.suhass3106.civilizations.sim.military.news.Message;
 import io.github.suhass3106.civilizations.sim.military.news.Report;
 import io.github.suhass3106.civilizations.sim.military.siege.Gate;
+import io.github.suhass3106.civilizations.sim.military.siege.Minefield;
 import io.github.suhass3106.civilizations.sim.military.siege.Stage;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureDamage;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
@@ -164,6 +165,7 @@ class MilitaryCodecsTest {
 		military.records.sieges.put(town, new WarRecords.Siege(town, first.id, 2, 7));
 		military.records.captureDays.put(town, 12L);
 		military.records.craftOrders.add(new WarRecords.CraftOrder(9, town, 3, "testpack:test_tank", 120));
+		military.records.minefields.add(new Minefield(11, first.id, "civilizations:land_mine", ArmyScene.PLACE, 12, 30));
 		military.records.upgrades.add(new UnitUpgrade(squad.id, "civilizations:musketeer",
 			List.of(squad.members.get(4).id), 4200));
 		StructureId wall = StructureId.wall(town, 4);

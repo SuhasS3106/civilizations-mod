@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.kingdom.war;
 
 import io.github.suhass3106.civilizations.sim.military.UnitUpgrade;
+import io.github.suhass3106.civilizations.sim.military.siege.Minefield;
 import io.github.suhass3106.civilizations.sim.military.siege.SiegeDamage;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +29,7 @@ public final class WarRecords {
 	public final List<CraftOrder> craftOrders = new ArrayList<>();
 	public SiegeDamage siegeDamage = new SiegeDamage();
 	public final List<UnitUpgrade> upgrades = new ArrayList<>();
+	public final List<Minefield> minefields = new ArrayList<>();
 
 	public record CraftOrder(int id, int villageId, int buildingId, String unitId, int labourLeft) {
 		public CraftOrder after(int labour) {
@@ -89,6 +91,7 @@ public final class WarRecords {
 		r.craftOrders.addAll(craftOrders);
 		r.siegeDamage = siegeDamage.copy();
 		r.upgrades.addAll(upgrades);
+		r.minefields.addAll(minefields);
 		return r;
 	}
 
@@ -110,12 +113,14 @@ public final class WarRecords {
 			&& captureDays.equals(r.captureDays)
 			&& craftOrders.equals(r.craftOrders)
 			&& siegeDamage.equals(r.siegeDamage)
-			&& upgrades.equals(r.upgrades);
+			&& upgrades.equals(r.upgrades)
+			&& minefields.equals(r.minefields);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(clocks, truces, tributes, offers, holdings, demands, raids, raidCounts,
-			prisoners, weaponLimits, moods, sieges, captureDays, craftOrders, siegeDamage, upgrades);
+			prisoners, weaponLimits, moods, sieges, captureDays, craftOrders, siegeDamage, upgrades,
+			minefields);
 	}
 }

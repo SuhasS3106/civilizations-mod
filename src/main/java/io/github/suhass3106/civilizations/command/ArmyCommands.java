@@ -96,6 +96,7 @@ public final class ArmyCommands {
 			.then(ReserveCommands.reserve())
 			.then(ReserveCommands.wake())
 			.then(FlightCommands.fly())
+			.then(MineCommands.mine())
 			.then(order());
 	}
 
