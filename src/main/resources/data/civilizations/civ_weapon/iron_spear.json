@@ -1,0 +1,7 @@
+{
+	"id": "civilizations:iron_spear",
+	"class": "close_combat",
+	"damage": 5,
+	"interval": 24,
+	"reach": 4
+}

@@ -1,0 +1,7 @@
+{
+	"id": "civilizations:stone_axe",
+	"class": "close_combat",
+	"damage": 4,
+	"interval": 26,
+	"reach": 2.5
+}

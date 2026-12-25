@@ -58,6 +58,14 @@ public record UnitType(String id, String family, String era, Domain domain, Trav
 	public record Body(String kind, String model, double width, double height, String icon) {
 	}
 
+	public double sightFactor() {
+		return ai.parameters().getOrDefault("sight", 1.0);
+	}
+
+	public double npcShare() {
+		return ai.parameters().getOrDefault("npc_share", 1.0);
+	}
+
 	public boolean isCraft() {
 		return !parts.isEmpty();
 	}

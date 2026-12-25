@@ -1,0 +1,22 @@
+{
+	"id": "civilizations:scout",
+	"family": "scout",
+	"era": "medieval",
+	"domain": "land",
+	"movement": { "kind": "foot", "speed": 0.26 },
+	"health": 20,
+	"equipment": {
+		"mainhand": "minecraft:stone_sword",
+		"feet": "minecraft:leather_boots"
+	},
+	"weapons": ["civilizations:stone_sword"],
+	"supply": { "food_per_day": 1 },
+	"cost": { "goods": { "civilizations:wood": 1 }, "labour": 0, "made_in": "civilizations:army_camp" },
+	"squad": {
+		"minimum": 5,
+		"maximum": 6,
+		"orders": ["move", "hold", "attack", "retreat", "follow", "patrol", "escort", "scout"]
+	},
+	"ai": { "behaviour": "soldier", "parameters": { "sight": 2, "npc_share": 0 } },
+	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "scout" }
+}

@@ -20,6 +20,7 @@ import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.type.OrderKind;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -91,7 +92,8 @@ public final class Bands {
 		bands.forEach((key, band) -> {
 			long turn = now + key.turn();
 			if (Math.floorMod(turn, INTERVAL) == 0) {
-				band.group.look(level, bodiesOf(band, bodies), band.battle.isPresent() ? BATTLE_SIGHT : ARMY_SIGHT,
+				band.group.look(level, bodiesOf(band, bodies),
+					band.squads.stream().mapToDouble(squad -> sight(band, squad)).max().orElse(ARMY_SIGHT),
 					entity -> isHostile(civ.state(), band, entity), now);
 				band.group.keepOnly(band.squads, now);
 			}
@@ -167,8 +169,8 @@ public final class Bands {
 		if (!band.retreatIsChosen || now - band.retreatCheckedAt >= RETREAT_CHECK_TICKS) {
 			chooseRetreat(band, ground, bodies, now);
 		}
-		double sight = battle.isPresent() ? BATTLE_SIGHT : ARMY_SIGHT;
 		for (Squad squad : band.squads) {
+			double sight = sight(band, squad);
 			for (Soldier soldier : squad.members) {
 				if (bodies.body(soldier.id).isPresent()) {
 					posts.put(soldier.id, new Post(band.group, squad, soldier, budget, ground, sight, shot(soldier)));
@@ -176,6 +178,11 @@ public final class Bands {
 			}
 		}
 		return band;
+	}
+
+	private static double sight(Band band, Squad squad) {
+		return (band.battle.isPresent() ? BATTLE_SIGHT : ARMY_SIGHT)
+			* CivilizationsMod.MILITARY.catalog().unit(squad.unitId).map(UnitType::sightFactor).orElse(1.0);
 	}
 
 	private static int shot(Soldier soldier) {

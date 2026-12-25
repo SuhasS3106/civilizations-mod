@@ -65,8 +65,9 @@ public final class KingWar {
 
 	private static void recruit(CivWorldState state, MilitaryCatalog catalog, TopicTree topics, Kingdom king) {
 		for (int villageId : List.copyOf(king.villageIds)) {
-			catalog.units().stream().filter(unit -> !unit.isCraft())
-				.sorted(Comparator.comparingLong((UnitType unit) -> soldiers(state, king, unit)).thenComparing(UnitType::id))
+			catalog.units().stream().filter(unit -> !unit.isCraft() && unit.npcShare() > 0)
+				.sorted(Comparator.comparingDouble((UnitType unit) -> soldiers(state, king, unit) / unit.npcShare())
+					.thenComparing(UnitType::id))
 				.filter(unit -> Recruitment.order(state, catalog, topics, villageId, unit.id(), RECRUITS_IN_A_DAY)
 					instanceof Recruitment.Accepted)
 				.findFirst();

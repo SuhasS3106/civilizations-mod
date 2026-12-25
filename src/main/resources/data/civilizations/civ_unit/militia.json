@@ -1,0 +1,19 @@
+{
+	"id": "civilizations:militia",
+	"family": "militia",
+	"era": "medieval",
+	"domain": "land",
+	"movement": { "kind": "foot", "speed": 0.2 },
+	"health": 20,
+	"equipment": { "mainhand": "minecraft:stone_axe" },
+	"weapons": ["civilizations:stone_axe"],
+	"supply": { "food_per_day": 1 },
+	"cost": { "goods": { "civilizations:wood": 1 }, "labour": 0, "made_in": "civilizations:army_camp" },
+	"squad": {
+		"minimum": 5,
+		"maximum": 12,
+		"orders": ["move", "hold", "attack", "retreat", "follow", "patrol", "escort"]
+	},
+	"ai": { "behaviour": "soldier", "parameters": { "npc_share": 0 } },
+	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "militia" }
+}

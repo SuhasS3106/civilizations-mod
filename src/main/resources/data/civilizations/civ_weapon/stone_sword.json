@@ -1,0 +1,7 @@
+{
+	"id": "civilizations:stone_sword",
+	"class": "close_combat",
+	"damage": 4,
+	"interval": 20,
+	"reach": 2.5
+}
