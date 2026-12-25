@@ -32,40 +32,40 @@ pale_shield = shield("pale_shield", LINEN[1], OAK[1])
 
 NODES = (-1, -0.93, -0.8, -0.56, -0.19, 0.19, 0.56, 0.8, 0.93, 1)
 DECK = -24
-LONG = {"fullness": 3.4, "taper": 0.85}
+LONG = {"fullness": 3.4, "taper": 0.85, "nodes": NODES}
 STRAKES = (
-    Strake(12, 21.6, 14, -176, 192, 6, tarred_strake, **LONG),
-    Strake(1, 12, 24, -183, 197, 12, tarred_strake, **LONG),
-    Strake(-10, 1, 30.5, -188, 201, 9, tarred_strake, **LONG),
-    Strake(-20, -10, 34, -192, 205, 6, oak_strake, 3, **LONG),
-    Strake(-30, -18.6, 35.4, -196, 209, 3.4, pale_strake, 7, **LONG),
+    Strake(12, 21.6, 14, -176, 199, 6, tarred_strake, **LONG),
+    Strake(1, 12, 24, -183, 204, 12, tarred_strake, **LONG),
+    Strake(-10, 1, 30.5, -188, 208, 9, tarred_strake, **LONG),
+    Strake(-20, -7.6, 34, -192, 212, 6, oak_strake, 3, **LONG),
+    Strake(-30, -16, 35.4, -196, 216, 3.4, pale_strake, 7, **LONG),
 )
-RAIL = Strake(-32.4, -29.8, 36.6, -198, 211, 4.4, painted_timber, 7.6, **LONG)
+RAIL = Strake(-32.4, -29.6, 36.6, -198, 218, 4.4, painted_timber, 7.4, **LONG)
 
 for strake in STRAKES:
-    plank_side(craft, "strake", strake, NODES, overlap=2.2 if strake.sheer else 0.4)
-plank_side(craft, "rail", RAIL, NODES, overlap=0)
+    plank_side(craft, "strake", strake, overlap=2.2 if strake.sheer else 0.4)
+plank_side(craft, "rail", RAIL, overlap=0)
 
-for start, end in ((-187, -62), (-62, 70), (70, 201)):
+for start, end in ((-187, -62), (-62, 70), (70, 208)):
     plate(craft, STRAKES[4], DECK, start, end, 1.4, deck_boards)
-for start, end in ((-173, 8), (8, 189)):
+for start, end in ((-173, 8), (8, 196)):
     plate(craft, STRAKES[0], 21, start, end, 1, tarred_strake)
 craft.beam("keel", (0, 21.8, -176), (0, 21.8, 10), 3.2, 4.4, dark_timber)
-craft.beam("keel", (0, 21.8, 9), (0, 21.8, 193), 3.2, 4.4, dark_timber)
+craft.beam("keel", (0, 21.8, 9), (0, 21.8, 200), 3.2, 4.4, dark_timber)
 
 craft.beam("stem", (0, 21, -174), (0, -10, -193), 7, 4.4, timber)
 craft.chain("stem_head", [(0, -8, -192), (0, -30, -200), (0, -47, -199)], 6, 4.2, timber, overlap=1)
 craft.box("body", (-2.6, -53, -203.4), (5.2, 6, 6), painted_timber)
 craft.chain(
     "stern_post",
-    [(0, 21, 191), (0, -14, 205), (0, -38, 213), (0, -56, 212), (0, -68, 203)],
+    [(0, 21, 198), (0, -14, 212), (0, -38, 220.4), (0, -56, 219.4), (0, -68, 210)],
     6,
     4.2,
     timber,
     overlap=1.2,
 )
 for side in (-1, 1):
-    craft.beam("stern_fan", (side * 1.4, -62, 208), (side * 5.4, -77, 198), 3, 1.4, painted_timber)
+    craft.beam("stern_fan", (side * 1.4, -62, 215), (side * 5.4, -77, 205), 3, 1.4, painted_timber)
 
 craft.beam("ram_beam", (0, -4, -178), (0, -4, -212), 9, 8, dark_timber)
 craft.beam("ram_brace", (0, -16, -190), (0, -7, -209), 4, 5, timber)
@@ -120,7 +120,7 @@ def lateen_rig(name, z, height, sail_length, foot, tilt, cloth):
     belly = [2.2 * math.sin(math.pi * step / 6) * 3 for step in range(7)]
     for step in range(6):
         start, end = -half + step * width, -half + (step + 1) * width
-        top = yard_at(end)
+        top = yard_at(end) - 0.8
         run = math.hypot(width, belly[step + 1] - belly[step])
         turn = math.degrees(math.atan2(belly[step + 1] - belly[step], width))
         drop = slope * width

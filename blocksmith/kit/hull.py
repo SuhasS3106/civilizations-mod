@@ -19,6 +19,7 @@ class Strake:
     sheer: float = 0.0
     fullness: float = 3.0
     taper: float = 0.7
+    nodes: tuple[float, ...] = (-1, -0.92, -0.76, -0.45, 0.45, 0.76, 0.92, 1)
 
     def half_width(self, fraction):
         return max(TIP, self.half * (1 - min(1, abs(fraction)) ** self.fullness) ** self.taper)
@@ -27,7 +28,12 @@ class Strake:
         return (2 * z - self.bow - self.stern) / (self.stern - self.bow)
 
     def half_width_at(self, z):
-        return self.half_width(self.fraction(z))
+        fraction = max(-1, min(1, self.fraction(z)))
+        for start, end in zip(self.nodes, self.nodes[1:], strict=False):
+            if fraction <= end:
+                share = (fraction - start) / (end - start)
+                return self.half_width(start) * (1 - share) + self.half_width(end) * share
+        return TIP
 
     def outer(self, fraction, side):
         z = (self.bow + self.stern + fraction * (self.stern - self.bow)) / 2
@@ -35,9 +41,9 @@ class Strake:
         return side * self.half_width(fraction), y, z
 
 
-def plank_side(craft, name, strake, nodes, parent="body", overlap=0.4):
+def plank_side(craft, name, strake, parent="body", overlap=0.4):
     for side in (-1, 1):
-        for index, (start, end) in enumerate(zip(nodes, nodes[1:], strict=False)):
+        for index, (start, end) in enumerate(zip(strake.nodes, strake.nodes[1:], strict=False)):
             a, b = strake.outer(start, side), strake.outer(end, side)
             thin = min(strake.thickness, 1.5 + min(abs(a[0]), abs(b[0])))
             run = math.hypot(b[2] - a[2], b[0] - a[0])

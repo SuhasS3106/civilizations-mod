@@ -27,21 +27,20 @@ studded = iron("studded", 2, studs=4)
 cord = rope()
 sailcloth = linen("sailcloth", "z", seam=0, level=2, stripes=11)
 
-NODES = (-1, -0.92, -0.76, -0.45, 0.45, 0.76, 0.92, 1)
 DECK = -24
 STRAKES = (
     Strake(13, 22.4, 18, -78, 80, 6, tarred_strake, taper=0.9),
     Strake(3, 13, 28, -83, 83, 12, tarred_strake, taper=0.85),
     Strake(-7, 3, 34, -88, 86, 8, tarred_strake, taper=0.8),
     Strake(-17, -7, 37, -93, 89, 5, oak_strake, 1.4),
-    Strake(-27, -17, 38, -98, 92, 4, pale_strake, 4),
+    Strake(-27, -15.8, 38, -98, 92, 4, pale_strake, 4),
     Strake(-36, -25.6, 38.8, -102, 95, 3, oak_strake, 6.4),
 )
 RAIL = Strake(-38.6, -36, 39.9, -103.4, 96.4, 5, timber, 6.8)
 
 for strake in STRAKES:
-    plank_side(craft, "strake", strake, NODES, overlap=2.2 if strake.sheer else 0.4)
-plank_side(craft, "rail", RAIL, NODES, overlap=0)
+    plank_side(craft, "strake", strake, overlap=2.2 if strake.sheer else 0.4)
+plank_side(craft, "rail", RAIL, overlap=0)
 
 plate(craft, STRAKES[4], DECK, -92, 87, 1.6, deck_boards)
 plate(craft, STRAKES[0], 21.9, -76, 78, 1, tarred_strake)

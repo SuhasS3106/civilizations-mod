@@ -325,7 +325,7 @@ def ring(name, thickness):
 
 def lateen(name, inner, drop):
     def below_yard(point):
-        return point.at[1] >= drop * (1 - point.at[2] / point.size[2])
+        return point.normal != 1 and point.at[1] >= drop * (1 - point.at[2] / point.size[2])
 
     return cutout(name, inner, below_yard)
 
