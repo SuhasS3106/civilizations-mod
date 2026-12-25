@@ -68,7 +68,7 @@ class KingWarTest {
 	void armyWithoutALandRouteStaysAtHome() {
 		Army army = army(arden, 20);
 		hate();
-		routes = (world, from, to, then) -> { };
+		routes = (world, marching, from, to, then) -> { };
 		day();
 		assertTrue(war(), "the war starts");
 		assertNull(army.march, "there is no way to the enemy");
@@ -79,7 +79,7 @@ class KingWarTest {
 		Army army = army(arden, 20);
 		hate();
 		List<Runnable> late = new ArrayList<>();
-		routes = (world, from, to, then) -> late.add(() -> then.accept(March.straight(from, to, 1)));
+		routes = (world, marching, from, to, then) -> late.add(() -> then.accept(March.straight(from, to, 1)));
 		day();
 		March other = March.straight(ArmyScene.PLACE, ArmyScene.PLACE, 1);
 		army.march = other;
@@ -165,7 +165,7 @@ class KingWarTest {
 		arden.personality = Personality.AGGRESSIVE;
 		Army away = army(brenn, 10);
 		assertEquals(Optional.empty(), WarReason.of(state, arden, brenn, probable));
-		RoutePlanner.STRAIGHT.plan(state, TownHallClock.hallPlace(scene.capital(brenn)),
+		RoutePlanner.STRAIGHT.plan(state, away, TownHallClock.hallPlace(scene.capital(brenn)),
 			TownHallClock.hallPlace(scene.capital(arden)), march -> away.march = march);
 		assertEquals(Optional.of(WarReason.WEAKNESS), WarReason.of(state, arden, brenn, probable));
 	}

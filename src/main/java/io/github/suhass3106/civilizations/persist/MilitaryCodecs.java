@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.persist;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
@@ -324,9 +325,11 @@ public final class MilitaryCodecs {
 		ArmyLifeCodecs.TRAINING.listOf().optionalFieldOf("training", List.of()).forGetter(m -> m.training),
 		MESSAGE.listOf().optionalFieldOf("messages", List.of()).forGetter(m -> m.messages),
 		NewsCodecs.REPORT.listOf().optionalFieldOf("reports", List.of()).forGetter(m -> List.copyOf(m.reports.values())),
-		WarCodecs.RECORDS.optionalFieldOf("war_records", new WarRecords()).forGetter(m -> m.records)
+		Codec.mapPair(WarCodecs.RECORDS.optionalFieldOf("war_records", new WarRecords()),
+			PortalCodecs.SAVED.optionalFieldOf("portals", PortalCodecs.Saved.NONE))
+			.forGetter(m -> Pair.of(m.records, PortalCodecs.Saved.of(m)))
 	).apply(i, (lastId, armies, crafts, battles, wars, appointments, switches, research, captured, alarms,
-			gunsmiths, chests, training, messages, reports, records) -> {
+			gunsmiths, chests, training, messages, reports, recordsAndPortals) -> {
 		MilitaryState m = new MilitaryState();
 		m.lastId = lastId;
 		m.armies.addAll(armies);
@@ -343,7 +346,8 @@ public final class MilitaryCodecs {
 		m.training.addAll(training);
 		m.messages.addAll(messages);
 		reports.forEach(report -> m.reports.put(report.villageId(), report));
-		m.records = records.copy();
+		m.records = recordsAndPortals.getFirst().copy();
+		recordsAndPortals.getSecond().restore(m);
 		return m;
 	}));
 

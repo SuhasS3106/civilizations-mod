@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.military.OrderTarget;
 import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
+import io.github.suhass3106.civilizations.sim.military.march.Marches;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.Comparator;
 import java.util.List;
@@ -73,8 +74,8 @@ public final class Encounters {
 	}
 
 	private static boolean canFight(Army army) {
-		return army.squads.stream().filter(Line::fights).flatMap(squad -> squad.members.stream())
-			.anyMatch(Line::fights);
+		return !Marches.inTheNether(army) && army.squads.stream().filter(Line::fights)
+			.flatMap(squad -> squad.members.stream()).anyMatch(Line::fights);
 	}
 
 	private static Optional<Vec3d> middle(Army army) {

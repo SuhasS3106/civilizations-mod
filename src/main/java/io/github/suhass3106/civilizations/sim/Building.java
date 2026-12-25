@@ -22,6 +22,7 @@ public record Building(
 	public static final String ARMY_CAMP = "civilizations:army_camp";
 	public static final String STABLE = "civilizations:stable";
 	public static final String PORTAL_GUARD = "civilizations:portal_guard";
+	public static final String PORTAL_BUILDING = "civilizations:portal_building";
 
 	public Building {
 		footprint = Set.copyOf(footprint);

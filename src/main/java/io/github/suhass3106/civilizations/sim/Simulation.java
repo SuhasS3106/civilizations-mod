@@ -33,6 +33,8 @@ import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.battle.Encounters;
 import io.github.suhass3106.civilizations.sim.military.battle.WorkBudget;
 import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
+import io.github.suhass3106.civilizations.sim.military.portal.PortalLinks;
+import io.github.suhass3106.civilizations.sim.military.portal.RoadSize;
 import io.github.suhass3106.civilizations.sim.military.tactic.Commander;
 import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import io.github.suhass3106.civilizations.sim.military.gun.Gunsmith;
@@ -66,6 +68,7 @@ public final class Simulation {
 	private double labourMultiplier = 1.0;
 	private PlayerPlaces playerPlaces = PlayerPlaces.NOBODY;
 	private RoutePlanner routePlanner = RoutePlanner.STRAIGHT;
+	private Supplier<Optional<RoadSize>> netherRoadSize = Optional::empty;
 	private Supplier<EnergySources> energySources = () -> EnergySources.WOOD_ONLY;
 
 	public Simulation(SimConfig config) {
@@ -102,6 +105,10 @@ public final class Simulation {
 
 	public void setRoutePlanner(RoutePlanner planner) {
 		routePlanner = planner;
+	}
+
+	public void setNetherRoadSize(Supplier<Optional<RoadSize>> size) {
+		netherRoadSize = size;
 	}
 
 	public void setEnergySources(Supplier<EnergySources> sources) {
@@ -166,6 +173,7 @@ public final class Simulation {
 				KingPeace.daily(state, day);
 				WarMood.daily(state, config, day);
 				Occupation.daily(state);
+				PortalLinks.daily(state, netherRoadSize.get());
 				Sieges.daily(state, topics.get(), config, tick);
 				SiegeSupply.daily(state, config, tick);
 				KingOrders.daily(state, day, config, kingdomSettings, topics.get());

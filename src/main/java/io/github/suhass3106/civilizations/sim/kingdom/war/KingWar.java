@@ -193,14 +193,14 @@ public final class KingWar {
 		if (!canGoIn && chance >= SIEGE_CHANCE
 				&& (besieges || Sieges.canOutlast(state, army, target.get(), config))) {
 			if (!besieges) {
-				routes.plan(state, middle.get(), Sieges.camp(target.get(), middle.get()),
+				routes.plan(state, army, middle.get(), Sieges.camp(target.get(), middle.get()),
 					march -> start(state, king, army.id, march));
 			}
 			return;
 		}
 		target.filter(town -> canGoIn).or(() -> home(state, king, army)).ifPresent(town -> {
 			if (distance(town, middle.get()) > TownHallClock.RADIUS) {
-				routes.plan(state, middle.get(), place(town), march -> start(state, king, army.id, march));
+				routes.plan(state, army, middle.get(), place(town), march -> start(state, king, army.id, march));
 			}
 		});
 	}

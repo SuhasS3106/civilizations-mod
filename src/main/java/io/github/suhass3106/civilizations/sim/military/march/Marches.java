@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.military.SquadReport;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
 import io.github.suhass3106.civilizations.sim.military.mind.Formations;
+import io.github.suhass3106.civilizations.sim.military.portal.NetherJourney;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.Optional;
@@ -29,7 +30,7 @@ public final class Marches {
 
 	public static boolean start(CivWorldState state, int armyId, March march, Order.Giver giver) {
 		Optional<Army> army = Armies.byId(state, armyId)
-			.filter(a -> !a.garrison && Battles.battleOf(state, a.id).isEmpty());
+			.filter(a -> !a.garrison && !inTheNether(a) && Battles.battleOf(state, a.id).isEmpty());
 		army.ifPresent(a -> {
 			a.march = march;
 			a.squads.forEach(squad -> lead(squad, march, giver, state.lastTick));
@@ -37,7 +38,15 @@ public final class Marches {
 		return army.isPresent();
 	}
 
+	public static boolean inTheNether(Army army) {
+		return army.march != null && army.march.inTheNether();
+	}
+
 	public static void stop(Army army) {
+		if (inTheNether(army)) {
+			army.march = army.march.untilTheNextPortal();
+			return;
+		}
 		army.march = null;
 		army.squads.forEach(squad -> {
 			Vec3d place = Battles.middle(squad.members).orElse(Vec3d.ZERO);
@@ -52,16 +61,18 @@ public final class Marches {
 			if (army.march == null || Battles.battleOf(state, army.id).isPresent()) {
 				continue;
 			}
-			if (army.bodied) {
-				followTheLeader(army);
+			boolean blocked;
+			if (army.bodied && !inTheNether(army)) {
+				blocked = followTheLeader(state, army);
 			} else {
 				double speed = Math.min(speed(army, catalog), craftSpeed(state, army, catalog));
-				March next = army.march.walk(speed * ticks);
-				if (TownEntry.isShut(state, army, army.march.place(army.march.done()), next.place(next.done()))) {
+				NetherJourney journey = NetherJourney.walk(state, army.march, speed * ticks);
+				if (entersAShutTown(state, army, journey.march())) {
 					stop(army);
 					continue;
 				}
-				army.march = next;
+				army.march = journey.march();
+				blocked = journey.blocked();
 				placeInAColumn(army);
 			}
 			if (army.march.arrived()) {
@@ -69,7 +80,15 @@ public final class Marches {
 			} else {
 				army.squads.forEach(squad -> lead(squad, army.march, squad.order.giver(), squad.order.tick()));
 			}
+			if (blocked) {
+				army.squads.forEach(squad -> squad.report = SquadReport.cannot(NetherJourney.BLOCKED));
+			}
 		}
+	}
+
+	private static boolean entersAShutTown(CivWorldState state, Army army, March next) {
+		return !inTheNether(army) && !next.inTheNether()
+			&& TownEntry.isShut(state, army, army.march.overworldPlace(), next.overworldPlace());
 	}
 
 	private static double speed(Army army, MilitaryCatalog catalog) {
@@ -90,35 +109,58 @@ public final class Marches {
 			.min().orElse(Double.MAX_VALUE);
 	}
 
-	private static void followTheLeader(Army army) {
+	private static boolean followTheLeader(CivWorldState state, Army army) {
 		Optional<Soldier> leader = army.squads.stream()
 			.flatMap(squad -> Optional.ofNullable(squad.leader).flatMap(squad::member).stream())
 			.findFirst();
 		if (leader.isEmpty()) {
-			return;
+			return false;
 		}
-		double ahead = Math.min(army.march.done() + AHEAD, army.march.length());
-		if (army.march.place(ahead).subtract(leader.get().position).horizontalLength() <= REACHED) {
+		Vec3d place = leader.get().position;
+		Optional<March.Gate> gate = army.march.nextGate();
+		if (gate.filter(g -> g.before().subtract(place).horizontalLength() <= REACHED).isPresent()) {
+			NetherJourney journey = NetherJourney.to(state, army.march, army.march.at(gate.get().distance()));
+			army.march = journey.march();
+			return journey.blocked();
+		}
+		double ahead = ahead(army.march);
+		if (army.march.place(ahead).subtract(place).horizontalLength() <= REACHED) {
 			army.march = army.march.at(ahead);
 		}
+		return false;
+	}
+
+	private static double ahead(March march) {
+		double end = march.nextGate().map(gate -> gate.distance() - NetherJourney.BEFORE_A_PORTAL).orElse(march.length());
+		return Math.max(march.done(), Math.min(march.done() + AHEAD, end));
 	}
 
 	private static void placeInAColumn(Army army) {
+		if (inTheNether(army)) {
+			Vec3d entrance = army.march.overworldPlace();
+			army.squads.forEach(squad -> squad.members.forEach(soldier -> soldier.position = entrance));
+			return;
+		}
 		int index = 0;
 		for (Squad squad : army.squads) {
 			for (Soldier soldier : squad.members) {
-				double behind = index / ROW_WIDTH * ROW;
-				Vec3d place = army.march.place(army.march.done() - behind);
-				double yaw = Formations.yaw(place, army.march.place(army.march.done() + 1));
-				double side = (index % ROW_WIDTH - 0.5) * ROW;
-				soldier.position = place.add(Formations.right(yaw).scale(side));
+				soldier.position = placeInTheColumn(army.march, index);
 				index++;
 			}
 		}
 	}
 
+	public static Vec3d placeInTheColumn(March march, int index) {
+		double behind = index / ROW_WIDTH * ROW;
+		double lastGate = march.lastGate().map(March.Gate::distance).orElse(0.0);
+		Vec3d place = march.place(Math.max(lastGate, march.done() - behind));
+		double yaw = Formations.yaw(place, march.place(ahead(march)));
+		double side = (index % ROW_WIDTH - 0.5) * ROW;
+		return place.add(Formations.right(yaw).scale(side));
+	}
+
 	private static void lead(Squad squad, March march, Order.Giver giver, long tick) {
-		Vec3d next = march.place(march.done() + AHEAD);
+		Vec3d next = march.place(ahead(march));
 		squad.order = new Order(Order.MOVE, new OrderTarget.Place(next), Formations.COLUMN, squad.order.limits(), giver,
 			tick);
 		squad.formation = Formations.COLUMN;

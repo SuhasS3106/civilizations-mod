@@ -175,7 +175,7 @@ public final class Raids {
 		Optional<Vec3d> from = army.filter(a -> a.march == null).flatMap(Raids::middle);
 		Optional<Village> to = destination(state, raid);
 		if (from.isPresent() && to.isPresent()) {
-			routes.plan(state, from.get(), TownHallClock.hallPlace(to.get()), march -> {
+			routes.plan(state, army.get(), from.get(), TownHallClock.hallPlace(to.get()), march -> {
 				if (state.military.records.raids.contains(raid) && Battles.battleOf(state, raid.armyId()).isEmpty()
 						&& Armies.byId(state, raid.armyId()).filter(a -> a.march == null).isPresent()) {
 					Marches.start(state, raid.armyId(), march, Order.Giver.king(raid.from()));

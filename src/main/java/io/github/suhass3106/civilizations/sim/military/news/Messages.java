@@ -12,6 +12,9 @@ import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.march.March;
+import io.github.suhass3106.civilizations.sim.military.portal.NetherJourney;
+import io.github.suhass3106.civilizations.sim.military.portal.Passage;
+import io.github.suhass3106.civilizations.sim.military.portal.PortalLinks;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
@@ -40,21 +43,16 @@ public final class Messages {
 	private static Message leave(CivWorldState state, MilitaryCatalog catalog, Kingdom kingdom, int battleId, Vec3d place,
 			String event, List<String> words, long tick, boolean secondTry) {
 		Optional<Village> village = villageAt(state, kingdom, place);
-		March march = NewsRoute.find(state, village, place, capital(state, kingdom).orElse(place));
+		March march = route(state, kingdom, place, capital(state, kingdom).orElse(place));
 		double speed = catalog.era(kingdom.era).messengerSpeed();
-		long travel = speed > 0 ? (long) Math.ceil(time(march) / speed) : 0;
+		long travel = speed > 0 ? (long) Math.ceil(march.time() / speed) : 0;
 		return new Message(state.military.newId(), kingdom.id, battleId, event, words, village.map(v -> Report.of(v, tick)),
 			village.flatMap(v -> carrier(state, v)), march, tick, travel, false, secondTry);
 	}
 
-	private static double time(March march) {
-		double time = 0;
-		Vec3d from = march.start();
-		for (March.Leg leg : march.legs()) {
-			time += leg.to().subtract(from).horizontalLength() / leg.speed();
-			from = leg.to();
-		}
-		return time;
+	private static March route(CivWorldState state, Kingdom kingdom, Vec3d from, Vec3d to) {
+		return Passage.fastest(Passage.best(state, kingdom.id, PortalLinks.MESSENGERS, from, to), from, to,
+			(start, end) -> Optional.of(NewsRoute.find(state, villageAt(state, kingdom, start), start, end))).orElseThrow();
 	}
 
 	static Optional<Village> villageAt(CivWorldState state, Kingdom kingdom, Vec3d place) {
@@ -138,9 +136,9 @@ public final class Messages {
 		}
 		Message aimed = aim(state, players, kingdom, message);
 		double speed = catalog.era(kingdom.era).messengerSpeed();
-		Message moved = speed > 0 ? aimed.on(aimed.march().walk(speed * ticks)) : aimed;
-		boolean arrived = speed <= 0 || moved.march().arrived()
-			|| rulers(players, kingdom).anyMatch(ruler -> ruler.subtract(moved.place()).horizontalLength() <= SEEN);
+		Message moved = speed > 0 ? aimed.on(NetherJourney.walk(state, aimed.march(), speed * ticks).march()) : aimed;
+		boolean arrived = speed <= 0 || moved.march().arrived() || !moved.march().inTheNether()
+			&& rulers(players, kingdom).anyMatch(ruler -> ruler.subtract(moved.place()).horizontalLength() <= SEEN);
 		if (!arrived) {
 			return Optional.of(moved);
 		}
@@ -167,13 +165,16 @@ public final class Messages {
 	}
 
 	private static Message aim(CivWorldState state, PlayerPlaces players, Kingdom kingdom, Message message) {
+		if (message.march().inTheNether()) {
+			return message;
+		}
 		Vec3d now = message.place();
 		Optional<Vec3d> target = rulers(players, kingdom)
 			.filter(ruler -> villageAt(state, kingdom, ruler).isPresent())
 			.min(Comparator.comparingDouble(ruler -> ruler.subtract(now).horizontalLength()))
 			.or(() -> capital(state, kingdom));
 		return target.filter(place -> place.subtract(message.march().end()).horizontalLength() > SEEN)
-			.map(place -> message.on(NewsRoute.find(state, villageAt(state, kingdom, now), now, place)))
+			.map(place -> message.on(route(state, kingdom, now, place)))
 			.orElse(message);
 	}
 

@@ -1,10 +1,33 @@
 package io.github.suhass3106.civilizations.sim.military.march;
 
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public record March(Vec3d start, List<Leg> legs, double done) {
-	public record Leg(Vec3d to, double speed) {
+	public static final int NO_PORTAL = 0;
+	private static final double THROUGH_A_PORTAL = 1;
+
+	public record Leg(Vec3d to, double speed, int portalLinkId) {
+		public Leg(Vec3d to, double speed) {
+			this(to, speed, NO_PORTAL);
+		}
+
+		public static Leg portal(Vec3d to, int linkId) {
+			return new Leg(to, THROUGH_A_PORTAL, linkId);
+		}
+
+		public boolean isPortal() {
+			return portalLinkId != NO_PORTAL;
+		}
+
+		private double length(Vec3d from) {
+			return isPortal() ? 0 : to.subtract(from).horizontalLength();
+		}
+	}
+
+	public record Gate(double distance, int linkId, Vec3d before, boolean intoTheNether, int leg) {
 	}
 
 	public March {
@@ -23,10 +46,20 @@ public record March(Vec3d start, List<Leg> legs, double done) {
 		double length = 0;
 		Vec3d from = start;
 		for (Leg leg : legs) {
-			length += leg.to.subtract(from).horizontalLength();
+			length += leg.length(from);
 			from = leg.to;
 		}
 		return length;
+	}
+
+	public double time() {
+		double time = 0;
+		Vec3d from = start;
+		for (Leg leg : legs) {
+			time += leg.length(from) / leg.speed;
+			from = leg.to;
+		}
+		return time;
 	}
 
 	public boolean arrived() {
@@ -41,7 +74,7 @@ public record March(Vec3d start, List<Leg> legs, double done) {
 		double left = Math.max(0, distance);
 		Vec3d from = start;
 		for (Leg leg : legs) {
-			double length = leg.to.subtract(from).horizontalLength();
+			double length = leg.length(from);
 			if (left < length) {
 				return from.lerp(leg.to, left / length);
 			}
@@ -57,7 +90,7 @@ public record March(Vec3d start, List<Leg> legs, double done) {
 		double legStart = 0;
 		Vec3d from = start;
 		for (Leg leg : legs) {
-			double legEnd = legStart + leg.to.subtract(from).horizontalLength();
+			double legEnd = legStart + leg.length(from);
 			if (position < legEnd && strength > 0) {
 				double walked = Math.min(legEnd - position, strength * leg.speed);
 				strength -= walked / leg.speed;
@@ -67,5 +100,40 @@ public record March(Vec3d start, List<Leg> legs, double done) {
 			from = leg.to;
 		}
 		return new March(start, legs, strength > 0 ? length() : position);
+	}
+
+	public List<Gate> gates() {
+		List<Gate> gates = new ArrayList<>();
+		double distance = 0;
+		Vec3d from = start;
+		for (int i = 0; i < legs.size(); i++) {
+			Leg leg = legs.get(i);
+			distance += leg.length(from);
+			if (leg.isPortal()) {
+				gates.add(new Gate(distance, leg.portalLinkId, from, gates.size() % 2 == 0, i));
+			}
+			from = leg.to;
+		}
+		return gates;
+	}
+
+	public Optional<Gate> lastGate() {
+		return gates().stream().filter(gate -> gate.distance <= done).reduce((first, second) -> second);
+	}
+
+	public Optional<Gate> nextGate() {
+		return gates().stream().filter(gate -> gate.distance > done).findFirst();
+	}
+
+	public boolean inTheNether() {
+		return lastGate().filter(Gate::intoTheNether).isPresent();
+	}
+
+	public Vec3d overworldPlace() {
+		return lastGate().filter(Gate::intoTheNether).map(Gate::before).orElseGet(() -> place(done));
+	}
+
+	public March untilTheNextPortal() {
+		return nextGate().map(gate -> new March(start, legs.subList(0, gate.leg + 1), done)).orElse(this);
 	}
 }

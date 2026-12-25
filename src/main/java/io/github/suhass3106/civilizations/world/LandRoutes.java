@@ -1,10 +1,12 @@
 package io.github.suhass3106.civilizations.world;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.march.MarchCosts;
 import io.github.suhass3106.civilizations.sim.military.march.MarchRoute;
 import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
+import io.github.suhass3106.civilizations.sim.military.portal.Passage;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.worldgen.WorldPlan;
 import java.util.Optional;
@@ -13,17 +15,23 @@ import java.util.function.Consumer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Util;
 
-record LandRoutes(MinecraftServer server) implements RoutePlanner {
+public record LandRoutes(MinecraftServer server) implements RoutePlanner {
 	@Override
-	public void plan(CivWorldState state, Vec3d from, Vec3d to, Consumer<March> then) {
+	public void plan(CivWorldState state, Army army, Vec3d from, Vec3d to, Consumer<March> then) {
+		find(state, army, from, to, route -> route.ifPresent(then));
+	}
+
+	public void find(CivWorldState state, Army army, Vec3d from, Vec3d to, Consumer<Optional<March>> then) {
 		Optional<WorldPlan> plan = WorldPlan.of(server.overworld());
 		if (plan.isEmpty()) {
-			STRAIGHT.plan(state, from, to, then);
+			STRAIGHT.plan(state, army, from, to, march -> then.accept(Optional.of(march)));
 			return;
 		}
 		MarchCosts costs = MarchCosts.of(state);
+		Optional<Passage> passage = RoutePlanner.passage(state, army, from, to);
 		CompletableFuture
-			.supplyAsync(() -> MarchRoute.find(plan.get().sampler(), costs, from, to), Util.backgroundExecutor())
-			.thenAcceptAsync(route -> route.ifPresent(then), server);
+			.supplyAsync(() -> Passage.fastest(passage, from, to,
+				(start, end) -> MarchRoute.find(plan.get().sampler(), costs, start, end)), Util.backgroundExecutor())
+			.thenAcceptAsync(then, server);
 	}
 }

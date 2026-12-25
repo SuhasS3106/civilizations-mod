@@ -1,9 +1,11 @@
 package io.github.suhass3106.civilizations.sim.military;
 
+import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
 import io.github.suhass3106.civilizations.sim.military.gun.GunsmithWork;
 import io.github.suhass3106.civilizations.sim.military.news.Message;
 import io.github.suhass3106.civilizations.sim.military.news.Report;
+import io.github.suhass3106.civilizations.sim.military.portal.PortalLink;
 import io.github.suhass3106.civilizations.sim.research.ResearchState;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -31,6 +33,8 @@ public final class MilitaryState {
 	public final List<Training> training = new ArrayList<>();
 	public final List<Message> messages = new ArrayList<>();
 	public final Map<Integer, Report> reports = new TreeMap<>();
+	public final List<PortalLink> portalLinks = new ArrayList<>();
+	public final Map<Integer, Pos> ruinedPortals = new TreeMap<>();
 	public WarRecords records = new WarRecords();
 
 	public int newId() {
@@ -54,6 +58,8 @@ public final class MilitaryState {
 		m.training.addAll(training);
 		m.messages.addAll(messages);
 		m.reports.putAll(reports);
+		portalLinks.forEach(link -> m.portalLinks.add(link.copy()));
+		m.ruinedPortals.putAll(ruinedPortals);
 		m.records = records.copy();
 		return m;
 	}
@@ -76,12 +82,15 @@ public final class MilitaryState {
 			&& training.equals(m.training)
 			&& messages.equals(m.messages)
 			&& reports.equals(m.reports)
+			&& portalLinks.equals(m.portalLinks)
+			&& ruinedPortals.equals(m.ruinedPortals)
 			&& records.equals(m.records);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(lastId, armies, crafts, battles, wars, appointments, switches, research, captured,
-			alarms, gunsmiths, chests, training, messages, reports, records);
+			alarms, gunsmiths, chests, training, messages, reports, portalLinks, ruinedPortals,
+			records);
 	}
 }

@@ -21,24 +21,21 @@ import io.github.suhass3106.civilizations.sim.military.Recruitment;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.march.March;
-import io.github.suhass3106.civilizations.sim.military.march.MarchCosts;
 import io.github.suhass3106.civilizations.sim.military.march.MarchRoute;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
 import io.github.suhass3106.civilizations.sim.military.tactic.Strategies;
 import io.github.suhass3106.civilizations.sim.military.tactic.Strategy;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
-import io.github.suhass3106.civilizations.worldgen.WorldPlan;
+import io.github.suhass3106.civilizations.world.LandRoutes;
 import java.util.Comparator;
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
 
 final class ArmyLifeCommands {
 	private static final int MOST_RECRUITS = 60;
@@ -115,14 +112,8 @@ final class ArmyLifeCommands {
 			if (start.isEmpty() || Battles.battleOf(civ.state(), army.id).isPresent()) {
 				return fail(context, "civilizations.command.army_cannot_march", army.name);
 			}
-			Optional<WorldPlan> plan = WorldPlan.of(context.getSource().getLevel());
-			if (plan.isEmpty()) {
-				return go(context, army.id, Optional.of(March.straight(start.get(), target, MarchCosts.OPEN)));
-			}
-			MarchCosts costs = MarchCosts.of(civ.state());
-			CompletableFuture
-				.supplyAsync(() -> MarchRoute.find(plan.get().sampler(), costs, start.get(), target), Util.backgroundExecutor())
-				.thenAcceptAsync(route -> go(context, army.id, route), context.getSource().getServer());
+			new LandRoutes(context.getSource().getServer()).find(civ.state(), army, start.get(), target,
+				route -> go(context, army.id, route));
 			return 1;
 		});
 	}

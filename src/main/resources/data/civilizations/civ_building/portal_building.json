@@ -1,0 +1,16 @@
+{
+  "id": "civilizations:portal_building",
+  "category": "military",
+  "levels": [
+    {
+      "template": "civilizations:portal_building/level_1",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 200 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 80 }
+      ],
+      "requires": [],
+      "effects": {}
+    }
+  ],
+  "buffer": 2
+}
