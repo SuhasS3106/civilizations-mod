@@ -55,6 +55,7 @@
 			"io.github.suhass3106.civilizations.military.ArmyLifeGameTest",
 			"io.github.suhass3106.civilizations.military.MessengerGameTest",
 			"io.github.suhass3106.civilizations.military.NpcPortalGameTest",
+			"io.github.suhass3106.civilizations.military.PortalGuardGameTest",
 			"io.github.suhass3106.civilizations.military.PlayerCombatGameTest",
 			"io.github.suhass3106.civilizations.command.StructureExportGameTest",
 			"io.github.suhass3106.civilizations.military.ArmyCommandsGameTest",

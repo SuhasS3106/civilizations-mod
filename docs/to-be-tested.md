@@ -552,6 +552,15 @@ Use the creative mode to get the items. The table work needs a kingdom with the 
 - [ ] Look at the citizens page at the GUI scales 2, 3 and 4. Expected: the gunsmith has a box beside the traders, and all text fits.
 - [ ] Talk to a gunsmith. Buy a gun, repair a worn gun and order a gun. Expected: the order paper is an offer with a red cross until the gun is ready. This needs the structure of the shop.
 
+## War engine step 13: the portal guard (manual)
+
+You need two players. Player A rules a kingdom with the topic Portal messengers and a portal guard (13 × 27 × 13). Player B is not an ally.
+
+- [ ] Player B lights an obsidian frame near the guard. Expected: no portal appears, and a message names the town. Player A can light the same frame.
+- [ ] Player B builds a portal in the Nether at the place of the capital and goes through it. Expected: player B arrives more than 128 blocks from the guard, on safe ground, and gets a message.
+- [ ] Player A uses the same portal. Expected: player A arrives at the usual portal.
+- [ ] Demolish the guard and do the first step again. Expected: player B can light the portal.
+
 ## War engine steps 8, 9 and 12: army life, news, sleep and peace (manual)
 
 Rule a kingdom first. The kingdom needs an army camp for the recruits. Levels 1 and 2 use the structures of the author.

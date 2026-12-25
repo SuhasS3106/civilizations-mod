@@ -5,6 +5,7 @@
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
 		"AbstractVillagerMixin",
+		"BaseFireBlockMixin",
 		"ChunkGeneratorMixin",
 		"ChunkMapMixin",
 		"ConfiguredFeatureMixin",
@@ -16,6 +17,7 @@
 		"IronGolemMixin",
 		"LivingEntityMixin",
 		"MinecraftServerMixin",
+		"NetherPortalBlockMixin",
 		"NoiseBasedChunkGeneratorMixin",
 		"NoiseChunkMixin",
 		"PlayerMixin",
@@ -26,6 +28,7 @@
 		"ResultSlotMixin",
 		"ServerExplosionMixin",
 		"ServerLevelMixin",
+		"ServerPlayerGameModeMixin",
 		"ServerPlayerMixin"
 	],
 	"injectors": {
