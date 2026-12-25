@@ -1,0 +1,16 @@
+{
+  "id": "civilizations:supply_depot",
+  "category": "military",
+  "levels": [
+    {
+      "template": "civilizations:supply_depot/level_1",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 150 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 100 }
+      ],
+      "requires": [],
+      "effects": { "staff": 1, "job_slots": 1, "storage": 256 }
+    }
+  ],
+  "buffer": 2
+}

@@ -1,0 +1,36 @@
+{
+  "id": "civilizations:army_camp",
+  "category": "military",
+  "levels": [
+    {
+      "template": "civilizations:army_camp/level_1",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 120 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 80 }
+      ],
+      "requires": [],
+      "effects": { "staff": 2, "job_slots": 2, "soldiers": 20, "heals_per_day": 20, "light_ammunition_per_day": 64 }
+    },
+    {
+      "template": "civilizations:army_camp/level_2",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 350 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 200 },
+        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 20 }
+      ],
+      "requires": [],
+      "effects": { "staff": 3, "job_slots": 3, "soldiers": 40, "heals_per_day": 20, "light_ammunition_per_day": 128 }
+    },
+    {
+      "template": "civilizations:army_camp/level_3",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 800 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 450 },
+        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 60 }
+      ],
+      "requires": [],
+      "effects": { "staff": 4, "job_slots": 4, "soldiers": 60, "heals_per_day": 20, "light_ammunition_per_day": 192 }
+    }
+  ],
+  "buffer": 2
+}

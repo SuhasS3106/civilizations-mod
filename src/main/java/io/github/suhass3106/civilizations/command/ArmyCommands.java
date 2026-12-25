@@ -68,7 +68,9 @@ public final class ArmyCommands {
 	}
 
 	public static LiteralArgumentBuilder<CommandSourceStack> army() {
-		return Commands.literal("army")
+		LiteralArgumentBuilder<CommandSourceStack> army = Commands.literal("army");
+		ArmyLifeCommands.addTo(army);
+		return army
 			.then(Commands.literal("list").executes(ArmyCommands::list))
 			.then(Commands.literal("create")
 				.then(Commands.argument("name", StringArgumentType.greedyString()).executes(ArmyCommands::create)))
@@ -338,7 +340,7 @@ public final class ArmyCommands {
 			.orElseGet(() -> Order.Giver.king(Armies.ofSquad(state, squadId).map(a -> a.kingdomId).orElse(0)));
 	}
 
-	private static int onKingdom(CommandContext<CommandSourceStack> context, Function<Kingdom, Integer> action) {
+	static int onKingdom(CommandContext<CommandSourceStack> context, Function<Kingdom, Integer> action) {
 		CommandSourceStack source = context.getSource();
 		CivWorldState state = CivServer.get(source.getServer()).state();
 		return player(source).flatMap(p -> Roles.kingdomOf(state, p))
@@ -356,17 +358,17 @@ public final class ArmyCommands {
 		return new OrderTarget.Place(position(source));
 	}
 
-	private static Vec3d position(CommandSourceStack source) {
+	static Vec3d position(CommandSourceStack source) {
 		Vec3 position = source.getPosition();
 		return new Vec3d(position.x, position.y, position.z);
 	}
 
-	private static int succeed(CommandContext<CommandSourceStack> context, Component message) {
+	static int succeed(CommandContext<CommandSourceStack> context, Component message) {
 		context.getSource().sendSuccess(() -> message, false);
 		return 1;
 	}
 
-	private static int fail(CommandContext<CommandSourceStack> context, String key, Object... arguments) {
+	static int fail(CommandContext<CommandSourceStack> context, String key, Object... arguments) {
 		context.getSource().sendFailure(Component.translatable(key, arguments));
 		return 0;
 	}

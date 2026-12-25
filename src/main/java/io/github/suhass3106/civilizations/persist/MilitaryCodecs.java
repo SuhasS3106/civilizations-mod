@@ -34,9 +34,7 @@ import java.util.Optional;
 public final class MilitaryCodecs {
 	private static final Codec<Vec3d> PLACE = RailCodecs.VEC3D;
 
-	static final Codec<Integer> NUMBER = Codec.STRING.comapFlatMap(MilitaryCodecs::number, String::valueOf);
-
-	static final Codec<SoldierId> SOLDIER_ID = Codec.INT.listOf().comapFlatMap(
+	private static final Codec<SoldierId> SOLDIER_ID = Codec.INT.listOf().comapFlatMap(
 		list -> list.size() == 2 ? DataResult.success(new SoldierId(list.get(0), list.get(1)))
 			: DataResult.error(() -> "A soldier id has two numbers: " + list),
 		id -> List.of(id.villageId(), id.citizenId()));
@@ -242,15 +240,7 @@ public final class MilitaryCodecs {
 		return b;
 	}));
 
-	private static final Codec<Map<Integer, Integer>> SCORE = Codec.unboundedMap(NUMBER, Codec.INT);
-
-	private static DataResult<Integer> number(String text) {
-		try {
-			return DataResult.success(Integer.valueOf(text));
-		} catch (NumberFormatException e) {
-			return DataResult.error(() -> "Not a number: " + text);
-		}
-	}
+	private static final Codec<Map<Integer, Integer>> SCORE = Codec.unboundedMap(ArmyLifeCodecs.NUMBER, Codec.INT);
 
 	private static final Codec<War> WAR = RecordCodecBuilder.create(i -> i.group(
 		Codec.INT.fieldOf("id").forGetter(w -> w.id),

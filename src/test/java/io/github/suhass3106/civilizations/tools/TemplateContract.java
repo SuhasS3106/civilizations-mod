@@ -24,7 +24,13 @@ public final class TemplateContract {
 		"large_field/level_1", new Size(17, 2, 17),
 		"wall/level_1", new Size(8, 6, 3),
 		"wall_corner/level_1", new Size(5, 7, 5),
-		"gate/level_1", new Size(9, 8, 3));
+		"gate/level_1", new Size(9, 8, 3),
+		"army_camp/level_1", new Size(15, 6, 15),
+		"army_camp/level_2", new Size(19, 7, 19),
+		"army_camp/level_3", new Size(23, 8, 23),
+		"field_camp/level_1", new Size(9, 4, 9),
+		"hospital/level_1", new Size(11, 7, 13),
+		"supply_depot/level_1", new Size(9, 6, 11));
 
 	private static final Path STRUCTURES = Path.of("src/main/resources/data/civilizations/structure");
 

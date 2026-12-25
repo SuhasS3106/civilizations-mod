@@ -1,0 +1,16 @@
+{
+  "id": "civilizations:hospital",
+  "category": "military",
+  "levels": [
+    {
+      "template": "civilizations:hospital/level_1",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 250 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 120 }
+      ],
+      "requires": [],
+      "effects": { "staff": 3, "job_slots": 3, "heals_per_day": 50 }
+    }
+  ],
+  "buffer": 2
+}

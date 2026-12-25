@@ -1,0 +1,190 @@
+package io.github.suhass3106.civilizations.command;
+
+import static io.github.suhass3106.civilizations.command.ArmyCommands.fail;
+import static io.github.suhass3106.civilizations.command.ArmyCommands.onKingdom;
+import static io.github.suhass3106.civilizations.command.ArmyCommands.position;
+import static io.github.suhass3106.civilizations.command.ArmyCommands.succeed;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.military.Armies;
+import io.github.suhass3106.civilizations.sim.military.Army;
+import io.github.suhass3106.civilizations.sim.military.Order;
+import io.github.suhass3106.civilizations.sim.military.Pay;
+import io.github.suhass3106.civilizations.sim.military.Recruitment;
+import io.github.suhass3106.civilizations.sim.military.WarChest;
+import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+import io.github.suhass3106.civilizations.sim.military.march.March;
+import io.github.suhass3106.civilizations.sim.military.march.MarchCosts;
+import io.github.suhass3106.civilizations.sim.military.march.MarchRoute;
+import io.github.suhass3106.civilizations.sim.military.march.Marches;
+import io.github.suhass3106.civilizations.sim.military.tactic.Strategies;
+import io.github.suhass3106.civilizations.sim.military.tactic.Strategy;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.worldgen.WorldPlan;
+import java.util.Comparator;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
+
+final class ArmyLifeCommands {
+	private static final int MOST_RECRUITS = 60;
+	private static final int PERCENT = 100;
+
+	private ArmyLifeCommands() {
+	}
+
+	static void addTo(LiteralArgumentBuilder<CommandSourceStack> army) {
+		army.then(Commands.literal("recruit")
+				.then(Commands.argument("unit", IdentifierArgument.id())
+					.then(Commands.argument("count", IntegerArgumentType.integer(1, MOST_RECRUITS))
+						.executes(ArmyLifeCommands::recruit))))
+			.then(Commands.literal("march")
+				.then(Commands.argument("army", IntegerArgumentType.integer(1)).executes(ArmyLifeCommands::march)))
+			.then(Commands.literal("stop")
+				.then(Commands.argument("army", IntegerArgumentType.integer(1)).executes(ArmyLifeCommands::stop)))
+			.then(Commands.literal("strategy")
+				.then(Commands.argument("army", IntegerArgumentType.integer(1))
+					.then(Commands.argument("strategy", StringArgumentType.word())
+						.suggests((context, builder) ->
+							SharedSuggestionProvider.suggest(CivilizationsMod.STRATEGIES.strategies().keySet(), builder))
+						.executes(ArmyLifeCommands::strategy))))
+			.then(Commands.literal("chest")
+				.executes(ArmyLifeCommands::showChest)
+				.then(Commands.literal("share")
+					.then(Commands.argument("percent", IntegerArgumentType.integer(0, PERCENT))
+						.executes(ArmyLifeCommands::setShare))));
+	}
+
+	private static CivServer civ(CommandContext<CommandSourceStack> context) {
+		return CivServer.get(context.getSource().getServer());
+	}
+
+	private static int recruit(CommandContext<CommandSourceStack> context) {
+		CivServer civ = civ(context);
+		String unit = IdentifierArgument.getId(context, "unit").toString();
+		int count = IntegerArgumentType.getInteger(context, "count");
+		return onKingdom(context, kingdom -> {
+			Optional<Village> village = nearestOwn(civ.state(), kingdom, position(context.getSource()));
+			if (village.isEmpty()) {
+				return fail(context, "civilizations.recruit.refused." + Recruitment.NO_KINGDOM);
+			}
+			return switch (Recruitment.order(civ.state(), CivilizationsMod.MILITARY.catalog(),
+				CivilizationsMod.TOPICS.tree(), village.get().id, unit, count)) {
+				case Recruitment.Refused refused -> fail(context, "civilizations.recruit.refused." + refused.reasonKey());
+				case Recruitment.Accepted accepted -> {
+					civ.markDirty();
+					yield succeed(context, Component.translatable("civilizations.command.recruits", count,
+						village.get().name, accepted.training().daysLeft()));
+				}
+			};
+		});
+	}
+
+	private static Optional<Village> nearestOwn(CivWorldState state, Kingdom kingdom, Vec3d place) {
+		return state.villages.stream()
+			.filter(village -> kingdom.villageIds.contains(village.id))
+			.min(Comparator.comparingDouble(village ->
+				Math.hypot(village.centre.x() - place.x(), village.centre.z() - place.z())));
+	}
+
+	private static int onArmy(CommandContext<CommandSourceStack> context, Function<Army, Integer> action) {
+		int id = IntegerArgumentType.getInteger(context, "army");
+		return Armies.byId(civ(context).state(), id).map(action)
+			.orElseGet(() -> fail(context, "civilizations.command.no_army", id));
+	}
+
+	private static int march(CommandContext<CommandSourceStack> context) {
+		CivServer civ = civ(context);
+		Vec3d target = position(context.getSource());
+		return onArmy(context, army -> {
+			Optional<Vec3d> start = Battles.middle(army.squads.stream().flatMap(s -> s.members.stream()).toList());
+			if (start.isEmpty() || Battles.battleOf(civ.state(), army.id).isPresent()) {
+				return fail(context, "civilizations.command.army_cannot_march", army.name);
+			}
+			Optional<WorldPlan> plan = WorldPlan.of(context.getSource().getLevel());
+			if (plan.isEmpty()) {
+				return go(context, army.id, Optional.of(March.straight(start.get(), target, MarchCosts.OPEN)));
+			}
+			MarchCosts costs = MarchCosts.of(civ.state());
+			CompletableFuture
+				.supplyAsync(() -> MarchRoute.find(plan.get().sampler(), costs, start.get(), target), Util.backgroundExecutor())
+				.thenAcceptAsync(route -> go(context, army.id, route), context.getSource().getServer());
+			return 1;
+		});
+	}
+
+	private static int go(CommandContext<CommandSourceStack> context, int armyId, Optional<March> route) {
+		CivServer civ = civ(context);
+		Optional<Army> army = Armies.byId(civ.state(), armyId);
+		if (route.isEmpty()) {
+			return fail(context, "civilizations.command." + MarchRoute.NO_LAND_ROUTE);
+		}
+		if (army.isEmpty()
+				|| !Marches.start(civ.state(), armyId, route.get(), Order.Giver.king(army.get().kingdomId))) {
+			return fail(context, "civilizations.command.army_cannot_march", armyId);
+		}
+		civ.markDirty();
+		return succeed(context, Component.translatable("civilizations.command.army_marches", army.get().name,
+			Math.round(route.get().length())));
+	}
+
+	private static int stop(CommandContext<CommandSourceStack> context) {
+		return onArmy(context, army -> {
+			Marches.stop(army);
+			Strategies.clear(army);
+			civ(context).markDirty();
+			return succeed(context, Component.translatable("civilizations.command.army_stopped", army.name));
+		});
+	}
+
+	private static int strategy(CommandContext<CommandSourceStack> context) {
+		CivServer civ = civ(context);
+		String id = StringArgumentType.getString(context, "strategy");
+		Strategy strategy = CivilizationsMod.STRATEGIES.strategies().get(id);
+		if (strategy == null) {
+			return fail(context, "civilizations.command.unknown_strategy", id);
+		}
+		return onArmy(context, army -> {
+			Optional<String> refusal =
+				Strategies.select(civ.state(), CivilizationsMod.MILITARY.catalog(), strategy, army);
+			if (refusal.isPresent()) {
+				return fail(context, "civilizations.command." + refusal.get());
+			}
+			civ.markDirty();
+			return succeed(context, Component.translatable("civilizations.command.strategy_selected", army.name,
+				Component.translatable("civilizations.strategy." + id)));
+		});
+	}
+
+	private static int showChest(CommandContext<CommandSourceStack> context) {
+		CivWorldState state = civ(context).state();
+		return onKingdom(context, kingdom -> {
+			WarChest chest = WarChest.of(state, kingdom.id);
+			return succeed(context, Component.translatable("civilizations.command.war_chest", chest.balance(),
+				Math.round(chest.share() * PERCENT), Pay.dailyCost(state, kingdom.id)));
+		});
+	}
+
+	private static int setShare(CommandContext<CommandSourceStack> context) {
+		CivServer civ = civ(context);
+		return onKingdom(context, kingdom -> {
+			WarChest.setShare(civ.state(), kingdom.id, IntegerArgumentType.getInteger(context, "percent") / (double) PERCENT);
+			civ.markDirty();
+			return showChest(context);
+		});
+	}
+}

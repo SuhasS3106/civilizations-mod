@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.persist;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.suhass3106.civilizations.sim.military.Training;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
@@ -14,7 +15,17 @@ import java.util.List;
 import java.util.Map;
 
 public final class ArmyLifeCodecs {
-	static final Codec<Map<Integer, WarChest>> CHESTS = Codec.unboundedMap(MilitaryCodecs.NUMBER,
+	static final Codec<Integer> NUMBER = Codec.STRING.comapFlatMap(ArmyLifeCodecs::number, String::valueOf);
+
+	private static DataResult<Integer> number(String text) {
+		try {
+			return DataResult.success(Integer.valueOf(text));
+		} catch (NumberFormatException e) {
+			return DataResult.error(() -> "Not a number: " + text);
+		}
+	}
+
+	static final Codec<Map<Integer, WarChest>> CHESTS = Codec.unboundedMap(NUMBER,
 		RecordCodecBuilder.create(i -> i.group(
 			Codec.LONG.optionalFieldOf("balance", 0L).forGetter(WarChest::balance),
 			Limits.between("share", 0, 1).optionalFieldOf("share", WarChest.FIRST_SHARE).forGetter(WarChest::share)
@@ -49,7 +60,7 @@ public final class ArmyLifeCodecs {
 		).apply(i, Tactic.Part::new));
 		return RecordCodecBuilder.create(i -> i.group(
 			Codec.LONG.fieldOf("start_tick").forGetter(Tactic::startTick),
-			Codec.unboundedMap(MilitaryCodecs.NUMBER, part).fieldOf("parts").forGetter(Tactic::parts)
+			Codec.unboundedMap(NUMBER, part).fieldOf("parts").forGetter(Tactic::parts)
 		).apply(i, Tactic::new));
 	}
 
