@@ -14,6 +14,8 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
 import io.github.suhass3106.civilizations.sim.military.Appointment;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.ArmyScene;
@@ -133,6 +135,13 @@ class MilitaryCodecsTest {
 		battle.near = true;
 		battle.knownTo.add(first.id);
 		military.battles.add(battle);
+		int town = second.capitalId;
+		military.records.clocks.put(town, new WarRecords.HallClock(town, first.id, 5000));
+		military.records.truces.add(new WarRecords.Truce(first.id, second.id, 31));
+		military.records.tributes.add(new WarRecords.Tribute(second.id, first.id, "civilizations:wood", 16, 40));
+		military.records.offers.add(new PeaceOffer(5, first.id, second.id, second.id, List.of(
+			PeaceOffer.Term.land(town), PeaceOffer.Term.crowns(200), PeaceOffer.Term.goods("civilizations:wood", 8, 10))));
+		military.records.holdings.put(town, new WarRecords.Holding(town, second.id, first.id, 3));
 		return scene.state;
 	}
 

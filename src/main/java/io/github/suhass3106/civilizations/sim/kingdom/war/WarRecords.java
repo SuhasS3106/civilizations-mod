@@ -11,6 +11,10 @@ public final class WarRecords {
 	public final List<Truce> truces = new ArrayList<>();
 	public final List<Tribute> tributes = new ArrayList<>();
 	public final List<PeaceOffer> offers = new ArrayList<>();
+	public final Map<Integer, Holding> holdings = new TreeMap<>();
+
+	public record Holding(int villageId, int formerId, int holderId, int restlessDays) {
+	}
 
 	public record HallClock(int villageId, int holderId, long ticks) {
 	}
@@ -30,6 +34,7 @@ public final class WarRecords {
 		r.truces.addAll(truces);
 		r.tributes.addAll(tributes);
 		r.offers.addAll(offers);
+		r.holdings.putAll(holdings);
 		return r;
 	}
 
@@ -39,11 +44,12 @@ public final class WarRecords {
 			&& clocks.equals(r.clocks)
 			&& truces.equals(r.truces)
 			&& tributes.equals(r.tributes)
-			&& offers.equals(r.offers);
+			&& offers.equals(r.offers)
+			&& holdings.equals(r.holdings);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(clocks, truces, tributes, offers);
+		return Objects.hash(clocks, truces, tributes, offers, holdings);
 	}
 }

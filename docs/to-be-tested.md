@@ -550,6 +550,21 @@ Use the creative mode to get the items. The table work needs a kingdom with the 
 - [ ] Look at the citizens page at the GUI scales 2, 3 and 4. Expected: the gunsmith has a box beside the traders, and all text fits.
 - [ ] Talk to a gunsmith. Buy a gun, repair a worn gun and order a gun. Expected: the order paper is an offer with a red cross until the gun is ready. This needs the structure of the shop.
 
+## War engine steps 8, 9 and 12: army life, news, sleep and peace (manual)
+
+Rule a kingdom first. The kingdom needs an army camp for the recruits. Without a structure from the author, the camp is a box.
+
+- [ ] Run `/civ army recruit civilizations:swordsman 5` in your settlement. Expected: a message shows the days of the training. After these days, you have a squad.
+- [ ] Stand 200 blocks from your army and run `/civ army march <army>`. Expected: the army walks to you around water. `/civ army stop <army>` stops it.
+- [ ] Run `/civ army strategy <army> hold_the_line`, and then a strategy without its topic. Expected: the first is selected, and the second is refused.
+- [ ] Run `/civ army chest share 30`, and wait for one day. Expected: the war chest gets a part of the taxes, and the soldiers get their pay.
+- [ ] Start a battle far from you. Expected: the news arrives some minutes later, and the message shows how old it is.
+- [ ] Try to sleep when you know that your settlement is attacked. Expected: the bed refuses. After one minute near the bed, you are rested.
+- [ ] Do not sleep for 4 days in survival. Expected: you are slow and heal at half speed, and the edges of the screen are dark. The edges become darker each day. After 6 days you lose health, but never below 3 hearts.
+- [ ] Build a small house and run `/civ structure export <from> <to> my_house/level_1`. Expected: the file is in `<world>/generated/civilizations/structure/`, and a structure block can load it.
+- [ ] In a war, put an army at the town hall of the enemy with no defender near. Run `/civ peace`. Expected: the clock counts to 20 minutes. Then the settlement is yours.
+- [ ] Run `/civ peace <kingdom> white`, `/civ peace <kingdom> demand crowns 200` and `/civ peace <kingdom> demand land <village>`. Expected: a demand above your war score is refused.
+
 ## Plan 7 Task 7: the eight success criteria (manual, in one new single-player world)
 
 Not run yet. The Minecraft side of several criteria is open in `docs/to-be-done.md`, so a failed step there is expected until that work is done.

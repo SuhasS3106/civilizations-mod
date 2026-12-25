@@ -241,3 +241,38 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 - **Ruling: the attack log has the distance of the shot, not the place where the arrow lands.** A missed arrow flies past its target, and the old value made far shots look worse.
 - **Ruling: the tool also measures how frequently a shield stops a hit.** Contact and the time to close are not in the log. They are set by hand, so that the duration agrees with near battles.
 - **Difference from the design:** a soldier is "trapped" when it has no path to the retreat place. The design also asks for no path to the squad. See `docs/issues.md`.
+
+### Step 8: army life
+
+- **State:** pay, recruitment, marches, supply, strategies, the four camp buildings and the structure export are written. The author has not tested them in the game. The military complex (task 5) is not started.
+- **All control is by command** (`/civ army ...`) until the screens of step 10.
+- **Ruling: a march finds its supply in reach of an own settlement or a linked depot with food.** The army takes no additional food. Ammunition really moves. Water and troop trains are not done.
+- **Ruling: a step of a strategy has an action and a condition, not a full order.**
+- **Ruling: a squad that comes around costs the enemy the "two sides" morale one time.**
+- **Ruling: experience decreases fear by a maximum of 15 percent.**
+- **Ruling: a recruit keeps the citizen body until the training ends.** A guard cannot become a recruit.
+- **Not measured:** the plan asks for a test that the flank strategy wins more than 50 percent against hold. This test does not exist.
+- **Open:** the four buildings need structures from the author. The game uses boxes until then.
+
+### Step 9: news
+
+- **State:** task 1 (messengers and reports) and task 5 (fatigue and sleep) are written. The author has not tested them in the game.
+- **Not started:** the body of a messenger and the message item (task 2), the frozen panels (task 3), and the sight of a squad (task 4). The dark edges of the screen of a tired player are written, but the author has not seen them.
+- **Ruling: the carrier keeps their job.** There is no job "messenger". A message from a place far from a settlement has no named carrier.
+- **Ruling: news follows straight lines or working links, not the terrain.** A train is 3 times faster. A road is 1.0, and open land is 0.7.
+- **Ruling: only news of battles travels.** Late orders and answers wait for the screens of step 10. The loss of a settlement and an offer of peace arrive at once.
+- **Ruling: sleep stops only when the player knows about the attack.** The player can stay near the bed for 1,200 ticks to rest.
+
+### Step 12: war and peace (first part)
+
+- **State:** the clock at the town hall, the capture, the war score, the peace and the offers of NPC kings are written, with unit tests. The commands are `/civ peace ...`. The author has not tested them in the game. This part was made before steps 10 and 11, because it does not need them.
+- **Not started:** reasons, demands and raids of NPC kings, the commander, sieges, the factories at 25 percent, prisoners, the weapon limit, the change of approval after a peace, and all screens. **An NPC king does not start a war now.**
+- **Ruling: a captured settlement changes its owner at once.** It does not wait for the peace. A peace does not give it back, unless it is a term.
+- **Ruling: a captured settlement needs one soldier for 15 citizens.** After 5 days with fewer soldiers, it goes back to its old kingdom. The danger ends when its approval is 40 or more. The only settlement of a kingdom does not rebel.
+- **Ruling: the clock starts again when no attacker is at the hall.** A defender only stops it.
+- **Ruling: between two NPC kingdoms the clock also counts skipped time.** If not, no NPC king could win a settlement in a world without players near.
+- **Ruling: a battle gives 10 points, a settlement 25, and a capital 40.** The score of a side is its points minus the points of the enemy, from 0 to 100.
+- **Ruling: one point of the score is worth 20 crowns or 50 goods.** These are first values.
+- **Ruling: a peace between two kingdoms ends the full war, also for their allies.** An ally can thus end the war for all. The author can change this.
+- **Ruling: the last settlement of a kingdom cannot be a term.** Only a capture can end a kingdom.
+- **Ruling: citizens of a captured settlement who are soldiers stay in their old army.**

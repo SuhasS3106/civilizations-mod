@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.military;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.citizen.GuardGameTest;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
@@ -161,11 +162,8 @@ public final class ArmyLifeGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void tiredPlayerIsSlowAndHealsSlowly(GameTestHelper context) {
-		ServerPlayer player = (ServerPlayer) context.makeMockServerPlayer(GameType.SURVIVAL);
-		ServerPlayer builder = (ServerPlayer) context.makeMockServerPlayer(GameType.CREATIVE);
-		for (ServerPlayer awake : List.of(player, builder)) {
-			awake.getStats().setValue(awake, Stats.CUSTOM.get(Stats.TIME_SINCE_REST), (int) (4 * Fatigue.DAY));
-		}
+		ServerPlayer player = GuardGameTest.playerAt(context, 2, 2);
+		player.getStats().setValue(player, Stats.CUSTOM.get(Stats.TIME_SINCE_REST), (int) (4 * Fatigue.DAY));
 		context.assertValueEqual(SleepRules.stage(player), Fatigue.SLOW, "stage");
 		SleepRules.apply(player, SleepRules.stage(player), 0);
 		context.assertTrue(player.hasEffect(MobEffects.SLOWNESS), "slowness");
@@ -173,7 +171,8 @@ public final class ArmyLifeGameTest {
 		player.setHealth(10);
 		player.heal(4);
 		context.assertValueEqual(player.getHealth(), 12f, "health");
-		context.assertValueEqual(SleepRules.stage(builder), 0, "a creative player is not tired");
+		player.setGameMode(GameType.CREATIVE);
+		context.assertValueEqual(SleepRules.stage(player), 0, "a creative player is not tired");
 		context.succeed();
 	}
 }

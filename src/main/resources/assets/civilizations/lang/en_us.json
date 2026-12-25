@@ -699,6 +699,8 @@
 	"civilizations.message.news.battle_no_winner": "News: nobody won the battle against %s at %s, %s. This was %s minutes ago.",
 	"civilizations.message.news.settlement_captured": "News: we captured %s. This was %s minutes ago.",
 	"civilizations.message.news.settlement_lost": "News: the enemy captured %s. This was %s minutes ago.",
+	"civilizations.message.news.settlement_rebelled": "News: %s rebelled and left us. This was %s minutes ago.",
+	"civilizations.message.news.settlement_returned": "News: %s rebelled and came back to us. This was %s minutes ago.",
 	"civilizations.message.news.exiled": "News: %s has no settlements now. You are an exile. This was %s minutes ago.",
 	"civilizations.message.news.peace_offered": "News: %s offers peace. Use /civ peace to see the offer. This was %s minutes ago.",
 	"civilizations.command.peace.war": "War with %s (kingdom %s). War score: we have %s, they have %s.",

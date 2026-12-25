@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim;
 
 import io.github.suhass3106.civilizations.sim.economy.AmmunitionStep;
 import io.github.suhass3106.civilizations.sim.kingdom.war.KingPeace;
+import io.github.suhass3106.civilizations.sim.kingdom.war.Occupation;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import io.github.suhass3106.civilizations.sim.kingdom.war.TownHallClock;
 import io.github.suhass3106.civilizations.sim.military.ArmyLife;
@@ -143,6 +144,7 @@ public final class Simulation {
 				Relations.daily(state, Relations.Borders.none());
 				Peace.daily(state, day);
 				KingPeace.daily(state, day);
+				Occupation.daily(state);
 				KingOrders.daily(state, day, config, kingdomSettings, topics.get());
 				state.kingdoms.stream()
 					.sorted(Comparator.comparingInt(k -> k.id))

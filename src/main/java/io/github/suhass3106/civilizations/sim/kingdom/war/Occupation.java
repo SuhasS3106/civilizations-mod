@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Revolt;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Holding;
 import io.github.suhass3106.civilizations.sim.military.Garrison;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.Wars;
@@ -16,12 +17,19 @@ import io.github.suhass3106.civilizations.sim.research.Research;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 public final class Occupation {
 	public static final double APPROVAL = 20;
 	public static final String CAPTURED = "settlement_captured";
 	public static final String LOST = "settlement_lost";
 	public static final String EXILED = "exiled";
+	public static final String REBELLED = "settlement_rebelled";
+	public static final String RETURNED = "settlement_returned";
+	public static final double CALM_APPROVAL = 40;
+	public static final int REBELLION_DAYS = 5;
+	private static final int CITIZENS_FOR_A_SOLDIER = 15;
+	private static final double GARRISON_MARGIN = 32;
 
 	private Occupation() {
 	}
@@ -44,6 +52,7 @@ public final class Occupation {
 		tell(loser, loser.rulers, LOST, village.name, tick);
 		village.approval.set(Math.min(village.approval.value(), APPROVAL));
 		moveTo(state, winner, loser, village);
+		state.military.records.holdings.put(village.id, new Holding(village.id, loser.id, winner.id, 0));
 		if (towns(state, loser).isEmpty()) {
 			conquer(state, winner, loser, tick);
 		}
@@ -76,6 +85,48 @@ public final class Occupation {
 		}
 		tell(winner, loser.rulers, EXILED, loser.name, tick);
 		state.kingdoms.remove(loser);
+	}
+
+	public static void daily(CivWorldState state) {
+		for (Holding holding : List.copyOf(state.military.records.holdings.values())) {
+			state.military.records.holdings.remove(holding.villageId());
+			Optional<Village> village = Villages.byId(state, holding.villageId());
+			Optional<Kingdom> holder = Kingdoms.byId(state, holding.holderId());
+			Optional<Kingdom> former = Kingdoms.byId(state, holding.formerId());
+			if (village.isPresent() && holder.isPresent() && former.isPresent()
+					&& holder.get().villageIds.contains(holding.villageId())
+					&& village.get().approval.value() < CALM_APPROVAL) {
+				waitOrRebel(state, holding, village.get(), holder.get(), former.get());
+			}
+		}
+	}
+
+	private static void waitOrRebel(CivWorldState state, Holding holding, Village village, Kingdom holder,
+			Kingdom former) {
+		int restless = garrison(state, village, holder) >= neededGarrison(village) ? 0 : holding.restlessDays() + 1;
+		if (restless < REBELLION_DAYS || towns(state, holder).size() == 1) {
+			state.military.records.holdings.put(village.id,
+				new Holding(village.id, former.id, holder.id, restless));
+			return;
+		}
+		moveTo(state, former, holder, village);
+		tell(holder, holder.rulers, REBELLED, village.name, state.lastTick);
+		tell(former, former.rulers, RETURNED, village.name, state.lastTick);
+	}
+
+	public static int neededGarrison(Village village) {
+		int citizens = (int) village.citizens.stream().filter(citizen -> !citizen.dead).count();
+		return Math.ceilDiv(citizens, CITIZENS_FOR_A_SOLDIER);
+	}
+
+	private static long garrison(CivWorldState state, Village village, Kingdom holder) {
+		double reach = village.buildRadius + GARRISON_MARGIN;
+		return state.military.armies.stream().filter(army -> army.kingdomId == holder.id)
+			.flatMap(army -> army.squads.stream().flatMap(squad -> squad.members.stream())
+				.filter(soldier -> army.garrison && Objects.equals(army.homeVillageId, village.id)
+					|| Math.hypot(soldier.position.x() - village.centre.x(),
+						soldier.position.z() - village.centre.z()) <= reach))
+			.count();
 	}
 
 	private static void tell(Kingdom keeper, List<PlayerRef> readers, String event, String word, long tick) {

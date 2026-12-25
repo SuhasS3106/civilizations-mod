@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.village;
 
+import io.github.suhass3106.civilizations.network.TiredStage;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.military.Fatigue;
 import io.github.suhass3106.civilizations.sim.military.news.KnownAttacks;
@@ -8,13 +9,16 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -29,6 +33,7 @@ public final class SleepRules {
 	private static final int EFFECT_TICKS = 60;
 	private static final double REST_DISTANCE = 3;
 	private static final Map<UUID, Rest> RESTS = new HashMap<>();
+	private static final Map<ServerGamePacketListenerImpl, Integer> SHOWN = new WeakHashMap<>();
 
 	private record Rest(BlockPos bed, long start) {
 	}
@@ -73,7 +78,16 @@ public final class SleepRules {
 		}
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			continueTheRest(player, now);
-			apply(player, stage(player), now);
+			int stage = stage(player);
+			apply(player, stage, now);
+			show(player, stage);
+		}
+	}
+
+	private static void show(ServerPlayer player, int stage) {
+		if (SHOWN.getOrDefault(player.connection, 0) != stage && ServerPlayNetworking.canSend(player, TiredStage.TYPE)) {
+			SHOWN.put(player.connection, stage);
+			ServerPlayNetworking.send(player, new TiredStage(stage));
 		}
 	}
 

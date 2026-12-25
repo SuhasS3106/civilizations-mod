@@ -170,6 +170,39 @@ class TownHallClockTest {
 		assertTrue(state.military.wars.isEmpty());
 	}
 
+	private void days(int count) {
+		for (int day = 0; day < count; day++) {
+			Occupation.daily(state);
+		}
+	}
+
+	@Test
+	void settlementWithoutAGarrisonRebels() {
+		Occupation.capture(state, TopicTree.EMPTY, arden, town, 0);
+		days(Occupation.REBELLION_DAYS - 1);
+		assertEquals(arden, owner(town));
+		days(1);
+		assertEquals(brenn, owner(town));
+		assertTrue(state.military.records.holdings.isEmpty());
+	}
+
+	@Test
+	void garrisonOfOneForFifteenPreventsRebellion() {
+		Occupation.capture(state, TopicTree.EMPTY, arden, town, 0);
+		assertEquals(1, Occupation.neededGarrison(town));
+		put(arden, town);
+		days(3 * Occupation.REBELLION_DAYS);
+		assertEquals(arden, owner(town));
+	}
+
+	@Test
+	void contentSettlementDoesNotRebel() {
+		Occupation.capture(state, TopicTree.EMPTY, arden, town, 0);
+		town.approval.set(Occupation.CALM_APPROVAL);
+		days(3 * Occupation.REBELLION_DAYS);
+		assertEquals(arden, owner(town));
+	}
+
 	@Test
 	void kingdomsAtPeaceCaptureNothing() {
 		Wars.end(state, war.id);

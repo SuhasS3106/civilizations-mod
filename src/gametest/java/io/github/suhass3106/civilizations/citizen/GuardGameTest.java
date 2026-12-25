@@ -88,7 +88,7 @@ public final class GuardGameTest {
 		return body;
 	}
 
-	static ServerPlayer playerAt(GameTestHelper context, int dx, int dz) {
+	public static ServerPlayer playerAt(GameTestHelper context, int dx, int dz) {
 		ServerLevel level = context.getLevel();
 		MinecraftServer server = level.getServer();
 		CommonListenerCookie cookie = CommonListenerCookie.createInitial(

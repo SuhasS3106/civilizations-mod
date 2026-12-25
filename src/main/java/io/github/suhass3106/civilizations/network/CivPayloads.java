@@ -135,6 +135,7 @@ public final class CivPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(PlacementQuery.TYPE, PlacementQuery.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PlacementConfirm.TYPE, PlacementConfirm.CODEC);
 		GunPayloads.register();
+		TiredStage.register();
 		CraftPayloads.register();
 	}
 }

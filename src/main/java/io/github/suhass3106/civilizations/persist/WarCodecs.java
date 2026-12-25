@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.HallClock;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Holding;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Tribute;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Truce;
 import java.util.List;
@@ -46,17 +47,26 @@ final class WarCodecs {
 		TERM.listOf().optionalFieldOf("terms", List.of()).forGetter(PeaceOffer::terms)
 	).apply(i, PeaceOffer::new));
 
+	private static final Codec<Holding> HOLDING = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("village").forGetter(Holding::villageId),
+		Codec.INT.fieldOf("former").forGetter(Holding::formerId),
+		Codec.INT.fieldOf("holder").forGetter(Holding::holderId),
+		Codec.INT.optionalFieldOf("restless_days", 0).forGetter(Holding::restlessDays)
+	).apply(i, Holding::new));
+
 	static final Codec<WarRecords> RECORDS = RecordCodecBuilder.create(i -> i.group(
 		CLOCK.listOf().optionalFieldOf("clocks", List.of()).forGetter(r -> List.copyOf(r.clocks.values())),
 		TRUCE.listOf().optionalFieldOf("truces", List.of()).forGetter(r -> r.truces),
 		TRIBUTE.listOf().optionalFieldOf("tributes", List.of()).forGetter(r -> r.tributes),
-		OFFER.listOf().optionalFieldOf("offers", List.of()).forGetter(r -> r.offers)
-	).apply(i, (clocks, truces, tributes, offers) -> {
+		OFFER.listOf().optionalFieldOf("offers", List.of()).forGetter(r -> r.offers),
+		HOLDING.listOf().optionalFieldOf("holdings", List.of()).forGetter(r -> List.copyOf(r.holdings.values()))
+	).apply(i, (clocks, truces, tributes, offers, holdings) -> {
 		WarRecords records = new WarRecords();
 		clocks.forEach(clock -> records.clocks.put(clock.villageId(), clock));
 		records.truces.addAll(truces);
 		records.tributes.addAll(tributes);
 		records.offers.addAll(offers);
+		holdings.forEach(holding -> records.holdings.put(holding.villageId(), holding));
 		return records;
 	}));
 

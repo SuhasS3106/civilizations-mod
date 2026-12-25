@@ -17,6 +17,12 @@ The mod does not have these yet. `TemplateContractTest` examines their sizes whe
 | `gunpowder_factory/level_1` | 11 × 11, height free | The same rules as the refinery. The entrance is in the middle of one side. |
 | `gunpowder_factory/level_2` | 13 × 13, height free | As level 1. |
 | `gunpowder_factory/level_3` | 15 × 15, height free | As level 1. |
+| `army_camp/level_1` | 15 × 15, height free | The game uses a box until the file exists. The entrance is in the middle of one side. |
+| `army_camp/level_2` | 19 × 19, height free | As level 1. |
+| `army_camp/level_3` | 23 × 23, height free | As level 1. |
+| `field_camp/level_1` | 9 × 9, height free | As the army camp. |
+| `hospital/level_1` | 11 × 13, height free | As the army camp. |
+| `supply_depot/level_1` | 9 × 11, height free | As the army camp. |
 | `gunsmith_shop/level_1` to `level_3` | 9 × 11, height free | Put one gun table (`civilizations:gun_table`) in each level, with free floor in front of it. The gunsmith works there. |
 
 The layout puts the outer face of the wall 76 blocks from the bell. A corner part is 1 block wider than the wall on each face.
