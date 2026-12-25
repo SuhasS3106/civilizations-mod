@@ -67,14 +67,14 @@ public class DeckAnchor extends Entity {
 
 	public void stand(CraftBody body, DeckSpot spot) {
 		Vec3d hull = new Vec3d(body.getX(), body.getY(), body.getZ());
-		Vec3d at = spot.world(hull, body.getYRot(), body.sample().seatHeight());
+		Vec3d at = spot.world(hull, body.getYRot(), body.shape().seatHeight());
 		setPos(at.x(), at.y(), at.z());
 		setYRot(body.getYRot());
 	}
 
 	public static DeckSpot walk(DeckSpot spot, CraftBody body, float playerYaw, Input keys) {
 		return spot.walk(playerYaw, body.getYRot(), keys.forward(), keys.backward(), keys.left(), keys.right(),
-			body.length(), body.sample().width());
+			body.length(), body.shape().width());
 	}
 
 	@Override

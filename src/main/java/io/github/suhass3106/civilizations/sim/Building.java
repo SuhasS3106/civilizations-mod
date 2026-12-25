@@ -23,6 +23,7 @@ public record Building(
 	public static final String STABLE = "civilizations:stable";
 	public static final String PORTAL_GUARD = "civilizations:portal_guard";
 	public static final String PORTAL_BUILDING = "civilizations:portal_building";
+	public static final String SIEGE_WORKSHOP = "civilizations:siege_workshop";
 
 	public Building {
 		footprint = Set.copyOf(footprint);

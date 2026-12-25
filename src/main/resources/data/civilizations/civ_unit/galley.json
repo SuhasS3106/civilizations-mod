@@ -1,0 +1,24 @@
+{
+	"id": "civilizations:galley",
+	"family": "galley",
+	"era": "medieval",
+	"domain": "sea",
+	"movement": { "kind": "hull", "speed": 0.5, "turn_radius": 18, "water_depth": 3 },
+	"crew": { "seats": ["driver", "gunner", "rower", "rower_2", "rower_3", "rower_4"], "minimum": 4 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 320, "armour_threshold": 4 },
+		"weapon": { "health": 60, "armour_threshold": 3 }
+	},
+	"weapons": ["civilizations:catapult"],
+	"supply": { "food_per_day": 1, "ammunition_per_day": 40 },
+	"cost": {
+		"goods": { "civilizations:wood": 200, "civilizations:metal": 16 },
+		"labour": 280,
+		"made_in": "civilizations:dock"
+	},
+	"squad": { "minimum": 1, "maximum": 12, "orders": ["move", "hold", "attack", "retreat", "follow", "bombard", "transport", "land"] },
+	"ai": { "behaviour": "crew", "parameters": { "carries": 24 } },
+	"body": { "kind": "long_craft", "model": "civilizations:galley", "width": 6, "height": 10, "length": 28, "seat_height": 1.5, "icon": "galley" },
+	"counts_as": 6
+}

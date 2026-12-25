@@ -284,15 +284,20 @@ Status on 2026-12-24, branch `war/3`.
 - **A kingdom cannot train knights in a normal game.** Closed on 2026-12-25. The library now has level 2. In the test `kingUpgradesTheLibraryLearnsCavalryAndTrainsKnights`, a king builds it, learns "Cavalry", builds a stable and trains knights.
 - **An NPC army becomes hungry before the siege ends.** An army carries food for one day, and one soldier of each squad leaves each day from the third hungry day. A town surrenders after 4 to 10 days. A king starts a siege only if at least 10 soldiers stay until the end. Closed on 2026-12-25: the home town feeds a besieging army each day (`SiegeSupply`). An enemy army within 64 blocks of the straight line between the two stops the food.
 - **Nobody cuts the supply of a siege on purpose.** The defenders do not send an army to the route, and a king who besieges does not leave when the route is cut. Next step: add both to `KingWar`.
-- **Nothing in the game fires a blast.** `Blasts.explode` and `Bombardment` damage buildings and walls, but only tests use a weapon. Next step: add the data of the first siege weapon when its model is approved. Wall damage from a blast has no game test, because the flat test world has no settlement plan.
-- **No gate can be placed.** The rules are written (`Gates`): health, open, closed, and a broken gate lets an army in. Next step: the author makes the item and the model.
-- **No army uses a sea route.** `SeaRoute` finds a way over water and a beach. It needs ships and docks.
+- **Wall damage from a blast has no game test.** The flat test world has no settlement plan. The catapult now fires blasts in the game.
+- **The towns of kings have no gate that opens or closes.** The gates of the author's walls are structures, not gate records (ADR 0075). Next step: a gate record for each gate structure.
+- **One closed gate protects a town without walls.** `Gates.keepOut` does not examine if the town has a wall.
+- **Kings do not attack over the sea and do not build docks.** `KingWar` uses land routes only (ADR 0082).
+- **The entrance of the dock structure is below the street.** The code fills the pit with stone bricks. Next step: the author moves the entrance of `dock/level_1` up.
+- **The ghost of a dock shows the aimed height.** The building goes to the height of the water. Next step: send the corrected origin to the client.
+- **An army that loses its ships at sea continues at walking speed.** Next step: the author decides what occurs to the soldiers.
+- **Nobody tested builders that put blocks under water.** Next step: build a dock in the game.
+- **A squad does not follow a ram or a catapult that a player steers away.** Next step: give the squad an order to move when the craft is more than 6 blocks away.
 - **A refinery burns lava buckets from the store, and the empty bucket is lost.** Before 2026-12-25, no code stored their energy. Next step: the author decides if the town gets the bucket back.
-- **No craft is in the game yet.** Crew, parts, capture, repair, upkeep and reserve operate in the simulation, with the test tank only. No real unit file of a craft exists, `ArmyCommands` refuses craft, and kings do not recruit them. Next step: the author approves the first craft model, then add its unit file.
-- **Near battles do not hit the parts of a craft.** Only the far battle uses `CraftParts.hit`, and always on the front side. Next step: `CraftBodies`, together with the first model.
+- **The author has not approved the craft models yet.** The ram, the catapult, the supply wagon and the gate use the models of the agent. See `docs/superpowers/mockups/2026-12-25-craft-models/`.
 - **A wreck goes away immediately.** Its metal goes to the village that holds the ground. The design says that the wreck stays for one day. Next step: a wreck record in the save.
 - **A crew repairs a craft with metal from its home town at any distance.** Next step: use the supply of the army.
-- **A player cannot put a craft into reserve or sit in one.** Next step: a command and a screen, together with the first craft. When a player drives, `CraftLife.followTheDriver` must not change the position of the craft.
+- **A player cannot put a craft into reserve.** Next step: a command and a screen.
 - **Energy sources are not data yet.** Closed on 2026-12-25: `civ_energy/*.json`, and the refinery uses them.
 - **A player cannot claim a deposit.** The realm map shows coal and oil on explored land from the era in `civ_deposit/*.json`. A claim gives nothing, because no building uses coal or oil. Next step: connect the claim together with the mine and the oil well.
 - **An NPC town builds only while its area is loaded.** A king thus gets a library and a camp only when a player stays near the capital. The simulation can finish a building that is already ordered.

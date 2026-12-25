@@ -1,0 +1,10 @@
+{
+	"id": "civilizations:catapult",
+	"class": "cannon",
+	"damage": 14,
+	"interval": 160,
+	"reach": 64,
+	"hit_distances": [16, 24, 36, 50, 64],
+	"ammunition_per_shot": 1,
+	"blast": { "power": 2.5, "block_radius": 2, "max_blocks": 8 }
+}

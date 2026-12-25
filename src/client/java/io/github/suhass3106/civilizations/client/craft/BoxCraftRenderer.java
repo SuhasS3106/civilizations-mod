@@ -4,12 +4,16 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.suhass3106.civilizations.military.craft.CraftBody;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.AABB;
 
 public class BoxCraftRenderer extends EntityRenderer<CraftBody, CraftRenderState> {
@@ -20,6 +24,7 @@ public class BoxCraftRenderer extends EntityRenderer<CraftBody, CraftRenderState
 	private static final int WOOD = 0x8A6238;
 	private static final int DECK = 0xB08A58;
 	private static final int WHITE = 0xD8D4C8;
+	private static final float MODEL_GROUND = 1.501F;
 
 	private static final List<Box> TANK_HULL = List.of(
 		new Box(-1.6, 0, -3, -1, 1, 3, DARK),
@@ -40,8 +45,15 @@ public class BoxCraftRenderer extends EntityRenderer<CraftBody, CraftRenderState
 	private record Box(double x0, double y0, double z0, double x1, double y1, double z1, int rgb) {
 	}
 
+	private record Drawn(CraftModel model, Identifier texture) {
+	}
+
+	private final Map<String, Drawn> drawn = new HashMap<>();
+
 	public BoxCraftRenderer(EntityRendererProvider.Context context) {
 		super(context);
+		CraftLook.ALL.forEach(look -> drawn.put(look.model(),
+			new Drawn(new CraftModel(context.bakeLayer(look.layer()), look), look.texture())));
 	}
 
 	@Override
@@ -52,32 +64,56 @@ public class BoxCraftRenderer extends EntityRenderer<CraftBody, CraftRenderState
 	@Override
 	public void extractRenderState(CraftBody entity, CraftRenderState state, float partialTick) {
 		super.extractRenderState(entity, state, partialTick);
-		state.sample = entity.sample();
-		state.length = entity.length();
+		state.shape = entity.shape();
 		state.yaw = entity.getYRot(partialTick);
 		state.pitch = entity.getXRot(partialTick);
 		state.roll = entity.roll(partialTick);
 		state.lookYaw = entity.getFirstPassenger() == null ? state.yaw : entity.getFirstPassenger().getYRot(partialTick);
+		state.idle.copyFrom(entity.idleAnimationState);
+		state.walk.copyFrom(entity.walkAnimationState);
+		state.run.copyFrom(entity.runAnimationState);
+		state.attack.copyFrom(entity.attackAnimationState);
 	}
 
 	@Override
 	public void submit(CraftRenderState state, PoseStack poseStack, SubmitNodeCollector collector,
 			CameraRenderState camera) {
 		poseStack.pushPose();
+		Drawn look = drawn.get(state.shape.model());
+		if (look == null) {
+			submitBoxes(state, poseStack, collector);
+		} else {
+			submitModel(look, state, poseStack, collector);
+		}
+		poseStack.popPose();
+		super.submit(state, poseStack, collector, camera);
+	}
+
+	private static void submitModel(Drawn look, CraftRenderState state, PoseStack poseStack,
+			SubmitNodeCollector collector) {
+		poseStack.mulPose(Axis.YP.rotationDegrees(180 - state.yaw));
+		poseStack.mulPose(Axis.XP.rotationDegrees(-state.pitch));
+		poseStack.mulPose(Axis.ZP.rotationDegrees(-state.roll));
+		poseStack.scale(-1, -1, 1);
+		poseStack.translate(0, -MODEL_GROUND, 0);
+		look.model().setupAnim(state);
+		collector.submitModel(look.model(), state, poseStack, RenderTypes.entityCutout(look.texture()),
+			state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
+	}
+
+	private static void submitBoxes(CraftRenderState state, PoseStack poseStack, SubmitNodeCollector collector) {
 		poseStack.mulPose(Axis.YP.rotationDegrees(-state.yaw));
 		poseStack.mulPose(Axis.XP.rotationDegrees(state.pitch));
 		poseStack.mulPose(Axis.ZP.rotationDegrees(state.roll));
-		switch (state.sample) {
-			case TANK -> {
+		switch (state.shape.kind()) {
+			case TRACK -> {
 				submit(TANK_HULL, poseStack, collector);
 				poseStack.mulPose(Axis.YP.rotationDegrees(state.yaw - state.lookYaw));
 				submit(TANK_TURRET, poseStack, collector);
 			}
-			case AIRCRAFT -> submit(AIRCRAFT, poseStack, collector);
-			case SHIP -> submit(ship(state.length / 2.0, state.sample.width() / 2), poseStack, collector);
+			case WING -> submit(AIRCRAFT, poseStack, collector);
+			case HULL -> submit(ship(state.shape.length() / 2.0, state.shape.width() / 2), poseStack, collector);
 		}
-		poseStack.popPose();
-		super.submit(state, poseStack, collector, camera);
 	}
 
 	private static List<Box> ship(double halfLength, double halfWidth) {

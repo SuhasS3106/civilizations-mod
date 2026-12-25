@@ -5,7 +5,9 @@ import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.mind.Formations;
+import io.github.suhass3106.civilizations.sim.military.type.Kinds;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -14,6 +16,7 @@ import java.util.Optional;
 
 public final class CraftLife {
 	private static final double SMALLEST_MOVE = 0.01;
+	private static final double ROPE = 1;
 
 	private CraftLife() {
 	}
@@ -30,6 +33,7 @@ public final class CraftLife {
 				CraftUpkeep.daily(state, type, craft);
 				Repair.daily(state, type, craft);
 				CraftReserve.daily(state, craft);
+				CraftStones.refill(catalog, craft, type);
 			});
 		}
 	}
@@ -44,7 +48,12 @@ public final class CraftLife {
 		if (!CraftParts.canMove(craft) && army.filter(a -> a.march != null).isPresent()) {
 			Crew.leaveAll(craft);
 		}
-		followTheDriver(state, craft, type, ticks);
+		boolean isShip = Voyages.isShip(type);
+		March.Way way = army.filter(a -> a.march != null).map(a -> a.march.way()).orElse(March.Way.LAND);
+		craft.stowed = !isShip && way != March.Way.LAND;
+		if (!craft.steered && (!isShip || way == March.Way.SHIP)) {
+			followTheDriver(state, craft, type, ticks);
+		}
 		if (army.filter(a -> Battles.battleOf(state, a.id).isPresent()).isEmpty()) {
 			Repair.field(state, type, craft, ticks);
 		}
@@ -62,6 +71,14 @@ public final class CraftLife {
 		Vec3d before = craft.motion.position();
 		double way = driver.get().subtract(before).horizontalLength();
 		double yaw = way > SMALLEST_MOVE ? Formations.yaw(before, driver.get()) : craft.motion.yaw();
-		craft.motion = new CraftMotion(driver.get(), yaw, 0, 0, way / ticks);
+		double behind = type.movement().kind().equals(Kinds.TOWED) && !craft.stowed ? type.body().length() / 2 + ROPE : 0;
+		if (behind == 0) {
+			craft.motion = new CraftMotion(driver.get(), yaw, 0, 0, way / ticks);
+		} else if (way > behind) {
+			Vec3d place = before.lerp(driver.get(), (way - behind) / way);
+			craft.motion = new CraftMotion(place, yaw, 0, 0, (way - behind) / ticks);
+		} else {
+			CraftParts.stop(craft);
+		}
 	}
 }

@@ -50,7 +50,7 @@ final class CraftCommands {
 			return 0;
 		}
 		Vec3d place = new Vec3d(centre.x(), ground.height(centre.x(), centre.z()), centre.z());
-		if (CraftBody.spawn(level, sample, length, CraftMotion.at(place, yaw)).isEmpty()) {
+		if (CraftBody.spawn(level, sample.shape(length), CraftMotion.at(place, yaw)).isEmpty()) {
 			return 0;
 		}
 		source.sendSuccess(() -> Component.translatable("civilizations.command.craft_placed." + sample.id()), false);

@@ -74,7 +74,7 @@ public final class Encounters {
 	}
 
 	private static boolean canFight(Army army) {
-		return !Marches.inTheNether(army) && army.squads.stream().filter(Line::fights)
+		return !army.isAboard() && !Marches.inTheNether(army) && army.squads.stream().filter(Line::fights)
 			.flatMap(squad -> squad.members.stream()).anyMatch(Line::fights);
 	}
 

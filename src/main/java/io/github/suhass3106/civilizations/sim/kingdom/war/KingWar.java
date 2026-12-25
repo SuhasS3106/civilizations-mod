@@ -17,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.military.Recruitment;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftBuilding;
 import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
 import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
@@ -52,6 +53,7 @@ public final class KingWar {
 			.filter(k -> !k.playerRuled())
 			.forEach(king -> {
 				recruit(state, catalog, topics, king);
+				CraftBuilding.kingDaily(state, catalog, topics, king);
 				keepTheChestFull(state, king);
 				if (state.military.wars.stream().noneMatch(war -> war.attackers.contains(king.id)
 						|| war.defenders.contains(king.id))) {

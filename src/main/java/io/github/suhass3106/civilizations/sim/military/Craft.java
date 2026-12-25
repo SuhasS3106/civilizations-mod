@@ -23,6 +23,9 @@ public final class Craft {
 	public CraftCare care = CraftCare.NEW;
 	public CraftCapture capture;
 	public final Map<String, PartShield> partShields = new TreeMap<>();
+	public boolean steered;
+	public boolean bodied;
+	public boolean stowed;
 
 	public Craft(int id, String name, String typeId, int kingdomId, CraftMotion motion) {
 		this.id = id;
@@ -43,6 +46,9 @@ public final class Craft {
 		c.care = care;
 		c.capture = capture;
 		c.partShields.putAll(partShields);
+		c.steered = steered;
+		c.bodied = bodied;
+		c.stowed = stowed;
 		return c;
 	}
 

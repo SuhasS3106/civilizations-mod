@@ -1,0 +1,16 @@
+{
+  "id": "civilizations:siege_workshop",
+  "category": "military",
+  "levels": [
+    {
+      "template": "civilizations:siege_workshop/level_1",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 250 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 120 }
+      ],
+      "requires": [],
+      "effects": { "staff": 4, "job_slots": 4, "soldiers": 12, "parking": 3 }
+    }
+  ],
+  "buffer": 2
+}

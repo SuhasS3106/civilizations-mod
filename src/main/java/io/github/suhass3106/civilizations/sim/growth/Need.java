@@ -6,7 +6,8 @@ public enum Need {
 	STORAGE(false),
 	KNOWLEDGE(true),
 	SOLDIERS(true),
-	HORSES(true);
+	HORSES(true),
+	SIEGE(true);
 
 	public final boolean fromTheKing;
 

@@ -29,6 +29,10 @@ public final class Army {
 		this.name = name;
 	}
 
+	public boolean isAboard() {
+		return march != null && march.isAboard();
+	}
+
 	public Army copy() {
 		Army a = new Army(id, kingdomId, name);
 		a.homeVillageId = homeVillageId;

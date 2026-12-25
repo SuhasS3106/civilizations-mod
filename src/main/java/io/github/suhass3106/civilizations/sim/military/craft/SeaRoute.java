@@ -77,6 +77,10 @@ public final class SeaRoute {
 	}
 
 	public static Optional<Beach> beach(WorldSampler sampler, Pos goal, int depth, int radius) {
+		return beaches(sampler, goal, depth, radius, 1).stream().findFirst();
+	}
+
+	public static List<Beach> beaches(WorldSampler sampler, Pos goal, int depth, int radius, int most) {
 		SeaRoute route = new SeaRoute(sampler, depth, Set.of());
 		Cell middle = Cell.of(goal);
 		int reach = Math.ceilDiv(radius, GRID);
@@ -86,7 +90,7 @@ public final class SeaRoute {
 			.sorted(Comparator.comparingDouble((Cell cell) -> cell.distance(middle))
 				.thenComparingInt(Cell::x).thenComparingInt(Cell::z))
 			.flatMap(cell -> route.landing(cell, middle).stream())
-			.findFirst();
+			.limit(most).toList();
 	}
 
 	private static Stream<Pos> between(Pos start, Pos end) {

@@ -23,6 +23,7 @@ import io.github.suhass3106.civilizations.military.Garrisons;
 import io.github.suhass3106.civilizations.military.battle.HitRecorder;
 import io.github.suhass3106.civilizations.military.battle.NearBattles;
 import io.github.suhass3106.civilizations.military.body.SoldierBodies;
+import io.github.suhass3106.civilizations.military.craft.CraftBodies;
 import io.github.suhass3106.civilizations.military.portal.NetherRoads;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.CombatValues;
@@ -97,6 +98,7 @@ public final class CivServer {
 	private final CitizenBodies bodies = new CitizenBodies();
 	private final Garrisons garrisons = new Garrisons();
 	private final SoldierBodies soldierBodies = new SoldierBodies();
+	private final CraftBodies craftBodies = new CraftBodies();
 	private final NetherRoads netherRoads;
 	private final NearBattles nearBattles = new NearBattles();
 	private final HitRecorder hitRecorder = new HitRecorder();
@@ -214,6 +216,10 @@ public final class CivServer {
 
 	public SoldierBodies soldierBodies() {
 		return soldierBodies;
+	}
+
+	public CraftBodies craftBodies() {
+		return craftBodies;
 	}
 
 	public NetherRoads netherRoads() {

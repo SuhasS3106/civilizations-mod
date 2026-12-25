@@ -14,7 +14,7 @@
     {
       "id": "siege_workshop", "branch": "artillery", "row": 2, "knowledge": 8, "hours": 18, "library": 2,
       "cost": [{ "type": "civilizations:coins", "amount": 250 }, { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 120 }],
-      "unlocks": ["civilizations:siege_workshop", "civilizations:ram", "civilizations:trebuchet"]
+      "unlocks": ["civilizations:siege_workshop", "civilizations:ram", "civilizations:catapult", "civilizations:supply_wagon"]
     },
     {
       "id": "cavalry", "branch": "vehicles", "row": 2, "knowledge": 8, "hours": 18, "library": 2,

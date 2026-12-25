@@ -46,7 +46,7 @@ public final class SiegeSupply {
 			return;
 		}
 		home.get().food -= food;
-		army.supplyDays = Supply.CARRIED_DAYS;
+		army.supplyDays = Math.max(army.supplyDays, Supply.CARRIED_DAYS);
 		army.hungryTicks = 0;
 	}
 

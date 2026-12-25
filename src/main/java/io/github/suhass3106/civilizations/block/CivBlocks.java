@@ -35,6 +35,16 @@ public final class CivBlocks {
 		new GunTableBlock(BlockBehaviour.Properties.of().setId(GUN_TABLE_KEY)
 			.mapColor(MapColor.WOOD).sound(SoundType.WOOD).strength(2.5F).noOcclusion()));
 
+	private static final ResourceKey<Block> GATE_KEY =
+		ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "gate"));
+	public static final GateBlock GATE = Registry.register(BuiltInRegistries.BLOCK, GATE_KEY,
+		new GateBlock(BlockBehaviour.Properties.of().setId(GATE_KEY)
+			.mapColor(MapColor.WOOD).sound(SoundType.WOOD).strength(4F, 1200F).noOcclusion().noLootTable()
+			.pushReaction(PushReaction.BLOCK)
+			.isSuffocating((state, level, pos) -> false)
+			.isViewBlocking((state, level, pos) -> false)
+			.isValidSpawn((state, level, pos, type) -> false)));
+
 	public static final TagKey<Block> RAIL_BED =
 		TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "rail_bed"));
 

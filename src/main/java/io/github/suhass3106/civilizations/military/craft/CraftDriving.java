@@ -2,16 +2,18 @@ package io.github.suhass3106.civilizations.military.craft;
 
 import io.github.suhass3106.civilizations.citizen.CivEntities;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftCorrect;
+import io.github.suhass3106.civilizations.network.CraftPayloads.CraftFire;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftMove;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
-import io.github.suhass3106.civilizations.sim.military.craft.SampleCraft;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -31,6 +33,8 @@ public final class CraftDriving {
 	public static void register() {
 		ServerPlayNetworking.registerGlobalReceiver(CraftMove.TYPE,
 			(payload, context) -> move(context.player(), payload.craft(), payload.motion()));
+		ServerPlayNetworking.registerGlobalReceiver(CraftFire.TYPE,
+			(payload, context) -> CraftGuns.fire(context.player(), payload.craft()));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> leaveSafely(handler.getPlayer()));
 		ServerLifecycleEvents.SERVER_STOPPING.register(server ->
 			server.getPlayerList().getPlayers().forEach(CraftDriving::leaveSafely));
@@ -40,10 +44,14 @@ public final class CraftDriving {
 		if (player.getVehicle() == body) {
 			return InteractionResult.PASS;
 		}
+		if (!CraftBodies.mayBoard(player, body)) {
+			player.sendOverlayMessage(Component.translatable("civilizations.craft.not_yours"));
+			return InteractionResult.FAIL;
+		}
 		if (body.getPassengers().isEmpty()) {
 			return player.startRiding(body, true, true) ? InteractionResult.SUCCESS : InteractionResult.FAIL;
 		}
-		return body.sample() == SampleCraft.SHIP && !(player.getVehicle() instanceof DeckAnchor)
+		return body.kind() == CraftKind.HULL && !(player.getVehicle() instanceof DeckAnchor)
 			? standOnDeck(player, body)
 			: InteractionResult.FAIL;
 	}
@@ -56,7 +64,7 @@ public final class CraftDriving {
 		}
 		Vec3d place = new Vec3d(player.getX(), player.getY(), player.getZ());
 		Vec3d hull = new Vec3d(body.getX(), body.getY(), body.getZ());
-		anchor.bind(body, DeckSpot.at(place, hull, body.getYRot()).inside(body.length(), body.sample().width()));
+		anchor.bind(body, DeckSpot.at(place, hull, body.getYRot()).inside(body.length(), body.shape().width()));
 		level.addFreshEntity(anchor);
 		if (player.startRiding(anchor, true, true)) {
 			return InteractionResult.SUCCESS;

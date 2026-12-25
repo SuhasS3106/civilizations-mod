@@ -9,13 +9,23 @@ public record March(Vec3d start, List<Leg> legs, double done) {
 	public static final int NO_PORTAL = 0;
 	private static final double THROUGH_A_PORTAL = 1;
 
-	public record Leg(Vec3d to, double speed, int portalLinkId) {
+	public enum Way {
+		LAND,
+		BOAT,
+		SHIP
+	}
+
+	public record Leg(Vec3d to, double speed, Way way, int portalLinkId) {
 		public Leg(Vec3d to, double speed) {
-			this(to, speed, NO_PORTAL);
+			this(to, speed, Way.LAND);
+		}
+
+		public Leg(Vec3d to, double speed, Way way) {
+			this(to, speed, way, NO_PORTAL);
 		}
 
 		public static Leg portal(Vec3d to, int linkId) {
-			return new Leg(to, THROUGH_A_PORTAL, linkId);
+			return new Leg(to, THROUGH_A_PORTAL, Way.LAND, linkId);
 		}
 
 		public boolean isPortal() {
@@ -28,6 +38,9 @@ public record March(Vec3d start, List<Leg> legs, double done) {
 	}
 
 	public record Gate(double distance, int linkId, Vec3d before, boolean intoTheNether, int leg) {
+	}
+
+	private record Stretch(double start, double end, Way way) {
 	}
 
 	public March {
@@ -68,6 +81,45 @@ public record March(Vec3d start, List<Leg> legs, double done) {
 
 	public Vec3d end() {
 		return legs.isEmpty() ? start : legs.getLast().to;
+	}
+
+	public Way way() {
+		return stretch().way;
+	}
+
+	public boolean isAboard() {
+		return way() != Way.LAND;
+	}
+
+	public boolean usesShips() {
+		return legs.stream().anyMatch(leg -> leg.way == Way.SHIP);
+	}
+
+	public double ahead(double blocks) {
+		return Math.min(done + blocks, stretch().end);
+	}
+
+	public double behind(double blocks) {
+		return Math.max(done - blocks, stretch().start);
+	}
+
+	private Stretch stretch() {
+		double stretchStart = 0;
+		double legStart = 0;
+		Vec3d from = start;
+		Way way = legs.isEmpty() ? Way.LAND : legs.getFirst().way;
+		for (Leg leg : legs) {
+			if (leg.way != way) {
+				if (done < legStart) {
+					return new Stretch(stretchStart, legStart, way);
+				}
+				stretchStart = legStart;
+				way = leg.way;
+			}
+			legStart += leg.length(from);
+			from = leg.to;
+		}
+		return new Stretch(stretchStart, legStart, way);
 	}
 
 	public Vec3d place(double distance) {

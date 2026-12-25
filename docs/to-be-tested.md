@@ -581,7 +581,22 @@ You need a kingdom with two towns, 1,000 or more blocks apart, builders in both,
 - [ ] Put lava buckets and ore into the store of a town with a refinery. Wait one day. Expected: the town makes metal, and it uses a bucket before wood.
 - [ ] Open the realm map in the medieval era. Expected: no coal and no oil. In the industrial era, coal shows on explored land. In the machine era, oil also shows.
 
-Damage to buildings cannot be tested in the game yet, because no weapon causes it.
+## Siege craft, gates and ships (manual)
+
+Research the topics Siege workshop and Cogs and galleys first. Both need a library of level 2.
+
+- [ ] Build a siege workshop. Run `/civ army build civilizations:ram`, and the same with `civilizations:catapult` and `civilizations:supply_wagon`. Expected: each craft appears at the workshop some days later, with its model and its crew.
+- [ ] Right-click your ram and drive it. Expected: it turns and moves smoothly, and the wheels turn. The sneak key leaves it.
+- [ ] In a war, let an army with a ram attack a closed enemy gate. Expected: the ram hits the gate until it breaks.
+- [ ] Let a catapult shoot at an enemy town. Expected: a stone flies in an arc, and the building gets damage. It does not shoot when your soldiers are near the target.
+- [ ] March an army with a supply wagon. Expected: the wagon follows, and the army becomes hungry later.
+- [ ] Craft a gate with 6 logs and 3 iron ingots. Make a frame with an opening of 5 × 4 and place the gate in it. Expected: the gate fills the opening. It opens when you come near, and closes behind you.
+- [ ] Let a player of an enemy kingdom stand near that gate. Expected: it stays closed. The enemy can break it slowly.
+- [ ] Aim a dock at the coast, with the front to the sea. Expected: the preview accepts water that is 3 blocks deep and refuses shallow water. The builders finish the dock, and you can walk from the street onto it.
+- [ ] Run `/civ army build civilizations:cog`. Expected: the ship appears in the water in front of the dock.
+- [ ] Stand on an island and run `/civ army march <army>`. Expected: the army walks to the coast, goes away onto the ship, sails, lands and walks to you.
+- [ ] Do this without a ship. Expected: a message tells you that the kingdom has no ship near the army.
+- [ ] Save and load the world while the army is at sea. Expected: the voyage continues.
 
 ## War engine steps 8, 9 and 12: army life, news, sleep and peace (manual)
 

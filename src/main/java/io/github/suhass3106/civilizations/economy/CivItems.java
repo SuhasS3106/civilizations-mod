@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.economy;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.block.CivBlocks;
 import io.github.suhass3106.civilizations.block.FlagItem;
+import io.github.suhass3106.civilizations.block.GateItem;
 import io.github.suhass3106.civilizations.military.MessageItem;
 import io.github.suhass3106.civilizations.military.gun.GunItem;
 import java.util.function.Function;
@@ -56,6 +57,8 @@ public final class CivItems {
 	public static final Item GUN_TABLE = register("gun_table",
 		properties -> new BlockItem(CivBlocks.GUN_TABLE, properties.useBlockDescriptionPrefix()));
 
+	public static final Item GATE = register("gate", properties -> new GateItem(properties.stacksTo(16)));
+
 	private CivItems() {
 	}
 
@@ -81,7 +84,10 @@ public final class CivItems {
 			output.accept(RING_SIGHT);
 			output.accept(HEAVY_STOCK);
 		});
-		CreativeModeTabEvents.modifyOutputEvent(FUNCTIONAL_TAB).register(output -> output.accept(GUN_TABLE));
+		CreativeModeTabEvents.modifyOutputEvent(FUNCTIONAL_TAB).register(output -> {
+			output.accept(GUN_TABLE);
+			output.accept(GATE);
+		});
 		CreativeModeTabEvents.modifyOutputEvent(COMBAT_TAB).register(output -> {
 			output.accept(PISTOL);
 			output.accept(MUSKET);

@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.client.mixin;
 
+import io.github.suhass3106.civilizations.client.craft.CraftPrediction;
 import io.github.suhass3106.civilizations.client.gun.GunControls;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,6 +15,8 @@ public class MinecraftAttackMixin {
 		Minecraft client = (Minecraft) (Object) this;
 		if (GunControls.active(client)) {
 			GunControls.fire(client);
+		} else {
+			CraftPrediction.fire(client);
 		}
 	}
 

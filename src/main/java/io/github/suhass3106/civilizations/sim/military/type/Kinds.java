@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class Kinds<T> {
+	public static final String TOWED = "wheel";
 	public static final Kinds<MovementFactory> MOVEMENT = new Kinds<>();
 	public static final Kinds<OrderKind> ORDER = new Kinds<>();
 	public static final Kinds<Behaviour> BEHAVIOUR = new Kinds<>();
@@ -17,6 +18,7 @@ public final class Kinds<T> {
 		MOVEMENT.register("foot", length -> (now, control, profile, ground) -> now);
 		MOVEMENT.register("horse", length -> (now, control, profile, ground) -> now);
 		MOVEMENT.register("track", length -> new TrackMovement());
+		MOVEMENT.register(TOWED, length -> new TrackMovement());
 		MOVEMENT.register("wing", length -> new WingMovement());
 		MOVEMENT.register("hull", length -> new HullMovement(length / 2));
 		ORDER.register("stay", OrderKind.STAY);

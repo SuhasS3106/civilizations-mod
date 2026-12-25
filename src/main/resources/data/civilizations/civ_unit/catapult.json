@@ -1,0 +1,24 @@
+{
+	"id": "civilizations:catapult",
+	"family": "catapult",
+	"era": "medieval",
+	"domain": "land",
+	"movement": { "kind": "wheel", "speed": 0.12, "turn_radius": 4 },
+	"crew": { "seats": ["driver", "gunner", "loader"], "minimum": 2 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 80, "armour_threshold": 3 },
+		"weapon": { "health": 40, "armour_threshold": 3 }
+	},
+	"weapons": ["civilizations:catapult"],
+	"supply": { "food_per_day": 1, "ammunition_per_day": 40 },
+	"cost": {
+		"goods": { "civilizations:wood": 80, "civilizations:metal": 8 },
+		"labour": 120,
+		"made_in": "civilizations:siege_workshop"
+	},
+	"squad": { "minimum": 1, "maximum": 6, "orders": ["move", "hold", "attack", "retreat", "follow", "support"] },
+	"ai": { "behaviour": "crew", "parameters": { "distance": 40, "king_wants": 1 } },
+	"body": { "kind": "craft", "model": "civilizations:catapult", "width": 3, "height": 3, "length": 5, "seat_height": 0.8, "icon": "catapult" },
+	"counts_as": 3
+}

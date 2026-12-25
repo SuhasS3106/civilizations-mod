@@ -37,8 +37,11 @@ public final class KingBuildings {
 		if (wantsACamp(state, kingdom, capital) && !builds(capital, Building.ARMY_CAMP)) {
 			wishes.add(Need.SOLDIERS);
 		}
-		if (wantsAStable(state, kingdom, capital, topics) && !builds(capital, Building.STABLE)) {
+		if (wantsUnlocked(state, kingdom, capital, topics, Building.STABLE)) {
 			wishes.add(Need.HORSES);
+		}
+		if (wantsUnlocked(state, kingdom, capital, topics, Building.SIEGE_WORKSHOP)) {
+			wishes.add(Need.SIEGE);
 		}
 		return wishes;
 	}
@@ -66,10 +69,11 @@ public final class KingBuildings {
 			&& Recruitment.soldiers(state, kingdom) >= places && Recruitment.largestArmy(state, kingdom) > places;
 	}
 
-	private static boolean wantsAStable(CivWorldState state, Kingdom kingdom, Village capital, TopicTree topics) {
-		return !has(capital, Building.STABLE)
-			&& topics.all().stream().anyMatch(topic -> topic.unlocks().contains(Building.STABLE))
-			&& !Recruitment.isLocked(state, topics, kingdom.id, Building.STABLE);
+	private static boolean wantsUnlocked(CivWorldState state, Kingdom kingdom, Village capital, TopicTree topics,
+			String building) {
+		return !has(capital, building) && !builds(capital, building)
+			&& topics.all().stream().anyMatch(topic -> topic.unlocks().contains(building))
+			&& !Recruitment.isLocked(state, topics, kingdom.id, building);
 	}
 
 	private static boolean has(Village capital, String definitionId) {

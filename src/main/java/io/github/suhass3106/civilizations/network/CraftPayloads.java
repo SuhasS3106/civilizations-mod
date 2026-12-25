@@ -49,6 +49,17 @@ public final class CraftPayloads {
 		}
 	}
 
+	public record CraftFire(int craft) implements CustomPacketPayload {
+		public static final Type<CraftFire> TYPE = typeOf("craft_fire");
+		public static final StreamCodec<RegistryFriendlyByteBuf, CraftFire> CODEC =
+			ByteBufCodecs.VAR_INT.<RegistryFriendlyByteBuf>cast().map(CraftFire::new, CraftFire::craft);
+
+		@Override
+		public Type<CraftFire> type() {
+			return TYPE;
+		}
+	}
+
 	private CraftPayloads() {
 	}
 
@@ -58,6 +69,7 @@ public final class CraftPayloads {
 
 	static void register() {
 		PayloadTypeRegistry.serverboundPlay().register(CraftMove.TYPE, CraftMove.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(CraftFire.TYPE, CraftFire.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CraftCorrect.TYPE, CraftCorrect.CODEC);
 	}
 }

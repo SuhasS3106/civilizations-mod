@@ -15,8 +15,10 @@ import io.github.suhass3106.civilizations.sim.economy.LinkKind;
 import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.ArmyScene;
+import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.Set;
@@ -51,6 +53,39 @@ class SupplyTest {
 		hungryDays(5);
 		assertEquals(0, army.hungryTicks);
 		assertEquals(10, squad.members.size());
+	}
+
+	private Craft wagon() {
+		Craft wagon = new Craft(900, "Wagon", "civilizations:supply_wagon", arden.id,
+			CraftMotion.at(new Vec3d(FAR, 64, 0), 0));
+		wagon.crew.put("driver", squad.members.getFirst().id);
+		state.military.crafts.add(wagon);
+		return wagon;
+	}
+
+	@Test
+	void aWagonFeedsTheArmyLonger() {
+		wagon();
+		Village home = scene.capital(arden);
+		home.food = 100;
+		putArmy(home.centre.x());
+		hungryDays(1);
+		assertEquals(13, army.supplyDays, 1e-9);
+		putArmy(FAR);
+		hungryDays(12);
+		assertEquals(0, army.hungryTicks);
+		hungryDays(2);
+		assertTrue(army.hungryTicks > 0);
+	}
+
+	@Test
+	void aLostWagonTakesItsFoodWithIt() {
+		Craft wagon = wagon();
+		army.supplyDays = 13;
+		putArmy(FAR);
+		state.military.crafts.remove(wagon);
+		hungryDays(2);
+		assertTrue(army.hungryTicks > 0);
 	}
 
 	@Test

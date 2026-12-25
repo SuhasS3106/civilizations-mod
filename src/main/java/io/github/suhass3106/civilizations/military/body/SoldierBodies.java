@@ -257,7 +257,7 @@ public final class SoldierBodies {
 				continue;
 			}
 			Battle battle = battles.get(army.id);
-			if (battle == null ? army.garrison : !battle.near) {
+			if (battle == null ? army.garrison || army.isAboard() : !battle.near) {
 				continue;
 			}
 			for (Squad squad : army.squads) {

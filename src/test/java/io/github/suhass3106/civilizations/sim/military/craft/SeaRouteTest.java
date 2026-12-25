@@ -8,53 +8,24 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.military.craft.SeaRoute.Beach;
 import io.github.suhass3106.civilizations.sim.military.craft.SeaRoute.Cell;
 import io.github.suhass3106.civilizations.sim.world.Land;
-import io.github.suhass3106.civilizations.sim.world.WorldSampler;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.IntBinaryOperator;
 import org.junit.jupiter.api.Test;
 
 class SeaRouteTest {
-	private static final int SEA_LEVEL = 63;
+	private static final int SEA_LEVEL = TestSea.SEA_LEVEL;
 	private static final int DEPTH = 4;
 	private static final Pos WEST = new Pos(0, SEA_LEVEL, 0);
 	private static final Pos EAST = new Pos(480, SEA_LEVEL, 0);
 
-	private record Sea(IntBinaryOperator ground) implements WorldSampler {
-		@Override
-		public Land land(int x, int z) {
-			return naturalY(x, z) < SEA_LEVEL ? Land.OCEAN : Land.FARMLAND;
-		}
-
-		@Override
-		public String biome(int x, int z) {
-			return "minecraft:ocean";
-		}
-
-		@Override
-		public int naturalY(int x, int z) {
-			return ground.applyAsInt(x, z);
-		}
-
-		@Override
-		public int roughY(int x, int z) {
-			return naturalY(x, z);
-		}
-
-		@Override
-		public int seaLevel() {
-			return SEA_LEVEL;
-		}
-	}
-
-	private static Sea seaWithAShallowBar() {
-		return new Sea((x, z) -> x >= 192 && x < 288 && z < 96 ? SEA_LEVEL - 2 : 30);
+	private static TestSea seaWithAShallowBar() {
+		return new TestSea((x, z) -> x >= 192 && x < 288 && z < 96 ? SEA_LEVEL - 2 : 30);
 	}
 
 	@Test
 	void routeKeepsTheDepth() {
-		Sea sea = seaWithAShallowBar();
+		TestSea sea = seaWithAShallowBar();
 		List<Pos> route = SeaRoute.find(sea, WEST, EAST, DEPTH).orElseThrow();
 		assertEquals(WEST, route.getFirst());
 		assertEquals(EAST, route.getLast());
@@ -70,7 +41,7 @@ class SeaRouteTest {
 
 	@Test
 	void wallOfAPlayerGivesBlockedAndANewRoute() {
-		Sea sea = new Sea((x, z) -> 30);
+		TestSea sea = new TestSea((x, z) -> 30);
 		List<Pos> route = SeaRoute.find(sea, WEST, EAST, DEPTH).orElseThrow();
 		Cell blocked = SeaRoute.firstBlocked(route, pos -> pos.x() == 200).orElseThrow();
 		List<Pos> around = SeaRoute.find(sea, WEST, EAST, DEPTH, Set.of(blocked)).orElseThrow();
@@ -80,19 +51,19 @@ class SeaRouteTest {
 
 	@Test
 	void openRouteHasNoBlockedCell() {
-		List<Pos> route = SeaRoute.find(new Sea((x, z) -> 30), WEST, EAST, DEPTH).orElseThrow();
+		List<Pos> route = SeaRoute.find(new TestSea((x, z) -> 30), WEST, EAST, DEPTH).orElseThrow();
 		assertEquals(Optional.empty(), SeaRoute.firstBlocked(route, pos -> false));
 	}
 
 	@Test
 	void landBetweenTwoSeasGivesNoRoute() {
-		Sea sea = new Sea((x, z) -> x >= 192 && x < 288 ? 70 : 30);
+		TestSea sea = new TestSea((x, z) -> x >= 192 && x < 288 ? 70 : 30);
 		assertEquals(Optional.empty(), SeaRoute.find(sea, WEST, EAST, DEPTH));
 	}
 
 	@Test
 	void beachIsDeepWaterBesideLand() {
-		Sea sea = new Sea((x, z) -> x < 256 ? 30 : 70);
+		TestSea sea = new TestSea((x, z) -> x < 256 ? 30 : 70);
 		Beach beach = SeaRoute.beach(sea, new Pos(400, 70, 0), DEPTH, 256).orElseThrow();
 		assertEquals(Land.OCEAN, sea.land(beach.ship().x(), beach.ship().z()));
 		assertEquals(Land.FARMLAND, sea.land(beach.shore().x(), beach.shore().z()));
@@ -102,7 +73,7 @@ class SeaRouteTest {
 	@Test
 	void noCoastMeansNoSeaGroup() {
 		Pos goal = new Pos(400, 70, 0);
-		assertEquals(Optional.empty(), SeaRoute.beach(new Sea((x, z) -> 70), goal, DEPTH, 256));
-		assertEquals(Optional.empty(), SeaRoute.beach(new Sea((x, z) -> 30), goal, DEPTH, 256));
+		assertEquals(Optional.empty(), SeaRoute.beach(new TestSea((x, z) -> 70), goal, DEPTH, 256));
+		assertEquals(Optional.empty(), SeaRoute.beach(new TestSea((x, z) -> 30), goal, DEPTH, 256));
 	}
 }

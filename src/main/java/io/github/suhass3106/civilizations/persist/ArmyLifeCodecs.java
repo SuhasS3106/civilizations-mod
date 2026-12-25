@@ -44,6 +44,7 @@ public final class ArmyLifeCodecs {
 		Codec<March.Leg> leg = RecordCodecBuilder.create(i -> i.group(
 			place.fieldOf("to").forGetter(March.Leg::to),
 			Limits.aboveZero("speed").fieldOf("speed").forGetter(March.Leg::speed),
+			Limits.oneOf(March.Way.class).optionalFieldOf("way", March.Way.LAND).forGetter(March.Leg::way),
 			Codec.INT.optionalFieldOf("portal_link", March.NO_PORTAL).forGetter(March.Leg::portalLinkId)
 		).apply(i, March.Leg::new));
 		return RecordCodecBuilder.create(i -> i.group(
