@@ -295,7 +295,6 @@ Status on 2026-12-24, branch `war/3`.
 - **The last report of a cut-off settlement is not saved.** `KnownVillages` keeps it in memory. After a restart of the server in a siege, the panel shows the settlement at the time of the restart. Next step: save the last report.
 - **A message does not change the panel of a cut-off settlement.** The panel shows the settlement before the attack, also after a newer report arrives. Next step: put the food and the goods of the report into the panel.
 - **A `/civ` command can show the truth about a cut-off settlement.** Only the realm screen and the resource bar use the last report. Next step: examine the commands that a player without operator rights can use.
-- **Goods from a raid are lost when the storage is full.** `Raids` ignores the goods that do not fit. Next step: leave these goods in the town.
 - **Game tests can depend on the group that ran before.** The groups run in a random order, and all use one world clock. The guard scenes failed when the group before them left the night. `TestClock.dayShift` corrects this for the guard scenes. Next step: examine the other groups that need the day.
 
 ## Plan 7 Task 1: shift-click crafting of flags

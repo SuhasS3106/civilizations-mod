@@ -101,6 +101,15 @@ class RaidsTest {
 	}
 
 	@Test
+	void raidLeavesTheGoodsThatDoNotFitAtHome() {
+		home.stockpile.setCapacity(STOCK + 50);
+		demandAndRaid();
+		walkUntilTheRaidEnds();
+		assertEquals(950, rich.stockpile.count(Goods.METAL));
+		assertEquals(50, home.stockpile.count(Goods.METAL));
+	}
+
+	@Test
 	void paidDemandGivesTenQuietDays() {
 		nextDay();
 		assertTrue(Raids.pay(state, state.military.records.demands.getFirst(), day));

@@ -280,6 +280,11 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 - **Ruling: rocky land has coal in 70 percent of the tiles, and other land in 10 percent.** Each square of 6 by 6 cells has one certain oil deposit, and other tiles have oil in 1 percent.
 - **Not done:** `depositIsHiddenBeforeItsEra`. The data of the eras must say which deposits they show.
 
+### Step 13: portals
+
+- **State:** citizens and soldiers do not go through a portal, also not in a boat (task 1, ADR 0076). The game tests use a real Nether portal with a soldier and with a soldier in a boat. The tests of the plan for pistons, water, a lead, a minecart, a horse and the End portal are not written, because all of them use the same rule.
+- **Not started:** journeys, the Nether road and the portal guard (tasks 2 to 4). The road and the two buildings need structures from the author.
+
 ### Step 12: war and peace
 
 - **State:** the clock at the town hall, the capture, the war score, the peace, the offers of NPC kings, demands, raids, prisoners, the weapon limit, the approval after a war, sieges and slow factories are written, with unit tests. The commands are `/civ peace ...`. The author has not tested them in the game. This part was made before steps 10 and 11, because it does not need them.

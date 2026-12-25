@@ -62,6 +62,16 @@ class EncountersTest {
 	}
 
 	@Test
+	void ordersCarryTheTickOfTheirStep() {
+		Army army = scene.army(arden, BattleScene.SWORDSMAN, 12);
+		put(scene.army(brenn, BattleScene.SWORDSMAN, 12), ArmyScene.PLACE.add(new Vec3d(30, 0, 0)));
+		war();
+		state.lastTick = 7;
+		step();
+		assertEquals(FarBattle.STEP_TICKS, army.squads.getFirst().order.tick());
+	}
+
+	@Test
 	void farArmiesAndArmiesAtPeaceDoNotFight() {
 		scene.army(arden, BattleScene.SWORDSMAN, 12);
 		Army enemy = scene.army(brenn, BattleScene.SWORDSMAN, 12);

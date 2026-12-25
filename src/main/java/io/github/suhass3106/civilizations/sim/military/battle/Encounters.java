@@ -95,19 +95,20 @@ public final class Encounters {
 
 	private static void meet(CivWorldState state, BattleRules rules, Army army, Army enemy, long step) {
 		Vec3d place = middle(army).orElseThrow().add(middle(enemy).orElseThrow()).scale(0.5);
-		attack(state, army, place);
+		long tick = step * FarBattle.STEP_TICKS;
+		attack(army, place, tick);
 		Optional<Battle> running = Battles.battleOf(state, enemy.id);
 		if (running.isPresent()) {
 			Battles.join(state, running.get(), army);
 			return;
 		}
-		attack(state, enemy, place);
+		attack(enemy, place, tick);
 		Battles.start(state, rules, army, enemy, place, step);
 	}
 
-	private static void attack(CivWorldState state, Army army, Vec3d place) {
+	private static void attack(Army army, Vec3d place, long tick) {
 		army.squads.stream().filter(squad -> !squad.order.type().equals(Order.RETREAT))
 			.forEach(squad -> squad.order =
-				Order.of(Order.ATTACK, new OrderTarget.Place(place), squad.order.giver(), state.lastTick));
+				Order.of(Order.ATTACK, new OrderTarget.Place(place), squad.order.giver(), tick));
 	}
 }

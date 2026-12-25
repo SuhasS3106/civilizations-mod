@@ -151,7 +151,9 @@ public final class Raids {
 
 	private static long loot(CivWorldState state, Raid raid) {
 		Village town = destination(state, raid).orElseThrow();
-		long loot = (long) (town.stockpile.count(raid.good()) * LOOT_PART);
+		long space = capital(state, raid.from())
+			.map(home -> Math.max(0, home.stockpile.capacity() - home.stockpile.total())).orElse(0L);
+		long loot = Math.min(space, (long) (town.stockpile.count(raid.good()) * LOOT_PART));
 		town.stockpile.remove(raid.good(), loot);
 		Kingdoms.byId(state, raid.to()).ifPresent(victim -> {
 			Relations.event(victim, raid.from(), RAID, ANGER);
