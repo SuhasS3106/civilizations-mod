@@ -27,7 +27,8 @@ public final class Encounters {
 	}
 
 	public static void step(CivWorldState state, BattleRules rules, Garrison.Units guards, long step) {
-		if (state.military.wars.isEmpty() || state.military.armies.stream().allMatch(army -> army.garrison)) {
+		if (state.military.wars.isEmpty() && state.military.records.raids.isEmpty()
+				||state.military.armies.stream().allMatch(army -> army.garrison)) {
 			return;
 		}
 		for (Village village : List.copyOf(state.villages)) {

@@ -136,18 +136,14 @@ class KingWarTest {
 		Village rich = scene.capital(brenn);
 		rich.stockpile.setCapacity(5000);
 		rich.stockpile.add(Goods.METAL, WarReason.MUCH);
-		day();
-		assertEquals(WarReason.SHORTAGE.key, reason());
+		assertEquals(Optional.of(WarReason.SHORTAGE), WarReason.of(state, arden, brenn, 1));
 	}
 
 	@Test
 	void onlyAnAggressiveKingAttacksTheWeak() {
-		army(arden, 14);
-		day();
-		assertFalse(war());
+		assertEquals(Optional.empty(), WarReason.of(state, arden, brenn, 1));
 		arden.personality = Personality.AGGRESSIVE;
-		day();
-		assertEquals(WarReason.WEAKNESS.key, reason());
+		assertEquals(Optional.of(WarReason.WEAKNESS), WarReason.of(state, arden, brenn, 1));
 	}
 
 	@Test

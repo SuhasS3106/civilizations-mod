@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Personality;
 import io.github.suhass3106.civilizations.sim.kingdom.RelationState;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -50,6 +51,19 @@ public enum WarReason {
 		return king.personality == Personality.AGGRESSIVE && chance >= EASY_VICTORY
 			? Optional.of(WEAKNESS)
 			: Optional.empty();
+	}
+
+	boolean startsWithADemand() {
+		return this == SHORTAGE || this == WEAKNESS;
+	}
+
+	static String wantedGood(CivWorldState state, Kingdom king, Kingdom enemy) {
+		return Villages.byId(state, enemy.capitalId).stream()
+			.flatMap(town -> NEEDED_GOODS.stream()
+				.sorted(Comparator.comparingLong((String good) -> -town.stockpile.count(good))))
+			.filter(good -> Villages.byId(state, king.capitalId)
+				.filter(own -> own.stockpile.count(good) < LITTLE).isPresent())
+			.findFirst().orElse(NEEDED_GOODS.getFirst());
 	}
 
 	private static boolean attacksAnAlly(CivWorldState state, Kingdom king, Kingdom enemy) {

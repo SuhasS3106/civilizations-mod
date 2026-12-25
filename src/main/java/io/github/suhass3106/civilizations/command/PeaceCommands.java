@@ -15,7 +15,9 @@ import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer;
 import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer.Term;
+import io.github.suhass3106.civilizations.sim.kingdom.war.Raids;
 import io.github.suhass3106.civilizations.sim.kingdom.war.TownHallClock;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Demand;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarScore;
 import io.github.suhass3106.civilizations.sim.military.War;
 import io.github.suhass3106.civilizations.sim.military.Wars;
@@ -50,6 +52,8 @@ final class PeaceCommands {
 				.then(Commands.literal("white").executes(context -> offer(context, false, List.of())))
 				.then(terms("demand", true))
 				.then(terms("give", false))
+				.then(Commands.literal("pay").executes(context -> answerDemand(context, true)))
+				.then(Commands.literal("defy").executes(context -> answerDemand(context, false)))
 				.then(Commands.literal("accept").executes(PeaceCommands::accept))
 				.then(Commands.literal("refuse").executes(PeaceCommands::refuse)));
 	}
@@ -121,6 +125,26 @@ final class PeaceCommands {
 		}).orElseGet(() -> fail(context, TEXT + "no_offer")));
 	}
 
+	private static int answerDemand(CommandContext<CommandSourceStack> context, boolean pays) {
+		CivWorldState state = civ(context).state();
+		int from = IntegerArgumentType.getInteger(context, "kingdom");
+		return onKingdom(context, own -> {
+			Optional<Demand> demand = state.military.records.demands.stream()
+				.filter(d -> d.from() == from && d.to() == own.id).findFirst();
+			if (demand.isEmpty()) {
+				return fail(context, TEXT + "no_demand");
+			}
+			if (pays && !Raids.pay(state, demand.get(), state.lastTick / DAY)) {
+				return fail(context, TEXT + "cannot_pay");
+			}
+			if (!pays) {
+				Raids.refuse(state, demand.get(), state.lastTick / DAY);
+			}
+			civ(context).markDirty();
+			return succeed(context, Component.translatable(TEXT + (pays ? "paid" : "defied")));
+		});
+	}
+
 	private static int show(CommandContext<CommandSourceStack> context) {
 		CivWorldState state = civ(context).state();
 		return onKingdom(context, own -> {
@@ -130,6 +154,13 @@ final class PeaceCommands {
 				if (war.isPresent()) {
 					shown += succeed(context, Component.translatable(TEXT + "war", enemy.name, enemy.id,
 						WarScore.of(war.get(), own.id), WarScore.of(war.get(), enemy.id)));
+				}
+			}
+			for (Demand demand : state.military.records.demands) {
+				if (demand.to() == own.id) {
+					shown += succeed(context, Component.translatable(TEXT + "demand", name(state, demand.from()),
+						demand.from(), demand.amount(), demand.good(),
+						Math.max(0, demand.lastDay() - state.lastTick / DAY)));
 				}
 			}
 			state.military.records.offers.stream().filter(offer -> offer.to() == own.id)

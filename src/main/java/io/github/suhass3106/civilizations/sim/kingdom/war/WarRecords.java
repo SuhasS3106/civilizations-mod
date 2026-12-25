@@ -13,6 +13,19 @@ public final class WarRecords {
 	public final List<PeaceOffer> offers = new ArrayList<>();
 	public final Map<Integer, Holding> holdings = new TreeMap<>();
 
+	public final List<Demand> demands = new ArrayList<>();
+	public final List<Raid> raids = new ArrayList<>();
+	public final List<RaidCount> raidCounts = new ArrayList<>();
+
+	public record Demand(int from, int to, String good, long amount, long lastDay) {
+	}
+
+	public record Raid(int armyId, int from, int to, int villageId, String good, long loot, boolean goesHome) {
+	}
+
+	public record RaidCount(int from, int to, int count) {
+	}
+
 	public record Holding(int villageId, int formerId, int holderId, int restlessDays) {
 	}
 
@@ -35,6 +48,9 @@ public final class WarRecords {
 		r.tributes.addAll(tributes);
 		r.offers.addAll(offers);
 		r.holdings.putAll(holdings);
+		r.demands.addAll(demands);
+		r.raids.addAll(raids);
+		r.raidCounts.addAll(raidCounts);
 		return r;
 	}
 
@@ -45,11 +61,14 @@ public final class WarRecords {
 			&& truces.equals(r.truces)
 			&& tributes.equals(r.tributes)
 			&& offers.equals(r.offers)
-			&& holdings.equals(r.holdings);
+			&& holdings.equals(r.holdings)
+			&& demands.equals(r.demands)
+			&& raids.equals(r.raids)
+			&& raidCounts.equals(r.raidCounts);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(clocks, truces, tributes, offers, holdings);
+		return Objects.hash(clocks, truces, tributes, offers, holdings, demands, raids, raidCounts);
 	}
 }

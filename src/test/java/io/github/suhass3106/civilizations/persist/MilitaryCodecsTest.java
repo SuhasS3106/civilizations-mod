@@ -142,6 +142,9 @@ class MilitaryCodecsTest {
 		military.records.offers.add(new PeaceOffer(5, first.id, second.id, second.id, List.of(
 			PeaceOffer.Term.land(town), PeaceOffer.Term.crowns(200), PeaceOffer.Term.goods("civilizations:wood", 8, 10))));
 		military.records.holdings.put(town, new WarRecords.Holding(town, second.id, first.id, 3));
+		military.records.demands.add(new WarRecords.Demand(first.id, second.id, "civilizations:wood", 64, 12));
+		military.records.raids.add(new WarRecords.Raid(4, first.id, second.id, town, "civilizations:wood", 9, true));
+		military.records.raidCounts.add(new WarRecords.RaidCount(first.id, second.id, 2));
 		return scene.state;
 	}
 

@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.KingPeace;
 import io.github.suhass3106.civilizations.sim.kingdom.war.KingWar;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Occupation;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
+import io.github.suhass3106.civilizations.sim.kingdom.war.Raids;
 import io.github.suhass3106.civilizations.sim.kingdom.war.TownHallClock;
 import io.github.suhass3106.civilizations.sim.military.ArmyLife;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
@@ -188,8 +189,10 @@ public final class Simulation {
 				}
 			}
 			LinkStep.run(state, tick - STEP_TICKS, tick);
+			Raids.step(state, routePlanner);
 			if (tick % DAY_TICKS == 0) {
 				ArmyLife.daily(state, battleRules.get());
+				Raids.daily(state, routePlanner);
 				KingWar.daily(state, battleRules.get().catalog(), topics.get(), playerPlaces, routePlanner,
 					tick / DAY_TICKS);
 			}

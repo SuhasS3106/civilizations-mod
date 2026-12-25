@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
@@ -103,7 +104,7 @@ public final class TownHallClock {
 		return new Vec3d(hall.x(), hall.y(), hall.z());
 	}
 
-	private static boolean isAtTheHall(Village village, Vec3d place) {
+	static boolean isAtTheHall(Village village, Vec3d place) {
 		return hallPlace(village).subtract(place).horizontalLength() <= RADIUS;
 	}
 
@@ -139,7 +140,7 @@ public final class TownHallClock {
 	private static boolean add(CivWorldState state, Kingdom owner, int kingdomId, int present,
 			Map<Integer, Integer> enemies) {
 		Relation relation = Sides.relation(state, owner.id, kingdomId);
-		if (relation == Relation.ENEMY) {
+		if (Wars.atWar(state, owner.id, kingdomId)) {
 			enemies.merge(kingdomId, present, Integer::sum);
 		}
 		return relation == Relation.SELF || relation == Relation.ALLY;

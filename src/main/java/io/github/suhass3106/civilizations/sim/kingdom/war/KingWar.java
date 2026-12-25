@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Personality;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Demand;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Order;
@@ -52,6 +53,8 @@ public final class KingWar {
 				if (state.military.wars.stream().noneMatch(war -> war.attackers.contains(king.id)
 						|| war.defenders.contains(king.id))) {
 					startAWar(state, players, king, day);
+					Raids.unpaid(state, king.id, day)
+						.ifPresent(demand -> takeByForce(state, players, routes, king, demand, day));
 				}
 				List.copyOf(state.military.armies).stream()
 					.filter(army -> army.kingdomId == king.id && isFree(state, army))
@@ -102,12 +105,46 @@ public final class KingWar {
 					.map(town -> VictoryChance.of(own, VictoryChance.defence(state, town))).orElse(0.0);
 				if (chance >= needed(king) && !isAtWar(state, king)) {
 					WarReason.of(state, king, enemy, chance)
-						.ifPresent(reason -> declare(state, king, enemy, reason));
+						.ifPresent(reason -> act(state, king, enemy, reason, chance, day));
 				}
 			});
 	}
 
+	private static void act(CivWorldState state, Kingdom king, Kingdom enemy, WarReason reason, double chance,
+			long day) {
+		if (!reason.startsWithADemand()) {
+			declare(state, king, enemy, reason);
+		} else if (!Raids.isBusy(state, king.id)) {
+			Raids.demand(state, king, enemy, WarReason.wantedGood(state, king, enemy), chance, day);
+		}
+	}
+
+	private static void takeByForce(CivWorldState state, PlayerPlaces players, RoutePlanner routes, Kingdom king,
+			Demand demand, long day) {
+		Optional<Kingdom> enemy = Kingdoms.byId(state, demand.to())
+			.filter(other -> mayBeAttacked(state, players, king, other, day));
+		if (enemy.isEmpty()) {
+			return;
+		}
+		if (!Raids.isPatient(state, demand)) {
+			declare(state, king, enemy.get(), WarReason.SHORTAGE);
+			return;
+		}
+		Optional<Army> raiders = state.military.armies.stream()
+			.filter(army -> army.kingdomId == king.id && isFree(state, army))
+			.max(Comparator.comparingDouble(VictoryChance::strength));
+		Optional<Village> target = raiders
+			.flatMap(army -> Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList()))
+			.flatMap(from -> nearestTown(state, enemy.get(), from));
+		if (target.isPresent()) {
+			Raids.start(state, routes, demand, raiders.get(), target.get());
+		} else {
+			state.military.records.demands.remove(demand);
+		}
+	}
+
 	private static void declare(CivWorldState state, Kingdom king, Kingdom enemy, WarReason reason) {
+		Raids.forget(state, king.id, enemy.id);
 		Wars.declare(state, king, enemy, reason.key, state.lastTick);
 		enemy.rulers.forEach(ruler -> enemy.pendingNotices.add(
 			new NewsNotice(ruler, state.lastTick, DECLARED + reason.key, List.of(king.name)).text()));
@@ -131,7 +168,8 @@ public final class KingWar {
 	}
 
 	private static boolean isFree(CivWorldState state, Army army) {
-		return !army.garrison && army.march == null && Battles.battleOf(state, army.id).isEmpty();
+		return !army.garrison && army.march == null && !Raids.isRaiding(state, army.id)
+			&& Battles.battleOf(state, army.id).isEmpty();
 	}
 
 	private static void command(CivWorldState state, RoutePlanner routes, Kingdom king, Army army) {

@@ -4,8 +4,11 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Demand;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.HallClock;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Holding;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Raid;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.RaidCount;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Tribute;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Truce;
 import java.util.List;
@@ -54,19 +57,49 @@ final class WarCodecs {
 		Codec.INT.optionalFieldOf("restless_days", 0).forGetter(Holding::restlessDays)
 	).apply(i, Holding::new));
 
+	private static final Codec<Demand> DEMAND = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("from").forGetter(Demand::from),
+		Codec.INT.fieldOf("to").forGetter(Demand::to),
+		Codec.STRING.fieldOf("good").forGetter(Demand::good),
+		Codec.LONG.fieldOf("amount").forGetter(Demand::amount),
+		Codec.LONG.fieldOf("last_day").forGetter(Demand::lastDay)
+	).apply(i, Demand::new));
+
+	private static final Codec<Raid> RAID = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("army").forGetter(Raid::armyId),
+		Codec.INT.fieldOf("from").forGetter(Raid::from),
+		Codec.INT.fieldOf("to").forGetter(Raid::to),
+		Codec.INT.fieldOf("village").forGetter(Raid::villageId),
+		Codec.STRING.fieldOf("good").forGetter(Raid::good),
+		Codec.LONG.optionalFieldOf("loot", 0L).forGetter(Raid::loot),
+		Codec.BOOL.optionalFieldOf("goes_home", false).forGetter(Raid::goesHome)
+	).apply(i, Raid::new));
+
+	private static final Codec<RaidCount> RAID_COUNT = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("from").forGetter(RaidCount::from),
+		Codec.INT.fieldOf("to").forGetter(RaidCount::to),
+		Codec.INT.fieldOf("count").forGetter(RaidCount::count)
+	).apply(i, RaidCount::new));
+
 	static final Codec<WarRecords> RECORDS = RecordCodecBuilder.create(i -> i.group(
 		CLOCK.listOf().optionalFieldOf("clocks", List.of()).forGetter(r -> List.copyOf(r.clocks.values())),
 		TRUCE.listOf().optionalFieldOf("truces", List.of()).forGetter(r -> r.truces),
 		TRIBUTE.listOf().optionalFieldOf("tributes", List.of()).forGetter(r -> r.tributes),
 		OFFER.listOf().optionalFieldOf("offers", List.of()).forGetter(r -> r.offers),
-		HOLDING.listOf().optionalFieldOf("holdings", List.of()).forGetter(r -> List.copyOf(r.holdings.values()))
-	).apply(i, (clocks, truces, tributes, offers, holdings) -> {
+		HOLDING.listOf().optionalFieldOf("holdings", List.of()).forGetter(r -> List.copyOf(r.holdings.values())),
+		DEMAND.listOf().optionalFieldOf("demands", List.of()).forGetter(r -> r.demands),
+		RAID.listOf().optionalFieldOf("raids", List.of()).forGetter(r -> r.raids),
+		RAID_COUNT.listOf().optionalFieldOf("raid_counts", List.of()).forGetter(r -> r.raidCounts)
+	).apply(i, (clocks, truces, tributes, offers, holdings, demands, raids, raidCounts) -> {
 		WarRecords records = new WarRecords();
 		clocks.forEach(clock -> records.clocks.put(clock.villageId(), clock));
 		records.truces.addAll(truces);
 		records.tributes.addAll(tributes);
 		records.offers.addAll(offers);
 		holdings.forEach(holding -> records.holdings.put(holding.villageId(), holding));
+		records.demands.addAll(demands);
+		records.raids.addAll(raids);
+		records.raidCounts.addAll(raidCounts);
 		return records;
 	}));
 

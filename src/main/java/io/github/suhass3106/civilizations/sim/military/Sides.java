@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.RelationState;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
+import io.github.suhass3106.civilizations.sim.kingdom.war.Raids;
 import java.util.Optional;
 
 public final class Sides {
@@ -25,7 +26,7 @@ public final class Sides {
 		if (kingdomA == kingdomB) {
 			return Relation.SELF;
 		}
-		if (Wars.atWar(state, kingdomA, kingdomB)) {
+		if (Wars.atWar(state, kingdomA, kingdomB) || Raids.between(state, kingdomA, kingdomB)) {
 			return Relation.ENEMY;
 		}
 		if (state.military.wars.stream().anyMatch(w -> w.unites(kingdomA, kingdomB)) || allied(state, kingdomA, kingdomB)) {
