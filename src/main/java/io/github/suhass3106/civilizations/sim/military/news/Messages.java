@@ -1,0 +1,150 @@
+package io.github.suhass3106.civilizations.sim.military.news;
+
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.military.SoldierId;
+import io.github.suhass3106.civilizations.sim.military.march.March;
+import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+public final class Messages {
+	public static final double SEEN = 32;
+	private static final double NEAR_VILLAGE = 48;
+	private static final int SECOND_TRY_AFTER = 2;
+
+	private Messages() {
+	}
+
+	public static Optional<Message> send(CivWorldState state, MilitaryCatalog catalog, int kingdomId, Vec3d place,
+			String event, List<String> words, long tick) {
+		return Kingdoms.byId(state, kingdomId).filter(Kingdom::playerRuled).map(kingdom -> {
+			Message message = leave(state, catalog, kingdom, place, event, words, tick, false);
+			state.military.messages.add(message);
+			return message;
+		});
+	}
+
+	private static Message leave(CivWorldState state, MilitaryCatalog catalog, Kingdom kingdom, Vec3d place,
+			String event, List<String> words, long tick, boolean secondTry) {
+		Optional<Village> village = villageAt(state, kingdom, place);
+		March march = NewsRoute.find(state, village, place, capital(state, kingdom).orElse(place));
+		double speed = catalog.era(kingdom.era).messengerSpeed();
+		long travel = speed > 0 ? (long) Math.ceil(time(march) / speed) : 0;
+		return new Message(state.military.newId(), kingdom.id, event, words, village.map(v -> Report.of(v, tick)),
+			village.flatMap(v -> carrier(state, v)), march, tick, travel, false, secondTry);
+	}
+
+	private static double time(March march) {
+		double time = 0;
+		Vec3d from = march.start();
+		for (March.Leg leg : march.legs()) {
+			time += leg.to().subtract(from).horizontalLength() / leg.speed();
+			from = leg.to();
+		}
+		return time;
+	}
+
+	private static Optional<Village> villageAt(CivWorldState state, Kingdom kingdom, Vec3d place) {
+		return state.villages.stream()
+			.filter(village -> kingdom.villageIds.contains(village.id) && distance(village, place) <= reach(village))
+			.min(Comparator.comparingDouble(village -> distance(village, place)));
+	}
+
+	private static double reach(Village village) {
+		return village.buildRadius + NEAR_VILLAGE;
+	}
+
+	private static double distance(Village village, Vec3d place) {
+		return NewsRoute.middle(village).subtract(place).horizontalLength();
+	}
+
+	private static Optional<SoldierId> carrier(CivWorldState state, Village village) {
+		List<SoldierId> busy = state.military.messages.stream().flatMap(m -> m.carrier().stream()).toList();
+		return village.citizens.stream()
+			.filter(Citizen::civilianAdult)
+			.map(citizen -> new SoldierId(village.id, citizen.id))
+			.filter(id -> !busy.contains(id))
+			.findFirst();
+	}
+
+	private static Optional<Vec3d> capital(CivWorldState state, Kingdom kingdom) {
+		return Villages.byId(state, kingdom.capitalId).map(NewsRoute::middle);
+	}
+
+	public static void advance(CivWorldState state, MilitaryCatalog catalog, PlayerPlaces players, long tick, long ticks) {
+		List<Message> left = new ArrayList<>();
+		for (Message message : List.copyOf(state.military.messages)) {
+			Kingdoms.byId(state, message.kingdomId()).filter(Kingdom::playerRuled)
+				.flatMap(kingdom -> advance(state, catalog, players, kingdom, message, tick, ticks))
+				.ifPresent(left::add);
+		}
+		state.military.messages.clear();
+		state.military.messages.addAll(left);
+	}
+
+	private static Optional<Message> advance(CivWorldState state, MilitaryCatalog catalog, PlayerPlaces players,
+			Kingdom kingdom, Message message, long tick, long ticks) {
+		if (message.lost() || isDead(state, message)) {
+			return afterALoss(state, catalog, kingdom, message, tick);
+		}
+		Message aimed = aim(state, players, kingdom, message);
+		double speed = catalog.era(kingdom.era).messengerSpeed();
+		Message moved = speed > 0 ? aimed.on(aimed.march().walk(speed * ticks)) : aimed;
+		boolean arrived = speed <= 0 || moved.march().arrived()
+			|| rulers(players, kingdom).anyMatch(ruler -> ruler.subtract(moved.place()).horizontalLength() <= SEEN);
+		if (!arrived) {
+			return Optional.of(moved);
+		}
+		deliver(state, kingdom, moved);
+		return Optional.empty();
+	}
+
+	private static Optional<Message> afterALoss(CivWorldState state, MilitaryCatalog catalog, Kingdom kingdom,
+			Message message, long tick) {
+		if (message.secondTry()) {
+			return Optional.empty();
+		}
+		if (tick - message.sentTick() < SECOND_TRY_AFTER * message.travelTicks()) {
+			return Optional.of(message.asLost());
+		}
+		return Optional.of(leave(state, catalog, kingdom, message.march().start(), message.event(), message.words(),
+			tick, true));
+	}
+
+	private static boolean isDead(CivWorldState state, Message message) {
+		return message.carrier().filter(id -> Villages.byId(state, id.villageId()).stream()
+			.flatMap(village -> village.citizens.stream())
+			.noneMatch(citizen -> citizen.id == id.citizenId() && !citizen.dead)).isPresent();
+	}
+
+	private static Message aim(CivWorldState state, PlayerPlaces players, Kingdom kingdom, Message message) {
+		Vec3d now = message.place();
+		Optional<Vec3d> target = rulers(players, kingdom)
+			.filter(ruler -> villageAt(state, kingdom, ruler).isPresent())
+			.min(Comparator.comparingDouble(ruler -> ruler.subtract(now).horizontalLength()))
+			.or(() -> capital(state, kingdom));
+		return target.filter(place -> place.subtract(message.march().end()).horizontalLength() > SEEN)
+			.map(place -> message.on(NewsRoute.find(state, villageAt(state, kingdom, now), now, place)))
+			.orElse(message);
+	}
+
+	private static Stream<Vec3d> rulers(PlayerPlaces players, Kingdom kingdom) {
+		return kingdom.rulers.stream().flatMap(ruler -> players.of(ruler).stream());
+	}
+
+	private static void deliver(CivWorldState state, Kingdom kingdom, Message message) {
+		message.report().ifPresent(report -> state.military.reports.merge(report.villageId(), report,
+			(old, latest) -> latest.tick() >= old.tick() ? latest : old));
+		kingdom.rulers.forEach(ruler ->
+			kingdom.pendingNotices.add(new NewsNotice(ruler, message.sentTick(), message.event(), message.words()).text()));
+	}
+}

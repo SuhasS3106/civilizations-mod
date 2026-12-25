@@ -1,6 +1,8 @@
 package io.github.suhass3106.civilizations.sim.military;
 
 import io.github.suhass3106.civilizations.sim.military.gun.GunsmithWork;
+import io.github.suhass3106.civilizations.sim.military.news.Message;
+import io.github.suhass3106.civilizations.sim.military.news.Report;
 import io.github.suhass3106.civilizations.sim.research.ResearchState;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -26,6 +28,8 @@ public final class MilitaryState {
 		Comparator.comparingInt(SoldierId::villageId).thenComparingInt(SoldierId::citizenId));
 	public final Map<Integer, WarChest> chests = new TreeMap<>();
 	public final List<Training> training = new ArrayList<>();
+	public final List<Message> messages = new ArrayList<>();
+	public final Map<Integer, Report> reports = new TreeMap<>();
 
 	public int newId() {
 		return ++lastId;
@@ -46,6 +50,8 @@ public final class MilitaryState {
 		m.gunsmiths.putAll(gunsmiths);
 		m.chests.putAll(chests);
 		m.training.addAll(training);
+		m.messages.addAll(messages);
+		m.reports.putAll(reports);
 		return m;
 	}
 
@@ -64,12 +70,14 @@ public final class MilitaryState {
 			&& alarms.equals(m.alarms)
 			&& gunsmiths.equals(m.gunsmiths)
 			&& chests.equals(m.chests)
-			&& training.equals(m.training);
+			&& training.equals(m.training)
+			&& messages.equals(m.messages)
+			&& reports.equals(m.reports);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(lastId, armies, crafts, battles, wars, appointments, switches, research, captured,
-			alarms, gunsmiths, chests, training);
+			alarms, gunsmiths, chests, training, messages, reports);
 	}
 }

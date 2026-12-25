@@ -117,7 +117,8 @@ public final class MilitaryTypeCodecs {
 		Codec.STRING.fieldOf("theme").forGetter(EraType::theme),
 		Codec.STRING.fieldOf("command_tool").forGetter(EraType::commandTool),
 		Limits.atLeastOne("command_range").fieldOf("command_range").forGetter(EraType::commandRange),
-		GARRISON.optionalFieldOf("garrison", EraType.NO_GARRISON).forGetter(EraType::garrison)
+		GARRISON.optionalFieldOf("garrison", EraType.NO_GARRISON).forGetter(EraType::garrison),
+		Limits.atLeastZero("messenger_speed").optionalFieldOf("messenger_speed", EraType.AT_ONCE).forGetter(EraType::messengerSpeed)
 	).apply(i, EraType::new));
 
 	private MilitaryTypeCodecs() {

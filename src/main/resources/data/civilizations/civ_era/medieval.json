@@ -4,5 +4,6 @@
 	"theme": "medieval",
 	"command_tool": "horn",
 	"command_range": 96,
+	"messenger_speed": 0.35,
 	"garrison": { "close": "civilizations:guard", "ranged": "civilizations:archer" }
 }

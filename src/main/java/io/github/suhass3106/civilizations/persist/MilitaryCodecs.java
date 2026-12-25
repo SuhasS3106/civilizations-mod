@@ -307,9 +307,11 @@ public final class MilitaryCodecs {
 		Codec.INT.listOf().optionalFieldOf("alarms", List.of()).forGetter(m -> List.copyOf(m.alarms)),
 		GunsmithCodecs.WORK.optionalFieldOf("gunsmiths", List.of()).forGetter(m -> List.copyOf(m.gunsmiths.entrySet())),
 		ArmyLifeCodecs.CHESTS.optionalFieldOf("chests", Map.of()).forGetter(m -> m.chests),
-		ArmyLifeCodecs.TRAINING.listOf().optionalFieldOf("training", List.of()).forGetter(m -> m.training)
+		ArmyLifeCodecs.TRAINING.listOf().optionalFieldOf("training", List.of()).forGetter(m -> m.training),
+		NewsCodecs.message(PLACE, SOLDIER_ID).listOf().optionalFieldOf("messages", List.of()).forGetter(m -> m.messages),
+		NewsCodecs.REPORT.listOf().optionalFieldOf("reports", List.of()).forGetter(m -> List.copyOf(m.reports.values()))
 	).apply(i, (lastId, armies, crafts, battles, wars, appointments, switches, research, captured, alarms,
-			gunsmiths, chests, training) -> {
+			gunsmiths, chests, training, messages, reports) -> {
 		MilitaryState m = new MilitaryState();
 		m.lastId = lastId;
 		m.armies.addAll(armies);
@@ -324,6 +326,8 @@ public final class MilitaryCodecs {
 		gunsmiths.forEach(e -> m.gunsmiths.put(e.getKey(), e.getValue()));
 		m.chests.putAll(chests);
 		m.training.addAll(training);
+		m.messages.addAll(messages);
+		reports.forEach(report -> m.reports.put(report.villageId(), report));
 		return m;
 	}));
 

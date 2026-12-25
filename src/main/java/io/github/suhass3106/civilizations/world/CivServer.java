@@ -37,6 +37,7 @@ import io.github.suhass3106.civilizations.network.EdgeView;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.research.Research;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -127,6 +128,10 @@ public final class CivServer {
 		this.overlayMaxParticlesPerTick = settings.overlayMaxParticlesPerTick();
 		this.simulation = new Simulation(config, railSettings, kingdomSettings, CivServer::battleRules,
 			CivilizationsMod.TOPICS::tree, CivilizationsMod.GUNS::shop);
+		this.simulation.setPlayerPlaces(player -> Optional.ofNullable(server.getPlayerList())
+			.flatMap(list -> Optional.ofNullable(list.getPlayer(player.id())))
+			.filter(online -> online.level() == server.overworld())
+			.map(online -> new Vec3d(online.getX(), online.getY(), online.getZ())));
 	}
 
 	public static void register() {

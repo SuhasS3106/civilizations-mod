@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.BattleSide;
 import io.github.suhass3106.civilizations.sim.military.Experience;
 import io.github.suhass3106.civilizations.sim.military.Morale;
+import io.github.suhass3106.civilizations.sim.military.news.BattleNews;
 import io.github.suhass3106.civilizations.sim.military.Morale.MoraleInput;
 import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
@@ -47,6 +48,7 @@ public final class Battles {
 			.forEach(army -> join(state, battle, army));
 		measureTheGap(state, rules, battle);
 		battle.placedStep = areApart(state, battle) ? step : Battle.NEVER;
+		BattleNews.started(state, rules.catalog(), battle, step * FarBattle.STEP_TICKS);
 		return battle;
 	}
 
@@ -136,6 +138,7 @@ public final class Battles {
 				begin = now;
 				if (report.over()) {
 					end(state, battle, report);
+					BattleNews.ended(state, rules.catalog(), battle, report, battle.doneStep * FarBattle.STEP_TICKS);
 					reports.add(report);
 					break;
 				}

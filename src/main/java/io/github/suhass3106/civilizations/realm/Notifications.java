@@ -9,12 +9,15 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Revolt;
+import io.github.suhass3106.civilizations.sim.military.news.NewsNotice;
 import io.github.suhass3106.civilizations.sim.research.ResearchEvent;
 import io.github.suhass3106.civilizations.sim.research.ResearchNotices;
 import io.github.suhass3106.civilizations.ui.view.BuildingChanges;
 import io.github.suhass3106.civilizations.ui.view.Hints;
 import io.github.suhass3106.civilizations.world.CivServer;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
 import java.util.HashMap;
 import java.util.Locale;
@@ -29,6 +32,7 @@ import net.minecraft.server.level.ServerPlayer;
 public final class Notifications {
 	public static final int INTERVAL_TICKS = 20;
 	public static final long HINT_GAP_TICKS = 600;
+	private static final long TICKS_IN_A_MINUTE = 1200;
 
 	private static final Map<Integer, Map<Integer, BuildingChanges.Seen>> SNAPSHOTS = new HashMap<>();
 	private static final Map<UUID, Long> LAST_HINT = new HashMap<>();
@@ -61,6 +65,7 @@ public final class Notifications {
 		CivServer civ = CivServer.get(server);
 		players.forEach(player -> tellLostCrowns(civ, player));
 		players.forEach(player -> tellResearch(civ, player));
+		players.forEach(player -> tellNews(civ, player));
 		for (Village village : civ.state().villages) {
 			if (!Kingdoms.playerRules(civ.state(), village)) {
 				continue;
@@ -91,6 +96,19 @@ public final class Notifications {
 				civ.markDirty();
 			}
 		});
+	}
+
+	private static void tellNews(CivServer civ, ServerPlayer player) {
+		PlayerRef reader = new PlayerRef(player.getUUID());
+		for (Kingdom kingdom : civ.state().kingdoms) {
+			for (NewsNotice news : NewsNotice.take(reader, kingdom.pendingNotices)) {
+				List<Object> words = new ArrayList<>(news.words());
+				words.add(Math.max(0, civ.state().lastTick - news.tick()) / TICKS_IN_A_MINUTE);
+				player.sendSystemMessage(
+					Component.translatable("civilizations.message.news." + news.event(), words.toArray()));
+				civ.markDirty();
+			}
+		}
 	}
 
 	private static void tellLostCrowns(CivServer civ, ServerPlayer player) {

@@ -1,1 +1,1 @@
-{ "id": "gunpowder", "order": 2, "theme": "gunpowder", "command_tool": "horn_and_flags", "command_range": 128 }
+{ "id": "gunpowder", "order": 2, "theme": "gunpowder", "command_tool": "horn_and_flags", "command_range": 128, "messenger_speed": 0.45 }

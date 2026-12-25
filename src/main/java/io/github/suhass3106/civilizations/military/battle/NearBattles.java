@@ -6,13 +6,16 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
+import io.github.suhass3106.civilizations.sim.military.battle.BattleReport;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+import io.github.suhass3106.civilizations.sim.military.news.BattleNews;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -132,7 +135,9 @@ public final class NearBattles {
 		near.waitsSince = Long.MIN_VALUE;
 		if (Math.floorMod(now + battle.id, STEP_TICKS) == 0) {
 			civ.markDirty();
-			if (Battles.settleNear(civ.state(), battle).isPresent()) {
+			Optional<BattleReport> report = Battles.settleNear(civ.state(), battle);
+			if (report.isPresent()) {
+				BattleNews.ended(civ.state(), CivServer.battleRules().catalog(), battle, report.get(), civ.state().lastTick);
 				battles.remove(battle.id);
 				return;
 			}

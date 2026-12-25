@@ -38,6 +38,8 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.Training;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.march.March;
+import io.github.suhass3106.civilizations.sim.military.news.Message;
+import io.github.suhass3106.civilizations.sim.military.news.Report;
 import io.github.suhass3106.civilizations.sim.military.tactic.Tactic;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.io.ByteArrayOutputStream;
@@ -110,6 +112,10 @@ class MilitaryCodecsTest {
 		army.hungryTicks = 4000;
 		army.march = March.straight(ArmyScene.PLACE, new Vec3d(900, 70, -20), 0.7).at(33);
 		army.tactic = new Tactic(500, Map.of(squad.id, new Tactic.Part("main", 1, 620, ArmyScene.PLACE)));
+		Report report = new Report(first.capitalId, 700, Map.of("civilizations:wood", 12L), 80, 20, 8);
+		military.reports.put(report.villageId(), report);
+		military.messages.add(new Message(military.newId(), first.id, "battle_won", List.of("Brenn", "10", "10"),
+			Optional.of(report), Optional.of(squad.members.get(3).id), army.march, 700, 2400, true, true));
 		military.chests.put(first.id, new WarChest(340, 0.25));
 		military.training.add(new Training(military.newId(), first.capitalId, ArmyScene.SWORDSMAN, List.of(18, 19), 2));
 		Craft craft = new Craft(military.newId(), "Mary", "testpack:test_ship", first.id,

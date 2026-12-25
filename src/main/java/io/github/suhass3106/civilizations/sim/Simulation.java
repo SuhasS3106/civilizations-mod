@@ -3,6 +3,8 @@ package io.github.suhass3106.civilizations.sim;
 import io.github.suhass3106.civilizations.sim.economy.AmmunitionStep;
 import io.github.suhass3106.civilizations.sim.military.ArmyLife;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
+import io.github.suhass3106.civilizations.sim.military.news.Messages;
+import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.economy.CampStep;
@@ -48,6 +50,7 @@ public final class Simulation {
 	private final Supplier<TopicTree> topics;
 	private final Supplier<GunsmithShop> gunsmithShop;
 	private double labourMultiplier = 1.0;
+	private PlayerPlaces playerPlaces = PlayerPlaces.NOBODY;
 
 	public Simulation(SimConfig config) {
 		this(config, RailSettings.defaults(), KingdomSettings.defaults());
@@ -75,6 +78,10 @@ public final class Simulation {
 		this.config = config;
 		this.railSettings = railSettings;
 		this.kingdomSettings = kingdomSettings;
+	}
+
+	public void setPlayerPlaces(PlayerPlaces places) {
+		playerPlaces = places;
 	}
 
 	public void setLabourMultiplier(double multiplier) {
@@ -170,6 +177,7 @@ public final class Simulation {
 			}
 			ArmyLife.step(state, battleRules.get(), tick, STEP_TICKS);
 			Battles.advance(state, battleRules.get(), tick / STEP_TICKS, battleWork);
+			Messages.advance(state, battleRules.get().catalog(), playerPlaces, tick, STEP_TICKS);
 			Armies.removeDeadLinks(state);
 			ResearchNotices.step(state, topics.get(), STEP_TICKS);
 		}
