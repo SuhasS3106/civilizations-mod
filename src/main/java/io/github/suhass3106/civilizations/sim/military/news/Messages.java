@@ -24,22 +24,22 @@ public final class Messages {
 	private Messages() {
 	}
 
-	public static Optional<Message> send(CivWorldState state, MilitaryCatalog catalog, int kingdomId, Vec3d place,
+	public static Optional<Message> send(CivWorldState state, MilitaryCatalog catalog, int kingdomId, int battleId, Vec3d place,
 			String event, List<String> words, long tick) {
 		return Kingdoms.byId(state, kingdomId).filter(Kingdom::playerRuled).map(kingdom -> {
-			Message message = leave(state, catalog, kingdom, place, event, words, tick, false);
+			Message message = leave(state, catalog, kingdom, battleId, place, event, words, tick, false);
 			state.military.messages.add(message);
 			return message;
 		});
 	}
 
-	private static Message leave(CivWorldState state, MilitaryCatalog catalog, Kingdom kingdom, Vec3d place,
+	private static Message leave(CivWorldState state, MilitaryCatalog catalog, Kingdom kingdom, int battleId, Vec3d place,
 			String event, List<String> words, long tick, boolean secondTry) {
 		Optional<Village> village = villageAt(state, kingdom, place);
 		March march = NewsRoute.find(state, village, place, capital(state, kingdom).orElse(place));
 		double speed = catalog.era(kingdom.era).messengerSpeed();
 		long travel = speed > 0 ? (long) Math.ceil(time(march) / speed) : 0;
-		return new Message(state.military.newId(), kingdom.id, event, words, village.map(v -> Report.of(v, tick)),
+		return new Message(state.military.newId(), kingdom.id, battleId, event, words, village.map(v -> Report.of(v, tick)),
 			village.flatMap(v -> carrier(state, v)), march, tick, travel, false, secondTry);
 	}
 
@@ -53,7 +53,7 @@ public final class Messages {
 		return time;
 	}
 
-	private static Optional<Village> villageAt(CivWorldState state, Kingdom kingdom, Vec3d place) {
+	static Optional<Village> villageAt(CivWorldState state, Kingdom kingdom, Vec3d place) {
 		return state.villages.stream()
 			.filter(village -> kingdom.villageIds.contains(village.id) && distance(village, place) <= reach(village))
 			.min(Comparator.comparingDouble(village -> distance(village, place)));
@@ -116,7 +116,7 @@ public final class Messages {
 		if (tick - message.sentTick() < SECOND_TRY_AFTER * message.travelTicks()) {
 			return Optional.of(message.asLost());
 		}
-		return Optional.of(leave(state, catalog, kingdom, message.march().start(), message.event(), message.words(),
+		return Optional.of(leave(state, catalog, kingdom, message.battleId(), message.march().start(), message.event(), message.words(),
 			tick, true));
 	}
 
@@ -142,6 +142,8 @@ public final class Messages {
 	}
 
 	private static void deliver(CivWorldState state, Kingdom kingdom, Message message) {
+		state.military.battles.stream().filter(battle -> battle.id == message.battleId())
+			.forEach(battle -> battle.knownTo.add(kingdom.id));
 		message.report().ifPresent(report -> state.military.reports.merge(report.villageId(), report,
 			(old, latest) -> latest.tick() >= old.tick() ? latest : old));
 		kingdom.rulers.forEach(ruler ->

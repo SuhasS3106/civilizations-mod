@@ -52,6 +52,7 @@ import io.github.suhass3106.civilizations.village.FlagPlanting;
 import io.github.suhass3106.civilizations.village.HeroWatcher;
 import io.github.suhass3106.civilizations.village.VillagerConversion;
 import io.github.suhass3106.civilizations.village.ReputationListeners;
+import io.github.suhass3106.civilizations.village.SleepRules;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.GolemSpawns;
 import io.github.suhass3106.civilizations.world.KingdomActivation;
@@ -110,6 +111,7 @@ public final class CivilizationsMod implements ModInitializer {
 		KingdomActivation.register();
 		GolemSpawns.register();
 		TimeDriver.register();
+		SleepRules.register();
 		TrainBodies.register();
 		TrainRiders.register();
 		WorldExecutor.register();

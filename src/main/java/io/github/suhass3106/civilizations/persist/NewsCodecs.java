@@ -22,6 +22,7 @@ final class NewsCodecs {
 		return RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.fieldOf("id").forGetter(Message::id),
 			Codec.INT.fieldOf("kingdom").forGetter(Message::kingdomId),
+			Codec.INT.optionalFieldOf("battle", 0).forGetter(Message::battleId),
 			Codec.STRING.fieldOf("event").forGetter(Message::event),
 			Codec.STRING.listOf().fieldOf("words").forGetter(Message::words),
 			REPORT.optionalFieldOf("report").forGetter(Message::report),

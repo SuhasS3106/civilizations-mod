@@ -224,9 +224,10 @@ public final class MilitaryCodecs {
 		Limits.atLeastZero("closing_speed").optionalFieldOf("closing_speed", 0.0).forGetter(b -> b.closingSpeed),
 		SOLDIER_ID.listOf().optionalFieldOf("dead", List.of()).forGetter(b -> b.dead),
 		SOLDIER_ID.listOf().optionalFieldOf("missing", List.of()).forGetter(b -> b.missing),
-		Codec.LONG.optionalFieldOf("placed_step", Battle.NEVER).forGetter(b -> b.placedStep)
+		Codec.LONG.optionalFieldOf("placed_step", Battle.NEVER).forGetter(b -> b.placedStep),
+		Codec.INT.listOf().optionalFieldOf("known_to", List.of()).forGetter(b -> List.copyOf(b.knownTo))
 	).apply(i, (id, first, second, place, startStep, seed, near, doneStep, ground, frontWidth, gap, closingSpeed, dead,
-			missing, placedStep) -> {
+			missing, placedStep, knownTo) -> {
 		Battle b = new Battle(id, first, second, place, startStep, seed);
 		b.near = near;
 		b.doneStep = doneStep;
@@ -235,6 +236,7 @@ public final class MilitaryCodecs {
 		b.gap = gap;
 		b.closingSpeed = closingSpeed;
 		b.placedStep = placedStep;
+		b.knownTo.addAll(knownTo);
 		b.dead.addAll(dead);
 		b.missing.addAll(missing);
 		return b;

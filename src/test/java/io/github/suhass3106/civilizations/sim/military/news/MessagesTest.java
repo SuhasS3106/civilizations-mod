@@ -42,7 +42,7 @@ class MessagesTest {
 	}
 
 	private Message send() {
-		return Messages.send(state, CATALOG, arden.id, NewsRoute.middle(town), "battle_won", List.of("Brenn"), tick)
+		return Messages.send(state, CATALOG, arden.id, 0, NewsRoute.middle(town), "battle_won", List.of("Brenn"), tick)
 			.orElseThrow();
 	}
 
@@ -181,6 +181,6 @@ class MessagesTest {
 	@Test
 	void kingdomWithoutAPlayerSendsNothing() {
 		arden.rulers.clear();
-		assertTrue(Messages.send(state, CATALOG, arden.id, NewsRoute.middle(town), "battle_won", List.of(), 0).isEmpty());
+		assertTrue(Messages.send(state, CATALOG, arden.id, 0, NewsRoute.middle(town), "battle_won", List.of(), 0).isEmpty());
 	}
 }

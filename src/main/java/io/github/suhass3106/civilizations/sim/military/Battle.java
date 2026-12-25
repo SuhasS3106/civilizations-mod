@@ -5,6 +5,8 @@ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
 
 public final class Battle {
 	public static final long NEVER = -1;
@@ -23,6 +25,7 @@ public final class Battle {
 	public double closingSpeed;
 	public final List<SoldierId> dead = new ArrayList<>();
 	public final List<SoldierId> missing = new ArrayList<>();
+	public final Set<Integer> knownTo = new TreeSet<>();
 
 	public Battle(int id, BattleSide first, BattleSide second, Vec3d place, long startStep, long seed) {
 		this.id = id;
@@ -46,6 +49,7 @@ public final class Battle {
 		b.closingSpeed = closingSpeed;
 		b.dead.addAll(dead);
 		b.missing.addAll(missing);
+		b.knownTo.addAll(knownTo);
 		return b;
 	}
 
@@ -65,12 +69,13 @@ public final class Battle {
 			&& gap == b.gap
 			&& closingSpeed == b.closingSpeed
 			&& dead.equals(b.dead)
-			&& missing.equals(b.missing);
+			&& missing.equals(b.missing)
+			&& knownTo.equals(b.knownTo);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, sides, place, startStep, seed, near, doneStep, placedStep, ground, frontWidth, gap,
-			closingSpeed, dead, missing);
+			closingSpeed, dead, missing, knownTo);
 	}
 }

@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.research.ResearchEvent;
 import io.github.suhass3106.civilizations.sim.research.ResearchNotices;
 import io.github.suhass3106.civilizations.ui.view.BuildingChanges;
 import io.github.suhass3106.civilizations.ui.view.Hints;
+import io.github.suhass3106.civilizations.village.SleepRules;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -66,6 +67,7 @@ public final class Notifications {
 		players.forEach(player -> tellLostCrowns(civ, player));
 		players.forEach(player -> tellResearch(civ, player));
 		players.forEach(player -> tellNews(civ, player));
+		players.forEach(SleepRules::wake);
 		for (Village village : civ.state().villages) {
 			if (!Kingdoms.playerRules(civ.state(), village)) {
 				continue;

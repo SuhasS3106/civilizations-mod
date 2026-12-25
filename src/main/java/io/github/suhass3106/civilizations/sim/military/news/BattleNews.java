@@ -44,7 +44,7 @@ public final class BattleNews {
 			Long.toString(Math.round(battle.place.z())));
 		for (int kingdomId : kingdoms(state, battle.sides.get(side))) {
 			if (Kingdoms.byId(state, kingdomId).filter(Kingdom::playerRuled).isPresent()) {
-				Messages.send(state, catalog, kingdomId, battle.place, event, words, tick);
+				Messages.send(state, catalog, kingdomId, battle.id, battle.place, event, words, tick);
 			}
 		}
 	}

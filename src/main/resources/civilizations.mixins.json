@@ -13,6 +13,7 @@
 		"FluidTrackerMixin",
 		"IOWorkerMixin",
 		"IronGolemMixin",
+		"LivingEntityMixin",
 		"MinecraftServerMixin",
 		"NoiseBasedChunkGeneratorMixin",
 		"NoiseChunkMixin",

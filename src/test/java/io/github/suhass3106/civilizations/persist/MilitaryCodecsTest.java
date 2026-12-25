@@ -114,7 +114,7 @@ class MilitaryCodecsTest {
 		army.tactic = new Tactic(500, Map.of(squad.id, new Tactic.Part("main", 1, 620, ArmyScene.PLACE)));
 		Report report = new Report(first.capitalId, 700, Map.of("civilizations:wood", 12L), 80, 20, 8);
 		military.reports.put(report.villageId(), report);
-		military.messages.add(new Message(military.newId(), first.id, "battle_won", List.of("Brenn", "10", "10"),
+		military.messages.add(new Message(military.newId(), first.id, 77, "battle_won", List.of("Brenn", "10", "10"),
 			Optional.of(report), Optional.of(squad.members.get(3).id), army.march, 700, 2400, true, true));
 		military.chests.put(first.id, new WarChest(340, 0.25));
 		military.training.add(new Training(military.newId(), first.capitalId, ArmyScene.SWORDSMAN, List.of(18, 19), 2));
@@ -131,6 +131,7 @@ class MilitaryCodecsTest {
 		Battle battle = new Battle(military.newId(), new BattleSide(List.of(army.id), List.of(squad.id)),
 			new BattleSide(List.of(military.armies.get(1).id), List.of()), ArmyScene.PLACE, 44, -9L);
 		battle.near = true;
+		battle.knownTo.add(first.id);
 		military.battles.add(battle);
 		return scene.state;
 	}
