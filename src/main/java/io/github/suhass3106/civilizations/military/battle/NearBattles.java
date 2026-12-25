@@ -19,6 +19,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -227,10 +228,12 @@ public final class NearBattles {
 		}
 	}
 
-	private static boolean isHidden(ServerLevel level, Vec3d place) {
+	public static boolean isHidden(ServerLevel level, Vec3d place) {
 		LevelGround ground = new LevelGround(level);
 		Vec3 eyes = LevelGround.vector(Handover.onGround(level, place)).add(0, EYES, 0);
+		double sight = SectionPos.sectionToBlockCoord(level.getServer().getPlayerList().getViewDistance());
 		return level.players().stream().filter(player -> !player.isSpectator())
+			.filter(player -> player.getEyePosition().closerThan(eyes, sight))
 			.noneMatch(player -> ground.free(player.getEyePosition(), eyes));
 	}
 }

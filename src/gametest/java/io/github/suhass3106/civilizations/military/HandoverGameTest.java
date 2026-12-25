@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.military;
 
+import io.github.suhass3106.civilizations.citizen.GuardGameTest;
 import io.github.suhass3106.civilizations.military.battle.Handover;
 import io.github.suhass3106.civilizations.military.battle.NearBattles;
 import io.github.suhass3106.civilizations.military.bench.AttackLog;
@@ -29,6 +30,21 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 
 public final class HandoverGameTest {
+	private static final int FAR_PLAYER = 2000;
+
+	@GameTest(setupTicks = 0)
+	public void farPlayerLoadsNoChunksForAReserve(GameTestHelper context) {
+		ServerLevel level = context.getLevel();
+		BlockPos place = context.absolutePos(new BlockPos(4, 1, 4));
+		ServerPlayer player = GuardGameTest.playerAt(context, 4, 4);
+		player.setPos(place.getX() + 0.5, place.getY(), place.getZ() - FAR_PLAYER);
+		BlockPos between = place.north(FAR_PLAYER / 2);
+		context.assertFalse(level.isLoaded(between), "the land between is not loaded before");
+		NearBattles.isHidden(level, new Vec3d(place.getX(), place.getY(), place.getZ()));
+		context.assertFalse(level.isLoaded(between), "the land between is not loaded after");
+		context.succeed();
+	}
+
 	private static final String ENVIRONMENT = "civilizations:battles";
 	private static final int FIRST_ID = 8831;
 	private static final int FIGHT_TICKS = 1200;
