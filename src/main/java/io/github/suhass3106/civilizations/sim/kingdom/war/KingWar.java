@@ -35,6 +35,7 @@ public final class KingWar {
 	public static final int PEACE_FOR_A_NEW_RULER = 10;
 	public static final double NEEDED_CHANCE = 0.6;
 	public static final double AGGRESSIVE_CHANCE = 0.5;
+	public static final double SIEGE_CHANCE = 0.4;
 	public static final double LONGEST_MARCH = 4000;
 	public static final String DECLARED = "war_for_";
 	private static final int DAYS_OF_PAY = 5;
@@ -180,10 +181,17 @@ public final class KingWar {
 		Optional<Village> target = state.kingdoms.stream()
 			.filter(enemy -> Wars.atWar(state, king.id, enemy.id))
 			.flatMap(enemy -> nearestTown(state, enemy, middle.get()).stream())
-			.min(Comparator.comparingDouble(town -> distance(town, middle.get())))
-			.filter(town -> VictoryChance.of(VictoryChance.strength(army), VictoryChance.defence(state, town))
-				>= needed(king));
-		target.or(() -> home(state, king, army)).ifPresent(town -> {
+			.min(Comparator.comparingDouble(town -> distance(town, middle.get())));
+		double chance = target.map(town ->
+			VictoryChance.of(VictoryChance.strength(army), VictoryChance.defence(state, town))).orElse(0.0);
+		if (chance < needed(king) && chance >= SIEGE_CHANCE) {
+			if (!Sieges.isAtTheRing(target.get(), army)) {
+				routes.plan(state, middle.get(), Sieges.camp(target.get(), middle.get()),
+					march -> start(state, king, army.id, march));
+			}
+			return;
+		}
+		target.filter(town -> chance >= needed(king)).or(() -> home(state, king, army)).ifPresent(town -> {
 			if (distance(town, middle.get()) > TownHallClock.RADIUS) {
 				routes.plan(state, middle.get(), place(town), march -> start(state, king, army.id, march));
 			}

@@ -190,8 +190,8 @@ public final class Peace {
 		Optional<Village> to = Kingdoms.byId(state, tribute.receiver()).flatMap(k -> Villages.byId(state, k.capitalId));
 		if (from.isPresent() && to.isPresent()) {
 			long amount = Math.min(tribute.amount(), from.get().stockpile.count(tribute.good()));
-			long kept =to.get().stockpile.add(tribute.good(), amount);
-			from.get().stockpile.remove(tribute.good(), kept);
+			long overflow = to.get().stockpile.add(tribute.good(), amount);
+			from.get().stockpile.remove(tribute.good(), amount - overflow);
 		}
 	}
 }

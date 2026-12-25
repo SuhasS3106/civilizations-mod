@@ -28,10 +28,28 @@ public final class Occupation {
 	public static final String RETURNED = "settlement_returned";
 	public static final double CALM_APPROVAL = 40;
 	public static final int REBELLION_DAYS = 5;
+	public static final int SLOW_DAYS = 5;
+	public static final double SLOW_SHARE = 0.25;
+	private static final long DAY = 24_000;
 	private static final int CITIZENS_FOR_A_SOLDIER = 15;
 	private static final double GARRISON_MARGIN = 32;
 
 	private Occupation() {
+	}
+
+	public static double factoryShare(CivWorldState state, Village village, long day) {
+		Long captured = state.military.records.captureDays.get(village.id);
+		if (captured == null) {
+			return 1;
+		}
+		if (day - captured <= SLOW_DAYS) {
+			return SLOW_SHARE;
+		}
+		if (village.approval.value() >= CALM_APPROVAL) {
+			state.military.records.captureDays.remove(village.id);
+			return 1;
+		}
+		return Math.max(SLOW_SHARE, village.approval.value() / CALM_APPROVAL);
 	}
 
 	public static List<Village> towns(CivWorldState state, Kingdom kingdom) {
@@ -53,6 +71,7 @@ public final class Occupation {
 		village.approval.set(Math.min(village.approval.value(), APPROVAL));
 		moveTo(state, winner, loser, village);
 		state.military.records.holdings.put(village.id, new Holding(village.id, loser.id, winner.id, 0));
+		state.military.records.captureDays.put(village.id, tick / DAY);
 		if (towns(state, loser).isEmpty()) {
 			conquer(state, winner, loser, tick);
 		}

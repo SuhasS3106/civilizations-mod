@@ -11,10 +11,12 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Mood;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Prisoner;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Raid;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.RaidCount;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Siege;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Tribute;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Truce;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.WeaponLimit;
 import java.util.List;
+import java.util.Map;
 
 final class WarCodecs {
 	private static final Codec<HallClock> CLOCK = RecordCodecBuilder.create(i -> i.group(
@@ -102,6 +104,18 @@ final class WarCodecs {
 		Codec.DOUBLE.fieldOf("amount").forGetter(Mood::amount)
 	).apply(i, Mood::new));
 
+	private static final Codec<Siege> SIEGE = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("village").forGetter(Siege::villageId),
+		Codec.INT.fieldOf("besieger").forGetter(Siege::besiegerId),
+		Codec.INT.fieldOf("days").forGetter(Siege::days),
+		Codec.INT.fieldOf("lasts_days").forGetter(Siege::lastsDays)
+	).apply(i, Siege::new));
+
+	private static final Codec<Map.Entry<Integer, Long>> CAPTURE_DAY = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("village").forGetter(Map.Entry::getKey),
+		Codec.LONG.fieldOf("day").forGetter(Map.Entry::getValue)
+	).apply(i, Map::entry));
+
 	static final Codec<WarRecords> RECORDS = RecordCodecBuilder.create(i -> i.group(
 		CLOCK.listOf().optionalFieldOf("clocks", List.of()).forGetter(r -> List.copyOf(r.clocks.values())),
 		TRUCE.listOf().optionalFieldOf("truces", List.of()).forGetter(r -> r.truces),
@@ -113,8 +127,12 @@ final class WarCodecs {
 		RAID_COUNT.listOf().optionalFieldOf("raid_counts", List.of()).forGetter(r -> r.raidCounts),
 		PRISONER.listOf().optionalFieldOf("prisoners", List.of()).forGetter(r -> r.prisoners),
 		WEAPON_LIMIT.listOf().optionalFieldOf("weapon_limits", List.of()).forGetter(r -> r.weaponLimits),
-		MOOD.listOf().optionalFieldOf("moods", List.of()).forGetter(r -> r.moods)
-	).apply(i, (clocks, truces, tributes, offers, holdings, demands, raids, raidCounts, prisoners, limits, moods) -> {
+		MOOD.listOf().optionalFieldOf("moods", List.of()).forGetter(r -> r.moods),
+		SIEGE.listOf().optionalFieldOf("sieges", List.of()).forGetter(r -> List.copyOf(r.sieges.values())),
+		CAPTURE_DAY.listOf().optionalFieldOf("capture_days", List.of())
+			.forGetter(r -> List.copyOf(r.captureDays.entrySet()))
+	).apply(i, (clocks, truces, tributes, offers, holdings, demands, raids, raidCounts, prisoners, limits, moods,
+			sieges, captureDays) -> {
 		WarRecords records = new WarRecords();
 		clocks.forEach(clock -> records.clocks.put(clock.villageId(), clock));
 		records.truces.addAll(truces);
@@ -127,6 +145,8 @@ final class WarCodecs {
 		records.prisoners.addAll(prisoners);
 		records.weaponLimits.addAll(limits);
 		records.moods.addAll(moods);
+		sieges.forEach(siege -> records.sieges.put(siege.villageId(), siege));
+		captureDays.forEach(entry -> records.captureDays.put(entry.getKey(), entry.getValue()));
 		return records;
 	}));
 

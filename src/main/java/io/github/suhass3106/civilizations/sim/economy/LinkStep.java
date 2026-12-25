@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.economy.Link.Shipment;
+import io.github.suhass3106.civilizations.sim.kingdom.war.Sieges;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -37,7 +38,7 @@ public final class LinkStep {
 
 	private static void deliver(CivWorldState state, Link link, long now) {
 		Optional<Village> parent = Villages.byId(state, link.toVillageId);
-		if (parent.isEmpty()) {
+		if (parent.isEmpty() || Sieges.isClosed(state, link.toVillageId)) {
 			return;
 		}
 		List<Shipment> remaining = new ArrayList<>();
@@ -56,7 +57,8 @@ public final class LinkStep {
 	}
 
 	private static void send(CivWorldState state, Link link, long now) {
-		if (link.state != LinkState.WORKING || hasWaitingShipment(link, now)) {
+		if (link.state != LinkState.WORKING || hasWaitingShipment(link, now)
+				|| Sieges.isClosed(state, link.toVillageId)) {
 			return;
 		}
 		if (link.kind == LinkKind.ROAD && railWorks(state, link.fromVillageId, link.toVillageId)) {

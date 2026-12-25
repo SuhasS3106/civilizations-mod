@@ -54,6 +54,7 @@ public final class Village {
 	public int nextId = 1;
 	public boolean autoGrowth;
 	public Need need;
+	public double factoryShare = 1;
 	public Integer growthJobId;
 	public String siteKey;
 	public final List<String> guaranteedProfessions = new ArrayList<>();
@@ -106,6 +107,7 @@ public final class Village {
 		v.nextId = nextId;
 		v.autoGrowth = autoGrowth;
 		v.need = need;
+		v.factoryShare = factoryShare;
 		v.growthJobId = growthJobId;
 		v.siteKey = siteKey;
 		v.kind = kind;

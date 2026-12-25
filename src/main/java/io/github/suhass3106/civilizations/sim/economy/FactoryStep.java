@@ -44,7 +44,7 @@ public final class FactoryStep {
 			if (effects == null) {
 				continue;
 			}
-			double staff = Staffing.ratio(village, building.id());
+			double staff = Staffing.ratio(village, building.id()) * village.factoryShare;
 			used = used.and(refine(Math.round(effects.refinesPerDay() * staff), ore - used.ore(), wood - used.wood(),
 				village.energy - used.energy()));
 			used = used.and(makePowder(Math.round(effects.powderPerDay() * staff), ore - used.ore(), wood - used.wood()));

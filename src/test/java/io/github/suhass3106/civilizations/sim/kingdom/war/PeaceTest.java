@@ -74,12 +74,14 @@ class PeaceTest {
 		scene.capital(arden).stockpile.setCapacity(1000);
 		scene.capital(brenn).stockpile.add(Goods.METAL, 100);
 		long before = scene.capital(arden).stockpile.count(Goods.METAL);
+		long giverBefore = scene.capital(brenn).stockpile.count(Goods.METAL);
 		war.score.put(arden.id, 20);
 		assertEquals(Result.ACCEPTED, demand(Term.goods(Goods.METAL, 10, 3)));
 		for (long day = 2; day < 10; day++) {
 			Peace.daily(state, day);
 		}
 		assertEquals(before + 30, scene.capital(arden).stockpile.count(Goods.METAL));
+		assertEquals(giverBefore - 30, scene.capital(brenn).stockpile.count(Goods.METAL), "the goods are not copied");
 		assertTrue(state.military.records.tributes.isEmpty());
 	}
 

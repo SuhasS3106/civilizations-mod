@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.KingWar;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Occupation;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Raids;
+import io.github.suhass3106.civilizations.sim.kingdom.war.Sieges;
 import io.github.suhass3106.civilizations.sim.kingdom.war.TownHallClock;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarMood;
 import io.github.suhass3106.civilizations.sim.military.ArmyLife;
@@ -157,6 +158,7 @@ public final class Simulation {
 				KingPeace.daily(state, day);
 				WarMood.daily(state, config, day);
 				Occupation.daily(state);
+				Sieges.daily(state, topics.get(), config, tick);
 				KingOrders.daily(state, day, config, kingdomSettings, topics.get());
 				state.kingdoms.stream()
 					.sorted(Comparator.comparingInt(k -> k.id))
@@ -183,8 +185,10 @@ public final class Simulation {
 						TownWork.daily(v);
 					}
 					StationTowns.daily(state, v, tick / DAY_TICKS);
+					v.factoryShare = Occupation.factoryShare(state, v, tick / DAY_TICKS);
 					DailyStep.run(v, payer, config, new NameGenerator(v.seed), tick / DAY_TICKS,
 						servicesMissing(state, v));
+					Sieges.takeTheHarvest(state, v, config);
 					WarChest.collect(state, v, payer);
 					AmmunitionStep.daily(v, config.refineryWoodReserve());
 					Gunsmith.daily(state, gunsmithShop.get(), v, tick / DAY_TICKS);

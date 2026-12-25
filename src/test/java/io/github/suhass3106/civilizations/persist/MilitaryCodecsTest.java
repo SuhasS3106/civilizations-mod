@@ -148,6 +148,8 @@ class MilitaryCodecsTest {
 		military.records.prisoners.add(new WarRecords.Prisoner(town, 3, 5, first.id));
 		military.records.weaponLimits.add(new WarRecords.WeaponLimit(second.id, 44));
 		military.records.moods.add(new WarRecords.Mood(second.id, "war_lost", -20));
+		military.records.sieges.put(town, new WarRecords.Siege(town, first.id, 2, 7));
+		military.records.captureDays.put(town, 12L);
 		return scene.state;
 	}
 
