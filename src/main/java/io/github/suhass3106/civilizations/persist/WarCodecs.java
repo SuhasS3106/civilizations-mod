@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.CraftOrder;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Demand;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.HallClock;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Holding;
@@ -116,7 +117,15 @@ final class WarCodecs {
 		Codec.LONG.fieldOf("day").forGetter(Map.Entry::getValue)
 	).apply(i, Map::entry));
 
-	static final Codec<WarRecords> RECORDS = RecordCodecBuilder.create(i -> i.group(
+	private static final Codec<CraftOrder> CRAFT_ORDER = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("id").forGetter(CraftOrder::id),
+		Codec.INT.fieldOf("village").forGetter(CraftOrder::villageId),
+		Codec.INT.fieldOf("building").forGetter(CraftOrder::buildingId),
+		Codec.STRING.fieldOf("unit").forGetter(CraftOrder::unitId),
+		Codec.INT.fieldOf("labour_left").forGetter(CraftOrder::labourLeft)
+	).apply(i, CraftOrder::new));
+
+	static final Codec<WarRecords> RECORDS= RecordCodecBuilder.create(i -> i.group(
 		CLOCK.listOf().optionalFieldOf("clocks", List.of()).forGetter(r -> List.copyOf(r.clocks.values())),
 		TRUCE.listOf().optionalFieldOf("truces", List.of()).forGetter(r -> r.truces),
 		TRIBUTE.listOf().optionalFieldOf("tributes", List.of()).forGetter(r -> r.tributes),
@@ -130,9 +139,10 @@ final class WarCodecs {
 		MOOD.listOf().optionalFieldOf("moods", List.of()).forGetter(r -> r.moods),
 		SIEGE.listOf().optionalFieldOf("sieges", List.of()).forGetter(r -> List.copyOf(r.sieges.values())),
 		CAPTURE_DAY.listOf().optionalFieldOf("capture_days", List.of())
-			.forGetter(r -> List.copyOf(r.captureDays.entrySet()))
+			.forGetter(r -> List.copyOf(r.captureDays.entrySet())),
+		CRAFT_ORDER.listOf().optionalFieldOf("craft_orders", List.of()).forGetter(r -> r.craftOrders)
 	).apply(i, (clocks, truces, tributes, offers, holdings, demands, raids, raidCounts, prisoners, limits, moods,
-			sieges, captureDays) -> {
+			sieges, captureDays, craftOrders) -> {
 		WarRecords records = new WarRecords();
 		clocks.forEach(clock -> records.clocks.put(clock.villageId(), clock));
 		records.truces.addAll(truces);
@@ -147,6 +157,7 @@ final class WarCodecs {
 		records.moods.addAll(moods);
 		sieges.forEach(siege -> records.sieges.put(siege.villageId(), siege));
 		captureDays.forEach(entry -> records.captureDays.put(entry.getKey(), entry.getValue()));
+		records.craftOrders.addAll(craftOrders);
 		return records;
 	}));
 

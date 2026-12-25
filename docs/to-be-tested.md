@@ -574,6 +574,9 @@ Rule a kingdom first. The kingdom needs an army camp for the recruits. Without a
 - [ ] Kill that messenger. Expected: a "Message" item falls. Use it to read it. Use it again in a settlement of its kingdom: the news arrives.
 - [ ] Open the realm screen for a settlement that is attacked, from far away. Expected: the chat shows "No news from", and the numbers do not change. Go to the settlement: the numbers are correct again.
 - [ ] Run `/civ army recruit civilizations:militia 5`, and the same with `civilizations:scout` and `civilizations:spearman`. Expected: the spearman needs the topic Spearmen. Each unit has its own weapon.
+- [ ] Look at an enemy squad from less than 64 blocks. Expected: its unit, approximate size and morale show. Bring an own scout near: the size is exact. Press `K`: the statistics disappear.
+- [ ] Give an army no strategy, start a battle and leave the server while a different player stays. Expected: the army selects a strategy and does not retreat.
+- [ ] Wear full diamond armour and fight 8 soldiers. Then run `/civ playtest player_combat counter` and fight again. Expected: with `counter`, axes stop your shield, hits make you slow, and all archers shoot at you. With `hero`, only normal hits occur.
 
 ## Plan 7 Task 7: the eight success criteria (manual, in one new single-player world)
 

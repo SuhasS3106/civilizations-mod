@@ -23,6 +23,13 @@ public final class WarRecords {
 
 	public final Map<Integer, Siege> sieges = new TreeMap<>();
 	public final Map<Integer, Long> captureDays = new TreeMap<>();
+	public final List<CraftOrder> craftOrders = new ArrayList<>();
+
+	public record CraftOrder(int id, int villageId, int buildingId, String unitId, int labourLeft) {
+		public CraftOrder after(int labour) {
+			return new CraftOrder(id, villageId, buildingId, unitId, labourLeft - labour);
+		}
+	}
 
 	public record Siege(int villageId, int besiegerId, int days, int lastsDays) {
 	}
@@ -75,6 +82,7 @@ public final class WarRecords {
 		r.moods.addAll(moods);
 		r.sieges.putAll(sieges);
 		r.captureDays.putAll(captureDays);
+		r.craftOrders.addAll(craftOrders);
 		return r;
 	}
 
@@ -93,12 +101,13 @@ public final class WarRecords {
 			&& weaponLimits.equals(r.weaponLimits)
 			&& moods.equals(r.moods)
 			&& sieges.equals(r.sieges)
-			&& captureDays.equals(r.captureDays);
+			&& captureDays.equals(r.captureDays)
+			&& craftOrders.equals(r.craftOrders);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(clocks, truces, tributes, offers, holdings, demands, raids, raidCounts,
-			prisoners, weaponLimits, moods, sieges, captureDays);
+			prisoners, weaponLimits, moods, sieges, captureDays, craftOrders);
 	}
 }

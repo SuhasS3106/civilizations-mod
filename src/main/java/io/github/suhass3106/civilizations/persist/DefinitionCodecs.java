@@ -39,11 +39,12 @@ public final class DefinitionCodecs {
 		Codec.INT.optionalFieldOf("gunsmiths", 0).forGetter(Effects::gunsmiths),
 		Codec.INT.optionalFieldOf("soldiers", 0).forGetter(Effects::soldiers),
 		Codec.INT.optionalFieldOf("heals_per_day", 0).forGetter(Effects::healsPerDay),
-		Codec.LONG.optionalFieldOf("light_ammunition_per_day", 0L).forGetter(Effects::lightAmmunitionPerDay)
+		Codec.LONG.optionalFieldOf("light_ammunition_per_day", 0L).forGetter(Effects::lightAmmunitionPerDay),
+		Codec.INT.optionalFieldOf("parking", 0).forGetter(Effects::parking)
 	).apply(i, (beds, jobSlots, food, radius, seat, storage, staff, produces, perDay, refines, powder, gunsmiths,
-			soldiers, heals, lightAmmunition) ->
+			soldiers, heals, lightAmmunition, parking) ->
 		new Effects(beds, jobSlots, food, radius, seat, storage, staff, produces.orElse(null), perDay, refines, powder,
-			gunsmiths, soldiers, heals, lightAmmunition)));
+			gunsmiths, soldiers, heals, lightAmmunition, parking)));
 
 	private static final MapCodec<CoinsCost> COINS_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 		Codec.LONG.validate(DefinitionCodecs::nonNegative).fieldOf("amount").forGetter(CoinsCost::amount)

@@ -26,5 +26,6 @@ public final class ArmyLife {
 		Healing.daily(state);
 		Rest.daily(state);
 		Recruitment.daily(state, rules.catalog());
+		Production.daily(state, rules.catalog());
 	}
 }

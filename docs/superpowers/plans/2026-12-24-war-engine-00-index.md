@@ -257,8 +257,8 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 
 ### Step 9: news
 
-- **State:** tasks 1, 2, 3 and 5 are written: messengers, their bodies, the message item, the panels with the last report, fatigue and sleep. The author has not tested them in the game.
-- **Not started:** the sight of a squad (task 4).
+- **State:** all tasks are written: messengers, their bodies, the message item, the panels with the last report, the sight of a squad, fatigue and sleep. The author has not tested them in the game.
+- **Ruling: a player sees the statistics of the squad that they look at, to 64 blocks.** The size is rounded to 5. It is exact for an own squad, or when an own scout is within 96 blocks. The key is K.
 - **Ruling: a killed messenger drops the message as an item.** Each player can read it. A player who is not an enemy gives it to the kingdom in one of its settlements. A ruler gets the news at each place.
 - **Ruling: a settlement is cut off when its siege is closed or when a battle is at it.** The panel and the resource bar then show the settlement as it was before. A ruler who is at the settlement sees the truth.
 - **Difference from the design:** the age of the report is a chat message when the screen opens. It is not in the panel. The dark edges of the screen of a tired player are written, but the author has not seen them.
@@ -271,7 +271,9 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 
 - **State:** the calculation of coal and oil is written, with unit tests (`Deposits`). Nothing uses it: the map does not show a deposit, and a kingdom cannot claim one.
 - **Foot units:** the spearman, the militia and the scout are data files. A spear has a reach of 4 blocks, and a sword has 2.5. A scout sees two times as far. The army camp trains all three.
-- **Not started:** cavalry, craft with a crew, production, ram, catapult, wagon, ships and the gate. The code can use boxes until the author supplies the structures of the stable, the siege workshop and the dock.
+- **Production:** the queue of a workshop is written, with unit tests on the tank of the test pack (`Production`). **A player cannot use it now:** no unit, building, command or screen of the mod uses it. It needs the data and the models of the ram and the catapult.
+- **Ruling: one worker does 10 labour each day.** The goods are paid at the start. A lost workshop gives them back. Each craft needs a parking place (`parking` in the effects of a building).
+- **Not started:** cavalry, craft with a crew, ram, catapult, wagon, ships and the gate; the reserve, the upkeep and the energy data of task 2.
 - **Ruling: NPC kings train no militia and no scouts.** The value is `npc_share` in the data of the unit.
 - **Not measured:** there are no scenes for the three new units, and the spear uses the calibration of close combat.
 - **Ruling: a deposit is one chunk.** Its key is `d:<tile>:<tile>:<kind>`.
@@ -282,7 +284,10 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 
 - **State:** the clock at the town hall, the capture, the war score, the peace, the offers of NPC kings, demands, raids, prisoners, the weapon limit, the approval after a war, sieges and slow factories are written, with unit tests. The commands are `/civ peace ...`. The author has not tested them in the game. This part was made before steps 10 and 11, because it does not need them.
 - **NPC kings:** a king with an army camp recruits, pays the soldiers, starts wars and sends each army to the nearest town of the enemy. The class is `KingWar`. **NPC towns do not build an army camp now, so an NPC king starts no war in a normal world.** A camp in an NPC town makes it work. The author decided on 2026-12-25: NPC towns build camps only after the author supplies the structures `army_camp/level_1` to `level_3`. Do not use boxes for this.
-- **Not started:** the reason "land", the commander, the combat switch of the player, and all screens.
+- **Commander:** it selects strategies for the armies of NPC kings, and of players who are offline. The scores are in the `appeal` part of each `civ_strategy` file. An army of a player does not retreat on its own. Garrisons have no commander.
+- **Reason "land":** an aggressive king wants an enemy outpost with a resource that the king does not have, within 1,500 blocks of the capital.
+- **Combat switch:** `/civ playtest player_combat counter`. Soldiers use an axe against a raised shield, slow and push a strong player, walk behind their shields, and archers share the strong player as a target. `hero` is the default and does not change.
+- **Not done:** the protection of supply lines, a strategy for a siege, and all screens. There is no test for `counterUsesShields`, and the shared target has only a unit test.
 - **Ruling: enemy armies fight when they meet.** A battle starts at 40 blocks. The guards of a town form a garrison when an enemy comes within 96 blocks, also with no player near. See ADR 0077.
 - **Ruling: broken soldiers become steady again.** Morale increases each day by 15 in the field and by 40 at home. Hungry or unpaid soldiers get nothing.
 - **Ruling: an NPC king demands 64 of one good.** The answer can take 2 days. If no payment comes, the king raids and takes 20 percent of the good. The third time is a war. A payment gives 10 quiet days.

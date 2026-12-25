@@ -150,6 +150,7 @@ class MilitaryCodecsTest {
 		military.records.moods.add(new WarRecords.Mood(second.id, "war_lost", -20));
 		military.records.sieges.put(town, new WarRecords.Siege(town, first.id, 2, 7));
 		military.records.captureDays.put(town, 12L);
+		military.records.craftOrders.add(new WarRecords.CraftOrder(9, town, 3, "testpack:test_tank", 120));
 		return scene.state;
 	}
 
