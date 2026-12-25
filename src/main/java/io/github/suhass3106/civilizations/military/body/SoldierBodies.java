@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.military.SoldierDriver.Post;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
+import io.github.suhass3106.civilizations.sim.kingdom.war.Prisoners;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.BattleSide;
@@ -129,7 +130,7 @@ public final class SoldierBodies {
 		Set<Integer> fighting = new HashSet<>();
 		state.military.battles.stream().filter(battle -> battle.near).flatMap(battle -> battle.sides.stream())
 			.forEach(side -> fighting.addAll(side.armyIds()));
-		Set<SoldierId> soldiers = new HashSet<>();
+		Set<SoldierId> soldiers = new HashSet<>(Prisoners.of(state));
 		for (Army army : state.military.armies) {
 			if (!army.garrison || fighting.contains(army.id)) {
 				army.squads.forEach(squad -> squad.members.forEach(member -> soldiers.add(member.id)));

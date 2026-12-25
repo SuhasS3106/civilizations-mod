@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -29,6 +30,7 @@ public final class Recruitment {
 	public static final String NO_KINGDOM = "no_kingdom";
 	public static final String UNKNOWN_UNIT = "unknown_unit";
 	public static final String LOCKED = "locked";
+	public static final String LIMITED = "limited";
 	public static final String NO_CAMP = "no_camp";
 	public static final String CAMP_FULL = "camp_full";
 	public static final String TOO_MANY = "too_many";
@@ -78,6 +80,9 @@ public final class Recruitment {
 		int places = places(village, unit.cost().madeIn());
 		if (isLocked(state, topics, kingdom.id, unit.id())) {
 			return Optional.of(LOCKED);
+		}
+		if (Peace.isLimited(state, kingdom.id)) {
+			return Optional.of(LIMITED);
 		}
 		if (places == 0) {
 			return Optional.of(NO_CAMP);

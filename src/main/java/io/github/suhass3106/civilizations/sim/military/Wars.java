@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.kingdom.RelationState;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarMood;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -32,6 +33,7 @@ public final class Wars {
 			.filter(k -> allied(k, defender) && !allied(k, attacker))
 			.forEach(k -> war.defenders.add(k.id));
 		state.military.wars.add(war);
+		WarMood.started(state, attacker.id);
 		return war;
 	}
 

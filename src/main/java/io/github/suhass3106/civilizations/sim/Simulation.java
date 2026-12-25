@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.Occupation;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Raids;
 import io.github.suhass3106.civilizations.sim.kingdom.war.TownHallClock;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarMood;
 import io.github.suhass3106.civilizations.sim.military.ArmyLife;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.news.Messages;
@@ -154,6 +155,7 @@ public final class Simulation {
 				Relations.daily(state, Relations.Borders.none());
 				Peace.daily(state, day);
 				KingPeace.daily(state, day);
+				WarMood.daily(state, config, day);
 				Occupation.daily(state);
 				KingOrders.daily(state, day, config, kingdomSettings, topics.get());
 				state.kingdoms.stream()

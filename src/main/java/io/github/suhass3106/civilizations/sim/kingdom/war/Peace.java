@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Relations;
 import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer.Term;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Tribute;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Truce;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.WeaponLimit;
 import io.github.suhass3106.civilizations.sim.military.War;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.Wars;
@@ -18,6 +19,9 @@ public final class Peace {
 	public static final int TRUCE_DAYS = 20;
 	public static final int BROKEN_TRUST = -40;
 	public static final String BROKEN = "broken_peace";
+	public static final int WEAPON_LIMIT_DAYS = 30;
+	public static final int WEAPON_LIMIT_POINTS = 15;
+	private static final long DAY = 24_000;
 	private static final long CROWNS_FOR_A_POINT = 20;
 	private static final int GOODS_FOR_A_POINT = 50;
 	private static final long MOST_GOODS = 100_000;
@@ -44,6 +48,7 @@ public final class Peace {
 				? WarScore.CAPITAL : WarScore.SETTLEMENT;
 			case CROWNS -> points(term.amount(), CROWNS_FOR_A_POINT);
 			case GOODS -> points(term.amount() * term.days(), GOODS_FOR_A_POINT);
+			case WEAPON_LIMIT -> WEAPON_LIMIT_POINTS;
 		};
 	}
 
@@ -94,6 +99,7 @@ public final class Peace {
 			case LAND -> Occupation.towns(state, giver).stream().anyMatch(v -> v.id == term.villageId());
 			case CROWNS -> term.amount() > 0 && term.amount() <= crowns(state, giver);
 			case GOODS -> term.amount() > 0 && term.amount() <= MOST_GOODS && term.days() > 0;
+			case WEAPON_LIMIT -> term.days() == WEAPON_LIMIT_DAYS;
 		};
 	}
 
@@ -120,6 +126,7 @@ public final class Peace {
 			}
 		}
 		state.military.records.offers.removeIf(o -> o.warId() == offer.warId());
+		WarMood.ended(state, war.get());
 		Wars.end(state, offer.warId());
 		return Result.ACCEPTED;
 	}
@@ -131,7 +138,16 @@ public final class Peace {
 			case CROWNS -> pay(state, giver, receiver, term.amount());
 			case GOODS -> state.military.records.tributes.add(new Tribute(giver.id, receiver.id, term.good(),
 				term.amount(), day + term.days()));
+			case WEAPON_LIMIT -> {
+				state.military.records.weaponLimits.removeIf(limit -> limit.kingdomId() == giver.id);
+				state.military.records.weaponLimits.add(new WeaponLimit(giver.id, day + term.days()));
+			}
 		}
+	}
+
+	public static boolean isLimited(CivWorldState state, int kingdomId) {
+		return state.military.records.weaponLimits.stream()
+			.anyMatch(limit -> limit.kingdomId() == kingdomId && state.lastTick / DAY < limit.endDay());
 	}
 
 	private static void pay(CivWorldState state, Kingdom giver, Kingdom receiver, long amount) {
@@ -160,6 +176,7 @@ public final class Peace {
 		WarRecords records = state.military.records;
 		records.truces.removeIf(t -> day >= t.endDay() || gone(state, t.first()) || gone(state, t.second()));
 		records.tributes.removeIf(t -> day > t.lastDay() || gone(state, t.giver()) || gone(state, t.receiver()));
+		records.weaponLimits.removeIf(limit -> day >= limit.endDay() || gone(state, limit.kingdomId()));
 		records.offers.removeIf(o -> war(state, o).isEmpty());
 		records.tributes.forEach(tribute -> send(state, tribute));
 	}

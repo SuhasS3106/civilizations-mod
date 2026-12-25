@@ -145,6 +145,9 @@ class MilitaryCodecsTest {
 		military.records.demands.add(new WarRecords.Demand(first.id, second.id, "civilizations:wood", 64, 12));
 		military.records.raids.add(new WarRecords.Raid(4, first.id, second.id, town, "civilizations:wood", 9, true));
 		military.records.raidCounts.add(new WarRecords.RaidCount(first.id, second.id, 2));
+		military.records.prisoners.add(new WarRecords.Prisoner(town, 3, 5, first.id));
+		military.records.weaponLimits.add(new WarRecords.WeaponLimit(second.id, 44));
+		military.records.moods.add(new WarRecords.Mood(second.id, "war_lost", -20));
 		return scene.state;
 	}
 

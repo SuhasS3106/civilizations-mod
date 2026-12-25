@@ -6,7 +6,8 @@ public record PeaceOffer(int warId, int from, int to, int giver, List<Term> term
 	public enum Kind {
 		LAND,
 		CROWNS,
-		GOODS
+		GOODS,
+		WEAPON_LIMIT
 	}
 
 	public record Term(Kind kind, int villageId, String good, long amount, int days) {
@@ -20,6 +21,10 @@ public record PeaceOffer(int warId, int from, int to, int giver, List<Term> term
 
 		public static Term goods(String good, int amount, int days) {
 			return new Term(Kind.GOODS, 0, good, amount, days);
+		}
+
+		public static Term weaponLimit() {
+			return new Term(Kind.WEAPON_LIMIT, 0, "", 0, Peace.WEAPON_LIMIT_DAYS);
 		}
 	}
 

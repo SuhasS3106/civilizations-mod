@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.military.battle;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.kingdom.war.Prisoners;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarScore;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
@@ -228,6 +229,8 @@ public final class Battles {
 		Optional<Integer> winner = kingdom(state, battle.sides.get(report.winnerSide()));
 		kingdom(state, battle.sides.get(1 - report.winnerSide())).ifPresent(loser ->
 			winner.ifPresent(id -> WarScore.add(state, id, loser, WarScore.BATTLE)));
+		winner.ifPresent(id -> Prisoners.take(state, id, battle.sides.get(1 - report.winnerSide()).armyIds(),
+			able(state, battle, report.winnerSide()).size()));
 		for (Squad squad : Line.squads(state, battle.sides.get(report.winnerSide()))) {
 			if (Line.fights(squad)) {
 				Morale.apply(squad, new MoraleInput(0, false, false, false, true, false, 1));

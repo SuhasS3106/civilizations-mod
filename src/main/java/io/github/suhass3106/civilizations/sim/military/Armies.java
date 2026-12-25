@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.kingdom.war.Prisoners;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.HashMap;
@@ -104,6 +105,8 @@ public final class Armies {
 		military.chests.keySet().retainAll(kingdoms);
 		Set<SoldierId> atWork = new HashSet<>(soldiers);
 		military.training.forEach(t -> t.citizens().forEach(id -> atWork.add(new SoldierId(t.villageId(), id))));
+		Prisoners.release(state);
+		atWork.addAll(Prisoners.of(state));
 		sendHomeWithoutASquad(state.villages, atWork);
 
 		Set<Integer> crafts = military.crafts.stream().map(c -> c.id).collect(Collectors.toSet());

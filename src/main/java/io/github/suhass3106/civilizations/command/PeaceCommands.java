@@ -60,6 +60,7 @@ final class PeaceCommands {
 
 	private static LiteralArgumentBuilder<CommandSourceStack> terms(String name, boolean demand) {
 		return Commands.literal(name)
+			.then(Commands.literal("weapon_limit").executes(context -> offer(context, demand, List.of(Term.weaponLimit()))))
 			.then(Commands.literal("land").then(number("village", MOST, demand,
 				context -> Term.land(IntegerArgumentType.getInteger(context, "village")))))
 			.then(Commands.literal("crowns").then(number("amount", MOST, demand,
@@ -190,6 +191,7 @@ final class PeaceCommands {
 				Villages.byId(state, term.villageId()).map(v -> v.name).orElse(""));
 			case CROWNS -> Component.translatable(TEXT + "term.crowns", term.amount());
 			case GOODS -> Component.translatable(TEXT + "term.goods", term.good(), term.amount(), term.days());
+			case WEAPON_LIMIT -> Component.translatable(TEXT + "term.weapon_limit", term.days());
 		};
 	}
 

@@ -17,6 +17,19 @@ public final class WarRecords {
 	public final List<Raid> raids = new ArrayList<>();
 	public final List<RaidCount> raidCounts = new ArrayList<>();
 
+	public final List<Prisoner> prisoners = new ArrayList<>();
+	public final List<WeaponLimit> weaponLimits = new ArrayList<>();
+	public final List<Mood> moods = new ArrayList<>();
+
+	public record Prisoner(int villageId, int citizenId, int warId, int holderId) {
+	}
+
+	public record WeaponLimit(int kingdomId, long endDay) {
+	}
+
+	public record Mood(int kingdomId, String event, double amount) {
+	}
+
 	public record Demand(int from, int to, String good, long amount, long lastDay) {
 	}
 
@@ -51,6 +64,9 @@ public final class WarRecords {
 		r.demands.addAll(demands);
 		r.raids.addAll(raids);
 		r.raidCounts.addAll(raidCounts);
+		r.prisoners.addAll(prisoners);
+		r.weaponLimits.addAll(weaponLimits);
+		r.moods.addAll(moods);
 		return r;
 	}
 
@@ -64,11 +80,15 @@ public final class WarRecords {
 			&& holdings.equals(r.holdings)
 			&& demands.equals(r.demands)
 			&& raids.equals(r.raids)
-			&& raidCounts.equals(r.raidCounts);
+			&& raidCounts.equals(r.raidCounts)
+			&& prisoners.equals(r.prisoners)
+			&& weaponLimits.equals(r.weaponLimits)
+			&& moods.equals(r.moods);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(clocks, truces, tributes, offers, holdings, demands, raids, raidCounts);
+		return Objects.hash(clocks, truces, tributes, offers, holdings, demands, raids, raidCounts,
+			prisoners, weaponLimits, moods);
 	}
 }
