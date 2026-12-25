@@ -75,10 +75,15 @@ public final class RailRoutePlannerGameTest {
 		return new Line(a.id, b.id, ordered.edgeId());
 	}
 
-	private static void cleanUp(GameTestHelper h, Line line) {
+	private static void removeStations(GameTestHelper h, Set<Integer> villageIds) {
 		RailNetwork network = civ(h).state().rail;
-		network.edges.removeIf(e -> e.id == line.edgeId);
-		network.nodes.removeIf(n -> n.villageId() == line.villageA || n.villageId() == line.villageB);
+		network.edges.removeIf(e -> villageIds.contains(e.stationVillageId));
+		network.nodes.removeIf(n -> villageIds.contains(n.villageId()));
+	}
+
+	private static void cleanUp(GameTestHelper h, Line line) {
+		civ(h).state().rail.edges.removeIf(e -> e.id == line.edgeId);
+		removeStations(h, Set.of(line.villageA, line.villageB));
 		civ(h).state().villages.removeIf(v -> v.id == line.villageA || v.id == line.villageB);
 		civ(h).state().kingdoms.removeIf(k -> k.id == line.villageA);
 	}
@@ -245,7 +250,7 @@ public final class RailRoutePlannerGameTest {
 				} finally {
 					civ(h).setPlanningExecutor(old);
 					civ(h).state().rail.edges.removeIf(e -> e.id == first || e.id == second);
-					civ(h).state().rail.nodes.removeIf(n -> n.id() == nodeA || n.id() == nodeB || n.id() == nodeC);
+					removeStations(h, Set.of(a.id, b.id, c.id));
 					civ(h).state().villages.removeIf(v -> v.id == a.id || v.id == b.id || v.id == c.id);
 					civ(h).state().kingdoms.removeIf(k -> k.id == kingdom.id);
 				}
@@ -289,6 +294,7 @@ public final class RailRoutePlannerGameTest {
 				civ(h).setPlanningExecutor(old);
 				rail.edges.removeIf(e -> e.id == barrier.id || e.id == crossing);
 				rail.nodes.removeIf(n -> n.id() == barrierA.id() || n.id() == barrierB.id() || n.id() == north || n.id() == south);
+				removeStations(h, Set.of(v1.id, v2.id));
 				civ(h).state().villages.removeIf(v -> v.id == v1.id || v.id == v2.id);
 				civ(h).state().kingdoms.removeIf(k -> k.id == kingdom.id);
 			}
