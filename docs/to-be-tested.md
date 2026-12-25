@@ -557,6 +557,8 @@ Rule a kingdom first. The kingdom needs an army camp for the recruits. Levels 1 
 - [ ] Stay near the capital of an NPC king for 6 days, without a crown there. Expected: the citizens build a library and then an army camp (27 × 27). The buildings do not touch the town wall, and their entrances are at a street.
 - [ ] Look at the ground around the new army camp. Expected: no hole, no floating block and no part of a hill in the camp.
 - [ ] Go back to that capital 14 days later. Expected: the king has soldiers.
+- [ ] Run `/civ army skirmish civilizations:knight civilizations:swordsman 6` on open ground. Expected: the knights sit on horses with saddles, ride faster than the swordsmen, and hit from the saddle. A knight whose horse dies continues on foot. A horse whose knight dies goes away.
+- [ ] Do the same in a forest and on a hill. Expected: no horse stands still against a tree for a long time.
 - [ ] Run `/civ army recruit civilizations:swordsman 5` in your settlement. Expected: a message shows the days of the training. After these days, you have a squad.
 - [ ] Stand 200 blocks from your army and run `/civ army march <army>`. Expected: the army walks to you around water. `/civ army stop <army>` stops it.
 - [ ] Run `/civ army strategy <army> hold_the_line`, and then a strategy without its topic. Expected: the first is selected, and the second is refused.

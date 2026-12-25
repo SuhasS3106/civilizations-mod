@@ -1,0 +1,16 @@
+{
+  "id": "civilizations:stable",
+  "category": "military",
+  "levels": [
+    {
+      "template": "civilizations:stable/level_1",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 200 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 120 }
+      ],
+      "requires": [],
+      "effects": { "staff": 2, "job_slots": 2, "soldiers": 10 }
+    }
+  ],
+  "buffer": 2
+}

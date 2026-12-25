@@ -15,6 +15,7 @@ public final class Kinds<T> {
 
 	static {
 		MOVEMENT.register("foot", length -> (now, control, profile, ground) -> now);
+		MOVEMENT.register("horse", length -> (now, control, profile, ground) -> now);
 		MOVEMENT.register("track", length -> new TrackMovement());
 		MOVEMENT.register("wing", length -> new WingMovement());
 		MOVEMENT.register("hull", length -> new HullMovement(length / 2));

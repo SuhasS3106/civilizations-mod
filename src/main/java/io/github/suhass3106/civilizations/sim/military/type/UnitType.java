@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.military.type;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public record UnitType(String id, String family, String era, Domain domain, Travel movement, Crew crew, double health,
 		Map<String, String> equipment, Map<String, Part> parts, List<String> weapons, Supply supply, Cost cost,
@@ -19,7 +20,10 @@ public record UnitType(String id, String family, String era, Domain domain, Trav
 	}
 
 	public record Travel(String kind, double speed, double turnRadius, double slope, double waterDepth,
-			double minimumSpeed) {
+			double minimumSpeed, Optional<Mount> mount) {
+	}
+
+	public record Mount(double health, double footSpeed) {
 	}
 
 	public record Crew(List<String> seats, int minimum) {

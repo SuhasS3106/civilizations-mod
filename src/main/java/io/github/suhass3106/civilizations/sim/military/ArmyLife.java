@@ -24,6 +24,7 @@ public final class ArmyLife {
 	public static void daily(CivWorldState state, BattleRules rules) {
 		Pay.daily(state);
 		Healing.daily(state);
+		Horses.daily(state, rules.catalog());
 		Rest.daily(state);
 		Recruitment.daily(state, rules.catalog());
 		Production.daily(state, rules.catalog());

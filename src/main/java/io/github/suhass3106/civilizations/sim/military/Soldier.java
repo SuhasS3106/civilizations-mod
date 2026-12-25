@@ -14,6 +14,7 @@ public final class Soldier {
 	public int protectionTicks;
 	public double lastDamage;
 	public int attackCooldown;
+	public double horseHealthPart = 1;
 	public CombatValues combat = CombatValues.UNARMED;
 
 	public Soldier(SoldierId id, String unitId) {
@@ -31,6 +32,7 @@ public final class Soldier {
 		s.protectionTicks = protectionTicks;
 		s.lastDamage = lastDamage;
 		s.attackCooldown = attackCooldown;
+		s.horseHealthPart = horseHealthPart;
 		s.combat = combat;
 		return s;
 	}
@@ -47,12 +49,13 @@ public final class Soldier {
 			&& ammunition == s.ammunition
 			&& protectionTicks == s.protectionTicks
 			&& lastDamage == s.lastDamage
-			&& attackCooldown == s.attackCooldown;
+			&& attackCooldown == s.attackCooldown
+			&& horseHealthPart == s.horseHealthPart;
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, unitId, healthPart, position, experience, state, ammunition, protectionTicks, lastDamage,
-			attackCooldown);
+			attackCooldown, horseHealthPart);
 	}
 }

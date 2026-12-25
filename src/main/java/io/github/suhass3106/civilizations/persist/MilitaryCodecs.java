@@ -53,8 +53,10 @@ public final class MilitaryCodecs {
 		Codec.INT.optionalFieldOf("ammunition", 0).forGetter(s -> s.ammunition),
 		Codec.INT.optionalFieldOf("protection_ticks", 0).forGetter(s -> s.protectionTicks),
 		Codec.DOUBLE.optionalFieldOf("last_damage", 0.0).forGetter(s -> s.lastDamage),
-		Codec.INT.optionalFieldOf("attack_cooldown", 0).forGetter(s -> s.attackCooldown)
-	).apply(i, (id, unit, health, position, experience, state, ammunition, protectionTicks, lastDamage, attackCooldown) -> {
+		Codec.INT.optionalFieldOf("attack_cooldown", 0).forGetter(s -> s.attackCooldown),
+		Limits.between("horse_health", 0, 1).optionalFieldOf("horse_health", 1.0).forGetter(s -> s.horseHealthPart)
+	).apply(i, (id, unit, health, position, experience, state, ammunition, protectionTicks, lastDamage, attackCooldown,
+			horseHealth) -> {
 		Soldier s = new Soldier(id, unit);
 		s.healthPart = health;
 		s.position = position;
@@ -64,6 +66,7 @@ public final class MilitaryCodecs {
 		s.protectionTicks = protectionTicks;
 		s.lastDamage = lastDamage;
 		s.attackCooldown = attackCooldown;
+		s.horseHealthPart = horseHealth;
 		return s;
 	}));
 

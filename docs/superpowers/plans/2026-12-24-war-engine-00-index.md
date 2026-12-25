@@ -273,7 +273,11 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 - **Foot units:** the spearman, the militia and the scout are data files. A spear has a reach of 4 blocks, and a sword has 2.5. A scout sees two times as far. The army camp trains all three.
 - **Production:** the queue of a workshop is written, with unit tests on the tank of the test pack (`Production`). **A player cannot use it now:** no unit, building, command or screen of the mod uses it. It needs the data and the models of the ram and the catapult.
 - **Ruling: one worker does 10 labour each day.** The goods are paid at the start. A lost workshop gives them back. Each craft needs a parking place (`parking` in the effects of a building).
-- **Not started:** cavalry, craft with a crew, ram, catapult, wagon, ships and the gate; the reserve, the upkeep and the energy data of task 2.
+- **Cavalry:** the knight is a data file, and the stable trains it. The part `mount` in the movement data gives the health of the horse and the speed on foot. The record of each soldier has the health of the horse. A knight without a horse walks and fights on foot. A town with a stable heals a horse by half each day, and also gives a new horse.
+- **Ruling: a Minecraft horse carries the knight near players (`SoldierHorse`).** The path search of the horse replaces the path search of the rider. The horse is not saved. If the rider dies, the horse goes away after 10 seconds.
+- **Ruling: half of the hits on a rider hit the horse.** This is the same in far battles and for the close hits of soldiers near players. In a far battle, riders attack the archers first.
+- **Ruling: each building counts only the soldiers that it trains.** A full army camp thus does not block the stable.
+- **Not started:** craft with a crew, ram, catapult, wagon, ships and the gate; the reserve, the upkeep and the energy data of task 2.
 - **Ruling: NPC kings train no militia and no scouts.** The value is `npc_share` in the data of the unit.
 - **Not measured:** there are no scenes for the three new units, and the spear uses the calibration of close combat.
 - **Ruling: a deposit is one chunk.** Its key is `d:<tile>:<tile>:<kind>`.

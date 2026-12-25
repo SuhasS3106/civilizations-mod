@@ -125,7 +125,9 @@ final class Line {
 		Optional<WeaponType> shot = shots.computeIfAbsent(soldier.combat.weaponId(), id -> catalog.weapon(id)
 				.filter(w -> w.weaponClass() != WeaponClass.CLOSE_COMBAT))
 			.filter(w -> soldier.ammunition >= w.ammunitionPerShot());
-		return Fighter.soldier(squad, soldier, Dice.of(battle.seed, step, soldier.id), shot);
+		Fighter fighter = Fighter.soldier(squad, soldier, Dice.of(battle.seed, step, soldier.id), shot);
+		fighter.mount = catalog.unit(soldier.unitId).flatMap(unit -> unit.movement().mount());
+		return fighter;
 	}
 
 	private Set<SoldierId> addCrafts(Squad squad) {

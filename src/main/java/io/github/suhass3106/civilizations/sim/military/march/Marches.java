@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.military.march;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
+import io.github.suhass3106.civilizations.sim.military.Horses;
 import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.OrderTarget;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
@@ -66,8 +67,8 @@ public final class Marches {
 
 	private static double speed(Army army, MilitaryCatalog catalog) {
 		double slowest = army.squads.stream()
-			.flatMap(squad -> catalog.unit(squad.unitId).stream())
-			.mapToDouble(unit -> unit.movement().speed())
+			.flatMapToDouble(squad -> catalog.unit(squad.unitId).stream()
+				.flatMapToDouble(unit -> squad.members.stream().mapToDouble(soldier -> Horses.speed(soldier, unit))))
 			.filter(speed -> speed > 0)
 			.min().orElse(WALKING_SPEED);
 		return army.hungryTicks > 0 ? slowest * HUNGRY_SPEED : slowest;

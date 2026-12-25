@@ -20,17 +20,18 @@ public final class TemplateContract {
 	public record Size(int x, int y, int z) {
 	}
 
-	public static final Map<String, Size> SIZES = Map.of(
-		"large_field/level_1", new Size(17, 2, 17),
-		"wall/level_1", new Size(8, 6, 3),
-		"wall_corner/level_1", new Size(5, 7, 5),
-		"gate/level_1", new Size(9, 8, 3),
-		"army_camp/level_1", new Size(27, 15, 27),
-		"army_camp/level_2", new Size(27, 17, 27),
-		"army_camp/level_3", new Size(27, 17, 27),
-		"field_camp/level_1", new Size(15, 9, 15),
-		"hospital/level_1", new Size(19, 18, 16),
-		"supply_depot/level_1", new Size(19, 14, 17));
+	public static final Map<String, Size> SIZES = Map.ofEntries(
+		Map.entry("large_field/level_1", new Size(17, 2, 17)),
+		Map.entry("wall/level_1", new Size(8, 6, 3)),
+		Map.entry("wall_corner/level_1", new Size(5, 7, 5)),
+		Map.entry("gate/level_1", new Size(9, 8, 3)),
+		Map.entry("army_camp/level_1", new Size(27, 15, 27)),
+		Map.entry("army_camp/level_2", new Size(27, 17, 27)),
+		Map.entry("army_camp/level_3", new Size(27, 17, 27)),
+		Map.entry("field_camp/level_1", new Size(15, 9, 15)),
+		Map.entry("hospital/level_1", new Size(19, 18, 16)),
+		Map.entry("supply_depot/level_1", new Size(19, 14, 17)),
+		Map.entry("stable/level_1", new Size(21, 17, 15)));
 
 	private static final Path STRUCTURES = Path.of("src/main/resources/data/civilizations/structure");
 

@@ -1,0 +1,27 @@
+{
+	"id": "civilizations:knight",
+	"family": "knight",
+	"era": "medieval",
+	"domain": "land",
+	"movement": { "kind": "horse", "speed": 0.35, "mount": { "health": 24, "foot_speed": 0.2 } },
+	"health": 20,
+	"equipment": {
+		"mainhand": "minecraft:iron_sword",
+		"head": "minecraft:iron_helmet",
+		"chest": "minecraft:iron_chestplate"
+	},
+	"weapons": ["civilizations:iron_sword"],
+	"supply": { "food_per_day": 2 },
+	"cost": {
+		"goods": { "civilizations:metal": 5, "civilizations:wood": 1 },
+		"labour": 0,
+		"made_in": "civilizations:stable"
+	},
+	"squad": {
+		"minimum": 5,
+		"maximum": 8,
+		"orders": ["move", "hold", "attack", "retreat", "follow", "patrol", "escort", "cut_road"]
+	},
+	"ai": { "behaviour": "soldier" },
+	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "knight" }
+}

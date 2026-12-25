@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.Prisoners;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.BattleSide;
+import io.github.suhass3106.civilizations.sim.military.Horses;
 import io.github.suhass3106.civilizations.sim.military.Losses;
 import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
@@ -238,6 +239,9 @@ public final class SoldierBodies {
 			SoldierSync sync = new SoldierSync(body, candidate.soldier);
 			sync.start();
 			if (level.addFreshEntity(body)) {
+				Horses.of(candidate.soldier, unit)
+					.flatMap(mount -> SoldierHorse.under(level, body, candidate.soldier, unit, mount))
+					.ifPresent(sync::ride);
 				taken.add(body.blockPosition());
 				entries.put(candidate.soldier.id,
 					new Entry(candidate.army, candidate.squad, candidate.soldier, body, sync));
@@ -282,5 +286,6 @@ public final class SoldierBodies {
 		}
 		entries.remove(entry.soldier.id);
 		entry.body.discard();
+		entry.sync.removeHorse();
 	}
 }

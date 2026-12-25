@@ -148,7 +148,8 @@ public final class FarBattle {
 
 	private void strikeClose(Fighter fighter, int index, Line enemy) {
 		CombatValues combat = fighter.soldier.combat;
-		Fighter target = closeTarget(index, enemy, damage(combat));
+		Fighter target = fighter.rides() && !enemy.support.isEmpty() ? enemy.support.get(index % enemy.support.size())
+			: closeTarget(index, enemy, damage(combat));
 		if (battle.gap > CONTACT_GAP || target == null) {
 			waitForAPlace(fighter);
 			return;

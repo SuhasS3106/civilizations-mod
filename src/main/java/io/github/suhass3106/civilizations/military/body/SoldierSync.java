@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.military.body;
 
 import io.github.suhass3106.civilizations.military.LevelGround;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
+import java.util.Optional;
 import net.minecraft.world.phys.Vec3;
 
 final class SoldierSync {
@@ -12,6 +13,7 @@ final class SoldierSync {
 	private float health;
 	private float lastDamage;
 	private Vec3 position;
+	private Optional<SoldierHorse> horse = Optional.empty();
 
 	SoldierSync(SoldierBody body, Soldier soldier) {
 		this.body = body;
@@ -26,7 +28,15 @@ final class SoldierSync {
 		body.equipmentIsKnown();
 		health = body.getHealth();
 		lastDamage = body.lastDamage();
-		position = body.position();
+		position = body.getRootVehicle().position();
+	}
+
+	void ride(SoldierHorse newHorse) {
+		horse = Optional.of(newHorse);
+	}
+
+	void removeHorse() {
+		horse.ifPresent(SoldierHorse::discard);
 	}
 
 	boolean write() {
@@ -46,8 +56,13 @@ final class SoldierSync {
 			soldier.lastDamage = lastDamage;
 			changed = true;
 		}
-		if (!position.equals(body.position())) {
-			position = body.position();
+		if (horse.isPresent() && soldier.horseHealthPart != horse.get().healthPart()) {
+			soldier.horseHealthPart = horse.get().healthPart();
+			changed = true;
+		}
+		Vec3 now = body.getRootVehicle().position();
+		if (!position.equals(now)) {
+			position = now;
 			soldier.position = LevelGround.vector(position);
 			changed = true;
 		}

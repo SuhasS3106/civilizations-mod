@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.research.Topic;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -61,7 +62,9 @@ public final class Recruitment {
 			return new Refused(UNKNOWN_UNIT);
 		}
 		List<Citizen> able = able(village.get());
-		Optional<String> refusal = refusal(state, topics, kingdom.get(), village.get(), unit.get(), count, able.size());
+		int trainedHere = trainedIn(state, catalog, village.get(), unit.get().cost().madeIn());
+		Optional<String> refusal = refusal(state, topics, kingdom.get(), village.get(), unit.get(), count, able.size(),
+			trainedHere);
 		if (refusal.isPresent()) {
 			return new Refused(refusal.get());
 		}
@@ -76,7 +79,7 @@ public final class Recruitment {
 	}
 
 	private static Optional<String> refusal(CivWorldState state, TopicTree topics, Kingdom kingdom, Village village,
-			UnitType unit, int count, int able) {
+			UnitType unit, int count, int able, int trainedHere) {
 		int places = places(village, unit.cost().madeIn());
 		if (isLocked(state, topics, kingdom.id, unit.id())) {
 			return Optional.of(LOCKED);
@@ -87,7 +90,7 @@ public final class Recruitment {
 		if (places == 0) {
 			return Optional.of(NO_CAMP);
 		}
-		if (soldiersOf(state, village.id) + count > places) {
+		if (trainedHere + count > places) {
 			return Optional.of(CAMP_FULL);
 		}
 		if (soldiers(state, kingdom) + count > largestArmy(state, kingdom)) {
@@ -128,6 +131,20 @@ public final class Recruitment {
 
 	public static int soldiers(CivWorldState state, Kingdom kingdom) {
 		return kingdom.villageIds.stream().mapToInt(id -> soldiersOf(state, id)).sum();
+	}
+
+	private static int trainedIn(CivWorldState state, MilitaryCatalog catalog, Village village, String buildingId) {
+		Map<Integer, String> units = new HashMap<>();
+		state.military.armies.stream().flatMap(army -> army.squads.stream()).flatMap(squad -> squad.members.stream())
+			.filter(soldier -> soldier.id.villageId() == village.id)
+			.forEach(soldier -> units.put(soldier.id.citizenId(), soldier.unitId));
+		state.military.training.stream().filter(training -> training.villageId() == village.id)
+			.forEach(training -> training.citizens().forEach(id -> units.put(id, training.unitId())));
+		return (int) village.citizens.stream()
+			.filter(Citizen::soldier)
+			.filter(citizen -> Optional.ofNullable(units.get(citizen.id)).flatMap(catalog::unit)
+				.filter(unit -> !unit.cost().madeIn().equals(buildingId)).isEmpty())
+			.count();
 	}
 
 	private static int soldiersOf(CivWorldState state, int villageId) {

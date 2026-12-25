@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.military.type.UnitType.Cost;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Crew;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Domain;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Mind;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType.Mount;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Part;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.SquadRule;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Supply;
@@ -25,13 +26,19 @@ import java.util.Set;
 public final class MilitaryTypeCodecs {
 	private static final Codec<Map<String, String>> TEXTS = Codec.unboundedMap(Codec.STRING, Codec.STRING);
 
+	private static final Codec<Mount> MOUNT = RecordCodecBuilder.create(i -> i.group(
+		Limits.aboveZero("health").fieldOf("health").forGetter(Mount::health),
+		Limits.aboveZero("foot_speed").fieldOf("foot_speed").forGetter(Mount::footSpeed)
+	).apply(i, Mount::new));
+
 	private static final Codec<Travel> TRAVEL = RecordCodecBuilder.create(i -> i.group(
 		Codec.STRING.fieldOf("kind").forGetter(Travel::kind),
 		Limits.atLeastZero("speed").fieldOf("speed").forGetter(Travel::speed),
 		Limits.atLeastZero("turn_radius").optionalFieldOf("turn_radius", 0.0).forGetter(Travel::turnRadius),
 		Limits.atLeastZero("slope").optionalFieldOf("slope", 1.0).forGetter(Travel::slope),
 		Limits.atLeastZero("water_depth").optionalFieldOf("water_depth", 0.0).forGetter(Travel::waterDepth),
-		Limits.atLeastZero("minimum_speed").optionalFieldOf("minimum_speed", 0.0).forGetter(Travel::minimumSpeed)
+		Limits.atLeastZero("minimum_speed").optionalFieldOf("minimum_speed", 0.0).forGetter(Travel::minimumSpeed),
+		MOUNT.optionalFieldOf("mount").forGetter(Travel::mount)
 	).apply(i, Travel::new));
 
 	private static final Codec<Crew> CREW = RecordCodecBuilder.<Crew>create(i -> i.group(

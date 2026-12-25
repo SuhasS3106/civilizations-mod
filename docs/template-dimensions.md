@@ -55,7 +55,7 @@ The height of a building is free. A house can be larger: the tests pass with a f
 
 ## Structures of the war engine and of later eras
 
-These structures have a definition, and a settlement can build them: `army_camp`, `field_camp`, `hospital`, `supply_depot`, `gunsmith_shop`, `gunpowder_factory` and `library`.
+These structures have a definition, and a settlement can build them: `army_camp`, `field_camp`, `hospital`, `supply_depot`, `gunsmith_shop`, `gunpowder_factory`, `stable` and `library`.
 
 For the other files, no file in `civ_building/` uses them. A settlement cannot build them yet. `/civ debug structures` shows them. The war engine plans add the definitions.
 

@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 
 final class Spacing {
 	private static final double ROOM = 0.6;
+	private static final double ROOM_FOR_HORSES = 1;
 	private static final double HEIGHT = 1.5;
 	private static final double PUSH = 0.05;
 	private static final double SMALLEST = 1.0e-3;
@@ -36,12 +37,13 @@ final class Spacing {
 		double x = one.getX() - other.getX();
 		double z = one.getZ() - other.getZ();
 		double distance = Math.sqrt(x * x + z * z);
-		if (distance >= ROOM || Math.abs(one.getY() - other.getY()) >= HEIGHT) {
+		double room = one.isPassenger() && other.isPassenger() ? ROOM_FOR_HORSES : ROOM;
+		if (distance >= room ||Math.abs(one.getY() - other.getY()) >= HEIGHT) {
 			return;
 		}
 		double wayX = distance < SMALLEST ? 1 : x / distance;
 		double wayZ = distance < SMALLEST ? 0 : z / distance;
-		one.push(wayX * PUSH, 0, wayZ * PUSH);
-		other.push(-wayX * PUSH, 0, -wayZ * PUSH);
+		one.getRootVehicle().push(wayX * PUSH, 0, wayZ * PUSH);
+		other.getRootVehicle().push(-wayX * PUSH, 0, -wayZ * PUSH);
 	}
 }

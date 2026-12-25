@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.military.WornItems;
 import io.github.suhass3106.civilizations.sim.military.CombatValues;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType.Mount;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
 import io.github.suhass3106.civilizations.sim.military.type.Worn;
 import java.util.EnumMap;
@@ -36,7 +37,12 @@ public final class Equipment {
 		double fromTheItem = WornItems.total(body.getMainHandItem(), EquipmentSlot.MAINHAND, Attributes.ATTACK_DAMAGE);
 		set(body, Attributes.ATTACK_DAMAGE, isClose(combat) ? combat.attackDamage() - fromTheItem : FIST);
 		set(body, Attributes.MAX_HEALTH, unit.health());
-		set(body, Attributes.MOVEMENT_SPEED, Math.sqrt(unit.movement().speed() / GROUND_FACTOR) / WALK_PART);
+		set(body, Attributes.MOVEMENT_SPEED,
+			attributeFor(unit.movement().mount().map(Mount::footSpeed).orElse(unit.movement().speed())));
+	}
+
+	static double attributeFor(double blocksEachTick) {
+		return Math.sqrt(blocksEachTick / GROUND_FACTOR) / WALK_PART;
 	}
 
 	private static void set(SoldierBody body, Holder<Attribute> attribute, double value) {

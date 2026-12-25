@@ -2,9 +2,11 @@ package io.github.suhass3106.civilizations.sim.military.battle;
 
 import io.github.suhass3106.civilizations.sim.military.CombatValues;
 import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.Horses;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType.Mount;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +14,7 @@ import java.util.Optional;
 
 final class Fighter {
 	static final int ALIVE = Integer.MAX_VALUE;
+	private static final double HITS_ON_THE_HORSE = 0.5;
 
 	final Squad squad;
 	final Soldier soldier;
@@ -23,6 +26,7 @@ final class Fighter {
 	private int clock;
 	int diedAt = ALIVE;
 	double lostTicks;
+	Optional<Mount> mount = Optional.empty();
 
 	private Fighter(Squad squad, Soldier soldier, Craft craft, UnitType craftType, Zone zone, Dice dice,
 			Optional<WeaponType> shot) {
@@ -52,6 +56,10 @@ final class Fighter {
 		return craft != null;
 	}
 
+	boolean rides() {
+		return mount.isPresent() && soldier.horseHealthPart > 0;
+	}
+
 	boolean aliveAt(int tick) {
 		return diedAt >= tick;
 	}
@@ -59,9 +67,15 @@ final class Fighter {
 	HitResult take(Hit hit, boolean shieldRaised) {
 		CombatValues combat = soldier.combat;
 		rest(hit.tickInStep());
-		HitResult result = HitRules.apply(hit, combat, soldier.lastDamage, soldier.protectionTicks, shieldRaised);
+		boolean onTheHorse = rides() && dice.chance(HITS_ON_THE_HORSE);
+		HitResult result = HitRules.apply(hit, onTheHorse ? CombatValues.UNARMED : combat, soldier.lastDamage,
+			soldier.protectionTicks, shieldRaised);
 		soldier.lastDamage = result.lastDamage();
 		soldier.protectionTicks = result.protectionTicks();
+		if (onTheHorse) {
+			Horses.hurt(soldier, mount.get(), result.healthLost());
+			return result;
+		}
 		soldier.healthPart = Math.max(0, soldier.healthPart - result.healthLost() / combat.maxHealth());
 		if (soldier.healthPart == 0) {
 			diedAt = hit.tickInStep();

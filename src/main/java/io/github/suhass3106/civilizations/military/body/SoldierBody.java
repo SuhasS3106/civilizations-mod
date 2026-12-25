@@ -130,7 +130,7 @@ public class SoldierBody extends Mob {
 	public void hit(ServerLevel level, LivingEntity target) {
 		face(target.position());
 		swing(InteractionHand.MAIN_HAND);
-		doHurtTarget(level, target);
+		doHurtTarget(level, SoldierHorse.struck(target));
 	}
 
 	public void shoot(ServerLevel level, LivingEntity target, double spread) {

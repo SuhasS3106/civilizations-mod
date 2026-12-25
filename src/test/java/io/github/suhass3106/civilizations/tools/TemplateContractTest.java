@@ -21,7 +21,8 @@ class TemplateContractTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {"large_field/level_1", "wall/level_1", "wall_corner/level_1", "gate/level_1",
-		"army_camp/level_1", "army_camp/level_2", "field_camp/level_1", "hospital/level_1", "supply_depot/level_1"})
+		"army_camp/level_1", "army_camp/level_2", "field_camp/level_1", "hospital/level_1", "supply_depot/level_1",
+		"stable/level_1"})
 	void suppliedTemplateHasTheAgreedSize(String name) {
 		assertEquals(TemplateContract.SIZES.get(name), TemplateContract.size(supplied(name)));
 	}

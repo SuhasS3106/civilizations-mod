@@ -29,6 +29,7 @@ import io.github.suhass3106.civilizations.network.CivPayloads.PlacementStart;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementVerdict;
 import io.github.suhass3106.civilizations.citizen.CivEntities;
 import net.fabricmc.api.ClientModInitializer;
+import net.minecraft.client.renderer.entity.HorseRenderer;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
@@ -58,6 +59,7 @@ public final class CivilizationsClient implements ClientModInitializer {
 		ModelLayerRegistry.registerModelLayer(CitizenRenderer.NO_HAT_LAYER, CitizenModel::createNoHatLayer);
 		EntityRendererRegistry.register(CivEntities.CITIZEN, CitizenRenderer::new);
 		EntityRendererRegistry.register(CivEntities.SOLDIER, SoldierRenderer::new);
+		EntityRendererRegistry.register(CivEntities.SOLDIER_HORSE, HorseRenderer::new);
 		FarSoldiers.register();
 		BuilderDebugClient.register();
 		RailDebugClient.register();

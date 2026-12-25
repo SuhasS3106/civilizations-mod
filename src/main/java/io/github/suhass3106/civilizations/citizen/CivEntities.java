@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.citizen;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.military.body.SoldierBody;
+import io.github.suhass3106.civilizations.military.body.SoldierHorse;
 import io.github.suhass3106.civilizations.military.craft.CraftBody;
 import io.github.suhass3106.civilizations.military.craft.CraftPart;
 import io.github.suhass3106.civilizations.military.craft.DeckAnchor;
@@ -16,6 +17,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.npc.villager.Villager;
 
 public final class CivEntities {
@@ -52,7 +54,16 @@ public final class CivEntities {
 		EntityType.Builder.of(SoldierBody::new, MobCategory.MISC).sized(0.6F, 1.9F).clientTrackingRange(10)
 			.build(SOLDIER_KEY));
 
-	private static final ResourceKey<EntityType<?>> CRAFT_KEY = ResourceKey.create(Registries.ENTITY_TYPE,
+	private static final ResourceKey<EntityType<?>> SOLDIER_HORSE_KEY = ResourceKey.create(Registries.ENTITY_TYPE,
+		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "soldier_horse"));
+
+	public static final EntityType<SoldierHorse> SOLDIER_HORSE = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+		SOLDIER_HORSE_KEY,
+		EntityType.Builder.<SoldierHorse>of(SoldierHorse::new, MobCategory.MISC).sized(1.3965F, 1.6F).eyeHeight(1.52F)
+			.passengerAttachments(1.44375F).clientTrackingRange(10).noLootTable()
+			.build(SOLDIER_HORSE_KEY));
+
+	private static final ResourceKey<EntityType<?>> CRAFT_KEY= ResourceKey.create(Registries.ENTITY_TYPE,
 		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "craft"));
 
 	public static final EntityType<CraftBody> CRAFT = Registry.register(BuiltInRegistries.ENTITY_TYPE,
@@ -86,5 +97,6 @@ public final class CivEntities {
 		FabricDefaultAttributeRegistry.register(CITIZEN,
 			Villager.createAttributes().add(Attributes.ATTACK_DAMAGE, 3.0));
 		FabricDefaultAttributeRegistry.register(SOLDIER, SoldierBody.createAttributes());
+		FabricDefaultAttributeRegistry.register(SOLDIER_HORSE, AbstractHorse.createBaseHorseAttributes());
 	}
 }
