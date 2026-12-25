@@ -254,15 +254,25 @@ def linen(name, seam_axis, seam=14, level=3, stripes=None):
             return pick(LINEN, level - 2)
         other = cross_axis(point, line)
         position = point.at[line]
-        wave = math.sin(point.at[line] * 0.55 + point.chance("fold", int(point.at[other] / 9)) * 1.4)
-        shift = 1 if wave > 0.75 else -1 if wave < -0.7 else 0
-        if point.chance("stain", int(position / 2), int(point.at[other] / 3)) > 0.93:
-            shift -= 1
-        if int(position) % seam == seam - 1:
+        crease = point.chance("crease", int(position), (int(point.at[other]) + int(position) * 5) // 9)
+        shift = 1 if crease > 0.88 else -1 if crease < 0.16 else 0
+        if seam and int(position) % seam == seam - 1:
             shift = -2 if int(point.at[other]) % 3 else -1
         if stripes and int(position / stripes) % 2:
             return pick(MADDER, 1 + (shift if shift > -2 else -1))
         return pick(LINEN, level + shift)
+
+    return Skin(name, shade)
+
+
+def staves(name, level, hoops):
+    wood = boards(f"{name}_wood", OAK, level, "y", width=3, joint=99, nail=OAK[level])
+
+    def shade(point):
+        height = point.at[1] / point.size[1]
+        if point.normal != 1 and any(abs(height - hoop) < 0.6 / point.size[1] for hoop in hoops):
+            return IRON[2]
+        return wood(point)
 
     return Skin(name, shade)
 
