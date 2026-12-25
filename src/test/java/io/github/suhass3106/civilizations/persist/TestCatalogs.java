@@ -4,11 +4,13 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
+import io.github.suhass3106.civilizations.sim.economy.EnergySources;
 import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import io.github.suhass3106.civilizations.sim.military.type.LoadedCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.OrderType;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
+import io.github.suhass3106.civilizations.sim.world.DepositType;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -56,6 +58,18 @@ public final class TestCatalogs {
 
 	public static List<EraType> eras() {
 		return all(REAL.resolve("civ_era"), MilitaryTypeCodecs.ERA);
+	}
+
+	public static EnergySources energySources() {
+		return EnergySources.of(all(REAL.resolve("civ_energy"), EnergyCodecs.SOURCE));
+	}
+
+	public static EnergySources energySourcesWithTestPack() {
+		return EnergySources.of(join(energySources().all(), all(TEST_PACK.resolve("civ_energy"), EnergyCodecs.SOURCE)));
+	}
+
+	public static List<DepositType> deposits() {
+		return all(REAL.resolve("civ_deposit"), DepositCodecs.TYPE);
 	}
 
 	public static JsonObject json(Path file) {

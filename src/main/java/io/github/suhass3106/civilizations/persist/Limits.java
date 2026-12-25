@@ -28,6 +28,11 @@ final class Limits {
 			: DataResult.error(() -> field + " must be at least one: " + value));
 	}
 
+	static Codec<Long> longAtLeastOne(String field) {
+		return Codec.LONG.validate(value -> value >= 1 ? DataResult.success(value)
+			: DataResult.error(() -> field + " must be at least one: " + value));
+	}
+
 	static Codec<Integer> wholeAtLeastZero(String field) {
 		return Codec.INT.validate(value -> value >= 0 ? DataResult.success(value)
 			: DataResult.error(() -> field + " must not be negative: " + value));

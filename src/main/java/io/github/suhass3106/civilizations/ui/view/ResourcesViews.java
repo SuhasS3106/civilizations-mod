@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.economy.CampStep;
+import io.github.suhass3106.civilizations.sim.economy.EnergySources;
 import io.github.suhass3106.civilizations.sim.economy.FactoryStep;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.economy.Link;
@@ -58,11 +59,11 @@ public final class ResourcesViews {
 	}
 
 	public static ViewPart.ResourcesPart resources(CivWorldState state, Village village, SimConfig config) {
-		return resources(state, village, config, List.of());
+		return resources(state, village, config, List.of(), EnergySources.WOOD_ONLY);
 	}
 
 	public static ViewPart.ResourcesPart resources(CivWorldState state, Village village, SimConfig config,
-			List<ViewPart.LandRow> lands) {
+			List<ViewPart.LandRow> lands, EnergySources energySources) {
 		List<Village> members = members(state, village);
 		Set<Integer> memberIds = members.stream().map(v -> v.id).collect(Collectors.toSet());
 		List<ViewPart.OutpostRow> outposts = members.stream()
@@ -75,12 +76,13 @@ public final class ResourcesViews {
 				centre(state, l.fromVillageId, village), centre(state, l.toVillageId, village)))
 			.toList();
 		return new ViewPart.ResourcesPart(village.stockpile.counts(), village.stockpile.capacity(), village.energy,
-			flows(state, village, config), outposts, links, lands);
+			flows(state, village, config, energySources), outposts, links, lands);
 	}
 
-	private static List<ViewPart.FlowRow> flows(CivWorldState state, Village village, SimConfig config) {
+	private static List<ViewPart.FlowRow> flows(CivWorldState state, Village village, SimConfig config,
+			EnergySources energySources) {
 		Map<String, Long> made = village.kind == VillageKind.SETTLEMENT ? TownWork.output(village) : Map.of();
-		FactoryStep.Batch batch = FactoryStep.plan(village, config.refineryWoodReserve());
+		FactoryStep.Batch batch = FactoryStep.plan(village, config.refineryWoodReserve(), energySources);
 		return List.of(
 			flow(state, village, Goods.WOOD, made.getOrDefault(Goods.WOOD, 0L), batch.wood()),
 			flow(state, village, Goods.ORE, made.getOrDefault(Goods.ORE, 0L), batch.ore()),

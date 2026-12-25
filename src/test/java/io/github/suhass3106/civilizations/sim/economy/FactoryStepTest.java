@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.economy;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import io.github.suhass3106.civilizations.persist.TestCatalogs;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
@@ -16,6 +17,8 @@ class FactoryStepTest {
 	private static final int FIRST = 4;
 	private static final int SECOND = 7;
 	private static final long RESERVE = 64;
+	private static final String LAVA_BUCKET = "minecraft:lava_bucket";
+	private static final String TEST_FUEL = "testpack:test_fuel";
 	private static final Effects REFINERY = new Effects(0, 2, 0, 0, false, 0, 2, null, 0, 24);
 	private static final Effects POWDER_FACTORY = new Effects(0, 2, 0, 0, false, 0, 2, null, 0, 0, 24);
 
@@ -70,13 +73,54 @@ class FactoryStepTest {
 	@Test
 	void lavaIsUsedBeforeWood() {
 		Village v = refinery(2);
-		Energy.store(v, Energy.Source.LAVA_BUCKET);
+		Energy.store(v, TestCatalogs.energySources(), LAVA_BUCKET);
 		v.stockpile.add(Goods.ORE, 10);
 		v.stockpile.add(Goods.WOOD, 100);
 		FactoryStep.run(v, RESERVE);
 		assertEquals(10, metal(v));
 		assertEquals(56, v.energy);
 		assertEquals(100, v.stockpile.count(Goods.WOOD));
+	}
+
+	@Test
+	void woodAndLavaGiveTheSameEnergyAsBefore() {
+		assertEquals(1, TestCatalogs.energySources().units(Goods.WOOD));
+		assertEquals(66, TestCatalogs.energySources().units(LAVA_BUCKET));
+	}
+
+	@Test
+	void lavaFromTheStockpileIsBurntOnlyWhenNecessary() {
+		Village v = refinery(2);
+		v.stockpile.add(LAVA_BUCKET, 3);
+		v.stockpile.add(Goods.ORE, 100);
+		FactoryStep.run(v, RESERVE, TestCatalogs.energySources());
+		assertEquals(24, metal(v));
+		assertEquals(2, v.stockpile.count(LAVA_BUCKET));
+		assertEquals(42, v.energy);
+		FactoryStep.run(v, RESERVE, TestCatalogs.energySources());
+		assertEquals(48, metal(v));
+		assertEquals(2, v.stockpile.count(LAVA_BUCKET));
+		assertEquals(18, v.energy);
+	}
+
+	@Test
+	void noOreBurnsNoFuel() {
+		Village v = refinery(2);
+		v.stockpile.add(LAVA_BUCKET, 3);
+		FactoryStep.run(v, RESERVE, TestCatalogs.energySources());
+		assertEquals(3, v.stockpile.count(LAVA_BUCKET));
+		assertEquals(0, v.energy);
+	}
+
+	@Test
+	void fuelOfAnotherPackIsBurntWithoutACodeChange() {
+		Village v = refinery(2);
+		v.stockpile.add(TEST_FUEL, 2);
+		v.stockpile.add(Goods.ORE, 100);
+		FactoryStep.run(v, RESERVE, TestCatalogs.energySourcesWithTestPack());
+		assertEquals(16, metal(v));
+		assertEquals(0, v.stockpile.count(TEST_FUEL));
+		assertEquals(0, v.energy);
 	}
 
 	@Test
@@ -120,7 +164,7 @@ class FactoryStepTest {
 	void energyIsCapped() {
 		Village v = refinery(2);
 		for (int i = 0; i < 200; i++) {
-			Energy.store(v, Energy.Source.LAVA_BUCKET);
+			Energy.store(v, TestCatalogs.energySources(), LAVA_BUCKET);
 		}
 		assertEquals(Energy.LIMIT, v.energy);
 	}
@@ -152,7 +196,7 @@ class FactoryStepTest {
 	@Test
 	void noEnergyIsUsed() {
 		Village v = powderFactory(2);
-		Energy.store(v, Energy.Source.LAVA_BUCKET);
+		Energy.store(v, TestCatalogs.energySources(), LAVA_BUCKET);
 		long before = v.energy;
 		FactoryStep.run(v, RESERVE);
 		assertEquals(before, v.energy);

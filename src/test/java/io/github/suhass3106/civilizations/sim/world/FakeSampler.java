@@ -2,7 +2,7 @@ package io.github.suhass3106.civilizations.sim.world;
 
 import java.util.function.IntBinaryOperator;
 
-final class FakeSampler implements WorldSampler {
+public final class FakeSampler implements WorldSampler {
 	interface LandAt {
 		Land at(int x, int z);
 	}

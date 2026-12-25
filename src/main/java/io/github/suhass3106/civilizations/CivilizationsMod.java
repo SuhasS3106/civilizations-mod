@@ -16,6 +16,8 @@ import io.github.suhass3106.civilizations.config.CivConfig;
 import io.github.suhass3106.civilizations.construction.WorldExecutor;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;
 import io.github.suhass3106.civilizations.data.CalibrationData;
+import io.github.suhass3106.civilizations.data.DepositDefinitions;
+import io.github.suhass3106.civilizations.data.EnergyDefinitions;
 import io.github.suhass3106.civilizations.data.GunDefinitions;
 import io.github.suhass3106.civilizations.data.StrategyDefinitions;
 import io.github.suhass3106.civilizations.data.TopicDefinitions;
@@ -75,9 +77,15 @@ public final class CivilizationsMod implements ModInitializer {
 	public static final CalibrationData CALIBRATION = new CalibrationData();
 	public static final TopicDefinitions TOPICS = new TopicDefinitions();
 	public static final StrategyDefinitions STRATEGIES = new StrategyDefinitions();
+	public static final EnergyDefinitions ENERGY = new EnergyDefinitions();
+	public static final DepositDefinitions DEPOSITS = new DepositDefinitions();
 
 	@Override
 	public void onInitialize() {
+		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(
+			Identifier.fromNamespaceAndPath(MOD_ID, EnergyDefinitions.ID), ENERGY);
+		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(
+			Identifier.fromNamespaceAndPath(MOD_ID, DepositDefinitions.ID), DEPOSITS);
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(
 			Identifier.fromNamespaceAndPath(MOD_ID, StrategyDefinitions.ID), STRATEGIES);
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(

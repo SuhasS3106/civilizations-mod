@@ -103,6 +103,7 @@ public final class CivServer {
 	private final MapTiles mapTiles = new MapTiles();
 	private final KingdomActivation kingdomActivation = new KingdomActivation();
 	private final TerritoryService territory = new TerritoryService();
+	private final DepositTiles deposits = new DepositTiles();
 	private final ExecutorService planningPool = newPlanningPool();
 	private final ExecutorService territoryPool = newTerritoryPool();
 	private final ExecutorService forecastPool = newForecastPool();
@@ -131,6 +132,7 @@ public final class CivServer {
 		this.simulation = new Simulation(config, railSettings, kingdomSettings, CivServer::battleRules,
 			CivilizationsMod.TOPICS::tree, CivilizationsMod.GUNS::shop);
 		this.simulation.setRoutePlanner(new LandRoutes(server));
+		this.simulation.setEnergySources(CivilizationsMod.ENERGY::sources);
 		this.simulation.setPlayerPlaces(player -> Optional.ofNullable(server.getPlayerList())
 			.flatMap(list -> Optional.ofNullable(list.getPlayer(player.id())))
 			.filter(online -> online.level() == server.overworld())
@@ -235,6 +237,10 @@ public final class CivServer {
 
 	KingdomActivation kingdomActivation() {
 		return kingdomActivation;
+	}
+
+	public DepositTiles deposits() {
+		return deposits;
 	}
 
 	public TerritoryService territory() {
