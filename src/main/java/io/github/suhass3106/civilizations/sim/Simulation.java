@@ -1,6 +1,9 @@
 package io.github.suhass3106.civilizations.sim;
 
 import io.github.suhass3106.civilizations.sim.economy.AmmunitionStep;
+import io.github.suhass3106.civilizations.sim.kingdom.war.KingPeace;
+import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
+import io.github.suhass3106.civilizations.sim.kingdom.war.TownHallClock;
 import io.github.suhass3106.civilizations.sim.military.ArmyLife;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.news.Messages;
@@ -138,6 +141,8 @@ public final class Simulation {
 				Claims.settle(state);
 				OutpostLinks.refresh(state);
 				Relations.daily(state, Relations.Borders.none());
+				Peace.daily(state, day);
+				KingPeace.daily(state, day);
 				KingOrders.daily(state, day, config, kingdomSettings, topics.get());
 				state.kingdoms.stream()
 					.sorted(Comparator.comparingInt(k -> k.id))
@@ -178,6 +183,7 @@ public final class Simulation {
 			ArmyLife.step(state, battleRules.get(), tick, STEP_TICKS);
 			Battles.advance(state, battleRules.get(), tick / STEP_TICKS, battleWork);
 			Messages.advance(state, battleRules.get().catalog(), playerPlaces, tick, STEP_TICKS);
+			TownHallClock.advance(state, topics.get(), playerPlaces, tick, STEP_TICKS, live);
 			Armies.removeDeadLinks(state);
 			ResearchNotices.step(state, topics.get(), STEP_TICKS);
 		}

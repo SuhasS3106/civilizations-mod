@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.military.battle;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarScore;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.BattleSide;
@@ -206,11 +207,19 @@ public final class Battles {
 		return Math.min(rules.frontLimit(), soldiers);
 	}
 
+	private static Optional<Integer> kingdom(CivWorldState state, BattleSide side) {
+		return state.military.armies.stream().filter(army -> side.armyIds().contains(army.id))
+			.map(army -> army.kingdomId).findFirst();
+	}
+
 	private static void end(CivWorldState state, Battle battle, BattleReport report) {
 		state.military.battles.remove(battle);
 		if (report.winnerSide() == BattleReport.NOBODY) {
 			return;
 		}
+		Optional<Integer> winner = kingdom(state, battle.sides.get(report.winnerSide()));
+		kingdom(state, battle.sides.get(1 - report.winnerSide())).ifPresent(loser ->
+			winner.ifPresent(id -> WarScore.add(state, id, loser, WarScore.BATTLE)));
 		for (Squad squad : Line.squads(state, battle.sides.get(report.winnerSide()))) {
 			if (Line.fights(squad)) {
 				Morale.apply(squad, new MoraleInput(0, false, false, false, true, false, 1));

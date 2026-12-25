@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim.military;
 
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
 import io.github.suhass3106.civilizations.sim.military.gun.GunsmithWork;
 import io.github.suhass3106.civilizations.sim.military.news.Message;
 import io.github.suhass3106.civilizations.sim.military.news.Report;
@@ -30,6 +31,7 @@ public final class MilitaryState {
 	public final List<Training> training = new ArrayList<>();
 	public final List<Message> messages = new ArrayList<>();
 	public final Map<Integer, Report> reports = new TreeMap<>();
+	public WarRecords records = new WarRecords();
 
 	public int newId() {
 		return ++lastId;
@@ -52,6 +54,7 @@ public final class MilitaryState {
 		m.training.addAll(training);
 		m.messages.addAll(messages);
 		m.reports.putAll(reports);
+		m.records = records.copy();
 		return m;
 	}
 
@@ -72,12 +75,13 @@ public final class MilitaryState {
 			&& chests.equals(m.chests)
 			&& training.equals(m.training)
 			&& messages.equals(m.messages)
-			&& reports.equals(m.reports);
+			&& reports.equals(m.reports)
+			&& records.equals(m.records);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(lastId, armies, crafts, battles, wars, appointments, switches, research, captured,
-			alarms, gunsmiths, chests, training, messages, reports);
+			alarms, gunsmiths, chests, training, messages, reports, records);
 	}
 }

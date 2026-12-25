@@ -1,0 +1,49 @@
+package io.github.suhass3106.civilizations.sim.kingdom.war;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
+
+public final class WarRecords {
+	public final Map<Integer, HallClock> clocks = new TreeMap<>();
+	public final List<Truce> truces = new ArrayList<>();
+	public final List<Tribute> tributes = new ArrayList<>();
+	public final List<PeaceOffer> offers = new ArrayList<>();
+
+	public record HallClock(int villageId, int holderId, long ticks) {
+	}
+
+	public record Truce(int first, int second, long endDay) {
+		public boolean between(int a, int b) {
+			return first == a && second == b || first == b && second == a;
+		}
+	}
+
+	public record Tribute(int giver, int receiver, String good, long amount, long lastDay) {
+	}
+
+	public WarRecords copy() {
+		WarRecords r = new WarRecords();
+		r.clocks.putAll(clocks);
+		r.truces.addAll(truces);
+		r.tributes.addAll(tributes);
+		r.offers.addAll(offers);
+		return r;
+	}
+
+	@Override
+	public boolean equals(Object o) {
+		return o instanceof WarRecords r
+			&& clocks.equals(r.clocks)
+			&& truces.equals(r.truces)
+			&& tributes.equals(r.tributes)
+			&& offers.equals(r.offers);
+	}
+
+	@Override
+	public int hashCode() {
+		return Objects.hash(clocks, truces, tributes, offers);
+	}
+}

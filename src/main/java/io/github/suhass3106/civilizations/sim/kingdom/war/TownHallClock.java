@@ -1,0 +1,143 @@
+package io.github.suhass3106.civilizations.sim.kingdom.war;
+
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.VillageKind;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.HallClock;
+import io.github.suhass3106.civilizations.sim.military.PlaytestSwitch;
+import io.github.suhass3106.civilizations.sim.military.Sides;
+import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
+import io.github.suhass3106.civilizations.sim.military.Soldier;
+import io.github.suhass3106.civilizations.sim.military.SoldierState;
+import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.research.TopicTree;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.stream.Stream;
+
+public final class TownHallClock {
+	public static final long HOLD_TICKS = 24_000;
+	public static final double RADIUS = 24;
+	private static final String LONE_PLAYERS_CAPTURE = "on";
+
+	private TownHallClock() {
+	}
+
+	public static void advance(CivWorldState state, TopicTree topics, PlayerPlaces players, long tick, long ticks,
+			boolean live) {
+		if (state.military.wars.isEmpty()) {
+			state.military.records.clocks.clear();
+			return;
+		}
+		for (Village village : List.copyOf(state.villages)) {
+			Optional<Kingdom> owner = Kingdoms.of(state, village.id);
+			if (village.kind == VillageKind.OUTPOST || owner.isEmpty()
+					|| state.military.wars.stream().noneMatch(w -> isIn(w.attackers, w.defenders, owner.get().id))) {
+				state.military.records.clocks.remove(village.id);
+				continue;
+			}
+			advance(state, topics, players, village, owner.get(), tick, ticks, live);
+		}
+	}
+
+	private static boolean isIn(Set<Integer> attackers, Set<Integer> defenders, int kingdomId) {
+		return attackers.contains(kingdomId) || defenders.contains(kingdomId);
+	}
+
+	private static void advance(CivWorldState state, TopicTree topics, PlayerPlaces players, Village village,
+			Kingdom owner, long tick, long ticks, boolean live) {
+		Map<Integer, Integer> enemies = new TreeMap<>();
+		boolean defended = countSoldiers(state, village, owner, enemies);
+		defended |= countPlayers(state, players, village, owner, enemies);
+		HallClock clock = state.military.records.clocks.get(village.id);
+		Optional<Integer> holder = holder(clock, enemies);
+		if (holder.isEmpty()) {
+			state.military.records.clocks.remove(village.id);
+			return;
+		}
+		long before = clock != null && clock.holderId() == holder.get() ? clock.ticks() : 0;
+		boolean runs = !defended && canCount(state, players, owner, holder.get(), live);
+		HallClock now = new HallClock(village.id, holder.get(), before + (runs ? ticks : 0));
+		state.military.records.clocks.put(village.id, now);
+		if (runs && now.ticks() >= needed(village)) {
+			state.military.records.clocks.remove(village.id);
+			Kingdoms.byId(state, holder.get())
+				.ifPresent(winner -> Occupation.capture(state, topics, winner, village, tick));
+		}
+	}
+
+	private static Optional<Integer> holder(HallClock clock, Map<Integer, Integer> enemies) {
+		return clock != null && enemies.containsKey(clock.holderId())
+			? Optional.of(clock.holderId())
+			: enemies.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey);
+	}
+
+	private static boolean canCount(CivWorldState state, PlayerPlaces players, Kingdom owner, int holderId,
+			boolean live) {
+		boolean npcHolder = Kingdoms.byId(state, holderId).filter(Kingdom::playerRuled).isEmpty();
+		if (!owner.playerRuled()) {
+			return live || npcHolder;
+		}
+		return live && owner.rulers.stream().anyMatch(ruler -> players.of(ruler).isPresent());
+	}
+
+	public static long needed(Village village) {
+		return hall(village).isPresent() ? HOLD_TICKS : 0;
+	}
+
+	private static Optional<Building> hall(Village village) {
+		return village.buildings.stream().filter(b -> b.definitionId().equals(Building.TOWN_HALL)).findFirst();
+	}
+
+	private static boolean isAtTheHall(Village village, Vec3d place) {
+		Pos hall = hall(village).map(Building::origin).orElse(village.centre);
+		return Math.hypot(place.x() - hall.x(), place.z() - hall.z()) <= RADIUS;
+	}
+
+	private static boolean countSoldiers(CivWorldState state, Village village, Kingdom owner,
+			Map<Integer, Integer> enemies) {
+		boolean defended = false;
+		for (var army : state.military.armies) {
+			int present = (int) army.squads.stream().filter(squad -> !squad.inactive && !squad.broken())
+				.flatMap(TownHallClock::fighters).filter(soldier -> isAtTheHall(village, soldier.position)).count();
+			defended |= present > 0 && add(state, owner, army.kingdomId, present, enemies);
+		}
+		return defended;
+	}
+
+	private static Stream<Soldier> fighters(Squad squad) {
+		return squad.members.stream()
+			.filter(soldier -> soldier.state == SoldierState.READY || soldier.state == SoldierState.WOUNDED);
+	}
+
+	private static boolean countPlayers(CivWorldState state, PlayerPlaces players, Village village, Kingdom owner,
+			Map<Integer, Integer> enemies) {
+		boolean alone = PlaytestSwitch.LONE_CAPTURE.value(state).equals(LONE_PLAYERS_CAPTURE);
+		Map<Integer, Integer> attackers = alone ? enemies : new TreeMap<>();
+		boolean defended = false;
+		for (Kingdom kingdom : state.kingdoms) {
+			int present = (int) kingdom.rulers.stream().flatMap(ruler -> players.of(ruler).stream())
+				.filter(place -> isAtTheHall(village, place)).count();
+			defended |= present > 0 && add(state, owner, kingdom.id, present, attackers);
+		}
+		return defended;
+	}
+
+	private static boolean add(CivWorldState state, Kingdom owner, int kingdomId, int present,
+			Map<Integer, Integer> enemies) {
+		Relation relation = Sides.relation(state, owner.id, kingdomId);
+		if (relation == Relation.ENEMY) {
+			enemies.merge(kingdomId, present, Integer::sum);
+		}
+		return relation == Relation.SELF || relation == Relation.ALLY;
+	}
+}

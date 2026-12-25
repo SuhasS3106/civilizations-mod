@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
 import io.github.suhass3106.civilizations.sim.military.Appointment;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
@@ -311,9 +312,10 @@ public final class MilitaryCodecs {
 		ArmyLifeCodecs.CHESTS.optionalFieldOf("chests", Map.of()).forGetter(m -> m.chests),
 		ArmyLifeCodecs.TRAINING.listOf().optionalFieldOf("training", List.of()).forGetter(m -> m.training),
 		NewsCodecs.message(PLACE, SOLDIER_ID).listOf().optionalFieldOf("messages", List.of()).forGetter(m -> m.messages),
-		NewsCodecs.REPORT.listOf().optionalFieldOf("reports", List.of()).forGetter(m -> List.copyOf(m.reports.values()))
+		NewsCodecs.REPORT.listOf().optionalFieldOf("reports", List.of()).forGetter(m -> List.copyOf(m.reports.values())),
+		WarCodecs.RECORDS.optionalFieldOf("war_records", new WarRecords()).forGetter(m -> m.records)
 	).apply(i, (lastId, armies, crafts, battles, wars, appointments, switches, research, captured, alarms,
-			gunsmiths, chests, training, messages, reports) -> {
+			gunsmiths, chests, training, messages, reports, records) -> {
 		MilitaryState m = new MilitaryState();
 		m.lastId = lastId;
 		m.armies.addAll(armies);
@@ -330,6 +332,7 @@ public final class MilitaryCodecs {
 		m.training.addAll(training);
 		m.messages.addAll(messages);
 		reports.forEach(report -> m.reports.put(report.villageId(), report));
+		m.records = records.copy();
 		return m;
 	}));
 

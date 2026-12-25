@@ -1,0 +1,180 @@
+package io.github.suhass3106.civilizations.sim.kingdom.war;
+
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Relations;
+import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer.Term;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Tribute;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Truce;
+import io.github.suhass3106.civilizations.sim.military.War;
+import io.github.suhass3106.civilizations.sim.military.WarChest;
+import io.github.suhass3106.civilizations.sim.military.Wars;
+import java.util.Optional;
+
+public final class Peace {
+	public static final int TRUCE_DAYS = 20;
+	public static final int BROKEN_TRUST = -40;
+	public static final String BROKEN = "broken_peace";
+	private static final long CROWNS_FOR_A_POINT = 20;
+	private static final int GOODS_FOR_A_POINT = 50;
+	private static final long MOST_GOODS = 100_000;
+
+	public enum Result {
+		ACCEPTED,
+		SENT,
+		REFUSED,
+		NO_WAR,
+		ABOVE_THE_SCORE,
+		NOT_POSSIBLE
+	}
+
+	private Peace() {
+	}
+
+	public static int cost(CivWorldState state, PeaceOffer offer) {
+		return offer.terms().stream().mapToInt(term -> cost(state, offer.giver(), term)).sum();
+	}
+
+	private static int cost(CivWorldState state, int giver, Term term) {
+		return switch (term.kind()) {
+			case LAND -> Kingdoms.byId(state, giver).filter(k -> k.capitalId == term.villageId()).isPresent()
+				? WarScore.CAPITAL : WarScore.SETTLEMENT;
+			case CROWNS -> points(term.amount(), CROWNS_FOR_A_POINT);
+			case GOODS -> points(term.amount() * term.days(), GOODS_FOR_A_POINT);
+		};
+	}
+
+	private static int points(long amount, long forOne) {
+		return (int) Math.min(Integer.MAX_VALUE / 16, Math.ceilDiv(amount, forOne));
+	}
+
+	public static Result offer(CivWorldState state, PeaceOffer offer, long day) {
+		Optional<War> war = war(state, offer);
+		if (war.isEmpty()) {
+			return Result.NO_WAR;
+		}
+		if (!possible(state, offer)) {
+			return Result.NOT_POSSIBLE;
+		}
+		if (offer.giver() == offer.to() && cost(state, offer) > WarScore.of(war.get(), offer.from())) {
+			return Result.ABOVE_THE_SCORE;
+		}
+		if (Kingdoms.byId(state, offer.to()).filter(Kingdom::playerRuled).isPresent()) {
+			state.military.records.offers.removeIf(o -> o.from() == offer.from() && o.to() == offer.to());
+			state.military.records.offers.add(offer);
+			return Result.SENT;
+		}
+		return isFair(state, war.get(), offer) ? accept(state, offer, day) : Result.REFUSED;
+	}
+
+	static boolean isFair(CivWorldState state, War war, PeaceOffer offer) {
+		int gain = offer.receiver() == offer.to() ? cost(state, offer) : -cost(state, offer);
+		return gain >= WarScore.of(war, offer.to()) - WarScore.of(war, offer.from());
+	}
+
+	private static Optional<War> war(CivWorldState state, PeaceOffer offer) {
+		return Wars.between(state, offer.from(), offer.to()).filter(war -> war.id == offer.warId());
+	}
+
+	private static boolean possible(CivWorldState state, PeaceOffer offer) {
+		Optional<Kingdom> giver = Kingdoms.byId(state, offer.giver());
+		if (giver.isEmpty() || offer.giver() != offer.from() && offer.giver() != offer.to()) {
+			return false;
+		}
+		long land = offer.terms().stream().filter(t -> t.kind() == PeaceOffer.Kind.LAND).map(Term::villageId).distinct().count();
+		return land < Occupation.towns(state, giver.get()).size()
+			&& offer.terms().stream().allMatch(term -> possible(state, giver.get(), term));
+	}
+
+	private static boolean possible(CivWorldState state, Kingdom giver, Term term) {
+		return switch (term.kind()) {
+			case LAND -> Occupation.towns(state, giver).stream().anyMatch(v -> v.id == term.villageId());
+			case CROWNS -> term.amount() > 0 && term.amount() <= crowns(state, giver);
+			case GOODS -> term.amount() > 0 && term.amount() <= MOST_GOODS && term.days() > 0;
+		};
+	}
+
+	private static long crowns(CivWorldState state, Kingdom kingdom) {
+		return Villages.byId(state, kingdom.capitalId).map(v -> v.treasury.balance()).orElse(0L)
+			+ WarChest.balance(state, kingdom.id);
+	}
+
+	public static Result accept(CivWorldState state, PeaceOffer offer, long day) {
+		Optional<War> war = war(state, offer);
+		if (war.isEmpty()) {
+			return Result.NO_WAR;
+		}
+		if (!possible(state, offer)) {
+			return Result.NOT_POSSIBLE;
+		}
+		Kingdom giver = Kingdoms.byId(state, offer.giver()).orElseThrow();
+		Kingdom receiver = Kingdoms.byId(state, offer.receiver()).orElseThrow();
+		offer.terms().forEach(term -> fulfil(state, giver, receiver, term, day));
+		for (int attacker : war.get().attackers) {
+			for (int defender : war.get().defenders) {
+				state.military.records.truces.removeIf(t -> t.between(attacker, defender));
+				state.military.records.truces.add(new Truce(attacker, defender, day + TRUCE_DAYS));
+			}
+		}
+		state.military.records.offers.removeIf(o -> o.warId() == offer.warId());
+		Wars.end(state, offer.warId());
+		return Result.ACCEPTED;
+	}
+
+	private static void fulfil(CivWorldState state, Kingdom giver, Kingdom receiver, Term term, long day) {
+		switch (term.kind()) {
+			case LAND -> Villages.byId(state, term.villageId())
+				.ifPresent(village -> Occupation.moveTo(state, receiver, giver, village));
+			case CROWNS -> pay(state, giver, receiver, term.amount());
+			case GOODS -> state.military.records.tributes.add(new Tribute(giver.id, receiver.id, term.good(),
+				term.amount(), day + term.days()));
+		}
+	}
+
+	private static void pay(CivWorldState state, Kingdom giver, Kingdom receiver, long amount) {
+		long fromChest = Math.min(amount, WarChest.balance(state, giver.id));
+		WarChest.withdraw(state, giver.id, fromChest);
+		long fromTreasury = Villages.byId(state, giver.capitalId)
+			.map(v -> v.treasury.withdrawUpTo(amount - fromChest)).orElse(0L);
+		Villages.byId(state, receiver.capitalId).ifPresent(v -> v.treasury.deposit(fromChest + fromTreasury));
+	}
+
+	public static boolean truce(CivWorldState state, int a, int b, long day) {
+		return state.military.records.truces.stream().anyMatch(t -> t.between(a, b) && day < t.endDay());
+	}
+
+	public static void attack(CivWorldState state, Kingdom attacker, Kingdom defender, long day) {
+		if (truce(state, attacker.id, defender.id, day)) {
+			state.kingdoms.stream().filter(k -> k.id != attacker.id)
+				.forEach(k -> Relations.event(k, attacker.id, BROKEN, BROKEN_TRUST));
+		}
+		state.military.records.truces.removeIf(t -> t.between(attacker.id, defender.id));
+		state.military.records.tributes.removeIf(t -> t.giver() == attacker.id && t.receiver() == defender.id
+			|| t.giver() == defender.id && t.receiver() == attacker.id);
+	}
+
+	public static void daily(CivWorldState state, long day) {
+		WarRecords records = state.military.records;
+		records.truces.removeIf(t -> day >= t.endDay() || gone(state, t.first()) || gone(state, t.second()));
+		records.tributes.removeIf(t -> day > t.lastDay() || gone(state, t.giver()) || gone(state, t.receiver()));
+		records.offers.removeIf(o -> war(state, o).isEmpty());
+		records.tributes.forEach(tribute -> send(state, tribute));
+	}
+
+	private static boolean gone(CivWorldState state, int kingdomId) {
+		return Kingdoms.byId(state, kingdomId).isEmpty();
+	}
+
+	private static void send(CivWorldState state, Tribute tribute) {
+		Optional<Village> from = Kingdoms.byId(state, tribute.giver()).flatMap(k -> Villages.byId(state, k.capitalId));
+		Optional<Village> to = Kingdoms.byId(state, tribute.receiver()).flatMap(k -> Villages.byId(state, k.capitalId));
+		if (from.isPresent() && to.isPresent()) {
+			long amount = Math.min(tribute.amount(), from.get().stockpile.count(tribute.good()));
+			long kept =to.get().stockpile.add(tribute.good(), amount);
+			from.get().stockpile.remove(tribute.good(), kept);
+		}
+	}
+}

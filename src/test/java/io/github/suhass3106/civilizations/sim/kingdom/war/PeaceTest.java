@@ -1,0 +1,169 @@
+package io.github.suhass3106.civilizations.sim.kingdom.war;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.sim.kingdom.Relations;
+import io.github.suhass3106.civilizations.sim.kingdom.war.Peace.Result;
+import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer.Term;
+import io.github.suhass3106.civilizations.sim.military.ArmyScene;
+import io.github.suhass3106.civilizations.sim.military.War;
+import io.github.suhass3106.civilizations.sim.military.Wars;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class PeaceTest {
+	private static final long DAY = 24_000;
+
+	private final ArmyScene scene = new ArmyScene();
+	private final CivWorldState state = scene.state;
+	private final Kingdom arden = scene.kingdom("Arden", 10);
+	private final Kingdom brenn = scene.kingdom("Brenn", 10);
+	private final Kingdom corin = scene.kingdom("Corin", 10);
+	private final Village town = scene.village(brenn, 10);
+	private final War war = Wars.declare(state, arden, brenn, "land", 0);
+
+	private Result demand(Term term) {
+		return Peace.offer(state, new PeaceOffer(war.id, arden.id, brenn.id, brenn.id, List.of(term)), 1);
+	}
+
+	@Test
+	void demandAboveTheScoreIsRefused() {
+		war.score.put(arden.id, WarScore.SETTLEMENT - 1);
+		assertEquals(Result.ABOVE_THE_SCORE, demand(Term.land(town.id)));
+		assertTrue(Wars.atWar(state, arden.id, brenn.id));
+	}
+
+	@Test
+	void landInsideTheScoreChangesItsOwner() {
+		war.score.put(arden.id, WarScore.SETTLEMENT);
+		assertEquals(Result.ACCEPTED, demand(Term.land(town.id)));
+		assertTrue(arden.villageIds.contains(town.id));
+		assertFalse(brenn.villageIds.contains(town.id));
+		assertFalse(Wars.atWar(state, arden.id, brenn.id));
+	}
+
+	@Test
+	void lastSettlementCannotBeDemanded() {
+		war.score.put(brenn.id, WarScore.FULL);
+		PeaceOffer offer = new PeaceOffer(war.id, brenn.id, arden.id, arden.id, List.of(Term.land(arden.capitalId)));
+		assertEquals(Result.NOT_POSSIBLE, Peace.offer(state, offer, 1));
+	}
+
+	@Test
+	void crownsArePaidOnce() {
+		scene.capital(brenn).treasury.deposit(500);
+		long before = scene.capital(arden).treasury.balance();
+		long giver = scene.capital(brenn).treasury.balance();
+		war.score.put(arden.id, 20);
+		assertEquals(Result.ACCEPTED, demand(Term.crowns(300)));
+		assertEquals(before + 300, scene.capital(arden).treasury.balance());
+		assertEquals(giver - 300, scene.capital(brenn).treasury.balance());
+	}
+
+	@Test
+	void goodsAreSentEachDayUntilTheLastDay() {
+		scene.capital(brenn).stockpile.setCapacity(1000);
+		scene.capital(arden).stockpile.setCapacity(1000);
+		scene.capital(brenn).stockpile.add(Goods.METAL, 100);
+		long before = scene.capital(arden).stockpile.count(Goods.METAL);
+		war.score.put(arden.id, 20);
+		assertEquals(Result.ACCEPTED, demand(Term.goods(Goods.METAL, 10, 3)));
+		for (long day = 2; day < 10; day++) {
+			Peace.daily(state, day);
+		}
+		assertEquals(before + 30, scene.capital(arden).stockpile.count(Goods.METAL));
+		assertTrue(state.military.records.tributes.isEmpty());
+	}
+
+	@Test
+	void npcKingAcceptsAFairOffer() {
+		assertEquals(Result.ACCEPTED, Peace.offer(state, PeaceOffer.white(war.id, arden.id, brenn.id), 1));
+	}
+
+	@Test
+	void npcKingWhoWinsRefusesAnEmptyOffer() {
+		war.score.put(brenn.id, 30);
+		assertEquals(Result.REFUSED, Peace.offer(state, PeaceOffer.white(war.id, arden.id, brenn.id), 1));
+	}
+
+	@Test
+	void playerKingDecidesLater() {
+		brenn.rulers.add(new PlayerRef(new UUID(0, 5)));
+		PeaceOffer offer = PeaceOffer.white(war.id, arden.id, brenn.id);
+		assertEquals(Result.SENT, Peace.offer(state, offer, 1));
+		assertTrue(Wars.atWar(state, arden.id, brenn.id));
+		assertEquals(Result.ACCEPTED, Peace.accept(state, offer, 2));
+		assertTrue(state.military.records.offers.isEmpty());
+	}
+
+	@Test
+	void peaceLasts20Days() {
+		Peace.offer(state, PeaceOffer.white(war.id, arden.id, brenn.id), 1);
+		assertTrue(Peace.truce(state, arden.id, brenn.id, 20));
+		assertFalse(Peace.truce(state, arden.id, brenn.id, 21));
+	}
+
+	@Test
+	void earlyAttackCostsTrustWithAllKingdoms() {
+		Peace.offer(state, PeaceOffer.white(war.id, arden.id, brenn.id), 1);
+		Wars.declare(state, arden, brenn, "land", 5 * DAY);
+		assertEquals(Peace.BROKEN_TRUST, Relations.eventsTotal(brenn, arden.id));
+		assertEquals(Peace.BROKEN_TRUST, Relations.eventsTotal(corin, arden.id));
+	}
+
+	@Test
+	void lateAttackCostsNoTrust() {
+		Peace.offer(state, PeaceOffer.white(war.id, arden.id, brenn.id), 1);
+		Wars.declare(state, arden, brenn, "land", 30 * DAY);
+		assertEquals(0, Relations.eventsTotal(corin, arden.id));
+	}
+
+	@Test
+	void peaceEndsTheWarForAllies() {
+		war.defenders.add(corin.id);
+		Peace.offer(state, PeaceOffer.white(war.id, arden.id, brenn.id), 1);
+		assertFalse(Wars.atWar(state, arden.id, corin.id));
+		assertTrue(Peace.truce(state, corin.id, arden.id, 2));
+	}
+
+	@Test
+	void peaceInOneWarKeepsTheOtherWar() {
+		Wars.declare(state, corin, arden, "revenge", 0);
+		Peace.offer(state, PeaceOffer.white(war.id, arden.id, brenn.id), 1);
+		assertTrue(Wars.atWar(state, corin.id, arden.id));
+	}
+
+	@Test
+	void losingNpcKingPaysForPeace() {
+		scene.capital(brenn).treasury.deposit(5000);
+		war.score.put(arden.id, KingPeace.LOSES_AT);
+		KingPeace.daily(state, 3);
+		assertFalse(Wars.atWar(state, arden.id, brenn.id));
+	}
+
+	@Test
+	void npcKingsContinueAFreshWar() {
+		KingPeace.daily(state, 3);
+		assertTrue(Wars.atWar(state, arden.id, brenn.id));
+		KingPeace.daily(state, KingPeace.TIRED_AFTER_DAYS);
+		assertFalse(Wars.atWar(state, arden.id, brenn.id));
+	}
+
+	@Test
+	void playerIsAskedOnlyOnce() {
+		arden.rulers.add(new PlayerRef(new UUID(0, 6)));
+		war.score.put(arden.id, KingPeace.LOSES_AT);
+		KingPeace.daily(state, 3);
+		KingPeace.daily(state, 4);
+		assertEquals(1, state.military.records.offers.size());
+		assertEquals(1, arden.pendingNotices.size());
+	}
+}

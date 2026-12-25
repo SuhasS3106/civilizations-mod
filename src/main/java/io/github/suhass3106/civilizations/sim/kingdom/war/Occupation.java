@@ -1,0 +1,85 @@
+package io.github.suhass3106.civilizations.sim.kingdom.war;
+
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.VillageKind;
+import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Revolt;
+import io.github.suhass3106.civilizations.sim.military.Garrison;
+import io.github.suhass3106.civilizations.sim.military.WarChest;
+import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.news.NewsNotice;
+import io.github.suhass3106.civilizations.sim.research.Research;
+import io.github.suhass3106.civilizations.sim.research.TopicTree;
+import java.util.List;
+import java.util.Objects;
+
+public final class Occupation {
+	public static final double APPROVAL = 20;
+	public static final String CAPTURED = "settlement_captured";
+	public static final String LOST = "settlement_lost";
+	public static final String EXILED = "exiled";
+
+	private Occupation() {
+	}
+
+	public static List<Village> towns(CivWorldState state, Kingdom kingdom) {
+		return kingdom.villageIds.stream()
+			.flatMap(id -> Villages.byId(state, id).stream())
+			.filter(village -> village.kind != VillageKind.OUTPOST)
+			.toList();
+	}
+
+	public static void capture(CivWorldState state, TopicTree topics, Kingdom winner, Village village, long tick) {
+		Kingdom loser = Kingdoms.of(state, village.id).orElseThrow();
+		int points = loser.capitalId == village.id ? WarScore.CAPITAL : WarScore.SETTLEMENT;
+		WarScore.add(state, winner.id, loser.id, points);
+		Wars.between(state, winner.id, loser.id).ifPresent(war -> war.occupied.add(village.id));
+		village.buildings.forEach(building ->
+			Research.capture(state, topics, winner.id, loser.id, building.definitionId()));
+		tell(winner, winner.rulers, CAPTURED, village.name, tick);
+		tell(loser, loser.rulers, LOST, village.name, tick);
+		village.approval.set(Math.min(village.approval.value(), APPROVAL));
+		moveTo(state, winner, loser, village);
+		if (towns(state, loser).isEmpty()) {
+			conquer(state, winner, loser, tick);
+		}
+	}
+
+	static void moveTo(CivWorldState state, Kingdom receiver, Kingdom giver, Village village) {
+		Garrison.find(state, village.id).ifPresent(army -> state.military.armies.remove(army));
+		state.military.alarms.remove(village.id);
+		Kingdoms.addVillage(state, receiver, village);
+		state.villages.stream()
+			.filter(v -> v.kind == VillageKind.OUTPOST && Objects.equals(v.parentId, village.id))
+			.forEach(outpost -> Kingdoms.addVillage(state, receiver, outpost));
+		List<Village> left = towns(state, giver);
+		if (!left.isEmpty() && left.stream().noneMatch(v -> v.id == giver.capitalId)) {
+			giver.capitalId = left.getFirst().id;
+		}
+	}
+
+	private static void conquer(CivWorldState state, Kingdom winner, Kingdom loser, long tick) {
+		List.copyOf(loser.villageIds).forEach(id ->
+			Villages.byId(state, id).ifPresent(outpost -> Kingdoms.addVillage(state, winner, outpost)));
+		if (loser.siteCell != null) {
+			winner.heldCells.add(loser.siteCell);
+		}
+		winner.heldCells.addAll(loser.heldCells);
+		WarChest.deposit(state, winner.id, WarChest.balance(state, loser.id));
+		for (PlayerRef ruler : loser.rulers) {
+			winner.exiles.add(ruler);
+			winner.reputation.put(ruler, Revolt.EXILE_REPUTATION);
+		}
+		tell(winner, loser.rulers, EXILED, loser.name, tick);
+		state.kingdoms.remove(loser);
+	}
+
+	private static void tell(Kingdom keeper, List<PlayerRef> readers, String event, String word, long tick) {
+		readers.forEach(ruler ->
+			keeper.pendingNotices.add(new NewsNotice(ruler, tick, event, List.of(word)).text()));
+	}
+}

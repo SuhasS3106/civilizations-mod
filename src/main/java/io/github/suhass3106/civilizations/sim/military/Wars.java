@@ -4,11 +4,14 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.kingdom.RelationState;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
+import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 public final class Wars {
+	private static final long DAY = 24_000;
+
 	private Wars() {
 	}
 
@@ -20,6 +23,7 @@ public final class Wars {
 		if (existing.isPresent()) {
 			return existing.get();
 		}
+		Peace.attack(state, attacker, defender, tick / DAY);
 		War war = new War(state.military.newId(), reason, tick);
 		war.attackers.add(attacker.id);
 		war.defenders.add(defender.id);
