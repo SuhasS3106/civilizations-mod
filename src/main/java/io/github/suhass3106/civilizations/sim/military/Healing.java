@@ -37,7 +37,7 @@ public final class Healing {
 			.max().orElse(0) / PERCENT;
 	}
 
-	static boolean isInside(Village village, Vec3d place) {
+	public static boolean isInside(Village village, Vec3d place) {
 		return Math.hypot(village.centre.x() - place.x(), village.centre.z() - place.z()) <= village.buildRadius;
 	}
 }

@@ -34,14 +34,29 @@ public record UnitType(String id, String family, String era, Domain domain, Trav
 		}
 	}
 
-	public record Part(double health, double armourThreshold) {
+	public record Part(double health, double armourThreshold, double armour, Map<String, Double> sides) {
+		public Part {
+			sides = Map.copyOf(sides);
+		}
+
+		public double thresholdOn(String side) {
+			return sides.getOrDefault(side, armourThreshold);
+		}
+	}
+
+	public record Upkeep(Map<String, Integer> goods, int crowns) {
+		public static final Upkeep NONE = new Upkeep(Map.of(), 0);
+
+		public Upkeep {
+			goods = Map.copyOf(goods);
+		}
 	}
 
 	public record Supply(double foodPerDay, double ammunitionPerDay, double fuelPerBlock) {
 		public static final Supply NONE = new Supply(0, 0, 0);
 	}
 
-	public record Cost(Map<String, Integer> goods, int labour, String madeIn) {
+	public record Cost(Map<String, Integer> goods, int labour, String madeIn, Upkeep upkeep) {
 		public Cost {
 			goods = Map.copyOf(goods);
 		}

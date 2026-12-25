@@ -5,6 +5,8 @@ import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Horses;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
+import io.github.suhass3106.civilizations.sim.military.craft.PartResult.Outcome;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Mount;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
@@ -84,19 +86,22 @@ final class Fighter {
 	}
 
 	void rest(int tick) {
-		if (soldier != null) {
+		if (isCraft()) {
+			CraftParts.rest(craft, tick - clock);
+		} else {
 			soldier.protectionTicks = Math.max(0, soldier.protectionTicks - (tick - clock));
-			clock = tick;
 		}
+		clock = tick;
 	}
 
 	boolean canBeHurtBy(double damage) {
-		return !isCraft() || craftType.parts().values().stream().anyMatch(part -> damage > part.armourThreshold());
+		return !isCraft() || craftType.parts().values().stream()
+			.anyMatch(part -> damage > part.thresholdOn(CraftParts.FRONT));
 	}
 
 	void takeOnAPart(double damage, int tick, double roll) {
 		List<String> parts = craftType.parts().entrySet().stream()
-			.filter(part -> damage > part.getValue().armourThreshold())
+			.filter(part -> damage > part.getValue().thresholdOn(CraftParts.FRONT))
 			.map(Map.Entry::getKey)
 			.sorted()
 			.toList();
@@ -104,23 +109,9 @@ final class Fighter {
 			return;
 		}
 		String part = parts.get((int) (roll * parts.size()));
-		double left = craft.partHealth.getOrDefault(part, 1.0) - damage / craftType.parts().get(part).health();
-		craft.partHealth.put(part, Math.max(0, left));
-		if (left <= 0 && part.equals(strongestPart())) {
+		rest(tick);
+		if (CraftParts.hit(craft, craftType, part, CraftParts.FRONT, damage).outcome() == Outcome.DESTROYED) {
 			diedAt = tick;
 		}
-	}
-
-	private String strongestPart() {
-		String strongest = "";
-		double most = -1;
-		for (String part : craftType.parts().keySet().stream().sorted().toList()) {
-			double health = craftType.parts().get(part).health();
-			if (health > most) {
-				strongest = part;
-				most = health;
-			}
-		}
-		return strongest;
 	}
 }

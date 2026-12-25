@@ -24,6 +24,7 @@ import io.github.suhass3106.civilizations.sim.military.SquadReport;
 import io.github.suhass3106.civilizations.sim.military.War;
 import io.github.suhass3106.civilizations.sim.military.battle.Ground;
 import io.github.suhass3106.civilizations.sim.military.battle.Reach;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftCare;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.news.Message;
 import io.github.suhass3106.civilizations.sim.military.type.TargetKind;
@@ -199,8 +200,10 @@ public final class MilitaryCodecs {
 		Codec.INT.optionalFieldOf("light_ammunition", 0).forGetter(c -> c.lightAmmunition),
 		Codec.INT.optionalFieldOf("heavy_ammunition", 0).forGetter(c -> c.heavyAmmunition),
 		Codec.unboundedMap(Codec.STRING, SOLDIER_ID).optionalFieldOf("crew", Map.of()).forGetter(c -> c.crew),
-		Codec.INT.optionalFieldOf("home").forGetter(c -> Optional.ofNullable(c.homeVillageId))
-	).apply(i, (id, name, type, kingdom, motion, parts, fuel, light, heavy, crew, home) -> {
+		Codec.INT.optionalFieldOf("home").forGetter(c -> Optional.ofNullable(c.homeVillageId)),
+		CraftCodecs.CARE.optionalFieldOf("care", CraftCare.NEW).forGetter(c -> c.care),
+		CraftCodecs.CAPTURE.optionalFieldOf("capture").forGetter(c -> Optional.ofNullable(c.capture))
+	).apply(i, (id, name, type, kingdom, motion, parts, fuel, light, heavy, crew, home, care, capture) -> {
 		Craft c = new Craft(id, name, type, kingdom, motion);
 		c.partHealth.putAll(parts);
 		c.fuel = fuel;
@@ -208,6 +211,8 @@ public final class MilitaryCodecs {
 		c.heavyAmmunition = heavy;
 		c.crew.putAll(crew);
 		c.homeVillageId = home.orElse(null);
+		c.care = care;
+		c.capture = capture.orElse(null);
 		return c;
 	}));
 

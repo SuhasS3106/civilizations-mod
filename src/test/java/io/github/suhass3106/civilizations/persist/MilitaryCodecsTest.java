@@ -36,6 +36,8 @@ import io.github.suhass3106.civilizations.sim.military.SquadReport;
 import io.github.suhass3106.civilizations.sim.military.UnknownTypes;
 import io.github.suhass3106.civilizations.sim.military.War;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftCapture;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftCare;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.Training;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
@@ -128,6 +130,8 @@ class MilitaryCodecsTest {
 		craft.heavyAmmunition = 9;
 		craft.crew.put("driver", squad.members.get(2).id);
 		craft.homeVillageId = first.capitalId;
+		craft.care = new CraftCare(0.6, true, 3, 500);
+		craft.capture = new CraftCapture(second.id, 60);
 		military.crafts.add(craft);
 		squad.crafts.add(craft.id);
 		Battle battle = new Battle(military.newId(), new BattleSide(List.of(army.id), List.of(squad.id)),
