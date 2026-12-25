@@ -282,6 +282,13 @@ public final class BuilderDispatchGameTest {
 		roofHouse(context, OFFSET_TWO_BUILDERS, 9790, false, true);
 	}
 
+	static String vitals(CitizenEntity body) {
+		ServerLevel level = (ServerLevel) body.level();
+		return " age " + body.tickCount + " ground " + body.onGround() + " path done " + body.getNavigation().isDone()
+			+ " speed " + body.getDeltaMovement() + " ticking " + level.isPositionEntityTicking(body.blockPosition())
+			+ " asleep " + body.isSleeping();
+	}
+
 	private static String activity(CitizenEntity body) {
 		List<String> goals = body.getGoalSelector().getAvailableGoals().stream().filter(goal -> goal.isRunning())
 			.map(goal -> goal.getGoal().getClass().getSimpleName()).toList();
@@ -289,7 +296,7 @@ public final class BuilderDispatchGameTest {
 			.stream().map(monster -> monster.getType().toShortString()).toList();
 		CivServer civ = CivServer.get(body.level().getServer());
 		Optional<SiteClaims> claims = Optional.ofNullable(civ.siteClaims().get(body.villageId()));
-		return goals + " time " + body.level().getOverworldClockTime() + " monsters " + monsters
+		return goals + vitals(body) + " time " + body.level().getOverworldClockTime() + " monsters " + monsters
 			+ " task " + body.task() + " claim " + claims.flatMap(c -> c.claimOf(body.citizenId()))
 			+ " reached " + claims.map(SiteClaims::reached)
 			+ " watched " + body.village().map(v -> BuilderDispatch.watched((ServerLevel) body.level(), civ, v))

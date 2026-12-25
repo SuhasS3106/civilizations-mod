@@ -94,7 +94,8 @@ public final class BuilderBehaviourGameTest {
 				if (stillFor > longestStill) {
 					longestStill = stillFor;
 					stillReport = "end=" + ticks + " task=" + body.task().map(WorkItem::pos)
-						+ " at=" + body.blockPosition().toShortString() + " waiting=" + fixture.village.backlog.size();
+						+ " at=" + body.blockPosition().toShortString() + " waiting=" + fixture.village.backlog.size()
+						+ BuilderDispatchGameTest.vitals(body);
 				}
 			}
 			missing.removeIf(pos -> {
