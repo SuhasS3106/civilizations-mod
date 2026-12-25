@@ -21,14 +21,15 @@ public final class SoldierGunGameTest {
 	private static final int FIRST_ID = 9751;
 	private static final int SHOTS = 16;
 
-	private record Fight(BattleField field, Army own, Army foe) {
+	private record Fight(BattleField field, Army own, Army foe, Soldier shooter) {
 		static Fight start(GameTestHelper context, int id, String unit, int count, int distance) {
 			BattleField field = new BattleField(context, id);
 			field.war();
 			Army own = field.own(unit, count, 3, 2);
-			Army foe = field.foe(BattleField.SWORDSMAN, 3, 3, 2 + distance);
+			Army foe = field.foe(BattleField.SWORDSMAN, count, 3, 2 + distance);
+			Soldier shooter = BattleField.soldier(own, 0);
 			Handover.toNear(field.level().getServer(), field.battle(own, foe));
-			return new Fight(field, own, foe);
+			return new Fight(field, own, foe, shooter);
 		}
 
 		boolean hasAWound() {
@@ -44,12 +45,11 @@ public final class SoldierGunGameTest {
 		Scenes.ready(context)
 			.thenExecute(() -> fight.set(Fight.start(context, FIRST_ID, MUSKETEER, 1, 14)))
 			.thenWaitUntil(() -> {
-				Soldier soldier = BattleField.soldier(fight.get().own(), 0);
-				context.assertTrue(soldier.ammunition < SHOTS, "no shot: " + fight.get().field().describe(fight.get().own()));
+				context.assertTrue(fight.get().shooter().ammunition < SHOTS, "no shot: " + fight.get().field().describe(fight.get().own()));
 				firstShot[0] = context.getTick();
 			})
 			.thenExecuteAfter(20, () -> context.assertValueEqual(
-				BattleField.soldier(fight.get().own(), 0).ammunition, SHOTS - 1, "rounds one second after the shot"))
+				fight.get().shooter().ammunition, SHOTS - 1, "rounds one second after the shot"))
 			.thenSucceed();
 	}
 
@@ -69,7 +69,7 @@ public final class SoldierGunGameTest {
 		Scenes.ready(context)
 			.thenExecute(() -> fight.set(Fight.start(context, FIRST_ID + 4, DRAGOON, 1, 14)))
 			.thenWaitUntil(() -> {
-				Soldier dragoon = BattleField.soldier(fight.get().own(), 0);
+				Soldier dragoon = fight.get().shooter();
 				context.assertTrue(dragoon.ammunition < SHOTS,
 					"no shot: " + fight.get().field().describe(fight.get().own()));
 				SoldierBody body = fight.get().field().body(dragoon);

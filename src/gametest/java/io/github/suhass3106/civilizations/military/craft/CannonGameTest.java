@@ -69,11 +69,15 @@ public final class CannonGameTest {
 		private Craft craft(CivWorldState state, String unit, Kingdom owner, int distance) {
 			Vec3 at = h.absoluteVec(new Vec3(4.5, 1, 1.5 + distance));
 			Craft made = new Craft(state.military.newId(), unit, unit, owner.id, CraftMotion.at(new Vec3d(at.x, at.y, at.z), 0));
-			made.crew.put("driver", new SoldierId(owner.capitalId, 1));
-			made.crew.put("gunner", new SoldierId(owner.capitalId, 2));
+			man(made, owner.capitalId);
 			made.heavyAmmunition = 40;
 			state.military.crafts.add(made);
 			return made;
+		}
+
+		static void man(Craft craft, int villageId) {
+			craft.crew.put("driver", new SoldierId(villageId, 1));
+			craft.crew.put("gunner", new SoldierId(villageId, 2));
 		}
 
 		CraftBody body(Craft of) {
@@ -149,6 +153,7 @@ public final class CannonGameTest {
 			site.get().craft.motion = CraftMotion.at(site.get().craft.motion.position(), 90);
 		}).thenWaitUntil(() -> {
 			Craft craft = site.get().craft;
+			Site.man(craft, 9977);
 			h.assertTrue(craft.heavyAmmunition < 40, "no shot");
 			h.assertTrue(Math.abs(craft.motion.yaw()) < 10, "the cannon did not turn: " + craft.motion.yaw());
 		}).thenSucceed();
