@@ -289,7 +289,14 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 
 - **State:** citizens and soldiers do not go through a portal, also not in a boat (task 1, ADR 0076). The game tests use a real Nether portal with a soldier and with a soldier in a boat. The tests of the plan for pistons, water, a lead, a minecart, a horse and the End portal are not written, because all of them use the same rule.
 - **Portal guard:** written (task 4, ADR 0079), with unit tests and game tests. The topic "Portal messengers" unlocks it. Not written as tests: an ally, a damaged guard and the message.
-- **Not started:** journeys and the Nether road (tasks 2 and 3). The structures of the road and of the portal building are there.
+- **Journeys and the Nether road:** written (tasks 2 and 3, ADR 0080), with unit tests and game tests. The author has not tested them in the game.
+- **Ruling: `npc_portals` has the default `ruined`.** A town then needs a repaired ruined portal within its build radius plus 48 blocks. The other value is `building`: the town needs the portal building.
+- **Ruling: a kingdom gets its roads without a command.** The capital is the centre, and each other town with a permitted portal gets one road to it.
+- **Ruling: each builder makes 4 road parts each day, with no extra cost.** A part is 8 blocks. These are first values.
+- **Ruling: a part is broken when 4 blocks are missing or in the way.**
+- **Ruling: soldiers in the Nether walk, also riders.** Their speed in the march does not change. The horses are not shown.
+- **Not written as tests:** pistons and leads with an NPC, and a battle between armies in the road. The second cannot occur.
+- **Places that use only `server.overworld()`:** bodies of citizens and soldiers were changed for journeys. Building work, garrisons, near battles, ruins, rail, trains, territory and the capture clock stay in the overworld on purpose.
 
 ### Step 12: war and peace
 

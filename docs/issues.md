@@ -297,6 +297,18 @@ Status on 2026-12-24, branch `war/3`.
 - **A player cannot claim a deposit.** The realm map shows coal and oil on explored land from the era in `civ_deposit/*.json`. A claim gives nothing, because no building uses coal or oil. Next step: connect the claim together with the mine and the oil well.
 - **An NPC town builds only while its area is loaded.** A king thus gets a library and a camp only when a player stays near the capital. The simulation can finish a building that is already ordered.
 
+## War engine step 13: the Nether road
+
+Status on 2026-12-25, branch `war/13`.
+
+- **Few towns get a road with the default of `npc_portals`.** The value `ruined` needs a ruined portal near the town, and most towns have none. Next step: the author tests both values and selects one.
+- **An NPC king builds no portal building.** Only players order it. Next step: add it to `KingBuildings` after the author selects the value of `npc_portals`.
+- **A Nether road replaces the blocks of a player.** The code does not know who placed a block. Next step: the author decides if a road must go around a base.
+- **An old road stays in the Nether.** When a town loses its portal, its road is not used and nobody removes the blocks.
+- **Soldiers in the Nether use a simple fight.** They hit back in a range of 10 blocks and do not use formations, bows or shields. Next step: open this if a player finds that an ambush is too easy.
+- **Wagons in the Nether are not decided in the code.** The author permits wagons, but no wagon data exists. An army with any craft takes the land. Next step: permit the wagon in `RoutePlanner` when its unit file is there.
+- **An army waits without a time limit in front of a road that nobody repairs.** This occurs if both towns have no builder. Next step: find a land route again after one day.
+
 ## War engine step 7: near battles
 
 Status on 2026-12-24, branch `war/3`.

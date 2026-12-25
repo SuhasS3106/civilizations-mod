@@ -561,6 +561,19 @@ You need two players. Player A rules a kingdom with the topic Portal messengers 
 - [ ] Player A uses the same portal. Expected: player A arrives at the usual portal.
 - [ ] Demolish the guard and do the first step again. Expected: player B can light the portal.
 
+## War engine step 13: the Nether road (manual)
+
+You need a kingdom with two towns, 1,000 or more blocks apart, builders in both, and the topics "Portal messengers" and "Portal armies". Type `/civ playtest npc_portals building`. Build a portal building in each town.
+
+- [ ] Wait some days. Go to the Nether at the place of the capital, divided by 8. Expected: a closed tunnel starts there and has one corner on the way to the other town. No lava comes in.
+- [ ] Look at the corner and at both ends. Expected: the parts fit together, and a portal is at each end.
+- [ ] Go through a portal in the town. Expected: you arrive in the end of the road. If not, write down where you arrive.
+- [ ] Order an army to march from one town to the other, and wait in the road. Expected: the soldiers walk through the tunnel in two rows and arrive much earlier than on land.
+- [ ] Put a wall of blocks across the tunnel. Expected: the army waits. After one day the builders repair the road and the army continues.
+- [ ] Hit a soldier of a different kingdom in the road. Expected: this soldier hits back.
+- [ ] Kill a messenger in the road. Expected: the message is on the ground.
+- [ ] Type `/civ playtest npc_portals ruined`. Expected: the road is not used any more. Repair a ruined portal near each town. Expected: a new road starts.
+
 ## War engine step 11: siege food, fuel and deposits (manual)
 
 - [ ] Besiege a town that is far from your home town. Expected: the army gets food each day, and the food of the home town decreases.
