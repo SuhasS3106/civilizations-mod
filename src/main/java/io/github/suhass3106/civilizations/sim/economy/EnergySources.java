@@ -22,7 +22,11 @@ public record EnergySources(List<EnergySource> all) {
 	}
 
 	public long inStock(Village village) {
-		return fuels().stream().mapToLong(source -> source.units() * village.stockpile.count(source.item())).sum();
+		return fuels().stream().mapToLong(source -> source.units() * free(village, source.item())).sum();
+	}
+
+	static long free(Village village, String item) {
+		return Math.max(0, village.stockpile.count(item) - RecipeStep.kept(village, item));
 	}
 
 	List<EnergySource> fuels() {

@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.construction.PlacementService;
 import io.github.suhass3106.civilizations.construction.WorldTerrain;
 import io.github.suhass3106.civilizations.growth.GrowthService;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -40,10 +41,11 @@ public final class ClaimActions {
 		if (player.level() != overworld) {
 			return refused(ClaimRefusal.NOT_THERE);
 		}
-		if (!LandSurvey.ready(civ, overworld, ruler)) {
+		PlayerRef claimant = new PlayerRef(player.getUUID());
+		if (!LandSurvey.ready(civ, overworld, claimant, ruler)) {
 			return refused(ClaimRefusal.SURVEYING);
 		}
-		Optional<Territory.District> under = LandSurvey.district(civ, overworld, ruler)
+		Optional<Territory.District> under = LandSurvey.claimAt(civ, overworld, claimant, ruler)
 			.filter(district -> district.key().equals(districtKey));
 		if (under.isEmpty()) {
 			return refused(ClaimRefusal.NOT_THERE);
@@ -55,7 +57,7 @@ public final class ClaimActions {
 		return claim(overworld, civ, parent.get(), under.get(), ruler);
 	}
 
-	private static ActionResult claim(ServerLevel overworld, CivServer civ, Village parent,
+	public static ActionResult claim(ServerLevel overworld, CivServer civ, Village parent,
 			Territory.District district, Pos ruler) {
 		Optional<Territory.Holder> holder = civ.territory().holder(civ, overworld, district.key());
 		Optional<ClaimRefusal> refusal = Claims.refusal(civ.state(), district, holder, parent, ruler);
@@ -72,7 +74,7 @@ public final class ClaimActions {
 		}
 		WorldTerrain terrain = new WorldTerrain(overworld);
 		Optional<OutpostGround> ground = OutpostGround.find(terrain, ruler,
-			pos -> LandSurvey.district(civ, overworld, pos).filter(district::equals).isPresent());
+			pos -> LandSurvey.isOn(civ, overworld, district, pos));
 		Optional<SiteSearch.Site> site = ground.flatMap(found -> site(civ, definition.get(), found));
 		if (site.isEmpty()) {
 			return refused(ClaimRefusal.NO_FLAT_GROUND);

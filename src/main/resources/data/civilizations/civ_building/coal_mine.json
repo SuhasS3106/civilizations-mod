@@ -1,0 +1,16 @@
+{
+  "id": "civilizations:coal_mine",
+  "category": "camp",
+  "levels": [
+    {
+      "template": "civilizations:coal_mine/level_1",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 200 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 80 }
+      ],
+      "requires": [],
+      "effects": { "job_slots": 4, "produces": "civilizations:coal", "produces_per_day": 24 }
+    }
+  ],
+  "buffer": 2
+}

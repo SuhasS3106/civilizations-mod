@@ -87,6 +87,8 @@ public final class CampStep {
 		return switch (resource) {
 			case WOOD, RICH_WOOD -> Goods.WOOD;
 			case ORE -> Goods.ORE;
+			case COAL -> Goods.COAL;
+			case OIL -> Goods.OIL;
 		};
 	}
 

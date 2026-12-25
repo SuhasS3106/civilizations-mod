@@ -30,6 +30,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.world.Deposits;
 import io.github.suhass3106.civilizations.sim.world.FirstOwners;
 import io.github.suhass3106.civilizations.sim.world.Land;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands;
@@ -654,6 +655,11 @@ public final class CivCommandsGameTest {
 			@Override
 			public ResourceLands lands() {
 				return lands;
+			}
+
+			@Override
+			public Deposits deposits() {
+				return new Deposits(1L, plains, sites);
 			}
 
 			@Override

@@ -32,6 +32,7 @@ public final class OutpostService {
 			.filter(v -> v.kind == VillageKind.OUTPOST && GrowthService.isTurnOf(v, server.getTickCount()))
 			.toList();
 		outposts.forEach(outpost -> runNow(server.overworld(), outpost));
+		KingClaims.tick(server.overworld(), CivServer.get(server));
 	}
 
 	public static boolean runNow(ServerLevel level, Village outpost) {

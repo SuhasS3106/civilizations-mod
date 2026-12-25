@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
+import io.github.suhass3106.civilizations.sim.world.Deposits;
 import io.github.suhass3106.civilizations.sim.world.FirstOwners;
 import io.github.suhass3106.civilizations.sim.world.Land;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands;
@@ -36,6 +37,11 @@ class KingdomKnowledgeTest {
 			@Override
 			public ResourceLands lands() {
 				return lands;
+			}
+
+			@Override
+			public Deposits deposits() {
+				return new Deposits(seed, sampler, sites);
 			}
 
 			@Override

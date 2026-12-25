@@ -5,6 +5,8 @@ public interface WorldPlanView {
 
 	ResourceLands lands();
 
+	Deposits deposits();
+
 	FirstOwners firstOwners();
 
 	WorldSampler sampler();

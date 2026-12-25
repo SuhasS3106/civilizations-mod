@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Revolt;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Holding;
@@ -83,7 +84,7 @@ public final class Occupation {
 		Kingdoms.addVillage(state, receiver, village);
 		state.villages.stream()
 			.filter(v -> v.kind == VillageKind.OUTPOST && Objects.equals(v.parentId, village.id))
-			.forEach(outpost -> Kingdoms.addVillage(state, receiver, outpost));
+			.forEach(outpost -> Claims.handOver(state, outpost, receiver, giver));
 		List<Village> left = towns(state, giver);
 		if (!left.isEmpty() && left.stream().noneMatch(v -> v.id == giver.capitalId)) {
 			giver.capitalId = left.getFirst().id;
@@ -92,7 +93,7 @@ public final class Occupation {
 
 	private static void conquer(CivWorldState state, Kingdom winner, Kingdom loser, long tick) {
 		List.copyOf(loser.villageIds).forEach(id ->
-			Villages.byId(state, id).ifPresent(outpost -> Kingdoms.addVillage(state, winner, outpost)));
+			Villages.byId(state, id).ifPresent(outpost -> Claims.handOver(state, outpost, winner, loser)));
 		if (loser.siteCell != null) {
 			winner.heldCells.add(loser.siteCell);
 		}

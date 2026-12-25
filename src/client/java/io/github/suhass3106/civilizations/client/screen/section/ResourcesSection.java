@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.ui.view.Meters;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.ResourceTally;
+import io.github.suhass3106.civilizations.ui.view.ResourcesViews;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.github.suhass3106.civilizations.ui.view.WaitingWork;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -88,6 +89,12 @@ public final class ResourcesSection {
 		if (part.amount(Goods.POWDER) > 0 || powder.made() > 0) {
 			cards.add(good(theme, Goods.POWDER, part.amount(Goods.POWDER), powder.net(), powder.onTheWay()));
 		}
+		for (String good : ResourcesViews.INDUSTRY) {
+			ViewPart.FlowRow flow = part.flow(good);
+			if (part.amount(good) > 0 || flow.made() > 0 || flow.onTheWay() > 0) {
+				cards.add(good(theme, good, part.amount(good), flow.net(), flow.onTheWay()));
+			}
+		}
 		return cards;
 	}
 
@@ -121,7 +128,7 @@ public final class ResourcesSection {
 		} else {
 			words.child(Sections.cell(theme, "ink_muted", source, WORDS_WIDTH));
 		}
-		FlowLayout card = card(theme, "good_" + key);
+		FlowLayout card = card(theme, ResourcesViews.INDUSTRY.contains(good) ? "good_other" : "good_" + key);
 		card.child(Sections.icon(GoodLabels.icon(good), 16));
 		card.child(words);
 		Sections.explain(card, Component.translatable("civilizations.resources.about." + key));
@@ -279,7 +286,7 @@ public final class ResourcesSection {
 
 	private static void otherGoods(Theme theme, ViewPart.ResourcesPart part, FlowLayout list) {
 		List<Map.Entry<String, Long>> others = part.goods().entrySet().stream()
-			.filter(entry -> !MAIN_GOODS.contains(entry.getKey()))
+			.filter(entry -> !MAIN_GOODS.contains(entry.getKey()) && !ResourcesViews.INDUSTRY.contains(entry.getKey()))
 			.sorted(Map.Entry.comparingByKey())
 			.toList();
 		if (others.isEmpty()) {

@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.economy.EnergySources;
 import io.github.suhass3106.civilizations.sim.economy.FactoryStep;
+import io.github.suhass3106.civilizations.sim.economy.RecipeStep;
 import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import java.util.Comparator;
@@ -37,6 +38,7 @@ public final class DailyStep {
 		long consumption = account.foodEaten();
 		village.food = Math.max(0, village.food + production - consumption);
 		FactoryStep.run(village, config.refineryWoodReserve(), energySources);
+		RecipeStep.run(village, energySources);
 
 		if (village.kind == VillageKind.OUTPOST) {
 			village.approval.set(funds.approval.value());

@@ -279,7 +279,8 @@ public final class ViewSync {
 	private static List<ViewPart.LandRow> lands(CivServer civ, ServerLevel overworld, ServerPlayer player,
 			Village village, List<KnownLand> onMap) {
 		Optional<KnownLand> here = player.level() == overworld
-			? LandSurvey.resourceLandAt(civ, overworld, Positions.toPos(player.blockPosition())) : Optional.empty();
+			? LandSurvey.resourceLandAt(civ, overworld, new PlayerRef(player.getUUID()),
+				Positions.toPos(player.blockPosition())) : Optional.empty();
 		Optional<String> hereKey = here.map(land -> land.district().key());
 		List<KnownLand> known = new ArrayList<>(onMap);
 		known.removeIf(land -> hereKey.filter(land.district().key()::equals).isPresent());

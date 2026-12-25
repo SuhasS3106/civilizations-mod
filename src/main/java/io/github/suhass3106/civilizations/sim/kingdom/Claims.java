@@ -41,7 +41,7 @@ public final class Claims {
 			return Optional.of(ClaimRefusal.NO_KINGDOM);
 		}
 		int kingdomId = kingdom.get().id;
-		if (!DistrictKey.isResource(district.key())) {
+		if (!DistrictKey.isClaimable(district.key())) {
 			return Optional.of(ClaimRefusal.NOT_RESOURCE_LAND);
 		}
 		if (state.claimedLands.containsKey(district.key())) {
@@ -106,6 +106,13 @@ public final class Claims {
 			state.claimedLands.put(outpost.districtKey, kingdom.get().id);
 		} else if (owner != kingdom.get().id) {
 			cancel(state, outpost, kingdom.get());
+		}
+	}
+
+	public static void handOver(CivWorldState state, Village outpost, Kingdom receiver, Kingdom giver) {
+		Kingdoms.addVillage(state, receiver, outpost);
+		if (outpost.districtKey != null) {
+			state.claimedLands.replace(outpost.districtKey, giver.id, receiver.id);
 		}
 	}
 

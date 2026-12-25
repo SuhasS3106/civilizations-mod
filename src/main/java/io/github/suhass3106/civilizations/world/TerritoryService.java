@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Territory;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory.District;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory.Holder;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
+import io.github.suhass3106.civilizations.sim.world.Deposits;
 import io.github.suhass3106.civilizations.sim.world.FirstOwners;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands;
 import io.github.suhass3106.civilizations.sim.world.SettlementSites;
@@ -236,6 +237,11 @@ public final class TerritoryService {
 			@Override
 			public ResourceLands lands() {
 				return plan.lands();
+			}
+
+			@Override
+			public Deposits deposits() {
+				return plan.deposits();
 			}
 
 			@Override

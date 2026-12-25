@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.economy.EnergySources;
 import io.github.suhass3106.civilizations.sim.economy.FactoryStep;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.economy.Link;
+import io.github.suhass3106.civilizations.sim.economy.RecipeStep;
 import io.github.suhass3106.civilizations.sim.economy.TownWork;
 import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
@@ -25,9 +26,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public final class ResourcesViews {
 	public static final int MAX_LANDS = 6;
+	public static final List<String> INDUSTRY = List.of(Goods.COAL, Goods.STEEL, Goods.OIL);
 	private static final Set<ClaimRefusal> TAKEN = Set.of(ClaimRefusal.LAND_CLAIMED, ClaimRefusal.HELD_BY_OTHER);
 
 	public record KnownLand(Territory.District district, Optional<Territory.Holder> holder, int x, int z) {
@@ -83,11 +86,18 @@ public final class ResourcesViews {
 			EnergySources energySources) {
 		Map<String, Long> made = village.kind == VillageKind.SETTLEMENT ? TownWork.output(village) : Map.of();
 		FactoryStep.Batch batch = FactoryStep.plan(village, config.refineryWoodReserve(), energySources);
-		return List.of(
+		List<RecipeStep.Made> recipes = RecipeStep.plan(village, energySources);
+		return Stream.concat(Stream.of(
 			flow(state, village, Goods.WOOD, made.getOrDefault(Goods.WOOD, 0L), batch.wood()),
 			flow(state, village, Goods.ORE, made.getOrDefault(Goods.ORE, 0L), batch.ore()),
-			flow(state, village, Goods.METAL, batch.metal(), 0),
-			flow(state, village, Goods.POWDER, batch.powder(), 0));
+			flow(state, village, Goods.METAL, batch.metal(), used(recipes, Goods.METAL)),
+			flow(state, village, Goods.POWDER, batch.powder(), 0)),
+			INDUSTRY.stream().map(good -> flow(state, village, good,
+				recipes.stream().mapToLong(each -> each.made(good)).sum(), used(recipes, good)))).toList();
+	}
+
+	private static long used(List<RecipeStep.Made> recipes, String good) {
+		return recipes.stream().mapToLong(each -> each.used(good)).sum();
 	}
 
 	private static ViewPart.FlowRow flow(CivWorldState state, Village village, String good, long made, long used) {

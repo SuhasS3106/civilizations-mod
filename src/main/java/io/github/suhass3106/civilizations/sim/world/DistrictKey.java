@@ -25,6 +25,14 @@ public final class DistrictKey {
 		return key != null && key.startsWith("r:");
 	}
 
+	public static boolean isDeposit(String key) {
+		return key != null && key.startsWith("d:");
+	}
+
+	public static boolean isClaimable(String key) {
+		return isResource(key) || isDeposit(key);
+	}
+
 	public static Optional<ResourceId> parseResource(String key) {
 		if (key == null) {
 			return Optional.empty();

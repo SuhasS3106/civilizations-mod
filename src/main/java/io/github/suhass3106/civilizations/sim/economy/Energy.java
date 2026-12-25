@@ -15,7 +15,7 @@ public final class Energy {
 	static void burn(Village village, EnergySources sources, long needed) {
 		for (EnergySource source : sources.fuels()) {
 			long missing = Math.max(0, needed - village.energy);
-			long burnt = Math.min(village.stockpile.count(source.item()), Math.ceilDiv(missing, source.units()));
+			long burnt = Math.min(EnergySources.free(village, source.item()), Math.ceilDiv(missing, source.units()));
 			village.stockpile.remove(source.item(), burnt);
 			village.energy += burnt * source.units();
 		}

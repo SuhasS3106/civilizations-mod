@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.sim.world.Deposits;
 import io.github.suhass3106.civilizations.sim.world.FirstOwners;
 import io.github.suhass3106.civilizations.sim.world.Land;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands;
@@ -172,6 +173,11 @@ class ClaimsTest {
 			@Override
 			public ResourceLands lands() {
 				return lands;
+			}
+
+			@Override
+			public Deposits deposits() {
+				return new Deposits(1L, sampler, sites);
 			}
 
 			@Override

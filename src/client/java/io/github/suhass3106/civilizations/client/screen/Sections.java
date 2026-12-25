@@ -196,6 +196,9 @@ public final class Sections {
 			case "bunkhouse" -> Items.BED.red();
 			case "lumber_camp" -> Items.IRON_AXE;
 			case "mining_camp" -> Items.IRON_PICKAXE;
+			case "coal_mine" -> Items.COAL;
+			case "steelworks" -> Items.NETHERITE_INGOT;
+			case "power_station" -> Items.REDSTONE;
 			case "outpost" -> Items.LANTERN;
 			case "refinery" -> Items.BLAST_FURNACE;
 			case "gunpowder_factory" -> Items.GUNPOWDER;

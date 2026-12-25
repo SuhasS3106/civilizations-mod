@@ -27,7 +27,9 @@ public final class ResourceLands {
 	public enum Resource {
 		WOOD,
 		RICH_WOOD,
-		ORE;
+		ORE,
+		COAL,
+		OIL;
 
 		public static Optional<Resource> of(Land land) {
 			return switch (land) {

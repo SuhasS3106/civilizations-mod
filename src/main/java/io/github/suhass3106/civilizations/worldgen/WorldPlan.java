@@ -164,6 +164,7 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 		return sampler;
 	}
 
+	@Override
 	public Deposits deposits() {
 		return deposits;
 	}

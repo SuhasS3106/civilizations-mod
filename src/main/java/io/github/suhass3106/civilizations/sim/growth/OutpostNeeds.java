@@ -12,6 +12,8 @@ public final class OutpostNeeds {
 	public static final String BUNKHOUSE = "civilizations:bunkhouse";
 	public static final String LUMBER_CAMP = "civilizations:lumber_camp";
 	public static final String MINING_CAMP = "civilizations:mining_camp";
+	public static final String COAL_MINE = "civilizations:coal_mine";
+	public static final String OIL_WELL = "civilizations:oil_well";
 
 	private OutpostNeeds() {
 	}
@@ -26,10 +28,16 @@ public final class OutpostNeeds {
 			.findFirst();
 	}
 
-	private static String campFor(Resource resource) {
+	public static boolean isCamp(String definitionId) {
+		return Stream.of(Resource.values()).anyMatch(resource -> campFor(resource).equals(definitionId));
+	}
+
+	public static String campFor(Resource resource) {
 		return switch (resource) {
 			case WOOD, RICH_WOOD -> LUMBER_CAMP;
 			case ORE -> MINING_CAMP;
+			case COAL -> COAL_MINE;
+			case OIL -> OIL_WELL;
 		};
 	}
 

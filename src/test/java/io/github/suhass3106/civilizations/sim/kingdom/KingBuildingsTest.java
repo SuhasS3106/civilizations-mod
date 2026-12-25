@@ -10,11 +10,14 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.growth.OutpostNeeds;
 import io.github.suhass3106.civilizations.sim.kingdom.war.VictoryChance;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.research.Knowledge;
 import io.github.suhass3106.civilizations.sim.research.Research;
 import io.github.suhass3106.civilizations.sim.research.ResearchScene;
+import io.github.suhass3106.civilizations.sim.world.Deposits.Kind;
+import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -34,6 +37,46 @@ class KingBuildingsTest {
 
 	private Optional<KingOrder> ask(Need need) {
 		return Optional.of(new KingOrder.AskFor(arden.capitalId, need));
+	}
+
+	private boolean wantsCoal() {
+		return KingBuildings.wantsADeposit(scene.state, arden, ResearchScene.TREE, Kind.COAL);
+	}
+
+	private void learnAllBeforeTheIndustrialEra() {
+		arden.era = "gunpowder";
+		ResearchScene.TOPICS.stream().filter(topic -> topic.era().equals("medieval")
+			|| topic.era().equals("gunpowder") && !topic.last())
+			.forEach(topic -> scene.research(arden).finished.add(topic.id()));
+	}
+
+	@Test
+	void kingClaimsCoalBeforeTheIndustrialEra() {
+		assertFalse(wantsCoal());
+		learnAllBeforeTheIndustrialEra();
+		assertTrue(wantsCoal());
+		assertFalse(KingBuildings.wantsADeposit(scene.state, arden, ResearchScene.TREE, Kind.OIL));
+		Village mine = scene.scene.village(arden, 4);
+		mine.resource = Resource.COAL;
+		assertFalse(wantsCoal());
+	}
+
+	@Test
+	void kingBuildsNoMineInTheCapital() {
+		learnAllBeforeTheIndustrialEra();
+		List<String> wanted = KingBuildings.wantedBuildings(scene.state, arden, scene.scene.capital(arden),
+			ResearchScene.TREE);
+		assertTrue(wanted.contains("civilizations:steelworks"), wanted.toString());
+		assertFalse(wanted.contains(OutpostNeeds.COAL_MINE), wanted.toString());
+	}
+
+	@Test
+	void coalMineOfAnOutpostCountsForTheTopic() {
+		learnAllBeforeTheIndustrialEra();
+		Village mine = scene.scene.village(arden, 4);
+		mine.resource = Resource.COAL;
+		mine.buildings.add(new Building(900, OutpostNeeds.COAL_MINE, 1, mine.centre, 0, Set.of(), 0, 4));
+		assertEquals(1, Knowledge.level(scene.state, arden, OutpostNeeds.COAL_MINE));
 	}
 
 	@Test

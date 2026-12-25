@@ -29,22 +29,35 @@ public final class DepositTiles {
 		return deposits.map(found -> in(found, area, civ.territoryExecutor())).orElse(List.of());
 	}
 
+	public boolean isReady(CivServer civ, ServerLevel overworld, Area area) {
+		in(civ, overworld, area);
+		return WorldPlan.of(overworld).isEmpty()
+			|| tilesOf(area).stream().allMatch(tile -> tiles.getIfPresent(tile) != null);
+	}
+
 	List<Deposit> in(Deposits deposits, Area area, Executor executor) {
 		List<Deposit> ready = new ArrayList<>();
+		for (Tile tile : tilesOf(area)) {
+			List<Deposit> known = tiles.getIfPresent(tile);
+			if (known == null) {
+				prepare(deposits, tile, executor);
+			} else {
+				ready.addAll(known);
+			}
+		}
+		return ready;
+	}
+
+	private static List<Tile> tilesOf(Area area) {
+		List<Tile> found = new ArrayList<>();
 		int lastX = tile(area.minChunkX() + area.size() - 1);
 		int lastZ = tile(area.minChunkZ() + area.size() - 1);
 		for (int x = tile(area.minChunkX()); x <= lastX; x++) {
 			for (int z = tile(area.minChunkZ()); z <= lastZ; z++) {
-				Tile tile = new Tile(x, z);
-				List<Deposit> known = tiles.getIfPresent(tile);
-				if (known == null) {
-					prepare(deposits, tile, executor);
-				} else {
-					ready.addAll(known);
-				}
+				found.add(new Tile(x, z));
 			}
 		}
-		return ready;
+		return found;
 	}
 
 	private void prepare(Deposits deposits, Tile tile, Executor executor) {

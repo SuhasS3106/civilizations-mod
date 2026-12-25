@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
+import io.github.suhass3106.civilizations.sim.world.DepositLand;
 import io.github.suhass3106.civilizations.sim.world.DistrictKey;
 import io.github.suhass3106.civilizations.sim.world.Reach;
 import io.github.suhass3106.civilizations.sim.world.Reach.ReachSite;
@@ -19,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class Territory {
 	private static final int MAX_CACHED_SITES = 512;
@@ -34,6 +36,7 @@ public final class Territory {
 	private final CivWorldState state;
 	private final int maxCost;
 	private final int siteSearchRadius;
+	private final Map<String, Optional<District>> landBelowDeposits = new ConcurrentHashMap<>();
 	private final Map<String, Map<Long, Integer>> reachCache = Collections.synchronizedMap(
 		new LinkedHashMap<>(64, 0.75f, true) {
 			@Override
@@ -83,6 +86,9 @@ public final class Territory {
 		if (DistrictKey.isResource(key)) {
 			return plan.lands().byKey(key).map(land -> (Collection<Long>) land.chunks()).orElse(Set.of());
 		}
+		if (DistrictKey.isDeposit(key)) {
+			return plan.deposits().byKey(key).map(DepositLand::chunks).orElse(Set.of());
+		}
 		SiteKey siteKey = SiteKey.parse(key);
 		return plan.sites().inCell(siteKey.cellX(), siteKey.cellZ()).stream()
 			.filter(s -> s.key().equals(siteKey))
@@ -108,12 +114,14 @@ public final class Territory {
 	}
 
 	public Optional<Holder> holder(String districtKey) {
-		if (DistrictKey.isResource(districtKey)) {
+		if (DistrictKey.isClaimable(districtKey)) {
 			Integer claimedKingdomId = state.claimedLands.get(districtKey);
 			if (claimedKingdomId != null) {
 				return Kingdoms.byId(state, claimedKingdomId).map(Territory::activeHolder);
 			}
-			return plan.firstOwners().siteCell(districtKey).map(this::cellHolder);
+			return DistrictKey.isDeposit(districtKey)
+				? below(districtKey).flatMap(land -> holder(land.key()))
+				: plan.firstOwners().siteCell(districtKey).map(this::cellHolder);
 		}
 		for (Village village : state.villages) {
 			if (districtKey.equals(village.siteKey)) {
@@ -127,8 +135,15 @@ public final class Territory {
 		return Optional.of(cellHolder(key.cellX() + ":" + key.cellZ()));
 	}
 
+	private Optional<District> below(String depositKey) {
+		return landBelowDeposits.computeIfAbsent(depositKey, key ->
+			plan.deposits().byKey(key).flatMap(deposit -> at(deposit.chunkX(), deposit.chunkZ())));
+	}
+
 	public void prepareHolder(String districtKey) {
-		if (DistrictKey.isResource(districtKey)) {
+		if (DistrictKey.isDeposit(districtKey)) {
+			below(districtKey).ifPresent(land -> prepareHolder(land.key()));
+		} else if (DistrictKey.isResource(districtKey)) {
 			plan.firstOwners().siteCell(districtKey).ifPresent(this::capitalOf);
 		} else {
 			SiteKey key = SiteKey.parse(districtKey);

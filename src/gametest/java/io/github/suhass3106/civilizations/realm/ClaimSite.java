@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
+import io.github.suhass3106.civilizations.sim.world.Deposits;
 import io.github.suhass3106.civilizations.sim.world.FirstOwners;
 import io.github.suhass3106.civilizations.sim.world.Land;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands;
@@ -46,13 +47,15 @@ final class ClaimSite {
 	final Kingdom kingdom;
 	final String land;
 
-	private record Plan(SettlementSites sites, ResourceLands lands, FirstOwners firstOwners, WorldSampler sampler)
+	private record Plan(SettlementSites sites, ResourceLands lands, Deposits deposits, FirstOwners firstOwners,
+			WorldSampler sampler)
 			implements WorldPlanView {
 		static Plan of(Land land, CivServer civ) {
 			WorldSampler sampler = new Everywhere(land);
 			SettlementSites sites = new SettlementSites(1L, sampler);
 			ResourceLands lands = new ResourceLands(1L, sampler, sites);
-			return new Plan(sites, lands, new FirstOwners(1L, sites, lands, false, civ.kingdomSettings()), sampler);
+			return new Plan(sites, lands, new Deposits(1L, sampler, sites),
+				new FirstOwners(1L, sites, lands, false, civ.kingdomSettings()), sampler);
 		}
 	}
 
@@ -112,7 +115,7 @@ final class ClaimSite {
 
 	private void survey() {
 		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(SURVEY_SECONDS);
-		while (!LandSurvey.ready(civ, level, position())) {
+		while (!LandSurvey.ready(civ, level, new PlayerRef(player.getUUID()), position())) {
 			if (System.nanoTime() > deadline) {
 				throw new IllegalStateException("the land was not surveyed in time");
 			}

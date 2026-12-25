@@ -6,12 +6,16 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.growth.OutpostNeeds;
 import io.github.suhass3106.civilizations.sim.military.Recruitment;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.research.Knowledge;
 import io.github.suhass3106.civilizations.sim.research.Research;
 import io.github.suhass3106.civilizations.sim.research.Topic;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
+import io.github.suhass3106.civilizations.sim.world.DepositLand;
+import io.github.suhass3106.civilizations.sim.world.Deposits.Kind;
+import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -45,7 +49,7 @@ public final class KingBuildings {
 		Set<String> finished = Research.finished(state, kingdom.id);
 		List<String> wanted = new ArrayList<>();
 		keyBuildings(kingdom, topics, finished).forEach((building, level) -> {
-			if (level(capital, building) < level) {
+			if (!OutpostNeeds.isCamp(building) && level(capital, building) < level) {
 				wanted.add(building);
 			}
 		});
@@ -56,6 +60,13 @@ public final class KingBuildings {
 			.forEach(wanted::add);
 		wanted.removeIf(building -> builds(capital, building));
 		return wanted;
+	}
+
+	public static boolean wantsADeposit(CivWorldState state, Kingdom kingdom, TopicTree topics, Kind kind) {
+		Resource resource = DepositLand.resource(kind);
+		return keyBuildings(kingdom, topics, Research.finished(state, kingdom.id))
+			.containsKey(OutpostNeeds.campFor(resource)) && kingdom.villageIds.stream()
+				.flatMap(id -> Villages.byId(state, id).stream()).noneMatch(village -> village.resource == resource);
 	}
 
 	private static Optional<String> higherLibrary(CivWorldState state, Kingdom kingdom, Village capital, TopicTree topics,

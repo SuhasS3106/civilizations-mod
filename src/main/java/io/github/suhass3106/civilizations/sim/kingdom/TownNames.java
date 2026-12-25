@@ -11,6 +11,8 @@ public final class TownNames {
 			case WOOD -> "Oakford";
 			case RICH_WOOD -> "Jungleton";
 			case ORE -> "Ironridge";
+			case COAL -> "Coalbrook";
+			case OIL -> "Blackwell";
 		};
 	}
 }

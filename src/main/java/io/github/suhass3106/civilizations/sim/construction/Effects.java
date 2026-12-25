@@ -1,5 +1,8 @@
 package io.github.suhass3106.civilizations.sim.construction;
 
+import io.github.suhass3106.civilizations.sim.economy.Recipe;
+import java.util.List;
+
 public record Effects(int beds, int jobSlots, int foodPerDay, int buildRadius, boolean seatOfGovernment, int storage,
 		int staff, String produces, long producesPerDay, long refinesPerDay, long powderPerDay, int gunsmiths,
 		int soldiers, int healsPerDay, long lightAmmunitionPerDay, int parking, Works works) {
@@ -16,6 +19,10 @@ public record Effects(int beds, int jobSlots, int foodPerDay, int buildRadius, b
 		return new Effects(beds, jobSlots, foodPerDay, buildRadius, seatOfGovernment, storage, staff, produces,
 			producesPerDay, refinesPerDay, powderPerDay, gunsmiths, soldiers, healsPerDay, lightAmmunitionPerDay, parking,
 			newWorks);
+	}
+
+	public List<Recipe> recipes() {
+		return works.recipes();
 	}
 
 	public boolean storesPowder() {

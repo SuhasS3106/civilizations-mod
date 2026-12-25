@@ -14,6 +14,8 @@ import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Requirement;
 import io.github.suhass3106.civilizations.sim.construction.ResearchRequirement;
 import io.github.suhass3106.civilizations.sim.construction.Works;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.sim.economy.Recipe;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -25,11 +27,25 @@ public final class DefinitionCodecs {
 	private static final String BUILDING_COUNT = "civilizations:building_count";
 	private static final String RESEARCH = "civilizations:research";
 
-	private static final MapCodec<Works> WORKS = RecordCodecBuilder.mapCodec(i -> i.group(
+	private static final Codec<Long> POSITIVE = Codec.LONG.validate(value ->
+		value > 0 ? DataResult.success(value) : DataResult.error(() -> "must be more than 0: " + value));
+	private static final Codec<String> GOOD = Codec.STRING.validate(good ->
+		Goods.isKnown(good) ? DataResult.success(good) : DataResult.error(() -> "unknown good " + good));
+
+	private static final Codec<Recipe> RECIPE = RecordCodecBuilder.create(i -> i.group(
+		Codec.unboundedMap(GOOD, POSITIVE).fieldOf("uses").forGetter(Recipe::uses),
+		Codec.LONG.validate(DefinitionCodecs::nonNegative).optionalFieldOf("energy", 0L).forGetter(Recipe::energy),
+		GOOD.fieldOf("makes").forGetter(Recipe::makes),
+		POSITIVE.optionalFieldOf("amount", 1L).forGetter(Recipe::amount),
+		POSITIVE.fieldOf("times_per_day").forGetter(Recipe::timesPerDay)
+	).apply(i, Recipe::new));
+
+	private static final MapCodec<Works> WORKS =RecordCodecBuilder.mapCodec(i -> i.group(
 		Codec.LONG.optionalFieldOf("cartridges_per_day", 0L).forGetter(Works::cartridgesPerDay),
 		Codec.LONG.optionalFieldOf("shells_per_day", 0L).forGetter(Works::shellsPerDay),
 		Codec.STRING.optionalFieldOf("post", Works.NO_POST).forGetter(Works::post),
-		Codec.DOUBLE.optionalFieldOf("column_health", Works.USUAL_COLUMN_HEALTH).forGetter(Works::columnHealth)
+		Codec.DOUBLE.optionalFieldOf("column_health", Works.USUAL_COLUMN_HEALTH).forGetter(Works::columnHealth),
+		RECIPE.listOf().optionalFieldOf("recipes", List.of()).forGetter(Works::recipes)
 	).apply(i, Works::new));
 
 	private static final MapCodec<Effects> TOWN_EFFECTS = RecordCodecBuilder.mapCodec(i -> i.group(

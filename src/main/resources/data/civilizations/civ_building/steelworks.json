@@ -1,0 +1,26 @@
+{
+  "id": "civilizations:steelworks",
+  "category": "industry",
+  "levels": [
+    {
+      "template": "civilizations:steelworks/level_1",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 1500 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 100 }
+      ],
+      "requires": [{ "type": "civilizations:research", "topic": "powder" }],
+      "effects": {
+        "staff": 4,
+        "job_slots": 4,
+        "recipes": [
+          {
+            "uses": { "civilizations:metal": 1, "civilizations:coal": 1 },
+            "makes": "civilizations:steel",
+            "times_per_day": 24
+          }
+        ]
+      }
+    }
+  ],
+  "buffer": 2
+}
