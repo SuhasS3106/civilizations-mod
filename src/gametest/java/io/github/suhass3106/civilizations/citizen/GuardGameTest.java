@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.village.Fine;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TestCleanup;
+import io.github.suhass3106.civilizations.world.TestClock;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.Map;
@@ -50,6 +51,7 @@ public final class GuardGameTest {
 		CivServer civ = CivServer.get(server);
 		boolean wasPaused = civ.clock().paused();
 		civ.clock().pause();
+		TestClock.dayShift(server);
 		TestCleanup.onFinish(context, () -> {
 			civ.clock().simTime(civ.worldTime(server));
 			if (!wasPaused) {

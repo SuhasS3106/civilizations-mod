@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.military.mind.SoldierAction;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TestCleanup;
+import io.github.suhass3106.civilizations.world.TestClock;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -70,6 +71,7 @@ final class Scenes {
 		CivServer civ = CivServer.get(server);
 		boolean wasPaused = civ.clock().paused();
 		civ.clock().pause();
+		TestClock.dayShift(server);
 		TestCleanup.onFinish(context, () -> {
 			civ.clock().simTime(civ.worldTime(server));
 			if (!wasPaused) {

@@ -161,9 +161,11 @@ public final class ArmyLifeGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void tiredPlayerIsSlowAndHealsSlowly(GameTestHelper context) {
-		ServerPlayer player = context.makeMockServerPlayerInLevel();
-		player.setGameMode(GameType.SURVIVAL);
-		player.getStats().setValue(player, Stats.CUSTOM.get(Stats.TIME_SINCE_REST), (int) (4 * Fatigue.DAY));
+		ServerPlayer player = (ServerPlayer) context.makeMockServerPlayer(GameType.SURVIVAL);
+		ServerPlayer builder = (ServerPlayer) context.makeMockServerPlayer(GameType.CREATIVE);
+		for (ServerPlayer awake : List.of(player, builder)) {
+			awake.getStats().setValue(awake, Stats.CUSTOM.get(Stats.TIME_SINCE_REST), (int) (4 * Fatigue.DAY));
+		}
 		context.assertValueEqual(SleepRules.stage(player), Fatigue.SLOW, "stage");
 		SleepRules.apply(player, SleepRules.stage(player), 0);
 		context.assertTrue(player.hasEffect(MobEffects.SLOWNESS), "slowness");
@@ -171,8 +173,7 @@ public final class ArmyLifeGameTest {
 		player.setHealth(10);
 		player.heal(4);
 		context.assertValueEqual(player.getHealth(), 12f, "health");
-		player.setGameMode(GameType.CREATIVE);
-		context.assertValueEqual(SleepRules.stage(player), 0, "a creative player is not tired");
+		context.assertValueEqual(SleepRules.stage(builder), 0, "a creative player is not tired");
 		context.succeed();
 	}
 }
