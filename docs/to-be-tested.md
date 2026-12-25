@@ -564,6 +564,16 @@ Rule a kingdom first. The kingdom needs an army camp for the recruits. Without a
 - [ ] Build a small house and run `/civ structure export <from> <to> my_house/level_1`. Expected: the file is in `<world>/generated/civilizations/structure/`, and a structure block can load it.
 - [ ] In a war, put an army at the town hall of the enemy with no defender near. Run `/civ peace`. Expected: the clock counts to 20 minutes. Then the settlement is yours.
 - [ ] Run `/civ peace <kingdom> white`, `/civ peace <kingdom> demand crowns 200` and `/civ peace <kingdom> demand land <village>`. Expected: a demand above your war score is refused.
+- [ ] In a war, march your army to an enemy army. Expected: the battle starts without a command when they are near.
+- [ ] Win a battle with three times as many soldiers. Expected: broken enemies surrender, and they go home after the peace.
+- [ ] Run `/civ peace <kingdom> demand weapon_limit`. Expected: after the peace, that kingdom recruits no soldiers for 30 days.
+- [ ] When an NPC king demands goods, run `/civ peace <kingdom> pay` one time and `/civ peace <kingdom> defy` a different time. Expected: the first removes the goods and brings peace. The second brings a raid. This needs an NPC king with an army, thus an army camp in an NPC town.
+- [ ] Put 10 or more soldiers approximately 70 blocks outside an enemy town, and wait. Expected: a message shows that the siege started. After 4 to 10 days, the town surrenders.
+- [ ] Capture a town with a factory. Expected: it makes 25 percent for 5 days.
+- [ ] Start a battle at your own far settlement, and stay near a road to the capital. Expected: a citizen walks past with the news.
+- [ ] Kill that messenger. Expected: a "Message" item falls. Use it to read it. Use it again in a settlement of its kingdom: the news arrives.
+- [ ] Open the realm screen for a settlement that is attacked, from far away. Expected: the chat shows "No news from", and the numbers do not change. Go to the settlement: the numbers are correct again.
+- [ ] Run `/civ army recruit civilizations:militia 5`, and the same with `civilizations:scout` and `civilizations:spearman`. Expected: the spearman needs the topic Spearmen. Each unit has its own weapon.
 
 ## Plan 7 Task 7: the eight success criteria (manual, in one new single-player world)
 

@@ -291,8 +291,11 @@ Status on 2026-12-24, branch `war/3`.
 - **The load of 240 soldiers with the real AI is measured only in a short field battle with swords.** The tick was 12.5 ms at p95. Next step: the full load test with archers, a town and 20 kingdoms, 5 times.
 
 - **A player in the Nether or the End counts as offline for a capture.** `PlayerPlaces` knows only players in the overworld. The clock at the town hall stops, so a player can protect a settlement in this way. Next step: ask the player list if the player is online, not the place.
-- **An army of an NPC king walks in a straight line, also across water.** `KingWar` has no terrain. The command of the player uses `MarchRoute`. Next step: give the simulation a source of routes that works outside the server thread.
-- **Guards do not defend a town that is far from all players.** `Battles` ignores garrisons, and a garrison exists only when its bodies are loaded. An army can thus capture a far town with guards. Next step: make a garrison for a town when an enemy army comes near, and let it fight a far battle.
+- **`two_builders_share_towers_instead_of_building_them_side_by_side` failed in 1 run.** On 2026-12-25 it failed in one of two runs of commit `bed7200`. Unit tests ran on the computer at the same time. The cause is not known. Next step: do more runs with no other work on the computer.
+- **The last report of a cut-off settlement is not saved.** `KnownVillages` keeps it in memory. After a restart of the server in a siege, the panel shows the settlement at the time of the restart. Next step: save the last report.
+- **A message does not change the panel of a cut-off settlement.** The panel shows the settlement before the attack, also after a newer report arrives. Next step: put the food and the goods of the report into the panel.
+- **A `/civ` command can show the truth about a cut-off settlement.** Only the realm screen and the resource bar use the last report. Next step: examine the commands that a player without operator rights can use.
+- **Goods from a raid are lost when the storage is full.** `Raids` ignores the goods that do not fit. Next step: leave these goods in the town.
 - **Game tests can depend on the group that ran before.** The groups run in a random order, and all use one world clock. The guard scenes failed when the group before them left the night. `TestClock.dayShift` corrects this for the guard scenes. Next step: examine the other groups that need the day.
 
 ## Plan 7 Task 1: shift-click crafting of flags

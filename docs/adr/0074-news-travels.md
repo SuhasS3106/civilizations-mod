@@ -17,6 +17,6 @@ A ruler must not know at once what occurs in a far battle. News must take time, 
 
 ## Consequences
 
-- A body of a messenger can be added later as a picture of the record, the same as for soldiers (ADR 0072).
+- The body of a messenger is a picture of the record, the same as for soldiers (ADR 0072). It walks to the place of the message. If it is more than 24 blocks away, it appears again at the correct place.
 - New code that tells a player about a far event must use `Messages.send`. If it does not, the player knows too early.
 - The route does not examine the terrain. A messenger can thus cross water in a straight line.
