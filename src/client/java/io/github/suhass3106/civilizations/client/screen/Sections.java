@@ -202,7 +202,7 @@ public final class Sections {
 			case "gunsmith_shop" -> CivItems.MUSKET;
 			case "arsenal" -> Items.ANVIL;
 			case "cannon_post" -> Items.DISPENSER;
-			case "star_fort" -> Items.STONE_BRICK_WALL;
+			case "star_fort", "star_fort_corner", "star_fort_gate" -> Items.STONE_BRICK_WALL;
 			case "university" -> Items.BOOKSHELF;
 			case "wheat_field" -> Items.WHEAT;
 			case "large_field" -> Items.HAY_BLOCK;

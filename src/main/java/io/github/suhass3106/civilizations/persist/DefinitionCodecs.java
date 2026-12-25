@@ -28,7 +28,8 @@ public final class DefinitionCodecs {
 	private static final MapCodec<Works> WORKS = RecordCodecBuilder.mapCodec(i -> i.group(
 		Codec.LONG.optionalFieldOf("cartridges_per_day", 0L).forGetter(Works::cartridgesPerDay),
 		Codec.LONG.optionalFieldOf("shells_per_day", 0L).forGetter(Works::shellsPerDay),
-		Codec.STRING.optionalFieldOf("post", Works.NO_POST).forGetter(Works::post)
+		Codec.STRING.optionalFieldOf("post", Works.NO_POST).forGetter(Works::post),
+		Codec.DOUBLE.optionalFieldOf("column_health", Works.USUAL_COLUMN_HEALTH).forGetter(Works::columnHealth)
 	).apply(i, Works::new));
 
 	private static final MapCodec<Effects> TOWN_EFFECTS = RecordCodecBuilder.mapCodec(i -> i.group(

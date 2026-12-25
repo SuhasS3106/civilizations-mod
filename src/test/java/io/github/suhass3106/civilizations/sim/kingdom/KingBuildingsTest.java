@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.kingdom.war.VictoryChance;
+import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.research.Knowledge;
 import io.github.suhass3106.civilizations.sim.research.Research;
 import io.github.suhass3106.civilizations.sim.research.ResearchScene;
@@ -129,6 +130,19 @@ class KingBuildingsTest {
 		KingOrder.AskFor wish = (KingOrder.AskFor) order(1).orElseThrow();
 		assertEquals(Need.WANTED_BUILDING, wish.need());
 		assertTrue(wanted.contains(wish.building()));
+	}
+
+	@Test
+	void kingWithAnEnemyWithCannonsWantsAStarFort() {
+		Kingdom brenn = scene.kingdom("Brenn");
+		Village capital = scene.scene.capital(arden);
+		scene.research(arden).finished.addAll(Set.of("cannon", "star_forts"));
+		String fort = "civilizations:star_fort";
+		assertFalse(KingBuildings.wantedBuildings(scene.state, arden, capital, ResearchScene.TREE).contains(fort));
+		scene.research(brenn).finished.add("cannon");
+		assertFalse(KingBuildings.wantedBuildings(scene.state, arden, capital, ResearchScene.TREE).contains(fort));
+		Wars.declare(scene.state, brenn, arden, "test", 0);
+		assertTrue(KingBuildings.wantedBuildings(scene.state, arden, capital, ResearchScene.TREE).contains(fort));
 	}
 
 	private static String describe(GrowingWorld world, Kingdom kingdom) {

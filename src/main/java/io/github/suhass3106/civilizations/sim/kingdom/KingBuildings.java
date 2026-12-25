@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.military.Recruitment;
+import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.research.Knowledge;
 import io.github.suhass3106.civilizations.sim.research.Research;
 import io.github.suhass3106.civilizations.sim.research.Topic;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 public final class KingBuildings {
 	private KingBuildings() {
@@ -48,11 +50,23 @@ public final class KingBuildings {
 			}
 		});
 		topics.all().stream().filter(topic -> finished.contains(topic.id()))
-			.flatMap(topic -> topic.kingBuilds().stream())
+			.flatMap(topic -> Stream.concat(topic.kingBuilds().stream(), answers(state, kingdom, topic)))
 			.filter(building -> !wanted.contains(building) && !has(capital, building))
 			.forEach(wanted::add);
 		wanted.removeIf(building -> builds(capital, building));
 		return wanted;
+	}
+
+	private static Stream<String> answers(CivWorldState state, Kingdom kingdom, Topic topic) {
+		return topic.kingAnswers().entrySet().stream()
+			.filter(answer -> anEnemyKnows(state, kingdom, answer.getValue())).map(Map.Entry::getKey);
+	}
+
+	private static boolean anEnemyKnows(CivWorldState state, Kingdom kingdom, String topic) {
+		return state.kingdoms.stream()
+			.filter(other -> other.id != kingdom.id && (Wars.atWar(state, kingdom.id, other.id)
+				|| Relations.state(kingdom, other) == RelationState.HOSTILE))
+			.anyMatch(other -> Research.finished(state, other.id).contains(topic));
 	}
 
 	private static Map<String, Integer> keyBuildings(Kingdom kingdom, TopicTree topics, Set<String> finished) {

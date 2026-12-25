@@ -1,0 +1,16 @@
+{
+  "id": "civilizations:star_fort_gate",
+  "category": "military",
+  "levels": [
+    {
+      "template": "civilizations:star_fort_gate/level_1",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 150 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 30 }
+      ],
+      "requires": [{ "type": "civilizations:research", "topic": "star_forts" }],
+      "effects": { "column_health": 32 }
+    }
+  ],
+  "buffer": 0
+}

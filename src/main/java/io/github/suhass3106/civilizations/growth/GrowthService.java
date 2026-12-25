@@ -17,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.growth.SiteSearch;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
 import io.github.suhass3106.civilizations.sim.world.SiteKey;
+import io.github.suhass3106.civilizations.sim.world.StarFort;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.worldgen.WorldPlan;
 import java.util.ArrayList;
@@ -49,7 +50,8 @@ public final class GrowthService {
 		CivServer civ = CivServer.get(server);
 		ServerLevel level = server.overworld();
 		List<Village> villages = civ.state().villages.stream()
-			.filter(v -> isTurnOf(v, server.getTickCount()) && v.need != null && v.growthJobId == null)
+			.filter(v -> isTurnOf(v, server.getTickCount()) && v.growthJobId == null
+				&& (v.need != null || FortService.goesOn(v)))
 			.sorted(Comparator.comparingInt(v -> v.id))
 			.toList();
 		for (Village village : villages) {
@@ -64,11 +66,17 @@ public final class GrowthService {
 	public static String runNow(ServerLevel level, Village village) {
 		CivServer civ = CivServer.get(level.getServer());
 		Need need = village.need;
+		if (FortService.goesOn(village) && areaLoaded(level, village)) {
+			return FortService.runNow(level, village);
+		}
 		if (need == null || !GrowthNeeds.allowed(village, civ.config())) {
 			return "nothing needed";
 		}
 		if (!areaLoaded(level, village)) {
 			return "area not loaded";
+		}
+		if (need == Need.WANTED_BUILDING && StarFort.isPart(village.wantedBuilding)) {
+			return finish(village, FortService.runNow(level, village));
 		}
 		Optional<Building> standing = GrowthNeeds.toUpgrade(village, need);
 		if (standing.isPresent()) {

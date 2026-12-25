@@ -1,0 +1,16 @@
+{
+  "id": "civilizations:star_fort_corner",
+  "category": "military",
+  "levels": [
+    {
+      "template": "civilizations:star_fort_corner/level_1",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 200 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 40 }
+      ],
+      "requires": [{ "type": "civilizations:research", "topic": "star_forts" }],
+      "effects": { "staff": 1, "job_slots": 1, "column_health": 12, "post": "civilizations:cannon" }
+    }
+  ],
+  "buffer": 0
+}

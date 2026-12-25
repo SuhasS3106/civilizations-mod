@@ -26,7 +26,8 @@
     {
       "id": "star_forts", "branch": "defences", "row": 2, "knowledge": 17, "hours": 36, "library": 4, "needs": ["cannon"],
       "cost": [{ "type": "civilizations:coins", "amount": 800 }, { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 300 }],
-      "unlocks": ["civilizations:star_fort"]
+      "unlocks": ["civilizations:star_fort", "civilizations:star_fort_corner", "civilizations:star_fort_gate"],
+      "king_answers": { "civilizations:star_fort": "cannon" }
     },
     {
       "id": "sailing_warship", "branch": "ships", "row": 2, "knowledge": 17, "hours": 36, "library": 4,

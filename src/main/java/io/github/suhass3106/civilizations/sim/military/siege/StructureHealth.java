@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.Works;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Sieges;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureId.Part;
 import java.util.List;
@@ -13,7 +14,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class StructureHealth {
-	public static final double BUILDING_HEALTH_FOR_A_COLUMN = 4;
+	public static final double BUILDING_HEALTH_FOR_A_COLUMN = Works.USUAL_COLUMN_HEALTH;
 	public static final double WALL_HEALTH_FOR_A_COLUMN = 20;
 	public static final double REPAIR_WITHOUT_BUILDERS = 10;
 	public static final double REPAIR_OF_A_BUILDER = 20;
@@ -23,8 +24,13 @@ public final class StructureHealth {
 
 	public static Stage damage(CivWorldState state, StructureId id, double amount) {
 		return building(state, id)
-			.map(building -> damage(state, id, building.footprint().size() * BUILDING_HEALTH_FOR_A_COLUMN, amount))
+			.map(building -> damage(state, id, building.footprint().size() * columnHealth(state, id), amount))
 			.orElse(Stage.WHOLE);
+	}
+
+	private static double columnHealth(CivWorldState state, StructureId id) {
+		return Villages.byId(state, id.villageId()).map(village -> village.buildingEffects.get(id.number()))
+			.map(effects -> effects.works().columnHealth()).orElse(BUILDING_HEALTH_FOR_A_COLUMN);
 	}
 
 	public static Stage damageWall(CivWorldState state, StructureId id, int columns, double amount) {

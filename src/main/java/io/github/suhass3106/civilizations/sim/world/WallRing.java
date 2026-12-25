@@ -6,28 +6,36 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class WallRing {
-	private static final String WALL = "civilizations:wall/level_1";
-	private static final String CORNER = "civilizations:wall_corner/level_1";
-	private static final String GATE = "civilizations:gate/level_1";
+	static final Style MEDIEVAL = new Style("civilizations:wall/level_1", "civilizations:wall_corner/level_1",
+		"civilizations:gate/level_1");
+
+	record Style(String wall, String corner, String gate) {
+	}
 
 	record Part(Shape shape, Area area) {
 	}
 
 	private final ShapeBook book;
+	private final Style style;
 	private final int wallHalf;
 	private final List<Part> parts = new ArrayList<>();
 	private final int cornerFrom;
 	private final int cornerTo;
 
 	WallRing(ShapeBook book, int wallHalf) {
+		this(book, MEDIEVAL, wallHalf);
+	}
+
+	WallRing(ShapeBook book, Style style, int wallHalf) {
 		this.book = book;
+		this.style = style;
 		this.wallHalf = wallHalf;
-		int corner = book.rotated(CORNER, 0).bounds().length(CardinalDir.EAST);
-		int depth = book.facing(WALL, CardinalDir.SOUTH).bounds().length(CardinalDir.SOUTH);
+		int corner = book.rotated(style.corner(), 0).bounds().length(CardinalDir.EAST);
+		int depth = book.facing(style.wall(), CardinalDir.SOUTH).bounds().length(CardinalDir.SOUTH);
 		cornerFrom = (2 * wallHalf - depth + 1 - (corner - 1)) / 2;
 		cornerTo = cornerFrom + corner - 1;
 		for (CardinalDir out : CardinalDir.values()) {
-			parts.add(new Part(book.rotated(CORNER, out.ordinal()),
+			parts.add(new Part(book.rotated(style.corner(),out.ordinal()),
 				Area.frame(out, cornerFrom, cornerTo, -cornerTo, -cornerFrom)));
 			addSide(out);
 		}
@@ -46,12 +54,12 @@ final class WallRing {
 	}
 
 	private void addSide(CardinalDir out) {
-		Shape gate = book.facing(GATE, out.opposite());
+		Shape gate = book.facing(style.gate(),out.opposite());
 		int gateWidth = gate.bounds().length(out.rotate(1));
 		int gateFrom = -(gateWidth / 2);
 		int gateTo = gateFrom + gateWidth - 1;
 		add(gate, out, gateFrom);
-		Shape wall = book.facing(WALL, out.opposite());
+		Shape wall = book.facing(style.wall(), out.opposite());
 		int width = wall.bounds().length(out.rotate(1));
 		if (cornerFrom - 1 - gateTo < width) {
 			throw ShapeBook.doesNotFit(wall);

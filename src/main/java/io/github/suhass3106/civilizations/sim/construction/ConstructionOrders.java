@@ -79,18 +79,36 @@ public final class ConstructionOrders {
 			jobIds.add(queueDemolition(village, b, blocksOf.apply(b), config));
 		}
 		payLevel(funds, levelDefinition);
+		jobIds.add(queueNew(village, definition, level, site, origin, rotation, network,
+			otherFootprints(village, overlapped), terrain));
+		return new Ordered(jobIds);
+	}
 
-		Set<Pos> protectedArea = otherFootprints(village, overlapped);
+	public static Result buildFortPart(Village village, BuildingDefinition definition, PlacedTemplate site, Pos origin,
+			int rotation, Set<Pos> network, TerrainView terrain) {
+		LevelDefinition level = definition.levels().getFirst();
+		List<Invalid> problems = PlacementValidator.validate(village, level, site.footprint(), site.entrance(), network,
+				definition.buffer(), false).stream()
+			.filter(problem -> problem != Invalid.NOT_ON_ROAD && problem != Invalid.OUTSIDE_RADIUS).toList();
+		if (!problems.isEmpty()) {
+			return new Rejected(problems);
+		}
+		payLevel(village, level);
+		return new Ordered(List.of(queueNew(village, definition, 1, site, origin, rotation, network,
+			otherFootprints(village, List.of()), terrain)));
+	}
+
+	private static int queueNew(Village village, BuildingDefinition definition, int level, PlacedTemplate site, Pos origin,
+			int rotation, Set<Pos> network, Set<Pos> protectedArea, TerrainView terrain) {
 		List<WorkItem> items = ConstructionPlanner.planNew(
 			site.blocks(), site.footprint(), definition.buffer(), origin.y(), network, protectedArea, terrain);
-		Effects effects = levelDefinition.effects();
+		Effects effects = definition.levels().get(level - 1).effects();
 		Building target = new Building(village.newId(), definition.id(), level, origin, rotation, site.footprint(),
 			effects.beds(), effects.jobSlots());
 		ConstructionJob job = new ConstructionJob(village.newId(), ConstructionJob.Type.BUILD, target, effects, items);
 		village.constructionQueue.add(job);
-		jobIds.add(job.id);
 		village.log(definition.id() + " ordered");
-		return new Ordered(jobIds);
+		return job.id;
 	}
 
 	public static Result upgrade(Village village, Building building, BuildingDefinition definition, PlacedTemplate from,

@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.Works;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Siege;
 import io.github.suhass3106.civilizations.sim.military.ArmyScene;
 import java.util.HashMap;
@@ -40,6 +41,21 @@ class StructureHealthTest {
 		}
 		town.buildings.add(new Building(FARM, Building.WHEAT_FIELD, 1, new Pos(0, 64, 0), 0, footprint, 0, 2));
 		town.buildingEffects.put(FARM, FARMING);
+	}
+
+	@Test
+	void starFortWallResistsACannonThreeTimesLonger() {
+		int columns = 8 * 5;
+		double medieval = 8 * 3 * StructureHealth.WALL_HEALTH_FOR_A_COLUMN;
+		Set<Pos> footprint = new HashSet<>();
+		for (int i = 0; i < columns; i++) {
+			footprint.add(new Pos(i, 64, 40));
+		}
+		town.buildings.add(new Building(FARM + 1, "civilizations:star_fort", 1, new Pos(0, 64, 40), 0, footprint, 0, 0));
+		town.buildingEffects.put(FARM + 1, Effects.NONE.with(Works.wall(36)));
+		StructureHealth.damage(state, StructureId.building(town.id, FARM + 1), 1);
+		assertEquals(3 * medieval,
+			state.military.records.siegeDamage.structures.get(StructureId.building(town.id, FARM + 1)).full());
 	}
 
 	@Test
