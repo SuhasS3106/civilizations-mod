@@ -161,7 +161,7 @@ public final class BuilderBehaviourGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 9000)
 	public void watchedHouseIsBuiltOnlyByBuilders(GameTestHelper context) {
-		Fixture fixture = new Fixture(context, OFFSET_HOUSE);
+		Fixture fixture = Fixture.fenced(context, OFFSET_HOUSE);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(9160);
 			ServerPlayer player = fixture.player();
@@ -212,7 +212,7 @@ public final class BuilderBehaviourGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 9000)
 	public void watchedTallTowerIsBuiltOnlyByBuilders(GameTestHelper context) {
-		Fixture fixture = new Fixture(context, OFFSET_TOWER);
+		Fixture fixture = Fixture.fenced(context, OFFSET_TOWER);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(9162);
 			ServerPlayer player = fixture.player();
@@ -264,7 +264,7 @@ public final class BuilderBehaviourGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 100)
 	public void aPathDoesNotGoThroughTheLeafOfAnOpenDoor(GameTestHelper context) {
-		Fixture fixture = new Fixture(context, OFFSET_DOOR);
+		Fixture fixture = Fixture.fenced(context, OFFSET_DOOR);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(9171);
 			BlockPos door = fixture.at(MIDDLE, 0, MIDDLE);
@@ -288,7 +288,7 @@ public final class BuilderBehaviourGameTest {
 	}
 
 	private static void buildReal(GameTestHelper context, int offset, int villageId, String id, int count) {
-		Fixture fixture = new Fixture(context, offset);
+		Fixture fixture = Fixture.fenced(context, offset);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(villageId);
 			ServerPlayer player = fixture.player();
@@ -339,7 +339,7 @@ public final class BuilderBehaviourGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 1500)
 	public void workContinuesWhenABuilderDies(GameTestHelper context) {
-		Fixture fixture = new Fixture(context, OFFSET_DEATH);
+		Fixture fixture = Fixture.fenced(context, OFFSET_DEATH);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(9163);
 			ServerPlayer player = fixture.player();
@@ -362,7 +362,7 @@ public final class BuilderBehaviourGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 1000)
 	public void aBuilderDropsWorkThatIsNoLongerWanted(GameTestHelper context) {
-		Fixture fixture = new Fixture(context, OFFSET_DROPPED);
+		Fixture fixture = Fixture.fenced(context, OFFSET_DROPPED);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(9164);
 			ServerPlayer player = fixture.player();
@@ -388,7 +388,7 @@ public final class BuilderBehaviourGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 6000)
 	public void anUnreachableBlockDoesNotStopTheOthers(GameTestHelper context) {
-		Fixture fixture = new Fixture(context, OFFSET_UNREACHABLE);
+		Fixture fixture = Fixture.fenced(context, OFFSET_UNREACHABLE);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(9165);
 			ServerPlayer player = fixture.player();
@@ -426,7 +426,7 @@ public final class BuilderBehaviourGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 1500)
 	public void workContinuesWhenThePlayerReturns(GameTestHelper context) {
-		Fixture fixture = new Fixture(context, OFFSET_RETURN);
+		Fixture fixture = Fixture.fenced(context, OFFSET_RETURN);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(9166);
 			ServerPlayer player = fixture.player();
@@ -453,7 +453,7 @@ public final class BuilderBehaviourGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 1200)
 	public void builderWalksAroundALongWallWithoutTeleporting(GameTestHelper context) {
-		Fixture fixture = new Fixture(context, OFFSET_DETOUR);
+		Fixture fixture = Fixture.fenced(context, OFFSET_DETOUR);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(9161);
 			ServerPlayer player = fixture.player();
