@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class EncountersTest {
@@ -112,6 +113,19 @@ class EncountersTest {
 		step();
 		assertEquals(1, state.military.battles.size());
 		assertTrue(Battles.battleOf(state, late.id).isPresent(), "the late army joins");
+	}
+
+	@Test
+	void armyInTheNetherDoesNotJoinABattleAtItsPortal() {
+		scene.army(arden, BattleScene.SWORDSMAN, 12);
+		scene.army(brenn, BattleScene.SWORDSMAN, 12);
+		Army traveller = scene.army(arden, BattleScene.SWORDSMAN, 12);
+		March.Leg road = new March.Leg(ArmyScene.PLACE.add(new Vec3d(100, 0, 0)), 1);
+		traveller.march = new March(ArmyScene.PLACE, List.of(March.Leg.portal(ArmyScene.PLACE, 1), road), 0);
+		war();
+		step();
+		assertEquals(1, state.military.battles.size());
+		assertTrue(Battles.battleOf(state, traveller.id).isEmpty());
 	}
 
 	@Test

@@ -41,7 +41,7 @@ The agent wrote these plans on 2026-12-25, before their gates opened, because th
 | Step | Plan | Content | Needs |
 |---|---|---|---|
 | 14 | `14-gunpowder-era.md` | Soldiers with guns, unit upgrades, arsenal, cannon, star fort, sailing warship | 11, 12, 13 |
-| 15 | `15-industrial-era.md` | Claims of coal and oil, steel, machine guns, cover and trenches, telegraph, armoured train, ironclad, balloon | 14. Tasks 1 to 3 need only the merge of `war/3` and `war/13`. |
+| 15 | `15-industrial-era.md` | Claims of coal and oil, steel, machine guns, cover and trenches, telegraph, armoured train, ironclad, balloon | 14. Tasks 1 to 3 can start now. |
 | 16 | `16-air.md` | Oil well, fuel, airfield, flight, missions, air fight, anti-air, radio | 15 |
 | 17 | `17-tanks-and-modern-sea.md` | Vehicle path, tanks, bunkers, mines, submarine, carrier | 16 |
 | 18 | `18-combined-operations.md` | Requests, battle plans, landings, paratroopers | 17 |
@@ -67,7 +67,7 @@ These plans are not written, because each one needs a result that does not exist
 
 ## Before you start
 
-- On 2026-12-24 the working tree of `main` contains uncommitted work (rivers, flags, test retries). Commit it before you make a branch.
+- On 2026-12-25 all war branches were merged into `main`. Make new branches from `main`.
 - Make one branch for each plan: `war/<step>`. Merge a branch only when its proof passes.
 - Step 2a and step 3 are gates. If 2a fails after all actions of M 8.3, stop and ask the author.
 
@@ -295,7 +295,7 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 - **Ruling: half of the hits on a rider hit the horse.** This is the same in far battles and for the close hits of soldiers near players. In a far battle, riders attack the archers first.
 - **Ruling: each building counts only the soldiers that it trains.** A full army camp thus does not block the stable.
 - **Siege craft and the gate (tasks 4 and 6):** the ram, the catapult, the supply wagon and the gate operate in the game, with models, unit tests and game tests (ADR 0075, ADR 0081). The author has not approved the models and has not tested them.
-- **Ships and docks (task 5):** a dock, a cog and a galley are data files. An army marches to a ship, sails and lands (ADR 0082). The models of the two ships are not merged, thus the game draws them as boxes. No game test has an army at sea.
+- **Ships and docks (task 5):** a dock, a cog and a galley are data files. An army marches to a ship, sails and lands (ADR 0082). The models of the two ships are in the code, but no renderer uses them, thus the game draws the ships as boxes. No game test has an army at sea.
 - **Ruling: `/civ army march` uses the sea only when there is no route on land.** `/civ army sail` always uses the sea.
 - **Ruling: NPC kings train no militia and no scouts.** The value is `npc_share` in the data of the unit.
 - **Not measured:** there are no scenes for the three new units, and the spear uses the calibration of close combat.
