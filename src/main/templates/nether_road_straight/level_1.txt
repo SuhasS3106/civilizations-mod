@@ -1,0 +1,70 @@
+size 7 6 8
+key ! @entrance
+key " minecraft:chiseled_polished_blackstone
+key # minecraft:cracked_polished_blackstone_bricks
+key $ minecraft:gilded_blackstone
+key % minecraft:lantern[hanging=true]
+key & minecraft:polished_basalt[axis=x]
+key ' minecraft:polished_basalt[axis=y]
+key ( minecraft:polished_basalt[axis=z]
+key ) minecraft:polished_blackstone_brick_stairs[facing=east,half=bottom,shape=straight]
+key * minecraft:polished_blackstone_brick_stairs[facing=east,half=top,shape=straight]
+key + minecraft:polished_blackstone_brick_stairs[facing=west,half=bottom,shape=straight]
+key , minecraft:polished_blackstone_brick_stairs[facing=west,half=top,shape=straight]
+key - minecraft:polished_blackstone_bricks
+key / minecraft:red_stained_glass
+key 0 minecraft:soul_lantern[hanging=true]
+layer 0
+--(((--
+--(((--
+--(((--
+--($(--
+--($(--
+--(((--
+--(((--
+--(((--
+layer 1
+'.....'
+-.....-
+-.....-
+"....."
+"....."
+-.....#
+-.....-
+'..!..'
+layer 2
+'.....'
+-.....-
+-.....-
+/...../
+/...../
+-.....-
+-.....#
+'.....'
+layer 3
+'.....'
+-0...%-
+-.....-
+/...../
+/...../
+-.....-
+-%...0-
+'.....'
+layer 4
+',...*'
+--...--
+-,...*-
+-,...*-
+-,...*-
+-,...*-
+--...--
+',...*'
+layer 5
+)-&&&-+
+)-----+
+)--"--+
+)--"--+
+)--"--+
+)--"--+
+)-----+
+)-&&&-+

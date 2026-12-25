@@ -1,126 +1,194 @@
-size 9 10 9
-key ! minecraft:barrel[facing=up]
-key " minecraft:blue_bed[facing=south,occupied=false,part=foot]
-key # minecraft:blue_bed[facing=south,occupied=false,part=head]
-key $ minecraft:bookshelf
-key % minecraft:dark_oak_planks
-key & minecraft:dark_oak_slab[type=bottom]
-key ' minecraft:dark_oak_slab[type=top]
-key ( minecraft:dark_oak_stairs[facing=east,half=top]
-key ) minecraft:dark_oak_stairs[facing=north,half=bottom]
-key * minecraft:dark_oak_stairs[facing=north,half=top]
-key + minecraft:dark_oak_stairs[facing=south,half=bottom]
-key , minecraft:dark_oak_stairs[facing=south,half=top]
-key - minecraft:dark_oak_stairs[facing=west,half=top]
-key / minecraft:glass_pane[east=true,west=true]
-key 0 minecraft:glass_pane[north=true,south=true]
-key 1 minecraft:lantern[hanging=true]
-key 2 minecraft:spruce_door[facing=south,half=lower,hinge=left,open=false]
-key 3 minecraft:spruce_door[facing=south,half=upper,hinge=left,open=false]
-key 4 minecraft:spruce_log[axis=y]
-key 5 minecraft:spruce_planks
-key 6 minecraft:stone_brick_stairs[facing=east,half=top]
-key 7 minecraft:stone_brick_stairs[facing=west,half=top]
-key 8 minecraft:stone_bricks
-key 9 minecraft:white_terracotta
-key : @entrance
+size 9 14 9
+key ! @entrance
+key " minecraft:andesite
+key # minecraft:barrel[facing=up,open=false]
+key $ minecraft:blue_bed[facing=south,occupied=false,part=foot]
+key % minecraft:blue_bed[facing=south,occupied=false,part=head]
+key & minecraft:blue_carpet
+key ' minecraft:bookshelf
+key ( minecraft:campfire[facing=south,lit=true,signal_fire=false,waterlogged=false]
+key ) minecraft:candle[candles=2,lit=true,waterlogged=false]
+key * minecraft:chest[facing=north,type=single,waterlogged=false]
+key + minecraft:cobblestone
+key , minecraft:cornflower
+key - minecraft:cracked_stone_bricks
+key / minecraft:crafting_table
+key 0 minecraft:dark_oak_log[axis=y]
+key 1 minecraft:dark_oak_slab[type=bottom]
+key 2 minecraft:dark_oak_stairs[facing=east,half=bottom,shape=straight]
+key 3 minecraft:dark_oak_stairs[facing=east,half=top,shape=straight]
+key 4 minecraft:dark_oak_stairs[facing=north,half=top,shape=straight]
+key 5 minecraft:dark_oak_stairs[facing=south,half=top,shape=straight]
+key 6 minecraft:dark_oak_stairs[facing=west,half=bottom,shape=straight]
+key 7 minecraft:dark_oak_stairs[facing=west,half=top,shape=straight]
+key 8 minecraft:flowering_azalea
+key 9 minecraft:furnace[facing=west,lit=false]
+key : minecraft:glass_pane[east=false,north=true,south=true,west=false]
+key ; minecraft:glass_pane[east=false,north=true,south=true,west=true]
+key < minecraft:glass_pane[east=true,north=false,south=false,west=true]
+key = minecraft:glass_pane[east=true,north=false,south=true,west=true]
+key > minecraft:glass_pane[east=true,north=true,south=false,west=true]
+key ? minecraft:grass_block
+key A minecraft:gravel
+key B minecraft:hay_block[axis=x]
+key C minecraft:ladder[facing=east,waterlogged=false]
+key D minecraft:lantern[hanging=true]
+key E minecraft:mossy_stone_bricks
+key F minecraft:oak_leaves[persistent=true]
+key G minecraft:oxeye_daisy
+key H minecraft:poppy
+key I minecraft:potted_blue_orchid
+key J minecraft:potted_oxeye_daisy
+key K minecraft:smooth_sandstone
+key L minecraft:spruce_door[facing=south,half=lower,hinge=left,open=false,powered=false]
+key M minecraft:spruce_door[facing=south,half=upper,hinge=left,open=false,powered=false]
+key N minecraft:spruce_planks
+key O minecraft:stone_brick_slab[type=bottom]
+key P minecraft:stone_brick_stairs[facing=east,half=bottom,shape=straight]
+key Q minecraft:stone_brick_stairs[facing=east,half=top,shape=straight]
+key R minecraft:stone_brick_stairs[facing=west,half=bottom,shape=straight]
+key S minecraft:stone_brick_stairs[facing=west,half=top,shape=straight]
+key T minecraft:stone_bricks
+key U minecraft:stripped_dark_oak_log[axis=x]
+key V minecraft:stripped_dark_oak_log[axis=z]
+key W minecraft:water_cauldron[level=3]
 layer 0
-888888888
-888888888
-885555588
-885555588
-885555588
-885555588
-885555588
-888888888
-888888888
+???"+A???
+?+"+++"+?
+?NNNNNNN?
+?NNNNNNN?
+?NNNNNNN?
+?NNNNNNN?
+?NNNNNTN?
+?NNNNNNN?
+?????????
 layer 1
-....:....
-.4882884.
-.8$...!8.
-.8.....8.
-68.....87
-.8"."."8.
-.8#.#.#8.
-.4888884.
+F...!...,
 .........
+8TE0L0-T.
+.T/...9EH
+.TC.&.WE.
+.+$.$.$-.
+G+%'%#%T.
+.""ET+T-.
+...F...,.
 layer 2
-....1....
-.4/838/4.
-.8.....8.
-.0.....0.
-.0.....0.
-.0.....0.
-.8.....8.
-.48///84.
+.........
+.........
+.T<0M0<T.
+.T.....T.
+.TC....T.
+.:.....:.
+.:.)...:.
+.TTT"T"T.
 .........
 layer 3
-...('-...
-.4888884.
-.8.....8.
-.8.....8.
-.8.....8.
-.8.....8.
-.8.....8.
-.4888884.
+.........
+.5..D..5.
+.TT0U0TT.
+.T.....T.
+."C....-.
+.-..D..T.
+.".....T.
+.TTTTTT-.
 .........
 layer 4
-.........
-.4999994.
-.9.....9.
-.9.....9.
-.9..1..9.
-.9.....9.
-.9.....9.
-.4999994.
-.........
+..5...5..
+.UUUUUUU.
+3KNNNNNK7
+3KNNNNNK7
+.0CNNNN0.
+3KNNNNNK7
+3KNNNNTK7
+.0KK0KK0.
+..44.4...
 layer 5
-+++++++++
-*9.....9*
-.9.....9.
-.9.....9.
-.9.....9.
-.9.....9.
-.9.....9.
-,9.....9,
-)))))))))
-layer 6
-.........
-+++++++++
-*9.....9*
-.9.....9.
+..I...J..
+.0<0<0=0.
+.:.'..#;.
+.:....#;.
 .0.....0.
-.9.....9.
-,9.....9,
-)))))))))
+.:.....:.
+.:*.BBT;.
+.0<<0>K0.
 .........
+layer 6
+S.......Q
+.0<0<0<0.
+.:.....:.
+.:.....:.
+.0.....0.
+.:.....:.
+.:....T;.
+.0<<0<K0.
+S.......Q
 layer 7
-.........
-.........
-+++++++++
-*9.....9*
-.9.....9.
-,9.....9,
-)))))))))
-.........
-.........
+PS.....QR
+20U0U0U06
+2V.....V6
+2V.....V6
+20..D..06
+2V.....V6
+2V....TV6
+20UU0UU06
+PS.....QR
 layer 8
-.........
-.........
-.........
-+++++++++
-,%%%%%%%,
-)))))))))
-.........
-.........
-.........
+.PS...QR.
+.2K<0<K6.
+.2.....6.
+.2.....6.
+.2UUUUU6.
+.2.....6.
+.2....T6.
+.2K<0<K6.
+.PS...QR.
 layer 9
+..PS.QR..
+..2UUU6..
+..2...6..
+..2...6..
+..2...6..
+..2...6..
+..2...T..
+..2UUU6..
+..PS.QR..
+layer 10
+...P.R...
+...206...
+...2.6...
+...2.6...
+...2.6...
+...2.6...
+...2.6T..
+...206...
+...P.R...
+layer 11
+....O....
+....1....
+....1....
+....1....
+....1....
+....1....
+....1."..
+....1....
+....O....
+layer 12
 .........
 .........
 .........
 .........
-&&&&&&&&&
 .........
 .........
+......T..
+.........
+.........
+layer 13
+.........
+.........
+.........
+.........
+.........
+.........
+......(..
 .........
 .........

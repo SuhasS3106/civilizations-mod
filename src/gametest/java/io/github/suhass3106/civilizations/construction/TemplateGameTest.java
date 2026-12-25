@@ -16,7 +16,9 @@ public final class TemplateGameTest {
 		"civilizations:wheat_field/level_1",
 		"civilizations:warehouse/level_1",
 		"civilizations:train_station/level_1");
-	private static final List<String> STAIR_ENTRANCE_BUILDINGS = List.of("town_hall", "warehouse", "train_station");
+	private static final List<String> GROWING_BUILDINGS = List.of("town_hall", "warehouse", "train_station");
+	private static final List<String> STAIR_ENTRANCE_BUILDINGS = List.of("warehouse", "train_station");
+	private static final int TOWN_HALL_LEVELS = 5;
 
 	private static Templates templates(GameTestHelper context) {
 		return CivServer.get(context.getLevel().getServer()).templates();
@@ -53,7 +55,8 @@ public final class TemplateGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void townHallHasLedger(GameTestHelper context) {
-		for (String id : List.of("civilizations:town_hall/level_1", "civilizations:town_hall/level_2")) {
+		for (int level = 1; level <= TOWN_HALL_LEVELS; level++) {
+			String id = "civilizations:town_hall/level_" + level;
 			Template template = load(context, id, 0);
 			context.assertValueEqual(count(template, "minecraft:lectern"), 1L, id + " lecterns");
 			Pos ledger = template.ledger().orElseThrow();
@@ -65,7 +68,7 @@ public final class TemplateGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void level2ContainsLevel1ForEveryRotation(GameTestHelper context) {
-		for (String building : STAIR_ENTRANCE_BUILDINGS) {
+		for (String building : GROWING_BUILDINGS) {
 			for (int rotation = 0; rotation < 4; rotation++) {
 				Template one = load(context, "civilizations:" + building + "/level_1", rotation);
 				Template two = load(context, "civilizations:" + building + "/level_2", rotation);
@@ -84,6 +87,36 @@ public final class TemplateGameTest {
 				Template template = load(context, id, 0);
 				context.assertTrue(template.blocks().getOrDefault(template.entrance(), "").contains("_stairs"),
 					id + " entrance is a stair");
+			}
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void townHallEntrancesAreOpen(GameTestHelper context) {
+		for (int level = 1; level <= TOWN_HALL_LEVELS; level++) {
+			String id = "civilizations:town_hall/level_" + level;
+			Template template = load(context, id, 0);
+			Pos entrance = template.entrance();
+			context.assertTrue(template.blocks().containsKey(entrance.offset(0, -1, 0)), id + " entrance has ground");
+			context.assertTrue(!template.blocks().containsKey(entrance), id + " entrance is free at the feet");
+			context.assertTrue(!template.blocks().containsKey(entrance.offset(0, 1, 0)), id + " entrance is free at the head");
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void everyTemplateLoads(GameTestHelper context) {
+		List<String> ids = context.getLevel().getServer().getResourceManager()
+			.listResources("structure", id -> id.getPath().endsWith(".nbt")).keySet().stream()
+			.filter(id -> id.getNamespace().equals("civilizations"))
+			.map(id -> "civilizations:" + id.getPath().substring("structure/".length(), id.getPath().length() - ".nbt".length()))
+			.toList();
+		context.assertTrue(!ids.isEmpty(), "the mod has templates");
+		for (String id : ids) {
+			for (int rotation = 0; rotation < 4; rotation++) {
+				Template template = load(context, id, rotation);
+				context.assertTrue(!template.blocks().isEmpty(), id + " has blocks");
 			}
 		}
 		context.succeed();
