@@ -9,7 +9,7 @@ from motion import follow, roll, sample_times, track, wave
 
 WHEELS = tuple((f"wheel_{axle}{side}", 1) for axle in "fb" for side in "lr")
 THROW = ((0.0, 0), (0.15, -2), (0.4, 80, 0.7), (0.5, 70), (0.6, 78), (0.85, 76), (2.8, 0), (3.0, 0))
-WIND = ((0.0, 0), (0.15, 0), (0.4, -300), (0.85, -300), (2.8, 420), (3.0, 420))
+WIND = ((0.0, 0), (0.15, 0), (0.4, -300), (0.85, -300), (2.8, 360), (3.0, 360))
 RELEASE = 0.4
 RELOAD = 2.8
 

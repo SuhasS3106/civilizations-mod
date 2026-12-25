@@ -161,6 +161,21 @@ def boards(name, ramp, level, along, width=5, joint=34, nail=IRON[1]):
     return Skin(name, shade)
 
 
+def plank(name, ramp, level, axis):
+    wood = beam(name, ramp, level, axis)
+    grain = AXES.index(axis)
+
+    def shade(point):
+        if point.normal != grain:
+            across = cross_axis(point, grain)
+            margin = min(point.at[across], point.size[across] - point.at[across])
+            if margin < 1:
+                return pick(ramp, level - 2)
+        return wood(point)
+
+    return Skin(name, shade)
+
+
 def iron(name="iron", level=2, studs=0):
     def shade(point):
         across = [axis for axis in range(3) if axis != point.normal]
@@ -270,6 +285,31 @@ def tyred(name, ramp, level):
         return wood(point)
 
     return Skin(name, shade)
+
+
+def grille(name, step=4):
+    def shade(point):
+        across = [axis for axis in range(3) if axis != point.normal]
+        margin = min(min(point.at[axis], point.size[axis] - point.at[axis]) for axis in across)
+        if margin < 1.5 or point.normal != 2:
+            return IRON[2 if margin > 1 else 3]
+        bar = any(int(point.at[axis] - 1.5) % step == step - 1 for axis in across)
+        return IRON[3] if bar else OAK[0]
+
+    return Skin(name, shade)
+
+
+def ring(name, thickness):
+    metal = iron(f"{name}_metal", 3)
+
+    def inside(point):
+        if point.normal != 2:
+            return False
+        half = point.size[0] / 2
+        reach = math.hypot(point.at[0] - half, point.at[1] - half)
+        return half - thickness < reach < half
+
+    return cutout(name, metal, inside)
 
 
 def disc(name, inner):
