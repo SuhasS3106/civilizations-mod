@@ -59,7 +59,7 @@ public final class CraftBodies {
 		}
 		for (Map.Entry<Integer, CraftBody> entry : List.copyOf(bodies.entrySet())) {
 			Crew.craft(civ.state(), entry.getKey()).filter(craft -> !entry.getValue().isRemoved()).ifPresent(craft -> {
-				follow(civ, craft, entry.getValue());
+				follow(level, civ, craft, entry.getValue());
 				guns.tick(level, civ, craft, entry.getValue());
 			});
 		}
@@ -98,10 +98,12 @@ public final class CraftBodies {
 		return CraftMotion.at(new Vec3d(place.x(), height, place.z()), motion.yaw());
 	}
 
-	private static void follow(CivServer civ, Craft craft, CraftBody body) {
+	private void follow(ServerLevel level, CivServer civ, Craft craft, CraftBody body) {
 		craft.steered = body.driver().isPresent();
 		if (craft.steered) {
 			craft.motion = body.motion();
+			civ.markDirty();
+		} else if (ShipSteering.steer(civ.state(), craft, body, guns, level.getGameTime())) {
 			civ.markDirty();
 		} else if (body.kind() != CraftKind.WING) {
 			body.moveTo(Glide.step(body.motion(), craft.motion, body.ground()));

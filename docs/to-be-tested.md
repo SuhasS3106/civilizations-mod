@@ -2,6 +2,20 @@
 
 Each item has steps, an expected result and the commit SHA.
 
+## War engine step 14: gunpowder era (branch `war/14`)
+
+- [ ] Look at a musketeer, a pikeman, a dragoon and a grenadier. Expected: each has the correct weapon. The units have no own models yet.
+- [ ] Let musketeers fight without cartridges. Expected: they use the bayonet.
+- [ ] Set fire to a gunpowder factory with powder in the store. Expected: one explosion, and the block limits stay correct.
+- [ ] Start a siege with a cannon and a mortar. Expected: the cannon waits for a free line, and the mortar shoots over the wall.
+- [ ] Attack a town with a cannon post. Expected: the cannon turns and shoots. Without staff it does not shoot.
+- [ ] Give the topic "Star forts" to a capital at war with a kingdom that knows "Cannon". Expected: the town builds a ring outside the old wall, one part after the other. The bastions point outward.
+- [ ] Put a gate item in a gate of the star fort. Expected: the gate closes the opening, which is 5 blocks wide.
+- [ ] Let two sailing warships meet. Expected: they show their sides, keep about 48 blocks between them, and shoot with one side at a time.
+- [ ] Look at a fleet that continues after a fight. Expected: the ships do not jump more than a short distance.
+- [ ] Change to the gunpowder era. Expected: the screens use the blue and brass colours, and all text is easy to read.
+- [ ] Let 240 soldiers with muskets fight near you. Expected: the tick time stays in the limits of M 8.4.
+
 ## War engine step 2c: musket (branch `war/2c`)
 
 The values for speed, fall, recoil and reload time are only in `civ_weapon/musket.json`. `/reload` reads them again.

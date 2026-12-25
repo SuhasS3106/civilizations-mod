@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.SquadReport;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+import io.github.suhass3106.civilizations.sim.military.battle.SeaBattles;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
 import io.github.suhass3106.civilizations.sim.military.craft.Voyages;
 import io.github.suhass3106.civilizations.sim.military.mind.Formations;
@@ -67,6 +68,10 @@ public final class Marches {
 			}
 			if (army.isAboard() && army.waitsAtSea) {
 				army.squads.forEach(squad -> squad.report = SquadReport.cannot(SeaLookout.BLOCKED));
+				continue;
+			}
+			if (army.isAboard() && SeaBattles.isFighting(state, catalog, army)) {
+				army.squads.forEach(squad -> squad.report = new SquadReport(SquadReport.State.FIGHTING, ""));
 				continue;
 			}
 			boolean blocked = false;

@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
+import io.github.suhass3106.civilizations.sim.military.battle.SeaBattles;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.craft.PartResult;
@@ -39,7 +40,7 @@ final class CraftHits {
 		PartResult result = CraftParts.hit(craft.get(), type.get(), parts.get(random.nextInt(parts.size())),
 			CraftParts.FRONT, amount);
 		if (result.outcome() == PartResult.Outcome.DESTROYED) {
-			destroy(level, civ, body, craft.get(), type.get());
+			destroy(level, civ, body, craft.get());
 		} else if (result.healthLost() > 0) {
 			level.playSound(null, body.blockPosition(), SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.BLOCKS, 0.6F, 0.8F);
 		}
@@ -52,9 +53,10 @@ final class CraftHits {
 			.anyMatch(kingdom -> Sides.relation(state, craft.kingdomId, kingdom) == Relation.ENEMY);
 	}
 
-	private static void destroy(ServerLevel level, CivServer civ, CraftBody body, Craft craft, UnitType type) {
+	private static void destroy(ServerLevel level, CivServer civ, CraftBody body, Craft craft) {
 		RandomSource random = level.getRandom();
-		Wrecks.destroy(civ.state(), type, craft, () -> random.nextDouble() < Wrecks.CREW_LIVES);
+		SeaBattles.sink(civ.state(), CivilizationsMod.MILITARY.catalog(), craft,
+			() -> random.nextDouble() < Wrecks.CREW_LIVES);
 		level.sendParticles(ParticleTypes.LARGE_SMOKE, body.getX(), body.getY() + 1, body.getZ(), SMOKE,
 			body.shape().width() / 2, 1, body.shape().width() / 2, 0.02);
 		level.playSound(null, body.blockPosition(), SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.BLOCKS, 1F, 0.7F);

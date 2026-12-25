@@ -1,0 +1,12 @@
+{
+	"id": "civilizations:ship_cannon",
+	"class": "cannon",
+	"damage": 40,
+	"interval": 240,
+	"reach": 80,
+	"hit_distances": [16, 32, 48, 64, 80],
+	"ammunition": "civilizations:heavy_ammunition",
+	"ammunition_per_shot": 3,
+	"blast": { "power": 2, "block_radius": 2, "max_blocks": 12, "siege_damage": 80 },
+	"aim": { "arc": "flat", "from_the_sides": true, "bodies": 2 }
+}

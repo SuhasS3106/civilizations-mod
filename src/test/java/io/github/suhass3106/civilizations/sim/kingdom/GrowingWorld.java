@@ -48,9 +48,10 @@ final class GrowingWorld {
 	private static final TopicTree TOPICS = new TopicTree(ResearchScene.TOPICS, RULES.catalog()::era);
 	private static final List<BuildingDefinition> DEFINITIONS = Stream
 		.of(Building.HOUSE, Building.LARGE_FIELD, Building.WAREHOUSE, Building.ARMY_CAMP, Building.STABLE,
-			Knowledge.LIBRARY)
+			Knowledge.LIBRARY, "civilizations:refinery", "civilizations:gunpowder_factory")
 		.map(id -> new BuildingDefinition(id, "test", List.of(levelOne(id)), 2)).toList();
-	private static final Map<String, Integer> HIGHEST = Map.of(Building.ARMY_CAMP, 2, Knowledge.LIBRARY, 5);
+	private static final Map<String, Integer> HIGHEST = Map.of(Building.ARMY_CAMP, 2, Knowledge.LIBRARY, 5,
+		"civilizations:refinery", 2);
 
 	private record Flat() implements TerrainView {
 		@Override

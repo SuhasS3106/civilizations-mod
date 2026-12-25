@@ -359,6 +359,25 @@ Rulings for the buildings of NPC kings (2026-12-25):
 - **Ruling: a rider near a player goes first to an archer and last to a spear.** An archer counts as 12 blocks nearer, and a spear as 10 blocks farther away.
 - **Ruling: the library has five levels.** The library levels 4 and 5 count as research levels 4 and 5. Their first costs are 2,000 and 4,000 crowns. The university still counts from 4.
 
+Step 14, gunpowder era (branch `war/14`, 2026-12-25). The code of tasks 1 to 7 is complete. These parts are open: the calibration of the classes `firearm` and `bomb`, the pairs with muskets in `BattlePairsCheck`, the limits of M 8.4 with 240 muskets, and the checks in `docs/to-be-tested.md`. All numbers are first values.
+
+- **Ruling: the unit families are archer to musketeer, spearman to pikeman, and knight to dragoon.** An upgrade costs the difference of the goods and half a day in a camp.
+- **Ruling: a topic has `king_builds` and `king_answers`.** With the first, all kings build the building after the topic. With the second, a king builds it only when a kingdom that is hostile or at war knows a given topic. Traders also upgrade the camp, because the next era needs it.
+- **Ruling: the aim of a gun is in the file of the weapon (`aim`: arc, sides, bodies).** The plan had it in the file of the unit.
+- **Ruling: a cannon post owns one cannon and shoots at a siege army also when no player is near.** One of three shots hits.
+- **Ruling: stones and balls can now hit craft, and the hull parts of a ship take damage.**
+- **Ruling: a powder store that becomes a ruin burns all the powder of its settlement.**
+- **Ruling: `StarFort` is in `sim/world`, not in `sim/construction`.** It uses the same ring as the town wall.
+- **Ruling: a star fort has three building definitions: wall, bastion and gate.** The town builds one part after the other. The old wall stays. A part that would stand on a building is not built, and the log of the settlement gives the number of these parts. In 4 of 12 test capitals, 3 to 6 parts are not built.
+- **Ruling: each bastion is a cannon post, and a player hangs the gates with the gate item.**
+- **Ruling: `SeaFight.course` returns a course (yaw and power), not `Heading`.** `Heading` is a class of helper functions.
+- **Ruling: a sea fight is not a normal battle.** `SeaBattles` lets ships and posts shoot at each other when no player is near. A fleet with an armed ship stops while an armed enemy is in its reach. A fleet without one sails on.
+- **Ruling: a sunk ship kills each passenger with a chance of 50 %.** The craft on the ship are lost.
+- **Ruling: "the factory stops" means that production needs its building and its goods.** There is no additional check of the key buildings of an old era.
+- **Ruling: the three levels of the university use the same template.** The author can give each level its own file.
+- **Ruling: brain level 2 for drilled soldiers waits.** The game does not use trained networks yet.
+- **Measured:** an NPC king without neighbours reaches the gunpowder era on day 108.
+
 Rulings for craft (2026-12-25). All numbers are first values:
 
 - **Ruling: an empty craft is captured after 10 seconds.** An enemy soldier must be within 4 blocks, and no soldier of the owner or an ally. The capturers then get in.

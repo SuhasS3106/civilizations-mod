@@ -1,0 +1,24 @@
+{
+	"id": "civilizations:sailing_warship",
+	"family": "sailing_warship",
+	"era": "gunpowder",
+	"domain": "sea",
+	"movement": { "kind": "hull", "speed": 0.45, "turn_radius": 18, "water_depth": 3 },
+	"crew": { "seats": ["driver", "gunner", "gunner_2", "gunner_3", "sailor", "sailor_2"], "minimum": 4 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 480, "armour_threshold": 5 },
+		"weapon": { "health": 160, "armour_threshold": 5 }
+	},
+	"weapons": ["civilizations:ship_cannon"],
+	"supply": { "food_per_day": 1, "ammunition_per_day": 120 },
+	"cost": {
+		"goods": { "civilizations:wood": 320, "civilizations:metal": 60 },
+		"labour": 480,
+		"made_in": "civilizations:dock"
+	},
+	"squad": { "minimum": 1, "maximum": 12, "orders": ["move", "hold", "attack", "retreat", "follow", "bombard", "transport", "land"] },
+	"ai": { "behaviour": "crew", "parameters": { "carries": 24, "best_range": 48 } },
+	"body": { "kind": "long_craft", "model": "civilizations:sailing_warship", "width": 7, "height": 10, "length": 28, "seat_height": 1.5, "icon": "sailing_warship" },
+	"counts_as": 8
+}

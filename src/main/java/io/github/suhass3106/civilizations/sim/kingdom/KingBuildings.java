@@ -49,12 +49,24 @@ public final class KingBuildings {
 				wanted.add(building);
 			}
 		});
+		higherLibrary(state, kingdom, capital, topics, finished).ifPresent(wanted::add);
 		topics.all().stream().filter(topic -> finished.contains(topic.id()))
 			.flatMap(topic -> Stream.concat(topic.kingBuilds().stream(), answers(state, kingdom, topic)))
 			.filter(building -> !wanted.contains(building) && !has(capital, building))
 			.forEach(wanted::add);
 		wanted.removeIf(building -> builds(capital, building));
 		return wanted;
+	}
+
+	private static Optional<String> higherLibrary(CivWorldState state, Kingdom kingdom, Village capital, TopicTree topics,
+			Set<String> finished) {
+		int level = Knowledge.libraryLevel(state, kingdom);
+		if (level < Knowledge.HIGHEST_LIBRARY) {
+			return Optional.empty();
+		}
+		return topics.all().stream()
+			.filter(topic -> !finished.contains(topic.id()) && topics.hasEra(kingdom, topic) && topic.libraryLevel() > level)
+			.map(topic -> Knowledge.ladderBuilding(topic.libraryLevel())).findFirst();
 	}
 
 	private static Stream<String> answers(CivWorldState state, Kingdom kingdom, Topic topic) {

@@ -32,6 +32,7 @@ import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.battle.BattleRules;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.battle.Encounters;
+import io.github.suhass3106.civilizations.sim.military.battle.SeaBattles;
 import io.github.suhass3106.civilizations.sim.military.battle.WorkBudget;
 import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
 import io.github.suhass3106.civilizations.sim.military.portal.PortalLinks;
@@ -224,6 +225,7 @@ public final class Simulation {
 			Commander.step(state, battleRules.get().catalog(), battleRules.get().strategies(), playerPlaces, tick,
 				STEP_TICKS);
 			ArmyLife.step(state, battleRules.get(), tick, STEP_TICKS);
+			SeaBattles.step(state, battleRules.get(), tick / STEP_TICKS);
 			Encounters.step(state, battleRules.get(), battleRules.get().catalog().era(EraType.START).garrison(),
 				tick / STEP_TICKS);
 			Battles.advance(state, battleRules.get(), tick / STEP_TICKS, battleWork);
