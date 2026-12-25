@@ -35,6 +35,11 @@ public final class Strategies {
 	}
 
 	public static Optional<String> select(CivWorldState state, MilitaryCatalog catalog, Strategy strategy, Army army) {
+		return select(state, catalog, strategy, army, state.lastTick);
+	}
+
+	static Optional<String> select(CivWorldState state, MilitaryCatalog catalog, Strategy strategy, Army army,
+			long tick) {
 		boolean known = strategy.topic().equals(Strategy.NO_TOPIC)
 			|| Research.finished(state, army.kingdomId).contains(strategy.topic());
 		if (!known) {
@@ -43,9 +48,9 @@ public final class Strategies {
 		Map<Integer, Part> parts = new TreeMap<>();
 		Map<Integer, String> groups = Groups.divide(army.squads, strategy.groups(), catalog);
 		army.squads.forEach(squad -> parts.put(squad.id,
-			new Part(groups.get(squad.id), 0, state.lastTick, BattlefieldView.place(squad))));
+			new Part(groups.get(squad.id), 0, tick, BattlefieldView.place(squad))));
 		army.strategyId = strategy.id();
-		army.tactic = new Tactic(state.lastTick, parts);
+		army.tactic = new Tactic(tick, parts);
 		return Optional.empty();
 	}
 

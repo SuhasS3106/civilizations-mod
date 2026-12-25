@@ -5,5 +5,6 @@
 		{ "group": "first_half", "action": "go_back" },
 		{ "group": "second_half", "action": "go_back", "until": { "kind": "arrived" } },
 		{ "group": "second_half", "action": "hold" }
-	]
+	],
+	"appeal": { "aggressive": -0.5, "trader": 0.2, "defensive": 0.3, "weaker": 1.0, "waits": true }
 }

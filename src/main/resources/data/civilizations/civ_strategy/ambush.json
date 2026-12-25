@@ -4,5 +4,6 @@
 	"steps": [
 		{ "group": "all", "action": "hide", "until": { "kind": "enemy_near", "value": 16 } },
 		{ "group": "all", "action": "charge" }
-	]
+	],
+	"appeal": { "aggressive": 0.3, "trader": 1.0, "defensive": 0.7, "shooters": -0.2, "weaker": 0.3, "waits": true }
 }

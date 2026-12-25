@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.suhass3106.civilizations.sim.military.Training;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.march.March;
+import io.github.suhass3106.civilizations.sim.military.tactic.Appeal;
 import io.github.suhass3106.civilizations.sim.military.tactic.Condition;
 import io.github.suhass3106.civilizations.sim.military.tactic.Strategy;
 import io.github.suhass3106.civilizations.sim.military.tactic.StrategyStep;
@@ -60,7 +61,8 @@ public final class ArmyLifeCodecs {
 		).apply(i, Tactic.Part::new));
 		return RecordCodecBuilder.create(i -> i.group(
 			Codec.LONG.fieldOf("start_tick").forGetter(Tactic::startTick),
-			Codec.unboundedMap(NUMBER, part).fieldOf("parts").forGetter(Tactic::parts)
+			Codec.unboundedMap(NUMBER, part).fieldOf("parts").forGetter(Tactic::parts),
+			Codec.DOUBLE.optionalFieldOf("chance", Tactic.OF_A_PLAYER).forGetter(Tactic::chance)
 		).apply(i, Tactic::new));
 	}
 
@@ -75,10 +77,21 @@ public final class ArmyLifeCodecs {
 		CONDITION.optionalFieldOf("until", Condition.FOREVER).forGetter(StrategyStep::until)
 	).apply(i, StrategyStep::new));
 
-	public static final Codec<Strategy> STRATEGY = RecordCodecBuilder.create(i -> i.group(
+	private static final Codec<Appeal> APPEAL = RecordCodecBuilder.create(i -> i.group(
+		Codec.DOUBLE.optionalFieldOf("aggressive", 0.0).forGetter(Appeal::aggressive),
+		Codec.DOUBLE.optionalFieldOf("trader", 0.0).forGetter(Appeal::trader),
+		Codec.DOUBLE.optionalFieldOf("defensive", 0.0).forGetter(Appeal::defensive),
+		Codec.DOUBLE.optionalFieldOf("shooters", 0.0).forGetter(Appeal::shooters),
+		Codec.DOUBLE.optionalFieldOf("stronger", 0.0).forGetter(Appeal::stronger),
+		Codec.DOUBLE.optionalFieldOf("weaker", 0.0).forGetter(Appeal::weaker),
+		Codec.BOOL.optionalFieldOf("waits", false).forGetter(Appeal::waits)
+	).apply(i, Appeal::new));
+
+	public static final Codec<Strategy> STRATEGY =RecordCodecBuilder.create(i -> i.group(
 		Codec.STRING.fieldOf("id").forGetter(Strategy::id),
 		Codec.STRING.optionalFieldOf("topic", Strategy.NO_TOPIC).forGetter(Strategy::topic),
-		STRATEGY_STEP.listOf(1, 32).fieldOf("steps").forGetter(Strategy::steps)
+		STRATEGY_STEP.listOf(1, 32).fieldOf("steps").forGetter(Strategy::steps),
+		APPEAL.optionalFieldOf("appeal", Appeal.NONE).forGetter(Strategy::appeal)
 	).apply(i, Strategy::new));
 
 	private ArmyLifeCodecs() {

@@ -12,8 +12,10 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Personality;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
 import io.github.suhass3106.civilizations.sim.military.Army;
@@ -23,6 +25,7 @@ import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
 import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
+import io.github.suhass3106.civilizations.sim.world.ResourceLands;
 import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
 import java.util.ArrayList;
@@ -144,6 +147,24 @@ class KingWarTest {
 		assertEquals(Optional.empty(), WarReason.of(state, arden, brenn, 1));
 		arden.personality = Personality.AGGRESSIVE;
 		assertEquals(Optional.of(WarReason.WEAKNESS), WarReason.of(state, arden, brenn, 1));
+	}
+
+	private void outpost(Kingdom kingdom, ResourceLands.Resource resource) {
+		Village outpost = new Village(100 + kingdom.id, "Outpost", scene.capital(arden).centre, 1);
+		outpost.kind = VillageKind.OUTPOST;
+		outpost.resource = resource;
+		state.villages.add(outpost);
+		Kingdoms.addVillage(state, kingdom, outpost);
+	}
+
+	@Test
+	void anAggressiveKingWantsAMissingResource() {
+		outpost(brenn, ResourceLands.Resource.ORE);
+		assertEquals(Optional.empty(), WarReason.of(state, arden, brenn, 0.6));
+		arden.personality = Personality.AGGRESSIVE;
+		assertEquals(Optional.of(WarReason.LAND), WarReason.of(state, arden, brenn, 0.6));
+		outpost(arden, ResourceLands.Resource.ORE);
+		assertEquals(Optional.empty(), WarReason.of(state, arden, brenn, 0.6));
 	}
 
 	@Test

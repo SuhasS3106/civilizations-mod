@@ -7,5 +7,6 @@
 		{ "group": "ranged", "action": "hold" },
 		{ "group": "side", "action": "go_to_the_side", "until": { "kind": "arrived" } },
 		{ "group": "side", "action": "attack" }
-	]
+	],
+	"appeal": { "aggressive": 0.7, "trader": 0.8, "defensive": 0.5, "stronger": 0.2 }
 }

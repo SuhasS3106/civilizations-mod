@@ -5,7 +5,9 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.TreeMap;
 
-public record Tactic(long startTick, Map<Integer, Part> parts) {
+public record Tactic(long startTick, Map<Integer, Part> parts, double chance) {
+	public static final double OF_A_PLAYER = -1;
+
 	public record Part(String group, int step, long sinceTick, Vec3d start) {
 		Part next(long tick) {
 			return new Part(group, step + 1, tick, start);
@@ -16,7 +18,19 @@ public record Tactic(long startTick, Map<Integer, Part> parts) {
 		parts = Collections.unmodifiableMap(new TreeMap<>(parts));
 	}
 
+	public Tactic(long startTick, Map<Integer, Part> parts) {
+		this(startTick, parts, OF_A_PLAYER);
+	}
+
+	public boolean isOfTheCommander() {
+		return chance >= 0;
+	}
+
 	Tactic with(Map<Integer, Part> newParts) {
-		return new Tactic(startTick, newParts);
+		return new Tactic(startTick, newParts, chance);
+	}
+
+	Tactic withChance(double newChance) {
+		return new Tactic(startTick, parts, newChance);
 	}
 }

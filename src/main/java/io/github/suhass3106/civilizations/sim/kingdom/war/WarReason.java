@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.kingdom.war;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
@@ -10,16 +11,22 @@ import io.github.suhass3106.civilizations.sim.kingdom.Personality;
 import io.github.suhass3106.civilizations.sim.kingdom.RelationState;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.world.ResourceLands;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public enum WarReason {
 	REVENGE("revenge"),
 	ALLIANCE("alliance"),
 	SHORTAGE("shortage"),
+	LAND("land"),
 	WEAKNESS("weakness");
 
+	public static final double LAND_DISTANCE = 1500;
 	public static final int REVENGE_AT = -20;
 	public static final double EASY_VICTORY = 0.8;
 	public static final long LITTLE = 20;
@@ -48,9 +55,26 @@ public enum WarReason {
 		if (hasWhatWeNeed(state, king, enemy)) {
 			return Optional.of(SHORTAGE);
 		}
-		return king.personality == Personality.AGGRESSIVE && chance >= EASY_VICTORY
-			? Optional.of(WEAKNESS)
-			: Optional.empty();
+		if (king.personality != Personality.AGGRESSIVE) {
+			return Optional.empty();
+		}
+		if (hasLandThatWeWant(state, king, enemy)) {
+			return Optional.of(LAND);
+		}
+		return chance >= EASY_VICTORY ? Optional.of(WEAKNESS) : Optional.empty();
+	}
+
+	private static boolean hasLandThatWeWant(CivWorldState state, Kingdom king, Kingdom enemy) {
+		Set<ResourceLands.Resource> own = outposts(state, king).map(outpost -> outpost.resource)
+			.collect(Collectors.toSet());
+		return Villages.byId(state, king.capitalId).stream().anyMatch(capital -> outposts(state, enemy)
+			.filter(outpost -> outpost.centre.horizontalDistance(capital.centre) <= LAND_DISTANCE)
+			.anyMatch(outpost -> !own.contains(outpost.resource)));
+	}
+
+	private static Stream<Village> outposts(CivWorldState state, Kingdom kingdom) {
+		return kingdom.villageIds.stream().flatMap(id -> Villages.byId(state, id).stream())
+			.filter(village -> village.kind == VillageKind.OUTPOST && village.resource != null);
 	}
 
 	boolean startsWithADemand() {

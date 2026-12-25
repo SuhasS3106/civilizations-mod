@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
+import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 
 public final class VictoryChance {
@@ -18,8 +19,14 @@ public final class VictoryChance {
 	}
 
 	public static double strength(Army army) {
-		return army.squads.stream().filter(squad -> !squad.inactive && !squad.broken())
-			.flatMap(squad -> squad.members.stream())
+		return army.squads.stream().mapToDouble(VictoryChance::strength).sum();
+	}
+
+	public static double strength(Squad squad) {
+		if (squad.inactive || squad.broken()) {
+			return 0;
+		}
+		return squad.members.stream()
 			.filter(soldier -> soldier.state == SoldierState.READY)
 			.mapToDouble(soldier -> soldier.healthPart)
 			.sum();

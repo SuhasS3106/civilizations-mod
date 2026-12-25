@@ -2,5 +2,6 @@
 	"id": "all_out_charge",
 	"steps": [
 		{ "group": "all", "action": "charge" }
-	]
+	],
+	"appeal": { "aggressive": 1.0, "trader": 0.4, "defensive": 0.3, "shooters": -0.5, "stronger": 0.5, "weaker": -0.5 }
 }

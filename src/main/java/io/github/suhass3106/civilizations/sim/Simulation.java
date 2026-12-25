@@ -32,6 +32,7 @@ import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.battle.Encounters;
 import io.github.suhass3106.civilizations.sim.military.battle.WorkBudget;
 import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
+import io.github.suhass3106.civilizations.sim.military.tactic.Commander;
 import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import io.github.suhass3106.civilizations.sim.military.gun.Gunsmith;
 import io.github.suhass3106.civilizations.sim.military.gun.GunsmithShop;
@@ -202,6 +203,8 @@ public final class Simulation {
 				KingWar.daily(state, battleRules.get().catalog(), topics.get(), playerPlaces, routePlanner,
 					tick / DAY_TICKS);
 			}
+			Commander.step(state, battleRules.get().catalog(), battleRules.get().strategies(), playerPlaces, tick,
+				STEP_TICKS);
 			ArmyLife.step(state, battleRules.get(), tick, STEP_TICKS);
 			Encounters.step(state, battleRules.get(), battleRules.get().catalog().era(EraType.START).garrison(),
 				tick / STEP_TICKS);

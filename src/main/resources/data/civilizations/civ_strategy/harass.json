@@ -9,5 +9,6 @@
 		{ "group": "ranged", "action": "attack" },
 		{ "group": "close", "action": "hold", "until": { "kind": "enemy_near", "value": 12 } },
 		{ "group": "close", "action": "attack" }
-	]
+	],
+	"appeal": { "aggressive": 0.1, "trader": 0.3, "defensive": 0.2, "shooters": 1.0 }
 }

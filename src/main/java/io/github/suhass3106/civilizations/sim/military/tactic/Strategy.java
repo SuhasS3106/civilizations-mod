@@ -4,8 +4,12 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-public record Strategy(String id, String topic, List<StrategyStep> steps) {
+public record Strategy(String id, String topic, List<StrategyStep> steps, Appeal appeal) {
 	public static final String NO_TOPIC = "";
+
+	public Strategy(String id, String topic, List<StrategyStep> steps) {
+		this(id, topic, steps, Appeal.NONE);
+	}
 
 	public Strategy {
 		steps = List.copyOf(steps);

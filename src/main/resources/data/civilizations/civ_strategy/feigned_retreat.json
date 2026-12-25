@@ -4,5 +4,6 @@
 	"steps": [
 		{ "group": "all", "action": "go_back", "until": { "kind": "enemy_follows", "value": 12 } },
 		{ "group": "all", "action": "attack" }
-	]
+	],
+	"appeal": { "aggressive": 0.4, "trader": 0.9, "defensive": 0.4, "waits": true }
 }

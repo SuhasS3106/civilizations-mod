@@ -3,5 +3,6 @@
 	"steps": [
 		{ "group": "close", "action": "hold" },
 		{ "group": "ranged", "action": "hold" }
-	]
+	],
+	"appeal": { "aggressive": 0.2, "trader": 0.6, "defensive": 1.0, "shooters": 0.3, "waits": true }
 }
