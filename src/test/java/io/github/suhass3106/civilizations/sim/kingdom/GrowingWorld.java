@@ -47,8 +47,10 @@ final class GrowingWorld {
 	private static final BattleRules RULES = new BattleRules(TestCatalogs.real(), Calibration.FIRST);
 	private static final TopicTree TOPICS = new TopicTree(ResearchScene.TOPICS, RULES.catalog()::era);
 	private static final List<BuildingDefinition> DEFINITIONS = Stream
-		.of(Building.HOUSE, Building.LARGE_FIELD, Building.WAREHOUSE, Building.ARMY_CAMP, Knowledge.LIBRARY)
+		.of(Building.HOUSE, Building.LARGE_FIELD, Building.WAREHOUSE, Building.ARMY_CAMP, Building.STABLE,
+			Knowledge.LIBRARY)
 		.map(id -> new BuildingDefinition(id, "test", List.of(levelOne(id)), 2)).toList();
+	private static final Map<String, Integer> HIGHEST = Map.of(Building.ARMY_CAMP, 2, Knowledge.LIBRARY, 5);
 
 	private record Flat() implements TerrainView {
 		@Override
@@ -77,6 +79,7 @@ final class GrowingWorld {
 		new Simulation(CONFIG, RailSettings.defaults(), KingdomSettings.defaults(), () -> RULES, () -> TOPICS);
 	private final Map<String, SettlementPlan> plans = new HashMap<>();
 	private final Set<Integer> notLoaded = new HashSet<>();
+	final Set<String> refused = new HashSet<>();
 
 	Kingdom kingdom(int cell, int x, long seed) {
 		List<SettlementPlan> settlements = IntStream.range(0, 3).mapToObj(index -> SettlementPlanner.plan(
@@ -115,25 +118,26 @@ final class GrowingWorld {
 	}
 
 	private void upgrade(Village town, Building building) {
-		boolean isTheFirstCamp = building.definitionId().equals(Building.ARMY_CAMP) && building.level() == 1;
-		if (!isTheFirstCamp) {
+		int highest = HIGHEST.getOrDefault(building.definitionId(), 1);
+		if (building.level() >= highest) {
 			town.need = null;
 			return;
 		}
-		String template = building.definitionId() + "/level_";
-		LevelDefinition next = TestDefinitions.level(
-			new Plot(building.definitionId(), 2, template + 2, new Pos(0, 0, 0), 0));
-		if (!GrowthNeeds.affordable(town, next, CONFIG)) {
+		List<LevelDefinition> levels = IntStream.rangeClosed(1, highest)
+			.mapToObj(number -> level(building.definitionId(), number)).toList();
+		if (!GrowthNeeds.affordable(town, levels.get(building.level()), CONFIG)) {
 			return;
 		}
-		BuildingDefinition definition =
-			new BuildingDefinition(building.definitionId(), "test", List.of(levelOne(building.definitionId()), next), 2);
-		if (ConstructionOrders.upgrade(town, building, definition,
-				SHAPES.get(template + 1, building.rotation()).at(building.origin()),
-				SHAPES.get(template + 2, building.rotation()).at(building.origin()), new Flat(),
-				streets(plans.get(town.siteKey)), List.of(), CONFIG, state.rail)
-				instanceof ConstructionOrders.Ordered ordered) {
+		Template from = SHAPES.get(levels.get(building.level() - 1).template(), building.rotation());
+		Template to = SHAPES.get(levels.get(building.level()).template(), building.rotation());
+		Pos origin = ConstructionOrders.upgradeOrigin(building, from, to);
+		ConstructionOrders.Result result = ConstructionOrders.upgrade(town, building,
+			new BuildingDefinition(building.definitionId(), "test", levels, 2), from.at(building.origin()), to.at(origin),
+			origin, new Flat(), streets(plans.get(town.siteKey)), List.of(), state.rail);
+		if (result instanceof ConstructionOrders.Ordered ordered) {
 			town.growthJobId = ordered.jobIds().getLast();
+		} else {
+			refused.add(building.definitionId() + " " + building.level() + " " + result);
 		}
 		town.need = null;
 	}
@@ -150,14 +154,20 @@ final class GrowingWorld {
 	}
 
 	static Optional<SiteSearch.Site> site(Village town, SettlementPlan plan, String definitionId, Set<Pos> streets) {
-		List<Template> rotations = IntStream.range(0, 4)
-			.mapToObj(turn -> SHAPES.get(definitionId + "/level_1", turn)).toList();
-		return SiteSearch.find(town, town, levelOne(definitionId), 2, rotations, streets, CONFIG.growthSiteTries(),
+		List<List<Template>> levels = IntStream.rangeClosed(1, HIGHEST.getOrDefault(definitionId, 1))
+			.mapToObj(number -> IntStream.range(0, 4)
+				.mapToObj(turn -> SHAPES.get(definitionId + "/level_" + number, turn)).toList()).toList();
+		return SiteSearch.findWithRoom(town, levelOne(definitionId), 2, levels, streets, CONFIG.growthSiteTries(),
 			List.of(), new CivWorldState().rail, plan.wallColumns(SHAPES));
 	}
 
 	static LevelDefinition levelOne(String definitionId) {
-		return TestDefinitions.level(new Plot(definitionId, 1, definitionId + "/level_1", new Pos(0, 0, 0), 0));
+		return level(definitionId, 1);
+	}
+
+	private static LevelDefinition level(String definitionId, int number) {
+		return TestDefinitions.level(
+			new Plot(definitionId, number, definitionId + "/level_" + number, new Pos(0, 0, 0), 0));
 	}
 
 	static Set<Pos> streets(SettlementPlan plan) {

@@ -15,6 +15,7 @@ import java.util.stream.Stream;
 public final class Knowledge {
 	public static final double GOOD_APPROVAL = 50;
 	public static final String LIBRARY = "civilizations:library";
+	public static final int HIGHEST_LIBRARY = 5;
 	private static final int LEVELS = 3;
 	private static final List<String> LADDER =
 		List.of(LIBRARY, "civilizations:university", "civilizations:laboratory");
@@ -51,11 +52,11 @@ public final class Knowledge {
 	}
 
 	public static String ladderBuilding(int libraryLevel) {
-		return LADDER.get(Math.clamp((libraryLevel - 1) / LEVELS, 0, LADDER.size() - 1));
+		return libraryLevel <= HIGHEST_LIBRARY ? LIBRARY : LADDER.get(Math.clamp((libraryLevel - 1) / LEVELS, 0, LADDER.size() - 1));
 	}
 
 	public static int ladderLevel(int libraryLevel) {
-		return (libraryLevel - 1) % LEVELS + 1;
+		return libraryLevel <= HIGHEST_LIBRARY ? libraryLevel : (libraryLevel - 1) % LEVELS + 1;
 	}
 
 	private static Stream<Building> buildings(CivWorldState state, Kingdom kingdom) {

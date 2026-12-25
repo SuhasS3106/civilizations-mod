@@ -7,7 +7,7 @@ import java.util.Optional;
 public final class KingTrade {
 	public static final long PRICE_OF_METAL = 20;
 	public static final int METAL_IN_A_DAY = 10;
-	public static final long ENOUGH_METAL = 60;
+	public static final long ENOUGH_METAL = 200;
 	public static final long RESERVE = 1000;
 
 	private KingTrade() {

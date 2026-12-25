@@ -96,6 +96,21 @@ public final class ConstructionOrders {
 	public static Result upgrade(Village village, Building building, BuildingDefinition definition, PlacedTemplate from,
 			PlacedTemplate to, TerrainView terrain, Set<Pos> network, Collection<Village> allVillages,
 			SimConfig config, RailNetwork rail) {
+		Pos targetOrigin = building.definitionId().equals(Building.TOWN_SQUARE)
+			? shiftedOrigin(building.origin(), from.footprint(), to.footprint())
+			: building.origin();
+		return upgrade(village, building, definition, from, to, targetOrigin, terrain, network, allVillages, rail);
+	}
+
+	public static Pos upgradeOrigin(Building building, Template from, Template to) {
+		boolean keepsItsCorner = building.definitionId().equals(Building.TRAIN_STATION);
+		return keepsItsCorner ? building.origin()
+			: building.origin().offset(from.entrance().x() - to.entrance().x(), 0, from.entrance().z() - to.entrance().z());
+	}
+
+	public static Result upgrade(Village village, Building building, BuildingDefinition definition, PlacedTemplate from,
+			PlacedTemplate to, Pos targetOrigin, TerrainView terrain, Set<Pos> network, Collection<Village> allVillages,
+			RailNetwork rail) {
 		if (building.level() >= definition.levels().size()) {
 			return new Rejected(List.of(Invalid.NOT_UPGRADABLE));
 		}
@@ -111,9 +126,6 @@ public final class ConstructionOrders {
 		LevelDefinition next = definition.levels().get(building.level());
 		payLevel(village, next);
 
-		Pos targetOrigin = building.definitionId().equals(Building.TOWN_SQUARE)
-			? shiftedOrigin(building.origin(), from.footprint(), to.footprint())
-			: building.origin();
 		List<WorkItem> items = ConstructionPlanner.planUpgrade(from.blocks(), to.blocks(), to.footprint(),
 			from.footprint(), definition.buffer(), targetOrigin.y(), network,
 			otherFootprints(village, List.of(building)), terrain);

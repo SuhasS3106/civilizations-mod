@@ -57,4 +57,14 @@ class KnowledgeTest {
 		assertEquals(9, Knowledge.libraryLevel("civilizations:laboratory", 3));
 		assertEquals(0, Knowledge.libraryLevel(Building.HOUSE, 3));
 	}
+
+	@Test
+	void playerIsSentToTheLibraryForItsFiveLevels() {
+		for (int level = 1; level <= Knowledge.HIGHEST_LIBRARY; level++) {
+			assertEquals(Knowledge.LIBRARY, Knowledge.ladderBuilding(level));
+			assertEquals(level, Knowledge.ladderLevel(level));
+		}
+		assertEquals("civilizations:university", Knowledge.ladderBuilding(6));
+		assertEquals(3, Knowledge.ladderLevel(6));
+	}
 }

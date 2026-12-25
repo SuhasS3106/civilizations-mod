@@ -519,8 +519,10 @@ The craft are boxes. Right click one to drive it. W and S change the power, A an
 
 ## War engine step 5b: the research screen (manual)
 
-You must rule a kingdom. The library has no structure yet, so most topics show what is missing.
+You must rule a kingdom. The library has the levels 1 to 5.
 
+- [ ] Build a library at a street and upgrade it to level 5. Expected: the entrance stays at the street, and the library grows backwards and to the sides.
+- [ ] Look at a topic that needs a higher library. Expected: the card shows the library and its level, up to level 5.
 - [ ] Open the royal screen and select the research section. Look at it at the GUI scales 2, 3 and 4. Expected: no icon or text goes out of its box, and you can scroll to all five eras.
 - [ ] Click an icon. Expected: a card shows the name, the cost, the time and each missing requirement.
 - [ ] Start a topic, add a second one to the queue, and cancel the first. Expected: the bar shows the time that is left, and the second topic starts.
@@ -558,6 +560,7 @@ Rule a kingdom first. The kingdom needs an army camp for the recruits. Levels 1 
 - [ ] Look at the ground around the new army camp. Expected: no hole, no floating block and no part of a hill in the camp.
 - [ ] Go back to that capital 14 days later. Expected: the king has soldiers.
 - [ ] Stay near that capital until the king has 20 soldiers. Expected: if the king is not a trader, the citizens upgrade the army camp to level 2, and the king then trains up to 40 soldiers.
+- [ ] Stay near that capital for a longer time. Expected: the citizens upgrade the library, build a stable, and the king has knights.
 - [ ] Let knights fight a group of spearmen with archers behind them. Expected: the knights ride to the archers first.
 - [ ] Run `/civ army skirmish civilizations:knight civilizations:swordsman 6` on open ground. Expected: the knights sit on horses with saddles, ride faster than the swordsmen, and hit from the saddle. A knight whose horse dies continues on foot. A horse whose knight dies goes away.
 - [ ] Do the same in a forest and on a hill. Expected: no horse stands still against a tree for a long time.

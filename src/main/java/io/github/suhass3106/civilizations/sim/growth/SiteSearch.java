@@ -82,6 +82,26 @@ public final class SiteSearch {
 		return Optional.empty();
 	}
 
+	public static Optional<Site> findWithRoom(Village village, LevelDefinition level, int buffer,
+			List<List<Template>> levels, Set<Pos> network, int maxTries, Collection<Village> villages, RailNetwork rail,
+			Set<Pos> wallColumns) {
+		for (List<Template> room : levels.reversed()) {
+			Optional<Site> site = find(village, village, level, buffer, room, network, maxTries, villages, rail, wallColumns)
+				.map(largest -> atTheEntranceOf(largest, levels.getFirst()));
+			if (site.isPresent()) {
+				return site;
+			}
+		}
+		return Optional.empty();
+	}
+
+	private static Site atTheEntranceOf(Site site, List<Template> rotations) {
+		Template template = rotations.get(site.rotation());
+		Pos entrance = site.placed().entrance();
+		Pos origin = entrance.offset(-template.entrance().x(), -template.entrance().y(), -template.entrance().z());
+		return new Site(origin, site.rotation(), template.at(origin));
+	}
+
 	private static Set<Pos> occupiedColumns(Village village, Set<Pos> network) {
 		Set<Pos> occupied = new HashSet<>();
 		network.forEach(p -> occupied.add(column(p)));

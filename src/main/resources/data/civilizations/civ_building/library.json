@@ -30,6 +30,26 @@
       ],
       "requires": [],
       "effects": {}
+    },
+    {
+      "template": "civilizations:library/level_4",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 2000 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 700 },
+        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 90 }
+      ],
+      "requires": [],
+      "effects": {}
+    },
+    {
+      "template": "civilizations:library/level_5",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 4000 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 1200 },
+        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 160 }
+      ],
+      "requires": [],
+      "effects": {}
     }
   ],
   "buffer": 2

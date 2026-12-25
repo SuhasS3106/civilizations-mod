@@ -325,9 +325,18 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 
 Rulings for the buildings of NPC kings (2026-12-25):
 
-- **Ruling: an NPC king buys metal.** The king buys 10 metal each day for 20 crowns each, until the capital has 60 metal. The king keeps 1,000 crowns. These are first values.
+- **Ruling: an NPC king buys metal.** The king buys 10 metal each day for 20 crowns each, until the capital has 200 metal. The king keeps 1,000 crowns. These are first values.
 - **Ruling: a king upgrades the army camp when it is full.** A trader does not upgrade it. A king asks for a higher level of the library when all open topics need it, and for a stable when the topic "Cavalry" is finished.
 - **Ruling: "the army is away" is an army on a march, and "low approval" is below 40 in the capital.** A chance to win of 80 % is also a weakness. The author can change these values.
 - **Ruling: a fletcher stops when the store has ammunition for 10 days.** Before, the store of a capital filled with ammunition and had no place for wood.
 - **Ruling: a king starts a siege only if at least 10 soldiers stay until the town surrenders.** The calculation uses the food of the town and the soldiers who leave because of hunger. An army that is already there stays.
 - **Ruling: a rider near a player goes first to an archer and last to a spear.** An archer counts as 12 blocks nearer, and a spear as 10 blocks farther away.
+- **Ruling: the library has five levels.** The library levels 4 and 5 count as research levels 4 and 5. Their first costs are 2,000 and 4,000 crowns. The university still counts from 4.
+
+Rulings for craft (2026-12-25). All numbers are first values:
+
+- **Ruling: an empty craft is captured after 10 seconds.** An enemy soldier must be within 4 blocks, and no soldier of the owner or an ally. The capturers then get in.
+- **Ruling: a crew repairs a broken part to 30 % in 2 minutes.** It uses 5 % of the metal of the craft. A workshop repairs 25 % each day for 10 % of the metal.
+- **Ruling: upkeep that is not paid decreases the condition by 10 % each day.** At condition 0, the craft has half of its speed. A paid day gives 10 % back.
+- **Ruling: a craft in reserve pays each fifth day.** This is 20 %. A kingdom at war cannot put a craft into reserve. NPC kings put empty craft into reserve in peace.
+- **Ruling: each member of the crew survives a destroyed craft with a chance of 50 %.**

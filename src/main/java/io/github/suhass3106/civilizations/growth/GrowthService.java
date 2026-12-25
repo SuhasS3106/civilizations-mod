@@ -83,10 +83,13 @@ public final class GrowthService {
 		if (!GrowthNeeds.affordable(village, levelOne, civ.config())) {
 			return "cannot afford " + definition.id();
 		}
-		List<Template> rotations = rotations(civ, levelOne);
+		List<List<Template>> levels = definition.levels().stream()
+			.filter(each -> each == levelOne
+				|| need.fromTheKing && civ.templates().get(each.template(), 0).isPresent())
+			.map(each -> rotations(civ, each)).toList();
 		Set<Pos> network = civ.roads().network(level, village);
-		Optional<SiteSearch.Site> site = SiteSearch.find(village, village, levelOne, definition.buffer(), rotations,
-			network, civ.config().growthSiteTries(), civ.state().villages, civ.state().rail, wallColumns(level, village));
+		Optional<SiteSearch.Site> site = SiteSearch.findWithRoom(village, levelOne, definition.buffer(), levels, network,
+			civ.config().growthSiteTries(), civ.state().villages, civ.state().rail, wallColumns(level, village));
 		if (site.isEmpty()) {
 			return finish(village, "no site for " + definition.id());
 		}

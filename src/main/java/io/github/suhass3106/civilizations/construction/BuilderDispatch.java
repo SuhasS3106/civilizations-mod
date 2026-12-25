@@ -80,6 +80,18 @@ public final class BuilderDispatch {
 				claims.release(citizenId);
 			}
 		}
+		dropTasksWithoutAClaim(civ, village, claims);
+	}
+
+	private static void dropTasksWithoutAClaim(CivServer civ, Village village, SiteClaims claims) {
+		for (Citizen builder : builders(village)) {
+			body(civ, village, builder.id)
+				.filter(body -> body.task().isPresent() && !claims.claimOf(builder.id).equals(body.task()))
+				.ifPresent(body -> {
+					body.clearTask();
+					claims.release(builder.id);
+				});
+		}
 	}
 
 	private static void finish(ServerLevel level, CivServer civ, Village village, SiteClaims claims, int citizenId,

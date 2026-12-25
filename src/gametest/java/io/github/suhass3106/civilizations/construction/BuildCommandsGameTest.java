@@ -44,7 +44,7 @@ public final class BuildCommandsGameTest {
 
 	private static Building townHall(Fixture fixture) {
 		fixture.village.buildRadius = 48;
-		return add(fixture, Building.TOWN_HALL, 1, fixture.at(5, 0, -10).atY(fixture.floorY), 7,
+		return add(fixture, Building.TOWN_HALL, 1, fixture.at(9, 0, -10).atY(fixture.floorY), 7,
 			new Effects(0, 0, 0, 48, true, 0));
 	}
 
@@ -52,18 +52,18 @@ public final class BuildCommandsGameTest {
 		return add(fixture, Building.HOUSE, 1, fixture.at(dx, 0, 20).atY(fixture.floorY), 7, new Effects(3, 0, 0, 0, false, 0));
 	}
 
-	private static void roadToSecondLevelEntrance(Fixture fixture, Building hall) {
-		String template = fixture.civ.definitions().get(hall.definitionId()).orElseThrow().levels().get(1).template();
+	private static void roadToTheEntrance(Fixture fixture, Building hall) {
+		String template = fixture.civ.definitions().get(hall.definitionId()).orElseThrow().levels().getFirst().template();
 		Pos entrance = fixture.civ.templates().get(template, hall.rotation()).orElseThrow().at(hall.origin()).entrance();
 		int entranceDx = entrance.x() - fixture.base.getX();
 		int streetDz = entrance.z() - fixture.base.getZ() + 1;
-		fixture.roadEast(1, 4, 0);
-		fixture.roadSouth(4, 0, streetDz);
-		fixture.roadEast(4, entranceDx, streetDz);
+		fixture.roadEast(1, 2, 0);
+		fixture.roadSouth(2, 0, streetDz);
+		fixture.roadEast(2, entranceDx, streetDz);
 	}
 
 	@GameTest(setupTicks = 0)
-	public void upgradeTownHallRaisesRadiusAfterFinish(GameTestHelper context) throws CommandSyntaxException {
+	public void upgradeTownHallKeepsItsEntranceAndRaisesTheRadius(GameTestHelper context) throws CommandSyntaxException {
 		Fixture fixture = new Fixture(context);
 		ServerPlayer player = fixture.player();
 		try {
@@ -72,7 +72,7 @@ public final class BuildCommandsGameTest {
 			fixture.forceScanArea();
 			house(fixture, 0);
 			house(fixture, 10);
-			roadToSecondLevelEntrance(fixture, hall);
+			roadToTheEntrance(fixture, hall);
 			int result = run(context, player, "civ build upgrade " + hall.id());
 			context.assertValueEqual(result, 1, "upgrade command result");
 			context.assertValueEqual(fixture.village.constructionQueue.size(), 1, "queued jobs");

@@ -52,6 +52,7 @@ public final class BuilderDispatchGameTest {
 	private static final int OFFSET_CARPET = 3800;
 	private static final int OFFSET_CARPET_CHOKE = 4000;
 	private static final int OFFSET_CARPET_ALONE = 4200;
+	private static final int OFFSET_OLD_TASK = 4400;
 	private static final int HOUSE_MIN = 6;
 	private static final int HOUSE_MAX = 12;
 	private static final int HOUSE_DOOR_X = 9;
@@ -79,6 +80,24 @@ public final class BuilderDispatchGameTest {
 		body.discard();
 		player.discard();
 		fixture.forget();
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 700)
+	public void builderWithATaskThatNobodyClaimedGetsNewWork(GameTestHelper context) {
+		Fixture fixture = new Fixture(context, OFFSET_OLD_TASK);
+		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
+			Village village = fixture.ruled(9157);
+			ServerPlayer player = fixture.player();
+			CitizenEntity body = builder(fixture, village, fixture.at(8, 0, 8));
+			body.assign(place(fixture.at(8, 40, 8), STONE));
+			BlockPos cell = fixture.at(8, 0, 10);
+			village.backlog.add(place(cell, STONE));
+			context.succeedWhen(() -> {
+				context.assertTrue(village.backlog.isEmpty(), "backlog applied: " + village.backlog.size());
+				context.assertTrue(fixture.level.getBlockState(cell).is(Blocks.STONE), "item applied");
+				finish(fixture, body, player);
+			});
+		});
 	}
 
 	@GameTest(setupTicks = 0, maxTicks = 700)

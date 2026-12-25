@@ -74,6 +74,24 @@ class KingBuildingsTest {
 	}
 
 	@Test
+	void kingUpgradesTheLibraryLearnsCavalryAndTrainsKnights() {
+		GrowingWorld world = new GrowingWorld();
+		Kingdom king = world.kingdom(0, 0, 11);
+		king.personality = Personality.AGGRESSIVE;
+		for (int day = 1; day <= LONG; day++) {
+			world.day();
+		}
+		Village capital = world.capital(king);
+		String state = "library " + Knowledge.libraryLevel(world.state, king) + ", topics "
+			+ Research.finished(world.state, king.id) + ", crowns " + capital.treasury.balance() + ", goods "
+			+ capital.stockpile.counts() + ", refused " + world.refused + ", need " + capital.need;
+		assertTrue(Knowledge.libraryLevel(world.state, king) >= 2, state);
+		assertTrue(capital.buildings.stream().anyMatch(b -> b.definitionId().equals(Building.STABLE)), state);
+		assertTrue(world.state.military.armies.stream().flatMap(army -> army.squads.stream())
+			.flatMap(squad -> squad.members.stream()).anyMatch(s -> s.unitId.equals("civilizations:knight")), state);
+	}
+
+	@Test
 	void aggressiveKingUpgradesTheCampAndATraderDoesNot() {
 		GrowingWorld world = new GrowingWorld();
 		Kingdom strong = world.kingdom(0, 0, 11);

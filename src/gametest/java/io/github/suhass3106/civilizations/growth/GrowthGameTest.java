@@ -78,6 +78,29 @@ public final class GrowthGameTest {
 		context.succeed();
 	}
 
+	@GameTest(setupTicks = 0)
+	public void kingUpgradesTheLibraryToTheHighestLevelOnTheSameStreet(GameTestHelper context) {
+		GrowthSite site = new GrowthSite(context, 9311, 50000);
+		try {
+			site.road(2, FORCE);
+			widen(site, 3 * RADIUS);
+			site.village.stockpile.setCapacity(50000);
+			site.village.stockpile.add(Goods.WOOD, 20000);
+			site.village.stockpile.add(Goods.METAL, 5000);
+			for (int level = 1; level <= 5; level++) {
+				site.village.need = Need.KNOWLEDGE;
+				String result = GrowthService.runNow(site.level, site.village);
+				context.assertValueEqual(result, "civilizations:library " + (level == 1 ? "planned by the village"
+					: "upgrade planned by the king"), "level " + level);
+				context.assertValueEqual(site.village.constructionQueue.getLast().target.level(), level, "target level");
+				finishTheJob(site.village);
+			}
+		} finally {
+			site.close();
+		}
+		context.succeed();
+	}
+
 	private static void widen(GrowthSite site, int radius) {
 		site.village.buildRadius = radius;
 		int force = radius + FORCE - RADIUS;

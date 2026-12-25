@@ -48,6 +48,9 @@ public final class KingBuildings {
 		if (level == 0) {
 			return !topics.all().isEmpty();
 		}
+		if (level >= Knowledge.HIGHEST_LIBRARY) {
+			return false;
+		}
 		Set<String> finished = Research.finished(state, kingdom.id);
 		List<Topic> open = topics.all().stream()
 			.filter(topic -> !finished.contains(topic.id()) && topics.hasEra(kingdom, topic)).toList();

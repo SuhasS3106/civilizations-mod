@@ -71,9 +71,13 @@ public final class BuildActions {
 		if (!PlacementService.loaded(level, to.get().footprint(), buffer) || !scanAreaLoaded(level, village)) {
 			return fail("civilizations.message.site_not_loaded");
 		}
-		ConstructionOrders.Result result = ConstructionOrders.upgrade(village, building, definition.get(), from.get(),
-			to.get(), new WorldTerrain(level), civ.roads().network(level, village), civ.state().villages,
-			civ.config(), civ.state().rail);
+		WorldTerrain terrain = new WorldTerrain(level);
+		Set<Pos> network = civ.roads().network(level, village);
+		ConstructionOrders.Result result = upgradeOrigin(civ, definition.get(), building)
+			.map(origin -> ConstructionOrders.upgrade(village, building, definition.get(), from.get(), to.get(), origin,
+				terrain, network, civ.state().villages, civ.state().rail))
+			.orElseGet(() -> ConstructionOrders.upgrade(village, building, definition.get(), from.get(), to.get(),
+				terrain, network, civ.state().villages, civ.config(), civ.state().rail));
 		return ordered(civ, result, "civilizations.command.upgrade_ordered", building.id());
 	}
 
@@ -103,12 +107,26 @@ public final class BuildActions {
 		return civ.templates().get(id, building.rotation()).map(t -> t.at(building.origin()));
 	}
 
+	private static Optional<Pos> upgradeOrigin(CivServer civ, BuildingDefinition definition, Building building) {
+		if (building.definitionId().equals(Building.TOWN_SQUARE)) {
+			return Optional.empty();
+		}
+		return civ.templates().get(definition.levels().get(building.level() - 1).template(), building.rotation())
+			.flatMap(from -> civ.templates().get(definition.levels().get(building.level()).template(), building.rotation())
+				.map(to -> ConstructionOrders.upgradeOrigin(building, from, to)));
+	}
+
 	private static Optional<PlacedTemplate> placedUpgrade(CivServer civ, BuildingDefinition definition, int level,
 			Building building, Village village) {
+		if (!building.definitionId().equals(Building.TOWN_SQUARE)) {
+			return upgradeOrigin(civ, definition, building).flatMap(origin ->
+				civ.templates().get(definition.levels().get(level - 1).template(), building.rotation())
+					.map(t -> t.at(origin)));
+		}
 		String id = definition.levels().get(level - 1).template();
 		return civ.templates().get(id, building.rotation()).map(t -> {
 			Pos origin = building.origin();
-			if (building.definitionId().equals(Building.TOWN_SQUARE) && !t.footprint().isEmpty()) {
+			if (!t.footprint().isEmpty()) {
 				int minX = t.footprint().stream().mapToInt(Pos::x).min().orElse(0);
 				int maxX = t.footprint().stream().mapToInt(Pos::x).max().orElse(0);
 				int minZ = t.footprint().stream().mapToInt(Pos::z).min().orElse(0);
