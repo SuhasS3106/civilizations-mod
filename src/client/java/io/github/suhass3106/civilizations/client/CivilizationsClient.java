@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.client.craft.BoxCraftRenderer;
 import io.github.suhass3106.civilizations.client.craft.CraftPrediction;
 import io.github.suhass3106.civilizations.client.gun.GunControls;
 import io.github.suhass3106.civilizations.client.hud.ResourceHud;
+import io.github.suhass3106.civilizations.client.hud.SquadStatsHud;
 import io.github.suhass3106.civilizations.client.hud.TiredEdges;
 import io.github.suhass3106.civilizations.client.input.CivKeys;
 import io.github.suhass3106.civilizations.client.military.FarSoldiers;
@@ -83,6 +84,7 @@ public final class CivilizationsClient implements ClientModInitializer {
 		PlacementHud.register();
 		ResourceHud.register();
 		TiredEdges.register();
+		SquadStatsHud.register();
 		GunControls.register();
 	}
 }

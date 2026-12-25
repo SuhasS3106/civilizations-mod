@@ -15,6 +15,7 @@ public final class CivKeys {
 
 	public static final KeyMapping ROYAL = register("royal", RawKeys.ROYAL);
 	public static final KeyMapping RELOAD = register("reload", RawKeys.RELOAD);
+	public static final KeyMapping SQUAD_STATS = register("squad_stats", RawKeys.SQUAD_STATS);
 
 	private CivKeys() {
 	}

@@ -9,6 +9,7 @@ public final class RawKeys {
 
 	public static final int ROYAL = InputConstants.KEY_J;
 	public static final int RELOAD = InputConstants.KEY_R;
+	public static final int SQUAD_STATS = InputConstants.KEY_K;
 
 	private RawKeys() {
 	}
