@@ -85,6 +85,10 @@ The lowest layer of `dock/level_1`, `shipyard/level_1`, `trench_straight/level_1
 | `jet_airfield/level_1` | 144 × 33 × 64 | 72, 1, 63 |
 | `laboratory/level_1` | 23 × 17 × 19 | 9, 1, 18 |
 | `library/level_1` | 17 × 18 × 15 | 8, 1, 14 |
+| `library/level_2` | 21 × 24 × 18 | 10, 1, 17 |
+| `library/level_3` | 25 × 31 × 21 | 12, 1, 20 |
+| `library/level_4` | 29 × 32 × 24 | 14, 1, 23 |
+| `library/level_5` | 33 × 41 × 30 | 16, 1, 29 |
 | `missile_site/level_1` | 26 × 13 × 26 | 12, 1, 25 |
 | `nether_road_corner/level_1` | 7 × 6 × 7 | 3, 1, 6 |
 | `nether_road_straight/level_1` | 7 × 6 × 8 | 3, 1, 7 |
