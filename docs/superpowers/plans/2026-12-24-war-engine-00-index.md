@@ -263,6 +263,13 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 - **Ruling: only news of battles travels.** Late orders and answers wait for the screens of step 10. The loss of a settlement and an offer of peace arrive at once.
 - **Ruling: sleep stops only when the player knows about the attack.** The player can stay near the bed for 1,200 ticks to rest.
 
+### Step 11: deposits only (task 7)
+
+- **State:** the calculation of coal and oil is written, with unit tests (`Deposits`). Nothing uses it: the map does not show a deposit, and a kingdom cannot claim one. The other tasks of step 11 are not started.
+- **Ruling: a deposit is one chunk.** Its key is `d:<tile>:<tile>:<kind>`.
+- **Ruling: rocky land has coal in 70 percent of the tiles, and other land in 10 percent.** Each square of 6 by 6 cells has one certain oil deposit, and other tiles have oil in 1 percent.
+- **Not done:** `depositIsHiddenBeforeItsEra`. The data of the eras must say which deposits they show.
+
 ### Step 12: war and peace (first part)
 
 - **State:** the clock at the town hall, the capture, the war score, the peace and the offers of NPC kings are written, with unit tests. The commands are `/civ peace ...`. The author has not tested them in the game. This part was made before steps 10 and 11, because it does not need them.
