@@ -27,6 +27,7 @@ public final class CraftBodies {
 
 	private final Map<Integer, CraftBody> bodies = new HashMap<>();
 	private final CraftGuns guns = new CraftGuns();
+	private final VehicleDriving vehicles = new VehicleDriving();
 
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -76,6 +77,7 @@ public final class CraftBodies {
 			}
 			return !wanted;
 		});
+		vehicles.keep(bodies.keySet());
 		for (Craft craft : state.military.crafts) {
 			if (!bodies.containsKey(craft.id) && isActive(level, craft)) {
 				CivilizationsMod.MILITARY.catalog().unit(craft.typeId)
@@ -118,7 +120,7 @@ public final class CraftBodies {
 			civ.markDirty();
 		} else if (ShipSteering.steer(civ.state(), craft, body, guns, level.getGameTime())) {
 			civ.markDirty();
-		} else if (body.kind() != CraftKind.WING) {
+		} else if (body.kind() != CraftKind.WING && !vehicles.drive(level, civ.state(), craft, body)) {
 			body.moveTo(Glide.step(body.motion(), craft.motion, body.ground()));
 		}
 	}
