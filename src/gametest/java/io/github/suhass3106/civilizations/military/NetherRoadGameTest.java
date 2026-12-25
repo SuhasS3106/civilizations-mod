@@ -236,7 +236,7 @@ public final class NetherRoadGameTest {
 				Zombie zombie = EntityTypes.ZOMBIE.create(scene.nether, EntitySpawnReason.EVENT);
 				zombie.setPos(body.position());
 				zombie.setNoAi(true);
-				zombie.setInvulnerable(false);
+				zombie.setPersistenceRequired();
 				scene.nether.addFreshEntity(zombie);
 				TestCleanup.onFinish(context, zombie::discard);
 				body.hurtServer(scene.nether, scene.nether.damageSources().mobAttack(zombie), 1);
