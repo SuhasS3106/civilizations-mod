@@ -2,7 +2,9 @@ package io.github.suhass3106.civilizations.client;
 
 import io.github.suhass3106.civilizations.client.citizen.CitizenModel;
 import io.github.suhass3106.civilizations.client.craft.BoxCraftRenderer;
+import io.github.suhass3106.civilizations.client.craft.CraftLook;
 import io.github.suhass3106.civilizations.client.craft.CraftPrediction;
+import io.github.suhass3106.civilizations.client.gate.GateRenderer;
 import io.github.suhass3106.civilizations.client.gun.GunControls;
 import io.github.suhass3106.civilizations.client.hud.ResourceHud;
 import io.github.suhass3106.civilizations.client.hud.SquadStatsHud;
@@ -31,6 +33,7 @@ import io.github.suhass3106.civilizations.citizen.CivEntities;
 import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.renderer.entity.HorseRenderer;
 import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import io.github.suhass3106.civilizations.client.debug.BuilderDebugClient;
@@ -67,7 +70,10 @@ public final class CivilizationsClient implements ClientModInitializer {
 		EntityRendererRegistry.register(CivEntities.TRAIN, TrainRenderer::new);
 		EntityRendererRegistry.register(CivEntities.TRAIN_ANCHOR, NoopRenderer::new);
 		AnchorPrediction.register();
+		CraftLook.register();
+		GateRenderer.register();
 		EntityRendererRegistry.register(CivEntities.CRAFT, BoxCraftRenderer::new);
+		EntityRendererRegistry.register(CivEntities.STONE, context -> new ThrownItemRenderer<>(context, 2, false));
 		EntityRendererRegistry.register(CivEntities.CRAFT_PART, NoopRenderer::new);
 		EntityRendererRegistry.register(CivEntities.DECK_ANCHOR, NoopRenderer::new);
 		CraftPrediction.register();

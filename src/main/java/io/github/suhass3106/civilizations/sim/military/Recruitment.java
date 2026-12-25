@@ -54,7 +54,7 @@ public final class Recruitment {
 			String unitId, int count) {
 		Optional<Village> village = Villages.byId(state, villageId);
 		Optional<Kingdom> kingdom = Kingdoms.of(state, villageId);
-		Optional<UnitType> unit = catalog.unit(unitId).filter(u -> !u.isCraft());
+		Optional<UnitType> unit = catalog.unit(unitId);
 		if (village.isEmpty() || kingdom.isEmpty()) {
 			return new Refused(NO_KINGDOM);
 		}
@@ -68,7 +68,7 @@ public final class Recruitment {
 		if (refusal.isPresent()) {
 			return new Refused(refusal.get());
 		}
-		unit.get().cost().goods().forEach((good, amount) ->
+		equipment(unit.get()).forEach((good, amount) ->
 			village.get().stockpile.remove(good, (long) amount * count));
 		List<Citizen> recruits = able.subList(0, count);
 		recruits.forEach(Recruitment::leaveTheJob);
@@ -99,9 +99,13 @@ public final class Recruitment {
 		if (able < count) {
 			return Optional.of(NO_PEOPLE);
 		}
-		boolean paid = unit.cost().goods().entrySet().stream()
+		boolean paid = equipment(unit).entrySet().stream()
 			.allMatch(e -> village.stockpile.count(e.getKey()) >= (long) e.getValue() * count);
 		return paid ? Optional.empty() : Optional.of(NO_GOODS);
+	}
+
+	private static Map<String, Integer> equipment(UnitType unit) {
+		return unit.isCraft() ? Map.of() : unit.cost().goods();
 	}
 
 	public static boolean isLocked(CivWorldState state, TopicTree topics, int kingdomId, String thing) {
@@ -190,7 +194,7 @@ public final class Recruitment {
 	}
 
 	private static void stop(Village village, Optional<UnitType> unit, int recruits) {
-		Map<String, Integer> goods = unit.map(u -> u.cost().goods()).orElse(Map.of());
+		Map<String, Integer> goods = unit.map(Recruitment::equipment).orElse(Map.of());
 		goods.forEach((good, amount) -> village.stockpile.add(good, (long) amount * recruits));
 	}
 

@@ -11,6 +11,9 @@ import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.CraftOrder;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftStones;
+import io.github.suhass3106.civilizations.sim.military.craft.DockFront;
+import io.github.suhass3106.civilizations.sim.military.craft.Voyages;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -128,7 +131,7 @@ public final class Production {
 				orders.set(orders.indexOf(order), order.after(done));
 			} else {
 				orders.remove(order);
-				finish(state, village.get(), unit.get(), workshop.get());
+				finish(state, catalog, village.get(), unit.get(), workshop.get());
 			}
 		}
 	}
@@ -137,12 +140,24 @@ public final class Production {
 		unit.cost().goods().forEach((good, amount) -> village.stockpile.add(good, (long) amount));
 	}
 
-	private static void finish(CivWorldState state, Village village, UnitType unit, Building workshop) {
+	private static CraftMotion firstPlace(CivWorldState state, MilitaryCatalog catalog, Village village, UnitType unit,
+			Building workshop) {
+		if (Voyages.isShip(unit)) {
+			int berth = (int) state.military.crafts.stream().filter(craft -> Objects.equals(craft.homeVillageId, village.id)
+				&& isMadeIn(catalog, craft.typeId, workshop.definitionId())).count();
+			return DockFront.of(workshop.footprint(), workshop.rotation()).berth(berth, workshop.origin().y());
+		}
+		return CraftMotion.at(new Vec3d(workshop.origin().x() + 0.5, workshop.origin().y(), workshop.origin().z() + 0.5), 0);
+	}
+
+	private static void finish(CivWorldState state, MilitaryCatalog catalog, Village village, UnitType unit,
+			Building workshop) {
 		Kingdoms.of(state, village.id).ifPresent(kingdom -> {
-			Vec3d place = new Vec3d(workshop.origin().x() + 0.5, workshop.origin().y(), workshop.origin().z() + 0.5);
-			Craft craft = new Craft(state.military.newId(), unit.id(), unit.id(), kingdom.id, CraftMotion.at(place, 0));
+			Craft craft = new Craft(state.military.newId(), unit.id(), unit.id(), kingdom.id,
+				firstPlace(state, catalog, village, unit, workshop));
 			unit.parts().keySet().forEach(part -> craft.partHealth.put(part, 1.0));
 			craft.homeVillageId = village.id;
+			CraftStones.refill(catalog, craft, unit);
 			state.military.crafts.add(craft);
 		});
 	}

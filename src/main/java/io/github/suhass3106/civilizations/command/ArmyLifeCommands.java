@@ -20,16 +20,21 @@ import io.github.suhass3106.civilizations.sim.military.Pay;
 import io.github.suhass3106.civilizations.sim.military.Recruitment;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftBuilding;
+import io.github.suhass3106.civilizations.sim.military.craft.Voyages;
 import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.march.MarchCosts;
 import io.github.suhass3106.civilizations.sim.military.march.MarchRoute;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
+import io.github.suhass3106.civilizations.sim.military.march.SeaMarch;
 import io.github.suhass3106.civilizations.sim.military.tactic.Strategies;
 import io.github.suhass3106.civilizations.sim.military.tactic.Strategy;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.worldgen.WorldPlan;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
@@ -52,8 +57,15 @@ final class ArmyLifeCommands {
 				.then(Commands.argument("unit", IdentifierArgument.id())
 					.then(Commands.argument("count", IntegerArgumentType.integer(1, MOST_RECRUITS))
 						.executes(ArmyLifeCommands::recruit))))
+			.then(Commands.literal("build")
+				.then(Commands.argument("unit", IdentifierArgument.id())
+					.suggests((context, builder) -> SharedSuggestionProvider.suggest(
+						CivilizationsMod.MILITARY.catalog().units().stream().filter(UnitType::isCraft).map(UnitType::id), builder))
+					.executes(ArmyLifeCommands::build)))
 			.then(Commands.literal("march")
 				.then(Commands.argument("army", IntegerArgumentType.integer(1)).executes(ArmyLifeCommands::march)))
+			.then(Commands.literal("sail")
+				.then(Commands.argument("army", IntegerArgumentType.integer(1)).executes(ArmyLifeCommands::sail)))
 			.then(Commands.literal("stop")
 				.then(Commands.argument("army", IntegerArgumentType.integer(1)).executes(ArmyLifeCommands::stop)))
 			.then(Commands.literal("strategy")
@@ -94,6 +106,25 @@ final class ArmyLifeCommands {
 		});
 	}
 
+	private static int build(CommandContext<CommandSourceStack> context) {
+		CivServer civ = civ(context);
+		String unitId = IdentifierArgument.getId(context, "unit").toString();
+		return onKingdom(context, kingdom -> {
+			Optional<String> refusal = CraftBuilding.order(civ.state(), CivilizationsMod.MILITARY.catalog(),
+				CivilizationsMod.TOPICS.tree(), kingdom, unitId);
+			if (refusal.isPresent()) {
+				return fail(context, "civilizations.recruit.refused." + refusal.get());
+			}
+			civ.markDirty();
+			int missing = CivilizationsMod.MILITARY.catalog().unit(unitId)
+				.map(unit -> CraftBuilding.missingCrew(civ.state(), kingdom, unit)).orElse(0);
+			Component name = Component.translatable("civilizations.unit." + unitId.replace(':', '.'));
+			return succeed(context, missing == 0
+				? Component.translatable("civilizations.command.craft_ordered", name)
+				: Component.translatable("civilizations.command.craft_ordered_without_crew", name, missing));
+		});
+	}
+
 	private static Optional<Village> nearestOwn(CivWorldState state, Kingdom kingdom, Vec3d place) {
 		return state.villages.stream()
 			.filter(village -> kingdom.villageIds.contains(village.id))
@@ -108,32 +139,61 @@ final class ArmyLifeCommands {
 	}
 
 	private static int march(CommandContext<CommandSourceStack> context) {
+		return march(context, false);
+	}
+
+	private static int sail(CommandContext<CommandSourceStack> context) {
+		return march(context, true);
+	}
+
+	private static int march(CommandContext<CommandSourceStack> context, boolean onlyBySea) {
 		CivServer civ = civ(context);
 		Vec3d target = position(context.getSource());
 		return onArmy(context, army -> {
 			Optional<Vec3d> start = Battles.middle(army.squads.stream().flatMap(s -> s.members.stream()).toList());
-			if (start.isEmpty() || Battles.battleOf(civ.state(), army.id).isPresent()) {
+			if (start.isEmpty() || army.isAboard() || Battles.battleOf(civ.state(), army.id).isPresent()) {
 				return fail(context, "civilizations.command.army_cannot_march", army.name);
 			}
 			Optional<WorldPlan> plan = WorldPlan.of(context.getSource().getLevel());
 			if (plan.isEmpty()) {
-				return go(context, army.id, Optional.of(March.straight(start.get(), target, MarchCosts.OPEN)));
+				return go(context, army.id, Optional.of(March.straight(start.get(), target, MarchCosts.OPEN)), List.of());
 			}
+			Voyages.Result fleet = Voyages.prepare(civ.state(), CivilizationsMod.MILITARY.catalog(), army);
 			MarchCosts costs = MarchCosts.of(civ.state());
 			CompletableFuture
-				.supplyAsync(() -> MarchRoute.find(plan.get().sampler(), costs, start.get(), target), Util.backgroundExecutor())
-				.thenAcceptAsync(route -> go(context, army.id, route), context.getSource().getServer());
+				.supplyAsync(() -> onlyBySea ? Optional.<March>empty()
+					: MarchRoute.find(plan.get().sampler(), costs, start.get(), target), Util.backgroundExecutor())
+				.thenApplyAsync(route -> route.or(() -> bySea(plan.get(), costs, fleet, start.get(), target)),
+					Util.backgroundExecutor())
+				.thenAcceptAsync(route -> goWith(context, army.id, route, fleet), context.getSource().getServer());
 			return 1;
 		});
 	}
 
-	private static int go(CommandContext<CommandSourceStack> context, int armyId, Optional<March> route) {
+	private static Optional<March> bySea(WorldPlan plan, MarchCosts costs, Voyages.Result fleet, Vec3d start,
+			Vec3d target) {
+		return fleet instanceof Voyages.Ready ready
+			? SeaMarch.find(plan.sampler(), costs, start, ready.place(), ready.depth(), target) : Optional.empty();
+	}
+
+	private static int goWith(CommandContext<CommandSourceStack> context, int armyId, Optional<March> route,
+			Voyages.Result fleet) {
+		if (route.isPresent()) {
+			boolean sails = route.get().usesShips();
+			return go(context, armyId, route, sails && fleet instanceof Voyages.Ready ready ? ready.ships() : List.of());
+		}
+		return fail(context, "civilizations.command."
+			+ (fleet instanceof Voyages.Refused refused ? refused.reasonKey() : Voyages.NO_SEA_ROUTE));
+	}
+
+	private static int go(CommandContext<CommandSourceStack> context, int armyId, Optional<March> route,
+			List<Integer> ships) {
 		CivServer civ = civ(context);
 		Optional<Army> army = Armies.byId(civ.state(), armyId);
 		if (route.isEmpty()) {
 			return fail(context, "civilizations.command." + MarchRoute.NO_LAND_ROUTE);
 		}
-		if (army.isEmpty()
+		if (army.isEmpty() || !Voyages.board(civ.state(), CivilizationsMod.MILITARY.catalog(), army.get(), ships)
 				|| !Marches.start(civ.state(), armyId, route.get(), Order.Giver.king(army.get().kingdomId))) {
 			return fail(context, "civilizations.command.army_cannot_march", armyId);
 		}
@@ -144,6 +204,9 @@ final class ArmyLifeCommands {
 
 	private static int stop(CommandContext<CommandSourceStack> context) {
 		return onArmy(context, army -> {
+			if (army.isAboard()) {
+				return fail(context, "civilizations.command.army_at_sea", army.name);
+			}
 			Marches.stop(army);
 			Strategies.clear(army);
 			civ(context).markDirty();

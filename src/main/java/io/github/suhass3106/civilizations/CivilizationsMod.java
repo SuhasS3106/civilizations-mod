@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations;
 
 import io.github.suhass3106.civilizations.block.CivBlocks;
+import io.github.suhass3106.civilizations.block.GateBlockEntity;
 import io.github.suhass3106.civilizations.citizen.CitizenBodies;
 import io.github.suhass3106.civilizations.military.Garrisons;
 import io.github.suhass3106.civilizations.military.body.SoldierBodies;
@@ -26,13 +27,16 @@ import io.github.suhass3106.civilizations.economy.SeatInteraction;
 import io.github.suhass3106.civilizations.economy.CivItems;
 import io.github.suhass3106.civilizations.growth.GrowthService;
 import io.github.suhass3106.civilizations.growth.OutpostService;
+import io.github.suhass3106.civilizations.military.craft.CraftBodies;
 import io.github.suhass3106.civilizations.military.craft.CraftDriving;
+import io.github.suhass3106.civilizations.military.craft.CraftShapes;
 import io.github.suhass3106.civilizations.military.gun.GunActions;
 import io.github.suhass3106.civilizations.military.gun.GunParts;
 import io.github.suhass3106.civilizations.military.gun.GunTableMenu;
 import io.github.suhass3106.civilizations.military.gun.GunEnchantments;
 import io.github.suhass3106.civilizations.military.gun.StockRecipe;
 import io.github.suhass3106.civilizations.military.siege.Blasts;
+import io.github.suhass3106.civilizations.military.siege.GateKeeper;
 import io.github.suhass3106.civilizations.military.siege.Ruins;
 import io.github.suhass3106.civilizations.network.CivPayloads;
 import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
@@ -103,10 +107,12 @@ public final class CivilizationsMod implements ModInitializer {
 		GunParts.register();
 		StockRecipe.register();
 		GunEnchantments.register();
+		CraftShapes.register();
 		CivEntities.register();
 		CitizenBodies.register();
 		Garrisons.register();
 		SoldierBodies.register();
+		CraftBodies.register();
 		SquadLooks.register();
 		DoorwayTraffic.register();
 		VillagerConversion.register();
@@ -145,6 +151,8 @@ public final class CivilizationsMod implements ModInitializer {
 		CraftDriving.register();
 		Blasts.register();
 		Ruins.register();
+		GateBlockEntity.register();
+		GateKeeper.register();
 		CivCommands.register();
 		DebugOverlay.register();
 		BuilderDebug.register();

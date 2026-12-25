@@ -95,7 +95,9 @@ public final class MilitaryTypeCodecs {
 		Codec.STRING.optionalFieldOf("model", "").forGetter(Body::model),
 		Limits.aboveZero("width").fieldOf("width").forGetter(Body::width),
 		Limits.aboveZero("height").fieldOf("height").forGetter(Body::height),
-		Codec.STRING.optionalFieldOf("icon", "").forGetter(Body::icon)
+		Codec.STRING.optionalFieldOf("icon", "").forGetter(Body::icon),
+		Limits.atLeastZero("length").optionalFieldOf("length", 0.0).forGetter(Body::length),
+		Limits.atLeastZero("seat_height").optionalFieldOf("seat_height", 0.0).forGetter(Body::seatHeight)
 	).apply(i, Body::new));
 
 	public static final Codec<UnitType> UNIT = RecordCodecBuilder.create(i -> i.group(

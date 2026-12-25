@@ -3,15 +3,16 @@ package io.github.suhass3106.civilizations.client.craft;
 import io.github.suhass3106.civilizations.military.craft.CraftBody;
 import io.github.suhass3106.civilizations.military.craft.DeckAnchor;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftCorrect;
+import io.github.suhass3106.civilizations.network.CraftPayloads.CraftFire;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftMove;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftControl;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
 import io.github.suhass3106.civilizations.sim.military.craft.LandingHelp;
 import io.github.suhass3106.civilizations.sim.military.craft.Lever;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
 import io.github.suhass3106.civilizations.sim.military.craft.MovementProfile;
-import io.github.suhass3106.civilizations.sim.military.craft.SampleCraft;
 import io.github.suhass3106.civilizations.sim.military.craft.WingMovement;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -73,26 +74,35 @@ public final class CraftPrediction {
 			input = new CraftInput();
 		}
 		LocalPlayer player = Minecraft.getInstance().player;
-		SampleCraft sample = body.sample();
+		CraftKind kind = body.kind();
 		MovementProfile profile = body.profile();
 		MotionGround ground = body.ground();
-		CraftControl control = input.read(sample, player);
-		if (sample == SampleCraft.AIRCRAFT) {
+		CraftControl control = input.read(kind, player);
+		if (kind == CraftKind.WING) {
 			control = LandingHelp.guide(motion, control, profile, ground);
 		}
 		motion = body.movement().step(motion, control, profile, ground);
 		body.moveTo(motion);
 		ClientPlayNetworking.send(new CraftMove(craft, motion));
-		player.sendOverlayMessage(message(sample, control, profile, ground));
+		player.sendOverlayMessage(message(kind, control, profile, ground));
 	}
 
-	private static Component message(SampleCraft sample, CraftControl control, MovementProfile profile, MotionGround ground) {
+	public static boolean fire(Minecraft client) {
+		boolean drives = client.player != null && client.player.getVehicle() instanceof CraftBody body
+			&& isDrivenHere(body) && body.craftId().isPresent();
+		if (drives && client.options.keyAttack.consumeClick()) {
+			ClientPlayNetworking.send(new CraftFire(craft));
+		}
+		return drives;
+	}
+
+	private static Component message(CraftKind kind, CraftControl control, MovementProfile profile, MotionGround ground) {
 		String speed = String.format(Locale.ROOT, "%.0f", Math.abs(motion.speed()) * TICKS_PER_SECOND);
-		return switch (sample) {
-			case TANK -> Component.translatable("civilizations.craft.tank", speed);
-			case SHIP -> Component.translatable("civilizations.craft.ship",
+		return switch (kind) {
+			case TRACK -> Component.translatable("civilizations.craft.tank", speed);
+			case HULL -> Component.translatable("civilizations.craft.ship",
 				Component.translatable("civilizations.craft.engine." + Lever.nearestStep(input.power())), speed);
-			case AIRCRAFT -> WingMovement.waitsForLand(motion, control, profile, ground)
+			case WING -> WingMovement.waitsForLand(motion, control, profile, ground)
 				? Component.translatable("civilizations.craft.waiting")
 				: Component.translatable("civilizations.craft.aircraft", Math.round(input.power() * 100), speed,
 					Math.round(motion.position().y() - ground.height(motion.position().x(), motion.position().z())));

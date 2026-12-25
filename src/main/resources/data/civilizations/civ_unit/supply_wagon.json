@@ -1,0 +1,23 @@
+{
+	"id": "civilizations:supply_wagon",
+	"family": "supply_wagon",
+	"era": "medieval",
+	"domain": "land",
+	"movement": { "kind": "wheel", "speed": 0.15, "turn_radius": 3 },
+	"crew": { "seats": ["driver", "guard"], "minimum": 1 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 60, "armour_threshold": 2 }
+	},
+	"weapons": [],
+	"supply": { "food_per_day": 1 },
+	"cost": {
+		"goods": { "civilizations:wood": 60, "civilizations:metal": 4 },
+		"labour": 80,
+		"made_in": "civilizations:siege_workshop"
+	},
+	"squad": { "minimum": 1, "maximum": 4, "orders": ["move", "hold", "retreat", "follow"] },
+	"ai": { "behaviour": "crew", "parameters": { "distance": 60, "king_wants": 1, "rations": 120 } },
+	"body": { "kind": "craft", "model": "civilizations:supply_wagon", "width": 2.5, "height": 2.8, "length": 4, "seat_height": 1, "icon": "supply_wagon" },
+	"counts_as": 1
+}

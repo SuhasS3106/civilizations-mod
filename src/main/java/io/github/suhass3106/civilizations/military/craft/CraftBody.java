@@ -2,7 +2,9 @@ package io.github.suhass3106.civilizations.military.craft;
 
 import io.github.suhass3106.civilizations.citizen.CivEntities;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftControl;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionCheck;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
 import io.github.suhass3106.civilizations.sim.military.craft.MoveAllowance;
@@ -25,6 +27,7 @@ import net.minecraft.util.Util;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -40,10 +43,10 @@ import net.minecraft.world.phys.Vec3;
 
 public class CraftBody extends Entity {
 	public static final int SNEAK_TICKS_TO_LEAVE = 20;
-	private static final EntityDataAccessor<Integer> SAMPLE =
-		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.INT);
-	private static final EntityDataAccessor<Integer> LENGTH =
-		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.INT);
+	public static final byte ATTACK_EVENT = 70;
+	public static final int ATTACK_TICKS = 60;
+	private static final EntityDataAccessor<CraftShape> SHAPE =
+		SynchedEntityData.defineId(CraftBody.class, CraftShapes.SERIALIZER);
 	private static final EntityDataAccessor<Float> SPEED =
 		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> ROLL =
@@ -52,11 +55,17 @@ public class CraftBody extends Entity {
 	private static final double ON_GROUND = 0.1;
 	private static final double DEEPEST_IN_GROUND = 2;
 	private static final double STEP_ASIDE = 0.8;
+	private static final double MOVES = 0.01;
+	private static final double RUNS = 0.2;
 
 	public static Consumer<CraftBody> clientTick = body -> {
 	};
 	public static Predicate<CraftBody> drivenHere = body -> false;
 
+	public final AnimationState idleAnimationState = new AnimationState();
+	public final AnimationState walkAnimationState = new AnimationState();
+	public final AnimationState runAnimationState = new AnimationState();
+	public final AnimationState attackAnimationState = new AnimationState();
 	private final InterpolationHandler interpolation = new InterpolationHandler(this);
 	private final List<CraftPart> parts = new ArrayList<>();
 	private final MoveAllowance allowance = new MoveAllowance(Util.getMillis());
@@ -64,23 +73,29 @@ public class CraftBody extends Entity {
 	private int sneakTicks;
 	private float roll;
 	private float rollBefore;
+	private int attackTicks;
+	private Integer craftId;
 
 	public CraftBody(EntityType<? extends CraftBody> type, Level level) {
 		super(type, level);
 		noPhysics = true;
 	}
 
-	public static Optional<CraftBody> spawn(ServerLevel level, SampleCraft sample, int length, CraftMotion start) {
+	public static Optional<CraftBody> spawn(ServerLevel level, CraftShape shape, CraftMotion start) {
+		return spawn(level, shape, start, null);
+	}
+
+	static Optional<CraftBody> spawn(ServerLevel level, CraftShape shape, CraftMotion start, Integer craftId) {
 		CraftBody body = CivEntities.CRAFT.create(level, EntitySpawnReason.COMMAND);
 		if (body == null) {
 			return Optional.empty();
 		}
-		body.entityData.set(SAMPLE, sample.ordinal());
-		body.entityData.set(LENGTH, length);
+		body.craftId = craftId;
+		body.entityData.set(SHAPE, shape);
 		body.refreshDimensions();
 		body.moveTo(start);
 		level.addFreshEntity(body);
-		for (int i = 0; i < sample.partCount(length); i++) {
+		for (int i = 0; i < shape.partCount(); i++) {
 			CraftPart part = CivEntities.CRAFT_PART.create(level, EntitySpawnReason.COMMAND);
 			if (part != null) {
 				part.bind(body, i);
@@ -94,8 +109,7 @@ public class CraftBody extends Entity {
 
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
-		builder.define(SAMPLE, SampleCraft.TANK.ordinal());
-		builder.define(LENGTH, SampleCraft.TANK.length());
+		builder.define(SHAPE, SampleCraft.TANK.shape());
 		builder.define(SPEED, 0F);
 		builder.define(ROLL, 0F);
 	}
@@ -103,29 +117,63 @@ public class CraftBody extends Entity {
 	@Override
 	public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
 		super.onSyncedDataUpdated(accessor);
-		if (SAMPLE.equals(accessor)) {
+		if (SHAPE.equals(accessor)) {
 			refreshDimensions();
 		}
 	}
 
-	public SampleCraft sample() {
-		return SampleCraft.values()[entityData.get(SAMPLE)];
+	public Optional<Integer> craftId() {
+		return Optional.ofNullable(craftId);
+	}
+
+	public CraftShape shape() {
+		return entityData.get(SHAPE);
+	}
+
+	public CraftKind kind() {
+		return shape().kind();
 	}
 
 	public int length() {
-		return entityData.get(LENGTH);
+		return shape().length();
 	}
 
 	public MovementProfile profile() {
-		return sample().profile(length());
+		return shape().profile();
 	}
 
 	public Movement movement() {
-		return sample().movement(length());
+		return shape().movement();
 	}
 
 	public MotionGround ground() {
-		return new LevelGround(level(), sample() == SampleCraft.AIRCRAFT ? level().getMinY() : getY());
+		return new LevelGround(level(), kind() == CraftKind.WING ? level().getMinY() : getY());
+	}
+
+	public void showAttack() {
+		level().broadcastEntityEvent(this, ATTACK_EVENT);
+	}
+
+	@Override
+	public void handleEntityEvent(byte event) {
+		if (event == ATTACK_EVENT) {
+			attackTicks = ATTACK_TICKS;
+			attackAnimationState.start(tickCount);
+		} else {
+			super.handleEntityEvent(event);
+		}
+	}
+
+	private void animate() {
+		attackTicks = Math.max(0, attackTicks - 1);
+		if (attackTicks == 0) {
+			attackAnimationState.stop();
+		}
+		double speed = Math.abs(entityData.get(SPEED));
+		boolean attacks = attackTicks > 0;
+		idleAnimationState.animateWhen(!attacks && speed < MOVES, tickCount);
+		walkAnimationState.animateWhen(!attacks && speed >= MOVES && speed < RUNS, tickCount);
+		runAnimationState.animateWhen(!attacks && speed >= RUNS, tickCount);
 	}
 
 	public List<CraftPart> parts() {
@@ -181,12 +229,12 @@ public class CraftBody extends Entity {
 	}
 
 	public boolean isInTheAir() {
-		return sample() == SampleCraft.AIRCRAFT && -depth(new Vec3d(getX(), getY(), getZ())) > ON_GROUND;
+		return kind() == CraftKind.WING && -depth(new Vec3d(getX(), getY(), getZ())) > ON_GROUND;
 	}
 
 	public boolean mayLeave() {
 		boolean moves = isInTheAir() || Math.abs(motion.speed()) > STANDS_STILL;
-		return sample() != SampleCraft.AIRCRAFT || !moves || sneakTicks >= SNEAK_TICKS_TO_LEAVE;
+		return kind() != CraftKind.WING || !moves || sneakTicks >= SNEAK_TICKS_TO_LEAVE;
 	}
 
 	@Override
@@ -198,12 +246,13 @@ public class CraftBody extends Entity {
 				interpolation.interpolate();
 				roll = entityData.get(ROLL);
 			}
+			animate();
 			clientTick.accept(this);
 			return;
 		}
 		Optional<ServerPlayer> driver = driver();
 		sneakTicks = driver.filter(player -> player.getLastClientInput().shift()).isPresent() ? sneakTicks + 1 : 0;
-		if (driver.isEmpty()) {
+		if (driver.isEmpty() && craftId == null) {
 			rollOut();
 		}
 	}
@@ -213,7 +262,7 @@ public class CraftBody extends Entity {
 			discard();
 			return;
 		}
-		boolean brake = sample() != SampleCraft.SHIP;
+		boolean brake = kind() != CraftKind.HULL;
 		CraftControl nobody = new CraftControl(0, 0, motion.yaw(), 0, brake);
 		moveTo(movement().step(motion, nobody, profile(), ground()));
 	}
@@ -228,8 +277,8 @@ public class CraftBody extends Entity {
 
 	@Override
 	protected void positionRider(Entity passenger, MoveFunction move) {
-		move.accept(passenger, getX(), getY() + sample().seatHeight(), getZ());
-		if (sample() != SampleCraft.AIRCRAFT) {
+		move.accept(passenger, getX(), getY() + shape().seatHeight(), getZ());
+		if (kind() != CraftKind.WING) {
 			float turn = Mth.wrapDegrees(getYRot() - yRotO);
 			passenger.setYRot(passenger.getYRot() + turn);
 			passenger.setYHeadRot(passenger.getYHeadRot() + turn);
@@ -238,13 +287,13 @@ public class CraftBody extends Entity {
 
 	@Override
 	public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
-		double side = sample().width() / 2 + STEP_ASIDE;
+		double side = shape().width() / 2 + STEP_ASIDE;
 		double radians = Math.toRadians(getYRot());
 		double x = getX() - Math.cos(radians) * side;
 		double z = getZ() - Math.sin(radians) * side;
 		double height = ground().height(x, z);
-		boolean canStepDown = sample() != SampleCraft.SHIP && Math.abs(height - getY()) <= DEEPEST_IN_GROUND;
-		return canStepDown ? new Vec3(x, height, z) : new Vec3(getX(), getY() + sample().height(), getZ());
+		boolean canStepDown = kind() != CraftKind.HULL && Math.abs(height - getY()) <= DEEPEST_IN_GROUND;
+		return canStepDown ? new Vec3(x, height, z) : new Vec3(getX(), getY() + shape().height(), getZ());
 	}
 
 	@Override
@@ -259,7 +308,7 @@ public class CraftBody extends Entity {
 
 	@Override
 	public EntityDimensions getDimensions(Pose pose) {
-		return EntityDimensions.scalable((float) sample().width(), (float) sample().height());
+		return EntityDimensions.scalable((float) shape().width(), (float) shape().height());
 	}
 
 	@Override
@@ -290,7 +339,7 @@ public class CraftBody extends Entity {
 
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-		return false;
+		return craftId != null && CraftHits.hurt(level, this, source, amount);
 	}
 
 	@Override

@@ -270,16 +270,18 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 ### Step 11: deposits and foot units (tasks 7 and 3)
 
 - **State:** the realm map shows coal and oil on explored land, from the era in `civ_deposit/*.json`. A kingdom cannot claim a deposit.
-- **Structures and sieges (tasks 4 to 6, without models):** buildings, walls and gates have health. Damage shows in three stages, and builders repair it. The code for blasts, gates and sea routes is written, but no weapon, gate item or ship uses it. The home town feeds a besieging army.
+- **Structures and sieges (tasks 4 to 6, without models):** buildings, walls and gates have health. Damage shows in three stages, and builders repair it. The home town feeds a besieging army.
 - **Energy (task 2):** `civ_energy/*.json` gives the energy of each fuel. The refinery uses it.
 - **Foot units:** the spearman, the militia and the scout are data files. A spear has a reach of 4 blocks, and a sword has 2.5. A scout sees two times as far. The army camp trains all three.
-- **Production:** the queue of a workshop is written, with unit tests on the tank of the test pack (`Production`). **A player cannot use it now:** no unit, building, command or screen of the mod uses it. It needs the data and the models of the ram and the catapult.
+- **Production:** a player orders a craft with `/civ army build <unit>`. There is no screen for it.
 - **Ruling: one worker does 10 labour each day.** The goods are paid at the start. A lost workshop gives them back. Each craft needs a parking place (`parking` in the effects of a building).
 - **Cavalry:** the knight is a data file, and the stable trains it. The part `mount` in the movement data gives the health of the horse and the speed on foot. The record of each soldier has the health of the horse. A knight without a horse walks and fights on foot. A town with a stable heals a horse by half each day, and also gives a new horse.
 - **Ruling: a Minecraft horse carries the knight near players (`SoldierHorse`).** The path search of the horse replaces the path search of the rider. The horse is not saved. If the rider dies, the horse goes away after 10 seconds.
 - **Ruling: half of the hits on a rider hit the horse.** This is the same in far battles and for the close hits of soldiers near players. In a far battle, riders attack the archers first.
 - **Ruling: each building counts only the soldiers that it trains.** A full army camp thus does not block the stable.
-- **Not started:** the data, the models and the bodies of the ram, the catapult, the wagon, the ships and the gate.
+- **Siege craft and the gate (tasks 4 and 6):** the ram, the catapult, the supply wagon and the gate operate in the game, with models, unit tests and game tests (ADR 0075, ADR 0081). The author has not approved the models and has not tested them.
+- **Ships and docks (task 5):** a dock, a cog and a galley are data files. An army marches to a ship, sails and lands (ADR 0082). The models of the two ships are not merged, thus the game draws them as boxes. No game test has an army at sea.
+- **Ruling: `/civ army march` uses the sea only when there is no route on land.** `/civ army sail` always uses the sea.
 - **Ruling: NPC kings train no militia and no scouts.** The value is `npc_share` in the data of the unit.
 - **Not measured:** there are no scenes for the three new units, and the spear uses the calibration of close combat.
 - **Ruling: a deposit is one chunk.** Its key is `d:<tile>:<tile>:<kind>`.

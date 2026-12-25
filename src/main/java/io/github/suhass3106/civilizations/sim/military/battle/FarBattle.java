@@ -211,7 +211,8 @@ public final class FarBattle {
 	private void fire(Fighter fighter, Line enemy) {
 		for (String weaponId : fighter.craftType.weapons()) {
 			Optional<WeaponType> weapon = catalog.weapon(weaponId);
-			if (weapon.isPresent() && ammunition(fighter.craft, weapon.get()) >= weapon.get().ammunitionPerShot()) {
+			if (weapon.isPresent() && weapon.get().weaponClass() != WeaponClass.CONTACT
+					&& ammunition(fighter.craft, weapon.get()) >= weapon.get().ammunitionPerShot()) {
 				fire(fighter, weapon.get(), enemy);
 			}
 		}

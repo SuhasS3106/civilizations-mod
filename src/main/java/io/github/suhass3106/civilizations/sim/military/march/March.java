@@ -4,7 +4,19 @@ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
 
 public record March(Vec3d start, List<Leg> legs, double done) {
-	public record Leg(Vec3d to, double speed) {
+	public enum Way {
+		LAND,
+		BOAT,
+		SHIP
+	}
+
+	public record Leg(Vec3d to, double speed, Way way) {
+		public Leg(Vec3d to, double speed) {
+			this(to, speed, Way.LAND);
+		}
+	}
+
+	private record Stretch(double start, double end, Way way) {
 	}
 
 	public March {
@@ -35,6 +47,45 @@ public record March(Vec3d start, List<Leg> legs, double done) {
 
 	public Vec3d end() {
 		return legs.isEmpty() ? start : legs.getLast().to;
+	}
+
+	public Way way() {
+		return stretch().way;
+	}
+
+	public boolean isAboard() {
+		return way() != Way.LAND;
+	}
+
+	public boolean usesShips() {
+		return legs.stream().anyMatch(leg -> leg.way == Way.SHIP);
+	}
+
+	public double ahead(double blocks) {
+		return Math.min(done + blocks, stretch().end);
+	}
+
+	public double behind(double blocks) {
+		return Math.max(done - blocks, stretch().start);
+	}
+
+	private Stretch stretch() {
+		double stretchStart = 0;
+		double legStart = 0;
+		Vec3d from = start;
+		Way way = legs.isEmpty() ? Way.LAND : legs.getFirst().way;
+		for (Leg leg : legs) {
+			if (leg.way != way) {
+				if (done < legStart) {
+					return new Stretch(stretchStart, legStart, way);
+				}
+				stretchStart = legStart;
+				way = leg.way;
+			}
+			legStart += leg.to.subtract(from).horizontalLength();
+			from = leg.to;
+		}
+		return new Stretch(stretchStart, legStart, way);
 	}
 
 	public Vec3d place(double distance) {

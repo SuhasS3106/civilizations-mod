@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.military.body.SoldierHorse;
 import io.github.suhass3106.civilizations.military.craft.CraftBody;
 import io.github.suhass3106.civilizations.military.craft.CraftPart;
 import io.github.suhass3106.civilizations.military.craft.DeckAnchor;
+import io.github.suhass3106.civilizations.military.craft.StoneProjectile;
 import io.github.suhass3106.civilizations.train.TrainAnchor;
 import io.github.suhass3106.civilizations.train.TrainEntity;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
@@ -89,6 +90,15 @@ public final class CivEntities {
 		EntityType.Builder.<DeckAnchor>of(DeckAnchor::new, MobCategory.MISC).sized(0.1F, 0.1F).clientTrackingRange(32)
 			.updateInterval(1).noSummon()
 			.build(DECK_ANCHOR_KEY));
+
+	private static final ResourceKey<EntityType<?>> STONE_KEY = ResourceKey.create(Registries.ENTITY_TYPE,
+		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "catapult_stone"));
+
+	public static final EntityType<StoneProjectile> STONE = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+		STONE_KEY,
+		EntityType.Builder.<StoneProjectile>of(StoneProjectile::new, MobCategory.MISC).sized(0.8F, 0.8F)
+			.clientTrackingRange(16).updateInterval(2).noSummon().noLootTable()
+			.build(STONE_KEY));
 
 	private CivEntities() {
 	}

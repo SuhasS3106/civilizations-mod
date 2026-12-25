@@ -74,7 +74,11 @@ public record UnitType(String id, String family, String era, Domain domain, Trav
 		}
 	}
 
-	public record Body(String kind, String model, double width, double height, String icon) {
+	public record Body(String kind, String model, double width, double height, String icon, double length,
+			double seatHeight) {
+		public Body {
+			length = length > 0 ? length : width;
+		}
 	}
 
 	public double sightFactor() {

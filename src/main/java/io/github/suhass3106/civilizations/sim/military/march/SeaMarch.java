@@ -1,0 +1,63 @@
+package io.github.suhass3106.civilizations.sim.military.march;
+
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.military.craft.SeaRoute;
+import io.github.suhass3106.civilizations.sim.military.craft.SeaRoute.Beach;
+import io.github.suhass3106.civilizations.sim.military.march.March.Leg;
+import io.github.suhass3106.civilizations.sim.military.march.March.Way;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.world.WorldSampler;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+public final class SeaMarch {
+	private static final int NEAR_THE_SHIP = 96;
+	private static final int NEAR_THE_TARGET = 384;
+	private static final int BEACHES = 8;
+
+	private SeaMarch() {
+	}
+
+	public static Optional<March> find(WorldSampler sampler, MarchCosts costs, Vec3d from, Vec3d ship, int depth,
+			Vec3d target) {
+		for (Beach home : SeaRoute.beaches(sampler, pos(ship), depth, NEAR_THE_SHIP, BEACHES)) {
+			Optional<March> walk = MarchRoute.find(sampler, costs, from, place(home.shore()));
+			Optional<March> march = walk.flatMap(first -> cross(sampler, costs, first, home, ship, depth, target));
+			if (march.isPresent()) {
+				return march;
+			}
+		}
+		return Optional.empty();
+	}
+
+	private static Optional<March> cross(WorldSampler sampler, MarchCosts costs, March walk, Beach home, Vec3d ship,
+			int depth, Vec3d target) {
+		for (Beach away : SeaRoute.beaches(sampler, pos(target), depth, NEAR_THE_TARGET, BEACHES)) {
+			Optional<March> inland = MarchRoute.find(sampler, costs, place(away.shore()), target);
+			Optional<List<Pos>> sea = inland.flatMap(ignored -> SeaRoute.find(sampler, home.ship(), away.ship(), depth));
+			if (sea.isPresent()) {
+				Vec3d deck = new Vec3d(ship.x(), sampler.seaLevel(), ship.z());
+				return Optional.of(join(walk, deck, sea.get(), away, inland.get()));
+			}
+		}
+		return Optional.empty();
+	}
+
+	private static March join(March walk, Vec3d deck, List<Pos> sea, Beach away, March inland) {
+		List<Leg> legs = new ArrayList<>(walk.legs());
+		legs.add(new Leg(deck, 1, Way.BOAT));
+		sea.forEach(pos -> legs.add(new Leg(place(pos), 1, Way.SHIP)));
+		legs.add(new Leg(place(away.shore()), 1, Way.BOAT));
+		legs.addAll(inland.legs());
+		return new March(walk.start(), legs, 0);
+	}
+
+	private static Pos pos(Vec3d place) {
+		return new Pos((int) Math.floor(place.x()), (int) Math.floor(place.y()), (int) Math.floor(place.z()));
+	}
+
+	private static Vec3d place(Pos pos) {
+		return new Vec3d(pos.x() + 0.5, pos.y(), pos.z() + 0.5);
+	}
+}

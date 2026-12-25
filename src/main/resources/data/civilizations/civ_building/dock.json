@@ -1,0 +1,17 @@
+{
+  "id": "civilizations:dock",
+  "category": "military",
+  "levels": [
+    {
+      "template": "civilizations:dock/level_1",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 250 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 120 }
+      ],
+      "requires": [],
+      "effects": { "staff": 4, "job_slots": 4, "parking": 2 }
+    }
+  ],
+  "buffer": 0,
+  "waterside": { "water_line": 3, "depth": 3 }
+}

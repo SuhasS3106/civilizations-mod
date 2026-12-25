@@ -1,0 +1,23 @@
+{
+	"id": "civilizations:cog",
+	"family": "cog",
+	"era": "medieval",
+	"domain": "sea",
+	"movement": { "kind": "hull", "speed": 0.35, "turn_radius": 12, "water_depth": 2 },
+	"crew": { "seats": ["driver", "sailor", "sailor_2", "sailor_3"], "minimum": 2 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 200, "armour_threshold": 4 }
+	},
+	"weapons": [],
+	"supply": { "food_per_day": 1 },
+	"cost": {
+		"goods": { "civilizations:wood": 120, "civilizations:metal": 6 },
+		"labour": 160,
+		"made_in": "civilizations:dock"
+	},
+	"squad": { "minimum": 1, "maximum": 8, "orders": ["move", "hold", "retreat", "follow", "transport", "land"] },
+	"ai": { "behaviour": "crew", "parameters": { "carries": 40 } },
+	"body": { "kind": "long_craft", "model": "civilizations:cog", "width": 5, "height": 10, "length": 14, "seat_height": 1.5, "icon": "cog" },
+	"counts_as": 1
+}

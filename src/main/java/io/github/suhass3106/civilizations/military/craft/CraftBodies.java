@@ -1,0 +1,110 @@
+package io.github.suhass3106.civilizations.military.craft;
+
+import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.military.Attackers;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
+import io.github.suhass3106.civilizations.sim.military.craft.Crew;
+import io.github.suhass3106.civilizations.sim.military.craft.Glide;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.world.CivServer;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+
+public final class CraftBodies {
+	private static final int INTERVAL = 10;
+
+	private final Map<Integer, CraftBody> bodies = new HashMap<>();
+	private final CraftGuns guns = new CraftGuns();
+
+	public static void register() {
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			CivServer civ = CivServer.get(server);
+			civ.craftBodies().tick(server, civ);
+		});
+	}
+
+	static boolean mayBoard(ServerPlayer player, CraftBody body) {
+		if (body.craftId().isEmpty()) {
+			return true;
+		}
+		CivWorldState state = CivServer.get(player.level().getServer()).state();
+		Optional<Craft> craft = Crew.craft(state, body.craftId().get()).filter(c -> c.care.isReady());
+		return craft.isPresent()
+			&& Attackers.kingdom(state, player).stream().anyMatch(kingdom -> kingdom == craft.get().kingdomId);
+	}
+
+	public Optional<CraftBody> body(int craftId) {
+		return Optional.ofNullable(bodies.get(craftId)).filter(body -> !body.isRemoved());
+	}
+
+	public CraftGuns guns() {
+		return guns;
+	}
+
+	public void tick(MinecraftServer server, CivServer civ) {
+		ServerLevel level = server.overworld();
+		if (level.getGameTime() % INTERVAL == 0) {
+			update(civ, level);
+		}
+		for (Map.Entry<Integer, CraftBody> entry : List.copyOf(bodies.entrySet())) {
+			Crew.craft(civ.state(), entry.getKey()).filter(craft -> !entry.getValue().isRemoved()).ifPresent(craft -> {
+				follow(civ, craft, entry.getValue());
+				guns.tick(level, civ, craft, entry.getValue());
+			});
+		}
+	}
+
+	public void update(CivServer civ, ServerLevel level) {
+		CivWorldState state = civ.state();
+		bodies.entrySet().removeIf(entry -> {
+			boolean wanted = !entry.getValue().isRemoved()
+				&& Crew.craft(state, entry.getKey()).filter(craft -> isActive(level, craft)).isPresent();
+			if (!wanted) {
+				entry.getValue().discard();
+			}
+			return !wanted;
+		});
+		for (Craft craft : state.military.crafts) {
+			if (!bodies.containsKey(craft.id) && isActive(level, craft)) {
+				CivilizationsMod.MILITARY.catalog().unit(craft.typeId).map(CraftShape::of)
+					.flatMap(shape -> CraftBody.spawn(level, shape, onTheGround(level, craft.motion), craft.id))
+					.ifPresent(body -> bodies.put(craft.id, body));
+			}
+			craft.bodied = bodies.containsKey(craft.id);
+			craft.steered &= craft.bodied;
+		}
+	}
+
+	private static boolean isActive(ServerLevel level, Craft craft) {
+		Vec3d place = craft.motion.position();
+		return !craft.stowed && !place.equals(Vec3d.ZERO)
+			&& level.isPositionEntityTicking(BlockPos.containing(place.x(), place.y(), place.z()));
+	}
+
+	private static CraftMotion onTheGround(ServerLevel level, CraftMotion motion) {
+		Vec3d place = motion.position();
+		double height = new LevelGround(level, place.y()).height(place.x(), place.z());
+		return CraftMotion.at(new Vec3d(place.x(), height, place.z()), motion.yaw());
+	}
+
+	private static void follow(CivServer civ, Craft craft, CraftBody body) {
+		craft.steered = body.driver().isPresent();
+		if (craft.steered) {
+			craft.motion = body.motion();
+			civ.markDirty();
+		} else if (body.kind() != CraftKind.WING) {
+			body.moveTo(Glide.step(body.motion(), craft.motion, body.ground()));
+		}
+	}
+}

@@ -1,22 +1,22 @@
 package io.github.suhass3106.civilizations.military.siege;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
-import io.github.suhass3106.civilizations.military.BodySides;
+import io.github.suhass3106.civilizations.military.Attackers;
 import io.github.suhass3106.civilizations.military.siege.Structures.Structure;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
-import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
-import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.siege.Bombardment;
+import io.github.suhass3106.civilizations.sim.military.siege.Gates;
 import io.github.suhass3106.civilizations.sim.military.siege.Stage;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureDamage;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureHealth;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
 import io.github.suhass3106.civilizations.sim.military.type.Blast;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.ArrayDeque;
@@ -25,13 +25,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.Queue;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -42,6 +40,7 @@ public final class Blasts {
 	public static final int MOST_BLOCKS = 12;
 	public static final int BLASTS_IN_A_TICK = 2;
 	private static final double RESISTANCE_FOR_ONE_POWER = 3.5;
+	private static final double GATE_MARGIN = 0.5;
 	private static final Queue<Request> WAITING = new ArrayDeque<>();
 
 	private record Request(ServerLevel level, Vec3 place, Blast blast, Entity shooter) {
@@ -73,13 +72,18 @@ public final class Blasts {
 		request.level().explode(request.shooter(), place.x, place.y, place.z, (float) request.blast().power(),
 			Level.ExplosionInteraction.NONE);
 		CivServer civ = CivServer.get(request.level().getServer());
-		kingdom(civ.state(), request.shooter()).ifPresent(kingdomId -> breakBlocks(request, civ, kingdomId));
+		Attackers.kingdom(civ.state(), request.shooter()).ifPresent(kingdomId -> {
+			hitTheGate(request, civ, kingdomId);
+			breakBlocks(request, civ, kingdomId);
+		});
 	}
 
-	private static OptionalInt kingdom(CivWorldState state, Entity shooter) {
-		return shooter instanceof ServerPlayer player
-			? Roles.kingdomOf(state, new PlayerRef(player.getUUID())).stream().mapToInt(kingdom -> kingdom.id).findFirst()
-			: BodySides.kingdom(state, shooter);
+	private static void hitTheGate(Request request, CivServer civ, int kingdomId) {
+		Vec3d place = new Vec3d(request.place().x, request.place().y, request.place().z);
+		Gates.enemyNear(civ.state(), kingdomId, place, request.blast().blockRadius() + GATE_MARGIN).ifPresent(gate -> {
+			Gates.damage(civ.state(), gate.id(), Bombardment.damage(request.blast()));
+			civ.markDirty();
+		});
 	}
 
 	private static void breakBlocks(Request request, CivServer civ, int kingdomId) {

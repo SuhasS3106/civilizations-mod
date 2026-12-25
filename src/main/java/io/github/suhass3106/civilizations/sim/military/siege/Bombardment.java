@@ -46,7 +46,7 @@ public final class Bombardment {
 
 	private static void bombard(CivWorldState state, MilitaryCatalog catalog, Army army, Village town) {
 		state.military.crafts.stream()
-			.filter(craft -> !craft.crew.isEmpty() && army.squads.stream().anyMatch(squad -> squad.crafts.contains(craft.id)))
+			.filter(craft -> !craft.bodied && !craft.crew.isEmpty() && army.squads.stream().anyMatch(squad -> squad.crafts.contains(craft.id)))
 			.forEach(craft -> catalog.unit(craft.typeId).stream().flatMap(type -> type.weapons().stream())
 				.flatMap(id -> catalog.weapon(id).stream()).filter(WeaponType::heavy)
 				.forEach(weapon -> shoot(state, craft, weapon, town)));
@@ -73,7 +73,7 @@ public final class Bombardment {
 		return craft.heavyAmmunition >= weapon.ammunitionPerShot();
 	}
 
-	private static Optional<Building> nearest(CivWorldState state, Village town, Vec3d from) {
+	public static Optional<Building> nearest(CivWorldState state, Village town, Vec3d from) {
 		return town.buildings.stream()
 			.filter(building -> StructureHealth.stage(state, StructureId.building(town.id, building.id())) != Stage.RUIN)
 			.min(Comparator.comparingDouble((Building building) ->

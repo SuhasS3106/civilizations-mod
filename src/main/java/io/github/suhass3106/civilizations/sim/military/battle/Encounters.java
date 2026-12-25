@@ -73,7 +73,7 @@ public final class Encounters {
 	}
 
 	private static boolean canFight(Army army) {
-		return army.squads.stream().filter(Line::fights).flatMap(squad -> squad.members.stream())
+		return !army.isAboard() && army.squads.stream().filter(Line::fights).flatMap(squad -> squad.members.stream())
 			.anyMatch(Line::fights);
 	}
 

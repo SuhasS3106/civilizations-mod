@@ -6,6 +6,9 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
+import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -58,7 +61,23 @@ public final class Gates {
 		return gates(state).values().stream().filter(gate -> gate.villageId() == villageId).toList();
 	}
 
-	private static boolean isFriend(CivWorldState state, Gate gate, int kingdomId) {
+	public static Optional<Gate> at(CivWorldState state, Pos pos) {
+		return gates(state).values().stream().filter(gate -> gate.covers(pos)).findFirst();
+	}
+
+	public static Optional<Gate> enemyNear(CivWorldState state, int kingdomId, Vec3d place, double reach) {
+		return gates(state).values().stream()
+			.filter(gate -> !gate.broken() && gate.distance(place) <= reach)
+			.filter(gate -> Kingdoms.of(state, gate.villageId())
+				.filter(owner -> Wars.atWar(state, owner.id, kingdomId)).isPresent())
+			.min(Comparator.comparingDouble((Gate gate) -> gate.distance(place)).thenComparingInt(Gate::id));
+	}
+
+	public static void set(CivWorldState state, int gateId, boolean open) {
+		gates(state).computeIfPresent(gateId, (id, gate) -> gate.withOpen(open));
+	}
+
+	public static boolean isFriend(CivWorldState state, Gate gate, int kingdomId) {
 		Optional<Kingdom> owner = Kingdoms.of(state, gate.villageId());
 		return owner.map(kingdom -> Sides.relation(state, kingdom.id, kingdomId))
 			.filter(relation -> relation == Relation.SELF || relation == Relation.ALLY).isPresent();

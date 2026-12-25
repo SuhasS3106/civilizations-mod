@@ -31,7 +31,8 @@ public final class PlacementValidator {
 		OTHER_VILLAGE,
 		RAIL_RESERVED,
 		STATION_BUSY,
-		TRACKS_BLOCKED
+		TRACKS_BLOCKED,
+		NO_DEEP_WATER
 	}
 
 	public record Blocker(Building building, boolean site) {

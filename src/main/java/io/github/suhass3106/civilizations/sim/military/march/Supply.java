@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
+import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.Squad;
@@ -24,6 +25,7 @@ import java.util.stream.Stream;
 
 public final class Supply {
 	public static final double CARRIED_DAYS = 1;
+	public static final String RATIONS = "rations";
 	public static final double NEAR = 48;
 	public static final double HUNGER = 10;
 	public static final int DESERTION_AFTER_DAYS = 3;
@@ -38,14 +40,29 @@ public final class Supply {
 				continue;
 			}
 			Optional<Village> source = source(state, army);
+			double most = mostDays(state, catalog, army);
 			if (source.isPresent()) {
-				army.supplyDays = CARRIED_DAYS;
+				army.supplyDays = most;
 				army.hungryTicks = 0;
 				giveAmmunition(source.get(), army, catalog);
 			} else {
+				army.supplyDays = Math.min(army.supplyDays, most);
 				useSupply(state, army, ticks);
 			}
 		}
+	}
+
+	public static double mostDays(CivWorldState state, MilitaryCatalog catalog, Army army) {
+		long soldiers = army.squads.stream().mapToLong(squad -> squad.members.size()).sum();
+		double rations = state.military.crafts.stream().filter(craft -> isPulledBy(army, craft))
+			.flatMap(craft -> catalog.unit(craft.typeId).stream())
+			.mapToDouble(unit -> unit.ai().parameters().getOrDefault(RATIONS, 0.0)).sum();
+		return CARRIED_DAYS + rations / Math.max(1, soldiers);
+	}
+
+	private static boolean isPulledBy(Army army, Craft craft) {
+		return craft.kingdomId == army.kingdomId && army.squads.stream().flatMap(squad -> squad.members.stream())
+			.anyMatch(soldier -> craft.crew.containsValue(soldier.id));
 	}
 
 	public static Optional<Village> source(CivWorldState state, Army army) {

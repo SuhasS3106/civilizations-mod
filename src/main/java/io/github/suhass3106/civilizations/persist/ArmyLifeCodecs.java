@@ -43,7 +43,8 @@ public final class ArmyLifeCodecs {
 	static Codec<March> march(Codec<Vec3d> place) {
 		Codec<March.Leg> leg = RecordCodecBuilder.create(i -> i.group(
 			place.fieldOf("to").forGetter(March.Leg::to),
-			Limits.aboveZero("speed").fieldOf("speed").forGetter(March.Leg::speed)
+			Limits.aboveZero("speed").fieldOf("speed").forGetter(March.Leg::speed),
+			Limits.oneOf(March.Way.class).optionalFieldOf("way", March.Way.LAND).forGetter(March.Leg::way)
 		).apply(i, March.Leg::new));
 		return RecordCodecBuilder.create(i -> i.group(
 			place.fieldOf("start").forGetter(March::start),

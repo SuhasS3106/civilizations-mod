@@ -82,11 +82,19 @@ public final class DefinitionCodecs {
 		EFFECTS.optionalFieldOf("effects", Effects.NONE).forGetter(LevelDefinition::effects)
 	).apply(i, LevelDefinition::new));
 
+	private static final Codec<BuildingDefinition.Waterside> WATERSIDE = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.validate(value -> nonNegativeInt(value, "water_line")).fieldOf("water_line")
+			.forGetter(BuildingDefinition.Waterside::waterLine),
+		Codec.INT.validate(value -> nonNegativeInt(value, "depth")).fieldOf("depth")
+			.forGetter(BuildingDefinition.Waterside::depth)
+	).apply(i, BuildingDefinition.Waterside::new));
+
 	public static final Codec<BuildingDefinition> BUILDING = RecordCodecBuilder.create(i -> i.group(
 		Codec.STRING.fieldOf("id").forGetter(BuildingDefinition::id),
 		Codec.STRING.fieldOf("category").forGetter(BuildingDefinition::category),
 		LEVEL.listOf().validate(DefinitionCodecs::nonEmpty).fieldOf("levels").forGetter(BuildingDefinition::levels),
-		Codec.INT.validate(value -> nonNegativeInt(value, "buffer")).optionalFieldOf("buffer", 0).forGetter(BuildingDefinition::buffer)
+		Codec.INT.validate(value -> nonNegativeInt(value, "buffer")).optionalFieldOf("buffer", 0).forGetter(BuildingDefinition::buffer),
+		WATERSIDE.optionalFieldOf("waterside").forGetter(BuildingDefinition::waterside)
 	).apply(i, BuildingDefinition::new));
 
 	private DefinitionCodecs() {

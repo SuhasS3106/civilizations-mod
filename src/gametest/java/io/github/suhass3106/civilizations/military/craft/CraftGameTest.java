@@ -28,7 +28,7 @@ public final class CraftGameTest {
 	private static CraftBody craft(GameTestHelper h, SampleCraft sample, int length, double height, double speed) {
 		Vec3 at = h.absoluteVec(PLACE.add(0, height, 0));
 		CraftMotion start = new CraftMotion(new Vec3d(at.x, at.y, at.z), 0, 0, 0, speed);
-		CraftBody body = CraftBody.spawn(h.getLevel(), sample, length, start).orElseThrow();
+		CraftBody body = CraftBody.spawn(h.getLevel(), sample.shape(length), start).orElseThrow();
 		TestCleanup.onFinish(h, body::discard);
 		return body;
 	}
@@ -228,7 +228,8 @@ public final class CraftGameTest {
 	public void commandPlacesATankButNoShipOnLand(GameTestHelper h) throws CommandSyntaxException {
 		h.assertValueEqual(command(h, "civ debug craft tank"), 1, "tank command");
 		List<CraftBody> found = h.getLevel().getEntitiesOfClass(CraftBody.class,
-			AABB.ofSize(h.absoluteVec(PLACE), 24, 24, 24), body -> body.sample() == SampleCraft.TANK && body.driver().isEmpty());
+			AABB.ofSize(h.absoluteVec(PLACE), 24, 24, 24),
+			body -> body.shape().equals(SampleCraft.TANK.shape()) && body.driver().isEmpty());
 		h.assertFalse(found.isEmpty(), "a tank is there");
 		found.forEach(CraftBody::discard);
 		h.assertValueEqual(command(h, "civ debug craft ship 64"), 0, "ship command on land");

@@ -1,0 +1,8 @@
+{
+	"id": "civilizations:ram",
+	"class": "contact",
+	"damage": 20,
+	"interval": 80,
+	"reach": 6,
+	"blast": { "power": 4, "block_radius": 0, "max_blocks": 0 }
+}

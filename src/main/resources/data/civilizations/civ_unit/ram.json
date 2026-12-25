@@ -1,0 +1,24 @@
+{
+	"id": "civilizations:ram",
+	"family": "ram",
+	"era": "medieval",
+	"domain": "land",
+	"movement": { "kind": "wheel", "speed": 0.15, "turn_radius": 4 },
+	"crew": { "seats": ["driver", "gunner", "pusher"], "minimum": 2 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 120, "armour_threshold": 4 },
+		"weapon": { "health": 60, "armour_threshold": 4 }
+	},
+	"weapons": ["civilizations:ram"],
+	"supply": { "food_per_day": 1 },
+	"cost": {
+		"goods": { "civilizations:wood": 60, "civilizations:metal": 4 },
+		"labour": 80,
+		"made_in": "civilizations:siege_workshop"
+	},
+	"squad": { "minimum": 1, "maximum": 6, "orders": ["move", "hold", "attack", "retreat", "follow"] },
+	"ai": { "behaviour": "crew", "parameters": { "king_wants": 1 } },
+	"body": { "kind": "craft", "model": "civilizations:ram", "width": 3, "height": 3, "length": 5, "seat_height": 0.6, "icon": "ram" },
+	"counts_as": 2
+}

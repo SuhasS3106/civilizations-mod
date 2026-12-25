@@ -54,6 +54,7 @@ public final class GrowthNeeds {
 			case KNOWLEDGE -> Knowledge.LIBRARY.equals(definitionId);
 			case SOLDIERS -> Building.ARMY_CAMP.equals(definitionId);
 			case HORSES -> Building.STABLE.equals(definitionId);
+			case SIEGE -> Building.SIEGE_WORKSHOP.equals(definitionId);
 		};
 	}
 

@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.military.march;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
+import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Horses;
 import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.OrderTarget;
@@ -11,9 +12,11 @@ import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.SquadReport;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
+import io.github.suhass3106.civilizations.sim.military.craft.Voyages;
 import io.github.suhass3106.civilizations.sim.military.mind.Formations;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.List;
 import java.util.Optional;
 
 public final class Marches {
@@ -23,13 +26,14 @@ public final class Marches {
 	private static final int ROW_WIDTH = 2;
 	private static final double AHEAD = 24;
 	private static final double REACHED = 10;
+	private static final double SHIP_SPACE = 14;
 
 	private Marches() {
 	}
 
 	public static boolean start(CivWorldState state, int armyId, March march, Order.Giver giver) {
 		Optional<Army> army = Armies.byId(state, armyId)
-			.filter(a -> !a.garrison && Battles.battleOf(state, a.id).isEmpty());
+			.filter(a -> !a.garrison && !a.isAboard() && Battles.battleOf(state, a.id).isEmpty());
 		army.ifPresent(a -> {
 			a.march = march;
 			a.squads.forEach(squad -> lead(squad, march, giver, state.lastTick));
@@ -52,7 +56,14 @@ public final class Marches {
 			if (army.march == null || Battles.battleOf(state, army.id).isPresent()) {
 				continue;
 			}
-			if (army.bodied) {
+			if (army.isAboard()) {
+				army.march = army.march.walk(speedAtSea(state, army, catalog) * ticks);
+				if (army.isAboard()) {
+					placeOnTheShips(state, army, catalog);
+				} else {
+					placeInAColumn(army);
+				}
+			} else if (army.bodied) {
 				followTheLeader(army);
 			} else {
 				double speed = Math.min(speed(army, catalog), craftSpeed(state, army, catalog));
@@ -84,10 +95,29 @@ public final class Marches {
 	private static double craftSpeed(CivWorldState state, Army army, MilitaryCatalog catalog) {
 		return state.military.crafts.stream()
 			.filter(craft -> !craft.crew.isEmpty() && army.squads.stream().anyMatch(squad -> squad.crafts.contains(craft.id)))
-			.flatMapToDouble(craft -> catalog.unit(craft.typeId).stream()
+			.flatMapToDouble(craft -> catalog.unit(craft.typeId).stream().filter(type -> !Voyages.isShip(type))
 				.mapToDouble(type -> type.movement().speed() * CraftParts.speedFactor(craft)))
 			.filter(speed -> speed > 0)
 			.min().orElse(Double.MAX_VALUE);
+	}
+
+	private static double speedAtSea(CivWorldState state, Army army, MilitaryCatalog catalog) {
+		if (army.march.way() == March.Way.BOAT) {
+			return WALKING_SPEED;
+		}
+		return Voyages.ships(state, catalog, army).stream()
+			.flatMapToDouble(ship -> catalog.unit(ship.typeId).stream()
+				.mapToDouble(type -> type.movement().speed() * CraftParts.speedFactor(ship)))
+			.filter(speed -> speed > 0)
+			.min().orElse(WALKING_SPEED);
+	}
+
+	private static void placeOnTheShips(CivWorldState state, Army army, MilitaryCatalog catalog) {
+		List<Craft> ships = Voyages.ships(state, catalog, army);
+		Vec3d place = army.march.place(army.march.done());
+		Vec3d side = Formations.right(Formations.yaw(place, army.march.place(army.march.done() + 1))).scale(SHIP_SPACE);
+		army.squads.forEach(squad -> squad.members.forEach(soldier ->
+			soldier.position = place.add(side.scale(Voyages.shipOf(ships, squad, soldier)))));
 	}
 
 	private static void followTheLeader(Army army) {
@@ -97,7 +127,7 @@ public final class Marches {
 		if (leader.isEmpty()) {
 			return;
 		}
-		double ahead = Math.min(army.march.done() + AHEAD, army.march.length());
+		double ahead = army.march.ahead(AHEAD);
 		if (army.march.place(ahead).subtract(leader.get().position).horizontalLength() <= REACHED) {
 			army.march = army.march.at(ahead);
 		}
@@ -108,7 +138,7 @@ public final class Marches {
 		for (Squad squad : army.squads) {
 			for (Soldier soldier : squad.members) {
 				double behind = index / ROW_WIDTH * ROW;
-				Vec3d place = army.march.place(army.march.done() - behind);
+				Vec3d place = army.march.place(army.march.behind(behind));
 				double yaw = Formations.yaw(place, army.march.place(army.march.done() + 1));
 				double side = (index % ROW_WIDTH - 0.5) * ROW;
 				soldier.position = place.add(Formations.right(yaw).scale(side));
@@ -118,7 +148,7 @@ public final class Marches {
 	}
 
 	private static void lead(Squad squad, March march, Order.Giver giver, long tick) {
-		Vec3d next = march.place(march.done() + AHEAD);
+		Vec3d next = march.place(march.ahead(AHEAD));
 		squad.order = new Order(Order.MOVE, new OrderTarget.Place(next), Formations.COLUMN, squad.order.limits(), giver,
 			tick);
 		squad.formation = Formations.COLUMN;

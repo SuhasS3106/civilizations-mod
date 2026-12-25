@@ -36,20 +36,20 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 
 public final class PlacementService {
-	public record Evaluation(Village village, PlacedTemplate site, List<Invalid> problems, List<Building> overlapped,
-			List<Cost> levelCost, List<Pos> trackBoxes, List<Blocker> trackBlockers) {
+	public record Evaluation(Village village, BlockPos origin, PlacedTemplate site, List<Invalid> problems,
+			List<Building> overlapped, List<Cost> levelCost, List<Pos> trackBoxes, List<Blocker> trackBlockers) {
 	}
 
 	private PlacementService() {
 	}
 
-	public static Either<String, Evaluation> evaluate(ServerPlayer player, String definitionId, int level, BlockPos origin,
+	public static Either<String, Evaluation> evaluate(ServerPlayer player, String definitionId, int level, BlockPos aimed,
 			int rotation, boolean demolishConfirmed) {
 		if (!(player.level() instanceof ServerLevel serverLevel) || serverLevel.dimension() != Level.OVERWORLD) {
 			return Either.left("you can only build in the overworld");
 		}
 		CivServer civ = CivServer.get(serverLevel.getServer());
-		Optional<Village> ruled = Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID()), Positions.toPos(origin));
+		Optional<Village> ruled = Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID()), Positions.toPos(aimed));
 		if (ruled.isEmpty()) {
 			return Either.left("you rule no village");
 		}
@@ -63,7 +63,8 @@ public final class PlacementService {
 		if (template.isEmpty()) {
 			return Either.left("template " + levelDefinition.template() + " is missing");
 		}
-		PlacedTemplate site = template.get().at(Positions.toPos(origin));
+		BlockPos origin = DockGround.origin(serverLevel, definition.get(), template.get().footprint(), rotation, aimed);
+		PlacedTemplate site = DockGround.site(definition.get(), template.get().at(Positions.toPos(origin)), origin);
 		if (!loaded(serverLevel, site.footprint(), definition.get().buffer())) {
 			return Either.left("the building site is not loaded");
 		}
@@ -80,6 +81,9 @@ public final class PlacementService {
 		}
 		if (RailReservations.blocked(civ.state().rail, site.footprint(), village.id, RailEdge.NONE)) {
 			problems.add(Invalid.RAIL_RESERVED);
+		}
+		if (DockGround.isDry(serverLevel, definition.get(), site.footprint(), rotation)) {
+			problems.add(Invalid.NO_DEEP_WATER);
 		}
 		List<Pos> trackBoxes = List.of();
 		List<Blocker> trackBlockers = List.of();
@@ -101,7 +105,7 @@ public final class PlacementService {
 				&& !problems.contains(Invalid.STATION_BUSY)) {
 			problems.add(Invalid.STATION_BUSY);
 		}
-		return Either.right(new Evaluation(village, site, problems, overlapped,
+		return Either.right(new Evaluation(village, origin, site, problems, overlapped,
 			levelDefinition.cost(), trackBoxes, trackBlockers));
 	}
 
@@ -125,9 +129,9 @@ public final class PlacementService {
 	}
 
 
-	public static Either<String, Integer> confirm(ServerPlayer player, String definitionId, int level, BlockPos origin,
+	public static Either<String, Integer> confirm(ServerPlayer player, String definitionId, int level, BlockPos aimed,
 			int rotation, boolean demolishConfirmed) {
-		Either<String, Evaluation> evaluated = evaluate(player, definitionId, level, origin, rotation, demolishConfirmed);
+		Either<String, Evaluation> evaluated = evaluate(player, definitionId, level, aimed, rotation, demolishConfirmed);
 		if (evaluated.left().isPresent()) {
 			return Either.left(evaluated.left().get());
 		}
@@ -142,7 +146,7 @@ public final class PlacementService {
 			return Either.left("the building site is not loaded");
 		}
 		ConstructionOrders.Result result = ConstructionOrders.build(evaluation.village(), definition, level,
-			evaluation.site(), Positions.toPos(origin), rotation, civ.roads().network(serverLevel, evaluation.village()),
+			evaluation.site(), Positions.toPos(evaluation.origin()), rotation, civ.roads().network(serverLevel, evaluation.village()),
 			demolishConfirmed, building -> blocksOf(serverLevel, evaluation.village(), building),
 			new WorldTerrain(serverLevel), civ.config(), civ.state().rail);
 		return switch (result) {
@@ -180,6 +184,7 @@ public final class PlacementService {
 			case RAIL_RESERVED -> "the site is too close to the tracks of a train station";
 			case STATION_BUSY -> "a train is at this station";
 			case TRACKS_BLOCKED -> "the station tracks go through a building or a construction site";
+			case NO_DEEP_WATER -> "the front of this building needs open water that is deep enough for ships";
 		};
 	}
 

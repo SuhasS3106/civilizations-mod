@@ -51,7 +51,7 @@ public class CraftPart extends Entity {
 	}
 
 	void follow(CraftBody body) {
-		double along = body.sample().partOffset(body.length(), entityData.get(INDEX));
+		double along = body.shape().partOffset(entityData.get(INDEX));
 		Vec3d hull = new Vec3d(body.getX(), body.getY(), body.getZ());
 		Vec3d at = new DeckSpot(along, 0).world(hull, body.getYRot(), 0);
 		setPos(at.x(), at.y(), at.z());
