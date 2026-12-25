@@ -730,6 +730,7 @@
 	"civilizations.message.news.peace_offered": "News: %s offers peace. Use /civ peace to see the offer. This was %s minutes ago.",
 	"civilizations.message.news.siege_started": "News: the siege of %s started. No food and no goods can enter. This was %s minutes ago.",
 	"civilizations.message.news.siege_broken": "News: the siege of %s is over. The town is free. This was %s minutes ago.",
+	"civilizations.message.news.siege_supply_cut": "News: %s at the siege of %s gets no food. The way from home is not safe or the store is empty. This was %s minutes ago.",
 	"civilizations.message.news.siege_surrender": "News: %s surrendered from hunger. This was %s minutes ago.",
 	"civilizations.message.news.demands_goods":"News: %s demands %s %s from us. Use /civ peace to see the demand. If we do not pay in 2 days, they will raid us. This was %s minutes ago.",
 	"civilizations.message.news.raided": "News: %s raided %s and took %s %s. This was %s minutes ago.",

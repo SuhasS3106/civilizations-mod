@@ -72,9 +72,10 @@ public final class Sieges {
 		return (int) Math.clamp(village.food / eaten, SHORTEST, LONGEST);
 	}
 
-	static boolean canOutlast(Army army, Village village, SimConfig config) {
-		int daysWithDesertion = Math.max(0, lasts(village, config) - Supply.DESERTION_AFTER_DAYS + 1);
-		return fighters(army) - (long) army.squads.size() * daysWithDesertion >= SMALLEST_RING;
+	static boolean canOutlast(CivWorldState state, Army army, Village village, SimConfig config) {
+		long daysWithoutFood = lasts(village, config) - SiegeSupply.suppliedDays(state, army, village, config);
+		long daysWithDesertion = Math.max(0, daysWithoutFood - Supply.DESERTION_AFTER_DAYS + 1);
+		return fighters(army) - army.squads.size() * daysWithDesertion >= SMALLEST_RING;
 	}
 
 	public static void takeTheHarvest(CivWorldState state, Village village, SimConfig config) {
@@ -104,7 +105,7 @@ public final class Sieges {
 			.mapToLong(Sieges::fighters).sum();
 	}
 
-	private static long fighters(Army army) {
+	static long fighters(Army army) {
 		return army.squads.stream().flatMap(squad -> squad.members.stream())
 			.filter(soldier -> soldier.state == SoldierState.READY).count();
 	}

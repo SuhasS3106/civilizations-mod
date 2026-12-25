@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.KingWar;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Occupation;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Raids;
+import io.github.suhass3106.civilizations.sim.kingdom.war.SiegeSupply;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Sieges;
 import io.github.suhass3106.civilizations.sim.kingdom.war.TownHallClock;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarMood;
@@ -160,6 +161,7 @@ public final class Simulation {
 				WarMood.daily(state, config, day);
 				Occupation.daily(state);
 				Sieges.daily(state, topics.get(), config, tick);
+				SiegeSupply.daily(state, config, tick);
 				KingOrders.daily(state, day, config, kingdomSettings, topics.get());
 				state.kingdoms.stream()
 					.sorted(Comparator.comparingInt(k -> k.id))

@@ -188,7 +188,7 @@ public final class KingWar {
 			VictoryChance.of(VictoryChance.strength(army), VictoryChance.defence(state, town))).orElse(0.0);
 		boolean besieges = target.filter(town -> Sieges.isAtTheRing(town, army)).isPresent();
 		if (chance < needed(king) && chance >= SIEGE_CHANCE
-				&& (besieges || Sieges.canOutlast(army, target.get(), config))) {
+				&& (besieges || Sieges.canOutlast(state, army, target.get(), config))) {
 			if (!besieges) {
 				routes.plan(state, middle.get(), Sieges.camp(target.get(), middle.get()),
 					march -> start(state, king, army.id, march));
