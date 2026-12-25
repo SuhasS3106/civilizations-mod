@@ -16,6 +16,8 @@ public final class TerritoryLayer {
 	private static final Identifier WOOD_TEX = Identifier.withDefaultNamespace("textures/block/oak_log.png");
 	private static final Identifier RICH_WOOD_TEX = Identifier.withDefaultNamespace("textures/block/jungle_log.png");
 	private static final Identifier ORE_TEX = Identifier.withDefaultNamespace("textures/block/iron_ore.png");
+	private static final Identifier COAL_TEX = Identifier.withDefaultNamespace("textures/block/coal_ore.png");
+	private static final Identifier OIL_TEX = Identifier.withDefaultNamespace("textures/block/black_concrete.png");
 
 	private TerritoryLayer() {
 	}
@@ -122,6 +124,8 @@ public final class TerritoryLayer {
 			case "wood" -> WOOD_TEX;
 			case "rich_wood" -> RICH_WOOD_TEX;
 			case "ore" -> ORE_TEX;
+			case "coal" -> COAL_TEX;
+			case "oil" -> OIL_TEX;
 			default -> null;
 		};
 	}

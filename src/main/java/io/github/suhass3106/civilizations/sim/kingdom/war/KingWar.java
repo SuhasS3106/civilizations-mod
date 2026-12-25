@@ -22,6 +22,7 @@ import io.github.suhass3106.civilizations.sim.military.march.Marches;
 import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
 import io.github.suhass3106.civilizations.sim.military.news.NewsNotice;
 import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
+import io.github.suhass3106.civilizations.sim.military.siege.Gates;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -187,15 +188,17 @@ public final class KingWar {
 		double chance = target.map(town ->
 			VictoryChance.of(VictoryChance.strength(army), VictoryChance.defence(state, town))).orElse(0.0);
 		boolean besieges = target.filter(town -> Sieges.isAtTheRing(town, army)).isPresent();
-		if (chance < needed(king) && chance >= SIEGE_CHANCE
-				&& (besieges || Sieges.canOutlast(army, target.get(), config))) {
+		boolean canGoIn = chance >= needed(king)
+			&& target.filter(town -> Gates.keepOut(state, town.id, king.id)).isEmpty();
+		if (!canGoIn && chance >= SIEGE_CHANCE
+				&& (besieges || Sieges.canOutlast(state, army, target.get(), config))) {
 			if (!besieges) {
 				routes.plan(state, middle.get(), Sieges.camp(target.get(), middle.get()),
 					march -> start(state, king, army.id, march));
 			}
 			return;
 		}
-		target.filter(town -> chance >= needed(king)).or(() -> home(state, king, army)).ifPresent(town -> {
+		target.filter(town -> canGoIn).or(() -> home(state, king, army)).ifPresent(town -> {
 			if (distance(town, middle.get()) > TownHallClock.RADIUS) {
 				routes.plan(state, middle.get(), place(town), march -> start(state, king, army.id, march));
 			}

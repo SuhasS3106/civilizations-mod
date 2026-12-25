@@ -23,6 +23,7 @@ import io.github.suhass3106.civilizations.sim.construction.JobStage;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Requirement;
 import io.github.suhass3106.civilizations.sim.construction.ResearchRequirement;
+import io.github.suhass3106.civilizations.sim.economy.EnergySources;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
@@ -58,14 +59,15 @@ public final class RealmViews {
 		return build(new CivWorldState(), village, era, config, definitions, seatIsBell, citizenMarkers, map, day,
 			lines, territory, kingdoms, new ViewPart.SettlementsPart(List.of(), new ViewPart.Rect(
 				village.centre.x(), village.centre.z(), village.centre.x(), village.centre.z())),
-			new ViewPart.SightPart(0, 0, 0, new byte[0]), List.of(), ViewPart.ResearchPart.EMPTY);
+			new ViewPart.SightPart(0, 0, 0, new byte[0]), List.of(), ViewPart.ResearchPart.EMPTY,
+			EnergySources.WOOD_ONLY);
 	}
 
 	public static RealmView build(CivWorldState state, Village village, String era, SimConfig config,
 			Collection<BuildingDefinition> definitions, boolean seatIsBell, List<ViewPart.Marker> citizenMarkers,
 			ViewPart.MapPart map, long day, ViewPart.LinesPart lines, ViewPart.TerritoryPart territory,
 			ViewPart.KingdomsPart kingdoms, ViewPart.SettlementsPart settlements, ViewPart.SightPart sight,
-			List<ViewPart.LandRow> lands, ViewPart.ResearchPart research) {
+			List<ViewPart.LandRow> lands, ViewPart.ResearchPart research, EnergySources energySources) {
 		Map<String, BuildingDefinition> byId = new HashMap<>();
 		definitions.forEach(d -> byId.put(d.id(), d));
 		return new RealmView(
@@ -79,7 +81,8 @@ public final class RealmViews {
 			map,
 			lines,
 			territory,
-			kingdoms, ResourcesViews.resources(state, village, config, lands), settlements, sight, research);
+			kingdoms, ResourcesViews.resources(state, village, config, lands, energySources), settlements, sight,
+			research);
 	}
 
 	public static ViewPart.KingdomsPart kingdoms(CivWorldState state, PlayerRef viewer, Set<Integer> knownIds,

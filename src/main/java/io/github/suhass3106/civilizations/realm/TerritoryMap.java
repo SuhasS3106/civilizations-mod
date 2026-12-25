@@ -1,7 +1,12 @@
 package io.github.suhass3106.civilizations.realm;
 
+import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
+import io.github.suhass3106.civilizations.sim.world.DepositType;
+import io.github.suhass3106.civilizations.sim.world.Deposits.Deposit;
+import io.github.suhass3106.civilizations.sim.world.Deposits.Kind;
 import io.github.suhass3106.civilizations.ui.view.MapWindow;
 import io.github.suhass3106.civilizations.ui.view.ResourcesViews.KnownLand;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
@@ -17,6 +22,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.minecraft.server.level.ServerLevel;
 
 final class TerritoryMap {
@@ -96,7 +102,8 @@ final class TerritoryMap {
 		}
 		Area area = region.area();
 		return new Snapshot(new ViewPart.TerritoryPart(area.minChunkX(), area.minChunkZ(), CHUNKS,
-			grid.holderIndex(), grid.holders(), places(grid.lands())),
+			grid.holderIndex(), grid.holders(),
+			places(grid.lands(), deposits(civ, overworld, player, area, sight))),
 			KingdomKnowledge.knownKingdomIds(civ.state(), player, holders.values()), sight, grid.lands());
 	}
 
@@ -149,10 +156,25 @@ final class TerritoryMap {
 		});
 	}
 
-	private static List<ViewPart.PlaceRow> places(List<KnownLand> lands) {
-		return lands.stream()
-			.map(land -> new ViewPart.PlaceRow("", land.x(), land.z(),
-				land.district().resource().name().toLowerCase(Locale.ROOT)))
+	private static List<ViewPart.PlaceRow> places(List<KnownLand> lands, List<Deposit> deposits) {
+		return Stream.concat(
+			lands.stream().map(land -> new ViewPart.PlaceRow("", land.x(), land.z(),
+				land.district().resource().name().toLowerCase(Locale.ROOT))),
+			deposits.stream().map(deposit -> new ViewPart.PlaceRow("", (deposit.chunkX() << 4) + 8,
+				(deposit.chunkZ() << 4) + 8, deposit.kind().name().toLowerCase(Locale.ROOT)))).toList();
+	}
+
+	private static List<Deposit> deposits(CivServer civ, ServerLevel overworld, PlayerRef player, Area area,
+			ViewPart.SightPart sight) {
+		Set<Kind> visible = Kingdoms.ruledBy(civ.state(), player)
+			.map(kingdom -> DepositType.visible(CivilizationsMod.DEPOSITS.types(), kingdom.era,
+				CivilizationsMod.MILITARY.catalog()::era))
+			.orElse(Set.of());
+		if (visible.isEmpty()) {
+			return List.of();
+		}
+		return civ.deposits().in(civ, overworld, area).stream()
+			.filter(deposit -> visible.contains(deposit.kind()) && sight.sees(deposit.chunkX(), deposit.chunkZ()))
 			.toList();
 	}
 }

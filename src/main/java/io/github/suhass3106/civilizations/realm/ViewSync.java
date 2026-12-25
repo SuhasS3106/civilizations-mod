@@ -272,7 +272,8 @@ public final class ViewSync {
 			seatIsBell(civ, village), citizens, map, day, RailLines.of(civ.state(), village.id, civ.railSettings()),
 			territory.part(), kingdomsPart, settlements(civ, viewer, village, reach, territory.sight(), overworld),
 			territory.sight(), lands(civ, overworld, player, village, territory.lands()),
-			ResearchViews.research(civ.state(), ownKingdom, CivilizationsMod.TOPICS.tree()));
+			ResearchViews.research(civ.state(), ownKingdom, CivilizationsMod.TOPICS.tree()),
+			CivilizationsMod.ENERGY.sources());
 	}
 
 	private static List<ViewPart.LandRow> lands(CivServer civ, ServerLevel overworld, ServerPlayer player,

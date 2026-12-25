@@ -130,6 +130,7 @@ public class CivConfigModel {
 	public Greenery greenery = new Greenery();
 
 	public boolean settlementRoads = false;
+	public boolean siegeBreaksOtherBlocks = true;
 
 	@RangeConstraint(min = 0, max = 100000)
 	public int activationDistance = 4000;

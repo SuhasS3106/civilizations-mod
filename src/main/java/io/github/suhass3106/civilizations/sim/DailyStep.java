@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim;
 
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.economy.EnergySources;
 import io.github.suhass3106.civilizations.sim.economy.FactoryStep;
 import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
 import io.github.suhass3106.civilizations.sim.growth.Need;
@@ -21,6 +22,11 @@ public final class DailyStep {
 
 	public static void run(Village village, Village funds, SimConfig config, NameGenerator names, long day,
 			boolean servicesMissing) {
+		run(village, funds, config, names, day, servicesMissing, EnergySources.WOOD_ONLY);
+	}
+
+	public static void run(Village village, Village funds, SimConfig config, NameGenerator names, long day,
+			boolean servicesMissing, EnergySources energySources) {
 		DayAccount account = DailyAccount.compute(village, funds.treasury.balance(), config, day);
 		funds.treasury.deposit(account.taxes());
 		funds.treasury.deposit(account.levy());
@@ -30,7 +36,7 @@ public final class DailyStep {
 		long production = account.foodProduced();
 		long consumption = account.foodEaten();
 		village.food = Math.max(0, village.food + production - consumption);
-		FactoryStep.run(village, config.refineryWoodReserve());
+		FactoryStep.run(village, config.refineryWoodReserve(), energySources);
 
 		if (village.kind == VillageKind.OUTPOST) {
 			village.approval.set(funds.approval.value());

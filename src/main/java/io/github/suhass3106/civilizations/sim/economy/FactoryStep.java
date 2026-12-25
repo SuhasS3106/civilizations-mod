@@ -23,7 +23,12 @@ public final class FactoryStep {
 	}
 
 	public static void run(Village village, long woodReserve) {
-		Batch batch = plan(village, woodReserve);
+		run(village, woodReserve, EnergySources.WOOD_ONLY);
+	}
+
+	public static void run(Village village, long woodReserve, EnergySources sources) {
+		Batch batch = plan(village, woodReserve, sources);
+		Energy.burn(village, sources, batch.energy());
 		village.energy -= batch.energy();
 		village.stockpile.remove(Goods.WOOD, batch.wood());
 		village.stockpile.remove(Goods.ORE, batch.ore());
@@ -32,11 +37,17 @@ public final class FactoryStep {
 	}
 
 	public static Batch plan(Village village, long woodReserve) {
+		return plan(village, woodReserve, EnergySources.WOOD_ONLY);
+	}
+
+	public static Batch plan(Village village, long woodReserve, EnergySources sources) {
 		if (village.stockpile.total() >= village.stockpile.capacity()) {
 			return Batch.NONE;
 		}
 		long ore = village.stockpile.count(Goods.ORE);
 		long wood = Math.max(0, village.stockpile.count(Goods.WOOD) - woodReserve);
+		long energy = village.energy + sources.inStock(village);
+		long woodUnits = sources.units(Goods.WOOD);
 		Batch used = Batch.NONE;
 		List<Building> byId = village.buildings.stream().sorted(Comparator.comparingInt(Building::id)).toList();
 		for (Building building : byId) {
@@ -46,20 +57,21 @@ public final class FactoryStep {
 			}
 			double staff = Staffing.ratio(village, building.id()) * village.factoryShare;
 			used = used.and(refine(Math.round(effects.refinesPerDay() * staff), ore - used.ore(), wood - used.wood(),
-				village.energy - used.energy()));
+				energy - used.energy(), woodUnits));
 			used = used.and(makePowder(Math.round(effects.powderPerDay() * staff), ore - used.ore(), wood - used.wood()));
 		}
 		return used;
 	}
 
-	private static Batch refine(long rate, long ore, long wood, long energy) {
+	private static Batch refine(long rate, long ore, long wood, long energy, long woodUnits) {
 		long fromEnergy = Math.min(energy, rate);
-		long refines = Math.min(ore, fromEnergy + Math.min(wood, rate - fromEnergy));
+		long refines = Math.min(ore, fromEnergy + Math.min(wood * woodUnits, rate - fromEnergy));
 		if (refines <= 0) {
 			return Batch.NONE;
 		}
 		long energyUsed = Math.min(fromEnergy, refines);
-		return new Batch(refines, energyUsed, refines - energyUsed, refines, 0);
+		long woodUsed = Math.ceilDiv(refines - energyUsed, Math.max(1, woodUnits));
+		return new Batch(refines, energyUsed, woodUsed, refines, 0);
 	}
 
 	private static Batch makePowder(long rate, long ore, long wood) {

@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim.kingdom.war;
 
+import io.github.suhass3106.civilizations.sim.military.siege.SiegeDamage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,7 @@ public final class WarRecords {
 	public final Map<Integer, Siege> sieges = new TreeMap<>();
 	public final Map<Integer, Long> captureDays = new TreeMap<>();
 	public final List<CraftOrder> craftOrders = new ArrayList<>();
+	public SiegeDamage siegeDamage = new SiegeDamage();
 
 	public record CraftOrder(int id, int villageId, int buildingId, String unitId, int labourLeft) {
 		public CraftOrder after(int labour) {
@@ -83,6 +85,7 @@ public final class WarRecords {
 		r.sieges.putAll(sieges);
 		r.captureDays.putAll(captureDays);
 		r.craftOrders.addAll(craftOrders);
+		r.siegeDamage = siegeDamage.copy();
 		return r;
 	}
 
@@ -102,12 +105,13 @@ public final class WarRecords {
 			&& moods.equals(r.moods)
 			&& sieges.equals(r.sieges)
 			&& captureDays.equals(r.captureDays)
-			&& craftOrders.equals(r.craftOrders);
+			&& craftOrders.equals(r.craftOrders)
+			&& siegeDamage.equals(r.siegeDamage);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(clocks, truces, tributes, offers, holdings, demands, raids, raidCounts,
-			prisoners, weaponLimits, moods, sieges, captureDays, craftOrders);
+			prisoners, weaponLimits, moods, sieges, captureDays, craftOrders, siegeDamage);
 	}
 }

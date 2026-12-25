@@ -84,7 +84,7 @@ public final class BuilderDispatchGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 700)
 	public void builderWithATaskThatNobodyClaimedGetsNewWork(GameTestHelper context) {
-		Fixture fixture = new Fixture(context, OFFSET_OLD_TASK);
+		Fixture fixture = Fixture.fenced(context, OFFSET_OLD_TASK);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(9157);
 			ServerPlayer player = fixture.player();
@@ -102,7 +102,7 @@ public final class BuilderDispatchGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 700)
 	public void builderStandingOnItsItemIsNotWalledIn(GameTestHelper context) {
-		Fixture fixture = new Fixture(context, OFFSET_WALL);
+		Fixture fixture = Fixture.fenced(context, OFFSET_WALL);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(9141);
 			ServerPlayer player = fixture.player();
@@ -122,7 +122,7 @@ public final class BuilderDispatchGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 700)
 	public void builderUnderARoofStaysBelowIt(GameTestHelper context) {
-		Fixture fixture = new Fixture(context, OFFSET_ROOF);
+		Fixture fixture = Fixture.fenced(context, OFFSET_ROOF);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(9144);
 			ServerPlayer player = fixture.player();
@@ -147,7 +147,7 @@ public final class BuilderDispatchGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 700)
 	public void builderBesideItsItemIsNotWalledIn(GameTestHelper context) {
-		Fixture fixture = new Fixture(context, OFFSET_BESIDE);
+		Fixture fixture = Fixture.fenced(context, OFFSET_BESIDE);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(9145);
 			ServerPlayer player = fixture.player();
@@ -167,7 +167,7 @@ public final class BuilderDispatchGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 700)
 	public void itemsApplyInOrderAfterTheBuilderArrives(GameTestHelper context) {
-		Fixture fixture = new Fixture(context, OFFSET_ORDER);
+		Fixture fixture = Fixture.fenced(context, OFFSET_ORDER);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(9142);
 			ServerPlayer player = fixture.player();
@@ -192,7 +192,7 @@ public final class BuilderDispatchGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 200)
 	public void tasksClearWhenThePlayerLeaves(GameTestHelper context) {
-		Fixture fixture = new Fixture(context, OFFSET_LEAVE);
+		Fixture fixture = Fixture.fenced(context, OFFSET_LEAVE);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(9143);
 			ServerPlayer player = fixture.player();
@@ -212,7 +212,7 @@ public final class BuilderDispatchGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 1100)
 	public void builderPlacesClimbsAndTearsDownScaffoldingForTallRoof(GameTestHelper context) {
-		Fixture fixture = new Fixture(context, OFFSET_SCAFFOLD);
+		Fixture fixture = Fixture.fenced(context, OFFSET_SCAFFOLD);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(9146);
 			ServerPlayer player = fixture.player();
@@ -284,7 +284,7 @@ public final class BuilderDispatchGameTest {
 
 	static String vitals(CitizenEntity body) {
 		ServerLevel level = (ServerLevel) body.level();
-		return " age " + body.tickCount + " ground " + body.onGround() + " path done " + body.getNavigation().isDone()
+		return " removed " + body.getRemovalReason() + " age " + body.tickCount + " ground " + body.onGround() + " path done " + body.getNavigation().isDone()
 			+ " speed " + body.getDeltaMovement() + " ticking " + level.isPositionEntityTicking(body.blockPosition())
 			+ " asleep " + body.isSleeping();
 	}
@@ -305,7 +305,7 @@ public final class BuilderDispatchGameTest {
 
 	private static void roofHouse(GameTestHelper context, int offset, int villageId, boolean atticFloor,
 			boolean secondBuilder) {
-		Fixture fixture = new Fixture(context, offset);
+		Fixture fixture = Fixture.fenced(context, offset);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(villageId);
 			ServerPlayer player = fixture.player();
@@ -362,7 +362,7 @@ public final class BuilderDispatchGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 2400)
 	public void enclosedBuilderWalksOutAndClosesTheHouseBehindIt(GameTestHelper context) {
-		Fixture fixture = new Fixture(context, OFFSET_SEAL);
+		Fixture fixture = Fixture.fenced(context, OFFSET_SEAL);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(9153);
 			ServerPlayer player = fixture.player();
@@ -447,7 +447,7 @@ public final class BuilderDispatchGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 300)
 	public void aCitizenOnACarpetFitsUnderADoorFrame(GameTestHelper context) {
-		Fixture fixture = new Fixture(context, OFFSET_CARPET_ALONE);
+		Fixture fixture = Fixture.fenced(context, OFFSET_CARPET_ALONE);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(9156);
 			buildHouseShell(fixture, village, false);
@@ -466,7 +466,7 @@ public final class BuilderDispatchGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 100)
 	public void aCarpetIsNotPartOfTheDoorway(GameTestHelper context) {
-		Fixture fixture = new Fixture(context, OFFSET_CARPET_CHOKE);
+		Fixture fixture = Fixture.fenced(context, OFFSET_CARPET_CHOKE);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(9155);
 			buildHouseShell(fixture, village, false);
@@ -492,7 +492,7 @@ public final class BuilderDispatchGameTest {
 	}
 
 	private static void crossDoorway(GameTestHelper context, int offset, int villageId, boolean door, boolean carpet) {
-		Fixture fixture = new Fixture(context, offset);
+		Fixture fixture = Fixture.fenced(context, offset);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(villageId);
 			ServerPlayer player = fixture.player();
@@ -535,7 +535,7 @@ public final class BuilderDispatchGameTest {
 
 	@GameTest(setupTicks = 0, maxTicks = 1400)
 	public void builderTearsDownTallTowerFromGround(GameTestHelper context) {
-		Fixture fixture = new Fixture(context, OFFSET_TALL_TOWER);
+		Fixture fixture = Fixture.fenced(context, OFFSET_TALL_TOWER);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(9147);
 			ServerPlayer player = fixture.player();

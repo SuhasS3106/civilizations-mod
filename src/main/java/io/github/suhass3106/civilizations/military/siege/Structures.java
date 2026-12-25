@@ -1,0 +1,91 @@
+package io.github.suhass3106.civilizations.military.siege;
+
+import io.github.suhass3106.civilizations.block.SettlementFlagBlock;
+import io.github.suhass3106.civilizations.construction.BlockStrings;
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.construction.Template;
+import io.github.suhass3106.civilizations.sim.military.siege.Stage;
+import io.github.suhass3106.civilizations.sim.military.siege.StructureHealth;
+import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
+import io.github.suhass3106.civilizations.sim.military.siege.StructureId.Part;
+import io.github.suhass3106.civilizations.sim.world.SettlementPlan.WallPart;
+import io.github.suhass3106.civilizations.sim.world.SiteKey;
+import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.worldgen.WorldPlan;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.state.BlockState;
+
+public final class Structures {
+	public record Structure(StructureId id, Template template, Pos origin) {
+		public boolean contains(Pos pos) {
+			return template.blocks().containsKey(pos.offset(-origin.x(), -origin.y(), -origin.z()));
+		}
+
+		public Map<Pos, String> blocks() {
+			return template.at(origin).blocks();
+		}
+
+		public Stage damage(CivWorldState state, double amount) {
+			return id.part() == Part.WALL
+				? StructureHealth.damageWall(state, id, template.footprint().size(), amount)
+				: StructureHealth.damage(state, id, amount);
+		}
+	}
+
+	private Structures() {
+	}
+
+	public static List<Structure> of(ServerLevel level, Village village) {
+		CivServer civ = CivServer.get(level.getServer());
+		List<WallPart> walls = walls(level, village);
+		return Stream.concat(village.buildings.stream().flatMap(building -> building(civ, village, building).stream()),
+			IntStream.range(0, walls.size()).boxed().flatMap(i -> wall(civ, village, i, walls.get(i)).stream())).toList();
+	}
+
+	public static Optional<Structure> find(ServerLevel level, Village village, StructureId id) {
+		CivServer civ = CivServer.get(level.getServer());
+		if (id.part() == Part.BUILDING) {
+			return village.buildings.stream().filter(building -> building.id() == id.number()).findFirst()
+				.flatMap(building -> building(civ, village, building));
+		}
+		List<WallPart> walls = walls(level, village);
+		return id.number() < walls.size() ? wall(civ, village, id.number(), walls.get(id.number())) : Optional.empty();
+	}
+
+	public static boolean mayBreak(BlockState state) {
+		return !state.isAir() && !state.hasBlockEntity() && !(state.getBlock() instanceof BedBlock)
+			&& !(state.getBlock() instanceof SettlementFlagBlock) && state.getFluidState().isEmpty();
+	}
+
+	static boolean mayFall(String block) {
+		return BlockStrings.parse(block).filter(Structures::mayBreak).isPresent();
+	}
+
+	private static Optional<Structure> building(CivServer civ, Village village, Building building) {
+		return civ.definitions().get(building.definitionId())
+			.flatMap(definition -> definition.level(building.level()))
+			.map(LevelDefinition::template)
+			.flatMap(id -> civ.templates().get(id, building.rotation()))
+			.map(template -> new Structure(StructureId.building(village.id, building.id()), template, building.origin()));
+	}
+
+	private static Optional<Structure> wall(CivServer civ, Village village, int number, WallPart part) {
+		return civ.templates().get(part.templateId(), part.rotation())
+			.map(template -> new Structure(StructureId.wall(village.id, number), template, part.origin()));
+	}
+
+	private static List<WallPart> walls(ServerLevel level, Village village) {
+		return village.siteKey == null ? List.of() : WorldPlan.of(level)
+			.map(plan -> plan.settlement(SiteKey.parse(village.siteKey)).wall()).orElse(List.of());
+	}
+}

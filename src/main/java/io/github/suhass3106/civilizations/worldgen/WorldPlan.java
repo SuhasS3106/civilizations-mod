@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.NpcResourceLand;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
+import io.github.suhass3106.civilizations.sim.world.Deposits;
 import io.github.suhass3106.civilizations.sim.world.FirstOwners;
 import io.github.suhass3106.civilizations.sim.world.GreenerySettings;
 import io.github.suhass3106.civilizations.sim.world.GroundPad;
@@ -72,6 +73,7 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 	private final TemplateShapes shapes;
 	private final SettlementSites sites;
 	private final ResourceLands lands;
+	private final Deposits deposits;
 	private final FirstOwners firstOwners;
 	private final GreenerySettings greenery;
 	private final boolean settlementRoads;
@@ -90,6 +92,7 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 		this.shapes = shapes;
 		this.sites = new SettlementSites(seed, sampler);
 		this.lands = new ResourceLands(seed, sampler, sites);
+		this.deposits = new Deposits(seed, sampler, sites);
 		this.firstOwners = new FirstOwners(seed, sites, lands, npcOwnsResourceLand, settings);
 		this.greenery = greenery;
 		this.settlementRoads = settlementRoads;
@@ -159,6 +162,10 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 	@Override
 	public WorldSampler sampler() {
 		return sampler;
+	}
+
+	public Deposits deposits() {
+		return deposits;
 	}
 
 	public long seed() {

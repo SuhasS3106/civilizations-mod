@@ -13,7 +13,9 @@ import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
 import io.github.suhass3106.civilizations.sim.military.Appointment;
@@ -44,6 +46,10 @@ import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.news.Message;
 import io.github.suhass3106.civilizations.sim.military.news.Report;
+import io.github.suhass3106.civilizations.sim.military.siege.Gate;
+import io.github.suhass3106.civilizations.sim.military.siege.Stage;
+import io.github.suhass3106.civilizations.sim.military.siege.StructureDamage;
+import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
 import io.github.suhass3106.civilizations.sim.military.tactic.Tactic;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.io.ByteArrayOutputStream;
@@ -155,6 +161,13 @@ class MilitaryCodecsTest {
 		military.records.sieges.put(town, new WarRecords.Siege(town, first.id, 2, 7));
 		military.records.captureDays.put(town, 12L);
 		military.records.craftOrders.add(new WarRecords.CraftOrder(9, town, 3, "testpack:test_tank", 120));
+		StructureId wall = StructureId.wall(town, 4);
+		StructureId farm = StructureId.building(town, 7);
+		military.records.siegeDamage.structures.put(wall,
+			new StructureDamage(wall, 400, 300, Stage.DAMAGED, Optional.empty()));
+		military.records.siegeDamage.structures.put(farm,
+			new StructureDamage(farm, 80, 80, Stage.WHOLE, Optional.of(Effects.workshop(3, 2))));
+		military.records.siegeDamage.gates.put(11, new Gate(11, town, new Pos(4, 64, 9), true, 5, 6, true, 30));
 		return scene.state;
 	}
 

@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.KingWar;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Occupation;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Raids;
+import io.github.suhass3106.civilizations.sim.kingdom.war.SiegeSupply;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Sieges;
 import io.github.suhass3106.civilizations.sim.kingdom.war.TownHallClock;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarMood;
@@ -36,6 +37,7 @@ import io.github.suhass3106.civilizations.sim.military.tactic.Commander;
 import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import io.github.suhass3106.civilizations.sim.military.gun.Gunsmith;
 import io.github.suhass3106.civilizations.sim.military.gun.GunsmithShop;
+import io.github.suhass3106.civilizations.sim.economy.EnergySources;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.research.ResearchNotices;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
@@ -64,6 +66,7 @@ public final class Simulation {
 	private double labourMultiplier = 1.0;
 	private PlayerPlaces playerPlaces = PlayerPlaces.NOBODY;
 	private RoutePlanner routePlanner = RoutePlanner.STRAIGHT;
+	private Supplier<EnergySources> energySources = () -> EnergySources.WOOD_ONLY;
 
 	public Simulation(SimConfig config) {
 		this(config, RailSettings.defaults(), KingdomSettings.defaults());
@@ -99,6 +102,10 @@ public final class Simulation {
 
 	public void setRoutePlanner(RoutePlanner planner) {
 		routePlanner = planner;
+	}
+
+	public void setEnergySources(Supplier<EnergySources> sources) {
+		energySources = sources;
 	}
 
 	public void setLabourMultiplier(double multiplier) {
@@ -160,6 +167,7 @@ public final class Simulation {
 				WarMood.daily(state, config, day);
 				Occupation.daily(state);
 				Sieges.daily(state, topics.get(), config, tick);
+				SiegeSupply.daily(state, config, tick);
 				KingOrders.daily(state, day, config, kingdomSettings, topics.get());
 				state.kingdoms.stream()
 					.sorted(Comparator.comparingInt(k -> k.id))
@@ -188,7 +196,7 @@ public final class Simulation {
 					StationTowns.daily(state, v, tick / DAY_TICKS);
 					v.factoryShare = Occupation.factoryShare(state, v, tick / DAY_TICKS);
 					DailyStep.run(v, payer, config, new NameGenerator(v.seed), tick / DAY_TICKS,
-						servicesMissing(state, v));
+						servicesMissing(state, v), energySources.get());
 					Sieges.takeTheHarvest(state, v, config);
 					WarChest.collect(state, v, payer);
 					AmmunitionStep.daily(v, config.refineryWoodReserve());

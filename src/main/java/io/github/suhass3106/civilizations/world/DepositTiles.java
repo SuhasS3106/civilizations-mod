@@ -1,0 +1,70 @@
+package io.github.suhass3106.civilizations.world;
+
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
+import io.github.suhass3106.civilizations.sim.world.Deposits;
+import io.github.suhass3106.civilizations.sim.world.Deposits.Deposit;
+import io.github.suhass3106.civilizations.world.TerritoryRegion.Area;
+import io.github.suhass3106.civilizations.worldgen.WorldPlan;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
+import net.minecraft.server.level.ServerLevel;
+
+public final class DepositTiles {
+	private static final int MAX_TILES = 4096;
+
+	private record Tile(int x, int z) {
+	}
+
+	private final Cache<Tile, List<Deposit>> tiles = CacheBuilder.newBuilder().maximumSize(MAX_TILES).build();
+	private final Set<Tile> pending = ConcurrentHashMap.newKeySet();
+
+	public List<Deposit> in(CivServer civ, ServerLevel overworld, Area area) {
+		Optional<Deposits> deposits = WorldPlan.of(overworld).map(WorldPlan::deposits);
+		return deposits.map(found -> in(found, area, civ.territoryExecutor())).orElse(List.of());
+	}
+
+	List<Deposit> in(Deposits deposits, Area area, Executor executor) {
+		List<Deposit> ready = new ArrayList<>();
+		int lastX = tile(area.minChunkX() + area.size() - 1);
+		int lastZ = tile(area.minChunkZ() + area.size() - 1);
+		for (int x = tile(area.minChunkX()); x <= lastX; x++) {
+			for (int z = tile(area.minChunkZ()); z <= lastZ; z++) {
+				Tile tile = new Tile(x, z);
+				List<Deposit> known = tiles.getIfPresent(tile);
+				if (known == null) {
+					prepare(deposits, tile, executor);
+				} else {
+					ready.addAll(known);
+				}
+			}
+		}
+		return ready;
+	}
+
+	private void prepare(Deposits deposits, Tile tile, Executor executor) {
+		if (!pending.add(tile)) {
+			return;
+		}
+		try {
+			executor.execute(() -> {
+				try {
+					tiles.put(tile, deposits.inTile(tile.x(), tile.z()));
+				} finally {
+					pending.remove(tile);
+				}
+			});
+		} catch (RejectedExecutionException stopped) {
+			pending.remove(tile);
+		}
+	}
+
+	private static int tile(int chunk) {
+		return Math.floorDiv(chunk, Deposits.TILE_CHUNKS);
+	}
+}

@@ -7,11 +7,13 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.ForcedChunks;
+import io.github.suhass3106.civilizations.world.TestCleanup;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -20,6 +22,7 @@ final class Fixture {
 	static final int FLOOR_MIN = -4;
 	static final int FLOOR_MAX = 44;
 	static final int AIR_HEIGHT = 12;
+	private static final int FENCE_HEIGHT = 2;
 
 	final GameTestHelper context;
 	final ServerLevel level;
@@ -50,6 +53,28 @@ final class Fixture {
 				}
 			}
 		}
+		TestCleanup.onFinish(context, this::forget);
+	}
+
+	static Fixture fenced(GameTestHelper context, int offsetX) {
+		Fixture fixture = new Fixture(context, offsetX);
+		fixture.fenceTheFloor();
+		return fixture;
+	}
+
+	private void fenceTheFloor() {
+		for (int along = FLOOR_MIN - 1; along <= FLOOR_MAX + 1; along++) {
+			for (int y = 0; y < FENCE_HEIGHT; y++) {
+				fence(at(along, y, FLOOR_MIN - 1));
+				fence(at(along, y, FLOOR_MAX + 1));
+				fence(at(FLOOR_MIN - 1, y, along));
+				fence(at(FLOOR_MAX + 1, y, along));
+			}
+		}
+	}
+
+	private void fence(BlockPos pos) {
+		level.setBlock(pos, Blocks.BARRIER.defaultBlockState(), 2);
 	}
 
 	BlockPos at(int dx, int dy, int dz) {
@@ -108,6 +133,8 @@ final class Fixture {
 
 	void forget() {
 		if (village != null) {
+			village.citizens.forEach(citizen -> civ.bodies().body(village.id, citizen.id).ifPresent(Entity::discard));
+			civ.siteClaims().remove(village.id);
 			TestKingdoms.remove(civ.state(), village);
 		}
 	}
