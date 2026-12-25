@@ -12,6 +12,7 @@
 
 ## War engine step 2c: musket
 
+- **Tests of `SoldierGunGameTest` sometimes need a second attempt.** It occurred in 1 of 5 full runs on 2026-12-25. The soldier moved away from the enemy and did not fire. A probable cause is the commander of the NPC king, which selects a new strategy on a timer. This is not proved. Next step: write the order and the strategy of the squad in the message of the test.
 - **A player who breaks a block of a settlement pays nothing.** The mod has no reputation event for it. The plan expects "the usual reputation" for glass that a bullet breaks. Next step: the author decides if a broken block costs reputation. Then use the same event for hands and bullets.
 
 ## Open items from the final review of plan 2

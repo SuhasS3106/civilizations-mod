@@ -56,13 +56,17 @@ public final class WarshipGameTest {
 		Vec3 at = h.absoluteVec(new Vec3(4.5, 1, 1.5 + distance));
 		Craft made = new Craft(state.military.newId(), unit, unit, owner.id,
 			CraftMotion.at(new Vec3d(at.x, at.y, at.z), yaw));
-		List<String> seats = CivilizationsMod.MILITARY.catalog().unit(unit).orElseThrow().crew().seats();
-		for (int i = 0; i < seats.size(); i++) {
-			made.crew.put(seats.get(i), new SoldierId(owner.capitalId, i + 1));
-		}
+		man(made, owner.capitalId);
 		made.heavyAmmunition = AMMUNITION;
 		state.military.crafts.add(made);
 		return made;
+	}
+
+	private static void man(Craft craft, int villageId) {
+		List<String> seats = CivilizationsMod.MILITARY.catalog().unit(craft.typeId).orElseThrow().crew().seats();
+		for (int i = 0; i < seats.size(); i++) {
+			craft.crew.put(seats.get(i), new SoldierId(villageId, i + 1));
+		}
 	}
 
 	@GameTest(maxTicks = 300)
@@ -72,6 +76,7 @@ public final class WarshipGameTest {
 		h.startSequence().thenWaitUntil(() -> TestVillages.assertEntityTicking(h))
 			.thenExecute(() -> fight[0] = fight(h, 9981, 90))
 			.thenWaitUntil(() -> {
+				man(fight[0].ship(), 9981);
 				CraftGuns guns = fight[0].civ().craftBodies().guns();
 				long now = h.getLevel().getGameTime();
 				h.assertTrue(fight[0].ship().heavyAmmunition < AMMUNITION, "no broadside");
@@ -87,7 +92,7 @@ public final class WarshipGameTest {
 		TestVillages.floor(h);
 		h.startSequence().thenWaitUntil(() -> TestVillages.assertEntityTicking(h))
 			.thenExecute(() -> fight[0] = fight(h, 9983, 0))
-			.thenIdle(60)
+			.thenExecuteFor(60, () -> man(fight[0].ship(), 9983))
 			.thenExecute(() -> h.assertTrue(fight[0].ship().heavyAmmunition == AMMUNITION, "the ship fired over its bow"))
 			.thenSucceed();
 	}
