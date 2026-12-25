@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.persist.TestCatalogs;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.DailyStep;
 import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
@@ -24,6 +25,7 @@ import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
 import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -69,6 +71,16 @@ class SiegesTest {
 		days(1);
 		assertTrue(arden.villageIds.contains(town.id));
 		assertFalse(Sieges.isClosed(state, town.id));
+	}
+
+	@Test
+	void onlyTheBesiegerHearsThatTheSiegeStarted() {
+		arden.rulers.add(new PlayerRef(new UUID(0, 1)));
+		brenn.rulers.add(new PlayerRef(new UUID(0, 2)));
+		army(arden, 12, ring());
+		days(1);
+		assertTrue(arden.pendingNotices.stream().anyMatch(notice -> notice.contains(Sieges.STARTED)));
+		assertTrue(brenn.pendingNotices.stream().noneMatch(notice -> notice.contains(Sieges.STARTED)));
 	}
 
 	@Test

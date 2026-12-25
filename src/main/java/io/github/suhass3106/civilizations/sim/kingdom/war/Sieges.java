@@ -53,7 +53,6 @@ public final class Sieges {
 			Siege next = continues ? new Siege(village.id, siege.besiegerId(), siege.days() + 1, siege.lastsDays())
 				: new Siege(village.id, besieger.get().id, 0, lasts(village, config));
 			if (!continues) {
-				tell(owner.get(), STARTED, village, tick);
 				tell(besieger.get(), STARTED, village, tick);
 			}
 			if (next.days() < next.lastsDays()) {
