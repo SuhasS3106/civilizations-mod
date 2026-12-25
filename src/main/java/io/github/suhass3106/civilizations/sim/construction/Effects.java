@@ -25,6 +25,10 @@ public record Effects(int beds, int jobSlots, int foodPerDay, int buildRadius, b
 			refinesPerDay, powderPerDay, 0);
 	}
 
+	public Effects withoutWork() {
+		return new Effects(beds, 0, 0, buildRadius, seatOfGovernment, storage);
+	}
+
 	public int workers() {
 		return staff + gunsmiths;
 	}

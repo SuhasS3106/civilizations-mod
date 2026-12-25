@@ -56,7 +56,12 @@ public final class Marches {
 				followTheLeader(army);
 			} else {
 				double speed = Math.min(speed(army, catalog), craftSpeed(state, army, catalog));
-				army.march = army.march.walk(speed * ticks);
+				March next = army.march.walk(speed * ticks);
+				if (TownEntry.isShut(state, army, army.march.place(army.march.done()), next.place(next.done()))) {
+					stop(army);
+					continue;
+				}
+				army.march = next;
 				placeInAColumn(army);
 			}
 			if (army.march.arrived()) {

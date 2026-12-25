@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Siege;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Tribute;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Truce;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.WeaponLimit;
+import io.github.suhass3106.civilizations.sim.military.siege.SiegeDamage;
 import java.util.List;
 import java.util.Map;
 
@@ -140,9 +141,10 @@ final class WarCodecs {
 		SIEGE.listOf().optionalFieldOf("sieges", List.of()).forGetter(r -> List.copyOf(r.sieges.values())),
 		CAPTURE_DAY.listOf().optionalFieldOf("capture_days", List.of())
 			.forGetter(r -> List.copyOf(r.captureDays.entrySet())),
-		CRAFT_ORDER.listOf().optionalFieldOf("craft_orders", List.of()).forGetter(r -> r.craftOrders)
+		CRAFT_ORDER.listOf().optionalFieldOf("craft_orders", List.of()).forGetter(r -> r.craftOrders),
+		SiegeCodecs.DAMAGE.optionalFieldOf("siege_damage", new SiegeDamage()).forGetter(r -> r.siegeDamage)
 	).apply(i, (clocks, truces, tributes, offers, holdings, demands, raids, raidCounts, prisoners, limits, moods,
-			sieges, captureDays, craftOrders) -> {
+			sieges, captureDays, craftOrders, siegeDamage) -> {
 		WarRecords records = new WarRecords();
 		clocks.forEach(clock -> records.clocks.put(clock.villageId(), clock));
 		records.truces.addAll(truces);
@@ -158,6 +160,7 @@ final class WarCodecs {
 		sieges.forEach(siege -> records.sieges.put(siege.villageId(), siege));
 		captureDays.forEach(entry -> records.captureDays.put(entry.getKey(), entry.getValue()));
 		records.craftOrders.addAll(craftOrders);
+		records.siegeDamage = siegeDamage.copy();
 		return records;
 	}));
 

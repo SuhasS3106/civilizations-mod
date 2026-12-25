@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.military;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.military.siege.Gates;
 
 public final class Alarm {
 	private Alarm() {
@@ -11,6 +12,7 @@ public final class Alarm {
 	}
 
 	public static boolean raise(CivWorldState state, int villageId) {
+		Gates.closeAll(state, villageId);
 		return state.military.alarms.add(villageId);
 	}
 
