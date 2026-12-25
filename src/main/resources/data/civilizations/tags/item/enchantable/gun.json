@@ -1,3 +1,6 @@
 {
-	"values": ["civilizations:pistol", "civilizations:musket", "civilizations:blunderbuss"]
+	"values": [
+		"civilizations:pistol", "civilizations:musket", "civilizations:blunderbuss", "civilizations:revolver",
+		"civilizations:rifle", "civilizations:machine_gun"
+	]
 }

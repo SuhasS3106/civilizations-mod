@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftFuel;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftStones;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
@@ -109,7 +110,10 @@ public final class Supply {
 
 	private static void giveShells(CivWorldState state, Village source, Army army, MilitaryCatalog catalog) {
 		army.squads.stream().flatMap(squad -> squad.crafts.stream()).flatMap(id -> Crew.craft(state, id).stream())
-			.forEach(craft -> CraftStones.load(catalog, craft, source.stockpile));
+			.forEach(craft -> {
+				CraftStones.load(catalog, craft, source.stockpile);
+				catalog.unit(craft.typeId).ifPresent(type -> CraftFuel.load(type, craft, source.stockpile));
+			});
 	}
 
 	private static void giveAmmunition(Village source, Army army, MilitaryCatalog catalog) {

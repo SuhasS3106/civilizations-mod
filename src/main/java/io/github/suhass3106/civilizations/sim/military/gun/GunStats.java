@@ -6,8 +6,12 @@ import java.util.Map;
 public record GunStats(String id, double damage, int pellets, int shots, int reloadTicks, int fireIntervalTicks,
 		double goodRange, double speed, double gravity, double spreadAimed, double spreadHip, double recoil, double push,
 		String ammunition, List<String> slots, Handling handling) {
-	public record Handling(int aimTicks, double aimedWalk, double aimedView, double closeDamage) {
-		public static final Handling USUAL = new Handling(4, 0.4, 0.7, 1);
+	public record Handling(int aimTicks, double aimedWalk, double aimedView, double closeDamage, int standTicks) {
+		public static final Handling USUAL = new Handling(4, 0.4, 0.7, 1, 0);
+
+		public boolean needsAStand() {
+			return standTicks > 0;
+		}
 	}
 
 	public GunStats {
@@ -16,7 +20,7 @@ public record GunStats(String id, double damage, int pellets, int shots, int rel
 
 	public GunStats times(Map<GunNumber, Double> factors) {
 		Handling changed = new Handling(whole(factors, GunNumber.AIM_TICKS), part(factors, GunNumber.AIMED_WALK),
-			part(factors, GunNumber.AIMED_VIEW), part(factors, GunNumber.CLOSE_DAMAGE));
+			part(factors, GunNumber.AIMED_VIEW), part(factors, GunNumber.CLOSE_DAMAGE), handling.standTicks());
 		return new GunStats(id, part(factors, GunNumber.DAMAGE), pellets, whole(factors, GunNumber.SHOTS),
 			whole(factors, GunNumber.RELOAD_TICKS), fireIntervalTicks, part(factors, GunNumber.GOOD_RANGE), speed, gravity,
 			part(factors, GunNumber.SPREAD_AIMED), part(factors, GunNumber.SPREAD_HIP), part(factors, GunNumber.RECOIL),

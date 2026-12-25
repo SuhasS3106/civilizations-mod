@@ -1,0 +1,12 @@
+{
+	"id": "civilizations:coast_gun",
+	"class": "cannon",
+	"damage": 90,
+	"interval": 200,
+	"reach": 160,
+	"hit_distances": [32, 64, 96, 128, 160],
+	"ammunition": "civilizations:heavy_ammunition",
+	"ammunition_per_shot": 2,
+	"blast": { "power": 3.5, "block_radius": 2, "max_blocks": 12, "siege_damage": 120 },
+	"aim": { "arc": "flat" }
+}

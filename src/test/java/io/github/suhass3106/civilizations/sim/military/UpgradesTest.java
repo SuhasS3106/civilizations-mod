@@ -82,7 +82,7 @@ class UpgradesTest {
 		Upgrades.step(state, CATALOG, 1);
 		assertEquals(5, count(squad, MUSKETEER));
 		assertEquals(MUSKETEER, squad.unitId);
-		assertEquals(Upgrades.Result.NEWEST, order(squad));
+		assertEquals(Upgrades.Result.LOCKED, order(squad));
 	}
 
 	@Test

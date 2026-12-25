@@ -1,0 +1,16 @@
+{
+	"id": "civilizations:laboratory",
+	"category": "civic",
+	"levels": [
+		{
+			"template": "civilizations:laboratory/level_1",
+			"cost": [
+				{ "type": "civilizations:coins", "amount": 4000 },
+				{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 100 }
+			],
+			"requires": [{ "type": "civilizations:research", "topic": "steam_and_steel" }],
+			"effects": {}
+		}
+	],
+	"buffer": 2
+}

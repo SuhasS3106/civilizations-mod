@@ -1,0 +1,24 @@
+{
+	"id": "civilizations:revolver",
+	"class": "firearm",
+	"damage": 7,
+	"interval": 6,
+	"reach": 40,
+	"hit_distances": [8, 16, 24, 32, 40],
+	"ammunition": "civilizations:paper_cartridge",
+	"ammunition_per_shot": 1,
+	"gun": {
+		"pellets": 1,
+		"shots": 6,
+		"reload_ticks": 50,
+		"good_range": 40,
+		"speed": 6.0,
+		"gravity": 0.04,
+		"spread_aimed": 0.9,
+		"spread_hip": 2.5,
+		"recoil": 1.8,
+		"push": 0,
+		"slots": ["barrel", "sight"],
+		"handling": { "aim_ticks": 2, "aimed_walk": 0.7, "aimed_view": 0.85 }
+	}
+}

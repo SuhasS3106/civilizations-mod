@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.CraftOrder;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftFuel;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftStones;
 import io.github.suhass3106.civilizations.sim.military.craft.DockFront;
@@ -158,6 +159,7 @@ public final class Production {
 			unit.parts().keySet().forEach(part -> craft.partHealth.put(part, 1.0));
 			craft.homeVillageId = village.id;
 			CraftStones.refill(catalog, craft, unit);
+			CraftFuel.load(unit, craft, village.stockpile);
 			state.military.crafts.add(craft);
 		});
 	}

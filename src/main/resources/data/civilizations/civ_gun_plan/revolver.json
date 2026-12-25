@@ -1,0 +1,5 @@
+{
+	"gun": "civilizations:revolver",
+	"topic": "riflemen",
+	"parts": ["civilizations:gun_barrel", "minecraft:iron_ingot", "minecraft:iron_ingot", "#minecraft:planks"]
+}

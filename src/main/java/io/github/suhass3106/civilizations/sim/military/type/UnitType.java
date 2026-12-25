@@ -52,8 +52,12 @@ public record UnitType(String id, String family, String era, Domain domain, Trav
 		}
 	}
 
-	public record Supply(double foodPerDay, double ammunitionPerDay, double fuelPerBlock) {
-		public static final Supply NONE = new Supply(0, 0, 0);
+	public record Supply(double foodPerDay, double ammunitionPerDay, double fuelPerBlock, String fuel, double tank) {
+		public static final Supply NONE = new Supply(0, 0, 0, "", 0);
+
+		public boolean usesFuel() {
+			return fuelPerBlock > 0 && tank > 0 && !fuel.isEmpty();
+		}
 	}
 
 	public record Cost(Map<String, Integer> goods, int labour, String madeIn, Upkeep upkeep) {

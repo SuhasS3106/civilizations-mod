@@ -1,0 +1,10 @@
+{
+	"model": {
+		"type": "minecraft:model",
+		"model": "civilizations:item/machine_gun",
+		"tints": [
+			{"type": "minecraft:custom_model_data", "index": 0, "default": -10993878},
+			{"type": "minecraft:custom_model_data", "index": 1, "default": -1}
+		]
+	}
+}

@@ -12,13 +12,14 @@ public final class Goods {
 	public static final String COAL = "civilizations:coal";
 	public static final String OIL = "civilizations:oil";
 	public static final String STEEL = "civilizations:steel";
+	public static final String FUEL = "civilizations:fuel";
 	public static final String LIGHT_AMMUNITION = "civilizations:light_ammunition";
 	public static final String HEAVY_AMMUNITION = "civilizations:heavy_ammunition";
 
 	public static final String ENERGY = "civilizations:energy";
 
 	private static final String OWN = "civilizations:";
-	private static final Set<String> KNOWN = Set.of(WOOD, ORE, METAL, POWDER, COAL, OIL, STEEL, LIGHT_AMMUNITION,
+	private static final Set<String> KNOWN = Set.of(WOOD, ORE, METAL, POWDER, COAL, OIL, STEEL, FUEL, LIGHT_AMMUNITION,
 		HEAVY_AMMUNITION, ENERGY);
 	private static final List<String> WOOD_SUFFIXES = List.of("_log", "_wood", "_stem", "_hyphae");
 

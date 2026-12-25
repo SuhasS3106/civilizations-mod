@@ -12,7 +12,7 @@ import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.SquadReport;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.battle.SeaBattles;
-import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftFuel;
 import io.github.suhass3106.civilizations.sim.military.craft.Voyages;
 import io.github.suhass3106.civilizations.sim.military.mind.Formations;
 import io.github.suhass3106.civilizations.sim.military.portal.NetherJourney;
@@ -124,7 +124,7 @@ public final class Marches {
 		return state.military.crafts.stream()
 			.filter(craft -> !craft.crew.isEmpty() && army.squads.stream().anyMatch(squad -> squad.crafts.contains(craft.id)))
 			.flatMapToDouble(craft -> catalog.unit(craft.typeId).stream().filter(type -> !Voyages.isShip(type))
-				.mapToDouble(type -> type.movement().speed() * CraftParts.speedFactor(craft)))
+				.mapToDouble(type -> type.movement().speed() * CraftFuel.speedFactor(type, craft)))
 			.filter(speed -> speed > 0)
 			.min().orElse(Double.MAX_VALUE);
 	}
@@ -135,7 +135,7 @@ public final class Marches {
 		}
 		return Voyages.ships(state, catalog, army).stream()
 			.flatMapToDouble(ship -> catalog.unit(ship.typeId).stream()
-				.mapToDouble(type -> type.movement().speed() * CraftParts.speedFactor(ship)))
+				.mapToDouble(type -> type.movement().speed() * CraftFuel.speedFactor(type, ship)))
 			.filter(speed -> speed > 0)
 			.min().orElse(WALKING_SPEED);
 	}

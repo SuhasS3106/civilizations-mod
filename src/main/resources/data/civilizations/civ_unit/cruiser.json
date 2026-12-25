@@ -1,0 +1,27 @@
+{
+	"id": "civilizations:cruiser",
+	"family": "sailing_warship",
+	"era": "machine",
+	"domain": "sea",
+	"movement": { "kind": "hull", "speed": 0.6, "turn_radius": 24, "water_depth": 5 },
+	"crew": { "seats": ["driver", "gunner", "gunner_2", "gunner_3", "sailor", "sailor_2"], "minimum": 4 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 1400, "armour_threshold": 32 },
+		"weapon": { "health": 420, "armour_threshold": 28 }
+	},
+	"weapons": ["civilizations:ship_gun"],
+	"supply": {
+		"food_per_day": 1, "ammunition_per_day": 200, "fuel_per_block": 0.03, "fuel": "civilizations:fuel", "tank": 200
+	},
+	"cost": {
+		"goods": { "civilizations:steel": 480 },
+		"labour": 1200,
+		"made_in": "civilizations:shipyard",
+		"upkeep": { "goods": { "civilizations:steel": 2 }, "crowns": 12 }
+	},
+	"squad": { "minimum": 1, "maximum": 12, "orders": ["move", "hold", "attack", "retreat", "follow", "bombard", "transport", "land"] },
+	"ai": { "behaviour": "crew", "parameters": { "carries": 12, "best_range": 110 } },
+	"body": { "kind": "long_craft", "model": "civilizations:cruiser", "width": 9, "height": 10, "length": 48, "seat_height": 1.5, "icon": "sailing_warship" },
+	"counts_as": 26
+}

@@ -1,0 +1,16 @@
+{
+	"id": "civilizations:oil_well",
+	"category": "camp",
+	"levels": [
+		{
+			"template": "civilizations:oil_well/level_1",
+			"cost": [
+				{ "type": "civilizations:coins", "amount": 600 },
+				{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 80 }
+			],
+			"requires": [],
+			"effects": { "job_slots": 4, "produces": "civilizations:oil", "produces_per_day": 24 }
+		}
+	],
+	"buffer": 2
+}

@@ -1,0 +1,12 @@
+{
+	"id": "civilizations:tank_gun",
+	"class": "cannon",
+	"damage": 45,
+	"interval": 100,
+	"reach": 96,
+	"hit_distances": [20, 40, 60, 80, 96],
+	"ammunition": "civilizations:heavy_ammunition",
+	"ammunition_per_shot": 1,
+	"blast": { "power": 2.5, "block_radius": 2, "max_blocks": 12, "siege_damage": 60 },
+	"aim": { "arc": "flat" }
+}

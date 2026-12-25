@@ -30,12 +30,13 @@ public final class SoldierGun {
 	private SoldierGun() {
 	}
 
-	public static boolean fire(ServerLevel level, Mob body, Soldier soldier, WeaponType weapon, int ammunition, Vec3 aim) {
+	public static boolean fire(ServerLevel level, Mob body, Soldier soldier, WeaponType weapon, int ammunition, Vec3 aim,
+			double spread) {
 		Optional<GunStats> stats = weapon.gun();
 		if (stats.isEmpty() || soldier.ammunition < ammunition) {
 			return false;
 		}
-		GunStats gun = stats.get().times(Map.of(GunNumber.SPREAD_AIMED, SPREAD_OF_A_SOLDIER));
+		GunStats gun = stats.get().times(Map.of(GunNumber.SPREAD_AIMED, SPREAD_OF_A_SOLDIER * spread));
 		soldier.ammunition -= ammunition;
 		Vec3 way = direction(body.getEyePosition(), aim, gun);
 		List<Bullet> bullets = Bullets.of(level).fireForTheRecord(body, gun, way,

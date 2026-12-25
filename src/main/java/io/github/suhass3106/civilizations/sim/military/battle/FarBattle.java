@@ -12,13 +12,17 @@ import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.SquadReport;
 import io.github.suhass3106.civilizations.sim.military.battle.Calibration.Values;
 import io.github.suhass3106.civilizations.sim.military.craft.Wrecks;
+import io.github.suhass3106.civilizations.sim.military.mind.Suppression;
+import io.github.suhass3106.civilizations.sim.military.mind.Sweep;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.OrderKind;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public final class FarBattle {
@@ -42,6 +46,7 @@ public final class FarBattle {
 	private final long step;
 	private final Line[] lines = new Line[2];
 	private final List<Strike> strikes = new ArrayList<>();
+	private final Map<Squad, Integer> bullets = new IdentityHashMap<>();
 	private boolean somebodyCanHit;
 
 	private FarBattle(Battle battle, CivWorldState state, MilitaryCatalog catalog, Calibration calibration, long step) {
@@ -88,6 +93,7 @@ public final class FarBattle {
 			return report(BattleReport.NOBODY, BattleReport.PAUSED);
 		}
 		fight();
+		bullets.forEach((squad, count) -> Suppression.near(squad, count, step * STEP_TICKS));
 		settle(lines[0], lines[1]);
 		settle(lines[1], lines[0]);
 		return report(BattleReport.NOBODY, BattleReport.FIGHTING);
@@ -116,9 +122,16 @@ public final class FarBattle {
 		if (battle.gap <= CONTACT_GAP) {
 			return false;
 		}
-		int advancing = (lines[0].advances ? 1 : 0) + (lines[1].advances ? 1 : 0);
+		double advancing = pace(lines[0]) + pace(lines[1]);
 		battle.gap = Math.max(CONTACT_GAP, battle.gap - advancing * battle.closingSpeed);
-		return advancing > 0;
+		return lines[0].advances || lines[1].advances;
+	}
+
+	private double pace(Line line) {
+		long tick = step * STEP_TICKS;
+		return line.advances ? line.squads.stream()
+			.mapToDouble(squad -> Suppression.stops(squad, tick) ? 0 : Suppression.speed(squad, tick)).average().orElse(1)
+			: 0;
 	}
 
 	private void plan(Line own, Line enemy) {
@@ -220,6 +233,9 @@ public final class FarBattle {
 			}
 			archer.soldier.ammunition -= weapon.ammunitionPerShot();
 			shot(tick, archer, weapon, damage, target, enemy);
+			if (Sweep.sweeps(weapon)) {
+				target = shotTarget(archer, weapon, damage, enemy);
+			}
 		}
 		archer.soldier.attackCooldown = Math.max(0, tick - STEP_TICKS);
 	}
@@ -297,7 +313,12 @@ public final class FarBattle {
 
 	private void shot(int tick, Fighter attacker, WeaponType weapon, double damage, Fighter target, Line enemy) {
 		Values values = calibration.of(weapon.weaponClass(), battle.ground);
-		if (!attacker.dice.chance(values.hitChanceAt(distance(attacker.zone, target.zone), weapon.hitDistances()))) {
+		if (weapon.weaponClass() == WeaponClass.FIREARM) {
+			bullets.merge(target.squad, 1, Integer::sum);
+		}
+		double chance = values.hitChanceAt(distance(attacker.zone, target.zone), weapon.hitDistances())
+			/ Suppression.spread(attacker.squad, step * STEP_TICKS);
+		if (!attacker.dice.chance(chance)) {
 			return;
 		}
 		add(tick, attacker, target, damage, values);

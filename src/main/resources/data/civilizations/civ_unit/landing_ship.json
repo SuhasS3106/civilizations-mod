@@ -1,0 +1,23 @@
+{
+	"id": "civilizations:landing_ship",
+	"family": "transport_ship",
+	"era": "machine",
+	"domain": "sea",
+	"movement": { "kind": "hull", "speed": 0.5, "turn_radius": 16, "water_depth": 3 },
+	"crew": { "seats": ["driver", "sailor", "sailor_2"], "minimum": 2 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 600, "armour_threshold": 14 }
+	},
+	"supply": { "food_per_day": 1, "fuel_per_block": 0.02, "fuel": "civilizations:fuel", "tank": 140 },
+	"cost": {
+		"goods": { "civilizations:steel": 200 },
+		"labour": 640,
+		"made_in": "civilizations:shipyard",
+		"upkeep": { "goods": { "civilizations:steel": 1 }, "crowns": 5 }
+	},
+	"squad": { "minimum": 1, "maximum": 12, "orders": ["move", "hold", "retreat", "follow", "transport", "land"] },
+	"ai": { "behaviour": "crew", "parameters": { "carries": 36 } },
+	"body": { "kind": "long_craft", "model": "civilizations:landing_ship", "width": 9, "height": 7, "length": 32, "seat_height": 1.5, "icon": "sailing_warship" },
+	"counts_as": 6
+}

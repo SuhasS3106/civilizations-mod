@@ -90,6 +90,10 @@ public final class GunActions {
 			play(player, SoundEvents.DISPENSER_FAIL, 0.5F, 1.4F);
 			return false;
 		}
+		if (gun.handling().needsAStand() && !(player.onGround() && player.isCrouching())) {
+			player.sendOverlayMessage(Component.translatable("civilizations.gun.needs_a_stand"));
+			return false;
+		}
 		GunState state = GunState.of(stack);
 		if (state.loaded() <= 0) {
 			if (gun.handling().closeDamage() > Handling.USUAL.closeDamage() && stab(player, stack, gun)) {

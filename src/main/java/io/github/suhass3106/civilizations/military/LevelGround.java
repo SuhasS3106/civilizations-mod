@@ -3,8 +3,6 @@ package io.github.suhass3106.civilizations.military;
 import io.github.suhass3106.civilizations.citizen.DoorwayTraffic;
 import io.github.suhass3106.civilizations.sim.military.mind.SquadGround;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
-import java.util.Comparator;
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -15,7 +13,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 
 public final class LevelGround implements SquadGround {
 	private static final int HEIGHT_SEARCH = 3;
-	private static final int COVER_RADIUS = 6;
 	private static final double EYES = 1.6;
 
 	private final ServerLevel level;
@@ -73,19 +70,8 @@ public final class LevelGround implements SquadGround {
 	}
 
 	@Override
-	public Optional<Vec3d> cover(Vec3d from, Vec3d enemy) {
-		BlockPos centre = block(from);
-		return BlockPos.betweenClosedStream(centre.offset(-COVER_RADIUS, 0, -COVER_RADIUS),
-				centre.offset(COVER_RADIUS, 0, COVER_RADIUS))
-			.map(BlockPos::immutable)
-			.sorted(Comparator.comparingDouble(pos -> pos.distSqr(centre)))
-			.filter(pos -> canStand(pos) && !seen(enemy, pos))
-			.findFirst()
-			.map(pos -> new Vec3d(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
-	}
-
-	private boolean seen(Vec3d enemy, BlockPos feet) {
-		return free(vector(enemy).add(0, EYES, 0), Vec3.atBottomCenterOf(feet).add(0, EYES, 0));
+	public boolean hides(Vec3d place, Vec3d danger, double height) {
+		return !free(vector(danger).add(0, EYES, 0), vector(place).add(0, height, 0));
 	}
 
 	public boolean free(Vec3 from, Vec3 to) {

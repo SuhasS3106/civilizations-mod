@@ -1,0 +1,16 @@
+{
+	"id": "civilizations:vehicle_works",
+	"category": "industry",
+	"levels": [
+		{
+			"template": "civilizations:vehicle_works/level_1",
+			"cost": [
+				{ "type": "civilizations:coins", "amount": 3500 },
+				{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 100 }
+			],
+			"requires": [{ "type": "civilizations:research", "topic": "steam_and_steel" }],
+			"effects": { "staff": 8, "job_slots": 8, "parking": 4 }
+		}
+	],
+	"buffer": 2
+}

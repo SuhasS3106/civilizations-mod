@@ -13,10 +13,12 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
@@ -36,6 +38,7 @@ public class SoldierBody extends Mob {
 	private static final float ARROW_SPEED = 1.6F;
 	private static final double ARROW_RISE = 0.2;
 	private static final double CHEST_HEIGHT = 1.0 / 3.0;
+	private static final float KNEELING_HEIGHT = 0.7F;
 
 	private Vec3 place;
 	private double speed;
@@ -70,6 +73,19 @@ public class SoldierBody extends Mob {
 
 	public SoldierDriver driver() {
 		return driver;
+	}
+
+	public void kneel(boolean kneels) {
+		Pose wanted = kneels && !isPassenger() ? Pose.CROUCHING : Pose.STANDING;
+		if (getPose() != wanted) {
+			setPose(wanted);
+		}
+	}
+
+	@Override
+	protected EntityDimensions getDefaultDimensions(Pose pose) {
+		EntityDimensions standing = super.getDefaultDimensions(pose);
+		return pose == Pose.CROUCHING ? standing.scale(1, KNEELING_HEIGHT) : standing;
 	}
 
 	public boolean leaveTheHorse() {

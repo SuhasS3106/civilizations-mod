@@ -27,6 +27,8 @@ import io.github.suhass3106.civilizations.sim.military.mind.SoldierView.PathStat
 import io.github.suhass3106.civilizations.sim.military.mind.SoldierView.Way;
 import io.github.suhass3106.civilizations.sim.military.mind.SquadMind;
 import io.github.suhass3106.civilizations.sim.military.mind.SquadPlan;
+import io.github.suhass3106.civilizations.sim.military.mind.Suppression;
+import io.github.suhass3106.civilizations.sim.military.mind.Sweep;
 import io.github.suhass3106.civilizations.sim.military.type.Blast;
 import io.github.suhass3106.civilizations.sim.military.type.Loadout;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
@@ -142,6 +144,8 @@ public final class SoldierDriver {
 	private Vec3d mark = Vec3d.ZERO;
 	private long markTick;
 	private int linesTried;
+	private int shotsFired;
+	private long movedAt;
 	private OptionalInt lastClaim = OptionalInt.empty();
 	private Optional<FailedSearch> lastFailure = Optional.empty();
 
@@ -387,6 +391,12 @@ public final class SoldierDriver {
 		if (wantsToMove && !moved) {
 			setMark();
 		}
+		if (wantsToMove) {
+			movedAt = now;
+		}
+		if (body instanceof SoldierBody soldier) {
+			soldier.kneel(!wantsToMove && Suppression.of(post.squad, now) >= Suppression.LOOKS_FOR_COVER);
+		}
 	}
 
 	private boolean walksBehindTheShield() {
@@ -473,14 +483,34 @@ public final class SoldierDriver {
 		decideAgain();
 	}
 
-	private void fireAGun(LivingEntity target, WeaponType gun) {
-		if (cooldown > 0 || body instanceof SoldierBody rider && rider.leaveTheHorse()
+	public Optional<Squad> squad() {
+		return Optional.ofNullable(post).map(Post::squad);
+	}
+
+	private boolean stoodLongEnough(WeaponType gun) {
+		return now - movedAt >= gun.gun().map(stats -> stats.handling().standTicks()).orElse(0);
+	}
+
+	private LivingEntity sweep(LivingEntity target, WeaponType gun) {
+		if (!Sweep.sweeps(gun)) {
+			return target;
+		}
+		return post.group.enemies().get(target.getId()).stream()
+			.flatMap(claimed -> Sweep.targets(claimed, post.group.enemies().inSight(now), shotsFired).stream())
+			.flatMap(id -> living(id).stream()).filter(body::hasLineOfSight).findFirst().orElse(target);
+	}
+
+	private void fireAGun(LivingEntity claimed, WeaponType gun) {
+		LivingEntity target = sweep(claimed, gun);
+		if (cooldown > 0 || !stoodLongEnough(gun) || body instanceof SoldierBody rider && rider.leaveTheHorse()
 				|| !mind().map(mind -> mind.volley().mayFire(post.squad, now)).orElse(true)) {
 			return;
 		}
 		linesTried = 0;
 		Vec3 aim = new Vec3(target.getX(), target.getY(GUN_AIM_HEIGHT), target.getZ());
-		if (SoldierGun.fire(level(), body, post.soldier, gun, post.loadout.ammunitionPerShot(), aim)) {
+		if (SoldierGun.fire(level(), body, post.soldier, gun, post.loadout.ammunitionPerShot(), aim,
+				Suppression.spread(post.squad, now))) {
+			shotsFired++;
 			cooldown = post.soldier.combat.attackInterval();
 			post.soldier.attackCooldown = cooldown;
 		}
@@ -588,7 +618,8 @@ public final class SoldierDriver {
 			speed);
 	}
 
-	private void walk(Trip wanted, Set<BlockPos> ends, int accuracy, double speed) {
+	private void walk(Trip wanted, Set<BlockPos> ends, int accuracy, double fullSpeed) {
+		double speed = fullSpeed * Suppression.speed(post.squad, now);
 		wantsToMove = true;
 		if (body instanceof SoldierBody rider && wanted.aim.subtract(position()).horizontalLength() > RIDE_FROM) {
 			rider.takeTheHorse();

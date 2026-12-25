@@ -1,0 +1,27 @@
+{
+	"id": "civilizations:ironclad",
+	"family": "sailing_warship",
+	"era": "industrial",
+	"domain": "sea",
+	"movement": { "kind": "hull", "speed": 0.45, "turn_radius": 20, "water_depth": 4 },
+	"crew": { "seats": ["driver", "gunner", "gunner_2", "gunner_3", "sailor", "sailor_2"], "minimum": 4 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 900, "armour_threshold": 24 },
+		"weapon": { "health": 300, "armour_threshold": 20 }
+	},
+	"weapons": ["civilizations:naval_gun"],
+	"supply": {
+		"food_per_day": 1, "ammunition_per_day": 120, "fuel_per_block": 0.02, "fuel": "civilizations:coal", "tank": 120
+	},
+	"cost": {
+		"goods": { "civilizations:steel": 220, "civilizations:wood": 80 },
+		"labour": 720,
+		"made_in": "civilizations:shipyard",
+		"upkeep": { "goods": { "civilizations:steel": 1 }, "crowns": 6 }
+	},
+	"squad": { "minimum": 1, "maximum": 12, "orders": ["move", "hold", "attack", "retreat", "follow", "bombard", "transport", "land"] },
+	"ai": { "behaviour": "crew", "parameters": { "carries": 12, "best_range": 64 } },
+	"body": { "kind": "long_craft", "model": "civilizations:ironclad", "width": 7, "height": 7, "length": 32, "seat_height": 1.5, "icon": "sailing_warship" },
+	"counts_as": 14
+}

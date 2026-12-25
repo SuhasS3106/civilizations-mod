@@ -1,0 +1,12 @@
+{
+	"id": "civilizations:bunker_gun",
+	"class": "cannon",
+	"damage": 30,
+	"interval": 80,
+	"reach": 90,
+	"hit_distances": [18, 36, 54, 72, 90],
+	"ammunition": "civilizations:heavy_ammunition",
+	"ammunition_per_shot": 1,
+	"blast": { "power": 2, "block_radius": 1, "max_blocks": 6, "siege_damage": 30 },
+	"aim": { "arc": "flat" }
+}

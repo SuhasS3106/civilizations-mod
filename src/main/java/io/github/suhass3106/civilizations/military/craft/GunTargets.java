@@ -25,6 +25,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -36,6 +37,7 @@ final class GunTargets {
 	private static final double NEAR_THE_TARGET = 3;
 	private static final double BESIDE_THE_LINE = 1;
 	private static final double CHEST = 1;
+	private static final double OBSERVER_SIGHT = 48;
 
 	private final ServerLevel level;
 	private final CivWorldState state;
@@ -109,8 +111,17 @@ final class GunTargets {
 	}
 
 	boolean isSafe(Vec3 from, Vec3 target, WeaponType weapon) {
-		return !isNearAFriend(target)
+		return !isNearAFriend(target) && (!weapon.aim().observed() || isObserved(target))
 			&& (!weapon.aim().flat() || isFree(from, target) && !isAFriendBetween(from, target));
+	}
+
+	private boolean isObserved(Vec3 target) {
+		double size = 2 * OBSERVER_SIGHT;
+		return level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(target, size, size, size),
+				observer -> BodySides.fights(observer) && isFriend(observer)).stream()
+			.map(LivingEntity::getEyePosition)
+			.filter(eye -> eye.distanceTo(target) <= OBSERVER_SIGHT)
+			.anyMatch(eye -> isFree(eye, target));
 	}
 
 	private boolean isFree(Vec3 from, Vec3 target) {

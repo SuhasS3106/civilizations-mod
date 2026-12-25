@@ -1,0 +1,23 @@
+{
+	"id": "civilizations:machine_gun",
+	"class": "firearm",
+	"damage": 3,
+	"interval": 2,
+	"reach": 80,
+	"hit_distances": [16, 32, 48, 64, 80],
+	"ammunition": "civilizations:paper_cartridge",
+	"ammunition_per_shot": 1,
+	"gun": {
+		"pellets": 1,
+		"shots": 50,
+		"reload_ticks": 100,
+		"good_range": 80,
+		"speed": 7.0,
+		"gravity": 0.03,
+		"spread_aimed": 1.2,
+		"spread_hip": 6,
+		"recoil": 0.6,
+		"push": 0,
+		"handling": { "aim_ticks": 10, "aimed_walk": 0.1, "aimed_view": 0.8, "stand_ticks": 40 }
+	}
+}

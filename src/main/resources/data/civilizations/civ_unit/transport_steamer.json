@@ -1,0 +1,23 @@
+{
+	"id": "civilizations:transport_steamer",
+	"family": "transport_ship",
+	"era": "industrial",
+	"domain": "sea",
+	"movement": { "kind": "hull", "speed": 0.5, "turn_radius": 18, "water_depth": 4 },
+	"crew": { "seats": ["driver", "sailor", "sailor_2"], "minimum": 2 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 380, "armour_threshold": 8 }
+	},
+	"supply": { "food_per_day": 1, "fuel_per_block": 0.015, "fuel": "civilizations:coal", "tank": 100 },
+	"cost": {
+		"goods": { "civilizations:steel": 100, "civilizations:wood": 120 },
+		"labour": 480,
+		"made_in": "civilizations:shipyard",
+		"upkeep": { "goods": { "civilizations:metal": 1 }, "crowns": 3 }
+	},
+	"squad": { "minimum": 1, "maximum": 12, "orders": ["move", "hold", "retreat", "follow", "transport", "land"] },
+	"ai": { "behaviour": "crew", "parameters": { "carries": 24 } },
+	"body": { "kind": "long_craft", "model": "civilizations:transport_steamer", "width": 7, "height": 8, "length": 28, "seat_height": 1.5, "icon": "sailing_warship" },
+	"counts_as": 4
+}

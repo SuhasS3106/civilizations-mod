@@ -43,6 +43,7 @@ public final class CraftLife {
 	private static void step(CivWorldState state, MilitaryCatalog catalog, Craft craft, UnitType type, long ticks) {
 		craft.care = craft.care.after(ticks);
 		CraftParts.rest(craft, (int) ticks);
+		CraftFuel.burn(type, craft, ticks);
 		if (craft.isAPost()) {
 			return;
 		}

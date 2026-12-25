@@ -1,0 +1,27 @@
+{
+	"id": "civilizations:fuel_works",
+	"category": "industry",
+	"levels": [
+		{
+			"template": "civilizations:fuel_works/level_1",
+			"cost": [
+				{ "type": "civilizations:coins", "amount": 4000 },
+				{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 100 }
+			],
+			"requires": [{ "type": "civilizations:research", "topic": "engines_and_fuel" }],
+			"effects": {
+				"staff": 4,
+				"job_slots": 4,
+				"recipes": [
+					{ "uses": { "civilizations:oil": 1 }, "makes": "civilizations:fuel", "times_per_day": 24 },
+					{
+						"uses": { "civilizations:coal": 3, "civilizations:energy": 6 },
+						"makes": "civilizations:fuel",
+						"times_per_day": 12
+					}
+				]
+			}
+		}
+	],
+	"buffer": 2
+}

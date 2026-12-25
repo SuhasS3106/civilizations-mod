@@ -1,0 +1,17 @@
+{
+	"id": "civilizations:shipyard",
+	"category": "military",
+	"levels": [
+		{
+			"template": "civilizations:shipyard/level_1",
+			"cost": [
+				{ "type": "civilizations:coins", "amount": 2500 },
+				{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 100 }
+			],
+			"requires": [{ "type": "civilizations:research", "topic": "ironclad" }],
+			"effects": { "staff": 8, "job_slots": 8, "parking": 2 }
+		}
+	],
+	"buffer": 0,
+	"waterside": { "water_line": 4, "depth": 4 }
+}

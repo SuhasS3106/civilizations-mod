@@ -1,0 +1,25 @@
+{
+	"id": "civilizations:machine_gun",
+	"family": "machine_gun",
+	"era": "industrial",
+	"domain": "land",
+	"movement": { "kind": "foot", "speed": 0.16 },
+	"health": 20,
+	"equipment": {
+		"mainhand": "civilizations:machine_gun",
+		"head": "minecraft:chainmail_helmet",
+		"chest": "minecraft:leather_chestplate",
+		"feet": "minecraft:leather_boots"
+	},
+	"weapons": ["civilizations:machine_gun"],
+	"supply": { "food_per_day": 1, "ammunition_per_day": 200 },
+	"cost": {
+		"goods": { "civilizations:steel": 12, "civilizations:wood": 4 },
+		"labour": 0,
+		"made_in": "civilizations:army_camp"
+	},
+	"squad": { "minimum": 2, "maximum": 6, "orders": ["move", "hold", "attack", "retreat", "follow", "escort"] },
+	"ai": { "behaviour": "soldier" },
+	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "musketeer" },
+	"counts_as": 3
+}

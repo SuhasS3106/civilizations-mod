@@ -1,0 +1,16 @@
+{
+	"id": "civilizations:radio_mast",
+	"category": "civic",
+	"levels": [
+		{
+			"template": "civilizations:radio_mast/level_1",
+			"cost": [
+				{ "type": "civilizations:coins", "amount": 1500 },
+				{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 40 }
+			],
+			"requires": [{ "type": "civilizations:research", "topic": "radio" }],
+			"effects": { "staff": 1, "job_slots": 1 }
+		}
+	],
+	"buffer": 2
+}

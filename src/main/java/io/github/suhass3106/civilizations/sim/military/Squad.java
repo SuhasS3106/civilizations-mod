@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim.military;
 
+import io.github.suhass3106.civilizations.sim.military.mind.Suppression;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -22,6 +23,7 @@ public final class Squad {
 	public boolean strict;
 	public boolean inactive;
 	public int unpaidDays;
+	public Suppression suppression = Suppression.NONE;
 
 	public Squad(int id, String unitId, Order order) {
 		this.id = id;
@@ -50,6 +52,7 @@ public final class Squad {
 		s.strict = strict;
 		s.inactive = inactive;
 		s.unpaidDays = unpaidDays;
+		s.suppression = suppression;
 		return s;
 	}
 
@@ -68,12 +71,13 @@ public final class Squad {
 			&& formation.equals(s.formation)
 			&& strict == s.strict
 			&& inactive == s.inactive
-			&& unpaidDays == s.unpaidDays;
+			&& unpaidDays == s.unpaidDays
+			&& suppression.equals(s.suppression);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, unitId, members, crafts, leader, order, report, morale, fatigue, formation, strict,
-			inactive, unpaidDays);
+			inactive, unpaidDays, suppression);
 	}
 }

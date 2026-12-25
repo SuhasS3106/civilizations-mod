@@ -14,12 +14,12 @@
     {
       "id": "field_guns", "branch": "artillery", "row": 2, "knowledge": 25, "hours": 48, "library": 5,
       "cost": [{ "type": "civilizations:coins", "amount": 1500 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 250 }],
-      "unlocks": ["civilizations:field_gun"]
+      "unlocks": ["civilizations:field_gun", "civilizations:howitzer"]
     },
     {
       "id": "trenches", "branch": "defences", "row": 1, "knowledge": 23, "hours": 36, "library": 4,
       "cost": [{ "type": "civilizations:coins", "amount": 1200 }, { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 400 }],
-      "unlocks": ["civilizations:trench"]
+      "unlocks": ["civilizations:trench", "civilizations:engineer"]
     },
     {
       "id": "armoured_train", "branch": "vehicles", "row": 2, "knowledge": 26, "hours": 72, "library": 5,
@@ -34,7 +34,9 @@
     {
       "id": "ironclad", "branch": "ships", "row": 2, "knowledge": 26, "hours": 72, "library": 5,
       "cost": [{ "type": "civilizations:coins", "amount": 2000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 400 }],
-      "unlocks": ["civilizations:ironclad"]
+      "unlocks": [
+        "civilizations:ironclad", "civilizations:gunboat", "civilizations:transport_steamer", "civilizations:shipyard"
+      ]
     },
     {
       "id": "balloon", "branch": "aircraft", "row": 1, "knowledge": 24, "hours": 48, "library": 5,

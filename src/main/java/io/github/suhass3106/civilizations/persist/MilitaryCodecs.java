@@ -27,6 +27,7 @@ import io.github.suhass3106.civilizations.sim.military.battle.Ground;
 import io.github.suhass3106.civilizations.sim.military.battle.Reach;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftCare;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.mind.Suppression;
 import io.github.suhass3106.civilizations.sim.military.news.Message;
 import io.github.suhass3106.civilizations.sim.military.type.TargetKind;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -119,7 +120,12 @@ public final class MilitaryCodecs {
 		Codec.STRING.optionalFieldOf("reason", "").forGetter(SquadReport::reason)
 	).apply(i, SquadReport::new));
 
-	private static final Codec<Squad> SQUAD = RecordCodecBuilder.create(i -> i.group(
+	private static final Codec<Suppression> SUPPRESSION = RecordCodecBuilder.create(i -> i.group(
+		Limits.between("level", 0, Suppression.FULL).fieldOf("level").forGetter(Suppression::level),
+		Codec.LONG.fieldOf("tick").forGetter(Suppression::tick)
+	).apply(i, Suppression::new));
+
+	private static final Codec<Squad> SQUAD =RecordCodecBuilder.create(i -> i.group(
 		Codec.INT.fieldOf("id").forGetter(s -> s.id),
 		Codec.STRING.fieldOf("unit").forGetter(s -> s.unitId),
 		SOLDIER.listOf().optionalFieldOf("members", List.of()).forGetter(s -> s.members),
@@ -133,9 +139,10 @@ public final class MilitaryCodecs {
 		Codec.STRING.optionalFieldOf("formation", Order.NO_FORMATION).forGetter(s -> s.formation),
 		Codec.BOOL.optionalFieldOf("strict", false).forGetter(s -> s.strict),
 		Codec.BOOL.optionalFieldOf("inactive", false).forGetter(s -> s.inactive),
-		Limits.wholeAtLeastZero("unpaid_days").optionalFieldOf("unpaid_days", 0).forGetter(s -> s.unpaidDays)
+		Limits.wholeAtLeastZero("unpaid_days").optionalFieldOf("unpaid_days", 0).forGetter(s -> s.unpaidDays),
+		SUPPRESSION.optionalFieldOf("suppression", Suppression.NONE).forGetter(s -> s.suppression)
 	).apply(i, (id, unit, members, crafts, leader, order, report, morale, fatigue, formation, strict, inactive,
-			unpaidDays) -> {
+			unpaidDays, suppression) -> {
 		Squad s = new Squad(id, unit, order);
 		s.members.addAll(members);
 		s.crafts.addAll(crafts);
@@ -147,6 +154,7 @@ public final class MilitaryCodecs {
 		s.strict = strict;
 		s.inactive = inactive;
 		s.unpaidDays = unpaidDays;
+		s.suppression = suppression;
 		return s;
 	}));
 

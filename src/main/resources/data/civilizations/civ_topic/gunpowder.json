@@ -50,7 +50,8 @@
         "civilizations:train_station": 1,
         "civilizations:coal_mine": 1,
         "civilizations:steelworks": 1
-      }
+      },
+      "king_builds": ["civilizations:laboratory"]
     }
   ]
 }

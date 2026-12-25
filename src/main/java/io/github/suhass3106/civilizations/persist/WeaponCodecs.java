@@ -33,7 +33,9 @@ public final class WeaponCodecs {
 		Limits.aboveZero("aimed_view").optionalFieldOf("aimed_view", Handling.USUAL.aimedView())
 			.forGetter(Handling::aimedView),
 		Limits.atLeastZero("close_damage").optionalFieldOf("close_damage", Handling.USUAL.closeDamage())
-			.forGetter(Handling::closeDamage)
+			.forGetter(Handling::closeDamage),
+		Limits.wholeAtLeastZero("stand_ticks").optionalFieldOf("stand_ticks", Handling.USUAL.standTicks())
+			.forGetter(Handling::standTicks)
 	).apply(i, Handling::new));
 
 	private static final Codec<GunPart> GUN = RecordCodecBuilder.create(i -> i.group(
@@ -62,7 +64,8 @@ public final class WeaponCodecs {
 	private static final Codec<Aim> AIM = RecordCodecBuilder.create(i -> i.group(
 		Limits.oneOf(Aim.Arc.class).optionalFieldOf("arc", Aim.Arc.HIGH).forGetter(Aim::arc),
 		Codec.BOOL.optionalFieldOf("from_the_sides", false).forGetter(Aim::fromTheSides),
-		Limits.wholeAtLeastZero("bodies").optionalFieldOf("bodies", 0).forGetter(Aim::bodies)
+		Limits.wholeAtLeastZero("bodies").optionalFieldOf("bodies", 0).forGetter(Aim::bodies),
+		Codec.BOOL.optionalFieldOf("observed", false).forGetter(Aim::observed)
 	).apply(i, Aim::new));
 
 	public static final Codec<WeaponType> WEAPON = RecordCodecBuilder.create(i -> i.group(

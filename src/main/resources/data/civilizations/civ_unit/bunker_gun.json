@@ -1,0 +1,24 @@
+{
+	"id": "civilizations:bunker_gun",
+	"family": "bunker_gun",
+	"era": "machine",
+	"domain": "land",
+	"movement": { "kind": "wheel", "speed": 0.1, "turn_radius": 4 },
+	"crew": { "seats": ["driver", "gunner"], "minimum": 2 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 300, "armour_threshold": 20 },
+		"weapon": { "health": 160, "armour_threshold": 16 }
+	},
+	"weapons": ["civilizations:bunker_gun"],
+	"supply": { "ammunition_per_day": 60 },
+	"cost": {
+		"goods": { "civilizations:steel": 40 },
+		"labour": 200,
+		"made_in": "civilizations:bunker"
+	},
+	"squad": { "minimum": 1, "maximum": 1, "orders": ["hold"] },
+	"ai": { "behaviour": "crew" },
+	"body": { "kind": "craft", "model": "civilizations:cannon", "width": 2, "height": 2, "length": 3, "seat_height": 0.8, "icon": "cannon" },
+	"counts_as": 6
+}

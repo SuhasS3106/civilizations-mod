@@ -1,0 +1,27 @@
+{
+	"id": "civilizations:destroyer",
+	"family": "gunboat",
+	"era": "machine",
+	"domain": "sea",
+	"movement": { "kind": "hull", "speed": 0.7, "turn_radius": 16, "water_depth": 4 },
+	"crew": { "seats": ["driver", "gunner", "gunner_2", "sailor"], "minimum": 3 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 700, "armour_threshold": 18 },
+		"weapon": { "health": 240, "armour_threshold": 16 }
+	},
+	"weapons": ["civilizations:ship_gun"],
+	"supply": {
+		"food_per_day": 1, "ammunition_per_day": 120, "fuel_per_block": 0.02, "fuel": "civilizations:fuel", "tank": 140
+	},
+	"cost": {
+		"goods": { "civilizations:steel": 260 },
+		"labour": 800,
+		"made_in": "civilizations:shipyard",
+		"upkeep": { "goods": { "civilizations:steel": 1 }, "crowns": 8 }
+	},
+	"squad": { "minimum": 1, "maximum": 12, "orders": ["move", "hold", "attack", "retreat", "follow", "bombard"] },
+	"ai": { "behaviour": "crew", "parameters": { "carries": 6, "best_range": 80 } },
+	"body": { "kind": "long_craft", "model": "civilizations:destroyer", "width": 7, "height": 8, "length": 36, "seat_height": 1.5, "icon": "sailing_warship" },
+	"counts_as": 16
+}

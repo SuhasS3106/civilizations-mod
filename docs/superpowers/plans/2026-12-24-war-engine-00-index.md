@@ -378,6 +378,33 @@ Step 14, gunpowder era (branch `war/14`, 2026-12-25). The code of tasks 1 to 7 i
 - **Ruling: brain level 2 for drilled soldiers waits.** The game does not use trained networks yet.
 - **Measured:** an NPC king without neighbours reaches the gunpowder era on day 108.
 
+Step 15, industrial era (branch `war/14`, 2026-12-25). Complete: tasks 1 to 4. Complete in part: tasks 5 to 10. All numbers are first values.
+
+- **Open in task 5:** `TrenchLine`, the building `trench`, the unit `engineer`, barbed wire and trenches in a far battle. The search for cover is complete.
+- **Open in task 6:** a gun that moves after enemy fire, and the strategy that puts guns behind trenches.
+- **Open in task 7:** the poles in the world and the state of the wire on the map.
+- **Open in task 8:** the armoured train, `TrainMarch` and the rail depot. The truck is complete.
+- **Open in task 9:** models, ships in construction that a player can see, and kings that order a shipyard.
+- **Open in task 10:** the balloon, `TetherMovement`, the strategy `trench_defence` and the brain level of veteran soldiers. The laboratory and the colours of the era are complete.
+- **Ruling: a king claims a deposit only when the area is loaded.** The game must examine the ground. A far king waits. If this is wrong, far kingdoms get to the industrial era late.
+- **Ruling: coal for recipes stays in the store.** A power station burns only the coal that the recipes do not need.
+- **Ruling: suppression belongs to the squad.** One bullet in 2 blocks adds 0.06, and veterans get half. Full suppression gives half the speed and 2.5 times the spread. It ends in 100 ticks. The damage does not change.
+- **Ruling: a soldier kneels, and does not lie down.** The body has no model for a soldier that lies down.
+- **Ruling: a gun with a short interval sweeps.** It fires at a different enemy in 8 blocks of its target for each shot. No code compares the name of the gun.
+- **Ruling: `stand_ticks` in the weapon file.** A soldier must stand still for that time. A player must crouch on the ground.
+- **Ruling: `observed` in the aim of a weapon.** A field gun and a howitzer fire only at a place that a friend can see from 48 blocks or less.
+- **Ruling: `fuel` and `tank` in the supply of a unit.** A craft with an empty tank moves at one quarter of its speed, so that no fleet stops for ever at sea. A craft that a player drives keeps its full speed.
+- **Ruling: a telegraph line is a road or a railway between two settlements with an office.** It needs no saved state. A broken road cuts the wire, and the repair of the road repairs the wire.
+- **Ruling: the topic `field_guns` also gives the howitzer, and the topic `ironclad` also gives the shipyard, the gunboat and the steamer.** No topic exists for them.
+
+Steps 16 and 17 (branch `war/14`, 2026-12-25). Only data that needs no new core code is complete:
+
+- **Complete in step 16:** oil well, fuel works, the good `civilizations:fuel`, radio mast, aircraft works. The radio itself already existed as the speed of messages in the machine era.
+- **Complete in step 17:** tank, self-propelled gun, bunker with a gun, coast battery, destroyer, cruiser, landing ship. They use the existing movement, guns, posts and sea battles.
+- **Open in step 16:** trade of goods between kings, airfield and runway, flight of aircraft without a player, missions, air fight, bombers, anti-air, air defence.
+- **Open in step 17:** `VehiclePath` and `VehicleSteering`, `VehicleMind`, soldiers of the machine era, rockets, mines, torpedoes, submarine, carrier, the strategy `tank_breakthrough`.
+- **Ruling: the topic `bunkers` also gives the coast battery, the topic `tanks` also gives the self-propelled gun, and the topic `submarine` also gives the destroyer, the cruiser and the landing ship.** No topic exists for them.
+
 Rulings for craft (2026-12-25). All numbers are first values:
 
 - **Ruling: an empty craft is captured after 10 seconds.** An enemy soldier must be within 4 blocks, and no soldier of the owner or an ally. The capturers then get in.

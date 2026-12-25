@@ -1,0 +1,25 @@
+{
+	"id": "civilizations:field_gun",
+	"family": "catapult",
+	"era": "industrial",
+	"domain": "land",
+	"movement": { "kind": "wheel", "speed": 0.22, "turn_radius": 4, "mount": { "health": 24, "foot_speed": 0.12 } },
+	"crew": { "seats": ["driver", "gunner", "loader"], "minimum": 2 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 100, "armour_threshold": 6 },
+		"weapon": { "health": 80, "armour_threshold": 8 }
+	},
+	"weapons": ["civilizations:field_gun"],
+	"supply": { "food_per_day": 1, "ammunition_per_day": 60 },
+	"cost": {
+		"goods": { "civilizations:steel": 40, "civilizations:wood": 20 },
+		"labour": 240,
+		"made_in": "civilizations:arsenal",
+		"upkeep": { "goods": { "civilizations:metal": 1 }, "crowns": 3 }
+	},
+	"squad": { "minimum": 1, "maximum": 6, "orders": ["move", "hold", "attack", "retreat", "follow", "support"] },
+	"ai": { "behaviour": "crew", "parameters": { "distance": 80, "king_wants": 2 } },
+	"body": { "kind": "craft", "model": "civilizations:cannon", "width": 2, "height": 2, "length": 4, "seat_height": 0.8, "icon": "cannon" },
+	"counts_as": 6
+}

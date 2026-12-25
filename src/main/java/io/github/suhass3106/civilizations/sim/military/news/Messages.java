@@ -137,13 +137,18 @@ public final class Messages {
 		Message aimed = aim(state, players, kingdom, message);
 		double speed = catalog.era(kingdom.era).messengerSpeed();
 		Message moved = speed > 0 ? aimed.on(NetherJourney.walk(state, aimed.march(), speed * ticks).march()) : aimed;
-		boolean arrived = speed <= 0 || moved.march().arrived() || !moved.march().inTheNether()
+		boolean arrived = speed <= 0 || moved.march().arrived() || goesOnAWire(state, kingdom, aimed) || !moved.march().inTheNether()
 			&& rulers(players, kingdom).anyMatch(ruler -> ruler.subtract(moved.place()).horizontalLength() <= SEEN);
 		if (!arrived) {
 			return Optional.of(moved);
 		}
 		deliver(state, kingdom, moved);
 		return Optional.empty();
+	}
+
+	private static boolean goesOnAWire(CivWorldState state, Kingdom kingdom, Message message) {
+		return !message.march().inTheNether() && Telegraph.carries(state, villageAt(state, kingdom, message.place()),
+			villageAt(state, kingdom, message.march().end()));
 	}
 
 	private static Optional<Message> afterALoss(CivWorldState state, MilitaryCatalog catalog, Kingdom kingdom,

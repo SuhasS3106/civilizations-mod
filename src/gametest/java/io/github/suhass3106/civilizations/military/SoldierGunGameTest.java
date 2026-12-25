@@ -18,7 +18,7 @@ public final class SoldierGunGameTest {
 	private static final String MUSKETEER = "civilizations:musketeer";
 	private static final String DRAGOON = "civilizations:dragoon";
 	private static final String GRENADIER = "civilizations:grenadier";
-	private static final int FIRST_ID = 8851;
+	private static final int FIRST_ID = 9751;
 	private static final int SHOTS = 16;
 
 	private record Fight(BattleField field, Army own, Army foe) {

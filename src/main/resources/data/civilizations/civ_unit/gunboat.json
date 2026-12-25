@@ -1,0 +1,27 @@
+{
+	"id": "civilizations:gunboat",
+	"family": "gunboat",
+	"era": "industrial",
+	"domain": "sea",
+	"movement": { "kind": "hull", "speed": 0.55, "turn_radius": 10, "water_depth": 2 },
+	"crew": { "seats": ["driver", "gunner", "sailor"], "minimum": 2 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 260, "armour_threshold": 10 },
+		"weapon": { "health": 100, "armour_threshold": 10 }
+	},
+	"weapons": ["civilizations:naval_gun"],
+	"supply": {
+		"food_per_day": 1, "ammunition_per_day": 60, "fuel_per_block": 0.01, "fuel": "civilizations:coal", "tank": 60
+	},
+	"cost": {
+		"goods": { "civilizations:steel": 80, "civilizations:wood": 40 },
+		"labour": 320,
+		"made_in": "civilizations:shipyard",
+		"upkeep": { "goods": { "civilizations:metal": 1 }, "crowns": 3 }
+	},
+	"squad": { "minimum": 1, "maximum": 12, "orders": ["move", "hold", "attack", "retreat", "follow", "bombard"] },
+	"ai": { "behaviour": "crew", "parameters": { "carries": 6, "best_range": 48 } },
+	"body": { "kind": "long_craft", "model": "civilizations:gunboat", "width": 5, "height": 5, "length": 16, "seat_height": 1.2, "icon": "sailing_warship" },
+	"counts_as": 6
+}

@@ -2,6 +2,19 @@
 
 Each item has steps, an expected result and the commit SHA.
 
+## War engine steps 15 to 17: industrial and machine era (branch `war/14`)
+
+- [ ] Look at the rifle, the revolver and the machine gun in the hand and in the inventory. Expected: each has its own simple model.
+- [ ] Fire the machine gun when you stand, and then when you crouch. Expected: it fires only when you crouch, and the text tells you why.
+- [ ] Let a machine gun squad fire at a squad that attacks. Expected: the gun moves from soldier to soldier. The attackers get slower, kneel, or go behind a wall.
+- [ ] Put a field gun 100 blocks from an enemy, with no friend near the enemy. Expected: it does not fire. Move a friend near the enemy. Expected: it fires.
+- [ ] Claim a coal deposit from the map. Expected: the outpost builds a coal mine, and the steelworks make steel from the coal.
+- [ ] Build a telegraph office in two settlements with a road between them. Expected: a report arrives at once. Break the road. Expected: a messenger goes.
+- [ ] Build a shipyard at the coast. Expected: the water line of the structure is at the water level.
+- [ ] Order an ironclad, a gunboat, a steamer, a truck and a tank. Expected: each takes coal or fuel from the store, and moves slowly with an empty tank. They have box models.
+- [ ] Attack a town with a bunker and a coast battery. Expected: the guns stand at a correct place in the structure and fire.
+- [ ] Open the realm screen in the industrial era. Expected: you can read all texts in the new colours.
+
 ## War engine step 14: gunpowder era (branch `war/14`)
 
 - [ ] Look at a musketeer, a pikeman, a dragoon and a grenadier. Expected: each has the correct weapon. The units have no own models yet.

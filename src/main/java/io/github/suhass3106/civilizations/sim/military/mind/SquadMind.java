@@ -29,6 +29,7 @@ public final class SquadMind {
 	private static final double SEARCHED = 3;
 	private static final double AT_POST = 3;
 	private static final double CLOSE_STEP = 1;
+	private static final double IN_COVER = 1.5;
 	private static final double CALM = 0.5;
 	private static final double SAME_YAW = 45;
 	private static final double SUPPORT_DISTANCE = 6;
@@ -51,6 +52,8 @@ public final class SquadMind {
 	private Vec3d retreat;
 	private Optional<Vec3d> goal = Optional.empty();
 	private final Volley volley = new Volley();
+	private final Map<SoldierId, Vec3d> covers = new HashMap<>();
+	private long coverSearched = Long.MIN_VALUE / 2;
 
 	public SquadMind(EnemyClaims claims, Vec3d retreat) {
 		this.claims = claims;
@@ -120,11 +123,17 @@ public final class SquadMind {
 		claims.assign(onDuty(squad), inSight, (soldier, enemy) -> permitted(squad, soldier, enemy, tick));
 		boolean closed = allClosed(squad, inSight, tick);
 		Map<SoldierId, Vec3d> places = places(squad, inSight, closed, ground, tick);
-		if (closed) {
-			takeCover(squad, inSight, ground, places);
+		boolean underFire = Suppression.of(squad, tick) >= Suppression.LOOKS_FOR_COVER;
+		if (closed || underFire) {
+			takeCover(squad, enemies, ground, places, tick);
+		} else {
+			covers.clear();
 		}
 		search(squad, enemies, places, tick);
 		relieveTheWounded(squad, places);
+		if (underFire) {
+			stayDown(squad, enemies, places, tick);
+		}
 		squad.report = report(squad, places, closed);
 		return new SquadPlan(squad.order, places, claimsOf(squad), retreat, Set.of(), morale);
 	}
@@ -312,12 +321,56 @@ public final class SquadMind {
 			&& inSight.stream().noneMatch(enemy -> mayTry(soldier, enemy, tick)));
 	}
 
-	private void takeCover(Squad squad, List<Enemy> inSight, SquadGround ground, Map<SoldierId, Vec3d> places) {
-		for (Soldier soldier : onDuty(squad)) {
-			nearestTo(soldier.position, inSight.stream().filter(enemy -> enemy.kind().shoots()).toList())
-				.flatMap(enemy -> ground.cover(soldier.position, enemy.place()))
-				.ifPresent(cover -> places.put(soldier.id, cover));
+	private void takeCover(Squad squad, KnownEnemies enemies, SquadGround ground, Map<SoldierId, Vec3d> places,
+			long tick) {
+		List<Soldier> soldiers = onDuty(squad);
+		if (soldiers.isEmpty()) {
+			return;
 		}
+		if (tick - coverSearched >= Cover.WAIT_TICKS || tick < coverSearched) {
+			coverSearched = tick;
+			covers.clear();
+			Vec3d middle = middle(soldiers);
+			nearestTo(middle, enemies.all().stream().filter(enemy -> enemy.kind().shoots()).toList())
+				.ifPresent(enemy -> share(soldiers, Cover.search(ground, middle, enemy.place(), Cover.RADIUS)));
+		}
+		soldiers.stream().filter(soldier -> covers.containsKey(soldier.id))
+			.forEach(soldier -> places.put(soldier.id, covers.get(soldier.id)));
+	}
+
+	private void share(List<Soldier> soldiers, List<Vec3d> found) {
+		List<Vec3d> free = new ArrayList<>(found);
+		for (Soldier soldier : soldiers) {
+			free.stream().min(Comparator.comparingDouble(place -> place.subtract(soldier.position).length()))
+				.ifPresent(place -> {
+					covers.put(soldier.id, place);
+					free.remove(place);
+				});
+		}
+	}
+
+	private void stayDown(Squad squad, KnownEnemies enemies, Map<SoldierId, Vec3d> places, long tick) {
+		boolean stopped = Suppression.stops(squad, tick);
+		for (Soldier soldier : onDuty(squad)) {
+			Vec3d cover = covers.get(soldier.id);
+			boolean goesToCover = cover != null && cover.subtract(soldier.position).horizontalLength() > IN_COVER;
+			boolean canFight = claims.of(soldier.id).stream().mapToObj(enemies::get).flatMap(Optional::stream)
+				.anyMatch(enemy -> isNear(soldier, enemy));
+			if (goesToCover || stopped && !canFight) {
+				claims.release(soldier.id);
+			}
+			if (cover == null && stopped) {
+				places.put(soldier.id, soldier.position);
+			}
+		}
+	}
+
+	private static Vec3d middle(List<Soldier> soldiers) {
+		Vec3d sum = Vec3d.ZERO;
+		for (Soldier soldier : soldiers) {
+			sum = sum.add(soldier.position);
+		}
+		return sum.scale(1.0 / soldiers.size());
 	}
 
 	private Map<SoldierId, Integer> claimsOf(Squad squad) {

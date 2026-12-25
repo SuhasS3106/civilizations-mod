@@ -66,7 +66,9 @@ public final class MilitaryTypeCodecs {
 		Limits.atLeastZero("food_per_day").optionalFieldOf("food_per_day", 0.0).forGetter(Supply::foodPerDay),
 		Limits.atLeastZero("ammunition_per_day").optionalFieldOf("ammunition_per_day", 0.0)
 			.forGetter(Supply::ammunitionPerDay),
-		Limits.atLeastZero("fuel_per_block").optionalFieldOf("fuel_per_block", 0.0).forGetter(Supply::fuelPerBlock)
+		Limits.atLeastZero("fuel_per_block").optionalFieldOf("fuel_per_block", 0.0).forGetter(Supply::fuelPerBlock),
+		Codec.STRING.optionalFieldOf("fuel", "").forGetter(Supply::fuel),
+		Limits.atLeastZero("tank").optionalFieldOf("tank", 0.0).forGetter(Supply::tank)
 	).apply(i, Supply::new));
 
 	private static final Codec<Cost> COST = RecordCodecBuilder.create(i -> i.group(

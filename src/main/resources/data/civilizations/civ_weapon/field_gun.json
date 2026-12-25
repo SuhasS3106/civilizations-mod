@@ -1,0 +1,12 @@
+{
+	"id": "civilizations:field_gun",
+	"class": "cannon",
+	"damage": 24,
+	"interval": 100,
+	"reach": 120,
+	"hit_distances": [24, 48, 72, 96, 120],
+	"ammunition": "civilizations:heavy_ammunition",
+	"ammunition_per_shot": 1,
+	"blast": { "power": 2.5, "block_radius": 2, "max_blocks": 12, "siege_damage": 45 },
+	"aim": { "arc": "flat", "observed": true }
+}

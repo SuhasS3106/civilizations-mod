@@ -1,0 +1,16 @@
+{
+	"id": "civilizations:bunker",
+	"category": "military",
+	"levels": [
+		{
+			"template": "civilizations:bunker/level_1",
+			"cost": [
+				{ "type": "civilizations:coins", "amount": 1500 },
+				{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 40 }
+			],
+			"requires": [{ "type": "civilizations:research", "topic": "bunkers" }],
+			"effects": { "staff": 2, "job_slots": 2, "post": "civilizations:bunker_gun" }
+		}
+	],
+	"buffer": 2
+}

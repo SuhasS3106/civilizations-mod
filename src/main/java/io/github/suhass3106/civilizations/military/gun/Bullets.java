@@ -1,5 +1,8 @@
 package io.github.suhass3106.civilizations.military.gun;
 
+import io.github.suhass3106.civilizations.military.BodySides;
+import io.github.suhass3106.civilizations.military.body.SoldierBody;
+import io.github.suhass3106.civilizations.sim.military.mind.Suppression;
 import io.github.suhass3106.civilizations.sim.military.gun.Ballistics;
 import io.github.suhass3106.civilizations.sim.military.gun.Bullet;
 import io.github.suhass3106.civilizations.sim.military.gun.BulletTotals;
@@ -63,19 +66,19 @@ public final class Bullets {
 	private int nextId;
 
 	private record Flight(Bullet bullet, GunStats gun, GunPowers powers, int bouncesLeft, boolean carries,
-			Set<Integer> bodies) {
+			Set<Integer> bodies, Set<Integer> pressed) {
 		Flight at(Bullet next) {
-			return new Flight(next, gun, powers, bouncesLeft, carries, bodies);
+			return new Flight(next, gun, powers, bouncesLeft, carries, bodies, pressed);
 		}
 
 		Flight bounced(Bullet next) {
-			return new Flight(next, gun, powers, bouncesLeft - 1, carries, bodies);
+			return new Flight(next, gun, powers, bouncesLeft - 1, carries, bodies, pressed);
 		}
 
 		Flight through(Entity body) {
 			Set<Integer> all = new HashSet<>(bodies);
 			all.add(body.getId());
-			return new Flight(bullet, gun, powers, bouncesLeft, carries, all);
+			return new Flight(bullet, gun, powers, bouncesLeft, carries, all, pressed);
 		}
 
 		boolean isStopped() {
@@ -126,7 +129,8 @@ public final class Bullets {
 			.toList();
 		boolean carries = powers.of(GunPower.TELEPORT_COOLDOWN) > 0 && EnderRound.isReady(shooter);
 		for (Bullet bullet : fired) {
-			flights.add(new Flight(bullet, gun, powers, powers.whole(GunPower.BOUNCES), carries, Set.of()));
+			flights.add(new Flight(bullet, gun, powers, powers.whole(GunPower.BOUNCES), carries, Set.of(),
+				new HashSet<>()));
 			carries = false;
 		}
 		return fired;
@@ -174,6 +178,7 @@ public final class Bullets {
 		while (true) {
 			BlockHitResult wall = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
 				ClipContext.Fluid.NONE, CollisionContext.empty()));
+			suppress(flight, shooter, from, wall.getLocation());
 			EntityHitResult body = bodyBetween(shooter, from, wall.getLocation(), flight.bodies());
 			if (body != null) {
 				strike(flight, body, shooter);
@@ -194,6 +199,20 @@ public final class Bullets {
 				}
 				carry(flight, shooter, wall.getLocation());
 				return Optional.empty();
+			}
+		}
+	}
+
+	private void suppress(Flight flight, Entity shooter, Vec3 from, Vec3 to) {
+		if (shooter == null) {
+			return;
+		}
+		for (SoldierBody soldier : level.getEntitiesOfClass(SoldierBody.class,
+				new AABB(from, to).inflate(Suppression.NEAR))) {
+			if (soldier != shooter && soldier.getBoundingBox().inflate(Suppression.NEAR).clip(from, to).isPresent()
+					&& BodySides.enemies(CivServer.get(level.getServer()).state(), shooter, soldier)) {
+				soldier.driver().squad().filter(squad -> flight.pressed().add(squad.id))
+					.ifPresent(squad -> Suppression.near(squad, 1, level.getGameTime()));
 			}
 		}
 	}

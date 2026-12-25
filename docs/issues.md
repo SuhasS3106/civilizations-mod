@@ -1,5 +1,14 @@
 # Issues
 
+## War engine steps 15 to 17: industrial and machine era
+
+- **A far king does not claim a deposit.** `KingClaims` needs a loaded area to examine the ground. Next step: decide the claim from the seed, as for the outposts of a far king.
+- **The gunsmith does not sell the rifle, the revolver and the machine gun.** An offer has a level, but no topic, so the shop would sell them too early. Next step: add a topic to an offer.
+- **A telegraph line has no poles.** The structure `telegraph_pole` exists, but no code puts it at the road. Next step: put one pole each 16 blocks.
+- **A craft that a player drives does not become slow with an empty tank.** The client also calculates the movement, and it does not know the tank. Next step: send the state of the tank to the client.
+- **Kings do not order a shipyard, a bunker or a coast battery.** Next step: task 8 of the plan of step 17.
+- **Some topics unlock names that do not exist yet.** These are `trench`, `engineer`, `armoured_train`, `balloon`, `paratrooper`, `submarine`, `aircraft_carrier`, `fighter` and `bomber`. Research of these topics gives nothing. Next step: the open tasks of steps 15 to 17.
+
 ## War engine step 2a: battle load test
 
 - **One tick of 468 ms at the start of a blast battle.** It occurred in 1 of 10 runs of `battleBlasts240`, at the first blast. The limit is 100 ms. The cause is not known. The check printed PASS, because it permits one battle tick of any length above 100 ms. Fix open: find the cause and give that one tick a limit.
@@ -301,7 +310,6 @@ Status on 2026-12-24, branch `war/3`.
 - **A squad ignores some targets of an order.** `SquadMind` knows only a place and an area as a target. An order with a squad, a craft, a settlement, a player or a structure as its target is accepted, but the squad does not go there. Next step: give each of these targets a place in `SquadMind.post`.
 - **An army waits at sea without a time limit when a wall closes its route** (ADR 0083). Next step: the author decides if it goes home.
 - **Energy sources are not data yet.** Closed on 2026-12-25: `civ_energy/*.json`, and the refinery uses them.
-- **A player cannot claim a deposit.** The realm map shows coal and oil on explored land from the era in `civ_deposit/*.json`. A claim gives nothing, because no building uses coal or oil. Next step: connect the claim together with the mine and the oil well.
 - **An NPC town builds only while its area is loaded.** A king thus gets a library and a camp only when a player stays near the capital. The simulation can finish a building that is already ordered.
 
 ## War engine step 13: the Nether road
@@ -312,7 +320,6 @@ Status on 2026-12-25, branch `war/13`.
 - **An NPC king builds no portal building.** Only players order it. Next step: add it to `KingBuildings` after the author selects the value of `npc_portals`.
 - **A Nether road replaces the blocks of a player.** The code does not know who placed a block. Next step: the author decides if a road must go around a base.
 - **`bodies_keep_away_from_aplayer_except_after_alogin` failed in 1 of 3 full runs on 2026-12-25.** All its attempts failed. The last message was "the body appears farther from the player on tick 107". The other two runs passed all 517 tests. The cause is not known. Step 13 changed `SoldierBodies`, which this test uses, so a connection is possible. Next step: run the test many times on `war/3` and on `war/13`, and compare.
-- **No kingdom can get to the Industrial era.** The topic `steam_and_steel` needs a coal mine and steelworks, which do not exist as data. Also, `civ_deposit/coal.json` shows coal only from the Industrial era. Next step: tasks 1 to 3 of the plan of step 15.
 - **An old road stays in the Nether.** When a town loses its portal, its road is not used and nobody removes the blocks.
 - **Soldiers in the Nether use a simple fight.** They hit back in a range of 10 blocks and do not use formations, bows or shields. Next step: open this if a player finds that an ambush is too easy.
 - **Wagons in the Nether are not decided in the code.** Closed on 2026-12-25: an army whose only craft are supply wagons can use the road. The wagon has no body in the Nether. An army with a different craft takes the land.
