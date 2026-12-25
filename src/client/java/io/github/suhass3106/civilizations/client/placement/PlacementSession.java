@@ -7,9 +7,11 @@ import io.github.suhass3106.civilizations.network.CivPayloads.PlacementEnd;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementQuery;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementStart;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementVerdict;
+import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
 import io.github.suhass3106.civilizations.placement.ConfirmFlow;
 import io.github.suhass3106.civilizations.placement.Turn;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import java.util.Optional;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -27,6 +29,7 @@ public final class PlacementSession {
 	private static final PlacementSession INSTANCE = new PlacementSession();
 	private static final double RANGE = 96.0;
 	private static final int QUERY_INTERVAL_TICKS = 4;
+	private static final int SURVEY_INTERVAL_TICKS = 20;
 
 	private PlacementStart start;
 	private ClientLevel level;
@@ -126,7 +129,8 @@ public final class PlacementSession {
 		}
 		ticksSinceQuery++;
 		boolean moved = !origin.equals(queriedOrigin) || rotation != queriedRotation;
-		if (moved && ticksSinceQuery >= QUERY_INTERVAL_TICKS) {
+		boolean askAgain = waitsForSurvey() && ticksSinceQuery >= SURVEY_INTERVAL_TICKS;
+		if (askAgain || moved && ticksSinceQuery >= QUERY_INTERVAL_TICKS) {
 			ClientPlayNetworking.send(new PlacementQuery(start.definitionId(), start.level(), origin, rotation));
 			queriedOrigin = origin;
 			queriedRotation = rotation;
@@ -135,6 +139,12 @@ public final class PlacementSession {
 		if (CivKeys.CONFIRM.consumeClick()) {
 			confirm();
 		}
+	}
+
+	private boolean waitsForSurvey() {
+		return currentVerdict()
+			.filter(v -> v.problems().contains(PlacementPayloadHandler.claimProblem(ClaimRefusal.SURVEYING)))
+			.isPresent();
 	}
 
 	private void follow(Minecraft minecraft) {

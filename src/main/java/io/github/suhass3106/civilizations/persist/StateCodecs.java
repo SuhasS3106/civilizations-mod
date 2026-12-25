@@ -154,7 +154,8 @@ public final class StateCodecs {
 		setOf(POS, Comparator.comparingInt(Pos::x).thenComparingInt(Pos::y).thenComparingInt(Pos::z))
 			.optionalFieldOf("footprint", Set.of()).forGetter(Building::footprint),
 		Codec.INT.optionalFieldOf("beds", 0).forGetter(Building::beds),
-		Codec.INT.optionalFieldOf("jobSlots", 0).forGetter(Building::jobSlots)
+		Codec.INT.optionalFieldOf("jobSlots", 0).forGetter(Building::jobSlots),
+		Codec.STRING.optionalFieldOf("model", Building.UNKNOWN_MODEL).forGetter(Building::model)
 	).apply(i, Building::new));
 
 	public static final Codec<WorkItem> WORK_ITEM = RecordCodecBuilder.create(i -> i.group(

@@ -8,6 +8,8 @@ import io.github.suhass3106.civilizations.network.CivPayloads.PlacementStart;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementVerdict;
 import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
 import io.github.suhass3106.civilizations.placement.Shortage;
+import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
+import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -60,7 +62,10 @@ public final class PlacementHud {
 				CivKeys.CONFIRM.getTranslatedKeyMessage(), start.demolitionCoins(), (int) start.approvalDrop());
 			colour = AMBER;
 		} else if (verdict.get().problems().isEmpty()) {
-			status = Component.translatable("civilizations.placement.valid");
+			status = verdict.get().claimsLand()
+				? Component.translatable("civilizations.placement.valid_claim", Claims.OUTPOST_COINS, Claims.OUTPOST_WOOD,
+					Claims.OUTPOST_BUILDERS)
+				: Component.translatable("civilizations.placement.valid");
 			colour = GREEN;
 		} else {
 			status = problem(verdict.get().problems().get(0));
@@ -85,6 +90,10 @@ public final class PlacementHud {
 	static Component problem(String problem) {
 		if (problem.startsWith(PlacementPayloadHandler.MESSAGE_PREFIX)) {
 			return Component.literal(problem.substring(PlacementPayloadHandler.MESSAGE_PREFIX.length()));
+		}
+		if (problem.startsWith(PlacementPayloadHandler.CLAIM_PREFIX)) {
+			return Component.translatable(ClaimRefusal.valueOf(
+				problem.substring(PlacementPayloadHandler.CLAIM_PREFIX.length())).textKey());
 		}
 		if (problem.startsWith(PlacementPayloadHandler.BLOCKER_PREFIX)) {
 			String[] parts = problem.substring(PlacementPayloadHandler.BLOCKER_PREFIX.length()).split("\\|");

@@ -1,5 +1,9 @@
 # Issues
 
+## Camps that claim their land
+
+- **A lost claim does not give back the price of the camp.** `Claims.cancel` gives back the price of the outpost only. It occurs when a different kingdom gets the land before the outpost is complete, and a camp is in the queue. Next step: also give back the price of the jobs in the queue.
+
 ## War engine step 2a: battle load test
 
 - **One tick of 468 ms at the start of a blast battle.** It occurred in 1 of 10 runs of `battleBlasts240`, at the first blast. The limit is 100 ms. The cause is not known. The check printed PASS, because it permits one battle tick of any length above 100 ms. Fix open: find the cause and give that one tick a limit.
@@ -106,8 +110,7 @@ The royal screen is built in Java with owo components, not in XML templates (owo
 - The theme has colours only. It has no texture or font tokens, and no placeholder PNGs. Panels are flat colour surfaces.
 - The village card has no villager face. The map and the bars have no icons.
 - The tax control uses minus and plus buttons in steps of 0.05, not a slider.
-- The demolish confirmation shows `Demolish? Click again`, with no coin or approval figure, because the view has no such figures.
-- A part update rebuilds the open section, so a scroll position can jump.
+- The demolish confirmation shows `Confirm?`, with no coin or approval figure, because the view has no such figures.
 - The `Crown` button is always disabled, because the screen opens only for a ruler.
 - `Theme` caches per era and does not reload with resource packs.
 - No client game test for screenshots (`enableClientGameTests = false`). See `docs/to-be-tested.md`.
@@ -188,7 +191,7 @@ Status on 2026-12-19, branch `main`.
 Status on 2026-12-19, branch `factions-02-settlement-layout`.
 
 - **The large field has no structure.** The Build screen shows "Large field", but an order says that the template is missing until the author supplies it (`docs/template-dimensions.md`). Automatic growth skips it.
-- **A placed building does not remember its variant.** `PlacementService`, `SeatLocator` and `BuildActions` read `LevelDefinition.template()`, so they use the first model for demolition and for the seat. No level has variants now. Correct this before the first variant is added: plan 4 makes the buildings from the plan, so the building must keep its template id.
+- **A placed building does not remember its variant.** Closed on 2026-12-25. Each building keeps its model, and `BuildingModels` finds the model of an older building from its blocks (ADR 0085).
 - **A station upgrade needs new streets.** A higher station level grows away from the capital. It covers the street in front of it, and it goes out of the 112 blocks. The player must build a new street and have sufficient build radius.
 - **One throat of a station goes out of the area.** With the level 5 station, the outer junction is approximately 24 blocks outside the 112 blocks. Nothing is there in the plan. The roads of plan 3 must not cross it.
 
@@ -332,6 +335,8 @@ Status on 2026-12-24, branch `war/3`.
 - **A player in the Nether or the End counts as offline for a capture.** `PlayerPlaces` knows only players in the overworld. The clock at the town hall stops, so a player can protect a settlement in this way. Next step: ask the player list if the player is online, not the place.
 - **`two_builders_share_towers_instead_of_building_them_side_by_side` fails in some runs.** On 2026-12-25 it failed in one of two runs of commit `bed7200`, in no run of 8 of commit `82d45b3`, and in 3 of 9 runs after the merge of `main`. The two builders stay near their first place and put down no scaffolding. When it fails, the repeated tries in the same run also fail, at other places. The state of the chunks at the start is not the cause: the same state is in runs that passed. A log of a failure showed that the two builders had a task and did not move. One possible cause is corrected on 2026-12-25: a builder with a task but no claim kept that task without an end. `BuilderDispatch` now removes such a task. The test failed again after that. The new message showed that the two builders were only 4 ticks old after 5,000 ticks of the test. Corrected on 2026-12-25 in the test harness, not in the game. A failed attempt left its village in the state. The next attempt made a second village with the same id, `Villages.byId` returned the old one, and the new builder was removed. `Fixture` now removes its village after each attempt. This explains why all attempts of a run failed. The cause of the first failure is not proven: logs show an idle builder that walks off the raised floor and cannot come back. `Fixture.fenced` now puts a barrier around the floor.
 - **Test classes without `Fixture` can keep a village after a failed attempt.** `FlagGameTest` makes five villages with the id 900 in each run. Next step: use `TestCleanup` in each class.
+- **`the_settlers_start_to_work` needs a second attempt in full runs.** On 2026-12-25 its first attempt failed in two of two full runs with "a settler has work on tick 1202", and the next attempt passed. The cause is not known. In the second run, one test of `HandoverGameTest` and three tests of `SoldierGunGameTest` also needed a second attempt.
+
 - **The game test of the real town hall failed one time.** The message was "scaffolding removed: 3 on tick 40002", and the next attempt passed. The cause is not known.
 - **`builder_under_aroof_stays_below_it` failed in some runs on 2026-12-25.** The message was "backlog applied: 1 on tick 702". The two corrections of the test harness above are also for this test. Next step: open this again if it fails.
 - **The last report of a cut-off settlement is not saved.** `KnownVillages` keeps it in memory. After a restart of the server in a siege, the panel shows the settlement at the time of the restart. Next step: save the last report.

@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.command.BuilderDebug;
 import io.github.suhass3106.civilizations.command.RailDebug;
 import io.github.suhass3106.civilizations.command.RailPlanDebug;
 import io.github.suhass3106.civilizations.command.DebugOverlay;
+import io.github.suhass3106.civilizations.command.ResourceLandDebug;
 import io.github.suhass3106.civilizations.config.CivConfig;
 import io.github.suhass3106.civilizations.construction.WorldExecutor;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;
@@ -25,6 +26,7 @@ import io.github.suhass3106.civilizations.data.TopicDefinitions;
 import io.github.suhass3106.civilizations.data.MilitaryDefinitions;
 import io.github.suhass3106.civilizations.economy.SeatInteraction;
 import io.github.suhass3106.civilizations.economy.CivItems;
+import io.github.suhass3106.civilizations.growth.FlagTownService;
 import io.github.suhass3106.civilizations.growth.GrowthService;
 import io.github.suhass3106.civilizations.growth.OutpostService;
 import io.github.suhass3106.civilizations.military.craft.CraftBodies;
@@ -144,6 +146,7 @@ public final class CivilizationsMod implements ModInitializer {
 		FlagPlanting.register();
 		GrowthService.register();
 		OutpostService.register();
+		FlagTownService.register();
 		StationRail.register();
 		RailRoutePlanner.register();
 		RailConstructionService.register();
@@ -163,6 +166,7 @@ public final class CivilizationsMod implements ModInitializer {
 		DebugOverlay.register();
 		BuilderDebug.register();
 		RailDebug.register();
+		ResourceLandDebug.register();
 		BattleCommands.register();
 		RailPlanDebug.register();
 	}

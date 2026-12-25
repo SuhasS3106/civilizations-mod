@@ -74,7 +74,7 @@ public final class Founding {
 			Effects effects = levels.apply(plot).effects();
 			Building building = new Building(village.newId(), plot.definitionId(), plot.level(), plot.origin(),
 				plot.rotation(), shapes.get(plot.templateId(), plot.rotation()).at(plot.origin()).footprint(),
-				effects.beds(), effects.jobSlots());
+				effects.beds(), effects.jobSlots(), plot.templateId());
 			village.buildings.add(building);
 			village.buildingEffects.put(building.id(), effects);
 		}

@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.construction.StandingBlocks;
 import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.sim.construction.TerrainView;
 import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
@@ -150,7 +151,7 @@ final class GrowingWorld {
 		Set<Pos> streets = streets(plans.get(town.siteKey));
 		Optional<SiteSearch.Site> site = site(town, plans.get(town.siteKey), definition.id(), streets);
 		if (site.isPresent() && ConstructionOrders.build(town, definition, 1, site.get().placed(), site.get().origin(),
-				site.get().rotation(), streets, false, building -> Map.of(), new Flat(), CONFIG)
+				site.get().rotation(), streets, false, building -> StandingBlocks.NONE, new Flat(), CONFIG)
 				instanceof ConstructionOrders.Ordered ordered) {
 			town.growthJobId = ordered.jobIds().getLast();
 		}

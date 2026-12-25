@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Template;
+import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
@@ -39,6 +40,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class PlacementPayloadHandler {
 	public static final String MESSAGE_PREFIX = "MESSAGE:";
 	public static final String BLOCKER_PREFIX = "BLOCKER:";
+	public static final String CLAIM_PREFIX = "CLAIM:";
 	private static final int MAX_BLOCKERS = 3;
 	public static final long MIN_TICKS_BETWEEN_QUERIES = 2;
 
@@ -72,10 +74,13 @@ public final class PlacementPayloadHandler {
 		}
 		PlacementService.Evaluation result = evaluation.right().get();
 		List<String> problems = new ArrayList<>();
+		result.claimRefusal().ifPresent(refusal -> problems.add(claimProblem(refusal)));
 		for (Invalid problem : result.problems()) {
-			problems.add(problem == Invalid.CANNOT_AFFORD
-				? Shortage.problem(result.levelCost(), result.village())
-				: problem.name());
+			if (problem == Invalid.CANNOT_AFFORD) {
+				problems.add(Shortage.problem(result.levelCost(), result.funds()));
+			} else if (problem != Invalid.NEEDS_OUTPOST) {
+				problems.add(problem.name());
+			}
 		}
 		List<BlockPos> blockerBoxes = new ArrayList<>();
 		result.trackBlockers().stream().limit(MAX_BLOCKERS).forEach(blocker -> {
@@ -88,7 +93,11 @@ public final class PlacementPayloadHandler {
 		int y = query.origin().getY();
 		List<BlockPos> trackBoxes = result.trackBoxes().stream().map(p -> new BlockPos(p.x(), y, p.z())).toList();
 		return Optional.of(new PlacementVerdict(query.origin(), query.rotation(), problems, result.overlapped().size(),
-			trackBoxes, blockerBoxes));
+			trackBoxes, blockerBoxes, result.claim().isPresent()));
+	}
+
+	public static String claimProblem(ClaimRefusal refusal) {
+		return CLAIM_PREFIX + refusal.name();
 	}
 
 	public static PlacementEnd confirm(ServerPlayer player, PlacementConfirm confirm) {

@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
+import io.github.suhass3106.civilizations.sim.construction.StandingBlocks;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import java.util.HashMap;
@@ -71,7 +72,7 @@ public final class ExecutorGameTest {
 			List.of(new LevelDefinition("civilizations:house/level_1", List.of(), List.of(), Effects.NONE)), 1);
 		Set<Pos> network = Set.of(pos(fixture.at(11, 0, 9).atY(y)));
 		ConstructionOrders.Result result = ConstructionOrders.build(village, definition, 1, site,
-			pos(fixture.at(10, 0, 10).atY(y)), 0, network, false, b -> Map.of(), new WorldTerrain(fixture.level),
+			pos(fixture.at(10, 0, 10).atY(y)), 0, network, false, b -> StandingBlocks.NONE, new WorldTerrain(fixture.level),
 			fixture.civ.config());
 		ConstructionOrders.Ordered ordered = (ConstructionOrders.Ordered) result;
 		fixture.civ.simulation().finishJob(village, ordered.jobIds().get(0));

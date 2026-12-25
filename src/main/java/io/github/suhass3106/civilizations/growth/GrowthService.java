@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.growth;
 
+import io.github.suhass3106.civilizations.construction.BuildingModels;
 import io.github.suhass3106.civilizations.construction.PlacementService;
 import io.github.suhass3106.civilizations.construction.WorldRoads;
 import io.github.suhass3106.civilizations.construction.WorldTerrain;
@@ -103,7 +104,7 @@ public final class GrowthService {
 		}
 		ConstructionOrders.Result result = ConstructionOrders.build(village, definition, 1, site.get().placed(),
 			site.get().origin(), site.get().rotation(), network, false,
-			building -> PlacementService.blocksOf(level, village, building), new WorldTerrain(level), civ.config());
+			building -> BuildingModels.blocks(level, building), new WorldTerrain(level), civ.config());
 		civ.markDirty();
 		if (result instanceof ConstructionOrders.Ordered ordered) {
 			village.growthJobId = ordered.jobIds().get(ordered.jobIds().size() - 1);

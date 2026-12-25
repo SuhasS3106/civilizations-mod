@@ -65,6 +65,8 @@ class FoundingTest {
 				village.buildings.stream().map(Building::origin).toList());
 			assertEquals(plan.plots().stream().map(Plot::definitionId).toList(),
 				village.buildings.stream().map(Building::definitionId).toList());
+			assertEquals(plan.plots().stream().map(Plot::templateId).toList(),
+				village.buildings.stream().map(Building::model).toList());
 			assertTrue(village.buildings.stream().allMatch(b -> b.footprint().contains(b.origin())
 				|| b.footprint().stream().anyMatch(p -> p.y() == b.origin().y())));
 			int houses = (int) plan.plots().stream().filter(p -> p.definitionId().equals(Building.HOUSE)).count();

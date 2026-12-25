@@ -274,9 +274,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 			return;
 		}
 		if (parts.stream().anyMatch(this::affectsCurrent)) {
-			List<Double> offsets = KeptScroll.offsets(body);
-			refill();
-			KeptScroll.restore(body, offsets);
+			refillInPlace();
 		} else if (current == Section.REALM && parts.stream().anyMatch(RealmSection::changesMap)) {
 			ClientRealm.get().view().ifPresent(view -> realmMap.show(view));
 		}
@@ -300,6 +298,15 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		}, () -> headline.text(getTitle()));
 	}
 
+	private void refillInPlace() {
+		if (body == null) {
+			return;
+		}
+		List<Double> offsets = KeptScroll.offsets(body);
+		refill();
+		KeptScroll.restore(body, offsets);
+	}
+
 	private void refill() {
 		Optional<RealmView> view = ClientRealm.get().view();
 		if (view.isEmpty() || body == null) {
@@ -313,11 +320,11 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		FlowLayout section = switch (current) {
 			case REALM -> realm(v, Math.min(Sections.WIDTH, contentWidth), content);
 			case CITIZENS -> CitizensSection.build(v, content);
-			case BUILD -> BuildSection.build(v, content, this::onClose, this::refill);
+			case BUILD -> BuildSection.build(v, content, this::onClose, this::refill, this::refillInPlace);
 			case TREASURY -> TreasurySection.build(v, content);
 			case RESOURCES -> ResourcesSection.build(v, content);
 			case APPROVAL -> ApprovalSection.build(v, content);
-			case RAIL -> RailSection.build(v, content, this::refill);
+			case RAIL -> RailSection.build(v, content, this::refill, this::refillInPlace);
 			case DIPLOMACY -> DiplomacySection.build(v, content);
 			case RESEARCH -> ResearchSection.build(v, content);
 		};

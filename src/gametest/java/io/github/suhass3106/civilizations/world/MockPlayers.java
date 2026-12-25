@@ -19,6 +19,12 @@ public final class MockPlayers {
 		return player;
 	}
 
+	public static void leave(MinecraftServer server, ServerPlayer player) {
+		if (MADE.remove(player)) {
+			server.getPlayerList().remove(player);
+		}
+	}
+
 	public static void leaveAll(MinecraftServer server) {
 		for (ServerPlayer player : MADE) {
 			server.getPlayerList().remove(player);

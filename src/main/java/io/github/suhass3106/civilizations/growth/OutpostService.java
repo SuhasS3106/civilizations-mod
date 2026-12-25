@@ -1,6 +1,6 @@
 package io.github.suhass3106.civilizations.growth;
 
-import io.github.suhass3106.civilizations.construction.PlacementService;
+import io.github.suhass3106.civilizations.construction.BuildingModels;
 import io.github.suhass3106.civilizations.construction.WorldTerrain;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -65,7 +65,7 @@ public final class OutpostService {
 		SiteSearch.Site site = found.get();
 		ConstructionOrders.Result result = ConstructionOrders.build(outpost, payer, definition, 1, site.placed(),
 			site.origin(), site.rotation(), network, false,
-			building -> PlacementService.blocksOf(level, outpost, building), new WorldTerrain(level), civ.config());
+			building -> BuildingModels.blocks(level, building), new WorldTerrain(level), civ.config());
 		civ.markDirty();
 		return result instanceof ConstructionOrders.Ordered;
 	}

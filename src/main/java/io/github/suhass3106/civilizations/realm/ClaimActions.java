@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.construction.StandingBlocks;
 import io.github.suhass3106.civilizations.sim.growth.OutpostNeeds;
 import io.github.suhass3106.civilizations.sim.growth.SiteSearch;
 import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
@@ -21,8 +22,8 @@ import io.github.suhass3106.civilizations.sim.kingdom.Territory;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -62,8 +63,7 @@ public final class ClaimActions {
 		if (refusal.isPresent()) {
 			return refused(refusal.get());
 		}
-		if (!PlacementService.chunksLoaded(overworld, ruler.x() - NEEDED_RADIUS, ruler.z() - NEEDED_RADIUS,
-				ruler.x() + NEEDED_RADIUS, ruler.z() + NEEDED_RADIUS)) {
+		if (!areaLoaded(overworld, ruler)) {
 			return BuildActions.fail("civilizations.message.site_not_loaded");
 		}
 		Optional<BuildingDefinition> definition = prepaidOutpost(civ);
@@ -73,7 +73,7 @@ public final class ClaimActions {
 		WorldTerrain terrain = new WorldTerrain(overworld);
 		Optional<OutpostGround> ground = OutpostGround.find(terrain, ruler,
 			pos -> LandSurvey.district(civ, overworld, pos).filter(district::equals).isPresent());
-		Optional<SiteSearch.Site> site = ground.flatMap(found -> site(civ, definition.get(), found));
+		Optional<SiteSearch.Site> site = ground.flatMap(found -> site(civ, definition.get(), found, Set.of()));
 		if (site.isEmpty()) {
 			return refused(ClaimRefusal.NO_FLAT_GROUND);
 		}
@@ -89,7 +89,12 @@ public final class ClaimActions {
 		};
 	}
 
-	private static Optional<BuildingDefinition> prepaidOutpost(CivServer civ) {
+	static boolean areaLoaded(ServerLevel overworld, Pos middle) {
+		return PlacementService.chunksLoaded(overworld, middle.x() - NEEDED_RADIUS, middle.z() - NEEDED_RADIUS,
+			middle.x() + NEEDED_RADIUS, middle.z() + NEEDED_RADIUS);
+	}
+
+	static Optional<BuildingDefinition> prepaidOutpost(CivServer civ) {
 		return civ.definitions().get(OutpostNeeds.OUTPOST)
 			.filter(definition -> definition.level(1)
 				.flatMap(first -> civ.templates().get(first.template(), 0)).isPresent())
@@ -101,20 +106,26 @@ public final class ClaimActions {
 			});
 	}
 
-	private static Optional<SiteSearch.Site> site(CivServer civ, BuildingDefinition definition, OutpostGround ground) {
+	static Village plannedOutpost(OutpostGround ground) {
 		Village planned = new Village(NO_VILLAGE, "", ground.centre(), 0);
 		planned.kind = VillageKind.OUTPOST;
 		planned.buildRadius = Claims.OUTPOST_BUILD_RADIUS;
-		LevelDefinition first = definition.levels().getFirst();
-		return SiteSearch.find(planned, first, definition.buffer(), GrowthService.rotations(civ, first),
-			ground.track(), civ.config().growthSiteTries(), civ.state().villages, civ.state().rail);
+		return planned;
 	}
 
-	private static void order(CivServer civ, WorldTerrain terrain, Village outpost, BuildingDefinition definition,
+	static Optional<SiteSearch.Site> site(CivServer civ, BuildingDefinition definition, OutpostGround ground,
+			Set<Pos> takenColumns) {
+		Village planned = plannedOutpost(ground);
+		LevelDefinition first = definition.levels().getFirst();
+		return SiteSearch.find(planned, planned, first, definition.buffer(), GrowthService.rotations(civ, first),
+			ground.track(), civ.config().growthSiteTries(), civ.state().villages, civ.state().rail, takenColumns);
+	}
+
+	static void order(CivServer civ, WorldTerrain terrain, Village outpost, BuildingDefinition definition,
 			OutpostGround ground, SiteSearch.Site site) {
 		outpost.backlog.addAll(ground.trackWork(terrain));
 		ConstructionOrders.Result result = ConstructionOrders.build(outpost, definition, 1, site.placed(),
-			site.origin(), site.rotation(), ground.track(), false, building -> Map.of(), terrain, civ.config());
+			site.origin(), site.rotation(), ground.track(), false, building -> StandingBlocks.NONE, terrain, civ.config());
 		if (result instanceof ConstructionOrders.Rejected rejected) {
 			throw new IllegalStateException("outpost site changed while ordering: " + rejected.problems());
 		}

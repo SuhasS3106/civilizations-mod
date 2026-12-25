@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.citizen.goal;
 
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
+import io.github.suhass3106.civilizations.construction.ScaffoldPlan;
 import io.github.suhass3106.civilizations.construction.ScaffoldingSupport;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
@@ -8,7 +9,10 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -19,6 +23,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 public final class TeardownScaffoldingGoal extends Goal {
 	private static final double SPEED = 0.6;
@@ -26,7 +31,16 @@ public final class TeardownScaffoldingGoal extends Goal {
 	private static final int MAX_WAIT_OTHER_TICKS = 200;
 	private static final int MAX_SELF_DESCEND_TICKS = 120;
 	private static final int DESCENT_SEARCH_RADIUS = 6;
+	private static final int RECHECK_TICKS = 10;
+	private static final int MAX_STILL_TICKS = 100;
+	private static final int MAX_APPROACH_TICKS = 1200;
+	private static final double MOVED = 0.5;
 	private final CitizenEntity body;
+	private final Set<Pos> outOfReach = new HashSet<>();
+	private Set<Pos> structure = Set.of();
+	private Vec3 anchor = Vec3.ZERO;
+	private int stillTicks;
+	private int approachTicks;
 	private int sinceSwing;
 	private int waitOtherTicks;
 	private int selfDescendTicks;
@@ -70,18 +84,61 @@ public final class TeardownScaffoldingGoal extends Goal {
 
 	@Override
 	public void start() {
-		sinceSwing = 0;
-		waitOtherTicks = 0;
-		selfDescendTicks = 0;
-		currentTarget = null;
+		reset();
 	}
 
 	@Override
 	public void stop() {
+		reset();
+	}
+
+	private void reset() {
 		sinceSwing = 0;
 		waitOtherTicks = 0;
 		selfDescendTicks = 0;
 		currentTarget = null;
+		structure = Set.of();
+		outOfReach.clear();
+		progressed();
+	}
+
+	private void progressed() {
+		anchor = body.position();
+		stillTicks = 0;
+		approachTicks = 0;
+	}
+
+	private void setAside() {
+		outOfReach.addAll(structure);
+		structure = Set.of();
+		progressed();
+	}
+
+	private Set<Pos> nextStructure(Set<Pos> retired) {
+		List<Set<Pos>> structures = ScaffoldPlan.structures(retired);
+		List<Set<Pos>> reachable = structures.stream()
+			.filter(cells -> Collections.disjoint(cells, outOfReach))
+			.toList();
+		List<Set<Pos>> choices = reachable.isEmpty() ? structures : reachable;
+		return choices.stream()
+			.filter(cells -> !Collections.disjoint(cells, structure))
+			.findFirst()
+			.orElseGet(() -> choices.stream().min(Comparator.comparingDouble(this::distanceTo)).orElseThrow());
+	}
+
+	private double distanceTo(Set<Pos> cells) {
+		return cells.stream()
+			.mapToDouble(p -> body.distanceToSqr(p.x() + 0.5, body.getY(), p.z() + 0.5))
+			.min()
+			.orElse(Double.MAX_VALUE);
+	}
+
+	private boolean cannotApproach() {
+		if (body.position().distanceTo(anchor) > MOVED) {
+			anchor = body.position();
+			stillTicks = 0;
+		}
+		return ++stillTicks > MAX_STILL_TICKS || ++approachTicks > MAX_APPROACH_TICKS;
 	}
 
 	@Override
@@ -97,20 +154,18 @@ public final class TeardownScaffoldingGoal extends Goal {
 		if (retired.isEmpty()) {
 			return;
 		}
+		structure = nextStructure(retired);
 		if (waitOrDescendElevatedBuilders(level, civ, village, retired)) {
 			return;
 		}
-		List<Pos> ordered = ScaffoldingSupport.sortedForTeardown(level, retired);
-		if (ordered.isEmpty()) {
-			return;
-		}
-		Pos target = ordered.get(0);
+		Pos target = ScaffoldingSupport.sortedForTeardown(level, structure).getFirst();
 		if (!target.equals(currentTarget)) {
 			currentTarget = target;
 			sinceSwing = 0;
 		}
 		BlockPos targetPos = Positions.toBlockPos(target);
 		if (level.getChunkSource().getChunkNow(targetPos.getX() >> 4, targetPos.getZ() >> 4) == null) {
+			setAside();
 			return;
 		}
 		BlockState state = level.getBlockState(targetPos);
@@ -121,8 +176,11 @@ public final class TeardownScaffoldingGoal extends Goal {
 			return;
 		}
 		double reach = civ.builderReach();
-		if (!inTeardownRange(level, targetPos, reach)) {
-			if (body.getNavigation().isDone()) {
+		boolean fromAfar = outOfReach.contains(target);
+		if (!fromAfar && !inTeardownRange(level, targetPos, reach)) {
+			if (cannotApproach()) {
+				setAside();
+			} else if (body.getNavigation().isDone() && stillTicks % RECHECK_TICKS == 1) {
 				BlockPos approach = findTeardownApproach(level, village, targetPos, reach).orElse(targetPos);
 				body.getNavigation().moveTo(approach.getX() + 0.5, approach.getY(), approach.getZ() + 0.5, SPEED);
 			}
@@ -140,6 +198,7 @@ public final class TeardownScaffoldingGoal extends Goal {
 			}
 			sinceSwing = 0;
 			currentTarget = null;
+			progressed();
 		}
 	}
 
@@ -173,8 +232,8 @@ public final class TeardownScaffoldingGoal extends Goal {
 			if (maybeBuilder.isEmpty() || maybeBuilder.get() == body) {
 				continue;
 			}
-			if (ScaffoldingSupport.standsAboveBuildingNear(level, village, reach, maybeBuilder.get(), retired)
-					|| isElevated(level, maybeBuilder.get(), retired)) {
+			if (ScaffoldingSupport.standsAboveBuildingNear(level, village, reach, maybeBuilder.get(), structure)
+					|| isElevated(level, maybeBuilder.get(), structure)) {
 				otherElevated = true;
 				break;
 			}

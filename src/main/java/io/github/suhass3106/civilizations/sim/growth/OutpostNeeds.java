@@ -26,7 +26,7 @@ public final class OutpostNeeds {
 			.findFirst();
 	}
 
-	private static String campFor(Resource resource) {
+	public static String campFor(Resource resource) {
 		return switch (resource) {
 			case WOOD, RICH_WOOD -> LUMBER_CAMP;
 			case ORE -> MINING_CAMP;

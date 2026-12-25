@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.realm;
 
+import io.github.suhass3106.civilizations.construction.BuildingModels;
 import io.github.suhass3106.civilizations.construction.PlacementService;
 import io.github.suhass3106.civilizations.construction.WorldRoads;
 import io.github.suhass3106.civilizations.construction.WorldTerrain;
@@ -12,6 +13,7 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders;
 import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
+import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
@@ -62,18 +64,23 @@ public final class BuildActions {
 		if (building.level() >= definition.get().levels().size()) {
 			return invalid(Invalid.NOT_UPGRADABLE);
 		}
-		Optional<PlacedTemplate> from = placed(civ, definition.get(), building.level(), building);
-		Optional<PlacedTemplate> to = placedUpgrade(civ, definition.get(), building.level() + 1, building, village);
+		int buffer = definition.get().buffer();
+		if (!PlacementService.loaded(level, building.footprint(), buffer)) {
+			return fail("civilizations.message.site_not_loaded");
+		}
+		Optional<Template> standing = BuildingModels.standing(level, building);
+		Optional<PlacedTemplate> from = standing.map(template -> template.at(building.origin()));
+		Optional<PlacedTemplate> to = standing.flatMap(template ->
+			placedUpgrade(civ, definition.get(), building.level() + 1, building, template, village));
 		if (from.isEmpty() || to.isEmpty()) {
 			return fail("civilizations.command.template_missing", building.definitionId());
 		}
-		int buffer = definition.get().buffer();
 		if (!PlacementService.loaded(level, to.get().footprint(), buffer) || !scanAreaLoaded(level, village)) {
 			return fail("civilizations.message.site_not_loaded");
 		}
 		WorldTerrain terrain = new WorldTerrain(level);
 		Set<Pos> network = civ.roads().network(level, village);
-		ConstructionOrders.Result result = upgradeOrigin(civ, definition.get(), building)
+		ConstructionOrders.Result result = upgradeOrigin(civ, definition.get(), building, standing.get())
 			.map(origin -> ConstructionOrders.upgrade(village, building, definition.get(), from.get(), to.get(), origin,
 				terrain, network, civ.state().villages, civ.state().rail))
 			.orElseGet(() -> ConstructionOrders.upgrade(village, building, definition.get(), from.get(), to.get(),
@@ -93,7 +100,7 @@ public final class BuildActions {
 			return fail("civilizations.message.site_not_loaded");
 		}
 		ConstructionOrders.Result result = ConstructionOrders.demolish(village, building,
-			PlacementService.blocksOf(level, village, building), civ.config(), civ.state().rail);
+			BuildingModels.blocks(level, building), civ.config(), civ.state().rail);
 		return ordered(civ, result, "civilizations.command.demolish_ordered", building.id());
 	}
 
@@ -101,25 +108,19 @@ public final class BuildActions {
 		return village.buildings.stream().filter(b -> b.id() == id).findFirst();
 	}
 
-	private static Optional<PlacedTemplate> placed(CivServer civ, BuildingDefinition definition, int level,
-			Building building) {
-		String id = definition.levels().get(level - 1).template();
-		return civ.templates().get(id, building.rotation()).map(t -> t.at(building.origin()));
-	}
-
-	private static Optional<Pos> upgradeOrigin(CivServer civ, BuildingDefinition definition, Building building) {
+	private static Optional<Pos> upgradeOrigin(CivServer civ, BuildingDefinition definition, Building building,
+			Template from) {
 		if (building.definitionId().equals(Building.TOWN_SQUARE)) {
 			return Optional.empty();
 		}
-		return civ.templates().get(definition.levels().get(building.level() - 1).template(), building.rotation())
-			.flatMap(from -> civ.templates().get(definition.levels().get(building.level()).template(), building.rotation())
-				.map(to -> ConstructionOrders.upgradeOrigin(building, from, to)));
+		return civ.templates().get(definition.levels().get(building.level()).template(), building.rotation())
+			.map(to -> ConstructionOrders.upgradeOrigin(building, from, to));
 	}
 
 	private static Optional<PlacedTemplate> placedUpgrade(CivServer civ, BuildingDefinition definition, int level,
-			Building building, Village village) {
+			Building building, Template from, Village village) {
 		if (!building.definitionId().equals(Building.TOWN_SQUARE)) {
-			return upgradeOrigin(civ, definition, building).flatMap(origin ->
+			return upgradeOrigin(civ, definition, building, from).flatMap(origin ->
 				civ.templates().get(definition.levels().get(level - 1).template(), building.rotation())
 					.map(t -> t.at(origin)));
 		}

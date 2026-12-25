@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.construction;
 import com.mojang.datafixers.util.Either;
 import io.github.suhass3106.civilizations.rail.StationPorts;
 import io.github.suhass3106.civilizations.rail.StationRail;
+import io.github.suhass3106.civilizations.realm.CampClaims;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
@@ -14,6 +15,8 @@ import io.github.suhass3106.civilizations.sim.construction.Cost;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
 import io.github.suhass3106.civilizations.sim.construction.Template;
+import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
+import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Blocker;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
@@ -27,17 +30,18 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 
 public final class PlacementService {
-	public record Evaluation(Village village, BlockPos origin, PlacedTemplate site, List<Invalid> problems,
-			List<Building> overlapped, List<Cost> levelCost, List<Pos> trackBoxes, List<Blocker> trackBlockers) {
+	public record Evaluation(Village village, Village funds, BlockPos origin, PlacedTemplate site,
+			List<Invalid> problems, List<Building> overlapped, List<Cost> levelCost, List<Pos> trackBoxes,
+			List<Blocker> trackBlockers, Optional<ClaimRefusal> claimRefusal, Optional<CampClaims.Plan> claim) {
 	}
 
 	private PlacementService() {
@@ -71,10 +75,16 @@ public final class PlacementService {
 		Set<Pos> network = civ.roads().network(serverLevel, village);
 		List<Village> ruledVillages = Villages.allRuledBy(civ.state(), new PlayerRef(player.getUUID())).toList();
 		List<Village> foreign = civ.state().villages.stream().filter(v -> !ruledVillages.contains(v)).toList();
-		List<Invalid> problems = new ArrayList<>(PlacementValidator.explainForeignSite(
-			PlacementValidator.validate(village, levelDefinition, site.footprint(), site.entrance(), network,
+		Village funds = Claims.payer(civ.state(), village).orElse(village);
+		List<Invalid> found = PlacementValidator.explainForeignSite(
+			PlacementValidator.validate(village, funds, levelDefinition, site.footprint(), site.entrance(), network,
 				definition.get().buffer(), demolishConfirmed),
-			village, foreign, Positions.toPos(origin)));
+			village, foreign, Positions.toPos(origin));
+		if (definition.get().isCamp() && found.contains(Invalid.OUTSIDE_RADIUS)
+				&& !CampClaims.isOnLandOf(serverLevel, civ, village, site.entrance())) {
+			return Either.right(withClaim(serverLevel, civ, funds, definition.get(), levelDefinition, origin, site));
+		}
+		List<Invalid> problems = new ArrayList<>(found);
 		if (PlacementValidator.overlapsOtherVillage(village, civ.state().villages, site.footprint(),
 				definition.get().buffer())) {
 			problems.add(Invalid.OTHER_VILLAGE);
@@ -105,8 +115,31 @@ public final class PlacementService {
 				&& !problems.contains(Invalid.STATION_BUSY)) {
 			problems.add(Invalid.STATION_BUSY);
 		}
-		return Either.right(new Evaluation(village, origin, site, problems, overlapped,
-			levelDefinition.cost(), trackBoxes, trackBlockers));
+		return Either.right(new Evaluation(village, funds, origin, site, problems, overlapped,
+			levelDefinition.cost(), trackBoxes, trackBlockers, Optional.empty(), Optional.empty()));
+	}
+
+	private static Evaluation withClaim(ServerLevel level, CivServer civ, Village parent, BuildingDefinition definition,
+			LevelDefinition levelDefinition, BlockPos origin, PlacedTemplate site) {
+		return CampClaims.plan(level, civ, parent, definition, site).map(
+			refusal -> new Evaluation(parent, parent, origin, site, List.of(Invalid.NEEDS_OUTPOST), List.of(),
+				levelDefinition.cost(), List.of(), List.of(), Optional.of(refusal), Optional.empty()),
+			plan -> {
+				List<Cost> total = Claims.withOutpost(levelDefinition.cost());
+				LevelDefinition both = new LevelDefinition(levelDefinition.template(), levelDefinition.variants(), total,
+					levelDefinition.requires(), levelDefinition.effects());
+				List<Invalid> problems = new ArrayList<>(PlacementValidator.validate(plan.emptyOutpost(), parent, both,
+					site.footprint(), site.entrance(), plan.ground().track(), definition.buffer(), false));
+				if (PlacementValidator.overlapsOtherVillage(plan.emptyOutpost(), civ.state().villages, site.footprint(),
+						definition.buffer())) {
+					problems.add(Invalid.OTHER_VILLAGE);
+				}
+				if (RailReservations.blocked(civ.state().rail, site.footprint(), plan.emptyOutpost().id, RailEdge.NONE)) {
+					problems.add(Invalid.RAIL_RESERVED);
+				}
+				return new Evaluation(parent, parent, origin, site, problems, List.of(), total, List.of(), List.of(),
+					Optional.empty(), Optional.of(plan));
+			});
 	}
 
 	public static List<Pos> corners(Set<Pos> columns) {
@@ -145,9 +178,19 @@ public final class PlacementService {
 		if (!loaded(serverLevel, evaluation.site().footprint(), definition.buffer())) {
 			return Either.left("the building site is not loaded");
 		}
-		ConstructionOrders.Result result = ConstructionOrders.build(evaluation.village(), definition, level,
+		if (evaluation.claim().isPresent()) {
+			return CampClaims.start(serverLevel, civ, evaluation.claim().get(), definition, level, evaluation.site(),
+					Positions.toPos(evaluation.origin()), rotation)
+				.map(refusal -> Either.left(describe(Invalid.NEEDS_OUTPOST)), outpost -> {
+					civ.markDirty();
+					player.sendSystemMessage(Component.translatable("civilizations.claim.started", outpost.name,
+						String.valueOf(outpost.centre.x()), String.valueOf(outpost.centre.z())));
+					return Either.right(outpost.constructionQueue.size());
+				});
+		}
+		ConstructionOrders.Result result = ConstructionOrders.build(evaluation.village(), evaluation.funds(), definition, level,
 			evaluation.site(), Positions.toPos(evaluation.origin()), rotation, civ.roads().network(serverLevel, evaluation.village()),
-			demolishConfirmed, building -> blocksOf(serverLevel, evaluation.village(), building),
+			demolishConfirmed, building -> BuildingModels.blocks(serverLevel, building),
 			new WorldTerrain(serverLevel), civ.config(), civ.state().rail);
 		return switch (result) {
 			case ConstructionOrders.Ordered ordered -> {
@@ -156,16 +199,6 @@ public final class PlacementService {
 			}
 			case ConstructionOrders.Rejected rejected -> Either.left(describeAll(rejected.problems()));
 		};
-	}
-
-	public static Map<Pos, String> blocksOf(ServerLevel level, Village village, Building building) {
-		CivServer civ = CivServer.get(level.getServer());
-		return civ.definitions().get(building.definitionId())
-			.flatMap(definition -> definition.level(building.level()))
-			.map(LevelDefinition::template)
-			.flatMap(id -> civ.templates().get(id, building.rotation()))
-			.map(template -> template.at(building.origin()).blocks())
-			.orElse(Map.of());
 	}
 
 	public static String describe(Invalid problem) {
@@ -185,6 +218,7 @@ public final class PlacementService {
 			case STATION_BUSY -> "a train is at this station";
 			case TRACKS_BLOCKED -> "the station tracks go through a building or a construction site";
 			case NO_DEEP_WATER -> "the front of this building needs open water that is deep enough for ships";
+			case NEEDS_OUTPOST -> "a camp outside a settlement needs an outpost, and you cannot start one here";
 		};
 	}
 

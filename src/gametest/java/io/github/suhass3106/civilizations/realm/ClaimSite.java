@@ -36,6 +36,7 @@ final class ClaimSite {
 	private static final int FAR_AWAY = 40_000;
 	private static final int SPACING = 1_000;
 	private static final int LOADED_CHUNKS = 5;
+	private static final int CAMP_REACH = 12;
 	private static final int PARENT_ID = 9700;
 	private static final long SURVEY_SECONDS = 20;
 
@@ -106,17 +107,42 @@ final class ClaimSite {
 		kingdom = TestKingdoms.ruled(civ.state(), parent, new PlayerRef(player.getUUID()));
 		civ.territory().setTestPlan(Plan.of(kind, civ));
 		TestCleanup.onFinish(context, () -> close(x));
-		survey();
+		survey(position());
 		land = LandSurvey.district(civ, level, position()).orElseThrow().key();
 	}
 
-	private void survey() {
+	void surveyForCamp() {
+		for (int dx = -CAMP_REACH; dx <= CAMP_REACH; dx++) {
+			for (int dz = -CAMP_REACH; dz <= CAMP_REACH; dz++) {
+				survey(position().offset(dx, 0, dz));
+			}
+		}
+	}
+
+	private void survey(Pos pos) {
 		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(SURVEY_SECONDS);
-		while (!LandSurvey.ready(civ, level, position())) {
+		while (!LandSurvey.ready(civ, level, pos)) {
 			if (System.nanoTime() > deadline) {
 				throw new IllegalStateException("the land was not surveyed in time");
 			}
 			LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(2));
+		}
+	}
+
+	void surveyAround(int radiusChunks) {
+		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(SURVEY_SECONDS);
+		int centreX = position().x() >> 4;
+		int centreZ = position().z() >> 4;
+		for (int cx = centreX - radiusChunks; cx <= centreX + radiusChunks; cx++) {
+			for (int cz = centreZ - radiusChunks; cz <= centreZ + radiusChunks; cz++) {
+				while (!civ.territory().isCached(cx, cz)) {
+					if (System.nanoTime() > deadline) {
+						throw new IllegalStateException("the land was not surveyed in time");
+					}
+					civ.territory().at(civ, level, cx, cz);
+					LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(1));
+				}
+			}
 		}
 	}
 

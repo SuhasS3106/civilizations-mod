@@ -26,6 +26,7 @@ import io.github.suhass3106.civilizations.sim.construction.ResearchRequirement;
 import io.github.suhass3106.civilizations.sim.economy.EnergySources;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
+import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
@@ -73,7 +74,7 @@ public final class RealmViews {
 		return new RealmView(
 			header(state, village, era, config),
 			citizens(village, config),
-			buildPart(village, config, definitions, byId),
+			buildPart(village, Claims.payer(state, village).orElse(village), config, definitions, byId),
 			treasury(village, config, seatIsBell, day),
 			new ViewPart.ApprovalPart(village.approval.value(), ApprovalBreakdown.of(village.approval, config),
 				config.strikeThreshold(), config.emigrationThreshold()),
@@ -142,11 +143,11 @@ public final class RealmViews {
 			c.profession != null);
 	}
 
-	private static ViewPart.BuildPart buildPart(Village village, SimConfig config, Collection<BuildingDefinition> definitions,
-			Map<String, BuildingDefinition> byId) {
+	private static ViewPart.BuildPart buildPart(Village village, Village funds, SimConfig config,
+			Collection<BuildingDefinition> definitions, Map<String, BuildingDefinition> byId) {
 		List<ViewPart.CatalogueEntry> catalogue = definitions.stream()
 			.sorted(Comparator.comparing(BuildingDefinition::id))
-			.flatMap(d -> d.level(1).stream().map(level -> entry(village, d, level)))
+			.flatMap(d -> d.level(1).stream().map(level -> entry(village, funds, d, level)))
 			.toList();
 		List<ViewPart.JobRow> jobs = village.constructionQueue.stream().map(RealmViews::jobRow).toList();
 		List<ViewPart.BuildingRow> buildings = village.buildings.stream()
@@ -158,9 +159,10 @@ public final class RealmViews {
 		return new ViewPart.BuildPart(catalogue, jobs, buildings, growth);
 	}
 
-	private static ViewPart.CatalogueEntry entry(Village village, BuildingDefinition definition, LevelDefinition level) {
-		return new ViewPart.CatalogueEntry(definition.id(), definition.category(), costRows(village, level),
-			requirements(village, level), affordable(village, level), level.effects());
+	private static ViewPart.CatalogueEntry entry(Village village, Village funds, BuildingDefinition definition,
+			LevelDefinition level) {
+		return new ViewPart.CatalogueEntry(definition.id(), definition.category(), costRows(funds, level),
+			requirements(village, level), affordable(funds, level), level.effects());
 	}
 
 	private static ViewPart.JobRow jobRow(ConstructionJob job) {
