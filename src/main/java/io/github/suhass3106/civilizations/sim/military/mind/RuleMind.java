@@ -11,7 +11,7 @@ public final class RuleMind implements SoldierMind {
 	public static final double SHOT_RANGE = 16;
 	public static final double TOO_NEAR = 6;
 	public static final double BLAST_DISTANCE = 7;
-	private static final double SHOT_PLACE = 13;
+	private static final double SHOT_PLACE_PART = 13.0 / 16;
 	private static final double SIDE_STEP = 2;
 	private static final double AT_PLACE = 1.5;
 
@@ -38,7 +38,8 @@ public final class RuleMind implements SoldierMind {
 	}
 
 	private static Optional<SoldierAction> giveGround(SoldierView view) {
-		return view.arms().archer() ? backAwayFrom(view, view.foes().stream(), TOO_NEAR) : Optional.empty();
+		return view.arms().archer() && !view.arms().bayonet() ? backAwayFrom(view, view.foes().stream(), TOO_NEAR)
+			: Optional.empty();
 	}
 
 	private static Optional<SoldierAction> backAwayFrom(SoldierView view, Stream<Foe> foes, double distance) {
@@ -59,6 +60,12 @@ public final class RuleMind implements SoldierMind {
 	}
 
 	private static Optional<SoldierAction> strike(SoldierView view) {
+		if (view.arms().bayonet() && view.foes().stream().anyMatch(foe -> foe.inReach() && view.mayAttack(foe))) {
+			return view.arms().bayonetReady() ? hit(view) : Optional.empty();
+		}
+		if (view.arms().mayThrow() && view.claimed().isPresent()) {
+			return view.claimed().map(foe -> new SoldierAction.Throw(foe.id()));
+		}
 		if (!view.arms().ready()) {
 			return Optional.empty();
 		}
@@ -77,7 +84,7 @@ public final class RuleMind implements SoldierMind {
 	}
 
 	private static boolean canShoot(SoldierView view, Foe foe) {
-		return view.arms().archer() && view.lineToTarget() && view.distance(foe) <= SHOT_RANGE;
+		return view.arms().archer() && view.lineToTarget() && view.distance(foe) <= view.arms().range();
 	}
 
 	private static Optional<SoldierAction> followClaim(SoldierView view) {
@@ -147,11 +154,11 @@ public final class RuleMind implements SoldierMind {
 	}
 
 	private static SoldierAction findLine(SoldierView view, Foe foe) {
-		if (view.distance(foe) <= SHOT_RANGE) {
+		if (view.distance(foe) <= view.arms().range()) {
 			return stepAside(view, foe);
 		}
 		Vec3d way = flat(view.position().subtract(foe.place()));
-		return new SoldierAction.GoToPlace(foe.place().add(way.scale(SHOT_PLACE)));
+		return new SoldierAction.GoToPlace(foe.place().add(way.scale(view.arms().range() * SHOT_PLACE_PART)));
 	}
 
 	private static Optional<SoldierAction> goToPlace(SoldierView view, SquadPlan plan) {

@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.type.Loadout;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.OrderKind;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
@@ -42,6 +43,7 @@ final class Line {
 	private final long step;
 	private final Map<String, Optional<WeaponType>> shots = new HashMap<>();
 	private final Map<String, CombatValues> combat = new HashMap<>();
+	private final Map<String, Loadout> loadouts = new HashMap<>();
 
 	private Line(CivWorldState state, MilitaryCatalog catalog, Battle battle, long step) {
 		this.state = state;
@@ -126,6 +128,9 @@ final class Line {
 				.filter(w -> w.weaponClass() != WeaponClass.CLOSE_COMBAT))
 			.filter(w -> soldier.ammunition >= w.ammunitionPerShot());
 		Fighter fighter = Fighter.soldier(squad, soldier, Dice.of(battle.seed, step, soldier.id), shot);
+		Loadout loadout = loadouts.computeIfAbsent(soldier.unitId, id -> Loadout.of(catalog, id));
+		fighter.bayonet = loadout.bayonet();
+		fighter.thrown = loadout.thrown().filter(w -> soldier.ammunition >= w.ammunitionPerShot());
 		fighter.mount = catalog.unit(soldier.unitId).flatMap(unit -> unit.movement().mount());
 		return fighter;
 	}

@@ -99,7 +99,7 @@ public final class Production {
 
 	private static long parked(CivWorldState state, MilitaryCatalog catalog, Village village, String workshop) {
 		long ready = state.military.crafts.stream()
-			.filter(craft -> Objects.equals(craft.homeVillageId, village.id) && isMadeIn(catalog, craft.typeId, workshop))
+			.filter(craft -> !craft.isAPost() && Objects.equals(craft.homeVillageId, village.id) && isMadeIn(catalog, craft.typeId, workshop))
 			.count();
 		long ordered = state.military.records.craftOrders.stream()
 			.filter(order -> order.villageId() == village.id && isMadeIn(catalog, order.unitId(), workshop))

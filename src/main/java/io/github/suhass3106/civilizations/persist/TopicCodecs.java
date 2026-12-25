@@ -19,9 +19,11 @@ public final class TopicCodecs {
 			.forGetter(Topic::buildings),
 		Codec.intRange(1, 9).fieldOf("library").forGetter(Topic::libraryLevel),
 		Codec.STRING.listOf().optionalFieldOf("unlocks", List.of()).forGetter(Topic::unlocks),
-		Codec.STRING.optionalFieldOf("starts_era", "").forGetter(Topic::startsEra)
-	).apply(i, (id, branch, row, knowledge, cost, hours, needs, buildings, library, unlocks, startsEra) ->
-		new Topic(id, branch, "", row, knowledge, cost, hours, needs, buildings, library, unlocks, startsEra)));
+		Codec.STRING.optionalFieldOf("starts_era", "").forGetter(Topic::startsEra),
+		Codec.STRING.listOf().optionalFieldOf("king_builds", List.of()).forGetter(Topic::kingBuilds)
+	).apply(i, (id, branch, row, knowledge, cost, hours, needs, buildings, library, unlocks, startsEra, kingBuilds) ->
+		new Topic(id, branch, "", row, knowledge, cost, hours, needs, buildings, library, unlocks, startsEra,
+			kingBuilds)));
 
 	public static final Codec<List<Topic>> ERA_FILE = RecordCodecBuilder.create(i -> i.group(
 		Codec.STRING.fieldOf("era").forGetter((List<Topic> topics) -> topics.isEmpty() ? "" : topics.getFirst().era()),

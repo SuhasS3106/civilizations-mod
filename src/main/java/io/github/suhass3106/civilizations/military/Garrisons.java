@@ -19,6 +19,7 @@ import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.mind.KnownEnemies.Enemy;
 import io.github.suhass3106.civilizations.sim.military.type.EraType;
+import io.github.suhass3106.civilizations.sim.military.type.Loadout;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -41,7 +42,6 @@ public final class Garrisons {
 	private static final int INTERVAL = 10;
 	private static final int ROUTE_INTERVAL = 1200;
 	private static final int BLOCK_MARGIN = 48;
-	private static final int FREE_AMMUNITION = 0;
 	private static final String MAIN_HAND = "mainhand";
 
 	private static final class Watch {
@@ -115,7 +115,7 @@ public final class Garrisons {
 			for (Soldier soldier : squad.members) {
 				soldier.combat = catalog().combat(soldier.unitId);
 				watch.posts.put(soldier.id, new Post(watch.group, squad, soldier, budget, ground,
-					CitizenTargets.GUARD_VISION, FREE_AMMUNITION));
+					CitizenTargets.GUARD_VISION, Loadout.of(catalog(), soldier.unitId).free()));
 			}
 		}
 		List<CitizenEntity> onDuty = guards.stream().filter(CitizenEntity::guardsNow).toList();

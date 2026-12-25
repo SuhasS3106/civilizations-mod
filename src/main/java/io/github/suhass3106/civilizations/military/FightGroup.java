@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.military;
 
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
+import io.github.suhass3106.civilizations.military.gun.GunItem;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.Squad;
@@ -112,10 +113,11 @@ public final class FightGroup {
 		boolean strong = HeroCounters.isStrong(entity);
 		boolean flies = !entity.onGround()
 			&& entity.level().noCollision(entity, entity.getBoundingBox().expandTowards(0, -AIR_BELOW, 0));
-		boolean shoots = entity.getMainHandItem().getItem() instanceof ProjectileWeaponItem
+		boolean hasAGun = entity.getMainHandItem().getItem() instanceof GunItem;
+		boolean shoots = hasAGun || entity.getMainHandItem().getItem() instanceof ProjectileWeaponItem
 			|| entity instanceof RangedAttackMob && entity.getMainHandItem().isEmpty();
 		return new Kind(strong, entity instanceof Creeper, flies, shoots, strong && HeroCounters.against(entity),
-			entity.getMainHandItem().is(ItemTags.SPEARS));
+			entity.getMainHandItem().is(ItemTags.SPEARS), hasAGun);
 	}
 
 	private static double danger(LivingEntity entity) {

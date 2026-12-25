@@ -32,6 +32,7 @@ public class SoldierBody extends Mob {
 	private static final double PATH_RANGE = 48;
 	private static final int KNOCKBACK_TICKS = 10;
 	private static final double ARRIVED = 0.01;
+	private static final double HORSE_REACH = 5;
 	private static final float ARROW_SPEED = 1.6F;
 	private static final double ARROW_RISE = 0.2;
 	private static final double CHEST_HEIGHT = 1.0 / 3.0;
@@ -43,6 +44,7 @@ public class SoldierBody extends Mob {
 	private Optional<SoldierId> soldierId = Optional.empty();
 	private String unitId = "";
 	private boolean equipmentChanged;
+	private Optional<SoldierHorse> waitingHorse = Optional.empty();
 	private final SoldierDriver driver = new SoldierDriver(this);
 
 	public SoldierBody(EntityType<? extends SoldierBody> type, Level level) {
@@ -68,6 +70,25 @@ public class SoldierBody extends Mob {
 
 	public SoldierDriver driver() {
 		return driver;
+	}
+
+	public boolean leaveTheHorse() {
+		if (!(getVehicle() instanceof SoldierHorse horse)) {
+			return false;
+		}
+		horse.waitFor(this);
+		waitingHorse = Optional.of(horse);
+		stopRiding();
+		return true;
+	}
+
+	public void takeTheHorse() {
+		waitingHorse = waitingHorse.filter(SoldierHorse::isAlive);
+		waitingHorse.filter(horse -> !isPassenger() && horse.distanceTo(this) <= HORSE_REACH).ifPresent(horse -> {
+			if (startRiding(horse, true, false)) {
+				waitingHorse = Optional.empty();
+			}
+		});
 	}
 
 	String unit() {

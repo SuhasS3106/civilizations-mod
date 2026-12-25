@@ -1,0 +1,145 @@
+package io.github.suhass3106.civilizations.military.craft;
+
+import io.github.suhass3106.civilizations.military.Attackers;
+import io.github.suhass3106.civilizations.military.BodySides;
+import io.github.suhass3106.civilizations.military.body.SoldierBody;
+import io.github.suhass3106.civilizations.military.siege.Structures;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.Sides;
+import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
+import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.siege.Bombardment;
+import io.github.suhass3106.civilizations.sim.military.siege.Gates;
+import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.Positions;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+final class GunTargets {
+	static final double NEAREST_SHOT = 8;
+	private static final double NEAR_THE_TARGET = 3;
+	private static final double BESIDE_THE_LINE = 1;
+	private static final double CHEST = 1;
+
+	private final ServerLevel level;
+	private final CivWorldState state;
+	private final Craft craft;
+	private final CraftBody body;
+
+	GunTargets(ServerLevel level, Craft craft, CraftBody body) {
+		this.level = level;
+		this.state = CivServer.get(level.getServer()).state();
+		this.craft = craft;
+		this.body = body;
+	}
+
+	Stream<Vec3> inOrder(WeaponType weapon) {
+		return Stream.concat(gate(weapon), Stream.concat(Stream.concat(crafts(weapon), soldiers(weapon)),
+			building(weapon).stream()));
+	}
+
+	private Stream<Vec3> gate(WeaponType weapon) {
+		return Gates.enemyNear(state, craft.kingdomId, place(), weapon.reach())
+			.filter(gate -> gate.distance(place()) >= NEAREST_SHOT)
+			.map(gate -> new Vec3(gate.middle().x(), gate.middle().y(), gate.middle().z())).stream();
+	}
+
+	private Stream<Vec3> crafts(WeaponType weapon) {
+		return level.getEntitiesOfClass(CraftBody.class, body.getBoundingBox().inflate(weapon.reach()), this::isEnemy)
+			.stream().filter(other -> isInReach(other.position(), weapon))
+			.sorted(Comparator.comparingDouble(other -> other.distanceToSqr(body)))
+			.map(other -> other.position().add(0, other.shape().height() / 2, 0));
+	}
+
+	private boolean isEnemy(Entity entity) {
+		return Attackers.kingdom(state, entity).stream()
+			.anyMatch(kingdom -> Sides.relation(state, craft.kingdomId, kingdom) == Relation.ENEMY);
+	}
+
+	private Stream<Vec3> soldiers(WeaponType weapon) {
+		return level.getEntitiesOfClass(SoldierBody.class, body.getBoundingBox().inflate(weapon.reach()),
+				soldier -> soldier.isAlive() && BodySides.isEnemyOf(state, craft.kingdomId, soldier)).stream()
+			.filter(soldier -> isInReach(soldier.position(), weapon))
+			.sorted(Comparator.comparingDouble(soldier -> soldier.distanceToSqr(body)))
+			.map(soldier -> soldier.position().add(0, weapon.aim().flat() ? CHEST : 0, 0));
+	}
+
+	private Optional<Vec3> building(WeaponType weapon) {
+		LevelGround ground = new LevelGround(level, body.getY());
+		return enemyTowns()
+			.flatMap(town -> Bombardment.nearest(state, town, place()).stream())
+			.map(building -> building.origin())
+			.map(origin -> new Vec3(origin.x() + 0.5, ground.height(origin.x() + 0.5, origin.z() + 0.5) + CHEST,
+				origin.z() + 0.5))
+			.filter(place -> isInReach(place, weapon))
+			.min(Comparator.comparingDouble(place -> place.distanceToSqr(body.position())));
+	}
+
+	private Stream<Village> enemyTowns() {
+		return List.copyOf(state.villages).stream().filter(this::isEnemyTown);
+	}
+
+	private boolean isEnemyTown(Village village) {
+		return Kingdoms.of(state, village.id).filter(owner -> Wars.atWar(state, owner.id, craft.kingdomId)).isPresent();
+	}
+
+	private Vec3d place() {
+		return new Vec3d(body.getX(), body.getY(), body.getZ());
+	}
+
+	private boolean isInReach(Vec3 place, WeaponType weapon) {
+		double distance = Math.hypot(place.x - body.getX(), place.z - body.getZ());
+		return distance >= NEAREST_SHOT && distance <= weapon.reach();
+	}
+
+	boolean isSafe(Vec3 from, Vec3 target, WeaponType weapon) {
+		return !isNearAFriend(target)
+			&& (!weapon.aim().flat() || isFree(from, target) && !isAFriendBetween(from, target));
+	}
+
+	private boolean isFree(Vec3 from, Vec3 target) {
+		BlockHitResult hit = level.clip(new ClipContext(from, target, ClipContext.Block.COLLIDER,
+			ClipContext.Fluid.NONE, body));
+		return hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceTo(target) <= NEAR_THE_TARGET
+			|| isOfTheEnemy(Positions.toPos(hit.getBlockPos()));
+	}
+
+	private boolean isOfTheEnemy(Pos block) {
+		return Villages.containing(state, block).filter(this::isEnemyTown)
+			.filter(town -> Structures.of(level, town).stream().anyMatch(structure -> structure.contains(block)))
+			.isPresent();
+	}
+
+	private boolean isNearAFriend(Vec3 place) {
+		double size = 2 * CraftGuns.FRIENDS_AWAY;
+		return !level.getEntities(body, AABB.ofSize(place, size, size, size), this::isFriend).isEmpty();
+	}
+
+	private boolean isAFriendBetween(Vec3 from, Vec3 target) {
+		return level.getEntities(body, new AABB(from, target).inflate(BESIDE_THE_LINE), this::isFriend).stream()
+			.filter(friend -> !(friend instanceof CraftPart part && part.isPartOf(body)))
+			.anyMatch(friend -> friend.getBoundingBox().inflate(BESIDE_THE_LINE).clip(from, target).isPresent());
+	}
+
+	private boolean isFriend(Entity entity) {
+		return Attackers.kingdom(state, entity).stream()
+			.mapToObj(kingdom -> Sides.relation(state, craft.kingdomId, kingdom))
+			.anyMatch(relation -> relation == Relation.SELF || relation == Relation.ALLY);
+	}
+}

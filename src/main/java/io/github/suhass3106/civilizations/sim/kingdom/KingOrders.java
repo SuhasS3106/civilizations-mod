@@ -49,7 +49,10 @@ public final class KingOrders {
 		} else if (order instanceof KingOrder.PlantFlag flag) {
 			plantFlag(state, kingdom, flag, day, settings);
 		} else if (order instanceof KingOrder.AskFor wish) {
-			Villages.byId(state, wish.villageId()).ifPresent(v -> v.need = wish.need());
+			Villages.byId(state, wish.villageId()).ifPresent(v -> {
+				v.need = wish.need();
+				v.wantedBuilding = wish.building();
+			});
 		} else if (order instanceof KingOrder.BuyMetal purchase) {
 			Villages.byId(state, purchase.villageId()).ifPresent(v -> KingTrade.buy(v, purchase.amount()));
 		} else if (order instanceof KingOrder.Research research) {

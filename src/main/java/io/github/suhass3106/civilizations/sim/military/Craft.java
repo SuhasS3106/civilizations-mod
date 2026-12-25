@@ -20,6 +20,7 @@ public final class Craft {
 	public int heavyAmmunition;
 	public final Map<String, SoldierId> crew = new TreeMap<>();
 	public Integer homeVillageId;
+	public Integer postId;
 	public CraftCare care = CraftCare.NEW;
 	public CraftCapture capture;
 	public final Map<String, PartShield> partShields = new TreeMap<>();
@@ -43,6 +44,7 @@ public final class Craft {
 		c.heavyAmmunition = heavyAmmunition;
 		c.crew.putAll(crew);
 		c.homeVillageId = homeVillageId;
+		c.postId = postId;
 		c.care = care;
 		c.capture = capture;
 		c.partShields.putAll(partShields);
@@ -66,6 +68,7 @@ public final class Craft {
 			&& heavyAmmunition == c.heavyAmmunition
 			&& crew.equals(c.crew)
 			&& Objects.equals(homeVillageId, c.homeVillageId)
+			&& Objects.equals(postId, c.postId)
 			&& care.equals(c.care)
 			&& Objects.equals(capture, c.capture);
 	}
@@ -73,6 +76,10 @@ public final class Craft {
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, name, typeId, kingdomId, motion, partHealth, fuel, lightAmmunition, heavyAmmunition, crew,
-			homeVillageId, care, capture);
+			homeVillageId, postId, care, capture);
+	}
+
+	public boolean isAPost() {
+		return postId != null;
 	}
 }

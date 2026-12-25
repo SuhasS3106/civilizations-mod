@@ -6,7 +6,7 @@ import java.util.Optional;
 
 public record WeaponType(String id, WeaponClass weaponClass, double damage, int interval, double reach,
 		List<Double> hitDistances, Optional<GunStats> gun, Optional<Blast> blast, String ammunition,
-		int ammunitionPerShot) {
+		int ammunitionPerShot, Aim aim) {
 	public static final String NO_AMMUNITION = "";
 
 	public WeaponType {

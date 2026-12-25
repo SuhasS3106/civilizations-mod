@@ -2,8 +2,25 @@ package io.github.suhass3106.civilizations.sim.construction;
 
 public record Effects(int beds, int jobSlots, int foodPerDay, int buildRadius, boolean seatOfGovernment, int storage,
 		int staff, String produces, long producesPerDay, long refinesPerDay, long powderPerDay, int gunsmiths,
-		int soldiers, int healsPerDay, long lightAmmunitionPerDay, int parking) {
+		int soldiers, int healsPerDay, long lightAmmunitionPerDay, int parking, Works works) {
 	public static final Effects NONE = new Effects(0, 0, 0, 0, false, 0, 0, null, 0, 0);
+
+	public Effects(int beds, int jobSlots, int foodPerDay, int buildRadius, boolean seatOfGovernment, int storage,
+			int staff, String produces, long producesPerDay, long refinesPerDay, long powderPerDay, int gunsmiths,
+			int soldiers, int healsPerDay, long lightAmmunitionPerDay, int parking) {
+		this(beds, jobSlots, foodPerDay, buildRadius, seatOfGovernment, storage, staff, produces, producesPerDay,
+			refinesPerDay, powderPerDay, gunsmiths, soldiers, healsPerDay, lightAmmunitionPerDay, parking, Works.NONE);
+	}
+
+	public Effects with(Works newWorks) {
+		return new Effects(beds, jobSlots, foodPerDay, buildRadius, seatOfGovernment, storage, staff, produces,
+			producesPerDay, refinesPerDay, powderPerDay, gunsmiths, soldiers, healsPerDay, lightAmmunitionPerDay, parking,
+			newWorks);
+	}
+
+	public boolean storesPowder() {
+		return powderPerDay > 0 || works.cartridgesPerDay() > 0 || works.shellsPerDay() > 0;
+	}
 
 	public static Effects workshop(int staff, int parking) {
 		return new Effects(0, 0, 0, 0, false, 0, staff, null, 0, 0, 0, 0, 0, 0, 0, parking);

@@ -142,9 +142,10 @@ final class WarCodecs {
 		CAPTURE_DAY.listOf().optionalFieldOf("capture_days", List.of())
 			.forGetter(r -> List.copyOf(r.captureDays.entrySet())),
 		CRAFT_ORDER.listOf().optionalFieldOf("craft_orders", List.of()).forGetter(r -> r.craftOrders),
-		SiegeCodecs.DAMAGE.optionalFieldOf("siege_damage", new SiegeDamage()).forGetter(r -> r.siegeDamage)
+		SiegeCodecs.DAMAGE.optionalFieldOf("siege_damage", new SiegeDamage()).forGetter(r -> r.siegeDamage),
+		ArmyLifeCodecs.UPGRADE.listOf().optionalFieldOf("upgrades", List.of()).forGetter(r -> r.upgrades)
 	).apply(i, (clocks, truces, tributes, offers, holdings, demands, raids, raidCounts, prisoners, limits, moods,
-			sieges, captureDays, craftOrders, siegeDamage) -> {
+			sieges, captureDays, craftOrders, siegeDamage, upgrades) -> {
 		WarRecords records = new WarRecords();
 		clocks.forEach(clock -> records.clocks.put(clock.villageId(), clock));
 		records.truces.addAll(truces);
@@ -161,6 +162,7 @@ final class WarCodecs {
 		captureDays.forEach(entry -> records.captureDays.put(entry.getKey(), entry.getValue()));
 		records.craftOrders.addAll(craftOrders);
 		records.siegeDamage = siegeDamage.copy();
+		records.upgrades.addAll(upgrades);
 		return records;
 	}));
 

@@ -99,7 +99,8 @@ public final class Strategies {
 			}
 			parts.put(squad.id, part);
 			String action = steps.isEmpty() ? StrategyStep.HOLD : steps.get(Math.min(part.step(), steps.size() - 1)).action();
-			Order order = order(action, part, squad, view, army.kingdomId, tick);
+			Order order = Artillery.is(view.catalog(), squad) ? Artillery.order(squad, view, army.kingdomId, tick)
+				: order(action, part, squad, view, army.kingdomId, tick);
 			if (isNew(squad.order, order)) {
 				orders.put(squad.id, order);
 			}

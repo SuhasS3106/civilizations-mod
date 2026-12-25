@@ -25,6 +25,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Queue;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -43,7 +44,7 @@ public final class Blasts {
 	private static final double GATE_MARGIN = 0.5;
 	private static final Queue<Request> WAITING = new ArrayDeque<>();
 
-	private record Request(ServerLevel level, Vec3 place, Blast blast, Entity shooter) {
+	private record Request(ServerLevel level, Vec3 place, Blast blast, Entity shooter, OptionalInt kingdomId) {
 	}
 
 	private record Target(BlockPos pos, Optional<Structure> structure) {
@@ -58,7 +59,11 @@ public final class Blasts {
 	}
 
 	public static void explode(ServerLevel level, Vec3 place, Blast blast, Entity shooter) {
-		WAITING.add(new Request(level, place, blast, shooter));
+		WAITING.add(new Request(level, place, blast, shooter, OptionalInt.empty()));
+	}
+
+	public static void explode(ServerLevel level, Vec3 place, Blast blast, int kingdomId) {
+		WAITING.add(new Request(level, place, blast, null, OptionalInt.of(kingdomId)));
 	}
 
 	static void tick() {
@@ -72,7 +77,9 @@ public final class Blasts {
 		request.level().explode(request.shooter(), place.x, place.y, place.z, (float) request.blast().power(),
 			Level.ExplosionInteraction.NONE);
 		CivServer civ = CivServer.get(request.level().getServer());
-		Attackers.kingdom(civ.state(), request.shooter()).ifPresent(kingdomId -> {
+		OptionalInt attacker = request.kingdomId().isPresent() ? request.kingdomId()
+			: Attackers.kingdom(civ.state(), request.shooter());
+		attacker.ifPresent(kingdomId -> {
 			hitTheGate(request, civ, kingdomId);
 			breakBlocks(request, civ, kingdomId);
 		});

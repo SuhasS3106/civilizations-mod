@@ -50,6 +50,7 @@ public final class SquadMind {
 	private Layout layout;
 	private Vec3d retreat;
 	private Optional<Vec3d> goal = Optional.empty();
+	private final Volley volley = new Volley();
 
 	public SquadMind(EnemyClaims claims, Vec3d retreat) {
 		this.claims = claims;
@@ -75,6 +76,10 @@ public final class SquadMind {
 
 	public EnemyClaims claims() {
 		return claims;
+	}
+
+	public Volley volley() {
+		return volley;
 	}
 
 	public PatrolRound patrol() {
@@ -170,7 +175,7 @@ public final class SquadMind {
 			return isNear(soldier, enemy);
 		}
 		return post(squad.order).map(post -> !squad.order.type().equals(Order.HOLD)
-			|| enemy.place().subtract(post).length() <= LEASH).orElse(true);
+			|| enemy.place().subtract(post).length() <= Math.max(LEASH, soldier.combat.reach())).orElse(true);
 	}
 
 	private static boolean isNear(Soldier soldier, Enemy enemy) {
@@ -223,7 +228,7 @@ public final class SquadMind {
 	private Map<SoldierId, Vec3d> formation(Squad squad, Vec3d post, List<Enemy> inSight, SquadGround ground) {
 		double yaw = nearestTo(post, inSight).map(enemy -> Formations.yaw(post, enemy.place()))
 			.orElse(layout != null && layout.point.equals(post) ? layout.yaw : 0.0);
-		String name = ground.narrow(post) ? Formations.ARC : squad.formation;
+		String name = ground.narrow(post) ? Formations.ARC : openFormation(squad, inSight);
 		Layout wanted = new Layout(name, squad.members.size(), post, yaw);
 		if (layout == null || !layout.fits(wanted) || !formationPlaces.keySet().equals(ids(squad))) {
 			layout = wanted;
@@ -231,6 +236,13 @@ public final class SquadMind {
 			divide(squad, Formations.places(name, squad.members.size(), post, yaw, ground));
 		}
 		return new HashMap<>(formationPlaces);
+	}
+
+	private static String openFormation(Squad squad, List<Enemy> inSight) {
+		if (Formations.isKnown(squad.order.formation())) {
+			return squad.order.formation();
+		}
+		return inSight.stream().anyMatch(enemy -> enemy.kind().hasAGun()) ? Formations.LOOSE : squad.formation;
 	}
 
 	private static Set<SoldierId> ids(Squad squad) {

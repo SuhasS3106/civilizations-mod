@@ -22,6 +22,13 @@ public final class Formations {
 	private Formations() {
 	}
 
+	public static boolean isKnown(String formation) {
+		return switch (formation) {
+			case COLUMN, LINE, LOOSE, ARC -> true;
+			default -> false;
+		};
+	}
+
 	public static List<Vec3d> places(String formation, int count, Vec3d point, double yaw, SquadGround ground) {
 		List<Vec3d> found = new ArrayList<>();
 		for (int i = 0; i < count; i++) {

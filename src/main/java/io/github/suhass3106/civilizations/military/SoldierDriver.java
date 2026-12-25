@@ -5,8 +5,10 @@ import io.github.suhass3106.civilizations.citizen.CitizenPathNavigation;
 import io.github.suhass3106.civilizations.citizen.DoorClosing;
 import io.github.suhass3106.civilizations.citizen.DoorwayTraffic;
 import io.github.suhass3106.civilizations.military.body.Detail;
+import io.github.suhass3106.civilizations.military.body.GrenadeProjectile;
 import io.github.suhass3106.civilizations.military.body.SoldierArrow;
 import io.github.suhass3106.civilizations.military.body.SoldierBody;
+import io.github.suhass3106.civilizations.military.body.SoldierGun;
 import io.github.suhass3106.civilizations.sim.military.CombatValues;
 import io.github.suhass3106.civilizations.sim.military.Morale;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
@@ -25,7 +27,10 @@ import io.github.suhass3106.civilizations.sim.military.mind.SoldierView.PathStat
 import io.github.suhass3106.civilizations.sim.military.mind.SoldierView.Way;
 import io.github.suhass3106.civilizations.sim.military.mind.SquadMind;
 import io.github.suhass3106.civilizations.sim.military.mind.SquadPlan;
+import io.github.suhass3106.civilizations.sim.military.type.Blast;
+import io.github.suhass3106.civilizations.sim.military.type.Loadout;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
+import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.ArrayList;
@@ -81,11 +86,15 @@ public final class SoldierDriver {
 	private static final double BOW_REACH = 2.5;
 	private static final double ARROW_RISE = 0.2;
 	private static final double CHEST_HEIGHT = 1.0 / 3.0;
+	private static final double GUN_AIM_HEIGHT = 0.6;
+	private static final double BLAST_REACH_FOR_ONE_POWER = 2;
+	private static final double ROOM_AT_A_BLAST = 1;
+	private static final double RIDE_FROM = 12;
 
 	public record Post(FightGroup group, Squad squad, Soldier soldier, PathBudget budget, LevelGround ground,
-			double sight, int ammunitionPerShot) {
+			double sight, Loadout loadout) {
 		private boolean hasAmmunition() {
-			return soldier.ammunition >= ammunitionPerShot;
+			return soldier.ammunition >= loadout.ammunitionPerShot();
 		}
 	}
 
@@ -116,6 +125,8 @@ public final class SoldierDriver {
 	private long nextDecision;
 	private long nextSearch;
 	private int cooldown;
+	private int bayonetCooldown;
+	private int throwCooldown;
 	private Trip trip;
 	private Trip stuckTrip;
 	private final FailedGoals<Attempt> failures = new FailedGoals<>();
@@ -166,8 +177,10 @@ public final class SoldierDriver {
 		post = newPost;
 		plan = newPlan;
 		now = level().getGameTime();
-		boolean weaponBecameReady = cooldown == 1;
+		boolean weaponBecameReady = cooldown == 1 || bayonetCooldown == 1 || throwCooldown == 1;
 		cooldown = Math.max(0, cooldown - 1);
+		bayonetCooldown = Math.max(0, bayonetCooldown - 1);
+		throwCooldown = Math.max(0, throwCooldown - 1);
 		post.soldier.attackCooldown = cooldown;
 		if (body instanceof CitizenEntity) {
 			post.soldier.position = position();
@@ -197,7 +210,26 @@ public final class SoldierDriver {
 	}
 
 	private double closeReach() {
-		return Math.min(post.soldier.combat.reach(), post.soldier.combat.shoots() ? BOW_REACH : Double.MAX_VALUE);
+		return post.loadout.bayonet().map(WeaponType::reach).orElseGet(() ->
+			Math.min(post.soldier.combat.reach(), post.soldier.combat.shoots() ? BOW_REACH : Double.MAX_VALUE));
+	}
+
+	private boolean mayThrow() {
+		Optional<WeaponType> grenade = post.loadout.thrown().filter(weapon -> weapon.blast().isPresent());
+		LivingEntity target = body.getTarget();
+		if (grenade.isEmpty() || target == null || throwCooldown > 0
+				|| post.soldier.ammunition < grenade.get().ammunitionPerShot()) {
+			return false;
+		}
+		double danger = danger(grenade.get().blast().get());
+		double distance = target.distanceTo(body);
+		return distance > danger && distance <= grenade.get().reach() && body.hasLineOfSight(target)
+			&& level().getEntitiesOfClass(Mob.class, target.getBoundingBox().inflate(danger), this::isFriend).stream()
+				.noneMatch(friend -> friend.distanceTo(target) <= danger);
+	}
+
+	private static double danger(Blast blast) {
+		return blast.power() * BLAST_REACH_FOR_ONE_POWER + ROOM_AT_A_BLAST;
 	}
 
 	private int attackInterval() {
@@ -268,7 +300,8 @@ public final class SoldierDriver {
 		aimedAt = foes.stream().anyMatch(foe -> level().getEntity(foe.id()) instanceof Mob mob
 			&& mob.getTarget() == body && aims(mob));
 		return new SoldierView(post.soldier.id, Senses.NONE, position(), body.getYRot(), inDanger(),
-			new Arms(cooldown == 0, archer(), post.soldier.combat.shield()), way, claim(), foes,
+			new Arms(cooldown == 0, archer(), post.soldier.combat.shield(), post.loadout.bayonet().isPresent(),
+				bayonetCooldown == 0, post.loadout.range(), mayThrow()), way, claim(), foes,
 			target.filter(body::hasLineOfSight).filter(this::mayStandHere).isPresent(), target.filter(this::friendInFront).isPresent(), aimedAt);
 	}
 
@@ -279,7 +312,7 @@ public final class SoldierDriver {
 
 	private boolean shootsSoon() {
 		return post != null && archer() && cooldown <= AIM_TICKS && body.getTarget() != null
-			&& body.getTarget().distanceTo(body) <= RuleMind.SHOT_RANGE;
+			&& body.getTarget().distanceTo(body) <= post.loadout.range();
 	}
 
 	private boolean mayStandHere(LivingEntity target) {
@@ -336,6 +369,8 @@ public final class SoldierDriver {
 			case SoldierAction.FallBack back -> goTo(Purpose.PLACE, back.to(), ATTACK_SPEED);
 			case SoldierAction.Hit hit -> strike(hit.target(), false);
 			case SoldierAction.Shoot shot -> strike(shot.target(), true);
+			case SoldierAction.Throw thrown -> living(thrown.target()).ifPresentOrElse(this::throwAGrenade,
+				this::decideAgain);
 			case SoldierAction.GoToSlot go -> living(go.target()).ifPresentOrElse(this::goToSlot, this::decideAgain);
 			case SoldierAction.TakeClaim take -> takeClaim(take.target());
 			case SoldierAction.GoToPlace go -> goTo(Purpose.PLACE, go.place(), WALK_SPEED);
@@ -412,12 +447,22 @@ public final class SoldierDriver {
 			decideAgain();
 			return;
 		}
-		if (cooldown > 0 || target.invulnerableTime > PROTECTED_TICKS) {
+		if (shoots && post.loadout.gun().isPresent()) {
+			fireAGun(target, post.loadout.gun().get());
+			return;
+		}
+		Optional<WeaponType> bayonet = shoots ? Optional.empty() : post.loadout.bayonet();
+		int wait = bayonet.isPresent() ? bayonetCooldown : cooldown;
+		if (wait > 0 || target.invulnerableTime > PROTECTED_TICKS) {
 			return;
 		}
 		linesTried = 0;
 		body.swing(InteractionHand.MAIN_HAND);
-		cooldown = attackInterval();
+		if (bayonet.isPresent()) {
+			bayonetCooldown = bayonet.get().interval();
+		} else {
+			cooldown = attackInterval();
+		}
 		if (shoots) {
 			shoot(target);
 		} else {
@@ -428,13 +473,40 @@ public final class SoldierDriver {
 		decideAgain();
 	}
 
+	private void fireAGun(LivingEntity target, WeaponType gun) {
+		if (cooldown > 0 || body instanceof SoldierBody rider && rider.leaveTheHorse()
+				|| !mind().map(mind -> mind.volley().mayFire(post.squad, now)).orElse(true)) {
+			return;
+		}
+		linesTried = 0;
+		Vec3 aim = new Vec3(target.getX(), target.getY(GUN_AIM_HEIGHT), target.getZ());
+		if (SoldierGun.fire(level(), body, post.soldier, gun, post.loadout.ammunitionPerShot(), aim)) {
+			cooldown = post.soldier.combat.attackInterval();
+			post.soldier.attackCooldown = cooldown;
+		}
+		decideAgain();
+	}
+
+	private void throwAGrenade(LivingEntity target) {
+		stand();
+		body.getLookControl().setLookAt(target, 30.0F, 30.0F);
+		if (mayThrow()) {
+			WeaponType grenade = post.loadout.thrown().orElseThrow();
+			post.soldier.ammunition -= grenade.ammunitionPerShot();
+			throwCooldown = grenade.interval();
+			body.swing(InteractionHand.MAIN_HAND);
+			GrenadeProjectile.launch(level(), body, target.position(), grenade.blast().orElseThrow());
+		}
+		decideAgain();
+	}
+
 	private boolean hit(LivingEntity target) {
 		return HeroCounters.against(target) ? HeroCounters.hit(level(), body, target)
 			: body.doHurtTarget(level(), target);
 	}
 
 	private void shoot(LivingEntity target) {
-		post.soldier.ammunition -= post.ammunitionPerShot;
+		post.soldier.ammunition -= post.loadout.ammunitionPerShot();
 		SoldierArrow arrow = new SoldierArrow(level(), body, new ItemStack(Items.ARROW), body.getMainHandItem());
 		arrow.setBaseDamage((post.soldier.combat.attackDamage() - HALF_A_POINT) / ARROW_SPEED);
 		double x = target.getX() - body.getX();
@@ -518,6 +590,9 @@ public final class SoldierDriver {
 
 	private void walk(Trip wanted, Set<BlockPos> ends, int accuracy, double speed) {
 		wantsToMove = true;
+		if (body instanceof SoldierBody rider && wanted.aim.subtract(position()).horizontalLength() > RIDE_FROM) {
+			rider.takeTheHorse();
+		}
 		boolean goes = trip != null && trip.isFor(wanted) && !body.getNavigation().isDone();
 		if (goes && !friendAhead && !searchAgain) {
 			body.getNavigation().setSpeedModifier(speed);

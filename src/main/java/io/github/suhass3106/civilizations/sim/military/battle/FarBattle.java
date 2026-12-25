@@ -149,18 +149,19 @@ public final class FarBattle {
 	private void strikeClose(Fighter fighter, int index, Line enemy) {
 		CombatValues combat = fighter.soldier.combat;
 		Fighter target = fighter.rides() && !enemy.support.isEmpty() ? enemy.support.get(index % enemy.support.size())
-			: closeTarget(index, enemy, damage(combat));
+			: closeTarget(index, enemy, damage(fighter));
 		if (battle.gap > CONTACT_GAP || target == null) {
 			waitForAPlace(fighter);
 			return;
 		}
 		somebodyCanHit = true;
 		Values values = calibration.of(WeaponClass.CLOSE_COMBAT, battle.ground);
-		int interval = isCloseWeapon(combat) ? combat.attackInterval() : CombatValues.UNARMED.attackInterval();
+		int interval = isCloseWeapon(combat) ? combat.attackInterval()
+			: fighter.bayonet.map(WeaponType::interval).orElse(CombatValues.UNARMED.attackInterval());
 		int tick = fighter.soldier.attackCooldown;
 		for (; tick < STEP_TICKS; tick += interval) {
 			if (fighter.dice.chance(values.contact())) {
-				add(tick, fighter, target, damage(combat), values);
+				add(tick, fighter, target, damage(fighter), values);
 			}
 		}
 		fighter.soldier.attackCooldown = tick - STEP_TICKS;
@@ -170,8 +171,10 @@ public final class FarBattle {
 		return catalog.weapon(combat.weaponId()).filter(w -> w.weaponClass() == WeaponClass.CLOSE_COMBAT).isPresent();
 	}
 
-	private double damage(CombatValues combat) {
-		return (isCloseWeapon(combat) ? combat.attackDamage() : FIST) + combat.extraDamage();
+	private double damage(Fighter fighter) {
+		CombatValues combat = fighter.soldier.combat;
+		return (isCloseWeapon(combat) ? combat.attackDamage() : fighter.bayonet.map(WeaponType::damage).orElse(FIST))
+			+ combat.extraDamage();
 	}
 
 	private Fighter closeTarget(int index, Line enemy, double damage) {
@@ -187,7 +190,20 @@ public final class FarBattle {
 		return null;
 	}
 
+	private void throwAGrenade(Fighter fighter, WeaponType grenade, Line enemy) {
+		if (battle.gap <= CONTACT_GAP || Math.floorMod(step * STEP_TICKS + fighter.soldier.id.citizenId() * STEP_TICKS,
+				grenade.interval()) >= STEP_TICKS) {
+			return;
+		}
+		Fighter target = shotTarget(fighter, grenade, grenade.damage(), enemy);
+		if (target != null) {
+			fighter.soldier.ammunition -= grenade.ammunitionPerShot();
+			shot(0, fighter, grenade, grenade.damage(), target, enemy);
+		}
+	}
+
 	private void shoot(Fighter archer, Line enemy) {
+		archer.thrown.ifPresent(grenade -> throwAGrenade(archer, grenade, enemy));
 		WeaponType weapon = archer.shot.orElseThrow();
 		CombatValues combat = archer.soldier.combat;
 		double damage = combat.attackDamage() + combat.extraDamage();

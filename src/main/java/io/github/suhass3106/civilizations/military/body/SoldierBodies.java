@@ -203,7 +203,7 @@ public final class SoldierBodies {
 		for (Entry entry : List.copyOf(entries.values())) {
 			Candidate candidate = wanted.get(entry.soldier.id);
 			if (candidate == null || candidate.soldier != entry.soldier || entry.body.isRemoved()
-					|| candidate.level != entry.body.level()) {
+					|| candidate.level != entry.body.level() || !entry.body.unit().equals(entry.soldier.unitId)) {
 				remove(entry);
 			} else if (candidate.army != entry.army || candidate.squad != entry.squad) {
 				entries.put(entry.soldier.id,

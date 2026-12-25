@@ -15,7 +15,10 @@ public sealed interface KingOrder {
 	record PlantFlag(int sourceVillageId, Pos pos) implements KingOrder {
 	}
 
-	record AskFor(int villageId, Need need) implements KingOrder {
+	record AskFor(int villageId, Need need, String building) implements KingOrder {
+		AskFor(int villageId, Need need) {
+			this(villageId, need, "");
+		}
 	}
 
 	record BuyMetal(int villageId, int amount) implements KingOrder {

@@ -63,7 +63,8 @@ public final class Crew {
 	}
 
 	private static boolean mayBoard(CivWorldState state, Craft craft, Squad squad, SoldierId id) {
-		return Armies.ofSquad(state, squad.id).filter(army -> army.kingdomId == craft.kingdomId).isPresent()
+		return !craft.isAPost()
+			&& Armies.ofSquad(state, squad.id).filter(army -> army.kingdomId == craft.kingdomId).isPresent()
 			&& squad.member(id).filter(soldier -> soldier.state == SoldierState.READY).isPresent()
 			&& craftOf(state, id).isEmpty()
 			&& (craft.crew.isEmpty() || squad.crafts.contains(craft.id));

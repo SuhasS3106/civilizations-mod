@@ -15,6 +15,8 @@ import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftStones;
+import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
@@ -45,6 +47,7 @@ public final class Supply {
 				army.supplyDays = most;
 				army.hungryTicks = 0;
 				giveAmmunition(source.get(), army, catalog);
+				giveShells(state, source.get(), army, catalog);
 			} else {
 				army.supplyDays = Math.min(army.supplyDays, most);
 				useSupply(state, army, ticks);
@@ -102,6 +105,11 @@ public final class Supply {
 			return link.toVillageId;
 		}
 		return link.toVillageId == villageId ? link.fromVillageId : null;
+	}
+
+	private static void giveShells(CivWorldState state, Village source, Army army, MilitaryCatalog catalog) {
+		army.squads.stream().flatMap(squad -> squad.crafts.stream()).flatMap(id -> Crew.craft(state, id).stream())
+			.forEach(craft -> CraftStones.load(catalog, craft, source.stockpile));
 	}
 
 	private static void giveAmmunition(Village source, Army army, MilitaryCatalog catalog) {

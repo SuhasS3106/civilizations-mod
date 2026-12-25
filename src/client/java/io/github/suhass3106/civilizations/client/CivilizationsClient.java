@@ -74,6 +74,8 @@ public final class CivilizationsClient implements ClientModInitializer {
 		GateRenderer.register();
 		EntityRendererRegistry.register(CivEntities.CRAFT, BoxCraftRenderer::new);
 		EntityRendererRegistry.register(CivEntities.STONE, context -> new ThrownItemRenderer<>(context, 2, false));
+		EntityRendererRegistry.register(CivEntities.CANNON_BALL, context -> new ThrownItemRenderer<>(context, 1F, false));
+		EntityRendererRegistry.register(CivEntities.GRENADE,context -> new ThrownItemRenderer<>(context, 0.7F, false));
 		EntityRendererRegistry.register(CivEntities.CRAFT_PART, NoopRenderer::new);
 		EntityRendererRegistry.register(CivEntities.DECK_ANCHOR, NoopRenderer::new);
 		CraftPrediction.register();

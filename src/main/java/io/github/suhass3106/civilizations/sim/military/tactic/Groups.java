@@ -12,6 +12,7 @@ final class Groups {
 	static final String ALL = "all";
 	static final String CLOSE = "close";
 	static final String RANGED = "ranged";
+	static final String ARTILLERY = "artillery";
 	static final String MAIN = "main";
 	static final String SIDE = "side";
 	static final String FIRST_HALF = "first_half";
@@ -25,7 +26,9 @@ final class Groups {
 		Map<Integer, String> groups = new LinkedHashMap<>();
 		List<Squad> close = new ArrayList<>();
 		for (Squad squad : squads) {
-			if (wanted.contains(RANGED) && shoots(catalog, squad)) {
+			if (Artillery.is(catalog, squad)) {
+				groups.put(squad.id, ARTILLERY);
+			} else if (wanted.contains(RANGED) && shoots(catalog, squad)) {
 				groups.put(squad.id, RANGED);
 			} else {
 				close.add(squad);

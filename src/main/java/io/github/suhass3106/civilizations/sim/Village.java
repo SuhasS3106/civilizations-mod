@@ -54,6 +54,7 @@ public final class Village {
 	public int nextId = 1;
 	public boolean autoGrowth;
 	public Need need;
+	public String wantedBuilding = "";
 	public double factoryShare = 1;
 	public Integer growthJobId;
 	public String siteKey;
@@ -107,6 +108,7 @@ public final class Village {
 		v.nextId = nextId;
 		v.autoGrowth = autoGrowth;
 		v.need = need;
+		v.wantedBuilding = wantedBuilding;
 		v.factoryShare = factoryShare;
 		v.growthJobId = growthJobId;
 		v.siteKey = siteKey;
@@ -151,6 +153,7 @@ public final class Village {
 			&& nextId == v.nextId
 			&& autoGrowth == v.autoGrowth
 			&& need == v.need
+			&& wantedBuilding.equals(v.wantedBuilding)
 			&& Objects.equals(growthJobId, v.growthJobId)
 			&& Objects.equals(siteKey, v.siteKey)
 			&& kind == v.kind

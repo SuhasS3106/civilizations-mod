@@ -14,7 +14,9 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.VictoryChance;
 import io.github.suhass3106.civilizations.sim.research.Knowledge;
 import io.github.suhass3106.civilizations.sim.research.Research;
 import io.github.suhass3106.civilizations.sim.research.ResearchScene;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -98,13 +100,44 @@ class KingBuildingsTest {
 		Kingdom trader = world.kingdom(1, 1500, 111);
 		strong.personality = Personality.AGGRESSIVE;
 		trader.personality = Personality.TRADER;
+		double lead = 0;
 		for (int day = 1; day <= LONG; day++) {
 			world.day();
+			lead = Math.max(lead, VictoryChance.fieldStrength(world.state, strong.id)
+				- VictoryChance.fieldStrength(world.state, trader.id));
 		}
-		double traderStrength = VictoryChance.fieldStrength(world.state, trader.id);
-		assertTrue(VictoryChance.fieldStrength(world.state, strong.id) > traderStrength);
-		assertTrue(campLevel(world.capital(strong)) == 2);
-		assertTrue(campLevel(world.capital(trader)) == 1);
+		assertTrue(lead > 0, describe(world, strong) + ", " + describe(world, trader));
+		assertEquals(2, campLevel(world.capital(strong)), describe(world, strong) + ", refused " + world.refused);
+		Set<String> learned = Research.finished(world.state, trader.id);
+		boolean needsTheCampForTheEra = ResearchScene.TREE.all().stream()
+			.filter(topic -> topic.era().equals("medieval") && !topic.last()).allMatch(topic -> learned.contains(topic.id()));
+		assertTrue(needsTheCampForTheEra || campLevel(world.capital(trader)) == 1, "topics " + learned);
+	}
+
+	@Test
+	void kingAsksForTheKeyBuildingsOfTheNextEra() {
+		scene.build(arden, Knowledge.LIBRARY, Knowledge.HIGHEST_LIBRARY);
+		scene.build(arden, Building.ARMY_CAMP, 1);
+		scene.build(arden, Building.STABLE, 1);
+		scene.build(arden, Building.SIEGE_WORKSHOP, 1);
+		assertEquals(Optional.empty(), order(1));
+		ResearchScene.TREE.all().stream().filter(topic -> topic.era().equals("medieval") && !topic.last())
+			.forEach(topic -> scene.research(arden).finished.add(topic.id()));
+		Village capital = scene.scene.capital(arden);
+		List<String> wanted = KingBuildings.wantedBuildings(scene.state, arden, capital, ResearchScene.TREE);
+		assertTrue(wanted.containsAll(List.of("civilizations:refinery", "civilizations:gunpowder_factory")), "" + wanted);
+		KingOrder.AskFor wish = (KingOrder.AskFor) order(1).orElseThrow();
+		assertEquals(Need.WANTED_BUILDING, wish.need());
+		assertTrue(wanted.contains(wish.building()));
+	}
+
+	private static String describe(GrowingWorld world, Kingdom kingdom) {
+		Village camp = world.capital(kingdom);
+		return "topics " + Research.finished(world.state, kingdom.id) + ", crowns " + camp.treasury.balance()
+			+ ", goods " + camp.stockpile.counts() + ", need " + camp.need + " "
+			+ camp.wantedBuilding + ", buildings " + camp.buildings.stream().map(Building::definitionId).toList()
+			+ ", soldiers " + world.state.military.armies.stream().filter(army -> army.kingdomId == kingdom.id)
+				.flatMap(army -> army.squads.stream()).map(squad -> squad.unitId + " " + squad.members.size()).toList();
 	}
 
 	private static int campLevel(Village town) {

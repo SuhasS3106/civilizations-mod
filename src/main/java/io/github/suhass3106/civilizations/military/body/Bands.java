@@ -19,9 +19,9 @@ import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+import io.github.suhass3106.civilizations.sim.military.type.Loadout;
 import io.github.suhass3106.civilizations.sim.military.type.OrderKind;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
-import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.ArrayList;
@@ -169,11 +169,14 @@ public final class Bands {
 		if (!band.retreatIsChosen || now - band.retreatCheckedAt >= RETREAT_CHECK_TICKS) {
 			chooseRetreat(band, ground, bodies, now);
 		}
+		Map<String, Loadout> loadouts = new HashMap<>();
 		for (Squad squad : band.squads) {
 			double sight = sight(band, squad);
 			for (Soldier soldier : squad.members) {
 				if (bodies.body(soldier.id).isPresent()) {
-					posts.put(soldier.id, new Post(band.group, squad, soldier, budget, ground, sight, shot(soldier)));
+					Loadout loadout = loadouts.computeIfAbsent(soldier.unitId,
+						id -> Loadout.of(CivilizationsMod.MILITARY.catalog(), id));
+					posts.put(soldier.id, new Post(band.group, squad, soldier, budget, ground, sight, loadout));
 				}
 			}
 		}
@@ -183,11 +186,6 @@ public final class Bands {
 	private static double sight(Band band, Squad squad) {
 		return (band.battle.isPresent() ? BATTLE_SIGHT : ARMY_SIGHT)
 			* CivilizationsMod.MILITARY.catalog().unit(squad.unitId).map(UnitType::sightFactor).orElse(1.0);
-	}
-
-	private static int shot(Soldier soldier) {
-		return CivilizationsMod.MILITARY.catalog().weapon(soldier.combat.weaponId())
-			.map(WeaponType::ammunitionPerShot).orElse(0);
 	}
 
 	private static void chooseRetreat(Band band, LevelGround ground, SoldierBodies bodies, long now) {

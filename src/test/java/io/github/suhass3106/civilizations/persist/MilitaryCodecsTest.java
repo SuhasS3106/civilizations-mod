@@ -35,6 +35,7 @@ import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.SquadReport;
+import io.github.suhass3106.civilizations.sim.military.UnitUpgrade;
 import io.github.suhass3106.civilizations.sim.military.UnknownTypes;
 import io.github.suhass3106.civilizations.sim.military.War;
 import io.github.suhass3106.civilizations.sim.military.Wars;
@@ -163,6 +164,8 @@ class MilitaryCodecsTest {
 		military.records.sieges.put(town, new WarRecords.Siege(town, first.id, 2, 7));
 		military.records.captureDays.put(town, 12L);
 		military.records.craftOrders.add(new WarRecords.CraftOrder(9, town, 3, "testpack:test_tank", 120));
+		military.records.upgrades.add(new UnitUpgrade(squad.id, "civilizations:musketeer",
+			List.of(squad.members.get(4).id), 4200));
 		StructureId wall = StructureId.wall(town, 4);
 		StructureId farm = StructureId.building(town, 7);
 		military.records.siegeDamage.structures.put(wall,

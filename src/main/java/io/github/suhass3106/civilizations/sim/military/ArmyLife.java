@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftLife;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
 import io.github.suhass3106.civilizations.sim.military.march.Supply;
 import io.github.suhass3106.civilizations.sim.military.siege.Bombardment;
+import io.github.suhass3106.civilizations.sim.military.siege.Posts;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureHealth;
 import io.github.suhass3106.civilizations.sim.military.tactic.Generals;
 import io.github.suhass3106.civilizations.sim.military.tactic.Strategies;
@@ -20,6 +21,7 @@ public final class ArmyLife {
 			Supply.step(state, rules.catalog(), ticks);
 			Generals.step(state);
 			Strategies.step(state, rules.catalog(), rules.strategies(), tick, ticks);
+			Upgrades.step(state, rules.catalog(), ticks);
 		}
 		CraftLife.step(state, rules.catalog(), ticks);
 	}
@@ -33,6 +35,7 @@ public final class ArmyLife {
 		CraftLife.daily(state, rules.catalog());
 		Production.daily(state, rules.catalog());
 		Bombardment.daily(state, rules.catalog());
+		Posts.daily(state, rules.catalog());
 		StructureHealth.daily(state);
 	}
 }

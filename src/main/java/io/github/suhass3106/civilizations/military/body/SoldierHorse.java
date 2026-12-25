@@ -26,7 +26,9 @@ public final class SoldierHorse extends Horse {
 	private static final double FLIGHT_SPEED = 1;
 	private static final float LEAST_HEALTH = 0.01F;
 
+	private static final double FOLLOW_FROM = 4;
 	private int ticksAlone;
+	private Optional<SoldierBody> owner = Optional.empty();
 
 	public SoldierHorse(EntityType<? extends SoldierHorse> type, Level level) {
 		super(type, level);
@@ -50,6 +52,10 @@ public final class SoldierHorse extends Horse {
 		return target.getVehicle() instanceof SoldierHorse horse && target.getRandom().nextBoolean() ? horse : target;
 	}
 
+	void waitFor(SoldierBody rider) {
+		owner = Optional.of(rider);
+	}
+
 	double healthPart() {
 		return isAlive() ? getHealth() / getMaxHealth() : 0;
 	}
@@ -63,6 +69,13 @@ public final class SoldierHorse extends Horse {
 		super.customServerAiStep(level);
 		if (isVehicle()) {
 			ticksAlone = 0;
+			owner = Optional.empty();
+			return;
+		}
+		if (owner.filter(SoldierBody::isAlive).isPresent()) {
+			if (distanceTo(owner.get()) > FOLLOW_FROM && getNavigation().isDone()) {
+				getNavigation().moveTo(owner.get(), FLIGHT_SPEED);
+			}
 			return;
 		}
 		if (ticksAlone == 0) {

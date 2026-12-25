@@ -38,10 +38,7 @@ import java.util.Optional;
 public final class MilitaryCodecs {
 	private static final Codec<Vec3d> PLACE = RailCodecs.VEC3D;
 
-	private static final Codec<SoldierId> SOLDIER_ID = Codec.INT.listOf().comapFlatMap(
-		list -> list.size() == 2 ? DataResult.success(new SoldierId(list.get(0), list.get(1)))
-			: DataResult.error(() -> "A soldier id has two numbers: " + list),
-		id -> List.of(id.villageId(), id.citizenId()));
+	private static final Codec<SoldierId> SOLDIER_ID = ArmyLifeCodecs.SOLDIER_ID;
 
 	public static final Codec<Message> MESSAGE = NewsCodecs.message(PLACE, SOLDIER_ID);
 
@@ -203,8 +200,9 @@ public final class MilitaryCodecs {
 		Codec.unboundedMap(Codec.STRING, SOLDIER_ID).optionalFieldOf("crew", Map.of()).forGetter(c -> c.crew),
 		Codec.INT.optionalFieldOf("home").forGetter(c -> Optional.ofNullable(c.homeVillageId)),
 		CraftCodecs.CARE.optionalFieldOf("care", CraftCare.NEW).forGetter(c -> c.care),
-		CraftCodecs.CAPTURE.optionalFieldOf("capture").forGetter(c -> Optional.ofNullable(c.capture))
-	).apply(i, (id, name, type, kingdom, motion, parts, fuel, light, heavy, crew, home, care, capture) -> {
+		CraftCodecs.CAPTURE.optionalFieldOf("capture").forGetter(c -> Optional.ofNullable(c.capture)),
+		Codec.INT.optionalFieldOf("post").forGetter(c -> Optional.ofNullable(c.postId))
+	).apply(i, (id, name, type, kingdom, motion, parts, fuel, light, heavy, crew, home, care, capture, post) -> {
 		Craft c = new Craft(id, name, type, kingdom, motion);
 		c.partHealth.putAll(parts);
 		c.fuel = fuel;
@@ -214,6 +212,7 @@ public final class MilitaryCodecs {
 		c.homeVillageId = home.orElse(null);
 		c.care = care;
 		c.capture = capture.orElse(null);
+		c.postId = post.orElse(null);
 		return c;
 	}));
 

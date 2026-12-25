@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.sim.construction.GoodsCost;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Requirement;
 import io.github.suhass3106.civilizations.sim.construction.ResearchRequirement;
+import io.github.suhass3106.civilizations.sim.construction.Works;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -24,7 +25,13 @@ public final class DefinitionCodecs {
 	private static final String BUILDING_COUNT = "civilizations:building_count";
 	private static final String RESEARCH = "civilizations:research";
 
-	public static final Codec<Effects> EFFECTS = RecordCodecBuilder.create(i -> i.group(
+	private static final MapCodec<Works> WORKS = RecordCodecBuilder.mapCodec(i -> i.group(
+		Codec.LONG.optionalFieldOf("cartridges_per_day", 0L).forGetter(Works::cartridgesPerDay),
+		Codec.LONG.optionalFieldOf("shells_per_day", 0L).forGetter(Works::shellsPerDay),
+		Codec.STRING.optionalFieldOf("post", Works.NO_POST).forGetter(Works::post)
+	).apply(i, Works::new));
+
+	private static final MapCodec<Effects> TOWN_EFFECTS = RecordCodecBuilder.mapCodec(i -> i.group(
 		Codec.INT.optionalFieldOf("beds", 0).forGetter(Effects::beds),
 		Codec.INT.optionalFieldOf("job_slots", 0).forGetter(Effects::jobSlots),
 		Codec.INT.optionalFieldOf("food_per_day", 0).forGetter(Effects::foodPerDay),
@@ -45,6 +52,11 @@ public final class DefinitionCodecs {
 			soldiers, heals, lightAmmunition, parking) ->
 		new Effects(beds, jobSlots, food, radius, seat, storage, staff, produces.orElse(null), perDay, refines, powder,
 			gunsmiths, soldiers, heals, lightAmmunition, parking)));
+
+	public static final Codec<Effects> EFFECTS = RecordCodecBuilder.create(i -> i.group(
+		TOWN_EFFECTS.forGetter(effects -> effects),
+		WORKS.forGetter(Effects::works)
+	).apply(i, Effects::with));
 
 	private static final MapCodec<CoinsCost> COINS_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 		Codec.LONG.validate(DefinitionCodecs::nonNegative).fieldOf("amount").forGetter(CoinsCost::amount)

@@ -53,6 +53,7 @@ public final class StructureHealth {
 	public static void daily(CivWorldState state) {
 		List.copyOf(structures(state).values()).stream().filter(damage -> isReplaced(state, damage))
 			.forEach(damage -> structures(state).remove(damage.id()));
+		PowderLoss.daily(state);
 		state.villages.stream().filter(village -> !Sieges.isClosed(state, village.id))
 			.forEach(village -> repair(state, village));
 	}

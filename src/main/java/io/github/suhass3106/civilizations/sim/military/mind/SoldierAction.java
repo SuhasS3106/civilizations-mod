@@ -33,6 +33,13 @@ public sealed interface SoldierAction {
 		}
 	}
 
+	record Throw(int target) implements SoldierAction {
+		@Override
+		public ActionKind kind() {
+			return ActionKind.ATTACK;
+		}
+	}
+
 	record GoToSlot(int target, int slot) implements SoldierAction {
 		@Override
 		public ActionKind kind() {

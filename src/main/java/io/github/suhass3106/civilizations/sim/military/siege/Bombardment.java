@@ -18,14 +18,13 @@ import java.util.Optional;
 
 public final class Bombardment {
 	public static final int SHOTS_IN_A_DAY = 20;
-	public static final double DAMAGE_OF_ONE_POWER = 10;
 	public static final double SHORT_REACH = 8;
 
 	private Bombardment() {
 	}
 
 	public static double damage(Blast blast) {
-		return blast.power() * DAMAGE_OF_ONE_POWER;
+		return blast.siegeDamage();
 	}
 
 	public static void daily(CivWorldState state, MilitaryCatalog catalog) {

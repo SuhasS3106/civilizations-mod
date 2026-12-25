@@ -96,7 +96,11 @@ public class CraftPart extends Entity {
 
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-		return false;
+		return craft().filter(body -> body.hurtServer(level, source, amount)).isPresent();
+	}
+
+	boolean isPartOf(Entity body) {
+		return craft().filter(craft -> craft == body).isPresent();
 	}
 
 	@Override

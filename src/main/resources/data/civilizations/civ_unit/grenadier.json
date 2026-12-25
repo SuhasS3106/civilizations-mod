@@ -1,0 +1,23 @@
+{
+	"id": "civilizations:grenadier",
+	"family": "grenadier",
+	"era": "gunpowder",
+	"domain": "land",
+	"movement": { "kind": "foot", "speed": 0.19 },
+	"health": 20,
+	"equipment": {
+		"mainhand": "civilizations:musket",
+		"head": "minecraft:iron_helmet",
+		"chest": "minecraft:chainmail_chestplate"
+	},
+	"weapons": ["civilizations:musket", "civilizations:bayonet", "civilizations:grenade"],
+	"supply": { "food_per_day": 1, "ammunition_per_day": 16 },
+	"cost": { "goods": { "civilizations:metal": 5, "civilizations:wood": 2 }, "labour": 0, "made_in": "civilizations:army_camp" },
+	"squad": {
+		"minimum": 5,
+		"maximum": 8,
+		"orders": ["move", "hold", "attack", "retreat", "follow", "patrol", "escort", "besiege", "cut_road"]
+	},
+	"ai": { "behaviour": "soldier" },
+	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "grenadier" }
+}

@@ -1,0 +1,7 @@
+{
+	"id": "civilizations:pike",
+	"class": "close_combat",
+	"damage": 6,
+	"interval": 24,
+	"reach": 4.5
+}

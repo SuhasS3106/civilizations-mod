@@ -67,7 +67,7 @@ public final class CraftBuilding {
 
 	private static int count(CivWorldState state, Kingdom kingdom, UnitType unit) {
 		long ready = state.military.crafts.stream()
-			.filter(craft -> craft.kingdomId == kingdom.id && craft.typeId.equals(unit.id())).count();
+			.filter(craft -> !craft.isAPost() && craft.kingdomId == kingdom.id && craft.typeId.equals(unit.id())).count();
 		long ordered = state.military.records.craftOrders.stream()
 			.filter(order -> kingdom.villageIds.contains(order.villageId()) && order.unitId().equals(unit.id())).count();
 		return (int) (ready + ordered);

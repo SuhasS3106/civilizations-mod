@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.Pay;
 import io.github.suhass3106.civilizations.sim.military.Recruitment;
+import io.github.suhass3106.civilizations.sim.military.Upgrades;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftBuilding;
@@ -33,6 +34,7 @@ import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.LandRoutes;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Function;
 import net.minecraft.commands.CommandSourceStack;
@@ -53,6 +55,8 @@ final class ArmyLifeCommands {
 				.then(Commands.argument("unit", IdentifierArgument.id())
 					.then(Commands.argument("count", IntegerArgumentType.integer(1, MOST_RECRUITS))
 						.executes(ArmyLifeCommands::recruit))))
+			.then(Commands.literal("upgrade")
+				.then(Commands.argument("squad", IntegerArgumentType.integer(1)).executes(ArmyLifeCommands::upgrade)))
 			.then(Commands.literal("build")
 				.then(Commands.argument("unit", IdentifierArgument.id())
 					.suggests((context, builder) -> SharedSuggestionProvider.suggest(
@@ -99,6 +103,24 @@ final class ArmyLifeCommands {
 						village.get().name, accepted.training().daysLeft()));
 				}
 			};
+		});
+	}
+
+	private static int upgrade(CommandContext<CommandSourceStack> context) {
+		CivServer civ = civ(context);
+		int squadId = IntegerArgumentType.getInteger(context, "squad");
+		return onKingdom(context, kingdom -> {
+			if (Armies.ofSquad(civ.state(), squadId).filter(army -> army.kingdomId == kingdom.id).isEmpty()) {
+				return fail(context, "civilizations.order.refused.other_kingdom");
+			}
+			Upgrades.Result result = Upgrades.order(civ.state(), CivilizationsMod.TOPICS.tree(),
+				CivilizationsMod.MILITARY.catalog(), squadId);
+			String key = "civilizations.upgrade." + result.name().toLowerCase(Locale.ROOT);
+			if (result != Upgrades.Result.STARTED) {
+				return fail(context, key);
+			}
+			civ.markDirty();
+			return succeed(context, Component.translatable(key));
 		});
 	}
 

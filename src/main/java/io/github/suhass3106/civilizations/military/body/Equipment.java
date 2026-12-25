@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.military.body;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.military.WornItems;
 import io.github.suhass3106.civilizations.sim.military.CombatValues;
+import io.github.suhass3106.civilizations.sim.military.type.Loadout;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Mount;
@@ -35,7 +36,8 @@ public final class Equipment {
 		WornItems.equipment(unit).forEach(body::setItemSlot);
 		CombatValues combat = catalog().combat(unit.id());
 		double fromTheItem = WornItems.total(body.getMainHandItem(), EquipmentSlot.MAINHAND, Attributes.ATTACK_DAMAGE);
-		set(body, Attributes.ATTACK_DAMAGE, isClose(combat) ? combat.attackDamage() - fromTheItem : FIST);
+		set(body, Attributes.ATTACK_DAMAGE, isClose(combat) ? combat.attackDamage() - fromTheItem
+			: Loadout.of(catalog(), unit.id()).bayonet().map(bayonet -> bayonet.damage() - fromTheItem).orElse(FIST));
 		set(body, Attributes.MAX_HEALTH, unit.health());
 		set(body, Attributes.MOVEMENT_SPEED,
 			attributeFor(unit.movement().mount().map(Mount::footSpeed).orElse(unit.movement().speed())));

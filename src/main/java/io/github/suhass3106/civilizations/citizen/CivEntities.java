@@ -1,8 +1,10 @@
 package io.github.suhass3106.civilizations.citizen;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.military.body.GrenadeProjectile;
 import io.github.suhass3106.civilizations.military.body.SoldierBody;
 import io.github.suhass3106.civilizations.military.body.SoldierHorse;
+import io.github.suhass3106.civilizations.military.craft.BallProjectile;
 import io.github.suhass3106.civilizations.military.craft.CraftBody;
 import io.github.suhass3106.civilizations.military.craft.CraftPart;
 import io.github.suhass3106.civilizations.military.craft.DeckAnchor;
@@ -99,6 +101,24 @@ public final class CivEntities {
 		EntityType.Builder.<StoneProjectile>of(StoneProjectile::new, MobCategory.MISC).sized(0.8F, 0.8F)
 			.clientTrackingRange(16).updateInterval(2).noSummon().noLootTable()
 			.build(STONE_KEY));
+
+	private static final ResourceKey<EntityType<?>> GRENADE_KEY = ResourceKey.create(Registries.ENTITY_TYPE,
+		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "grenade"));
+
+	public static final EntityType<GrenadeProjectile> GRENADE = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+		GRENADE_KEY,
+		EntityType.Builder.<GrenadeProjectile>of(GrenadeProjectile::new, MobCategory.MISC).sized(0.25F, 0.25F)
+			.clientTrackingRange(8).updateInterval(2).noSummon().noLootTable()
+			.build(GRENADE_KEY));
+
+	private static final ResourceKey<EntityType<?>> CANNON_BALL_KEY = ResourceKey.create(Registries.ENTITY_TYPE,
+		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "cannon_ball"));
+
+	public static final EntityType<BallProjectile> CANNON_BALL = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+		CANNON_BALL_KEY,
+		EntityType.Builder.<BallProjectile>of(BallProjectile::new, MobCategory.MISC).sized(0.4F, 0.4F)
+			.clientTrackingRange(16).updateInterval(1).noSummon().noLootTable()
+			.build(CANNON_BALL_KEY));
 
 	private CivEntities() {
 	}

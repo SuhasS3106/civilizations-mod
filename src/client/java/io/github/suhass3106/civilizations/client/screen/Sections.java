@@ -200,6 +200,10 @@ public final class Sections {
 			case "refinery" -> Items.BLAST_FURNACE;
 			case "gunpowder_factory" -> Items.GUNPOWDER;
 			case "gunsmith_shop" -> CivItems.MUSKET;
+			case "arsenal" -> Items.ANVIL;
+			case "cannon_post" -> Items.DISPENSER;
+			case "star_fort" -> Items.STONE_BRICK_WALL;
+			case "university" -> Items.BOOKSHELF;
 			case "wheat_field" -> Items.WHEAT;
 			case "large_field" -> Items.HAY_BLOCK;
 			case "warehouse" -> Items.BARREL;

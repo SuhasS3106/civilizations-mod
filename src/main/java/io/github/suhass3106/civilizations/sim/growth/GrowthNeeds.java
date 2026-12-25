@@ -29,7 +29,7 @@ public final class GrowthNeeds {
 	public static Optional<BuildingDefinition> definitionFor(Village v, Need need,
 			Collection<BuildingDefinition> definitions) {
 		return definitions.stream()
-			.filter(d -> d.level(1).map(l -> gives(need, d.id(), l.effects()) && l.requires().stream().allMatch(r -> r.isMet(v)))
+			.filter(d -> d.level(1).map(l -> gives(v, need, d.id(), l.effects()) && l.requires().stream().allMatch(r -> r.isMet(v)))
 				.orElse(false))
 			.min(Comparator.comparingLong((BuildingDefinition d) -> coinCost(d.levels().get(0)))
 				.thenComparing(BuildingDefinition::id));
@@ -37,7 +37,7 @@ public final class GrowthNeeds {
 
 	public static Optional<Building> toUpgrade(Village v, Need need) {
 		return v.buildings.stream()
-			.filter(building -> need.fromTheKing && gives(need, building.definitionId(), Effects.NONE))
+			.filter(building -> need.fromTheKing && gives(v, need, building.definitionId(), Effects.NONE))
 			.min(Comparator.comparingInt(Building::id));
 	}
 
@@ -46,7 +46,7 @@ public final class GrowthNeeds {
 			&& v.treasury.balance() - coinCost(level) >= c.growthReserve();
 	}
 
-	private static boolean gives(Need need, String definitionId, Effects effects) {
+	private static boolean gives(Village v, Need need, String definitionId, Effects effects) {
 		return switch (need) {
 			case FOOD -> effects.foodPerDay() > 0;
 			case BEDS -> effects.beds() > 0;
@@ -55,6 +55,7 @@ public final class GrowthNeeds {
 			case SOLDIERS -> Building.ARMY_CAMP.equals(definitionId);
 			case HORSES -> Building.STABLE.equals(definitionId);
 			case SIEGE -> Building.SIEGE_WORKSHOP.equals(definitionId);
+			case WANTED_BUILDING -> definitionId.equals(v.wantedBuilding);
 		};
 	}
 

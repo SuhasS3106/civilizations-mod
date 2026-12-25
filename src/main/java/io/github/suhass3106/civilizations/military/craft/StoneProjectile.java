@@ -26,13 +26,20 @@ public class StoneProjectile extends ThrowableItemProjectile {
 	}
 
 	static void launch(ServerLevel level, Vec3 from, Vec3 to, Blast blast, Entity shooter) {
-		StoneProjectile stone = new StoneProjectile(CivEntities.STONE, level);
-		stone.blast = blast;
-		stone.shooter = shooter;
-		stone.setPos(from);
-		Vec3d velocity = Lob.velocity(new Vec3d(from.x, from.y, from.z), new Vec3d(to.x, to.y, to.z));
-		stone.setDeltaMovement(velocity.x(), velocity.y(), velocity.z());
-		level.addFreshEntity(stone);
+		new StoneProjectile(CivEntities.STONE, level).fly(level, from, to, blast, shooter);
+	}
+
+	protected final void fly(ServerLevel level, Vec3 from, Vec3 to, Blast newBlast, Entity newShooter) {
+		fly(level, from, Lob.velocity(new Vec3d(from.x, from.y, from.z), new Vec3d(to.x, to.y, to.z)), newBlast,
+			newShooter);
+	}
+
+	protected final void fly(ServerLevel level, Vec3 from, Vec3d velocity, Blast newBlast, Entity newShooter) {
+		blast = newBlast;
+		shooter = newShooter;
+		setPos(from);
+		setDeltaMovement(velocity.x(), velocity.y(), velocity.z());
+		level.addFreshEntity(this);
 	}
 
 	@Override
@@ -53,9 +60,17 @@ public class StoneProjectile extends ThrowableItemProjectile {
 		}
 	}
 
+	protected final Entity shooter() {
+		return shooter;
+	}
+
+	private boolean isOnTheShooter(Entity target) {
+		return target == shooter || target instanceof CraftPart part && part.isPartOf(shooter);
+	}
+
 	@Override
 	protected boolean canHitEntity(Entity target) {
-		return !(target instanceof CraftBody) && !(target instanceof CraftPart) && super.canHitEntity(target);
+		return !isOnTheShooter(target) && super.canHitEntity(target);
 	}
 
 	@Override

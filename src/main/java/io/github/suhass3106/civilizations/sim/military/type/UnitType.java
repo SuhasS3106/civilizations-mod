@@ -89,6 +89,10 @@ public record UnitType(String id, String family, String era, Domain domain, Trav
 		return ai.parameters().getOrDefault("npc_share", 1.0);
 	}
 
+	public double distance() {
+		return ai.parameters().getOrDefault("distance", 0.0);
+	}
+
 	public boolean isCraft() {
 		return !parts.isEmpty();
 	}

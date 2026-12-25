@@ -7,7 +7,9 @@ import io.github.suhass3106.civilizations.network.GunPayloads.BulletFired;
 import io.github.suhass3106.civilizations.sim.military.gun.GunPower;
 import io.github.suhass3106.civilizations.sim.military.gun.GunPowers;
 import io.github.suhass3106.civilizations.sim.military.gun.GunStats;
+import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
@@ -17,6 +19,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.function.BooleanSupplier;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -54,6 +57,7 @@ public final class Bullets {
 
 	private final ServerLevel level;
 	private final Deque<Flight> flights = new ArrayDeque<>();
+	private final Map<Integer, Double> recorded = new HashMap<>();
 	private final BulletTotals totals = new BulletTotals();
 	private final SplittableRandom random;
 	private int nextId;
@@ -106,8 +110,18 @@ public final class Bullets {
 	}
 
 	public List<Bullet> fire(LivingEntity shooter, GunStats gun, boolean aimed, GunPowers powers) {
+		return fire(shooter, gun, shooter.getLookAngle(), aimed, powers);
+	}
+
+	public List<Bullet> fireForTheRecord(LivingEntity shooter, GunStats gun, Vec3 way, double distanceToTarget) {
+		List<Bullet> fired = fire(shooter, gun, way, true, GunPowers.NONE);
+		fired.forEach(bullet -> recorded.put(bullet.id(), distanceToTarget));
+		return fired;
+	}
+
+	private List<Bullet> fire(LivingEntity shooter, GunStats gun, Vec3 way, boolean aimed, GunPowers powers) {
 		List<Bullet> fired = Ballistics
-			.fire(gun, toSim(shooter.getEyePosition()), toSim(shooter.getLookAngle()), aimed, random).stream()
+			.fire(gun, toSim(shooter.getEyePosition()), toSim(way), aimed, random).stream()
 			.map(bullet -> bullet.firedBy(nextId++, shooter.getId()))
 			.toList();
 		boolean carries = powers.of(GunPower.TELEPORT_COOLDOWN) > 0 && EnderRound.isReady(shooter);
@@ -124,8 +138,28 @@ public final class Bullets {
 
 	void tick() {
 		for (int rays = Math.min(RAYS_PER_TICK, flights.size()); rays > 0; rays--) {
-			fly(flights.poll()).filter(flight -> !Ballistics.spent(flight.bullet(), flight.gun())).ifPresent(flights::add);
+			Flight flight = flights.poll();
+			fly(flight).filter(next -> !Ballistics.spent(next.bullet(), next.gun()))
+				.ifPresentOrElse(flights::add, () -> recordAMiss(flight.bullet().id()));
 		}
+	}
+
+	private void recordAMiss(int bulletId) {
+		Double distance = recorded.remove(bulletId);
+		if (distance != null) {
+			CivServer.get(level.getServer()).hitRecorder().miss(level.getGameTime(), WeaponClass.FIREARM, distance);
+		}
+	}
+
+	private boolean recordAHit(int bulletId, Entity target, BooleanSupplier attack) {
+		Double distance = recorded.remove(bulletId);
+		if (distance == null || !(target instanceof LivingEntity living)) {
+			return attack.getAsBoolean();
+		}
+		boolean[] hurt = new boolean[1];
+		CivServer.get(level.getServer()).hitRecorder().attack(WeaponClass.FIREARM, distance, living,
+			() -> hurt[0] = attack.getAsBoolean());
+		return hurt[0];
 	}
 
 	private Optional<Flight> fly(Flight start) {
@@ -168,7 +202,8 @@ public final class Bullets {
 		Entity target = body.getEntity();
 		double travelled = flight.bullet().travelled()
 			+ body.getLocation().distanceTo(toWorld(flight.bullet().position()));
-		boolean hurt = hurt(target, shooter, Ballistics.damageAt(flight.gun(), travelled));
+		boolean hurt = recordAHit(flight.bullet().id(), target,
+			() -> hurt(target, shooter, Ballistics.damageAt(flight.gun(), travelled)));
 		push(target, flight.bullet(), flight.gun());
 		if (!hurt) {
 			return;
@@ -258,7 +293,7 @@ public final class Bullets {
 		return new Vec3d(v.x, v.y, v.z);
 	}
 
-	static Vec3 toWorld(Vec3d v) {
+	public static Vec3 toWorld(Vec3d v) {
 		return new Vec3(v.x(), v.y(), v.z());
 	}
 }

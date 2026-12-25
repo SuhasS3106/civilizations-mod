@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import io.github.suhass3106.civilizations.sim.military.siege.PowderLoss;
 import io.github.suhass3106.civilizations.sim.military.siege.RuinBlocks;
 import io.github.suhass3106.civilizations.sim.military.siege.Stage;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureDamage;
@@ -65,6 +66,10 @@ public final class Ruins {
 		Set<Pos> missing = RuinBlocks.missing(blocks, Structures::mayFall, damage.stage());
 		if (damage.stage().compareTo(damage.shown()) > 0) {
 			missing.forEach(pos -> remove(level, pos, blocks.get(pos)));
+			if (PowderLoss.isBurnedStore(damage)) {
+				village.get().buildings.stream().filter(building -> building.id() == damage.id().number()).findFirst()
+					.ifPresent(building -> PowderStore.blast(level, village.get(), building));
+			}
 		} else {
 			rebuild(level, village.get(), blocks, missing);
 		}

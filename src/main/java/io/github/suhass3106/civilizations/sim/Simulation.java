@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim;
 
 import io.github.suhass3106.civilizations.sim.economy.AmmunitionStep;
+import io.github.suhass3106.civilizations.sim.economy.ArsenalStep;
 import io.github.suhass3106.civilizations.sim.kingdom.war.KingPeace;
 import io.github.suhass3106.civilizations.sim.kingdom.war.KingWar;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Occupation;
@@ -207,6 +208,7 @@ public final class Simulation {
 						servicesMissing(state, v), energySources.get());
 					Sieges.takeTheHarvest(state, v, config);
 					WarChest.collect(state, v, payer);
+					ArsenalStep.run(v);
 					AmmunitionStep.daily(v, config.refineryWoodReserve());
 					Gunsmith.daily(state, gunsmithShop.get(), v, tick / DAY_TICKS);
 				}

@@ -1,0 +1,12 @@
+{
+	"id": "civilizations:mortar",
+	"class": "cannon",
+	"damage": 16,
+	"interval": 240,
+	"reach": 64,
+	"hit_distances": [16, 24, 36, 50, 64],
+	"ammunition": "civilizations:heavy_ammunition",
+	"ammunition_per_shot": 1,
+	"blast": { "power": 3, "block_radius": 2, "max_blocks": 12, "siege_damage": 30 },
+	"aim": { "arc": "high" }
+}

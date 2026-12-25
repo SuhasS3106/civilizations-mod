@@ -16,7 +16,11 @@ public record SoldierView(SoldierId id, Senses senses, Vec3d position, double ya
 		STUCK
 	}
 
-	public record Arms(boolean ready, boolean archer, boolean shield) {
+	public record Arms(boolean ready, boolean archer, boolean shield, boolean bayonet, boolean bayonetReady,
+			double range, boolean mayThrow) {
+		public Arms(boolean ready, boolean archer, boolean shield) {
+			this(ready, archer, shield, false, false, RuleMind.SHOT_RANGE, false);
+		}
 	}
 
 	public record Way(PathState path, int slot, int slots, boolean friendAhead, boolean narrowFull, boolean triedAgain,

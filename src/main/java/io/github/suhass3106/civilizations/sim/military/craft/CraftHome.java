@@ -9,7 +9,7 @@ import io.github.suhass3106.civilizations.sim.military.Craft;
 import java.util.Map;
 import java.util.Optional;
 
-final class CraftHome {
+public final class CraftHome {
 	private CraftHome() {
 	}
 
@@ -19,11 +19,11 @@ final class CraftHome {
 			craft.homeVillageId != null && k.villageIds.contains(craft.homeVillageId) ? craft.homeVillageId : k.capitalId));
 	}
 
-	static boolean has(Village village, Map<String, Integer> goods) {
+	public static boolean has(Village village, Map<String, Integer> goods) {
 		return goods.entrySet().stream().allMatch(good -> village.stockpile.count(good.getKey()) >= good.getValue());
 	}
 
-	static void take(Village village, Map<String, Integer> goods) {
+	public static void take(Village village, Map<String, Integer> goods) {
 		goods.forEach((good, amount) -> village.stockpile.remove(good, (long) amount));
 	}
 }

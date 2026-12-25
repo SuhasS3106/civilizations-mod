@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.sim.research.Topic;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -25,8 +26,44 @@ public final class KingBuildings {
 			List<Need> wishes = wishes(state, kingdom, capital, topics);
 			int turn = Math.floorMod(day - 1, wishes.size() + 1);
 			boolean turnOfTheTown = turn == wishes.size();
-			return turnOfTheTown ? Optional.empty() : Optional.of(new KingOrder.AskFor(capital.id, wishes.get(turn)));
+			if (turnOfTheTown) {
+				return Optional.empty();
+			}
+			Need wish = wishes.get(turn);
+			if (wish != Need.WANTED_BUILDING) {
+				return Optional.of(new KingOrder.AskFor(capital.id, wish));
+			}
+			List<String> wanted = wantedBuildings(state, kingdom, capital, topics);
+			String building = wanted.get(Math.floorMod((day - 1) / (wishes.size() + 1), wanted.size()));
+			return Optional.of(new KingOrder.AskFor(capital.id, wish, building));
 		});
+	}
+
+	static List<String> wantedBuildings(CivWorldState state, Kingdom kingdom, Village capital, TopicTree topics) {
+		Set<String> finished = Research.finished(state, kingdom.id);
+		List<String> wanted = new ArrayList<>();
+		keyBuildings(kingdom, topics, finished).forEach((building, level) -> {
+			if (level(capital, building) < level) {
+				wanted.add(building);
+			}
+		});
+		topics.all().stream().filter(topic -> finished.contains(topic.id()))
+			.flatMap(topic -> topic.kingBuilds().stream())
+			.filter(building -> !wanted.contains(building) && !has(capital, building))
+			.forEach(wanted::add);
+		wanted.removeIf(building -> builds(capital, building));
+		return wanted;
+	}
+
+	private static Map<String, Integer> keyBuildings(Kingdom kingdom, TopicTree topics, Set<String> finished) {
+		List<Topic> open = topics.all().stream()
+			.filter(topic -> !finished.contains(topic.id()) && topics.hasEra(kingdom, topic)).toList();
+		return open.size() == 1 && open.getFirst().last() ? open.getFirst().buildings() : Map.of();
+	}
+
+	private static int level(Village capital, String definitionId) {
+		return capital.buildings.stream().filter(building -> building.definitionId().equals(definitionId))
+			.mapToInt(Building::level).max().orElse(0);
 	}
 
 	private static List<Need> wishes(CivWorldState state, Kingdom kingdom, Village capital, TopicTree topics) {
@@ -42,6 +79,9 @@ public final class KingBuildings {
 		}
 		if (wantsUnlocked(state, kingdom, capital, topics, Building.SIEGE_WORKSHOP)) {
 			wishes.add(Need.SIEGE);
+		}
+		if (!wantedBuildings(state, kingdom, capital, topics).isEmpty()) {
+			wishes.add(Need.WANTED_BUILDING);
 		}
 		return wishes;
 	}

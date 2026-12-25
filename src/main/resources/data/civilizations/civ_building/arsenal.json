@@ -1,0 +1,16 @@
+{
+  "id": "civilizations:arsenal",
+  "category": "industry",
+  "levels": [
+    {
+      "template": "civilizations:arsenal/level_1",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 500 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 100 }
+      ],
+      "requires": [{ "type": "civilizations:research", "topic": "cannon" }],
+      "effects": { "staff": 4, "job_slots": 5, "gunsmiths": 1, "soldiers": 6, "parking": 4, "cartridges_per_day": 128, "shells_per_day": 16 }
+    }
+  ],
+  "buffer": 2
+}

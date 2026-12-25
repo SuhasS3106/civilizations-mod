@@ -3,7 +3,9 @@ package io.github.suhass3106.civilizations.persist;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.Training;
+import io.github.suhass3106.civilizations.sim.military.UnitUpgrade;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.tactic.Appeal;
@@ -26,7 +28,19 @@ public final class ArmyLifeCodecs {
 		}
 	}
 
-	static final Codec<Map<Integer, WarChest>> CHESTS = Codec.unboundedMap(NUMBER,
+	static final Codec<SoldierId> SOLDIER_ID = Codec.INT.listOf().comapFlatMap(
+		list -> list.size() == 2 ? DataResult.success(new SoldierId(list.get(0), list.get(1)))
+			: DataResult.error(() -> "A soldier id has two numbers: " + list),
+		id -> List.of(id.villageId(), id.citizenId()));
+
+	static final Codec<UnitUpgrade> UPGRADE = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("squad").forGetter(UnitUpgrade::squadId),
+		Codec.STRING.fieldOf("unit").forGetter(UnitUpgrade::unitId),
+		SOLDIER_ID.listOf().fieldOf("soldiers").forGetter(UnitUpgrade::soldiers),
+		Codec.LONG.fieldOf("ticks_left").forGetter(UnitUpgrade::ticksLeft)
+	).apply(i, UnitUpgrade::new));
+
+	static final Codec<Map<Integer, WarChest>> CHESTS =Codec.unboundedMap(NUMBER,
 		RecordCodecBuilder.create(i -> i.group(
 			Codec.LONG.optionalFieldOf("balance", 0L).forGetter(WarChest::balance),
 			Limits.between("share", 0, 1).optionalFieldOf("share", WarChest.FIRST_SHARE).forGetter(WarChest::share)

@@ -42,6 +42,9 @@ public final class CraftLife {
 	private static void step(CivWorldState state, MilitaryCatalog catalog, Craft craft, UnitType type, long ticks) {
 		craft.care = craft.care.after(ticks);
 		CraftParts.rest(craft, (int) ticks);
+		if (craft.isAPost()) {
+			return;
+		}
 		craft.crew.values().removeIf(id -> Armies.soldier(state, id).isEmpty());
 		Crew.moveUp(craft, type);
 		Optional<Army> army = Crew.driver(craft, type).flatMap(id -> Armies.squadOf(state, id))

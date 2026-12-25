@@ -112,8 +112,11 @@ final class GrowingWorld {
 			upgrade(town, standing.get());
 			return;
 		}
-		GrowthNeeds.definitionFor(town, town.need, DEFINITIONS)
-			.filter(definition -> GrowthNeeds.affordable(town, definition.levels().getFirst(), CONFIG))
+		Optional<BuildingDefinition> chosen = GrowthNeeds.definitionFor(town, town.need, DEFINITIONS);
+		if (chosen.isEmpty()) {
+			town.need = null;
+		}
+		chosen.filter(definition -> GrowthNeeds.affordable(town, definition.levels().getFirst(), CONFIG))
 			.ifPresent(definition -> build(town, definition));
 	}
 

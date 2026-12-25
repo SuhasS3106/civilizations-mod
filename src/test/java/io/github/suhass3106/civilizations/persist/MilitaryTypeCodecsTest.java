@@ -15,11 +15,14 @@ import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import io.github.suhass3106.civilizations.sim.military.type.LoadedCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.OrderType;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 class MilitaryTypeCodecsTest {
@@ -28,15 +31,16 @@ class MilitaryTypeCodecsTest {
 		"besiege", "cut_road", "strike", "intercept", "support", "scout", "transport", "land", "bombard", "blockade");
 
 	@Test
-	void realFilesLoad() {
+	void realFilesLoad() throws IOException {
 		List<String> errors = new ArrayList<>();
 		LoadedCatalog catalog = TestCatalogs.real(errors::add);
 		assertEquals(List.of(), errors);
-		assertEquals(Set.of("civilizations:guard", "civilizations:swordsman", "civilizations:archer",
-				"civilizations:spearman", "civilizations:militia", "civilizations:scout", "civilizations:knight",
-				"civilizations:ram", "civilizations:catapult", "civilizations:supply_wagon",
-				"civilizations:cog", "civilizations:galley"),
-			catalog.units().stream().map(UnitType::id).collect(Collectors.toSet()));
+		Set<String> files;
+		try (Stream<Path> paths = Files.list(SWORDSMAN.getParent())) {
+			files = paths.map(path -> "civilizations:" + path.getFileName().toString().replace(".json", ""))
+				.collect(Collectors.toSet());
+		}
+		assertEquals(files, catalog.units().stream().map(UnitType::id).collect(Collectors.toSet()));
 		assertEquals(ORDERS, TestCatalogs.orders().stream().map(OrderType::id).collect(Collectors.toSet()));
 		assertEquals(5, TestCatalogs.eras().size());
 	}

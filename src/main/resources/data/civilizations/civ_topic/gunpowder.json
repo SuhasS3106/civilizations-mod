@@ -4,17 +4,19 @@
     {
       "id": "musketeers", "branch": "soldiers", "row": 1, "knowledge": 14, "hours": 12, "library": 3,
       "cost": [{ "type": "civilizations:coins", "amount": 400 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 30 }],
-      "unlocks": ["civilizations:musketeer", "civilizations:gun_table", "civilizations:gunsmith_shop", "civilizations:pistol", "civilizations:musket", "civilizations:blunderbuss"]
+      "unlocks": ["civilizations:musketeer", "civilizations:pikeman", "civilizations:gun_table", "civilizations:gunsmith_shop", "civilizations:pistol", "civilizations:musket", "civilizations:blunderbuss"],
+      "king_builds": ["civilizations:gunsmith_shop"]
     },
     {
       "id": "grenadiers", "branch": "soldiers", "row": 2, "knowledge": 16, "hours": 24, "library": 4, "needs": ["musketeers"],
       "cost": [{ "type": "civilizations:coins", "amount": 600 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 50 }],
-      "unlocks": ["civilizations:grenadier"]
+      "unlocks": ["civilizations:grenadier", "civilizations:dragoon"]
     },
     {
       "id": "cannon", "branch": "artillery", "row": 1, "knowledge": 15, "hours": 24, "library": 3,
       "cost": [{ "type": "civilizations:coins", "amount": 600 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 80 }],
-      "unlocks": ["civilizations:cannon"]
+      "unlocks": ["civilizations:cannon", "civilizations:arsenal", "civilizations:cannon_post"],
+      "king_builds": ["civilizations:arsenal", "civilizations:cannon_post"]
     },
     {
       "id": "mortar", "branch": "artillery", "row": 2, "knowledge": 17, "hours": 36, "library": 4, "needs": ["cannon"],

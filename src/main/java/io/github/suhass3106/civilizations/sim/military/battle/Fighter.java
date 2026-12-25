@@ -29,6 +29,8 @@ final class Fighter {
 	int diedAt = ALIVE;
 	double lostTicks;
 	Optional<Mount> mount = Optional.empty();
+	Optional<WeaponType> bayonet = Optional.empty();
+	Optional<WeaponType> thrown = Optional.empty();
 
 	private Fighter(Squad squad, Soldier soldier, Craft craft, UnitType craftType, Zone zone, Dice dice,
 			Optional<WeaponType> shot) {

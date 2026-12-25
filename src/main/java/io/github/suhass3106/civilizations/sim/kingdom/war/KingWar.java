@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.Pay;
 import io.github.suhass3106.civilizations.sim.military.Recruitment;
+import io.github.suhass3106.civilizations.sim.military.Upgrades;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
@@ -53,6 +54,7 @@ public final class KingWar {
 			.filter(k -> !k.playerRuled())
 			.forEach(king -> {
 				recruit(state, catalog, topics, king);
+				Upgrades.kingDaily(state, topics, catalog, king.id);
 				CraftBuilding.kingDaily(state, catalog, topics, king);
 				keepTheChestFull(state, king);
 				if (state.military.wars.stream().noneMatch(war -> war.attackers.contains(king.id)
@@ -70,6 +72,7 @@ public final class KingWar {
 	private static void recruit(CivWorldState state, MilitaryCatalog catalog, TopicTree topics, Kingdom king) {
 		for (int villageId : List.copyOf(king.villageIds)) {
 			catalog.units().stream().filter(unit -> !unit.isCraft() && unit.npcShare() > 0)
+				.filter(unit -> Upgrades.next(state, topics, catalog, king.id, unit.id()).isEmpty())
 				.sorted(Comparator.comparingDouble((UnitType unit) -> soldiers(state, king, unit) / unit.npcShare())
 					.thenComparing(UnitType::id))
 				.filter(unit -> Recruitment.order(state, catalog, topics, villageId, unit.id(), RECRUITS_IN_A_DAY)
