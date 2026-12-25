@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public record SettlementPlan(SettlementSite site, Pos bell, Street square, List<Street> streets, List<Plot> plots,
 		List<WallPart> wall, List<Plant> plants, List<Exit> exits, List<Pos> lamps) {
@@ -44,6 +45,13 @@ public record SettlementPlan(SettlementSite site, Pos bell, Street square, List<
 	public SettlementPlan(SettlementSite site, Pos bell, Street square, List<Street> streets, List<Plot> plots,
 			List<WallPart> wall, List<Plant> plants, List<Exit> exits) {
 		this(site, bell, square, streets, plots, wall, plants, exits, List.of());
+	}
+
+	public Set<Pos> wallColumns(TemplateShapes shapes) {
+		return wall.stream()
+			.flatMap(part -> shapes.get(part.templateId(), part.rotation()).at(part.origin()).footprint().stream())
+			.map(pos -> new Pos(pos.x(), 0, pos.z()))
+			.collect(Collectors.toSet());
 	}
 
 	public SettlementPlan withConnectedExits(Set<CardinalDir> connected) {

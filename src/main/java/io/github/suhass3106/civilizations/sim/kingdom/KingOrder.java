@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.kingdom;
 
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.growth.Need;
 import java.util.Map;
 
 public sealed interface KingOrder {
@@ -14,7 +15,7 @@ public sealed interface KingOrder {
 	record PlantFlag(int sourceVillageId, Pos pos) implements KingOrder {
 	}
 
-	record AskForLibrary(int villageId) implements KingOrder {
+	record AskFor(int villageId, Need need) implements KingOrder {
 	}
 
 	record Research(String topicId) implements KingOrder {

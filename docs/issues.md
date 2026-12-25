@@ -277,8 +277,10 @@ You cannot compare two columns directly, because the new test measures them diff
 
 Status on 2026-12-24, branch `war/3`.
 
-- **NPC kings cannot get a library.** The library has no structure. The author makes it. Until then, no NPC kingdom starts a topic.
-- **The growth of a settlement builds a library of level 1 only.** Topics that need a higher level wait. Next step: when the structures exist, let the king ask for the next level.
+- **The growth of a settlement builds level 1 only.** Topics that need a library of a higher level wait, and NPC kings stop after four topics. Levels 2 and 3 of the library have no structure. Next step: let the king ask for the next level.
+- **NPC kings of equal strength start no war.** In a test of 200 days with three generated kingdoms, each king had 20 soldiers, which is the limit of an army camp of level 1. No king had the necessary chance to win, and there was no war. An aggressive king does attack a kingdom without an army. Next step: let kings upgrade the camp to level 2, which gives 40 places. This costs 20 metal, and the capitals in the test had 0 to 6 metal, so the kings also need a source of metal.
+- **NPC capitals collect many crowns and do not use them.** In the same test, a capital had approximately 30,000 crowns after 200 days.
+- **An NPC town builds only while its area is loaded.** A king thus gets a library and a camp only when a player stays near the capital. The simulation can finish a building that is already ordered.
 
 ## War engine step 7: near battles
 

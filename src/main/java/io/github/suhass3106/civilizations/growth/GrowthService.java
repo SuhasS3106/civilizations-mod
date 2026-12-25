@@ -13,7 +13,9 @@ import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.growth.SiteSearch;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
+import io.github.suhass3106.civilizations.sim.world.SiteKey;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.worldgen.WorldPlan;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -76,8 +78,8 @@ public final class GrowthService {
 		}
 		List<Template> rotations = rotations(civ, levelOne);
 		Set<Pos> network = civ.roads().network(level, village);
-		Optional<SiteSearch.Site> site = SiteSearch.find(village, levelOne, definition.buffer(), rotations, network,
-			civ.config().growthSiteTries(), civ.state().villages, civ.state().rail);
+		Optional<SiteSearch.Site> site = SiteSearch.find(village, village, levelOne, definition.buffer(), rotations,
+			network, civ.config().growthSiteTries(), civ.state().villages, civ.state().rail, wallColumns(level, village));
 		if (site.isEmpty()) {
 			return finish(village, "no site for " + definition.id());
 		}
@@ -94,6 +96,11 @@ public final class GrowthService {
 		}
 		PlacementValidator.Invalid problem = ((ConstructionOrders.Rejected) result).problems().get(0);
 		return finish(village, definition.id() + " rejected: " + PlacementService.describe(problem));
+	}
+
+	private static Set<Pos> wallColumns(ServerLevel level, Village village) {
+		return village.siteKey == null ? Set.of() : WorldPlan.of(level)
+			.map(plan -> plan.settlement(SiteKey.parse(village.siteKey)).wallColumns(plan.shapes())).orElse(Set.of());
 	}
 
 	private static String finish(Village village, String text) {

@@ -7,7 +7,6 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
-import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.research.Research;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
 import java.util.Comparator;
@@ -23,6 +22,7 @@ public final class KingOrders {
 
 	public static void daily(CivWorldState state, long day, SimConfig config, KingdomSettings settings,
 			TopicTree topics) {
+		state.villages.stream().filter(v -> v.need != null && v.need.fromTheKing).forEach(v -> v.need = null);
 		state.kingdoms.stream()
 			.sorted(Comparator.comparingInt(k -> k.id))
 			.filter(k -> !k.playerRuled())
@@ -48,8 +48,8 @@ public final class KingOrders {
 			});
 		} else if (order instanceof KingOrder.PlantFlag flag) {
 			plantFlag(state, kingdom, flag, day, settings);
-		} else if (order instanceof KingOrder.AskForLibrary library) {
-			Villages.byId(state, library.villageId()).ifPresent(v -> v.need = Need.KNOWLEDGE);
+		} else if (order instanceof KingOrder.AskFor wish) {
+			Villages.byId(state, wish.villageId()).ifPresent(v -> v.need = wish.need());
 		} else if (order instanceof KingOrder.Research research) {
 			Research.start(state, topics, kingdom.id, research.topicId());
 		}

@@ -14,16 +14,10 @@ The mod does not have these yet. `TemplateContractTest` examines their sizes whe
 | `wall/level_1` | 8 × 6 × 3 | The entrance marker is on the side that faces the town. Use a battlement pattern that repeats each 2 or 4 blocks, because the last part of each side overlaps its neighbour by 4 blocks. |
 | `wall_corner/level_1` | 5 × 7 × 5 | The outer corner of the town is at `x = 0, z = 0`. The walls connect at the `x = 4` side and at the `z = 4` side. |
 | `gate/level_1` | 9 × 8 × 3 | The entrance marker is on the side that faces the town. Keep `x = 2` to `6`, `y = 0` to `5` empty for all `z`. The street goes through. |
-| `gunpowder_factory/level_1` | 11 × 11, height free | The same rules as the refinery. The entrance is in the middle of one side. |
-| `gunpowder_factory/level_2` | 13 × 13, height free | As level 1. |
-| `gunpowder_factory/level_3` | 15 × 15, height free | As level 1. |
-| `army_camp/level_1` | 15 × 15, height free | The game uses a box until the file exists. The entrance is in the middle of one side. |
-| `army_camp/level_2` | 19 × 19, height free | As level 1. |
-| `army_camp/level_3` | 23 × 23, height free | As level 1. |
-| `field_camp/level_1` | 9 × 9, height free | As the army camp. |
-| `hospital/level_1` | 11 × 13, height free | As the army camp. |
-| `supply_depot/level_1` | 9 × 11, height free | As the army camp. |
-| `gunsmith_shop/level_1` to `level_3` | 9 × 11, height free | Put one gun table (`civilizations:gun_table`) in each level, with free floor in front of it. The gunsmith works there. |
+| `army_camp/level_3` | 27 × 27, height free | The same base as levels 1 and 2. A larger base can touch the buildings next to it. |
+| `library/level_2` and `level_3` | 17 × 15, height free | The same base as level 1. |
+| `gunpowder_factory/level_2` and `level_3` | 13 × 13, height free | The same base as level 1. |
+| `gunsmith_shop/level_2` and `level_3` | 13 × 14, height free | The same base as level 1. Put one gun table (`civilizations:gun_table`) in each level, with free floor in front of it. The gunsmith works there. |
 
 The layout puts the outer face of the wall 76 blocks from the bell. A corner part is 1 block wider than the wall on each face.
 
@@ -59,9 +53,11 @@ Keep these sizes for a replacement. The entrance is given as `x, y, z`.
 
 The height of a building is free. A house can be larger: the tests pass with a footprint of 11 × 11. A station has no free space in the ring outside the wall, so do not move its rails. If a structure does not fit, the planner stops with the name and the size of the structure.
 
-## Structures without a building definition
+## Structures of the war engine and of later eras
 
-The mod has these files, but no file in `civ_building/` uses them. A settlement cannot build them yet. `/civ debug structures` shows them. The war engine plans add the definitions.
+These structures have a definition, and a settlement can build them: `army_camp`, `field_camp`, `hospital`, `supply_depot`, `gunsmith_shop`, `gunpowder_factory` and `library`.
+
+For the other files, no file in `civ_building/` uses them. A settlement cannot build them yet. `/civ debug structures` shows them. The war engine plans add the definitions.
 
 The lowest layer of `dock/level_1`, `shipyard/level_1`, `trench_straight/level_1` and `trench_corner/level_1` is below the street level. Give these structures a vertical offset when you add their definitions.
 

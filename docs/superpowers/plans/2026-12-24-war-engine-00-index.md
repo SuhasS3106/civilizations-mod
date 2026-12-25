@@ -178,7 +178,7 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 - **Ruling: the help of an ally shows only for the topic that you research.**
 - **Ruling: the year check gives each capital a library of level 3.** Without a structure, no kingdom can build one.
 - **Open:** some topics need buildings that do not exist yet. The kingdom thus cannot complete these topics before the later steps add the buildings.
-- **Open:** NPC kings cannot build a library before the author makes its structure. See `docs/issues.md`.
+- **NPC kings build a library.** The structure of level 1 exists since 2026-12-25. Levels 2 and 3 do not exist. See `docs/issues.md`.
 
 ### Step 6: soldier AI
 
@@ -288,7 +288,9 @@ The code never waits for a model or a structure. It uses a box or a stand-in (`b
 ### Step 12: war and peace
 
 - **State:** the clock at the town hall, the capture, the war score, the peace, the offers of NPC kings, demands, raids, prisoners, the weapon limit, the approval after a war, sieges and slow factories are written, with unit tests. The commands are `/civ peace ...`. The author has not tested them in the game. This part was made before steps 10 and 11, because it does not need them.
-- **NPC kings:** a king with an army camp recruits, pays the soldiers, starts wars and sends each army to the nearest town of the enemy. The class is `KingWar`. **NPC towns do not build an army camp now, so an NPC king starts no war in a normal world.** A camp in an NPC town makes it work. The author decided on 2026-12-25: NPC towns build camps only after the author supplies the structures `army_camp/level_1` to `level_3`. Do not use boxes for this.
+- **NPC kings:** a king with an army camp recruits, pays the soldiers, starts wars and sends each army to the nearest town of the enemy. The class is `KingWar`. The capital of an NPC king builds an army camp and a library (`KingBuildings`), with the structures of the author. In a test with generated kingdoms, a king has his army before day 20, and an aggressive king attacks a neighbour without an army. Kings of equal strength start no war (`docs/issues.md`).
+- **Ruling: the king and the town take turns.** The king asks for one building each day: the library, then the camp. The next day is for the wishes of the town. Food is always first.
+- **Ruling: a town does not build through its wall.** Without this rule, the camp was in the wall in 22 of 50 generated capitals.
 - **Commander:** it selects strategies for the armies of NPC kings, and of players who are offline. The scores are in the `appeal` part of each `civ_strategy` file. An army of a player does not retreat on its own. Garrisons have no commander.
 - **Reason "land":** an aggressive king wants an enemy outpost with a resource that the king does not have, within 1,500 blocks of the capital.
 - **Combat switch:** `/civ playtest player_combat counter`. Soldiers use an axe against a raised shield, slow and push a strong player, walk behind their shields, and archers share the strong player as a target. `hero` is the default and does not change.

@@ -19,6 +19,7 @@ public record Building(
 	public static final String WAREHOUSE = "civilizations:warehouse";
 	public static final String TRAIN_STATION = "civilizations:train_station";
 	public static final String TOWN_SQUARE = "civilizations:town_square";
+	public static final String ARMY_CAMP = "civilizations:army_camp";
 
 	public Building {
 		footprint = Set.copyOf(footprint);

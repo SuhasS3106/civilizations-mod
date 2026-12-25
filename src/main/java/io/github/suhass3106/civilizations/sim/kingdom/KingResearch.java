@@ -23,19 +23,10 @@ public final class KingResearch {
 	}
 
 	static Optional<KingOrder> order(CivWorldState state, Kingdom kingdom, TopicTree topics) {
-		if (topics.all().isEmpty()) {
+		if (topics.all().isEmpty() || Knowledge.libraryLevel(state, kingdom) == 0) {
 			return Optional.empty();
 		}
-		if (Knowledge.libraryLevel(state, kingdom) == 0) {
-			return Villages.byId(state, kingdom.capitalId).filter(capital -> !buildsALibrary(capital))
-				.map(capital -> new KingOrder.AskForLibrary(capital.id));
-		}
 		return next(state, kingdom, topics).map(KingOrder.Research::new);
-	}
-
-	private static boolean buildsALibrary(Village capital) {
-		return capital.constructionQueue.stream()
-			.anyMatch(job -> job.target != null && Knowledge.LIBRARY.equals(job.target.definitionId()));
 	}
 
 	public static Optional<String> next(CivWorldState state, Kingdom kingdom, TopicTree topics) {

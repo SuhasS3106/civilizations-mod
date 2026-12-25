@@ -552,8 +552,11 @@ Use the creative mode to get the items. The table work needs a kingdom with the 
 
 ## War engine steps 8, 9 and 12: army life, news, sleep and peace (manual)
 
-Rule a kingdom first. The kingdom needs an army camp for the recruits. Without a structure from the author, the camp is a box.
+Rule a kingdom first. The kingdom needs an army camp for the recruits. Levels 1 and 2 use the structures of the author.
 
+- [ ] Stay near the capital of an NPC king for 6 days, without a crown there. Expected: the citizens build a library and then an army camp (27 × 27). The buildings do not touch the town wall, and their entrances are at a street.
+- [ ] Look at the ground around the new army camp. Expected: no hole, no floating block and no part of a hill in the camp.
+- [ ] Go back to that capital 14 days later. Expected: the king has soldiers.
 - [ ] Run `/civ army recruit civilizations:swordsman 5` in your settlement. Expected: a message shows the days of the training. After these days, you have a squad.
 - [ ] Stand 200 blocks from your army and run `/civ army march <army>`. Expected: the army walks to you around water. `/civ army stop <army>` stops it.
 - [ ] Run `/civ army strategy <army> hold_the_line`, and then a strategy without its topic. Expected: the first is selected, and the second is refused.

@@ -46,6 +46,7 @@ public final class GrowthNeeds {
 			case BEDS -> effects.beds() > 0;
 			case STORAGE -> effects.storage() > 0;
 			case KNOWLEDGE -> Knowledge.LIBRARY.equals(definitionId);
+			case SOLDIERS -> Building.ARMY_CAMP.equals(definitionId);
 		};
 	}
 

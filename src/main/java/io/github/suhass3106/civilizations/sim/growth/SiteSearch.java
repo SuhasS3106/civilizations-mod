@@ -41,7 +41,14 @@ public final class SiteSearch {
 
 	public static Optional<Site> find(Village village, Village funds, LevelDefinition level, int buffer,
 			List<Template> rotations, Set<Pos> network, int maxTries, Collection<Village> villages, RailNetwork rail) {
+		return find(village, funds, level, buffer, rotations, network, maxTries, villages, rail, Set.of());
+	}
+
+	public static Optional<Site> find(Village village, Village funds, LevelDefinition level, int buffer,
+			List<Template> rotations, Set<Pos> network, int maxTries, Collection<Village> villages, RailNetwork rail,
+			Set<Pos> wallColumns) {
 		Set<Pos> occupied = occupiedColumns(village, network);
+		occupied.addAll(wallColumns);
 		List<List<Pos>> outlines = rotations.stream().map(SiteSearch::columnsFromEntrance).toList();
 		List<Pos> roads = network.stream()
 			.sorted(Comparator.comparingDouble((Pos p) -> p.horizontalDistance(village.centre))
