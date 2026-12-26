@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.ArmyScene;
 import io.github.suhass3106.civilizations.sim.military.Garrison;
@@ -18,7 +19,12 @@ import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class EncountersTest {
@@ -161,5 +167,77 @@ class EncountersTest {
 		army.hungryTicks = 100;
 		Rest.daily(state);
 		assertEquals(10, army.squads.getFirst().morale, 0.01);
+	}
+
+	@Test
+	void armiesAreFoundByCell() {
+		ArmyScene bigScene = new ArmyScene();
+		CivWorldState big = bigScene.state;
+		BattleScene bigBattles = new BattleScene(bigScene);
+		List<Kingdom> kingdoms = new ArrayList<>();
+		for (int i = 0; i < 40; i++) {
+			kingdoms.add(bigScene.kingdom("K" + i, 60));
+		}
+		for (int i = 0; i + 1 < kingdoms.size(); i += 2) {
+			Wars.declare(big, kingdoms.get(i), kingdoms.get(i + 1), "test", 0);
+		}
+		List<Army> all = new ArrayList<>();
+		for (int i = 0; i < 200; i++) {
+			Kingdom owner = kingdoms.get(i % 40);
+			int group = i / 2;
+			double x = (group % 20) * 500.0 + (i % 2 == 0 ? 0.0 : 20.0);
+			double z = (group / 20) * 500.0;
+			Army army = bigBattles.army(owner, BattleScene.SWORDSMAN, 4);
+			put(army, new Vec3d(x, 64, z));
+			all.add(army);
+		}
+		Set<Long> expectedPairs = new HashSet<>();
+		Set<Integer> matched = new HashSet<>();
+		for (Army first : all) {
+			if (matched.contains(first.id)) {
+				continue;
+			}
+			Vec3d p1 = first.squads.getFirst().members.getFirst().position;
+			Optional<Army> nearest = all.stream()
+				.filter(other -> other.id != first.id && !matched.contains(other.id))
+				.filter(other -> Wars.atWar(big, first.kingdomId, other.kingdomId))
+				.filter(other -> p1.subtract(other.squads.getFirst().members.getFirst().position).horizontalLength()
+					<= Encounters.MEET)
+				.min(Comparator.comparingDouble(other ->
+					p1.subtract(other.squads.getFirst().members.getFirst().position).horizontalLength()));
+			if (nearest.isPresent()) {
+				int a = Math.min(first.id, nearest.get().id);
+				int b = Math.max(first.id, nearest.get().id);
+				expectedPairs.add(((long) a << 32) | (b & 0xffffffffL));
+				matched.add(first.id);
+				matched.add(nearest.get().id);
+			}
+		}
+		for (int warm = 0; warm < 5; warm++) {
+			CivWorldState copy = big.copy();
+			Encounters.step(copy, BattleScene.RULES, GUARDS, 1);
+		}
+		CivWorldState check = big.copy();
+		Encounters.step(check, BattleScene.RULES, GUARDS, 1);
+		Set<Long> actualPairs = new HashSet<>();
+		check.military.battles.forEach(battle -> {
+			int a = battle.sides.get(0).armyIds().getFirst();
+			int b = battle.sides.get(1).armyIds().getFirst();
+			actualPairs.add(((long) Math.min(a, b) << 32) | (Math.max(a, b) & 0xffffffffL));
+		});
+		assertEquals(expectedPairs, actualPairs);
+		for (int i = 0; i < 200; i++) {
+			put(all.get(i), new Vec3d((i % 20) * 500.0, 64, (i / 20) * 500.0));
+		}
+		for (int warm = 0; warm < 20; warm++) {
+			Encounters.step(big, BattleScene.RULES, GUARDS, 1);
+		}
+		int runs = 100;
+		long start = System.nanoTime();
+		for (int i = 0; i < runs; i++) {
+			Encounters.step(big, BattleScene.RULES, GUARDS, 1);
+		}
+		double avgMs = (System.nanoTime() - start) / 1_000_000.0 / runs;
+		assertTrue(avgMs < 0.5, "Encounters.step took " + avgMs + " ms per search");
 	}
 }

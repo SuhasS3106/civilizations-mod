@@ -58,6 +58,7 @@ public final class WorldgenCheck implements ModInitializer {
 			BattleBenchCheck.register();
 			BattlePairsCheck.register();
 			FlightCheck.register();
+			ManyPlayersCheck.register();
 			ServerTickEvents.END_SERVER_TICK.register(server -> {
 				if (!ran) {
 					ran = true;
