@@ -273,6 +273,7 @@
 	"civilizations.craft.engine.3": "half",
 	"civilizations.craft.engine.4": "full",
 	"civilizations.command.structures_placed": "Placed %s structures from %s to %s",
+	"civilizations.command.research_unlocked": "All research is complete for your kingdom",
 	"civilizations.command.world_here": "Cell %s, %s. Land: %s. %s",
 	"civilizations.command.world_capital": "Nearest capital: %s, %s blocks away",
 	"civilizations.command.world_village": "Nearest village: %s, %s blocks away",

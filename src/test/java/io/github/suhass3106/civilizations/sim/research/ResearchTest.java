@@ -143,6 +143,18 @@ class ResearchTest {
 	}
 
 	@Test
+	void finishAllGivesEveryTopicAndTheLatestEra() {
+		Kingdom kingdom = scene.learned("Arden");
+		start(kingdom, "spearmen");
+		start(kingdom, "archers");
+		Research.finishAll(state, TREE, kingdom);
+		assertTrue(TREE.all().stream().allMatch(topic -> Research.has(state, kingdom, topic.id())));
+		assertEquals("modern", kingdom.era);
+		assertEquals("", scene.research(kingdom).active);
+		assertEquals(List.of(), scene.research(kingdom).queue);
+	}
+
+	@Test
 	void lastTopicNeedsTheKeyBuildings() {
 		Kingdom kingdom = scene.learned("Arden");
 		scene.finishMedieval(kingdom);

@@ -43,6 +43,8 @@ import io.github.suhass3106.civilizations.sim.JobAssigner;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.NameGenerator;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.military.Roles;
+import io.github.suhass3106.civilizations.sim.research.Research;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
@@ -656,9 +658,21 @@ public final class CivCommands {
 			.then(CraftCommands.craft())
 			.then(Commands.literal("structures").executes(CivCommands::placeStructureGallery))
 			.then(Commands.literal("structure").executes(CivCommands::placeStructureGallery))
+			.then(Commands.literal("everything").executes(CivCommands::unlockEverything))
 			.then(Commands.literal("rail_plan").then(Commands.argument("fromNode", IntegerArgumentType.integer(1))
 				.then(Commands.argument("toNode", IntegerArgumentType.integer(1))
 					.executes(CivCommands::debugRailPlan))));
+	}
+
+	private static int unlockEverything(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		CommandSourceStack source = context.getSource();
+		CivServer civ = CivServer.get(source.getServer());
+		Roles.kingdomOf(civ.state(), new PlayerRef(source.getPlayerOrException().getUUID())).ifPresent(kingdom -> {
+			Research.finishAll(civ.state(), CivilizationsMod.TOPICS.tree(), kingdom);
+			civ.markDirty();
+			source.sendSuccess(() -> Component.translatable("civilizations.command.research_unlocked"), false);
+		});
+		return placeStructureGallery(context);
 	}
 
 	private static int placeStructureGallery(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

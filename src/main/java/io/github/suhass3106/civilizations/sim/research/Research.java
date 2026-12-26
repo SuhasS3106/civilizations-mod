@@ -49,6 +49,15 @@ public final class Research {
 		return finished(state, kingdom.id).contains(topicId);
 	}
 
+	public static void finishAll(CivWorldState state, TopicTree topics, Kingdom kingdom) {
+		ResearchState research = open(state, kingdom.id);
+		List<ResearchEvent> events = new ArrayList<>();
+		research.queue.clear();
+		research.halfDone.clear();
+		research.waitingFor = "";
+		topics.all().forEach(topic -> finish(kingdom, research, topic, events));
+	}
+
 	public static Result start(CivWorldState state, TopicTree topics, int kingdomId, String topicId) {
 		Optional<Kingdom> kingdom = Kingdoms.byId(state, kingdomId);
 		Optional<Topic> topic = topics.topic(topicId);
