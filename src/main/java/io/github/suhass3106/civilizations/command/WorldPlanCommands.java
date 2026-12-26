@@ -3,10 +3,12 @@ package io.github.suhass3106.civilizations.command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.sim.world.SettlementSites;
+import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.worldgen.LandTags;
 import io.github.suhass3106.civilizations.worldgen.WorldPlan;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.RejectedExecutionException;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -19,6 +21,7 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
 public final class WorldPlanCommands {
@@ -38,8 +41,7 @@ public final class WorldPlanCommands {
 
 	private static LiteralArgumentBuilder<CommandSourceStack> locate(String name, boolean capital) {
 		return Commands.literal(name)
-			.executes(context -> answer(context.getSource(),
-				locate(context.getSource().getLevel(), BlockPos.containing(context.getSource().getPosition()), capital)))
+			.executes(context -> locateAsync(context.getSource(), capital, null))
 			.then(Commands.argument("biome", IdentifierArgument.id())
 				.suggests((context, builder) -> SharedSuggestionProvider.suggestResource(
 					context.getSource().getLevel().registryAccess().lookupOrThrow(Registries.BIOME)
@@ -48,9 +50,24 @@ public final class WorldPlanCommands {
 							.map(key -> key.identifier()))
 						.orElseGet(java.util.stream.Stream::empty),
 					builder))
-				.executes(context -> answer(context.getSource(),
-					locate(context.getSource().getLevel(), BlockPos.containing(context.getSource().getPosition()),
-						capital, IdentifierArgument.getId(context, "biome").toString()))));
+				.executes(context -> locateAsync(context.getSource(), capital,
+					IdentifierArgument.getId(context, "biome").toString())));
+	}
+
+	private static int locateAsync(CommandSourceStack source, boolean capital, String biome) {
+		ServerLevel level = source.getLevel();
+		BlockPos from = BlockPos.containing(source.getPosition());
+		MinecraftServer server = level.getServer();
+		CivServer civ = CivServer.get(server);
+		try {
+			civ.planningExecutor().execute(() -> {
+				Optional<Component> found = locate(level, from, capital, biome);
+				server.execute(() -> answer(source, found));
+			});
+			return 1;
+		} catch (RejectedExecutionException stopped) {
+			return answer(source, locate(level, from, capital, biome));
+		}
 	}
 
 	public static Optional<Component> here(ServerLevel level, BlockPos from) {

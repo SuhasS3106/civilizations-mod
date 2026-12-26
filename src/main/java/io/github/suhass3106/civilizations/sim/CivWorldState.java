@@ -14,8 +14,10 @@ import java.util.TreeMap;
 
 public final class CivWorldState {
 	public static final int SCHEMA_VERSION = 2;
+	public static final int WORLD_PLAN_VERSION = 1;
 
 	public int schemaVersion = SCHEMA_VERSION;
+	public int worldPlanVersion = WORLD_PLAN_VERSION;
 	public final List<Kingdom> kingdoms = new ArrayList<>();
 	public final List<Village> villages = new ArrayList<>();
 	public long lastTick;
@@ -31,6 +33,7 @@ public final class CivWorldState {
 	public CivWorldState copy() {
 		CivWorldState s = new CivWorldState();
 		s.schemaVersion = schemaVersion;
+		s.worldPlanVersion = worldPlanVersion;
 		kingdoms.forEach(k -> s.kingdoms.add(k.copy()));
 		villages.forEach(v -> s.villages.add(v.copy()));
 		s.lastTick = lastTick;
@@ -49,6 +52,7 @@ public final class CivWorldState {
 	public boolean equals(Object o) {
 		return o instanceof CivWorldState s
 			&& schemaVersion == s.schemaVersion
+			&& worldPlanVersion == s.worldPlanVersion
 			&& kingdoms.equals(s.kingdoms)
 			&& villages.equals(s.villages)
 			&& lastTick == s.lastTick
@@ -64,7 +68,7 @@ public final class CivWorldState {
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(schemaVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand,
+		return Objects.hash(schemaVersion, worldPlanVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand,
 			explored, exploredChunks, links, flags, military);
 	}
 }

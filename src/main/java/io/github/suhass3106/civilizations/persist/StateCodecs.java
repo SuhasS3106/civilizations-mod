@@ -474,6 +474,8 @@ public final class StateCodecs {
 
 	private static final Codec<CivWorldState> STATE_RECORD = RecordCodecBuilder.create(i -> i.group(
 		Codec.INT.fieldOf("schemaVersion").forGetter(s -> s.schemaVersion),
+		Codec.INT.optionalFieldOf("worldPlanVersion", CivWorldState.WORLD_PLAN_VERSION)
+			.forGetter(s -> s.worldPlanVersion),
 		KINGDOM.listOf().optionalFieldOf("kingdoms", List.of()).forGetter(s -> s.kingdoms),
 		VILLAGE.listOf().optionalFieldOf("villages", List.of()).forGetter(s -> s.villages),
 		Codec.LONG.optionalFieldOf("lastTick", 0L).forGetter(s -> s.lastTick),
@@ -488,10 +490,11 @@ public final class StateCodecs {
 		FLAG_SITE.listOf().optionalFieldOf("flags", List.of()).forGetter(s -> s.flags),
 		Codec.lazyInitialized(() -> MilitaryCodecs.MILITARY).optionalFieldOf("military")
 			.forGetter(s -> Optional.of(s.military))
-	).apply(i, (schemaVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand, explored,
+	).apply(i, (schemaVersion, worldPlanVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand, explored,
 			exploredChunks, links, flags, military) -> {
 		CivWorldState s = new CivWorldState();
 		s.schemaVersion = schemaVersion;
+		s.worldPlanVersion = worldPlanVersion;
 		s.kingdoms.addAll(kingdoms);
 		s.villages.addAll(villages);
 		s.lastTick = lastTick;
