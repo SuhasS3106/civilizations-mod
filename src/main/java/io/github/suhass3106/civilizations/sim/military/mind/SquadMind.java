@@ -183,7 +183,7 @@ public final class SquadMind {
 		if (squad.strict && !squad.order.type().equals(Order.ATTACK)) {
 			return isNear(soldier, enemy);
 		}
-		return post(squad.order).map(post -> !squad.order.type().equals(Order.HOLD)
+		return post(squad.order).or(() -> goal).map(post -> !squad.order.type().equals(Order.HOLD)
 			|| enemy.place().subtract(post).length() <= Math.max(LEASH, soldier.combat.reach())).orElse(true);
 	}
 

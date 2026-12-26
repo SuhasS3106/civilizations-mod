@@ -75,10 +75,16 @@ final class Fighter {
 	}
 
 	HitResult take(Hit hit, boolean shieldRaised) {
+		return take(hit, shieldRaised, false);
+	}
+
+	HitResult take(Hit hit, boolean shieldRaised, boolean burst) {
 		CombatValues combat = soldier.combat;
 		rest(hit.tickInStep());
 		boolean onTheHorse = rides() && dice.chance(HITS_ON_THE_HORSE);
-		HitResult result = HitRules.apply(hit, onTheHorse ? CombatValues.UNARMED : combat, soldier.lastDamage,
+		Hit effective = burst && soldier.protectionTicks > HitRules.PROTECTED_ABOVE
+			? new Hit(soldier.lastDamage + hit.damage(), hit.fromTheFront(), hit.tickInStep()) : hit;
+		HitResult result = HitRules.apply(effective, onTheHorse ? CombatValues.UNARMED : combat, soldier.lastDamage,
 			soldier.protectionTicks, shieldRaised);
 		soldier.lastDamage = result.lastDamage();
 		soldier.protectionTicks = result.protectionTicks();

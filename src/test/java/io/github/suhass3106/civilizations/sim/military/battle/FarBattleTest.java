@@ -118,10 +118,24 @@ class FarBattleTest {
 		BattleReport report = FarBattle.step(battle, scene.state, BattleScene.RULES.catalog(),
 			BattleScene.RULES.calibration(), 1);
 		assertEquals(BattleReport.PAUSED, report.reason());
-		Battles.advance(scene.state, BattleScene.RULES, LONG);
+		Battles.advance(scene.state, BattleScene.RULES, FarBattle.STALEMATE_STEPS - 10);
 		assertEquals(24, BattleScene.soldiers(first).size() + BattleScene.soldiers(second).size());
 		scene.order(first, BattleScene.ATTACK);
 		scene.finish(battle, LONG);
+	}
+
+	@Test
+	void longPauseEndsInStalemate() {
+		Army first = scene.army("Arden", BattleScene.SWORDSMAN, 12);
+		Army second = scene.army("Brenn", BattleScene.SWORDSMAN, 12);
+		scene.order(first, "hold");
+		scene.order(second, "hold");
+		Battle battle = scene.battle(first, second, 0);
+		List<BattleReport> reports = Battles.advance(scene.state, BattleScene.RULES, FarBattle.STALEMATE_STEPS);
+		assertEquals(1, reports.size());
+		assertEquals(BattleReport.STALEMATE, reports.getFirst().reason());
+		assertEquals(BattleReport.NOBODY, reports.getFirst().winnerSide());
+		assertTrue(scene.state.military.battles.isEmpty());
 	}
 
 	@Test

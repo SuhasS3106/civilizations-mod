@@ -316,6 +316,8 @@ public final class ArmyCommands {
 	public static Battle startBattle(CivWorldState state, Army first, Army second, Vec3d place) {
 		first.squads.forEach(squad -> squad.order =
 			Order.of(Order.ATTACK, new OrderTarget.Place(place), squad.order.giver(), state.lastTick));
+		second.squads.forEach(squad -> squad.order =
+			Order.of(Order.ATTACK, new OrderTarget.Place(place), squad.order.giver(), state.lastTick));
 		return Battles.start(state, CivServer.battleRules(), first, second, place, state.lastTick / Simulation.STEP_TICKS);
 	}
 

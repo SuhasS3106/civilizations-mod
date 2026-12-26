@@ -1,8 +1,8 @@
 package io.github.suhass3106.civilizations.sim.military;
 
 import io.github.suhass3106.civilizations.sim.military.battle.Ground;
-import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequest;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -20,6 +20,7 @@ public final class Battle {
 	public boolean near;
 	public long doneStep;
 	public long placedStep;
+	public long quietSteps;
 	public Ground ground = Ground.OPEN;
 	public double frontWidth;
 	public double gap;
@@ -45,6 +46,7 @@ public final class Battle {
 		b.near = near;
 		b.doneStep = doneStep;
 		b.placedStep = placedStep;
+		b.quietSteps = quietSteps;
 		b.ground = ground;
 		b.frontWidth = frontWidth;
 		b.gap = gap;
@@ -67,6 +69,7 @@ public final class Battle {
 			&& near == b.near
 			&& doneStep == b.doneStep
 			&& placedStep == b.placedStep
+			&& quietSteps == b.quietSteps
 			&& ground == b.ground
 			&& frontWidth == b.frontWidth
 			&& gap == b.gap
@@ -79,7 +82,7 @@ public final class Battle {
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(id, sides, place, startStep, seed, near, doneStep, placedStep, ground, frontWidth, gap,
-			closingSpeed, dead, missing, knownTo, requests);
+		return Objects.hash(id, sides, place, startStep, seed, near, doneStep, placedStep, quietSteps, ground, frontWidth,
+			gap, closingSpeed, dead, missing, knownTo, requests);
 	}
 }

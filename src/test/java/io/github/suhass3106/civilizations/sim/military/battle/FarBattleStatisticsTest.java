@@ -33,6 +33,26 @@ class FarBattleStatisticsTest {
 	}
 
 	@Test
+	void equalSidesWinHalfInOneWorld() {
+		BattleScene scene = new BattleScene();
+		Kingdom arden = scene.scene.kingdom("Arden", 40);
+		Kingdom brenn = scene.scene.kingdom("Brenn", 40);
+		double wins = 0;
+		for (int i = 0; i < BATTLES; i++) {
+			Army first = scene.army(arden, BattleScene.SWORDSMAN, 10);
+			Army second = scene.army(brenn, BattleScene.SWORDSMAN, 10);
+			Battle battle = scene.battle(first, second, i * 5000L);
+			int winner = scene.finish(battle, MOST_STEPS).winnerSide();
+			wins += winner == 0 ? 1 : winner == BattleReport.NOBODY ? 0.5 : 0;
+			scene.state.military.armies.remove(first);
+			scene.state.military.armies.remove(second);
+			scene.scene.capital(arden).citizens.clear();
+			scene.scene.capital(brenn).citizens.clear();
+		}
+		assertEquals(50, 100 * wins / BATTLES, 4);
+	}
+
+	@Test
 	void oneMoreSoldierNeverHurts() {
 		double before = wins(BattleScene.SWORDSMAN, 5, 12, Reach.NO_LIMIT);
 		for (int own = 6; own <= 20; own++) {

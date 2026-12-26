@@ -159,13 +159,27 @@ class CraftLifeTest {
 	@Test
 	void fieldRepairStopsAt30Percent() {
 		home.stockpile.add(Goods.METAL, 10);
+		Vec3d nearHome = new Vec3d(home.centre.x(), 64, home.centre.z());
+		tank.motion = CraftMotion.at(nearHome, 0);
 		tank.partHealth.put("engine", 0.0);
-		board(squad(arden, 2, ArmyScene.PLACE), 2);
+		board(squad(arden, 2, nearHome), 2);
 		steps(60);
 		assertEquals(0.15, tank.partHealth.get("engine"), EXACT);
 		steps(200);
 		assertEquals(Repair.FIELD_LIMIT, tank.partHealth.get("engine"), EXACT);
 		assertEquals(8, home.stockpile.count(Goods.METAL));
+	}
+
+	@Test
+	void fieldRepairDoesNotTakeMetalFromAFarHome() {
+		home.stockpile.add(Goods.METAL, 10);
+		Vec3d farAway = new Vec3d(home.centre.x() + 500, 64, home.centre.z());
+		tank.motion = CraftMotion.at(farAway, 0);
+		tank.partHealth.put("engine", 0.0);
+		board(squad(arden, 2, farAway), 2);
+		steps(60);
+		assertEquals(0.0, tank.partHealth.get("engine"), EXACT);
+		assertEquals(10, home.stockpile.count(Goods.METAL));
 	}
 
 	@Test

@@ -30,6 +30,7 @@ import java.util.stream.Stream;
 public final class FarBattle {
 	public static final int STEP_TICKS = 20;
 	public static final int FRONT_LIMIT = 240;
+	public static final long STALEMATE_STEPS = 300;
 	static final double CONTACT_GAP = 0;
 	static final double SUPPORT_DEPTH = 8;
 	private static final double SEA_DEPTH = 8;
@@ -38,7 +39,7 @@ public final class FarBattle {
 	private static final double SHOT_AT_CRAFT = 0.2;
 
 	private record Strike(int tick, Fighter attacker, Fighter target, double damage, boolean shieldRaised, double roll,
-			double gapTicks) {
+			double gapTicks, boolean burst) {
 	}
 
 	private record CraftSearch(Zone from, boolean visits, WeaponType weapon, double damage, Line enemy,
@@ -101,8 +102,13 @@ public final class FarBattle {
 		plan(lines[0], lines[1]);
 		plan(lines[1], lines[0]);
 		if (!somebodyCanHit && !closes) {
+			battle.quietSteps++;
+			if (battle.quietSteps >= STALEMATE_STEPS) {
+				return report(BattleReport.NOBODY, BattleReport.STALEMATE);
+			}
 			return report(BattleReport.NOBODY, BattleReport.PAUSED);
 		}
+		battle.quietSteps = 0;
 		fight();
 		bullets.forEach((squad, count) -> Suppression.near(squad, count, step * STEP_TICKS));
 		settle(lines[0], lines[1]);
@@ -185,7 +191,7 @@ public final class FarBattle {
 		int tick = fighter.soldier.attackCooldown;
 		for (; tick < STEP_TICKS; tick += interval) {
 			if (fighter.dice.chance(values.contact())) {
-				add(tick, fighter, target, damage(fighter), values);
+				add(tick, fighter, target, damage(fighter), values, false);
 			}
 		}
 		fighter.soldier.attackCooldown = tick - STEP_TICKS;
@@ -371,21 +377,23 @@ public final class FarBattle {
 		if (!attacker.dice.chance(weapon.guided() ? 1 - target.craftType.decoys() : chance)) {
 			return;
 		}
-		add(tick, attacker, target, damage, values);
+		boolean burst = weapon.weaponClass() == WeaponClass.FIREARM
+			|| weapon.weaponClass() == WeaponClass.MACHINE_GUN;
+		add(tick, attacker, target, damage, values, burst);
 		if (weapon.heavy() && !target.isCraft()) {
 			List<Fighter> near = enemy.targets(target.zone);
 			int first = near.indexOf(target);
 			int bodies = Math.min(near.size(), (int) Math.round(values.blastCount()));
 			for (int i = 1; i < bodies; i++) {
-				add(tick, attacker, near.get((first + i) % near.size()), damage, values);
+				add(tick, attacker, near.get((first + i) % near.size()), damage, values, false);
 			}
 		}
 	}
 
-	private void add(int tick, Fighter attacker, Fighter target, double damage, Values values) {
+	private void add(int tick, Fighter attacker, Fighter target, double damage, Values values, boolean burst) {
 		boolean shieldRaised = !target.isCraft() && target.soldier.combat.shield()
 			&& attacker.dice.chance(values.shieldShare());
-		strikes.add(new Strike(tick, attacker, target, damage, shieldRaised, attacker.dice.roll(), values.gapTicks()));
+		strikes.add(new Strike(tick, attacker, target, damage, shieldRaised, attacker.dice.roll(), values.gapTicks(), burst));
 	}
 
 	private void fight() {
@@ -398,7 +406,7 @@ public final class FarBattle {
 				strike.target.takeOnAPart(strike.damage, strike.tick, strike.roll);
 				continue;
 			}
-			HitResult result = strike.target.take(new Hit(strike.damage, true, strike.tick), strike.shieldRaised);
+			HitResult result = strike.target.take(new Hit(strike.damage, true, strike.tick), strike.shieldRaised, strike.burst);
 			if (result.healthLost() > 0) {
 				strike.target.lostTicks = strike.gapTicks;
 			}

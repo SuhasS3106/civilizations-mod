@@ -37,6 +37,7 @@ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -731,7 +732,26 @@ public final class SoldierDriver {
 			return;
 		}
 		Path back = body.getNavigation().createPath(LevelGround.block(retreat), 2);
-		setWayBack(back != null && helps(back, retreat));
+		boolean open = back != null && helps(back, retreat);
+		if (!open) {
+			open = canReachSteadyFriend();
+		}
+		setWayBack(open);
+	}
+
+	private boolean canReachSteadyFriend() {
+		return post.squad.members.stream()
+			.filter(friend -> !friend.id.equals(post.soldier.id))
+			.filter(friend -> friend.state == SoldierState.READY || friend.state == SoldierState.WOUNDED)
+			.min(Comparator.comparingDouble(friend -> friend.position.subtract(position()).length()))
+			.map(friend -> {
+				if (friend.position.subtract(position()).horizontalLength() <= PROGRESS) {
+					return true;
+				}
+				Path toFriend = body.getNavigation().createPath(LevelGround.block(friend.position), 2);
+				return toFriend != null && helps(toFriend, friend.position);
+			})
+			.orElse(false);
 	}
 
 	private void setWayBack(boolean open) {

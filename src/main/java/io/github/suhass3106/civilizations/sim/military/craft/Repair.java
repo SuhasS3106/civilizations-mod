@@ -1,14 +1,21 @@
 package io.github.suhass3106.civilizations.sim.military.craft;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.sim.economy.Link;
+import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Healing;
+import io.github.suhass3106.civilizations.sim.military.march.Supply;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public final class Repair {
 	public static final double FIELD_LIMIT = 0.3;
@@ -28,7 +35,7 @@ public final class Repair {
 			.filter(part -> !part.equals(CraftParts.body(type)) && CraftParts.health(craft, part) < FIELD_LIMIT)
 			.findFirst()
 			.filter(part -> CraftParts.health(craft, part) > 0
-				|| pay(CraftHome.of(state, craft), metal(type, FIELD_METAL)))
+				|| pay(supplySource(state, craft, metal(type, FIELD_METAL)), metal(type, FIELD_METAL)))
 			.ifPresent(part -> craft.partHealth.put(part,
 				Math.min(FIELD_LIMIT, CraftParts.health(craft, part) + FIELD_LIMIT * ticks / FIELD_TICKS)));
 	}
@@ -39,6 +46,41 @@ public final class Repair {
 			type.parts().keySet().forEach(part -> craft.partHealth.put(part,
 				Math.min(1, CraftParts.health(craft, part) + WORKSHOP_PART_IN_A_DAY)));
 		}
+	}
+
+	private static Optional<Village> supplySource(CivWorldState state, Craft craft, Map<String, Integer> goods) {
+		Optional<Kingdom> kingdom = Kingdoms.byId(state, craft.kingdomId);
+		if (kingdom.isEmpty()) {
+			return Optional.empty();
+		}
+		Vec3d place = craft.motion.position();
+		return state.villages.stream()
+			.filter(village -> kingdom.get().villageIds.contains(village.id) && isNear(village, place))
+			.flatMap(village -> Stream.concat(Stream.of(village), depots(state, kingdom.get(), village)))
+			.filter(village -> CraftHome.has(village, goods))
+			.findFirst();
+	}
+
+	private static boolean isNear(Village village, Vec3d place) {
+		return Math.hypot(village.centre.x() - place.x(), village.centre.z() - place.z())
+			<= village.buildRadius + Supply.NEAR;
+	}
+
+	private static Stream<Village> depots(CivWorldState state, Kingdom kingdom, Village village) {
+		return state.links.stream()
+			.filter(link -> link.state == LinkState.WORKING)
+			.map(link -> otherEnd(link, village.id))
+			.filter(Objects::nonNull)
+			.flatMap(id -> state.villages.stream().filter(v -> v.id == id))
+			.filter(v -> kingdom.villageIds.contains(v.id)
+				&& v.buildings.stream().anyMatch(building -> building.definitionId().equals(Supply.DEPOT)));
+	}
+
+	private static Integer otherEnd(Link link, int villageId) {
+		if (link.fromVillageId == villageId) {
+			return link.toVillageId;
+		}
+		return link.toVillageId == villageId ? link.fromVillageId : null;
 	}
 
 	private static Optional<Village> workshop(CivWorldState state, UnitType type, Craft craft) {

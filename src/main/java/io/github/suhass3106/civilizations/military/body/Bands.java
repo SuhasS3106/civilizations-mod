@@ -11,6 +11,11 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
+import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.Order;
+import io.github.suhass3106.civilizations.sim.military.OrderTarget;
+import io.github.suhass3106.civilizations.sim.military.OrderTargets;
+import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
@@ -48,6 +53,7 @@ public final class Bands {
 	private static final int RETREAT_CHECK_TICKS = 200;
 	private static final int RETREAT_ACCURACY = 2;
 	private static final double LONGEST_CHECK = 40;
+	private static final double FOLLOW_CRAFT_DISTANCE = 6;
 	private static final Set<OrderKind> ADVANCING = Set.of(OrderKind.FIGHT, OrderKind.GO);
 
 	private record Key(int battleId, int number) {
@@ -100,7 +106,8 @@ public final class Bands {
 			for (int i = 0; i < band.squads.size(); i++) {
 				Squad squad = band.squads.get(i);
 				if (Math.floorMod(turn + i + 1, INTERVAL) == 0 || band.group.plan(squad).isEmpty()) {
-					band.group.plan(squad, withoutBody(squad, bodies), ground, band.retreat, goal(band, squad), now);
+					band.group.plan(squad, withoutBody(squad, bodies), ground, band.retreat,
+						goal(civ.state(), level, band, squad), now);
 				}
 			}
 		});
@@ -121,9 +128,39 @@ public final class Bands {
 			.flatMap(soldier -> bodies.body(soldier.id).stream()).toList();
 	}
 
-	private static Optional<Vec3d> goal(Band band, Squad squad) {
+	private static Optional<Vec3d> goal(CivWorldState state, ServerLevel level, Band band, Squad squad) {
+		Optional<Vec3d> craftGoal = steeredCraft(state, squad);
+		if (craftGoal.isPresent()) {
+			squad.order = Order.of(Order.MOVE, new OrderTarget.Place(craftGoal.get()), squad.order.giver(),
+				state.lastTick);
+			return craftGoal;
+		}
+		Optional<Vec3d> targetGoal = OrderTargets.position(state, squad.order.target(),
+			ref -> Optional.ofNullable(level.getServer().getPlayerList().getPlayer(ref.id()))
+				.map(player -> LevelGround.vector(player.position())));
+		if (targetGoal.isPresent()) {
+			return targetGoal;
+		}
 		return band.battle.filter(battle -> CivilizationsMod.MILITARY.catalog().orderKind(squad.order.type())
 			.filter(ADVANCING::contains).isPresent()).map(battle -> battle.place);
+	}
+
+	private static Optional<Vec3d> steeredCraft(CivWorldState state, Squad squad) {
+		if (squad.crafts.isEmpty()) {
+			return Optional.empty();
+		}
+		Optional<Vec3d> centre = Battles.middle(squad.members);
+		if (centre.isEmpty()) {
+			return Optional.empty();
+		}
+		for (int craftId : squad.crafts) {
+			Optional<Craft> craft = Crew.craft(state, craftId);
+			if (craft.isPresent()
+					&& craft.get().motion.position().subtract(centre.get()).horizontalLength() > FOLLOW_CRAFT_DISTANCE) {
+				return Optional.of(craft.get().motion.position());
+			}
+		}
+		return Optional.empty();
 	}
 
 	private void arrange(CivWorldState state, LevelGround ground, SoldierBodies bodies, long now) {

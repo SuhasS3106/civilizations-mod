@@ -155,6 +155,10 @@ public final class Battles {
 	}
 
 	public static Optional<BattleReport> settleNear(CivWorldState state, Battle battle) {
+		return settleNear(state, battle, false);
+	}
+
+	public static Optional<BattleReport> settleNear(CivWorldState state, Battle battle, boolean quiet) {
 		for (BattleSide side : battle.sides) {
 			for (Squad squad : Line.squads(state, side)) {
 				if (Morale.state(squad.morale) == Morale.State.BROKEN) {
@@ -165,6 +169,17 @@ public final class Battles {
 		boolean firstIsBeaten = able(state, battle, 0).isEmpty();
 		boolean secondIsBeaten = able(state, battle, 1).isEmpty();
 		if (!firstIsBeaten && !secondIsBeaten) {
+			if (quiet) {
+				battle.quietSteps++;
+				if (battle.quietSteps >= FarBattle.STALEMATE_STEPS) {
+					BattleReport report = new BattleReport(BattleReport.NOBODY, battle.dead, battle.missing,
+						(int) (battle.doneStep - battle.startStep), BattleReport.STALEMATE);
+					end(state, battle, report);
+					return Optional.of(report);
+				}
+			} else {
+				battle.quietSteps = 0;
+			}
 			return Optional.empty();
 		}
 		boolean both = firstIsBeaten && secondIsBeaten;

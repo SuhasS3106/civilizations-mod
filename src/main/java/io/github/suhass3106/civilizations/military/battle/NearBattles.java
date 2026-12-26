@@ -43,6 +43,8 @@ public final class NearBattles {
 		private final Set<SoldierId> front = new HashSet<>();
 		private boolean fought;
 		private long waitsSince = Long.MIN_VALUE;
+		private int lastDead = -1;
+		private double lastHealth = -1;
 	}
 
 	private record Seen(Vec3 position, long arrivedAt) {
@@ -136,7 +138,8 @@ public final class NearBattles {
 		near.waitsSince = Long.MIN_VALUE;
 		if (Math.floorMod(now + battle.id, STEP_TICKS) == 0) {
 			civ.markDirty();
-			Optional<BattleReport> report = Battles.settleNear(civ.state(), battle);
+			boolean quiet = isQuiet(civ, battle, near);
+			Optional<BattleReport> report = Battles.settleNear(civ.state(), battle, quiet);
 			if (report.isPresent()) {
 				BattleNews.ended(civ.state(), CivServer.battleRules().catalog(), battle, report.get(), civ.state().lastTick);
 				battles.remove(battle.id);
@@ -147,6 +150,20 @@ public final class NearBattles {
 			chooseTheFront(civ, battle);
 			bringTheReserve(civ, level, battle);
 		}
+	}
+
+	private static boolean isQuiet(CivServer civ, Battle battle, Near near) {
+		int dead = battle.dead.size();
+		double health = 0;
+		for (int side = 0; side < 2; side++) {
+			for (Soldier soldier : Battles.soldiers(civ.state(), battle, side)) {
+				health += soldier.healthPart;
+			}
+		}
+		boolean quiet = near.lastDead == dead && Math.abs(near.lastHealth - health) < 1e-6;
+		near.lastDead = dead;
+		near.lastHealth = health;
+		return quiet;
 	}
 
 	private static void leave(MinecraftServer server, Battle battle, Near near, long now) {
