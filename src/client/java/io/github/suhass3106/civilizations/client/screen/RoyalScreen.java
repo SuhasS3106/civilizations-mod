@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.client.screen.section.BuildSection;
 import io.github.suhass3106.civilizations.client.screen.section.CitizensSection;
 import io.github.suhass3106.civilizations.client.screen.section.DiplomacySection;
 import io.github.suhass3106.civilizations.client.screen.section.MembersSection;
+import io.github.suhass3106.civilizations.client.screen.section.PlansSection;
 import io.github.suhass3106.civilizations.client.screen.section.RealmSection;
 import io.github.suhass3106.civilizations.client.screen.section.RailSection;
 import io.github.suhass3106.civilizations.client.screen.section.ResearchSection;
@@ -58,7 +59,8 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		RAIL,
 		DIPLOMACY,
 		MEMBERS,
-		RESEARCH
+		RESEARCH,
+		PLANS
 	}
 
 	private static final int MIN_TAB_WIDTH = 80;
@@ -226,6 +228,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 			case DIPLOMACY -> Sections.icon(Items.SHIELD, 16);
 			case MEMBERS -> Sections.icon(Items.PLAYER_HEAD, 16);
 			case RESEARCH -> Sections.icon(Items.BOOK, 16);
+			case PLANS -> Sections.icon(Items.IRON_SWORD, 16);
 		});
 		return holder;
 	}
@@ -340,6 +343,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 				.map(sheet -> MembersSection.build(sheet, content, this::refillInPlace))
 				.orElseGet(() -> Sections.column(0));
 			case RESEARCH -> ResearchSection.build(v, content);
+			case PLANS -> PlansSection.build(v, content);
 		};
 		body.child(contentWidth < Sections.WIDTH && current != Section.REALM
 			? UIContainers.horizontalScroll(Sizing.fixed(contentWidth), Sizing.fixed(content), section)
@@ -368,6 +372,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 			case DIPLOMACY -> part instanceof ViewPart.Header || part instanceof ViewPart.KingdomsPart;
 			case MEMBERS -> false;
 			case RESEARCH -> part instanceof ViewPart.ResearchPart;
+			case PLANS -> part instanceof ViewPart.PlansPart;
 		};
 	}
 

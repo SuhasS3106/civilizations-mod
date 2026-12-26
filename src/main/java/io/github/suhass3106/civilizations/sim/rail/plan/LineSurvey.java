@@ -17,8 +17,8 @@ public final class LineSurvey {
 	private static final double[] OFFSET_SCALES = {1.0, 1.25, 1.5};
 	private static final double[] POSITIONS = {1.0 / 2, 1.0 / 3, 2.0 / 3};
 	private static final int[] LONGER_RUN_OUTS = {2, 3};
-	private static final double[] ARCH_RADII = {40, 64};
-	private static final int ARCH_STEP_DEGREES = 10;
+	private static final double[] ARCH_RADII = {30, 40, 64};
+	private static final int ARCH_STEP_DEGREES = 5;
 	private static final int MAX_ARCH_FITS = 3;
 	private static final int MAX_ARCH_TRIES = 24;
 
@@ -31,8 +31,15 @@ public final class LineSurvey {
 			return fit(RouteSearch.find(probe, start, startOut, end, endOut, closed, limits, runOut, budget));
 		}
 
+		FitOutcome attemptSmooth(int runOut) {
+			return fitSmooth(RouteSearch.find(probe, start, startOut, end, endOut, closed, limits, runOut, budget));
+		}
+
 		FitOutcome attemptArch(List<Waypoint> path) {
-			return RailSplineFitter.attempt(start, startOut, end, endOut, path, probe, closed, cantileverMinLength);
+			FitOutcome first = RailSplineFitter.attempt(start, startOut, end, endOut, path, probe, closed,
+				cantileverMinLength);
+			return first instanceof FitOutcome.Fitted ? first
+				: RailSplineFitter.attemptSmooth(start, startOut, end, endOut, path, probe, closed, cantileverMinLength);
 		}
 
 		boolean clear(List<Waypoint> path) {
@@ -50,6 +57,15 @@ public final class LineSurvey {
 				case SearchResult.NotFound notFound -> new FitOutcome.Unfit(FailureKind.OTHER, notFound.reason(),
 					List.of());
 				case SearchResult.Found found -> RailSplineFitter.attempt(start, startOut, end, endOut, found.path(),
+					probe, closed, cantileverMinLength);
+			};
+		}
+
+		private FitOutcome fitSmooth(SearchResult result) {
+			return switch (result) {
+				case SearchResult.NotFound notFound -> new FitOutcome.Unfit(FailureKind.OTHER, notFound.reason(),
+					List.of());
+				case SearchResult.Found found -> RailSplineFitter.attemptSmooth(start, startOut, end, endOut, found.path(),
 					probe, closed, cantileverMinLength);
 			};
 		}
@@ -93,6 +109,14 @@ public final class LineSurvey {
 				if (kind(longer) != FailureKind.CURVE_TOO_TIGHT) {
 					bestRunOut = runOut;
 					break;
+				}
+			}
+			if (kind(outcome) == FailureKind.CURVE_TOO_TIGHT) {
+				for (int runOut : new int[] {1, 2, 3}) {
+					FitOutcome smooth = line.attemptSmooth(runOut);
+					if (smooth instanceof FitOutcome.Fitted) {
+						return new Survey(smooth, "chord-scaled curves with run-out of " + runOut + " cells");
+					}
 				}
 			}
 		}

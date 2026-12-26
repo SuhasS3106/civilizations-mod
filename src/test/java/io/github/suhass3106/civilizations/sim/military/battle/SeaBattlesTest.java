@@ -258,4 +258,17 @@ class SeaBattlesTest {
 		List<Soldier> sailors = army.squads.getFirst().members;
 		assertEquals(SAILORS, sailors.size());
 	}
+
+	@Test
+	void shortRangeWeaponDoesNotFireBeyondItsReach() {
+		String destroyer = "civilizations:destroyer";
+		Craft first = ship(fleet(arden, sea(0), sea(0)), arden, destroyer, 600);
+		ship(fleet(brenn, sea(90), sea(90)), brenn, destroyer, 600);
+		for (int i = 0; i < 12; i++) {
+			step++;
+			state.lastTick = step * FarBattle.STEP_TICKS;
+			SeaBattles.step(state, RULES, step);
+		}
+		assertEquals(596, first.heavyAmmunition);
+	}
 }

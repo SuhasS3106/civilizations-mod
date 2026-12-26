@@ -22,6 +22,8 @@ import org.slf4j.LoggerFactory;
 
 public final class KingdomActivation {
 	private static final int INTERVAL_TICKS = 100;
+	private static final double SLOW_PART_MS = 5.0;
+	private static final double NS_PER_MS = 1_000_000.0;
 	private static final Logger LOGGER = LoggerFactory.getLogger(KingdomActivation.class);
 
 	private record Near(SiteKey cell, double distance) {
@@ -37,28 +39,44 @@ public final class KingdomActivation {
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			CivServer civ = CivServer.get(server);
-			civ.kingdomActivation().drainOne(civ);
+			civ.kingdomActivation().drainOne(server, civ);
 			if (server.getTickCount() % INTERVAL_TICKS == 0) {
 				civ.kingdomActivation().step(server, civ);
 			}
 		});
 	}
 
-	private void drainOne(CivServer civ) {
+	private void drainOne(MinecraftServer server, CivServer civ) {
 		PendingSettlement next = pending.poll();
 		if (next == null || civ.planningStopped().get()) {
 			return;
 		}
+		long t0 = System.nanoTime();
 		Founding.addSettlement(civ.state(), next.kingdom(), next.plan(), next.world().shapes(),
 			plot -> civ.definitions().get(plot.definitionId()).flatMap(d -> d.level(plot.level())).orElseThrow(),
 			civ.config());
+		long t1 = System.nanoTime();
 		civ.markDirty();
+		long t2 = System.nanoTime();
+		double totalMs = (t2 - t0) / NS_PER_MS;
+		if (totalMs >= SLOW_PART_MS) {
+			LOGGER.info(
+				"KingdomActivation tick={}: drainOne kingdom={} total={} ms (addSettlement={} ms, markDirty={} ms, remaining={})",
+				server.getTickCount(), next.kingdom().name, formatMs(totalMs),
+				formatMs((t1 - t0) / NS_PER_MS), formatMs((t2 - t1) / NS_PER_MS), pending.size());
+		}
 	}
 
 	private void step(MinecraftServer server, CivServer civ) {
 		if (!working && pending.isEmpty()) {
+			long t0 = System.nanoTime();
 			WorldPlan.of(server.overworld())
 				.ifPresent(world -> nearest(server, civ).ifPresent(cell -> work(server, civ, world, cell)));
+			double totalMs = (System.nanoTime() - t0) / NS_PER_MS;
+			if (totalMs >= SLOW_PART_MS) {
+				LOGGER.info("KingdomActivation tick={}: step nearest+submit={} ms",
+					server.getTickCount(), formatMs(totalMs));
+			}
 		}
 	}
 
@@ -132,12 +150,18 @@ public final class KingdomActivation {
 		if (capital.isPresent()
 				&& withinRadius(server, civ, capital.get())
 				&& Founding.founded(civ.state(), cell).isEmpty()) {
+			long t0 = System.nanoTime();
 			Kingdom kingdom = Founding.begin(civ.state(), capital.get());
+			long t1 = System.nanoTime();
 			for (SettlementPlan plan : plans) {
 				pending.add(new PendingSettlement(kingdom, plan, world));
 			}
-			drainOne(civ);
-			LOGGER.info("The kingdom {} is activating with {} settlements", kingdom.name, plans.size());
+			drainOne(server, civ);
+			long t2 = System.nanoTime();
+			LOGGER.info(
+				"KingdomActivation tick={}: kingdom={} settlements={} total={} ms (begin={} ms, firstDrain={} ms)",
+				server.getTickCount(), kingdom.name, plans.size(), formatMs((t2 - t0) / NS_PER_MS),
+				formatMs((t1 - t0) / NS_PER_MS), formatMs((t2 - t1) / NS_PER_MS));
 		}
 	}
 
@@ -149,5 +173,9 @@ public final class KingdomActivation {
 			}
 		}
 		return false;
+	}
+
+	private static String formatMs(double ms) {
+		return String.format(java.util.Locale.ROOT, "%.2f", ms);
 	}
 }

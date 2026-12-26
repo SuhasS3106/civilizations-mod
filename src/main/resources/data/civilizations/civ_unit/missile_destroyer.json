@@ -88,6 +88,7 @@
 	"body": {
 		"kind": "long_craft",
 		"model": "civilizations:missile_destroyer",
+		"turret": true,
 		"width": 7,
 		"height": 8,
 		"length": 36,

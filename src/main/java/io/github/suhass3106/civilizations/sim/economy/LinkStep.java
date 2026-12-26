@@ -80,6 +80,9 @@ public final class LinkStep {
 			if (load <= 0) {
 				break;
 			}
+			if (Goods.WATER.equals(entry.getKey())) {
+				continue;
+			}
 			long take = Math.min(entry.getValue(), Math.min(load, KingSupply.wantsFromACamp(state, parent.get(), entry.getKey())));
 			if (take <= 0) {
 				continue;

@@ -64,6 +64,14 @@ public class CraftBody extends Entity {
 		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> FUEL_PERCENT =
 		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Boolean> AIMS =
+		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Float> AIM_YAW =
+		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> AIM_PITCH =
+		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.FLOAT);
+	private static final int AIM_TICKS = 200;
+	private static final float AIMED_WITHIN = 30;
 	private static final double STANDS_STILL = 0.05;
 	private static final double ON_GROUND = 0.1;
 	private static final double DEEPEST_IN_GROUND = 2;
@@ -94,6 +102,7 @@ public class CraftBody extends Entity {
 	private float roll;
 	private float rollBefore;
 	private int attackTicks;
+	private int aimTicks;
 	private Integer craftId;
 
 	public CraftBody(EntityType<? extends CraftBody> type, Level level) {
@@ -134,6 +143,9 @@ public class CraftBody extends Entity {
 		builder.define(ROLL, 0F);
 		builder.define(SPEED_FACTOR, 1F);
 		builder.define(FUEL_PERCENT, 1F);
+		builder.define(AIMS, false);
+		builder.define(AIM_YAW, 0F);
+		builder.define(AIM_PITCH, 0F);
 	}
 
 	@Override
@@ -188,6 +200,38 @@ public class CraftBody extends Entity {
 		return new LevelGround(level(), kind().flies() ? level().getMinY() : getY());
 	}
 
+	boolean isAimedAt(float yaw) {
+		float now = entityData.get(AIMS) ? entityData.get(AIM_YAW) : getYRot();
+		return Math.abs(Mth.wrapDegrees(yaw - now)) <= AIMED_WITHIN;
+	}
+
+	void aim(float yaw, float pitch) {
+		entityData.set(AIMS, true);
+		entityData.set(AIM_YAW, yaw);
+		entityData.set(AIM_PITCH, pitch);
+		aimTicks = AIM_TICKS;
+	}
+
+	private void restTheGuns() {
+		if (aimTicks > 0 && --aimTicks == 0) {
+			entityData.set(AIMS, false);
+		}
+	}
+
+	private float lookYaw(Entity crew) {
+		if (crew != null) {
+			return Mth.wrapDegrees(crew.getYRot() - getYRot());
+		}
+		return entityData.get(AIMS) ? Mth.wrapDegrees(entityData.get(AIM_YAW) - getYRot()) : 0;
+	}
+
+	private float lookPitch(Entity crew) {
+		if (crew != null) {
+			return crew.getXRot();
+		}
+		return entityData.get(AIMS) ? entityData.get(AIM_PITCH) : 0;
+	}
+
 	public void showAttack() {
 		level().broadcastEntityEvent(this, ATTACK_EVENT);
 	}
@@ -226,8 +270,7 @@ public class CraftBody extends Entity {
 		double altitude = kind().flies() ? -depth(new Vec3d(getX(), getY(), getZ())) : 0;
 		Entity crew = getFirstPassenger();
 		return new CraftMoves.Step(travelled, Math.clamp(turn, -1, 1), altitude, power(speed, altitude),
-			crew == null ? 0 : Mth.wrapDegrees(crew.getYRot() - getYRot()), crew == null ? 0 : crew.getXRot(),
-			speed < MOVES && isAtShore(ahead));
+			lookYaw(crew), lookPitch(crew), speed < MOVES && isAtShore(ahead));
 	}
 
 	private double power(double speed, double altitude) {
@@ -330,6 +373,7 @@ public class CraftBody extends Entity {
 			animate();
 			return;
 		}
+		restTheGuns();
 		Optional<ServerPlayer> driver = driver();
 		sneakTicks = driver.filter(player -> player.getLastClientInput().shift()).isPresent() ? sneakTicks + 1 : 0;
 		if (driver.isEmpty() && craftId == null) {

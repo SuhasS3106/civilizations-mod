@@ -49,6 +49,8 @@ final class Line {
 	private final Map<String, Optional<WeaponType>> shots = new HashMap<>();
 	private final Map<String, CombatValues> combat = new HashMap<>();
 	private final Map<String, Loadout> loadouts = new HashMap<>();
+	private final Map<String, Optional<UnitType.Mount>> mounts = new HashMap<>();
+	private Map<Integer, Craft> craftsById;
 
 	private Line(CivWorldState state, MilitaryCatalog catalog, Battle battle, long step) {
 		this.state = state;
@@ -58,10 +60,15 @@ final class Line {
 	}
 
 	static Line of(CivWorldState state, MilitaryCatalog catalog, Battle battle, int side, long step, int places) {
+		return of(state, catalog, battle, side, squads(state, battle.sides.get(side)), step, places);
+	}
+
+	static Line of(CivWorldState state, MilitaryCatalog catalog, Battle battle, int side, List<Squad> sideSquads,
+			long step, int places) {
 		Line line = new Line(state, catalog, battle, step);
-		line.collect(squads(state, battle.sides.get(side)), places);
+		line.collect(sideSquads, places);
 		if (!battle.requests.isEmpty()) {
-			line.help(side);
+			line.help(side, sideSquads);
 		}
 		line.protectTheGuns();
 		return line;
@@ -69,19 +76,38 @@ final class Line {
 
 	private void protectTheGuns() {
 		if (soldiers() > 0) {
-			crafts.stream().filter(craft -> craft.zone == Zone.FRONT && craft.craftType.distance() > 0)
-				.forEach(craft -> craft.zone = Zone.REAR);
+			for (Fighter craft : crafts) {
+				if (craft.zone == Zone.FRONT && craft.craftType.distance() > 0) {
+					craft.zone = Zone.REAR;
+				}
+			}
 		}
 	}
 
 	static List<Squad> squads(CivWorldState state, BattleSide side) {
 		List<Squad> squads = new ArrayList<>();
-		List<Squad> reserve = new ArrayList<>();
+		List<Squad> reserve = null;
+		List<Integer> reserveIds = side.reserveSquadIds();
+		boolean hasReserve = !reserveIds.isEmpty();
 		for (int armyId : side.armyIds()) {
-			Armies.byId(state, armyId).ifPresent(army -> army.squads.forEach(squad ->
-				(side.reserveSquadIds().contains(squad.id) ? reserve : squads).add(squad)));
+			var armyOpt = Armies.byId(state, armyId);
+			if (armyOpt.isEmpty()) {
+				continue;
+			}
+			for (Squad squad : armyOpt.get().squads) {
+				if (hasReserve && reserveIds.contains(squad.id)) {
+					if (reserve == null) {
+						reserve = new ArrayList<>();
+					}
+					reserve.add(squad);
+				} else {
+					squads.add(squad);
+				}
+			}
 		}
-		squads.addAll(reserve);
+		if (reserve != null) {
+			squads.addAll(reserve);
+		}
 		return squads;
 	}
 
@@ -102,7 +128,13 @@ final class Line {
 
 	private void collect(List<Squad> all, int places) {
 		List<Fighter> weak = new ArrayList<>();
-		boolean othersFight = all.stream().anyMatch(squad -> fights(squad) && !walksAround(squad));
+		boolean othersFight = false;
+		for (Squad squad : all) {
+			if (fights(squad) && !walksAround(squad)) {
+				othersFight = true;
+				break;
+			}
+		}
 		for (Squad squad : all) {
 			if (!fights(squad) || othersFight && walksAround(squad)) {
 				continue;
@@ -147,14 +179,27 @@ final class Line {
 		Loadout loadout = loadouts.computeIfAbsent(soldier.unitId, id -> Loadout.of(catalog, id));
 		fighter.bayonet = loadout.bayonet();
 		fighter.thrown = loadout.thrown().filter(w -> soldier.ammunition >= w.ammunitionPerShot());
-		fighter.mount = catalog.unit(soldier.unitId).flatMap(unit -> unit.movement().mount());
+		fighter.mount = mounts.computeIfAbsent(soldier.unitId,
+			id -> catalog.unit(id).flatMap(unit -> unit.movement().mount()));
 		return fighter;
+	}
+
+	private Map<Integer, Craft> craftsById() {
+		if (craftsById == null) {
+			craftsById = new HashMap<>(state.military.crafts.size() * 2);
+			for (Craft craft : state.military.crafts) {
+				craftsById.put(craft.id, craft);
+			}
+		}
+		return craftsById;
 	}
 
 	private Set<SoldierId> addCrafts(Squad squad) {
 		Set<SoldierId> crews = new HashSet<>();
-		for (Craft craft : state.military.crafts) {
-			if (!squad.crafts.contains(craft.id)) {
+		Map<Integer, Craft> index = craftsById();
+		for (int craftId : squad.crafts) {
+			Craft craft = index.get(craftId);
+			if (craft == null) {
 				continue;
 			}
 			crews.addAll(craft.crew.values());
@@ -175,9 +220,11 @@ final class Line {
 			&& craft.partHealth.getOrDefault("weapon", 1.0) > 0;
 	}
 
-	private void help(int side) {
-		Set<Integer> own = new HashSet<>();
-		squads(state, battle.sides.get(side)).forEach(squad -> own.add(squad.id));
+	private void help(int side, List<Squad> sideSquads) {
+		Set<Integer> own = new HashSet<>(sideSquads.size() * 2);
+		for (Squad squad : sideSquads) {
+			own.add(squad.id);
+		}
 		Set<Integer> fighting = new HashSet<>();
 		squads.forEach(squad -> fighting.add(squad.id));
 		HelpRequests.Targets targets = HelpRequests.Targets.of(catalog, squads(state, battle.sides.get(1 - side)));
@@ -193,8 +240,14 @@ final class Line {
 			}
 		}
 		if (!tasks.isEmpty()) {
-			for (List<Fighter> group : List.of(front, support, crafts)) {
-				group.forEach(fighter -> fighter.task = tasks.get(fighter.squad.id));
+			for (Fighter fighter : front) {
+				fighter.task = tasks.get(fighter.squad.id);
+			}
+			for (Fighter fighter : support) {
+				fighter.task = tasks.get(fighter.squad.id);
+			}
+			for (Fighter fighter : crafts) {
+				fighter.task = tasks.get(fighter.squad.id);
 			}
 		}
 	}

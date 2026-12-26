@@ -12,6 +12,8 @@
 | `./gradlew.bat runWorldgenCheck -Pseed=1 "-PworldgenCheckFilter=kingdomTickCost"` | Measure the mod tick with 20 kingdoms, one far battle for each four kingdoms, and one fake player in a capital. Read the p95 in `build/worldgen-check/1.txt`. |
 | `./gradlew.bat runWorldgenCheck -Pseed=1 "-PworldgenCheckFilter=flightSpeed" -Pflights=1` | Measure the highest speed at which new land loads in time. One flight for each speed takes approximately 15 minutes. The default is 5 flights. Run it alone. |
 | `./gradlew.bat calibrate -Pbattles=<folder>` | Make the hit chances of far battles from the attack logs in the folder. |
+| `./gradlew.bat trainBrains -Plevel=2 -Pbrains=<folder>` | Train a brain level on an NVIDIA card. See "Soldier brains". |
+| `./gradlew.bat judgeBrains -Pbrains=<folder> -Psetups=512` | Measure the brains of a folder in the Java arena. |
 
 ## The filter
 
@@ -155,6 +157,24 @@ The checks `pairs.*` (class `BattlePairsCheck`) fight the same battle in the two
 The checks `fleets.*` (class `FleetPairsCheck`) do the same for ships: sailing warships and destroyers, one against one and in small fleets. The near fleets hold their position in a basin with a depth of 8 blocks. The limits are the same, with the health of the ships in place of the soldiers that are alive.
 
 `./gradlew.bat runWorldgenCheck -Pseed=1 "-PworldgenCheckFilter=fleets.*"`
+
+## Soldier brains
+
+ADR 0089 tells why the brains are trained this way. `docs/brain-report.md` has the results.
+
+1. **Train.** `trainBrains` needs CUDA and Visual Studio. Options: `-Plevel` (1 to 4), `-Pkind` (`close`, `shooter` or `both`), `-Pgenerations`, `-Pseed`, `-Presume=yes` (continue from the weights in the folder) and `-Pbrains=<folder>`. Level N needs the weights of level N-1 in the same folder. Without `-Pbrains`, the task writes into the resources of the mod.
+2. **Measure in the arena.** `judgeBrains` compares each level with the rules and with the level below. `showBrainActions` shows which actions a level selects.
+3. **Measure in Minecraft.** The checks `brains.*` (class `BattlePairsCheck`) fight 10 against 10 on open ground. They change the sides after each battle.
+
+`./gradlew.bat runWorldgenCheck -Pseed=1 "-PworldgenCheckFilter=brains[.].*2v.*" -PbattlePairs=100`
+
+| Check | Battle |
+|---|---|
+| `brains.<unit><level>vRules` | A level against the rules. Level 0 is the rules. |
+| `brains.<unit><level>v<level below>` | A level against the level below. |
+| `brains.<unit>AgainstTheOther<level>` | A level against the rules of the other unit. |
+
+Read the lines that start with `BRAINS`. The check uses the weights in the resources of the mod.
 
 ## Rule
 

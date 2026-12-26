@@ -85,7 +85,7 @@ public record UnitType(String id, String family, String era, Domain domain, Trav
 	}
 
 	public record Body(String kind, String model, double width, double height, String icon, double length,
-			double seatHeight, Optional<Helm> helm) {
+			double seatHeight, Optional<Helm> helm, boolean turret) {
 		public Body {
 			length = length > 0 ? length : width;
 		}
@@ -93,6 +93,10 @@ public record UnitType(String id, String family, String era, Domain domain, Trav
 
 	public double sightFactor() {
 		return ai.parameters().getOrDefault("sight", 1.0);
+	}
+
+	public boolean spotsForGuns() {
+		return ai.parameters().getOrDefault("artillery_spotter", 0.0) > 0;
 	}
 
 	public double npcShare() {

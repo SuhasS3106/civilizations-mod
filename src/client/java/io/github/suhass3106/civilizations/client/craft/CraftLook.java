@@ -132,6 +132,7 @@ record CraftLook(String name, Supplier<LayerDefinition> body, Optional<Keys> key
 			case TRACK -> "tank";
 			case WING -> "fighter";
 			case HOVER -> "helicopter";
+			case TETHER -> "balloon";
 			case HULL -> "galley";
 		}).toString();
 	}

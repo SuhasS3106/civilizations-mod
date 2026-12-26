@@ -87,6 +87,7 @@
 	"body": {
 		"kind": "long_craft",
 		"model": "civilizations:armoured_train",
+		"turret": true,
 		"width": 3.4,
 		"height": 3.8,
 		"length": 18,

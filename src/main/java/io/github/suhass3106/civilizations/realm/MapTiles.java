@@ -40,11 +40,12 @@ public final class MapTiles {
 		int minZ = village.centre.z() - half;
 		boolean sameGrid = cached != null && cached.part().minX() == minX && cached.part().minZ() == minZ
 			&& cached.part().size() == size;
+		ChunkCache chunks = new ChunkCache(level);
 		byte[] colours = new byte[size * size];
 		for (int dz = 0; dz < size; dz++) {
 			for (int dx = 0; dx < size; dx++) {
 				int index = dz * size + dx;
-				Sampled sample = sampleAt(level, minX + dx, minZ + dz);
+				Sampled sample = sampleAt(level, chunks, minX + dx, minZ + dz);
 				if (sample.loaded()) {
 					colours[index] = sample.value();
 				} else if (sameGrid) {
@@ -61,8 +62,29 @@ public final class MapTiles {
 		return part;
 	}
 
-	private static Sampled sampleAt(ServerLevel level, int x, int z) {
-		LevelChunk chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+	private static final class ChunkCache {
+		private final ServerLevel level;
+		private int lastX = Integer.MIN_VALUE;
+		private int lastZ = Integer.MIN_VALUE;
+		private LevelChunk lastChunk;
+
+		private ChunkCache(ServerLevel level) {
+			this.level = level;
+		}
+
+		private LevelChunk get(int cx, int cz) {
+			if (cx == lastX && cz == lastZ) {
+				return lastChunk;
+			}
+			lastX = cx;
+			lastZ = cz;
+			lastChunk = level.getChunkSource().getChunkNow(cx, cz);
+			return lastChunk;
+		}
+	}
+
+	private static Sampled sampleAt(ServerLevel level, ChunkCache chunks, int x, int z) {
+		LevelChunk chunk = chunks.get(x >> 4, z >> 4);
 		if (chunk == null) {
 			return new Sampled(false, (byte) 0);
 		}
@@ -72,7 +94,7 @@ public final class MapTiles {
 		BlockState above = top + 1 <= level.getMaxY() ? chunk.getBlockState(pos.above()) : Blocks.AIR.defaultBlockState();
 		MapTerrain.Kind kind = classify(chunk, pos, state, above);
 		int variant = variantFor(kind, state, above);
-		int shade = shadeAt(level, x, z, top);
+		int shade = shadeAt(chunks, x, z, top);
 		return new Sampled(true, MapTerrain.pack(kind, shade, variant));
 	}
 
@@ -167,9 +189,9 @@ public final class MapTiles {
 		return 0;
 	}
 
-	private static int shadeAt(ServerLevel level, int x, int z, int top) {
-		int north = heightAt(level, x, z - 1, top);
-		int west = heightAt(level, x - 1, z, top);
+	private static int shadeAt(ChunkCache chunks, int x, int z, int top) {
+		int north = heightAt(chunks, x, z - 1, top);
+		int west = heightAt(chunks, x - 1, z, top);
 		int delta = (top - north) + (top - west);
 		if (delta <= -3) {
 			return MapTerrain.SHADE_DROP;
@@ -180,8 +202,8 @@ public final class MapTiles {
 		return delta > 0 ? MapTerrain.SHADE_RAISED : MapTerrain.SHADE_FLAT;
 	}
 
-	private static int heightAt(ServerLevel level, int x, int z, int fallback) {
-		LevelChunk chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+	private static int heightAt(ChunkCache chunks, int x, int z, int fallback) {
+		LevelChunk chunk = chunks.get(x >> 4, z >> 4);
 		if (chunk == null) {
 			return fallback;
 		}

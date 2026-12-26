@@ -5,18 +5,24 @@ import com.mojang.math.Axis;
 import io.github.suhass3106.civilizations.citizen.CivEntities;
 import io.github.suhass3106.civilizations.military.craft.CraftBody;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
+import io.github.suhass3106.civilizations.sim.military.craft.TetherMovement;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class CraftRenderer extends EntityRenderer<CraftBody, CraftRenderState> {
 	private static final float MODEL_GROUND = 1.501F;
@@ -25,6 +31,7 @@ public class CraftRenderer extends EntityRenderer<CraftBody, CraftRenderState> {
 	private static final float PITCH_SPEED = 0.05F;
 	private static final float ROLL_SPEED = 0.037F;
 	private static final double HIGHEST_MAST = 14;
+	private static final double ROPE_LEAN = 0.05;
 
 	private record Drawn(CraftModel model, Identifier texture, boolean rocks) {
 	}
@@ -60,6 +67,21 @@ public class CraftRenderer extends EntityRenderer<CraftBody, CraftRenderState> {
 		state.walk.copyFrom(entity.walkAnimationState);
 		state.run.copyFrom(entity.runAnimationState);
 		state.attack.copyFrom(entity.attackAnimationState);
+		if (entity.kind() == CraftKind.TETHER && entity.isInTheAir()) {
+			state.leashStates = List.of(rope(entity, state));
+		}
+	}
+
+	private static EntityRenderState.LeashState rope(CraftBody balloon, CraftRenderState state) {
+		EntityRenderState.LeashState rope = new EntityRenderState.LeashState();
+		rope.start = new Vec3(state.x, state.y, state.z);
+		rope.end = new Vec3(state.x, balloon.ground().height(state.x, state.z), state.z + ROPE_LEAN);
+		rope.startSkyLight = balloon.level().getBrightness(LightLayer.SKY, BlockPos.containing(rope.start));
+		rope.endSkyLight = balloon.level().getBrightness(LightLayer.SKY, BlockPos.containing(rope.end));
+		rope.startBlockLight = balloon.level().getBrightness(LightLayer.BLOCK, BlockPos.containing(rope.start));
+		rope.endBlockLight = balloon.level().getBrightness(LightLayer.BLOCK, BlockPos.containing(rope.end));
+		rope.slack = false;
+		return rope;
 	}
 
 	@Override
@@ -88,6 +110,9 @@ public class CraftRenderer extends EntityRenderer<CraftBody, CraftRenderState> {
 	@Override
 	protected AABB getBoundingBoxForCulling(CraftBody entity) {
 		double reach = entity.length() / 2.0 + 2;
+		if (entity.kind() == CraftKind.TETHER) {
+			return entity.getBoundingBox().inflate(reach, HIGHEST_MAST, reach).expandTowards(0, -TetherMovement.ROPE, 0);
+		}
 		return entity.getBoundingBox().inflate(reach, HIGHEST_MAST, reach);
 	}
 }

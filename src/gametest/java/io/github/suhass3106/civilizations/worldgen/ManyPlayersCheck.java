@@ -7,8 +7,11 @@ import io.github.suhass3106.civilizations.military.bench.TickSections;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ServerboundChunkBatchReceivedPacket;
@@ -42,9 +45,15 @@ final class ManyPlayersCheck {
 	private int runIndex;
 	private long tickStartNs;
 	private long worldEndNs;
+	private double warmupKbPerPlayerSec;
+	private Map<String, Long> warmupByType = Map.of();
 	private long peaceBytesStart;
+	private Map<String, Long> peaceStartByType = Map.of();
 	private double peaceKbPerPlayerSec;
+	private Map<String, Long> peaceByType = Map.of();
 	private long runBytesStart;
+	private Map<String, Long> battleStartByType = Map.of();
+	private Map<String, Long> battleByType = Map.of();
 
 	private ManyPlayersCheck(CheckContext context, Runnable done) {
 		this.context = context;
@@ -134,15 +143,22 @@ final class ManyPlayersCheck {
 			case WARMUP -> {
 				tickInPhase++;
 				if (tickInPhase >= ManyPlayersBench.WARMUP_TICKS) {
+					peaceBytesStart = totalSentBytes();
+					peaceStartByType = totalSentBytesByType();
+					warmupByType = peaceStartByType;
+					warmupKbPerPlayerSec = ManyPlayersBench.kbPerPlayerSec(
+						peaceBytesStart, ManyPlayersBench.PLAYERS, ManyPlayersBench.WARMUP_TICKS);
 					phase = Phase.PEACE;
 					tickInPhase = 0;
-					peaceBytesStart = totalSentBytes();
 				}
 			}
 			case PEACE -> {
 				tickInPhase++;
 				if (tickInPhase >= ManyPlayersBench.PEACE_TICKS) {
-					long delta = totalSentBytes() - peaceBytesStart;
+					long nowBytes = totalSentBytes();
+					Map<String, Long> nowByType = totalSentBytesByType();
+					long delta = nowBytes - peaceBytesStart;
+					peaceByType = diffByType(peaceStartByType, nowByType);
 					peaceKbPerPlayerSec = ManyPlayersBench.kbPerPlayerSec(
 						delta, ManyPlayersBench.PLAYERS, ManyPlayersBench.PEACE_TICKS);
 					phase = Phase.BATTLE;
@@ -150,6 +166,7 @@ final class ManyPlayersCheck {
 					runIndex = 0;
 					bench.keepBattlesRunning(context.level());
 					runBytesStart = totalSentBytes();
+					battleStartByType = totalSentBytesByType();
 				}
 			}
 			case BATTLE -> {
@@ -166,6 +183,7 @@ final class ManyPlayersCheck {
 					runIndex++;
 					tickInPhase = 0;
 					if (runIndex >= ManyPlayersBench.RUNS) {
+						battleByType = diffByType(battleStartByType, totalSentBytesByType());
 						finish();
 					} else {
 						runBytesStart = totalSentBytes();
@@ -185,6 +203,38 @@ final class ManyPlayersCheck {
 		return sum;
 	}
 
+	private Map<String, Long> totalSentBytesByType() {
+		Map<String, Long> sum = new HashMap<>();
+		for (SentBytes counter : sentBytes) {
+			counter.totalsByType().forEach((type, value) -> sum.merge(type, value, Long::sum));
+		}
+		return sum;
+	}
+
+	private static Map<String, Long> diffByType(Map<String, Long> before, Map<String, Long> after) {
+		Map<String, Long> diff = new HashMap<>();
+		after.forEach((type, value) -> {
+			long delta = value - before.getOrDefault(type, 0L);
+			if (delta > 0) {
+				diff.put(type, delta);
+			}
+		});
+		return diff;
+	}
+
+	private static String formatTopTypes(Map<String, Long> byType, int ticks) {
+		if (byType.isEmpty()) {
+			return "none";
+		}
+		return byType.entrySet().stream()
+			.sorted(Map.Entry.<String, Long>comparingByValue(Comparator.reverseOrder()))
+			.limit(8)
+			.map(e -> String.format(Locale.ROOT, "%s=%.2f kB/player/s", e.getKey(),
+				ManyPlayersBench.kbPerPlayerSec(e.getValue(), ManyPlayersBench.PLAYERS, ticks)))
+			.reduce((a, b) -> a + ", " + b)
+			.orElse("none");
+	}
+
 	private void finish() {
 		phase = Phase.DONE;
 		long savedBytes = ManyPlayersBench.measureCompressedSaveBytes(
@@ -202,6 +252,18 @@ final class ManyPlayersCheck {
 			summary.overallBattleKbPerPlayerSec(), ManyPlayersBench.LIMIT_BATTLE_KB_PER_SEC,
 			summary.peaceKbPerPlayerSec(), ManyPlayersBench.LIMIT_PEACE_KB_PER_SEC,
 			summary.compressedSaveBytes()));
+		report.append(String.format(Locale.ROOT,
+			"%n  Initial sync (warmup %d ticks): %.2f kB/player/s [%s]",
+			ManyPlayersBench.WARMUP_TICKS, warmupKbPerPlayerSec,
+			formatTopTypes(warmupByType, ManyPlayersBench.WARMUP_TICKS)));
+		report.append(String.format(Locale.ROOT,
+			"%n  Normal peace (%d ticks): %.2f kB/player/s [%s]",
+			ManyPlayersBench.PEACE_TICKS, peaceKbPerPlayerSec,
+			formatTopTypes(peaceByType, ManyPlayersBench.PEACE_TICKS)));
+		report.append(String.format(Locale.ROOT,
+			"%n  Battle (%d ticks): %.2f kB/player/s [%s]",
+			ManyPlayersBench.RUNS * ManyPlayersBench.RUN_TICKS, summary.overallBattleKbPerPlayerSec(),
+			formatTopTypes(battleByType, ManyPlayersBench.RUNS * ManyPlayersBench.RUN_TICKS)));
 		for (RunResult run : summary.runs()) {
 			report.append(String.format(Locale.ROOT,
 				"%n  Run %d: p50=%.3f ms, p95=%.3f ms, max=%.3f ms, battle=%.2f kB/player/s",

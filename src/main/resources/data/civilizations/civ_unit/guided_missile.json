@@ -53,6 +53,7 @@
 	"body": {
 		"kind": "craft",
 		"model": "civilizations:guided_missile",
+		"turret": true,
 		"width": 2.5,
 		"height": 4,
 		"length": 4,

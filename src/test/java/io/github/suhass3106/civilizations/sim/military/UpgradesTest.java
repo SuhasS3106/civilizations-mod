@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.military.battle.FootBattles;
 import io.github.suhass3106.civilizations.sim.military.type.Loadout;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.research.ResearchScene;
 import io.github.suhass3106.civilizations.sim.research.ResearchState;
@@ -180,5 +181,17 @@ class UpgradesTest {
 		loaded.villages.getFirst().buildingEffects.put(CAMP_ID, Effects.camp(60, 20, 0));
 		Upgrades.step(loaded, CATALOG, Upgrades.DURATION / 2);
 		assertEquals(3, count(Armies.squad(loaded, squad.id).orElseThrow(), MUSKETEER));
+	}
+
+	@Test
+	void everyPostMedievalUnitHasAnUnlockingTopic() {
+		int medieval = CATALOG.era("medieval").order();
+		List<String> missing = CATALOG.units().stream()
+			.filter(unit -> CATALOG.era(unit.era()).order() > medieval)
+			.map(UnitType::id)
+			.filter(id -> ResearchScene.TREE.all().stream().noneMatch(topic -> topic.unlocks().contains(id)))
+			.sorted()
+			.toList();
+		assertEquals(List.of(), missing);
 	}
 }

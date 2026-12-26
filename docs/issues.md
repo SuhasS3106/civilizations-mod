@@ -1,27 +1,30 @@
 # Issues
 
+## Soldier brains in mixed battles (2026-12-26)
+
+- **Archers win less often as the first army of a battle.** The commander of the NPC king gave orders (hold, retreat) to the armies of a test. Its personality comes from the kingdom id, thus earlier results of the `brains.*` checks are not reliable. This is corrected: `Commander` ignores the armies in `armiesOfTheLastTest`. With the rules, 10 archers then won 8 of 40 near battles as the first army, 3 of 40 in a second run, and 26 of 40 as the second army. The cause of the remaining difference is not proved. The checks now change the order in each second battle. Next step: measure again.
+- **The level 1 archer brain loses against swordsmen.** It won 0 of 40 near battles (`brains.archerAgainstTheOther1`). Two causes are corrected in the code: the archer did not decide again immediately after a shot, and the training arena did not agree with the game (speed of a step back, size of the open field). Next step: train again, then do the `brains.*` checks in Minecraft.
+- **`ArenaTest.twelveAgainstTwelveTakesLessThanFiveMilliseconds` can fail.** One run gave a mean of 5.03 ms. It passed in the full run of 21:28 on 2026-12-26. It is not known if the code or the load on the machine caused the failure. Next step: run it on a machine without other work.
+
 ## Baseline test audit (2026-12-26)
 
 - **Game test `army_life_game_test_strategy_needs_its_topic` is broken.** It failed in 3 of 3 isolated runs (`Expected strategies to be 13: was 14 on tick 0`). Fourteen strategy files exist in `data/civilizations/civ_strategy/` (`trench_defence.json` was added). Do not weaken the test without author approval.
 - **Game tests that passed only on retry (flaky in full run):** `nether_road_game_test_soldiers_in_the_road_have_bodies_and_hit_back`, `growth_game_test_growth_waits_for_generated_chunks`, and `flag_game_test_the_settlers_start_to_work`.
-- **Unit test failures on baseline (13 of 2262):**
-  - `OutpostEconomyTest.woodOfAForestArrivesHome`: expected 40, was 52.
-  - `UpgradesTest` (7 failures: `archerBecomesAMusketeer`, `upgradeNeedsTheTopic`, `costIsTheDifferenceOfTheGoods`, `halfASquadWithoutGoodsStaysOld`, `mixedSquadKeepsTwoAmmunitionTypes`, `kingUpgradesTheBestSquadFirst`, `upgradeSurvivesSaveAndLoad`): upgrade goods cost or target selection does not match test setup.
-  - `ZonesTest.farAndNearBattleOfAllDomainsAgree`: `civilizations:machine_gun` failed agreement check.
-  - `ZonesTest.costOf240SoldiersAnd20Craft`: mean 0.385 ms exceeds limit on this machine.
-  - `SeaSightTest.destroyerFindsASubmarineForItsFleet`: expected submarine, was empty.
-  - `CombinedArenaTest.requestsWinAtLeast65PercentOfTheBattles`: wins 70, losses 0 failed check.
-  - `TemplateBakerTest.bakedFilesMatchSources`: missing `src/main/resources/data/civilizations/structure/army_camp/level_3.nbt`.
+- **Unit test failures (4 of 2,450, full run of 21:28 on 2026-12-26, with changes that are not committed):**
+  - `SeaSightTest.destroyerFindsASubmarineForItsFleet`: expected submarine, was empty. The cause is not known.
+  - `BrainTest`, level `DRILLED`: it won 247 of 2,000 battles against `MILITIA`. A probable cause is that the files of level 2 are older than the files of level 1. Next step: train level 2 again.
+  - `BrainTest`, levels `VETERAN` and `PROFESSIONAL`: no brain files exist. Next step: train levels 3 and 4.
+  - The other failures of the first audit (13 of 2,262) pass now: `OutpostEconomyTest`, `UpgradesTest`, `ZonesTest`, `CombinedArenaTest` and `TemplateBakerTest`.
 
 ## War engine step 19: modern era
 
 - **A far battle wastes the bullets of a burst.** The author decided (13.1) that bullets which hit in the 10 ticks of protection are added together. The near battle does this in `BulletTotals`. The far battle does not: `FarBattle.fight` gives each bullet to `HitRules` alone, and a second equal bullet has no effect. A correction was tested on 2026-12-26 and taken back. With it, the medieval ambush never wins (`MixedEraTest.medievalAmbushCanStillWin`), and `HelpRequestsTest.shipNearTheCoastBombards` and `ZonesTest.helpWorksInAFarBattle` also fail. Next step: correct this together with a new calibration of the class `firearm`.
 - **Riflemen of era 3 win against the infantry of eras 4 and 5 without guns.** They won 100 percent and 77 percent of 40 far battles of 24 against 24. A rifle reaches 100 blocks and most of these battles end before the armies come near. The correction above changes the second number only to 64 percent. Decided on 2026-12-26: make the riflemen weaker. Next step: step 22, task 2.
-- **The topic `professional_soldiers` has no effect on the brain.** No code of the game uses `BrainLevel`. Next step: do this in the step that connects the trained brain.
-- **No jet carrier exists.** Next step: make the carrier of step 17 first.
-- **The assault rifle uses the model of the submachine gun, and the modern craft use simple boxes.** Decided on 2026-12-26: the agent makes the models. Next step: step 23.
+- **The topic `professional_soldiers` has an effect in far battles only.** It gives a squad a higher `BrainLevel`, and far battles use this level. Near battles use it only when the playtest switch selects the trained brains. Next step: train the brains, then make them the default.
+- **No jet carrier exists.** Closed on 2026-12-26: `civ_unit/jet_carrier.json` and its model exist, and a topic of the modern era unlocks it.
+- **The assault rifle uses the model of the submachine gun, and the modern craft use simple boxes.** Closed on 2026-12-26: they have models of their own. No playtest yet.
 - **An NPC kingdom does not reach the modern era with a real economy.** `EraEconomyTest` shows that a kingdom reaches the gunpowder era on day 53 to 57, the industrial era on day 145 to 161 and the machine era on day 415 to 462 (seeds 1 to 3, ADR 0087 and ADR 0088). The test runs 200 days. For a long run, set `CIV_ERA_DAYS=1500`. The limits of Plan 21, task 5, were day 60, 120 and 300 (modern). These items stay open:
-  - No kingdom can reach the modern era, also not the kingdom of a player. The topic `electronics` needs library level 8, which is laboratory level 2, but `laboratory.json` has level 1 only. Next step: add laboratory levels 2 and 3 with their structures.
+  - The laboratory now has levels 2 and 3, and `ResearchLadderTest` shows that each topic has a building for its library level. No long run with an NPC kingdom has tested the modern era since this change. Next step: run `EraEconomyTest` with `CIV_ERA_DAYS=1500`.
   - Crowns and metal limit the industrial and the machine era. A king pays 20 crowns for one unit of metal. Next step: the author decides if the prices or the limits of the plan change.
   - The storage of a capital can become full. Then the king cannot buy the metal of an expensive topic (seed 2, 1,324 of 1,500). A wish of the king for a higher level of the warehouse gave no measured benefit in 900 days, so it is not in the game.
   - The test world has warehouse level 1 only, but the game has 5 levels. With level 2 in the test world, seed 2 reaches the gunpowder era on day 61, which is more than the limit of 60, and seed 1 has 37 topics on day 900. The cause is not known. Next step: find why a higher warehouse makes the kingdom slower, then give the test world all levels.
@@ -30,23 +33,23 @@
 
 ## War engine step 18: combined operations
 
-- **A king of an earlier era does not look for allies and does not buy weapons.** It avoids open battle and asks for peace after 5 days. Next step: an offer of an alliance and a purchase of weapons between NPC kings.
+- **A king of an earlier era buys no weapons.** At war with a kingdom of a later era, `KingWar` now sends a gift to find an ally, and it buys metal and light ammunition from a kingdom of a later era. It does not buy the weapons. No test covers this code. Next step: a test, then the author decides if metal and ammunition are sufficient.
 - **The search for near enemies becomes slow with many armies at war.** `Encounters` and `TownHallClock` compare each army with each other army in each step. With 20 kingdoms, one step of 20 ticks takes approximately 1 millisecond. The test `worldOf20KingdomsRuns200Days` needs approximately 2.5 minutes. Next step: a list of enemy armies by area.
-- **Suggested plans show only as text of the command `/civ war plans`.** Next step: show them on the war screen.
-- **No engineer unit answers a request at an obstacle.** The grenadier, the assault infantry and the ram answer it. Next step: the engineer of step 15.
+- **Suggested plans show only as text of the command `/civ war plans`.** Closed on 2026-12-26: `PlansSection` shows them on the royal screen. No playtest yet.
+- **No engineer unit answers a request at an obstacle.** The grenadier, the assault infantry and the ram answer it. The engineer exists now, but no code gives it these requests. Next step: let the engineer answer them.
 
 ## War engine steps 15 to 17: industrial and machine era
 
 - **The claim of a far king has no test.** A king now claims a deposit in an area that is not loaded (`FarOutposts`, ADR 0088). `EraEconomyTest` does not use this code, because its deposits are always available. Next step: a game test with a deposit in an area that is not loaded.
-- **The gunsmith does not sell the rifle, the revolver and the machine gun.** An offer has a level, but no topic, so the shop would sell them too early. Next step: add a topic to an offer.
-- **A telegraph line has no poles.** The structure `telegraph_pole` exists, but no code puts it at the road. Next step: put one pole each 16 blocks.
-- **A craft that a player drives does not become slow with an empty tank.** The client also calculates the movement, and it does not know the tank. Next step: send the state of the tank to the client.
-- **Kings do not order a shipyard or a coast battery.** Next step: task 8 of the plan of step 17.
-- **NPC kings do not lay mines, and no unit clears them.** Next step: the engineer of step 15.
-- **A submarine shows at the surface near a player.** The enemy guns ignore it, but the player can see it. Next step: `DiveMovement` and a client that gets no data of a hidden submarine.
-- **The modern ships, the aircraft and the submarine have no model of their own.** The game draws boxes of the correct size. Decided on 2026-12-26: the agent makes the models. Next step: step 23.
+- **The gunsmith does not sell the rifle, the revolver and the machine gun.** Closed on 2026-12-26: an offer has a topic, and the shop sells these guns after the topics `riflemen` and `machine_guns`.
+- **The poles of a telegraph line have no visible wire.** The game puts the structure `telegraph_pole` each 16 blocks. A cut line loses its insulators, but no wire hangs between the poles. Next step: draw the wire on the client.
+- **The armoured train is 3.4 blocks wide.** It is a craft, not a train of the railway, so the smaller width of the railway trains does not apply to it. It can go through the edge of a platform. Next step: make its model 3 blocks wide.
+- **A craft that a player drives does not become slow with an empty tank.** Closed on 2026-12-26: the server sends the speed factor and the fuel to the client, and the client uses them in the movement. No playtest yet.
+- **Kings do not order a shipyard or a coast battery.** Closed on 2026-12-26: `KingBuildings` includes both. The king still does not search for water (see "A king does not search for water for a dock").
+- **NPC kings do not lay mines, and no unit clears them.** Closed on 2026-12-26: `KingWar` lays land mines near a town, and an engineer squad clears enemy mines. `WarOpenItemsTest` tests the engineer. We found no test of the king who lays mines.
+- **A submarine shows at the surface near a player.** Closed on 2026-12-26: `DiveMovement` draws it under water, and the client of an enemy gets no data of a submarine that its kingdom does not see. No playtest yet.
+- **The modern ships, the aircraft and the submarine have no model of their own.** Closed on 2026-12-26: they have models. No playtest yet.
 - **An airfield needs a flat place of 96 by 48 blocks in the settlement.** On hills, a town possibly never finds this place. Next step: an outpost for the airfield, as in the plan of step 16.
-- **Some topics unlock names that do not exist yet.** These are `trench`, `engineer`, `armoured_train`, `balloon` and `aircraft_carrier`. Research of these topics gives nothing. Next step: the open tasks of steps 15 to 17.
 
 ## Camps that claim their land
 
@@ -59,8 +62,8 @@
 
 ## War engine step 2b: settlements that a king founds
 
-- **A settlement that an NPC king founds starves, but does not end.** It occurs on seeds 1 to 5. At the end of the year, 2 to 4 settlements of each world have 0 food. The first day without food is day 26. On seed 1, these settlements have 5 citizens, no beds and an approval of 24 from day 30 to day 360. The check `kingdomSurvivesAYear` accepts this, because the settlements are not empty. The cause: a new settlement has no buildings, and a far settlement cannot build. The upgrades of plan 2b, task 3, do not help, because there is no building to upgrade. Next step: give a new settlement of an NPC king its first house and field when its citizens arrive. Then make the check fail on a settlement that has 0 food for 30 days.
-- **Far settlements do not grow.** The settlements of the start stay at the same number of citizens for the full year, because they have no free beds and `GrowthService` works only in a loaded area. They have sufficient food, and their treasury increases.
+- **A settlement that an NPC king founds starves, but does not end.** It occurs on seeds 1 to 5. At the end of the year, 2 to 4 settlements of each world have 0 food. The first day without food is day 26. On seed 1, these settlements have 5 citizens, no beds and an approval of 24 from day 30 to day 360. The check `kingdomSurvivesAYear` accepts this, because the settlements are not empty. The cause: a new settlement had no buildings, and a far settlement could not build. Since 2026-12-26, a new settlement of an NPC king starts with two houses and one field (`Flags.starterBuildings`). The result is not measured. Next step: run `kingdomSurvivesAYear` on seeds 1 to 5 and make it fail on a settlement that has 0 food for 30 days.
+- **Far settlements did not grow.** They stayed at the same number of citizens for the full year, because they had no free beds and `GrowthService` worked only in a loaded area. An NPC settlement can now also order a building in an area that is not loaded (`runUnloadedNpc`). The result is not measured. Next step: measure the growth in the same run.
 
 ## War engine step 2c: musket
 
@@ -225,7 +228,7 @@ Status on 2026-12-16, branch `main`.
 - **Rail construction is slower.** The bed is 5 blocks wide and the clearance is 6 blocks, so a tunnel has about 2.5 times more work per block of track. The rail work queue uses the shared block budget that is left after the villages. The budget is not changed.
 - **Old rail is too small.** Tunnels, cuttings and beds that were built before the change keep 3 by 4 blocks. A train clips through their walls and roof. Only new rail gets the new size.
 - **Station platforms fit fewer cars.** A train must be shorter than the shortest platform edge of its line. Each car is 1.5 times longer, so a station takes fewer cars than before.
-- **Station structures not checked.** The station templates were made for 2.1-block-wide trains. A 3.2-block-wide train can clip the platform edges.
+- **Station structures.** Closed. The stations give a train 3.0 blocks between two platforms, and the trains were 3.2 blocks wide. The game now draws the trains 8 percent narrower. Only the door handles of a wagon are wider than 3.0 blocks, and they are above the platform.
 - **Rail game tests overlap for longer.** The rail construction tests now wait 100 ticks instead of 60. When they run together with the route planner tests, `rail_route_planner_game_test_planning_edges_resume_on_start` and `second_line_from_same_node_plans` sometimes end as `FAILED`. The filter `rail_route*` alone also fails now and then: on 8c25a32, 3 of 8 runs failed, with these two tests and `build_on_aquote_starts_construction` (2026-12-23). Thus, the overlap is not the only cause. In the same runs, `built_window_is_stamped_in_aloaded_chunk_with_no_player_near` and `chest_gives_blocked_and_resume_works_after_it_is_gone` sometimes get a line blocked at a position outside their own area, and `straight_river_gets_acantilever_bridge` sometimes finds an item entity. The cause is probably that the larger rail work of one test reaches into the area of a test next to it. Fix: give each rail construction test its own batch, or more space between the tests.
 
 ## Game test server crashes on start
@@ -329,25 +332,25 @@ You cannot compare two columns directly, because the new test measures them diff
 
 Status on 2026-12-24, branch `war/3`.
 
-- **NPC kings stop at the topics of library level 6.** The library has levels 1 to 5, and a king builds them. Levels 6 to 9 need a university of level 3 or a laboratory, and these buildings have no data. Next step: the author makes the structures, then add `civ_building/university.json`.
-- **NPC kings of equal strength start no war.** Kings now upgrade the army camp to level 2, but a trader does not. In a test of 150 days, an aggressive king had 40 soldiers and a trader had 20 soldiers and 10 guards. The chance to win was 64 %. The aggressive king did not attack, because no reason of section 6.1 of the author decisions was there: the army of the trader was at home, and its approval was not low. Next step: the author decides if a much larger army is a reason to attack. If yes, decrease `WarReason.EASY_VICTORY` from 0.8 to 0.6.
+- **NPC kings stop at the topics of library level 6.** Closed on 2026-12-26: the university and the laboratory have three levels each. The run that shows an NPC kingdom in the modern era is still open (see "War engine step 19: modern era").
+- **NPC kings of equal strength start no war.** Kings now upgrade the army camp to level 2, but a trader does not. In a test of 150 days, an aggressive king had 40 soldiers and a trader had 20 soldiers and 10 guards. The chance to win was 64 %. The aggressive king did not attack, because no reason of section 6.1 of the author decisions was there: the army of the trader was at home, and its approval was not low. Next step: the author decides if a much larger army is a reason to attack. If yes, decrease `WarReason.EASY_VICTORY` to 0.6. It was 0.8 in this test, and it is 0.75 now.
 - **NPC capitals collect many crowns and do not use them.** After 150 days, a capital had approximately 25,000 crowns. The king now buys metal, but this uses only a small part.
-- **A king who buys metal has a shortage of metal less frequently.** A shortage is a reason for a raid, so there can be fewer raids. `KingTrade` buys metal from nowhere: no trader brings it. Next step: replace it with a market between kingdoms.
+- **A king who buys metal has a shortage of metal less frequently.** A shortage is a reason for a raid, so there can be fewer raids. `KingTrade` now buys from a different kingdom first. If no kingdom has sufficient metal, it still buys metal from nowhere. Next step: the author decides if this last possibility stays.
 - **A kingdom cannot train knights in a normal game.** Closed on 2026-12-25. The library now has level 2. In the test `kingUpgradesTheLibraryLearnsCavalryAndTrainsKnights`, a king builds it, learns "Cavalry", builds a stable and trains knights.
 - **An NPC army becomes hungry before the siege ends.** An army carries food for one day, and one soldier of each squad leaves each day from the third hungry day. A town surrenders after 4 to 10 days. A king starts a siege only if at least 10 soldiers stay until the end. Closed on 2026-12-25: the home town feeds a besieging army each day (`SiegeSupply`). An enemy army within 64 blocks of the straight line between the two stops the food.
-- **Nobody cuts the supply of a siege on purpose.** The defenders do not send an army to the route, and a king who besieges does not leave when the route is cut. Next step: add both to `KingWar`.
+- **Nobody cuts the supply of a siege on purpose.** Closed on 2026-12-26: the armies of a defending king go to the supply route, and `KingWar` examines if the route of its own siege is cut.
 - **Wall damage from a blast has no game test.** The flat test world has no settlement plan. The catapult now fires blasts in the game.
 - **The towns of kings have no gate that opens or closes.** Closed on 2026-12-26 for new worlds. Each gatehouse gets a gate record (ADR 0075). A settlement in an older world stays as it is.
-- **One closed gate protects a town without walls.** `Gates.keepOut` does not examine if the town has a wall.
-- **Kings do not attack over the sea and do not build docks.** `KingWar` uses land routes only (ADR 0082).
+- **One closed gate protects a town without walls.** Closed on 2026-12-26: `Gates.keepOut` first examines if the town has a wall.
+- **Kings do not attack over the sea.** `KingWar` uses land routes only (ADR 0082). A king can order a dock now, but it does not search for water.
 - **The ghost of a dock shows the aimed height.** The building goes to the height of the water. Next step: send the corrected origin to the client.
 - **An army that loses its ships at sea continues at walking speed.** Next step: the author decides what occurs to the soldiers.
 - **Nobody tested builders that put blocks under water.** Next step: build a dock in the game.
 - **A squad does not follow a ram or a catapult that a player steers away.** Next step: give the squad an order to move when the craft is more than 6 blocks away.
 - **A refinery burns lava buckets from the store, and the empty bucket is lost.** Before 2026-12-25, no code stored their energy. Closed on 2026-12-26: the author decided that the bucket is lost.
 - **Craft models.** Closed: the author approved them on 2026-12-26. The ram, the catapult, the supply wagon, the cog, the galley and the gate use the models of the agent. See `docs/superpowers/mockups/2026-12-25-craft-models/`.
-- **A wreck goes away immediately.** Its metal goes to the village that holds the ground. The design says that the wreck stays for one day. Next step: a wreck record in the save.
-- **A crew repairs a craft with metal from its home town at any distance.** Next step: use the supply of the army.
+- **A wreck goes away immediately.** Closed on 2026-12-26: the save has a wreck record, and the wreck stays for one day. Its metal still goes immediately to the village that holds the ground.
+- **A crew repairs a craft with metal from its home town at any distance.** Closed on 2026-12-26: `Repair` uses the metal of a town of the kingdom that is near, or of a supply depot with a working link to that town.
 - **The reserve and the roles have commands but no screen.** Use `/civ army reserve`, `/civ army wake` and `/civ army role`. Next step: a screen.
 - **A squad ignores some targets of an order.** `SquadMind` knows only a place and an area as a target. An order with a squad, a craft, a settlement, a player or a structure as its target is accepted, but the squad does not go there. Next step: give each of these targets a place in `SquadMind.post`.
 - **An army waits at sea without a time limit when a wall closes its route** (ADR 0083). Decided on 2026-12-26: it lands at the nearest free coast. Next step: step 22, task 4.
@@ -365,7 +368,7 @@ Status on 2026-12-25, branch `war/13`.
 - **An old road stays in the Nether.** When a town loses its portal, its road is not used and nobody removes the blocks.
 - **Soldiers in the Nether use a simple fight.** They hit back in a range of 10 blocks and do not use formations, bows or shields. Next step: open this if a player finds that an ambush is too easy.
 - **Wagons in the Nether are not decided in the code.** Closed on 2026-12-25: an army whose only craft are supply wagons can use the road. The wagon has no body in the Nether. An army with a different craft takes the land.
-- **An army waits without a time limit in front of a road that nobody repairs.** This occurs if both towns have no builder. Next step: find a land route again after one day.
+- **An army waits without a time limit in front of a road that nobody repairs.** Closed on 2026-12-26: an army in the overworld takes the land after one day. An army that is already in the Nether still waits.
 
 ## War engine step 7: near battles
 
@@ -374,17 +377,17 @@ Status on 2026-12-24, branch `war/3`.
 - **A soldier is "trapped" too early.** The design (`2026-12-23-soldier-ai-design.md`, section 6) says: no path to the squad and no path to the retreat place. The code examines only the retreat place. A trapped soldier does not count as a fighter, so a side can lose while its soldiers live. The retreat place is now always one that a soldier can walk to, so this occurs only when the ground changes. The rule of the design is not safe as it is: if a full squad is in a pit, each soldier has a path to the others, thus nobody is trapped and the battle does not end. Next step: only change this if a player sees a wrong "trapped". Then use the path to a soldier of the squad that has a way back.
 - **The second side has a small advantage between equal armies.** In 1,000 far battles of 10 against 10, the first side won 33 % and the second side 49 %. The other battles had no winner. In 100 near battles it was 33 % and 66 %. The soldiers of the two sides come from the same seed. The unit test `equalSidesWinHalf` does not show it. The cause is not known. Next step: make the unit test use one world for all battles, as the check does.
 - **Five of the six pairs miss one limit.** See the table in `docs/battle-load-report.md`. Next step: find the advantage of the second side first, because it changes the wins.
-- **A battle does not end when the two sides cannot find each other.** If soldiers fall from a cliff and cannot come back, the two sides wait and the battle continues without an end. This occurred in the check `pairs.archersVshields` on a field above water. Next step: if no soldier attacks for some minutes, end the battle with no winner, near and far. The author selects the time.
+- **A battle does not end when the two sides cannot find each other.** If soldiers fall from a cliff and cannot come back, the two sides wait and the battle continues without an end. This occurred in the check `pairs.archersVshields` on a field above water. Closed on 2026-12-26: a near or far battle ends as a stalemate after a long pause (`FarBattle.STALEMATE_TICKS`, 3,600 ticks). The author can change the time.
 - **The load of 240 soldiers with the real AI is measured only in a short field battle with swords.** The tick was 12.5 ms at p95. Next step: the full load test with archers, a town and 20 kingdoms, 5 times.
 
-- **A player in the Nether or the End counts as offline for a capture.** `PlayerPlaces` knows only players in the overworld. The clock at the town hall stops, so a player can protect a settlement in this way. Next step: ask the player list if the player is online, not the place.
+- **A player in the Nether or the End counts as offline for a capture.** Closed on 2026-12-26: the clock at the town hall asks the player list if the player is online (`PlayerPlaces.isOnline`).
 - **`two_builders_share_towers_instead_of_building_them_side_by_side` fails in some runs.** On 2026-12-25 it failed in one of two runs of commit `bed7200`, in no run of 8 of commit `82d45b3`, and in 3 of 9 runs after the merge of `main`. The two builders stay near their first place and put down no scaffolding. When it fails, the repeated tries in the same run also fail, at other places. The state of the chunks at the start is not the cause: the same state is in runs that passed. A log of a failure showed that the two builders had a task and did not move. One possible cause is corrected on 2026-12-25: a builder with a task but no claim kept that task without an end. `BuilderDispatch` now removes such a task. The test failed again after that. The new message showed that the two builders were only 4 ticks old after 5,000 ticks of the test. Corrected on 2026-12-25 in the test harness, not in the game. A failed attempt left its village in the state. The next attempt made a second village with the same id, `Villages.byId` returned the old one, and the new builder was removed. `Fixture` now removes its village after each attempt. This explains why all attempts of a run failed. The cause of the first failure is not proven: logs show an idle builder that walks off the raised floor and cannot come back. `Fixture.fenced` now puts a barrier around the floor.
 - **Test classes without `Fixture` can keep a village after a failed attempt.** `FlagGameTest` makes five villages with the id 900 in each run. Next step: use `TestCleanup` in each class.
 - **`the_settlers_start_to_work` needs a second attempt in full runs.** On 2026-12-25 its first attempt failed in two of two full runs with "a settler has work on tick 1202", and the next attempt passed. The cause is not known. In the second run, one test of `HandoverGameTest` and three tests of `SoldierGunGameTest` also needed a second attempt.
 
 - **The game test of the real town hall failed one time.** The message was "scaffolding removed: 3 on tick 40002", and the next attempt passed. The cause is not known.
 - **`builder_under_aroof_stays_below_it` failed in some runs on 2026-12-25.** The message was "backlog applied: 1 on tick 702". The two corrections of the test harness above are also for this test. Next step: open this again if it fails.
-- **The last report of a cut-off settlement is not saved.** `KnownVillages` keeps it in memory. After a restart of the server in a siege, the panel shows the settlement at the time of the restart. Next step: save the last report.
+- **The last report of a cut-off settlement is not saved.** `KnownVillages` keeps it in memory. After a restart of the server in a siege, the panel shows the settlement at the time of the restart. The save now has battle reports (`WarRecords.savedReports`), but the panel does not use them. Next step: save the last report of the settlement.
 - **A message does not change the panel of a cut-off settlement.** The panel shows the settlement before the attack, also after a newer report arrives. Next step: put the food and the goods of the report into the panel.
 - **A `/civ` command can show the truth about a cut-off settlement.** Only the realm screen and the resource bar use the last report. Next step: examine the commands that a player without operator rights can use.
 - **Game tests can depend on the group that ran before.** The groups run in a random order, and all use one world clock. The guard scenes failed when the group before them left the night. `TestClock.dayShift` corrects this for the guard scenes. Next step: examine the other groups that need the day.

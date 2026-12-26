@@ -15,6 +15,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 
@@ -33,6 +34,7 @@ public final class TelegraphPolesGameTest {
 
 		int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, mid.getX(), mid.getZ());
 		BlockPos ground = new BlockPos(mid.getX(), surface, mid.getZ());
+		BlockPos insulator = ground.above(6).north();
 		level.setBlockAndUpdate(ground, Blocks.AIR.defaultBlockState());
 		level.setBlockAndUpdate(ground.above(), Blocks.AIR.defaultBlockState());
 		level.setBlockAndUpdate(ground.above(2), Blocks.AIR.defaultBlockState());
@@ -61,20 +63,21 @@ public final class TelegraphPolesGameTest {
 
 		context.runAfterDelay(25, () -> {
 			try {
-				context.assertTrue(level.getBlockState(ground).is(Blocks.OAK_FENCE), "pole base placed in loaded chunk");
-				context.assertTrue(level.getBlockState(ground.above(2)).is(Blocks.IRON_BARS), "pole top placed");
+				context.assertTrue(level.getBlockState(ground).is(Blocks.COBBLESTONE_WALL), "pole base placed in loaded chunk");
+				context.assertTrue(level.getBlockState(insulator).is(Blocks.END_ROD), "insulator placed across the line");
+				context.assertTrue(level.getBlockState(ground.above(9)).is(BlockTags.LIGHTNING_RODS),"pole top placed");
 				context.assertFalse(level.isLoaded(farPole), "unloaded chunk was not loaded or forced");
 				TelegraphPoles.placeLoaded(level, state);
 				TelegraphPoles.placeLoaded(level, state);
-				context.assertTrue(level.getBlockState(ground.above(3)).isAir(), "no second pole on top of the pole");
+				context.assertTrue(level.getBlockState(ground.above(10)).isAir(), "no second pole on top of the pole");
 				localLink.state = LinkState.BROKEN;
 				farLink.state = LinkState.BROKEN;
 				TelegraphPoles.placeLoaded(level, state);
-				context.assertTrue(level.getBlockState(ground.above(2)).isAir(), "a cut line has no wire on its pole");
+				context.assertTrue(level.getBlockState(insulator).isAir(), "a cut line has no insulators on its pole");
 				localLink.state = LinkState.WORKING;
 				farLink.state = LinkState.WORKING;
 				TelegraphPoles.placeLoaded(level, state);
-				context.assertTrue(level.getBlockState(ground.above(2)).is(Blocks.IRON_BARS), "a repaired line has its wire");
+				context.assertTrue(level.getBlockState(insulator).is(Blocks.END_ROD), "a repaired line has its insulators");
 			} finally {
 				state.links.remove(localLink);
 				state.links.remove(farLink);

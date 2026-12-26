@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.military.bench.TickSections;
 import io.github.suhass3106.civilizations.military.bench.TickSections.Section;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import java.io.IOException;
+import java.lang.management.CompilationMXBean;
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
 import java.nio.file.Path;
@@ -62,6 +63,8 @@ final class BattleBenchCheck {
 	private final List<String> problems = new ArrayList<>();
 	private final List<String> slowTicks = new ArrayList<>();
 	private long collectedBefore;
+	private long compiledBefore;
+	private long loadedClassesBefore;
 	private int longBattleTicks;
 	private int fewestCitizens = Integer.MAX_VALUE;
 	private SentBytes sent;
@@ -170,23 +173,74 @@ final class BattleBenchCheck {
 
 	private void recordSlowTick() {
 		long collected = collectorMilliseconds();
+		long compiled = compilerMilliseconds();
+		long loadedClasses = ManagementFactory.getClassLoadingMXBean().getTotalLoadedClassCount();
 		double total = totals[tick] / NANOSECONDS_PER_MILLISECOND;
-		double battle = tick < WARMUP_TICKS ? total : sections.current(EnumSet.allOf(Section.class));
+		double allSections = sections.current(EnumSet.allOf(Section.class));
+		double battle = tick < WARMUP_TICKS ? total : allSections;
 		if (battle > LONGEST_TICK_MS) {
 			longBattleTicks++;
 		}
 		if (total > SLOW_TICK_MS) {
+			double movement = sections.current(EnumSet.of(Section.MOVEMENT));
+			double thinking = sections.current(EnumSet.of(Section.THINKING));
+			double hits = sections.current(EnumSet.of(Section.HITS));
+			double arrowsMs = sections.current(EnumSet.of(Section.ARROWS));
+			double explode = script.lastExplodeNs() / NANOSECONDS_PER_MILLISECOND;
+			double rays = script.lastRaysNs() / NANOSECONDS_PER_MILLISECOND;
+			double world = Math.max(0.0, total - allSections);
+			String slowest = slowestPart(movement, thinking, hits, arrowsMs, explode, rays, world);
 			slowTicks.add(String.format(Locale.ROOT,
-				"slow tick %d: %.0f ms, soldiers %.0f, blasts %.0f, garbage collector %d, %d kingdoms", tick, total,
-				sections.current(SOLDIERS), sections.current(EnumSet.of(Section.BLASTS)),
-				collected - collectedBefore, BenchSupport.kingdoms(context.level())));
+				"slow tick %d: %.1f ms (slowest=%s), movement=%.1f, thinking=%.1f, hits=%.1f, arrows=%.1f, "
+					+ "explode=%.1f, rays=%.1f, world=%.1f, gc=%d ms, jit=%d ms, +classes=%d, %d kingdoms",
+				tick, total, slowest, movement, thinking, hits, arrowsMs, explode, rays, world,
+				collected - collectedBefore, compiled - compiledBefore, loadedClasses - loadedClassesBefore,
+				BenchSupport.kingdoms(context.level())));
 		}
 		collectedBefore = collected;
+		compiledBefore = compiled;
+		loadedClassesBefore = loadedClasses;
+	}
+
+	private static String slowestPart(double movement, double thinking, double hits, double arrowsMs,
+			double explode, double rays, double world) {
+		String name = "world";
+		double best = world;
+		if (movement > best) {
+			name = "movement";
+			best = movement;
+		}
+		if (thinking > best) {
+			name = "thinking";
+			best = thinking;
+		}
+		if (hits > best) {
+			name = "hits";
+			best = hits;
+		}
+		if (arrowsMs > best) {
+			name = "arrows";
+			best = arrowsMs;
+		}
+		if (explode > best) {
+			name = "explode";
+			best = explode;
+		}
+		if (rays > best) {
+			name = "rays";
+			best = rays;
+		}
+		return String.format(Locale.ROOT, "%s:%.1fms", name, best);
 	}
 
 	private static long collectorMilliseconds() {
 		return ManagementFactory.getGarbageCollectorMXBeans().stream()
 			.mapToLong(GarbageCollectorMXBean::getCollectionTime).sum();
+	}
+
+	private static long compilerMilliseconds() {
+		CompilationMXBean bean = ManagementFactory.getCompilationMXBean();
+		return bean != null && bean.isCompilationTimeMonitoringSupported() ? bean.getTotalCompilationTime() : 0L;
 	}
 
 	private List<CitizenEntity> citizensNear() {

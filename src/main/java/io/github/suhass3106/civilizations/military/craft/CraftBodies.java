@@ -4,7 +4,9 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.military.Attackers;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftControl;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftFuel;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
@@ -26,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 public final class CraftBodies {
 	private static final int INTERVAL = 10;
+	private static final double STRAIGHT_DOWN = 90;
 
 	private final Map<Integer, CraftBody> bodies = new HashMap<>();
 	private final CraftGuns guns = new CraftGuns();
@@ -154,6 +157,10 @@ public final class CraftBodies {
 		} else if (craft.mission != null) {
 			AircraftFlight.step(level, civ.state(), craft, body);
 			civ.markDirty();
+		} else if (body.kind() == CraftKind.TETHER) {
+			body.moveTo(body.movement().step(body.motion(), new CraftControl(0, 0, body.motion().yaw(), STRAIGHT_DOWN, true),
+				body.profile(), body.ground()));
+			craft.motion = body.motion();
 		} else if (ShipSteering.steer(civ.state(), craft, body, guns, this::place, level.getGameTime())) {
 			CraftMotion current = body.motion();
 			double surface = body.ground().height(current.position().x(), current.position().z());

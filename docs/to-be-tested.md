@@ -774,6 +774,9 @@ Not run yet. The Minecraft side of several criteria is open in `docs/to-be-done.
 ### Squad senses and soldier brain switch
 - Run `/civ playtest set soldier_brain networks` and watch a squad with enemies in sight. Confirm it reacts to visible enemies only.
 - Run `/civ playtest set soldier_brain rules` and confirm the default rules behaviour returns.
+- Stand on open, flat land. Run `/civ army skirmish civilizations:swordsman civilizations:swordsman 10 brains 1 0`. Expected: your army (north side) uses the trained brain of level 1, the other army (south side) uses the rules, and the message shows the two numbers. Do the same with `civilizations:archer`. Write down each action that looks wrong.
+- Run the same command with `brains 2 0`, `brains 3 0` and `brains 4 0`, and then with `brains 2 1`, `brains 3 2` and `brains 4 3`. Expected: a higher level looks more intelligent. Look for swordsmen that stand with their shields up and do not attack.
+- Run `/civ army skirmish civilizations:archer civilizations:swordsman 10 brains 1 0`. Expected: the archers usually lose, because shields stop arrows.
 
 ### Fabric for leather armour
 - Try to recruit a unit that wears leather armour with no fabric in the stockpile. Confirm recruitment is refused.
@@ -823,4 +826,17 @@ Not run yet. The Minecraft side of several criteria is open in `docs/to-be-done.
 - [ ] Look at a battle of two warships. Expected: the ships stay in the reach of their guns, shells do damage, and one ship loses.
 - [ ] Fire a cannon and a tank gun at a tank. Expected: each hit does clear damage. Tell the agent if the damage is too high.
 - [ ] Stand on the step of a trench. Expected: you see over the low sandbags. The high sandbags cover you.
-- [ ] Look at a telegraph line for one minute. Expected: the poles do not become higher. A cut line has no wire on its poles.
+- [ ] Look at a telegraph line for one minute. Expected: the poles do not become higher, and their arms are across the line. A cut line has no insulators on its poles.
+- [ ] Put a trench corner next to a straight trench. Expected: both floors have the same height, and you can walk from one to the other.
+
+## Laboratory, balloon, turrets and guns (2026-12-26, manual)
+
+- [ ] Build the laboratory and upgrade it to levels 2 and 3. Expected: both levels look correct, and the topic `electronics` is available after level 2.
+- [ ] Build a balloon site, make a balloon in the arsenal, and start a war. Expected: the balloon goes up to 48 blocks and stays there. A rope connects it to the winch.
+- [ ] Run `/weather thunder` during the war. Expected: the balloon comes down. It goes up again after the storm.
+- [ ] Hit the balloon until its body has less than 40 percent health. Expected: it comes down.
+- [ ] Board the balloon in peace. Expected: Jump goes up, Sprint goes down, and the balloon does not move to the side.
+- [ ] Put enemy soldiers 100 blocks from your howitzer, with your balloon in the air near the howitzer. Expected: the howitzer fires at them, also when none of your soldiers is near them.
+- [ ] Look at a tank and a coast gun of an NPC kingdom in a battle. Expected: the turret turns to the target before the shot, the body does not turn, and the turret goes back to the front after 10 seconds.
+- [ ] Hold each gun in first and third person. Expected: the models look correct, and the bullet starts at the end of the barrel.
+- [ ] Look at a train in a station of each level. Expected: the train does not go through the edge of the platform or through a train on the next track.

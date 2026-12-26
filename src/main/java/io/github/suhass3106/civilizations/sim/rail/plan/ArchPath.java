@@ -50,7 +50,11 @@ public final class ArchPath {
 				}
 			}
 		}
-		path.add(waypoint(probe, b.x(), b.z()));
+		Waypoint end = waypoint(probe, b.x(), b.z());
+		if (path.size() > 1 && Math.hypot(end.x() - path.getLast().x(), end.z() - path.getLast().z()) < SPACING / 2) {
+			path.removeLast();
+		}
+		path.add(end);
 		return Optional.of(path);
 	}
 

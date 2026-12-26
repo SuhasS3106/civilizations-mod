@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.military.air.AirFire;
 import io.github.suhass3106.civilizations.sim.military.air.KingAir;
 import io.github.suhass3106.civilizations.sim.military.air.CarrierDeck;
 import io.github.suhass3106.civilizations.sim.military.air.Missions;
+import io.github.suhass3106.civilizations.sim.military.air.TetherFlight;
 import io.github.suhass3106.civilizations.sim.military.siege.Minefields;
 import io.github.suhass3106.civilizations.sim.military.siege.TrenchLine;
 import io.github.suhass3106.civilizations.sim.military.battle.BattleRules;
@@ -47,6 +48,7 @@ public final class ArmyLife {
 		}
 		Riders.step(state, rules.catalog());
 		KingAir.step(state, rules.catalog(), tick, ticks);
+		TetherFlight.step(state, rules.catalog(), tick);
 		Missions.step(state, rules.catalog(), ticks);
 		AirFire.step(state, rules.catalog(), tick, ticks);
 		AirDrop.step(state, tick, ticks);

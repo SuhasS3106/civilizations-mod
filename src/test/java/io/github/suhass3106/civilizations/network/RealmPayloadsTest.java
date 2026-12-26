@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.network;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
@@ -27,6 +28,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
 import io.github.suhass3106.civilizations.sim.military.news.Telegraph;
+import io.github.suhass3106.civilizations.sim.military.tactic.Appeal;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.ui.view.ForecastTile;
@@ -106,6 +108,18 @@ class RealmPayloadsTest {
 		assertEquals(view.parts(), read);
 		assertArrayEquals(view.map().colours(), ((ViewPart.MapPart) read.get(6)).colours());
 		assertEquals(0, buf.readableBytes());
+	}
+
+	@Test
+	void plansRoundTrip() {
+		ViewPart.PlansPart plans = new ViewPart.PlansPart(List.of(
+			new ViewPart.ArmyPlansRow(7, "First Army", List.of(
+				new ViewPart.PlanRow("flank", Appeal.Reason.STRONGER, 72),
+				new ViewPart.PlanRow("hold_the_line", Appeal.Reason.SHOOTERS, 58)))));
+		FriendlyByteBuf partBuf = new FriendlyByteBuf(Unpooled.buffer());
+		RealmPartCodec.writeAll(partBuf, List.of(plans));
+		assertEquals(List.of(plans), RealmPartCodec.readAll(partBuf));
+		assertEquals(0, partBuf.readableBytes());
 	}
 
 	@Test
@@ -196,6 +210,33 @@ class RealmPayloadsTest {
 		FriendlyByteBuf negativeBuf = new FriendlyByteBuf(Unpooled.buffer());
 		negativeBuf.writeVarInt(-1);
 		assertThrows(DecoderException.class, () -> RealmPartCodec.readList(negativeBuf, FriendlyByteBuf::readVarInt, 10));
+	}
+
+	@Test
+	void rleCompressesLargeSparseTerritoryAndTerrainGrids() {
+		byte[] holders = new byte[144 * 144];
+		for (int i = 500; i < 900; i++) {
+			holders[i] = 1;
+		}
+		holders[700] = 2;
+		holders[701] = 3;
+		ViewPart.TerritoryPart territory = new ViewPart.TerritoryPart(-72, -72, 144, holders,
+			List.of(new ViewPart.HolderRow(Optional.of(1), "Arden", 0x2E86C1)), List.of());
+		FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+		RealmPartCodec.writeAll(buf, List.of(territory));
+		int encodedBytes = buf.readableBytes();
+		assertTrue(encodedBytes < 1000, "Expected compressed TerritoryPart < 1000 bytes, got " + encodedBytes);
+		assertEquals(List.of(territory), RealmPartCodec.readAll(buf));
+		assertEquals(0, buf.readableBytes());
+
+		byte[] mixed = new byte[513];
+		for (int i = 0; i < mixed.length; i++) {
+			mixed[i] = (byte) (i % 7 == 0 ? 42 : i);
+		}
+		FriendlyByteBuf rleBuf = new FriendlyByteBuf(Unpooled.buffer());
+		RealmPartCodec.writeRleBytes(rleBuf, mixed);
+		assertArrayEquals(mixed, RealmPartCodec.readRleBytes(rleBuf, mixed.length));
+		assertEquals(0, rleBuf.readableBytes());
 	}
 
 	private static <T> void roundTripPayload(

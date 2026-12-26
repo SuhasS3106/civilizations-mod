@@ -72,4 +72,16 @@ public final class DockGameTest {
 			"a dock in shallow water is accepted");
 		h.succeed();
 	}
+
+	@GameTest(setupTicks = 0)
+	public void dockOnDryLandIsRefused(GameTestHelper h) {
+		Fixture fixture = coast(h, 10000, 0);
+		ServerPlayer player = fixture.player();
+		prepare(fixture, player, 9993);
+		PlacementService.Evaluation evaluation = evaluate(fixture, player).right().orElseThrow();
+		h.assertTrue(evaluation.problems().contains(Invalid.NO_DEEP_WATER),
+			"a dock on dry land is accepted");
+		h.assertValueEqual(evaluation.origin().getY(), fixture.floorY, "origin height on dry land");
+		h.succeed();
+	}
 }

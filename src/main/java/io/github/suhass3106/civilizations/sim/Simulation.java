@@ -30,6 +30,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Revolt;
 import io.github.suhass3106.civilizations.sim.kingdom.KingOrders;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns;
+import io.github.suhass3106.civilizations.sim.kingdom.vote.Vote;
 import io.github.suhass3106.civilizations.sim.kingdom.vote.Votes;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.battle.BattleRules;
@@ -55,7 +56,9 @@ import io.github.suhass3106.civilizations.sim.rail.train.Trains;
 import io.github.suhass3106.civilizations.sim.rail.build.RailProgress;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Predicate;
 
 public final class Simulation {
@@ -167,9 +170,10 @@ public final class Simulation {
 		for (; tick <= toTick; tick += STEP_TICKS) {
 			if (tick % DAY_TICKS == 0) {
 				long day = tick / DAY_TICKS;
-				state.kingdoms.stream()
+				List<Kingdom> sortedKingdoms = state.kingdoms.stream()
 					.sorted(Comparator.comparingInt(k -> k.id))
-					.forEach(k -> Reputation.decay(k, day, config));
+					.toList();
+				sortedKingdoms.forEach(k -> Reputation.decay(k, day, config));
 				Gunsmith.forgetTheDead(state);
 				Claims.followParents(state);
 				Claims.settle(state);
@@ -183,9 +187,9 @@ public final class Simulation {
 				Sieges.daily(state, topics.get(), config, tick);
 				SiegeSupply.daily(state, config, tick);
 				KingOrders.daily(state, day, config, kingdomSettings, topics.get());
-				state.kingdoms.stream()
-					.sorted(Comparator.comparingInt(k -> k.id))
-					.forEach(k -> Revolt.daily(state, k));
+				for (Kingdom k : sortedKingdoms) {
+					Revolt.daily(state, k);
+				}
 				all = state.villages.stream()
 					.sorted(Comparator.comparingInt(v -> v.id))
 					.toList();
@@ -193,8 +197,9 @@ public final class Simulation {
 			Trains.advance(state, trainTick, tick, config, railSettings, live);
 			trainTick = tick;
 			RailProgress.release(state);
+			Set<Village> presentVillages = new HashSet<>(state.villages);
 			for (Village v : all) {
-				if (!state.villages.contains(v)) {
+				if (!presentVillages.contains(v)) {
 					continue;
 				}
 				continuousStep(state, v, watched);
@@ -240,7 +245,9 @@ public final class Simulation {
 			Battles.advance(state, battleRules.get(), tick / STEP_TICKS, battleWork);
 			Messages.advance(state, battleRules.get().catalog(), playerPlaces, tick, STEP_TICKS);
 			TownHallClock.advance(state, topics.get(), playerPlaces, tick, STEP_TICKS, live);
-			Votes.step(state, tick, System.currentTimeMillis());
+			for (Vote.Outcome outcome : Votes.step(state, tick, System.currentTimeMillis())) {
+				Votes.tellMembers(state, outcome, tick);
+			}
 			Armies.removeDeadLinks(state);
 			ResearchNotices.step(state, topics.get(), STEP_TICKS);
 		}

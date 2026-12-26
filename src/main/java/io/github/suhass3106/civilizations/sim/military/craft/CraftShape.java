@@ -40,6 +40,7 @@ public record CraftShape(String model, CraftKind kind, int length, double width,
 			case TRACK -> new MovementProfile("track", 0, speed, 0.02, turnDegrees, 1, 0);
 			case WING -> new MovementProfile("wing", take.slowest(), speed, take.acceleration(), turnDegrees, 0.5, 0);
 			case HOVER -> new MovementProfile("hover", 0, speed, 0.02, turnDegrees, 0, 0);
+			case TETHER -> new MovementProfile("tether", 0, speed, 0.02, turnDegrees, 0, 0);
 			case HULL -> new MovementProfile("hull", 0, speed, 0.01, turnDegrees, 0, waterDepth);
 		};
 	}
@@ -49,6 +50,7 @@ public record CraftShape(String model, CraftKind kind, int length, double width,
 			case TRACK -> new TrackMovement();
 			case WING -> new WingMovement();
 			case HOVER -> new HoverMovement();
+			case TETHER -> new TetherMovement();
 			case HULL -> new HullMovement(length / 2.0);
 		};
 	}

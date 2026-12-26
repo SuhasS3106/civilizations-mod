@@ -78,6 +78,7 @@
 	"body": {
 		"kind": "craft",
 		"model": "civilizations:mobile_anti_air",
+		"turret": true,
 		"width": 3,
 		"height": 3,
 		"length": 5,

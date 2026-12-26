@@ -18,12 +18,13 @@ final class CraftInput {
 	CraftControl read(CraftKind kind, LocalPlayer player) {
 		Input keys = player.input.keyPresses;
 		power = switch (kind) {
+			case TETHER -> 0;
 			case TRACK, HOVER -> axis(keys.forward(), keys.backward());
 			case WING -> Lever.throttle(power, keys.forward(), keys.backward());
 			case HULL -> Lever.engineStep(power, keys.forward() && !before.forward(), keys.backward() && !before.backward());
 		};
 		before = keys;
-		if (kind == CraftKind.HOVER) {
+		if (kind == CraftKind.HOVER || kind == CraftKind.TETHER) {
 			return new CraftControl(power, axis(keys.right(), keys.left()), player.getYRot(),
 				CLIMB * axis(keys.sprint(), keys.jump()), false);
 		}

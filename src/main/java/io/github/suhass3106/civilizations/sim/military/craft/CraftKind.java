@@ -4,18 +4,20 @@ public enum CraftKind {
 	TRACK,
 	WING,
 	HOVER,
+	TETHER,
 	HULL;
 
 	public static CraftKind of(String movement) {
 		return switch (movement) {
 			case "wing" -> WING;
 			case "hover" -> HOVER;
+			case "tether" -> TETHER;
 			case "hull" -> HULL;
 			default -> TRACK;
 		};
 	}
 
 	public boolean flies() {
-		return this == WING || this == HOVER;
+		return this == WING || this == HOVER || this == TETHER;
 	}
 }

@@ -4,7 +4,7 @@
     {
       "id": "riflemen", "branch": "soldiers", "row": 1, "knowledge": 22, "hours": 13, "library": 4,
       "cost": [{ "type": "civilizations:coins", "amount": 1000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 100 }],
-      "unlocks": ["civilizations:rifleman"]
+      "unlocks": ["civilizations:rifleman", "civilizations:sniper"]
     },
     {
       "id": "machine_guns", "branch": "soldiers", "row": 2, "knowledge": 25, "hours": 26, "library": 5, "needs": ["riflemen"],
@@ -19,12 +19,12 @@
     {
       "id": "trenches", "branch": "defences", "row": 1, "knowledge": 23, "hours": 19, "library": 4,
       "cost": [{ "type": "civilizations:coins", "amount": 1200 }, { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 400 }],
-      "unlocks": ["civilizations:trench", "civilizations:engineer"]
+      "unlocks": ["civilizations:trench", "civilizations:trench_corner", "civilizations:engineer"]
     },
     {
       "id": "armoured_train", "branch": "vehicles", "row": 2, "knowledge": 26, "hours": 39, "library": 5,
       "cost": [{ "type": "civilizations:coins", "amount": 2000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 400 }],
-      "unlocks": ["civilizations:armoured_train"]
+      "unlocks": ["civilizations:armoured_train", "civilizations:truck"]
     },
     {
       "id": "telegraph", "branch": "messages", "row": 1, "knowledge": 23, "hours": 19, "library": 4,
@@ -42,7 +42,8 @@
     {
       "id": "balloon", "branch": "aircraft", "row": 1, "knowledge": 24, "hours": 26, "library": 5,
       "cost": [{ "type": "civilizations:coins", "amount": 1400 }, { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 200 }],
-      "unlocks": ["civilizations:balloon"]
+      "unlocks": ["civilizations:balloon", "civilizations:balloon_site"],
+      "king_builds": ["civilizations:balloon_site"]
     },
     {
       "id": "trench_defence", "branch": "tactics", "row": 1, "knowledge": 23, "hours": 19, "library": 4, "needs": ["trenches"],

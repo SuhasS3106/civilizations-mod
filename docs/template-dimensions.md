@@ -59,7 +59,7 @@ These structures have a definition, and a settlement can build them: `army_camp`
 
 For the other files, no file in `civ_building/` uses them. A settlement cannot build them yet. `/civ debug structures` shows them. The war engine plans add the definitions.
 
-The lowest layer of `dock/level_1`, `shipyard/level_1`, `trench_straight/level_1` and `trench_corner/level_1` is below the street level. Give these structures a vertical offset when you add their definitions.
+The lowest layer of `dock/level_1`, `shipyard/level_1`, `trench_straight/level_1` and `trench_corner/level_1` is below the street level. The height of the entrance marker sets this offset. Both trench structures have the entrance on layer 3.
 
 | File | Size | Entrance |
 |---|---|---|
@@ -84,6 +84,8 @@ The lowest layer of `dock/level_1`, `shipyard/level_1`, `trench_straight/level_1
 | `hospital/level_1` | 19 × 18 × 16 | 9, 1, 15 |
 | `jet_airfield/level_1` | 144 × 33 × 64 | 72, 1, 63 |
 | `laboratory/level_1` | 23 × 17 × 19 | 9, 1, 18 |
+| `laboratory/level_2` | 29 × 29 × 24 | 14, 1, 23 |
+| `laboratory/level_3` | 29 × 29 × 24 | 14, 1, 23 |
 | `library/level_1` | 17 × 18 × 15 | 8, 1, 14 |
 | `library/level_2` | 21 × 24 × 18 | 10, 1, 17 |
 | `library/level_3` | 25 × 31 × 21 | 12, 1, 20 |
@@ -109,7 +111,7 @@ The lowest layer of `dock/level_1`, `shipyard/level_1`, `trench_straight/level_1
 | `supply_depot/level_1` | 19 × 14 × 17 | 9, 1, 16 |
 | `telegraph_office/level_1` | 13 × 19 × 13 | 5, 1, 12 |
 | `telegraph_pole/level_1` | 3 × 12 × 1 | 1, 11, 0 |
-| `trench_corner/level_1` | 5 × 5 × 5 | 2, 1, 4 |
+| `trench_corner/level_1` | 5 × 5 × 5 | 2, 3, 4 |
 | `trench_straight/level_1` | 8 × 5 × 5 | 4, 3, 4 |
 | `university/level_1` | 27 × 22 × 21 | 13, 1, 20 |
 | `vehicle_works/level_1` | 36 × 20 × 26 | 13, 1, 25 |

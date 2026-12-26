@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.LandingHelp;
 import io.github.suhass3106.civilizations.sim.military.craft.Lever;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
 import io.github.suhass3106.civilizations.sim.military.craft.MovementProfile;
+import io.github.suhass3106.civilizations.sim.military.craft.TetherMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.WingMovement;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -105,6 +106,9 @@ public final class CraftPrediction {
 				Component.translatable("civilizations.craft.engine." + Lever.nearestStep(input.power())), speed);
 			case HOVER -> Component.translatable("civilizations.craft.helicopter", speed,
 				Math.round(motion.position().y() - ground.height(motion.position().x(), motion.position().z())));
+			case TETHER -> Component.translatable("civilizations.craft.balloon",
+				Math.round(motion.position().y() - ground.height(motion.position().x(), motion.position().z())),
+				Math.round(TetherMovement.ROPE));
 			case WING -> WingMovement.waitsForLand(motion, control, profile, ground)
 				? Component.translatable("civilizations.craft.waiting")
 				: Component.translatable("civilizations.craft.aircraft", Math.round(input.power() * 100), speed,

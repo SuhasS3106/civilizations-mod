@@ -118,7 +118,7 @@ In the plans, `M/` is `src/main/java/io/github/suhass3106/civilizations/`, `C/` 
 | 0070 the far battle predicts the near battle | 5a |
 | 0071 Knowledge is calculated, research is a timer | 5b |
 | 0072 a soldier body gets health and place from the record | 7 |
-| 0073 trained networks are a part of the mod | 7b |
+| 0089 trained networks are a part of the mod | 7b |
 | 0074 far news travels with a messenger | 9 |
 | 0075 one gate item covers its opening | 11 |
 | 0076 an NPC never uses a portal of a player | 13 |

@@ -34,6 +34,7 @@ public class TrainRenderer extends EntityRenderer<TrainEntity, TrainRenderState>
 	private static final float MODEL_CENTRE_Z = 9.5F;
 	private static final float MODEL_GROUND = 1.501F;
 	private static final float SCALE = (float) CarKind.SCALE;
+	private static final float FITS_A_PLATFORM = 0.92F;
 	private final TrainEntityModel locomotive;
 	private final CarModel coach;
 	private final CarModel wagon;
@@ -71,7 +72,7 @@ public class TrainRenderer extends EntityRenderer<TrainEntity, TrainRenderState>
 		poseStack.pushPose();
 		poseStack.mulPose(Axis.YP.rotationDegrees(180 - state.yaw));
 		poseStack.mulPose(Axis.XP.rotationDegrees(-state.pitch));
-		poseStack.scale(-SCALE, -SCALE, SCALE);
+		poseStack.scale(-SCALE * FITS_A_PLATFORM, -SCALE, SCALE);
 		poseStack.translate(0, -MODEL_GROUND, 0);
 		int overlay = OverlayTexture.NO_OVERLAY;
 		switch (state.kind) {

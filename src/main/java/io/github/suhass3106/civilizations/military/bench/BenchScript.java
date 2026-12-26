@@ -45,6 +45,8 @@ public final class BenchScript {
 	private int tick;
 	private int replaced;
 	private int fewestLiving = Integer.MAX_VALUE;
+	private long lastExplodeNs;
+	private long lastRaysNs;
 
 	public BenchScript(ServerLevel level, Vec3 centre, int size, Scene scene, TickSections sections, AttackLog log) {
 		this.level = level;
@@ -64,6 +66,8 @@ public final class BenchScript {
 
 	public void tick() {
 		tick++;
+		lastExplodeNs = 0;
+		lastRaysNs = 0;
 		sections.time(Section.THINKING, this::replaceTheDead);
 		fewestLiving = Math.min(fewestLiving, living());
 		for (int i = 0; i < fighters.length; i++) {
@@ -100,6 +104,14 @@ public final class BenchScript {
 
 	public int replaced() {
 		return replaced;
+	}
+
+	public long lastExplodeNs() {
+		return lastExplodeNs;
+	}
+
+	public long lastRaysNs() {
+		return lastRaysNs;
 	}
 
 	public int arrows() {
@@ -173,12 +185,16 @@ public final class BenchScript {
 
 	private void blastsAndRays() {
 		if (tick % BLAST_INTERVAL == 0) {
+			long start = System.nanoTime();
 			Vec3 at = centre.add(0, 0.5, (level.getRandom().nextDouble() * 2 - 1) * HALF_LENGTH / 2);
 			level.explode(null, at.x, at.y, at.z, BLAST_RADIUS, Level.ExplosionInteraction.NONE);
+			lastExplodeNs = System.nanoTime() - start;
 		}
+		long rayStart = System.nanoTime();
 		for (int i = 0; i < RAYS; i++) {
 			ray(centre.add(-RAY_LENGTH / 2, RAY_HEIGHT, (i - RAYS / 2.0) * HALF_LENGTH / RAYS));
 		}
+		lastRaysNs = System.nanoTime() - rayStart;
 	}
 
 	private void ray(Vec3 from) {

@@ -38,8 +38,12 @@ import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class KingWar {
 	public static final int SMALLEST_ARMY = 10;
@@ -91,24 +95,49 @@ public final class KingWar {
 	}
 
 	private static void recruit(CivWorldState state, MilitaryCatalog catalog, TopicTree topics, Kingdom king) {
+		List<UnitType> eligible = catalog.units().stream()
+			.filter(unit -> !unit.isCraft() && unit.npcShare() > 0)
+			.filter(unit -> Upgrades.next(state, topics, catalog, king.id, unit.id()).isEmpty())
+			.toList();
+		if (eligible.isEmpty()) {
+			return;
+		}
+		Map<String, Long> counts = soldierCounts(state, king);
 		for (int villageId : List.copyOf(king.villageIds)) {
-			catalog.units().stream().filter(unit -> !unit.isCraft() && unit.npcShare() > 0)
-				.filter(unit -> Upgrades.next(state, topics, catalog, king.id, unit.id()).isEmpty())
-				.sorted(Comparator.comparingDouble((UnitType unit) -> soldiers(state, king, unit) / unit.npcShare())
-					.thenComparing(UnitType::id))
-				.filter(unit -> Recruitment.order(state, catalog, topics, villageId, unit.id(), RECRUITS_IN_A_DAY)
-					instanceof Recruitment.Accepted)
+			eligible.stream()
+				.sorted(Comparator.comparingDouble((UnitType unit) ->
+					counts.getOrDefault(unit.id(), 0L) / unit.npcShare()).thenComparing(UnitType::id))
+				.filter(unit -> {
+					if (Recruitment.order(state, catalog, topics, villageId, unit.id(), RECRUITS_IN_A_DAY)
+							instanceof Recruitment.Accepted) {
+						counts.merge(unit.id(), (long) RECRUITS_IN_A_DAY, Long::sum);
+						return true;
+					}
+					return false;
+				})
 				.findFirst();
 		}
 	}
 
-	private static long soldiers(CivWorldState state, Kingdom king, UnitType unit) {
-		long trained = state.military.armies.stream().filter(army -> army.kingdomId == king.id)
-			.flatMap(army -> army.squads.stream()).flatMap(squad -> squad.members.stream())
-			.filter(soldier -> soldier.unitId.equals(unit.id())).count();
-		return trained + state.military.training.stream()
-			.filter(training -> king.villageIds.contains(training.villageId()) && training.unitId().equals(unit.id()))
-			.mapToLong(training -> training.citizens().size()).sum();
+	private static Map<String, Long> soldierCounts(CivWorldState state, Kingdom king) {
+		Map<String, Long> counts = new HashMap<>();
+		for (Army army : state.military.armies) {
+			if (army.kingdomId != king.id) {
+				continue;
+			}
+			for (var squad : army.squads) {
+				for (var soldier : squad.members) {
+					counts.merge(soldier.unitId, 1L, Long::sum);
+				}
+			}
+		}
+		Set<Integer> villageIds = new HashSet<>(king.villageIds);
+		for (var training : state.military.training) {
+			if (villageIds.contains(training.villageId())) {
+				counts.merge(training.unitId(), (long) training.citizens().size(), Long::sum);
+			}
+		}
+		return counts;
 	}
 
 	private static void keepTheChestFull(CivWorldState state, Kingdom king) {

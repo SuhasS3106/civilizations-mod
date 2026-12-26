@@ -47,7 +47,8 @@ public final class DefinitionCodecs {
 	private static final Codec<RunwayPlan> RUNWAY = RecordCodecBuilder.create(i -> i.group(
 		TEMPLATE_PLACE.fieldOf("start").forGetter(RunwayPlan::start),
 		TEMPLATE_PLACE.fieldOf("end").forGetter(RunwayPlan::end),
-		TEMPLATE_PLACE.listOf().fieldOf("places").forGetter(RunwayPlan::places)
+		TEMPLATE_PLACE.listOf().fieldOf("places").forGetter(RunwayPlan::places),
+		Codec.BOOL.optionalFieldOf("rope", false).forGetter(RunwayPlan::rope)
 	).apply(i, RunwayPlan::new));
 
 	private static final MapCodec<Works> WORKS = RecordCodecBuilder.mapCodec(i -> i.group(

@@ -58,7 +58,7 @@ public final class MemberSync {
 			if (server.getTickCount() % SEEN_INTERVAL_TICKS == 0) {
 				server.getPlayerList().getPlayers().forEach(MemberSync::seen);
 			}
-			if (server.getTickCount() % INTERVAL_TICKS == 0) {
+			if (server.getTickCount() % INTERVAL_TICKS == 3) {
 				sync(server);
 			}
 		});

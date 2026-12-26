@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
 import io.github.suhass3106.civilizations.sim.military.news.Telegraph;
+import io.github.suhass3106.civilizations.sim.military.tactic.Appeal;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Domain;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
@@ -51,8 +52,11 @@ public final class RealmPartCodec {
 	private static final int SIGHT = 12;
 	private static final int RESEARCH = 13;
 	private static final int RADAR = 14;
+	private static final int PLANS = 15;
 
 	private static final int DEFAULT_MAX_LIST_SIZE = 16384;
+	private static final int MAX_RLE_BYTES = 262144;
+	private static final int MAX_RLE_RUN = 128;
 
 	private RealmPartCodec() {
 	}
@@ -156,7 +160,7 @@ public final class RealmPartCodec {
 				buf.writeInt(m.minX());
 				buf.writeInt(m.minZ());
 				buf.writeVarInt(m.size());
-				buf.writeByteArray(m.colours());
+				writeRleBytes(buf, m.colours());
 			}
 			case ViewPart.LinesPart l -> {
 				buf.writeByte(LINES);
@@ -177,7 +181,7 @@ public final class RealmPartCodec {
 				buf.writeInt(t.minChunkX());
 				buf.writeInt(t.minChunkZ());
 				buf.writeVarInt(t.size());
-				buf.writeByteArray(t.holderIndex());
+				writeRleBytes(buf, t.holderIndex());
 				writeList(buf, t.holders(), (b, h) -> {
 					writeOptional(b, h.kingdomId(), FriendlyByteBuf::writeVarInt);
 					b.writeUtf(h.name());
@@ -223,7 +227,7 @@ public final class RealmPartCodec {
 				buf.writeInt(s.minChunkX());
 				buf.writeInt(s.minChunkZ());
 				buf.writeVarInt(s.size());
-				buf.writeByteArray(s.seen());
+				writeRleBytes(buf, s.seen());
 			}
 			case ViewPart.RadarPart r -> {
 				buf.writeByte(RADAR);
@@ -256,6 +260,18 @@ public final class RealmPartCodec {
 					b.writeVarInt(a.kingdomId());
 					b.writeUtf(a.kingdom());
 					b.writeUtf(a.topic());
+				});
+			}
+			case ViewPart.PlansPart p -> {
+				buf.writeByte(PLANS);
+				writeList(buf, p.armies(), (b, army) -> {
+					b.writeVarInt(army.armyId());
+					b.writeUtf(army.armyName());
+					writeList(b, army.plans(), (pb, plan) -> {
+						pb.writeUtf(plan.strategyId());
+						pb.writeEnum(plan.reason());
+						pb.writeVarInt(plan.chancePercent());
+					});
 				});
 			}
 		}
@@ -313,12 +329,12 @@ public final class RealmPartCodec {
 				readList(buf, RealmPartCodec::readOutline),
 				readList(buf, b -> new ViewPart.Marker(b.readInt(), b.readInt(), b.readEnum(Job.class))));
 			case MAP -> new ViewPart.MapPart(buf.readVarInt(), buf.readInt(), buf.readInt(), buf.readVarInt(),
-				buf.readByteArray());
+				readRleBytes(buf, MAX_RLE_BYTES));
 			case LINES -> new ViewPart.LinesPart(readList(buf, RealmPartCodec::readLine),
 				readList(buf, b -> new ViewPart.StationRow(b.readVarInt(), b.readUtf(), b.readInt(), b.readInt())),
 				new ViewPart.RailTerms(buf.readVarLong(), buf.readVarInt(), buf.readVarLong(), buf.readVarInt()));
 			case TERRITORY -> new ViewPart.TerritoryPart(buf.readInt(), buf.readInt(), buf.readVarInt(),
-				buf.readByteArray(),
+				readRleBytes(buf, MAX_RLE_BYTES),
 				readList(buf, b -> new ViewPart.HolderRow(readOptional(b, FriendlyByteBuf::readVarInt), b.readUtf(),
 					b.readInt())),
 				readList(buf, b -> new ViewPart.PlaceRow(b.readUtf(), b.readInt(), b.readInt(), b.readUtf())));
@@ -331,7 +347,7 @@ public final class RealmPartCodec {
 				readList(buf, RealmPartCodec::readLandRow));
 			case SETTLEMENTS -> new ViewPart.SettlementsPart(readList(buf, RealmPartCodec::readSettlement),
 				readRect(buf));
-			case SIGHT -> new ViewPart.SightPart(buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readByteArray());
+			case SIGHT -> new ViewPart.SightPart(buf.readInt(), buf.readInt(), buf.readVarInt(), readRleBytes(buf, MAX_RLE_BYTES));
 			case RADAR -> new ViewPart.RadarPart(
 				readList(buf, b -> new ViewPart.RadarArea(b.readInt(), b.readInt(), b.readVarInt())),
 				readList(buf, b -> new ViewPart.ContactRow(b.readInt(), b.readInt(), b.readEnum(Domain.class))));
@@ -341,6 +357,10 @@ public final class RealmPartCodec {
 					new ViewPart.ActiveTopic(b.readUtf(), b.readVarInt(), b.readVarLong(), b.readBoolean())),
 				readList(buf, FriendlyByteBuf::readUtf),
 				readList(buf, b -> new ViewPart.AllyTopic(b.readVarInt(), b.readUtf(), b.readUtf())));
+			case PLANS -> new ViewPart.PlansPart(readList(buf, b -> new ViewPart.ArmyPlansRow(
+				b.readVarInt(), b.readUtf(),
+				readList(b, pb -> new ViewPart.PlanRow(pb.readUtf(), pb.readEnum(Appeal.Reason.class),
+					pb.readVarInt())))));
 			default -> throw new IllegalArgumentException("Unknown realm part tag " + tag);
 		};
 	}
@@ -729,5 +749,63 @@ public final class RealmPartCodec {
 
 	public static <T> Optional<T> readOptional(FriendlyByteBuf buf, Function<FriendlyByteBuf, T> reader) {
 		return buf.readBoolean() ? Optional.of(reader.apply(buf)) : Optional.empty();
+	}
+
+	public static void writeRleBytes(FriendlyByteBuf buf, byte[] data) {
+		buf.writeVarInt(data.length);
+		int i = 0;
+		while (i < data.length) {
+			int run = 1;
+			while (i + run < data.length && run < MAX_RLE_RUN && data[i + run] == data[i]) {
+				run++;
+			}
+			if (run >= 3) {
+				buf.writeByte(-(run - 1));
+				buf.writeByte(data[i]);
+				i += run;
+				continue;
+			}
+			int start = i;
+			i++;
+			while (i < data.length && i - start < MAX_RLE_RUN) {
+				if (i + 2 < data.length && data[i] == data[i + 1] && data[i] == data[i + 2]) {
+					break;
+				}
+				i++;
+			}
+			int count = i - start;
+			buf.writeByte(count - 1);
+			buf.writeBytes(data, start, count);
+		}
+	}
+
+	public static byte[] readRleBytes(FriendlyByteBuf buf, int maxLength) {
+		int length = buf.readVarInt();
+		if (length < 0 || length > maxLength) {
+			throw new DecoderException("Byte array length " + length + " out of bounds [0, " + maxLength + "]");
+		}
+		byte[] out = new byte[length];
+		int pos = 0;
+		while (pos < length) {
+			int header = buf.readByte();
+			if (header < 0) {
+				int count = 1 - header;
+				if (pos + count > length) {
+					throw new DecoderException("RLE run overflows length " + length);
+				}
+				byte value = buf.readByte();
+				for (int k = 0; k < count; k++) {
+					out[pos++] = value;
+				}
+			} else {
+				int count = header + 1;
+				if (pos + count > length) {
+					throw new DecoderException("RLE literal overflows length " + length);
+				}
+				buf.readBytes(out, pos, count);
+				pos += count;
+			}
+		}
+		return out;
 	}
 }

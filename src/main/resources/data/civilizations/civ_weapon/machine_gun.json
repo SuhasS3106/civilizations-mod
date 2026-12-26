@@ -7,6 +7,7 @@
 	"hit_distances": [16, 32, 48, 64, 80],
 	"ammunition": "civilizations:paper_cartridge",
 	"ammunition_per_shot": 1,
+	"zones": { "hits": ["front", "support", "sea"] },
 	"gun": {
 		"pellets": 1,
 		"shots": 50,

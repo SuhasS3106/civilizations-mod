@@ -38,7 +38,7 @@
     {
       "id": "missile_destroyer", "branch": "ships", "row": 2, "knowledge": 45, "hours": 89, "library": 9, "needs": ["guided_missiles"],
       "cost": [{ "type": "civilizations:coins", "amount": 14000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 3000 }],
-      "unlocks": ["civilizations:missile_destroyer", "civilizations:modern_submarine"]
+      "unlocks": ["civilizations:missile_destroyer", "civilizations:modern_submarine", "civilizations:jet_carrier"]
     },
     {
       "id": "jet_fighters", "branch": "aircraft", "row": 1, "knowledge": 43, "hours": 67, "library": 8,

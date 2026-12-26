@@ -22,7 +22,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-public record Airfield(Village village, Building building, Strip strip, List<Vec3d> places) {
+public record Airfield(Village village, Building building, Strip strip, List<Vec3d> places, boolean rope) {
 	public static Stream<Airfield> in(Village village) {
 		return village.buildings.stream().flatMap(building -> village.buildingEffects
 			.getOrDefault(building.id(), Effects.NONE).works().runway().stream()
@@ -37,6 +37,9 @@ public record Airfield(Village village, Building building, Strip strip, List<Vec
 	}
 
 	boolean holds(UnitType type) {
+		if (rope || TetherFlight.isTethered(type)) {
+			return rope && TetherFlight.isTethered(type);
+		}
 		if (CraftKind.of(type.movement().kind()) == CraftKind.HOVER) {
 			return true;
 		}
@@ -62,7 +65,7 @@ public record Airfield(Village village, Building building, Strip strip, List<Vec
 
 	private static Airfield of(Village village, Building building, RunwayPlan plan) {
 		return new Airfield(village, building, new Strip(world(building, plan.start()), world(building, plan.end())),
-			plan.places().stream().map(place -> world(building, place)).toList());
+			plan.places().stream().map(place -> world(building, place)).toList(), plan.rope());
 	}
 
 	private static Vec3d world(Building building, Vec3d place) {

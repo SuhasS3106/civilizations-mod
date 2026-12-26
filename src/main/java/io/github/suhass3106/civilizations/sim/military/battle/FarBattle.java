@@ -23,12 +23,10 @@ import io.github.suhass3106.civilizations.sim.military.type.OrderKind;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Stream;
 
 public final class FarBattle {
 	public static final int STEP_TICKS = 20;
@@ -60,10 +58,24 @@ public final class FarBattle {
 	private final Calibration calibration;
 	private final long step;
 	private final Line[] lines = new Line[2];
-	private final List<Strike> strikes = new ArrayList<>();
-	private final Map<Squad, Integer> bullets = new IdentityHashMap<>();
+	@SuppressWarnings("unchecked")
+	private final List<Strike>[] strikesByTick = new List[STEP_TICKS];
+	private final Map<Squad, int[]> bullets = new IdentityHashMap<>();
+	private final Map<Squad, Double> brainFactors = new IdentityHashMap<>();
+	private final Map<Squad, Integer> squadKingdoms = new IdentityHashMap<>();
+	private final Map<Squad, Double> spreads = new IdentityHashMap<>();
+	private final Values[] valuesByClass = new Values[WeaponClass.values().length];
+	private boolean hasTrenches;
 	private boolean somebodyCanHit;
 	private CraftSearch lastSearch;
+	private Squad lastWantedSquad;
+	private HelpRequest.Target lastWantedTarget;
+	private Zone lastWantedFrom;
+	private boolean lastWantedVisits;
+	private WeaponType lastWantedWeapon;
+	private double lastWantedDamage;
+	private Line lastWantedEnemy;
+	private List<Fighter> lastWantedFound;
 
 	private FarBattle(Battle battle, CivWorldState state, MilitaryCatalog catalog, Calibration calibration, long step) {
 		this.battle = battle;
@@ -95,10 +107,12 @@ public final class FarBattle {
 
 	private BattleReport run(int frontLimit) {
 		battle.doneStep = step;
-		int[] places = places(able(0), able(1), frontLimit);
-		for (int side = 0; side < 2; side++) {
-			lines[side] = Line.of(state, catalog, battle, side, step, places[side]);
-		}
+		hasTrenches = TrenchLine.anyTrench(state);
+		List<Squad> side0 = Line.squads(state, battle.sides.get(0));
+		List<Squad> side1 = Line.squads(state, battle.sides.get(1));
+		int[] places = places(able(side0), able(side1), frontLimit);
+		lines[0] = Line.of(state, catalog, battle, 0, side0, step, places[0]);
+		lines[1] = Line.of(state, catalog, battle, 1, side1, step, places[1]);
 		if (isBeaten(0) || isBeaten(1)) {
 			return end();
 		}
@@ -117,14 +131,25 @@ public final class FarBattle {
 		battle.quietSteps = 0;
 		battle.lastHurtTick = step * STEP_TICKS;
 		fight();
-		bullets.forEach((squad, count) -> Suppression.near(squad, count, step * STEP_TICKS));
+		bullets.forEach((squad, count) -> Suppression.near(squad, count[0], step * STEP_TICKS));
 		settle(lines[0], lines[1]);
 		settle(lines[1], lines[0]);
 		return report(BattleReport.NOBODY, BattleReport.FIGHTING);
 	}
 
-	private int able(int side) {
-		return Battles.able(state, battle, side).size();
+	private static int able(List<Squad> sideSquads) {
+		int count = 0;
+		for (Squad squad : sideSquads) {
+			if (!Line.fights(squad)) {
+				continue;
+			}
+			for (Soldier soldier : squad.members) {
+				if (Line.fights(soldier)) {
+					count++;
+				}
+			}
+		}
+		return count;
 	}
 
 	private boolean isBeaten(int side) {
@@ -152,10 +177,18 @@ public final class FarBattle {
 	}
 
 	private double pace(Line line) {
+		if (!line.advances) {
+			return 0;
+		}
+		if (line.squads.isEmpty()) {
+			return 1;
+		}
 		long tick = step * STEP_TICKS;
-		return line.advances ? line.squads.stream()
-			.mapToDouble(squad -> Suppression.stops(squad, tick) ? 0 : Suppression.speed(squad, tick)).average().orElse(1)
-			: 0;
+		double sum = 0;
+		for (Squad squad : line.squads) {
+			sum += Suppression.stops(squad, tick) ? 0 : Suppression.speed(squad, tick);
+		}
+		return sum / line.squads.size();
 	}
 
 	private void plan(Line own, Line enemy) {
@@ -313,10 +346,26 @@ public final class FarBattle {
 			}
 		}
 		List<Fighter> crafts = enemy.crafts.isEmpty() ? List.of() : craftsInReach(attacker, weapon, damage, enemy);
-		if (weapon.aim().atAircraft()) {
-			List<Fighter> aircraft = crafts.stream().filter(craft -> craft.zone == Zone.AIR).toList();
-			if (!aircraft.isEmpty()) {
-				return aircraft.get(attacker.dice.index(aircraft.size()));
+		if (weapon.aim().atAircraft() && !crafts.isEmpty()) {
+			int airCount = 0;
+			Fighter lastAir = null;
+			for (Fighter craft : crafts) {
+				if (craft.zone == Zone.AIR) {
+					airCount++;
+					lastAir = craft;
+				}
+			}
+			if (airCount == 1) {
+				return lastAir;
+			}
+			if (airCount > 1) {
+				int pick = attacker.dice.index(airCount);
+				int seen = 0;
+				for (Fighter craft : crafts) {
+					if (craft.zone == Zone.AIR && seen++ == pick) {
+						return craft;
+					}
+				}
 			}
 		}
 		if (weapon.guided()) {
@@ -336,23 +385,57 @@ public final class FarBattle {
 
 	private List<Fighter> craftsInReach(Fighter attacker, WeaponType weapon, double damage, Line enemy) {
 		if (lastSearch == null || !lastSearch.isFor(attacker, weapon, damage, enemy)) {
-			lastSearch = new CraftSearch(attacker.zone, attacker.visits, weapon, damage, enemy, enemy.crafts.stream()
-				.filter(craft -> reaches(attacker, weapon, craft.zone) && craft.canBeHurtBy(damage)).toList());
+			List<Fighter> found = new ArrayList<>();
+			for (Fighter craft : enemy.crafts) {
+				if (reaches(attacker, weapon, craft.zone) && craft.canBeHurtBy(damage)) {
+					found.add(craft);
+				}
+			}
+			lastSearch = new CraftSearch(attacker.zone, attacker.visits, weapon, damage, enemy, found);
 		}
 		return lastSearch.found;
 	}
 
 	private List<Fighter> wanted(Fighter attacker, WeaponType weapon, double damage, Line enemy) {
 		HelpRequest.Target target = attacker.task.target();
+		Squad targetSquad = attacker.task.enemy();
+		if (lastWantedFound != null && lastWantedEnemy == enemy && lastWantedWeapon == weapon
+				&& lastWantedDamage == damage && lastWantedTarget == target && lastWantedSquad == targetSquad
+				&& lastWantedFrom == attacker.zone && lastWantedVisits == attacker.visits) {
+			return lastWantedFound;
+		}
+		List<Fighter> found;
 		if (target.isACraft()) {
-			return enemy.crafts.stream().filter(craft -> craft.squad == attacker.task.enemy()
-				&& reaches(attacker, weapon, craft.zone) && craft.canBeHurtBy(damage)).toList();
+			found = new ArrayList<>();
+			for (Fighter craft : enemy.crafts) {
+				if (craft.squad == targetSquad && reaches(attacker, weapon, craft.zone) && craft.canBeHurtBy(damage)) {
+					found.add(craft);
+				}
+			}
+		} else if (target != HelpRequest.Target.SOLDIERS) {
+			found = List.of();
+		} else {
+			found = new ArrayList<>();
+			for (Fighter soldier : enemy.front) {
+				if (soldier.squad == targetSquad && reaches(attacker, weapon, soldier.zone)) {
+					found.add(soldier);
+				}
+			}
+			for (Fighter soldier : enemy.support) {
+				if (soldier.squad == targetSquad && reaches(attacker, weapon, soldier.zone)) {
+					found.add(soldier);
+				}
+			}
 		}
-		if (target != HelpRequest.Target.SOLDIERS) {
-			return List.of();
-		}
-		return Stream.concat(enemy.front.stream(), enemy.support.stream())
-			.filter(soldier -> soldier.squad == attacker.task.enemy() && reaches(attacker, weapon, soldier.zone)).toList();
+		lastWantedEnemy = enemy;
+		lastWantedWeapon = weapon;
+		lastWantedDamage = damage;
+		lastWantedTarget = target;
+		lastWantedSquad = targetSquad;
+		lastWantedFrom = attacker.zone;
+		lastWantedVisits = attacker.visits;
+		lastWantedFound = found;
+		return found;
 	}
 
 	private boolean reaches(Fighter attacker, WeaponType weapon, Zone zone) {
@@ -374,14 +457,32 @@ public final class FarBattle {
 		};
 	}
 
-	private void shot(int tick, Fighter attacker, WeaponType weapon, double damage, Fighter target, Line enemy) {
-		Values values = calibration.of(weapon.weaponClass(), battle.ground);
-		if (weapon.weaponClass() == WeaponClass.FIREARM) {
-			bullets.merge(target.squad, 1, Integer::sum);
+	private Values valuesOf(WeaponClass weaponClass) {
+		int ordinal = weaponClass.ordinal();
+		Values cached = valuesByClass[ordinal];
+		if (cached == null) {
+			cached = calibration.of(weaponClass, battle.ground);
+			valuesByClass[ordinal] = cached;
 		}
-		double brainFactor = attacker.squad == null ? 1.0 : Brains.accuracyFactor(Brains.level(state, attacker.squad));
+		return cached;
+	}
+
+	private void shot(int tick, Fighter attacker, WeaponType weapon, double damage, Fighter target, Line enemy) {
+		Values values = valuesOf(weapon.weaponClass());
+		if (weapon.weaponClass() == WeaponClass.FIREARM) {
+			int[] counter = bullets.get(target.squad);
+			if (counter == null) {
+				bullets.put(target.squad, new int[] {1});
+			} else {
+				counter[0]++;
+			}
+		}
+		double brainFactor = attacker.squad == null ? 1.0
+			: brainFactors.computeIfAbsent(attacker.squad, squad -> Brains.accuracyFactor(Brains.level(state, squad)));
+		double spread = attacker.squad == null ? 1.0
+			: spreads.computeIfAbsent(attacker.squad, squad -> Suppression.spread(squad, step * STEP_TICKS));
 		double chance = Math.min(1.0, values.hitChanceAt(distance(attacker.zone, target.zone), weapon.hitDistances())
-			* brainFactor / Suppression.spread(attacker.squad, step * STEP_TICKS));
+			* brainFactor / spread);
 		if (!attacker.dice.chance(weapon.guided() ? 1 - target.craftType.decoys() : chance)) {
 			return;
 		}
@@ -400,53 +501,68 @@ public final class FarBattle {
 
 	private void add(int tick, Fighter attacker, Fighter target, double damage, Values values, boolean burst) {
 		double adjusted = damage;
-		if (!target.isCraft() && target.squad != null) {
-			int defenderKingdom = Armies.ofSquad(state, target.squad.id).map(a -> a.kingdomId).orElse(0);
+		if (hasTrenches && !target.isCraft() && target.squad != null) {
+			int defenderKingdom = squadKingdoms.computeIfAbsent(target.squad,
+				squad -> Armies.ofSquad(state, squad.id).map(a -> a.kingdomId).orElse(0));
 			if (defenderKingdom > 0) {
 				adjusted *= TrenchLine.damageFactor(state, defenderKingdom, target.soldier.position);
 			}
 		}
 		boolean shieldRaised = !target.isCraft() && target.soldier.combat.shield()
 			&& attacker.dice.chance(values.shieldShare());
-		strikes.add(new Strike(tick, attacker, target, adjusted, shieldRaised, attacker.dice.roll(), values.gapTicks(), burst));
+		List<Strike> bucket = strikesByTick[tick];
+		if (bucket == null) {
+			bucket = new ArrayList<>(16);
+			strikesByTick[tick] = bucket;
+		}
+		bucket.add(new Strike(tick, attacker, target, adjusted, shieldRaised, attacker.dice.roll(), values.gapTicks(), burst));
 	}
 
 	private void fight() {
-		strikes.sort(Comparator.comparingInt(Strike::tick));
-		for (Strike strike : strikes) {
-			if (!strike.attacker.aliveAt(strike.tick) || strike.target.diedAt != Fighter.ALIVE) {
+		for (int tick = 0; tick < STEP_TICKS; tick++) {
+			List<Strike> bucket = strikesByTick[tick];
+			if (bucket == null) {
 				continue;
 			}
-			if (strike.target.isCraft()) {
-				strike.target.takeOnAPart(strike.damage, strike.tick, strike.roll);
-				continue;
-			}
-			HitResult result = strike.burst ? strike.target.takeBullet(strike.damage, strike.tick, strike.shieldRaised) : strike.target.take(new Hit(strike.damage, true, strike.tick), strike.shieldRaised, false);
-			if (result.healthLost() > 0) {
-				strike.target.lostTicks = strike.gapTicks;
+			for (int i = 0; i < bucket.size(); i++) {
+				Strike strike = bucket.get(i);
+				if (!strike.attacker.aliveAt(strike.tick) || strike.target.diedAt != Fighter.ALIVE) {
+					continue;
+				}
+				if (strike.target.isCraft()) {
+					strike.target.takeOnAPart(strike.damage, strike.tick, strike.roll);
+					continue;
+				}
+				HitResult result = strike.burst ? strike.target.takeBullet(strike.damage, strike.tick, strike.shieldRaised) : strike.target.take(new Hit(strike.damage, true, strike.tick), strike.shieldRaised, false);
+				if (result.healthLost() > 0) {
+					strike.target.lostTicks = strike.gapTicks;
+				}
 			}
 		}
 	}
 
 	private void settle(Line own, Line enemy) {
-		List<Fighter> all = new ArrayList<>(own.strength());
-		own.addAll(all);
-		for (Fighter fighter : all) {
+		settleSoldiers(own.front);
+		settleSoldiers(own.support);
+		for (Fighter fighter : own.crafts) {
 			fighter.rest(STEP_TICKS);
-			if (fighter.isCraft()) {
-				if (fighter.diedAt != Fighter.ALIVE) {
-					destroy(fighter);
-				}
-				continue;
-			}
-			fighter.soldier.attackCooldown += (int) Math.round(fighter.lostTicks);
 			if (fighter.diedAt != Fighter.ALIVE) {
-				kill(fighter.soldier);
+				destroy(fighter);
 			}
 		}
 		double enemiesForEach = (double) enemy.strength() / own.strength();
 		for (Squad squad : own.squads) {
 			settle(squad, enemiesForEach);
+		}
+	}
+
+	private void settleSoldiers(List<Fighter> fighters) {
+		for (Fighter fighter : fighters) {
+			fighter.rest(STEP_TICKS);
+			fighter.soldier.attackCooldown += (int) Math.round(fighter.lostTicks);
+			if (fighter.diedAt != Fighter.ALIVE) {
+				kill(fighter.soldier);
+			}
 		}
 	}
 

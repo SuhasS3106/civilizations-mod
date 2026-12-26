@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Civilizations, a Minecraft mod about ruling a kingdom</title>
+<style>
+:root{--bg:#f5f3ef;--surface:#ebe8e2;--ink:#1d1c1a;--soft:#55524c;--line:#1d1c1a1a;--accent:#7a5312;--display:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--surface:#211f1d;--ink:#ecebe7;--soft:#b3b0a8;--line:#ecebe71f;--accent:#d9ad62}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--soft);font:17px/1.6 "Segoe UI",system-ui,sans-serif}
+img{display:block;width:100%;object-fit:cover;background:var(--surface);border-radius:12px}
+h1,h2{font-family:var(--display);font-weight:500;color:var(--ink);line-height:1.15;text-wrap:balance}
+h3{font-size:18px;font-weight:600;color:var(--ink);line-height:1.35;margin-bottom:4px}
+p{text-wrap:pretty}
+.hero{position:relative;height:min(80vh,720px);min-height:480px;background:#111}
+.hero img{height:100%;border-radius:0}
+.hero div{position:absolute;inset:auto 0 0;padding:160px max(24px,calc((100% - 1040px)/2)) 40px;background:linear-gradient(#11100e00,#11100ee6);color:#f2f0ea}
+h1{font-size:clamp(44px,8vw,80px);color:#fff}
+.hero p{font-size:clamp(19px,2.4vw,24px);max-width:30ch;line-height:1.45;margin-top:8px}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 32px;padding:16px 24px;border-bottom:1px solid var(--line);font-size:16px}
+nav a{text-decoration:none;color:var(--soft)}
+nav a:hover,nav a:focus-visible{color:var(--accent)}
+.wrap,section{max-width:1088px;margin:0 auto;padding-left:24px;padding-right:24px}
+section{padding-top:88px}
+.note{margin-top:32px;border:2px solid var(--accent);border-radius:12px;padding:16px 24px;color:var(--ink)}
+.note strong{color:var(--accent)}
+h2{font-size:clamp(28px,4vw,40px);margin-bottom:8px}
+.lead{font-size:20px;max-width:56ch}
+.points{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:32px}
+.points div{border-top:2px solid var(--accent);padding-top:12px}
+.big,.pair{margin-top:32px}
+.big img{aspect-ratio:21/9}
+.pair{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.pair img{aspect-ratio:16/10}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px}
+.row img{aspect-ratio:1}
+figcaption{font-size:15px;margin-top:8px;color:var(--ink)}
+.stand figcaption span{display:block;font-size:13px;color:var(--accent)}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:32px}
+.flow div,.ages div{background:var(--surface);border-radius:12px;padding:20px}
+.flow b{display:block;font:500 32px var(--display);color:var(--accent)}
+.ages{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:32px}
+.ages div{border-top:4px solid var(--accent);padding:16px}
+.ages p{font-size:15px}
+.ages .soon{background:none;border:1px dashed var(--line);border-top:4px dashed var(--line)}
+.ages span{display:block;font-size:13px;color:var(--accent)}
+kbd{font:600 14px "Segoe UI",sans-serif;color:var(--ink);border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 8px;background:var(--surface)}
+h3.group{font:500 24px var(--display);margin:48px 0 0}
+.group+.points{margin-top:16px}
+.points span{display:block;font-size:13px;color:var(--accent);margin-bottom:4px}
+#coming .points div{border-top:2px dashed var(--line)}
+footer{padding-top:48px;padding-bottom:80px;font-size:15px}
+@media (max-width:760px){section{padding-top:64px}.points,.pair{grid-template-columns:1fr}.row{grid-template-columns:repeat(2,1fr)}.big img{aspect-ratio:4/3}.flow,.ages{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="hero">
+<img src="../superpowers/mockups/2026-12-25-website/img/town_hero.webp" alt="A walled town with a town hall, houses and forest around it">
+<div>
+<h1>Civilizations</h1>
+<p>A Minecraft mod where you become king of a town that lives, builds and fights on its own</p>
+</div>
+</header>
+<nav>
+<a href="#crown">The crown</a><a href="#world">The world</a><a href="#people">Your people</a><a href="#town">Your town</a><a href="#land">Resources</a><a href="#ages">Ages</a><a href="#rail">Railways</a><a href="#war">War</a><a href="#politics">Politics</a><a href="#coming">Coming next</a>
+</nav>
+
+<div class="wrap">
+<p class="note"><strong>Models are placeholders.</strong> The soldiers, weapons and vehicles shown here are temporary stand-ins and will be replaced. The pictures are renders, not screenshots.</p>
+</div>
+
+<section id="crown">
+<h2>Earn the crown</h2>
+<p class="lead">You arrive as a stranger. Win a village's trust and it can be yours.</p>
+<div class="points">
+<div><h3>Make friends</h3><p>Trade, repair golems, fight off monsters or save the village from a raid.</p></div>
+<div><h3>Take the throne</h3><p>Ring the village bell to be crowned. Then press <kbd>J</kbd> to rule from your royal screen.</p></div>
+<div><h3>Stay liked</h3><p>Steal or hurt people and they turn on you.</p></div>
+</div>
+</section>
+
+<section id="world">
+<h2>A world that doesn't wait</h2>
+<p class="lead">Every new world already has walled towns and rival kingdoms in it.</p>
+<div class="pair">
+<img src="../superpowers/mockups/2026-12-25-website/img/town_top.webp" alt="A walled town seen from above">
+<img src="../superpowers/mockups/2026-12-25-website/img/town_gate.webp" alt="The gate of a town">
+</div>
+<div class="points">
+<div><h3>Living kingdoms</h3><p>They build, study, trade and fight, even when you are far away.</p></div>
+<div><h3>Land to explore</h3><p>Your map is covered in fog until you visit. Rivers flow to the sea.</p></div>
+<div><h3>Friends and rivals</h3><p>Choose your banner, win trust and bring other lands under your rule.</p></div>
+</div>
+</section>
+
+<section id="people">
+<h2>People with lives of their own</h2>
+<p class="lead">Your citizens have jobs, beds and moods.</p>
+<div class="points">
+<div><h3>Give them work</h3><p>Farmers, builders, traders and guards. Children grow up and join in.</p></div>
+<div><h3>Keep them happy</h3><p>Food, homes and fair taxes. Fail them and they strike, leave or take your crown.</p></div>
+<div><h3>Watch them build</h3><p>Place an outline by a road and builders raise it block by block, scaffolding and all.</p></div>
+</div>
+</section>
+
+<section id="town">
+<h2>From huts to a capital</h2>
+<p class="lead">Gather coins and materials, then grow.</p>
+<div class="pair">
+<figure><img src="../superpowers/mockups/2026-12-25-website/img/hall_1.webp" alt="A small town hall"><figcaption>Town hall at the start</figcaption></figure>
+<figure><img src="../superpowers/mockups/2026-12-25-website/img/hall_5.webp" alt="A grand town hall"><figcaption>Town hall fully grown</figcaption></figure>
+</div>
+<div class="points">
+<div><h3>Upgrade</h3><p>Town halls, warehouses, libraries and stations each have five stages.</p></div>
+<div><h3>Balance the books</h3><p>Set taxes, pay wages and upkeep, and check a seven day ledger with a forecast for tomorrow.</p></div>
+<div><h3>Plan the town</h3><p>Larger settlements expect services such as storage and a rail or road link before new houses go up.</p></div>
+</div>
+</section>
+
+<section id="land">
+<h2>The land decides your economy</h2>
+<p class="lead">Your town can't make everything at home. Forests and rocky hills out in the world are worth claiming.</p>
+<div class="flow">
+<div><b>1</b><h3>Find and claim</h3><p>Your map marks forest and rocky land. Stand on it, pay in coins and wood, and four builders set out.</p></div>
+<div><b>2</b><h3>Work it</h3><p>Forests get a lumber camp, rocky hills a mining camp. Rich forest yields half as much again.</p></div>
+<div><b>3</b><h3>Bring it home</h3><p>Goods travel by trail or rail. Longer routes carry less each day, and a siege can shut one.</p></div>
+<div><b>4</b><h3>Refine it</h3><p>Refineries burn fuel to turn ore into metal, which better buildings, soldiers and research all need.</p></div>
+</div>
+<div class="row three">
+<figure><img src="../superpowers/mockups/2026-12-25-website/img/outpost.webp" alt="An outpost building"><figcaption>Outpost</figcaption></figure>
+<figure><img src="../superpowers/mockups/2026-12-25-website/img/mining_camp.webp" alt="A mining camp"><figcaption>Mining camp</figcaption></figure>
+<figure><img src="../superpowers/mockups/2026-12-25-website/img/refinery_3.webp" alt="A large refinery"><figcaption>Refinery</figcaption></figure>
+</div>
+<div class="points">
+<div><h3>Station towns</h3><p>Put a station far from home and it can grow from an outpost into a hamlet, then a town of its own.</p></div>
+<div><h3>Many goods</h3><p>Food, wood, ore, metal, fuel, gunpowder and ammunition each have to come from somewhere.</p></div>
+<div><h3>Deep deposits</h3><p>Coal and oil lie under the map, waiting for the later ages.</p></div>
+</div>
+</section>
+
+<section id="ages">
+<h2>Advance through the ages</h2>
+<p class="lead">Fifty research topics. A new age takes more than study: you need the right buildings first, and allies can help.</p>
+<div class="ages">
+<div><h3>Medieval</h3><p>Spears, bows, knights, siege engines, galleys and Nether messengers</p></div>
+<div><h3>Gunpowder</h3><p>Muskets, grenades, cannon, star forts and sailing warships</p></div>
+<div class="soon"><span>Coming</span><h3>Industrial</h3><p>Rifles, machine guns, trenches, telegraph and ironclads</p></div>
+<div class="soon"><span>Coming</span><h3>Machine</h3><p>Tanks, fighters, bombers, bunkers and submarines</p></div>
+<div class="soon"><span>Coming</span><h3>Modern</h3><p>Helicopters, jets, radar, drones and guided missiles</p></div>
+</div>
+</section>
+
+<section id="rail">
+<h2>Ride your own railway</h2>
+<p class="lead">Join two towns and watch your builders lay the track.</p>
+<div class="big"><img src="../superpowers/mockups/2026-12-25-website/img/town_station.webp" alt="A train station in a town"></div>
+<div class="points">
+<div><h3>Tunnels and bridges</h3><p>The line finds its way over hills and rivers. You see the price first.</p></div>
+<div><h3>Cargo and people</h3><p>Trains move food, goods and new residents between towns.</p></div>
+<div><h3>All aboard</h3><p>Walk the carriages, take a seat or drive the engine yourself.</p></div>
+</div>
+</section>
+
+<section id="war">
+<h2>Go to war</h2>
+<p class="lead">From swords and catapults to muskets, cannon and sailing warships.</p>
+<div class="big"><img src="../superpowers/mockups/2026-12-25-website/img/army.webp" alt="Rows of soldiers outside a town wall, using placeholder models"></div>
+<div class="row stand">
+<figure><img src="../superpowers/mockups/2026-12-25-website/img/u_sword.webp" alt="A swordsman"><figcaption>Swordsman<span>Placeholder model</span></figcaption></figure>
+<figure><img src="../superpowers/mockups/2026-12-25-website/img/u_horse.webp" alt="A knight on a horse"><figcaption>Knight<span>Placeholder model</span></figcaption></figure>
+<figure><img src="../superpowers/mockups/2026-12-25-website/img/u_catapult.webp" alt="A catapult"><figcaption>Catapult<span>Placeholder model</span></figcaption></figure>
+<figure><img src="../superpowers/mockups/2026-12-25-website/img/gun_musket.webp" alt="A musket" style="object-fit:contain;padding:8px"><figcaption>Musket<span>Placeholder model</span></figcaption></figure>
+</div>
+<div class="points">
+<div><h3>Command armies</h3><p>March over land and sea, pick a strategy and lay siege to towns.</p></div>
+<div><h3>Real battles</h3><p>Nearby you see every soldier fight. Far away, a messenger brings the news.</p></div>
+<div><h3>Hold a gun</h3><p>Bullets fly and drop, so aim. Build your own or buy from a gunsmith.</p></div>
+</div>
+<div class="points">
+<div><h3>Feed the army</h3><p>Soldiers need pay, food and ammunition. Cut an enemy's supply line and they go hungry.</p></div>
+<div><h3>Break the walls</h3><p>Rams, catapults and cannon damage real buildings. Builders repair them afterwards.</p></div>
+<div><h3>Through the Nether</h3><p>Your kingdom can lay Nether roads to move armies fast, and guard its towns against enemy portals.</p></div>
+</div>
+</section>
+
+<section id="politics">
+<h2>Rule more than one town</h2>
+<p class="lead">Every kingdom remembers how you treat it.</p>
+<div class="points">
+<div><h3>Diplomacy</h3><p>Relations rise and fall with trade, alliances and conflict. Trusted neighbours can be bought into your realm.</p></div>
+<div><h3>Peace terms</h3><p>Win a war and demand crowns, land or a limit on their army. Captured towns may rebel.</p></div>
+<div><h3>Settle and command</h3><p>Plant a flag to found a village, and make friends your generals and captains.</p></div>
+</div>
+</section>
+
+<section id="coming">
+<h2>Coming next</h2>
+<p class="lead">Each item is marked by how far along it is. Plans can change.</p>
+
+<h3 class="group">New ages of war</h3>
+<div class="points">
+<div><span>Being built</span><h3>Industrial age</h3><p>Claim coal, make steel and fight with rifles, machine guns, field guns and ironclads, and send news by telegraph. Trenches, armoured trains and balloons are planned too.</p></div>
+<div><span>Being built</span><h3>Machine age</h3><p>Drill for oil, then field tanks, fighters, bombers and submarines, with airfields, bunkers and minefields. Aircraft carriers and paratroopers are planned.</p></div>
+<div><span>Planned</span><h3>Modern age</h3><p>Jets, helicopters, drones, guided missiles and radar. There will be no atomic weapons.</p></div>
+</div>
+
+<h3 class="group">Bigger battles, more control</h3>
+<div class="points">
+<div><span>Planned</span><h3>Fighting together</h3><p>Soldiers, tanks, ships and aircraft call each other for help. Commanders plan sea landings and air strikes in stages.</p></div>
+<div><span>Planned</span><h3>Take the controls</h3><p>Fly a plane, drive a tank or steer a warship yourself while your crew does the rest.</p></div>
+<div><span>Designed</span><h3>Command screens</h3><p>An army map and a war horn, so you can give orders without typing commands.</p></div>
+</div>
+
+<h3 class="group">Towns that feel alive</h3>
+<div class="points">
+<div><span>Designed</span><h3>Moving buildings</h3><p>Chimneys smoke only when there is work. Water wheels and radar dishes turn, clocks tell the time and cranes lift.</p></div>
+<div><span>Designed</span><h3>Sounds of the day</h3><p>Morning bells, busy markets, working forges and alarms that warn the town. A quiet factory is an idle one.</p></div>
+<div><span>Designed</span><h3>Room to grow</h3><p>Larger towns with space saved for every building at full size, plus gardens and market stalls on empty plots.</p></div>
+</div>
+
+<h3 class="group">Further down the road</h3>
+<div class="points">
+<div><span>Idea</span><h3>Play with friends</h3><p>Rival factions, with players voting inside their own kingdom on war, peace and who rules.</p></div>
+<div><span>Idea</span><h3>Move your town</h3><p>Pick up a village and rebuild it somewhere better, at a real cost.</p></div>
+<div><span>Idea</span><h3>Land with a price</h3><p>Where you build changes what it is worth, and new ores and water power give places their own strengths.</p></div>
+</div>
+</section>
+
+<footer class="wrap">
+<p>A Fabric mod for Minecraft 26.2, still in development. Some features, war most of all, are still being tested.</p>
+</footer>
+</body>
+</html>

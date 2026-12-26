@@ -85,6 +85,7 @@
 	"body": {
 		"kind": "craft",
 		"model": "civilizations:half_track",
+		"turret": true,
 		"width": 2.6,
 		"height": 2.5,
 		"length": 5.6,

@@ -39,6 +39,7 @@ public final class MilitaryState {
 	public final Map<Integer, Pos> ruinedPortals = new TreeMap<>();
 	public final List<Radar.Track> radarTracks = new ArrayList<>();
 	public WarRecords records = new WarRecords();
+	public boolean storm;
 
 	public int newId() {
 		return ++lastId;
@@ -66,6 +67,7 @@ public final class MilitaryState {
 		m.ruinedPortals.putAll(ruinedPortals);
 		m.radarTracks.addAll(radarTracks);
 		m.records = records.copy();
+		m.storm = storm;
 		return m;
 	}
 

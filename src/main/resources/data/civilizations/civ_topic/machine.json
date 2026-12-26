@@ -20,7 +20,8 @@
       "cost": [{ "type": "civilizations:coins", "amount": 4000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 800 }],
       "unlocks": [
         "civilizations:tank", "civilizations:self_propelled_gun", "civilizations:assault_infantry",
-        "civilizations:submachine_gun"
+        "civilizations:submachine_gun", "civilizations:armoured_car", "civilizations:half_track",
+        "civilizations:anti_tank_crew", "civilizations:rocket_crew"
       ],
       "king_builds": ["civilizations:fuel_works", "civilizations:vehicle_works"]
     },

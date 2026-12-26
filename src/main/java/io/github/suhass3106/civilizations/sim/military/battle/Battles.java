@@ -69,8 +69,21 @@ public final class Battles {
 	}
 
 	public static Optional<Vec3d> middle(List<Soldier> soldiers) {
-		return soldiers.stream().map(soldier -> soldier.position).reduce(Vec3d::add)
-			.map(sum -> sum.scale(1.0 / soldiers.size()));
+		int size = soldiers.size();
+		if (size == 0) {
+			return Optional.empty();
+		}
+		double x = 0;
+		double y = 0;
+		double z = 0;
+		for (int i = 0; i < size; i++) {
+			Vec3d pos = soldiers.get(i).position;
+			x += pos.x();
+			y += pos.y();
+			z += pos.z();
+		}
+		double inv = 1.0 / size;
+		return Optional.of(new Vec3d(x * inv, y * inv, z * inv));
 	}
 
 	public static boolean join(CivWorldState state, Battle battle, Army army) {
@@ -133,17 +146,27 @@ public final class Battles {
 		}
 		List<BattleReport> reports = new ArrayList<>();
 		long begin = System.nanoTime();
-		double share = share(state, rules);
-		for (Battle battle : List.copyOf(state.military.battles)) {
+		List<Battle> active = state.military.battles.size() == 1
+			? List.of(state.military.battles.getFirst()) : List.copyOf(state.military.battles);
+		int[] wantedCounts = new int[active.size()];
+		int totalWanted = 0;
+		for (int i = 0; i < active.size(); i++) {
+			wantedCounts[i] = wanted(state, rules, active.get(i));
+			totalWanted += wantedCounts[i];
+		}
+		double share = totalWanted <= rules.serverLimit() ? 1 : (double) rules.serverLimit() / totalWanted;
+		for (int i = 0; i < active.size(); i++) {
+			Battle battle = active.get(i);
 			if (battle.near) {
 				battle.doneStep = step;
 				HelpRequests.step(state, rules.catalog(), battle, step * FarBattle.STEP_TICKS);
 				continue;
 			}
+			int limit = (int) (wantedCounts[i] * share);
 			while (battle.doneStep < step && !budget.isUsed()) {
 				HelpRequests.step(state, rules.catalog(), battle, (battle.doneStep + 1) * FarBattle.STEP_TICKS);
 				BattleReport report = FarBattle.step(battle, state, rules.catalog(), rules.calibration(),
-					battle.doneStep + 1, (int) (wanted(state, rules, battle) * share));
+					battle.doneStep + 1, limit);
 				long now = System.nanoTime();
 				budget.use(now - begin);
 				begin = now;

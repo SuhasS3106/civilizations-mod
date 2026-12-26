@@ -67,7 +67,8 @@ final class GrowingWorld {
 			"civilizations:fuel_works", "civilizations:aircraft_works", "civilizations:radio_mast")
 		.map(id -> new BuildingDefinition(id, "test", List.of(levelOne(id)), 2)).toList();
 	private static final Map<String, Integer> HIGHEST = Map.of(Building.ARMY_CAMP, 2, Knowledge.LIBRARY, 5,
-		"civilizations:refinery", 2, "civilizations:university", 3, "civilizations:power_station", 3);
+		"civilizations:refinery", 2, "civilizations:university", 3, "civilizations:laboratory", 3,
+		"civilizations:power_station", 3);
 	private static final int DEPOSIT_DISTANCE = 1500;
 
 	private record Flat() implements TerrainView {

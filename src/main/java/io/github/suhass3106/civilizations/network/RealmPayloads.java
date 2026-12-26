@@ -494,10 +494,11 @@ public final class RealmPayloads {
 			(buf, terrain) -> RealmPartCodec.writeList(buf, terrain.tiles(), (b, tile) -> {
 				b.writeInt(tile.key().x());
 				b.writeInt(tile.key().z());
-				b.writeByteArray(tile.cells());
+				RealmPartCodec.writeRleBytes(b, tile.cells());
 			}),
 			buf -> new TerrainTiles(RealmPartCodec.readList(buf, b -> new ForecastTile(
-				new TileKey(b.readInt(), b.readInt()), b.readByteArray(ForecastTile.CELLS * ForecastTile.CELLS)))));
+				new TileKey(b.readInt(), b.readInt()),
+				RealmPartCodec.readRleBytes(b, ForecastTile.CELLS * ForecastTile.CELLS)))));
 
 		@Override
 		public Type<TerrainTiles> type() {

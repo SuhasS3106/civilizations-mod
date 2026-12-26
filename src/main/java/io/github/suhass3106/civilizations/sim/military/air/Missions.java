@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftStones;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
 import io.github.suhass3106.civilizations.sim.military.craft.MovementProfile;
+import io.github.suhass3106.civilizations.sim.military.craft.TetherMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.Wrecks;
 import io.github.suhass3106.civilizations.sim.military.news.Radar;
 import io.github.suhass3106.civilizations.sim.military.news.Radio;
@@ -283,7 +284,8 @@ public final class Missions {
 		boolean done = switch (mission.kind()) {
 			case PATROL, INTERCEPT, ESCORT -> !hasAmmunition(catalog, craft, type);
 			case PICK_UP -> mission.cargo() > 0 || !AirDrop.waits(state, craft);
-			case LOOK -> !Radio.reaches(state, craft.kingdomId, craft.motion.position());
+			case LOOK -> TetherFlight.isTethered(type) ? TetherFlight.comesDown(state, craft)
+				: !Radio.reaches(state, craft.kingdomId, craft.motion.position());
 			case STRIKE -> !isEnemy(state, craft, mission.townId()) || !hasAmmunition(catalog, craft, type);
 			case TRANSPORT, FEED -> mission.cargo() == 0;
 			case DROP -> mission.drop().squads().isEmpty();
@@ -324,6 +326,10 @@ public final class Missions {
 	private static void fly(CivWorldState state, MilitaryCatalog catalog, Craft craft, UnitType type, Airfield field,
 			long ticks) {
 		Mission mission = craft.mission;
+		if (TetherFlight.isTethered(type)) {
+			riseOrSink(state, craft, field);
+			return;
+		}
 		boolean out = mission.manoeuvre().goesOut() || mission.manoeuvre() == Manoeuvre.TAKE_OFF;
 		Vec3d at = craft.motion.position();
 		if (mission.manoeuvre().usesTheRunway() && !out) {
@@ -351,6 +357,15 @@ public final class Missions {
 		}
 	}
 
+	private static void riseOrSink(CivWorldState state, Craft craft, Airfield field) {
+		if (craft.mission.manoeuvre().goesOut() || craft.mission.manoeuvre() == Manoeuvre.TAKE_OFF) {
+			craft.motion = CraftMotion.at(field.strip().start().add(new Vec3d(0, TetherMovement.ROPE, 0)), craft.motion.yaw());
+			craft.mission = craft.mission.now(Manoeuvre.CRUISE);
+		} else {
+			finish(state, craft, field);
+		}
+	}
+
 	private static void comeDown(CivWorldState state, Craft craft, UnitType type, Airfield field, long ticks) {
 		Vec3d at = craft.motion.position();
 		double step = (hovers(type) ? type.movement().speed() : type.movement().minimumSpeed()) * ticks;
@@ -374,6 +389,9 @@ public final class Missions {
 	}
 
 	public static double cruiseHeight(UnitType type) {
+		if (TetherFlight.isTethered(type)) {
+			return TetherMovement.ROPE;
+		}
 		return hovers(type) ? HoverFlight.CRUISE_HEIGHT : Flight.CRUISE_HEIGHT;
 	}
 
@@ -396,6 +414,9 @@ public final class Missions {
 			MotionGround ground) {
 		if (falls(craft, type)) {
 			return HoverFlight.fall(craft.motion);
+		}
+		if (TetherFlight.isTethered(type)) {
+			return TetherFlight.steer(craft.mission.manoeuvre(), craft.motion);
 		}
 		return hovers(type) ? HoverFlight.steer(craft.mission, craft.motion, field.strip(), ground)
 			: Flight.steer(craft.mission.manoeuvre(), craft.motion, craft.mission.target(), field.strip(), profile, ground);
@@ -441,6 +462,9 @@ public final class Missions {
 
 	public static Manoeuvre next(CivWorldState state, Craft craft, UnitType type, Airfield field, MotionGround ground) {
 		Manoeuvre now = craft.mission.manoeuvre();
+		if (TetherFlight.isTethered(type)) {
+			return TetherFlight.next(now, craft.motion, ground);
+		}
 		Manoeuvre next = hovers(type) ? HoverFlight.next(craft.mission, craft.motion, field.strip(), ground)
 			: Flight.next(now, craft.motion, craft.mission.target(), field.strip(), ground);
 		boolean joins = next == Manoeuvre.APPROACH && now == Manoeuvre.RETURN;

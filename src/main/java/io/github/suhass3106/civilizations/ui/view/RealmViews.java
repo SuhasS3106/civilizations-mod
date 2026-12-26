@@ -70,6 +70,16 @@ public final class RealmViews {
 			ViewPart.MapPart map, long day, ViewPart.LinesPart lines, ViewPart.TerritoryPart territory,
 			ViewPart.KingdomsPart kingdoms, ViewPart.SettlementsPart settlements, ViewPart.SightPart sight,
 			List<ViewPart.LandRow> lands, ViewPart.ResearchPart research, EnergySources energySources) {
+		return build(state, village, era, config, definitions, seatIsBell, citizenMarkers, map, day, lines, territory,
+			kingdoms, settlements, sight, lands, research, energySources, ViewPart.PlansPart.EMPTY);
+	}
+
+	public static RealmView build(CivWorldState state, Village village, String era, SimConfig config,
+			Collection<BuildingDefinition> definitions, boolean seatIsBell, List<ViewPart.Marker> citizenMarkers,
+			ViewPart.MapPart map, long day, ViewPart.LinesPart lines, ViewPart.TerritoryPart territory,
+			ViewPart.KingdomsPart kingdoms, ViewPart.SettlementsPart settlements, ViewPart.SightPart sight,
+			List<ViewPart.LandRow> lands, ViewPart.ResearchPart research, EnergySources energySources,
+			ViewPart.PlansPart plans) {
 		Map<String, BuildingDefinition> byId = new HashMap<>();
 		definitions.forEach(d -> byId.put(d.id(), d));
 		return new RealmView(
@@ -84,7 +94,8 @@ public final class RealmViews {
 			lines,
 			territory,
 			kingdoms, ResourcesViews.resources(state, village, config, lands, energySources), settlements, sight,
-			research, RadarViews.radar(state, Kingdoms.of(state, village.id).map(kingdom -> kingdom.id).orElse(0)));
+			research, RadarViews.radar(state, Kingdoms.of(state, village.id).map(kingdom -> kingdom.id).orElse(0)),
+			plans);
 	}
 
 	public static ViewPart.KingdomsPart kingdoms(CivWorldState state, PlayerRef viewer, Set<Integer> knownIds,

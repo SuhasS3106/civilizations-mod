@@ -17,10 +17,11 @@ public record RealmView(
 	ViewPart.SettlementsPart settlements,
 	ViewPart.SightPart sight,
 	ViewPart.ResearchPart research,
-	ViewPart.RadarPart radar
+	ViewPart.RadarPart radar,
+	ViewPart.PlansPart plans
 ) {
 	public List<ViewPart> parts() {
 		return List.of(header, citizens, build, treasury, approval, markers, map, lines, territory, kingdoms,
-			resources, settlements, sight, research, radar);
+			resources, settlements, sight, research, radar, plans);
 	}
 }

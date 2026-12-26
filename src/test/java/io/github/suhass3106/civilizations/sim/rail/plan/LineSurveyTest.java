@@ -142,4 +142,29 @@ class LineSurveyTest {
 		assertInstanceOf(FitOutcome.Fitted.class, LineSurvey.survey(FakeTerrain.flat(), START, CardinalDir.NORTH, end,
 			CardinalDir.NORTH, Set.of(), LIMITS, 16));
 	}
+
+	@Test
+	void climbOf24BlocksUsesAShortArch() {
+		FakeTerrain ramp = FakeTerrain.withHeight((x, z) -> 64 + Math.max(0, Math.min(24, x * 24 / 120)));
+		Vec3d end = new Vec3d(120.5, 88, 0.5);
+		FitResult fit = assertInstanceOf(FitOutcome.Fitted.class, LineSurvey.survey(ramp, START, CardinalDir.EAST,
+			end, CardinalDir.WEST, Set.of(), LIMITS, 16, FitResult::length)).fit();
+		assertTrue(fit.length() <= 2 * RailSplineFitter.trackToClimb(24), "length " + fit.length());
+	}
+
+	@Test
+	void twoNorthFacingStations100ApartFitOnFlatGround() {
+		Vec3d end = new Vec3d(100.5, 64, 0.5);
+		FitOutcome outcome = LineSurvey.survey(FakeTerrain.flat(), START, CardinalDir.NORTH, end, CardinalDir.NORTH,
+			Set.of(), LIMITS, 16);
+		assertInstanceOf(FitOutcome.Fitted.class, outcome, outcome.toString());
+	}
+
+	@Test
+	void twoEastFacingStations80ApartOnEachAxisFitOnFlatGround() {
+		Vec3d end = new Vec3d(80.5, 64, 80.5);
+		FitOutcome outcome = LineSurvey.survey(FakeTerrain.flat(), START, CardinalDir.EAST, end, CardinalDir.EAST,
+			Set.of(), LIMITS, 16);
+		assertInstanceOf(FitOutcome.Fitted.class, outcome, outcome.toString());
+	}
 }

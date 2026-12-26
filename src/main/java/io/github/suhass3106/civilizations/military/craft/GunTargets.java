@@ -17,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.craft.SeaSight;
 import io.github.suhass3106.civilizations.sim.military.news.Radar;
+import io.github.suhass3106.civilizations.sim.military.news.SquadSight;
 import io.github.suhass3106.civilizations.sim.military.siege.Bombardment;
 import io.github.suhass3106.civilizations.sim.military.siege.Gates;
 import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequest;
@@ -169,6 +170,16 @@ final class GunTargets {
 	}
 
 	private boolean isObserved(Vec3 target) {
+		return isSpottedFromTheAir(target) || isObservedFromTheGround(target);
+	}
+
+	private boolean isSpottedFromTheAir(Vec3 target) {
+		return SquadSight.spotters(state, CivilizationsMod.MILITARY.catalog(), craft.kingdomId,
+				new Vec3d(target.x, target.y, target.z)).stream()
+			.anyMatch(spotter -> isFree(new Vec3(spotter.x(), spotter.y(), spotter.z()), target));
+	}
+
+	private boolean isObservedFromTheGround(Vec3 target) {
 		double size = 2 * OBSERVER_SIGHT;
 		return level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(target, size, size, size),
 				observer -> BodySides.fights(observer) && isFriend(observer)).stream()

@@ -79,6 +79,7 @@
 	"body": {
 		"kind": "craft",
 		"model": "civilizations:rocket_artillery",
+		"turret": true,
 		"width": 3,
 		"height": 3,
 		"length": 6,

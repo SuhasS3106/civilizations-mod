@@ -41,6 +41,7 @@ public final class CraftGuns {
 	private static final double SALVO_SPREAD = 8;
 	private static final double HEIGHT_OF_A_BARREL = 0.7;
 	private static final double BEFORE_THE_CRAFT = 0.5;
+	private static final float HIGH_ARC = -45;
 	private static final int LOOK_INTERVAL = 10;
 	private static final int TARGETS_IN_A_LOOK = 6;
 	private static final int SMOKE = 12;
@@ -71,10 +72,33 @@ public final class CraftGuns {
 				targets.inOrder(weapon).limit(TARGETS_IN_A_LOOK)
 					.flatMap(target -> shot(body, craft, weapon, target, now).stream())
 					.filter(shot -> targets.isSafe(shot.from(), shot.target(), weapon)).findFirst()
+					.filter(shot -> isTurnedTo(craft, body, weapon, shot))
 					.ifPresent(shot -> launch(level, civ, craft, body, weapon,
 						new Shot(shot.from(), spread(level.getRandom(), shot.target(), weapon, craft), shot.side())));
 			}
 		}
+	}
+
+	private static boolean isTurnedTo(Craft craft, CraftBody body, WeaponType weapon, Shot shot) {
+		if (shot.side() != GunSide.ALL_AROUND || !hasATurret(craft)) {
+			return true;
+		}
+		float yaw = (float) Formations.yaw(place(body), new Vec3d(shot.target().x, shot.target().y, shot.target().z));
+		boolean turned = body.isAimedAt(yaw);
+		body.aim(yaw, pitch(weapon, shot));
+		return turned;
+	}
+
+	private static float pitch(WeaponType weapon, Shot shot) {
+		if (!weapon.aim().flat() && !weapon.guided()) {
+			return HIGH_ARC;
+		}
+		Vec3 way = shot.target().subtract(shot.from());
+		return (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance()));
+	}
+
+	private static boolean hasATurret(Craft craft) {
+		return CivilizationsMod.MILITARY.catalog().unit(craft.typeId).filter(type -> type.body().turret()).isPresent();
 	}
 
 	private static boolean isAtWar(CivWorldState state, Craft craft) {
@@ -186,7 +210,8 @@ public final class CraftGuns {
 
 	private void launch(ServerLevel level, CivServer civ, Craft craft, CraftBody body, WeaponType weapon, Shot shot) {
 		use(level, civ, craft, body, weapon, shot.side());
-		if (shot.side() == GunSide.ALL_AROUND && !craft.steered && craft.motion.speed() == 0) {
+		if (shot.side() == GunSide.ALL_AROUND && !craft.steered && craft.motion.speed() == 0
+				&& !hasATurret(craft)) {
 			turnTo(craft, shot.target());
 		}
 		if (weapon.guided()) {

@@ -26,7 +26,6 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 public final class HelpRequests {
 	public static final long LASTS = 600;
@@ -42,7 +41,8 @@ public final class HelpRequests {
 	private final Set<Integer> friendIds;
 	private final Set<Integer> enemyIds;
 	private final Map<Integer, Vec3d> places = new HashMap<>();
-	private final Map<List<String>, Boolean> hurts = new HashMap<>();
+	private final Map<String, Map<String, Boolean>> hurts = new HashMap<>();
+	private final int[] enemyCounts = new int[Target.values().length];
 
 	private HelpRequests(CivWorldState state, MilitaryCatalog catalog, Battle battle, int side, long tick) {
 		this.state = state;
@@ -52,13 +52,23 @@ public final class HelpRequests {
 		this.tick = tick;
 		this.friends = squads(state, battle, side);
 		List<Squad> others = squads(state, battle, 1 - side);
-		this.enemies = others.stream().filter(HelpRequests::isAlive).toList();
+		this.enemies = new java.util.ArrayList<>(others.size());
+		for (Squad other : others) {
+			if (isAlive(other)) {
+				this.enemies.add(other);
+				enemyCounts[kind(other).ordinal()]++;
+			}
+		}
 		this.friendIds = ids(friends);
 		this.enemyIds = ids(others);
 	}
 
 	private static Set<Integer> ids(List<Squad> squads) {
-		return squads.stream().map(squad -> squad.id).collect(Collectors.toSet());
+		Set<Integer> result = new HashSet<>(squads.size() * 2);
+		for (Squad squad : squads) {
+			result.add(squad.id);
+		}
+		return result;
 	}
 
 	private Vec3d place(Squad squad) {
@@ -79,8 +89,10 @@ public final class HelpRequests {
 	}
 
 	public static boolean ask(CivWorldState state, Battle battle, Squad squad, Target target, Vec3d place, long tick) {
-		if (battle.requests.stream().anyMatch(request -> request.squadId() == squad.id)) {
-			return false;
+		for (HelpRequest request : battle.requests) {
+			if (request.squadId() == squad.id) {
+				return false;
+			}
 		}
 		battle.requests.add(new HelpRequest(state.military.newId(), squad.id, place, target, tick, OptionalInt.empty()));
 		return true;
@@ -125,28 +137,46 @@ public final class HelpRequests {
 		}
 
 		public static Targets of(MilitaryCatalog catalog, List<Squad> enemies) {
-			return new Targets(enemies.stream().filter(HelpRequests::isAlive)
-				.map(enemy -> new Placed(enemy, HelpRequests.kind(catalog, enemy), BattlefieldView.place(enemy))).toList());
+			List<Placed> placed = new java.util.ArrayList<>(enemies.size());
+			for (Squad enemy : enemies) {
+				if (isAlive(enemy)) {
+					placed.add(new Placed(enemy, HelpRequests.kind(catalog, enemy), BattlefieldView.place(enemy)));
+				}
+			}
+			return new Targets(placed);
 		}
 
 		public Optional<Squad> nearest(HelpRequest request) {
-			return squads.stream().filter(enemy -> enemy.kind == request.target()).min(Comparator.comparingDouble((Placed enemy) -> enemy.away(request))
-				.thenComparingInt(enemy -> enemy.squad.id)).map(Placed::squad);
+			Placed best = null;
+			double bestDistSq = Double.POSITIVE_INFINITY;
+			Vec3d targetPos = request.place();
+			Target targetKind = request.target();
+			for (Placed enemy : squads) {
+				if (enemy.kind != targetKind) {
+					continue;
+				}
+				double dx = enemy.place.x() - targetPos.x();
+				double dz = enemy.place.z() - targetPos.z();
+				double distSq = dx * dx + dz * dz;
+				if (best == null || distSq < bestDistSq || (distSq == bestDistSq && enemy.squad.id < best.squad.id)) {
+					best = enemy;
+					bestDistSq = distSq;
+				}
+			}
+			return best == null ? Optional.empty() : Optional.of(best.squad);
 		}
 	}
 
 	private static List<Squad> squads(CivWorldState state, Battle battle, int side) {
-		return battle.sides.get(side).armyIds().stream().flatMap(id -> Armies.byId(state, id).stream())
-			.flatMap(army -> army.squads.stream()).toList();
+		List<Squad> result = new java.util.ArrayList<>();
+		for (int id : battle.sides.get(side).armyIds()) {
+			Armies.byId(state, id).ifPresent(army -> result.addAll(army.squads));
+		}
+		return result;
 	}
 
 	private static boolean isAlive(Squad squad) {
 		return !squad.members.isEmpty() && !squad.broken();
-	}
-
-	private Stream<HelpRequest> own() {
-		return List.copyOf(battle.requests).stream()
-			.filter(request -> friendIds.contains(request.squadId()));
 	}
 
 	private void closeTheOld() {
@@ -154,18 +184,28 @@ public final class HelpRequests {
 			return;
 		}
 		boolean friendsAreNear = friendsAreNear();
-		Helpers helpers = new Helpers(state, catalog, battle, side, friendsAreNear);
-		List.copyOf(battle.requests).stream().filter(request -> sideIsGone(request.squadId()))
-			.forEach(request -> close(state, battle, request));
-		own().forEach(request -> {
+		Helpers helpers = null;
+		for (HelpRequest request : List.copyOf(battle.requests)) {
+			if (sideIsGone(request.squadId())) {
+				close(state, battle, request);
+				continue;
+			}
+			if (!friendIds.contains(request.squadId())) {
+				continue;
+			}
 			boolean inTheFire = friendsAreNear && request.target() == Target.SOLDIERS;
 			if (tick - request.tick() >= LASTS || inTheFire || !asks(request) || targetIsGone(request)
 					|| !friendsAreNear && hasAGreaterDanger(request)) {
 				close(state, battle, request);
-			} else if (request.answeredBy().isPresent() && !helpers.canContinue(request.answeredBy().getAsInt())) {
-				replace(request, request.open());
+			} else if (request.answeredBy().isPresent()) {
+				if (helpers == null) {
+					helpers = new Helpers(state, catalog, battle, side, friendsAreNear);
+				}
+				if (!helpers.canContinue(request.answeredBy().getAsInt())) {
+					replace(request, request.open());
+				}
 			}
-		});
+		}
 	}
 
 	private boolean sideIsGone(int squadId) {
@@ -191,7 +231,7 @@ public final class HelpRequests {
 		if (request.target().isBuilt()) {
 			return Breach.at(state, side(), request.place()).isEmpty();
 		}
-		return enemies.stream().noneMatch(enemy -> request.target() == kind(enemy));
+		return enemyCounts[request.target().ordinal()] == 0;
 	}
 
 	private int side() {
@@ -220,36 +260,78 @@ public final class HelpRequests {
 		boolean friendsAreNear = friendsAreNear();
 		List<Squad> crafts = enemies.stream().filter(enemy -> !enemy.crafts.isEmpty()).toList();
 		Set<Integer> busy = new HashSet<>();
-		battle.requests.forEach(request -> {
+		int[] ownCounts = new int[Target.values().length];
+		for (HelpRequest request : battle.requests) {
 			busy.add(request.squadId());
 			request.answeredBy().ifPresent(busy::add);
-		});
+			if (friendIds.contains(request.squadId())) {
+				ownCounts[request.target().ordinal()]++;
+			}
+		}
 		for (Squad squad : friends) {
 			if (busy.contains(squad.id) || !isAlive(squad) || squad.inactive
 					|| squad.order.type().equals(Order.RETREAT)) {
 				continue;
 			}
-			Optional<Squad> enemy = need(squad, crafts);
-			enemy.filter(found -> !friendsAreNear || kind(found) != Target.SOLDIERS).ifPresent(found ->
-				ask(state, battle, squad, kind(found), place(found), tick));
+			Optional<Squad> enemy = need(squad, crafts, ownCounts);
+			enemy.filter(found -> !friendsAreNear || kind(found) != Target.SOLDIERS).ifPresent(found -> {
+				Target target = kind(found);
+				if (ask(state, battle, squad, target, place(found), tick)) {
+					ownCounts[target.ordinal()]++;
+				}
+			});
 			if (enemy.isEmpty() && squad.report.equals(SquadReport.cannot(SquadMind.NO_WAY))) {
-				Breach.at(state, side(), place(squad)).ifPresent(breach ->
-					ask(state, battle, squad, Target.OBSTACLE, breach.place(), tick));
+				Breach.at(state, side(), place(squad)).ifPresent(breach -> {
+					if (ask(state, battle, squad, Target.OBSTACLE, breach.place(), tick)) {
+						ownCounts[Target.OBSTACLE.ordinal()]++;
+					}
+				});
 			}
 		}
 	}
 
-	private boolean isNotAnswered(Squad enemy) {
-		Target kind = kind(enemy);
-		return own().filter(request -> request.target() == kind).count()
-			< enemies.stream().filter(other -> kind(other) == kind).count();
+	private boolean isNotAnswered(Squad enemy, int[] ownCounts) {
+		int ordinal = kind(enemy).ordinal();
+		return ownCounts[ordinal] < enemyCounts[ordinal];
 	}
 
-	private Optional<Squad> need(Squad squad, List<Squad> crafts) {
+	private Optional<Squad> need(Squad squad, List<Squad> crafts, int[] ownCounts) {
+		Vec3d from = place(squad);
 		if (isPinned(squad)) {
-			return enemies.stream().min(nearestTo(squad));
+			return nearest(from, enemies);
 		}
-		return crafts.stream().filter(enemy -> !canHurt(squad, enemy) && isNotAnswered(enemy)).min(nearestTo(squad));
+		Squad best = null;
+		double bestDistSq = Double.POSITIVE_INFINITY;
+		for (Squad enemy : crafts) {
+			if (canHurt(squad, enemy) || !isNotAnswered(enemy, ownCounts)) {
+				continue;
+			}
+			double distSq = distSq(from, place(enemy));
+			if (best == null || distSq < bestDistSq || (distSq == bestDistSq && enemy.id < best.id)) {
+				best = enemy;
+				bestDistSq = distSq;
+			}
+		}
+		return Optional.ofNullable(best);
+	}
+
+	private Optional<Squad> nearest(Vec3d from, List<Squad> list) {
+		Squad best = null;
+		double bestDistSq = Double.POSITIVE_INFINITY;
+		for (Squad enemy : list) {
+			double distSq = distSq(from, place(enemy));
+			if (best == null || distSq < bestDistSq || (distSq == bestDistSq && enemy.id < best.id)) {
+				best = enemy;
+				bestDistSq = distSq;
+			}
+		}
+		return Optional.ofNullable(best);
+	}
+
+	private static double distSq(Vec3d a, Vec3d b) {
+		double dx = b.x() - a.x();
+		double dz = b.z() - a.z();
+		return dx * dx + dz * dz;
 	}
 
 	private Comparator<Squad> nearestTo(Squad squad) {
@@ -263,22 +345,47 @@ public final class HelpRequests {
 	}
 
 	private boolean canHurt(String unitId, Squad enemy) {
-		return hurts.computeIfAbsent(List.of(unitId, enemy.unitId), units -> hasTheDamage(unitId, enemy));
+		return hurts.computeIfAbsent(unitId, id -> new HashMap<>())
+			.computeIfAbsent(enemy.unitId, id -> hasTheDamage(unitId, enemy));
 	}
 
 	private boolean hasTheDamage(String unitId, Squad enemy) {
-		double damage = catalog.unit(unitId).stream().flatMap(type -> type.weapons().stream())
-			.flatMap(id -> catalog.weapon(id).stream()).mapToDouble(weapon -> weapon.damage()).max().orElse(0);
-		return catalog.unit(enemy.unitId).stream().flatMap(type -> type.parts().values().stream())
-			.anyMatch(part -> damage > part.thresholdOn(CraftParts.FRONT));
+		double damage = 0;
+		Optional<UnitType> attacker = catalog.unit(unitId);
+		if (attacker.isPresent()) {
+			for (String id : attacker.get().weapons()) {
+				Optional<io.github.suhass3106.civilizations.sim.military.type.WeaponType> weapon = catalog.weapon(id);
+				if (weapon.isPresent() && weapon.get().damage() > damage) {
+					damage = weapon.get().damage();
+				}
+			}
+		}
+		Optional<UnitType> target = catalog.unit(enemy.unitId);
+		if (target.isEmpty()) {
+			return false;
+		}
+		for (var part : target.get().parts().values()) {
+			if (damage > part.thresholdOn(CraftParts.FRONT)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void assign() {
-		List<HelpRequest> open = own().filter(HelpRequest::isOpen)
-			.sorted(Comparator.comparingLong(HelpRequest::tick).thenComparingInt(HelpRequest::id)).toList();
-		if (open.isEmpty()) {
+		List<HelpRequest> open = null;
+		for (HelpRequest request : battle.requests) {
+			if (request.isOpen() && friendIds.contains(request.squadId())) {
+				if (open == null) {
+					open = new java.util.ArrayList<>();
+				}
+				open.add(request);
+			}
+		}
+		if (open == null) {
 			return;
 		}
+		open.sort(Comparator.comparingLong(HelpRequest::tick).thenComparingInt(HelpRequest::id));
 		Helpers helpers = new Helpers(state, catalog, battle, side, friendsAreNear()).findTheFree();
 		Targets targets = Targets.of(catalog, enemies);
 		for (HelpRequest request : open) {
@@ -308,13 +415,16 @@ public final class HelpRequests {
 	}
 
 	private void work() {
-		if (battle.near) {
+		if (battle.near || battle.requests.isEmpty()) {
 			return;
 		}
-		own().filter(request -> request.target().isBuilt() && request.answeredBy().isPresent()).forEach(request ->
-			Armies.squad(state, request.answeredBy().getAsInt()).ifPresent(squad ->
-				Breach.at(state, side(), request.place()).ifPresent(breach ->
-					breach.work(state, catalog, squad, tick))));
+		for (HelpRequest request : battle.requests) {
+			if (friendIds.contains(request.squadId()) && request.target().isBuilt() && request.answeredBy().isPresent()) {
+				Armies.squad(state, request.answeredBy().getAsInt()).ifPresent(squad ->
+					Breach.at(state, side(), request.place()).ifPresent(breach ->
+						breach.work(state, catalog, squad, tick)));
+			}
+		}
 	}
 
 	private void replace(HelpRequest old, HelpRequest now) {

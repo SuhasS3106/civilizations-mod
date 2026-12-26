@@ -17,7 +17,10 @@ import io.github.suhass3106.civilizations.sim.military.ArmyScene;
 import io.github.suhass3106.civilizations.sim.military.Role;
 import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.War;
+import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.news.NewsNotice;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -230,5 +233,53 @@ class VotesTest {
 		assertEquals(1, loaded.military.records.votes.size());
 		Vote restored = loaded.military.records.votes.getFirst();
 		assertEquals(opened.vote(), restored);
+	}
+
+	@Test
+	void simulationNotifiesEveryMemberWhenVotePassesOrFails() {
+		PlayerRef p1 = player(1);
+		PlayerRef p2 = player(2);
+		PlayerRef offline = player(3);
+		Kingdom a = playerKingdom("Arden", p1, p2, offline);
+		Kingdom b = scene.kingdom("Beren", 6);
+		Kingdom c = scene.kingdom("Cairn", 6);
+		Votes.Opened passedVote = assertInstanceOf(Votes.Opened.class,
+			Votes.open(state, a.id, p1, Vote.Subject.WAR, b.id, Optional.empty(), List.of(), 0L, NOW));
+		assertTrue(Votes.cast(state, passedVote.vote().id(), p2, Ballot.YES));
+		Votes.Opened failedVote = assertInstanceOf(Votes.Opened.class,
+			Votes.open(state, a.id, p1, Vote.Subject.WAR, c.id, Optional.empty(), List.of(), 0L, NOW));
+		assertTrue(Votes.cast(state, failedVote.vote().id(), p2, Ballot.NO));
+		assertTrue(Votes.cast(state, failedVote.vote().id(), offline, Ballot.NO));
+
+		new Simulation(SimConfig.defaults()).advance(state, Simulation.STEP_TICKS);
+
+		for (PlayerRef member : List.of(p1, p2, offline)) {
+			List<NewsNotice> notices = NewsNotice.take(member, a.pendingNotices);
+			assertEquals(2, notices.size());
+			assertTrue(notices.stream().anyMatch(n -> n.event().equals("vote_war_passed")
+				&& n.words().equals(List.of("Beren"))));
+			assertTrue(notices.stream().anyMatch(n -> n.event().equals("vote_war_failed")
+				&& n.words().equals(List.of("Cairn"))));
+		}
+		assertTrue(a.pendingNotices.isEmpty());
+	}
+
+	@Test
+	void immediateVoteNotifiesMembers() {
+		PlayerRef ruler = player(1);
+		PlayerRef member = player(2);
+		Kingdom a = playerKingdom("Arden", ruler, member);
+		a.rulerDecidesAlone = true;
+		Kingdom b = scene.kingdom("Beren", 6);
+		Votes.OpenResult result = Votes.open(state, a.id, ruler, Vote.Subject.WAR, b.id,
+			Optional.empty(), List.of(), 100L, NOW);
+		assertInstanceOf(Votes.DecidedImmediately.class, result);
+
+		for (PlayerRef player : List.of(ruler, member)) {
+			List<NewsNotice> notices = NewsNotice.take(player, a.pendingNotices);
+			assertEquals(1, notices.size());
+			assertEquals("vote_war_passed", notices.getFirst().event());
+			assertEquals(List.of("Beren"), notices.getFirst().words());
+		}
 	}
 }

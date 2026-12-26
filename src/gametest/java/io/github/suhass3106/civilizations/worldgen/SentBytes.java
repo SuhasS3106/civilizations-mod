@@ -5,6 +5,8 @@ import io.netty.buffer.Unpooled;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelOutboundHandlerAdapter;
 import io.netty.channel.ChannelPromise;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -16,6 +18,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.BundlePacket;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundChunkBatchFinishedPacket;
 import net.minecraft.network.protocol.game.GameProtocols;
@@ -30,6 +33,7 @@ final class SentBytes extends ChannelOutboundHandlerAdapter {
 	private final AtomicLong bytes = new AtomicLong();
 	private final AtomicInteger failures = new AtomicInteger();
 	private final AtomicBoolean batchFinished = new AtomicBoolean();
+	private final Map<String, Long> byType = new HashMap<>();
 
 	SentBytes(RegistryAccess registries) {
 		codec = GameProtocols.CLIENTBOUND_TEMPLATE.bind(RegistryFriendlyByteBuf.decorator(registries)).codec();
@@ -55,12 +59,21 @@ final class SentBytes extends ChannelOutboundHandlerAdapter {
 		ByteBuf buffer = Unpooled.buffer();
 		try {
 			codec.encode(buffer, (Packet<? super ClientGamePacketListener>) packet);
-			bytes.addAndGet(buffer.readableBytes());
+			int size = buffer.readableBytes();
+			bytes.addAndGet(size);
+			byType.merge(labelOf(packet), (long) size, Long::sum);
 		} catch (RuntimeException e) {
 			failures.incrementAndGet();
 		} finally {
 			buffer.release();
 		}
+	}
+
+	private static String labelOf(Packet<?> packet) {
+		if (packet instanceof ClientboundCustomPayloadPacket custom) {
+			return "custom:" + custom.payload().type().id();
+		}
+		return packet.getClass().getSimpleName();
 	}
 
 	boolean takeBatchFinished() {
@@ -79,6 +92,14 @@ final class SentBytes extends ChannelOutboundHandlerAdapter {
 			throw new IllegalStateException("The encoder did not finish", e);
 		}
 		return bytes.get();
+	}
+
+	Map<String, Long> totalsByType() {
+		try {
+			return encoder.submit(() -> Map.copyOf(byType)).get(1, TimeUnit.MINUTES);
+		} catch (Exception e) {
+			throw new IllegalStateException("The encoder did not finish", e);
+		}
 	}
 
 	void close() {

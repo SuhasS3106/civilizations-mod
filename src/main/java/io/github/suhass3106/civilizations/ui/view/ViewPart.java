@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
 import io.github.suhass3106.civilizations.sim.military.news.Telegraph;
+import io.github.suhass3106.civilizations.sim.military.tactic.Appeal;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Domain;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
@@ -316,5 +317,15 @@ public sealed interface ViewPart {
 		public Optional<TopicRow> topic(String id) {
 			return bands.stream().flatMap(band -> band.topics().stream()).filter(row -> row.id().equals(id)).findFirst();
 		}
+	}
+
+	record PlanRow(String strategyId, Appeal.Reason reason, int chancePercent) {
+	}
+
+	record ArmyPlansRow(int armyId, String armyName, List<PlanRow> plans) {
+	}
+
+	record PlansPart(List<ArmyPlansRow> armies) implements ViewPart {
+		public static final PlansPart EMPTY = new PlansPart(List.of());
 	}
 }

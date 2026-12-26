@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.military.Appointment;
 import io.github.suhass3106.civilizations.sim.military.Role;
 import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.news.NewsNotice;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -67,6 +68,7 @@ public final class Votes {
 			Vote immediate = new Vote(state.military.newId(), kingdomId, subject, otherKingdomId, candidate, terms,
 				tick, Map.of(proposer, Ballot.YES));
 			applyOutcome(state, immediate, true, tick);
+			tellMembers(state, new Vote.Outcome(immediate, true), tick);
 			return new DecidedImmediately(true);
 		}
 		Vote vote = new Vote(state.military.newId(), kingdomId, subject, otherKingdomId, candidate, terms,
@@ -204,5 +206,31 @@ public final class Votes {
 				}
 			});
 		}
+	}
+
+	public static void tellMembers(CivWorldState state, Vote.Outcome outcome, long tick) {
+		Vote vote = outcome.vote();
+		Kingdoms.byId(state, vote.kingdomId()).ifPresent(kingdom -> {
+			String suffix = outcome.passed() ? "passed" : "failed";
+			String event;
+			List<String> words;
+			if (vote.subject() == Vote.Subject.WAR) {
+				event = "vote_war_" + suffix;
+				words = List.of(otherKingdomName(state, vote.otherKingdomId()));
+			} else if (vote.subject() == Vote.Subject.PEACE) {
+				event = "vote_peace_" + suffix;
+				words = List.of(otherKingdomName(state, vote.otherKingdomId()));
+			} else {
+				event = "vote_ruler_" + suffix;
+				words = List.of();
+			}
+			for (Member member : Members.of(state, kingdom.id)) {
+				kingdom.pendingNotices.add(new NewsNotice(member.player(), tick, event, words).text());
+			}
+		});
+	}
+
+	private static String otherKingdomName(CivWorldState state, int kingdomId) {
+		return Kingdoms.byId(state, kingdomId).map(k -> k.name).orElse("#" + kingdomId);
 	}
 }

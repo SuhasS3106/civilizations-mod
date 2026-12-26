@@ -25,6 +25,7 @@ import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import io.github.suhass3106.civilizations.ui.view.ForecastTile;
 import io.github.suhass3106.civilizations.ui.view.MapWindow;
+import io.github.suhass3106.civilizations.ui.view.PlansViews;
 import io.github.suhass3106.civilizations.ui.view.RailLines;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.RealmViews;
@@ -65,19 +66,22 @@ public final class ViewSync {
 
 	private static final class Viewer {
 		private final ServerPlayer player;
+		private final int phase;
 		private final TerritoryMap territoryMap = new TerritoryMap();
 		private final SettlementMap settlementMap = new SettlementMap();
 		private final TerrainStream terrain = new TerrainStream();
 		private MapWindow window;
 		private RealmView last;
 
-		private Viewer(ServerPlayer player, MapWindow window) {
+		private Viewer(ServerPlayer player, MapWindow window, int phase) {
 			this.player = player;
 			this.window = window;
+			this.phase = phase;
 		}
 	}
 
 	private final Map<UUID, Viewer> viewers = new HashMap<>();
+	private int nextPhase;
 	private final Map<UUID, Integer> selectedSettlement = new HashMap<>();
 	private Sender sender = ServerPlayNetworking::send;
 
@@ -103,11 +107,8 @@ public final class ViewSync {
 			CivServer.get(server).viewSync().prepare(handler.getPlayer()));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
 			CivServer.get(server).viewSync().close(handler.getPlayer()));
-		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			if (server.getTickCount() % INTERVAL_TICKS == 0) {
-				CivServer.get(server).viewSync().sync(server);
-			}
-		});
+		ServerTickEvents.END_SERVER_TICK.register(server ->
+			CivServer.get(server).viewSync().syncDue(server));
 	}
 
 	public void sender(Sender replacement) {
@@ -179,7 +180,8 @@ public final class ViewSync {
 		}
 		civ.knownVillages().update(civ.state());
 		tellTheAgeOfTheNews(civ, player, village.get());
-		Viewer viewer = new Viewer(player, windowAround(village.get()));
+		int phase = 1 + (nextPhase++ % (INTERVAL_TICKS - 1));
+		Viewer viewer = new Viewer(player, windowAround(village.get()), phase);
 		viewer.last = view(civ, viewer, known(civ, player, village.get()));
 		viewers.put(player.getUUID(), viewer);
 		sender.send(player, new RealmDelta(true, viewer.last.parts()));
@@ -236,9 +238,32 @@ public final class ViewSync {
 	}
 
 	public void sync(MinecraftServer server) {
+		syncViewers(server, new ArrayList<>(viewers.values()));
+	}
+
+	private void syncDue(MinecraftServer server) {
+		if (viewers.isEmpty()) {
+			return;
+		}
+		int slot = Math.floorMod(server.getTickCount(), INTERVAL_TICKS);
+		List<Viewer> due = new ArrayList<>();
+		for (Viewer viewer : viewers.values()) {
+			if (viewer.phase == slot) {
+				due.add(viewer);
+			}
+		}
+		if (!due.isEmpty()) {
+			syncViewers(server, due);
+		}
+	}
+
+	private void syncViewers(MinecraftServer server, List<Viewer> targetViewers) {
+		if (targetViewers.isEmpty()) {
+			return;
+		}
 		CivServer civ = CivServer.get(server);
 		civ.knownVillages().update(civ.state());
-		for (Viewer viewer : new ArrayList<>(viewers.values())) {
+		for (Viewer viewer : targetViewers) {
 			Optional<Village> village = villageFor(civ, viewer.player);
 			if (village.isEmpty()) {
 				close(viewer.player);
@@ -295,7 +320,9 @@ public final class ViewSync {
 			territory.part(), kingdomsPart, settlements(civ, viewer, village, reach, territory.sight(), overworld),
 			territory.sight(), lands(civ, overworld, player, village, territory.lands()),
 			ResearchViews.research(civ.state(), ownKingdom, CivilizationsMod.TOPICS.tree()),
-			CivilizationsMod.ENERGY.sources());
+			CivilizationsMod.ENERGY.sources(),
+			PlansViews.plans(civ.state(), ownKingdom, CivilizationsMod.MILITARY.catalog(),
+				CivilizationsMod.STRATEGIES.strategies()));
 	}
 
 	private static List<ViewPart.LandRow> lands(CivServer civ, ServerLevel overworld, ServerPlayer player,

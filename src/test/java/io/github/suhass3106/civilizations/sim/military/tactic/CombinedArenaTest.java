@@ -60,7 +60,7 @@ class CombinedArenaTest {
 		FarBattle.FRONT_LIMIT, Battles.SERVER_LIMIT, strategies());
 
 	private static final List<UnitType> CRAFTS_OF_A_KING = RULES.catalog().units().stream()
-		.filter(unit -> Set.of("industrial", "machine").contains(unit.era()) && !unit.weapons().isEmpty()
+		.filter(unit -> unit.isCraft() && Set.of("industrial", "machine").contains(unit.era()) && !unit.weapons().isEmpty()
 			&& unit.ai().parameters().getOrDefault(CraftBuilding.KING_WANTS, 0.0) > 0)
 		.sorted(Comparator.comparing(UnitType::id)).toList();
 

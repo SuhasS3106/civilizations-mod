@@ -188,8 +188,10 @@ public final class SeaBattles {
 
 	private static void fire(CivWorldState state, BattleRules rules, Craft craft, Craft enemy, long step) {
 		UnitType target = rules.catalog().unit(enemy.typeId).orElseThrow();
+		double distance = distance(craft, enemy);
 		Dice dice = Dice.ofCraft(SEED + state.lastTick, step, craft.id);
-		for (WeaponType gun : guns(rules.catalog(), craft).filter(gun -> mayFollow(state, craft, gun, enemy)).toList()) {
+		for (WeaponType gun : guns(rules.catalog(), craft)
+				.filter(gun -> distance <= gun.reach() && mayFollow(state, craft, gun, enemy)).toList()) {
 			int interval = interval(gun);
 			long clock = step * FarBattle.STEP_TICKS + craft.id;
 			for (int tick = (int) Math.floorMod(-clock, (long) interval); tick < FarBattle.STEP_TICKS
@@ -198,7 +200,7 @@ public final class SeaBattles {
 				SeaSight.showAfterAShot(state, craft);
 				double expected = gun.guided() ? AirFire.chanceOfAMissile(state, rules.catalog(), enemy)
 					: gun.aim().seaHits() * rules.calibration().of(gun.weaponClass(), Ground.OPEN)
-						.hitChanceAt(distance(craft, enemy), gun.hitDistances());
+						.hitChanceAt(distance, gun.hitDistances());
 				if (isSunk(enemy, target, gun, hits(expected, dice.roll()), tick, dice)) {
 					sink(state, rules.catalog(), enemy, () -> dice.chance(Wrecks.CREW_LIVES));
 					return;

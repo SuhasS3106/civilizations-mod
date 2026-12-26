@@ -78,7 +78,12 @@ public final class NearBattles {
 	}
 
 	public boolean isInFront(SoldierId soldier) {
-		return battles.values().stream().anyMatch(near -> near.front.contains(soldier));
+		for (Near near : battles.values()) {
+			if (near.front.contains(soldier)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	boolean hasFought(Battle battle) {
@@ -146,7 +151,7 @@ public final class NearBattles {
 				return;
 			}
 		}
-		if (now % INTERVAL == 0) {
+		if (Math.floorMod(now + battle.id, INTERVAL) == 0) {
 			chooseTheFront(civ, battle);
 			bringTheReserve(civ, level, battle);
 		}

@@ -23,7 +23,7 @@ public final class ResourceBarSync {
 
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			if (server.getTickCount() % INTERVAL_TICKS == 0) {
+			if (server.getTickCount() % INTERVAL_TICKS == 7) {
 				sync(server);
 			}
 		});

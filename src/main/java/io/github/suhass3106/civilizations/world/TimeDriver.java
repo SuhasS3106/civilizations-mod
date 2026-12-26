@@ -25,6 +25,7 @@ public final class TimeDriver {
 		CivWorldState state = civ.state();
 		long before = state.lastTick;
 		long simTime = civ.clock().simTime(civ.worldTime(server));
+		state.military.storm = server.overworld().isThundering();
 		civ.simulation().advanceAtMostOneDay(state, simTime,
 			village -> BuilderDispatch.watched(server.overworld(), civ, village));
 		WreckDisplay.tick(server.overworld(), state);

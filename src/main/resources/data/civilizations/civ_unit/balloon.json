@@ -3,7 +3,7 @@
 	"family": "scout",
 	"era": "industrial",
 	"domain": "air",
-	"movement": { "kind": "hover", "speed": 0.15, "turn_radius": 6, "climb_rate": 0.12, "ceiling": 120 },
+	"movement": { "kind": "tether", "speed": 0.15, "turn_radius": 6, "climb_rate": 0.12, "ceiling": 120 },
 	"crew": { "seats": ["driver", "spotter"], "minimum": 1 },
 	"health": 20,
 	"parts": {
@@ -20,7 +20,7 @@
 	"squad": { "minimum": 1, "maximum": 2, "orders": ["move", "hold", "patrol", "retreat"] },
 	"ai": {
 		"behaviour": "crew",
-		"parameters": { "sight_range": 192, "artillery_spotter": 1 }
+		"parameters": { "sight": 4, "artillery_spotter": 1, "king_wants": 1 }
 	},
 	"body": { "kind": "craft", "model": "civilizations:balloon", "width": 4, "height": 6, "length": 4, "seat_height": 0.5, "icon": "scout" },
 	"counts_as": 8

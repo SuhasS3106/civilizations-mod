@@ -204,6 +204,7 @@ public final class Sections {
 			case "missile_site" -> Items.FIREWORK_ROCKET;
 			case "jet_airfield" -> Items.ELYTRA;
 			case "helicopter_pad" -> Items.FEATHER;
+			case "balloon_site" -> Items.LEAD;
 			case "outpost" -> Items.LANTERN;
 			case "refinery" -> Items.BLAST_FURNACE;
 			case "gunpowder_factory" -> Items.GUNPOWDER;

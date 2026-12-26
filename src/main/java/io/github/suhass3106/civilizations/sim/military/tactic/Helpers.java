@@ -17,7 +17,6 @@ import io.github.suhass3106.civilizations.sim.military.type.UnitType.Domain;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -72,12 +71,35 @@ final class Helpers {
 	}
 
 	Optional<Integer> takeNearest(HelpRequest request, Predicate<UnitType> hurtsTheTarget) {
-		Optional<Helper> nearest = free.stream()
-			.filter(helper -> helper.type.ai().answers().contains(request.target()) && hurtsTheTarget.test(helper.type))
-			.filter(helper -> away(helper, request) <= reach(helper, request))
-			.min(Comparator.comparingDouble((Helper helper) -> away(helper, request)).thenComparingInt(Helper::id));
-		nearest.ifPresent(free::remove);
-		return nearest.map(Helper::id);
+		int bestIndex = -1;
+		double bestDistSq = Double.POSITIVE_INFINITY;
+		Helper best = null;
+		Vec3d targetPos = request.place();
+		HelpRequest.Target target = request.target();
+		for (int i = 0; i < free.size(); i++) {
+			Helper helper = free.get(i);
+			if (!helper.type.ai().answers().contains(target) || !hurtsTheTarget.test(helper.type)) {
+				continue;
+			}
+			double maxReach = reach(helper, request);
+			if (maxReach < 0) {
+				continue;
+			}
+			double dx = helper.place.x() - targetPos.x();
+			double dz = helper.place.z() - targetPos.z();
+			double distSq = dx * dx + dz * dz;
+			if (distSq <= maxReach * maxReach
+					&& (best == null || distSq < bestDistSq || (distSq == bestDistSq && helper.id < best.id))) {
+				best = helper;
+				bestDistSq = distSq;
+				bestIndex = i;
+			}
+		}
+		if (bestIndex >= 0) {
+			free.remove(bestIndex);
+			return Optional.of(best.id);
+		}
+		return Optional.empty();
 	}
 
 	boolean canContinue(int helperId) {
@@ -125,7 +147,13 @@ final class Helpers {
 	}
 
 	private Optional<Craft> craft(Squad squad) {
-		return squad.crafts.stream().map(crafts::get).filter(craft -> craft != null && !craft.crew.isEmpty()).findFirst();
+		for (int id : squad.crafts) {
+			Craft craft = crafts.get(id);
+			if (craft != null && !craft.crew.isEmpty()) {
+				return Optional.of(craft);
+			}
+		}
+		return Optional.empty();
 	}
 
 	private double reach(Helper helper, HelpRequest request) {
@@ -135,12 +163,14 @@ final class Helpers {
 		if (helper.walks || request.target() == HelpRequest.Target.OBSTACLE) {
 			return WALK;
 		}
-		return helper.type.weapons().stream().flatMap(id -> catalog.weapon(id).stream())
-			.filter(weapon -> !weapon.heavy() || request.target() != HelpRequest.Target.SOLDIERS || !friendsAreNear)
-			.mapToDouble(WeaponType::reach).max().orElse(-1);
-	}
-
-	private static double away(Helper helper, HelpRequest request) {
-		return helper.place.subtract(request.place()).horizontalLength();
+		double best = -1;
+		boolean blockHeavy = request.target() == HelpRequest.Target.SOLDIERS && friendsAreNear;
+		for (String id : helper.type.weapons()) {
+			Optional<WeaponType> weapon = catalog.weapon(id);
+			if (weapon.isPresent() && (!weapon.get().heavy() || !blockHeavy) && weapon.get().reach() > best) {
+				best = weapon.get().reach();
+			}
+		}
+		return best;
 	}
 }

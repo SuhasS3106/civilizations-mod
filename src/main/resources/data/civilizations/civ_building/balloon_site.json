@@ -1,0 +1,20 @@
+{
+	"id": "civilizations:balloon_site",
+	"category": "military",
+	"levels": [
+		{
+			"template": "civilizations:balloon_site/level_1",
+			"cost": [
+				{ "type": "civilizations:coins", "amount": 1200 },
+				{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 80 }
+			],
+			"requires": [{ "type": "civilizations:research", "topic": "balloon" }],
+			"effects": {
+				"staff": 2,
+				"job_slots": 2,
+				"runway": { "start": [14, 4, 10], "end": [14, 4, 10], "places": [[14, 4, 10]], "rope": true }
+			}
+		}
+	],
+	"buffer": 2
+}
