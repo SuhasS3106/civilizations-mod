@@ -9,13 +9,23 @@ import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
+import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders;
+import io.github.suhass3106.civilizations.sim.construction.Cost;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
 import io.github.suhass3106.civilizations.sim.construction.StandingBlocks;
 import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.sim.construction.TerrainView;
+import io.github.suhass3106.civilizations.sim.construction.WorkItem;
+import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
+import io.github.suhass3106.civilizations.sim.growth.OutpostNeeds;
+import io.github.suhass3106.civilizations.sim.research.Research;
+import io.github.suhass3106.civilizations.sim.world.DepositLand;
+import io.github.suhass3106.civilizations.sim.world.Deposits.Kind;
 import io.github.suhass3106.civilizations.sim.growth.SiteSearch;
 import io.github.suhass3106.civilizations.sim.military.battle.BattleRules;
 import io.github.suhass3106.civilizations.sim.military.battle.Calibration;
@@ -49,10 +59,15 @@ final class GrowingWorld {
 	private static final TopicTree TOPICS = new TopicTree(ResearchScene.TOPICS, RULES.catalog()::era);
 	private static final List<BuildingDefinition> DEFINITIONS = Stream
 		.of(Building.HOUSE, Building.LARGE_FIELD, Building.WAREHOUSE, Building.ARMY_CAMP, Building.STABLE,
-			Knowledge.LIBRARY, "civilizations:refinery", "civilizations:gunpowder_factory")
+			Building.SIEGE_WORKSHOP, Knowledge.LIBRARY, "civilizations:refinery", "civilizations:gunpowder_factory",
+			"civilizations:gunsmith_shop", "civilizations:arsenal", "civilizations:cannon_post",
+			"civilizations:steelworks", "civilizations:train_station", "civilizations:university",
+			"civilizations:laboratory", "civilizations:vehicle_works", "civilizations:power_station",
+			"civilizations:fuel_works", "civilizations:aircraft_works", "civilizations:radio_mast")
 		.map(id -> new BuildingDefinition(id, "test", List.of(levelOne(id)), 2)).toList();
 	private static final Map<String, Integer> HIGHEST = Map.of(Building.ARMY_CAMP, 2, Knowledge.LIBRARY, 5,
-		"civilizations:refinery", 2);
+		"civilizations:refinery", 2, "civilizations:university", 3, "civilizations:power_station", 3);
+	private static final int DEPOSIT_DISTANCE = 1500;
 
 	private record Flat() implements TerrainView {
 		@Override
@@ -103,6 +118,47 @@ final class GrowingWorld {
 		simulation.advance(state, state.lastTick + Simulation.DAY_TICKS);
 		List.copyOf(state.villages).stream()
 			.filter(town -> plans.containsKey(town.siteKey) && !notLoaded.contains(town.id)).forEach(this::grow);
+		state.kingdoms.forEach(this::claimDeposits);
+		List.copyOf(state.villages).stream().filter(town -> town.kind == VillageKind.OUTPOST).forEach(this::growOutpost);
+	}
+
+	private void claimDeposits(Kingdom kingdom) {
+		for (Kind kind : Kind.values()) {
+			if (!KingBuildings.wantsADeposit(state, kingdom, TOPICS, kind)) {
+				continue;
+			}
+			Village capital = capital(kingdom);
+			Pos place = new Pos(capital.centre.x() + DEPOSIT_DISTANCE, Y, capital.centre.z() + kind.ordinal() * 200);
+			Claims.ClaimResult result = Claims.start(state,
+				new Territory.District("d:" + kingdom.id + ":" + kind.ordinal() + ":0", DepositLand.resource(kind)),
+				Optional.empty(), capital, place, state.lastTick / Simulation.DAY_TICKS);
+			if (result instanceof Claims.Started started) {
+				queueOutpostBuilding(Villages.byId(state, started.villageId()).orElseThrow(), OutpostNeeds.OUTPOST);
+			} else {
+				refused.add("claim " + kind + " " + result);
+			}
+		}
+	}
+
+	private void growOutpost(Village outpost) {
+		OutpostNeeds.next(state, outpost).ifPresent(id -> {
+			Village payer = Claims.payer(state, outpost).orElseThrow();
+			if (Cost.payAll(levelOne(id).cost(), payer)) {
+				queueOutpostBuilding(outpost, id);
+			}
+		});
+	}
+
+	private static void queueOutpostBuilding(Village outpost, String id) {
+		LevelDefinition level = levelOne(id);
+		Pos origin = outpost.centre.offset(outpost.buildings.size() * 20, 0, 0);
+		PlacedTemplate placed = SHAPES.get(level.template(), 0).at(origin);
+		List<WorkItem> work = placed.blocks().entrySet().stream()
+			.map(block -> new WorkItem(WorkKind.PLACE, block.getKey(), block.getValue(), null, 10)).toList();
+		Building target = new Building(outpost.newId(), id, 1, origin, 0, placed.footprint(), level.effects().beds(),
+			level.effects().jobSlots());
+		outpost.constructionQueue.add(
+			new ConstructionJob(outpost.newId(), ConstructionJob.Type.BUILD, target, level.effects(), work));
 	}
 
 	private void grow(Village town) {
@@ -114,8 +170,11 @@ final class GrowingWorld {
 			upgrade(town, standing.get());
 			return;
 		}
-		Optional<BuildingDefinition> chosen = GrowthNeeds.definitionFor(town, town.need, DEFINITIONS);
+		Set<String> finished = Research.finishedFor(state, town);
+		Optional<BuildingDefinition> chosen = GrowthNeeds.definitionFor(town, town.need,
+			DEFINITIONS.stream().map(definition -> definition.withTopics(finished)).toList());
 		if (chosen.isEmpty()) {
+			refused.add("no definition " + town.need + " " + town.wantedBuilding);
 			town.need = null;
 		}
 		chosen.filter(definition -> GrowthNeeds.affordable(town, definition.levels().getFirst(), CONFIG))
@@ -149,7 +208,11 @@ final class GrowingWorld {
 
 	private void build(Village town, BuildingDefinition definition) {
 		Set<Pos> streets = streets(plans.get(town.siteKey));
-		Optional<SiteSearch.Site> site = site(town, plans.get(town.siteKey), definition.id(), streets);
+		Optional<SiteSearch.Site> site = site(town, plans.get(town.siteKey), definition.id(),
+			definition.levels().getFirst(), streets);
+		if (site.isEmpty()) {
+			refused.add("no site " + definition.id());
+		}
 		if (site.isPresent() && ConstructionOrders.build(town, definition, 1, site.get().placed(), site.get().origin(),
 				site.get().rotation(), streets, false, building -> StandingBlocks.NONE, new Flat(), CONFIG)
 				instanceof ConstructionOrders.Ordered ordered) {
@@ -159,10 +222,15 @@ final class GrowingWorld {
 	}
 
 	static Optional<SiteSearch.Site> site(Village town, SettlementPlan plan, String definitionId, Set<Pos> streets) {
+		return site(town, plan, definitionId, levelOne(definitionId), streets);
+	}
+
+	private static Optional<SiteSearch.Site> site(Village town, SettlementPlan plan, String definitionId,
+			LevelDefinition first, Set<Pos> streets) {
 		List<List<Template>> levels = IntStream.rangeClosed(1, HIGHEST.getOrDefault(definitionId, 1))
 			.mapToObj(number -> IntStream.range(0, 4)
 				.mapToObj(turn -> SHAPES.get(definitionId + "/level_" + number, turn)).toList()).toList();
-		return SiteSearch.findWithRoom(town, levelOne(definitionId), 2, levels, streets, CONFIG.growthSiteTries(),
+		return SiteSearch.findWithRoom(town, first, 2, levels, streets, CONFIG.growthSiteTries(),
 			List.of(), new CivWorldState().rail, plan.wallColumns(SHAPES));
 	}
 
