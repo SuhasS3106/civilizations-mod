@@ -56,6 +56,14 @@ public final class KingOrders {
 		} else if (order instanceof KingOrder.BuyMetal purchase) {
 			Villages.byId(state, purchase.villageId()).ifPresent(v ->
 				KingTrade.buyFromMarket(state, kingdom, v, purchase.amount()));
+		} else if (order instanceof KingOrder.BuyGood purchase) {
+			Villages.byId(state, purchase.villageId()).ifPresent(v -> {
+				long available = v.treasury.balance() - KingTrade.RESERVE;
+				long maxAmount = Math.min(purchase.amount(), available / purchase.unitPrice());
+				if (maxAmount > 0) {
+					KingTrade.tradeGood(state, kingdom, v, purchase.good(), maxAmount, purchase.unitPrice());
+				}
+			});
 		} else if (order instanceof KingOrder.Research research) {
 			Research.start(state, topics, kingdom.id, research.topicId());
 		}

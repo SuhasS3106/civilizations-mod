@@ -6,7 +6,9 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 
 public final class KingTrade {
@@ -14,7 +16,12 @@ public final class KingTrade {
 	public static final int METAL_IN_A_DAY = 10;
 	public static final long ENOUGH_METAL = 200;
 	public static final long RESERVE = 1000;
+	public static final long ENOUGH_GOOD = 100;
+	public static final long GOOD_IN_A_DAY = 10;
+	public static final long PRICE_OF_GOOD = 20;
 	private static final int TRADE_RELATION = 3;
+	private static final List<String> TRADED_GOODS = List.of(
+		Goods.WOOD, Goods.FABRIC, Goods.POWDER, Goods.COAL, Goods.STEEL, Goods.FUEL, Goods.ELECTRONICS);
 
 	private KingTrade() {
 	}
@@ -23,6 +30,22 @@ public final class KingTrade {
 		boolean needsMetal = capital.stockpile.count(Goods.METAL) < ENOUGH_METAL;
 		boolean isRich = capital.treasury.balance() >= RESERVE + PRICE_OF_METAL * METAL_IN_A_DAY;
 		return needsMetal && isRich ? Optional.of(new KingOrder.BuyMetal(capital.id, METAL_IN_A_DAY)) : Optional.empty();
+	}
+
+	static List<KingOrder> goodOrders(Village capital) {
+		long budget = capital.treasury.balance() - RESERVE;
+		long stepCost = PRICE_OF_GOOD * GOOD_IN_A_DAY;
+		if (budget < stepCost) {
+			return List.of();
+		}
+		List<KingOrder> orders = new ArrayList<>();
+		for (String good : TRADED_GOODS) {
+			if (capital.stockpile.count(good) < ENOUGH_GOOD && budget >= stepCost) {
+				orders.add(new KingOrder.BuyGood(capital.id, good, GOOD_IN_A_DAY, PRICE_OF_GOOD));
+				budget -= stepCost;
+			}
+		}
+		return orders;
 	}
 
 	static void buy(Village village, int amount) {
