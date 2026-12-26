@@ -16,6 +16,8 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.debug.DebugActions;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Members;
+import io.github.suhass3106.civilizations.sim.kingdom.Right;
+import io.github.suhass3106.civilizations.sim.kingdom.Rights;
 import io.github.suhass3106.civilizations.sim.kingdom.vote.Vote;
 import io.github.suhass3106.civilizations.sim.kingdom.vote.Votes;
 import io.github.suhass3106.civilizations.sim.military.Armies;
@@ -156,6 +158,11 @@ public final class ArmyCommands {
 	}
 
 	private static int declare(CommandSourceStack source, CivWorldState state, Kingdom from, Kingdom to) {
+		if (!hasRight(source, state, from.id, Right.DIPLOMACY)) {
+			source.sendFailure(Component.translatable("civilizations.message.no_right",
+				Right.DIPLOMACY.name().toLowerCase(Locale.ROOT)));
+			return 0;
+		}
 		if (source.getPlayer() != null && Members.of(state, from.id).size() >= 2 && !from.rulerDecidesAlone) {
 			PlayerRef ref = new PlayerRef(source.getPlayer().getUUID());
 			Votes.OpenResult result = Votes.open(state, from.id, ref, Vote.Subject.WAR, to.id,
@@ -191,6 +198,11 @@ public final class ArmyCommands {
 	}
 
 	private static int end(CommandSourceStack source, CivWorldState state, Kingdom from, Kingdom to) {
+		if (!hasRight(source, state, from.id, Right.DIPLOMACY)) {
+			source.sendFailure(Component.translatable("civilizations.message.no_right",
+				Right.DIPLOMACY.name().toLowerCase(Locale.ROOT)));
+			return 0;
+		}
 		Optional<War> war = Wars.between(state, from.id, to.id);
 		if (war.isEmpty()) {
 			source.sendFailure(Component.translatable("civilizations.command.no_war"));
@@ -241,6 +253,9 @@ public final class ArmyCommands {
 	private static int create(CommandContext<CommandSourceStack> context) {
 		CivServer civ = CivServer.get(context.getSource().getServer());
 		return onKingdom(context, kingdom -> {
+			if (!hasRight(context.getSource(), civ.state(), kingdom.id, Right.RECRUIT)) {
+				return noRight(context, Right.RECRUIT);
+			}
 			Army army = Armies.create(civ.state(), kingdom.id, StringArgumentType.getString(context, "name"));
 			civ.markDirty();
 			return succeed(context, Component.translatable("civilizations.command.army_created", army.name, army.id));
@@ -253,6 +268,9 @@ public final class ArmyCommands {
 		Optional<Army> army = Armies.byId(civ.state(), id);
 		if (army.isEmpty()) {
 			return fail(context, "civilizations.command.no_army", id);
+		}
+		if (!hasRight(context.getSource(), civ.state(), army.get().kingdomId, Right.RECRUIT)) {
+			return noRight(context, Right.RECRUIT);
 		}
 		Armies.disband(civ.state(), id);
 		civ.markDirty();
@@ -411,6 +429,17 @@ public final class ArmyCommands {
 	static int succeed(CommandContext<CommandSourceStack> context, Component message) {
 		context.getSource().sendSuccess(() -> message, false);
 		return 1;
+	}
+
+	static boolean hasRight(CommandSourceStack source, CivWorldState state, int kingdomId, Right right) {
+		if (source.getPlayer() == null) {
+			return true;
+		}
+		return Rights.has(state, kingdomId, new PlayerRef(source.getPlayer().getUUID()), right);
+	}
+
+	static int noRight(CommandContext<CommandSourceStack> context, Right right) {
+		return fail(context, "civilizations.message.no_right", right.name().toLowerCase(Locale.ROOT));
 	}
 
 	static int fail(CommandContext<CommandSourceStack> context, String key, Object... arguments) {

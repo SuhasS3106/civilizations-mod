@@ -11,6 +11,7 @@ import com.mojang.brigadier.context.CommandContext;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.military.craft.DryGround;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.kingdom.Right;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.air.AirDrop;
@@ -51,8 +52,21 @@ final class AirDropCommands {
 
 	private static int feed(CommandContext<CommandSourceStack> context) {
 		long tick = context.getSource().getServer().overworld().getGameTime();
-		return order(context, "army_is_fed", (state, army) ->
-			AirDrop.feed(state, CivilizationsMod.MILITARY.catalog(), army, tick));
+		CivServer civ = CivServer.get(context.getSource().getServer());
+		int id = IntegerArgumentType.getInteger(context, ARMY);
+		return onKingdom(context, kingdom -> {
+			if (!ArmyCommands.hasRight(context.getSource(), civ.state(), kingdom.id, Right.SUPPLIES)) {
+				return ArmyCommands.noRight(context, Right.SUPPLIES);
+			}
+			Optional<Army> army = Armies.byId(civ.state(), id).filter(own -> own.kingdomId == kingdom.id);
+			if (army.isEmpty()) {
+				return fail(context, "civilizations.command.no_army", id);
+			}
+			Optional<String> refusal = AirDrop.feed(civ.state(), CivilizationsMod.MILITARY.catalog(), army.get(), tick);
+			civ.markDirty();
+			return refusal.isPresent() ? fail(context, "civilizations.command." + refusal.get())
+				: succeed(context, Component.translatable("civilizations.command.army_is_fed", army.get().name));
+		});
 	}
 
 	private static int order(CommandContext<CommandSourceStack> context, String key,

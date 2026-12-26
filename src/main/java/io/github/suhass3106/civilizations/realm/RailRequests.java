@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.network.RealmPayloads.SetTrainOrder;
 import io.github.suhass3106.civilizations.rail.RailRoutePlanner;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.kingdom.Right;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
@@ -45,7 +46,7 @@ public final class RailRequests {
 	}
 
 	public static Optional<ActionResult> orderLine(ServerPlayer player, OrderLine request) {
-		return RealmRequests.withVillage(player, village -> {
+		return RealmRequests.withVillage(player, Right.TRAINS, village -> {
 			CivServer civ = CivServer.get(player.level().getServer());
 			if (!inRealm(civ.state(), village, request.fromVillageId())
 					|| !inRealm(civ.state(), village, request.toVillageId())) {
@@ -63,7 +64,7 @@ public final class RailRequests {
 	}
 
 	public static Optional<ActionResult> lineAction(ServerPlayer player, LineAction request) {
-		return RealmRequests.withVillage(player, village -> {
+		return RealmRequests.withVillage(player, Right.TRAINS, village -> {
 			CivServer civ = CivServer.get(player.level().getServer());
 			if (request.verb() == LineVerb.BUILD && civ.state().rail.edge(request.edgeId()).isEmpty()) {
 				return BuildActions.fail("civilizations.message.line_not_quoted");
@@ -107,7 +108,7 @@ public final class RailRequests {
 	}
 
 	public static Optional<ActionResult> buyTrain(ServerPlayer player, BuyTrain request) {
-		return RealmRequests.withVillage(player, village -> {
+		return RealmRequests.withVillage(player, Right.TRAINS, village -> {
 			CivServer civ = CivServer.get(player.level().getServer());
 			Optional<RailEdge> edge = ownLine(civ.state(), village, request.edgeId());
 			if (edge.isEmpty()) {
@@ -125,7 +126,7 @@ public final class RailRequests {
 	}
 
 	public static Optional<ActionResult> setTrainOrder(ServerPlayer player, SetTrainOrder request) {
-		return RealmRequests.withVillage(player, village -> {
+		return RealmRequests.withVillage(player, Right.TRAINS, village -> {
 			CivServer civ = CivServer.get(player.level().getServer());
 			Optional<TrainState> train = civ.state().rail.train(request.trainId())
 				.filter(t -> inRealm(civ.state(), village, t.villageId));

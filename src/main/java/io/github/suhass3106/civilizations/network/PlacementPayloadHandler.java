@@ -18,7 +18,11 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Template;
+import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
+import io.github.suhass3106.civilizations.sim.kingdom.Right;
+import io.github.suhass3106.civilizations.sim.kingdom.Rights;
+import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
@@ -109,8 +113,13 @@ public final class PlacementPayloadHandler {
 
 	public static Either<String, PlacementStart> start(ServerPlayer player, String definitionId, int level) {
 		CivServer civ = CivServer.get(player.level().getServer());
-		if (Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID())).isEmpty()) {
+		PlayerRef ref = new PlayerRef(player.getUUID());
+		Optional<Kingdom> kingdom = Roles.kingdomOf(civ.state(), ref);
+		if (kingdom.isEmpty() || kingdom.get().villageIds.isEmpty()) {
 			return Either.left("you rule no village");
+		}
+		if (!Rights.has(civ.state(), kingdom.get().id, ref, Right.BUILD)) {
+			return Either.left("you do not have the right to build");
 		}
 		Optional<BuildingDefinition> definition = civ.definitions().get(definitionId);
 		if (definition.isEmpty() || level < 1 || level > definition.get().levels().size()) {

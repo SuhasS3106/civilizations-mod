@@ -16,7 +16,11 @@ import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
 import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
+import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
+import io.github.suhass3106.civilizations.sim.kingdom.Right;
+import io.github.suhass3106.civilizations.sim.kingdom.Rights;
+import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Blocker;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
@@ -53,7 +57,20 @@ public final class PlacementService {
 			return Either.left("you can only build in the overworld");
 		}
 		CivServer civ = CivServer.get(serverLevel.getServer());
-		Optional<Village> ruled = Villages.ruledBy(civ.state(), new PlayerRef(player.getUUID()), Positions.toPos(aimed));
+		PlayerRef ref = new PlayerRef(player.getUUID());
+		Optional<Kingdom> kingdom = Roles.kingdomOf(civ.state(), ref);
+		if (kingdom.isEmpty()) {
+			return Either.left("you rule no village");
+		}
+		if (!Rights.has(civ.state(), kingdom.get().id, ref, Right.BUILD)) {
+			return Either.left("you do not have the right to build");
+		}
+		Pos aimedPos = Positions.toPos(aimed);
+		Optional<Village> ruled = kingdom.get().villageIds.stream()
+			.map(id -> Villages.byId(civ.state(), id))
+			.flatMap(Optional::stream)
+			.min(Comparator.<Village>comparingDouble(v -> v.centre.horizontalDistance(aimedPos))
+				.thenComparingInt(v -> v.id));
 		if (ruled.isEmpty()) {
 			return Either.left("you rule no village");
 		}
@@ -73,7 +90,7 @@ public final class PlacementService {
 			return Either.left("the building site is not loaded");
 		}
 		Set<Pos> network = civ.roads().network(serverLevel, village);
-		List<Village> ruledVillages = Villages.allRuledBy(civ.state(), new PlayerRef(player.getUUID())).toList();
+		List<Village> ruledVillages = kingdom.get().villageIds.stream().map(id -> Villages.byId(civ.state(), id)).flatMap(Optional::stream).toList();
 		List<Village> foreign = civ.state().villages.stream().filter(v -> !ruledVillages.contains(v)).toList();
 		Village funds = Claims.payer(civ.state(), village).orElse(village);
 		List<Invalid> found = PlacementValidator.explainForeignSite(

@@ -46,6 +46,7 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.debug.DebugActions;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Right;
 import io.github.suhass3106.civilizations.village.CrowningFlow;
 import net.minecraft.core.BlockPos;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -154,8 +155,18 @@ public final class CivCommands {
 		return Component.literal(lines.isEmpty() ? "no trains" : String.join("\n", lines));
 	}
 
+	private static void requireRight(CommandContext<CommandSourceStack> context, CivServer civ, Village village, Right right) {
+		Kingdoms.of(civ.state(), village.id).ifPresent(kingdom -> {
+			if (!ArmyCommands.hasRight(context.getSource(), civ.state(), kingdom.id, right)) {
+				throw new Refusal(Component.translatable("civilizations.message.no_right",
+					right.name().toLowerCase(Locale.ROOT)));
+			}
+		});
+	}
+
 	private static Component buyTrain(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
 		requireRuled(civ, village);
+		requireRight(context, civ, village, Right.TRAINS);
 		List<CarKind> cars;
 		try {
 			cars = TrainDispatch.parseCars(StringArgumentType.getString(context, "cars"));
@@ -175,6 +186,10 @@ public final class CivCommands {
 			context.getSource().sendFailure(Component.literal("No such train"));
 			return 0;
 		}
+		Optional<Kingdom> owner = Kingdoms.of(civ.state(), train.get().villageId);
+		if (owner.isPresent() && !ArmyCommands.hasRight(context.getSource(), civ.state(), owner.get().id, Right.TRAINS)) {
+			return ArmyCommands.noRight(context, Right.TRAINS);
+		}
 		String item = IdentifierArgument.getId(context, "item").toString();
 		long count = LongArgumentType.getLong(context, "count");
 		if (count == 0) {
@@ -188,7 +203,12 @@ public final class CivCommands {
 
 	private static int resumeLine(CommandContext<CommandSourceStack> context) {
 		CivServer civ = CivServer.get(context.getSource().getServer());
-		civ.railResumes().add(IntegerArgumentType.getInteger(context, "edge"));
+		int edgeId = IntegerArgumentType.getInteger(context, "edge");
+		Optional<Kingdom> owner = civ.state().rail.edge(edgeId).flatMap(e -> Kingdoms.of(civ.state(), e.ownerVillageId));
+		if (owner.isPresent() && !ArmyCommands.hasRight(context.getSource(), civ.state(), owner.get().id, Right.TRAINS)) {
+			return ArmyCommands.noRight(context, Right.TRAINS);
+		}
+		civ.railResumes().add(edgeId);
 		return reply(context.getSource(), Component.literal("The blocked place is checked again"));
 	}
 
@@ -219,6 +239,7 @@ public final class CivCommands {
 
 	private static Component orderLine(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
 		requireRuled(civ, village);
+		requireRight(context, civ, village, Right.TRAINS);
 		int from = IntegerArgumentType.getInteger(context, "fromNode");
 		int to = IntegerArgumentType.getInteger(context, "toNode");
 		return switch (RailOrders.order(civ.state(), village.id, from, to)) {
@@ -232,7 +253,12 @@ public final class CivCommands {
 
 	private static int cancelLine(CommandContext<CommandSourceStack> context) {
 		CivServer civ = CivServer.get(context.getSource().getServer());
-		RailOrders.cancel(civ.state(), IntegerArgumentType.getInteger(context, "edge"));
+		int edgeId = IntegerArgumentType.getInteger(context, "edge");
+		Optional<Kingdom> owner = civ.state().rail.edge(edgeId).flatMap(e -> Kingdoms.of(civ.state(), e.ownerVillageId));
+		if (owner.isPresent() && !ArmyCommands.hasRight(context.getSource(), civ.state(), owner.get().id, Right.TRAINS)) {
+			return ArmyCommands.noRight(context, Right.TRAINS);
+		}
+		RailOrders.cancel(civ.state(), edgeId);
 		civ.markDirty();
 		return reply(context.getSource(), Component.literal("Line cancelled"));
 	}
@@ -440,11 +466,13 @@ public final class CivCommands {
 	}
 
 	private static Component upgradeBuilding(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
+		requireRight(context, civ, village, Right.BUILD);
 		return reply(BuildActions.upgrade(context.getSource().getServer().overworld(), village,
 			IntegerArgumentType.getInteger(context, "id")));
 	}
 
 	private static Component demolishBuilding(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
+		requireRight(context, civ, village, Right.BUILD);
 		return reply(BuildActions.demolish(context.getSource().getServer().overworld(), village,
 			IntegerArgumentType.getInteger(context, "id")));
 	}

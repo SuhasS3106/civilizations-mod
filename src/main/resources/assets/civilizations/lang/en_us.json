@@ -211,6 +211,7 @@
 	"civilizations.growth.on": "Growth on",
 	"civilizations.growth.off": "Growth off",
 	"civilizations.message.no_village": "You rule no village",
+	"civilizations.message.no_right": "You do not have the right to do that (%s)",
 	"civilizations.message.site_not_loaded": "Go closer: the site is not loaded",
 	"civilizations.message.trader_target_fixed": "The trader target cannot be changed",
 	"civilizations.message.no_citizen": "That citizen is no longer here",

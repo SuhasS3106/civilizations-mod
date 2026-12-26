@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Right;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Order;
@@ -97,6 +98,9 @@ final class ArmyLifeCommands {
 		String unit = IdentifierArgument.getId(context, "unit").toString();
 		int count = IntegerArgumentType.getInteger(context, "count");
 		return onKingdom(context, kingdom -> {
+			if (!ArmyCommands.hasRight(context.getSource(), civ.state(), kingdom.id, Right.RECRUIT)) {
+				return ArmyCommands.noRight(context, Right.RECRUIT);
+			}
 			Optional<Village> village = nearestOwn(civ.state(), kingdom, position(context.getSource()));
 			if (village.isEmpty()) {
 				return fail(context, "civilizations.recruit.refused." + Recruitment.NO_KINGDOM);
@@ -117,6 +121,9 @@ final class ArmyLifeCommands {
 		CivServer civ = civ(context);
 		int squadId = IntegerArgumentType.getInteger(context, "squad");
 		return onKingdom(context, kingdom -> {
+			if (!ArmyCommands.hasRight(context.getSource(), civ.state(), kingdom.id, Right.RECRUIT)) {
+				return ArmyCommands.noRight(context, Right.RECRUIT);
+			}
 			if (Armies.ofSquad(civ.state(), squadId).filter(army -> army.kingdomId == kingdom.id).isEmpty()) {
 				return fail(context, "civilizations.order.refused.other_kingdom");
 			}
@@ -135,6 +142,9 @@ final class ArmyLifeCommands {
 		CivServer civ = civ(context);
 		String unitId = IdentifierArgument.getId(context, "unit").toString();
 		return onKingdom(context, kingdom -> {
+			if (!ArmyCommands.hasRight(context.getSource(), civ.state(), kingdom.id, Right.RECRUIT)) {
+				return ArmyCommands.noRight(context, Right.RECRUIT);
+			}
 			Optional<String> refusal = CraftBuilding.order(civ.state(), CivilizationsMod.MILITARY.catalog(),
 				CivilizationsMod.TOPICS.tree(), kingdom, unitId);
 			if (refusal.isPresent()) {
@@ -285,6 +295,9 @@ final class ArmyLifeCommands {
 	private static int setShare(CommandContext<CommandSourceStack> context) {
 		CivServer civ = civ(context);
 		return onKingdom(context, kingdom -> {
+			if (!ArmyCommands.hasRight(context.getSource(), civ.state(), kingdom.id, Right.TAXES)) {
+				return ArmyCommands.noRight(context, Right.TAXES);
+			}
 			WarChest.setShare(civ.state(), kingdom.id, IntegerArgumentType.getInteger(context, "percent") / (double) PERCENT);
 			civ.markDirty();
 			return showChest(context);

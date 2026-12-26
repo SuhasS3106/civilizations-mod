@@ -9,7 +9,11 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.kingdom.Right;
+import io.github.suhass3106.civilizations.sim.kingdom.Rights;
+import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders;
 import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
@@ -35,6 +39,10 @@ public final class BuildActions {
 	public static ActionResult upgrade(ServerPlayer player, int buildingId) {
 		ServerLevel level = player.level().getServer().overworld();
 		CivServer civ = CivServer.get(level.getServer());
+		ActionResult denied = checkBuildRight(civ, player);
+		if (denied != null) {
+			return denied;
+		}
 		return ruled(civ, player).map(village -> upgrade(level, village, buildingId))
 			.orElseGet(() -> fail("civilizations.message.no_village"));
 	}
@@ -42,8 +50,24 @@ public final class BuildActions {
 	public static ActionResult demolish(ServerPlayer player, int buildingId) {
 		ServerLevel level = player.level().getServer().overworld();
 		CivServer civ = CivServer.get(level.getServer());
+		ActionResult denied = checkBuildRight(civ, player);
+		if (denied != null) {
+			return denied;
+		}
 		return ruled(civ, player).map(village -> demolish(level, village, buildingId))
 			.orElseGet(() -> fail("civilizations.message.no_village"));
+	}
+
+	private static ActionResult checkBuildRight(CivServer civ, ServerPlayer player) {
+		PlayerRef ref = new PlayerRef(player.getUUID());
+		Optional<Kingdom> kingdom = Roles.kingdomOf(civ.state(), ref);
+		if (kingdom.isEmpty()) {
+			return fail("civilizations.message.no_village");
+		}
+		if (!Rights.has(civ.state(), kingdom.get().id, ref, Right.BUILD)) {
+			return fail("civilizations.message.no_right", Right.BUILD.name().toLowerCase(Locale.ROOT));
+		}
+		return null;
 	}
 
 	public static Optional<Village> ruled(CivServer civ, ServerPlayer player) {

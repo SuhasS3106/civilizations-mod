@@ -80,4 +80,24 @@ class RightsTest {
 		assertTrue(Members.leave(state, k1.id, ruler1));
 		assertEquals(java.util.List.of(general), k1.rulers);
 	}
+
+	@Test
+	void eachOperationalRightCanBeGrantedAndRevoked() {
+		CivWorldState state = new CivWorldState();
+		Kingdom k = Kingdoms.create(state, "Check", 0xFFFFFF);
+		PlayerRef ruler = player(1, "Ada");
+		PlayerRef member = player(2, "Ben");
+		k.rulers.add(ruler);
+		Roles.appoint(state, new Appointment(k.id, member, Role.MEMBER, Optional.empty()));
+		Right[] checked = {
+			Right.BUILD, Right.TAXES, Right.RESEARCH, Right.TRAINS,
+			Right.RECRUIT, Right.DIPLOMACY, Right.SUPPLIES
+		};
+		for (Right right : checked) {
+			assertTrue(Rights.set(state, k.id, ruler, Role.MEMBER, right, true));
+			assertTrue(Rights.has(state, k.id, member, right));
+			assertTrue(Rights.set(state, k.id, ruler, Role.MEMBER, right, false));
+			assertFalse(Rights.has(state, k.id, member, right));
+		}
+	}
 }

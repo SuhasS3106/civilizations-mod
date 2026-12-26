@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.kingdom.Members;
+import io.github.suhass3106.civilizations.sim.kingdom.Right;
 import io.github.suhass3106.civilizations.sim.kingdom.vote.Vote;
 import io.github.suhass3106.civilizations.sim.kingdom.vote.Votes;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
@@ -91,6 +92,9 @@ final class PeaceCommands {
 		CivServer civ = civ(context);
 		int enemy = IntegerArgumentType.getInteger(context, "kingdom");
 		return onKingdom(context, own -> {
+			if (!ArmyCommands.hasRight(context.getSource(), civ.state(), own.id, Right.DIPLOMACY)) {
+				return ArmyCommands.noRight(context, Right.DIPLOMACY);
+			}
 			Optional<War> war = Wars.between(civ.state(), own.id, enemy);
 			if (war.isEmpty()) {
 				return answer(context, Peace.Result.NO_WAR);
@@ -122,7 +126,11 @@ final class PeaceCommands {
 	private static int accept(CommandContext<CommandSourceStack> context) {
 		CivServer civ = civ(context);
 		CivWorldState state = civ.state();
-		return onKingdom(context, own -> received(context, own)
+		return onKingdom(context, own -> {
+			if (!ArmyCommands.hasRight(context.getSource(), state, own.id, Right.DIPLOMACY)) {
+				return ArmyCommands.noRight(context, Right.DIPLOMACY);
+			}
+			return received(context, own)
 			.map(offer -> {
 				if (context.getSource().getPlayer() != null && Members.of(state, own.id).size() >= 2
 						&& !own.rulerDecidesAlone) {
@@ -130,7 +138,8 @@ final class PeaceCommands {
 				}
 				return answer(context, Peace.accept(state, offer, state.lastTick / DAY));
 			})
-			.orElseGet(() -> fail(context, TEXT + "no_offer")));
+			.orElseGet(() -> fail(context, TEXT + "no_offer"));
+		});
 	}
 
 	private static int openPeaceVote(CommandContext<CommandSourceStack> context, CivServer civ, int kingdomId,
@@ -150,17 +159,25 @@ final class PeaceCommands {
 	}
 
 	private static int refuse(CommandContext<CommandSourceStack> context) {
-		return onKingdom(context, own -> received(context, own).map(offer -> {
+		return onKingdom(context, own -> {
+			if (!ArmyCommands.hasRight(context.getSource(), civ(context).state(), own.id, Right.DIPLOMACY)) {
+				return ArmyCommands.noRight(context, Right.DIPLOMACY);
+			}
+			return received(context, own).map(offer -> {
 			civ(context).state().military.records.offers.remove(offer);
 			civ(context).markDirty();
 			return succeed(context, Component.translatable(TEXT + "offer_refused"));
-		}).orElseGet(() -> fail(context, TEXT + "no_offer")));
+		}).orElseGet(() -> fail(context, TEXT + "no_offer"));
+		});
 	}
 
 	private static int answerDemand(CommandContext<CommandSourceStack> context, boolean pays) {
 		CivWorldState state = civ(context).state();
 		int from = IntegerArgumentType.getInteger(context, "kingdom");
 		return onKingdom(context, own -> {
+			if (!ArmyCommands.hasRight(context.getSource(), state, own.id, Right.DIPLOMACY)) {
+				return ArmyCommands.noRight(context, Right.DIPLOMACY);
+			}
 			Optional<Demand> demand = state.military.records.demands.stream()
 				.filter(d -> d.from() == from && d.to() == own.id).findFirst();
 			if (demand.isEmpty()) {

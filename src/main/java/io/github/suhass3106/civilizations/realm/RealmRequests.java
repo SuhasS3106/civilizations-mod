@@ -40,6 +40,9 @@ import io.github.suhass3106.civilizations.sim.Treasury;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Right;
+import io.github.suhass3106.civilizations.sim.kingdom.Rights;
+import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.village.Fine;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.HashMap;
@@ -117,10 +120,23 @@ public final class RealmRequests {
 	}
 
 	static Optional<ActionResult> withVillage(ServerPlayer player, Function<Village, ActionResult> action) {
+		return withVillage(player, null, action);
+	}
+
+	static Optional<ActionResult> withVillage(ServerPlayer player, Right right, Function<Village, ActionResult> action) {
 		if (throttled(player)) {
 			return Optional.empty();
 		}
 		CivServer civ = CivServer.get(player.level().getServer());
+		PlayerRef ref = new PlayerRef(player.getUUID());
+		Optional<Kingdom> kingdom = Roles.kingdomOf(civ.state(), ref);
+		if (kingdom.isEmpty()) {
+			return Optional.of(BuildActions.fail("civilizations.message.no_village"));
+		}
+		if (right != null && !Rights.has(civ.state(), kingdom.get().id, ref, right)) {
+			return Optional.of(BuildActions.fail("civilizations.message.no_right",
+				right.name().toLowerCase(Locale.ROOT)));
+		}
 		ActionResult result = BuildActions.ruled(civ, player).map(village -> {
 			ActionResult done = action.apply(village);
 			if (done.ok()) {
@@ -165,7 +181,7 @@ public final class RealmRequests {
 	}
 
 	public static Optional<ActionResult> setTaxRate(ServerPlayer player, SetTaxRate request) {
-		return withVillage(player, village -> {
+		return withVillage(player, Right.TAXES, village -> {
 			if (Double.isNaN(request.rate()) || Double.isInfinite(request.rate())) {
 				return BuildActions.fail("civilizations.message.bad_tax_rate");
 			}
@@ -176,14 +192,14 @@ public final class RealmRequests {
 	}
 
 	public static Optional<ActionResult> setAutoGrowth(ServerPlayer player, SetAutoGrowth request) {
-		return withVillage(player, village -> {
+		return withVillage(player, Right.BUILD, village -> {
 			village.autoGrowth = request.on();
 			return new ActionResult(true, request.on() ? "civilizations.growth.on" : "civilizations.growth.off", List.of());
 		});
 	}
 
 	public static Optional<ActionResult> build(ServerPlayer player, BuildRequest request) {
-		return withVillage(player, village -> {
+		return withVillage(player, Right.BUILD, village -> {
 			Either<String, PlacementStart> start = PlacementPayloadHandler.start(player, request.definitionId(), 1);
 			if (start.left().isPresent()) {
 				return BuildActions.fail("civilizations.message.unknown_building", request.definitionId());
@@ -194,15 +210,15 @@ public final class RealmRequests {
 	}
 
 	public static Optional<ActionResult> upgrade(ServerPlayer player, UpgradeRequest request) {
-		return withVillage(player, village -> BuildActions.upgrade(player, request.buildingId()));
+		return withVillage(player, Right.BUILD, village -> BuildActions.upgrade(player, request.buildingId()));
 	}
 
 	public static Optional<ActionResult> demolish(ServerPlayer player, DemolishRequest request) {
-		return withVillage(player, village -> BuildActions.demolish(player, request.buildingId()));
+		return withVillage(player, Right.BUILD, village -> BuildActions.demolish(player, request.buildingId()));
 	}
 
 	public static Optional<ActionResult> takePowder(ServerPlayer player, TakePowder request) {
-		return withVillage(player, village -> {
+		return withVillage(player, Right.SUPPLIES, village -> {
 			boolean isHere = player.level().dimension() == Level.OVERWORLD
 				&& village.centre.horizontalDistance(Positions.toPos(player.blockPosition())) <= village.buildRadius;
 			if (!isHere) {
@@ -219,7 +235,7 @@ public final class RealmRequests {
 	}
 
 	public static Optional<ActionResult> claimLand(ServerPlayer player, ClaimLand request) {
-		return withVillage(player, village -> ClaimActions.claim(player, village, request.districtKey()));
+		return withVillage(player, Right.BUILD, village -> ClaimActions.claim(player, village, request.districtKey()));
 	}
 
 	public static Optional<ActionResult> selectSettlement(ServerPlayer player, SelectSettlement request) {
@@ -227,7 +243,7 @@ public final class RealmRequests {
 			return Optional.empty();
 		}
 		CivServer civ = CivServer.get(player.level().getServer());
-		Optional<Kingdom> kingdom = Kingdoms.ruledBy(civ.state(), new PlayerRef(player.getUUID()));
+		Optional<Kingdom> kingdom = Roles.kingdomOf(civ.state(), new PlayerRef(player.getUUID()));
 		if (kingdom.isEmpty()) {
 			return Optional.of(BuildActions.fail("civilizations.message.no_village"));
 		}
@@ -309,17 +325,17 @@ public final class RealmRequests {
 	}
 
 	public static Optional<ActionResult> startResearch(ServerPlayer player, StartResearch request) {
-		return withKingdom(player, (civ, kingdom) -> told(
+		return withKingdom(player, Right.RESEARCH, (civ, kingdom) -> told(
 			Research.start(civ.state(), CivilizationsMod.TOPICS.tree(), kingdom.id, request.topicId())));
 	}
 
 	public static Optional<ActionResult> cancelResearch(ServerPlayer player, CancelResearch request) {
-		return withKingdom(player, (civ, kingdom) -> told(
+		return withKingdom(player, Right.RESEARCH, (civ, kingdom) -> told(
 			Research.cancel(civ.state(), CivilizationsMod.TOPICS.tree(), kingdom.id, request.topicId())));
 	}
 
 	public static Optional<ActionResult> speedUpResearch(ServerPlayer player, SpeedUpResearch request) {
-		return withKingdom(player, (civ, kingdom) -> told(
+		return withKingdom(player, Right.RESEARCH, (civ, kingdom) -> told(
 			Research.speedUp(civ.state(), CivilizationsMod.TOPICS.tree(), kingdom.id, request.kingdomId())));
 	}
 
@@ -330,13 +346,25 @@ public final class RealmRequests {
 
 	private static Optional<ActionResult> withKingdom(ServerPlayer player,
 			java.util.function.BiFunction<CivServer, Kingdom, ActionResult> action) {
+		return withKingdom(player, null, action);
+	}
+
+	private static Optional<ActionResult> withKingdom(ServerPlayer player, Right right,
+			java.util.function.BiFunction<CivServer, Kingdom, ActionResult> action) {
 		if (throttled(player)) {
 			return Optional.empty();
 		}
 		CivServer civ = CivServer.get(player.level().getServer());
-		Optional<Kingdom> found = Kingdoms.ruledBy(civ.state(), new PlayerRef(player.getUUID()));
+		PlayerRef ref = new PlayerRef(player.getUUID());
+		Optional<Kingdom> found = right == null
+			? Kingdoms.ruledBy(civ.state(), ref)
+			: Roles.kingdomOf(civ.state(), ref);
 		if (found.isEmpty()) {
 			return Optional.of(BuildActions.fail("civilizations.message.no_village"));
+		}
+		if (right != null && !Rights.has(civ.state(), found.get().id, ref, right)) {
+			return Optional.of(BuildActions.fail("civilizations.message.no_right",
+				right.name().toLowerCase(Locale.ROOT)));
 		}
 		ActionResult result = action.apply(civ, found.get());
 		if (result.ok()) {

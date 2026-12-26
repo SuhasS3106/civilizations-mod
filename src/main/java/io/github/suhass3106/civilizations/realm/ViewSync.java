@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
 import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -115,10 +116,14 @@ public final class ViewSync {
 
 	public Optional<Village> villageFor(CivServer civ, ServerPlayer player) {
 		PlayerRef ref = new PlayerRef(player.getUUID());
+		Optional<Kingdom> kingdom = Roles.kingdomOf(civ.state(), ref);
+		if (kingdom.isEmpty()) {
+			selectedSettlement.remove(player.getUUID());
+			return Optional.empty();
+		}
 		Integer selected = selectedSettlement.get(player.getUUID());
 		if (selected != null) {
-			Optional<Kingdom> ruled = Kingdoms.ruledBy(civ.state(), ref);
-			if (ruled.isPresent() && ruled.get().villageIds.contains(selected)) {
+			if (kingdom.get().villageIds.contains(selected)) {
 				Optional<Village> found = Villages.byId(civ.state(), selected);
 				if (found.isPresent()) {
 					return found;
@@ -126,7 +131,12 @@ public final class ViewSync {
 			}
 			selectedSettlement.remove(player.getUUID());
 		}
-		return Villages.ruledBy(civ.state(), ref, Positions.toPos(player.blockPosition()));
+		io.github.suhass3106.civilizations.sim.Pos here = Positions.toPos(player.blockPosition());
+		return kingdom.get().villageIds.stream()
+			.map(id -> Villages.byId(civ.state(), id))
+			.flatMap(Optional::stream)
+			.min(java.util.Comparator.<Village>comparingDouble(v -> v.centre.horizontalDistance(here))
+				.thenComparingInt(v -> v.id));
 	}
 
 	public void prepare(ServerPlayer player) {
