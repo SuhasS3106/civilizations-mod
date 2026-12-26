@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.construction.JobStage;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.economy.LinkKind;
 import io.github.suhass3106.civilizations.sim.economy.LinkState;
+import io.github.suhass3106.civilizations.sim.economy.Power;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
@@ -79,7 +80,7 @@ public sealed interface ViewPart {
 	}
 
 	record BuildingRow(int id, String definitionId, int level, boolean busy, int staffWorking, int staffRequired,
-			Optional<NextLevel> next, boolean upgradable) {
+			Optional<NextLevel> next, boolean upgradable, Optional<Power.Problem> problem) {
 	}
 
 	record GrowthRow(boolean on, Optional<Need> need, Optional<Integer> jobId, long reserve) {

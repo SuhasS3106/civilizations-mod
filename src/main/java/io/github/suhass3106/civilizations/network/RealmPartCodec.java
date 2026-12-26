@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.construction.JobStage;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.economy.LinkKind;
 import io.github.suhass3106.civilizations.sim.economy.LinkState;
+import io.github.suhass3106.civilizations.sim.economy.Power;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
@@ -558,6 +559,7 @@ public final class RealmPartCodec {
 			b.writeVarInt(n.staff());
 		});
 		buf.writeBoolean(r.upgradable());
+		writeOptional(buf, r.problem(), FriendlyByteBuf::writeEnum);
 	}
 
 	private static ViewPart.BuildingRow readBuildingRow(FriendlyByteBuf buf) {
@@ -565,7 +567,7 @@ public final class RealmPartCodec {
 			buf.readVarInt(), buf.readVarInt(),
 			readOptional(buf, b -> new ViewPart.NextLevel(readCosts(b),
 				readList(b, RealmPartCodec::readRequirement), b.readBoolean(), b.readVarInt())),
-			buf.readBoolean());
+			buf.readBoolean(), readOptional(buf, b -> b.readEnum(Power.Problem.class)));
 	}
 
 	private static void writeAccount(FriendlyByteBuf buf, DayAccount a) {

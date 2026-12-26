@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.network.RealmPayloads.DemolishRequest;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetAutoGrowth;
 import io.github.suhass3106.civilizations.network.RealmPayloads.UpgradeRequest;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.economy.Power;
 import io.github.suhass3106.civilizations.ui.view.Meters;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
@@ -291,11 +292,15 @@ public final class BuildSection {
 		row.child(Sections.cell(theme, "ink_muted", Component.literal("#" + building.id()), ID_WIDTH));
 		row.child(Sections.cell(theme, "ink", Sections.buildingName(building.definitionId()), NAME_WIDTH));
 		row.child(Sections.cell(theme, "ink", Component.literal(String.valueOf(building.level())), levelWidth()));
-		Component staffText = building.staffRequired() > 0 || building.staffWorking() > 0
+		boolean hasNoEnergy = building.problem().filter(Power.Problem.NO_ENERGY::equals).isPresent();
+		Component staffText = hasNoEnergy ? Component.translatable("civilizations.build.off.no_energy")
+			: building.staffRequired() > 0 || building.staffWorking() > 0
 			? Component.translatable("civilizations.build.staff", building.staffWorking(), building.staffRequired())
 			: Component.empty();
-		String staffToken = building.staffWorking() < building.staffRequired() ? "negative" : "ink_muted";
+		String staffToken = hasNoEnergy || building.staffWorking() < building.staffRequired() ? "negative" : "ink_muted";
 		LabelComponent staff = Sections.cell(theme, staffToken, staffText, STAFF_WIDTH);
+		building.problem().ifPresent(problem -> Sections.explain(staff,
+			Component.translatable("civilizations.build.off." + problem.name().toLowerCase(Locale.ROOT) + ".about")));
 		staff.margins(Insets.right(STAFF_GAP));
 		row.child(staff);
 		ButtonComponent upgrade = Sections.button(Component.translatable("civilizations.build.upgrade"),

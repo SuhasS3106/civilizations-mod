@@ -29,6 +29,8 @@ public final class GoodLabels {
 			case Goods.COAL -> Items.COAL;
 			case Goods.OIL -> Items.INK_SAC;
 			case Goods.STEEL -> Items.NETHERITE_INGOT;
+			case Goods.FUEL -> Items.BLAZE_POWDER;
+			case Goods.ELECTRONICS -> Items.COMPARATOR;
 			case Goods.COINS -> Items.GOLD_INGOT;
 			default -> BuiltInRegistries.ITEM.getValue(Identifier.parse(good));
 		};
@@ -43,6 +45,8 @@ public final class GoodLabels {
 			case Goods.COAL -> Component.translatable("civilizations.good.coal");
 			case Goods.OIL -> Component.translatable("civilizations.good.oil");
 			case Goods.STEEL -> Component.translatable("civilizations.good.steel");
+			case Goods.FUEL -> Component.translatable("civilizations.good.fuel");
+			case Goods.ELECTRONICS -> Component.translatable("civilizations.good.electronics");
 			case Goods.COINS -> Component.translatable("civilizations.good.coins");
 			case FOOD -> Component.translatable("civilizations.good.food");
 			case ENERGY -> Component.translatable("civilizations.good.energy");

@@ -19,7 +19,8 @@
     {
       "id": "radar", "branch": "messages", "row": 1, "knowledge": 42, "hours": 96, "library": 8,
       "cost": [{ "type": "civilizations:coins", "amount": 7000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 500 }],
-      "unlocks": ["civilizations:radar_station"]
+      "unlocks": ["civilizations:electronics_factory", "civilizations:radar_station"],
+      "king_builds": ["civilizations:electronics_factory"]
     },
     {
       "id": "drones", "branch": "messages", "row": 2, "knowledge": 45, "hours": 192, "library": 9, "needs": ["radar"],

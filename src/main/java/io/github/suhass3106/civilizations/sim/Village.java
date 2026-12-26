@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 
 public final class Village {
@@ -62,6 +63,7 @@ public final class Village {
 	public final Map<String, Long> missingSince = new TreeMap<>();
 	public final List<Long> golemDeathDays = new ArrayList<>();
 	public final Map<UUID, Pos> golems = new TreeMap<>();
+	public final Set<Integer> poweredBuildings = new TreeSet<>();
 
 	public Village(int id, String name, Pos centre, long seed) {
 		this.id = id;
@@ -125,6 +127,7 @@ public final class Village {
 		v.missingSince.putAll(missingSince);
 		v.golemDeathDays.addAll(golemDeathDays);
 		v.golems.putAll(golems);
+		v.poweredBuildings.addAll(poweredBuildings);
 		return v;
 	}
 
@@ -168,7 +171,8 @@ public final class Village {
 			&& guaranteedProfessions.equals(v.guaranteedProfessions)
 			&& missingSince.equals(v.missingSince)
 			&& golemDeathDays.equals(v.golemDeathDays)
-			&& golems.equals(v.golems);
+			&& golems.equals(v.golems)
+			&& poweredBuildings.equals(v.poweredBuildings);
 	}
 
 	@Override

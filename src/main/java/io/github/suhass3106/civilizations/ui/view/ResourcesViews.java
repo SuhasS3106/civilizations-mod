@@ -30,7 +30,8 @@ import java.util.stream.Stream;
 
 public final class ResourcesViews {
 	public static final int MAX_LANDS = 6;
-	public static final List<String> INDUSTRY = List.of(Goods.COAL, Goods.STEEL, Goods.OIL, Goods.FUEL);
+	public static final List<String> INDUSTRY = List.of(Goods.COAL, Goods.STEEL, Goods.OIL, Goods.FUEL,
+		Goods.ELECTRONICS);
 	private static final Set<ClaimRefusal> TAKEN = Set.of(ClaimRefusal.LAND_CLAIMED, ClaimRefusal.HELD_BY_OTHER);
 
 	public record KnownLand(Territory.District district, Optional<Territory.Holder> holder, int x, int z) {

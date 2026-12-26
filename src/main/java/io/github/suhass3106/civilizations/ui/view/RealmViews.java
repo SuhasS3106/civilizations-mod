@@ -24,6 +24,7 @@ import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Requirement;
 import io.github.suhass3106.civilizations.sim.construction.ResearchRequirement;
 import io.github.suhass3106.civilizations.sim.economy.EnergySources;
+import io.github.suhass3106.civilizations.sim.economy.Power;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
@@ -185,7 +186,7 @@ public final class RealmViews {
 			: definition == null ? 0 : definition.level(building.level()).map(l -> l.effects().workers()).orElse(0);
 		int staffWorking = Staffing.working(village, building.id());
 		return new ViewPart.BuildingRow(building.id(), building.definitionId(), building.level(), busy,
-			staffWorking, staffRequired, next, upgradable);
+			staffWorking, staffRequired, next, upgradable, Power.problem(village, building));
 	}
 
 	private static List<ViewPart.CostRow> costRows(Village village, LevelDefinition level) {

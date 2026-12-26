@@ -17,7 +17,7 @@ class WaitingWorkTest {
 
 	private static ViewPart.BuildingRow building(int id, String type, long amount, long have, int housesHave) {
 		return new ViewPart.BuildingRow(id, type, 1, false, 0, 0, Optional.of(new ViewPart.NextLevel(wood(amount, have),
-			List.of(new ViewPart.RequirementRow("house", 2, housesHave)), have >= amount, 0)), true);
+			List.of(new ViewPart.RequirementRow("house", 2, housesHave)), have >= amount, 0)), true, Optional.empty());
 	}
 
 	@Test

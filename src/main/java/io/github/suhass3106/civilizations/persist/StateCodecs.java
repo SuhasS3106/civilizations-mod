@@ -243,11 +243,11 @@ public final class StateCodecs {
 
 	private record VillageExtras(VillageKind kind, Optional<Integer> parentId, Optional<String> districtKey,
 			Optional<ResourceLands.Resource> resource, long energy, StationTowns.Stage stage, int goodsMoved,
-			int idleDays, int growthPoints, Map<UUID, Pos> golems, String wantedBuilding) {
+			int idleDays, int growthPoints, Map<UUID, Pos> golems, String wantedBuilding, List<Integer> poweredBuildings) {
 		static VillageExtras of(Village v) {
 			return new VillageExtras(v.kind, Optional.ofNullable(v.parentId), Optional.ofNullable(v.districtKey),
 				Optional.ofNullable(v.resource), v.energy, v.stage, v.goodsMovedThisWeek, v.idleDays, v.growthPoints,
-				v.golems, v.wantedBuilding);
+				v.golems, v.wantedBuilding, List.copyOf(v.poweredBuildings));
 		}
 	}
 
@@ -262,7 +262,8 @@ public final class StateCodecs {
 		Codec.INT.optionalFieldOf("idle_days", 0).forGetter(VillageExtras::idleDays),
 		Codec.INT.optionalFieldOf("growth_points", 0).forGetter(VillageExtras::growthPoints),
 		Codec.unboundedMap(UUID_TEXT, POS).optionalFieldOf("golems", Map.of()).forGetter(VillageExtras::golems),
-		Codec.STRING.optionalFieldOf("wanted_building", "").forGetter(VillageExtras::wantedBuilding)
+		Codec.STRING.optionalFieldOf("wanted_building", "").forGetter(VillageExtras::wantedBuilding),
+		Codec.INT.listOf().optionalFieldOf("powered_buildings", List.of()).forGetter(VillageExtras::poweredBuildings)
 	).apply(i, VillageExtras::new));
 
 	private static final MapCodec<VillageCore> VILLAGE_CORE = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -326,6 +327,7 @@ public final class StateCodecs {
 		v.growthPoints = core.link().growthPoints();
 		v.wantedBuilding = core.link().wantedBuilding();
 		v.golems.putAll(core.link().golems());
+		v.poweredBuildings.addAll(core.link().poweredBuildings());
 		v.guaranteedProfessions.addAll(core.guaranteedProfessions());
 		v.missingSince.putAll(core.missingSince());
 		v.golemDeathDays.addAll(core.golemDeathDays());

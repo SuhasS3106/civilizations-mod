@@ -1,0 +1,27 @@
+{
+	"id": "civilizations:electronics_factory",
+	"category": "industry",
+	"levels": [
+		{
+			"template": "civilizations:electronics_factory/level_1",
+			"cost": [
+				{ "type": "civilizations:coins", "amount": 5000 },
+				{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 100 }
+			],
+			"requires": [{ "type": "civilizations:research", "topic": "radar" }],
+			"effects": {
+				"staff": 4,
+				"job_slots": 4,
+				"recipes": [
+					{
+						"uses": { "civilizations:metal": 2 },
+						"energy": 10,
+						"makes": "civilizations:electronics",
+						"times_per_day": 12
+					}
+				]
+			}
+		}
+	],
+	"buffer": 2
+}
