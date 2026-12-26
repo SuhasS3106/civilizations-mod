@@ -83,6 +83,7 @@ public final class CivServer {
 	private final Simulation simulation;
 	private final WorldTimeFollower timeFollower = new WorldTimeFollower();
 	private final Set<UUID> overlayPlayers = ConcurrentHashMap.newKeySet();
+	private boolean debugEverything;
 
 	private final Templates templates;
 	private final WorldRoads roads;
@@ -478,6 +479,15 @@ public final class CivServer {
 
 	public Set<UUID> overlayPlayers() {
 		return overlayPlayers;
+	}
+
+	public boolean debugEverything() {
+		return debugEverything;
+	}
+
+	public boolean toggleDebugEverything() {
+		debugEverything = !debugEverything;
+		return debugEverything;
 	}
 
 	public void markDirty() {

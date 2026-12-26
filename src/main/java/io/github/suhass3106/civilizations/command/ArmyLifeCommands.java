@@ -142,6 +142,9 @@ final class ArmyLifeCommands {
 	private static int build(CommandContext<CommandSourceStack> context) {
 		CivServer civ = civ(context);
 		String unitId = IdentifierArgument.getId(context, "unit").toString();
+		if (civ.debugEverything()) {
+			return DebugCraftCommands.give(context, unitId);
+		}
 		return onKingdom(context, kingdom -> {
 			if (!ArmyCommands.hasRight(context.getSource(), civ.state(), kingdom.id, Right.RECRUIT)) {
 				return ArmyCommands.noRight(context, Right.RECRUIT);

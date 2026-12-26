@@ -667,12 +667,18 @@ public final class CivCommands {
 	private static int unlockEverything(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
 		CommandSourceStack source = context.getSource();
 		CivServer civ = CivServer.get(source.getServer());
-		Roles.kingdomOf(civ.state(), new PlayerRef(source.getPlayerOrException().getUUID())).ifPresent(kingdom -> {
-			Research.finishAll(civ.state(), CivilizationsMod.TOPICS.tree(), kingdom);
-			civ.markDirty();
-			source.sendSuccess(() -> Component.translatable("civilizations.command.research_unlocked"), false);
-		});
-		return placeStructureGallery(context);
+		boolean on = civ.toggleDebugEverything();
+		if (on) {
+			Roles.kingdomOf(civ.state(), new PlayerRef(source.getPlayerOrException().getUUID())).ifPresent(kingdom -> {
+				Research.finishAll(civ.state(), CivilizationsMod.TOPICS.tree(), kingdom);
+				civ.markDirty();
+				source.sendSuccess(() -> Component.translatable("civilizations.command.research_unlocked"), false);
+			});
+		}
+		source.sendSuccess(() -> Component.translatable(on
+			? "civilizations.command.debug_everything_on"
+			: "civilizations.command.debug_everything_off"), false);
+		return 1;
 	}
 
 	private static int placeStructureGallery(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
