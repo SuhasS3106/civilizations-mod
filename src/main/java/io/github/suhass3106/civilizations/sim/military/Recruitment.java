@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import io.github.suhass3106.civilizations.sim.military.air.AirDrop;
@@ -38,6 +39,9 @@ public final class Recruitment {
 	public static final String TOO_MANY = "too_many";
 	public static final String NO_PEOPLE = "no_people";
 	public static final String NO_GOODS = "no_goods";
+	private static final String LEATHER = "minecraft:leather";
+	private static final String LEATHER_PREFIX = "leather_";
+	private static final List<String> ARMOUR_SLOTS = List.of("head", "chest", "legs", "feet");
 
 	public sealed interface Result {
 	}
@@ -106,8 +110,28 @@ public final class Recruitment {
 		return paid ? Optional.empty() : Optional.of(NO_GOODS);
 	}
 
-	private static Map<String, Integer> equipment(UnitType unit) {
-		return unit.isCraft() ? Map.of() : unit.cost().goods();
+	public static Map<String, Integer> equipment(UnitType unit) {
+		if (unit.isCraft()) {
+			return Map.of();
+		}
+		Map<String, Integer> goods = new HashMap<>(unit.cost().goods());
+		goods.remove(LEATHER);
+		int leatherParts = leatherArmourParts(unit);
+		if (leatherParts > 0) {
+			goods.merge(Goods.FABRIC, leatherParts, Integer::sum);
+		}
+		return Map.copyOf(goods);
+	}
+
+	private static int leatherArmourParts(UnitType unit) {
+		int parts = 0;
+		for (String slot : ARMOUR_SLOTS) {
+			String item = unit.equipment().get(slot);
+			if (item != null && item.contains(LEATHER_PREFIX)) {
+				parts++;
+			}
+		}
+		return parts;
 	}
 
 	public static boolean isLocked(CivWorldState state, TopicTree topics, int kingdomId, String thing) {
