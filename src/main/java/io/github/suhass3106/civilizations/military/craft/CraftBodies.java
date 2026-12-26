@@ -6,10 +6,11 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftFuel;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
-import io.github.suhass3106.civilizations.sim.military.craft.DiveMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
+import io.github.suhass3106.civilizations.sim.military.craft.DiveMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.Glide;
+import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -82,7 +83,7 @@ public final class CraftBodies {
 		for (Craft craft : state.military.crafts) {
 			if (!bodies.containsKey(craft.id) && isActive(level, craft)) {
 				CivilizationsMod.MILITARY.catalog().unit(craft.typeId)
-					.flatMap(type -> CraftBody.spawn(level, CraftShape.of(type), start(level, craft, type), craft.id))
+					.flatMap(type -> CraftBody.spawn(level, CraftShape.of(type), start(level, civ, craft, type), craft.id))
 					.ifPresent(body -> bodies.put(craft.id, body));
 			}
 			craft.bodied = bodies.containsKey(craft.id);
@@ -96,9 +97,11 @@ public final class CraftBodies {
 			&& level.isPositionEntityTicking(BlockPos.containing(place.x(), place.y(), place.z()));
 	}
 
-	private static CraftMotion start(ServerLevel level, Craft craft, UnitType type) {
+	private static CraftMotion start(ServerLevel level, CivServer civ, Craft craft, UnitType type) {
 		if (craft.mission == null || !craft.mission.manoeuvre().flies()) {
-			return onTheGround(level, craft.motion);
+			CraftMotion ground = onTheGround(level, craft.motion);
+			Vec3d placed = bodyPosition(civ, craft, ground.position().y());
+			return CraftMotion.at(placed, ground.yaw());
 		}
 		craft.motion = AircraftFlight.start(level, craft, type);
 		return craft.motion;
@@ -112,6 +115,25 @@ public final class CraftBodies {
 
 	public static Vec3d bodyPosition(CivServer civ, Craft craft, double surfaceY) {
 		return DiveMovement.renderPosition(civ.state(), CivilizationsMod.MILITARY.catalog(), craft, surfaceY);
+	}
+
+	private static MotionGround diveGround(CivServer civ, Craft craft, MotionGround base) {
+		return new MotionGround() {
+			@Override
+			public double height(double x, double z) {
+				return bodyPosition(civ, craft, base.height(x, z)).y();
+			}
+
+			@Override
+			public double waterDepth(double x, double z) {
+				return base.waterDepth(x, z);
+			}
+
+			@Override
+			public boolean ready(int chunkX, int chunkZ) {
+				return base.ready(chunkX, chunkZ);
+			}
+		};
 	}
 
 	private void follow(ServerLevel level, CivServer civ, Craft craft, CraftBody body) {
@@ -129,9 +151,16 @@ public final class CraftBodies {
 			AircraftFlight.step(level, civ.state(), craft, body);
 			civ.markDirty();
 		} else if (ShipSteering.steer(civ.state(), craft, body, guns, level.getGameTime())) {
+			CraftMotion current = body.motion();
+			double surface = body.ground().height(current.position().x(), current.position().z());
+			Vec3d placed = bodyPosition(civ, craft, surface);
+			if (placed.y() != current.position().y()) {
+				body.moveTo(new CraftMotion(new Vec3d(current.position().x(), placed.y(), current.position().z()),
+					current.yaw(), current.pitch(), current.roll(), current.speed()));
+			}
 			civ.markDirty();
 		} else if (!body.kind().flies() && !vehicles.drive(level, civ.state(), craft, body)) {
-			body.moveTo(Glide.step(body.motion(), craft.motion, body.ground()));
+			body.moveTo(Glide.step(body.motion(), craft.motion, diveGround(civ, craft, body.ground())));
 		}
 	}
 }
