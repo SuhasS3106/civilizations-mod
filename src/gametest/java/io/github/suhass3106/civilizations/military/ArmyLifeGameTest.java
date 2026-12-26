@@ -19,6 +19,7 @@ import io.github.suhass3106.civilizations.sim.military.Fatigue;
 import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.Training;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
+import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.village.SleepRules;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -116,10 +117,28 @@ public final class ArmyLifeGameTest {
 	}
 
 	@GameTest(setupTicks = 0)
+	public void plansCommandNeedsAnEnemyThatTheArmySees(GameTestHelper context) throws CommandSyntaxException {
+		Scene scene = new Scene(context, 9737);
+		Scene enemy = new Scene(context, 9738);
+		try {
+			scene.run("civ army spawn civilizations:swordsman 6");
+			context.assertValueEqual(scene.run("civ war plans"), 0, "plans without an enemy");
+			enemy.run("civ army spawn civilizations:swordsman 6");
+			Wars.declare(scene.state, scene.kingdom, enemy.kingdom, "test", 0);
+			context.assertValueEqual(scene.run("civ war plans"), 1, "plans against an enemy that is near");
+		} finally {
+			scene.state.military.wars.removeIf(war -> war.attackers.contains(scene.kingdom.id));
+			scene.forget();
+			enemy.forget();
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
 	public void strategyNeedsItsTopic(GameTestHelper context) throws CommandSyntaxException {
 		Scene scene = new Scene(context, 9735);
 		try {
-			context.assertValueEqual(CivilizationsMod.STRATEGIES.strategies().size(), 8, "strategies");
+			context.assertValueEqual(CivilizationsMod.STRATEGIES.strategies().size(), 12, "strategies");
 			scene.run("civ army spawn civilizations:swordsman 6");
 			int id = scene.army().id;
 			context.assertValueEqual(scene.run("civ army strategy " + id + " hold_the_line"), 1, "free strategy");
