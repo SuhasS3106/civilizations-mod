@@ -817,3 +817,10 @@ Not run yet. The Minecraft side of several criteria is open in `docs/to-be-done.
 - [ ] Fire a cannon, a torpedo and a guided missile, and drop a bomb. Expected: each shot has its own model and points in the direction of flight.
 - [ ] Send a transport plane with cargo to a settlement. Expected: a parcel falls slowly below a parachute.
 - [ ] Hold the assault rifle, the horn and the fabric. Expected: each one has a 3D model in the hand and in the inventory.
+
+## Ships, trenches and telegraph poles (Plan 23, manual)
+
+- [ ] Look at a battle of two warships. Expected: the ships stay in the reach of their guns, shells do damage, and one ship loses.
+- [ ] Fire a cannon and a tank gun at a tank. Expected: each hit does clear damage. Tell the agent if the damage is too high.
+- [ ] Stand on the step of a trench. Expected: you see over the low sandbags. The high sandbags cover you.
+- [ ] Look at a telegraph line for one minute. Expected: the poles do not become higher. A cut line has no wire on its poles.

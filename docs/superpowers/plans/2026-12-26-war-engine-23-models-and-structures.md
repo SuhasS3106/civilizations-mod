@@ -91,7 +91,7 @@
 
 ### Task 7: Structures without a building file
 
-- [ ] Look at the templates `balloon_site`, `rail_depot`, `trench_corner`, `trench_straight` and `telegraph_pole`. Improve them in one group. The code that uses them is in the open parts of step 15 and is not part of this plan.
+- [x] Look at the templates `balloon_site`, `rail_depot`, `trench_corner`, `trench_straight` and `telegraph_pole`. Improve them in one group. The code that uses them is in the open parts of step 15 and is not part of this plan.
 - [ ] Gate records for the gates of the walls of NPC kings (`docs/issues.md`, step 12): each gate structure gets markers for its opening, so that `GateKeeper` can open and close it. Game tests: `gateOfAKingCloses`; `citizensUseTheOpenGate`; `ramBreaksTheGateOfAKing`. Commit.
 
 ### Task 8: Proof
