@@ -3,10 +3,10 @@
 ## War engine step 19: modern era
 
 - **A far battle wastes the bullets of a burst.** The author decided (13.1) that bullets which hit in the 10 ticks of protection are added together. The near battle does this in `BulletTotals`. The far battle does not: `FarBattle.fight` gives each bullet to `HitRules` alone, and a second equal bullet has no effect. A correction was tested on 2026-12-26 and taken back. With it, the medieval ambush never wins (`MixedEraTest.medievalAmbushCanStillWin`), and `HelpRequestsTest.shipNearTheCoastBombards` and `ZonesTest.helpWorksInAFarBattle` also fail. Next step: correct this together with a new calibration of the class `firearm`.
-- **Riflemen of era 3 win against the infantry of eras 4 and 5 without guns.** They won 100 percent and 77 percent of 40 far battles of 24 against 24. A rifle reaches 100 blocks and most of these battles end before the armies come near. The correction above changes the second number only to 64 percent. Next step: the author decides about the range and the damage of the submachine gun and the assault rifle, or a start of the battle at a shorter distance.
+- **Riflemen of era 3 win against the infantry of eras 4 and 5 without guns.** They won 100 percent and 77 percent of 40 far battles of 24 against 24. A rifle reaches 100 blocks and most of these battles end before the armies come near. The correction above changes the second number only to 64 percent. Decided on 2026-12-26: make the riflemen weaker. Next step: step 22, task 2.
 - **The topic `professional_soldiers` has no effect on the brain.** No code of the game uses `BrainLevel`. Next step: do this in the step that connects the trained brain.
 - **No jet carrier exists.** Next step: make the carrier of step 17 first.
-- **The assault rifle uses the model of the submachine gun, and the modern craft use simple boxes.** Next step: models of the author.
+- **The assault rifle uses the model of the submachine gun, and the modern craft use simple boxes.** Decided on 2026-12-26: the agent makes the models. Next step: step 23.
 - **The growth of a kingdom through all eras is not proved with a real economy.** `KingAllErasTest` gives money, goods and buildings. Next step: extend `GrowingWorld` with the buildings of eras 3 to 5.
 
 ## War engine step 18: combined operations
@@ -26,7 +26,7 @@
 - **An aircraft sometimes stops on its approach in a full game test run.** `transportPlaneTakesOffDeliversAndLands` needed its second attempt in 2 of 7 full runs on 2026-12-25. The aircraft stood still approximately 280 blocks before the runway. The cause is not known. One possible cause is a simulation clock that stops, because the clock uses the time of the world. The message of the test now shows the clock and the body. Next step: read this message at the next failure.
 - **NPC kings do not lay mines, and no unit clears them.** Next step: the engineer of step 15.
 - **A submarine shows at the surface near a player.** The enemy guns ignore it, but the player can see it. Next step: `DiveMovement` and a client that gets no data of a hidden submarine.
-- **The modern ships, the aircraft and the submarine have no model of their own.** The game draws boxes of the correct size. Next step: models from the author.
+- **The modern ships, the aircraft and the submarine have no model of their own.** The game draws boxes of the correct size. Decided on 2026-12-26: the agent makes the models. Next step: step 23.
 - **An airfield needs a flat place of 96 by 48 blocks in the settlement.** On hills, a town possibly never finds this place. Next step: an outpost for the airfield, as in the plan of step 16.
 - **Some topics unlock names that do not exist yet.** These are `trench`, `engineer`, `armoured_train`, `balloon` and `aircraft_carrier`. Research of these topics gives nothing. Next step: the open tasks of steps 15 to 17.
 
@@ -43,7 +43,7 @@
 ## War engine step 2c: musket
 
 - **Tests of `SoldierGunGameTest` sometimes need a second attempt.** It occurred in 1 of 5 full runs on 2026-12-25. The soldier moved away from the enemy and did not fire. A probable cause is the commander of the NPC king, which selects a new strategy on a timer. This is not proved. Next step: write the order and the strategy of the squad in the message of the test.
-- **A player who breaks a block of a settlement pays nothing.** The mod has no reputation event for it. The plan expects "the usual reputation" for glass that a bullet breaks. Next step: the author decides if a broken block costs reputation. Then use the same event for hands and bullets.
+- **A player who breaks a block of a settlement pays nothing.** The mod has no reputation event for it. The plan expects "the usual reputation" for glass that a bullet breaks. Decided on 2026-12-26: a small loss, for hands and bullets alike. Next step: step 22, task 5.
 
 ## Open items from the final review of plan 2
 
@@ -324,13 +324,13 @@ Status on 2026-12-24, branch `war/3`.
 - **An army that loses its ships at sea continues at walking speed.** Next step: the author decides what occurs to the soldiers.
 - **Nobody tested builders that put blocks under water.** Next step: build a dock in the game.
 - **A squad does not follow a ram or a catapult that a player steers away.** Next step: give the squad an order to move when the craft is more than 6 blocks away.
-- **A refinery burns lava buckets from the store, and the empty bucket is lost.** Before 2026-12-25, no code stored their energy. Next step: the author decides if the town gets the bucket back.
-- **The author has not approved the craft models yet.** The ram, the catapult, the supply wagon, the cog, the galley and the gate use the models of the agent. See `docs/superpowers/mockups/2026-12-25-craft-models/`.
+- **A refinery burns lava buckets from the store, and the empty bucket is lost.** Before 2026-12-25, no code stored their energy. Closed on 2026-12-26: the author decided that the bucket is lost.
+- **Craft models.** Closed: the author approved them on 2026-12-26. The ram, the catapult, the supply wagon, the cog, the galley and the gate use the models of the agent. See `docs/superpowers/mockups/2026-12-25-craft-models/`.
 - **A wreck goes away immediately.** Its metal goes to the village that holds the ground. The design says that the wreck stays for one day. Next step: a wreck record in the save.
 - **A crew repairs a craft with metal from its home town at any distance.** Next step: use the supply of the army.
 - **The reserve and the roles have commands but no screen.** Use `/civ army reserve`, `/civ army wake` and `/civ army role`. Next step: a screen.
 - **A squad ignores some targets of an order.** `SquadMind` knows only a place and an area as a target. An order with a squad, a craft, a settlement, a player or a structure as its target is accepted, but the squad does not go there. Next step: give each of these targets a place in `SquadMind.post`.
-- **An army waits at sea without a time limit when a wall closes its route** (ADR 0083). Next step: the author decides if it goes home.
+- **An army waits at sea without a time limit when a wall closes its route** (ADR 0083). Decided on 2026-12-26: it lands at the nearest free coast. Next step: step 22, task 4.
 - **Energy sources are not data yet.** Closed on 2026-12-25: `civ_energy/*.json`, and the refinery uses them.
 - **An NPC town builds only while its area is loaded.** A king thus gets a library and a camp only when a player stays near the capital. The simulation can finish a building that is already ordered.
 
@@ -339,8 +339,8 @@ Status on 2026-12-24, branch `war/3`.
 Status on 2026-12-25, branch `war/13`.
 
 - **Few towns get a road with the default of `npc_portals`.** The value `ruined` needs a ruined portal near the town, and most towns have none. Next step: the author tests both values and selects one.
-- **An NPC king builds no portal building.** Only players order it. Next step: add it to `KingBuildings` after the author selects the value of `npc_portals`.
-- **A Nether road replaces the blocks of a player.** The code does not know who placed a block. Next step: the author decides if a road must go around a base.
+- **An NPC king builds no portal building.** Only players order it. Decided on 2026-12-26: NPC kings can build it. Next step: step 22, task 6.
+- **A Nether road replaces the blocks of a player.** The code does not know who placed a block. Closed on 2026-12-26: the author wants this, because it gives players a reason to fight.
 - **`bodies_keep_away_from_aplayer_except_after_alogin` failed in 1 of 3 full runs on 2026-12-25.** All its attempts failed. The last message was "the body appears farther from the player on tick 107". The other two runs passed all 517 tests. The cause is not known. Step 13 changed `SoldierBodies`, which this test uses, so a connection is possible. Next step: run the test many times on `war/3` and on `war/13`, and compare.
 - **An old road stays in the Nether.** When a town loses its portal, its road is not used and nobody removes the blocks.
 - **Soldiers in the Nether use a simple fight.** They hit back in a range of 10 blocks and do not use formations, bows or shields. Next step: open this if a player finds that an ambush is too easy.

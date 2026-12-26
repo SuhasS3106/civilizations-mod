@@ -50,17 +50,28 @@ The agent wrote these plans on 2026-12-25, before their gates opened, because th
 Before you start one of these plans:
 
 - Compare its class names with the code. The code can change before the gate opens.
-- Read its section "Decisions of the agent". The author did not approve these points yet.
+- Read its section "Decisions of the agent". The author accepted these points for now on 2026-12-26.
 - Correct the numbers of the work if the calibration of the first gun in step 14 takes more time than one task.
+
+## Plans of 2026-12-26
+
+The author answered 18 open questions on 2026-12-26 ([decisions](../specs/2026-12-26-author-decisions.md)). No code exists for these plans. The names of the files start with `2026-12-26-war-engine-`.
+
+| Step | Plan | Content | Needs |
+|---|---|---|---|
+| 22 | `22-author-decisions.md` | Weapon config, weaker riflemen, wars and battles, ships, reputation, portals of kings, fabric, price of trains | Nothing. Do this first. |
+| 10 | `10-army-screens.md` | Army tab, order bar, horn, map, reports, battle groups | Nothing. The concepts are approved. |
+| 23 | `23-models-and-structures.md` | Models of all craft, missing levels of buildings | Nothing. The author approves each group. |
+| 20 | `20-large-multiplayer.md` | Rights, votes, offline kingdoms, 8 players | Task 4 needs step 10 |
+
+Steps 22 and 23 have numbers after 21, but they do not wait for it.
 
 ## Plans that wait
 
-These plans are not written, because each one needs a result that does not exist now. The content is fixed in the specs. Write each plan when its gate opens.
+This plan is not written, because it needs results that do not exist now.
 
 | Step | Content (spec) | Gate |
 |---|---|---|
-| 10 | Army tab, order bar, horn, map, reports, battle groups (M 9) | The author reviews concepts 10a to 10d (D 10) |
-| 20 | Large multiplayer: vote, permission screens, 8 players | Step 19 |
 | 21 | Balance and texts | Step 20 |
 
 **What protects these steps from a redesign:** the test pack of plan 4 contains a test tank, a test aircraft, a test ship and a unit with an unknown behaviour. It runs in each `./gradlew.bat build`. A step from 14 to 19 can add the classes and the changes that its plan names. If it needs a different change of the core in `sim/military/`, stop and report it to the author (M 10, step 17).
@@ -120,17 +131,17 @@ In the plans, `M/` is `src/main/java/io/github/suhass3106/civilizations/`, `C/` 
 
 ## Work of the author
 
+**Changed on 2026-12-26:** the agent builds all structures and models. The author only approves them. The work is in step 23.
+
 The code never waits for a model or a structure. It uses a box or a stand-in (`bakeStandIns`). A step is not complete if a box is still in the game (D 8). The [building list](../../building-list.md) contains the structures.
 
-| Before the end of step | Structure or approval |
+| Subject | State |
 |---|---|
-| 5b | Library |
-| 5c | Gunsmith shop, gunpowder factory; approval of the gun models |
-| 8 | Army camp, field camp, hospital, supply depot |
-| 11 | Stable, siege workshop, dock, wall tower; approval of the craft models |
-| 13 | Portal guard, portal building, Nether road parts |
-| 14 to 19 | Approval of the models of each unit. Level 1 of the later buildings exists. |
-| 17 | Levels 2 and 3 of the power station. The topic `electronics` needs level 3, and only level 1 exists. |
+| Ram, catapult, supply wagon, cog, galley, gate | Approved on 2026-12-26 |
+| Concepts 10a to 10d | Approved on 2026-12-26 |
+| "Decisions of the agent" in the plans 14 to 19 | Accepted for now on 2026-12-26 |
+| Models of the modern units, missing levels of buildings | The agent makes them in step 23. The author approves each group. |
+| Numbers of the submachine gun | The author sets them with the config of step 22. |
 
 ## Progress and rulings
 
