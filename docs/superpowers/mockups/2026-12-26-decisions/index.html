@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Civilizations: 18 decisions</title>
+<style>
+:root {
+	color-scheme: light dark;
+	--bg: #ece3d0;
+	--paper: #f8f2e3;
+	--ink: #2a241b;
+	--soft: #62584a;
+	--line: #c9bb9d;
+	--accent: #8b3a1e;
+	--accent-ink: #fbf6ea;
+	--field: #fffcf4;
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		--bg: #141a17;
+		--paper: #1c2420;
+		--ink: #e8e2d2;
+		--soft: #aaa797;
+		--line: #3b473f;
+		--accent: #d9a35f;
+		--accent-ink: #17140e;
+		--field: #121815;
+	}
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 11rem; scroll-padding-bottom: 2rem; }
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--ink);
+	font: 1rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	overflow-wrap: anywhere;
+}
+h1, h2, h3 { font-family: Georgia, Cambria, "Times New Roman", serif; line-height: 1.25; }
+h1 { font-size: 1.9rem; margin: 0 0 .5rem; }
+h2 { font-size: 1.35rem; margin: 2.5rem 0 1rem; padding-bottom: .35rem; border-bottom: 3px double var(--line); }
+h3 { font-size: 1.15rem; margin: 0; }
+p { margin: .4rem 0 .8rem; }
+a { color: var(--accent); }
+.wrap { max-width: 52rem; margin: 0 auto; padding: 0 1rem; }
+header.wrap { padding-top: 1.75rem; }
+.bar {
+	position: sticky;
+	top: 0;
+	z-index: 5;
+	background: var(--paper);
+	border-bottom: 1px solid var(--line);
+	padding: .5rem 0;
+}
+.bar .wrap { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+#count { font-family: Georgia, Cambria, serif; font-weight: bold; margin-right: auto; }
+#status { flex-basis: 100%; color: var(--soft); font-size: .9rem; }
+#status:empty { position: absolute; }
+button {
+	font: inherit;
+	font-size: .92rem;
+	padding: .4rem .75rem;
+	border: 1px solid var(--accent);
+	border-radius: 3px;
+	background: transparent;
+	color: var(--accent);
+	cursor: pointer;
+}
+button.primary { background: var(--accent); color: var(--accent-ink); }
+button.quiet { border-color: transparent; color: var(--soft); text-decoration: underline; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.card {
+	min-width: 0;
+	margin: 0 0 1.25rem;
+	padding: 1.1rem 1.1rem 1rem;
+	background: var(--paper);
+	border: 1px solid var(--line);
+	border-left: 4px solid var(--line);
+	border-radius: 3px;
+}
+.card.answered { border-left-color: var(--accent); }
+.card > legend { float: left; width: 100%; padding: 0; margin-bottom: .25rem; }
+.card > legend + * { clear: both; }
+.context { color: var(--soft); }
+.option {
+	display: flex;
+	gap: .6rem;
+	align-items: flex-start;
+	padding: .35rem 0;
+	cursor: pointer;
+}
+input[type="radio"], input[type="checkbox"] {
+	flex: none;
+	width: 1.05rem;
+	height: 1.05rem;
+	margin: .25rem 0 0;
+	accent-color: var(--accent);
+}
+.suggested {
+	display: inline-block;
+	margin-left: .5rem;
+	font-size: .8rem;
+	font-style: italic;
+	color: var(--accent);
+}
+.text { display: block; margin-top: .6rem; font-size: .9rem; color: var(--soft); }
+textarea {
+	display: block;
+	width: 100%;
+	margin-top: .2rem;
+	padding: .45rem .55rem;
+	font: 1rem/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	color: var(--ink);
+	background: var(--field);
+	border: 1px solid var(--line);
+	border-radius: 3px;
+	resize: vertical;
+}
+.pictures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: .75rem; margin-bottom: .75rem; }
+figure { margin: 0; }
+figure a { display: block; }
+figcaption { font-size: .85rem; color: var(--soft); }
+img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+.item {
+	min-width: 0;
+	margin: .75rem 0 0;
+	padding: .75rem 0 0;
+	border: 0;
+	border-top: 1px solid var(--line);
+}
+.item legend { float: left; width: 100%; padding: 0; font-weight: 600; }
+.item legend + * { clear: both; }
+.item img { margin: .4rem 0; }
+.item img.tall { height: 22rem; object-fit: contain; background: #1e1f22; }
+.choices { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+#output { min-height: 22rem; font: .9rem/1.45 ui-monospace, Consolas, monospace; }
+footer { padding-bottom: 3rem; }
+@media (max-width: 30rem) {
+	.bar .wrap { gap: .35rem; padding: 0 .6rem; }
+	#count { flex-basis: 100%; }
+	button { font-size: .8rem; padding: .35rem .5rem; }
+}
+</style>
+</head>
+<body>
+<header class="wrap">
+	<h1>Civilizations: decisions for you</h1>
+	<p>Your answers stay in this browser. When you finish, press <strong>Copy answers</strong> and paste them into the chat.</p>
+	<p>If you have little time, these matter most: <a href="#d1">1. Army screens</a>, <a href="#d3">3. Submachine gun</a>, <a href="#d4">4. Riflemen</a> and <a href="#d17">17. Modern models</a>.</p>
+	<noscript><p><strong>This page needs JavaScript.</strong></p></noscript>
+</header>
+<div class="bar">
+	<div class="wrap">
+		<span id="count"></span>
+		<button type="button" id="suggest">Use suggestions for the rest</button>
+		<button type="button" id="undo" hidden>Undo suggestions</button>
+		<button type="button" id="copy" class="primary">Copy answers</button>
+		<button type="button" id="clear" class="quiet">Clear all</button>
+		<span id="status" role="status" aria-live="polite"></span>
+	</div>
+</div>
+<main class="wrap" id="cards"></main>
+<footer class="wrap">
+	<h2><label for="output">Your answers as text</label></h2>
+	<p class="context">This updates while you answer. If the copy button does not work, select the text and copy it.</p>
+	<textarea id="output" readonly></textarea>
+</footer>
+<script>
+(() => {
+const KEY = "civ-decisions-2026-12-26";
+const OTHER = "__other";
+const UI = "../2026-12-23-military-ui/";
+const CRAFT = "../2026-12-25-craft-models/";
+const VERDICTS = ["Approve", "Change it", "Reject"];
+
+const groups = [
+	{ name: "Blocks other work", cards: [
+		{ n: 1, title: "Army screens (step 10)",
+			context: "The army tab, order bar, horn, map and reports wait for this review. Judge each concept. Say in the Other box what to change.",
+			otherLabel: "Other: what to change",
+			verdicts: VERDICTS,
+			items: [
+				{ key: "10a", label: "10a Command map", image: UI + "10a-command-map.png", width: 1920, height: 1080,
+					alt: "Army tab: a map of the realm with army markers and a dotted march route, a list of four squads with health bars, pay and supply lines, an order bar numbered 1 to 9, and the buttons Give order, Recruit and Close." },
+				{ key: "10b", label: "10b Horn in the field", image: UI + "10b-horn-field.png", width: 1920, height: 1080,
+					alt: "First-person battle view: blue squads face red squads near a stone castle, each squad has a type marker and health bar, with squad slots, an order bar, a small map and the text Black Swans: charge." },
+				{ key: "10c", label: "10c Horn with the map raised", image: UI + "10c-horn-map-raised.png", width: 1920, height: 1080,
+					alt: "Battle view with a large map raised at the right. The player clicks a point to move a squad in line, and the same point shows on the ground with formation circles." },
+				{ key: "10d", label: "10d The flow", image: UI + "10d-flow.png", width: 1920, height: 1080,
+					alt: "Six steps: plan on the army tab, the army marches, you meet the enemy, order with the horn, order with the raised map, and read the battle report." }
+			] },
+		{ n: 2, title: "Multiplayer plan (step 20)",
+			context: "It covers votes, permission screens and 8 players. When should the plan be written?",
+			options: ["After the army screens", "Now"], suggested: [0] }
+	] },
+	{ name: "War balance", cards: [
+		{ n: 3, title: "Submachine gun numbers",
+			context: "You decided damage 2.5 and range 32. The game has damage 5 and range 48, and no ruling explains the change.",
+			options: ["Go back to 2.5 and 32", "Keep 5 and 48"], suggested: [0] },
+		{ n: 4, title: "Riflemen beat later infantry",
+			context: "In far battles of 24 against 24 without guns or tanks, era 3 riflemen won 100 % against era 4 and 77 % against era 5 infantry. The rifle reaches 100 blocks. With each era\u2019s gun or tank, the later era wins.",
+			options: ["Start battles closer", "Shorten the rifle\u2019s range", "Accept it: later eras win with tanks"], suggested: [0] },
+		{ n: 5, title: "A much larger army as a reason for war",
+			context: "A king attacks for an easy win only at a chance of 80 %. Lower it?",
+			options: ["Yes, to 60 %", "No, keep 80 %"], suggested: [0] },
+		{ n: 6, title: "A battle where nobody can reach the enemy",
+			context: "It never ends today. When should it end with no winner?",
+			options: ["After 1 minute", "After 3 minutes", "After 10 minutes", "Never"], suggested: [1] }
+	] },
+	{ name: "What happens when", cards: [
+		{ n: 7, title: "An army loses its ships at sea",
+			context: "Today it continues at walking speed over the water.",
+			options: ["Most drown, those near a coast swim ashore", "All drown", "All swim to the nearest coast"], suggested: [0] },
+		{ n: 8, title: "A wall closes a fleet\u2019s route",
+			context: "Today the fleet waits forever.",
+			options: ["Go home after one day", "Keep waiting", "Land at the nearest free coast"], suggested: [0] },
+		{ n: 9, title: "A player breaks a block of a settlement",
+			context: "It costs nothing today.",
+			options: ["Lose a little reputation, for hands and bullets alike", "Only for important blocks", "No cost"], suggested: [0] },
+		{ n: 10, title: "A refinery burns a lava bucket",
+			context: "The empty bucket is lost today.",
+			options: ["The town gets the bucket back", "The bucket is lost"], suggested: [0] }
+	] },
+	{ name: "Nether roads", cards: [
+		{ n: 11, title: "Which towns get a portal?",
+			context: "The setting is npc_portals. Its default is ruined, and most towns have no ruined portal near them, so few towns get a road.",
+			options: [
+				"ruined (default): a town needs a repaired ruined portal within its build radius plus 48 blocks",
+				"building: a town needs the portal building (today only players order it, NPC kings do not)",
+				"I will test it in the game first"
+			] },
+		{ n: 12, title: "A Nether road meets a player\u2019s base",
+			context: "Today the road replaces the player\u2019s blocks.",
+			options: ["Go around the base", "Replace the blocks", "Stop and ask the player"], suggested: [0] }
+	] },
+	{ name: "Smaller choices", cards: [
+		{ n: 13, title: "Fabric has no use yet",
+			context: "What should fabric make? You can choose more than one.",
+			options: ["Tents for field camps", "Light armour", "Parachutes", "Balloons", "Remove fabric"], suggested: [0, 1], multi: true, exclusive: 4 },
+		{ n: 14, title: "Trains cost nothing",
+			context: "Should a train have a price?",
+			options: ["Add a price", "Keep them free"], suggested: [0] },
+		{ n: 15, title: "The agent\u2019s choices in plans 14 to 19",
+			context: "For example upgrade prices, which topic unlocks which unit, and 1 oil giving 1 fuel. They are in the section \u201cDecisions of the agent\u201d of each plan in docs/superpowers/plans.",
+			options: ["Accept all for now", "I will review them first"], suggested: [0] }
+	] },
+	{ name: "Approve or make", cards: [
+		{ n: 16, title: "Craft models",
+			context: "Judge each model. Select a picture to open it at full size. Say in the Other box what to change.",
+			otherLabel: "Other: what to change",
+			verdicts: ["Approve", "Change it"],
+			items: [
+				{ key: "ram", label: "Ram", image: CRAFT + "ram.png", width: 1636, height: 2037, tall: true,
+					alt: "Ram: a wheeled wooden frame with a pitched patchwork roof and a log with a metal ram head hung inside, shown from several angles and during its attack." },
+				{ key: "catapult", label: "Catapult", image: CRAFT + "catapult.png", width: 1636, height: 2667, tall: true,
+					alt: "Catapult: a four-wheeled wooden cart with an A-shaped frame, a throwing arm with a stone and spare stones at the front, shown from several angles and during its shot." },
+				{ key: "supply_wagon", label: "Supply wagon", image: CRAFT + "supply_wagon.png", width: 1636, height: 2037, tall: true,
+					alt: "Supply wagon: a covered wooden wagon with a pale cloth canopy, sacks and crates inside and a draw bar, shown from several angles." },
+				{ key: "cog", label: "Cog", image: CRAFT + "cog.png", width: 1636, height: 2667, tall: true,
+					alt: "Cog: a deep wooden ship with one red and white striped square sail, a lookout on the mast and a raised castle at the stern, shown from several angles." },
+				{ key: "galley", label: "Galley", image: CRAFT + "galley.png", width: 1636, height: 2667, tall: true,
+					alt: "Galley: a long low ship with two triangular sails, rows of oars, shields along the side, a striped awning at the stern and a metal ram at the bow." },
+				{ key: "gate", label: "Gate", image: CRAFT + "gate.png", width: 1636, height: 2037, tall: true,
+					alt: "Gate: a double wooden door with iron bands, small barred windows and ring handles, shown closed, from behind and opening." }
+			] },
+		{ n: 17, title: "Models of the modern units",
+			context: "The modern ships, aircraft, submarine and assault rifle are boxes or borrowed models now. Who makes their models?",
+			options: ["I make them", "The agent makes them, I approve", "Keep the boxes for now"] },
+		{ n: 18, title: "Structures only you make",
+			context: "Power station levels 2 and 3, the large field, and a higher entrance for the dock. You can choose more than one.",
+			options: ["I will make the power station levels", "I will make the large field", "I will move the dock entrance", "Later"], multi: true }
+	] }
+];
+
+const cards = groups.flatMap(group => group.cards);
+const views = new Map();
+const output = document.getElementById("output");
+const status = document.getElementById("status");
+const undoButton = document.getElementById("undo");
+let undoList = new Map();
+
+const blank = () => ({ picked: [], other: "", notes: "", items: {} });
+const state = load();
+
+function load() {
+	let saved = {};
+	try {
+		saved = JSON.parse(localStorage.getItem(KEY)) || {};
+	} catch (error) {
+		saved = {};
+	}
+	return Object.fromEntries(cards.map(card => {
+		const old = saved[card.n] || {};
+		const entry = blank();
+		if (Array.isArray(old.picked)) {
+			entry.picked = old.picked.filter(value => value === OTHER || (card.options || []).includes(value));
+		}
+		if (typeof old.other === "string") entry.other = old.other;
+		if (typeof old.notes === "string") entry.notes = old.notes;
+		(card.items || []).forEach(item => {
+			const value = old.items && old.items[item.key];
+			if (card.verdicts.includes(value)) entry.items[item.key] = value;
+		});
+		return [card.n, entry];
+	}));
+}
+
+function save() {
+	try {
+		localStorage.setItem(KEY, JSON.stringify(state));
+	} catch (error) {
+		status.textContent = "This browser does not save the answers. Copy them before you close the page.";
+	}
+}
+
+function isAnswered(card) {
+	const entry = state[card.n];
+	const written = entry.other.trim() !== "";
+	if (card.items) return written || card.items.every(item => entry.items[item.key]);
+	return entry.picked.some(value => value !== OTHER || written);
+}
+
+function block(card) {
+	const entry = state[card.n];
+	const other = entry.other.trim();
+	const usesOther = card.items ? other !== "" : entry.picked.includes(OTHER) && other !== "";
+	let choice = "not answered";
+	if (card.items) {
+		if (card.items.some(item => entry.items[item.key])) {
+			choice = card.items.map(item => item.label + " = " + (entry.items[item.key] || "not answered")).join("; ");
+		} else if (other !== "") {
+			choice = "see Other";
+		}
+	} else if (isAnswered(card)) {
+		const chosen = card.options.filter(option => entry.picked.includes(option));
+		if (usesOther) chosen.push("Other");
+		choice = chosen.join("; ");
+	}
+	const lines = [card.n + ". " + card.title + ": " + choice];
+	if (usesOther) lines.push("Other: " + other);
+	if (entry.notes.trim() !== "") lines.push("Notes: " + entry.notes.trim());
+	return lines.join("\n");
+}
+
+window.decisionAnswers = () => cards.map(block).join("\n\n");
+
+function refresh() {
+	cards.forEach(card => views.get(card.n).root.classList.toggle("answered", isAnswered(card)));
+	document.getElementById("count").textContent = cards.filter(isAnswered).length + " of " + cards.length + " answered";
+	output.value = window.decisionAnswers();
+	undoButton.hidden = undoList.size === 0;
+}
+
+function changed() {
+	status.textContent = "";
+	save();
+	refresh();
+}
+
+function make(tag, attributes = {}, ...children) {
+	const node = document.createElement(tag);
+	Object.entries(attributes).forEach(([name, value]) => node.setAttribute(name, value));
+	node.append(...children);
+	return node;
+}
+
+function choice(type, name, value, label, suggested) {
+	const input = make("input", { type, name, value });
+	const text = make("span", {}, label);
+	if (suggested) text.append(make("span", { class: "suggested" }, "Suggested"));
+	return { input, row: make("label", { class: "option" }, input, text) };
+}
+
+function textField(label, value, onInput) {
+	const area = make("textarea", { rows: "2" });
+	area.value = value;
+	area.addEventListener("input", () => {
+		onInput(area.value);
+		changed();
+	});
+	return { area, row: make("label", { class: "text" }, label, area) };
+}
+
+function picture(item) {
+	const image = make("img", { src: item.image, alt: item.alt, width: item.width, height: item.height, loading: "lazy" });
+	if (item.tall) image.classList.add("tall");
+	return make("a", { href: item.image, target: "_blank", rel: "noopener", title: "Open " + item.label + " at full size" }, image);
+}
+
+function renderItem(card, item) {
+	const name = "d" + card.n + "-" + item.key;
+	const inputs = [];
+	const choices = make("div", { class: "choices" });
+	card.verdicts.forEach(verdict => {
+		const { input, row } = choice("radio", name, verdict, verdict, false);
+		input.addEventListener("change", () => {
+			state[card.n].items[item.key] = verdict;
+			changed();
+		});
+		inputs.push(input);
+		choices.append(row);
+	});
+	const sync = () => inputs.forEach(input => input.checked = state[card.n].items[item.key] === input.value);
+	const root = make("fieldset", { class: "item" }, make("legend", {}, item.label), picture(item), choices);
+	return { root, sync };
+}
+
+function renderCard(card) {
+	const root = make("fieldset", { class: "card", id: "d" + card.n },
+		make("legend", {}, make("h3", {}, card.n + ". " + card.title)),
+		make("p", { class: "context" }, card.context));
+	const syncs = [];
+	let other;
+
+	if (card.items) {
+		card.items.forEach(item => {
+			const view = renderItem(card, item);
+			syncs.push(view.sync);
+			root.append(view.root);
+		});
+		other = textField(card.otherLabel, state[card.n].other, value => state[card.n].other = value);
+		root.append(other.row);
+	} else {
+		const type = card.multi ? "checkbox" : "radio";
+		const inputs = [];
+		const pick = (value, on) => {
+			const entry = state[card.n];
+			if (!card.multi) {
+				entry.picked = [value];
+			} else {
+				entry.picked = entry.picked.filter(picked => picked !== value);
+				if (on && card.exclusive !== undefined) {
+					const alone = card.options[card.exclusive];
+					entry.picked = value === alone ? [] : entry.picked.filter(picked => picked !== alone);
+				}
+				if (on) entry.picked.push(value);
+			}
+			undoList.delete(card.n);
+			syncs.forEach(sync => sync());
+		};
+		const add = (value, label, suggested) => {
+			const { input, row } = choice(type, "d" + card.n, value, label, suggested);
+			input.addEventListener("change", () => {
+				pick(value, input.checked);
+				changed();
+			});
+			inputs.push(input);
+			root.append(row);
+		};
+		card.options.forEach((option, index) => add(option, option, (card.suggested || []).includes(index)));
+		add(OTHER, "Other", false);
+		syncs.push(() => inputs.forEach(input => input.checked = state[card.n].picked.includes(input.value)));
+		other = textField("Other: your answer", state[card.n].other, value => {
+			state[card.n].other = value;
+			if (value !== "" && !state[card.n].picked.includes(OTHER)) pick(OTHER, true);
+		});
+		root.append(other.row);
+	}
+
+	const notes = textField("Notes (optional)", state[card.n].notes, value => state[card.n].notes = value);
+	root.append(notes.row);
+
+	const sync = () => {
+		syncs.forEach(one => one());
+		other.area.value = state[card.n].other;
+		notes.area.value = state[card.n].notes;
+	};
+	views.set(card.n, { root, sync });
+	sync();
+	return root;
+}
+
+const host = document.getElementById("cards");
+groups.forEach(group => {
+	host.append(make("h2", {}, group.name));
+	group.cards.forEach(card => host.append(renderCard(card)));
+});
+
+document.getElementById("suggest").addEventListener("click", () => {
+	const open = cards.filter(card => card.suggested && !isAnswered(card));
+	open.forEach(card => {
+		undoList.set(card.n, state[card.n].picked);
+		state[card.n].picked = card.suggested.map(index => card.options[index]);
+		views.get(card.n).sync();
+	});
+	changed();
+	status.textContent = open.length
+		? "Filled " + open.length + " with the suggestion."
+		: "No open decision has a suggestion.";
+});
+
+undoButton.addEventListener("click", () => {
+	undoList.forEach((picked, n) => {
+		state[n].picked = picked;
+		views.get(n).sync();
+	});
+	undoList = new Map();
+	changed();
+	status.textContent = "Suggestions removed.";
+	document.getElementById("suggest").focus();
+});
+
+document.getElementById("clear").addEventListener("click", () => {
+	if (!confirm("Clear all answers and notes? You cannot undo this.")) return;
+	cards.forEach(card => {
+		state[card.n] = blank();
+		views.get(card.n).sync();
+	});
+	undoList = new Map();
+	changed();
+	status.textContent = "All answers cleared.";
+});
+
+function copyBySelection() {
+	output.focus();
+	output.select();
+	try {
+		return document.execCommand("copy");
+	} catch (error) {
+		return false;
+	}
+}
+
+document.getElementById("copy").addEventListener("click", async event => {
+	const button = event.currentTarget;
+	let copied = false;
+	try {
+		await navigator.clipboard.writeText(window.decisionAnswers());
+		copied = true;
+	} catch (error) {
+		copied = copyBySelection();
+		if (copied) button.focus();
+	}
+	status.textContent = copied
+		? "Copied. Paste the answers into the chat."
+		: "The copy did not work. The text is selected at the bottom of the page. Copy it by hand.";
+});
+
+refresh();
+})();
+</script>
+</body>
+</html>
