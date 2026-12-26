@@ -1,0 +1,32 @@
+{
+	"id": "civilizations:engineer",
+	"family": "engineer",
+	"era": "industrial",
+	"domain": "land",
+	"movement": { "kind": "foot", "speed": 0.2 },
+	"health": 20,
+	"equipment": {
+		"mainhand": "civilizations:rifle",
+		"head": "minecraft:iron_helmet",
+		"chest": "minecraft:leather_chestplate",
+		"feet": "minecraft:leather_boots"
+	},
+	"weapons": ["civilizations:rifle", "civilizations:grenade"],
+	"supply": { "food_per_day": 1, "ammunition_per_day": 30 },
+	"cost": {
+		"goods": { "civilizations:steel": 4, "civilizations:wood": 6 },
+		"labour": 0,
+		"made_in": "civilizations:army_camp"
+	},
+	"squad": {
+		"minimum": 4,
+		"maximum": 10,
+		"orders": ["move", "hold", "attack", "retreat", "follow", "support", "besiege"]
+	},
+	"ai": {
+		"behaviour": "soldier",
+		"answers": ["obstacle", "structure"],
+		"parameters": { "clears_mines": 1, "builds_trenches": 1, "king_wants": 1 }
+	},
+	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "swordsman" }
+}

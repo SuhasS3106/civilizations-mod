@@ -1,0 +1,32 @@
+{
+	"id": "civilizations:rocket_crew",
+	"family": "missile_crew",
+	"era": "machine",
+	"domain": "land",
+	"movement": { "kind": "foot", "speed": 0.19 },
+	"health": 20,
+	"equipment": {
+		"mainhand": "civilizations:anti_tank_rifle",
+		"head": "minecraft:iron_helmet",
+		"chest": "minecraft:chainmail_chestplate",
+		"feet": "minecraft:leather_boots"
+	},
+	"weapons": ["civilizations:anti_tank_rifle", "civilizations:grenade"],
+	"supply": { "food_per_day": 1, "ammunition_per_day": 20 },
+	"cost": {
+		"goods": { "civilizations:steel": 10, "civilizations:gunpowder": 6 },
+		"labour": 0,
+		"made_in": "civilizations:arsenal"
+	},
+	"squad": {
+		"minimum": 3,
+		"maximum": 8,
+		"orders": ["move", "hold", "attack", "retreat", "follow", "support"]
+	},
+	"ai": {
+		"behaviour": "soldier",
+		"answers": ["craft", "structure"],
+		"parameters": { "distance": 40, "king_wants": 1 }
+	},
+	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "musketeer" }
+}

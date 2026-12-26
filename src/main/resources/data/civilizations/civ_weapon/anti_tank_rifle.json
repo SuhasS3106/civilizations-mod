@@ -1,0 +1,23 @@
+{
+	"id": "civilizations:anti_tank_rifle",
+	"class": "firearm",
+	"damage": 36,
+	"interval": 40,
+	"reach": 80,
+	"hit_distances": [16, 32, 48, 64, 80],
+	"ammunition": "civilizations:heavy_ammunition",
+	"ammunition_per_shot": 1,
+	"gun": {
+		"pellets": 1,
+		"shots": 3,
+		"reload_ticks": 80,
+		"good_range": 70,
+		"speed": 9.0,
+		"gravity": 0.02,
+		"spread_aimed": 0.35,
+		"spread_hip": 4.0,
+		"recoil": 3.5,
+		"push": 0,
+		"slots": ["barrel", "sight", "stock"]
+	}
+}

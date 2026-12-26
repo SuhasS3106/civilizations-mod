@@ -1,0 +1,17 @@
+{
+  "id": "civilizations:trench",
+  "category": "military",
+  "levels": [
+    {
+      "template": "civilizations:field_camp/level_1",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 30 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 30 },
+        { "type": "civilizations:goods", "good": "civilizations:steel", "amount": 10 }
+      ],
+      "requires": [],
+      "effects": { "defence": 10 }
+    }
+  ],
+  "buffer": 2
+}

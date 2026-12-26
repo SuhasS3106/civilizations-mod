@@ -1,6 +1,12 @@
 package io.github.suhass3106.civilizations.military.craft;
 
+import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.citizen.CivEntities;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.military.craft.Crew;
+import io.github.suhass3106.civilizations.sim.military.craft.DiveMovement;
+import io.github.suhass3106.civilizations.sim.military.craft.SeaSight;
+import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftControl;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
@@ -342,6 +348,22 @@ public class CraftBody extends Entity {
 	@Override
 	protected boolean canAddPassenger(Entity passenger) {
 		return getPassengers().isEmpty();
+	}
+
+	@Override
+	public boolean broadcastToPlayer(ServerPlayer player) {
+		if (craftId == null || !(level() instanceof ServerLevel serverLevel)) {
+			return true;
+		}
+		CivServer civ = CivServer.get(serverLevel.getServer());
+		var craft = Crew.craft(civ.state(), craftId);
+		if (craft.isEmpty() || !DiveMovement.isSubmerged(civ.state(), CivilizationsMod.MILITARY.catalog(), craft.get())) {
+			return true;
+		}
+		PlayerRef ref = new PlayerRef(player.getUUID());
+		var kingdom = civ.state().kingdoms.stream().filter(k -> k.rulers.contains(ref)).findFirst();
+		return kingdom.map(k -> SeaSight.sees(civ.state(), CivilizationsMod.MILITARY.catalog(), k.id, craft.get()))
+			.orElse(false);
 	}
 
 	@Override

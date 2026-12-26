@@ -3,7 +3,12 @@ package io.github.suhass3106.civilizations.sim.military.air;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.military.Armies;
+import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.Losses;
+import io.github.suhass3106.civilizations.sim.military.Soldier;
+import io.github.suhass3106.civilizations.sim.military.SoldierState;
+import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.battle.MissileFlight;
@@ -25,6 +30,9 @@ import java.util.function.Predicate;
 public final class AirFire {
 	static final double HIT_AT_NO_DISTANCE = 0.3;
 	private static final int PARTS_FOR_AN_ENGINE_HIT = 4;
+	private static final String STOPS_MISSILES = "stops_missiles";
+	private static final double STOPS_WITHIN = 96;
+	private static final double STRAFE_HIT_CHANCE = 0.25;
 
 	private AirFire() {
 	}
@@ -35,12 +43,16 @@ public final class AirFire {
 				catalog.unit(craft.typeId).stream().flatMap(type -> type.weapons().stream())
 					.flatMap(id -> catalog.weapon(id).stream()).filter(weapon -> weapon.aim().atAircraft())
 					.forEach(weapon -> fire(state, catalog, craft, weapon, tick, ticks));
+				if (craft.mission != null
+						&& (craft.mission.kind() == Mission.Kind.SUPPORT || craft.mission.kind() == Mission.Kind.STRIKE)) {
+					catalog.unit(craft.typeId).stream().flatMap(type -> type.weapons().stream())
+						.flatMap(id -> catalog.weapon(id).stream())
+						.filter(weapon -> !weapon.guided() && weapon.damage() > 0)
+						.forEach(weapon -> strafeSoldiers(state, craft, weapon, tick, ticks));
+				}
 			}
 		}
 	}
-
-	private static final String STOPS_MISSILES = "stops_missiles";
-	private static final double STOPS_WITHIN = 96;
 
 	public static Optional<Craft> nearestEnemy(CivWorldState state, int kingdomId, Vec3d from, double reach) {
 		return nearestEnemy(state, kingdomId, from, reach, craft -> true);
@@ -82,6 +94,53 @@ public final class AirFire {
 			return ticks / weapon.interval();
 		}
 		return Math.floorMod(tick + craft.id * ticks, weapon.interval()) < ticks ? 1 : 0;
+	}
+
+	private static void strafeSoldiers(CivWorldState state, Craft craft, WeaponType weapon, long tick, long ticks) {
+		SplittableRandom dice = new SplittableRandom(tick * 53 + craft.id);
+		long shots = shots(craft, weapon, tick, ticks);
+		Vec3d from = craft.motion.position();
+		for (int shot = 0; shot < shots && take(craft, weapon, false); shot++) {
+			Optional<Soldier> target = nearestEnemySoldier(state, craft.kingdomId, from, weapon.reach());
+			if (target.isEmpty()) {
+				return;
+			}
+			take(craft, weapon, true);
+			if (dice.nextDouble() < STRAFE_HIT_CHANCE) {
+				Soldier victim = target.get();
+				double lost = weapon.damage() / Math.max(1.0, victim.combat.maxHealth());
+				victim.healthPart = Math.max(0, victim.healthPart - lost);
+				if (victim.healthPart == 0) {
+					Losses.die(state, victim);
+				}
+			}
+		}
+	}
+
+	private static Optional<Soldier> nearestEnemySoldier(CivWorldState state, int kingdomId, Vec3d from, double reach) {
+		Soldier best = null;
+		double bestDist = reach;
+		for (Army army : state.military.armies) {
+			if (!Wars.atWar(state, kingdomId, army.kingdomId)) {
+				continue;
+			}
+			for (Squad squad : army.squads) {
+				if (squad.inactive || squad.broken()) {
+					continue;
+				}
+				for (Soldier soldier : squad.members) {
+					if (soldier.state != SoldierState.READY && soldier.state != SoldierState.WOUNDED) {
+						continue;
+					}
+					double dist = soldier.position.subtract(from).horizontalLength();
+					if (dist <= bestDist) {
+						bestDist = dist;
+						best = soldier;
+					}
+				}
+			}
+		}
+		return Optional.ofNullable(best);
 	}
 
 	private static void fire(CivWorldState state, MilitaryCatalog catalog, Craft craft, WeaponType weapon, long tick,

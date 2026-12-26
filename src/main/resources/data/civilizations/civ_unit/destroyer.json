@@ -10,7 +10,7 @@
 		"body": { "health": 700, "armour_threshold": 18 },
 		"weapon": { "health": 240, "armour_threshold": 16 }
 	},
-	"weapons": ["civilizations:ship_gun"],
+	"weapons": ["civilizations:ship_gun", "civilizations:depth_charge"],
 	"supply": {
 		"food_per_day": 1, "ammunition_per_day": 120, "fuel_per_block": 0.02, "fuel": "civilizations:fuel", "tank": 140
 	},

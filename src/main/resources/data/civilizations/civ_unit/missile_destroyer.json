@@ -10,7 +10,7 @@
 		"body": { "health": 900, "armour_threshold": 20 },
 		"weapon": { "health": 300, "armour_threshold": 18 }
 	},
-	"weapons": ["civilizations:guided_missile", "civilizations:ship_gun", "civilizations:anti_air_gun"],
+	"weapons": ["civilizations:guided_missile", "civilizations:ship_gun", "civilizations:anti_air_gun", "civilizations:depth_charge"],
 	"supply": {
 		"food_per_day": 1, "ammunition_per_day": 160, "fuel_per_block": 0.03, "fuel": "civilizations:fuel", "tank": 200
 	},
@@ -25,7 +25,7 @@
 		"behaviour": "crew",
 		"answers": ["soldiers", "structure", "ship", "aircraft"],
 		"parameters": {
-			"carries": 6, "best_range": 100, "finds_hidden": 96, "light_ammunition": 240, "stops_missiles": 0.6
+			"carries": 6, "carries_helicopters": 1, "best_range": 100, "finds_hidden": 96, "light_ammunition": 240, "stops_missiles": 0.6
 		}
 	},
 	"body": { "kind": "long_craft", "model": "civilizations:destroyer", "width": 7, "height": 8, "length": 36, "seat_height": 1.5, "icon": "sailing_warship" },

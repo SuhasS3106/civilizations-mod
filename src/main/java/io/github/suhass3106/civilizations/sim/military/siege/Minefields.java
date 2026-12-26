@@ -26,6 +26,7 @@ import java.util.function.BooleanSupplier;
 
 public final class Minefields {
 	public static final double WIDTH_OF_A_PERSON = 0.6;
+	public static final double CLEAR_REACH = 12;
 	private static final double LONGEST_SUPPLY_WAY = 256;
 
 	public enum Result {
@@ -56,6 +57,18 @@ public final class Minefields {
 		state.military.records.minefields.add(
 			new Minefield(state.military.newId(), kingdom.id, weaponId, place, weapon.reach(), mines));
 		return Result.LAID;
+	}
+
+	public static boolean clear(CivWorldState state, MilitaryCatalog catalog, Army army, Squad squad, Vec3d place) {
+		if (!TrenchLine.isEngineer(catalog, squad) || squad.members.isEmpty()) {
+			return false;
+		}
+		Optional<Minefield> target = state.military.records.minefields.stream()
+			.filter(field -> Wars.atWar(state, field.kingdomId(), army.kingdomId))
+			.filter(field -> field.middle().subtract(place).horizontalLength() <= field.radius() + CLEAR_REACH)
+			.findFirst();
+		target.ifPresent(field -> takeOneMine(state, field));
+		return target.isPresent();
 	}
 
 	private static Optional<Village> nearestTown(CivWorldState state, Kingdom kingdom, Vec3d place) {

@@ -1,0 +1,32 @@
+{
+	"id": "civilizations:sniper",
+	"family": "archer",
+	"era": "industrial",
+	"domain": "land",
+	"movement": { "kind": "foot", "speed": 0.21 },
+	"health": 18,
+	"equipment": {
+		"mainhand": "civilizations:rifle",
+		"head": "minecraft:leather_helmet",
+		"chest": "minecraft:leather_chestplate",
+		"feet": "minecraft:leather_boots"
+	},
+	"weapons": ["civilizations:rifle"],
+	"supply": { "food_per_day": 1, "ammunition_per_day": 20 },
+	"cost": {
+		"goods": { "civilizations:steel": 5, "civilizations:wood": 4 },
+		"labour": 0,
+		"made_in": "civilizations:army_camp"
+	},
+	"squad": {
+		"minimum": 2,
+		"maximum": 6,
+		"orders": ["move", "hold", "attack", "retreat", "follow", "patrol", "support"]
+	},
+	"ai": {
+		"behaviour": "soldier",
+		"answers": ["soldiers"],
+		"parameters": { "seen_at_night": 0.5, "distance": 64 }
+	},
+	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "archer" }
+}

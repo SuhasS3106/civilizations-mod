@@ -171,7 +171,7 @@ public final class Missions {
 
 	static boolean canDo(MilitaryCatalog catalog, UnitType type, Kind kind) {
 		return switch (kind) {
-			case PATROL, INTERCEPT -> weapon(catalog, type, true).isPresent()
+			case PATROL, INTERCEPT, ESCORT -> weapon(catalog, type, true).isPresent()
 				&& type.ai().answers().contains(HelpRequest.Target.AIRCRAFT);
 			case STRIKE -> weapon(catalog, type, false).isPresent();
 			case TRANSPORT, FEED -> type.ai().parameters().containsKey(CARRIES);
@@ -258,7 +258,7 @@ public final class Missions {
 			* Flight.fuelToGetHome(craft.motion.position(), field.strip(), type.supply().fuelPerBlock());
 		boolean damaged = CraftParts.health(craft, CraftParts.body(type)) < GOES_HOME;
 		boolean done = switch (mission.kind()) {
-			case PATROL, INTERCEPT -> !hasAmmunition(catalog, craft, type);
+			case PATROL, INTERCEPT, ESCORT -> !hasAmmunition(catalog, craft, type);
 			case PICK_UP -> mission.cargo() > 0 || !AirDrop.waits(state, craft);
 			case LOOK -> !Radio.reaches(state, craft.kingdomId, craft.motion.position());
 			case STRIKE -> !isEnemy(state, craft, mission.townId()) || !hasAmmunition(catalog, craft, type);

@@ -1,0 +1,20 @@
+{
+	"id": "trench_defence",
+	"topic": "trenches",
+	"phases": [
+		{
+			"id": "hold_trenches",
+			"tasks": { "artillery": "bombard", "all": "hold" },
+			"done": [{ "kind": "enemy_suppressed", "value": 0.6 }, { "kind": "enemy_near", "value": 10 }],
+			"failed": [{ "kind": "chance_below", "value": 0.15 }],
+			"maximum_ticks": 2400
+		},
+		{
+			"id": "counterattack",
+			"tasks": { "artillery": "bombard", "all": "attack" },
+			"failed": [{ "kind": "chance_below", "value": 0.2 }],
+			"maximum_ticks": 1800
+		}
+	],
+	"appeal": { "aggressive": 0.4, "trader": 0.7, "defensive": 1.0, "stronger": -0.2 }
+}

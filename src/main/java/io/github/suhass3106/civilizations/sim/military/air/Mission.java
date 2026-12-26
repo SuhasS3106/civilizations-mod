@@ -7,6 +7,7 @@ public record Mission(Kind kind, int airfieldId, int townId, Vec3d target, Manoe
 	public enum Kind {
 		PATROL,
 		INTERCEPT,
+		ESCORT,
 		STRIKE,
 		TRANSPORT,
 		SUPPORT,
@@ -16,7 +17,7 @@ public record Mission(Kind kind, int airfieldId, int townId, Vec3d target, Manoe
 		LOOK;
 
 		public boolean hunts() {
-			return this == PATROL || this == INTERCEPT;
+			return this == PATROL || this == INTERCEPT || this == ESCORT;
 		}
 
 		public boolean isForATown() {
