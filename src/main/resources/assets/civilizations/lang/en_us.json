@@ -164,6 +164,8 @@
 	"civilizations.command.growth_status": "growth %s, need %s, job %s, reserve %s",
 	"civilizations.command.growth_nothing": "nothing needed",
 	"civilizations.command.growth_unclaimed": "%s is not ruled",
+	"civilizations.command.village_info": "%s: food %s, citizens %s, soldiers %s, goods %s, buildings %s",
+	"civilizations.command.village_report": "%s (report %s min ago): food %s, citizens %s, soldiers %s, goods %s",
 	"key.category.civilizations.main": "Civilizations",
 	"key.civilizations.rotate": "Rotate building",
 	"key.civilizations.confirm": "Confirm building",

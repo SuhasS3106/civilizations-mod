@@ -87,4 +87,20 @@ class KnownVillagesTest {
 		assertEquals(120, afterRestart.known(town, FAR).food);
 		assertEquals(500, afterRestart.ticksWithoutNews(town, FAR, 4000).orElseThrow());
 	}
+
+	@Test
+	void inspectReturnsSavedReportAndAgeWhenCutOffAndLiveInPeace() {
+		KnownVillages.TownReport live = known.inspect(state, town, FAR);
+		assertEquals(500, live.report().food());
+		assertTrue(live.ageTicks().isEmpty());
+
+		besiege();
+		KnownVillages.TownReport cutOff = known.inspect(state, town, FAR);
+		assertEquals(500, cutOff.report().food());
+		assertEquals(3000, cutOff.ageTicks().orElseThrow());
+
+		KnownVillages.TownReport atTown = known.inspect(state, town, Optional.of(NewsRoute.middle(town)));
+		assertEquals(20, atTown.report().food());
+		assertTrue(atTown.ageTicks().isEmpty());
+	}
 }

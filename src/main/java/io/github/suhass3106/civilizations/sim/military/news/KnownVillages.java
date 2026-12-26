@@ -15,6 +15,9 @@ import java.util.OptionalLong;
 import java.util.Set;
 
 public final class KnownVillages {
+	public record TownReport(Village village, Report report, OptionalLong ageTicks) {
+	}
+
 	private record LastNews(Village village, long tick) {
 	}
 
@@ -64,6 +67,16 @@ public final class KnownVillages {
 				.forEach(village -> cutOff.add(village.id));
 		}
 		return cutOff;
+	}
+
+	public TownReport inspect(CivWorldState state, Village village, Optional<Vec3d> player) {
+		update(state);
+		OptionalLong age = ticksWithoutNews(village, player, state.lastTick);
+		Village shown = known(village, player);
+		Report report = age.isPresent()
+			? Optional.ofNullable(state.military.reports.get(village.id)).orElseGet(() -> Report.of(shown, state.lastTick))
+			: Report.of(shown, state.lastTick);
+		return new TownReport(shown, report, age);
 	}
 
 	public Village known(Village village, Optional<Vec3d> player) {

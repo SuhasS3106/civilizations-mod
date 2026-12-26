@@ -30,6 +30,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
 import io.github.suhass3106.civilizations.sim.world.Deposits;
 import io.github.suhass3106.civilizations.sim.world.FirstOwners;
 import io.github.suhass3106.civilizations.sim.world.Land;
@@ -693,6 +694,63 @@ public final class CivCommandsGameTest {
 				"civ reputation get " + kingdom.id + " @s");
 			context.assertValueEqual(getResult, -45, "reputation get result");
 		} finally {
+			forget(context, village);
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void cutOffTownCommandShowsLastSavedReportAndAge(GameTestHelper context) throws CommandSyntaxException {
+		ServerPlayer player = player(context);
+		CivServer civ = civ(context);
+		CivWorldState state = civ.state();
+		Village village = villageAtCentre(context, FIRST_ID + 20);
+		Kingdom kingdom = Kingdoms.of(state, village.id).orElseThrow();
+		kingdom.rulers.add(new PlayerRef(player.getUUID()));
+		long beforeTick = state.lastTick;
+		try {
+			village.food = 420;
+			state.lastTick = 1000L;
+			state.military.records.sieges.put(village.id, new WarRecords.Siege(village.id, 999, 0, 5));
+			civ.knownVillages().update(state);
+			village.food = 15;
+			state.lastTick = 4600L;
+			List<String> lines = new java.util.ArrayList<>();
+			net.minecraft.commands.CommandSource captureSource = new net.minecraft.commands.CommandSource() {
+				@Override
+				public void sendSystemMessage(net.minecraft.network.chat.Component component) {
+					lines.add(component.getString());
+				}
+
+				@Override
+				public boolean acceptsSuccess() {
+					return true;
+				}
+
+				@Override
+				public boolean acceptsFailure() {
+					return true;
+				}
+
+				@Override
+				public boolean shouldInformAdmins() {
+					return false;
+				}
+			};
+			CommandSourceStack spy = new CommandSourceStack(captureSource, new Vec3(-90000, 64, 0),
+				player.getRotationVector(), context.getLevel(), LevelBasedPermissionSet.GAMEMASTER,
+				player.getScoreboardName(), player.getDisplayName(), context.getLevel().getServer(), player);
+			int result = run(context, spy, "civ village " + village.id);
+			context.assertValueEqual(result, 1, "civ village result");
+			String joined = String.join(" | ", lines);
+			context.assertTrue(joined.contains("420"), "expected saved report food 420, got: " + joined);
+			context.assertTrue(!joined.contains("food 15"), "must not leak live food 15, got: " + joined);
+			context.assertTrue(joined.contains("3"), "expected 3 minutes age, got: " + joined);
+		} finally {
+			state.military.records.sieges.remove(village.id);
+			state.military.reports.remove(village.id);
+			state.lastTick = beforeTick;
+			civ.knownVillages().update(state);
 			forget(context, village);
 		}
 		context.succeed();

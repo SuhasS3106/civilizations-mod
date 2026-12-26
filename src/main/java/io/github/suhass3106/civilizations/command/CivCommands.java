@@ -13,8 +13,11 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.datafixers.util.Either;
+import io.github.suhass3106.civilizations.military.LevelGround;
 import io.github.suhass3106.civilizations.rail.RailRoutePlanner;
 import io.github.suhass3106.civilizations.realm.BuildActions;
+import io.github.suhass3106.civilizations.sim.military.news.KnownVillages;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
@@ -54,6 +57,7 @@ import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TimeDriver;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -68,6 +72,7 @@ public final class CivCommands {
 	private static final long MAX_ADVANCE_DAYS = 365;
 	private static final long MAX_ADVANCE_TICKS = MAX_ADVANCE_DAYS * Simulation.DAY_TICKS;
 	private static final double MAX_LABOUR_MULTIPLIER = 100;
+	private static final long TICKS_IN_A_MINUTE = 1200;
 
 	@FunctionalInterface
 	private interface VillageAction {
@@ -103,6 +108,7 @@ public final class CivCommands {
 			.then(citizen())
 			.then(approval())
 			.then(growth())
+			.then(villageInfo())
 			.then(rail())
 			.then(WorldPlanCommands.world())
 			.then(KingdomCommands.kingdom())
@@ -289,12 +295,44 @@ public final class CivCommands {
 		return Component.translatable(on ? "civilizations.command.growth_on" : "civilizations.command.growth_off");
 	}
 
+	private static LiteralArgumentBuilder<CommandSourceStack> villageInfo() {
+		return Commands.literal("village")
+			.executes(context -> onVillage(context, false, CivCommands::villageStatus))
+			.then(villageArgument().executes(context -> onVillage(context, true, CivCommands::villageStatus)));
+	}
+
+	private static Component villageStatus(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
+		KnownVillages.TownReport view = knownView(context, civ, village);
+		long goods = view.report().goods().values().stream().mapToLong(Long::longValue).sum();
+		if (view.ageTicks().isPresent()) {
+			long minutes = view.ageTicks().getAsLong() / TICKS_IN_A_MINUTE;
+			return Component.translatable("civilizations.command.village_report", view.village().name,
+				minutes, view.report().food(), view.report().citizens(), view.report().soldiers(), goods);
+		}
+		return Component.translatable("civilizations.command.village_info", view.village().name,
+			view.report().food(), view.report().citizens(), view.report().soldiers(), goods,
+			view.village().buildings.size());
+	}
+
+	private static KnownVillages.TownReport knownView(CommandContext<CommandSourceStack> context, CivServer civ,
+			Village village) {
+		Optional<Vec3d> playerPlace = context.getSource().getLevel() == context.getSource().getServer().overworld()
+			? Optional.of(LevelGround.vector(context.getSource().getPosition())) : Optional.empty();
+		KnownVillages.TownReport view = civ.knownVillages().inspect(civ.state(), village, playerPlace);
+		view.ageTicks().ifPresent(ticks -> context.getSource().sendSuccess(
+			() -> Component.translatable("civilizations.message.no_news_from", view.village().name,
+				ticks / TICKS_IN_A_MINUTE),
+			false));
+		return view;
+	}
+
 	private static Component growthStatus(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
 		requireRuled(civ, village);
+		Village shown = knownView(context, civ, village).village();
 		return Component.translatable("civilizations.command.growth_status",
-			village.autoGrowth ? "on" : "off",
-			village.need == null ? "none" : village.need.name().toLowerCase(Locale.ROOT),
-			village.growthJobId == null ? "none" : "#" + village.growthJobId,
+			shown.autoGrowth ? "on" : "off",
+			shown.need == null ? "none" : shown.need.name().toLowerCase(Locale.ROOT),
+			shown.growthJobId == null ? "none" : "#" + shown.growthJobId,
 			civ.config().growthReserve());
 	}
 
@@ -486,11 +524,12 @@ public final class CivCommands {
 	}
 
 	private static Component listBuildings(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
+		Village shown = knownView(context, civ, village).village();
 		List<String> lines = new ArrayList<>();
-		for (Building b : village.buildings) {
+		for (Building b : shown.buildings) {
 			lines.add("#" + b.id() + " " + b.definitionId() + " L" + b.level());
 		}
-		for (ConstructionJob job : village.constructionQueue) {
+		for (ConstructionJob job : shown.constructionQueue) {
 			lines.add("job " + job.id + " " + job.type + " " + job.nextIndex() + "/" + job.items().size());
 		}
 		return Component.literal(lines.isEmpty() ? "no buildings" : String.join("\n", lines));
@@ -548,8 +587,9 @@ public final class CivCommands {
 	}
 
 	private static Component listCitizens(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
+		Village shown = knownView(context, civ, village).village();
 		StringBuilder lines = new StringBuilder();
-		village.citizens.stream().sorted(java.util.Comparator.comparingInt(c -> c.id)).forEach(c -> {
+		shown.citizens.stream().sorted(java.util.Comparator.comparingInt(c -> c.id)).forEach(c -> {
 			if (lines.length() > 0) {
 				lines.append('\n');
 			}
@@ -560,7 +600,7 @@ public final class CivCommands {
 			}
 			lines.append(c.child ? " child" : "").append(c.striking ? " striking" : "").append(c.dead ? " dead" : "");
 			lines.append(" home ").append(c.homeBuildingId == null ? "none" : "#" + c.homeBuildingId);
-			lines.append(" body ").append(CitizenReports.where(civ, context.getSource().getServer().overworld(), village, c));
+			lines.append(" body ").append(CitizenReports.where(civ, context.getSource().getServer().overworld(), shown, c));
 		});
 		return Component.literal(lines.length() == 0 ? "no citizens" : lines.toString());
 	}
