@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftFuel;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.craft.DiveMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.craft.Glide;
@@ -107,6 +108,10 @@ public final class CraftBodies {
 		Vec3d place = motion.position();
 		double height = new LevelGround(level, place.y()).height(place.x(), place.z());
 		return CraftMotion.at(new Vec3d(place.x(), height, place.z()), motion.yaw());
+	}
+
+	public static Vec3d bodyPosition(CivServer civ, Craft craft, double surfaceY) {
+		return DiveMovement.renderPosition(civ.state(), CivilizationsMod.MILITARY.catalog(), craft, surfaceY);
 	}
 
 	private void follow(ServerLevel level, CivServer civ, Craft craft, CraftBody body) {

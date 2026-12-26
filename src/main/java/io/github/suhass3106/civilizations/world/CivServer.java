@@ -24,6 +24,9 @@ import io.github.suhass3106.civilizations.military.battle.HitRecorder;
 import io.github.suhass3106.civilizations.military.battle.NearBattles;
 import io.github.suhass3106.civilizations.military.body.SoldierBodies;
 import io.github.suhass3106.civilizations.military.craft.CraftBodies;
+import io.github.suhass3106.civilizations.military.craft.WreckDisplay;
+import io.github.suhass3106.civilizations.military.news.TelegraphPoles;
+import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
 import io.github.suhass3106.civilizations.military.siege.Mines;
 import io.github.suhass3106.civilizations.military.craft.SeaWatch;
 import io.github.suhass3106.civilizations.military.portal.NetherRoads;
@@ -179,6 +182,9 @@ public final class CivServer {
 				civ.templates.clear();
 				civ.netherRoads.clear();
 				civ.replaceUnknownTypes();
+		if (RailMaintenance.migrateIfNeeded(civ.state())) {
+			civ.markDirty();
+		}
 			}
 		});
 	}

@@ -15,9 +15,15 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 public interface RoutePlanner {
-	RoutePlanner STRAIGHT = (state, army, from, to, then) ->
+	RoutePlanner STRAIGHT = (state, army, from, to, then) -> {
+		Optional<March> byTrain = troopTrain(state, army, from, to);
+		if (byTrain.isPresent()) {
+			then.accept(byTrain.get());
+			return;
+		}
 		Passage.fastest(passage(state, army, craft -> false, from, to), from, to,
 			(start, end) -> Optional.of(March.straight(start, end, MarchCosts.OPEN))).ifPresent(then);
+	};
 
 	void plan(CivWorldState state, Army army, Vec3d from, Vec3d to, Consumer<March> then);
 
@@ -28,6 +34,21 @@ public interface RoutePlanner {
 
 	default Optional<AirDrop.Ground> ground() {
 		return Optional.empty();
+	}
+
+	static Optional<March> troopTrain(CivWorldState state, Army army, Vec3d from, Vec3d to) {
+		Optional<Village> start = state.villages.stream()
+			.filter(v -> TrainMarch.hasStation(v)
+				&& Math.hypot(v.centre.x() - from.x(), v.centre.z() - from.z()) <= Math.max(64, v.buildRadius))
+			.findFirst();
+		Optional<Village> end = state.villages.stream()
+			.filter(v -> TrainMarch.hasStation(v)
+				&& Math.hypot(v.centre.x() - to.x(), v.centre.z() - to.z()) <= Math.max(64, v.buildRadius))
+			.findFirst();
+		if (start.isEmpty() || end.isEmpty() || start.get().id == end.get().id) {
+			return Optional.empty();
+		}
+		return TrainMarch.planTroopTrain(state, army, start.get().id, end.get().id, Marches.WALKING_SPEED);
 	}
 
 	static Optional<Passage> passage(CivWorldState state, Army army, Predicate<Craft> fitsThrough, Vec3d from, Vec3d to) {

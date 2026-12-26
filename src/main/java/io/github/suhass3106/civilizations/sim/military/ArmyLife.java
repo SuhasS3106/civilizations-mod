@@ -4,7 +4,10 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.air.AirDrop;
 import io.github.suhass3106.civilizations.sim.military.air.AirFire;
 import io.github.suhass3106.civilizations.sim.military.air.KingAir;
+import io.github.suhass3106.civilizations.sim.military.air.CarrierDeck;
 import io.github.suhass3106.civilizations.sim.military.air.Missions;
+import io.github.suhass3106.civilizations.sim.military.siege.Minefields;
+import io.github.suhass3106.civilizations.sim.military.siege.TrenchLine;
 import io.github.suhass3106.civilizations.sim.military.battle.BattleRules;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftLife;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
@@ -28,6 +31,20 @@ public final class ArmyLife {
 			Upgrades.step(state, rules.catalog(), ticks);
 		}
 		CraftLife.step(state, rules.catalog(), ticks);
+		for (Craft craft : state.military.crafts) {
+			rules.catalog().unit(craft.typeId)
+				.filter(t -> CarrierDeck.aircraftCapacity(t) > 0 || CarrierDeck.helicopterCapacity(t) > 0)
+				.ifPresent(t -> CarrierDeck.moveWithCarrier(state, rules.catalog(), craft));
+		}
+		if (!state.military.records.minefields.isEmpty()) {
+			for (Army army : state.military.armies) {
+				for (Squad squad : army.squads) {
+					if (TrenchLine.isEngineer(rules.catalog(), squad) && !squad.members.isEmpty()) {
+						Minefields.clear(state, rules.catalog(), army, squad, squad.members.getFirst().position);
+					}
+				}
+			}
+		}
 		Riders.step(state, rules.catalog());
 		KingAir.step(state, rules.catalog(), tick, ticks);
 		Missions.step(state, rules.catalog(), ticks);

@@ -28,6 +28,11 @@ import net.minecraft.util.Util;
 public record LandRoutes(MinecraftServer server) implements RoutePlanner {
 	@Override
 	public void plan(CivWorldState state, Army army, Vec3d from, Vec3d to, Consumer<March> then) {
+		Optional<March> byTrain = RoutePlanner.troopTrain(state, army, from, to);
+		if (byTrain.isPresent()) {
+			then.accept(byTrain.get());
+			return;
+		}
 		find(state, army, from, to, route -> route.ifPresent(then));
 	}
 

@@ -12,7 +12,10 @@ import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.SquadReport;
 import io.github.suhass3106.civilizations.sim.military.battle.Calibration.Values;
 import io.github.suhass3106.civilizations.sim.military.craft.Wrecks;
+import io.github.suhass3106.civilizations.sim.military.Armies;
+import io.github.suhass3106.civilizations.sim.military.brain.Brains;
 import io.github.suhass3106.civilizations.sim.military.mind.Suppression;
+import io.github.suhass3106.civilizations.sim.military.siege.TrenchLine;
 import io.github.suhass3106.civilizations.sim.military.mind.Sweep;
 import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequest;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
@@ -376,8 +379,9 @@ public final class FarBattle {
 		if (weapon.weaponClass() == WeaponClass.FIREARM) {
 			bullets.merge(target.squad, 1, Integer::sum);
 		}
-		double chance = values.hitChanceAt(distance(attacker.zone, target.zone), weapon.hitDistances())
-			/ Suppression.spread(attacker.squad, step * STEP_TICKS);
+		double brainFactor = attacker.squad == null ? 1.0 : Brains.accuracyFactor(Brains.level(state, attacker.squad));
+		double chance = Math.min(1.0, values.hitChanceAt(distance(attacker.zone, target.zone), weapon.hitDistances())
+			* brainFactor / Suppression.spread(attacker.squad, step * STEP_TICKS));
 		if (!attacker.dice.chance(weapon.guided() ? 1 - target.craftType.decoys() : chance)) {
 			return;
 		}
@@ -395,9 +399,16 @@ public final class FarBattle {
 	}
 
 	private void add(int tick, Fighter attacker, Fighter target, double damage, Values values, boolean burst) {
+		double adjusted = damage;
+		if (!target.isCraft() && target.squad != null) {
+			int defenderKingdom = Armies.ofSquad(state, target.squad.id).map(a -> a.kingdomId).orElse(0);
+			if (defenderKingdom > 0) {
+				adjusted *= TrenchLine.damageFactor(state, defenderKingdom, target.soldier.position);
+			}
+		}
 		boolean shieldRaised = !target.isCraft() && target.soldier.combat.shield()
 			&& attacker.dice.chance(values.shieldShare());
-		strikes.add(new Strike(tick, attacker, target, damage, shieldRaised, attacker.dice.roll(), values.gapTicks(), burst));
+		strikes.add(new Strike(tick, attacker, target, adjusted, shieldRaised, attacker.dice.roll(), values.gapTicks(), burst));
 	}
 
 	private void fight() {

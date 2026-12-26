@@ -22,6 +22,7 @@ import io.github.suhass3106.civilizations.sim.economy.CampStep;
 import io.github.suhass3106.civilizations.sim.economy.LinkStep;
 import io.github.suhass3106.civilizations.sim.economy.OutpostLinks;
 import io.github.suhass3106.civilizations.sim.economy.TownWork;
+import io.github.suhass3106.civilizations.sim.economy.WaterSupply;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
@@ -219,7 +220,8 @@ public final class Simulation {
 			LinkStep.run(state, tick - STEP_TICKS, tick);
 			Raids.step(state, routePlanner);
 			if (tick % DAY_TICKS == 0) {
-				ArmyLife.daily(state, battleRules.get(), tick);
+				WaterSupply.daily(state);
+			ArmyLife.daily(state, battleRules.get(), tick);
 				Raids.daily(state, routePlanner);
 				KingWar.daily(state, config, battleRules.get().catalog(), topics.get(), playerPlaces, routePlanner,
 					tick / DAY_TICKS);

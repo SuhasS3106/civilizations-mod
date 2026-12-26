@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.military.mind;
 
 import io.github.suhass3106.civilizations.sim.military.Losses;
+import io.github.suhass3106.civilizations.sim.military.brain.Brains;
 import io.github.suhass3106.civilizations.sim.military.Morale;
 import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.OrderTarget;
@@ -124,7 +125,9 @@ public final class SquadMind {
 		boolean closed = allClosed(squad, inSight, tick);
 		Map<SoldierId, Vec3d> places = places(squad, inSight, closed, ground, tick);
 		boolean underFire = Suppression.of(squad, tick) >= Suppression.LOOKS_FOR_COVER;
-		if (closed || underFire) {
+		Brains.Choice brainChoice = inSight.isEmpty() ? Brains.Choice.HOLD
+			: Brains.choose(Brains.level(squad), new double[io.github.suhass3106.civilizations.sim.military.brain.BrainLevel.INPUTS]);
+		if (closed || underFire || brainChoice == Brains.Choice.TAKE_COVER) {
 			takeCover(squad, enemies, ground, places, tick);
 		} else {
 			covers.clear();

@@ -14,6 +14,7 @@ public final class WingMovement implements Movement {
 	private static final double SAMPLE = 0.25;
 	private static final double ON_GROUND = 0.01;
 	private static final double WHEEL_DROP = 1;
+	public static final double TAXI_SPEED = 0.25;
 	private static final double BANK = 45;
 	private static final double BANK_PER_TICK = 4;
 
@@ -51,6 +52,9 @@ public final class WingMovement implements Movement {
 			boolean flying) {
 		double target = Math.max(0, control.power()) * profile.maxSpeed();
 		if (!flying) {
+			if (control.power() > 0 && control.power() < 0.4) {
+				target = Math.min(target, TAXI_SPEED);
+			}
 			return Heading.nextSpeed(now.speed(), target, profile, control.brake());
 		}
 		double slowest = profile.minSpeed();

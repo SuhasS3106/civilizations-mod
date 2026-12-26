@@ -98,9 +98,15 @@ public final class GrowthService {
 	private static void queueUnloaded(CivServer civ, Village village, ConstructionJob.Type type, int buildingId,
 			String definitionId, int level, Pos origin, LevelDefinition def) {
 		def.cost().forEach(cost -> cost.pay(village));
-		Building target = new Building(buildingId, definitionId, level, origin, 0, Set.of(origin),
+		Optional<Template> tmpl = civ.templates().get(def.template(), 0);
+		Set<Pos> footprint = tmpl.map(t -> t.at(origin).footprint()).orElse(Set.of(origin));
+		List<WorkItem> items = tmpl.map(t -> t.at(origin).blocks().entrySet().stream()
+			.map(e -> new WorkItem(WorkKind.PLACE, e.getKey(), e.getValue(), null, 10))
+			.toList())
+			.filter(list -> !list.isEmpty())
+			.orElse(List.of(new WorkItem(WorkKind.PLACE, origin, "minecraft:oak_planks", null, 40)));
+		Building target = new Building(buildingId, definitionId, level, origin, 0, footprint,
 			def.effects().beds(), def.effects().jobSlots());
-		List<WorkItem> items = List.of(new WorkItem(WorkKind.PLACE, origin, "minecraft:oak_planks", null, 40));
 		ConstructionJob job = new ConstructionJob(village.newId(), type, target, def.effects(), items);
 		village.constructionQueue.add(job);
 		village.growthJobId = job.id;

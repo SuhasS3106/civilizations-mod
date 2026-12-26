@@ -60,4 +60,44 @@ public final class KingTrade {
 			}
 		});
 	}
+
+	public static long tradeGood(CivWorldState state, Kingdom buyer, Village capital, String good, long amount,
+			long unitPrice) {
+		if (amount <= 0 || unitPrice <= 0 || capital.treasury.balance() < unitPrice) {
+			return 0;
+		}
+		Optional<Kingdom> seller = state.kingdoms.stream()
+			.filter(other -> other.id != buyer.id && !Wars.atWar(state, buyer.id, other.id))
+			.filter(other -> Relations.state(buyer, other) != RelationState.HOSTILE)
+			.filter(other -> buyer.personality != Personality.AGGRESSIVE
+				|| Relations.state(buyer, other) == RelationState.ALLIANCE
+				|| Relations.state(buyer, other) == RelationState.TRADE)
+			.filter(other -> Villages.byId(state, other.capitalId)
+				.filter(v -> v.stockpile.count(good) >= amount * 2).isPresent())
+			.sorted(Comparator.comparingInt(k -> k.id))
+			.findFirst();
+		if (seller.isEmpty()) {
+			return 0;
+		}
+		Optional<Village> sellerCapital = Villages.byId(state, seller.get().capitalId);
+		if (sellerCapital.isEmpty()) {
+			return 0;
+		}
+		long affordable = Math.min(amount, capital.treasury.balance() / unitPrice);
+		long taken = sellerCapital.get().stockpile.remove(good, affordable);
+		long withoutRoom = capital.stockpile.add(good, taken);
+		if (withoutRoom > 0) {
+			sellerCapital.get().stockpile.add(good, withoutRoom);
+		}
+		long bought = taken - withoutRoom;
+		if (bought > 0) {
+			long paid = capital.treasury.withdrawUpTo(bought * unitPrice);
+			sellerCapital.get().treasury.deposit(paid);
+			if (buyer.personality != Personality.AGGRESSIVE && seller.get().personality != Personality.AGGRESSIVE) {
+				Relations.event(buyer, seller.get().id, "trade", TRADE_RELATION);
+				Relations.event(seller.get(), buyer.id, "trade", TRADE_RELATION);
+			}
+		}
+		return bought;
+	}
 }

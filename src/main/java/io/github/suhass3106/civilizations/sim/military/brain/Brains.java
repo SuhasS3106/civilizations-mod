@@ -102,7 +102,10 @@ public final class Brains {
 	}
 
 	public static Choice choose(BrainLevel level, Senses senses) {
-		double[] raw = senses.inputs();
+		return choose(level, senses.inputs());
+	}
+
+	public static Choice choose(BrainLevel level, double[] raw) {
 		float[] in = new float[BrainLevel.INPUTS];
 		for (int i = 0; i < Math.min(raw.length, in.length); i++) {
 			in[i] = (float) raw[i];

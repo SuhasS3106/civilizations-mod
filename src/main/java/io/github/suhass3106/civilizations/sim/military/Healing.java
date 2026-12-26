@@ -32,9 +32,9 @@ public final class Healing {
 		return Kingdoms.byId(state, kingdomId).stream()
 			.flatMap(kingdom -> state.villages.stream().filter(village -> kingdom.villageIds.contains(village.id)))
 			.filter(village -> isInside(village, place))
-			.flatMap(village -> village.buildingEffects.values().stream())
-			.mapToInt(Effects::healsPerDay)
-			.max().orElse(0) / PERCENT;
+			.mapToDouble(village -> village.buildingEffects.values().stream()
+				.mapToInt(Effects::healsPerDay).max().orElse(0) * MilitaryComplex.healingBonus(village) / PERCENT)
+			.max().orElse(0);
 	}
 
 	public static boolean isInside(Village village, Vec3d place) {

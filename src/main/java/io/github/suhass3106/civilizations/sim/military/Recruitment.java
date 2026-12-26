@@ -73,8 +73,9 @@ public final class Recruitment {
 			village.get().stockpile.remove(good, (long) amount * count));
 		List<Citizen> recruits = able.subList(0, count);
 		recruits.forEach(Recruitment::leaveTheJob);
+		int days = Math.max(1, (int) Math.round(TRAINING_DAYS / MilitaryComplex.trainingBonus(village.get())));
 		Training training = new Training(state.military.newId(), villageId, unitId,
-			recruits.stream().map(c -> c.id).toList(), TRAINING_DAYS);
+			recruits.stream().map(c -> c.id).toList(), days);
 		state.military.training.add(training);
 		return new Accepted(training);
 	}

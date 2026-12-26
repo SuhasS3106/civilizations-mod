@@ -9,7 +9,9 @@ import io.github.suhass3106.civilizations.military.body.GrenadeProjectile;
 import io.github.suhass3106.civilizations.military.body.SoldierArrow;
 import io.github.suhass3106.civilizations.military.body.SoldierBody;
 import io.github.suhass3106.civilizations.military.body.SoldierGun;
+import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.military.CombatValues;
+import io.github.suhass3106.civilizations.sim.military.siege.TrenchLine;
 import io.github.suhass3106.civilizations.sim.military.Morale;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
@@ -609,6 +611,10 @@ public final class SoldierDriver {
 	}
 
 	private void goTo(Purpose purpose, Vec3d place, double speed) {
+		BlockState feet = body.level().getBlockState(body.blockPosition());
+		boolean inWire = feet.is(net.minecraft.world.level.block.Blocks.COBWEB)
+			|| feet.is(net.minecraft.world.level.block.Blocks.SWEET_BERRY_BUSH);
+		speed *= TrenchLine.wireSpeedFactor(CivilizationsMod.MILITARY.catalog(), post.squad(), inWire);
 		Vec3d aim = new Vec3d(place.x(), post.ground.height(place), place.z());
 		BlockPos end = LevelGround.block(aim);
 		if (!closedPlaces.mayTry(end, aim, false, now)) {

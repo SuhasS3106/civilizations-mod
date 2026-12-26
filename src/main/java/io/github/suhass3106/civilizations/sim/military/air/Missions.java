@@ -89,6 +89,10 @@ public final class Missions {
 		return give(state, catalog, craft, Kind.SUPPORT, Optional.empty(), place, tick);
 	}
 
+	public static Result escort(CivWorldState state, MilitaryCatalog catalog, Craft craft, Vec3d place, long tick) {
+		return give(state, catalog, craft, Kind.ESCORT, Optional.empty(), place, tick);
+	}
+
 	static boolean supports(Craft craft) {
 		return craft.mission != null && craft.mission.kind() == Kind.SUPPORT
 			&& (craft.mission.manoeuvre() == Manoeuvre.WAIT || craft.mission.manoeuvre().goesOut());
@@ -130,6 +134,14 @@ public final class Missions {
 		}
 		Optional<Airfield> home = Airfield.homeOf(state, craft, type.get());
 		if (home.isEmpty()) {
+			Optional<Craft> carrier = CarrierDeck.availableCarrier(state, catalog, craft.kingdomId, type.get(),
+				craft.motion.position());
+			if (carrier.isPresent() && canDo(catalog, type.get(), kind)
+					&& (!kind.needsAmmunition() || hasAmmunition(catalog, craft, type.get()))) {
+				craft.mission = new Mission(kind, NO_TOWN, target.map(town -> town.id).orElse(NO_TOWN), place,
+					Manoeuvre.WAIT, tick, 0);
+				return Result.GIVEN;
+			}
 			return Result.NO_AIRFIELD;
 		}
 		Airfield field = home.get();
@@ -140,8 +152,19 @@ public final class Missions {
 			craft.motion = field.place(state, craft);
 			craft.mission = new Mission(kind, field.building().id(), target.map(town -> town.id).orElse(NO_TOWN), place, Manoeuvre.WAIT, tick,
 				kind.carriesFood() ? load(field.village(), type.get()) : 0);
+			if (kind == Kind.STRIKE || kind == Kind.DROP) {
+				assignEscort(state, catalog, craft, place, tick);
+			}
 		}
 		return result;
+	}
+
+	private static void assignEscort(CivWorldState state, MilitaryCatalog catalog, Craft bomber, Vec3d place, long tick) {
+		state.military.crafts.stream()
+			.filter(other -> other.id != bomber.id && other.kingdomId == bomber.kingdomId && other.mission == null)
+			.filter(other -> catalog.unit(other.typeId).filter(t -> canDo(catalog, t, Kind.ESCORT)).isPresent())
+			.findFirst()
+			.ifPresent(fighter -> escort(state, catalog, fighter, place, tick));
 	}
 
 	private static Result check(CivWorldState state, MilitaryCatalog catalog, Craft craft, UnitType type, Kind kind,

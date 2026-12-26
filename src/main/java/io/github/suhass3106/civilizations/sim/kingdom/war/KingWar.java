@@ -290,6 +290,14 @@ public final class KingWar {
 					long paid = capital.get().treasury.withdrawUpTo(taken * WEAPON_PRICE);
 					sellerCapital.treasury.deposit(paid);
 				}
+				long ammoAvail = sellerCapital.stockpile.count(Goods.LIGHT_AMMUNITION);
+				long ammoWant = Math.min(WEAPONS_BOUGHT * 4, ammoAvail / 2);
+				if (ammoWant > 0 && capital.get().treasury.balance() >= ammoWant * 5) {
+					long takenAmmo = sellerCapital.stockpile.remove(Goods.LIGHT_AMMUNITION, ammoWant);
+					capital.get().stockpile.add(Goods.LIGHT_AMMUNITION, takenAmmo);
+					long paidAmmo = capital.get().treasury.withdrawUpTo(takenAmmo * 5);
+					sellerCapital.treasury.deposit(paidAmmo);
+				}
 			});
 	}
 
