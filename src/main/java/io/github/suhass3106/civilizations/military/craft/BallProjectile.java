@@ -46,6 +46,10 @@ public final class BallProjectile extends StoneProjectile {
 		return !hit.contains(target.getId()) && super.canHitEntity(target);
 	}
 
+	private static boolean isACraft(Entity target) {
+		return target instanceof CraftBody || target instanceof CraftPart;
+	}
+
 	@Override
 	protected void onHit(HitResult result) {
 		if (result instanceof EntityHitResult body && body.getEntity() instanceof LivingEntity living
@@ -53,6 +57,9 @@ public final class BallProjectile extends StoneProjectile {
 			hit.add(living.getId());
 			living.hurtServer(level, level.damageSources().thrown(this, shooter()), (float) damage);
 			return;
+		}
+		if (result instanceof EntityHitResult body && isACraft(body.getEntity()) && level() instanceof ServerLevel level) {
+			body.getEntity().hurtServer(level, level.damageSources().thrown(this, shooter()), (float) damage);
 		}
 		super.onHit(result);
 	}

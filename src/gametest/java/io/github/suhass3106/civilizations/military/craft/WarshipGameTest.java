@@ -9,7 +9,9 @@ import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
 import io.github.suhass3106.civilizations.sim.military.craft.GunSide;
+import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
@@ -27,7 +29,7 @@ public final class WarshipGameTest {
 	private static final int ENEMY = 13;
 	private static final int AMMUNITION = 60;
 
-	private record Fight(CivServer civ, Craft ship) {
+	private record Fight(CivServer civ, Craft ship, Craft enemy) {
 	}
 
 	private static Fight fight(GameTestHelper h, int villageId, double yaw) {
@@ -49,7 +51,7 @@ public final class WarshipGameTest {
 			TestKingdoms.remove(state, home);
 			TestKingdoms.remove(state, other);
 		});
-		return new Fight(civ, ship);
+		return new Fight(civ, ship, enemy);
 	}
 
 	private static Craft craft(GameTestHelper h, CivWorldState state, String unit, Kingdom owner, int distance, double yaw) {
@@ -82,6 +84,29 @@ public final class WarshipGameTest {
 				h.assertTrue(fight[0].ship().heavyAmmunition < AMMUNITION, "no broadside");
 				h.assertTrue(guns.isSideLoaded(fight[0].ship(), GunSide.RIGHT, now)
 					!= guns.isSideLoaded(fight[0].ship(), GunSide.LEFT, now), "both sides fired");
+			})
+			.thenSucceed();
+	}
+
+	@GameTest(maxTicks = 300)
+	public void ballHurtsTheShipThatItHits(GameTestHelper h) {
+		Fight[] fight = new Fight[1];
+		TestVillages.floor(h);
+		h.startSequence().thenWaitUntil(() -> TestVillages.assertEntityTicking(h))
+			.thenExecute(() -> {
+				fight[0] = fight(h, 9985, 90);
+				CraftBodies bodies = fight[0].civ().craftBodies();
+				CraftBody target = bodies.body(fight[0].ship().id).orElseThrow();
+				CraftBody enemy = bodies.body(fight[0].enemy().id).orElseThrow();
+				WeaponType gun = CivilizationsMod.MILITARY.catalog().weapon("civilizations:ship_cannon").orElseThrow();
+				Vec3 bow = target.position().add(target.length() * 0.35, 2, 0);
+				BallProjectile.launch(h.getLevel(), bow.add(0, 0, 9), bow, gun, enemy);
+			})
+			.thenIdle(20)
+			.thenExecute(() -> {
+				double left = Math.min(CraftParts.health(fight[0].ship(), CraftParts.BODY),
+					CraftParts.health(fight[0].ship(), CraftParts.WEAPON));
+				h.assertTrue(left < 0.95, "the ball does no damage, left " + left);
 			})
 			.thenSucceed();
 	}
