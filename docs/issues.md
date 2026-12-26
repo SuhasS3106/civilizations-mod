@@ -1,5 +1,18 @@
 # Issues
 
+## Baseline test audit (2026-12-26)
+
+- **Game test `army_life_game_test_strategy_needs_its_topic` is broken.** It failed in 3 of 3 isolated runs (`Expected strategies to be 13: was 14 on tick 0`). Fourteen strategy files exist in `data/civilizations/civ_strategy/` (`trench_defence.json` was added). Do not weaken the test without author approval.
+- **Game tests that passed only on retry (flaky in full run):** `nether_road_game_test_soldiers_in_the_road_have_bodies_and_hit_back`, `growth_game_test_growth_waits_for_generated_chunks`, and `flag_game_test_the_settlers_start_to_work`.
+- **Unit test failures on baseline (13 of 2262):**
+  - `OutpostEconomyTest.woodOfAForestArrivesHome`: expected 40, was 52.
+  - `UpgradesTest` (7 failures: `archerBecomesAMusketeer`, `upgradeNeedsTheTopic`, `costIsTheDifferenceOfTheGoods`, `halfASquadWithoutGoodsStaysOld`, `mixedSquadKeepsTwoAmmunitionTypes`, `kingUpgradesTheBestSquadFirst`, `upgradeSurvivesSaveAndLoad`): upgrade goods cost or target selection does not match test setup.
+  - `ZonesTest.farAndNearBattleOfAllDomainsAgree`: `civilizations:machine_gun` failed agreement check.
+  - `ZonesTest.costOf240SoldiersAnd20Craft`: mean 0.385 ms exceeds limit on this machine.
+  - `SeaSightTest.destroyerFindsASubmarineForItsFleet`: expected submarine, was empty.
+  - `CombinedArenaTest.requestsWinAtLeast65PercentOfTheBattles`: wins 70, losses 0 failed check.
+  - `TemplateBakerTest.bakedFilesMatchSources`: missing `src/main/resources/data/civilizations/structure/army_camp/level_3.nbt`.
+
 ## War engine step 19: modern era
 
 - **A far battle wastes the bullets of a burst.** The author decided (13.1) that bullets which hit in the 10 ticks of protection are added together. The near battle does this in `BulletTotals`. The far battle does not: `FarBattle.fight` gives each bullet to `HitRules` alone, and a second equal bullet has no effect. A correction was tested on 2026-12-26 and taken back. With it, the medieval ambush never wins (`MixedEraTest.medievalAmbushCanStillWin`), and `HelpRequestsTest.shipNearTheCoastBombards` and `ZonesTest.helpWorksInAFarBattle` also fail. Next step: correct this together with a new calibration of the class `firearm`.
