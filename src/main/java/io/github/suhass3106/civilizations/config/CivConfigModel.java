@@ -95,6 +95,8 @@ public class CivConfigModel {
 	@RangeConstraint(min = 0, max = 1000000)
 	public long coinsPerBridgeBlock = 4;
 	@RangeConstraint(min = 0, max = 1000000)
+	public long trainLocomotivePrice = 200;
+	public long trainCarPrice = 50;
 	public long coinsPerCantileverBlock = 4;
 	@RangeConstraint(min = 4, max = 256)
 	public int cantileverMinLength = 16;
@@ -201,6 +203,7 @@ public class CivConfigModel {
 		public int killVillager = -50;
 		public int killGolem = -30;
 		public int takeFromContainer = -5;
+		public int brokenBlock = -1;
 	}
 
 	public static class Greenery {

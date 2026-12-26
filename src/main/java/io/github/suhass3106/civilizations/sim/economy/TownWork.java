@@ -12,6 +12,7 @@ import java.util.TreeMap;
 public final class TownWork {
 	public static final long BASE_WOOD = 8;
 	public static final int CAMP_PERCENT = 50;
+	public static final long WOOL_PER_DAY = 2;
 	private static final int GATHERING_LIMIT_DIVISOR = 2;
 
 	private TownWork() {
@@ -35,6 +36,14 @@ public final class TownWork {
 			long amount = effects.producesPerDay() * workers * CAMP_PERCENT / (slots * 100);
 			if (amount > 0) {
 				made.merge(effects.produces(), amount, Long::sum);
+			}
+		}
+		if (!made.containsKey(Goods.WOOL)) {
+			long wool = town.buildings.stream()
+				.filter(b -> Building.STABLE.equals(b.definitionId()) || Building.LARGE_FIELD.equals(b.definitionId()))
+				.count() * WOOL_PER_DAY;
+			if (wool > 0) {
+				made.merge(Goods.WOOL, wool, Long::sum);
 			}
 		}
 		long gathered = gathered(town, hands);

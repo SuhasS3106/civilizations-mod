@@ -84,7 +84,8 @@ public final class ConfigMapping {
 			c.reputation.hurtVillager(),
 			c.reputation.killVillager(),
 			c.reputation.killGolem(),
-			c.reputation.takeFromContainer()
+			c.reputation.takeFromContainer(),
+			c.reputation.brokenBlock()
 		);
 	}
 

@@ -25,6 +25,26 @@ import java.util.stream.Stream;
 
 public final class KingBuildings {
 	private static final Set<String> NAVAL_BUILDINGS = Set.of("civilizations:dock", "civilizations:shipyard", "civilizations:coast_battery");
+	private static final String PORTAL_BUILDING = "civilizations:portal_building";
+	public static final double PORTAL_DISTANCE = 1000;
+
+	private static boolean wantsPortal(CivWorldState state, Kingdom kingdom, Village capital) {
+		if (capital.id != kingdom.capitalId) {
+			return false;
+		}
+		boolean farOwn = kingdom.villageIds.stream()
+			.filter(id -> id != capital.id)
+			.flatMap(id -> Villages.byId(state, id).stream())
+			.anyMatch(v -> v.centre.horizontalDistance(capital.centre) > PORTAL_DISTANCE);
+		if (farOwn) {
+			return true;
+		}
+		return state.kingdoms.stream()
+			.filter(other -> other.id != kingdom.id && Relations.state(kingdom, other) == RelationState.ALLIANCE)
+			.flatMap(ally -> ally.villageIds.stream())
+			.flatMap(id -> Villages.byId(state, id).stream())
+			.anyMatch(v -> v.centre.horizontalDistance(capital.centre) > PORTAL_DISTANCE);
+	}
 
 	private static boolean isNavalBuilding(String building) {
 		return NAVAL_BUILDINGS.contains(building);
@@ -64,6 +84,7 @@ public final class KingBuildings {
 			.flatMap(topic -> Stream.concat(topic.kingBuilds().stream(), answers(state, kingdom, topic)))
 			.filter(building -> !wanted.contains(building) && !has(capital, building))
 			.filter(building -> !isNavalBuilding(building) || has(capital, "civilizations:army_camp"))
+			.filter(building -> !PORTAL_BUILDING.equals(building) || wantsPortal(state, kingdom, capital))
 			.forEach(wanted::add);
 		wanted.removeIf(building -> builds(capital, building));
 		return wanted;

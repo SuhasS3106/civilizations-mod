@@ -21,11 +21,18 @@ import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.function.BooleanSupplier;
+import java.util.function.DoubleSupplier;
 import java.util.stream.Stream;
 
 public final class SeaBattles {
 	private static final long SEED = 0x5EA;
+	public static final double COAST_SWIM_RANGE = 48;
+	public static final double FAR_COAST_LIMIT = 200;
+	public static final double RESCUE_RANGE = 48;
+	public static final double COAST_SURVIVE_CHANCE = 0.5;
+	public static final double FAR_SURVIVE_CHANCE = 0.1;
 
 	private SeaBattles() {
 	}
@@ -66,6 +73,59 @@ public final class SeaBattles {
 				.ifPresent(army -> losePassengers(state, catalog, army, ship, survives));
 		}
 		Wrecks.destroy(state, type, ship, survives);
+	}
+
+	public static void sink(CivWorldState state, MilitaryCatalog catalog, Craft ship, Optional<Vec3d> nearestCoast,
+			DoubleSupplier roll) {
+		UnitType type = catalog.unit(ship.typeId).orElseThrow();
+		double coastDist = nearestCoast.map(c -> c.subtract(ship.motion.position()).horizontalLength())
+			.orElse(Double.POSITIVE_INFINITY);
+		if (Voyages.isShip(type)) {
+			state.military.armies.stream().filter(Army::isAboard).filter(army -> carries(army, ship)).findFirst()
+				.ifPresent(army -> sinkPassengers(state, catalog, army, ship, nearestCoast, coastDist, roll));
+		}
+		Wrecks.destroy(state, type, ship, () -> coastDist <= FAR_COAST_LIMIT && roll.getAsDouble() < (coastDist <= COAST_SWIM_RANGE ? COAST_SURVIVE_CHANCE : FAR_SURVIVE_CHANCE));
+	}
+
+	private static void sinkPassengers(CivWorldState state, MilitaryCatalog catalog, Army army, Craft ship,
+			Optional<Vec3d> nearestCoast, double coastDist, DoubleSupplier roll) {
+		List<Craft> fleet = Voyages.ships(state, catalog, army);
+		int place = fleet.indexOf(ship);
+		List<Craft> rescuers = fleet.stream()
+			.filter(other -> other.id != ship.id && distance(ship, other) <= RESCUE_RANGE)
+			.toList();
+		int freeSeats = rescuers.stream()
+			.mapToInt(other -> catalog.unit(other.typeId)
+				.map(u -> (int) Math.round(u.ai().parameters().getOrDefault("carries", 0.0))).orElse(0))
+			.sum();
+		double surviveChance = coastDist <= COAST_SWIM_RANGE ? COAST_SURVIVE_CHANCE : FAR_SURVIVE_CHANCE;
+		for (Squad squad : List.copyOf(army.squads)) {
+			List<Soldier> passengers = squad.members.stream()
+				.filter(soldier -> Voyages.shipOf(fleet, squad, soldier) == place)
+				.filter(soldier -> !ship.crew.containsValue(soldier.id)).toList();
+			for (Soldier soldier : passengers) {
+				if (coastDist > FAR_COAST_LIMIT && freeSeats <= 0) {
+					Losses.die(state, soldier);
+					continue;
+				}
+				if (roll.getAsDouble() < surviveChance) {
+					if (freeSeats > 0) {
+						freeSeats--;
+						soldier.position = rescuers.getFirst().motion.position();
+					} else if (nearestCoast.isPresent() && coastDist <= FAR_COAST_LIMIT) {
+						soldier.position = nearestCoast.get();
+					} else {
+						Losses.die(state, soldier);
+					}
+				} else {
+					Losses.die(state, soldier);
+				}
+			}
+			List<Craft> cargo = state.military.crafts.stream().filter(craft -> !isShip(catalog, craft)
+				&& squad.crafts.contains(craft.id) && Math.floorMod(squad.id, fleet.size()) == place).toList();
+			cargo.forEach(craft -> squad.crafts.remove(Integer.valueOf(craft.id)));
+			state.military.crafts.removeAll(cargo);
+		}
 	}
 
 	private static void losePassengers(CivWorldState state, MilitaryCatalog catalog, Army army, Craft ship,

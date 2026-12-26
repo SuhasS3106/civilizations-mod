@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.command;
 
+import io.github.suhass3106.civilizations.CivilizationsMod;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -160,7 +161,7 @@ public final class CivCommands {
 		} catch (IllegalArgumentException e) {
 			throw new Refusal(Component.literal(e.getMessage()));
 		}
-		return switch (TrainDispatch.buy(civ.state(), village.id, IntegerArgumentType.getInteger(context, "edge"), cars)) {
+		return switch (TrainDispatch.buy(civ.state(), village.id, IntegerArgumentType.getInteger(context, "edge"), cars, CivilizationsMod.CONFIG.trainLocomotivePrice(), CivilizationsMod.CONFIG.trainCarPrice())) {
 			case TrainDispatch.Refused refused -> throw new Refusal(Component.literal(refused.reason()));
 			case TrainDispatch.Bought bought -> Component.literal("Train #" + bought.trainId() + " bought");
 		};

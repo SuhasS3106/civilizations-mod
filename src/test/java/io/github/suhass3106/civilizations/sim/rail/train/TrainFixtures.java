@@ -28,6 +28,7 @@ final class TrainFixtures {
 		CivWorldState state = new CivWorldState();
 		Village a = new Village(A, "Alpha", new Pos(-40, 64, 0), 1L);
 		Village b = new Village(B, "Beta", new Pos((int) LINE + 40, 64, 0), 2L);
+		a.treasury.deposit(10_000);
 		state.villages.add(a);
 		state.villages.add(b);
 		int nodeA = state.rail.newId();

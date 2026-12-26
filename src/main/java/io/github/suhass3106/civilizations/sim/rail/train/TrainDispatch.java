@@ -1,6 +1,8 @@
 package io.github.suhass3106.civilizations.sim.rail.train;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
@@ -25,11 +27,25 @@ public final class TrainDispatch {
 	}
 
 	public static final double NODE_MARGIN = 8;
+	public static final long LOCOMOTIVE_PRICE = 200;
+	public static final long CAR_PRICE = 50;
 
 	private TrainDispatch() {
 	}
 
+	public static long price(List<CarKind> cars, long locomotivePrice, long carPrice) {
+		if (cars.isEmpty()) {
+			return 0;
+		}
+		return locomotivePrice + Math.max(0, cars.size() - 1) * carPrice;
+	}
+
 	public static PurchaseResult buy(CivWorldState state, int villageId, int mainEdgeId, List<CarKind> cars) {
+		return buy(state, villageId, mainEdgeId, cars, LOCOMOTIVE_PRICE, CAR_PRICE);
+	}
+
+	public static PurchaseResult buy(CivWorldState state, int villageId, int mainEdgeId, List<CarKind> cars,
+			long locomotivePrice, long carPrice) {
 		RailNetwork network = state.rail;
 		Optional<RailEdge> found = network.edge(mainEdgeId)
 			.filter(e -> e.kind == EdgeKind.MAIN && e.status == EdgeStatus.ACTIVE && e.ownerVillageId == villageId);
@@ -57,6 +73,14 @@ public final class TrainDispatch {
 		Optional<RailEdge> platform = RailRules.freePlatform(network, main.fromNode);
 		if (platform.isEmpty()) {
 			return new Refused("The station has no free platform");
+		}
+		long cost = price(cars, locomotivePrice, carPrice);
+		Optional<Village> buyer = Villages.byId(state, villageId);
+		if (cost > 0 && buyer.isPresent()) {
+			if (buyer.get().treasury.balance() < cost) {
+				return new Refused("The settlement needs " + cost + " crowns to buy this train");
+			}
+			buyer.get().treasury.withdrawUpTo(cost);
 		}
 		TrainState train = new TrainState(network.newId(), villageId, mainEdgeId, main.fromNode, cars);
 		train.platformEdgeId = platform.get().id;

@@ -142,6 +142,7 @@ public final class CivilizationsMod implements ModInitializer {
 		TrainRiders.register();
 		WorldExecutor.register();
 		ReputationListeners.register();
+		io.github.suhass3106.civilizations.construction.BrokenBlocks.register();
 		BorderTitles.register();
 		HeroWatcher.register();
 		BellTickets.register();

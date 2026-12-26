@@ -48,6 +48,41 @@ public final class SeaMarch {
 		return Optional.empty();
 	}
 
+	public static Optional<March> landWhenBlocked(WorldSampler sampler, MarchCosts costs, Vec3d shipPos, int depth,
+			Vec3d target, Vec3d home, Set<Cell> blocked) {
+		List<Beach> nearTarget = SeaRoute.beaches(sampler, pos(target), depth, NEAR_THE_TARGET, BEACHES);
+		for (Beach beach : nearTarget) {
+			Optional<List<Pos>> sea = SeaRoute.find(sampler, pos(shipPos), beach.ship(), depth, blocked);
+			if (sea.isEmpty()) {
+				continue;
+			}
+			Optional<March> land = MarchRoute.find(sampler, costs, place(beach.shore()), target);
+			if (land.isPresent()) {
+				return Optional.of(sailAndWalk(shipPos, sea.get(), beach, land.get()));
+			}
+		}
+		List<Beach> nearHome = SeaRoute.beaches(sampler, pos(home), depth, NEAR_THE_TARGET, BEACHES);
+		for (Beach beach : nearHome) {
+			Optional<List<Pos>> sea = SeaRoute.find(sampler, pos(shipPos), beach.ship(), depth, blocked);
+			if (sea.isEmpty()) {
+				continue;
+			}
+			Optional<March> back = MarchRoute.find(sampler, costs, place(beach.shore()), home);
+			if (back.isPresent()) {
+				return Optional.of(sailAndWalk(shipPos, sea.get(), beach, back.get()));
+			}
+		}
+		return Optional.empty();
+	}
+
+	private static March sailAndWalk(Vec3d start, List<Pos> sea, Beach beach, March walk) {
+		List<Leg> legs = new ArrayList<>();
+		sea.forEach(p -> legs.add(new Leg(place(p), 1, Way.SHIP)));
+		legs.add(new Leg(place(beach.shore()), 1, Way.BOAT));
+		legs.addAll(walk.legs());
+		return new March(start, legs, 0);
+	}
+
 	static List<Pos> places(List<Vec3d> route) {
 		return route.stream().map(SeaMarch::pos).toList();
 	}

@@ -6,7 +6,8 @@
       "template": "civilizations:field_camp/level_1",
       "cost": [
         { "type": "civilizations:coins", "amount": 40 },
-        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 40 }
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 40 },
+        { "type": "civilizations:goods", "good": "civilizations:fabric", "amount": 10 }
       ],
       "requires": [],
       "effects": { "heals_per_day": 10 }

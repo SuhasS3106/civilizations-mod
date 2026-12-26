@@ -9,8 +9,14 @@ public record ReputationAmounts(
 	int hurtVillager,
 	int killVillager,
 	int killGolem,
-	int takeFromContainer
+	int takeFromContainer,
+	int brokenBlock
 ) {
+	public ReputationAmounts(int trade, int golemRepair, int surfaceMobKill, int hurtVillager,
+			int killVillager, int killGolem, int takeFromContainer) {
+		this(trade, golemRepair, surfaceMobKill, hurtVillager, killVillager, killGolem, takeFromContainer, -1);
+	}
+
 	public int amount(ReputationEvent event) {
 		return switch (event) {
 			case TRADE -> trade;
@@ -20,6 +26,7 @@ public record ReputationAmounts(
 			case KILL_VILLAGER -> killVillager;
 			case KILL_GOLEM -> killGolem;
 			case TAKE_FROM_CONTAINER -> takeFromContainer;
+			case BROKEN_BLOCK -> brokenBlock;
 		};
 	}
 }

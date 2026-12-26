@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.realm;
 
+import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
 import io.github.suhass3106.civilizations.network.RealmPayloads.BuyTrain;
 import io.github.suhass3106.civilizations.network.RealmPayloads.LineAction;
@@ -115,7 +116,7 @@ public final class RailRequests {
 			if (request.cars().size() > MAX_CARS) {
 				return BuildActions.fail("civilizations.message.train_too_many_cars", String.valueOf(MAX_CARS));
 			}
-			return switch (TrainDispatch.buy(civ.state(), edge.get().ownerVillageId, edge.get().id, request.cars())) {
+			return switch (TrainDispatch.buy(civ.state(), edge.get().ownerVillageId, edge.get().id, request.cars(), CivilizationsMod.CONFIG.trainLocomotivePrice(), CivilizationsMod.CONFIG.trainCarPrice())) {
 				case TrainDispatch.Refused refused -> refused(refused.reason());
 				case TrainDispatch.Bought bought ->
 					new ActionResult(true, "civilizations.message.train_bought", List.of(String.valueOf(bought.trainId())));

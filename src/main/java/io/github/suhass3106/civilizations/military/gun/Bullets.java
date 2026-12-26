@@ -33,7 +33,9 @@ import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import io.github.suhass3106.civilizations.construction.BrokenBlocks;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -299,7 +301,12 @@ public final class Bullets {
 		if (shooter instanceof Player player && !level.mayInteract(player, pos)) {
 			return false;
 		}
-		return level.destroyBlock(pos, false, shooter);
+		BlockState before = level.getBlockState(pos);
+		boolean destroyed = level.destroyBlock(pos, false, shooter);
+		if (destroyed && shooter instanceof ServerPlayer player) {
+			BrokenBlocks.broken(level, player, pos, before);
+		}
+		return destroyed;
 	}
 
 	private void showImpact(BlockHitResult wall) {

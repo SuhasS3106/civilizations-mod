@@ -24,7 +24,8 @@
     {
       "id": "portal_messengers", "branch": "messages", "row": 1, "knowledge": 6, "hours": 12, "library": 1,
       "cost": [{ "type": "civilizations:coins", "amount": 200 }],
-      "unlocks": ["civilizations:portal_building", "civilizations:portal_guard"]
+      "unlocks": ["civilizations:portal_building", "civilizations:portal_guard"],
+      "king_builds": ["civilizations:portal_building"]
     },
     {
       "id": "portal_armies", "branch": "messages", "row": 3, "knowledge": 10, "hours": 36, "library": 3, "needs": ["portal_messengers"],

@@ -9,6 +9,7 @@ import java.util.List;
 
 public final class FactoryStep {
 	public static final int POWDER_FROM_ONE_ORE = 2;
+	public static final int WOOL_PER_FABRIC = 2;
 
 	public record Batch(long ore, long energy, long wood, long metal, long powder) {
 		public static final Batch NONE = new Batch(0, 0, 0, 0, 0);
@@ -34,6 +35,27 @@ public final class FactoryStep {
 		village.stockpile.remove(Goods.ORE, batch.ore());
 		village.stockpile.add(Goods.METAL, batch.metal());
 		village.stockpile.add(Goods.POWDER, batch.powder());
+		refineFabric(village);
+	}
+
+	private static void refineFabric(Village village) {
+		long wool = village.stockpile.count(Goods.WOOL);
+		if (wool < WOOL_PER_FABRIC) {
+			return;
+		}
+		long capacity = 0;
+		for (Building building : village.buildings) {
+			Effects effects = village.buildingEffects.get(building.id());
+			if (effects != null && effects.refinesPerDay() > 0) {
+				double staff = Staffing.ratio(village, building.id()) * village.factoryShare;
+				capacity += Math.round(effects.refinesPerDay() * staff);
+			}
+		}
+		long made = Math.min(capacity, wool / WOOL_PER_FABRIC);
+		if (made > 0) {
+			village.stockpile.remove(Goods.WOOL, made * WOOL_PER_FABRIC);
+			village.stockpile.add(Goods.FABRIC, made);
+		}
 	}
 
 	public static Batch plan(Village village, long woodReserve) {

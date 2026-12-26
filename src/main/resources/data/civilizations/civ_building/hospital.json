@@ -6,7 +6,8 @@
       "template": "civilizations:hospital/level_1",
       "cost": [
         { "type": "civilizations:coins", "amount": 250 },
-        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 120 }
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 120 },
+        { "type": "civilizations:goods", "good": "civilizations:fabric", "amount": 40 }
       ],
       "requires": [],
       "effects": { "staff": 3, "job_slots": 3, "heals_per_day": 50 }
