@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Member;
 import io.github.suhass3106.civilizations.sim.kingdom.Members;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer;
+import io.github.suhass3106.civilizations.sim.military.Appointment;
 import io.github.suhass3106.civilizations.sim.military.Role;
 import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.Wars;
@@ -141,8 +142,9 @@ public final class Votes {
 		}
 		int remaining = Math.max(0, eligible.size() - (yes + no));
 		boolean expired = tick >= vote.endsAt();
-		boolean cannotPass = (yes + remaining) < quorum || (yes + remaining) < no
-			|| (yes + remaining == no && !(vote.subject() == Vote.Subject.PEACE && rulerBallot == Ballot.YES));
+		boolean rulerCanBreakTie = vote.subject() == Vote.Subject.PEACE && rulerBallot != Ballot.NO;
+		boolean cannotPass = eligible.size() < quorum || (yes + remaining) < no
+			|| (yes + remaining == no && !rulerCanBreakTie);
 		boolean guaranteedPass = (yes + no) >= quorum && yes > no + remaining;
 		if (!expired && !cannotPass && !guaranteedPass) {
 			return Optional.empty();
@@ -172,9 +174,19 @@ public final class Votes {
 				}
 			}
 		} else if (vote.subject() == Vote.Subject.PEACE) {
-			Wars.between(state, vote.kingdomId(), vote.otherKingdomId()).ifPresent(war ->
-				Peace.offer(state, new PeaceOffer(war.id, vote.kingdomId(), vote.otherKingdomId(), vote.kingdomId(),
-					vote.terms()), tick / DAY));
+			long day = tick / DURATION_TICKS;
+			Optional<PeaceOffer> received = state.military.records.offers.stream()
+				.filter(o -> o.from() == vote.otherKingdomId() && o.to() == vote.kingdomId())
+				.findFirst();
+			if (received.isPresent()) {
+				Peace.accept(state, received.get(), day);
+			} else {
+				Wars.between(state, vote.kingdomId(), vote.otherKingdomId()).ifPresent(war -> {
+					PeaceOffer offer = new PeaceOffer(war.id, vote.kingdomId(), vote.otherKingdomId(),
+						vote.kingdomId(), vote.terms());
+					Peace.offer(state, offer, day);
+				});
+			}
 		} else if (vote.subject() == Vote.Subject.RULER && vote.candidate().isPresent()) {
 			Kingdoms.byId(state, vote.kingdomId()).ifPresent(k -> {
 				PlayerRef newRuler = vote.candidate().get();
@@ -182,8 +194,7 @@ public final class Votes {
 					for (PlayerRef old : List.copyOf(k.rulers)) {
 						if (!old.equals(newRuler)) {
 							k.rulers.remove(old);
-							Roles.appoint(state, new io.github.suhass3106.civilizations.sim.military.Appointment(
-								k.id, old, Role.MEMBER, Optional.empty()));
+							Roles.appoint(state, new Appointment(k.id, old, Role.MEMBER, Optional.empty()));
 						}
 					}
 					Roles.dismiss(state, newRuler);
