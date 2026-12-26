@@ -100,6 +100,10 @@ public record UnitType(String id, String family, String era, Domain domain, Trav
 		return ai.parameters().getOrDefault("distance", 0.0);
 	}
 
+	public double decoys() {
+		return ai.parameters().getOrDefault("decoys", 0.0);
+	}
+
 	public boolean isCraft() {
 		return !parts.isEmpty();
 	}

@@ -69,7 +69,8 @@ public final class WeaponCodecs {
 		Codec.BOOL.optionalFieldOf("from_the_sides", false).forGetter(Aim::fromTheSides),
 		Limits.wholeAtLeastZero("bodies").optionalFieldOf("bodies", 0).forGetter(Aim::bodies),
 		Codec.BOOL.optionalFieldOf("observed", false).forGetter(Aim::observed),
-		Codec.BOOL.optionalFieldOf("at_aircraft", false).forGetter(Aim::atAircraft)
+		Codec.BOOL.optionalFieldOf("at_aircraft", false).forGetter(Aim::atAircraft),
+		Limits.atLeastOne("salvo").optionalFieldOf("salvo", 1).forGetter(Aim::salvo)
 	).apply(i, Aim::new));
 
 	private static final Codec<Set<Zone>> ZONE_SET = Limits.oneOf(Zone.class).listOf().xmap(Set::copyOf, List::copyOf);

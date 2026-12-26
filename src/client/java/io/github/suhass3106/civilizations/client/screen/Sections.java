@@ -200,6 +200,8 @@ public final class Sections {
 			case "steelworks" -> Items.NETHERITE_INGOT;
 			case "power_station" -> Items.REDSTONE;
 			case "electronics_factory" -> Items.COMPARATOR;
+			case "radar_station" -> Items.DAYLIGHT_DETECTOR;
+			case "missile_site" -> Items.FIREWORK_ROCKET;
 			case "outpost" -> Items.LANTERN;
 			case "refinery" -> Items.BLAST_FURNACE;
 			case "gunpowder_factory" -> Items.GUNPOWDER;

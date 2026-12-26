@@ -37,6 +37,7 @@ public final class CraftGuns {
 	public static final double FRIENDS_AWAY = 6;
 	private static final double SPREAD = 1.5;
 	private static final double FLAT_SPREAD = 0.6;
+	private static final double SALVO_SPREAD = 8;
 	private static final double HEIGHT_OF_A_BARREL = 0.7;
 	private static final double BEFORE_THE_CRAFT = 0.5;
 	private static final int LOOK_INTERVAL = 10;
@@ -54,10 +55,12 @@ public final class CraftGuns {
 	void tick(ServerLevel level, CivServer civ, Craft craft, CraftBody body) {
 		long now = level.getGameTime();
 		if (craft.steered || Math.floorMod(now + craft.id, LOOK_INTERVAL) != 0 || !isAtWar(civ.state(), craft)
-				|| !isManned(civ.state(), craft)) {
+				|| !isManned(civ.state(), craft) && !flies(craft)) {
 			return;
 		}
-		for (WeaponType weapon : weapons(craft)) {
+		List<WeaponType> weapons = weapons(craft).stream()
+			.filter(weapon -> weapon.guided() || isManned(civ.state(), craft)).toList();
+		for (WeaponType weapon : weapons) {
 			if (hitsOnlyGates(weapon)) {
 				if (isLoaded(craft, weapon, GunSide.ALL_AROUND, now)) {
 					strikeTheGate(level, civ, craft, body, weapon);
@@ -95,7 +98,10 @@ public final class CraftGuns {
 		if (hitsOnlyGates(weapon)) {
 			return isLoaded(craft, weapon, GunSide.ALL_AROUND, now) && strikeTheGate(level, civ, craft, body, weapon);
 		}
-		Optional<Shot> shot = shot(body, craft, weapon, aim(level, player, body, weapon), now);
+		Vec3 aim = weapon.guided() ? new GunTargets(level, craft, body)
+			.inSight(weapon, player.getEyePosition(), player.getLookAngle()).orElseGet(() -> aim(level, player, body, weapon))
+			: aim(level, player, body, weapon);
+		Optional<Shot> shot = shot(body, craft, weapon, aim, now);
 		shot.ifPresent(s -> launch(level, civ, craft, body, weapon, s));
 		return shot.isPresent();
 	}
@@ -121,6 +127,10 @@ public final class CraftGuns {
 				.filter(crew -> craft.crew.size() >= crew.minimum()).isPresent();
 	}
 
+	private static boolean flies(Craft craft) {
+		return craft.mission != null && craft.mission.manoeuvre().flies();
+	}
+
 	private static List<WeaponType> weapons(Craft craft) {
 		if (CraftParts.health(craft, CraftParts.WEAPON) <= 0) {
 			return List.of();
@@ -144,7 +154,7 @@ public final class CraftGuns {
 	}
 
 	private static Vec3 muzzle(CraftBody body, Vec3 target, WeaponType weapon, GunSide side) {
-		if (!weapon.aim().flat()) {
+		if (!weapon.aim().flat() || weapon.guided()) {
 			return new Vec3(body.getX(), body.getY() + body.shape().height(), body.getZ());
 		}
 		double reach = (side == GunSide.ALL_AROUND ? body.length() : body.shape().width()) / 2 + BEFORE_THE_CRAFT;
@@ -178,10 +188,13 @@ public final class CraftGuns {
 		if (shot.side() == GunSide.ALL_AROUND && !craft.steered && craft.motion.speed() == 0) {
 			turnTo(craft, shot.target());
 		}
-		if (weapon.aim().flat()) {
+		if (weapon.guided()) {
+			MissileProjectile.launch(level, shot.from(), shot.target(), weapon, body,
+				new GunTargets(level, craft, body).followed(weapon, shot.target()));
+		} else if (weapon.aim().flat()) {
 			BallProjectile.launch(level, shot.from(), shot.target(), weapon, body);
 		} else {
-			StoneProjectile.launch(level, shot.from(), shot.target(), weapon.blast().orElseThrow(), body);
+			fireASalvo(level, body, weapon, shot.from(), shot.target());
 		}
 		if (weapon.ammunition().equals(WeaponType.NO_AMMUNITION)) {
 			level.playSound(null, body.blockPosition(), SoundEvents.CROSSBOW_SHOOT, SoundSource.BLOCKS, 2F, 0.5F);
@@ -189,6 +202,15 @@ public final class CraftGuns {
 			level.playSound(null, body.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 4F, 1.4F);
 			level.sendParticles(ParticleTypes.LARGE_SMOKE, shot.from().x, shot.from().y, shot.from().z, SMOKE, 0.4, 0.3,
 				0.4, 0.03);
+		}
+	}
+
+	static void fireASalvo(ServerLevel level, CraftBody body, WeaponType weapon, Vec3 from, Vec3 target) {
+		RandomSource random = level.getRandom();
+		for (int rocket = 0; rocket < weapon.aim().salvo(); rocket++) {
+			double wide = rocket == 0 ? 0 : SALVO_SPREAD;
+			StoneProjectile.launch(level, from, target.add((random.nextDouble() * 2 - 1) * wide, 0,
+				(random.nextDouble() * 2 - 1) * wide), weapon.blast().orElseThrow(), body);
 		}
 	}
 
@@ -202,6 +224,9 @@ public final class CraftGuns {
 	}
 
 	private static Vec3 spread(RandomSource random, Vec3 place, WeaponType weapon) {
+		if (weapon.guided()) {
+			return place;
+		}
 		double spread = weapon.aim().flat() ? FLAT_SPREAD : SPREAD;
 		return place.add((random.nextDouble() * 2 - 1) * spread, 0, (random.nextDouble() * 2 - 1) * spread);
 	}

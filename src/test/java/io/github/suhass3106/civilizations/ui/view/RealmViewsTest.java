@@ -235,6 +235,6 @@ class RealmViewsTest {
 			territory, kingdoms);
 		assertEquals(territory, built.territory());
 		assertEquals(kingdoms, built.kingdoms());
-		assertEquals(14, built.parts().size());
+		assertEquals(15, built.parts().size());
 	}
 }

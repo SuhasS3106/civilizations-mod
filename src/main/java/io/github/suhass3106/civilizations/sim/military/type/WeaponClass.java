@@ -7,5 +7,6 @@ public enum WeaponClass {
 	MACHINE_GUN,
 	CANNON,
 	BOMB,
-	CONTACT
+	CONTACT,
+	GUIDED
 }

@@ -47,7 +47,7 @@ public final class RealmSection {
 		return part instanceof ViewPart.MarkersPart || part instanceof ViewPart.MapPart
 			|| part instanceof ViewPart.TerritoryPart || part instanceof ViewPart.BuildPart
 			|| part instanceof ViewPart.ResourcesPart || part instanceof ViewPart.SettlementsPart
-			|| part instanceof ViewPart.SightPart;
+			|| part instanceof ViewPart.SightPart || part instanceof ViewPart.RadarPart;
 	}
 
 	public static Built build(RealmView view, int width, int height, MapTerrainTexture terrainTexture,

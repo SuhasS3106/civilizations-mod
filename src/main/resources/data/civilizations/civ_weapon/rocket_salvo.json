@@ -1,0 +1,13 @@
+{
+	"id": "civilizations:rocket_salvo",
+	"class": "cannon",
+	"zones": { "hits": ["front", "support", "rear", "sea"] },
+	"damage": 18,
+	"interval": 400,
+	"reach": 140,
+	"hit_distances": [40, 65, 90, 115, 140],
+	"ammunition": "civilizations:heavy_ammunition",
+	"ammunition_per_shot": 6,
+	"blast": { "power": 3, "block_radius": 2, "max_blocks": 12, "siege_damage": 200 },
+	"aim": { "arc": "high", "observed": true, "salvo": 6 }
+}

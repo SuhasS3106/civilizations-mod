@@ -76,6 +76,7 @@
 			"io.github.suhass3106.civilizations.military.BattleCommandsGameTest",
 			"io.github.suhass3106.civilizations.military.craft.CraftGameTest",
 			"io.github.suhass3106.civilizations.military.craft.SiegeCraftGameTest",
+			"io.github.suhass3106.civilizations.military.craft.MissileGameTest",
 			"io.github.suhass3106.civilizations.military.siege.BlastsGameTest",
 			"io.github.suhass3106.civilizations.military.siege.GateGameTest",
 			"io.github.suhass3106.civilizations.construction.DockGameTest",

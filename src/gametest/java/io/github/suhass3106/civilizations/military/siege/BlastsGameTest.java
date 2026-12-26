@@ -6,7 +6,10 @@ import io.github.suhass3106.civilizations.sim.military.siege.Stage;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureDamage;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureHealth;
 import io.github.suhass3106.civilizations.sim.military.type.Blast;
+import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.world.Positions;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -18,6 +21,8 @@ import net.minecraft.world.phys.Vec3;
 public final class BlastsGameTest {
 	private static final Blast STRONG = new Blast(4, 5, 100);
 	private static final int MIDDLE = 3;
+	private static final int SALVOS = 60;
+	private static final long MOST_NANOS = 2_000_000;
 
 	private static void blast(SiegeSite site, Vec3 place) {
 		Blasts.explode(site.level, place, STRONG, site.shooter);
@@ -139,6 +144,32 @@ public final class BlastsGameTest {
 		Blasts.tick();
 		context.assertValueEqual(site.missingFromCube(), 3L * Blasts.MOST_BLOCKS, "broken blocks after two ticks");
 		site.clear();
+		context.succeed();
+	}
+
+	@GameTest
+	public void salvoStaysInTheBlastBudget(GameTestHelper context) {
+		SiegeSite site = new SiegeSite(context, 7900, 9937);
+		site.declareWar();
+		WeaponType salvo = CivilizationsMod.MILITARY.catalog().weapon("civilizations:rocket_salvo").orElseThrow();
+		List<Long> times = new ArrayList<>();
+		for (int shot = 0; shot < SALVOS; shot++) {
+			site.cube(Blocks.STONE);
+			for (int rocket = 0; rocket < salvo.aim().salvo(); rocket++) {
+				Blasts.explode(site.level, middle(site).add(rocket - 2.5, 0, 0), salvo.blast().orElseThrow(), site.shooter);
+			}
+			for (int tick = 0; tick < salvo.aim().salvo() / Blasts.BLASTS_IN_A_TICK; tick++) {
+				long start = System.nanoTime();
+				Blasts.tick();
+				if (shot >= SALVOS / 2) {
+					times.add(System.nanoTime() - start);
+				}
+			}
+		}
+		site.clear();
+		times.sort(null);
+		long slow = times.get(times.size() * 95 / 100);
+		context.assertTrue(slow <= MOST_NANOS, "the blasts of a salvo need " + slow / 1000 + " microseconds in a tick");
 		context.succeed();
 	}
 

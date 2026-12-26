@@ -1,0 +1,16 @@
+{
+	"id": "civilizations:radar_station",
+	"category": "military",
+	"levels": [
+		{
+			"template": "civilizations:radar_station/level_1",
+			"cost": [
+				{ "type": "civilizations:coins", "amount": 5000 },
+				{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 60 }
+			],
+			"requires": [{ "type": "civilizations:research", "topic": "radar" }],
+			"effects": { "staff": 2, "job_slots": 2, "energy_per_day": 20, "radar_range": 2000 }
+		}
+	],
+	"buffer": 2
+}

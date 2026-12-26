@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.Works;
+import io.github.suhass3106.civilizations.sim.economy.Power;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Sieges;
 import io.github.suhass3106.civilizations.sim.military.Army;
@@ -54,7 +55,9 @@ public final class Posts {
 	public static boolean isManned(CivWorldState state, Craft post) {
 		return Villages.byId(state, post.homeVillageId)
 			.filter(village -> works(village, post.postId).hasAPost())
-			.filter(village -> Staffing.working(village, post.postId) > 0).isPresent();
+			.filter(village -> Staffing.working(village, post.postId) > 0)
+			.filter(village -> village.buildings.stream().filter(building -> building.id() == post.postId)
+				.allMatch(building -> Power.isOn(village, building))).isPresent();
 	}
 
 	private static boolean hasItsBuilding(CivWorldState state, Craft post) {
@@ -113,7 +116,7 @@ public final class Posts {
 			.filter(army -> Battles.battleOf(state, army.id).isEmpty() && Sieges.isAtTheRing(village, army))
 			.flatMap(Posts::fighters).toList();
 		posts.forEach(craft -> catalog.unit(craft.typeId).stream().flatMap(type -> type.weapons().stream())
-			.flatMap(id -> catalog.weapon(id).stream()).filter(WeaponType::heavy)
+			.flatMap(id -> catalog.weapon(id).stream()).filter(weapon -> weapon.heavy() && !weapon.guided())
 			.forEach(weapon -> shoot(state, catalog, craft, weapon, enemies)));
 	}
 

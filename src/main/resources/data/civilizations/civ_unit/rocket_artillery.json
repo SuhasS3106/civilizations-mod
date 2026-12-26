@@ -1,0 +1,27 @@
+{
+	"id": "civilizations:rocket_artillery",
+	"family": "mortar",
+	"era": "modern",
+	"domain": "land",
+	"movement": { "kind": "track", "speed": 0.42, "turn_radius": 3 },
+	"crew": { "seats": ["driver", "gunner", "loader"], "minimum": 2 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 180, "armour_threshold": 10 },
+		"weapon": { "health": 100, "armour_threshold": 8 }
+	},
+	"weapons": ["civilizations:rocket_salvo"],
+	"supply": {
+		"food_per_day": 1, "ammunition_per_day": 60, "fuel_per_block": 0.02, "fuel": "civilizations:fuel", "tank": 60
+	},
+	"cost": {
+		"goods": { "civilizations:steel": 120, "civilizations:metal": 40, "civilizations:electronics": 8 },
+		"labour": 480,
+		"made_in": "civilizations:vehicle_works",
+		"upkeep": { "goods": { "civilizations:steel": 1 }, "crowns": 6 }
+	},
+	"squad": { "minimum": 1, "maximum": 6, "orders": ["move", "hold", "attack", "retreat", "follow", "support"] },
+	"ai": { "behaviour": "crew", "answers": ["soldiers", "structure", "craft"], "parameters": { "distance": 100, "king_wants": 1 } },
+	"body": { "kind": "craft", "model": "civilizations:self_propelled_gun", "width": 3, "height": 3, "length": 6, "seat_height": 1, "icon": "cannon" },
+	"counts_as": 9
+}

@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.economy.Power;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType.Domain;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
@@ -48,6 +49,7 @@ public final class RealmPartCodec {
 	private static final int SETTLEMENTS = 11;
 	private static final int SIGHT = 12;
 	private static final int RESEARCH = 13;
+	private static final int RADAR = 14;
 
 	private static final int DEFAULT_MAX_LIST_SIZE = 16384;
 
@@ -222,6 +224,19 @@ public final class RealmPartCodec {
 				buf.writeVarInt(s.size());
 				buf.writeByteArray(s.seen());
 			}
+			case ViewPart.RadarPart r -> {
+				buf.writeByte(RADAR);
+				writeList(buf, r.areas(), (b, area) -> {
+					b.writeInt(area.x());
+					b.writeInt(area.z());
+					b.writeVarInt(area.radius());
+				});
+				writeList(buf, r.contacts(), (b, contact) -> {
+					b.writeInt(contact.x());
+					b.writeInt(contact.z());
+					b.writeEnum(contact.domain());
+				});
+			}
 			case ViewPart.ResearchPart r -> {
 				buf.writeByte(RESEARCH);
 				buf.writeVarInt(r.knowledge());
@@ -316,6 +331,9 @@ public final class RealmPartCodec {
 			case SETTLEMENTS -> new ViewPart.SettlementsPart(readList(buf, RealmPartCodec::readSettlement),
 				readRect(buf));
 			case SIGHT -> new ViewPart.SightPart(buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readByteArray());
+			case RADAR -> new ViewPart.RadarPart(
+				readList(buf, b -> new ViewPart.RadarArea(b.readInt(), b.readInt(), b.readVarInt())),
+				readList(buf, b -> new ViewPart.ContactRow(b.readInt(), b.readInt(), b.readEnum(Domain.class))));
 			case RESEARCH -> new ViewPart.ResearchPart(buf.readVarInt(),
 				readList(buf, b -> new ViewPart.EraBand(b.readUtf(), readList(b, RealmPartCodec::readTopic))),
 				readOptional(buf, b ->

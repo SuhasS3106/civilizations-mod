@@ -6,4 +6,8 @@ public record CraftMotion(Vec3d position, double yaw, double pitch, double roll,
 	public static CraftMotion at(Vec3d position, double yaw) {
 		return new CraftMotion(position, yaw, 0, 0, 0);
 	}
+
+	public Vec3d velocity() {
+		return Heading.forward(yaw, pitch).scale(speed);
+	}
 }

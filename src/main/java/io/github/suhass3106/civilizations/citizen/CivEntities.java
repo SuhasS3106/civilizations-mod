@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.military.craft.BallProjectile;
 import io.github.suhass3106.civilizations.military.craft.CraftBody;
 import io.github.suhass3106.civilizations.military.craft.CraftPart;
 import io.github.suhass3106.civilizations.military.craft.DeckAnchor;
+import io.github.suhass3106.civilizations.military.craft.MissileProjectile;
 import io.github.suhass3106.civilizations.military.craft.StoneProjectile;
 import io.github.suhass3106.civilizations.train.TrainAnchor;
 import io.github.suhass3106.civilizations.train.TrainEntity;
@@ -119,6 +120,15 @@ public final class CivEntities {
 		EntityType.Builder.<BallProjectile>of(BallProjectile::new, MobCategory.MISC).sized(0.4F, 0.4F)
 			.clientTrackingRange(16).updateInterval(1).noSummon().noLootTable()
 			.build(CANNON_BALL_KEY));
+
+	private static final ResourceKey<EntityType<?>> MISSILE_KEY = ResourceKey.create(Registries.ENTITY_TYPE,
+		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "missile"));
+
+	public static final EntityType<MissileProjectile> MISSILE = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+		MISSILE_KEY,
+		EntityType.Builder.<MissileProjectile>of(MissileProjectile::new, MobCategory.MISC).sized(0.4F, 0.4F)
+			.clientTrackingRange(16).updateInterval(1).noSummon().noLootTable()
+			.build(MISSILE_KEY));
 
 	private CivEntities() {
 	}

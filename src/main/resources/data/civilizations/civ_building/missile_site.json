@@ -1,0 +1,16 @@
+{
+	"id": "civilizations:missile_site",
+	"category": "military",
+	"levels": [
+		{
+			"template": "civilizations:missile_site/level_1",
+			"cost": [
+				{ "type": "civilizations:coins", "amount": 6000 },
+				{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 60 }
+			],
+			"requires": [{ "type": "civilizations:research", "topic": "guided_missiles" }],
+			"effects": { "staff": 2, "job_slots": 2, "post": "civilizations:guided_missile", "energy_per_day": 10 }
+		}
+	],
+	"buffer": 2
+}

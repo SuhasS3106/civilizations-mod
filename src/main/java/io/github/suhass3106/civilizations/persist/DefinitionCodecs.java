@@ -57,7 +57,8 @@ public final class DefinitionCodecs {
 		Codec.DOUBLE.optionalFieldOf("column_health", Works.USUAL_COLUMN_HEALTH).forGetter(Works::columnHealth),
 		RECIPE.listOf().optionalFieldOf("recipes", List.of()).forGetter(Works::recipes),
 		RUNWAY.optionalFieldOf("runway").forGetter(Works::runway),
-		Codec.LONG.optionalFieldOf("energy_per_day", 0L).forGetter(Works::energyPerDay)
+		Codec.LONG.optionalFieldOf("energy_per_day", 0L).forGetter(Works::energyPerDay),
+		Codec.DOUBLE.optionalFieldOf("radar_range", 0.0).forGetter(Works::radarRange)
 	).apply(i, Works::new));
 
 	private static final MapCodec<Effects> TOWN_EFFECTS = RecordCodecBuilder.mapCodec(i -> i.group(

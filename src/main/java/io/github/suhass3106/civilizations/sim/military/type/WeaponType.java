@@ -20,4 +20,8 @@ public record WeaponType(String id, WeaponClass weaponClass, double damage, int 
 	public boolean heavy() {
 		return blast.isPresent();
 	}
+
+	public boolean guided() {
+		return weaponClass == WeaponClass.GUIDED;
+	}
 }

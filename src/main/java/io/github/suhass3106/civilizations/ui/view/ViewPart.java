@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.economy.Power;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType.Domain;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
@@ -266,6 +267,15 @@ public sealed interface ViewPart {
 
 	record SettlementShape(String name, String kingdom, int colour, boolean capital, int x, int z, List<Rect> streets,
 			List<Outline> buildings) {
+	}
+
+	record RadarArea(int x, int z, int radius) {
+	}
+
+	record ContactRow(int x, int z, Domain domain) {
+	}
+
+	record RadarPart(List<RadarArea> areas, List<ContactRow> contacts) implements ViewPart {
 	}
 
 	record SettlementsPart(List<SettlementShape> rows, Rect reach) implements ViewPart {

@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.craft.SeaSight;
+import io.github.suhass3106.civilizations.sim.military.news.Radar;
 import io.github.suhass3106.civilizations.sim.military.siege.Bombardment;
 import io.github.suhass3106.civilizations.sim.military.siege.Gates;
 import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequest;
@@ -43,6 +44,7 @@ final class GunTargets {
 	private static final double BESIDE_THE_LINE = 1;
 	private static final double CHEST = 1;
 	private static final double OBSERVER_SIGHT = 48;
+	private static final double SIGHT_FOR_A_LOCK = Math.cos(Math.toRadians(10));
 
 	private final ServerLevel level;
 	private final CivWorldState state;
@@ -57,6 +59,9 @@ final class GunTargets {
 	}
 
 	Stream<Vec3> inOrder(WeaponType weapon) {
+		if (weapon.guided()) {
+			return craft.isAPost() ? crafts(weapon) : Stream.concat(crafts(weapon), building(weapon).stream());
+		}
 		return Stream.concat(gate(weapon), Stream.concat(units(weapon),
 			building(weapon).stream()));
 	}
@@ -81,10 +86,34 @@ final class GunTargets {
 
 	private Stream<Vec3> crafts(WeaponType weapon) {
 		Vec3 middle = middle();
+		return enemyCrafts(weapon).sorted(Comparator.comparingDouble(other -> other.distanceToSqr(middle)))
+			.map(GunTargets::middle);
+	}
+
+	private Stream<CraftBody> enemyCrafts(WeaponType weapon) {
 		return level.getEntitiesOfClass(CraftBody.class, body.getBoundingBox().inflate(weapon.reach()), this::isEnemy)
-			.stream().filter(other -> isInReach(other.position(), weapon) && isSeen(other))
-			.sorted(Comparator.comparingDouble(other -> other.distanceToSqr(middle)))
-			.map(other -> other.position().add(0, other.shape().height() / 2, 0));
+			.stream().filter(other -> isInReach(other.position(), weapon) && isSeen(other) && mayFollow(other, weapon));
+	}
+
+	private static Vec3 middle(CraftBody other) {
+		return other.position().add(0, other.shape().height() / 2, 0);
+	}
+
+	private boolean mayFollow(CraftBody other, WeaponType weapon) {
+		return !weapon.guided() || !craft.isAPost()
+			|| other.craftId().filter(id -> Radar.isAContact(state, craft.kingdomId, id)).isPresent();
+	}
+
+	Optional<Craft> followed(WeaponType weapon, Vec3 target) {
+		return enemyCrafts(weapon).filter(other -> middle(other).distanceTo(target) <= NEAR_THE_TARGET)
+			.min(Comparator.comparingDouble(other -> middle(other).distanceToSqr(target)))
+			.flatMap(CraftBody::craftId).flatMap(id -> Crew.craft(state, id));
+	}
+
+	Optional<Vec3> inSight(WeaponType weapon, Vec3 eyes, Vec3 look) {
+		return enemyCrafts(weapon).map(GunTargets::middle)
+			.filter(place -> place.subtract(eyes).normalize().dot(look) >= SIGHT_FOR_A_LOCK)
+			.max(Comparator.comparingDouble(place -> place.subtract(eyes).normalize().dot(look)));
 	}
 
 	private boolean isSeen(CraftBody other) {

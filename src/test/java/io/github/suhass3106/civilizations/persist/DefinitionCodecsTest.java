@@ -32,7 +32,8 @@ class DefinitionCodecsTest {
 		"portal_building", "siege_workshop", "dock", "arsenal", "cannon_post", "star_fort", "star_fort_corner",
 		"star_fort_gate", "university", "coal_mine", "steelworks", "power_station", "shipyard", "telegraph_office",
 		"laboratory", "vehicle_works", "oil_well", "fuel_works", "bunker", "coast_battery", "radio_mast",
-		"aircraft_works", "airfield", "anti_air_post", "electronics_factory");
+		"aircraft_works", "airfield", "anti_air_post", "electronics_factory",
+		"radar_station", "missile_site");
 
 	private static JsonElement resource(String name) throws IOException {
 		try (InputStream stream = DefinitionCodecsTest.class.getResourceAsStream("/data/civilizations/civ_building/" + name + ".json")) {

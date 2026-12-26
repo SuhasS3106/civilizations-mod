@@ -274,7 +274,9 @@ public final class FarBattle {
 				return;
 			}
 			use(fighter.craft, weapon);
-			shot(tick, fighter, weapon, weapon.damage(), target, enemy);
+			for (int rocket = 0; rocket < weapon.aim().salvo(); rocket++) {
+				shot(tick, fighter, weapon, weapon.damage(), target, enemy);
+			}
 		}
 	}
 
@@ -303,6 +305,9 @@ public final class FarBattle {
 			if (!aircraft.isEmpty()) {
 				return aircraft.get(attacker.dice.index(aircraft.size()));
 			}
+		}
+		if (weapon.guided()) {
+			return crafts.isEmpty() ? null : crafts.get(attacker.dice.index(crafts.size()));
 		}
 		List<Fighter> soldiers = List.of();
 		if (!enemy.front.isEmpty() && reaches(attacker, weapon, Zone.FRONT)) {
@@ -363,7 +368,7 @@ public final class FarBattle {
 		}
 		double chance = values.hitChanceAt(distance(attacker.zone, target.zone), weapon.hitDistances())
 			/ Suppression.spread(attacker.squad, step * STEP_TICKS);
-		if (!attacker.dice.chance(chance)) {
+		if (!attacker.dice.chance(weapon.guided() ? 1 - target.craftType.decoys() : chance)) {
 			return;
 		}
 		add(tick, attacker, target, damage, values);

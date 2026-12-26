@@ -9,18 +9,22 @@
     {
       "id": "guided_missiles", "branch": "artillery", "row": 2, "knowledge": 45, "hours": 192, "library": 9,
       "cost": [{ "type": "civilizations:coins", "amount": 12000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 1500 }],
-      "unlocks": ["civilizations:guided_missile"]
+      "unlocks": [
+        "civilizations:guided_missile", "civilizations:missile_site", "civilizations:missile_crew",
+        "civilizations:rocket_artillery"
+      ],
+      "king_builds": ["civilizations:electronics_factory", "civilizations:radar_station", "civilizations:missile_site"]
     },
     {
       "id": "battle_tanks", "branch": "vehicles", "row": 1, "knowledge": 42, "hours": 144, "library": 8,
       "cost": [{ "type": "civilizations:coins", "amount": 10000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 2000 }],
-      "unlocks": ["civilizations:battle_tank"]
+      "unlocks": ["civilizations:battle_tank", "civilizations:mobile_anti_air"]
     },
     {
       "id": "radar", "branch": "messages", "row": 1, "knowledge": 42, "hours": 96, "library": 8,
       "cost": [{ "type": "civilizations:coins", "amount": 7000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 500 }],
       "unlocks": ["civilizations:electronics_factory", "civilizations:radar_station"],
-      "king_builds": ["civilizations:electronics_factory"]
+      "king_builds": ["civilizations:electronics_factory", "civilizations:radar_station"]
     },
     {
       "id": "drones", "branch": "messages", "row": 2, "knowledge": 45, "hours": 192, "library": 9, "needs": ["radar"],

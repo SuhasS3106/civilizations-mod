@@ -2,11 +2,15 @@ package io.github.suhass3106.civilizations.sim.military.air;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+import io.github.suhass3106.civilizations.sim.military.battle.MissileFlight;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
 import io.github.suhass3106.civilizations.sim.military.craft.PartResult;
 import io.github.suhass3106.civilizations.sim.military.craft.Wrecks;
+import io.github.suhass3106.civilizations.sim.military.news.Radar;
 import io.github.suhass3106.civilizations.sim.military.siege.Posts;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
@@ -16,6 +20,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.SplittableRandom;
+import java.util.function.Predicate;
 
 public final class AirFire {
 	static final double HIT_AT_NO_DISTANCE = 0.3;
@@ -26,7 +31,7 @@ public final class AirFire {
 
 	public static void step(CivWorldState state, MilitaryCatalog catalog, long tick, long ticks) {
 		for (Craft craft : List.copyOf(state.military.crafts)) {
-			if (mayFire(state, craft)) {
+			if (mayFire(state, catalog, craft)) {
 				catalog.unit(craft.typeId).stream().flatMap(type -> type.weapons().stream())
 					.flatMap(id -> catalog.weapon(id).stream()).filter(weapon -> weapon.aim().atAircraft())
 					.forEach(weapon -> fire(state, catalog, craft, weapon, tick, ticks));
@@ -35,7 +40,12 @@ public final class AirFire {
 	}
 
 	public static Optional<Craft> nearestEnemy(CivWorldState state, int kingdomId, Vec3d from, double reach) {
-		return state.military.crafts.stream()
+		return nearestEnemy(state, kingdomId, from, reach, craft -> true);
+	}
+
+	private static Optional<Craft> nearestEnemy(CivWorldState state, int kingdomId, Vec3d from, double reach,
+			Predicate<Craft> wanted) {
+		return state.military.crafts.stream().filter(wanted)
 			.filter(craft -> craft.mission != null && craft.mission.manoeuvre().flies())
 			.filter(craft -> Wars.atWar(state, kingdomId, craft.kingdomId))
 			.filter(craft -> distance(craft, from) <= reach)
@@ -46,27 +56,70 @@ public final class AirFire {
 		return craft.motion.position().subtract(from).length();
 	}
 
-	private static boolean mayFire(CivWorldState state, Craft craft) {
-		return CraftParts.health(craft, CraftParts.WEAPON) > 0 && (craft.isAPost() ? Posts.isManned(state, craft)
-			: craft.mission != null && craft.mission.manoeuvre().flies());
+	private static boolean mayFire(CivWorldState state, MilitaryCatalog catalog, Craft craft) {
+		if (CraftParts.health(craft, CraftParts.WEAPON) <= 0) {
+			return false;
+		}
+		if (craft.isAPost()) {
+			return Posts.isManned(state, craft);
+		}
+		return craft.mission != null ? craft.mission.manoeuvre().flies() : firesFromTheGround(state, catalog, craft);
+	}
+
+	private static boolean firesFromTheGround(CivWorldState state, MilitaryCatalog catalog, Craft craft) {
+		return catalog.unit(craft.typeId)
+			.filter(type -> type.domain() != UnitType.Domain.AIR && craft.crew.size() >= type.crew().minimum())
+			.isPresent() && craft.crew.values().stream().findFirst().flatMap(id -> Armies.squadOf(state, id))
+				.flatMap(squad -> Armies.ofSquad(state, squad.id))
+				.flatMap(army -> Battles.battleOf(state, army.id)).filter(battle -> !battle.near).isEmpty();
+	}
+
+	private static long shots(Craft craft, WeaponType weapon, long tick, long ticks) {
+		if (weapon.interval() <= ticks) {
+			return ticks / weapon.interval();
+		}
+		return Math.floorMod(tick + craft.id * ticks, weapon.interval()) < ticks ? 1 : 0;
 	}
 
 	private static void fire(CivWorldState state, MilitaryCatalog catalog, Craft craft, WeaponType weapon, long tick,
 			long ticks) {
 		SplittableRandom dice = new SplittableRandom(tick * 31 + craft.id);
-		long shots = Math.max(1, ticks / weapon.interval());
+		long shots = shots(craft, weapon, tick, ticks);
 		for (int shot = 0; shot < shots && take(craft, weapon, false); shot++) {
-			Optional<Craft> enemy = nearestEnemy(state, craft.kingdomId, craft.motion.position(), weapon.reach());
+			Optional<Craft> enemy = nearestEnemy(state, craft.kingdomId, craft.motion.position(), weapon.reach(),
+				other -> mayAimAt(state, craft, weapon, other));
 			if (enemy.isEmpty()) {
 				return;
 			}
 			take(craft, weapon, true);
-			double chance = HIT_AT_NO_DISTANCE * (1 - distance(enemy.get(), craft.motion.position()) / weapon.reach());
-			if (dice.nextDouble() < chance) {
-				catalog.unit(enemy.get().typeId)
-					.ifPresent(type -> hit(state, enemy.get(), type, weapon.damage(), dice));
+			if (isAHit(catalog, craft, weapon, enemy.get(), dice)) {
+				strike(state, catalog, enemy.get(), weapon, dice);
 			}
 		}
+	}
+
+	private static boolean mayAimAt(CivWorldState state, Craft craft, WeaponType weapon, Craft enemy) {
+		return !weapon.guided() || !(craft.bodied && enemy.bodied)
+			&& (!craft.isAPost() || Radar.isAContact(state, craft.kingdomId, enemy.id));
+	}
+
+	private static boolean isAHit(MilitaryCatalog catalog, Craft craft, WeaponType weapon, Craft enemy,
+			SplittableRandom dice) {
+		if (weapon.guided()) {
+			return MissileFlight.launch(craft.motion.position(), enemy.motion.position(), weapon.reach(),
+				isDecoyed(catalog, enemy, dice.nextDouble())).reaches(MissileFlight.straightOn(enemy));
+		}
+		double far = distance(enemy, craft.motion.position()) / weapon.reach();
+		return dice.nextDouble() < HIT_AT_NO_DISTANCE * (1 - far);
+	}
+
+	public static boolean isDecoyed(MilitaryCatalog catalog, Craft target, double roll) {
+		return catalog.unit(target.typeId).filter(type -> roll < type.decoys()).isPresent();
+	}
+
+	public static void strike(CivWorldState state, MilitaryCatalog catalog, Craft enemy, WeaponType weapon,
+			SplittableRandom dice) {
+		catalog.unit(enemy.typeId).ifPresent(type -> hit(state, enemy, type, weapon.damage(), dice));
 	}
 
 	private static boolean take(Craft craft, WeaponType weapon, boolean spend) {

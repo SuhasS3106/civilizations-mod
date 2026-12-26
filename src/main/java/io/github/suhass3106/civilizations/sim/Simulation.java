@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.military.ArmyLife;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.news.Messages;
 import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
+import io.github.suhass3106.civilizations.sim.military.news.Radar;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.economy.CampStep;
@@ -226,6 +227,9 @@ public final class Simulation {
 			Commander.step(state, battleRules.get().catalog(), battleRules.get().strategies(), playerPlaces, tick,
 				STEP_TICKS);
 			Landings.step(state, battleRules.get(), routePlanner, tick, STEP_TICKS);
+			if (tick % Radar.LOOK_TICKS == 0) {
+				Radar.step(state, battleRules.get().catalog(), routePlanner.ground(), tick);
+			}
 			ArmyLife.step(state, battleRules.get(), tick, STEP_TICKS);
 			SeaBattles.step(state, battleRules.get(), tick / STEP_TICKS);
 			Encounters.step(state, battleRules.get(), battleRules.get().catalog().era(EraType.START).garrison(),

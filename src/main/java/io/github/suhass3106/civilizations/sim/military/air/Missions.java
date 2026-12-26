@@ -17,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftStones;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
 import io.github.suhass3106.civilizations.sim.military.craft.Wrecks;
+import io.github.suhass3106.civilizations.sim.military.news.Radar;
 import io.github.suhass3106.civilizations.sim.military.siege.Bombardment;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureHealth;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
@@ -160,7 +161,8 @@ public final class Missions {
 
 	private static Optional<WeaponType> weapon(MilitaryCatalog catalog, UnitType type, boolean atAircraft) {
 		return type.weapons().stream().flatMap(id -> catalog.weapon(id).stream())
-			.filter(weapon -> atAircraft ? weapon.aim().atAircraft() : weapon.heavy()).findFirst();
+			.filter(weapon -> atAircraft ? weapon.aim().atAircraft()
+				: weapon.heavy() && !weapon.guided()).findFirst();
 	}
 
 	private static boolean hasAmmunition(MilitaryCatalog catalog, Craft craft, UnitType type) {
@@ -212,8 +214,7 @@ public final class Missions {
 
 	private static void start(CivWorldState state, Craft craft, UnitType type, Airfield field) {
 		Mission mission = craft.mission;
-		if (mission.kind() == Kind.INTERCEPT
-				&& AirFire.nearestEnemy(state, craft.kingdomId, mission.target(), ALARM).isEmpty()) {
+		if (mission.kind() == Kind.INTERCEPT && raider(state, craft, mission.target()).isEmpty()) {
 			return;
 		}
 		if (mission.kind() == Kind.SUPPORT && battle(state, craft).isEmpty()) {
@@ -256,14 +257,17 @@ public final class Missions {
 		return HelpRequests.battleNear(state, craft.kingdomId, craft.mission.target(), ALARM);
 	}
 
+	private static Optional<Vec3d> raider(CivWorldState state, Craft craft, Vec3d town) {
+		return AirFire.nearestEnemy(state, craft.kingdomId, town, ALARM).map(enemy -> enemy.motion.position())
+			.or(() -> Radar.nearestEnemyAircraft(state, craft.kingdomId, town));
+	}
+
 	private static void hunt(CivWorldState state, Craft craft) {
 		Mission mission = craft.mission;
 		Optional<Craft> enemy = AirFire.nearestEnemy(state, craft.kingdomId, craft.motion.position(), SEES);
 		Optional<Vec3d> town = Villages.byId(state, mission.townId()).map(Missions::middle);
 		if (enemy.isEmpty() && mission.kind() == Kind.INTERCEPT && town.isPresent()) {
-			Optional<Craft> raider = AirFire.nearestEnemy(state, craft.kingdomId, town.get(), ALARM);
-			craft.mission = raider.map(craftSeen -> mission.to(craftSeen.motion.position()))
-				.orElse(mission.now(Manoeuvre.RETURN));
+			craft.mission = raider(state, craft, town.get()).map(mission::to).orElse(mission.now(Manoeuvre.RETURN));
 			return;
 		}
 		enemy.map(other -> other.motion.position()).or(() -> town).ifPresent(place -> craft.mission = mission.to(place));

@@ -83,7 +83,7 @@ public final class ViewSyncGameTest {
 			sync.open(player);
 			context.assertValueEqual(sent.size(), 1, "messages after open");
 			context.assertTrue(sent.get(0).full(), "the first message is a full snapshot");
-			context.assertValueEqual(sent.get(0).parts().size(), 14, "parts in the snapshot");
+			context.assertValueEqual(sent.get(0).parts().size(), 15,"parts in the snapshot");
 			village.treasury.deposit(5);
 			sync.sync(context.getLevel().getServer());
 			context.assertValueEqual(sent.size(), 2, "messages after a treasury change");

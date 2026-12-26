@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
 import io.github.suhass3106.civilizations.sim.military.craft.SeaSight;
 import io.github.suhass3106.civilizations.sim.military.craft.Voyages;
 import io.github.suhass3106.civilizations.sim.military.craft.Wrecks;
+import io.github.suhass3106.civilizations.sim.military.news.Radar;
 import io.github.suhass3106.civilizations.sim.military.siege.Posts;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
@@ -103,6 +104,10 @@ public final class SeaBattles {
 			.filter(weapon -> weapon.heavy() && craft.heavyAmmunition >= weapon.ammunitionPerShot());
 	}
 
+	private static boolean mayFollow(CivWorldState state, Craft craft, WeaponType gun, Craft enemy) {
+		return !gun.guided() || !craft.isAPost() || Radar.isAContact(state, craft.kingdomId, enemy.id);
+	}
+
 	private static double distance(Craft from, Craft to) {
 		return to.motion.position().subtract(from.motion.position()).horizontalLength();
 	}
@@ -110,14 +115,14 @@ public final class SeaBattles {
 	private static void fire(CivWorldState state, BattleRules rules, Craft craft, Craft enemy, long step) {
 		UnitType target = rules.catalog().unit(enemy.typeId).orElseThrow();
 		Dice dice = Dice.ofCraft(SEED + state.lastTick, step, craft.id);
-		for (WeaponType gun : guns(rules.catalog(), craft).toList()) {
+		for (WeaponType gun : guns(rules.catalog(), craft).filter(gun -> mayFollow(state, craft, gun, enemy)).toList()) {
 			int interval = gun.meanInterval();
 			long clock = step * FarBattle.STEP_TICKS + craft.id;
 			for (int tick = (int) Math.floorMod(-clock, (long) interval); tick < FarBattle.STEP_TICKS
 					&& craft.heavyAmmunition >= gun.ammunitionPerShot(); tick += interval) {
 				craft.heavyAmmunition -= gun.ammunitionPerShot();
 				SeaSight.showAfterAShot(state, craft);
-				double chance = rules.calibration().of(gun.weaponClass(), Ground.OPEN)
+				double chance = gun.guided() ? 1 - target.decoys() : rules.calibration().of(gun.weaponClass(), Ground.OPEN)
 					.hitChanceAt(distance(craft, enemy), gun.hitDistances());
 				if (!dice.chance(chance)) {
 					continue;

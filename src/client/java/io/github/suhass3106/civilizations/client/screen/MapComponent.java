@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.client.map.MapSpriteRegistry;
 import io.github.suhass3106.civilizations.client.map.MapTerrainBaker;
 import io.github.suhass3106.civilizations.client.map.MapTerrainTexture;
 import io.github.suhass3106.civilizations.client.map.PlayerMarker;
+import io.github.suhass3106.civilizations.client.map.RadarLayer;
 import io.github.suhass3106.civilizations.client.map.SettlementLayer;
 import io.github.suhass3106.civilizations.client.map.TerritoryLayer;
 import io.github.suhass3106.civilizations.client.realm.ClientRealm;
@@ -114,6 +115,7 @@ public final class MapComponent extends BaseUIComponent {
 	private ViewPart.TerritoryPart territory;
 	private ViewPart.SettlementsPart settlements;
 	private ViewPart.SightPart sight;
+	private ViewPart.RadarPart radar;
 	private List<ViewPart.SettlementShape> otherSettlements;
 	private List<ViewPart.LinkRow> links;
 	private final Theme theme;
@@ -144,6 +146,7 @@ public final class MapComponent extends BaseUIComponent {
 		territory = view.territory();
 		settlements = view.settlements();
 		sight = view.sight();
+		radar = view.radar();
 		otherSettlements = settlements.rows().stream()
 			.filter(row -> row.x() != markers.centre().x() || row.z() != markers.centre().z()).toList();
 		links = view.resources().links();
@@ -256,6 +259,7 @@ public final class MapComponent extends BaseUIComponent {
 			drawFog(graphics, proj);
 			SettlementLayer.drawPins(graphics, font, theme, frame(), settlements.rows(), proj);
 		}
+		RadarLayer.draw(graphics, theme, frame(), radar, proj);
 		PlayerMarker.draw(graphics, theme, frame(), proj, Minecraft.getInstance().player);
 		graphics.disableScissor();
 		drawBorder(graphics);
