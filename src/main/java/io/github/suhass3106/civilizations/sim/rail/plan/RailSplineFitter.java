@@ -89,6 +89,16 @@ public final class RailSplineFitter {
 
 	public static FitOutcome attempt(Vec3d start, CardinalDir startOut, Vec3d end, CardinalDir endOut,
 		List<Waypoint> path, TerrainProbe probe, Set<Long> closedCells, int cantileverMinLength) {
+		FitOutcome outcome = fitLine(start, startOut, end, endOut, path, probe, closedCells, cantileverMinLength);
+		if (outcome instanceof FitOutcome.Fitted fitted
+			&& !RoadCrossings.allAllowed(new RailSpline(fitted.fit().segments()), probe)) {
+			return new FitOutcome.Unfit(FailureKind.CROSSES_ROAD, RoadCrossings.BAD_HEIGHT, fitted.fit().segments());
+		}
+		return outcome;
+	}
+
+	private static FitOutcome fitLine(Vec3d start, CardinalDir startOut, Vec3d end, CardinalDir endOut,
+		List<Waypoint> path, TerrainProbe probe, Set<Long> closedCells, int cantileverMinLength) {
 		Shaped pass1 = fitPoints(basePoints(start, startOut, end, endOut, path), Map.of(), startOut, endOut, probe,
 			false);
 		if (!pass1.fits()) {

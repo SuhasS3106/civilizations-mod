@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.rail.plan.TerrainProbe;
 import io.github.suhass3106.civilizations.worldgen.PlannedLevel;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
@@ -48,6 +49,15 @@ public final class NoiseTerrainProbe implements TerrainProbe {
 	@Override
 	public boolean river(int x, int z) {
 		return column(x, z).river;
+	}
+
+	@Override
+	public OptionalInt roadY(int x, int z) {
+		return PlannedLevel.of(randomState).stream()
+			.flatMap(planned -> planned.ground().roadColumns(x, z, x, z).stream())
+			.filter(road -> road.x() == x && road.z() == z)
+			.mapToInt(road -> road.y() + 1)
+			.findFirst();
 	}
 
 	private Column column(int x, int z) {

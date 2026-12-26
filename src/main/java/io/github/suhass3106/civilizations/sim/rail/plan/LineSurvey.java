@@ -108,6 +108,12 @@ public final class LineSurvey {
 			}
 			return new Survey(outcome, "first try; no arch or detour fits");
 		}
+		if (kind(outcome) == FailureKind.CROSSES_ROAD) {
+			FitResult detour = bestDetour(line, bestRunOut, cost, Math.hypot(end.x() - start.x(), end.z() - start.z()));
+			if (detour != null) {
+				return new Survey(new FitOutcome.Fitted(detour), "detour to a better road crossing");
+			}
+		}
 		return new Survey(outcome, "first try");
 	}
 

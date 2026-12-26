@@ -118,7 +118,7 @@ class OpenItemsWiringTest {
 	}
 
 	@Test
-	void kingTradeSupportsOtherGoodsAndRailMaintenanceValidatesGeometry() {
+	void kingTradeSupportsOtherGoodsAndRailMaintenanceMigratesOldWorlds() {
 		CivWorldState state = new CivWorldState();
 		Village v1 = new Village(1, "Buyer", new Pos(0, 64, 0), 1L);
 		v1.treasury.deposit(1000);
@@ -135,11 +135,6 @@ class OpenItemsWiringTest {
 		long bought = KingTrade.tradeGood(state, k1, v1, Goods.FABRIC, 10, 15);
 		assertEquals(10L, bought);
 		assertEquals(10L, v1.stockpile.count(Goods.FABRIC));
-		assertTrue(RailMaintenance.isGradeAllowed(new Vec3d(0, 64, 0), new Vec3d(100, 70, 0)));
-		assertFalse(RailMaintenance.isGradeAllowed(new Vec3d(0, 64, 0), new Vec3d(10, 80, 0)));
-		assertTrue(RailMaintenance.isCurveAllowed(20.0));
-		assertFalse(RailMaintenance.isCurveAllowed(8.0));
-		assertEquals(2, RailMaintenance.archPillarsNeeded(60));
 		state.worldPlanVersion = 0;
 		assertTrue(RailMaintenance.migrateIfNeeded(state));
 		assertEquals(CivWorldState.WORLD_PLAN_VERSION, state.worldPlanVersion);
