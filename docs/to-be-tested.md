@@ -779,3 +779,30 @@ Not run yet. The Minecraft side of several criteria is open in `docs/to-be-done.
 - Try to recruit a unit that wears leather armour with no fabric in the stockpile. Confirm recruitment is refused.
 - Add 1 fabric per leather armour piece and confirm recruitment succeeds and consumes fabric instead of leather.
 - Confirm militia can still be recruited with 0 fabric.
+
+## War balance, texts, and load checks (Tasks 14 to 19)
+
+### Cut-off town commands (Task 14)
+- Besiege or cut off a settlement and walk out of direct range. Run `/civ village <id>`, `/civ growth status`, `/civ build list`, and `/civ citizen list`.
+- Confirm each command prints the saved report and its age in minutes (`no news from ...`) rather than live numbers. Return to the town and confirm live numbers appear again.
+
+### War difficulty (Task 15)
+- Run `/civ war difficulty` to view the current setting, then `/civ war difficulty easy`, `normal`, and `hard`.
+- Confirm `easy` makes NPC kings stay peaceful longer and lowers war chance compared with `hard`.
+
+### Growth fear (Task 16)
+- Give one kingdom 4 settlements next to a small 1-settlement NPC kingdom and advance several days.
+- Confirm the small neighbour loses relation toward the large kingdom and gains relation toward other threatened neighbours.
+
+### Localized command and item texts (Task 17)
+- Run `/civ rail train list`, `/civ rail train buy`, `/civ rail edges`, `/civ war weapon`, and `/civ vote list` with wrong and valid arguments.
+- Check the Build and Resources views for `library` and `fabric`. Confirm every message shows clean English without raw `civilizations.*` keys.
+
+### Weapon tuning and broken block reputation (Task 18)
+- Run `/civ war weapon submachine_gun damage 1`, shoot a target, and confirm lost health drops to 1. Run `/civ war weapon submachine_gun reset` to restore the data value.
+- In survival mode, break blocks of a neutral NPC settlement building by hand and break its glass with a gun shot. Confirm reputation drops by 1 per block up to 5 per settlement and day.
+- Repeat in your own settlement, during war with that kingdom, and on natural ground outside buildings. Confirm reputation stays at 0.
+
+### Multiplayer load benchmark (Task 19)
+- Run `.\gradlew.bat runWorldgenCheck -PworldgenCheckFilter=manyPlayers --no-daemon`.
+- Read `docs/multiplayer-load-report.md` and check all metrics that exceed the limits (`mod tick p95`, `mod tick max`, and peace initial sync bandwidth).
