@@ -44,7 +44,7 @@ public record LandingSearch(int villageId, Vec3d target, Vec3d from, Vec3d deck,
 		}
 		Vec3d town = new Vec3d(target.centre.x(), target.centre.y(), target.centre.z());
 		return Optional.of(new LandingSearch(target.id, town, from.get(), fleet.place(), fleet.depth(),
-			MarchCosts.of(state), VictoryChance.strength(army.get()),
+			MarchCosts.of(state), VictoryChance.strength(state, catalog, army.get()),
 			ShoreThreats.known(state, catalog, army.get().kingdomId), state.lastTick));
 	}
 

@@ -19,5 +19,5 @@
 	"squad": { "minimum": 1, "maximum": 12, "orders": ["move", "hold", "retreat", "follow", "transport", "land"] },
 	"ai": { "behaviour": "crew", "parameters": { "carries": 24 } },
 	"body": { "kind": "long_craft", "model": "civilizations:transport_steamer", "width": 7, "height": 8, "length": 28, "seat_height": 1.5, "icon": "sailing_warship" },
-	"counts_as": 4
+	"counts_as": 16
 }

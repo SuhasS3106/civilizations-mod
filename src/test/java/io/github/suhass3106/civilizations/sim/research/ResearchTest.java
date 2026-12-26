@@ -54,7 +54,7 @@ class ResearchTest {
 		Kingdom kingdom = scene.learned("Arden");
 		assertEquals(Result.STARTED, start(kingdom, "spearmen"));
 		assertEquals(99_900, capital(kingdom).treasury.balance());
-		advance(6 * Topic.HOUR_TICKS - 1);
+		advance(ResearchScene.topic("spearmen").ticks() - 1);
 		assertFalse(Research.has(state, kingdom, "spearmen"));
 		advance(1);
 		assertTrue(Research.has(state, kingdom, "spearmen"));
@@ -87,7 +87,7 @@ class ResearchTest {
 		advance(1000);
 		Building library = capital(kingdom).buildings.removeFirst();
 		advance(10 * DAY);
-		assertEquals(5000, scene.research(kingdom).remainingTicks);
+		assertEquals(ResearchScene.topic("spearmen").ticks() - 1000, scene.research(kingdom).remainingTicks);
 		capital(kingdom).buildings.add(library);
 		advance(5000);
 		assertTrue(Research.has(state, kingdom, "spearmen"));
@@ -168,9 +168,22 @@ class ResearchTest {
 		start(kingdom, "spearmen");
 		advance(2000);
 		assertEquals(Result.SPEEDED_UP, Research.speedUp(state, TREE, ally.id, kingdom.id));
-		assertEquals(2000, scene.research(kingdom).remainingTicks);
+		assertEquals((ResearchScene.topic("spearmen").ticks() - 2000) / 2, scene.research(kingdom).remainingTicks);
 		assertEquals(99_950, capital(ally).treasury.balance());
 		assertEquals(Result.HELPED_BEFORE, Research.speedUp(state, TREE, ally.id, kingdom.id));
+	}
+
+	@Test
+	void activeResearchKeepsItsRemainingTime() {
+		Kingdom kingdom = scene.learned("Arden");
+		start(kingdom, "spearmen");
+		long longer = 3 * ResearchScene.topic("spearmen").ticks();
+		scene.research(kingdom).remainingTicks = longer;
+		advance(longer - 1);
+		assertFalse(Research.has(state, kingdom, "spearmen"));
+		advance(1);
+		assertTrue(Research.has(state, kingdom, "spearmen"));
+		assertEquals("", scene.research(kingdom).active);
 	}
 
 	@Test

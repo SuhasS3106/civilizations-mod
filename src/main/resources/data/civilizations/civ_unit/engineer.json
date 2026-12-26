@@ -28,5 +28,6 @@
 		"answers": ["obstacle", "structure"],
 		"parameters": { "clears_mines": 1, "builds_trenches": 1, "king_wants": 1 }
 	},
-	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "swordsman" }
+	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "swordsman" },
+	"counts_as": 4
 }

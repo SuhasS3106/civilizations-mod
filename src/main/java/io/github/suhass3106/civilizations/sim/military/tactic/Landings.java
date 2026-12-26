@@ -168,12 +168,12 @@ public final class Landings {
 	}
 
 	private static boolean isAble(Squad squad) {
-		return VictoryChance.strength(squad) > 0 && !squad.order.type().equals(Order.RETREAT);
+		return VictoryChance.canFight(squad) && !squad.order.type().equals(Order.RETREAT);
 	}
 
 	private static boolean isLost(CivWorldState state, MilitaryCatalog catalog, Army army) {
 		Vec3d shore = army.landing.beach().shore();
-		return ShoreThreats.known(state, catalog, army.kingdomId).chance(shore, VictoryChance.strength(army)) < LOST;
+		return ShoreThreats.known(state, catalog, army.kingdomId).chance(shore, VictoryChance.strength(state, catalog, army)) < LOST;
 	}
 
 	private static void leaveTheBeach(CivWorldState state, MilitaryCatalog catalog, RoutePlanner routes, Army army,

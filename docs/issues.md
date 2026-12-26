@@ -7,7 +7,11 @@
 - **The topic `professional_soldiers` has no effect on the brain.** No code of the game uses `BrainLevel`. Next step: do this in the step that connects the trained brain.
 - **No jet carrier exists.** Next step: make the carrier of step 17 first.
 - **The assault rifle uses the model of the submachine gun, and the modern craft use simple boxes.** Decided on 2026-12-26: the agent makes the models. Next step: step 23.
-- **The growth of a kingdom through all eras is not proved with a real economy.** `KingAllErasTest` gives money, goods and buildings. Next step: extend `GrowingWorld` with the buildings of eras 3 to 5.
+- **An NPC kingdom does not leave the medieval era with a real economy.** `KingAllErasTest` gives money, goods and buildings, so it does not show this. A test run of 300 days on 2026-12-26 with `GrowingWorld` and all its buildings showed these causes:
+  - Wool and fabric have no limit. They fill the storage, and then the settlement cannot gather wood. In the test run, a limit of 5 percent of the storage for each corrected this.
+  - `KingWork` gives work to builders last. With a full army, the capital has no builder, and a job stays at 0 blocks. In the test run, two builders before the guards let the kingdom reach the gunpowder era on day 155 to 174. The same change breaks `KingWorkTest.openCampPlacesComeBeforeBuilders`, so the order of the jobs needs a decision.
+  - After that, the kingdom has 14 to 16 topics, but it does not build the arsenal, the steelworks and the train station. The cause is not known. A king also asks for a dock again and again in a capital that possibly has no coast.
+  - The author decided on 2026-12-26 to do this later. No code of this test run is in the game. Next step: Plan 21, task 5, the test `EraEconomyTest`.
 
 ## War engine step 18: combined operations
 

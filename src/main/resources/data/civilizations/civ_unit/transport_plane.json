@@ -20,5 +20,5 @@
 	"squad": { "minimum": 1, "maximum": 5, "orders": ["hold"] },
 	"ai": { "behaviour": "crew", "parameters": { "carries": 200, "soldiers": 24 } },
 	"body": { "kind": "craft", "model": "civilizations:transport_plane", "width": 10, "height": 3.6, "length": 10, "seat_height": 1, "icon": "aircraft" },
-	"counts_as": 4
+	"counts_as": 22
 }

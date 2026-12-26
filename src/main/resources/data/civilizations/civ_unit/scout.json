@@ -18,5 +18,6 @@
 		"orders": ["move", "hold", "attack", "retreat", "follow", "patrol", "escort", "scout"]
 	},
 	"ai": { "behaviour": "soldier", "parameters": { "sight": 2, "npc_share": 0 } },
-	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "scout" }
+	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "scout" },
+	"counts_as": 0.5
 }

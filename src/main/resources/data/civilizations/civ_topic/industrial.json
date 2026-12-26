@@ -2,37 +2,37 @@
   "era": "industrial",
   "topics": [
     {
-      "id": "riflemen", "branch": "soldiers", "row": 1, "knowledge": 22, "hours": 24, "library": 4,
+      "id": "riflemen", "branch": "soldiers", "row": 1, "knowledge": 22, "hours": 13, "library": 4,
       "cost": [{ "type": "civilizations:coins", "amount": 1000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 100 }],
       "unlocks": ["civilizations:rifleman"]
     },
     {
-      "id": "machine_guns", "branch": "soldiers", "row": 2, "knowledge": 25, "hours": 48, "library": 5, "needs": ["riflemen"],
+      "id": "machine_guns", "branch": "soldiers", "row": 2, "knowledge": 25, "hours": 26, "library": 5, "needs": ["riflemen"],
       "cost": [{ "type": "civilizations:coins", "amount": 1500 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 200 }],
       "unlocks": ["civilizations:machine_gun"]
     },
     {
-      "id": "field_guns", "branch": "artillery", "row": 2, "knowledge": 25, "hours": 48, "library": 5,
+      "id": "field_guns", "branch": "artillery", "row": 2, "knowledge": 25, "hours": 26, "library": 5,
       "cost": [{ "type": "civilizations:coins", "amount": 1500 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 250 }],
       "unlocks": ["civilizations:field_gun", "civilizations:howitzer"]
     },
     {
-      "id": "trenches", "branch": "defences", "row": 1, "knowledge": 23, "hours": 36, "library": 4,
+      "id": "trenches", "branch": "defences", "row": 1, "knowledge": 23, "hours": 19, "library": 4,
       "cost": [{ "type": "civilizations:coins", "amount": 1200 }, { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 400 }],
       "unlocks": ["civilizations:trench", "civilizations:engineer"]
     },
     {
-      "id": "armoured_train", "branch": "vehicles", "row": 2, "knowledge": 26, "hours": 72, "library": 5,
+      "id": "armoured_train", "branch": "vehicles", "row": 2, "knowledge": 26, "hours": 39, "library": 5,
       "cost": [{ "type": "civilizations:coins", "amount": 2000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 400 }],
       "unlocks": ["civilizations:armoured_train"]
     },
     {
-      "id": "telegraph", "branch": "messages", "row": 1, "knowledge": 23, "hours": 36, "library": 4,
+      "id": "telegraph", "branch": "messages", "row": 1, "knowledge": 23, "hours": 19, "library": 4,
       "cost": [{ "type": "civilizations:coins", "amount": 1200 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 120 }],
       "unlocks": ["civilizations:telegraph_office"]
     },
     {
-      "id": "ironclad", "branch": "ships", "row": 2, "knowledge": 26, "hours": 72, "library": 5,
+      "id": "ironclad", "branch": "ships", "row": 2, "knowledge": 26, "hours": 39, "library": 5,
       "cost": [{ "type": "civilizations:coins", "amount": 2000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 400 }],
       "unlocks": [
         "civilizations:ironclad", "civilizations:gunboat", "civilizations:transport_steamer", "civilizations:shipyard"
@@ -40,20 +40,20 @@
       "king_builds": ["civilizations:shipyard"]
     },
     {
-      "id": "balloon", "branch": "aircraft", "row": 1, "knowledge": 24, "hours": 48, "library": 5,
+      "id": "balloon", "branch": "aircraft", "row": 1, "knowledge": 24, "hours": 26, "library": 5,
       "cost": [{ "type": "civilizations:coins", "amount": 1400 }, { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 200 }],
       "unlocks": ["civilizations:balloon"]
     },
     {
-      "id": "trench_defence", "branch": "tactics", "row": 1, "knowledge": 23, "hours": 36, "library": 4, "needs": ["trenches"],
+      "id": "trench_defence", "branch": "tactics", "row": 1, "knowledge": 23, "hours": 19, "library": 4, "needs": ["trenches"],
       "cost": [{ "type": "civilizations:coins", "amount": 1200 }]
     },
     {
-      "id": "veteran_soldiers", "branch": "tactics", "row": 2, "knowledge": 26, "hours": 72, "library": 5, "needs": ["trench_defence"],
+      "id": "veteran_soldiers", "branch": "tactics", "row": 2, "knowledge": 26, "hours": 39, "library": 5, "needs": ["trench_defence"],
       "cost": [{ "type": "civilizations:coins", "amount": 2000 }]
     },
     {
-      "id": "engines_and_fuel", "row": 3, "knowledge": 30, "hours": 288, "library": 6, "starts_era": "machine",
+      "id": "engines_and_fuel", "row": 3, "knowledge": 30, "hours": 159, "library": 6, "starts_era": "machine",
       "cost": [
         { "type": "civilizations:coins", "amount": 6000 },
         { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 800 },

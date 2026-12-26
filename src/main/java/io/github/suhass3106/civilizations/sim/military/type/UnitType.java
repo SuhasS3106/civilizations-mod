@@ -8,7 +8,7 @@ import java.util.Set;
 
 public record UnitType(String id, String family, String era, Domain domain, Travel movement, Crew crew, double health,
 		Map<String, String> equipment, Map<String, Part> parts, List<String> weapons, Supply supply, Cost cost,
-		SquadRule squad, Mind ai, Body body, int countsAs) {
+		SquadRule squad, Mind ai, Body body, double countsAs) {
 	public UnitType {
 		equipment = Map.copyOf(equipment);
 		parts = Map.copyOf(parts);

@@ -22,5 +22,5 @@
 	"squad": { "minimum": 1, "maximum": 5, "orders": ["hold"] },
 	"ai": { "behaviour": "crew", "answers": ["soldiers", "craft", "structure", "ship"], "parameters": { "king_wants": 1 } },
 	"body": { "kind": "craft", "model": "civilizations:bomber", "width": 10, "height": 3.4, "length": 10, "seat_height": 1, "icon": "aircraft" },
-	"counts_as": 12
+	"counts_as": 66
 }

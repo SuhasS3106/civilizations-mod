@@ -26,5 +26,5 @@
 		"parameters": { "light_ammunition": 120, "decoys": 0.3, "king_wants": 2 }
 	},
 	"body": { "kind": "craft", "model": "civilizations:jet_fighter", "width": 9, "height": 3, "length": 10, "seat_height": 1, "icon": "aircraft" },
-	"counts_as": 16
+	"counts_as": 176
 }

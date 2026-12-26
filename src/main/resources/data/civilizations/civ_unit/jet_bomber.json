@@ -26,5 +26,5 @@
 		"parameters": { "decoys": 0.3, "king_wants": 1 }
 	},
 	"body": { "kind": "craft", "model": "civilizations:jet_bomber", "width": 12, "height": 3.6, "length": 12, "seat_height": 1, "icon": "aircraft" },
-	"counts_as": 20
+	"counts_as": 220
 }

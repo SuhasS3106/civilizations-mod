@@ -23,5 +23,5 @@
 	"squad": { "minimum": 1, "maximum": 6, "orders": ["move", "hold", "attack", "retreat", "follow", "support"] },
 	"ai": { "behaviour": "crew", "answers": ["soldiers", "structure", "craft"], "parameters": { "distance": 70, "king_wants": 1 } },
 	"body": { "kind": "craft", "model": "civilizations:self_propelled_gun", "width": 3, "height": 2.8, "length": 5, "seat_height": 1, "icon": "cannon" },
-	"counts_as": 8
+	"counts_as": 44
 }

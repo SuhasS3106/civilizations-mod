@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.research.Research;
 import io.github.suhass3106.civilizations.sim.research.ResearchScene;
 import io.github.suhass3106.civilizations.sim.world.Deposits.Kind;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
+import io.github.suhass3106.civilizations.sim.military.battle.BattleScene;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -115,7 +116,7 @@ class KingBuildingsTest {
 		}
 		for (Kingdom kingdom : new Kingdom[] {first, second}) {
 			assertFalse(Research.finished(world.state, kingdom.id).isEmpty(), kingdom.name + " learned nothing");
-			assertTrue(VictoryChance.fieldStrength(world.state, kingdom.id) >= 10, kingdom.name + " has no army");
+			assertTrue(VictoryChance.fieldStrength(world.state, BattleScene.RULES.catalog(), kingdom.id) >= 10, kingdom.name + " has no army");
 		}
 	}
 
@@ -147,8 +148,8 @@ class KingBuildingsTest {
 		double lead = 0;
 		for (int day = 1; day <= LONG; day++) {
 			world.day();
-			lead = Math.max(lead, VictoryChance.fieldStrength(world.state, strong.id)
-				- VictoryChance.fieldStrength(world.state, trader.id));
+			lead = Math.max(lead, VictoryChance.fieldStrength(world.state, BattleScene.RULES.catalog(), strong.id)
+				- VictoryChance.fieldStrength(world.state, BattleScene.RULES.catalog(), trader.id));
 		}
 		assertTrue(lead > 0, describe(world, strong) + ", " + describe(world, trader));
 		assertEquals(2, campLevel(world.capital(strong)), describe(world, strong) + ", refused " + world.refused);

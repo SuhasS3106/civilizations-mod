@@ -14,7 +14,7 @@ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
 import java.util.stream.Stream;
 
-public record ShoreThreats(List<Battery> batteries, List<Vec3d> soldiers) {
+public record ShoreThreats(List<Battery> batteries, List<Defender> soldiers) {
 	public static final double NEAR_THE_SHORE = 48;
 	public static final double SIGHT = 160;
 	private static final double OF_A_BATTERY = 0.6;
@@ -24,6 +24,9 @@ public record ShoreThreats(List<Battery> batteries, List<Vec3d> soldiers) {
 		private boolean covers(Vec3d other) {
 			return distance(place, other) <= reach;
 		}
+	}
+
+	public record Defender(Vec3d place, double value) {
 	}
 
 	public ShoreThreats {
@@ -40,12 +43,12 @@ public record ShoreThreats(List<Battery> batteries, List<Vec3d> soldiers) {
 			state.military.armies.stream().filter(army -> army.kingdomId == kingdomId).flatMap(ShoreThreats::middle),
 			state.military.crafts.stream().filter(craft -> craft.kingdomId == kingdomId && !craft.crew.isEmpty())
 				.map(craft -> craft.motion.position())).toList();
-		List<Vec3d> soldiers = state.military.armies.stream()
+		List<Defender> soldiers = state.military.armies.stream()
 			.filter(army -> Wars.atWar(state, kingdomId, army.kingdomId) && !army.isAboard())
 			.flatMap(army -> army.squads.stream()).filter(squad -> !squad.inactive && !squad.broken())
 			.flatMap(squad -> squad.members.stream()).filter(soldier -> soldier.state == SoldierState.READY)
-			.map(soldier -> soldier.position)
-			.filter(place -> eyes.stream().anyMatch(eye -> distance(eye, place) <= SIGHT)).toList();
+			.map(soldier -> new Defender(soldier.position, VictoryChance.value(catalog, soldier)))
+			.filter(soldier -> eyes.stream().anyMatch(eye -> distance(eye, soldier.place()) <= SIGHT)).toList();
 		return new ShoreThreats(batteries, soldiers);
 	}
 
@@ -73,7 +76,8 @@ public record ShoreThreats(List<Battery> batteries, List<Vec3d> soldiers) {
 		return VictoryChance.of(strength, defenders(shore));
 	}
 
-	public long defenders(Vec3d shore) {
-		return soldiers.stream().filter(place -> distance(place, shore) <= NEAR_THE_SHORE).count();
+	public double defenders(Vec3d shore) {
+		return soldiers.stream().filter(soldier -> distance(soldier.place(), shore) <= NEAR_THE_SHORE)
+			.mapToDouble(Defender::value).sum();
 	}
 }

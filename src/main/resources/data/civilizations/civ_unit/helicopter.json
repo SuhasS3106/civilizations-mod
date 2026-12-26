@@ -26,5 +26,5 @@
 		"parameters": { "soldiers": 12, "decoys": 0.2, "king_wants": 1 }
 	},
 	"body": { "kind": "craft", "model": "civilizations:helicopter", "width": 3, "height": 3, "length": 9, "seat_height": 0.8, "icon": "aircraft" },
-	"counts_as": 12
+	"counts_as": 132
 }

@@ -2,55 +2,55 @@
   "era": "medieval",
   "topics": [
     {
-      "id": "spearmen", "branch": "soldiers", "row": 1, "knowledge": 5, "hours": 6, "library": 1,
+      "id": "spearmen", "branch": "soldiers", "row": 1, "knowledge": 5, "hours": 5, "library": 1,
       "cost": [{ "type": "civilizations:coins", "amount": 100 }, { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 30 }],
       "unlocks": ["civilizations:spearman"]
     },
     {
-      "id": "archers", "branch": "soldiers", "row": 2, "knowledge": 7, "hours": 12, "library": 1, "needs": ["spearmen"],
+      "id": "archers", "branch": "soldiers", "row": 2, "knowledge": 7, "hours": 11, "library": 1, "needs": ["spearmen"],
       "cost": [{ "type": "civilizations:coins", "amount": 150 }, { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 60 }],
       "unlocks": ["civilizations:archer"]
     },
     {
-      "id": "siege_workshop", "branch": "artillery", "row": 2, "knowledge": 8, "hours": 18, "library": 2,
+      "id": "siege_workshop", "branch": "artillery", "row": 2, "knowledge": 8, "hours": 16, "library": 2,
       "cost": [{ "type": "civilizations:coins", "amount": 250 }, { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 120 }],
       "unlocks": ["civilizations:siege_workshop", "civilizations:ram", "civilizations:catapult", "civilizations:supply_wagon"]
     },
     {
-      "id": "cavalry", "branch": "vehicles", "row": 2, "knowledge": 8, "hours": 18, "library": 2,
+      "id": "cavalry", "branch": "vehicles", "row": 2, "knowledge": 8, "hours": 16, "library": 2,
       "cost": [{ "type": "civilizations:coins", "amount": 250 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 15 }],
       "unlocks": ["civilizations:stable", "civilizations:knight"]
     },
     {
-      "id": "portal_messengers", "branch": "messages", "row": 1, "knowledge": 6, "hours": 12, "library": 1,
+      "id": "portal_messengers", "branch": "messages", "row": 1, "knowledge": 6, "hours": 11, "library": 1,
       "cost": [{ "type": "civilizations:coins", "amount": 200 }],
       "unlocks": ["civilizations:portal_building", "civilizations:portal_guard"],
       "king_builds": ["civilizations:portal_building"]
     },
     {
-      "id": "portal_armies", "branch": "messages", "row": 3, "knowledge": 10, "hours": 36, "library": 3, "needs": ["portal_messengers"],
+      "id": "portal_armies", "branch": "messages", "row": 3, "knowledge": 10, "hours": 33, "library": 3, "needs": ["portal_messengers"],
       "cost": [{ "type": "civilizations:coins", "amount": 400 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 25 }]
     },
     {
-      "id": "cogs_and_galleys", "branch": "ships", "row": 2, "knowledge": 8, "hours": 18, "library": 2,
+      "id": "cogs_and_galleys", "branch": "ships", "row": 2, "knowledge": 8, "hours": 16, "library": 2,
       "cost": [{ "type": "civilizations:coins", "amount": 250 }, { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 150 }],
       "unlocks": ["civilizations:dock", "civilizations:cog", "civilizations:galley"],
       "king_builds": ["civilizations:dock"]
     },
     {
-      "id": "siege_tactics", "branch": "tactics", "row": 1, "knowledge": 6, "hours": 6, "library": 1,
+      "id": "siege_tactics", "branch": "tactics", "row": 1, "knowledge": 6, "hours": 5, "library": 1,
       "cost": [{ "type": "civilizations:coins", "amount": 100 }]
     },
     {
-      "id": "flank_and_harass", "branch": "tactics", "row": 2, "knowledge": 8, "hours": 12, "library": 2, "needs": ["siege_tactics"],
+      "id": "flank_and_harass", "branch": "tactics", "row": 2, "knowledge": 8, "hours": 11, "library": 2, "needs": ["siege_tactics"],
       "cost": [{ "type": "civilizations:coins", "amount": 200 }]
     },
     {
-      "id": "ambush_and_feints", "branch": "tactics", "row": 3, "knowledge": 10, "hours": 24, "library": 2, "needs": ["flank_and_harass"],
+      "id": "ambush_and_feints", "branch": "tactics", "row": 3, "knowledge": 10, "hours": 22, "library": 2, "needs": ["flank_and_harass"],
       "cost": [{ "type": "civilizations:coins", "amount": 300 }]
     },
     {
-      "id": "powder", "row": 4, "knowledge": 12, "hours": 72, "library": 3, "starts_era": "gunpowder",
+      "id": "powder", "row": 4, "knowledge": 12, "hours": 66, "library": 3, "starts_era": "gunpowder",
       "cost": [
         { "type": "civilizations:coins", "amount": 1000 },
         { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 200 },

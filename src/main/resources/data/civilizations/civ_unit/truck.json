@@ -20,5 +20,5 @@
 	"squad": { "minimum": 1, "maximum": 4, "orders": ["move", "hold", "retreat", "follow"] },
 	"ai": { "behaviour": "crew", "parameters": { "distance": 60, "king_wants": 1, "rations": 360 } },
 	"body": { "kind": "craft", "model": "civilizations:truck", "width": 2.5, "height": 2.8, "length": 5, "seat_height": 1, "icon": "supply_wagon" },
-	"counts_as": 1
+	"counts_as": 4
 }

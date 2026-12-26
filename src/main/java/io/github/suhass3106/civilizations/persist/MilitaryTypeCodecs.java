@@ -122,7 +122,7 @@ public final class MilitaryTypeCodecs {
 		SQUAD.fieldOf("squad").forGetter(UnitType::squad),
 		MIND.fieldOf("ai").forGetter(UnitType::ai),
 		BODY.fieldOf("body").forGetter(UnitType::body),
-		Limits.atLeastOne("counts_as").optionalFieldOf("counts_as", 1).forGetter(UnitType::countsAs)
+		Limits.between("counts_as", 0.25, 1000).optionalFieldOf("counts_as", 1.0).forGetter(UnitType::countsAs)
 	).apply(i, UnitType::new));
 
 	public static final Codec<OrderType> ORDER = RecordCodecBuilder.create(i -> i.group(

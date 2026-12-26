@@ -23,5 +23,5 @@
 		"parameters": { "sight_range": 192, "artillery_spotter": 1 }
 	},
 	"body": { "kind": "craft", "model": "civilizations:balloon", "width": 4, "height": 6, "length": 4, "seat_height": 0.5, "icon": "scout" },
-	"counts_as": 2
+	"counts_as": 8
 }

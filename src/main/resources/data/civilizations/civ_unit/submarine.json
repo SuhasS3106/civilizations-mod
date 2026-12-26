@@ -23,5 +23,5 @@
 	"squad": { "minimum": 1, "maximum": 6, "orders": ["move", "hold", "attack", "retreat", "follow"] },
 	"ai": { "behaviour": "crew", "answers": ["ship"], "parameters": { "best_range": 40, "hidden": 1 } },
 	"body": { "kind": "long_craft", "model": "civilizations:submarine", "width": 5, "height": 5, "length": 26, "seat_height": 1.5, "icon": "sailing_warship" },
-	"counts_as": 12
+	"counts_as": 66
 }

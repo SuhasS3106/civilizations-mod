@@ -79,7 +79,7 @@ public final class KingWar {
 				if (!atWar) {
 					startAWar(state, catalog, players, king, day);
 					Raids.unpaid(state, king.id, day)
-						.ifPresent(demand -> takeByForce(state, players, routes, king, demand, day));
+						.ifPresent(demand -> takeByForce(state, catalog, players, routes, king, demand, day));
 				} else {
 					layMines(state, catalog, topics, king);
 					seekAlliesAndWeapons(state, catalog, king);
@@ -121,9 +121,9 @@ public final class KingWar {
 
 	private static void startAWar(CivWorldState state, MilitaryCatalog catalog, PlayerPlaces players, Kingdom king,
 			long day) {
-		double own = VictoryChance.fieldStrength(state, king.id);
+		double own = VictoryChance.fieldStrength(state, catalog, king.id);
 		Optional<Village> capital = Villages.byId(state, king.capitalId);
-		if (own < SMALLEST_ARMY || capital.isEmpty()) {
+		if (VictoryChance.readySoldiers(state, king.id) < SMALLEST_ARMY || capital.isEmpty()) {
 			return;
 		}
 		Vec3d home = place(capital.get());
@@ -133,7 +133,7 @@ public final class KingWar {
 			.sorted(Comparator.comparingInt(enemy -> enemy.id))
 			.forEach(enemy -> {
 				double chance = nearestTown(state, enemy, home)
-					.map(town -> VictoryChance.of(own, VictoryChance.defence(state, town))).orElse(0.0);
+					.map(town -> VictoryChance.of(own, VictoryChance.defence(state, catalog, town))).orElse(0.0);
 				if (chance >= needed(catalog, king, enemy) && !isAtWar(state, king)) {
 					WarReason.of(state, king, enemy, chance)
 						.ifPresent(reason -> act(state, king, enemy, reason, chance, day));
@@ -150,7 +150,7 @@ public final class KingWar {
 		}
 	}
 
-	private static void takeByForce(CivWorldState state, PlayerPlaces players, RoutePlanner routes, Kingdom king,
+	private static void takeByForce(CivWorldState state, MilitaryCatalog catalog, PlayerPlaces players, RoutePlanner routes, Kingdom king,
 			Demand demand, long day) {
 		Optional<Kingdom> enemy = Kingdoms.byId(state, demand.to())
 			.filter(other -> mayBeAttacked(state, players, king, other, day));
@@ -163,7 +163,7 @@ public final class KingWar {
 		}
 		Optional<Army> raiders = state.military.armies.stream()
 			.filter(army -> army.kingdomId == king.id && isFree(state, army))
-			.max(Comparator.comparingDouble(VictoryChance::strength));
+			.max(Comparator.comparingDouble(army -> VictoryChance.strength(state, catalog, army)));
 		Optional<Village> target = raiders
 			.flatMap(army -> Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList()))
 			.flatMap(from -> nearestTown(state, enemy.get(), from));
@@ -209,11 +209,11 @@ public final class KingWar {
 		return isOfALaterEra(catalog, enemy, king) ? CHANCE_AGAINST_A_LATER_ERA : SIEGE_CHANCE;
 	}
 
-	private static double strengthAt(CivWorldState state, Army army, Village town) {
-		return VictoryChance.strength(army) + state.military.armies.stream()
+	private static double strengthAt(CivWorldState state, MilitaryCatalog catalog, Army army, Village town) {
+		return VictoryChance.strength(state, catalog, army) + state.military.armies.stream()
 			.filter(other -> other != army && other.kingdomId == army.kingdomId && !other.garrison)
 			.filter(other -> isAt(other, town))
-			.mapToDouble(VictoryChance::strength).sum();
+			.mapToDouble(other -> VictoryChance.strength(state, catalog, other)).sum();
 	}
 
 	private static boolean isAt(Army army, Village town) {
@@ -328,7 +328,7 @@ public final class KingWar {
 			.flatMap(enemy -> nearestTown(state, enemy, middle.get()).stream())
 			.min(Comparator.comparingDouble(town -> distance(town, middle.get())));
 		double chance = target.map(town ->
-			VictoryChance.of(strengthAt(state, army, town), VictoryChance.defence(state, town))).orElse(0.0);
+			VictoryChance.of(strengthAt(state, catalog, army, town), VictoryChance.defence(state, catalog, town))).orElse(0.0);
 		Optional<Kingdom> enemy = target.flatMap(town -> Kingdoms.of(state, town.id));
 		boolean isStrong = enemy.filter(owner -> chance >= needed(catalog, king, owner)).isPresent();
 		if (isStrong && distance(target.get(), middle.get()) > TownHallClock.RADIUS

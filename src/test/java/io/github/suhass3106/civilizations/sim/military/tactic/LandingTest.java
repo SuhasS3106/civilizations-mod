@@ -164,10 +164,10 @@ class LandingTest {
 	void beachWithDefendersGetsALowScore() {
 		Vec3d shore = new Vec3d(1802, 71, 0);
 		Vec3d ship = new Vec3d(1790, 63, 0);
-		List<Vec3d> soldiers = new ArrayList<>();
+		List<ShoreThreats.Defender> soldiers = new ArrayList<>();
 		double empty = new ShoreThreats(List.of(), soldiers).score(ship, shore, 24);
 		for (int i = 0; i < 12; i++) {
-			soldiers.add(shore.add(new Vec3d(i, 0, 5)));
+			soldiers.add(new ShoreThreats.Defender(shore.add(new Vec3d(i, 0, 5)), 1));
 		}
 		double defended = new ShoreThreats(List.of(), soldiers).score(ship, shore, 24);
 		assertTrue(defended < empty - 0.2, defended + " is not much less than " + empty);

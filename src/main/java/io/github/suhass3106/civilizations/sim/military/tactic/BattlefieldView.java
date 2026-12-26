@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.military.air.AirFire;
 import io.github.suhass3106.civilizations.sim.military.air.KingAir;
 import io.github.suhass3106.civilizations.sim.military.air.Missions;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+import io.github.suhass3106.civilizations.sim.military.craft.SeaSight;
 import io.github.suhass3106.civilizations.sim.military.mind.Suppression;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -21,7 +22,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 public record BattlefieldView(List<Squad> friends, List<Squad> enemies, Optional<Battle> battle, MilitaryCatalog catalog,
-		Sky sky, List<Craft> guns) {
+		Sky sky, List<Craft> guns, double chance) {
 	public record Sky(boolean own, boolean enemy) {
 	}
 
@@ -44,7 +45,9 @@ public record BattlefieldView(List<Squad> friends, List<Squad> enemies, Optional
 		Set<Integer> crafts = army.squads.stream().flatMap(squad -> squad.crafts.stream()).collect(Collectors.toSet());
 		List<Craft> guns = crafts.isEmpty() ? List.of()
 			: state.military.crafts.stream().filter(craft -> crafts.contains(craft.id)).toList();
-		return new BattlefieldView(army.squads, enemies, battle, catalog, sky(state, army, battle, catalog), guns);
+		return new BattlefieldView(army.squads, enemies, battle, catalog, sky(state, army, battle, catalog), guns,
+			VictoryChance.of(VictoryChance.strength(state, catalog, army),
+				VictoryChance.strength(state, catalog, enemies, craft -> SeaSight.sees(state, catalog, army.kingdomId, craft))));
 	}
 
 	private static Sky sky(CivWorldState state, Army army, Optional<Battle> battle, MilitaryCatalog catalog) {
@@ -61,11 +64,6 @@ public record BattlefieldView(List<Squad> friends, List<Squad> enemies, Optional
 		}
 		List<Squad> able = friends.stream().filter(squad -> !squad.members.isEmpty() && !squad.broken()).toList();
 		return Groups.divide(able, wanted, catalog).containsValue(capability);
-	}
-
-	double chance() {
-		return VictoryChance.of(friends.stream().mapToDouble(VictoryChance::strength).sum(),
-			enemies.stream().mapToDouble(VictoryChance::strength).sum());
 	}
 
 	double suppressedEnemies(long tick) {

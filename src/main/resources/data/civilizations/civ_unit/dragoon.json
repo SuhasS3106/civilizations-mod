@@ -23,5 +23,6 @@
 		"orders": ["move", "hold", "attack", "retreat", "follow", "patrol", "escort", "cut_road"]
 	},
 	"ai": { "behaviour": "soldier" },
-	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "dragoon" }
+	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "dragoon" },
+	"counts_as": 2
 }

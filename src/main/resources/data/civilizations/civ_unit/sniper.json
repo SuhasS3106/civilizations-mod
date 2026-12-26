@@ -28,5 +28,6 @@
 		"answers": ["soldiers"],
 		"parameters": { "seen_at_night": 0.5, "distance": 64 }
 	},
-	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "archer" }
+	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "archer" },
+	"counts_as": 4
 }

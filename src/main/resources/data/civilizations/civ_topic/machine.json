@@ -2,12 +2,12 @@
   "era": "machine",
   "topics": [
     {
-      "id": "paratroopers", "branch": "soldiers", "row": 2, "knowledge": 34, "hours": 96, "library": 7,
+      "id": "paratroopers", "branch": "soldiers", "row": 2, "knowledge": 34, "hours": 33, "library": 7,
       "cost": [{ "type": "civilizations:coins", "amount": 4000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 300 }],
       "unlocks": ["civilizations:paratrooper"]
     },
     {
-      "id": "bunkers", "branch": "defences", "row": 1, "knowledge": 32, "hours": 72, "library": 6,
+      "id": "bunkers", "branch": "defences", "row": 1, "knowledge": 32, "hours": 25, "library": 6,
       "cost": [{ "type": "civilizations:coins", "amount": 3000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 500 }],
       "unlocks": [
         "civilizations:bunker", "civilizations:bunker_gun", "civilizations:coast_battery", "civilizations:coast_gun",
@@ -16,7 +16,7 @@
       "king_builds": ["civilizations:bunker", "civilizations:coast_battery"]
     },
     {
-      "id": "tanks", "branch": "vehicles", "row": 1, "knowledge": 33, "hours": 96, "library": 6,
+      "id": "tanks", "branch": "vehicles", "row": 1, "knowledge": 33, "hours": 33, "library": 6,
       "cost": [{ "type": "civilizations:coins", "amount": 4000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 800 }],
       "unlocks": [
         "civilizations:tank", "civilizations:self_propelled_gun", "civilizations:assault_infantry",
@@ -25,24 +25,24 @@
       "king_builds": ["civilizations:fuel_works", "civilizations:vehicle_works"]
     },
     {
-      "id": "radio", "branch": "messages", "row": 1, "knowledge": 32, "hours": 72, "library": 6,
+      "id": "radio", "branch": "messages", "row": 1, "knowledge": 32, "hours": 25, "library": 6,
       "cost": [{ "type": "civilizations:coins", "amount": 3000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 200 }],
       "unlocks": ["civilizations:radio_mast"]
     },
     {
-      "id": "submarine", "branch": "ships", "row": 1, "knowledge": 33, "hours": 96, "library": 6,
+      "id": "submarine", "branch": "ships", "row": 1, "knowledge": 33, "hours": 33, "library": 6,
       "cost": [{ "type": "civilizations:coins", "amount": 4000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 800 }],
       "unlocks": [
         "civilizations:submarine", "civilizations:destroyer", "civilizations:cruiser", "civilizations:landing_ship"
       ]
     },
     {
-      "id": "aircraft_carrier", "branch": "ships", "row": 2, "knowledge": 36, "hours": 144, "library": 7, "needs": ["submarine", "fighters"],
+      "id": "aircraft_carrier", "branch": "ships", "row": 2, "knowledge": 36, "hours": 50, "library": 7, "needs": ["submarine", "fighters"],
       "cost": [{ "type": "civilizations:coins", "amount": 6000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 1500 }],
       "unlocks": ["civilizations:aircraft_carrier"]
     },
     {
-      "id": "fighters", "branch": "aircraft", "row": 1, "knowledge": 33, "hours": 96, "library": 6,
+      "id": "fighters", "branch": "aircraft", "row": 1, "knowledge": 33, "hours": 33, "library": 6,
       "cost": [{ "type": "civilizations:coins", "amount": 4000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 600 }],
       "unlocks": [
         "civilizations:aircraft_works", "civilizations:fighter", "civilizations:airfield",
@@ -51,20 +51,20 @@
       "king_builds": ["civilizations:fuel_works", "civilizations:aircraft_works", "civilizations:airfield", "civilizations:anti_air_post"]
     },
     {
-      "id": "bombers", "branch": "aircraft", "row": 2, "knowledge": 36, "hours": 144, "library": 7, "needs": ["fighters"],
+      "id": "bombers", "branch": "aircraft", "row": 2, "knowledge": 36, "hours": 50, "library": 7, "needs": ["fighters"],
       "cost": [{ "type": "civilizations:coins", "amount": 5500 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 1000 }],
       "unlocks": ["civilizations:bomber", "civilizations:transport_plane"]
     },
     {
-      "id": "tank_breakthrough", "branch": "tactics", "row": 2, "knowledge": 34, "hours": 96, "library": 7, "needs": ["tanks"],
+      "id": "tank_breakthrough", "branch": "tactics", "row": 2, "knowledge": 34, "hours": 33, "library": 7, "needs": ["tanks"],
       "cost": [{ "type": "civilizations:coins", "amount": 3500 }]
     },
     {
-      "id": "sea_landings", "branch": "tactics", "row": 3, "knowledge": 36, "hours": 144, "library": 7, "needs": ["tank_breakthrough"],
+      "id": "sea_landings", "branch": "tactics", "row": 3, "knowledge": 36, "hours": 50, "library": 7, "needs": ["tank_breakthrough"],
       "cost": [{ "type": "civilizations:coins", "amount": 4500 }]
     },
     {
-      "id": "electronics", "row": 4, "knowledge": 40, "hours": 576, "library": 8, "starts_era": "modern",
+      "id": "electronics", "row": 4, "knowledge": 40, "hours": 203, "library": 8, "starts_era": "modern",
       "cost": [
         { "type": "civilizations:coins", "amount": 15000 },
         { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 3000 }

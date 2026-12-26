@@ -2,7 +2,7 @@
 	"id": "civilizations:rifle",
 	"class": "firearm",
 	"damage": 8,
-	"interval": 20,
+	"interval": 22,
 	"reach": 80,
 	"hit_distances": [16, 32, 48, 64, 80],
 	"ammunition": "civilizations:paper_cartridge",
