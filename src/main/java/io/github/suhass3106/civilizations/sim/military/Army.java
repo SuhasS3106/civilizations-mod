@@ -20,6 +20,7 @@ public final class Army {
 	public double supplyDays = 1;
 	public boolean garrison;
 	public long hungryTicks;
+	public long netherWaitTicks;
 	public March march;
 	public Tactic tactic;
 	public Landing landing;
@@ -49,6 +50,7 @@ public final class Army {
 		a.supplyDays = supplyDays;
 		a.garrison = garrison;
 		a.hungryTicks = hungryTicks;
+		a.netherWaitTicks = netherWaitTicks;
 		a.march = march;
 		a.tactic = tactic;
 		a.landing = landing;
@@ -70,6 +72,7 @@ public final class Army {
 			&& supplyDays == a.supplyDays
 			&& garrison == a.garrison
 			&& hungryTicks == a.hungryTicks
+			&& netherWaitTicks == a.netherWaitTicks
 			&& Objects.equals(march, a.march)
 			&& Objects.equals(tactic, a.tactic)
 			&& Objects.equals(landing, a.landing);
@@ -78,6 +81,6 @@ public final class Army {
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, kingdomId, name, homeVillageId, general, squads, strategyId, supplyDays, garrison,
-			hungryTicks, march, tactic, landing);
+			hungryTicks, netherWaitTicks, march, tactic, landing);
 	}
 }

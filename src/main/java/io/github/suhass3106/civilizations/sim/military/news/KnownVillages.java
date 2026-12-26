@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.construction.Stockpile;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Sieges;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.HashMap;
@@ -21,9 +22,34 @@ public final class KnownVillages {
 
 	public void update(CivWorldState state) {
 		Set<Integer> cutOff = cutOff(state);
+		lastNews.keySet().stream().filter(id -> !cutOff.contains(id)).forEach(state.military.reports::remove);
 		lastNews.keySet().retainAll(cutOff);
-		cutOff.stream().filter(id -> !lastNews.containsKey(id)).forEach(id -> Villages.byId(state, id)
-			.ifPresent(village -> lastNews.put(id, new LastNews(village.copy(), state.lastTick))));
+		for (int id : cutOff) {
+			Villages.byId(state, id).ifPresent(village -> sync(state, village));
+		}
+	}
+
+	private void sync(CivWorldState state, Village village) {
+		Report saved = state.military.reports.get(village.id);
+		LastNews current = lastNews.get(village.id);
+		if (current == null) {
+			if (saved != null) {
+				lastNews.put(village.id, new LastNews(withReport(village, saved), saved.tick()));
+			} else {
+				Report initial = Report.of(village, state.lastTick);
+				state.military.reports.put(village.id, initial);
+				lastNews.put(village.id, new LastNews(village.copy(), state.lastTick));
+			}
+		} else if (saved != null && saved.tick() > current.tick()) {
+			lastNews.put(village.id, new LastNews(withReport(current.village(), saved), saved.tick()));
+		}
+	}
+
+	private static Village withReport(Village base, Report report) {
+		Village copy = base.copy();
+		copy.food = report.food();
+		copy.stockpile = Stockpile.restore(copy.stockpile.capacity(), report.goods());
+		return copy;
 	}
 
 	private static Set<Integer> cutOff(CivWorldState state) {

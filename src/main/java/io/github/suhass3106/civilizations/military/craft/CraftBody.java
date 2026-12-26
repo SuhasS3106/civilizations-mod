@@ -51,6 +51,10 @@ public class CraftBody extends Entity {
 		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> ROLL =
 		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> SPEED_FACTOR =
+		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> FUEL_PERCENT =
+		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.FLOAT);
 	private static final double STANDS_STILL = 0.05;
 	private static final double ON_GROUND = 0.1;
 	private static final double DEEPEST_IN_GROUND = 2;
@@ -112,6 +116,8 @@ public class CraftBody extends Entity {
 		builder.define(SHAPE, SampleCraft.TANK.shape());
 		builder.define(SPEED, 0F);
 		builder.define(ROLL, 0F);
+		builder.define(SPEED_FACTOR, 1F);
+		builder.define(FUEL_PERCENT, 1F);
 	}
 
 	@Override
@@ -139,7 +145,23 @@ public class CraftBody extends Entity {
 	}
 
 	public MovementProfile profile() {
-		return shape().profile();
+		float factor = speedFactor();
+		return factor < 1F ? shape().profile().scaled(factor) : shape().profile();
+	}
+
+	public float speedFactor() {
+		return entityData.get(SPEED_FACTOR);
+	}
+
+	public float fuelPercent() {
+		return entityData.get(FUEL_PERCENT);
+	}
+
+	public void setFuel(float speedFactor, float fuelPercent) {
+		if (!level().isClientSide()) {
+			entityData.set(SPEED_FACTOR, Math.clamp(speedFactor, 0F, 1F));
+			entityData.set(FUEL_PERCENT, Math.clamp(fuelPercent, 0F, 1F));
+		}
 	}
 
 	public Movement movement() {

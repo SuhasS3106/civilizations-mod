@@ -27,8 +27,12 @@ public final class Gunsmith {
 	}
 
 	public static List<GunsmithOffer> offers(CivWorldState state, GunsmithShop shop, SoldierId id) {
-		return hasTopic(state, shop, id.villageId()) && worker(state, id).isPresent()
-			? shop.offers(level(state, shop, id)) : List.of();
+		if (!hasTopic(state, shop.topic(), id.villageId()) || worker(state, id).isEmpty()) {
+			return List.of();
+		}
+		return shop.offers(level(state, shop, id)).stream()
+			.filter(offer -> hasTopic(state, offer.topic(), id.villageId()))
+			.toList();
 	}
 
 	public static long stock(Village village, GunsmithShop shop, GunsmithOffer offer) {
@@ -54,7 +58,7 @@ public final class Gunsmith {
 	}
 
 	public static void daily(CivWorldState state, GunsmithShop shop, Village village, long day) {
-		if (!hasTopic(state, shop, village.id)) {
+		if (!hasTopic(state, shop.topic(), village.id)) {
 			return;
 		}
 		List<SoldierId> workers = village.citizens.stream()
@@ -72,7 +76,7 @@ public final class Gunsmith {
 
 	private static void makeGun(CivWorldState state, GunsmithShop shop, Village village, SoldierId id) {
 		List<GunsmithOffer> guns = shop.offers(level(state, shop, id)).stream()
-			.filter(offer -> offer.kind() == Kind.GUN).toList();
+			.filter(offer -> offer.kind() == Kind.GUN && hasTopic(state, offer.topic(), village.id)).toList();
 		long inStock = guns.stream().mapToLong(gun -> village.stockpile.count(gun.item())).sum();
 		if (inStock >= shop.mostGuns() || possibleGuns(village, shop) == 0) {
 			return;
@@ -119,10 +123,13 @@ public final class Gunsmith {
 			village.stockpile.count(Goods.WOOD) / Math.max(1, shop.wood()));
 	}
 
-	private static boolean hasTopic(CivWorldState state, GunsmithShop shop, int villageId) {
+	private static boolean hasTopic(CivWorldState state, String topic, int villageId) {
+		if (topic.isEmpty()) {
+			return true;
+		}
 		return Kingdoms.of(state, villageId)
 			.map(kingdom -> state.military.research.get(kingdom.id))
-			.filter(research -> research.finished.contains(shop.topic()))
+			.filter(research -> research.finished.contains(topic))
 			.isPresent();
 	}
 

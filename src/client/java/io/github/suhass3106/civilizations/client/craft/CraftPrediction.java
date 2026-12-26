@@ -84,7 +84,7 @@ public final class CraftPrediction {
 		motion = body.movement().step(motion, control, profile, ground);
 		body.moveTo(motion);
 		ClientPlayNetworking.send(new CraftMove(craft, motion));
-		player.sendOverlayMessage(message(kind, control, profile, ground));
+		player.sendOverlayMessage(message(body, kind, control, profile, ground));
 	}
 
 	public static boolean fire(Minecraft client) {
@@ -96,7 +96,8 @@ public final class CraftPrediction {
 		return drives;
 	}
 
-	private static Component message(CraftKind kind, CraftControl control, MovementProfile profile, MotionGround ground) {
+	private static Component message(CraftBody body, CraftKind kind, CraftControl control, MovementProfile profile,
+			MotionGround ground) {
 		String speed = String.format(Locale.ROOT, "%.0f", Math.abs(motion.speed()) * TICKS_PER_SECOND);
 		return switch (kind) {
 			case TRACK -> Component.translatable("civilizations.craft.tank", speed);
@@ -107,7 +108,8 @@ public final class CraftPrediction {
 			case WING -> WingMovement.waitsForLand(motion, control, profile, ground)
 				? Component.translatable("civilizations.craft.waiting")
 				: Component.translatable("civilizations.craft.aircraft", Math.round(input.power() * 100), speed,
-					Math.round(motion.position().y() - ground.height(motion.position().x(), motion.position().z())));
+					Math.round(motion.position().y() - ground.height(motion.position().x(), motion.position().z())),
+					Math.round(body.fuelPercent() * 100));
 		};
 	}
 

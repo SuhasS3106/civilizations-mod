@@ -39,14 +39,22 @@ public final class PortalLinks {
 
 	public static void daily(CivWorldState state, Optional<RoadSize> size) {
 		if (size.isEmpty()) {
+			retireAll(state, state.military.portalLinks);
 			state.military.portalLinks.clear();
 			return;
 		}
 		state.military.ruinedPortals.keySet().removeIf(id -> Villages.byId(state, id).isEmpty());
-		state.military.portalLinks.removeIf(link -> !link.size.equals(size.get()) || !isValid(state, link));
+		List<PortalLink> removed = state.military.portalLinks.stream()
+			.filter(link -> !link.size.equals(size.get()) || !isValid(state, link)).toList();
+		retireAll(state, removed);
+		state.military.portalLinks.removeAll(removed);
 		state.kingdoms.stream().filter(kingdom -> Research.has(state, kingdom, MESSENGERS))
 			.forEach(kingdom -> plan(state, kingdom, size.get()));
 		state.military.portalLinks.forEach(link -> build(state, link));
+	}
+
+	private static void retireAll(CivWorldState state, List<PortalLink> removed) {
+		removed.stream().filter(link -> !link.laid.isEmpty()).forEach(state.military.retiredPortalLinks::add);
 	}
 
 	private static boolean isValid(CivWorldState state, PortalLink link) {

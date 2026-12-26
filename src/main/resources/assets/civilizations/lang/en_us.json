@@ -259,7 +259,7 @@
 	"civilizations.command.craft_placed.ship": "Test ship placed. Right click it to steer",
 	"civilizations.command.craft_needs_water": "a ship of this length needs water that is %s blocks deep below its full length",
 	"civilizations.craft.tank": "%s blocks each second",
-	"civilizations.craft.aircraft": "Power %s%% · %s blocks each second · %s blocks above the ground",
+	"civilizations.craft.aircraft": "Power %s%% · %s blocks each second · %s blocks above the ground · Fuel %s%%",
 	"civilizations.craft.ship": "Engine: %s · %s blocks each second",
 	"civilizations.craft.waiting": "Waiting for the world",
 	"civilizations.craft.engine.0": "back",

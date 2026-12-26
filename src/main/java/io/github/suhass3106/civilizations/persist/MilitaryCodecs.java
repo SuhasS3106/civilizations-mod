@@ -173,11 +173,12 @@ public final class MilitaryCodecs {
 		Limits.atLeastZero("supply_days").optionalFieldOf("supply_days", 1.0).forGetter(a -> a.supplyDays),
 		Codec.BOOL.optionalFieldOf("garrison", false).forGetter(a -> a.garrison),
 		Codec.LONG.optionalFieldOf("hungry_ticks", 0L).forGetter(a -> a.hungryTicks),
+		Codec.LONG.optionalFieldOf("nether_wait_ticks", 0L).forGetter(a -> a.netherWaitTicks),
 		ArmyLifeCodecs.march(PLACE).optionalFieldOf("march").forGetter(a -> Optional.ofNullable(a.march)),
 		ArmyLifeCodecs.tactic(PLACE).optionalFieldOf("tactic").forGetter(a -> Optional.ofNullable(a.tactic)),
 		ArmyLifeCodecs.landing(PLACE).optionalFieldOf("landing").forGetter(a -> Optional.ofNullable(a.landing))
-	).apply(i, (id, kingdom, name, home, general, squads, strategy, supplyDays, garrison, hungryTicks, march,
-			tactic, landing) -> {
+	).apply(i, (id, kingdom, name, home, general, squads, strategy, supplyDays, garrison, hungryTicks,
+			netherWaitTicks, march, tactic, landing) -> {
 		Army a = new Army(id, kingdom, name);
 		a.homeVillageId = home.orElse(null);
 		a.general = general.orElse(null);
@@ -186,6 +187,7 @@ public final class MilitaryCodecs {
 		a.garrison = garrison;
 		a.supplyDays = supplyDays;
 		a.hungryTicks = hungryTicks;
+		a.netherWaitTicks = netherWaitTicks;
 		a.march = march.orElse(null);
 		a.tactic = tactic.orElse(null);
 		a.landing = landing.orElse(null);

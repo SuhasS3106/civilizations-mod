@@ -10,15 +10,16 @@ import java.util.List;
 import java.util.Map;
 
 final class PortalCodecs {
-	record Saved(List<PortalLink> links, Map<Integer, Pos> ruined) {
-		static final Saved NONE = new Saved(List.of(), Map.of());
+	record Saved(List<PortalLink> links, List<PortalLink> retired, Map<Integer, Pos> ruined) {
+		static final Saved NONE = new Saved(List.of(), List.of(), Map.of());
 
 		static Saved of(MilitaryState military) {
-			return new Saved(military.portalLinks, military.ruinedPortals);
+			return new Saved(military.portalLinks, military.retiredPortalLinks, military.ruinedPortals);
 		}
 
 		void restore(MilitaryState military) {
 			military.portalLinks.addAll(links);
+			military.retiredPortalLinks.addAll(retired);
 			military.ruinedPortals.putAll(ruined);
 		}
 	}
@@ -50,6 +51,7 @@ final class PortalCodecs {
 
 	static final Codec<Saved> SAVED = RecordCodecBuilder.create(i -> i.group(
 		LINK.listOf().optionalFieldOf("links", List.of()).forGetter(Saved::links),
+		LINK.listOf().optionalFieldOf("retired_links", List.of()).forGetter(Saved::retired),
 		Codec.unboundedMap(ArmyLifeCodecs.NUMBER, StateCodecs.POS).optionalFieldOf("ruined", Map.of())
 			.forGetter(Saved::ruined)
 	).apply(i, Saved::new));

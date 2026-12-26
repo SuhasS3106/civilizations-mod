@@ -84,6 +84,7 @@ public final class NetherRoads {
 				changed |= update(nether, link, i, parts.get(i), check);
 			}
 		}
+		changed |= clearRetired(nether, civ.state().military.retiredPortalLinks);
 		if (changed) {
 			civ.markDirty();
 		}
@@ -158,6 +159,39 @@ public final class NetherRoads {
 			TemplateTransform.rotate(Positions.toBlockPos(pos), rotation),
 			TemplateTransform.rotate(BlockStrings.parse(block).orElseThrow(), rotation)));
 		return blocks;
+	}
+
+	private boolean clearRetired(ServerLevel nether, List<PortalLink> retired) {
+		boolean changed = false;
+		for (PortalLink link : List.copyOf(retired)) {
+			List<RoadPart> parts = link.road().parts();
+			for (int index : List.copyOf(link.laid)) {
+				if (index < 0 || index >= parts.size()) {
+					link.laid.remove(index);
+					changed = true;
+					continue;
+				}
+				RoadPart part = parts.get(index);
+				if (!isLoaded(nether, part, link.size)) {
+					continue;
+				}
+				Map<BlockPos, BlockState> blocks = looks.computeIfAbsent(new Look(part.shape(), part.rotation(), link.size),
+					this::blocks);
+				BlockPos corner = Positions.toBlockPos(part.corner());
+				blocks.forEach((pos, state) -> {
+					if (!state.isAir() && nether.getBlockState(corner.offset(pos)).is(state.getBlock())) {
+						nether.setBlock(corner.offset(pos), Blocks.AIR.defaultBlockState(), WITHOUT_UPDATES);
+					}
+				});
+				link.laid.remove(index);
+				changed = true;
+			}
+			if (link.laid.isEmpty()) {
+				retired.remove(link);
+				changed = true;
+			}
+		}
+		return changed;
 	}
 
 	private static void lay(ServerLevel nether, BlockPos corner, Map<BlockPos, BlockState> blocks) {

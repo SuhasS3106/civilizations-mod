@@ -44,6 +44,7 @@ class GatesTest {
 	void war() {
 		Wars.declare(state, arden, brenn, "test", 0);
 		town.buildRadius = 64;
+		town.walled = true;
 	}
 
 	private Gate now() {
@@ -106,6 +107,13 @@ class GatesTest {
 	@Test
 	void townWithoutAGateIsOpen() {
 		Gates.remove(state, gate.id());
+		assertTrue(distanceToTheMiddle(marchToTheTown()) < 5);
+	}
+
+	@Test
+	void closedGateWithoutAWallDoesNotKeepAnArmyOut() {
+		town.walled = false;
+		assertFalse(Gates.keepOut(state, town.id, arden.id));
 		assertTrue(distanceToTheMiddle(marchToTheTown()) < 5);
 	}
 

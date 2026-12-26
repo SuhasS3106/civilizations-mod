@@ -35,6 +35,7 @@ public final class MilitaryState {
 	public final List<Message> messages = new ArrayList<>();
 	public final Map<Integer, Report> reports = new TreeMap<>();
 	public final List<PortalLink> portalLinks = new ArrayList<>();
+	public final List<PortalLink> retiredPortalLinks = new ArrayList<>();
 	public final Map<Integer, Pos> ruinedPortals = new TreeMap<>();
 	public final List<Radar.Track> radarTracks = new ArrayList<>();
 	public WarRecords records = new WarRecords();
@@ -61,6 +62,7 @@ public final class MilitaryState {
 		m.messages.addAll(messages);
 		m.reports.putAll(reports);
 		portalLinks.forEach(link -> m.portalLinks.add(link.copy()));
+		retiredPortalLinks.forEach(link -> m.retiredPortalLinks.add(link.copy()));
 		m.ruinedPortals.putAll(ruinedPortals);
 		m.radarTracks.addAll(radarTracks);
 		m.records = records.copy();
@@ -86,6 +88,7 @@ public final class MilitaryState {
 			&& messages.equals(m.messages)
 			&& reports.equals(m.reports)
 			&& portalLinks.equals(m.portalLinks)
+			&& retiredPortalLinks.equals(m.retiredPortalLinks)
 			&& ruinedPortals.equals(m.ruinedPortals)
 			&& radarTracks.equals(m.radarTracks)
 			&& records.equals(m.records);
@@ -94,7 +97,7 @@ public final class MilitaryState {
 	@Override
 	public int hashCode() {
 		return Objects.hash(lastId, armies, crafts, battles, wars, appointments, switches, research, captured,
-			alarms, gunsmiths, chests, training, messages, reports, portalLinks, ruinedPortals,
+			alarms, gunsmiths, chests, training, messages, reports, portalLinks, retiredPortalLinks, ruinedPortals,
 			radarTracks, records);
 	}
 }

@@ -25,7 +25,8 @@ public final class GunsmithCodecs {
 		Codec.intRange(1, 5).fieldOf("level").forGetter(GunsmithOffer::level),
 		Codec.intRange(1, 64).optionalFieldOf("uses", 4).forGetter(GunsmithOffer::uses),
 		Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("attachments", Map.of())
-			.forGetter(GunsmithOffer::attachments)
+			.forGetter(GunsmithOffer::attachments),
+		Codec.STRING.optionalFieldOf("topic", "").forGetter(GunsmithOffer::topic)
 	).apply(i, GunsmithOffer::new));
 
 	private static final Codec<Masterwork> MASTERWORK = RecordCodecBuilder.create(i -> i.group(

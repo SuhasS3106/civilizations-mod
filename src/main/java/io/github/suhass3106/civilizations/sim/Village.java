@@ -64,6 +64,7 @@ public final class Village {
 	public final List<Long> golemDeathDays = new ArrayList<>();
 	public final Map<UUID, Pos> golems = new TreeMap<>();
 	public final Set<Integer> poweredBuildings = new TreeSet<>();
+	public boolean walled;
 
 	public Village(int id, String name, Pos centre, long seed) {
 		this.id = id;
@@ -128,6 +129,7 @@ public final class Village {
 		v.golemDeathDays.addAll(golemDeathDays);
 		v.golems.putAll(golems);
 		v.poweredBuildings.addAll(poweredBuildings);
+		v.walled = walled;
 		return v;
 	}
 
@@ -172,7 +174,8 @@ public final class Village {
 			&& missingSince.equals(v.missingSince)
 			&& golemDeathDays.equals(v.golemDeathDays)
 			&& golems.equals(v.golems)
-			&& poweredBuildings.equals(v.poweredBuildings);
+			&& poweredBuildings.equals(v.poweredBuildings)
+			&& walled == v.walled;
 	}
 
 	@Override

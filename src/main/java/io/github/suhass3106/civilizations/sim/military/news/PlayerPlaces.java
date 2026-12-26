@@ -8,4 +8,8 @@ public interface PlayerPlaces {
 	PlayerPlaces NOBODY = player -> Optional.empty();
 
 	Optional<Vec3d> of(PlayerRef player);
+
+	default boolean isOnline(PlayerRef player) {
+		return of(player).isPresent();
+	}
 }

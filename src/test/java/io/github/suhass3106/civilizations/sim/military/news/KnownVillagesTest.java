@@ -73,4 +73,18 @@ class KnownVillagesTest {
 		known.update(state);
 		assertSame(town, known.known(town, FAR));
 	}
+
+	@Test
+	void reportSurvivesRestartAndUpdatesOnNewMessage() {
+		besiege();
+		KnownVillages afterRestart = new KnownVillages();
+		afterRestart.update(state);
+		assertEquals(500, afterRestart.known(town, FAR).food);
+		assertEquals(3000, afterRestart.ticksWithoutNews(town, FAR, 4000).orElseThrow());
+		town.food = 120;
+		state.military.reports.put(town.id, Report.of(town, 3500));
+		afterRestart.update(state);
+		assertEquals(120, afterRestart.known(town, FAR).food);
+		assertEquals(500, afterRestart.ticksWithoutNews(town, FAR, 4000).orElseThrow());
+	}
 }

@@ -31,7 +31,9 @@ import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.CombatValues;
 import io.github.suhass3106.civilizations.sim.military.UnknownTypes;
 import io.github.suhass3106.civilizations.sim.military.battle.BattleRules;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.military.news.KnownVillages;
+import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.SimClock;
@@ -143,10 +145,22 @@ public final class CivServer {
 		this.simulation.setNetherRoadSize(netherRoads::size);
 		this.simulation.setRoutePlanner(new LandRoutes(server));
 		this.simulation.setEnergySources(CivilizationsMod.ENERGY::sources);
-		this.simulation.setPlayerPlaces(player -> Optional.ofNullable(server.getPlayerList())
-			.flatMap(list -> Optional.ofNullable(list.getPlayer(player.id())))
-			.filter(online -> online.level() == server.overworld())
-			.map(online -> new Vec3d(online.getX(), online.getY(), online.getZ())));
+		this.simulation.setPlayerPlaces(new PlayerPlaces() {
+			@Override
+			public Optional<Vec3d> of(PlayerRef player) {
+				return Optional.ofNullable(server.getPlayerList())
+					.flatMap(list -> Optional.ofNullable(list.getPlayer(player.id())))
+					.filter(online -> online.level() == server.overworld())
+					.map(online -> new Vec3d(online.getX(), online.getY(), online.getZ()));
+			}
+
+			@Override
+			public boolean isOnline(PlayerRef player) {
+				return Optional.ofNullable(server.getPlayerList())
+					.map(list -> list.getPlayer(player.id()) != null)
+					.orElse(false);
+			}
+		});
 	}
 
 	public static void register() {

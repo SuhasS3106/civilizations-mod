@@ -17,8 +17,12 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.military.siege.Gate;
+import io.github.suhass3106.civilizations.sim.military.siege.Gates;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlan;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlan.Plot;
+import io.github.suhass3106.civilizations.sim.world.SettlementPlan.WallPart;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.sim.world.SiteKey;
 import io.github.suhass3106.civilizations.sim.world.TemplateShapes;
@@ -56,6 +60,7 @@ public final class Founding {
 				Village village = settle(Kingdoms.nextVillageId(state), plan, shapes, levels, config);
 				state.villages.add(village);
 				Kingdoms.addVillage(state, kingdom, village);
+				placeGates(state, village, plan, shapes);
 				if (plan.site().capital()) {
 					kingdom.npcKingId = village.citizens.stream()
 						.filter(c -> c.livingAdult() && c.job == Job.IDLE).findFirst().map(c -> c.id).orElse(null);
@@ -89,7 +94,28 @@ public final class Founding {
 		village.food = FOOD_DAYS * DailyStep.foodConsumption(village, config);
 		village.approval.set(APPROVAL);
 		village.autoGrowth = true;
+		village.walled = !plan.wall().isEmpty();
 		return village;
+	}
+
+	private static void placeGates(CivWorldState state, Village village, SettlementPlan plan, TemplateShapes shapes) {
+		for (WallPart part : plan.wall()) {
+			if (!part.templateId().contains("gate")) {
+				continue;
+			}
+			var footprint = shapes.get(part.templateId(), part.rotation()).at(part.origin()).footprint();
+			int minX = footprint.stream().mapToInt(Pos::x).min().orElse(part.origin().x());
+			int maxX = footprint.stream().mapToInt(Pos::x).max().orElse(part.origin().x());
+			int minZ = footprint.stream().mapToInt(Pos::z).min().orElse(part.origin().z());
+			int maxZ = footprint.stream().mapToInt(Pos::z).max().orElse(part.origin().z());
+			boolean alongX = part.rotation() % 2 == 0;
+			int width = Math.clamp(alongX ? maxX - minX + 1 : maxZ - minZ + 1, 1, Gate.LARGEST_SIDE);
+			int height = Math.clamp(4, 1, Gate.LARGEST_SIDE);
+			int midX = (minX + maxX) / 2;
+			int midZ = (minZ + maxZ) / 2;
+			Pos corner = alongX ? new Pos(minX, part.origin().y(), midZ) : new Pos(midX, part.origin().y(), minZ);
+			Gates.place(state, village.id, corner, alongX, width, height);
+		}
 	}
 
 	private static void populate(Village village, String variant, SimConfig config) {

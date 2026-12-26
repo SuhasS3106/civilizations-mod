@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.military.Attackers;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftFuel;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
@@ -109,6 +110,11 @@ public final class CraftBodies {
 	}
 
 	private void follow(ServerLevel level, CivServer civ, Craft craft, CraftBody body) {
+		CivilizationsMod.MILITARY.catalog().unit(craft.typeId).ifPresent(type -> {
+			double capacity = type.supply().tank();
+			double percent = capacity > 0 ? Math.clamp(craft.fuel / capacity, 0, 1) : 1;
+			body.setFuel((float) CraftFuel.speedFactor(type, craft), (float) percent);
+		});
 		craft.steered = body.driver().isPresent();
 		if (craft.steered) {
 			craft.motion = body.motion();

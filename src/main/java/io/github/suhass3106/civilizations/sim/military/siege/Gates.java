@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.military.siege;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
@@ -52,7 +53,16 @@ public final class Gates {
 		return gate.open() || gate.broken() || isFriend(state, gate, kingdomId);
 	}
 
+	public static boolean hasWall(CivWorldState state, int villageId) {
+		return Villages.byId(state, villageId).filter(village -> village.walled
+			|| village.buildings.stream().anyMatch(building ->
+				building.definitionId().contains("wall") || building.definitionId().contains("star_fort"))).isPresent();
+	}
+
 	public static boolean keepOut(CivWorldState state, int villageId, int kingdomId) {
+		if (!hasWall(state, villageId)) {
+			return false;
+		}
 		List<Gate> gates = of(state, villageId);
 		return !gates.isEmpty() && gates.stream().noneMatch(gate -> letsIn(state, gate, kingdomId));
 	}

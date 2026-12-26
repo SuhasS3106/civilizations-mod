@@ -88,7 +88,7 @@ public final class TownHallClock {
 		if (!owner.playerRuled()) {
 			return live || npcHolder;
 		}
-		return live && owner.rulers.stream().anyMatch(ruler -> players.of(ruler).isPresent());
+		return live && owner.rulers.stream().anyMatch(players::isOnline);
 	}
 
 	public static long needed(Village village) {
