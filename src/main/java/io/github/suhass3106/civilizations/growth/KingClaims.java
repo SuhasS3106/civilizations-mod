@@ -50,15 +50,26 @@ final class KingClaims {
 		Area area = new Area((capital.centre.x() >> 4) - REACH, (capital.centre.z() >> 4) - REACH, 2 * REACH + 1);
 		civ.deposits().in(civ, level, area).stream()
 			.filter(deposit -> wanted.contains(deposit.kind()))
-			.filter(deposit -> !isLoaded(level, deposit) || civ.territory().holderReady(civ, level, deposit.key()))
+			.filter(deposit -> civ.territory().holderReady(civ, level, deposit.key()))
 			.sorted(Comparator.comparingDouble(deposit -> centre(level, deposit).horizontalDistance(capital.centre)))
-			.filter(deposit -> ClaimActions.claim(level, civ, capital, DepositLand.district(deposit),
-				centre(level, deposit)).ok())
+			.filter(deposit -> claim(level, civ, capital, deposit))
 			.findFirst()
 			.ifPresent(deposit -> {
 				capital.log(kingdom.name + " claims " + deposit.key());
 				civ.markDirty();
 			});
+	}
+
+	private static boolean claim(ServerLevel level, CivServer civ, Village capital, Deposit deposit) {
+		Pos centre = centre(level, deposit);
+		return isLoaded(level, deposit)
+			? ClaimActions.claim(level, civ, capital, DepositLand.district(deposit), centre).ok()
+			: FarOutposts.claim(level, civ, capital, DepositLand.district(deposit), centre);
+	}
+
+	static int farHeight(ServerLevel level, int x, int z) {
+		return level.getChunkSource().getGenerator().getFirstOccupiedHeight(x, z,
+			Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, level, level.getChunkSource().randomState());
 	}
 
 	private static boolean isLoaded(ServerLevel level, Deposit deposit) {
@@ -70,8 +81,7 @@ final class KingClaims {
 		int z = (deposit.chunkZ() << 4) + 8;
 		int y = isLoaded(level, deposit)
 			? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z)
-			: level.getChunkSource().getGenerator().getFirstOccupiedHeight(x, z,
-				Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, level, level.getChunkSource().randomState());
+			: farHeight(level, x, z);
 		return new Pos(x, y, z);
 	}
 }

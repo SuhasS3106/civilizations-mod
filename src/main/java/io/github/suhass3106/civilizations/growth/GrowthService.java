@@ -111,6 +111,16 @@ public final class GrowthService {
 	private static void queueUnloaded(CivServer civ, Village village, ConstructionJob.Type type, int buildingId,
 			String definitionId, int level, Pos origin, LevelDefinition def) {
 		def.cost().forEach(cost -> cost.pay(village));
+		ConstructionJob job = farJob(civ, village, type, buildingId, definitionId, level, origin, def);
+		village.constructionQueue.add(job);
+		village.growthJobId = job.id;
+		village.need = null;
+		village.wantedBuilding = "";
+		civ.markDirty();
+	}
+
+	static ConstructionJob farJob(CivServer civ, Village village, ConstructionJob.Type type, int buildingId,
+			String definitionId, int level, Pos origin, LevelDefinition def) {
 		Optional<Template> tmpl = civ.templates().get(def.template(), 0);
 		Set<Pos> footprint = tmpl.map(t -> t.at(origin).footprint()).orElse(Set.of(origin));
 		List<WorkItem> items = tmpl.map(t -> t.at(origin).blocks().entrySet().stream()
@@ -120,12 +130,7 @@ public final class GrowthService {
 			.orElse(List.of(new WorkItem(WorkKind.PLACE, origin, "minecraft:oak_planks", null, 40)));
 		Building target = new Building(buildingId, definitionId, level, origin, 0, footprint,
 			def.effects().beds(), def.effects().jobSlots());
-		ConstructionJob job = new ConstructionJob(village.newId(), type, target, def.effects(), items);
-		village.constructionQueue.add(job);
-		village.growthJobId = job.id;
-		village.need = null;
-		village.wantedBuilding = "";
-		civ.markDirty();
+		return new ConstructionJob(village.newId(), type, target, def.effects(), items);
 	}
 
 	static boolean isTurnOf(Village village, int tick) {

@@ -23,7 +23,8 @@
 - **An NPC kingdom does not reach the modern era with a real economy.** `EraEconomyTest` shows that a kingdom reaches the gunpowder era on day 53 to 57, the industrial era on day 145 to 161 and the machine era on day 415 to 462 (seeds 1 to 3, ADR 0087 and ADR 0088). The test runs 200 days. For a long run, set `CIV_ERA_DAYS=1500`. The limits of Plan 21, task 5, were day 60, 120 and 300 (modern). These items stay open:
   - No kingdom can reach the modern era, also not the kingdom of a player. The topic `electronics` needs library level 8, which is laboratory level 2, but `laboratory.json` has level 1 only. Next step: add laboratory levels 2 and 3 with their structures.
   - Crowns and metal limit the industrial and the machine era. A king pays 20 crowns for one unit of metal. Next step: the author decides if the prices or the limits of the plan change.
-  - The storage of a capital can become full. Then the king cannot buy the metal of an expensive topic (seed 2, 1,324 of 1,500). Next step: the king asks for a higher level of the warehouse.
+  - The storage of a capital can become full. Then the king cannot buy the metal of an expensive topic (seed 2, 1,324 of 1,500). A wish of the king for a higher level of the warehouse gave no measured benefit in 900 days, so it is not in the game.
+  - The test world has warehouse level 1 only, but the game has 5 levels. With level 2 in the test world, seed 2 reaches the gunpowder era on day 61, which is more than the limit of 60, and seed 1 has 37 topics on day 900. The cause is not known. Next step: find why a higher warehouse makes the kingdom slower, then give the test world all levels.
   - With seed 3, no settlement built the aircraft works in 1,500 days. The cause is not proved. A probable cause is that no settlement has a place.
 - **A king does not search for water for a dock.** The king asks for a dock after the topic `cogs_and_galleys`. The search for a place looked at roads only, so a dock could go on dry land. Now a dry place is refused, and the king waits 30 days. A king with a coast can still be without a dock. Next step: a search for a place at the water.
 
@@ -36,7 +37,7 @@
 
 ## War engine steps 15 to 17: industrial and machine era
 
-- **A far king does not claim a deposit.** `ClaimActions.claim` refuses an area that is not loaded. Without a coal mine, this king stops in the gunpowder era. `EraEconomyTest` does not show this, because its deposits are always available. Next step: decide the claim from the seed, as for the outposts of a far king.
+- **The claim of a far king has no test.** A king now claims a deposit in an area that is not loaded (`FarOutposts`, ADR 0088). `EraEconomyTest` does not use this code, because its deposits are always available. Next step: a game test with a deposit in an area that is not loaded.
 - **The gunsmith does not sell the rifle, the revolver and the machine gun.** An offer has a level, but no topic, so the shop would sell them too early. Next step: add a topic to an offer.
 - **A telegraph line has no poles.** The structure `telegraph_pole` exists, but no code puts it at the road. Next step: put one pole each 16 blocks.
 - **A craft that a player drives does not become slow with an empty tank.** The client also calculates the movement, and it does not know the tank. Next step: send the state of the tank to the client.

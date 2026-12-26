@@ -37,11 +37,14 @@ public final class OutpostService {
 
 	public static boolean runNow(ServerLevel level, Village outpost) {
 		CivServer civ = CivServer.get(level.getServer());
+		if (!GrowthService.areaLoaded(level, outpost)) {
+			return FarOutposts.grow(civ, outpost);
+		}
 		Optional<BuildingDefinition> needed = OutpostNeeds.next(civ.state(), outpost)
 			.flatMap(civ.definitions()::get)
 			.filter(definition -> hasTemplate(civ, definition));
 		Optional<Village> payer = Claims.payer(civ.state(), outpost);
-		return needed.isPresent() && payer.isPresent() && GrowthService.areaLoaded(level, outpost)
+		return needed.isPresent() && payer.isPresent()
 			&& canPay(payer.get(), needed.get()) && order(level, civ, outpost, payer.get(), needed.get());
 	}
 

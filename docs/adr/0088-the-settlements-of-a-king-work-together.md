@@ -22,10 +22,12 @@ These rules are for NPC kingdoms only.
 - The king buys metal for the next topic at the usual price, up to 50 in a day, and keeps 1,000 crowns.
 - The capital has 4 builders while the king wants a deposit.
 - A camp sends a good, except wood, only until it fills one eighth of the storage of the capital, and at least 100 units.
+- A king can claim a deposit in an area that is not loaded, at the usual price and with the usual rules. The seed gives the heights. The land must be above the sea and almost flat. The outpost then grows without loaded chunks.
 - A dock needs water. A settlement that is not loaded does not build one, because its water is not known.
 
 ## Consequences
 
 - The crowns and the wood move without a wagon, as in the trade between kings. An enemy cannot take them on the way.
 - A settlement of a king is a poorer target, and the capital is a richer one.
+- The ground below a far outpost is not prepared, as for the buildings of a far settlement.
 - The search for a dock looks at one place only. A king with a coast can be without a dock. See `docs/issues.md`.

@@ -19,8 +19,12 @@ public final class OutpostNeeds {
 	}
 
 	public static Optional<String> next(CivWorldState state, Village village) {
-		boolean busy = !village.constructionQueue.isEmpty() || !village.backlog.isEmpty();
-		if (busy || !village.autoGrowth || !Claims.holdsItsLand(state, village) || !has(village, OUTPOST)) {
+		return village.backlog.isEmpty() ? nextInAFarArea(state, village) : Optional.empty();
+	}
+
+	public static Optional<String> nextInAFarArea(CivWorldState state, Village village) {
+		boolean waits = !village.constructionQueue.isEmpty() || !village.autoGrowth;
+		if (waits ||!Claims.holdsItsLand(state, village) || !has(village, OUTPOST)) {
 			return Optional.empty();
 		}
 		return Stream.of(BUNKHOUSE, campFor(village.resource))
