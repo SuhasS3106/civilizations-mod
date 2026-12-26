@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.military;
 
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
+import io.github.suhass3106.civilizations.sim.military.brain.BrainLevel;
 import io.github.suhass3106.civilizations.sim.military.gun.GunsmithWork;
 import io.github.suhass3106.civilizations.sim.military.news.Message;
 import io.github.suhass3106.civilizations.sim.military.news.Radar;
@@ -13,6 +14,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -40,6 +42,8 @@ public final class MilitaryState {
 	public final List<Radar.Track> radarTracks = new ArrayList<>();
 	public WarRecords records = new WarRecords();
 	public boolean storm;
+	public final Map<Integer, Optional<BrainLevel>> brainsForTests = new TreeMap<>();
+	public final List<Integer> armiesOfTheLastTest = new ArrayList<>();
 
 	public int newId() {
 		return ++lastId;
@@ -68,6 +72,8 @@ public final class MilitaryState {
 		m.radarTracks.addAll(radarTracks);
 		m.records = records.copy();
 		m.storm = storm;
+		m.brainsForTests.putAll(brainsForTests);
+		m.armiesOfTheLastTest.addAll(armiesOfTheLastTest);
 		return m;
 	}
 

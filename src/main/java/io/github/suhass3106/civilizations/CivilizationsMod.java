@@ -17,6 +17,7 @@ import io.github.suhass3106.civilizations.command.ResourceLandDebug;
 import io.github.suhass3106.civilizations.config.CivConfig;
 import io.github.suhass3106.civilizations.construction.WorldExecutor;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;
+import io.github.suhass3106.civilizations.data.BrainFiles;
 import io.github.suhass3106.civilizations.data.CalibrationData;
 import io.github.suhass3106.civilizations.data.DepositDefinitions;
 import io.github.suhass3106.civilizations.data.EnergyDefinitions;
@@ -87,6 +88,7 @@ public final class CivilizationsMod implements ModInitializer {
 	public static final MilitaryDefinitions MILITARY = new MilitaryDefinitions();
 	public static final GunDefinitions GUNS = new GunDefinitions();
 	public static final CalibrationData CALIBRATION = new CalibrationData();
+	public static final BrainFiles BRAINS = new BrainFiles();
 	public static final TopicDefinitions TOPICS = new TopicDefinitions();
 	public static final StrategyDefinitions STRATEGIES = new StrategyDefinitions();
 	public static final EnergyDefinitions ENERGY = new EnergyDefinitions();
@@ -106,6 +108,8 @@ public final class CivilizationsMod implements ModInitializer {
 			Identifier.fromNamespaceAndPath(MOD_ID, MilitaryDefinitions.ID), MILITARY);
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(
 			Identifier.fromNamespaceAndPath(MOD_ID, CalibrationData.ID), CALIBRATION);
+		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(
+			Identifier.fromNamespaceAndPath(MOD_ID, BrainFiles.ID), BRAINS);
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(
 			Identifier.fromNamespaceAndPath(MOD_ID, TopicDefinitions.ID), TOPICS);
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(

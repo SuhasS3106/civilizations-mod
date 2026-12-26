@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.military.LevelGround;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
@@ -35,6 +36,7 @@ import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.SquadReport;
 import io.github.suhass3106.civilizations.sim.military.War;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.brain.BrainLevel;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -44,6 +46,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
@@ -60,6 +63,8 @@ public final class ArmyCommands {
 
 	private static final String SKIRMISH = "skirmish";
 	private static final double SKIRMISH_DISTANCE = 12;
+	private static final String BRAIN = "brain";
+	private static final String ENEMY_BRAIN = "enemyBrain";
 
 	private ArmyCommands() {
 	}
@@ -97,7 +102,12 @@ public final class ArmyCommands {
 				.then(Commands.argument("unit", IdentifierArgument.id())
 					.then(Commands.argument("enemyUnit", IdentifierArgument.id())
 						.then(Commands.argument("count", IntegerArgumentType.integer(1, MOST_SPAWNED))
-							.executes(ArmyCommands::skirmish)))))
+							.executes(ArmyCommands::skirmish)
+							.then(Commands.literal("brains")
+								.then(Commands.argument(BRAIN, IntegerArgumentType.integer(0, BrainLevel.values().length))
+									.then(Commands.argument(ENEMY_BRAIN,
+											IntegerArgumentType.integer(0, BrainLevel.values().length))
+										.executes(ArmyCommands::skirmishOfBrains))))))))
 			.then(RoleCommands.role())
 			.then(ReserveCommands.reserve())
 			.then(ReserveCommands.wake())
@@ -330,6 +340,45 @@ public final class ArmyCommands {
 	}
 
 	private static int skirmish(CommandContext<CommandSourceStack> context) {
+		return skirmish(context, (own, enemy) -> {
+			CivWorldState state = CivServer.get(context.getSource().getServer()).state();
+			state.military.brainsForTests.remove(own.kingdomId);
+			state.military.brainsForTests.remove(enemy.kingdomId);
+			return Component.translatable("civilizations.command.battle_started", own.id, enemy.id);
+		});
+	}
+
+	private static int skirmishOfBrains(CommandContext<CommandSourceStack> context) {
+		return skirmish(context, (own, enemy) -> {
+			CivWorldState state = CivServer.get(context.getSource().getServer()).state();
+			removeTheLastTest(state);
+			state.military.armiesOfTheLastTest.addAll(List.of(own.id, enemy.id));
+			state.military.brainsForTests.put(own.kingdomId, brain(context, BRAIN));
+			state.military.brainsForTests.put(enemy.kingdomId, brain(context, ENEMY_BRAIN));
+			return Component.translatable("civilizations.command.battle_of_brains",
+				own.id, brainName(brain(context, BRAIN)), enemy.id, brainName(brain(context, ENEMY_BRAIN)));
+		});
+	}
+
+	private static void removeTheLastTest(CivWorldState state) {
+		List<Integer> armies = List.copyOf(state.military.armiesOfTheLastTest);
+		state.military.battles.removeIf(battle -> battle.sides.stream()
+			.anyMatch(side -> side.armyIds().stream().anyMatch(armies::contains)));
+		armies.forEach(id -> Armies.disband(state, id));
+		state.military.armiesOfTheLastTest.clear();
+	}
+
+	private static Optional<BrainLevel> brain(CommandContext<CommandSourceStack> context, String argument) {
+		int number = IntegerArgumentType.getInteger(context, argument);
+		return number == 0 ? Optional.empty() : Optional.of(BrainLevel.values()[number - 1]);
+	}
+
+	private static Component brainName(Optional<BrainLevel> level) {
+		return level.map(known -> Component.translatable("civilizations.command.brain_level", known.ordinal() + 1))
+			.orElseGet(() -> Component.translatable("civilizations.command.brain_rules"));
+	}
+
+	private static int skirmish(CommandContext<CommandSourceStack> context, BiFunction<Army, Army, Component> prepare) {
 		CivServer civ = CivServer.get(context.getSource().getServer());
 		CivWorldState state = civ.state();
 		for (String argument : List.of("unit", "enemyUnit")) {
@@ -348,13 +397,17 @@ public final class ArmyCommands {
 				Wars.declare(state, kingdom, enemy.get(), SKIRMISH, state.lastTick);
 			}
 			int count = IntegerArgumentType.getInteger(context, "count");
-			Vec3d place = position(context.getSource());
+			LevelGround ground = new LevelGround(context.getSource().getLevel());
+			Vec3d place = ground.onTheGround(position(context.getSource()));
 			Vec3d apart = new Vec3d(0, 0, SKIRMISH_DISTANCE);
-			Army own = spawn(state, kingdom, soldierUnit(context, "unit").orElseThrow(), count, place.subtract(apart));
-			Army other = spawn(state, enemy.get(), soldierUnit(context, "enemyUnit").orElseThrow(), count, place.add(apart));
+			Army own = spawn(state, kingdom, soldierUnit(context, "unit").orElseThrow(), count,
+				ground.onTheGround(place.subtract(apart)));
+			Army other = spawn(state, enemy.get(), soldierUnit(context, "enemyUnit").orElseThrow(), count,
+				ground.onTheGround(place.add(apart)));
+			Component message = prepare.apply(own, other);
 			startBattle(state, own, other, place);
 			civ.markDirty();
-			return succeed(context, Component.translatable("civilizations.command.battle_started", own.id, other.id));
+			return succeed(context, message);
 		});
 	}
 

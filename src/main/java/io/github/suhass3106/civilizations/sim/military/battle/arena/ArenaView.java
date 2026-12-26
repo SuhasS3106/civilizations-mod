@@ -7,4 +7,8 @@ public record ArenaView(ArenaFighter self, ArenaFighter target, boolean targetSe
 	public double distance() {
 		return self.distance(target);
 	}
+
+	public ArenaFighter nearest() {
+		return self.nearestOf(enemies);
+	}
 }

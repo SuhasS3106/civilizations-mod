@@ -53,6 +53,44 @@ class ArenaTest {
 	}
 
 	@Test
+	void archerDecidesAgainInTheTickAfterAShot() {
+		List<Integer> cooldowns = new ArrayList<>();
+		ArenaMind remembers = view -> {
+			cooldowns.add(view.self().cooldown());
+			return ActionKind.ATTACK;
+		};
+		duel(new ArenaGround(40, 10), bow(5, 5), sword(25, 5), remembers, HOLD, 100);
+		assertTrue(cooldowns.contains(BOW.attackInterval() - 1), "decided at " + cooldowns);
+	}
+
+	private static ArenaResult archerWithAStandingAndAComingEnemy(ArenaMind archer) {
+		ArenaSetup setup = new ArenaSetup(new ArenaGround(40, 40), List.of(bow(10, 25)), List.of(sword(20, 25), sword(10, 13)), 80);
+		ArenaMind enemies = view -> view.self().index == 2 && view.distance() > 8 ? ActionKind.ATTACK : ActionKind.HOLD;
+		return Arena.run(setup, archer, enemies, 1);
+	}
+
+	@Test
+	void archerKeepsItsTargetWhenAnotherEnemyComesALittleNearer() {
+		List<Integer> targets = new ArrayList<>();
+		List<Integer> nearest = new ArrayList<>();
+		archerWithAStandingAndAComingEnemy(view -> {
+			targets.add(view.target().index);
+			nearest.add(view.nearest().index);
+			return ActionKind.BLOCK;
+		});
+		assertTrue(nearest.contains(2), "the second enemy comes nearer");
+		assertEquals(List.of(1), targets.stream().distinct().toList());
+	}
+
+	@Test
+	void archerStepsBackFromTheNearestEnemy() {
+		Fate archer = archerWithAStandingAndAComingEnemy(view -> view.nearest().index == 2 ? ActionKind.BACK : ActionKind.BLOCK)
+			.fates().getFirst();
+		assertTrue(archer.z() > 26, "archer at " + archer.x() + ", " + archer.z());
+		assertEquals(10, archer.x(), 0.5);
+	}
+
+	@Test
 	void wallStopsAnArrow() {
 		ArenaGround open = new ArenaGround(40, 10);
 		assertTrue(duel(open, bow(5, 5), sword(25, 5), ATTACK, HOLD, 100).fates().getFirst().hits() > 0);
@@ -97,16 +135,58 @@ class ArenaTest {
 		double expected = SWORD.maxHealth() - HitRules.apply(new Hit(6, true, 0), SWORD, 0, 0, false).healthLost();
 		assertEquals(expected / SWORD.maxHealth(),
 			duel(ground, sword(4, 5), sword(6, 5), ATTACK, HOLD, 1).fates().get(1).healthPart(), 1e-9);
-		assertEquals(1, duel(ground, sword(4, 5), sword(6, 5), ATTACK, BLOCK, 1).fates().get(1).healthPart());
+		ArenaMind late = view -> view.tick() < 10 ? ActionKind.HOLD : ActionKind.ATTACK;
+		assertEquals(1, duel(ground, sword(4, 5), sword(6, 5), late, BLOCK, 21).fates().get(1).healthPart());
+		assertTrue(duel(ground, sword(4, 5), sword(6, 5), ATTACK, BLOCK, 1).fates().get(1).healthPart() < 1);
 	}
 
 	@Test
-	void arrowHitsAFriendInTheWay() {
-		ArenaSetup setup = new ArenaSetup(new ArenaGround(40, 10), List.of(bow(5, 5), sword(8, 5)), List.of(sword(25, 5)), 30);
+	void hitPushesTheTargetAwayAndAShieldStopsThePush() {
+		ArenaGround ground = new ArenaGround(20, 10);
+		assertEquals(7.27, duel(ground, sword(4, 5), sword(6, 5), ATTACK, HOLD, 11).fates().get(1).x(), 0.1);
+		ArenaMind late = view -> view.tick() < 10 ? ActionKind.HOLD : ActionKind.ATTACK;
+		assertEquals(6, duel(ground, sword(4, 5), sword(6, 5), late, BLOCK, 25).fates().get(1).x(), 1e-9);
+	}
+
+	@Test
+	void twoSwordsmenAtMostAttackOneEnemy() {
+		ArenaSetup setup = new ArenaSetup(new ArenaGround(40, 40), List.of(sword(10, 9), sword(10, 10), sword(10, 11)),
+			List.of(sword(15, 10), sword(15, 30)), 40);
+		ArenaResult result = Arena.run(setup, ATTACK, HOLD, 1);
+		assertEquals(1, result.fates().subList(0, 3).stream().filter(fate -> fate.z() > 13).count());
+	}
+
+	@Test
+	void archerStepsAsideForAFriendInTheWay() {
+		ArenaSetup setup = new ArenaSetup(new ArenaGround(40, 10), List.of(bow(5, 5), sword(8, 5)), List.of(sword(25, 5)), 4);
 		Fate archer = Arena.run(setup, view -> view.self().canShoot() ? ActionKind.ATTACK : ActionKind.HOLD, HOLD, 1)
 			.fates().getFirst();
-		assertEquals(1, archer.hitsOnFriends());
-		assertEquals(0, archer.hits());
+		assertEquals(0, archer.shots());
+		assertTrue(archer.z() > 5, "archer at " + archer.z());
+	}
+
+	@Test
+	void sideRunsAwayAfterHeavyLosses() {
+		List<Start> strong = new ArrayList<>();
+		List<Start> weak = new ArrayList<>();
+		for (int i = 0; i < 6; i++) {
+			strong.add(sword(10 - i * 3, 10 + i * 2));
+			weak.add(bow(13, 10 + i * 2));
+		}
+		ArenaResult result = Arena.run(new ArenaSetup(new ArenaGround(40, 40), strong, weak, LONG), ATTACK, HOLD, 1);
+		assertEquals(0, result.winnerSide());
+		assertTrue(result.living(1) > 0 && result.living(1) < 6, "living " + result.living(1));
+	}
+
+	@Test
+	void swordsmanRaisesTheShieldBetweenBlows() {
+		ArenaMind blocksFirst = view -> view.tick() < 30 ? ActionKind.BLOCK : ActionKind.ATTACK;
+		ArenaMind holdsFirst = view -> view.tick() < 10 ? ActionKind.HOLD : ActionKind.ATTACK;
+		ArenaResult result = duel(new ArenaGround(10, 10), sword(4, 5), sword(6, 5), blocksFirst, holdsFirst, 35);
+		for (Fate fate : result.fates()) {
+			assertEquals(1, fate.hits());
+			assertEquals(1, fate.healthPart());
+		}
 	}
 
 	@Test

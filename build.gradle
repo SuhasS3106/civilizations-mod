@@ -265,6 +265,36 @@ tasks.register('calibrate', JavaExec) {
 		'src/main/resources/data/civilizations/civ_calibration/default.json'
 }
 
+def brainFolder = providers.gradleProperty('brains').getOrElse('src/main/resources/data/civilizations/civ_brain')
+
+tasks.register('buildBrainTrainer', Exec) {
+	commandLine 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tools/brain/build.ps1'
+}
+
+tasks.register('trainBrains', Exec) {
+	dependsOn 'buildBrainTrainer'
+	commandLine 'build/brains/trainer.exe', '--folder', brainFolder,
+		'--level', providers.gradleProperty('level').getOrElse('1'),
+		'--kind', providers.gradleProperty('kind').getOrElse('both'),
+		'--generations', providers.gradleProperty('generations').getOrElse('300'),
+		'--seed', providers.gradleProperty('seed').getOrElse('1'),
+		'--resume', providers.gradleProperty('resume').getOrElse('no')
+}
+
+tasks.register('judgeBrains', JavaExec) {
+	dependsOn 'testClasses'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'io.github.suhass3106.civilizations.tools.brain.BrainJudge'
+	args brainFolder, providers.gradleProperty('setups').getOrElse('500')
+}
+
+tasks.register('showBrainActions', JavaExec) {
+	dependsOn 'testClasses'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'io.github.suhass3106.civilizations.tools.brain.ActionMix'
+	args brainFolder
+}
+
 tasks.register('printSettlements', JavaExec) {
 	dependsOn 'testClasses'
 	classpath = sourceSets.test.runtimeClasspath

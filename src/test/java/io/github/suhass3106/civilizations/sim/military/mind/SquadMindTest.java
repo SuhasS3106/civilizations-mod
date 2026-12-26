@@ -146,6 +146,27 @@ class SquadMindTest {
 	}
 
 	@Test
+	void swordsmanTurnsToAMuchNearerEnemy() {
+		Squad squad = squad(1, hold(at(0, 0)));
+		see(1, at(0, 7), 0);
+		assertEquals(1, claimsOn(mind.plan(squad, enemies, ground, 0), 1));
+		see(1, at(0, 7), 10);
+		see(2, at(0, 3), 10);
+		assertEquals(1, claimsOn(mind.plan(squad, enemies, ground, 10), 2));
+	}
+
+	@Test
+	void archerKeepsItsTargetWhenAnotherIsALittleNearer() {
+		Squad squad = squad(1, hold(at(0, 0)));
+		squad.members.forEach(soldier -> soldier.combat = BOW);
+		see(1, at(0, 7), 0);
+		assertEquals(1, claimsOn(mind.plan(squad, enemies, ground, 0), 1));
+		see(1, at(0, 7), 10);
+		see(2, at(0, 3), 10);
+		assertEquals(1, claimsOn(mind.plan(squad, enemies, ground, 10), 1));
+	}
+
+	@Test
 	void squadsOfOneSideShareClaims() {
 		EnemyClaims shared = new EnemyClaims();
 		see(1, at(0, 5), 0);

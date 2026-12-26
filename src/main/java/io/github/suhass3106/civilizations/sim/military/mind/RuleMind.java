@@ -17,16 +17,32 @@ public final class RuleMind implements SoldierMind {
 
 	@Override
 	public SoldierAction decide(SoldierView view, SquadPlan plan) {
-		if (view.inDanger()) {
-			return new SoldierAction.GetOut();
-		}
-		if (plan.goesBack(view.id()) && view.way().wayBack()) {
-			return new SoldierAction.FallBack(plan.retreat());
-		}
-		return avoidBlast(view)
+		return withoutChoice(view, plan)
 			.or(() -> strike(view))
 			.or(() -> giveGround(view))
-			.or(() -> followClaim(view))
+			.orElseGet(() -> fight(view, plan));
+	}
+
+	Optional<SoldierAction> withoutChoice(SoldierView view, SquadPlan plan) {
+		if (view.inDanger()) {
+			return Optional.of(new SoldierAction.GetOut());
+		}
+		if (plan.goesBack(view.id()) && view.way().wayBack()) {
+			return Optional.of(new SoldierAction.FallBack(plan.retreat()));
+		}
+		return avoidBlast(view);
+	}
+
+	SoldierAction attack(SoldierView view, SquadPlan plan) {
+		return strike(view).orElseGet(() -> fight(view, plan));
+	}
+
+	SoldierAction hold(SoldierView view, SquadPlan plan) {
+		return goToPlace(view, plan).orElseGet(() -> rest(view));
+	}
+
+	private static SoldierAction fight(SoldierView view, SquadPlan plan) {
+		return followClaim(view)
 			.or(() -> takeClaim(view))
 			.or(() -> solveBlock(view, plan))
 			.or(() -> goToPlace(view, plan))
@@ -51,7 +67,7 @@ public final class RuleMind implements SoldierMind {
 			.map(foe -> new SoldierAction.FallBack(stepBack(view, foe, distance)));
 	}
 
-	private static Vec3d stepBack(SoldierView view, Foe foe, double distance) {
+	static Vec3d stepBack(SoldierView view, Foe foe, double distance) {
 		return view.position().add(flat(view.position().subtract(foe.place())).scale(distance));
 	}
 

@@ -2,7 +2,6 @@ package io.github.suhass3106.civilizations.sim.military;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.persist.TestCatalogs;
@@ -22,7 +21,6 @@ import io.github.suhass3106.civilizations.sim.military.craft.DiveMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.GunRelocation;
 import io.github.suhass3106.civilizations.sim.military.craft.Wrecks;
 import io.github.suhass3106.civilizations.sim.military.march.TrainMarch;
-import io.github.suhass3106.civilizations.sim.military.mind.Senses;
 import io.github.suhass3106.civilizations.sim.military.news.Telegraph;
 import io.github.suhass3106.civilizations.sim.military.siege.Minefield;
 import io.github.suhass3106.civilizations.sim.military.siege.Minefields;
@@ -55,7 +53,6 @@ final class WarOpenItemsTest {
 		assertEquals(BrainLevel.VETERAN, Brains.level(scene.state, squad));
 		scene.state.military.research.computeIfAbsent(arden.id, k -> new ResearchState()).finished.add(Brains.PROFESSIONAL_TOPIC);
 		assertEquals(BrainLevel.PROFESSIONAL, Brains.level(scene.state, squad));
-		assertNotNull(Brains.choose(BrainLevel.PROFESSIONAL, Senses.NONE));
 		assertTrue(Brains.accuracyFactor(BrainLevel.PROFESSIONAL) > Brains.accuracyFactor(BrainLevel.MILITIA));
 		assertTrue(Brains.fearFactor(BrainLevel.PROFESSIONAL) < Brains.fearFactor(BrainLevel.MILITIA));
 	}

@@ -33,7 +33,7 @@ public final class Commander {
 	public static void step(CivWorldState state, MilitaryCatalog catalog, Map<String, Strategy> strategies,
 			PlayerPlaces players, long tick, long ticks) {
 		for (Army army : state.military.armies) {
-			if (army.garrison) {
+			if (army.garrison || state.military.armiesOfTheLastTest.contains(army.id)) {
 				continue;
 			}
 			Optional<Battle> battle = Battles.battleOf(state, army.id);

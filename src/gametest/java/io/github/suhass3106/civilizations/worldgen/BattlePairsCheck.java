@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+import io.github.suhass3106.civilizations.sim.military.brain.BrainLevel;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
@@ -24,8 +25,11 @@ import io.github.suhass3106.civilizations.world.TestKingdoms;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ServerboundChunkBatchReceivedPacket;
@@ -62,8 +66,47 @@ final class BattlePairsCheck {
 	private static final double SURVIVORS = 0.15;
 	private static final double DURATION = 0.25;
 	private static final double AMMUNITION = 0.20;
+	private static final double LEAST_WINS_OF_A_LEVEL = 0.6;
 
-	private record Pair(String name, String unit, int count, String enemyUnit, int enemyCount) {
+	private record Rivals(Optional<BrainLevel> own, Optional<BrainLevel> enemy, double leastWins) {
+	}
+
+	private record Pair(String name, String unit, int count, String enemyUnit, int enemyCount, Optional<Rivals> rivals) {
+		private Pair(String name, String unit, int count, String enemyUnit, int enemyCount) {
+			this(name, unit, count, enemyUnit, enemyCount, Optional.empty());
+		}
+
+		private static Stream<Pair> ofBrains() {
+			Rivals same = new Rivals(Optional.empty(), Optional.empty(), 0);
+			return Stream.of(Stream.of(SWORDSMAN, ARCHER)
+				.map(unit -> new Pair(brainName(unit) + "0vRules", unit, 10, unit, 10, Optional.of(same))), ofLevels(),
+				againstTheOther(SWORDSMAN, ARCHER), againstTheOther(ARCHER, SWORDSMAN)).flatMap(pairs -> pairs);
+		}
+
+		private static Stream<Pair> againstTheOther(String unit, String enemy) {
+			String name = brainName(unit) + "AgainstTheOther";
+			return Stream.concat(
+				Stream.of(new Pair(name + "0", unit, 10, enemy, 10,
+					Optional.of(new Rivals(Optional.empty(), Optional.empty(), 0)))),
+				Arrays.stream(BrainLevel.values()).map(level -> new Pair(name + (level.ordinal() + 1), unit, 10, enemy, 10,
+					Optional.of(new Rivals(Optional.of(level), Optional.empty(), 0)))));
+		}
+
+		private static String brainName(String unit) {
+			return "brains." + unit.substring(unit.indexOf(':') + 1);
+		}
+
+		private static Stream<Pair> ofLevels() {
+			return Stream.of(SWORDSMAN, ARCHER).flatMap(unit -> Arrays.stream(BrainLevel.values()).flatMap(level -> {
+				String name = brainName(unit) + (level.ordinal() + 1);
+				Pair rules = new Pair(name + "vRules", unit, 10, unit, 10,
+					Optional.of(new Rivals(Optional.of(level), Optional.empty(), 0)));
+				return level.ordinal() == 0 ? Stream.of(rules) : Stream.of(rules,
+					new Pair(name + "v" + level.ordinal(), unit, 10, unit, 10, Optional.of(new Rivals(Optional.of(level),
+						Optional.of(BrainLevel.values()[level.ordinal() - 1]), LEAST_WINS_OF_A_LEVEL))));
+			}));
+		}
+
 		private boolean isLarge() {
 			return name.startsWith(LARGE);
 		}
@@ -124,6 +167,8 @@ final class BattlePairsCheck {
 	private final List<Long> tickTimes = new ArrayList<>();
 	private long tickStart;
 	private int fightTicks;
+	private boolean ownIsSecond;
+	private int ownWins;
 	private int tick = -SETTLE_TICKS;
 	private boolean finished;
 
@@ -134,7 +179,7 @@ final class BattlePairsCheck {
 	}
 
 	static void register() {
-		PAIRS.forEach(pair -> WorldgenCheck.registerNamedBench(pair.name(), (context, done) -> {
+		Stream.concat(PAIRS.stream(), Pair.ofBrains()).forEach(pair -> WorldgenCheck.registerNamedBench(pair.name(), (context, done) -> {
 			BattlePairsCheck check = new BattlePairsCheck(context, pair, done);
 			check.setup();
 			ServerTickEvents.START_SERVER_TICK.register(server -> check.tickStart = System.nanoTime());
@@ -201,9 +246,12 @@ final class BattlePairsCheck {
 			context.note("unfinished: " + describe(fight.first()) + " | " + describe(fight.second()));
 		}
 		if (isOver(fight) || fightTicks >= LONGEST_BATTLE) {
+			int firstWins = near.firstWins;
+			int secondWins = near.secondWins;
 			count(near, fight, fightTicks);
+			ownWins += ownIsSecond ? near.secondWins - secondWins : near.firstWins - firstWins;
 			clean(fight);
-			for (int i = 0; i < FAR_FOR_EACH_NEAR; i++) {
+			for (int i = 0; i < FAR_FOR_EACH_NEAR && pair.rivals().isEmpty(); i++) {
 				fightFar();
 			}
 			if (near.battles == pair.nearBattles()) {
@@ -221,13 +269,24 @@ final class BattlePairsCheck {
 
 	private void beginNear() {
 		fightTicks = 0;
+		ownIsSecond = near.battles % 2 == 1 && pair.rivals().isPresent();
+		pair.rivals().ifPresent(rivals -> {
+			state().military.brainsForTests.put(kingdom.id, ownIsSecond ? rivals.enemy() : rivals.own());
+			state().military.brainsForTests.put(enemy.id, ownIsSecond ? rivals.own() : rivals.enemy());
+		});
 		fight = begin();
+		state().military.armiesOfTheLastTest.clear();
+		if (pair.rivals().isPresent()) {
+			state().military.armiesOfTheLastTest.addAll(List.of(fight.first().id, fight.second().id));
+		}
 		Handover.toNear(context.level().getServer(), fight.battle());
 	}
 
 	private Fight begin() {
-		Army first = spawn(kingdom, pair.unit(), pair.count(), -APART);
-		Army second = spawn(enemy, pair.enemyUnit(), pair.enemyCount(), APART);
+		Army first = ownIsSecond ? spawn(kingdom, pair.enemyUnit(), pair.enemyCount(), -APART)
+			: spawn(kingdom, pair.unit(), pair.count(), -APART);
+		Army second = ownIsSecond ? spawn(enemy, pair.unit(), pair.count(), APART)
+			: spawn(enemy, pair.enemyUnit(), pair.enemyCount(), APART);
 		return new Fight(first, second, ArmyCommands.startBattle(state(), first, second, place),
 			ammunition(first) + ammunition(second));
 	}
@@ -303,6 +362,10 @@ final class BattlePairsCheck {
 
 	private void report() {
 		context.note(near.line("near"));
+		if (pair.rivals().isPresent()) {
+			reportBrains(pair.rivals().get());
+			return;
+		}
 		context.note(far.line("far"));
 		reportTicks();
 		if (!pair.isLarge()) {
@@ -321,6 +384,18 @@ final class BattlePairsCheck {
 				.write(report.resolveSibling("../battle-pairs/" + context.name() + ".csv").normalize());
 		} catch (IOException e) {
 			context.fail("The attack log was not written: " + e);
+		}
+		done.run();
+	}
+
+	private void reportBrains(Rivals rivals) {
+		civ.hitRecorder().stop();
+		reportTicks();
+		int enemyWins = near.firstWins + near.secondWins - ownWins;
+		context.note(String.format(Locale.ROOT, "BRAINS %s: won %d, lost %d, no winner %d", pair.name(), ownWins, enemyWins,
+			near.battles - ownWins - enemyWins));
+		if (near.each(ownWins) < rivals.leastWins()) {
+			context.fail(String.format(Locale.ROOT, "the brain won only %.2f of the battles", near.each(ownWins)));
 		}
 		done.run();
 	}

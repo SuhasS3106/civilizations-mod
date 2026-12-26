@@ -16,12 +16,20 @@ import io.github.suhass3106.civilizations.sim.military.Morale;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.battle.HitRules;
+import io.github.suhass3106.civilizations.sim.military.brain.Brain;
+import io.github.suhass3106.civilizations.sim.military.brain.BrainKind;
+import io.github.suhass3106.civilizations.sim.military.brain.BrainSet;
+import io.github.suhass3106.civilizations.sim.military.brain.Brains;
+import io.github.suhass3106.civilizations.sim.military.mind.ActionKind;
 import io.github.suhass3106.civilizations.sim.military.mind.FailedGoals;
 import io.github.suhass3106.civilizations.sim.military.mind.KnownEnemies.Enemy;
+import io.github.suhass3106.civilizations.sim.military.mind.NetworkMind;
 import io.github.suhass3106.civilizations.sim.military.mind.RuleMind;
 import io.github.suhass3106.civilizations.sim.military.mind.Senses;
 import io.github.suhass3106.civilizations.sim.military.mind.SoldierAction;
 import io.github.suhass3106.civilizations.sim.military.mind.SoldierMind;
+import io.github.suhass3106.civilizations.sim.military.mind.SoldierSenses;
 import io.github.suhass3106.civilizations.sim.military.mind.SoldierView;
 import io.github.suhass3106.civilizations.sim.military.mind.SoldierView.Arms;
 import io.github.suhass3106.civilizations.sim.military.mind.SoldierView.Foe;
@@ -64,7 +72,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public final class SoldierDriver {
-	private static final SoldierMind MIND = new RuleMind();
+	private static final RuleMind RULES = new RuleMind();
 	private static final double PATROL_SPEED = 0.55;
 	private static final double WALK_SPEED = 0.7;
 	private static final double ATTACK_SPEED = 0.85;
@@ -128,6 +136,9 @@ public final class SoldierDriver {
 	private long now;
 	private SoldierAction action = new SoldierAction.Watch(0);
 	private long nextDecision;
+	private long nextChoice;
+	private Optional<ActionKind> choice = Optional.empty();
+	private boolean weaponBecameReady;
 	private long nextSearch;
 	private int cooldown;
 	private int bayonetCooldown;
@@ -164,6 +175,14 @@ public final class SoldierDriver {
 		return action;
 	}
 
+	public Optional<ActionKind> brainChoice() {
+		return choice;
+	}
+
+	public long nextBrainChoice() {
+		return nextChoice;
+	}
+
 	public void startCooldown(int ticks) {
 		cooldown = ticks;
 	}
@@ -184,7 +203,7 @@ public final class SoldierDriver {
 		post = newPost;
 		plan = newPlan;
 		now = level().getGameTime();
-		boolean weaponBecameReady = cooldown == 1 || bayonetCooldown == 1 || throwCooldown == 1;
+		weaponBecameReady = cooldown == 1 || bayonetCooldown == 1 || throwCooldown == 1;
 		cooldown = Math.max(0, cooldown - 1);
 		bayonetCooldown = Math.max(0, bayonetCooldown - 1);
 		throwCooldown = Math.max(0, throwCooldown - 1);
@@ -267,11 +286,52 @@ public final class SoldierDriver {
 		aim(claim().stream().boxed().findFirst().flatMap(this::living));
 		friendAhead = claim().isPresent() && friendOnTheWay();
 		checkWayBack();
-		action = MIND.decide(view(foes), plan);
-		nextDecision = now + interval(!foes.isEmpty());
+		Optional<Brain> brain = foes.isEmpty() ? Optional.empty() : brain();
+		SoldierView view = view(foes);
+		int interval = interval(!foes.isEmpty());
+		if (brain.isPresent()) {
+			NetworkMind mind = networkMind(brain.get(), view, foes);
+			action = mind.decide(view, plan);
+			nextDecision = Math.min(now + interval, nextChoice);
+		} else {
+			choice = Optional.empty();
+			action = RULES.decide(view, plan);
+			nextDecision = now + interval;
+		}
 		if (path != PathState.GOOD && wayBack) {
 			path = PathState.GOOD;
 		}
+	}
+
+	private NetworkMind networkMind(Brain brain, SoldierView view, List<Foe> foes) {
+		boolean choosesAgain = now >= nextChoice || weaponBecameReady || !claim().equals(lastClaim);
+		NetworkMind mind = new NetworkMind(RULES, brain, around(foes, brain), choosesAgain ? Optional.empty() : choice);
+		if (choosesAgain) {
+			int period = brain.level().decisionTicks();
+			nextChoice = now + period - Math.floorMod(now + body.getId(), period);
+		}
+		ActionKind chosen = mind.choose(view);
+		choice = Optional.of(chosen);
+		return mind.with(chosen);
+	}
+
+	private Optional<Brain> brain() {
+		if (post.soldier.combat.reach() > BrainSet.LONGEST_TRAINED_REACH) {
+			return Optional.empty();
+		}
+		return Brains.selected(CivServer.get(level().getServer()).state(), post.squad)
+			.flatMap(level -> CivilizationsMod.BRAINS.brains().of(BrainKind.of(archer()), level));
+	}
+
+	private NetworkMind.Around around(List<Foe> foes, Brain brain) {
+		Set<Integer> seen = new HashSet<>();
+		foes.forEach(foe -> seen.add(foe.id()));
+		List<Enemy> enemies = post.group.enemies().inSight(now).stream().filter(enemy -> seen.contains(enemy.id())).toList();
+		boolean targetSeen = Optional.ofNullable(body.getTarget()).map(body::hasLineOfSight).orElse(true);
+		double underFire = (double) body.invulnerableTime / HitRules.PROTECTION_TICKS;
+		return SoldierSenses.of(post.squad, post.soldier, plan, enemies, claim(), post.ground,
+			brain.level().knowsTheGround(), targetSeen, underFire,
+			id -> level().getEntity(id) instanceof Mob mob && mob.getTarget() == body);
 	}
 
 	private int interval(boolean contact) {
@@ -483,6 +543,7 @@ public final class SoldierDriver {
 				target, () -> hit(target));
 		}
 		post.soldier.attackCooldown = cooldown;
+		nextChoice = now;
 		decideAgain();
 	}
 

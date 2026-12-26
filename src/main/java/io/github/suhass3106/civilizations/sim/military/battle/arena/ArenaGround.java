@@ -1,7 +1,9 @@
 package io.github.suhass3106.civilizations.sim.military.battle.arena;
 
+import io.github.suhass3106.civilizations.sim.military.brain.Look;
 import java.util.Arrays;
 import java.util.BitSet;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
 public final class ArenaGround {
@@ -9,6 +11,8 @@ public final class ArenaGround {
 	private static final double EYES = 1.6;
 	private static final double LINE_STEP = 0.25;
 	private static final double HALF = 0.5;
+	private static final double[] COVER_DISTANCES = {2, 5};
+	private static final int COVER_DIRECTIONS = 8;
 	private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
 
 	private final int width;
@@ -190,6 +194,23 @@ public final class ArenaGround {
 		double z = middleZ(from);
 		return !walls.get(from) && canStep(x, z, x + sideX, z + sideZ)
 			&& (sideX == 0 || sideZ == 0 || canStep(x, z, x + sideX, z) && canStep(x, z, x, z + sideZ));
+	}
+
+	public Optional<Look.Place> coverNear(double x, double z, double dangerX, double dangerZ) {
+		if (flat && walls.isEmpty()) {
+			return Optional.empty();
+		}
+		for (double distance : COVER_DISTANCES) {
+			for (int i = 0; i < COVER_DIRECTIONS; i++) {
+				double angle = 2 * Math.PI * i / COVER_DIRECTIONS;
+				double atX = x + Math.cos(angle) * distance;
+				double atZ = z + Math.sin(angle) * distance;
+				if (canStand(atX, atZ) && !clearLine(atX, atZ, dangerX, dangerZ)) {
+					return Optional.of(new Look.Place(atX, atZ));
+				}
+			}
+		}
+		return Optional.empty();
 	}
 
 	public boolean sees(double x, double z, double toX, double toZ) {

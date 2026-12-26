@@ -84,6 +84,20 @@ class CommanderTest {
 	}
 
 	@Test
+	void armiesOfABrainTestGetNoOrdersFromTheKing() {
+		king().personality = Personality.DEFENSIVE;
+		learnEverything();
+		fight(240);
+		scene.state.military.armiesOfTheLastTest.add(own.id);
+		List<Order> before = own.squads.stream().map(squad -> squad.order).toList();
+		decide();
+		assertEquals(before, own.squads.stream().map(squad -> squad.order).toList());
+		scene.state.military.armiesOfTheLastTest.clear();
+		decide();
+		assertNotEquals(before, own.squads.stream().map(squad -> squad.order).toList());
+	}
+
+	@Test
 	void carefulHolds() {
 		king().personality = Personality.DEFENSIVE;
 		learnEverything();

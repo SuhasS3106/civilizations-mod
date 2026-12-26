@@ -35,7 +35,9 @@ import java.util.Optional;
 import java.util.Set;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -297,6 +299,7 @@ public final class SoldierBodies {
 				Kingdoms.byId(CivServer.get(level.getServer()).state(), candidate.army.kingdomId)
 					.map(kingdom -> kingdom.colour).orElse(SoldierBody.UNDYED));
 			Equipment.wear(body, unit);
+			labelInATest(CivServer.get(level.getServer()).state(), candidate.army, body);
 			SoldierSync sync = new SoldierSync(body, candidate.soldier);
 			sync.start();
 			if (level.addFreshEntity(body)) {
@@ -313,9 +316,23 @@ public final class SoldierBodies {
 		});
 	}
 
+	private static void labelInATest(CivWorldState state, Army army, SoldierBody body) {
+		int side = state.military.armiesOfTheLastTest.indexOf(army.id);
+		if (side < 0) {
+			return;
+		}
+		Component brain = state.military.brainsForTests.getOrDefault(army.kingdomId, Optional.empty())
+			.map(level -> Component.translatable("civilizations.soldier.test_brain", level.ordinal() + 1))
+			.orElseGet(() -> Component.translatable("civilizations.soldier.test_rules"));
+		body.setCustomName(side == 0
+			? Component.translatable("civilizations.soldier.test_own", brain).withStyle(ChatFormatting.GREEN)
+			: Component.translatable("civilizations.soldier.test_enemy", brain).withStyle(ChatFormatting.RED));
+		body.setCustomNameVisible(true);
+	}
+
 	private static Vec3 freePlace(LevelGround ground, Vec3d wanted, Set<BlockPos> taken) {
 		BlockPos own = LevelGround.block(wanted);
-		if (!taken.contains(own) && ground.canStand(own)) {
+		if (!taken.contains(own) && ground.canStand(own) && !ground.isOnATree(own)) {
 			return LevelGround.vector(wanted);
 		}
 		for (int ring = 0; ring <= SPREAD_RINGS; ring++) {
@@ -326,7 +343,7 @@ public final class SoldierBodies {
 					}
 					Vec3d column = new Vec3d(own.getX() + dx + 0.5, own.getY(), own.getZ() + dz + 0.5);
 					BlockPos feet = BlockPos.containing(column.x(), ground.height(column), column.z());
-					if (!taken.contains(feet) && ground.canStand(feet)) {
+					if (!taken.contains(feet) && ground.canStand(feet) && !ground.isOnATree(feet)) {
 						return Vec3.atBottomCenterOf(feet);
 					}
 				}

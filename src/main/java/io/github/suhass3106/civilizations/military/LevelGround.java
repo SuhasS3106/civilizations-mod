@@ -6,7 +6,10 @@ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -31,6 +34,30 @@ public final class LevelGround implements SquadGround {
 
 	public static BlockPos block(Vec3d v) {
 		return BlockPos.containing(v.x(), v.y(), v.z());
+	}
+
+	public boolean isOnATree(BlockPos feet) {
+		return isTree(feet.below());
+	}
+
+	private boolean isTree(BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		return state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES);
+	}
+
+	public Vec3d onTheGround(Vec3d place) {
+		BlockPos column = block(place);
+		BlockPos.MutableBlockPos below = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column)
+			.below().mutable();
+		while (below.getY() > level.getMinY() && isAboveTheGround(below)) {
+			below.move(Direction.DOWN);
+		}
+		return new Vec3d(place.x(), below.getY() + 1, place.z());
+	}
+
+	private boolean isAboveTheGround(BlockPos pos) {
+		return isTree(pos) || level.getFluidState(pos).isEmpty()
+			&& level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
 	}
 
 	public boolean canStand(BlockPos feet) {

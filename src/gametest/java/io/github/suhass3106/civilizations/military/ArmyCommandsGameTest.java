@@ -15,11 +15,13 @@ import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.battle.FarBattle;
+import io.github.suhass3106.civilizations.sim.military.brain.BrainLevel;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
 import java.util.List;
+import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -80,6 +82,33 @@ public final class ArmyCommandsGameTest {
 			context.assertTrue(scene.state.military.battles.removeIf(battle ->
 				battle.sides.get(0).armyIds().contains(own.id) && battle.sides.get(1).armyIds().contains(enemy.id)), "battle");
 		} finally {
+			scene.forget();
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void newTestOfBrainsRemovesTheArmiesOfTheLastTest(GameTestHelper context) throws CommandSyntaxException {
+		Scene scene = new Scene(context, SKIRMISH_VILLAGE + 2);
+		try {
+			scene.run("civ war declare " + scene.kingdom.id + " " + scene.enemy.id);
+			String test = "civ army skirmish civilizations:swordsman civilizations:swordsman 6 brains 1 0";
+			context.assertValueEqual(scene.run(test), 1, "first test");
+			int first = scene.armies(scene.kingdom).getFirst().id;
+			context.assertValueEqual(scene.run(test), 1, "second test");
+			context.assertValueEqual(scene.armies(scene.kingdom).size(), 1, "own armies");
+			context.assertValueEqual(scene.armies(scene.enemy).size(), 1, "enemy armies");
+			context.assertTrue(scene.armies(scene.kingdom).getFirst().id != first, "the army is new");
+			context.assertValueEqual(scene.state.military.brainsForTests.get(scene.kingdom.id),
+				Optional.of(BrainLevel.MILITIA), "own brain");
+			context.assertValueEqual(scene.state.military.brainsForTests.get(scene.enemy.id), Optional.empty(), "enemy brain");
+		} finally {
+			List<Integer> armies = scene.state.military.armiesOfTheLastTest;
+			scene.state.military.battles.removeIf(battle -> battle.sides.stream()
+				.anyMatch(side -> side.armyIds().stream().anyMatch(armies::contains)));
+			armies.clear();
+			scene.state.military.brainsForTests.remove(scene.kingdom.id);
+			scene.state.military.brainsForTests.remove(scene.enemy.id);
 			scene.forget();
 		}
 		context.succeed();

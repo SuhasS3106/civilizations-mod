@@ -14,10 +14,12 @@ import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.CombatValues;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.TestCleanup;
 import java.util.Optional;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
@@ -29,6 +31,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.Blocks;
 
 public final class SoldierBodiesGameTest {
 	private static final String ENVIRONMENT = "civilizations:battles";
@@ -58,6 +61,23 @@ public final class SoldierBodiesGameTest {
 			field.updateBodies();
 			context.assertValueEqual(field.body(soldier).getHealth(), 7.0F, "health");
 			context.assertValueEqual(soldier, before, "record");
+		});
+	}
+
+	@GameTest(environment = ENVIRONMENT)
+	public void soldierOfATestHasALabelAndDoesNotStartOnATree(GameTestHelper context) {
+		scene(context, 40, field -> {
+			Army army = field.own(BattleField.SWORDSMAN, 1, 4, 4);
+			Soldier soldier = BattleField.soldier(army, 0);
+			BlockPos trunk = LevelGround.block(soldier.position);
+			field.level().setBlockAndUpdate(trunk, Blocks.OAK_LOG.defaultBlockState());
+			soldier.position = soldier.position.add(new Vec3d(0, 1, 0));
+			field.state().military.armiesOfTheLastTest.add(army.id);
+			field.updateBodies();
+			field.state().military.armiesOfTheLastTest.clear();
+			SoldierBody body = field.body(soldier);
+			context.assertFalse(body.blockPosition().below().equals(trunk), "the soldier stands on the trunk");
+			context.assertTrue(body.isCustomNameVisible(), "the label is visible");
 		});
 	}
 
