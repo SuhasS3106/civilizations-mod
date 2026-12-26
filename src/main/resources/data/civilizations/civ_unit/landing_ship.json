@@ -18,6 +18,6 @@
 	},
 	"squad": { "minimum": 1, "maximum": 12, "orders": ["move", "hold", "retreat", "follow", "transport", "land"] },
 	"ai": { "behaviour": "crew", "parameters": { "carries": 36 } },
-	"body": { "kind": "long_craft", "model": "civilizations:landing_ship", "width": 9, "height": 7, "length": 32, "seat_height": 1.5, "icon": "sailing_warship" },
+	"body": { "kind": "long_craft", "model": "civilizations:landing_ship", "width": 9, "height": 7, "length": 32, "seat_height": 1.5, "helm": { "ahead": -11.1, "height": 5.2 }, "icon": "sailing_warship" },
 	"counts_as": 33
 }

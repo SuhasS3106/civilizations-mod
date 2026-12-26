@@ -1,0 +1,30 @@
+package io.github.suhass3106.civilizations.generated;
+
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+
+public final class BalloonModel {
+    private BalloonModel() {
+    }
+
+    public static LayerDefinition createBodyLayer() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        PartDefinition body = root.addOrReplaceChild("body", CubeListBuilder.create().texOffs(538, 156).addBox(-14.0F, -3.0F, -14.0F, 28.0F, 3.0F, 28.0F).texOffs(748, 160).addBox(-14.6F, -17.0F, -14.6F, 1.6F, 15.0F, 29.2F).texOffs(968, 0).addBox(-13.0F, -17.0F, -14.6F, 26.0F, 15.0F, 1.6F).texOffs(293, 118).addBox(-15.2F, -19.0F, -15.2F, 2.6F, 2.0F, 30.4F).texOffs(968, 31).addBox(-12.6F, -19.0F, -15.2F, 25.2F, 2.0F, 2.6F).texOffs(748, 160).addBox(13.0F, -17.0F, -14.6F, 1.6F, 15.0F, 29.2F).texOffs(968, 0).addBox(-13.0F, -17.0F, 13.0F, 26.0F, 15.0F, 1.6F).texOffs(293, 118).addBox(12.6F, -19.0F, -15.2F, 2.6F, 2.0F, 30.4F).texOffs(968, 31).addBox(-12.6F, -19.0F, 12.6F, 25.2F, 2.0F, 2.6F).texOffs(968, 17).addBox(-5.0F, -40.0F, -5.0F, 10.0F, 4.0F, 10.0F).texOffs(63, 172).addBox(-15.0F, -37.0F, -0.6F, 30.0F, 1.0F, 1.2F).texOffs(0, 172).addBox(-0.6F, -37.0F, -15.0F, 1.2F, 1.0F, 30.0F).texOffs(369, 160).addBox(-17.0F, -47.0F, -10.54F, 34.0F, 4.0F, 21.08F).texOffs(143, 152).addBox(-10.54F, -47.05F, -17.0F, 21.08F, 4.1F, 34.0F).texOffs(254, 152).addBox(-14.28F, -47.1F, -14.28F, 28.56F, 4.2F, 28.56F).texOffs(0, 138).addBox(-22.0F, -53.0F, -13.64F, 44.0F, 6.0F, 27.28F).texOffs(0, 87).addBox(-13.64F, -53.05F, -22.0F, 27.28F, 6.1F, 44.0F).texOffs(767, 116).addBox(-18.48F, -53.1F, -18.48F, 36.96F, 6.2F, 36.96F).texOffs(592, 115).addBox(-27.0F, -60.0F, -16.74F, 54.0F, 7.0F, 33.48F).texOffs(793, 0).addBox(-16.74F, -60.05F, -27.0F, 33.48F, 7.1F, 54.0F).texOffs(410, 63).addBox(-22.68F, -60.1F, -22.68F, 45.36F, 7.2F, 45.36F).texOffs(410, 0).addBox(-31.0F, -84.0F, -19.22F, 62.0F, 24.0F, 38.44F).texOffs(0, 0).addBox(-19.22F, -84.05F, -31.0F, 38.44F, 24.1F, 62.0F).texOffs(201, 0).addBox(-26.04F, -84.1F, -26.04F, 52.08F, 24.2F, 52.08F).texOffs(201, 77).addBox(-28.0F, -90.0F, -17.36F, 56.0F, 6.0F, 34.72F).texOffs(611, 0).addBox(-17.36F, -90.05F, -28.0F, 34.72F, 6.1F, 56.0F).texOffs(793, 62).addBox(-23.52F, -90.1F, -23.52F, 47.04F, 6.2F, 47.04F).texOffs(143, 118).addBox(-23.0F, -95.0F, -14.26F, 46.0F, 5.0F, 28.52F).texOffs(592, 63).addBox(-14.26F, -95.05F, -23.0F, 28.52F, 5.1F, 46.0F).texOffs(383, 116).addBox(-19.32F, -95.1F, -19.32F, 38.64F, 5.2F, 38.64F).texOffs(810, 160).addBox(-15.0F, -98.0F, -9.3F, 30.0F, 3.0F, 18.6F).texOffs(650, 156).addBox(-9.3F, -98.05F, -15.0F, 18.6F, 3.1F, 30.0F).texOffs(915, 158).addBox(-12.6F, -98.1F, -12.6F, 25.2F, 3.2F, 25.2F).texOffs(810, 182).addBox(-20.224F, -70.0F, -31.6F, 40.448F, 1.4F, 0.6F).texOffs(915, 116).addBox(-31.6F, -70.0F, -20.224F, 0.6F, 1.4F, 40.448F).texOffs(810, 182).addBox(-20.224F, -70.0F, 31.0F, 40.448F, 1.4F, 0.6F).texOffs(915, 116).addBox(31.0F, -70.0F, -20.224F, 0.6F, 1.4F, 40.448F).texOffs(810, 182).addBox(-20.224F, -64.0F, -31.6F, 40.448F, 1.4F, 0.6F).texOffs(915, 116).addBox(-31.6F, -64.0F, -20.224F, 0.6F, 1.4F, 40.448F).texOffs(810, 182).addBox(-20.224F, -64.0F, 31.0F, 40.448F, 1.4F, 0.6F).texOffs(915, 116).addBox(31.0F, -64.0F, -20.224F, 0.6F, 1.4F, 40.448F), PartPose.offset(0.0F, 24.0F, 0.0F));
+        PartDefinition line1 = body.addOrReplaceChild("line_1", CubeListBuilder.create().texOffs(968, 49).addBox(0.0F, -0.45F, -0.45F, 26.344F, 0.9F, 0.9F), PartPose.offsetAndRotation(-14.0F, -18.0F, -14.0F, -2.362757F, 0.114127F, -1.685674F));
+        PartDefinition sack1 = body.addOrReplaceChild("sack_1", CubeListBuilder.create().texOffs(968, 36).addBox(-1.8F, -4.0F, -2.4F, 3.6F, 8.0F, 4.8F), PartPose.offset(-16.0F, -11.0F, -7.0F));
+        PartDefinition line2 = body.addOrReplaceChild("line_2", CubeListBuilder.create().texOffs(968, 49).addBox(0.0F, -0.45F, -0.45F, 26.344F, 0.9F, 0.9F), PartPose.offsetAndRotation(-14.0F, -18.0F, 14.0F, 2.362757F, -0.114127F, -1.685674F));
+        PartDefinition sack2 = body.addOrReplaceChild("sack_2", CubeListBuilder.create().texOffs(968, 36).addBox(-1.8F, -4.0F, -2.4F, 3.6F, 8.0F, 4.8F), PartPose.offset(-16.0F, -11.0F, 7.0F));
+        PartDefinition line3 = body.addOrReplaceChild("line_3", CubeListBuilder.create().texOffs(968, 49).addBox(0.0F, -0.45F, -0.45F, 26.344F, 0.9F, 0.9F), PartPose.offsetAndRotation(14.0F, -18.0F, -14.0F, -0.778836F, 0.114127F, -1.455919F));
+        PartDefinition sack3 = body.addOrReplaceChild("sack_3", CubeListBuilder.create().texOffs(968, 36).addBox(-1.8F, -4.0F, -2.4F, 3.6F, 8.0F, 4.8F), PartPose.offset(16.0F, -11.0F, -7.0F));
+        PartDefinition line4 = body.addOrReplaceChild("line_4", CubeListBuilder.create().texOffs(968, 49).addBox(0.0F, -0.45F, -0.45F, 26.344F, 0.9F, 0.9F), PartPose.offsetAndRotation(14.0F, -18.0F, 14.0F, 0.778836F, -0.114127F, -1.455919F));
+        PartDefinition sack4 = body.addOrReplaceChild("sack_4", CubeListBuilder.create().texOffs(968, 36).addBox(-1.8F, -4.0F, -2.4F, 3.6F, 8.0F, 4.8F), PartPose.offset(16.0F, -11.0F, 7.0F));
+        PartDefinition flame1 = body.addOrReplaceChild("flame_1", CubeListBuilder.create().texOffs(1008, 17).addBox(-2.0F, -5.0F, -0.4F, 4.0F, 5.0F, 0.8F), PartPose.offset(0.0F, -40.0F, 0.0F));
+        PartDefinition flame2 = body.addOrReplaceChild("flame_2", CubeListBuilder.create().texOffs(1008, 17).addBox(-2.0F, -5.0F, -0.4F, 4.0F, 5.0F, 0.8F), PartPose.offsetAndRotation(0.0F, -40.0F, 0.0F, 0.0F, 1.047198F, 0.0F));
+        PartDefinition flame3 = body.addOrReplaceChild("flame_3", CubeListBuilder.create().texOffs(1008, 17).addBox(-2.0F, -5.0F, -0.4F, 4.0F, 5.0F, 0.8F), PartPose.offsetAndRotation(0.0F, -40.0F, 0.0F, 0.0F, 2.094395F, 0.0F));
+        return LayerDefinition.create(mesh, 1024, 1024);
+    }
+}

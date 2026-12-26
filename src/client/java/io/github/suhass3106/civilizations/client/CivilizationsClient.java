@@ -1,9 +1,9 @@
 package io.github.suhass3106.civilizations.client;
 
 import io.github.suhass3106.civilizations.client.citizen.CitizenModel;
-import io.github.suhass3106.civilizations.client.craft.BoxCraftRenderer;
-import io.github.suhass3106.civilizations.client.craft.CraftLook;
 import io.github.suhass3106.civilizations.client.craft.CraftPrediction;
+import io.github.suhass3106.civilizations.client.craft.CraftRenderer;
+import io.github.suhass3106.civilizations.client.craft.ShotRenderer;
 import io.github.suhass3106.civilizations.client.gate.GateRenderer;
 import io.github.suhass3106.civilizations.client.gun.GunControls;
 import io.github.suhass3106.civilizations.client.hud.ResourceHud;
@@ -63,7 +63,7 @@ public final class CivilizationsClient implements ClientModInitializer {
 		ModelLayerRegistry.registerModelLayer(CitizenRenderer.LAYER, CitizenModel::createBodyLayer);
 		ModelLayerRegistry.registerModelLayer(CitizenRenderer.NO_HAT_LAYER, CitizenModel::createNoHatLayer);
 		EntityRendererRegistry.register(CivEntities.CITIZEN, CitizenRenderer::new);
-		EntityRendererRegistry.register(CivEntities.SOLDIER, SoldierRenderer::new);
+		SoldierRenderer.register();
 		EntityRendererRegistry.register(CivEntities.SOLDIER_HORSE, HorseRenderer::new);
 		FarSoldiers.register();
 		BuilderDebugClient.register();
@@ -72,12 +72,9 @@ public final class CivilizationsClient implements ClientModInitializer {
 		EntityRendererRegistry.register(CivEntities.TRAIN, TrainRenderer::new);
 		EntityRendererRegistry.register(CivEntities.TRAIN_ANCHOR, NoopRenderer::new);
 		AnchorPrediction.register();
-		CraftLook.register();
+		CraftRenderer.register();
 		GateRenderer.register();
-		EntityRendererRegistry.register(CivEntities.CRAFT, BoxCraftRenderer::new);
-		EntityRendererRegistry.register(CivEntities.STONE, context -> new ThrownItemRenderer<>(context, 2, false));
-		EntityRendererRegistry.register(CivEntities.CANNON_BALL, context -> new ThrownItemRenderer<>(context, 1F, false));
-		EntityRendererRegistry.register(CivEntities.MISSILE, context -> new ThrownItemRenderer<>(context, 1.5F, true));
+		ShotRenderer.register();
 		EntityRendererRegistry.register(CivEntities.GRENADE,context -> new ThrownItemRenderer<>(context, 0.7F, false));
 		EntityRendererRegistry.register(CivEntities.CRAFT_PART, NoopRenderer::new);
 		EntityRendererRegistry.register(CivEntities.DECK_ANCHOR, NoopRenderer::new);

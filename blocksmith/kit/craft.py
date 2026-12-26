@@ -4,6 +4,7 @@ from collections import Counter
 from blocksmith.core.authoring import Entity, Texture
 from blocksmith.core.authoring.entity_geometry import cube_polygons
 from blocksmith.core.authoring.texture import TRANSPARENT
+from blocksmith.core.authoring.uv import region_size
 from materials import PALETTE, Point
 
 GROUND = 24
@@ -114,6 +115,36 @@ class Craft:
             cube.uv = swatch.uv
         texture.save(f"textures/entity/{self.name}.png")
         self.entity.save(f"entities/{self.name}.entity.json")
+
+
+class ShelfCraft(Craft):
+    SIZES = ((256, 256), (512, 256), (512, 512), (1024, 512), (1024, 1024), (2048, 1024), (2048, 2048), (4096, 2048))
+
+    def paint(self):
+        cubes = [cube for _, cube in self.swatches.values()]
+        size = next(size for size in self.SIZES if on_shelves(cubes, size))
+        self.entity.texture_size = size
+        self.atlas.texture_size = size
+        return super().paint()
+
+
+def on_shelves(cubes, size):
+    x = y = shelf = 0
+    spots = []
+    for cube in sorted(cubes, key=lambda cube: (-region_size(cube)[1], -region_size(cube)[0])):
+        width, height = region_size(cube)
+        if width > size[0]:
+            return False
+        if x + width > size[0]:
+            x, y, shelf = 0, y + shelf, 0
+        if y + height > size[1]:
+            return False
+        spots.append((cube, (x, y)))
+        x += width
+        shelf = max(shelf, height)
+    for cube, spot in spots:
+        cube.uv = spot
+    return True
 
 
 def paint_face(texture, polygon, size, skin):

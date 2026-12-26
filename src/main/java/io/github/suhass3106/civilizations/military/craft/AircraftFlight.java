@@ -116,7 +116,12 @@ final class AircraftFlight {
 	private static void attack(ServerLevel level, CivWorldState state, Craft craft, UnitType type, CraftBody body) {
 		Mission.Kind kind = craft.mission.kind();
 		if (kind == Mission.Kind.TRANSPORT || kind == Mission.Kind.FEED) {
+			boolean loaded = craft.mission.cargo() > 0;
 			Missions.deliver(state, CivilizationsMod.MILITARY.catalog(), craft);
+			if (loaded && craft.mission.cargo() == 0) {
+				Vec3d at = craft.motion.position();
+				StoneProjectile.parcel(level, new Vec3(at.x(), at.y() - 1, at.z()), body);
+			}
 			return;
 		}
 		Vec3d way = craft.mission.target().subtract(craft.motion.position());
@@ -139,7 +144,7 @@ final class AircraftFlight {
 			Vec3d at = craft.motion.position();
 			StoneProjectile.drop(level, new Vec3(at.x(), at.y() - 1, at.z()),
 				new Vec3(craft.mission.target().x(), craft.mission.target().y(), craft.mission.target().z()),
-				bomb.blast().orElseThrow(), body);
+				bomb, body);
 		});
 	}
 }

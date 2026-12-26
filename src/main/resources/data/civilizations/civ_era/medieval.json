@@ -5,5 +5,6 @@
 	"command_tool": "horn",
 	"command_range": 96,
 	"messenger_speed": 0.35,
+	"clothes": "civilizations:tabard",
 	"garrison": { "close": "civilizations:guard", "ranged": "civilizations:archer" }
 }

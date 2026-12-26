@@ -1,6 +1,77 @@
 {
-	"parent": "minecraft:item/generated",
-	"textures": {
-		"layer0": "civilizations:item/assault_rifle"
-	}
+	"parent": "civilizations:item/musket",
+	"elements": [
+		{ "name": "barrel", "from": [7.4, 8.2, -9], "to": [8.6, 9.4, 0], "faces": {
+			"north": { "uv": [0, 0, 1, 1], "texture": "#dark" },
+			"east": { "uv": [0, 0, 9, 1], "texture": "#metal", "tintindex": 1 },
+			"west": { "uv": [0, 0, 9, 1], "texture": "#metal", "tintindex": 1 },
+			"up": { "uv": [0, 0, 1, 9], "texture": "#metal", "tintindex": 1 },
+			"down": { "uv": [0, 0, 1, 9], "texture": "#metal", "tintindex": 1 }
+		} },
+		{ "name": "front_sight", "from": [7.7, 9.4, -7], "to": [8.3, 11, -6], "faces": {
+			"north": { "uv": [0, 0, 1, 2], "texture": "#dark" },
+			"south": { "uv": [0, 0, 1, 2], "texture": "#dark" },
+			"east": { "uv": [0, 0, 1, 2], "texture": "#dark" },
+			"west": { "uv": [0, 0, 1, 2], "texture": "#dark" },
+			"up": { "uv": [0, 0, 1, 1], "texture": "#dark" }
+		} },
+		{ "name": "handguard", "from": [6.9, 7.4, -5], "to": [9.1, 9.8, 2], "faces": {
+			"north": { "uv": [0, 0, 2, 2], "texture": "#wood", "tintindex": 0 },
+			"east": { "uv": [0, 0, 7, 2], "texture": "#wood", "tintindex": 0 },
+			"west": { "uv": [0, 0, 7, 2], "texture": "#wood", "tintindex": 0 },
+			"up": { "uv": [0, 0, 2, 7], "texture": "#wood", "tintindex": 0 },
+			"down": { "uv": [0, 0, 2, 7], "texture": "#wood", "tintindex": 0 }
+		} },
+		{ "name": "receiver", "from": [7, 7, 2], "to": [9, 10, 10], "faces": {
+			"north": { "texture": "#dark" },
+			"south": { "texture": "#dark" },
+			"east": { "texture": "#dark" },
+			"west": { "texture": "#dark" },
+			"up": { "texture": "#dark" },
+			"down": { "texture": "#dark" }
+		} },
+		{ "name": "carry_handle", "from": [7.5, 10.8, 3], "to": [8.5, 11.8, 9], "faces": {
+			"north": { "texture": "#dark" },
+			"south": { "texture": "#dark" },
+			"east": { "texture": "#dark" },
+			"west": { "texture": "#dark" },
+			"up": { "texture": "#dark" },
+			"down": { "texture": "#dark" }
+		} },
+		{ "name": "handle_post", "from": [7.6, 10, 7.6], "to": [8.4, 10.8, 8.8], "faces": {
+			"north": { "texture": "#dark" },
+			"south": { "texture": "#dark" },
+			"east": { "texture": "#dark" },
+			"west": { "texture": "#dark" }
+		} },
+		{ "name": "magazine_top", "from": [7.3, 4.6, 3], "to": [8.7, 7, 5.4], "faces": {
+			"north": { "texture": "#metal" },
+			"south": { "texture": "#metal" },
+			"east": { "texture": "#metal" },
+			"west": { "texture": "#metal" }
+		} },
+		{ "name": "magazine_bottom", "from": [7.3, 2, 2.2], "to": [8.7, 4.8, 4.6], "faces": {
+			"north": { "texture": "#metal" },
+			"south": { "texture": "#metal" },
+			"east": { "texture": "#metal" },
+			"west": { "texture": "#metal" },
+			"up": { "texture": "#metal" },
+			"down": { "texture": "#metal" }
+		} },
+		{ "name": "grip", "from": [7.3, 3.6, 8], "to": [8.7, 7, 9.8], "faces": {
+			"north": { "texture": "#dark" },
+			"south": { "texture": "#dark" },
+			"east": { "texture": "#dark" },
+			"west": { "texture": "#dark" },
+			"down": { "texture": "#dark" }
+		} },
+		{ "name": "butt", "from": [7.1, 5.4, 10], "to": [8.9, 9.4, 16], "faces": {
+			"north": { "texture": "#wood", "tintindex": 0 },
+			"south": { "texture": "#dark" },
+			"east": { "texture": "#wood", "tintindex": 0 },
+			"west": { "texture": "#wood", "tintindex": 0 },
+			"up": { "texture": "#wood", "tintindex": 0 },
+			"down": { "texture": "#wood", "tintindex": 0 }
+		} }
+	]
 }

@@ -1,6 +1,39 @@
 {
-	"parent": "minecraft:item/generated",
+	"parent": "minecraft:block/block",
 	"textures": {
-		"layer0": "civilizations:item/fabric"
-	}
+		"cloth": "minecraft:block/white_wool",
+		"fold": "minecraft:block/light_gray_wool",
+		"cord": "minecraft:block/brown_wool",
+		"particle": "minecraft:block/white_wool"
+	},
+	"elements": [
+		{ "name": "lower_fold", "from": [1, 0, 3], "to": [15, 3, 13], "faces": {
+			"north": { "texture": "#cloth" },
+			"south": { "texture": "#cloth" },
+			"east": { "texture": "#fold" },
+			"west": { "texture": "#fold" },
+			"up": { "texture": "#cloth" },
+			"down": { "texture": "#cloth" }
+		} },
+		{ "name": "middle_fold", "from": [1.5, 3, 3.5], "to": [14.5, 5.5, 12.5], "faces": {
+			"north": { "texture": "#fold" },
+			"south": { "texture": "#fold" },
+			"east": { "texture": "#cloth" },
+			"west": { "texture": "#cloth" }
+		} },
+		{ "name": "upper_fold", "from": [1.2, 5.5, 3.2], "to": [14.8, 8, 12.8], "faces": {
+			"north": { "texture": "#cloth" },
+			"south": { "texture": "#cloth" },
+			"east": { "texture": "#fold" },
+			"west": { "texture": "#fold" },
+			"up": { "texture": "#cloth" },
+			"down": { "texture": "#cloth" }
+		} },
+		{ "name": "cord", "from": [7.4, -0.1, 2.8], "to": [8.6, 8.2, 13.2], "faces": {
+			"north": { "uv": [7, 0, 8, 8], "texture": "#cord" },
+			"south": { "uv": [7, 0, 8, 8], "texture": "#cord" },
+			"up": { "uv": [7, 0, 8, 10], "texture": "#cord" },
+			"down": { "uv": [7, 0, 8, 10], "texture": "#cord" }
+		} }
+	]
 }

@@ -1,1 +1,1 @@
-{ "id": "modern", "order": 5, "theme": "modern", "command_tool": "data_link", "command_range": 30000 }
+{ "id": "modern", "order": 5, "theme": "modern", "command_tool": "data_link", "command_range": 30000, "clothes": "civilizations:combat_gear" }

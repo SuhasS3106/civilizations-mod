@@ -20,6 +20,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -120,7 +121,8 @@ public final class FarSoldiers {
 			* soldier.walkAnimation.speed(partialTick) * LEG_SWING;
 		box(pose, consumer, figure, TROUSERS, -0.23, 0, -0.12 + swing, -0.01, 0.75, 0.12 + swing);
 		box(pose, consumer, figure, TROUSERS, 0.01, 0, -0.12 - swing, 0.23, 0.75, 0.12 - swing);
-		box(pose, consumer, figure, armoured ? METAL : CLOTH, -0.42, 0.75, -0.14, 0.42, 1.42, 0.14);
+		int coat = soldier.clothes().isEmpty() ? armoured ? METAL : CLOTH : ARGB.opaque(soldier.colour());
+		box(pose, consumer, figure, coat, -0.42, 0.75, -0.14, 0.42, 1.42, 0.14);
 		box(pose, consumer, figure, helmet ? METAL : SKIN, -0.23, 1.42, -0.23, 0.23, 1.92, 0.23);
 	}
 

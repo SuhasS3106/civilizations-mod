@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.military.craft;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityDataRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -35,11 +36,15 @@ public final class CraftShapes {
 		buffer.writeVarInt(shape.waterDepth());
 		buffer.writeDouble(shape.take().slowest());
 		buffer.writeDouble(shape.take().acceleration());
+		buffer.writeDouble(shape.helm().ahead());
+		buffer.writeDouble(shape.helm().right());
+		buffer.writeDouble(shape.helm().height());
 	}
 
 	private static CraftShape read(RegistryFriendlyByteBuf buffer) {
 		return new CraftShape(buffer.readUtf(), buffer.readEnum(CraftKind.class), buffer.readVarInt(),
 			buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(),
-			buffer.readVarInt(), new CraftShape.Take(buffer.readDouble(), buffer.readDouble()));
+			buffer.readVarInt(), new CraftShape.Take(buffer.readDouble(), buffer.readDouble()),
+			new UnitType.Helm(buffer.readDouble(), buffer.readDouble(), buffer.readDouble()));
 	}
 }

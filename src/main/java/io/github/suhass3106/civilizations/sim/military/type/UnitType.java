@@ -81,8 +81,11 @@ public record UnitType(String id, String family, String era, Domain domain, Trav
 		}
 	}
 
+	public record Helm(double ahead, double right, double height) {
+	}
+
 	public record Body(String kind, String model, double width, double height, String icon, double length,
-			double seatHeight) {
+			double seatHeight, Optional<Helm> helm) {
 		public Body {
 			length = length > 0 ? length : width;
 		}

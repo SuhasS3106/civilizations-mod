@@ -50,6 +50,7 @@ public final class MissileProjectile extends StoneProjectile {
 		MissileProjectile missile = new MissileProjectile(CivEntities.MISSILE, level);
 		boolean decoyed = target.filter(craft -> AirFire.isDecoyed(state, CivilizationsMod.MILITARY.catalog(), craft,
 			level.getRandom().nextDouble())).isPresent();
+		missile.load(weapon.id());
 		missile.weapon = weapon;
 		missile.aim = vec(to);
 		missile.targetId = target.map(craft -> craft.id).orElse(null);

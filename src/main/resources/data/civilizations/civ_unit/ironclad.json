@@ -22,6 +22,6 @@
 	},
 	"squad": { "minimum": 1, "maximum": 12, "orders": ["move", "hold", "attack", "retreat", "follow", "bombard", "transport", "land"] },
 	"ai": { "behaviour": "crew", "answers": ["soldiers", "structure", "ship"], "parameters": { "carries": 12, "best_range": 64 } },
-	"body": { "kind": "long_craft", "model": "civilizations:ironclad", "width": 7, "height": 7, "length": 32, "seat_height": 1.5, "icon": "sailing_warship" },
+	"body": { "kind": "long_craft", "model": "civilizations:ironclad", "width": 7, "height": 7, "length": 32, "seat_height": 1.5, "helm": { "ahead": 3.6, "height": 4.6 }, "icon": "sailing_warship" },
 	"counts_as": 56
 }

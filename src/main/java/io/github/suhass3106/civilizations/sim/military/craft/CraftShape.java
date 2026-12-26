@@ -1,9 +1,10 @@
 package io.github.suhass3106.civilizations.sim.military.craft;
 
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 
 public record CraftShape(String model, CraftKind kind, int length, double width, double height, double seatHeight,
-		double speed, double turnDegrees, int waterDepth, Take take) {
+		double speed, double turnDegrees, int waterDepth, Take take, UnitType.Helm helm) {
 	private static final double PART_LENGTH = 8;
 	private static final double STANDARD_TURN = 3;
 
@@ -22,7 +23,16 @@ public record CraftShape(String model, CraftKind kind, int length, double width,
 			: Math.min(STANDARD_TURN, Math.toDegrees(travel.speed() / travel.turnRadius()));
 		return new CraftShape(type.body().model(), CraftKind.of(travel.kind()), (int) Math.ceil(type.body().length()),
 			type.body().width(), type.body().height(), type.body().seatHeight(), travel.speed(), turn,
-			(int) Math.ceil(travel.waterDepth()), Take.of(travel));
+			(int) Math.ceil(travel.waterDepth()), Take.of(travel),
+			type.body().helm().orElse(inTheMiddle(type.body().seatHeight())));
+	}
+
+	public static UnitType.Helm inTheMiddle(double seatHeight) {
+		return new UnitType.Helm(0, 0, seatHeight);
+	}
+
+	public Vec3d seat(Vec3d body, double yaw) {
+		return new DeckSpot(helm.ahead(), helm.right()).world(body, yaw, helm.height());
 	}
 
 	public MovementProfile profile() {

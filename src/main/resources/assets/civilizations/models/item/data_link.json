@@ -1,6 +1,43 @@
 {
-	"parent": "minecraft:item/generated",
+	"parent": "minecraft:block/block",
 	"textures": {
-		"layer0": "civilizations:item/data_link"
-	}
+		"case": "minecraft:block/gray_concrete",
+		"dark": "minecraft:block/black_concrete",
+		"screen": "minecraft:block/light_blue_concrete",
+		"mark": "minecraft:block/lime_concrete",
+		"particle": "minecraft:block/gray_concrete"
+	},
+	"elements": [
+		{ "name": "case", "from": [1, 2, 7], "to": [15, 13, 9], "faces": {
+			"north": { "texture": "#case" },
+			"south": { "texture": "#case" },
+			"east": { "texture": "#case" },
+			"west": { "texture": "#case" },
+			"up": { "texture": "#case" },
+			"down": { "texture": "#case" }
+		} },
+		{ "name": "screen", "from": [3, 4.4, 6.8], "to": [13, 11.8, 7], "faces": {
+			"north": { "texture": "#screen" }
+		} },
+		{ "name": "contact", "from": [9, 8.6, 6.7], "to": [10.4, 10, 6.8], "faces": {
+			"north": { "texture": "#mark" }
+		} },
+		{ "name": "second_contact", "from": [5, 6, 6.7], "to": [6.4, 7.4, 6.8], "faces": {
+			"north": { "texture": "#mark" }
+		} },
+		{ "name": "buttons", "from": [5, 2.7, 6.6], "to": [11, 3.7, 7], "faces": {
+			"north": { "texture": "#dark" },
+			"east": { "texture": "#dark" },
+			"west": { "texture": "#dark" },
+			"up": { "texture": "#dark" },
+			"down": { "texture": "#dark" }
+		} },
+		{ "name": "aerial", "from": [12.4, 13, 7.4], "to": [13.6, 18, 8.6], "faces": {
+			"north": { "uv": [0, 0, 1, 5], "texture": "#dark" },
+			"south": { "uv": [0, 0, 1, 5], "texture": "#dark" },
+			"east": { "uv": [0, 0, 1, 5], "texture": "#dark" },
+			"west": { "uv": [0, 0, 1, 5], "texture": "#dark" },
+			"up": { "uv": [0, 0, 1, 1], "texture": "#dark" }
+		} }
+	]
 }

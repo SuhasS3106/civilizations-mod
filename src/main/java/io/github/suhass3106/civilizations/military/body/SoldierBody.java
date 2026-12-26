@@ -9,6 +9,9 @@ import io.github.suhass3106.civilizations.sim.military.mind.SquadPlan;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.Optional;
 import java.util.OptionalInt;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -30,6 +33,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public class SoldierBody extends Mob {
+	public static final int UNDYED = 0xFFFFFF;
+	private static final EntityDataAccessor<String> CLOTHES =
+		SynchedEntityData.defineId(SoldierBody.class, EntityDataSerializers.STRING);
+	private static final EntityDataAccessor<Integer> COLOUR =
+		SynchedEntityData.defineId(SoldierBody.class, EntityDataSerializers.INT);
 	private static final double FIST_DAMAGE = 3.0;
 	private static final double STEP_HEIGHT = 1.0;
 	private static final double PATH_RANGE = 48;
@@ -54,6 +62,26 @@ public class SoldierBody extends Mob {
 
 	public SoldierBody(EntityType<? extends SoldierBody> type, Level level) {
 		super(type, level);
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(CLOTHES, "");
+		builder.define(COLOUR, UNDYED);
+	}
+
+	public void dress(String clothes, int colour) {
+		entityData.set(CLOTHES, clothes);
+		entityData.set(COLOUR, colour);
+	}
+
+	public String clothes() {
+		return entityData.get(CLOTHES);
+	}
+
+	public int colour() {
+		return entityData.get(COLOUR);
 	}
 
 	public OptionalInt kingdomId() {

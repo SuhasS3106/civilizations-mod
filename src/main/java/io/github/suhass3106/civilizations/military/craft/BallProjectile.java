@@ -28,6 +28,7 @@ public final class BallProjectile extends StoneProjectile {
 
 	public static BallProjectile launch(ServerLevel level, Vec3 from, Vec3 to, WeaponType weapon, Entity shooter) {
 		BallProjectile ball = new BallProjectile(CivEntities.CANNON_BALL, level);
+		ball.load(weapon.id());
 		ball.damage = weapon.damage();
 		ball.bodies = weapon.aim().bodies();
 		ball.fly(level, from, Lob.flat(new Vec3d(from.x, from.y, from.z), new Vec3d(to.x, to.y, to.z)),

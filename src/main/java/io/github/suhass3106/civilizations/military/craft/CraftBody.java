@@ -10,7 +10,9 @@ import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftControl;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftMoves;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
+import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionCheck;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
 import io.github.suhass3106.civilizations.sim.military.craft.MoveAllowance;
@@ -23,6 +25,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -67,6 +70,12 @@ public class CraftBody extends Entity {
 	private static final double STEP_ASIDE = 0.8;
 	private static final double MOVES = 0.01;
 	private static final double RUNS = 0.2;
+	private static final double SHORE_REACH = 3;
+	private static final double SHORE_DEPTH = 1;
+	private static final int SMOKE_TICKS = 4;
+	private static final double SMOKE_SPREAD = 0.3;
+	private static final double SMOKE_HEIGHT = 0.8;
+	private static final double SMOKE_RISE = 0.06;
 
 	public static Consumer<CraftBody> clientTick = body -> {
 	};
@@ -78,6 +87,7 @@ public class CraftBody extends Entity {
 	public final AnimationState attackAnimationState = new AnimationState();
 	private final InterpolationHandler interpolation = new InterpolationHandler(this);
 	private final List<CraftPart> parts = new ArrayList<>();
+	private final CraftMoves moves = new CraftMoves();
 	private final MoveAllowance allowance = new MoveAllowance(Util.getMillis());
 	private CraftMotion motion = CraftMotion.at(Vec3d.ZERO, 0);
 	private int sneakTicks;
@@ -202,6 +212,48 @@ public class CraftBody extends Entity {
 		idleAnimationState.animateWhen(!attacks && speed < MOVES, tickCount);
 		walkAnimationState.animateWhen(!attacks && speed >= MOVES && speed < RUNS, tickCount);
 		runAnimationState.animateWhen(!attacks && speed >= RUNS, tickCount);
+		moves.tick(step(speed));
+		if (isDamaged() && tickCount % SMOKE_TICKS == 0) {
+			level().addParticle(ParticleTypes.LARGE_SMOKE, getRandomX(SMOKE_SPREAD), getY(SMOKE_HEIGHT),
+				getRandomZ(SMOKE_SPREAD), 0, SMOKE_RISE, 0);
+		}
+	}
+
+	private CraftMoves.Step step(double speed) {
+		Vec3d ahead = new DeckSpot(1, 0).world(Vec3d.ZERO, getYRot(), 0);
+		double travelled = (getX() - xo) * ahead.x() + (getZ() - zo) * ahead.z();
+		double turn = Mth.wrapDegrees(getYRot() - yRotO) / shape().turnDegrees();
+		double altitude = kind().flies() ? -depth(new Vec3d(getX(), getY(), getZ())) : 0;
+		Entity crew = getFirstPassenger();
+		return new CraftMoves.Step(travelled, Math.clamp(turn, -1, 1), altitude, power(speed, altitude),
+			crew == null ? 0 : Mth.wrapDegrees(crew.getYRot() - getYRot()), crew == null ? 0 : crew.getXRot(),
+			speed < MOVES && isAtShore(ahead));
+	}
+
+	private double power(double speed, double altitude) {
+		if (!kind().flies()) {
+			return Math.min(1, speed / shape().speed());
+		}
+		boolean runs = getFirstPassenger() != null || speed >= MOVES || altitude > ON_GROUND;
+		return runs && fuelPercent() > 0 ? 1 : 0;
+	}
+
+	private boolean isAtShore(Vec3d ahead) {
+		double bow = length() / 2.0 + SHORE_REACH;
+		return kind() == CraftKind.HULL
+			&& ground().waterDepth(getX() + ahead.x() * bow, getZ() + ahead.z() * bow) <= SHORE_DEPTH;
+	}
+
+	private boolean isDamaged() {
+		return speedFactor() < 1 && fuelPercent() > 0;
+	}
+
+	public CraftMoves.View moves(float partialTick) {
+		return moves.view(partialTick);
+	}
+
+	public float attackAge(float partialTick) {
+		return attackTicks > 0 ? ATTACK_TICKS - attackTicks + partialTick : ATTACK_TICKS;
 	}
 
 	public List<CraftPart> parts() {
@@ -274,8 +326,8 @@ public class CraftBody extends Entity {
 				interpolation.interpolate();
 				roll = entityData.get(ROLL);
 			}
-			animate();
 			clientTick.accept(this);
+			animate();
 			return;
 		}
 		Optional<ServerPlayer> driver = driver();
@@ -305,7 +357,8 @@ public class CraftBody extends Entity {
 
 	@Override
 	protected void positionRider(Entity passenger, MoveFunction move) {
-		move.accept(passenger, getX(), getY() + shape().seatHeight(), getZ());
+		Vec3d seat = shape().seat(new Vec3d(getX(), getY(), getZ()), getYRot());
+		move.accept(passenger, seat.x(), seat.y(), seat.z());
 		if (!kind().flies()) {
 			float turn = Mth.wrapDegrees(getYRot() - yRotO);
 			passenger.setYRot(passenger.getYRot() + turn);

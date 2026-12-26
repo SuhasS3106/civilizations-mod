@@ -1,1 +1,1 @@
-{ "id": "industrial", "order": 3, "theme": "industrial", "command_tool": "field_telephone", "command_range": 256 }
+{ "id": "industrial", "order": 3, "theme": "industrial", "command_tool": "field_telephone", "command_range": 256, "clothes": "civilizations:field_tunic" }

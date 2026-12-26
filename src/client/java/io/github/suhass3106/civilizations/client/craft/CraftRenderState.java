@@ -1,5 +1,7 @@
 package io.github.suhass3106.civilizations.client.craft;
 
+import io.github.suhass3106.civilizations.military.craft.CraftBody;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftMoves;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
 import io.github.suhass3106.civilizations.sim.military.craft.SampleCraft;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -10,7 +12,8 @@ public class CraftRenderState extends EntityRenderState {
 	public float yaw;
 	public float pitch;
 	public float roll;
-	public float lookYaw;
+	public float attackAge = CraftBody.ATTACK_TICKS;
+	public CraftMoves.View moves = CraftMoves.View.STILL;
 	public final AnimationState idle = new AnimationState();
 	public final AnimationState walk = new AnimationState();
 	public final AnimationState run = new AnimationState();

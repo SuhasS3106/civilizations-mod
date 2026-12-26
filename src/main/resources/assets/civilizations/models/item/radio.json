@@ -1,6 +1,75 @@
 {
-	"parent": "minecraft:item/generated",
+	"parent": "minecraft:block/block",
 	"textures": {
-		"layer0": "civilizations:item/radio"
-	}
+		"case": "minecraft:block/green_terracotta",
+		"metal": "minecraft:block/iron_block",
+		"dark": "minecraft:block/black_concrete",
+		"dial": "minecraft:block/white_concrete",
+		"particle": "minecraft:block/green_terracotta"
+	},
+	"elements": [
+		{ "name": "case", "from": [3, 0, 5], "to": [13, 11, 11], "faces": {
+			"north": { "texture": "#case" },
+			"south": { "texture": "#case" },
+			"east": { "texture": "#case" },
+			"west": { "texture": "#case" },
+			"up": { "texture": "#case" },
+			"down": { "texture": "#case" }
+		} },
+		{ "name": "speaker", "from": [4, 1, 4.6], "to": [9, 6, 5], "faces": {
+			"north": { "texture": "#dark" },
+			"east": { "texture": "#dark" },
+			"west": { "texture": "#dark" },
+			"up": { "texture": "#dark" },
+			"down": { "texture": "#dark" }
+		} },
+		{ "name": "dial", "from": [4, 7.4, 4.6], "to": [9, 9.6, 5], "faces": {
+			"north": { "texture": "#dial" },
+			"east": { "texture": "#dial" },
+			"west": { "texture": "#dial" },
+			"up": { "texture": "#dial" },
+			"down": { "texture": "#dial" }
+		} },
+		{ "name": "upper_knob", "from": [10, 7.4, 4], "to": [12, 9.4, 5], "faces": {
+			"north": { "texture": "#metal" },
+			"east": { "texture": "#metal" },
+			"west": { "texture": "#metal" },
+			"up": { "texture": "#metal" },
+			"down": { "texture": "#metal" }
+		} },
+		{ "name": "lower_knob", "from": [10, 3, 4], "to": [12, 5, 5], "faces": {
+			"north": { "texture": "#metal" },
+			"east": { "texture": "#metal" },
+			"west": { "texture": "#metal" },
+			"up": { "texture": "#metal" },
+			"down": { "texture": "#metal" }
+		} },
+		{ "name": "handle", "from": [5, 12, 7.4], "to": [10, 13, 8.6], "faces": {
+			"north": { "texture": "#dark" },
+			"south": { "texture": "#dark" },
+			"east": { "texture": "#dark" },
+			"west": { "texture": "#dark" },
+			"up": { "texture": "#dark" },
+			"down": { "texture": "#dark" }
+		} },
+		{ "name": "left_post", "from": [5, 11, 7.4], "to": [6, 12, 8.6], "faces": {
+			"north": { "texture": "#dark" },
+			"south": { "texture": "#dark" },
+			"east": { "texture": "#dark" },
+			"west": { "texture": "#dark" }
+		} },
+		{ "name": "right_post", "from": [9, 11, 7.4], "to": [10, 12, 8.6], "faces": {
+			"north": { "texture": "#dark" },
+			"south": { "texture": "#dark" },
+			"east": { "texture": "#dark" },
+			"west": { "texture": "#dark" }
+		} },
+		{ "name": "aerial", "from": [11.4, 11, 8.6], "to": [12, 24, 9.2], "faces": {
+			"north": { "uv": [0, 0, 1, 13], "texture": "#metal" },
+			"south": { "uv": [0, 0, 1, 13], "texture": "#metal" },
+			"east": { "uv": [0, 0, 1, 13], "texture": "#metal" },
+			"west": { "uv": [0, 0, 1, 13], "texture": "#metal" },
+			"up": { "uv": [0, 0, 1, 1], "texture": "#metal" }
+		} }
+	]
 }

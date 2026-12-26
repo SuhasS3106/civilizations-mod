@@ -4,7 +4,11 @@ import io.github.suhass3106.civilizations.citizen.CivEntities;
 import io.github.suhass3106.civilizations.military.siege.Blasts;
 import io.github.suhass3106.civilizations.sim.military.siege.Lob;
 import io.github.suhass3106.civilizations.sim.military.type.Blast;
+import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -16,7 +20,11 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 public class StoneProjectile extends ThrowableItemProjectile {
+	public static final String PARCEL = "parcel";
+	private static final EntityDataAccessor<String> LOAD =
+		SynchedEntityData.defineId(StoneProjectile.class, EntityDataSerializers.STRING);
 	private static final int LONGEST_FLIGHT = 400;
+	private static final double PARCEL_SPEED = 0.35;
 
 	private Blast blast;
 	private Entity shooter;
@@ -29,10 +37,38 @@ public class StoneProjectile extends ThrowableItemProjectile {
 		new StoneProjectile(CivEntities.STONE, level).fly(level, from, to, blast, shooter);
 	}
 
-	static void drop(ServerLevel level, Vec3 from, Vec3 to, Blast blast, Entity shooter) {
+	static void lob(ServerLevel level, Vec3 from, Vec3 to, WeaponType weapon, Entity shooter) {
+		StoneProjectile shot = new StoneProjectile(CivEntities.STONE, level);
+		shot.load(weapon.id());
+		shot.fly(level, from, to, weapon.blast().orElseThrow(), shooter);
+	}
+
+	static void drop(ServerLevel level, Vec3 from, Vec3 to, WeaponType weapon, Entity shooter) {
 		double ticks = Math.max(1, Math.sqrt(2 * Math.max(0, from.y - to.y) / Lob.GRAVITY));
-		new StoneProjectile(CivEntities.STONE, level).fly(level, from,
-			new Vec3d((to.x - from.x) / ticks, 0, (to.z - from.z) / ticks), blast, shooter);
+		StoneProjectile bomb = new StoneProjectile(CivEntities.STONE, level);
+		bomb.load(weapon.id());
+		bomb.fly(level, from, new Vec3d((to.x - from.x) / ticks, 0, (to.z - from.z) / ticks),
+			weapon.blast().orElseThrow(), shooter);
+	}
+
+	static void parcel(ServerLevel level, Vec3 from, Entity shooter) {
+		StoneProjectile parcel = new StoneProjectile(CivEntities.STONE, level);
+		parcel.load(PARCEL);
+		parcel.fly(level, from, new Vec3d(0, -PARCEL_SPEED, 0), null, shooter);
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(LOAD, "");
+	}
+
+	protected final void load(String load) {
+		entityData.set(LOAD, load);
+	}
+
+	public String load() {
+		return entityData.get(LOAD);
 	}
 
 	protected final void fly(ServerLevel level, Vec3 from, Vec3 to, Blast newBlast, Entity newShooter) {
@@ -55,7 +91,7 @@ public class StoneProjectile extends ThrowableItemProjectile {
 
 	@Override
 	protected double getDefaultGravity() {
-		return Lob.GRAVITY;
+		return load().equals(PARCEL) ? 0 : Lob.GRAVITY;
 	}
 
 	@Override

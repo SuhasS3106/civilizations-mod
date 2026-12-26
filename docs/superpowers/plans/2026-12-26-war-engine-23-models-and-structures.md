@@ -86,8 +86,8 @@
 - [ ] Gunpowder factory levels 2 and 3, gunsmith shop levels 2 and 3, army camp level 3. The files in `civ_building` name these five templates, but the templates do not exist.
 - [ ] Dock level 1: move the entrance to the height of the street. The code then does not fill the pit with stone bricks. Remove this code if no other structure needs it.
 - [ ] Compare the large field `level_1.txt` with `docs/issues.md`, which says that it has no structure. If the field is correct, permit automatic growth to build it, and close the issue.
-- [ ] Review the structures of steps 14 to 19 that are only simple shapes, four in each group: arsenal, coal mine, steelworks, laboratory; shipyard, fuel works, vehicle works, aircraft works; airfield, jet airfield, helicopter pad, radar station; electronics factory, missile site, bunker, coast battery. Bunker, coal mine and missile site need the answer of the author about the open changes first.
-- [ ] For each group: pictures, approval, `./gradlew.bat bakeStandIns`, the template tests, commit.
+- [x] The author reviewed the 16 structures of steps 14 to 19 (2026-12-26): arsenal, coal mine, steelworks, laboratory; shipyard, fuel works, vehicle works, aircraft works; airfield, jet airfield, helicopter pad, radar station; electronics factory, missile site, bunker, coast battery. Do not change them.
+- [ ] Run `./gradlew.bat bakeStandIns` and the template tests, and commit.
 
 ### Task 7: Structures without a building file
 

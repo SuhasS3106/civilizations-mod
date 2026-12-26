@@ -1,0 +1,93 @@
+package io.github.suhass3106.civilizations.client.craft;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import io.github.suhass3106.civilizations.citizen.CivEntities;
+import io.github.suhass3106.civilizations.military.craft.CraftBody;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
+import java.util.HashMap;
+import java.util.Map;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
+
+public class CraftRenderer extends EntityRenderer<CraftBody, CraftRenderState> {
+	private static final float MODEL_GROUND = 1.501F;
+	private static final float PITCH_IN_WAVES = 10;
+	private static final float ROLL_IN_WAVES = 6;
+	private static final float PITCH_SPEED = 0.05F;
+	private static final float ROLL_SPEED = 0.037F;
+	private static final double HIGHEST_MAST = 14;
+
+	private record Drawn(CraftModel model, Identifier texture, boolean rocks) {
+	}
+
+	private final Map<String, Drawn> drawn = new HashMap<>();
+
+	public CraftRenderer(EntityRendererProvider.Context context) {
+		super(context);
+		CraftLook.ALL.forEach(look -> drawn.put(look.model(),
+			new Drawn(new CraftModel(context.bakeLayer(look.layer()), look), look.texture(), look.keys().isEmpty())));
+	}
+
+	public static void register() {
+		CraftLook.register();
+		EntityRendererRegistry.register(CivEntities.CRAFT, CraftRenderer::new);
+	}
+
+	@Override
+	public CraftRenderState createRenderState() {
+		return new CraftRenderState();
+	}
+
+	@Override
+	public void extractRenderState(CraftBody entity, CraftRenderState state, float partialTick) {
+		super.extractRenderState(entity, state, partialTick);
+		state.shape = entity.shape();
+		state.yaw = entity.getYRot(partialTick);
+		state.pitch = entity.getXRot(partialTick);
+		state.roll = entity.roll(partialTick);
+		state.attackAge = entity.attackAge(partialTick);
+		state.moves = entity.moves(partialTick);
+		state.idle.copyFrom(entity.idleAnimationState);
+		state.walk.copyFrom(entity.walkAnimationState);
+		state.run.copyFrom(entity.runAnimationState);
+		state.attack.copyFrom(entity.attackAnimationState);
+	}
+
+	@Override
+	public void submit(CraftRenderState state, PoseStack poseStack, SubmitNodeCollector collector,
+			CameraRenderState camera) {
+		Drawn look = drawn.getOrDefault(state.shape.model(), drawn.get(CraftLook.standIn(state.shape.kind())));
+		boolean rocks = look.rocks() && state.shape.kind() == CraftKind.HULL;
+		float pitch = rocks ? wave(state.ageInTicks * PITCH_SPEED, PITCH_IN_WAVES, state.shape.length()) : 0;
+		float roll = rocks ? wave(state.ageInTicks * ROLL_SPEED, ROLL_IN_WAVES, state.shape.width()) : 0;
+		poseStack.pushPose();
+		poseStack.mulPose(Axis.YP.rotationDegrees(180 - state.yaw));
+		poseStack.mulPose(Axis.XP.rotationDegrees(pitch - state.pitch));
+		poseStack.mulPose(Axis.ZP.rotationDegrees(roll - state.roll));
+		poseStack.scale(-1, -1, 1);
+		poseStack.translate(0, -MODEL_GROUND, 0);
+		collector.submitModel(look.model(), state, poseStack, RenderTypes.entityCutout(look.texture()),
+			state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
+		poseStack.popPose();
+		super.submit(state, poseStack, collector, camera);
+	}
+
+	private static float wave(float time, float size, double span) {
+		return Mth.sin(time) * size / (float) span;
+	}
+
+	@Override
+	protected AABB getBoundingBoxForCulling(CraftBody entity) {
+		double reach = entity.length() / 2.0 + 2;
+		return entity.getBoundingBox().inflate(reach, HIGHEST_MAST, reach);
+	}
+}

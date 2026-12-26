@@ -87,6 +87,7 @@
 		"height": 12,
 		"length": 72,
 		"seat_height": 2,
+		"helm": { "ahead": -4.2, "right": 6.1, "height": 6.2 },
 		"icon": "sailing_warship"
 	},
 	"counts_as": 440

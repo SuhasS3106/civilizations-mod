@@ -293,6 +293,9 @@ public final class SoldierBodies {
 			SoldierBody body = new SoldierBody(CivEntities.SOLDIER, level);
 			body.bind(candidate.soldier.id, candidate.army.kingdomId);
 			body.setPos(place);
+			body.dress(CivilizationsMod.MILITARY.catalog().era(unit.era()).clothes(),
+				Kingdoms.byId(CivServer.get(level.getServer()).state(), candidate.army.kingdomId)
+					.map(kingdom -> kingdom.colour).orElse(SoldierBody.UNDYED));
 			Equipment.wear(body, unit);
 			SoldierSync sync = new SoldierSync(body, candidate.soldier);
 			sync.start();

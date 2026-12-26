@@ -210,8 +210,8 @@ public final class CraftGuns {
 		RandomSource random = level.getRandom();
 		for (int rocket = 0; rocket < weapon.aim().salvo(); rocket++) {
 			double wide = rocket == 0 ? 0 : SALVO_SPREAD;
-			StoneProjectile.launch(level, from, target.add((random.nextDouble() * 2 - 1) * wide, 0,
-				(random.nextDouble() * 2 - 1) * wide), weapon.blast().orElseThrow(), body);
+			StoneProjectile.lob(level, from, target.add((random.nextDouble() * 2 - 1) * wide, 0,
+				(random.nextDouble() * 2 - 1) * wide), weapon, body);
 		}
 	}
 

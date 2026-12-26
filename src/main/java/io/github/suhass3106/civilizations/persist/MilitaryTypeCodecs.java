@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.military.type.UnitType.Body;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Cost;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Crew;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Domain;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType.Helm;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Mind;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Mount;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Part;
@@ -96,14 +97,21 @@ public final class MilitaryTypeCodecs {
 			.optionalFieldOf("answers", Set.of()).forGetter(Mind::answers)
 	).apply(i, Mind::new));
 
-	private static final Codec<Body> BODY = RecordCodecBuilder.create(i -> i.group(
+	private static final Codec<Helm> HELM = RecordCodecBuilder.create(i -> i.group(
+		Codec.DOUBLE.optionalFieldOf("ahead", 0.0).forGetter(Helm::ahead),
+		Codec.DOUBLE.optionalFieldOf("right", 0.0).forGetter(Helm::right),
+		Limits.atLeastZero("height").fieldOf("height").forGetter(Helm::height)
+	).apply(i, Helm::new));
+
+	private static final Codec<Body> BODY =RecordCodecBuilder.create(i -> i.group(
 		Codec.STRING.fieldOf("kind").forGetter(Body::kind),
 		Codec.STRING.optionalFieldOf("model", "").forGetter(Body::model),
 		Limits.aboveZero("width").fieldOf("width").forGetter(Body::width),
 		Limits.aboveZero("height").fieldOf("height").forGetter(Body::height),
 		Codec.STRING.optionalFieldOf("icon", "").forGetter(Body::icon),
 		Limits.atLeastZero("length").optionalFieldOf("length", 0.0).forGetter(Body::length),
-		Limits.atLeastZero("seat_height").optionalFieldOf("seat_height", 0.0).forGetter(Body::seatHeight)
+		Limits.atLeastZero("seat_height").optionalFieldOf("seat_height", 0.0).forGetter(Body::seatHeight),
+		HELM.optionalFieldOf("helm").forGetter(Body::helm)
 	).apply(i, Body::new));
 
 	public static final Codec<UnitType> UNIT = RecordCodecBuilder.create(i -> i.group(
@@ -144,7 +152,8 @@ public final class MilitaryTypeCodecs {
 		Codec.STRING.fieldOf("command_tool").forGetter(EraType::commandTool),
 		Limits.atLeastOne("command_range").fieldOf("command_range").forGetter(EraType::commandRange),
 		GARRISON.optionalFieldOf("garrison", EraType.NO_GARRISON).forGetter(EraType::garrison),
-		Limits.atLeastZero("messenger_speed").optionalFieldOf("messenger_speed", EraType.AT_ONCE).forGetter(EraType::messengerSpeed)
+		Limits.atLeastZero("messenger_speed").optionalFieldOf("messenger_speed", EraType.AT_ONCE).forGetter(EraType::messengerSpeed),
+		Codec.STRING.optionalFieldOf("clothes", "").forGetter(EraType::clothes)
 	).apply(i, EraType::new));
 
 	private MilitaryTypeCodecs() {
