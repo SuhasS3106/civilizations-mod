@@ -14,8 +14,6 @@ Verification status on `main`:
 
 | Item | Location | Problem |
 |---|---|---|
-| Order slots unit test | `src/test/java/io/github/suhass3106/civilizations/ui/OrderSlotsTest.java#L87` | `fieldRangeRaisedMapAndEraTools()` fails with `ExceptionInInitializerError` (`Not bootstrapped`). `HornItem.toolForEra` loads `net.minecraft.world.item.Item` in an unbootstrapped test JVM. |
-| Empty votes test file | `src/test/java/io/github/suhass3106/civilizations/sim/kingdom/vote/VotesTest.java` | File exists with 0 bytes. None of the 12 tests named in Plan 20 Task 2 exist. |
 
 ---
 
@@ -25,10 +23,6 @@ These items exist in code or data and pass unit tests, but no live server tick, 
 
 | Item | Location | What is missing |
 |---|---|---|
-| Wreck display | `src/main/java/io/github/suhass3106/civilizations/military/craft/WreckDisplay.java` | Imported in `CivServer.java`, but `WreckDisplay.tick` has no caller. |
-| Telegraph poles | `src/main/java/io/github/suhass3106/civilizations/military/news/TelegraphPoles.java` | Imported in `CivServer.java`, but `TelegraphPoles.placeLoaded` has no caller. Map wire state UI is not implemented. |
-| Submarine render depth | `src/main/java/io/github/suhass3106/civilizations/military/craft/CraftBodies.java#L113-L115` | `CraftBodies.bodyPosition` wraps `DiveMovement.renderPosition`, but nothing calls `bodyPosition`. |
-| Non-metal NPC goods trade | `src/main/java/io/github/suhass3106/civilizations/sim/kingdom/KingTrade.java#L64-L102` | `KingTrade.tradeGood` is tested in `OpenItemsWiringTest`, but `KingOrders` and `KingAi` do not call it. |
 | Railway geometry, repair, road crossings | `src/main/java/io/github/suhass3106/civilizations/sim/rail/RailMaintenance.java` | `migrateIfNeeded` runs in `CivServer.java`, but `isGradeAllowed`, `isCurveAllowed`, `archPillarsNeeded`, `crossesRoad`, and `repairBrokenBeds` have no callers outside `OpenItemsWiringTest`. |
 | Craft models and textures (Plan 23) | `src/client/java/.../craft/CraftParts3d.java`, `assets/civilizations/textures/entity/` | All 43 craft use shared procedural `CraftParts3d` shapes and ~190-byte placeholder textures, with no Blender review mockups or author visual approval. |
 
@@ -38,12 +32,8 @@ These items exist in code or data and pass unit tests, but no live server tick, 
 
 | Item | What is wired | What is not done properly |
 |---|---|---|
-| Trained brains (`7b`) | `Brains.accuracyFactor`, `fearFactor`, `suppressionFactor`, and `Brains.choose` are called in `FarBattle`, `Experience`, `Suppression`, and `SquadMind`. | `SquadMind.java#L129` passes an all-zero array (`new double[BrainLevel.INPUTS]`) to `Brains.choose` instead of live `Senses`. |
 | Cut-off town reports | `KnownVillages.sync` saves and updates `state.military.reports` across restarts and messenger updates. | Command output visibility for cut-off towns was not changed. |
 | Kingdom rights enforcement (Plan 20 Task 1) | `Rights.has` is checked in `Members` (`INVITE`, `ROLES`) and `Roles` (`ORDER_ALL`, `ORDER_OWN`). | `RealmPayloads` and `RealmRequests` do not check `BUILD`, `TAXES`, `RESEARCH`, `TRAINS`, `RECRUIT`, `DIPLOMACY`, or `SUPPLIES`. |
-| Kingdom votes (Plan 20 Task 2) | `Vote`, `Ballot`, `Votes`, `WarCodecs`, and `Simulation.java` (`Votes.step`) exist. | `ArmyCommands.declare`, `PeaceCommands`, and `Wars` do not open or enforce votes (`Votes.open`, `Votes.cast`). |
-| Payload guard (Plan 20 Task 6) | `PayloadGuard` is wired in `ArmyOrders.java`. | Other network payload handlers (`RealmRequests`, `PlacementPayloadHandler`, member actions) do not use `PayloadGuard`. |
-| Fabric economy (Plan 22 Task 7) | `Goods.FABRIC`, `FactoryStep` wool refining, and `field_camp`/`hospital` fabric costs are wired. | Soldier recruitment does not replace leather with `Goods.FABRIC` for units with leather armour. |
 
 ---
 

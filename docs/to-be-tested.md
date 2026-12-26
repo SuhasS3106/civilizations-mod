@@ -753,3 +753,29 @@ Not run yet. The Minecraft side of several criteria is open in `docs/to-be-done.
 - [ ] 6. Claim resource land, collect ore, move it home, refine it into metal. Expected: the metal appears in the home settlement.
 - [ ] 7. Annex a second kingdom by reputation. Expected: the offer appears at its capital, the price is paid, and every settlement joins you. Known gap: the offer button is not built yet (see `docs/to-be-done.md`, Plan 7 Task 5).
 - [ ] 8. Plant a flag and start a new settlement. Expected: the flag preview shows, the settlers walk to the spot, and a new settlement starts there. Known gap: the preview, the settler walk and the automatic town hall are not built yet (see `docs/to-be-done.md`, Plan 7 Task 2).
+
+## Multiplayer rules and wired features (2026-12-26)
+
+### Votes in multi-member kingdoms
+- Create a kingdom with two players. Run `/civ war declare <otherKingdomId>`. Confirm a vote opens and war does not start yet.
+- Run `/civ vote list`, `/civ vote yes <id>` and `/civ vote no <id>`. Confirm war starts only when the vote passes.
+- Repeat with a one-player kingdom. Confirm war starts at once without a vote.
+
+### Server rights checks
+- Give a second member a role without BUILD, TAXES, RESEARCH, TRAINS, RECRUIT, DIPLOMACY or SUPPLIES.
+- Try each action through commands and realm requests. Confirm the server refuses each one, changes nothing, and explains which right is missing.
+
+### Wrecks, telegraph poles, submarines and rail repair
+- Create a craft wreck in a loaded chunk. Confirm an iron block and smoke appear, and the block disappears when the wreck is removed.
+- Connect two settlements that have telegraph offices. Confirm poles appear in loaded chunks and distant unloaded chunks stay unloaded.
+- Place a crewed submarine in water and let it submerge. Confirm the craft body sits lower in the world than at the surface.
+- Block a rail edge in a loaded chunk. Wait 10 seconds and confirm the edge becomes active again, while blocked edges in unloaded chunks stay untouched.
+
+### Squad senses and soldier brain switch
+- Run `/civ playtest set soldier_brain networks` and watch a squad with enemies in sight. Confirm it reacts to visible enemies only.
+- Run `/civ playtest set soldier_brain rules` and confirm the default rules behaviour returns.
+
+### Fabric for leather armour
+- Try to recruit a unit that wears leather armour with no fabric in the stockpile. Confirm recruitment is refused.
+- Add 1 fabric per leather armour piece and confirm recruitment succeeds and consumes fabric instead of leather.
+- Confirm militia can still be recruited with 0 fabric.
