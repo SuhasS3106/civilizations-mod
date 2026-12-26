@@ -3,10 +3,16 @@ package io.github.suhass3106.civilizations.military.siege;
 import io.github.suhass3106.civilizations.block.CivBlocks;
 import io.github.suhass3106.civilizations.block.GateBlock;
 import io.github.suhass3106.civilizations.block.GateBlockEntity;
+import io.github.suhass3106.civilizations.citizen.CitizenEntity;
+import io.github.suhass3106.civilizations.citizen.CivEntities;
+import io.github.suhass3106.civilizations.construction.BlockStrings;
+import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
 import io.github.suhass3106.civilizations.sim.military.Alarm;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.siege.Gate;
@@ -23,6 +29,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -93,6 +101,31 @@ public final class GateGameTest {
 			wall(width, height);
 			h.assertTrue(GateKeeper.place(owner, base), "the gate is refused");
 			return gate();
+		}
+
+		Gate gatehouse() {
+			Pos origin = Positions.toPos(base.offset(-2, -1, -1));
+			PlacedTemplate gatehouse = civ.templates().get("civilizations:gate/level_1", 0).orElseThrow().at(origin);
+			gatehouse.blocks().forEach((pos, block) -> level.setBlock(Positions.toBlockPos(pos),
+				BlockStrings.parse(block).orElseThrow(), Block.UPDATE_CLIENTS));
+			return Gates.placeInGatehouse(state, town.id, gatehouse, origin.y(), true).orElseThrow();
+		}
+
+		void citizenAt(int distance) {
+			ChunkPos chunk = ChunkPos.containing(base);
+			level.setChunkForced(chunk.x(), chunk.z(), true);
+			Citizen citizen = new Citizen(town.newId(), "Ann", false, false);
+			town.citizens.add(citizen);
+			CitizenEntity body = CivEntities.CITIZEN.create(level, EntitySpawnReason.EVENT);
+			body.bind(town.id, citizen.id);
+			body.setNoAi(true);
+			body.setNoGravity(true);
+			body.setPos(Vec3.atBottomCenterOf(base.offset(2, 0, distance)));
+			level.addFreshEntity(body);
+			TestCleanup.onFinish(h, () -> {
+				body.discard();
+				level.setChunkForced(chunk.x(), chunk.z(), false);
+			});
 		}
 
 		Gate gate() {
@@ -206,6 +239,31 @@ public final class GateGameTest {
 		GateKeeper.tick(site.level.getServer());
 		h.assertValueEqual(site.gateBlocks(), 9L, "gate blocks after the repair");
 		h.succeed();
+	}
+
+	@GameTest
+	public void gateOfAKingCloses(GameTestHelper h) {
+		Site site = new Site(h, 8800, 9987);
+		Gate gate = site.gatehouse();
+		h.assertValueEqual(Positions.toBlockPos(gate.corner()), site.base, "corner of the opening");
+		h.assertFalse(site.isOpenAfterATick(), "open with nobody near");
+		h.assertValueEqual(site.gateBlocks(), 25L, "gate blocks");
+		h.assertTrue(site.level.getBlockEntity(site.base) instanceof GateBlockEntity entity
+			&& entity.width() == 5 && entity.height() == 5, "the gate has no picture");
+		site.put(site.owner, -2);
+		h.assertTrue(site.isOpenAfterATick(), "closed for its own people");
+		Alarm.raise(site.state, site.town.id);
+		h.assertFalse(site.isOpenAfterATick(), "open in an alarm");
+		h.succeed();
+	}
+
+	@GameTest(maxTicks = 200)
+	public void citizensUseTheOpenGate(GameTestHelper h) {
+		Site site = new Site(h, 8900, 9989);
+		site.gatehouse();
+		h.assertFalse(site.isOpenAfterATick(), "open with nobody near");
+		site.citizenAt(-3);
+		h.succeedWhen(() -> h.assertTrue(site.isOpenAfterATick(), "closed for a citizen"));
 	}
 
 	@GameTest

@@ -1,6 +1,8 @@
 package io.github.suhass3106.civilizations.sim.military.siege;
 
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
+import java.util.IntSummaryStatistics;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
@@ -30,6 +32,13 @@ public sealed interface GateOpening {
 		Pos corner = cell(start, alongX, -left, -down);
 		return isAClosedRectangle(isFree, corner, alongX, width, height)
 			? new Found(corner, width, height) : new Refused(NOT_CLOSED);
+	}
+
+	static GateOpening inGatehouse(PlacedTemplate gatehouse, int floor, boolean alongX) {
+		IntSummaryStatistics x = gatehouse.footprint().stream().mapToInt(Pos::x).summaryStatistics();
+		IntSummaryStatistics z = gatehouse.footprint().stream().mapToInt(Pos::z).summaryStatistics();
+		Pos middle = new Pos((x.getMin() + x.getMax()) / 2, floor + 1, (z.getMin() + z.getMax()) / 2);
+		return find(pos -> pos.y() > floor && !gatehouse.blocks().containsKey(pos), middle, alongX);
 	}
 
 	private static boolean isAClosedRectangle(Predicate<Pos> isFree, Pos corner, boolean alongX, int width, int height) {

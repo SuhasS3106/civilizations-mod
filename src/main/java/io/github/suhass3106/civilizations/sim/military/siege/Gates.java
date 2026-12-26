@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
@@ -26,6 +27,12 @@ public final class Gates {
 		Gate gate = new Gate(state.military.newId(), villageId, corner, alongX, width, height, false, 0);
 		gates(state).put(gate.id(), gate);
 		return Optional.of(gate);
+	}
+
+	public static Optional<Gate> placeInGatehouse(CivWorldState state, int villageId, PlacedTemplate gatehouse, int floor,
+			boolean alongX) {
+		return GateOpening.inGatehouse(gatehouse, floor, alongX) instanceof GateOpening.Found found
+			? place(state, villageId, found.corner(), alongX, found.width(), found.height()) : Optional.empty();
 	}
 
 	public static void remove(CivWorldState state, int gateId) {

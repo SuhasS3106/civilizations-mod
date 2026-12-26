@@ -17,6 +17,9 @@ import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
+import io.github.suhass3106.civilizations.sim.military.siege.Gate;
+import io.github.suhass3106.civilizations.sim.military.siege.Gates;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlan;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlan.Plot;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlanner;
@@ -80,6 +83,28 @@ class FoundingTest {
 			assertEquals(plan.site().capital() ? 112 : village.buildings.stream()
 				.anyMatch(b -> b.definitionId().equals(Building.TOWN_HALL) && b.level() == 2) ? 96 : 80, village.buildRadius);
 			assertTrue(village.stockpile.capacity() > CONFIG.stockpileBaseCapacity());
+		}
+	}
+
+	@Test
+	void eachGatehouseOfTheWallHasAGateInItsOpening() {
+		CivWorldState state = new CivWorldState();
+		found(state);
+		SettlementPlan plan = PLANS.getFirst();
+		List<PlacedTemplate> gatehouses = plan.wall().stream().filter(part -> part.templateId().contains("gate"))
+			.map(part -> SHAPES.get(part.templateId(), part.rotation()).at(part.origin())).toList();
+		List<Gate> gates = Gates.of(state, state.villages.getFirst().id);
+
+		assertEquals(4, gatehouses.size());
+		assertEquals(4, gates.size());
+		for (Gate gate : gates) {
+			assertEquals(5, gate.width());
+			assertEquals(5, gate.height());
+			assertFalse(gate.open());
+			assertTrue(gatehouses.stream().noneMatch(house -> gate.blocks().stream().anyMatch(house.blocks()::containsKey)),
+				"a gate is in the stone of its gatehouse");
+			assertEquals(1, gatehouses.stream().filter(house ->
+				house.blocks().containsKey(gate.corner().offset(gate.alongX() ? -1 : 0, 0, gate.alongX() ? 0 : -1))).count());
 		}
 	}
 

@@ -115,6 +115,22 @@ public final class SiegeCraftGameTest {
 	}
 
 	@GameTest
+	public void ramBreaksTheGateOfAKing(GameTestHelper h) {
+		Site site = new Site(h, 9959, "civilizations:ram");
+		CraftBody body = site.body();
+		Pos origin = Positions.toPos(body.blockPosition()).offset(-4, -1, 4);
+		Gate gate = Gates.placeInGatehouse(site.state, site.town.id,
+			site.civ.templates().get("civilizations:gate/level_1", 0).orElseThrow().at(origin), origin.y(), true).orElseThrow();
+		Gates.damage(site.state, gate.id(), gate.full() - 40);
+		site.player.startRiding(body, true, true);
+		site.war();
+		h.assertFalse(site.gate(gate.id()).broken(), "broken before the hit");
+		h.assertTrue(CraftGuns.fire(site.player, body.getId()), "the ram does not hit");
+		h.assertTrue(site.gate(gate.id()).broken(), "the gate still stands");
+		h.succeed();
+	}
+
+	@GameTest
 	public void onlyItsKingdomCanUseACraft(GameTestHelper h) {
 		Site site = new Site(h, 9955, "civilizations:catapult");
 		CraftBody body = site.body();
