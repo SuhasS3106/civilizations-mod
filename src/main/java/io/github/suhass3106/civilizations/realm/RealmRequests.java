@@ -110,7 +110,7 @@ public final class RealmRequests {
 		result.ifPresent(r -> ServerPlayNetworking.send(player, r));
 	}
 
-	private static boolean throttled(ServerPlayer player) {
+	static boolean throttled(ServerPlayer player) {
 		long now = player.level().getGameTime();
 		Long last = LAST_REQUEST.put(player.getUUID(), now);
 		return last != null && now >= last && now - last < MIN_TICKS_BETWEEN_REQUESTS;

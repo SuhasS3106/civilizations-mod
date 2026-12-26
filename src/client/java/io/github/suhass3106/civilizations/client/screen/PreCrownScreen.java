@@ -1,6 +1,8 @@
 package io.github.suhass3106.civilizations.client.screen;
 
+import io.github.suhass3106.civilizations.client.realm.ClientMembers;
 import io.github.suhass3106.civilizations.client.theme.Theme;
+import io.github.suhass3106.civilizations.network.MemberPayloads.JoinKingdom;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
 import io.github.suhass3106.civilizations.network.RealmPayloads.PayFine;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ReputationView;
@@ -58,6 +60,9 @@ public final class PreCrownScreen extends BaseOwoScreen<FlowLayout> {
 		frame.padding(Insets.of(6));
 		frame.child(header(theme));
 		frame.child(body(theme));
+		ClientMembers.invitations().forEach(invitation -> frame.child(Sections.button(
+			Component.translatable("civilizations.member.join", invitation.kingdomName()), WIDTH, 20,
+			() -> ClientPlayNetworking.send(new JoinKingdom(invitation.kingdomId())))));
 		frame.child(buttons());
 		root.child(frame);
 	}

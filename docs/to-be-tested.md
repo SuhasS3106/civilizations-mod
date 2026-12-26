@@ -2,6 +2,17 @@
 
 Each item has steps, an expected result and the commit SHA.
 
+## Members and votes (branch `main`, two players)
+
+- [ ] Open the royal screen and the "Members" tab. Expected: your name, your role and "Online" show. No text goes out of its box.
+- [ ] Write the name of the second player and click "Invite". Expected: the second player gets a message in a corner of the screen, and the royal key shows a "Join" button.
+- [ ] Join with the second player and press the royal key. Expected: a screen with members, votes and rights opens. It shows no button of the ruler.
+- [ ] Click the role of the second player as the ruler. Expected: the role changes from member to general, then to captain of each army, then to member.
+- [ ] Open "Rights" and give members the right to invite. Expected: the second player gets the "Invite" button without a new start of the screen.
+- [ ] Start a vote for a war with the second player. Expected: the ruler gets a message, the "Votes" page shows the time and the ballots, and the war starts after both players vote "Yes".
+- [ ] Vote for peace with an NPC kingdom. Expected: the war ends, or it goes on if the king refuses.
+- [ ] Click "Leave the kingdom" one time. Expected: the button changes to "Confirm", and nothing else happens.
+
 ## War engine step 19: modern era (branch `war/19`)
 
 - [ ] Open a town with a factory that needs electricity, and remove its power station. Expected: the panel shows "No energy" on the next day, and the factory stops.

@@ -7,11 +7,13 @@ import io.github.suhass3106.civilizations.client.map.ForecastTextures;
 import io.github.suhass3106.civilizations.client.map.MapCameraState;
 import io.github.suhass3106.civilizations.client.map.MapSpriteRegistry;
 import io.github.suhass3106.civilizations.client.map.MapTerrainTexture;
+import io.github.suhass3106.civilizations.client.realm.ClientMembers;
 import io.github.suhass3106.civilizations.client.realm.ClientRealm;
 import io.github.suhass3106.civilizations.client.screen.section.ApprovalSection;
 import io.github.suhass3106.civilizations.client.screen.section.BuildSection;
 import io.github.suhass3106.civilizations.client.screen.section.CitizensSection;
 import io.github.suhass3106.civilizations.client.screen.section.DiplomacySection;
+import io.github.suhass3106.civilizations.client.screen.section.MembersSection;
 import io.github.suhass3106.civilizations.client.screen.section.RealmSection;
 import io.github.suhass3106.civilizations.client.screen.section.RailSection;
 import io.github.suhass3106.civilizations.client.screen.section.ResearchSection;
@@ -55,6 +57,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		APPROVAL,
 		RAIL,
 		DIPLOMACY,
+		MEMBERS,
 		RESEARCH
 	}
 
@@ -221,6 +224,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 			case APPROVAL -> Sections.icon(Items.EMERALD, 16);
 			case RAIL -> Sections.icon(Items.RAIL, 16);
 			case DIPLOMACY -> Sections.icon(Items.SHIELD, 16);
+			case MEMBERS -> Sections.icon(Items.PLAYER_HEAD, 16);
 			case RESEARCH -> Sections.icon(Items.BOOK, 16);
 		});
 		return holder;
@@ -280,6 +284,12 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		}
 	}
 
+	public void onMembers() {
+		if (current == Section.MEMBERS && !typing()) {
+			refillInPlace();
+		}
+	}
+
 	private FlowLayout realm(RealmView view, int width, int height) {
 		RealmSection.Built built = RealmSection.build(view, width, height, mapTerrain, mapForecast, mapFog,
 			mapCamera);
@@ -326,6 +336,9 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 			case APPROVAL -> ApprovalSection.build(v, content);
 			case RAIL -> RailSection.build(v, content, this::refill, this::refillInPlace);
 			case DIPLOMACY -> DiplomacySection.build(v, content);
+			case MEMBERS -> ClientMembers.sheet()
+				.map(sheet -> MembersSection.build(sheet, content, this::refillInPlace))
+				.orElseGet(() -> Sections.column(0));
 			case RESEARCH -> ResearchSection.build(v, content);
 		};
 		body.child(contentWidth < Sections.WIDTH && current != Section.REALM
@@ -353,6 +366,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 			case RAIL -> part instanceof ViewPart.LinesPart || part instanceof ViewPart.Header
 				|| part instanceof ViewPart.TreasuryPart;
 			case DIPLOMACY -> part instanceof ViewPart.Header || part instanceof ViewPart.KingdomsPart;
+			case MEMBERS -> false;
 			case RESEARCH -> part instanceof ViewPart.ResearchPart;
 		};
 	}
@@ -380,6 +394,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		MapSpriteRegistry.clearCache();
 		BuildSection.disarm();
 		RailSection.reset();
+		MembersSection.disarm();
 		ClientRealm.get().closeScreen();
 	}
 }

@@ -6,10 +6,13 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Member;
+import io.github.suhass3106.civilizations.sim.kingdom.Members;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -73,6 +76,20 @@ public final class KingdomKnowledge {
 			return false;
 		}
 		return knownDistricts(state, territory, player).contains(districtKey);
+	}
+
+	public static Set<Integer> metKingdomIds(CivWorldState state, Kingdom own) {
+		Set<Integer> met = new HashSet<>();
+		for (Member member : Members.of(state, own.id)) {
+			met.addAll(knownKingdomIds(state, member.player(), Set.of()));
+			Set<String> explored = state.explored.getOrDefault(member.player(), Set.of());
+			state.villages.stream()
+				.filter(village -> village.siteKey != null && explored.contains(village.siteKey))
+				.forEach(village -> Kingdoms.of(state, village.id).ifPresent(kingdom -> met.add(kingdom.id)));
+			explored.stream().map(state.claimedLands::get).filter(Objects::nonNull).forEach(met::add);
+		}
+		met.remove(own.id);
+		return met;
 	}
 
 	static Set<Integer> knownKingdomIds(CivWorldState state, PlayerRef player,

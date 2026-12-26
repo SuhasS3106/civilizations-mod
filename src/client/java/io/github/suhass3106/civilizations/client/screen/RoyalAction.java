@@ -22,7 +22,7 @@ public enum RoyalAction {
 		return switch (section) {
 			case REALM -> List.of(ORDER_BUILDING, DEPOSIT, CLOSE);
 			case CITIZENS, APPROVAL, RESOURCES -> List.of(ORDER_BUILDING, CLOSE);
-			case BUILD, TREASURY, RAIL, DIPLOMACY, RESEARCH -> List.of(CLOSE);
+			case BUILD, TREASURY, RAIL, DIPLOMACY, MEMBERS, RESEARCH -> List.of(CLOSE);
 		};
 	}
 }

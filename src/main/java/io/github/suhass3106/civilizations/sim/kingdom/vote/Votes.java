@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Member;
 import io.github.suhass3106.civilizations.sim.kingdom.Members;
+import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer;
 import io.github.suhass3106.civilizations.sim.military.Role;
 import io.github.suhass3106.civilizations.sim.military.Roles;
@@ -18,7 +19,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 public final class Votes {
-	public static final long DURATION_TICKS = 24_000L;
+	private static final long DAY = 24_000L;
+	public static final long DURATION_TICKS = DAY;
 	public static final long ACTIVE_WINDOW_MILLIS = 3L * 24 * 3600 * 1000;
 	public static final long ABSENT_RULER_MILLIS = 7L * 24 * 3600 * 1000;
 
@@ -46,6 +48,9 @@ public final class Votes {
 		}
 		if (subject == Vote.Subject.WAR && Wars.atWar(state, kingdomId, otherKingdomId)) {
 			return new Refused("already_at_war");
+		}
+		if (subject == Vote.Subject.PEACE && !Wars.atWar(state, kingdomId, otherKingdomId)) {
+			return new Refused("no_war");
 		}
 		boolean duplicate = state.military.records.votes.stream().anyMatch(v -> v.kingdomId() == kingdomId
 			&& v.subject() == subject && v.otherKingdomId() == otherKingdomId
@@ -166,6 +171,10 @@ public final class Votes {
 					Wars.declare(state, a.get(), b.get(), "vote", tick);
 				}
 			}
+		} else if (vote.subject() == Vote.Subject.PEACE) {
+			Wars.between(state, vote.kingdomId(), vote.otherKingdomId()).ifPresent(war ->
+				Peace.offer(state, new PeaceOffer(war.id, vote.kingdomId(), vote.otherKingdomId(), vote.kingdomId(),
+					vote.terms()), tick / DAY));
 		} else if (vote.subject() == Vote.Subject.RULER && vote.candidate().isPresent()) {
 			Kingdoms.byId(state, vote.kingdomId()).ifPresent(k -> {
 				PlayerRef newRuler = vote.candidate().get();

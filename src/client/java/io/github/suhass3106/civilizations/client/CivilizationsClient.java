@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.client.military.FarSoldiers;
 import io.github.suhass3106.civilizations.client.military.SoldierRenderer;
 import io.github.suhass3106.civilizations.client.placement.GhostRenderer;
 import io.github.suhass3106.civilizations.client.rail.RailTrackRenderer;
+import io.github.suhass3106.civilizations.client.realm.ClientMembers;
 import io.github.suhass3106.civilizations.client.realm.ClientRealm;
 import io.github.suhass3106.civilizations.client.placement.PlacementHud;
 import io.github.suhass3106.civilizations.client.placement.PlacementSession;
@@ -54,6 +55,7 @@ public final class CivilizationsClient implements ClientModInitializer {
 		CivKeys.load();
 		BlockColorRegistry.register(List.of(BlockTintSources.grassBlock()), CivBlocks.GRASS_LAYER);
 		ClientRealm.register();
+		ClientMembers.register();
 		MenuScreens.register(GunTableMenu.TYPE, GunTableScreen::new);
 		ModelLayerRegistry.registerModelLayer(TrainRenderer.LAYER, TrainModel::createBodyLayer);
 		ModelLayerRegistry.registerModelLayer(TrainRenderer.COACH_LAYER, CoachModel::createBodyLayer);

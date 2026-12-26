@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.client.realm;
 import io.github.suhass3106.civilizations.client.input.CivKeys;
 import io.github.suhass3106.civilizations.client.map.ForecastTiles;
 import io.github.suhass3106.civilizations.client.screen.CoronationScreen;
+import io.github.suhass3106.civilizations.client.screen.MembersScreen;
 import io.github.suhass3106.civilizations.client.screen.PreCrownScreen;
 import io.github.suhass3106.civilizations.client.screen.RoyalScreen;
 import io.github.suhass3106.civilizations.client.toast.CivToast;
@@ -45,7 +46,8 @@ public final class ClientRealm {
 		ClientPlayNetworking.registerGlobalReceiver(TerrainTiles.TYPE,
 			(payload, context) -> context.client().execute(() -> INSTANCE.onTerrain(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(ReputationView.TYPE,
-			(payload, context) -> context.client().execute(() -> context.client().gui.setScreen(new PreCrownScreen(payload))));
+			(payload, context) -> context.client().execute(() -> context.client().gui.setScreen(
+				ClientMembers.sheet().isPresent() ? new MembersScreen() : new PreCrownScreen(payload))));
 		ClientPlayNetworking.registerGlobalReceiver(CoronationOffer.TYPE,
 			(payload, context) -> context.client().execute(() -> context.client().gui.setScreen(new CoronationScreen(payload))));
 		ClientPlayNetworking.registerGlobalReceiver(CoronationResult.TYPE,
@@ -120,6 +122,8 @@ public final class ClientRealm {
 		lastResult = result;
 		if (client.gui.screen() instanceof RoyalScreen screen) {
 			screen.onResult();
+		} else if (client.gui.screen() instanceof MembersScreen screen) {
+			screen.onResult(result);
 		} else if (client.gui.screen() instanceof PreCrownScreen screen) {
 			screen.onResult(result);
 		}

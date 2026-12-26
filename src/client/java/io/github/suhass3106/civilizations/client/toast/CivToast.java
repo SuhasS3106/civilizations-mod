@@ -2,9 +2,12 @@ package io.github.suhass3106.civilizations.client.toast;
 
 import io.github.suhass3106.civilizations.client.input.CivKeys;
 import io.github.suhass3106.civilizations.client.screen.Sections;
+import io.github.suhass3106.civilizations.client.screen.section.MembersSection;
 import io.github.suhass3106.civilizations.client.theme.Theme;
 import io.github.suhass3106.civilizations.network.RealmPayloads.BuildingToast;
 import io.github.suhass3106.civilizations.network.RealmPayloads.HintToast;
+import io.github.suhass3106.civilizations.ui.view.MemberSheet.VoteRow;
+import io.github.suhass3106.civilizations.ui.view.MemberViews.Invitation;
 import io.wispforest.owo.ui.base.BaseOwoToast;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
@@ -50,6 +53,16 @@ public final class CivToast extends BaseOwoToast<FlowLayout> {
 
 	public static CivToast hint(HintToast toast) {
 		return new CivToast(Component.translatable("civilizations.hint." + toast.hintId(),
+			CivKeys.ROYAL.getTranslatedKeyMessage()));
+	}
+
+	public static CivToast vote(VoteRow vote) {
+		return new CivToast(Component.translatable("civilizations.vote.toast", MembersSection.subject(vote),
+			CivKeys.ROYAL.getTranslatedKeyMessage()));
+	}
+
+	public static CivToast invitation(Invitation invitation) {
+		return new CivToast(Component.translatable("civilizations.member.toast", invitation.kingdomName(),
 			CivKeys.ROYAL.getTranslatedKeyMessage()));
 	}
 
