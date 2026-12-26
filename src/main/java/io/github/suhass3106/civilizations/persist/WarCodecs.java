@@ -162,6 +162,16 @@ final class WarCodecs {
 		StateCodecs.enumCodec(Ballot.class).fieldOf("ballot").forGetter(Pair::getSecond)
 	).apply(i, Pair::of));
 
+	private static final Codec<WarRecords.SavedReport> SAVED_REPORT = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("id").forGetter(WarRecords.SavedReport::id),
+		Codec.INT.fieldOf("kingdom_id").forGetter(WarRecords.SavedReport::kingdomId),
+		Codec.LONG.fieldOf("tick").forGetter(WarRecords.SavedReport::tick),
+		Codec.STRING.fieldOf("reason").forGetter(WarRecords.SavedReport::reason),
+		Codec.INT.fieldOf("winner_side").forGetter(WarRecords.SavedReport::winnerSide),
+		Codec.INT.fieldOf("losses_a").forGetter(WarRecords.SavedReport::lossesA),
+		Codec.INT.fieldOf("losses_b").forGetter(WarRecords.SavedReport::lossesB)
+	).apply(i, WarRecords.SavedReport::new));
+
 	private static final Codec<Vote> VOTE = RecordCodecBuilder.create(i -> i.group(
 		Codec.INT.fieldOf("id").forGetter(Vote::id),
 		Codec.INT.fieldOf("kingdom_id").forGetter(Vote::kingdomId),
@@ -200,11 +210,13 @@ final class WarCodecs {
 				ArmyLifeCodecs.UPGRADE.listOf().optionalFieldOf("upgrades", List.of()),
 				STALEMATE.listOf().optionalFieldOf("stalemates", List.of())),
 			Codec.mapPair(
-				MINEFIELD.listOf().optionalFieldOf("minefields", List.of()),
+				Codec.mapPair(
+					MINEFIELD.listOf().optionalFieldOf("minefields", List.of()),
+					SAVED_REPORT.listOf().optionalFieldOf("saved_reports", List.of())),
 				Codec.mapPair(
 					WRECK.listOf().optionalFieldOf("wrecks", List.of()),
 					VOTE.listOf().optionalFieldOf("votes", List.of()))))
-			.forGetter(r -> Pair.of(Pair.of(r.upgrades, r.stalemates), Pair.of(r.minefields, Pair.of(r.wrecks, r.votes))))
+			.forGetter(r -> Pair.of(Pair.of(r.upgrades, r.stalemates), Pair.of(Pair.of(r.minefields, r.savedReports), Pair.of(r.wrecks, r.votes))))
 	).apply(i, (clocks, truces, tributes, offers, holdings, demands, raids, raidCounts, prisoners, limits, moods,
 			sieges, captureDays, craftOrders, siegeDamage, extras) -> {
 		WarRecords records = new WarRecords();
@@ -225,7 +237,8 @@ final class WarCodecs {
 		records.siegeDamage = siegeDamage.copy();
 		records.upgrades.addAll(extras.getFirst().getFirst());
 		records.stalemates.addAll(extras.getFirst().getSecond());
-		records.minefields.addAll(extras.getSecond().getFirst());
+		records.minefields.addAll(extras.getSecond().getFirst().getFirst());
+		records.savedReports.addAll(extras.getSecond().getFirst().getSecond());
 		records.wrecks.addAll(extras.getSecond().getSecond().getFirst());
 		records.votes.addAll(extras.getSecond().getSecond().getSecond());
 		return records;

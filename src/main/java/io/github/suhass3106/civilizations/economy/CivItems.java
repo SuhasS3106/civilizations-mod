@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.block.CivBlocks;
 import io.github.suhass3106.civilizations.block.FlagItem;
 import io.github.suhass3106.civilizations.block.GateItem;
+import io.github.suhass3106.civilizations.military.HornItem;
 import io.github.suhass3106.civilizations.military.MessageItem;
 import io.github.suhass3106.civilizations.military.gun.GunItem;
 import java.util.function.Function;
@@ -43,6 +44,8 @@ public final class CivItems {
 	public static final Item FLINTLOCK = register("flintlock", Item::new);
 	public static final Item GUN_STOCK = register("gun_stock", Item::new);
 	public static final Item PAPER_CARTRIDGE = register("paper_cartridge", Item::new);
+	public static final Item FABRIC = register("fabric", Item::new);
+	public static final Item HORN = register("horn", HornItem::new);
 	public static final Item BAYONET = register("bayonet", Item::new);
 	public static final Item LONG_BARREL = register("long_barrel", Item::new);
 	public static final Item RING_SIGHT = register("ring_sight", Item::new);
