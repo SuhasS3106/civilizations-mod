@@ -1,6 +1,7 @@
 {
 	"id": "civilizations:naval_gun",
 	"class": "cannon",
+	"zones": { "hits": ["front", "support", "rear", "sea"] },
 	"damage": 50,
 	"interval": 160,
 	"reach": 110,

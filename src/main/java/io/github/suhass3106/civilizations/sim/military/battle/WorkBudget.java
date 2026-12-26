@@ -10,7 +10,11 @@ public final class WorkBudget {
 	}
 
 	public static WorkBudget ofMillis(long millis) {
-		return new WorkBudget(TimeUnit.MILLISECONDS.toNanos(millis));
+		return ofNanos(TimeUnit.MILLISECONDS.toNanos(millis));
+	}
+
+	static WorkBudget ofNanos(long nanos) {
+		return new WorkBudget(nanos);
 	}
 
 	public static WorkBudget unlimited() {

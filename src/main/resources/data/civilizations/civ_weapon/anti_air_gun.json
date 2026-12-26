@@ -1,6 +1,7 @@
 {
 	"id": "civilizations:anti_air_gun",
 	"class": "machine_gun",
+	"zones": { "hits": ["front", "support", "air"] },
 	"damage": 14,
 	"interval": 10,
 	"reach": 200,

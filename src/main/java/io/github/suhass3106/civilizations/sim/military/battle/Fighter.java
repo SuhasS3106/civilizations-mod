@@ -26,7 +26,7 @@ final class Fighter {
 	final Soldier soldier;
 	final Craft craft;
 	final UnitType craftType;
-	final Zone zone;
+	Zone zone;
 	final Dice dice;
 	final Optional<WeaponType> shot;
 	private int clock;

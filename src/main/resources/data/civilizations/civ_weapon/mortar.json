@@ -1,6 +1,7 @@
 {
 	"id": "civilizations:mortar",
 	"class": "cannon",
+	"zones": { "hits": ["front", "support", "rear", "sea"] },
 	"damage": 16,
 	"interval": 240,
 	"reach": 64,

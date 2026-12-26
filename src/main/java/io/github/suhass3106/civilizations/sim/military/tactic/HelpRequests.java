@@ -117,14 +117,22 @@ public final class HelpRequests {
 				.thenComparingInt(battle -> battle.id));
 	}
 
-	public static int sideOf(CivWorldState state, Battle battle, HelpRequest request) {
-		return squads(state, battle, 0).stream().anyMatch(squad -> squad.id == request.squadId()) ? 0 : 1;
-	}
+	public record Targets(List<Placed> squads) {
+		public record Placed(Squad squad, Vec3d place) {
+			private double away(HelpRequest request) {
+				return place.subtract(request.place()).horizontalLength();
+			}
+		}
 
-	public static Optional<Squad> enemy(HelpRequest request, List<Squad> enemies) {
-		return enemies.stream().filter(HelpRequests::isAlive)
-			.min(Comparator.comparingDouble((Squad enemy) -> BattlefieldView.place(enemy).subtract(request.place())
-				.horizontalLength()).thenComparingInt(enemy -> enemy.id));
+		public static Targets of(List<Squad> enemies) {
+			return new Targets(enemies.stream().filter(HelpRequests::isAlive)
+				.map(enemy -> new Placed(enemy, BattlefieldView.place(enemy))).toList());
+		}
+
+		public Optional<Squad> nearest(HelpRequest request) {
+			return squads.stream().min(Comparator.comparingDouble((Placed enemy) -> enemy.away(request))
+				.thenComparingInt(enemy -> enemy.squad.id)).map(Placed::squad);
+		}
 	}
 
 	private static List<Squad> squads(CivWorldState state, Battle battle, int side) {

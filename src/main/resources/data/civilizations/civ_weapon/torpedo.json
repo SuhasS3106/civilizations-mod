@@ -1,6 +1,7 @@
 {
 	"id": "civilizations:torpedo",
 	"class": "cannon",
+	"zones": { "from": ["sea"], "hits": ["sea"] },
 	"damage": 260,
 	"interval": 300,
 	"reach": 60,

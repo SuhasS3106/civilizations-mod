@@ -192,6 +192,7 @@ class HelpRequestsTest {
 	@Test
 	void aircraftOnSupportAnswers() {
 		Craft bomber = aircraft("civilizations:bomber");
+		BattleScene.soldiers(enemy).forEach(soldier -> soldier.ammunition = 0);
 		fight();
 		suppress(asker);
 		step();

@@ -2,14 +2,17 @@ package io.github.suhass3106.civilizations.persist;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.suhass3106.civilizations.sim.military.battle.Zone;
 import io.github.suhass3106.civilizations.sim.military.gun.GunStats;
 import io.github.suhass3106.civilizations.sim.military.gun.GunStats.Handling;
 import io.github.suhass3106.civilizations.sim.military.type.Aim;
 import io.github.suhass3106.civilizations.sim.military.type.Blast;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
+import io.github.suhass3106.civilizations.sim.military.type.Zones;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public final class WeaponCodecs {
 	private record GunPart(int pellets, int shots, int reloadTicks, double goodRange, double speed, double gravity,
@@ -69,6 +72,13 @@ public final class WeaponCodecs {
 		Codec.BOOL.optionalFieldOf("at_aircraft", false).forGetter(Aim::atAircraft)
 	).apply(i, Aim::new));
 
+	private static final Codec<Set<Zone>> ZONE_SET = Limits.oneOf(Zone.class).listOf().xmap(Set::copyOf, List::copyOf);
+
+	private static final Codec<Zones> ZONES = RecordCodecBuilder.create(i -> i.group(
+		ZONE_SET.optionalFieldOf("from", Set.of()).forGetter(Zones::from),
+		ZONE_SET.fieldOf("hits").forGetter(Zones::hits)
+	).apply(i, Zones::new));
+
 	public static final Codec<WeaponType> WEAPON = RecordCodecBuilder.create(i -> i.group(
 		Codec.STRING.fieldOf("id").forGetter(WeaponType::id),
 		Limits.oneOf(WeaponClass.class).fieldOf("class").forGetter(WeaponType::weaponClass),
@@ -82,7 +92,8 @@ public final class WeaponCodecs {
 		Codec.STRING.optionalFieldOf("ammunition", WeaponType.NO_AMMUNITION).forGetter(WeaponType::ammunition),
 		Limits.wholeAtLeastZero("ammunition_per_shot").optionalFieldOf("ammunition_per_shot", 0)
 			.forGetter(WeaponType::ammunitionPerShot),
-		AIM.optionalFieldOf("aim", Aim.USUAL).forGetter(WeaponType::aim)
+		AIM.optionalFieldOf("aim", Aim.USUAL).forGetter(WeaponType::aim),
+		ZONES.optionalFieldOf("zones").forGetter(WeaponType::zones)
 	).apply(i, WeaponCodecs::weapon));
 
 	private WeaponCodecs() {
@@ -90,8 +101,9 @@ public final class WeaponCodecs {
 
 	private static WeaponType weapon(String id, WeaponClass weaponClass, double damage, int interval, double reach,
 			List<Double> hitDistances, Optional<GunPart> gun, Optional<Blast> blast, String ammunition,
-			int ammunitionPerShot, Aim aim) {
+			int ammunitionPerShot, Aim aim, Optional<Zones> zones) {
 		return new WeaponType(id, weaponClass, damage, interval, reach, hitDistances,
-			gun.map(part -> part.complete(id, damage, interval, ammunition)), blast, ammunition, ammunitionPerShot, aim);
+			gun.map(part -> part.complete(id, damage, interval, ammunition)), blast, ammunition, ammunitionPerShot, aim,
+			zones);
 	}
 }

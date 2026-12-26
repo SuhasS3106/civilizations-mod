@@ -1,6 +1,7 @@
 {
 	"id": "civilizations:bunker_gun",
 	"class": "cannon",
+	"zones": { "hits": ["front", "support", "rear", "sea"] },
 	"damage": 30,
 	"interval": 80,
 	"reach": 90,

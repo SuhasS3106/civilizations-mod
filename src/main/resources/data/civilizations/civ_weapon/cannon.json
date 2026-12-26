@@ -1,6 +1,7 @@
 {
 	"id": "civilizations:cannon",
 	"class": "cannon",
+	"zones": { "hits": ["front", "support", "rear", "sea"] },
 	"damage": 20,
 	"interval": 200,
 	"reach": 80,

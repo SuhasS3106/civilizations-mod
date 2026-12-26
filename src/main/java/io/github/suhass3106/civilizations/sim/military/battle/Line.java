@@ -32,6 +32,7 @@ import java.util.Set;
 
 final class Line {
 	private static final double WEAK = 0.3;
+	private static final int STEPS_FOR_A_PASS = 10;
 	private static final Set<OrderKind> ADVANCING = Set.of(OrderKind.FIGHT, OrderKind.GO);
 
 	final List<Squad> squads = new ArrayList<>();
@@ -62,7 +63,15 @@ final class Line {
 		if (!battle.requests.isEmpty()) {
 			line.help(side);
 		}
+		line.protectTheGuns();
 		return line;
+	}
+
+	private void protectTheGuns() {
+		if (soldiers() > 0) {
+			crafts.stream().filter(craft -> craft.zone == Zone.FRONT && craft.craftType.distance() > 0)
+				.forEach(craft -> craft.zone = Zone.REAR);
+		}
 	}
 
 	static List<Squad> squads(CivWorldState state, BattleSide side) {
@@ -149,10 +158,16 @@ final class Line {
 				continue;
 			}
 			crews.addAll(craft.crew.values());
-			catalog.unit(craft.typeId).filter(type -> isArmed(craft, type)).ifPresent(type ->
+			catalog.unit(craft.typeId).filter(type -> isArmed(craft, type) && isAtTheBattle(craft, type)).ifPresent(type ->
 				crafts.add(Fighter.craft(squad, craft, type, Dice.ofCraft(battle.seed, step, craft.id))));
 		}
 		return crews;
+	}
+
+	private boolean isAtTheBattle(Craft craft, UnitType type) {
+		return type.domain() != UnitType.Domain.SEA
+			|| craft.motion.position().subtract(battle.place).horizontalLength() <= type.weapons().stream()
+				.flatMap(id -> catalog.weapon(id).stream()).mapToDouble(WeaponType::reach).max().orElse(0);
 	}
 
 	private static boolean isArmed(Craft craft, UnitType type) {
@@ -161,18 +176,25 @@ final class Line {
 	}
 
 	private void help(int side) {
-		List<Squad> enemies = squads(state, battle.sides.get(1 - side));
+		Set<Integer> own = new HashSet<>();
+		squads(state, battle.sides.get(side)).forEach(squad -> own.add(squad.id));
+		Set<Integer> fighting = new HashSet<>();
+		squads.forEach(squad -> fighting.add(squad.id));
+		HelpRequests.Targets targets = HelpRequests.Targets.of(squads(state, battle.sides.get(1 - side)));
+		Map<Integer, Task> tasks = new HashMap<>();
 		for (HelpRequest request : battle.requests) {
-			if (request.isOpen() || HelpRequests.sideOf(state, battle, request) != side) {
+			if (request.isOpen() || !own.contains(request.squadId())) {
 				continue;
 			}
 			int helper = request.answeredBy().getAsInt();
-			Task task = new Task(request.target(), HelpRequests.enemy(request, enemies).orElse(null));
-			if (squads.stream().noneMatch(squad -> squad.id == helper)) {
+			tasks.put(helper, new Task(request.target(), targets.nearest(request).orElse(null)));
+			if (!fighting.contains(helper)) {
 				visit(helper);
 			}
+		}
+		if (!tasks.isEmpty()) {
 			for (List<Fighter> group : List.of(front, support, crafts)) {
-				group.stream().filter(fighter -> fighter.squad.id == helper).forEach(fighter -> fighter.task = task);
+				group.forEach(fighter -> fighter.task = tasks.get(fighter.squad.id));
 			}
 		}
 	}
@@ -185,6 +207,9 @@ final class Line {
 	}
 
 	private void addAircraft(int craftId) {
+		if (Math.floorMod(step + craftId, STEPS_FOR_A_PASS) != 0) {
+			return;
+		}
 		state.military.crafts.stream().filter(craft -> craft.id == craftId).forEach(craft ->
 			catalog.unit(craft.typeId).ifPresent(type -> crafts.add(Fighter.craft(
 				new Squad(craftId, craft.typeId, Order.hold(craft.motion.position())), craft, type,

@@ -1,6 +1,7 @@
 {
 	"id": "civilizations:bomb",
 	"class": "bomb",
+	"zones": { "from": ["air"], "hits": ["front", "support", "rear", "sea"] },
 	"damage": 60,
 	"interval": 10,
 	"reach": 100,

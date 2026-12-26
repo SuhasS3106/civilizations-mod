@@ -1,6 +1,7 @@
 {
 	"id": "civilizations:coast_gun",
 	"class": "cannon",
+	"zones": { "hits": ["front", "support", "rear", "sea"] },
 	"damage": 90,
 	"interval": 200,
 	"reach": 160,

@@ -36,10 +36,17 @@ public final class FarBattle {
 	private static final double AIR_DISTANCE = 12;
 	private static final double FIST = 3;
 	private static final double SHOT_AT_CRAFT = 0.2;
-	private static final int STEPS_FOR_A_PASS = 10;
 
 	private record Strike(int tick, Fighter attacker, Fighter target, double damage, boolean shieldRaised, double roll,
 			double gapTicks) {
+	}
+
+	private record CraftSearch(Zone from, boolean visits, WeaponType weapon, double damage, Line enemy,
+			List<Fighter> found) {
+		private boolean isFor(Fighter attacker, WeaponType wanted, double wantedDamage, Line line) {
+			return enemy == line && weapon == wanted && damage == wantedDamage && from == attacker.zone
+				&& visits == attacker.visits;
+		}
 	}
 
 	private final Battle battle;
@@ -51,6 +58,7 @@ public final class FarBattle {
 	private final List<Strike> strikes = new ArrayList<>();
 	private final Map<Squad, Integer> bullets = new IdentityHashMap<>();
 	private boolean somebodyCanHit;
+	private CraftSearch lastSearch;
 
 	private FarBattle(Battle battle, CivWorldState state, MilitaryCatalog catalog, Calibration calibration, long step) {
 		this.battle = battle;
@@ -244,9 +252,6 @@ public final class FarBattle {
 	}
 
 	private void fire(Fighter fighter, Line enemy) {
-		if (fighter.visits && fighter.zone == Zone.AIR && Math.floorMod(step + fighter.craft.id, STEPS_FOR_A_PASS) != 0) {
-			return;
-		}
 		for (String weaponId : fighter.craftType.weapons()) {
 			Optional<WeaponType> weapon = catalog.weapon(weaponId);
 			if (weapon.isPresent() && weapon.get().weaponClass() != WeaponClass.CONTACT
@@ -292,9 +297,13 @@ public final class FarBattle {
 				return wanted.get(attacker.dice.index(wanted.size()));
 			}
 		}
-		List<Fighter> crafts = enemy.crafts.isEmpty() ? List.of() : enemy.crafts.stream()
-			.filter(craft -> reaches(attacker, weapon, craft.zone) && craft.canBeHurtBy(damage))
-			.toList();
+		List<Fighter> crafts = enemy.crafts.isEmpty() ? List.of() : craftsInReach(attacker, weapon, damage, enemy);
+		if (weapon.aim().atAircraft()) {
+			List<Fighter> aircraft = crafts.stream().filter(craft -> craft.zone == Zone.AIR).toList();
+			if (!aircraft.isEmpty()) {
+				return aircraft.get(attacker.dice.index(aircraft.size()));
+			}
+		}
 		List<Fighter> soldiers = List.of();
 		if (!enemy.front.isEmpty() && reaches(attacker, weapon, Zone.FRONT)) {
 			soldiers = enemy.front;
@@ -305,6 +314,14 @@ public final class FarBattle {
 			return crafts.get(attacker.dice.index(crafts.size()));
 		}
 		return soldiers.isEmpty() ? null : soldiers.get(attacker.dice.index(soldiers.size()));
+	}
+
+	private List<Fighter> craftsInReach(Fighter attacker, WeaponType weapon, double damage, Line enemy) {
+		if (lastSearch == null || !lastSearch.isFor(attacker, weapon, damage, enemy)) {
+			lastSearch = new CraftSearch(attacker.zone, attacker.visits, weapon, damage, enemy, enemy.crafts.stream()
+				.filter(craft -> reaches(attacker, weapon, craft.zone) && craft.canBeHurtBy(damage)).toList());
+		}
+		return lastSearch.found;
 	}
 
 	private List<Fighter> wanted(Fighter attacker, WeaponType weapon, double damage, Line enemy) {
@@ -321,7 +338,10 @@ public final class FarBattle {
 	}
 
 	private boolean reaches(Fighter attacker, WeaponType weapon, Zone zone) {
-		return calibration.reaches(weapon.weaponClass(), zone) && distance(attacker.zone, zone) <= weapon.reach();
+		boolean isAnAirFight = attacker.visits && attacker.zone == Zone.AIR && zone == Zone.AIR;
+		boolean hits = weapon.zones().map(zones -> zones.reach(attacker.zone, zone))
+			.orElseGet(() -> calibration.reaches(weapon.weaponClass(), zone));
+		return hits && !isAnAirFight && distance(attacker.zone, zone) <= weapon.reach();
 	}
 
 	private double distance(Zone own, Zone enemy) {
@@ -330,7 +350,7 @@ public final class FarBattle {
 
 	private static double depth(Zone zone) {
 		return switch (zone) {
-			case SUPPORT -> SUPPORT_DEPTH;
+			case SUPPORT, REAR -> SUPPORT_DEPTH;
 			case SEA -> SEA_DEPTH;
 			default -> 0;
 		};
