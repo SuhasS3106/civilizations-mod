@@ -57,6 +57,18 @@ class TownWorkTest {
 	}
 
 	@Test
+	void woolStopsAt5PercentOfTheStorageAndLeavesRoomForWood() {
+		Village v = town(0, 5);
+		v.stockpile.setCapacity(400);
+		v.buildings.add(new Building(CAMP, Building.LARGE_FIELD, 1, new Pos(8, 64, 8), 0, Set.of(), 0, 4));
+		for (int day = 0; day < 400; day++) {
+			TownWork.daily(v);
+		}
+		assertEquals(20, v.stockpile.count(Goods.WOOL));
+		assertEquals(200, v.stockpile.count(Goods.WOOD));
+	}
+
+	@Test
 	void campsInATownWorkAtHalfSpeedWithIdleAdults() {
 		Village v = town(5, 0);
 		camp(v, CAMP, Goods.ORE, 24);

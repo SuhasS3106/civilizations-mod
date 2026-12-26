@@ -51,6 +51,17 @@ class FactoryStepTest {
 		return v;
 	}
 
+	@Test
+	void fabricStopsAt5PercentOfTheStorageAndKeepsTheWool() {
+		Village v = refinery(2);
+		v.stockpile.setCapacity(400);
+		v.stockpile.add(Goods.WOOL, 60);
+		FactoryStep.run(v, RESERVE);
+		FactoryStep.run(v, RESERVE);
+		assertEquals(20, v.stockpile.count(Goods.FABRIC));
+		assertEquals(20, v.stockpile.count(Goods.WOOL));
+	}
+
 	private static long metal(Village v) {
 		return v.stockpile.count(Goods.METAL);
 	}

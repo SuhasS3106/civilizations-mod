@@ -51,7 +51,8 @@ public final class FactoryStep {
 				capacity += Math.round(effects.refinesPerDay() * staff);
 			}
 		}
-		long made = Math.min(capacity, wool / WOOL_PER_FABRIC);
+		long room = TownWork.roomForCloth(village.stockpile, Goods.FABRIC);
+		long made = Math.min(room, Math.min(capacity, wool / WOOL_PER_FABRIC));
 		if (made > 0) {
 			village.stockpile.remove(Goods.WOOL, made * WOOL_PER_FABRIC);
 			village.stockpile.add(Goods.FABRIC, made);

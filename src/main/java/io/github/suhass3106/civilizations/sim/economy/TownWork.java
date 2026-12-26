@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.Stockpile;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.TreeMap;
@@ -13,6 +14,7 @@ public final class TownWork {
 	public static final long BASE_WOOD = 8;
 	public static final int CAMP_PERCENT = 50;
 	public static final long WOOL_PER_DAY = 2;
+	public static final int CLOTH_LIMIT_PERCENT = 5;
 	private static final int GATHERING_LIMIT_DIVISOR = 2;
 
 	private TownWork() {
@@ -42,6 +44,7 @@ public final class TownWork {
 			long wool = town.buildings.stream()
 				.filter(b -> Building.STABLE.equals(b.definitionId()) || Building.LARGE_FIELD.equals(b.definitionId()))
 				.count() * WOOL_PER_DAY;
+			wool = Math.min(wool, roomForCloth(town.stockpile, Goods.WOOL));
 			if (wool > 0) {
 				made.merge(Goods.WOOL, wool, Long::sum);
 			}
@@ -51,6 +54,10 @@ public final class TownWork {
 			made.merge(Goods.WOOD, gathered, Long::sum);
 		}
 		return made;
+	}
+
+	static long roomForCloth(Stockpile stockpile, String good) {
+		return Math.max(0, stockpile.capacity() * CLOTH_LIMIT_PERCENT / 100 - stockpile.count(good));
 	}
 
 	private static long gathered(Village town, long hands) {
