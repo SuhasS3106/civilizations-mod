@@ -2,6 +2,22 @@
 
 Each item has steps, an expected result and the commit SHA.
 
+## War engine step 19: modern era (branch `war/19`)
+
+- [ ] Open a town with a factory that needs electricity, and remove its power station. Expected: the panel shows "No energy" on the next day, and the factory stops.
+- [ ] Look at the map with a radar in your town. Expected: a circle shows the range, and an enemy aircraft shows as a contact.
+- [ ] Fire a guided missile at an aircraft. Expected: the missile turns after the aircraft, and its look and its burst are correct.
+- [ ] Fly a jet from the jet airfield. Expected: it needs a long runway, and it is much faster than a propeller aircraft.
+- [ ] Fly a helicopter. Expected: jump goes up, sprint goes down, and it stays in its place without a key.
+- [ ] Look at the place of a helicopter on its pad and at the box models of the modern craft. Expected: no craft stands in the ground or in a wall.
+- [ ] Run `/civ army pick_up <id>` for special forces far from home. Expected: the helicopter lands near them, they get in, and it brings them home.
+- [ ] Send a drone past the range of the radio mast. Expected: it turns back.
+- [ ] Send mechanised infantry and an infantry carrier on a march, and stand near the way. Expected: you see only the carrier. The soldiers show behind it when a battle starts.
+- [ ] Upgrade a tank in a town with vehicle works. Expected: the same tank becomes a battle tank, with its new look.
+- [ ] Make an assault rifle at the gun table and fire it. Expected: it is automatic and has the model of the submachine gun.
+- [ ] Put a missile destroyer near a transport ship and fire missiles at the transport ship. Expected: many missiles miss.
+- [ ] Start the modern era of your kingdom. Expected: the screens use the blue and grey theme, and all text is easy to read.
+
 ## War engine step 18: combined operations (branch `war/18`)
 
 - [ ] Fight a near battle with riflemen, a field gun and an enemy tank. Expected: the squad that cannot hurt the tank asks for help, and the field gun or a tank fires at the enemy tank.

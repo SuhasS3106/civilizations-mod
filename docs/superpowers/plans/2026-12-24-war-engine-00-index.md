@@ -436,6 +436,41 @@ Step 18, combined operations (branch `war/18`, from `war/14`, 2026-12-26). Tasks
 - **Ruling: `Generals` did not change.** The commander already selects the plan.
 - **Commands:** `/civ army land`, `/civ army drop`, `/civ army feed` and `/civ war plans`.
 
+Step 19, modern era (branch `war/19`, from `war/18`, 2026-12-26). Tasks 1 to 8 are complete, except for the open parts below. All numbers are first values. The checks by a person are in `docs/to-be-tested.md`.
+
+- **Proof of all eras:** two far armies of 24 infantry soldiers, each with one gun or tank of its era, fought 40 battles for each of the 10 pairs of eras. The later era won between 82 and 100 percent in all pairs.
+- **The infantry of era 3 is too strong without guns.** Riflemen won 100 percent against the assault infantry of era 4 and 77 percent against the mechanised infantry of era 5. The numbers of these guns are decisions of the author, thus they did not change. See `docs/issues.md`.
+- **Proof of the research:** a king of each personality goes from era 1 to era 5 and finishes each topic. The modern era starts after approximately 150 days. This test gives the king sufficient money and goods, and it builds each building one day after the king asks for it. It does not prove the economy.
+- **Proof of the world:** 20 kingdoms, 5 of them with modern infantry, ran for 200 days. 38 wars started and all ended. The longest took 10 days.
+- **Proof of the build:** the full build passes with 2,210 unit tests, and all 556 game tests pass.
+- **Proof of the load:** a far battle of 120 against 120 takes approximately 4 milliseconds for each step.
+- **Ruling: the core changed.** The plan expected only new data and told the agent to stop and report. The user ordered the agent not to stop. The changed files are in the table below.
+- **Ruling: a power station takes its fuel one time each day before all factories.** A new building gets electricity on the next day. Levels 2 and 3 use the structure of level 1.
+- **Ruling: radar looks each 100 ticks and forgets a contact after 600 ticks.** It has a range of 2,000 blocks and does not see land units.
+- **Ruling: a missile flies at 4 blocks each tick and aims ahead.** A lost missile bursts in the air. A missile that has no body is calculated to its end at once.
+- **Ruling: the missile destroyer does not start its own missiles against a missile.** Each ship or aircraft in 96 blocks gets a chance of 60 percent that a missile does not hit.
+- **Ruling: a drone has no seats.** The staff of the pad controls it, and it must stay in the range of a radio mast.
+- **Ruling: soldiers ride in a carrier only on a march.** They get off when a battle starts or when the carrier is lost.
+- **Ruling: a craft can become a newer craft of its family.** The price is for each craft, and the works of the new craft must be in the town. This also applies to the older eras.
+- **Ruling: a king with the topic `air_strike_first` bombs radar first, then runways, then the middle of the town.**
+- **Ruling: units without a topic of their own.** `battle_tanks` also gives the infantry carrier, the mechanised infantry, the mobile anti-air and the assault rifle. `jet_fighters` also gives the jet bomber. `missile_destroyer` also gives the modern submarine. `helicopters` also gives the special forces.
+- **Open: the jet carrier, and helicopters on a ship.** The carrier of step 17 does not exist.
+- **Open: brain level 4 for `professional_soldiers`.** No code of the game uses `BrainLevel` at this time. The topic can be researched, but it has no effect on the brain.
+- **Open: the comparison of a far fleet with a near fleet.** The test `farFleetAgreesWithTheNearFleet` does not exist.
+- **Open: a battle tank that fires more exactly in motion than a tank.** The test compares only the data, because the near guns have no rule for motion.
+
+| Changed files in `sim/military/` | Reason |
+|---|---|
+| `air/Airfield`, `Flight`, `Strip`, `AirDrop`, `AirFire`, `Mission`, `Missions`, `KingAir`; new `HoverFlight`, `LandingGround` | Speed and runway from data, helicopters, pick-up, scouting, missiles, the target of an air strike |
+| `craft/CraftKind`, `CraftMotion`, `CraftShape`, `SampleCraft`; new `HoverMovement` | A craft that hovers |
+| `battle/Encounters`, `FarBattle`, `Line`, `SeaBattles`; new `Guidance`, `MissileFlight` | Sight at night, guided weapons, soldiers in a carrier |
+| `type/Aim`, `Kinds`, `UnitType`, `WeaponClass`, `WeaponType` | New fields for the data |
+| `news/SquadSight`; new `Radar`, `Radio`, `DataLink` | Contacts and orders at a distance |
+| `siege/Posts` | A site needs electricity |
+| `ArmyLife`, `Squad`, `march/Marches`; new `Riders` | Soldiers in a carrier |
+| `Upgrades`, `Craft` | The type of a craft can change |
+| `MilitaryState` | Contacts of the radar |
+
 Rulings for craft (2026-12-25). All numbers are first values:
 
 - **Ruling: an empty craft is captured after 10 seconds.** An enemy soldier must be within 4 blocks, and no soldier of the owner or an ally. The capturers then get in.

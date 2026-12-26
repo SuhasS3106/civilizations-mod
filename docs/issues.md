@@ -1,5 +1,14 @@
 # Issues
 
+## War engine step 19: modern era
+
+- **A far battle wastes the bullets of a burst.** The author decided (13.1) that bullets which hit in the 10 ticks of protection are added together. The near battle does this in `BulletTotals`. The far battle does not: `FarBattle.fight` gives each bullet to `HitRules` alone, and a second equal bullet has no effect. A correction was tested on 2026-12-26 and taken back. With it, the medieval ambush never wins (`MixedEraTest.medievalAmbushCanStillWin`), and `HelpRequestsTest.shipNearTheCoastBombards` and `ZonesTest.helpWorksInAFarBattle` also fail. Next step: correct this together with a new calibration of the class `firearm`.
+- **Riflemen of era 3 win against the infantry of eras 4 and 5 without guns.** They won 100 percent and 77 percent of 40 far battles of 24 against 24. A rifle reaches 100 blocks and most of these battles end before the armies come near. The correction above changes the second number only to 64 percent. Next step: the author decides about the range and the damage of the submachine gun and the assault rifle, or a start of the battle at a shorter distance.
+- **The topic `professional_soldiers` has no effect on the brain.** No code of the game uses `BrainLevel`. Next step: do this in the step that connects the trained brain.
+- **No jet carrier exists.** Next step: make the carrier of step 17 first.
+- **The assault rifle uses the model of the submachine gun, and the modern craft use simple boxes.** Next step: models of the author.
+- **The growth of a kingdom through all eras is not proved with a real economy.** `KingAllErasTest` gives money, goods and buildings. Next step: extend `GrowingWorld` with the buildings of eras 3 to 5.
+
 ## War engine step 18: combined operations
 
 - **A king of an earlier era does not look for allies and does not buy weapons.** It avoids open battle and asks for peace after 5 days. Next step: an offer of an alliance and a purchase of weapons between NPC kings.
