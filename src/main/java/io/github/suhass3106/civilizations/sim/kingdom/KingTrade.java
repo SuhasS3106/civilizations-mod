@@ -1,7 +1,12 @@
 package io.github.suhass3106.civilizations.sim.kingdom;
 
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.sim.military.Wars;
+import java.util.Comparator;
 import java.util.Optional;
 
 public final class KingTrade {
@@ -9,6 +14,7 @@ public final class KingTrade {
 	public static final int METAL_IN_A_DAY = 10;
 	public static final long ENOUGH_METAL = 200;
 	public static final long RESERVE = 1000;
+	private static final int TRADE_RELATION = 3;
 
 	private KingTrade() {
 	}
@@ -22,5 +28,33 @@ public final class KingTrade {
 	static void buy(Village village, int amount) {
 		long withoutRoom = village.stockpile.add(Goods.METAL, amount);
 		village.treasury.withdrawUpTo((amount - withoutRoom) * PRICE_OF_METAL);
+	}
+
+	public static void buyFromMarket(CivWorldState state, Kingdom buyer, Village capital, int amount) {
+		Optional<Kingdom> seller = state.kingdoms.stream()
+			.filter(other -> other.id != buyer.id && !Wars.atWar(state, buyer.id, other.id))
+			.filter(other -> Relations.state(buyer, other) != RelationState.HOSTILE)
+			.filter(other -> Villages.byId(state, other.capitalId)
+				.filter(v -> v.stockpile.count(Goods.METAL) >= ENOUGH_METAL + amount).isPresent())
+			.sorted(Comparator.comparingInt(k -> k.id))
+			.findFirst();
+		if (seller.isEmpty()) {
+			buy(capital, amount);
+			return;
+		}
+		Villages.byId(state, seller.get().capitalId).ifPresent(sellerCapital -> {
+			long taken = sellerCapital.stockpile.remove(Goods.METAL, amount);
+			long withoutRoom = capital.stockpile.add(Goods.METAL, taken);
+			if (withoutRoom > 0) {
+				sellerCapital.stockpile.add(Goods.METAL, withoutRoom);
+			}
+			long bought = taken - withoutRoom;
+			if (bought > 0) {
+				long paid = capital.treasury.withdrawUpTo(bought * PRICE_OF_METAL);
+				sellerCapital.treasury.deposit(paid);
+				Relations.event(buyer, seller.get().id, "trade", TRADE_RELATION);
+				Relations.event(seller.get(), buyer.id, "trade", TRADE_RELATION);
+			}
+		});
 	}
 }

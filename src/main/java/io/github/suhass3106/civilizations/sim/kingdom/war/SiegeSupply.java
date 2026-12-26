@@ -69,6 +69,21 @@ public final class SiegeSupply {
 		return Math.max(1, (long) Math.ceil(Sieges.fighters(army) * config.foodPerCitizen() * meals));
 	}
 
+	static boolean isCut(CivWorldState state, Army army, Village town) {
+		Optional<Village> home = home(state, army);
+		Optional<Vec3d> camp = place(army);
+		return home.isEmpty() || camp.isEmpty() || isCut(state, army.kingdomId, home.get(), camp.get());
+	}
+
+	static Optional<Vec3d> supplyMidpoint(CivWorldState state, Army army) {
+		Optional<Village> home = home(state, army);
+		Optional<Vec3d> camp = place(army);
+		if (home.isEmpty() || camp.isEmpty()) {
+			return Optional.empty();
+		}
+		return Optional.of(place(home.get()).lerp(camp.get(), 0.5));
+	}
+
 	private static boolean isCut(CivWorldState state, int kingdomId, Village home, Vec3d camp) {
 		return Sieges.isClosed(state, home.id) || state.military.armies.stream()
 			.filter(army -> !army.garrison && Wars.atWar(state, army.kingdomId, kingdomId) && Sieges.fighters(army) > 0)

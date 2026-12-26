@@ -36,7 +36,8 @@
       "cost": [{ "type": "civilizations:coins", "amount": 2000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 400 }],
       "unlocks": [
         "civilizations:ironclad", "civilizations:gunboat", "civilizations:transport_steamer", "civilizations:shipyard"
-      ]
+      ],
+      "king_builds": ["civilizations:shipyard"]
     },
     {
       "id": "balloon", "branch": "aircraft", "row": 1, "knowledge": 24, "hours": 48, "library": 5,

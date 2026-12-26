@@ -13,7 +13,7 @@
         "civilizations:bunker", "civilizations:bunker_gun", "civilizations:coast_battery", "civilizations:coast_gun",
         "civilizations:land_mine"
       ],
-      "king_builds": ["civilizations:bunker"]
+      "king_builds": ["civilizations:bunker", "civilizations:coast_battery"]
     },
     {
       "id": "tanks", "branch": "vehicles", "row": 1, "knowledge": 33, "hours": 96, "library": 6,

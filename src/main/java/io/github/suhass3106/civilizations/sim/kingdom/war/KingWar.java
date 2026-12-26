@@ -6,8 +6,13 @@ import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Personality;
+import io.github.suhass3106.civilizations.sim.kingdom.RelationState;
+import io.github.suhass3106.civilizations.sim.kingdom.Relations;
+import io.github.suhass3106.civilizations.sim.military.siege.Minefields;
+import io.github.suhass3106.civilizations.sim.research.Research;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Demand;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
@@ -47,6 +52,14 @@ public final class KingWar {
 	public static final double LONGEST_MARCH = 4000;
 	public static final String DECLARED = "war_for_";
 	private static final int DAYS_OF_PAY = 5;
+	private static final String LAND_MINE = "civilizations:land_mine";
+	private static final String SIEGE_STRATEGY = "civilizations:bombard_then_attack";
+	private static final String SIEGE_TACTICS = "siege_tactics";
+	private static final int MINES_PER_FIELD = 8;
+	private static final double MINE_OFFSET = 32;
+	private static final long ALLIANCE_GIFT = 200;
+	private static final long WEAPON_PRICE = 25;
+	private static final int WEAPONS_BOUGHT = 10;
 
 	private KingWar() {
 	}
@@ -61,11 +74,15 @@ public final class KingWar {
 				Upgrades.kingDaily(state, topics, catalog, king.id);
 				CraftBuilding.kingDaily(state, catalog, topics, king);
 				keepTheChestFull(state, king);
-				if (state.military.wars.stream().noneMatch(war -> war.attackers.contains(king.id)
-						|| war.defenders.contains(king.id))) {
+				boolean atWar = state.military.wars.stream().anyMatch(war -> war.attackers.contains(king.id)
+					|| war.defenders.contains(king.id));
+				if (!atWar) {
 					startAWar(state, catalog, players, king, day);
 					Raids.unpaid(state, king.id, day)
 						.ifPresent(demand -> takeByForce(state, players, routes, king, demand, day));
+				} else {
+					layMines(state, catalog, topics, king);
+					seekAlliesAndWeapons(state, catalog, king);
 				}
 				List.copyOf(state.military.armies).stream()
 					.filter(army -> army.kingdomId == king.id && isFree(state, army))
@@ -217,10 +234,85 @@ public final class KingWar {
 			&& Battles.battleOf(state, army.id).isEmpty();
 	}
 
+	private static void layMines(CivWorldState state, MilitaryCatalog catalog, TopicTree topics, Kingdom king) {
+		if (catalog.weapon(LAND_MINE).isEmpty() || Recruitment.isLocked(state, topics, king.id, LAND_MINE)) {
+			return;
+		}
+		for (int villageId : king.villageIds) {
+			Villages.byId(state, villageId).filter(v -> v.kind != VillageKind.OUTPOST).ifPresent(town -> {
+				Vec3d spot = place(town).add(new Vec3d(town.buildRadius + MINE_OFFSET, 0, 0));
+				boolean alreadyMined = state.military.records.minefields.stream()
+					.anyMatch(field -> field.kingdomId() == king.id
+						&& field.middle().subtract(place(town)).horizontalLength() <= town.buildRadius + 64);
+				if (!alreadyMined) {
+					Minefields.lay(state, catalog, topics, king, LAND_MINE, spot, MINES_PER_FIELD);
+				}
+			});
+		}
+	}
+
+	private static void seekAlliesAndWeapons(CivWorldState state, MilitaryCatalog catalog, Kingdom king) {
+		boolean facesLaterEra = state.kingdoms.stream()
+			.anyMatch(enemy -> Wars.atWar(state, king.id, enemy.id) && isOfALaterEra(catalog, enemy, king));
+		if (!facesLaterEra) {
+			return;
+		}
+		Optional<Village> capital = Villages.byId(state, king.capitalId);
+		if (capital.isEmpty()) {
+			return;
+		}
+		state.kingdoms.stream()
+			.filter(other -> other.id != king.id && !Wars.atWar(state, king.id, other.id))
+			.filter(other -> Relations.state(king, other) != RelationState.HOSTILE
+				&& Relations.state(king, other) != RelationState.ALLIANCE)
+			.sorted(Comparator.comparingInt(k -> k.id))
+			.findFirst()
+			.ifPresent(prospect -> {
+				if (capital.get().treasury.balance() >= ALLIANCE_GIFT * 2) {
+					long gift = capital.get().treasury.withdrawUpTo(ALLIANCE_GIFT);
+					Villages.byId(state, prospect.capitalId).ifPresent(v -> v.treasury.deposit(gift));
+					Relations.event(king, prospect.id, "alliance_seek", 20);
+					Relations.event(prospect, king.id, "alliance_seek", 20);
+				}
+			});
+		state.kingdoms.stream()
+			.filter(seller -> seller.id != king.id && !Wars.atWar(state, king.id, seller.id))
+			.filter(seller -> Relations.state(king, seller) != RelationState.HOSTILE && isOfALaterEra(catalog, seller, king))
+			.sorted(Comparator.comparingInt(k -> k.id))
+			.findFirst()
+			.flatMap(seller -> Villages.byId(state, seller.capitalId))
+			.ifPresent(sellerCapital -> {
+				long available = sellerCapital.stockpile.count(Goods.METAL);
+				long want = Math.min(WEAPONS_BOUGHT, available / 2);
+				if (want > 0 && capital.get().treasury.balance() >= want * WEAPON_PRICE) {
+					long taken = sellerCapital.stockpile.remove(Goods.METAL, want);
+					capital.get().stockpile.add(Goods.METAL, taken);
+					long paid = capital.get().treasury.withdrawUpTo(taken * WEAPON_PRICE);
+					sellerCapital.treasury.deposit(paid);
+				}
+			});
+	}
+
+	private static Optional<Vec3d> siegeSupplyToCut(CivWorldState state, Kingdom king) {
+		return state.military.records.sieges.values().stream()
+			.filter(siege -> king.villageIds.contains(siege.villageId()))
+			.flatMap(siege -> state.military.armies.stream()
+				.filter(enemy -> enemy.kingdomId == siege.besiegerId() && !enemy.garrison)
+				.flatMap(enemy -> SiegeSupply.supplyMidpoint(state, enemy).stream()))
+			.findFirst();
+	}
+
 	private static void command(CivWorldState state, SimConfig config, MilitaryCatalog catalog, RoutePlanner routes,
 			Kingdom king, Army army) {
 		Optional<Vec3d> middle = Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList());
 		if (middle.isEmpty()) {
+			return;
+		}
+		Optional<Vec3d> cutPoint = siegeSupplyToCut(state, king);
+		if (cutPoint.isPresent()) {
+			if (cutPoint.get().subtract(middle.get()).horizontalLength() > SiegeSupply.CUT_DISTANCE * 0.5) {
+				routes.plan(state, army, middle.get(), cutPoint.get(), march -> start(state, king, army.id, march));
+			}
 			return;
 		}
 		Optional<Village> target = state.kingdoms.stream()
@@ -236,9 +328,13 @@ public final class KingWar {
 			return;
 		}
 		boolean besieges = target.filter(town -> Sieges.isAtTheRing(town, army)).isPresent();
+		boolean supplyCut = besieges && army.hungryTicks > 0 && SiegeSupply.isCut(state, army, target.get());
 		boolean canGoIn = isStrong && !Gates.keepOut(state, target.get().id, king.id);
-		if (!canGoIn && enemy.filter(owner -> chance >= neededForASiege(catalog, king, owner)).isPresent()
+		if (!canGoIn && !supplyCut && enemy.filter(owner -> chance >= neededForASiege(catalog, king, owner)).isPresent()
 				&& (besieges || Sieges.canOutlast(state, army, target.get(), config))) {
+			if (Research.has(state, king, SIEGE_TACTICS)) {
+				army.strategyId = SIEGE_STRATEGY;
+			}
 			if (!besieges) {
 				routes.planAttack(state, army, middle.get(), Sieges.camp(target.get(), middle.get()), target.get(),
 					march -> start(state, king, army.id, march), landing -> land(state, catalog, king, army.id, landing));

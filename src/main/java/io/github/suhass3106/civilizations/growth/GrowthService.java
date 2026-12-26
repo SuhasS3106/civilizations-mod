@@ -10,9 +10,13 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
+import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Template;
+import io.github.suhass3106.civilizations.sim.construction.WorkItem;
+import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.growth.SiteSearch;
@@ -60,6 +64,51 @@ public final class GrowthService {
 		}
 	}
 
+	private static String runUnloadedNpc(CivServer civ, Village village, Need need) {
+		if (!village.constructionQueue.isEmpty()) {
+			return "busy";
+		}
+		Optional<Building> standing = GrowthNeeds.toUpgrade(village, need);
+		if (standing.isPresent()) {
+			Building current = standing.get();
+			Optional<LevelDefinition> next = civ.definitions().get(current.definitionId())
+				.flatMap(def -> def.level(current.level() + 1));
+			if (next.isEmpty() || !GrowthNeeds.affordable(village, next.get(), civ.config())) {
+				return "cannot upgrade " + current.definitionId();
+			}
+			queueUnloaded(civ, village, ConstructionJob.Type.UPGRADE, current.id(), current.definitionId(),
+				current.level() + 1, current.origin(), next.get());
+			return "upgraded " + current.definitionId();
+		}
+		Optional<BuildingDefinition> chosen = GrowthNeeds.definitionFor(village, need, usableDefinitions(civ, village));
+		if (chosen.isEmpty()) {
+			return finish(village, "no building gives " + name(need));
+		}
+		BuildingDefinition definition = chosen.get();
+		LevelDefinition levelOne = definition.levels().get(0);
+		if (!GrowthNeeds.affordable(village, levelOne, civ.config())) {
+			return "cannot afford " + definition.id();
+		}
+		Pos origin = new Pos(village.centre.x() + (village.buildings.size() % 5) * 6, village.centre.y(),
+			village.centre.z() + (village.buildings.size() / 5) * 6);
+		queueUnloaded(civ, village, ConstructionJob.Type.BUILD, village.newId(), definition.id(), 1, origin, levelOne);
+		return "ordered " + definition.id();
+	}
+
+	private static void queueUnloaded(CivServer civ, Village village, ConstructionJob.Type type, int buildingId,
+			String definitionId, int level, Pos origin, LevelDefinition def) {
+		def.cost().forEach(cost -> cost.pay(village));
+		Building target = new Building(buildingId, definitionId, level, origin, 0, Set.of(origin),
+			def.effects().beds(), def.effects().jobSlots());
+		List<WorkItem> items = List.of(new WorkItem(WorkKind.PLACE, origin, "minecraft:oak_planks", null, 40));
+		ConstructionJob job = new ConstructionJob(village.newId(), type, target, def.effects(), items);
+		village.constructionQueue.add(job);
+		village.growthJobId = job.id;
+		village.need = null;
+		village.wantedBuilding = "";
+		civ.markDirty();
+	}
+
 	static boolean isTurnOf(Village village, int tick) {
 		return Math.floorMod(tick + village.id, INTERVAL_TICKS) == 0;
 	}
@@ -74,7 +123,8 @@ public final class GrowthService {
 			return "nothing needed";
 		}
 		if (!areaLoaded(level, village)) {
-			return "area not loaded";
+			boolean npc = Kingdoms.of(civ.state(), village.id).filter(k -> !k.playerRuled()).isPresent();
+			return npc ? runUnloadedNpc(civ, village, need) : "area not loaded";
 		}
 		if (need == Need.WANTED_BUILDING && StarFort.isPart(village.wantedBuilding)) {
 			return finish(village, FortService.runNow(level, village));

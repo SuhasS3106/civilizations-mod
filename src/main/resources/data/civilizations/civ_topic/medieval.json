@@ -33,7 +33,8 @@
     {
       "id": "cogs_and_galleys", "branch": "ships", "row": 2, "knowledge": 8, "hours": 18, "library": 2,
       "cost": [{ "type": "civilizations:coins", "amount": 250 }, { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 150 }],
-      "unlocks": ["civilizations:dock", "civilizations:cog", "civilizations:galley"]
+      "unlocks": ["civilizations:dock", "civilizations:cog", "civilizations:galley"],
+      "king_builds": ["civilizations:dock"]
     },
     {
       "id": "siege_tactics", "branch": "tactics", "row": 1, "knowledge": 6, "hours": 6, "library": 1,

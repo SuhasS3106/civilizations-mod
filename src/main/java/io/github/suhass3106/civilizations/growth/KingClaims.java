@@ -49,8 +49,8 @@ final class KingClaims {
 		}
 		Area area = new Area((capital.centre.x() >> 4) - REACH, (capital.centre.z() >> 4) - REACH, 2 * REACH + 1);
 		civ.deposits().in(civ, level, area).stream()
-			.filter(deposit -> wanted.contains(deposit.kind()) && isLoaded(level, deposit))
-			.filter(deposit -> civ.territory().holderReady(civ, level, deposit.key()))
+			.filter(deposit -> wanted.contains(deposit.kind()))
+			.filter(deposit -> !isLoaded(level, deposit) || civ.territory().holderReady(civ, level, deposit.key()))
 			.sorted(Comparator.comparingDouble(deposit -> centre(level, deposit).horizontalDistance(capital.centre)))
 			.filter(deposit -> ClaimActions.claim(level, civ, capital, DepositLand.district(deposit),
 				centre(level, deposit)).ok())
@@ -68,6 +68,10 @@ final class KingClaims {
 	private static Pos centre(ServerLevel level, Deposit deposit) {
 		int x = (deposit.chunkX() << 4) + 8;
 		int z = (deposit.chunkZ() << 4) + 8;
-		return new Pos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+		int y = isLoaded(level, deposit)
+			? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z)
+			: level.getChunkSource().getGenerator().getFirstOccupiedHeight(x, z,
+				Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, level, level.getChunkSource().randomState());
+		return new Pos(x, y, z);
 	}
 }

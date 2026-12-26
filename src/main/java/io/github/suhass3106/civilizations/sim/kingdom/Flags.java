@@ -1,9 +1,13 @@
 package io.github.suhass3106.civilizations.sim.kingdom;
 
+import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.FlagSite;
+import io.github.suhass3106.civilizations.sim.Homes;
 import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.JobAssigner;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.NameGenerator;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
@@ -84,6 +88,9 @@ public final class Flags {
 		state.villages.add(village);
 		settlers.forEach(village.citizens::add);
 		fund(village, order.perSlot());
+		if (order.player() == null) {
+			starterBuildings(village);
+		}
 		Kingdoms.addVillage(state, kingdom, village);
 		state.flags.add(new FlagSite(state.flags.size() + 1, order.pos().x(), order.pos().z(), village.id));
 		return new FlagResult.Planted(village.id, preview(order.pos()));
@@ -148,6 +155,27 @@ public final class Flags {
 			settlers.add(new Citizen(id, names.forCitizen(id), false, false));
 		}
 		return settlers;
+	}
+
+	private static void starterBuildings(Village village) {
+		Effects houseEffects = new Effects(3, 0, 0, 0, false, 0);
+		Effects fieldEffects = new Effects(0, 2, 12, 0, false, 0);
+		Pos firstHouse = new Pos(village.centre.x() + 4, village.centre.y(), village.centre.z());
+		Pos secondHouse = new Pos(village.centre.x() - 4, village.centre.y(), village.centre.z());
+		Pos field = new Pos(village.centre.x(), village.centre.y(), village.centre.z() + 4);
+		addBuilding(village, Building.HOUSE, firstHouse, houseEffects);
+		addBuilding(village, Building.HOUSE, secondHouse, houseEffects);
+		addBuilding(village, Building.WHEAT_FIELD, field, fieldEffects);
+		village.jobTargets.put(Job.FARMER, 2);
+		Homes.assign(village);
+		JobAssigner.assign(village);
+	}
+
+	private static void addBuilding(Village village, String definition, Pos origin, Effects effects) {
+		int id = village.newId();
+		village.buildings.add(new Building(id, definition, 1, origin, 0, Set.of(origin),
+			effects.beds(), effects.jobSlots()));
+		village.buildingEffects.put(id, effects);
 	}
 
 	private static void fund(Village village, int perSlot) {

@@ -54,7 +54,8 @@ public final class KingOrders {
 				v.wantedBuilding = wish.building();
 			});
 		} else if (order instanceof KingOrder.BuyMetal purchase) {
-			Villages.byId(state, purchase.villageId()).ifPresent(v -> KingTrade.buy(v, purchase.amount()));
+			Villages.byId(state, purchase.villageId()).ifPresent(v ->
+				KingTrade.buyFromMarket(state, kingdom, v, purchase.amount()));
 		} else if (order instanceof KingOrder.Research research) {
 			Research.start(state, topics, kingdom.id, research.topicId());
 		}
