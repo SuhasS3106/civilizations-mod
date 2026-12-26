@@ -27,6 +27,7 @@ public final class KingOrders {
 			.sorted(Comparator.comparingInt(k -> k.id))
 			.filter(k -> !k.playerRuled())
 			.forEach(k -> {
+				KingSupply.daily(state, k);
 				Optional<Pos> spot = Villages.byId(state, k.capitalId).map(KingOrders::flagSpot);
 				KingAi.decide(state, k, new KingView(spot, config, topics), day)
 					.forEach(order -> apply(state, k, order, day, settings, topics));
