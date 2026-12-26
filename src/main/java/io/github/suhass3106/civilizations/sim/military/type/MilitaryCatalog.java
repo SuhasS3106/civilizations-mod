@@ -2,6 +2,8 @@ package io.github.suhass3106.civilizations.sim.military.type;
 
 import io.github.suhass3106.civilizations.sim.military.CombatValues;
 import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface MilitaryCatalog {
@@ -14,6 +16,59 @@ public interface MilitaryCatalog {
 	EraType era(String id);
 
 	Collection<UnitType> units();
+
+	default Collection<WeaponType> weapons() {
+		return List.of();
+	}
+
+	default MilitaryCatalog with(Map<String, WeaponChange> changes) {
+		if (changes == null || changes.isEmpty()) {
+			return this;
+		}
+		MilitaryCatalog base = this;
+		return new MilitaryCatalog() {
+			@Override
+			public Optional<UnitType> unit(String id) {
+				return base.unit(id);
+			}
+
+			@Override
+			public Optional<WeaponType> weapon(String id) {
+				return base.weapon(id).map(w -> {
+					WeaponChange change = changes.get(id);
+					return change == null ? w : change.applyTo(w);
+				});
+			}
+
+			@Override
+			public Optional<OrderType> order(String id) {
+				return base.order(id);
+			}
+
+			@Override
+			public EraType era(String id) {
+				return base.era(id);
+			}
+
+			@Override
+			public Collection<UnitType> units() {
+				return base.units();
+			}
+
+			@Override
+			public Collection<WeaponType> weapons() {
+				return base.weapons().stream().map(w -> {
+					WeaponChange change = changes.get(w.id());
+					return change == null ? w : change.applyTo(w);
+				}).toList();
+			}
+
+			@Override
+			public Worn worn(String unitId) {
+				return base.worn(unitId);
+			}
+		};
+	}
 
 	default Worn worn(String unitId) {
 		return Worn.NOTHING;

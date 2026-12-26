@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.data;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
+import io.github.suhass3106.civilizations.config.WeaponTuning;
 import io.github.suhass3106.civilizations.military.WornItems;
 import io.github.suhass3106.civilizations.persist.MilitaryTypeCodecs;
 import io.github.suhass3106.civilizations.persist.WeaponCodecs;
@@ -11,13 +12,18 @@ import io.github.suhass3106.civilizations.sim.military.type.LoadedCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.OrderType;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
+import io.github.suhass3106.civilizations.sim.military.type.WeaponChange;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -31,7 +37,9 @@ public final class MilitaryDefinitions extends SimplePreparableReloadListener<Lo
 	public static final String ID = "military";
 	private static final Logger LOGGER = LoggerFactory.getLogger(MilitaryDefinitions.class);
 
+	private volatile LoadedCatalog base = LoadedCatalog.EMPTY;
 	private volatile LoadedCatalog catalog = LoadedCatalog.EMPTY;
+	private volatile Map<String, WeaponChange> tuning = Map.of();
 
 	public MilitaryCatalog catalog() {
 		return catalog;
@@ -39,6 +47,21 @@ public final class MilitaryDefinitions extends SimplePreparableReloadListener<Lo
 
 	public Optional<GunStats> gun(String weaponId) {
 		return catalog.weapon(weaponId).flatMap(WeaponType::gun);
+	}
+
+	public Map<String, WeaponChange> tuning() {
+		return tuning;
+	}
+
+	public Path tuningFile() {
+		return FabricLoader.getInstance().getConfigDir().resolve(WeaponTuning.FILE_NAME);
+	}
+
+	public void updateTuning(Map<String, WeaponChange> changes) throws IOException {
+		Map<String, WeaponChange> copy = new LinkedHashMap<>(changes);
+		WeaponTuning.write(tuningFile(), copy);
+		tuning = Map.copyOf(copy);
+		catalog = base.with(tuning);
 	}
 
 	@Override
@@ -69,7 +92,11 @@ public final class MilitaryDefinitions extends SimplePreparableReloadListener<Lo
 
 	@Override
 	protected void apply(LoadedCatalog loaded, ResourceManager resources, ProfilerFiller profiler) {
-		catalog = loaded;
+		base = loaded;
+		Map<String, WeaponChange> changes = WeaponTuning.read(tuningFile(), LOGGER::warn);
+		WeaponTuning.validateKnown(changes, loaded, LOGGER::warn);
+		tuning = Map.copyOf(changes);
+		catalog = loaded.with(tuning);
 		LOGGER.info("Loaded {} military units", loaded.units().size());
 	}
 }

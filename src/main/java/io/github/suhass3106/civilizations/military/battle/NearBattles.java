@@ -139,7 +139,7 @@ public final class NearBattles {
 		if (Math.floorMod(now + battle.id, STEP_TICKS) == 0) {
 			civ.markDirty();
 			boolean quiet = isQuiet(civ, battle, near);
-			Optional<BattleReport> report = Battles.settleNear(civ.state(), battle, quiet);
+			Optional<BattleReport> report = Battles.settleNear(civ.state(), battle, quiet, civ.state().lastTick);
 			if (report.isPresent()) {
 				BattleNews.ended(civ.state(), CivServer.battleRules().catalog(), battle, report.get(), civ.state().lastTick);
 				battles.remove(battle.id);

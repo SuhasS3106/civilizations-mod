@@ -32,8 +32,15 @@ public final class WarRecords {
 	public final List<UnitUpgrade> upgrades = new ArrayList<>();
 	public final List<Minefield> minefields = new ArrayList<>();
 	public final List<Wreck> wrecks = new ArrayList<>();
+	public final List<Stalemate> stalemates = new ArrayList<>();
 
 	public record Wreck(int id, String typeId, Vec3d position, double yaw, long metal, long expiresTick) {
+	}
+
+	public record Stalemate(int firstArmyId, int secondArmyId, long untilTick) {
+		public boolean matches(int a, int b) {
+			return firstArmyId == a && secondArmyId == b || firstArmyId == b && secondArmyId == a;
+		}
 	}
 
 	public record CraftOrder(int id, int villageId, int buildingId, String unitId, int labourLeft) {
@@ -98,6 +105,7 @@ public final class WarRecords {
 		r.upgrades.addAll(upgrades);
 		r.minefields.addAll(minefields);
 		r.wrecks.addAll(wrecks);
+		r.stalemates.addAll(stalemates);
 		return r;
 	}
 
@@ -121,13 +129,14 @@ public final class WarRecords {
 			&& siegeDamage.equals(r.siegeDamage)
 			&& upgrades.equals(r.upgrades)
 			&& minefields.equals(r.minefields)
-			&& wrecks.equals(r.wrecks);
+			&& wrecks.equals(r.wrecks)
+			&& stalemates.equals(r.stalemates);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(clocks, truces, tributes, offers, holdings, demands, raids, raidCounts,
 			prisoners, weaponLimits, moods, sieges, captureDays, craftOrders, siegeDamage, upgrades,
-			minefields, wrecks);
+			minefields, wrecks, stalemates);
 	}
 }

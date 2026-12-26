@@ -28,7 +28,7 @@ public enum WarReason {
 
 	public static final double LAND_DISTANCE = 1500;
 	public static final int REVENGE_AT = -20;
-	public static final double EASY_VICTORY = 0.8;
+	public static final double EASY_VICTORY = 0.75;
 	public static final double LOW_APPROVAL = 40;
 	public static final long LITTLE = 20;
 	public static final long MUCH = 200;

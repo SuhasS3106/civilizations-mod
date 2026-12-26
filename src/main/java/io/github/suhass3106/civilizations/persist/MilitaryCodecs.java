@@ -242,13 +242,14 @@ public final class MilitaryCodecs {
 		Codec.INT.listOf().optionalFieldOf("reserve", List.of()).forGetter(BattleSide::reserveSquadIds)
 	).apply(i, BattleSide::new));
 
-	private record Losses(List<SoldierId> dead, List<SoldierId> missing, long quietSteps) {
+	private record Losses(List<SoldierId> dead, List<SoldierId> missing, long quietSteps, long lastHurtTick) {
 	}
 
 	private static final MapCodec<Losses> LOSSES = RecordCodecBuilder.mapCodec(i -> i.group(
 		SOLDIER_ID.listOf().optionalFieldOf("dead", List.of()).forGetter(Losses::dead),
 		SOLDIER_ID.listOf().optionalFieldOf("missing", List.of()).forGetter(Losses::missing),
-		Codec.LONG.optionalFieldOf("quiet_steps", 0L).forGetter(Losses::quietSteps)
+		Codec.LONG.optionalFieldOf("quiet_steps", 0L).forGetter(Losses::quietSteps),
+		Codec.LONG.optionalFieldOf("last_hurt_tick", Battle.NEVER).forGetter(Losses::lastHurtTick)
 	).apply(i, Losses::new));
 
 	private static final Codec<HelpRequest> REQUEST = RecordCodecBuilder.create(i -> i.group(
@@ -274,7 +275,7 @@ public final class MilitaryCodecs {
 		Limits.atLeastZero("front_width").optionalFieldOf("front_width", Reach.NO_LIMIT).forGetter(b -> b.frontWidth),
 		Limits.atLeastZero("gap").optionalFieldOf("gap", 0.0).forGetter(b -> b.gap),
 		Limits.atLeastZero("closing_speed").optionalFieldOf("closing_speed", 0.0).forGetter(b -> b.closingSpeed),
-		LOSSES.forGetter(b -> new Losses(b.dead, b.missing, b.quietSteps)),
+		LOSSES.forGetter(b -> new Losses(b.dead, b.missing, b.quietSteps, b.lastHurtTick)),
 		Codec.LONG.optionalFieldOf("placed_step", Battle.NEVER).forGetter(b -> b.placedStep),
 		Codec.INT.listOf().optionalFieldOf("known_to", List.of()).forGetter(b -> List.copyOf(b.knownTo)),
 		REQUEST.listOf().optionalFieldOf("requests", List.of()).forGetter(b -> b.requests)
@@ -292,6 +293,7 @@ public final class MilitaryCodecs {
 		b.dead.addAll(losses.dead());
 		b.missing.addAll(losses.missing());
 		b.quietSteps = losses.quietSteps();
+		b.lastHurtTick = losses.lastHurtTick() == Battle.NEVER ? startStep * 20L : losses.lastHurtTick();
 		b.requests.addAll(requests);
 		return b;
 	}));

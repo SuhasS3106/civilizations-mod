@@ -100,4 +100,21 @@ public final class LoadedCatalog implements MilitaryCatalog {
 	public Collection<UnitType> units() {
 		return units.values();
 	}
+
+	@Override
+	public Collection<WeaponType> weapons() {
+		return weapons.values();
+	}
+
+	@Override
+	public LoadedCatalog with(Map<String, WeaponChange> changes) {
+		if (changes == null || changes.isEmpty()) {
+			return this;
+		}
+		List<WeaponType> updated = weapons.values().stream().map(w -> {
+			WeaponChange change = changes.get(w.id());
+			return change == null ? w : change.applyTo(w);
+		}).toList();
+		return new LoadedCatalog(units.values(), updated, orders.values(), eras.values(), ignored -> { }, equipment);
+	}
 }

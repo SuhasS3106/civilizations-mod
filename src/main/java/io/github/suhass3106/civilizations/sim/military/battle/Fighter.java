@@ -74,6 +74,10 @@ final class Fighter {
 		return diedAt >= tick;
 	}
 
+	HitResult takeBullet(double damage, int tick, boolean shieldRaised) {
+		return take(new Hit(damage, true, tick), shieldRaised, true);
+	}
+
 	HitResult take(Hit hit, boolean shieldRaised) {
 		return take(hit, shieldRaised, false);
 	}

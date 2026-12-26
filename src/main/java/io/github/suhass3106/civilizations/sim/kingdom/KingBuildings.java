@@ -24,6 +24,12 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 public final class KingBuildings {
+	private static final Set<String> NAVAL_BUILDINGS = Set.of("civilizations:dock", "civilizations:shipyard", "civilizations:coast_battery");
+
+	private static boolean isNavalBuilding(String building) {
+		return NAVAL_BUILDINGS.contains(building);
+	}
+
 	private KingBuildings() {
 	}
 
@@ -57,6 +63,7 @@ public final class KingBuildings {
 		topics.all().stream().filter(topic -> finished.contains(topic.id()))
 			.flatMap(topic -> Stream.concat(topic.kingBuilds().stream(), answers(state, kingdom, topic)))
 			.filter(building -> !wanted.contains(building) && !has(capital, building))
+			.filter(building -> !isNavalBuilding(building) || has(capital, "civilizations:army_camp"))
 			.forEach(wanted::add);
 		wanted.removeIf(building -> builds(capital, building));
 		return wanted;

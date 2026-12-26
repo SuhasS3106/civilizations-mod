@@ -34,6 +34,7 @@ public final class KingTrade {
 		Optional<Kingdom> seller = state.kingdoms.stream()
 			.filter(other -> other.id != buyer.id && !Wars.atWar(state, buyer.id, other.id))
 			.filter(other -> Relations.state(buyer, other) != RelationState.HOSTILE)
+			.filter(other -> buyer.personality != Personality.AGGRESSIVE || Relations.state(buyer, other) == RelationState.ALLIANCE || Relations.state(buyer, other) == RelationState.TRADE)
 			.filter(other -> Villages.byId(state, other.capitalId)
 				.filter(v -> v.stockpile.count(Goods.METAL) >= ENOUGH_METAL + amount).isPresent())
 			.sorted(Comparator.comparingInt(k -> k.id))
@@ -52,8 +53,10 @@ public final class KingTrade {
 			if (bought > 0) {
 				long paid = capital.treasury.withdrawUpTo(bought * PRICE_OF_METAL);
 				sellerCapital.treasury.deposit(paid);
-				Relations.event(buyer, seller.get().id, "trade", TRADE_RELATION);
-				Relations.event(seller.get(), buyer.id, "trade", TRADE_RELATION);
+				if (buyer.personality != Personality.AGGRESSIVE && seller.get().personality != Personality.AGGRESSIVE) {
+					Relations.event(buyer, seller.get().id, "trade", TRADE_RELATION);
+					Relations.event(seller.get(), buyer.id, "trade", TRADE_RELATION);
+				}
 			}
 		});
 	}

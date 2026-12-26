@@ -30,7 +30,8 @@ import java.util.stream.Stream;
 public final class FarBattle {
 	public static final int STEP_TICKS = 20;
 	public static final int FRONT_LIMIT = 240;
-	public static final long STALEMATE_STEPS = 300;
+	public static final long STALEMATE_STEPS = 180;
+	public static final long STALEMATE_TICKS = 3_600;
 	static final double CONTACT_GAP = 0;
 	static final double SUPPORT_DEPTH = 8;
 	private static final double SEA_DEPTH = 8;
@@ -103,12 +104,15 @@ public final class FarBattle {
 		plan(lines[1], lines[0]);
 		if (!somebodyCanHit && !closes) {
 			battle.quietSteps++;
-			if (battle.quietSteps >= STALEMATE_STEPS) {
+			long tickNow = step * STEP_TICKS;
+			long lastHurt = battle.lastHurtTick == Battle.NEVER ? battle.startStep * STEP_TICKS : battle.lastHurtTick;
+			if (battle.quietSteps >= STALEMATE_STEPS || tickNow - lastHurt >= STALEMATE_TICKS) {
 				return report(BattleReport.NOBODY, BattleReport.STALEMATE);
 			}
 			return report(BattleReport.NOBODY, BattleReport.PAUSED);
 		}
 		battle.quietSteps = 0;
+		battle.lastHurtTick = step * STEP_TICKS;
 		fight();
 		bullets.forEach((squad, count) -> Suppression.near(squad, count, step * STEP_TICKS));
 		settle(lines[0], lines[1]);
@@ -406,7 +410,7 @@ public final class FarBattle {
 				strike.target.takeOnAPart(strike.damage, strike.tick, strike.roll);
 				continue;
 			}
-			HitResult result = strike.target.take(new Hit(strike.damage, true, strike.tick), strike.shieldRaised, strike.burst);
+			HitResult result = strike.burst ? strike.target.takeBullet(strike.damage, strike.tick, strike.shieldRaised) : strike.target.take(new Hit(strike.damage, true, strike.tick), strike.shieldRaised, false);
 			if (result.healthLost() > 0) {
 				strike.target.lostTicks = strike.gapTicks;
 			}

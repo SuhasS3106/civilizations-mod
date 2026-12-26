@@ -21,6 +21,7 @@ public final class Battle {
 	public long doneStep;
 	public long placedStep;
 	public long quietSteps;
+	public long lastHurtTick;
 	public Ground ground = Ground.OPEN;
 	public double frontWidth;
 	public double gap;
@@ -38,6 +39,7 @@ public final class Battle {
 		this.startStep = startStep;
 		this.doneStep = startStep;
 		this.placedStep = startStep;
+		this.lastHurtTick = startStep * 20L;
 		this.seed = seed;
 	}
 
@@ -47,6 +49,7 @@ public final class Battle {
 		b.doneStep = doneStep;
 		b.placedStep = placedStep;
 		b.quietSteps = quietSteps;
+		b.lastHurtTick = lastHurtTick;
 		b.ground = ground;
 		b.frontWidth = frontWidth;
 		b.gap = gap;
@@ -70,6 +73,7 @@ public final class Battle {
 			&& doneStep == b.doneStep
 			&& placedStep == b.placedStep
 			&& quietSteps == b.quietSteps
+			&& lastHurtTick == b.lastHurtTick
 			&& ground == b.ground
 			&& frontWidth == b.frontWidth
 			&& gap == b.gap
@@ -82,7 +86,7 @@ public final class Battle {
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(id, sides, place, startStep, seed, near, doneStep, placedStep, quietSteps, ground, frontWidth,
+		return Objects.hash(id, sides, place, startStep, seed, near, doneStep, placedStep, quietSteps, lastHurtTick, ground, frontWidth,
 			gap, closingSpeed, dead, missing, knownTo, requests);
 	}
 }

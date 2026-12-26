@@ -90,7 +90,7 @@ public final class Encounters {
 		for (Army army : List.copyOf(state.military.armies)) {
 			Entry self = byId.get(army.id);
 			if (self != null && Battles.battleOf(state, army.id).isEmpty()) {
-				nearestEnemy(state, self, fightGrid, meetSpan)
+				nearestEnemy(state, self, fightGrid, meetSpan, step * FarBattle.STEP_TICKS)
 					.ifPresent(enemy -> meet(state, rules, army, enemy, step));
 			}
 		}
@@ -164,7 +164,7 @@ public final class Encounters {
 		return Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList());
 	}
 
-	private static Optional<Army> nearestEnemy(CivWorldState state, Entry self, Map<Long, List<Entry>> grid, int span) {
+	private static Optional<Army> nearestEnemy(CivWorldState state, Entry self, Map<Long, List<Entry>> grid, int span, long tick) {
 		Vec3d place = self.middle();
 		int cx = Math.floorDiv((int) Math.floor(place.x()), CELL);
 		int cz = Math.floorDiv((int) Math.floor(place.z()), CELL);
@@ -183,6 +183,9 @@ public final class Encounters {
 					if (Sides.relation(state, self.army().kingdomId, other.army().kingdomId) != Relation.ENEMY) {
 						continue;
 					}
+					if (inStalemateCooldown(state, self.army().id, other.army().id, tick)) {
+						continue;
+					}
 					double dist = other.middle().subtract(place).horizontalLength();
 					if (dist <= MEET * Math.min(self.seen(), other.seen())
 							&& (best == null || dist < bestDist
@@ -194,6 +197,11 @@ public final class Encounters {
 			}
 		}
 		return Optional.ofNullable(best);
+	}
+
+	private static boolean inStalemateCooldown(CivWorldState state, int a, int b, long tick) {
+		state.military.records.stalemates.removeIf(st -> st.untilTick() <= tick);
+		return state.military.records.stalemates.stream().anyMatch(st -> st.matches(a, b) && st.untilTick() > tick);
 	}
 
 	private static void meet(CivWorldState state, BattleRules rules, Army army, Army enemy, long step) {

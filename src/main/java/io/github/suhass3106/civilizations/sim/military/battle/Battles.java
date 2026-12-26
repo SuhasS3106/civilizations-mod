@@ -2,7 +2,11 @@ package io.github.suhass3106.civilizations.sim.military.battle;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Prisoners;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarScore;
+import io.github.suhass3106.civilizations.sim.military.Fatigue;
+import io.github.suhass3106.civilizations.sim.military.Order;
+import io.github.suhass3106.civilizations.sim.military.OrderTarget;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
@@ -159,6 +163,10 @@ public final class Battles {
 	}
 
 	public static Optional<BattleReport> settleNear(CivWorldState state, Battle battle, boolean quiet) {
+		return settleNear(state, battle, quiet, battle.doneStep * FarBattle.STEP_TICKS);
+	}
+
+	public static Optional<BattleReport> settleNear(CivWorldState state, Battle battle, boolean quiet, long tick) {
 		for (BattleSide side : battle.sides) {
 			for (Squad squad : Line.squads(state, side)) {
 				if (Morale.state(squad.morale) == Morale.State.BROKEN) {
@@ -171,7 +179,8 @@ public final class Battles {
 		if (!firstIsBeaten && !secondIsBeaten) {
 			if (quiet) {
 				battle.quietSteps++;
-				if (battle.quietSteps >= FarBattle.STALEMATE_STEPS) {
+				long lastHurt = battle.lastHurtTick == Battle.NEVER ? battle.startStep * FarBattle.STEP_TICKS : battle.lastHurtTick;
+				if (battle.quietSteps >= FarBattle.STALEMATE_STEPS || tick - lastHurt >= FarBattle.STALEMATE_TICKS) {
 					BattleReport report = new BattleReport(BattleReport.NOBODY, battle.dead, battle.missing,
 						(int) (battle.doneStep - battle.startStep), BattleReport.STALEMATE);
 					end(state, battle, report);
@@ -179,6 +188,7 @@ public final class Battles {
 				}
 			} else {
 				battle.quietSteps = 0;
+				battle.lastHurtTick = tick;
 			}
 			return Optional.empty();
 		}
@@ -239,6 +249,24 @@ public final class Battles {
 			if (side != report.winnerSide()) {
 				battle.sides.get(side).armyIds().stream().flatMap(id -> Armies.byId(state, id).stream())
 					.filter(army -> army.march != null).forEach(Marches::stop);
+			}
+		}
+		if (report.reason().equals(BattleReport.STALEMATE)) {
+			long tick = Math.max(state.lastTick, battle.doneStep * FarBattle.STEP_TICKS);
+			long until = tick + Fatigue.DAY;
+			for (int a : battle.sides.get(0).armyIds()) {
+				for (int b : battle.sides.get(1).armyIds()) {
+					state.military.records.stalemates.removeIf(st -> st.matches(a, b));
+					state.military.records.stalemates.add(new WarRecords.Stalemate(a, b, until));
+				}
+			}
+			for (BattleSide side : battle.sides) {
+				for (Squad squad : Line.squads(state, side)) {
+					if (squad.order.type().equals(Order.ATTACK)) {
+						Vec3d pos = squad.members.isEmpty() ? battle.place : squad.members.getFirst().position;
+						squad.order = Order.of(Order.HOLD, new OrderTarget.Place(pos), squad.order.giver(), tick);
+					}
+				}
 			}
 		}
 		if (report.winnerSide() == BattleReport.NOBODY) {

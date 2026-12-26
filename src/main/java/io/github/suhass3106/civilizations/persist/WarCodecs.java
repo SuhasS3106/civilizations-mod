@@ -17,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Siege;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Tribute;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Truce;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.WeaponLimit;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Stalemate;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Wreck;
 import io.github.suhass3106.civilizations.sim.military.siege.Minefield;
 import io.github.suhass3106.civilizations.sim.military.siege.SiegeDamage;
@@ -138,6 +139,12 @@ final class WarCodecs {
 		Codec.INT.fieldOf("mines").forGetter(Minefield::mines)
 	).apply(i, Minefield::new));
 
+	private static final Codec<Stalemate> STALEMATE = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("first").forGetter(Stalemate::firstArmyId),
+		Codec.INT.fieldOf("second").forGetter(Stalemate::secondArmyId),
+		Codec.LONG.fieldOf("until").forGetter(Stalemate::untilTick)
+	).apply(i, Stalemate::new));
+
 	private static final Codec<Wreck> WRECK = RecordCodecBuilder.create(i -> i.group(
 		Codec.INT.fieldOf("id").forGetter(Wreck::id),
 		Codec.STRING.fieldOf("type").forGetter(Wreck::typeId),
@@ -165,11 +172,13 @@ final class WarCodecs {
 		CRAFT_ORDER.listOf().optionalFieldOf("craft_orders", List.of()).forGetter(r -> r.craftOrders),
 		SiegeCodecs.DAMAGE.optionalFieldOf("siege_damage", new SiegeDamage()).forGetter(r -> r.siegeDamage),
 		Codec.mapPair(
-			ArmyLifeCodecs.UPGRADE.listOf().optionalFieldOf("upgrades", List.of()),
+			Codec.mapPair(
+				ArmyLifeCodecs.UPGRADE.listOf().optionalFieldOf("upgrades", List.of()),
+				STALEMATE.listOf().optionalFieldOf("stalemates", List.of())),
 			Codec.mapPair(
 				MINEFIELD.listOf().optionalFieldOf("minefields", List.of()),
 				WRECK.listOf().optionalFieldOf("wrecks", List.of())))
-			.forGetter(r -> Pair.of(r.upgrades, Pair.of(r.minefields, r.wrecks)))
+			.forGetter(r -> Pair.of(Pair.of(r.upgrades, r.stalemates), Pair.of(r.minefields, r.wrecks)))
 	).apply(i, (clocks, truces, tributes, offers, holdings, demands, raids, raidCounts, prisoners, limits, moods,
 			sieges, captureDays, craftOrders, siegeDamage, extras) -> {
 		WarRecords records = new WarRecords();
@@ -188,7 +197,8 @@ final class WarCodecs {
 		captureDays.forEach(entry -> records.captureDays.put(entry.getKey(), entry.getValue()));
 		records.craftOrders.addAll(craftOrders);
 		records.siegeDamage = siegeDamage.copy();
-		records.upgrades.addAll(extras.getFirst());
+		records.upgrades.addAll(extras.getFirst().getFirst());
+		records.stalemates.addAll(extras.getFirst().getSecond());
 		records.minefields.addAll(extras.getSecond().getFirst());
 		records.wrecks.addAll(extras.getSecond().getSecond());
 		return records;

@@ -143,7 +143,7 @@ public final class KingWar {
 
 	private static void act(CivWorldState state, Kingdom king, Kingdom enemy, WarReason reason, double chance,
 			long day) {
-		if (!reason.startsWithADemand()) {
+		if (!reason.startsWithADemand() || (reason == WarReason.WEAKNESS && !enemy.playerRuled() && chance >= WarReason.EASY_VICTORY)) {
 			declare(state, king, enemy, reason);
 		} else if (!Raids.isBusy(state, king.id)) {
 			Raids.demand(state, king, enemy, WarReason.wantedGood(state, king, enemy), chance, day);

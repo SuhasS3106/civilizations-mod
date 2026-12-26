@@ -28,6 +28,7 @@ public final class Raids {
 	public static final int RAIDS_BEFORE_A_WAR = 2;
 	public static final long DEMANDED = 64;
 	public static final double LOOT_PART = 0.2;
+	public static final double PAY_CHANCE = 0.8;
 	public static final int ANGER = -10;
 	public static final String RAID = "raid";
 	private static final String DEMANDS = "demands_goods";
@@ -55,7 +56,7 @@ public final class Raids {
 		state.military.records.demands.add(demand);
 		if (enemy.playerRuled()) {
 			tell(state, enemy, DEMANDS, List.of(king.name, Long.toString(DEMANDED), shortName(good)));
-		} else if (chance >= WarReason.EASY_VICTORY) {
+		} else if (chance >= PAY_CHANCE) {
 			pay(state, demand, day);
 		}
 	}

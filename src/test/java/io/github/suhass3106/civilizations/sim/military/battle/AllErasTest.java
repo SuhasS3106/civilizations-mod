@@ -74,6 +74,17 @@ class AllErasTest {
 	}
 
 	@Test
+	void riflemenDoNotCrushLaterInfantry() {
+		double vsAssault = 100.0 - winsOfTheLater(SOLDIERS.get(2), EQUAL, SOLDIERS.get(3), EQUAL);
+		double vsMech = 100.0 - winsOfTheLater(SOLDIERS.get(2), EQUAL, SOLDIERS.get(4), EQUAL);
+		double vsMusket = winsOfTheLater(SOLDIERS.get(1), EQUAL, SOLDIERS.get(2), EQUAL);
+		System.out.println("Riflemen vs assault=" + vsAssault + "% mech=" + vsMech + "% musket=" + vsMusket + "%");
+		assertTrue(vsAssault <= 45.0, "riflemen win too much vs assault: " + vsAssault);
+		assertTrue(vsMech <= 35.0, "riflemen win too much vs mech: " + vsMech);
+		assertTrue(vsMusket >= 70.0, "riflemen win too little vs musket: " + vsMusket);
+	}
+
+	@Test
 	void battleOf240StaysInTheLimits() {
 		BattleScene scene = new BattleScene();
 		Battle battle = battle(scene, SOLDIERS.get(4), 120, SOLDIERS.get(4), 120, 0);

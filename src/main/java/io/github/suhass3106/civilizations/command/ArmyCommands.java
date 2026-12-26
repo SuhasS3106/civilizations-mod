@@ -125,7 +125,8 @@ public final class ArmyCommands {
 		return Commands.literal("war")
 			.then(betweenKingdoms("declare", ArmyCommands::declare))
 			.then(betweenKingdoms("end", ArmyCommands::end))
-			.then(PlanCommands.plans());
+			.then(PlanCommands.plans())
+			.then(WeaponCommands.weapon());
 	}
 
 	private interface PairAction {
