@@ -15,12 +15,15 @@ import io.github.suhass3106.civilizations.sim.research.Research;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public final class Commander {
 	public static final long NEAR_TICKS = 100;
 	public static final long FAR_TICKS = 1200;
 	public static final double HOPELESS = 0.15;
 	public static final double FAILING = 0.2;
+	public static final double LOWEST_SCORE = 0.2;
+	public static final double WEAK = 0.3;
 
 	private Commander() {
 	}
@@ -54,7 +57,7 @@ public final class Commander {
 	}
 
 	private static boolean isTime(Army army, Battle battle, long tick, long ticks) {
-		return army.tactic == null || Math.floorMod(tick, battle.near ? NEAR_TICKS : FAR_TICKS) < ticks;
+		return army.tactic == null || army.tactic.hasFailed() || Math.floorMod(tick, battle.near ? NEAR_TICKS : FAR_TICKS) < ticks;
 	}
 
 	private static void decide(CivWorldState state, MilitaryCatalog catalog, Map<String, Strategy> strategies,
@@ -69,27 +72,45 @@ public final class Commander {
 			return;
 		}
 		Personality personality = king.playerRuled() ? Personality.DEFENSIVE : king.personality;
-		best(state, strategies, personality, army, known).ifPresent(strategy -> {
-			if (Strategies.select(state, catalog, strategy, army, tick).isEmpty()) {
-				army.tactic = army.tactic.withChance(known.chance());
-			}
-		});
+		Optional<Strategy> best = best(state, catalog, strategies, personality, army, known);
+		if (best.isEmpty() && !king.playerRuled() && known.chance() < WEAK) {
+			retreat(king, army, tick);
+		} else if (best.isEmpty()) {
+			hold(king, army, tick);
+		} else if (Strategies.select(state, catalog, best.get(), army, tick).isEmpty()) {
+			army.tactic = army.tactic.withChance(known.chance());
+		}
 	}
 
 	private static boolean fails(Strategy strategy, Tactic tactic, KnownBattlefield known) {
-		return known.chance() < tactic.chance() - FAILING || strategy.appeal().waits() && !known.enemyAdvances();
+		return tactic.hasFailed() || known.chance() < tactic.chance() - FAILING || strategy.appeal().waits() && !known.enemyAdvances();
 	}
 
-	public static Optional<Strategy> best(CivWorldState state, Map<String, Strategy> strategies,
+	public static Optional<Strategy> best(CivWorldState state, MilitaryCatalog catalog, Map<String, Strategy> strategies,
 			Personality personality, Army army, KnownBattlefield known) {
+		return ranked(state, catalog, strategies, personality, army, known).findFirst();
+	}
+
+	public static Stream<Strategy> ranked(CivWorldState state, MilitaryCatalog catalog, Map<String, Strategy> strategies,
+			Personality personality, Army army, KnownBattlefield known) {
+		BattlefieldView view = BattlefieldView.of(state, army, catalog);
 		return strategies.values().stream()
 			.filter(strategy -> !strategy.id().equals(army.strategyId))
 			.filter(strategy -> !strategy.appeal().equals(Appeal.NONE))
 			.filter(strategy -> known.enemyAdvances() || !strategy.appeal().waits())
 			.filter(strategy -> strategy.topic().equals(Strategy.NO_TOPIC)
 				|| Research.finished(state, army.kingdomId).contains(strategy.topic()))
-			.max(Comparator.comparingDouble((Strategy strategy) -> strategy.appeal().score(personality, known))
-				.thenComparing(Strategy::id));
+			.filter(strategy -> strategy.plan().isEmpty() || strategy.plan().isPossible(view))
+			.filter(strategy -> strategy.appeal().score(personality, known) >= LOWEST_SCORE)
+			.sorted(Comparator.comparingDouble((Strategy strategy) -> strategy.appeal().score(personality, known))
+				.thenComparing(Strategy::id).reversed());
+	}
+
+	private static void hold(Kingdom king, Army army, long tick) {
+		Strategies.clear(army);
+		army.squads.stream().filter(squad -> squad.order.giver().player().isEmpty()).forEach(squad ->
+			squad.order = Order.of(Order.HOLD, new OrderTarget.Place(BattlefieldView.place(squad)),
+				Order.Giver.king(king.id), tick));
 	}
 
 	private static void retreat(Kingdom king, Army army, long tick) {

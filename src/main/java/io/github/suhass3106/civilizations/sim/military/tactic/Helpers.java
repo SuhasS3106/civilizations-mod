@@ -17,15 +17,17 @@ import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 final class Helpers {
 	static final double WALK = 64;
 
-	private record Helper(int id, double distance) {
+	private record Helper(int id, UnitType type, Vec3d place, boolean walks, boolean flies) {
 	}
 
 	private final CivWorldState state;
@@ -33,6 +35,9 @@ final class Helpers {
 	private final Battle battle;
 	private final int side;
 	private final boolean friendsAreNear;
+	private final Map<Integer, Craft> crafts = new HashMap<>();
+	private final Set<Integer> busy = new HashSet<>();
+	private final List<Helper> free = new ArrayList<>();
 
 	Helpers(CivWorldState state, MilitaryCatalog catalog, Battle battle, int side, boolean friendsAreNear) {
 		this.state = state;
@@ -40,35 +45,46 @@ final class Helpers {
 		this.battle = battle;
 		this.side = side;
 		this.friendsAreNear = friendsAreNear;
+		state.military.crafts.forEach(craft -> crafts.put(craft.id, craft));
+		for (HelpRequest request : battle.requests) {
+			busy.add(request.squadId());
+			request.answeredBy().ifPresent(busy::add);
+		}
 	}
 
-	Optional<Integer> nearest(HelpRequest request) {
-		Set<Integer> busy = battle.requests.stream()
-			.flatMap(other -> other.answeredBy().stream().boxed()).collect(Collectors.toSet());
-		battle.requests.forEach(other -> busy.add(other.squadId()));
-		List<Helper> helpers = new ArrayList<>();
-		for (Army army : state.military.armies) {
-			if (!belongs(army)) {
-				continue;
-			}
-			for (Squad squad : army.squads) {
-				if (!busy.contains(squad.id) && isAble(squad)) {
-					distance(squad, request).ifPresent(way -> helpers.add(new Helper(squad.id, way)));
-				}
-			}
+	Helpers findTheFree() {
+		state.military.armies.stream().filter(this::belongs).flatMap(army -> army.squads.stream()).forEach(this::addSquad);
+		state.military.crafts.stream().filter(craft -> !busy.contains(craft.id) && waits(craft)).forEach(craft ->
+			catalog.unit(craft.typeId).filter(Helpers::helps).ifPresent(type ->
+				free.add(new Helper(craft.id, type, craft.motion.position(), false, true))));
+		return this;
+	}
+
+	private void addSquad(Squad squad) {
+		Optional<UnitType> type = busy.contains(squad.id) ? Optional.empty()
+			: catalog.unit(squad.unitId).filter(Helpers::helps);
+		if (type.isPresent() && isAble(squad)) {
+			Vec3d place = craft(squad).map(craft -> craft.motion.position()).orElseGet(() -> BattlefieldView.place(squad));
+			free.add(new Helper(squad.id, type.get(), place, squad.crafts.isEmpty(), false));
 		}
-		for (Craft craft : state.military.crafts) {
-			if (!busy.contains(craft.id) && waits(craft) && answers(craft.typeId, request)) {
-				helpers.add(new Helper(craft.id, away(craft.motion.position(), request)));
-			}
-		}
-		return helpers.stream().min(Comparator.comparingDouble(Helper::distance).thenComparingInt(Helper::id))
-			.map(Helper::id);
+	}
+
+	Optional<Integer> takeNearest(HelpRequest request) {
+		Optional<Helper> nearest = free.stream()
+			.filter(helper -> helper.type.ai().answers().contains(request.target()))
+			.filter(helper -> away(helper, request) <= reach(helper, request))
+			.min(Comparator.comparingDouble((Helper helper) -> away(helper, request)).thenComparingInt(Helper::id));
+		nearest.ifPresent(free::remove);
+		return nearest.map(Helper::id);
 	}
 
 	boolean canContinue(int helperId) {
-		return Armies.squad(state, helperId).map(this::isAble)
-			.orElseGet(() -> state.military.crafts.stream().anyMatch(craft -> craft.id == helperId && waits(craft)));
+		Craft craft = crafts.get(helperId);
+		return craft != null ? waits(craft) : Armies.squad(state, helperId).filter(this::isAble).isPresent();
+	}
+
+	private static boolean helps(UnitType type) {
+		return !type.ai().answers().isEmpty();
 	}
 
 	private boolean belongs(Army army) {
@@ -106,33 +122,23 @@ final class Helpers {
 			&& craft.mission.manoeuvre().goesOut() && !craft.steered && isAFriend(craft.kingdomId);
 	}
 
-	private boolean answers(String unitId, HelpRequest request) {
-		return catalog.unit(unitId).filter(type -> type.ai().answers().contains(request.target())).isPresent();
-	}
-
 	private Optional<Craft> craft(Squad squad) {
-		return state.military.crafts.stream()
-			.filter(craft -> squad.crafts.contains(craft.id) && !craft.crew.isEmpty()).findFirst();
+		return squad.crafts.stream().map(crafts::get).filter(craft -> craft != null && !craft.crew.isEmpty()).findFirst();
 	}
 
-	private Optional<Double> distance(Squad squad, HelpRequest request) {
-		Optional<UnitType> type = catalog.unit(squad.unitId);
-		if (type.isEmpty() || !answers(squad.unitId, request)) {
-			return Optional.empty();
+	private double reach(Helper helper, HelpRequest request) {
+		if (helper.flies) {
+			return Double.MAX_VALUE;
 		}
-		Vec3d from = craft(squad).map(craft -> craft.motion.position()).orElseGet(() -> BattlefieldView.place(squad));
-		double reach = squad.crafts.isEmpty() || request.target() == HelpRequest.Target.OBSTACLE ? WALK
-			: reach(type.get(), request);
-		return Optional.of(away(from, request)).filter(way -> way <= reach);
-	}
-
-	private double reach(UnitType type, HelpRequest request) {
-		return type.weapons().stream().flatMap(id -> catalog.weapon(id).stream())
+		if (helper.walks || request.target() == HelpRequest.Target.OBSTACLE) {
+			return WALK;
+		}
+		return helper.type.weapons().stream().flatMap(id -> catalog.weapon(id).stream())
 			.filter(weapon -> !weapon.heavy() || request.target() != HelpRequest.Target.SOLDIERS || !friendsAreNear)
 			.mapToDouble(WeaponType::reach).max().orElse(-1);
 	}
 
-	private static double away(Vec3d from, HelpRequest request) {
-		return from.subtract(request.place()).horizontalLength();
+	private static double away(Helper helper, HelpRequest request) {
+		return helper.place.subtract(request.place()).horizontalLength();
 	}
 }

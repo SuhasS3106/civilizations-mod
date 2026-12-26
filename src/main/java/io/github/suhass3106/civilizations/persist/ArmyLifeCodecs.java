@@ -9,7 +9,10 @@ import io.github.suhass3106.civilizations.sim.military.UnitUpgrade;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.tactic.Appeal;
+import io.github.suhass3106.civilizations.sim.military.tactic.BattlePlan;
 import io.github.suhass3106.civilizations.sim.military.tactic.Condition;
+import io.github.suhass3106.civilizations.sim.military.tactic.PlanPhase;
+import io.github.suhass3106.civilizations.sim.military.tactic.PlanProgress;
 import io.github.suhass3106.civilizations.sim.military.tactic.Strategy;
 import io.github.suhass3106.civilizations.sim.military.tactic.StrategyStep;
 import io.github.suhass3106.civilizations.sim.military.tactic.Tactic;
@@ -68,6 +71,12 @@ public final class ArmyLifeCodecs {
 		).apply(i, March::new));
 	}
 
+	private static final Codec<PlanProgress> PROGRESS = RecordCodecBuilder.create(i -> i.group(
+		Limits.wholeAtLeastZero("phase").fieldOf("phase").forGetter(PlanProgress::phase),
+		Codec.LONG.fieldOf("since").forGetter(PlanProgress::sinceTick),
+		Codec.BOOL.optionalFieldOf("failed", false).forGetter(PlanProgress::failed)
+	).apply(i, PlanProgress::new));
+
 	static Codec<Tactic> tactic(Codec<Vec3d> place) {
 		Codec<Tactic.Part> part = RecordCodecBuilder.create(i -> i.group(
 			Codec.STRING.fieldOf("group").forGetter(Tactic.Part::group),
@@ -78,7 +87,8 @@ public final class ArmyLifeCodecs {
 		return RecordCodecBuilder.create(i -> i.group(
 			Codec.LONG.fieldOf("start_tick").forGetter(Tactic::startTick),
 			Codec.unboundedMap(NUMBER, part).fieldOf("parts").forGetter(Tactic::parts),
-			Codec.DOUBLE.optionalFieldOf("chance", Tactic.OF_A_PLAYER).forGetter(Tactic::chance)
+			Codec.DOUBLE.optionalFieldOf("chance", Tactic.OF_A_PLAYER).forGetter(Tactic::chance),
+			PROGRESS.optionalFieldOf("plan").forGetter(Tactic::progress)
 		).apply(i, Tactic::new));
 	}
 
@@ -103,12 +113,25 @@ public final class ArmyLifeCodecs {
 		Codec.BOOL.optionalFieldOf("waits", false).forGetter(Appeal::waits)
 	).apply(i, Appeal::new));
 
-	public static final Codec<Strategy> STRATEGY =RecordCodecBuilder.create(i -> i.group(
+	private static final Codec<PlanPhase> PHASE = RecordCodecBuilder.<PlanPhase>create(i -> i.group(
+		Codec.STRING.fieldOf("id").forGetter(PlanPhase::id),
+		Codec.unboundedMap(Codec.STRING, Codec.STRING).fieldOf("tasks").forGetter(PlanPhase::tasksByCapability),
+		CONDITION.listOf().optionalFieldOf("done", List.of()).forGetter(PlanPhase::done),
+		CONDITION.listOf().optionalFieldOf("failed", List.of()).forGetter(PlanPhase::failed),
+		Limits.atLeastOne("maximum_ticks").fieldOf("maximum_ticks").forGetter(PlanPhase::maximumTicks)
+	).apply(i, PlanPhase::new)).validate(phase -> phase.problem()
+		.map(problem -> DataResult.<PlanPhase>error(() -> problem)).orElseGet(() -> DataResult.success(phase)));
+
+	public static final Codec<Strategy> STRATEGY = RecordCodecBuilder.<Strategy>create(i -> i.group(
 		Codec.STRING.fieldOf("id").forGetter(Strategy::id),
 		Codec.STRING.optionalFieldOf("topic", Strategy.NO_TOPIC).forGetter(Strategy::topic),
-		STRATEGY_STEP.listOf(1, 32).fieldOf("steps").forGetter(Strategy::steps),
-		APPEAL.optionalFieldOf("appeal", Appeal.NONE).forGetter(Strategy::appeal)
-	).apply(i, Strategy::new));
+		STRATEGY_STEP.listOf(1, 32).optionalFieldOf("steps", List.of()).forGetter(Strategy::steps),
+		APPEAL.optionalFieldOf("appeal", Appeal.NONE).forGetter(Strategy::appeal),
+		PHASE.listOf().xmap(BattlePlan::new, BattlePlan::phases).optionalFieldOf("phases", BattlePlan.NONE)
+			.forGetter(Strategy::plan)
+	).apply(i, Strategy::new)).validate(strategy -> strategy.steps().isEmpty() == strategy.plan().isEmpty()
+		? DataResult.error(() -> "The strategy " + strategy.id() + " needs steps or phases, and not the two")
+		: DataResult.success(strategy));
 
 	private ArmyLifeCodecs() {
 	}

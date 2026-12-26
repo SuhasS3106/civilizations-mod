@@ -1,0 +1,20 @@
+{
+	"id": "bombard_then_attack",
+	"topic": "siege_tactics",
+	"phases": [
+		{
+			"id": "bombard",
+			"tasks": { "artillery": "bombard", "all": "hold" },
+			"done": [{ "kind": "enemy_near", "value": 12 }, { "kind": "guns_empty" }, { "kind": "enemy_suppressed", "value": 0.5 }],
+			"failed": [{ "kind": "chance_below", "value": 0.15 }],
+			"maximum_ticks": 1200
+		},
+		{
+			"id": "attack",
+			"tasks": { "all": "attack" },
+			"failed": [{ "kind": "chance_below", "value": 0.15 }],
+			"maximum_ticks": 2400
+		}
+	],
+	"appeal": { "aggressive": 0.9, "trader": 0.7, "defensive": 0.7, "stronger": 0.3 }
+}

@@ -46,6 +46,7 @@ public final class Missions {
 	}
 
 	public static final String CARRIES = "carries";
+	private static final int NO_TOWN = 0;
 	public static final double ALARM = 1200;
 	static final double SEES = 500;
 	static final double GOES_HOME = 0.4;
@@ -60,6 +61,36 @@ public final class Missions {
 
 	public static Result give(CivWorldState state, MilitaryCatalog catalog, Craft craft, Kind kind, Village target,
 			long tick) {
+		return give(state, catalog, craft, kind, Optional.of(target), middle(target), tick);
+	}
+
+	public static Result support(CivWorldState state, MilitaryCatalog catalog, Craft craft, Vec3d place, long tick) {
+		return give(state, catalog, craft, Kind.SUPPORT, Optional.empty(), place, tick);
+	}
+
+	static boolean supports(Craft craft) {
+		return craft.mission != null && craft.mission.kind() == Kind.SUPPORT
+			&& (craft.mission.manoeuvre() == Manoeuvre.WAIT || craft.mission.manoeuvre().goesOut());
+	}
+
+	static Result check(CivWorldState state, MilitaryCatalog catalog, Craft craft, Vec3d place) {
+		Optional<UnitType> type = catalog.unit(craft.typeId).filter(Missions::isAircraft);
+		if (type.isEmpty()) {
+			return Result.NOT_AN_AIRCRAFT;
+		}
+		if (craft.mission != null || craft.steered || !craft.care.isReady()) {
+			return Result.BUSY;
+		}
+		return Airfield.homeOf(state, craft).map(field -> {
+			Craft loaded = craft.copy();
+			CraftFuel.load(type.get(), loaded, field.village().stockpile.copy());
+			CraftStones.load(catalog, loaded, field.village().stockpile.copy());
+			return check(state, catalog, loaded, type.get(), Kind.SUPPORT, field, Optional.empty(), place);
+		}).orElse(Result.NO_AIRFIELD);
+	}
+
+	private static Result give(CivWorldState state, MilitaryCatalog catalog, Craft craft, Kind kind,
+			Optional<Village> target, Vec3d place, long tick) {
 		Optional<UnitType> type = catalog.unit(craft.typeId).filter(Missions::isAircraft);
 		if (type.isEmpty()) {
 			return Result.NOT_AN_AIRCRAFT;
@@ -74,17 +105,17 @@ public final class Missions {
 		Airfield field = home.get();
 		CraftFuel.load(type.get(), craft, field.village().stockpile);
 		CraftStones.load(catalog, craft, field.village().stockpile);
-		Result result = check(state, catalog, craft, type.get(), kind, field, target);
+		Result result = check(state, catalog, craft, type.get(), kind, field, target, place);
 		if (result == Result.GIVEN) {
 			craft.motion = field.place(state, craft);
-			craft.mission = new Mission(kind, field.building().id(), target.id, middle(target), Manoeuvre.WAIT, tick,
+			craft.mission = new Mission(kind, field.building().id(), target.map(town -> town.id).orElse(NO_TOWN), place, Manoeuvre.WAIT, tick,
 				kind == Kind.TRANSPORT ? load(field.village(), type.get()) : 0);
 		}
 		return result;
 	}
 
 	private static Result check(CivWorldState state, MilitaryCatalog catalog, Craft craft, UnitType type, Kind kind,
-			Airfield field, Village target) {
+			Airfield field, Optional<Village> target, Vec3d place) {
 		if (field.isDamaged(state)) {
 			return Result.RUNWAY_DAMAGED;
 		}
@@ -94,14 +125,14 @@ public final class Missions {
 		if (!canDo(catalog, type, kind)) {
 			return Result.WRONG_AIRCRAFT;
 		}
-		boolean own = Kingdoms.of(state, target.id).filter(owner -> owner.id == craft.kingdomId).isPresent();
-		if (kind == Kind.STRIKE ? !isEnemy(state, craft, target.id) : kind == Kind.TRANSPORT && !own) {
+		boolean own = target.flatMap(town -> Kingdoms.of(state, town.id)).filter(owner -> owner.id == craft.kingdomId).isPresent();
+		if (kind == Kind.STRIKE ? target.filter(town -> isEnemy(state, craft, town.id)).isEmpty() : kind == Kind.TRANSPORT && !own) {
 			return Result.NO_WAR;
 		}
 		if (kind != Kind.TRANSPORT && !hasAmmunition(catalog, craft, type)) {
 			return Result.NO_AMMUNITION;
 		}
-		double needed = 2 * SPARE_FUEL * Flight.fuelToGetHome(middle(target), field.strip(), type.supply().fuelPerBlock());
+		double needed = 2 * SPARE_FUEL * Flight.fuelToGetHome(place, field.strip(), type.supply().fuelPerBlock());
 		if (type.supply().usesFuel() && needed > type.supply().tank()) {
 			return Result.OUT_OF_RANGE;
 		}

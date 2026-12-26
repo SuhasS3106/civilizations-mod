@@ -3,9 +3,10 @@ package io.github.suhass3106.civilizations.sim.military.tactic;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.Collections;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 
-public record Tactic(long startTick, Map<Integer, Part> parts, double chance) {
+public record Tactic(long startTick, Map<Integer, Part> parts, double chance, Optional<PlanProgress> progress) {
 	public static final double OF_A_PLAYER = -1;
 
 	public record Part(String group, int step, long sinceTick, Vec3d start) {
@@ -19,7 +20,15 @@ public record Tactic(long startTick, Map<Integer, Part> parts, double chance) {
 	}
 
 	public Tactic(long startTick, Map<Integer, Part> parts) {
-		this(startTick, parts, OF_A_PLAYER);
+		this(startTick, parts, OF_A_PLAYER, Optional.empty());
+	}
+
+	public boolean hasFailed() {
+		return progress.filter(PlanProgress::failed).isPresent();
+	}
+
+	Tactic with(PlanProgress now) {
+		return new Tactic(startTick, parts, chance, Optional.of(now));
 	}
 
 	public boolean isOfTheCommander() {
@@ -27,10 +36,10 @@ public record Tactic(long startTick, Map<Integer, Part> parts, double chance) {
 	}
 
 	Tactic with(Map<Integer, Part> newParts) {
-		return new Tactic(startTick, newParts, chance);
+		return new Tactic(startTick, newParts, chance, progress);
 	}
 
 	Tactic withChance(double newChance) {
-		return new Tactic(startTick, parts, newChance);
+		return new Tactic(startTick, parts, newChance, progress);
 	}
 }

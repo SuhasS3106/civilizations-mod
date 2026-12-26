@@ -37,7 +37,7 @@ public record KnownBattlefield(double own, double enemy, double shooters, boolea
 		return squads.stream().mapToDouble(VictoryChance::strength).sum();
 	}
 
-	private static boolean advances(Squad squad) {
+	static boolean advances(Squad squad) {
 		return !squad.broken() && squad.order.type().equals(Order.ATTACK);
 	}
 }

@@ -1,0 +1,20 @@
+{
+	"id": "front_and_side",
+	"topic": "flank_and_harass",
+	"phases": [
+		{
+			"id": "go_around",
+			"tasks": { "main": "hold", "side": "go_to_the_side" },
+			"done": [{ "kind": "arrived" }],
+			"failed": [{ "kind": "chance_below", "value": 0.2 }],
+			"maximum_ticks": 600
+		},
+		{
+			"id": "attack",
+			"tasks": { "main": "attack", "side": "attack" },
+			"failed": [{ "kind": "chance_below", "value": 0.15 }],
+			"maximum_ticks": 2400
+		}
+	],
+	"appeal": { "aggressive": 0.65, "trader": 0.6, "defensive": 0.45, "stronger": 0.2 }
+}

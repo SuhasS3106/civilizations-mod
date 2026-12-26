@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.OrderTarget;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.SquadReport;
+import io.github.suhass3106.civilizations.sim.military.air.KingAir;
 import io.github.suhass3106.civilizations.sim.military.mind.Formations;
 import io.github.suhass3106.civilizations.sim.military.tactic.Tactic.Part;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
@@ -51,6 +52,9 @@ public final class Strategies {
 			new Part(groups.get(squad.id), 0, tick, BattlefieldView.place(squad))));
 		army.strategyId = strategy.id();
 		army.tactic = new Tactic(tick, parts);
+		if (!strategy.plan().isEmpty()) {
+			army.tactic = army.tactic.with(PlanProgress.start(tick));
+		}
 		return Optional.empty();
 	}
 
@@ -70,6 +74,11 @@ public final class Strategies {
 			if (strategy == null || view.enemies().isEmpty()) {
 				continue;
 			}
+			boolean flies = army.tactic.progress().filter(now -> !now.failed()).filter(now -> !strategy.plan().isEmpty()
+				&& now.of(strategy.plan()).tasksByCapability().containsKey(Groups.AIRCRAFT)).isPresent();
+			if (flies) {
+				KingAir.support(state, catalog, army.kingdomId, view.battle().orElseThrow(), tick);
+			}
 			for (SquadOrder given : step(strategy, army, view, tick)) {
 				army.squads.stream().filter(squad -> squad.id == given.squadId()).forEach(squad -> squad.order = given.order());
 			}
@@ -81,6 +90,9 @@ public final class Strategies {
 	}
 
 	public static List<SquadOrder> step(Strategy strategy, Army army, BattlefieldView view, long tick) {
+		if (!strategy.plan().isEmpty()) {
+			follow(strategy.plan(), army, view, tick);
+		}
 		Map<Integer, Part> parts = new TreeMap<>();
 		Map<Integer, Order> orders = new TreeMap<>();
 		for (Squad squad : army.squads) {
@@ -92,7 +104,7 @@ public final class Strategies {
 				parts.put(squad.id, part);
 				continue;
 			}
-			List<StrategyStep> steps = strategy.stepsOf(part.group());
+			List<StrategyStep> steps = steps(strategy, army.tactic, part.group());
 			if (part.step() < steps.size() - 1 && isMet(steps.get(part.step()), part, squad, view, tick)) {
 				surprise(steps.get(part.step()), steps.get(part.step() + 1), view);
 				part = part.next(tick);
@@ -108,6 +120,41 @@ public final class Strategies {
 		}
 		army.tactic = army.tactic.with(parts);
 		return orders.entrySet().stream().map(e -> new SquadOrder(e.getKey(), e.getValue())).toList();
+	}
+
+	private static void follow(BattlePlan plan, Army army, BattlefieldView view, long tick) {
+		PlanProgress progress = army.tactic.progress().orElseGet(() -> PlanProgress.start(tick));
+		Map<Integer, Part> now = army.tactic.parts();
+		Map<Integer, Part> able = new TreeMap<>();
+		army.squads.stream()
+			.filter(squad -> !squad.members.isEmpty() && !squad.broken() && !isTaken(squad, army.tactic))
+			.filter(squad -> now.containsKey(squad.id))
+			.forEach(squad -> able.put(squad.id, now.get(squad.id)));
+		switch (progress.advance(plan, view, able, tick)) {
+			case FAILED -> army.tactic = army.tactic.with(progress.asFailed());
+			case NEXT -> {
+				PlanProgress next = progress.next(tick);
+				able.values().stream().map(Part::group).distinct().forEach(group ->
+					surprise(step(progress.of(plan), group), step(next.of(plan), group), view));
+				Map<Integer, Part> parts = new TreeMap<>();
+				army.squads.stream().filter(squad -> now.containsKey(squad.id)).forEach(squad ->
+					parts.put(squad.id, new Part(now.get(squad.id).group(), 0, tick, BattlefieldView.place(squad))));
+				army.tactic = army.tactic.with(next).with(parts);
+			}
+			default -> army.tactic = army.tactic.with(progress);
+		}
+	}
+
+	private static StrategyStep step(PlanPhase phase, String group) {
+		return new StrategyStep(group, phase.task(group), Condition.FOREVER);
+	}
+
+	private static List<StrategyStep> steps(Strategy strategy, Tactic tactic, String group) {
+		if (strategy.plan().isEmpty()) {
+			return strategy.stepsOf(group);
+		}
+		return List.of(tactic.hasFailed() ? new StrategyStep(group, StrategyStep.HOLD, Condition.FOREVER)
+			: step(tactic.progress().orElseThrow().of(strategy.plan()), group));
 	}
 
 	private static boolean isHelping(Squad squad, BattlefieldView view) {
@@ -140,6 +187,10 @@ public final class Strategies {
 			case Condition.TICKS -> tick - part.sinceTick() >= until.value();
 			default -> false;
 		};
+	}
+
+	static boolean isAtItsPlace(String action, Part part, Squad squad, BattlefieldView view, long tick) {
+		return hasArrived(target(action, part, squad, view), part, squad, tick);
 	}
 
 	private static boolean hasArrived(Vec3d target, Part part, Squad squad, long tick) {

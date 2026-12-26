@@ -1,0 +1,10 @@
+{
+	"id": "scout_bombard_land_camp",
+	"topic": "sea_landings",
+	"phases": [
+		{ "id": "scout", "tasks": { "ships": "scout" }, "maximum_ticks": 1200 },
+		{ "id": "bombard", "tasks": { "ships": "bombard" }, "done": [{ "kind": "guns_empty" }], "maximum_ticks": 1200 },
+		{ "id": "land", "tasks": { "ships": "land", "all": "land" }, "maximum_ticks": 2400 },
+		{ "id": "camp", "tasks": { "all": "camp" }, "maximum_ticks": 24000 }
+	]
+}

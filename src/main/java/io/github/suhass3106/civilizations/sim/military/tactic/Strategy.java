@@ -4,11 +4,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-public record Strategy(String id, String topic, List<StrategyStep> steps, Appeal appeal) {
+public record Strategy(String id, String topic, List<StrategyStep> steps, Appeal appeal, BattlePlan plan) {
 	public static final String NO_TOPIC = "";
 
 	public Strategy(String id, String topic, List<StrategyStep> steps) {
-		this(id, topic, steps, Appeal.NONE);
+		this(id, topic, steps, Appeal.NONE, BattlePlan.NONE);
 	}
 
 	public Strategy {
@@ -18,6 +18,7 @@ public record Strategy(String id, String topic, List<StrategyStep> steps, Appeal
 	public Set<String> groups() {
 		Set<String> groups = new LinkedHashSet<>();
 		steps.forEach(step -> groups.add(step.group()));
+		groups.addAll(plan.capabilities());
 		return groups;
 	}
 

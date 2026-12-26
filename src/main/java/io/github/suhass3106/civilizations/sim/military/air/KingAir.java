@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.air.Mission.Kind;
@@ -26,6 +27,17 @@ public final class KingAir {
 				order(state, catalog, craft, tick);
 			}
 		}
+	}
+
+	public static boolean canSupport(CivWorldState state, MilitaryCatalog catalog, int kingdomId, Battle battle) {
+		return state.military.crafts.stream().anyMatch(craft -> craft.kingdomId == kingdomId
+			&& (Missions.supports(craft) || Missions.check(state, catalog, craft, battle.place) == Missions.Result.GIVEN));
+	}
+
+	public static void support(CivWorldState state, MilitaryCatalog catalog, int kingdomId, Battle battle, long tick) {
+		List.copyOf(state.military.crafts).stream()
+			.filter(craft -> craft.kingdomId == kingdomId && craft.mission == null)
+			.forEach(craft -> Missions.support(state, catalog, craft, battle.place, tick));
 	}
 
 	private static void order(CivWorldState state, MilitaryCatalog catalog, Craft craft, long tick) {
