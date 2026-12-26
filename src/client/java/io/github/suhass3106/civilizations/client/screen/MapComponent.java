@@ -19,6 +19,7 @@ import io.github.suhass3106.civilizations.client.realm.ClientRealm;
 import io.github.suhass3106.civilizations.client.theme.Theme;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.economy.LinkState;
+import io.github.suhass3106.civilizations.sim.military.news.Telegraph;
 import io.github.suhass3106.civilizations.ui.view.ForecastTile;
 import io.github.suhass3106.civilizations.ui.view.MapWindow;
 import io.github.suhass3106.civilizations.ui.view.MapWindow.TileKey;
@@ -44,6 +45,8 @@ public final class MapComponent extends BaseUIComponent {
 	private static final int VIEW_MARGIN = 6;
 	private static final double LINK_STEP_PX = 2.0;
 	private static final int LINK_DOT = 2;
+	private static final int WIRE_HEIGHT = 5;
+	private static final int POLE_STEP_PX = 14;
 	private static final int MIN_VIEW_HALF = 12;
 	private static final int MIN_BUILDING_PX = 14;
 	private static final int CITIZEN_DRAW_SIZE = 8;
@@ -586,6 +589,35 @@ public final class MapComponent extends BaseUIComponent {
 	private void drawLinks(OwoUIGraphics graphics, MapProjection proj) {
 		for (ViewPart.LinkRow link : links) {
 			drawLine(graphics, proj, link.fromAt(), link.toAt(), theme.colour(linkToken(link.state())));
+			if (link.wire() != Telegraph.Wire.NONE) {
+				drawWire(graphics, proj, link);
+			}
+		}
+	}
+
+	private void drawWire(OwoUIGraphics graphics, MapProjection proj, ViewPart.LinkRow link) {
+		boolean cut = link.wire() == Telegraph.Wire.CUT;
+		int wire = theme.colour(cut ? "negative" : "map_ring");
+		int pole = theme.colour("map_ring_shadow");
+		double x0 = proj.screenX(link.fromAt().x() + 0.5, link.fromAt().z() + 0.5);
+		double y0 = proj.screenY(link.fromAt().x() + 0.5, link.fromAt().z() + 0.5);
+		double x1 = proj.screenX(link.toAt().x() + 0.5, link.toAt().z() + 0.5);
+		double y1 = proj.screenY(link.toAt().x() + 0.5, link.toAt().z() + 0.5);
+		int steps = Math.max(1, (int) Math.hypot(x1 - x0, y1 - y0));
+		for (int i = 0; i <= steps; i++) {
+			double t = i / (double) steps;
+			int px = (int) Math.round(x0 + (x1 - x0) * t);
+			int top = (int) Math.round(y0 + (y1 - y0) * t) - WIRE_HEIGHT;
+			int along = i % POLE_STEP_PX;
+			if (!insideRect(px, top, x, y, width, height)) {
+				continue;
+			}
+			if (along == 0) {
+				graphics.fill(px, top, px + 1, top + WIRE_HEIGHT, pole);
+				graphics.fill(px - 1, top, px + 2, top + 1, pole);
+			} else if (!cut || along < POLE_STEP_PX / 3 || along > 2 * POLE_STEP_PX / 3) {
+				graphics.fill(px, top, px + 1, top + 1, wire);
+			}
 		}
 	}
 

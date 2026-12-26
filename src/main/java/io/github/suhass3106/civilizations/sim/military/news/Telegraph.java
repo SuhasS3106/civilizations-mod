@@ -23,12 +23,27 @@ public final class Telegraph {
 	public record Line(int fromVillageId, int toVillageId, boolean cut) {
 	}
 
+	public enum Wire {
+		NONE,
+		WORKING,
+		CUT
+	}
+
 	private Telegraph() {
 	}
 
 	public static boolean hasAnOffice(CivWorldState state, int villageId) {
 		return Villages.byId(state, villageId).stream().flatMap(village -> village.buildings.stream())
 			.anyMatch(building -> building.definitionId().equals(OFFICE));
+	}
+
+	public static Wire wire(CivWorldState state, Link link) {
+		boolean line = link.state != LinkState.NO_ROUTE
+			&& Kingdoms.of(state, link.fromVillageId).filter(kingdom -> isALine(state, kingdom, link)).isPresent();
+		if (!line) {
+			return Wire.NONE;
+		}
+		return link.state == LinkState.WORKING ? Wire.WORKING : Wire.CUT;
 	}
 
 	public static List<Line> lines(CivWorldState state, Kingdom kingdom) {

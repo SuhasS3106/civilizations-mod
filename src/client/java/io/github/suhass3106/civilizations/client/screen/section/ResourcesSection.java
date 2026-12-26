@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
+import io.github.suhass3106.civilizations.sim.military.news.Telegraph;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.ui.view.Meters;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
@@ -280,6 +281,10 @@ public final class ResourcesSection {
 			link.length()), Sections.ROW_WIDTH));
 		if (link.state() == LinkState.BROKEN) {
 			column.child(Sections.text(theme, "ink_muted", "civilizations.link.broken_reason"));
+		}
+		if (link.wire() != Telegraph.Wire.NONE) {
+			column.child(Sections.text(theme, link.wire() == Telegraph.Wire.CUT ? "negative" : "positive",
+				"civilizations.link.wire." + link.wire().name().toLowerCase(Locale.ROOT)));
 		}
 		return column;
 	}

@@ -20,6 +20,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
+import io.github.suhass3106.civilizations.sim.military.news.Telegraph;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -77,7 +78,8 @@ public final class ResourcesViews {
 		List<ViewPart.LinkRow> links = state.links.stream()
 			.filter(l -> memberIds.contains(l.fromVillageId) || memberIds.contains(l.toVillageId))
 			.map(l -> new ViewPart.LinkRow(l.fromVillageId, l.toVillageId, l.kind, l.state, l.length,
-				centre(state, l.fromVillageId, village), centre(state, l.toVillageId, village)))
+				centre(state, l.fromVillageId, village), centre(state, l.toVillageId, village),
+				Telegraph.wire(state, l)))
 			.toList();
 		return new ViewPart.ResourcesPart(village.stockpile.counts(), village.stockpile.capacity(), village.energy,
 			flows(state, village, config, energySources), outposts, links, lands);

@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns;
+import io.github.suhass3106.civilizations.sim.military.news.Telegraph;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,7 @@ class ResourcesViewsTest {
 		assertEquals(List.of(new ViewPart.OutpostRow(2, "Outpost 2", ResourceLands.Resource.ORE,
 			StationTowns.Stage.HAMLET, 1, 4, 0L, 30L, outpost.stockpile.capacity())), part.outposts());
 		assertEquals(List.of(new ViewPart.LinkRow(2, 1, LinkKind.ROAD, LinkState.BROKEN, 120,
-			new Pos(300, 64, 0), new Pos(0, 64, 0))), part.links());
+			new Pos(300, 64, 0), new Pos(0, 64, 0), Telegraph.Wire.NONE)), part.links());
 	}
 
 	@Test

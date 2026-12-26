@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.economy.Power;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
+import io.github.suhass3106.civilizations.sim.military.news.Telegraph;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Domain;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
@@ -233,7 +234,8 @@ public sealed interface ViewPart {
 		}
 	}
 
-	record LinkRow(int from, int to, LinkKind kind, LinkState state, int length, Pos fromAt, Pos toAt) {
+	record LinkRow(int from, int to, LinkKind kind, LinkState state, int length, Pos fromAt, Pos toAt,
+			Telegraph.Wire wire) {
 	}
 
 	record LandRow(String key, Resource resource, int x, int z, int distance, boolean here,

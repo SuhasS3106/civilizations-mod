@@ -529,6 +529,8 @@
 	"civilizations.link.state.working": "working",
 	"civilizations.link.state.broken": "broken",
 	"civilizations.link.state.no_route": "no route",
+	"civilizations.link.wire.working": "Telegraph wire: news arrives at once",
+	"civilizations.link.wire.cut": "Telegraph wire is cut: a messenger brings the news",
 	"civilizations.link.broken_reason": "A block on the route changed. Goods stop until it is fixed.",
 	"civilizations.job.builder": "Builder",
 	"civilizations.job.farmer": "Farmer",

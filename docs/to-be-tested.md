@@ -13,6 +13,11 @@ Each item has steps, an expected result and the commit SHA.
 - [ ] Vote for peace with an NPC kingdom. Expected: the war ends, or it goes on if the king refuses.
 - [ ] Click "Leave the kingdom" one time. Expected: the button changes to "Confirm", and nothing else happens.
 
+## Telegraph wires on the map (branch `main`)
+
+- [ ] Build a telegraph office in two of your towns with a road between them, and open the map. Expected: a thin line on small poles follows the road.
+- [ ] Break one block of the road. Expected: the line becomes red and has gaps, and "Resources" shows that the wire is cut.
+
 ## War engine step 19: modern era (branch `war/19`)
 
 - [ ] Open a town with a factory that needs electricity, and remove its power station. Expected: the panel shows "No energy" on the next day, and the factory stops.

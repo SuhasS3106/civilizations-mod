@@ -92,6 +92,19 @@ class TelegraphTest {
 	}
 
 	@Test
+	void roadShowsTheStateOfItsWire() {
+		Link link = road(town, capital);
+		assertEquals(Telegraph.Wire.NONE, Telegraph.wire(state, link));
+		office(capital);
+		office(town);
+		assertEquals(Telegraph.Wire.WORKING, Telegraph.wire(state, link));
+		link.state = LinkState.BROKEN;
+		assertEquals(Telegraph.Wire.CUT, Telegraph.wire(state, link));
+		link.state = LinkState.NO_ROUTE;
+		assertEquals(Telegraph.Wire.NONE, Telegraph.wire(state, link));
+	}
+
+	@Test
 	void wireDoesNotCrossEnemyLand() {
 		Village enemy = scene.capital(brenn);
 		List.of(capital, enemy, town).forEach(this::office);

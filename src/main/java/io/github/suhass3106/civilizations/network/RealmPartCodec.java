@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.economy.Power;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
+import io.github.suhass3106.civilizations.sim.military.news.Telegraph;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Domain;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
@@ -427,11 +428,13 @@ public final class RealmPartCodec {
 		buf.writeVarInt(r.length());
 		writePos(buf, r.fromAt());
 		writePos(buf, r.toAt());
+		buf.writeEnum(r.wire());
 	}
 
 	private static ViewPart.LinkRow readLinkRow(FriendlyByteBuf buf) {
 		return new ViewPart.LinkRow(buf.readVarInt(), buf.readVarInt(), buf.readEnum(LinkKind.class),
-			buf.readEnum(LinkState.class), buf.readVarInt(), readPos(buf), readPos(buf));
+			buf.readEnum(LinkState.class), buf.readVarInt(), readPos(buf), readPos(buf),
+			buf.readEnum(Telegraph.Wire.class));
 	}
 
 	private static void writeLandRow(FriendlyByteBuf buf, ViewPart.LandRow r) {
