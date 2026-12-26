@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.village.Fine;
@@ -15,6 +16,7 @@ import io.github.suhass3106.civilizations.world.TestCleanup;
 import io.github.suhass3106.civilizations.world.TestClock;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -166,11 +168,17 @@ public final class GuardGameTest {
 		player.doTick();
 	}
 
+	private static void keepGolemsAway(GameTestHelper context, Village village) {
+		long today = CivServer.get(context.getLevel().getServer()).state().lastTick / Simulation.DAY_TICKS;
+		village.golemDeathDays.addAll(List.of(today, today));
+	}
+
 	private static void assertHitCosts(GameTestHelper context, int id, Job job, Item chest, int armour, float limit) {
 		AtomicReference<ServerPlayer> playerRef = new AtomicReference<>();
 		ready(context)
 			.thenExecute(() -> {
 				Village village = village(context, id);
+				keepGolemsAway(context, village);
 				ServerPlayer player = playerAt(context, 10, 8);
 				wearProtectedNetherite(player, chest);
 				context.assertValueEqual(player.getArmorValue(), armour, "armour points of the player");
