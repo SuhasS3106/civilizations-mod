@@ -31,7 +31,7 @@ public final class KingAir {
 
 	public static boolean canSupport(CivWorldState state, MilitaryCatalog catalog, int kingdomId, Battle battle) {
 		return state.military.crafts.stream().anyMatch(craft -> craft.kingdomId == kingdomId
-			&& (Missions.supports(craft) || Missions.check(state, catalog, craft, battle.place) == Missions.Result.GIVEN));
+			&& (Missions.supports(craft) || Missions.check(state, catalog, craft, Kind.SUPPORT, battle.place) == Missions.Result.GIVEN));
 	}
 
 	public static void support(CivWorldState state, MilitaryCatalog catalog, int kingdomId, Battle battle, long tick) {

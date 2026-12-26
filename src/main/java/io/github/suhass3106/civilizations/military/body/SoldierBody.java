@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.citizen.CitizenPathNavigation;
 import io.github.suhass3106.civilizations.military.SoldierDriver;
 import io.github.suhass3106.civilizations.military.SoldierDriver.Post;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
+import io.github.suhass3106.civilizations.sim.military.air.Fall;
 import io.github.suhass3106.civilizations.sim.military.mind.SquadPlan;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.Optional;
@@ -47,6 +48,7 @@ public class SoldierBody extends Mob {
 	private Optional<SoldierId> soldierId = Optional.empty();
 	private String unitId = "";
 	private boolean equipmentChanged;
+	private boolean hangsOnAParachute;
 	private Optional<SoldierHorse> waitingHorse = Optional.empty();
 	private final SoldierDriver driver = new SoldierDriver(this);
 
@@ -206,8 +208,27 @@ public class SoldierBody extends Mob {
 		knockbackTicks = KNOCKBACK_TICKS;
 	}
 
+	public void jump(ServerLevel level) {
+		hangsOnAParachute = true;
+		ParachuteBody.open(level, this);
+	}
+
+	public boolean hangsOnAParachute() {
+		return hangsOnAParachute;
+	}
+
+	private void hang() {
+		setDeltaMovement(0, Math.max(getDeltaMovement().y, -Fall.SPEED), 0);
+		resetFallDistance();
+		hangsOnAParachute = !onGround() && !isInWater();
+	}
+
 	@Override
 	protected void customServerAiStep(ServerLevel level) {
+		if (hangsOnAParachute) {
+			hang();
+			return;
+		}
 		if (soldierId.isPresent() && level.dimension() != Level.NETHER) {
 			Optional<Post> post = CivServer.get(level.getServer()).soldierBodies().post(this);
 			Optional<SquadPlan> plan = post.flatMap(p -> p.group().plan(p.squad()));

@@ -2,28 +2,51 @@ package io.github.suhass3106.civilizations.sim.military.air;
 
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 
-public record Mission(Kind kind, int airfieldId, int townId, Vec3d target, Manoeuvre manoeuvre, long since, long cargo) {
+public record Mission(Kind kind, int airfieldId, int townId, Vec3d target, Manoeuvre manoeuvre, long since, long cargo,
+		Drop drop) {
 	public enum Kind {
 		PATROL,
 		INTERCEPT,
 		STRIKE,
 		TRANSPORT,
-		SUPPORT;
+		SUPPORT,
+		DROP,
+		FEED;
 
 		public boolean hunts() {
 			return this == PATROL || this == INTERCEPT;
 		}
+
+		public boolean isForATown() {
+			return this != DROP && this != FEED;
+		}
+
+		boolean carriesFood() {
+			return this == TRANSPORT || this == FEED;
+		}
+
+		boolean needsAmmunition() {
+			return !carriesFood() && this != DROP;
+		}
+	}
+
+	public Mission(Kind kind, int airfieldId, int townId, Vec3d target, Manoeuvre manoeuvre, long since, long cargo) {
+		this(kind, airfieldId, townId, target, manoeuvre, since, cargo, Drop.NONE);
 	}
 
 	public Mission now(Manoeuvre next) {
-		return new Mission(kind, airfieldId, townId, target, next, since, cargo);
+		return new Mission(kind, airfieldId, townId, target, next, since, cargo, drop);
 	}
 
 	public Mission to(Vec3d place) {
-		return new Mission(kind, airfieldId, townId, place, manoeuvre, since, cargo);
+		return new Mission(kind, airfieldId, townId, place, manoeuvre, since, cargo, drop);
 	}
 
 	public Mission unloaded() {
-		return new Mission(kind, airfieldId, townId, target, manoeuvre, since, 0);
+		return new Mission(kind, airfieldId, townId, target, manoeuvre, since, 0, drop);
+	}
+
+	Mission with(Drop next) {
+		return new Mission(kind, airfieldId, townId, target, manoeuvre, since, cargo, next);
 	}
 }

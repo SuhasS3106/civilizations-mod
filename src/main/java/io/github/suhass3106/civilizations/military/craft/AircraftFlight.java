@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.military.craft;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.air.AirDrop;
 import io.github.suhass3106.civilizations.sim.military.air.Airfield;
 import io.github.suhass3106.civilizations.sim.military.air.Flight;
 import io.github.suhass3106.civilizations.sim.military.air.Manoeuvre;
@@ -85,11 +86,18 @@ final class AircraftFlight {
 	}
 
 	private static void attack(ServerLevel level, CivWorldState state, Craft craft, UnitType type, CraftBody body) {
-		if (craft.mission.kind() == Mission.Kind.TRANSPORT) {
-			Missions.deliver(state, craft);
+		Mission.Kind kind = craft.mission.kind();
+		if (kind == Mission.Kind.TRANSPORT || kind == Mission.Kind.FEED) {
+			Missions.deliver(state, CivilizationsMod.MILITARY.catalog(), craft);
 			return;
 		}
 		Vec3d way = craft.mission.target().subtract(craft.motion.position());
+		if (kind == Mission.Kind.DROP) {
+			if (way.horizontalLength() <= BOMBS_FROM) {
+				AirDrop.release(state, craft, new DryGround(level));
+			}
+			return;
+		}
 		if (!dropsBombs(state, craft) || level.getGameTime() % TICKS_BETWEEN_BOMBS != 0
 				|| way.horizontalLength() > BOMBS_FROM) {
 			return;

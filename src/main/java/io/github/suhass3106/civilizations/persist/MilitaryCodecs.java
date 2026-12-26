@@ -142,9 +142,10 @@ public final class MilitaryCodecs {
 		Codec.BOOL.optionalFieldOf("strict", false).forGetter(s -> s.strict),
 		Codec.BOOL.optionalFieldOf("inactive", false).forGetter(s -> s.inactive),
 		Limits.wholeAtLeastZero("unpaid_days").optionalFieldOf("unpaid_days", 0).forGetter(s -> s.unpaidDays),
-		SUPPRESSION.optionalFieldOf("suppression", Suppression.NONE).forGetter(s -> s.suppression)
+		SUPPRESSION.optionalFieldOf("suppression", Suppression.NONE).forGetter(s -> s.suppression),
+		CraftCodecs.FALL.optionalFieldOf("fall").forGetter(s -> Optional.ofNullable(s.fall))
 	).apply(i, (id, unit, members, crafts, leader, order, report, morale, fatigue, formation, strict, inactive,
-			unpaidDays, suppression) -> {
+			unpaidDays, suppression, fall) -> {
 		Squad s = new Squad(id, unit, order);
 		s.members.addAll(members);
 		s.crafts.addAll(crafts);
@@ -157,6 +158,7 @@ public final class MilitaryCodecs {
 		s.inactive = inactive;
 		s.unpaidDays = unpaidDays;
 		s.suppression = suppression;
+		s.fall = fall.orElse(null);
 		return s;
 	}));
 

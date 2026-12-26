@@ -36,6 +36,10 @@ public final class Army {
 		return march != null && march.isAboard();
 	}
 
+	public boolean isInTheAir() {
+		return landing == null && squads.stream().anyMatch(squad -> squad.aboard || squad.fall != null);
+	}
+
 	public Army copy() {
 		Army a = new Army(id, kingdomId, name);
 		a.homeVillageId = homeVillageId;

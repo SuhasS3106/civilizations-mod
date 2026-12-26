@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.military;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.military.air.AirDrop;
 import io.github.suhass3106.civilizations.sim.military.air.AirFire;
 import io.github.suhass3106.civilizations.sim.military.air.KingAir;
 import io.github.suhass3106.civilizations.sim.military.air.Missions;
@@ -29,6 +30,7 @@ public final class ArmyLife {
 		CraftLife.step(state, rules.catalog(), ticks);
 		Missions.step(state, rules.catalog(), ticks);
 		AirFire.step(state, rules.catalog(), tick, ticks);
+		AirDrop.step(state, tick, ticks);
 	}
 
 	public static void daily(CivWorldState state, BattleRules rules, long tick) {

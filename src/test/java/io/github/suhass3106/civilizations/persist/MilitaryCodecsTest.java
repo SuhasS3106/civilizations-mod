@@ -41,6 +41,10 @@ import io.github.suhass3106.civilizations.sim.military.UnknownTypes;
 import io.github.suhass3106.civilizations.sim.military.War;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.air.Drop;
+import io.github.suhass3106.civilizations.sim.military.air.Fall;
+import io.github.suhass3106.civilizations.sim.military.air.Manoeuvre;
+import io.github.suhass3106.civilizations.sim.military.air.Mission;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftCapture;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftCare;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
@@ -127,6 +131,7 @@ class MilitaryCodecsTest {
 		squad.formation = "arc";
 		squad.strict = true;
 		squad.unpaidDays = 2;
+		squad.fall = new Fall(List.of(ArmyScene.PLACE), new Vec3d(4, 64, 5), 640, true);
 		army.hungryTicks = 4000;
 		army.march = March.straight(ArmyScene.PLACE, new Vec3d(900, 70, -20), 0.7).at(33);
 		army.tactic = new Tactic(500, Map.of(squad.id, new Tactic.Part("main", 1, 620, ArmyScene.PLACE)), 0.6,
@@ -149,6 +154,8 @@ class MilitaryCodecsTest {
 		craft.homeVillageId = first.capitalId;
 		craft.care = new CraftCare(0.6, true, 3, 500);
 		craft.capture = new CraftCapture(second.id, 60);
+		craft.mission = new Mission(Mission.Kind.DROP, 7, 0, ArmyScene.PLACE, Manoeuvre.CLIMB, 640, 0,
+			new Drop(army.id, List.of(squad.id), List.of(ArmyScene.PLACE)));
 		military.crafts.add(craft);
 		squad.crafts.add(craft.id);
 		Battle battle = new Battle(military.newId(), new BattleSide(List.of(army.id), List.of(squad.id)),

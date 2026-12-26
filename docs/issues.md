@@ -12,7 +12,7 @@
 - **A submarine shows at the surface near a player.** The enemy guns ignore it, but the player can see it. Next step: `DiveMovement` and a client that gets no data of a hidden submarine.
 - **The modern ships, the aircraft and the submarine have no model of their own.** The game draws boxes of the correct size. Next step: models from the author.
 - **An airfield needs a flat place of 96 by 48 blocks in the settlement.** On hills, a town possibly never finds this place. Next step: an outpost for the airfield, as in the plan of step 16.
-- **Some topics unlock names that do not exist yet.** These are `trench`, `engineer`, `armoured_train`, `balloon`, `paratrooper` and `aircraft_carrier`. Research of these topics gives nothing. Next step: the open tasks of steps 15 to 17.
+- **Some topics unlock names that do not exist yet.** These are `trench`, `engineer`, `armoured_train`, `balloon` and `aircraft_carrier`. Research of these topics gives nothing. Next step: the open tasks of steps 15 to 17.
 
 ## War engine step 2a: battle load test
 

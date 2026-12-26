@@ -73,7 +73,16 @@ public final class Missions {
 			&& (craft.mission.manoeuvre() == Manoeuvre.WAIT || craft.mission.manoeuvre().goesOut());
 	}
 
-	static Result check(CivWorldState state, MilitaryCatalog catalog, Craft craft, Vec3d place) {
+	static Result drop(CivWorldState state, MilitaryCatalog catalog, Craft craft, Kind kind, Vec3d place, Drop drop,
+			long tick) {
+		Result result = give(state, catalog, craft, kind, Optional.empty(), place, tick);
+		if (result == Result.GIVEN) {
+			craft.mission = craft.mission.with(drop);
+		}
+		return result;
+	}
+
+	static Result check(CivWorldState state, MilitaryCatalog catalog, Craft craft, Kind kind, Vec3d place) {
 		Optional<UnitType> type = catalog.unit(craft.typeId).filter(Missions::isAircraft);
 		if (type.isEmpty()) {
 			return Result.NOT_AN_AIRCRAFT;
@@ -85,7 +94,7 @@ public final class Missions {
 			Craft loaded = craft.copy();
 			CraftFuel.load(type.get(), loaded, field.village().stockpile.copy());
 			CraftStones.load(catalog, loaded, field.village().stockpile.copy());
-			return check(state, catalog, loaded, type.get(), Kind.SUPPORT, field, Optional.empty(), place);
+			return check(state, catalog, loaded, type.get(), kind, field, Optional.empty(), place);
 		}).orElse(Result.NO_AIRFIELD);
 	}
 
@@ -109,7 +118,7 @@ public final class Missions {
 		if (result == Result.GIVEN) {
 			craft.motion = field.place(state, craft);
 			craft.mission = new Mission(kind, field.building().id(), target.map(town -> town.id).orElse(NO_TOWN), place, Manoeuvre.WAIT, tick,
-				kind == Kind.TRANSPORT ? load(field.village(), type.get()) : 0);
+				kind.carriesFood() ? load(field.village(), type.get()) : 0);
 		}
 		return result;
 	}
@@ -129,7 +138,7 @@ public final class Missions {
 		if (kind == Kind.STRIKE ? target.filter(town -> isEnemy(state, craft, town.id)).isEmpty() : kind == Kind.TRANSPORT && !own) {
 			return Result.NO_WAR;
 		}
-		if (kind != Kind.TRANSPORT && !hasAmmunition(catalog, craft, type)) {
+		if (kind.needsAmmunition() && !hasAmmunition(catalog, craft, type)) {
 			return Result.NO_AMMUNITION;
 		}
 		double needed = 2 * SPARE_FUEL * Flight.fuelToGetHome(place, field.strip(), type.supply().fuelPerBlock());
@@ -143,7 +152,8 @@ public final class Missions {
 		return switch (kind) {
 			case PATROL, INTERCEPT -> weapon(catalog, type, true).isPresent();
 			case STRIKE -> weapon(catalog, type, false).isPresent();
-			case TRANSPORT -> type.ai().parameters().containsKey(CARRIES);
+			case TRANSPORT, FEED -> type.ai().parameters().containsKey(CARRIES);
+			case DROP -> type.ai().parameters().containsKey(AirDrop.SOLDIERS);
 			case SUPPORT -> !type.weapons().isEmpty() && !type.ai().answers().isEmpty();
 		};
 	}
@@ -226,13 +236,16 @@ public final class Missions {
 		boolean done = switch (mission.kind()) {
 			case PATROL, INTERCEPT -> craft.lightAmmunition <= 0;
 			case STRIKE -> !isEnemy(state, craft, mission.townId()) || !hasAmmunition(catalog, craft, type);
-			case TRANSPORT -> mission.cargo() == 0;
+			case TRANSPORT, FEED -> mission.cargo() == 0;
+			case DROP -> mission.drop().squads().isEmpty();
 			case SUPPORT -> !hasAmmunition(catalog, craft, type) || battle(state, craft).isEmpty();
 		};
 		if (lowFuel || damaged || done) {
 			craft.mission = mission.now(Manoeuvre.RETURN);
 		} else if (mission.kind().hunts()) {
 			hunt(state, craft);
+		} else if (mission.kind() == Kind.FEED) {
+			AirDrop.placeOfTheArmy(state, mission).ifPresent(place -> craft.mission = mission.to(place));
 		} else if (mission.kind() == Kind.SUPPORT) {
 			craft.mission = mission.to(HelpRequests.answeredBy(state, craft).map(HelpRequest::place)
 				.orElseGet(() -> battle(state, craft).orElseThrow().place));
@@ -317,8 +330,10 @@ public final class Missions {
 
 	private static void pass(CivWorldState state, MilitaryCatalog catalog, Craft craft, UnitType type) {
 		Optional<Village> town = Villages.byId(state, craft.mission.townId());
-		if (craft.mission.kind() == Kind.TRANSPORT) {
-			deliver(state, craft);
+		if (craft.mission.kind().carriesFood()) {
+			deliver(state, catalog, craft);
+		} else if (craft.mission.kind() == Kind.DROP) {
+			AirDrop.release(state, craft);
 		} else if (craft.mission.kind() == Kind.STRIKE && isEnemy(state, craft, craft.mission.townId())) {
 			bomb(catalog, craft, type).ifPresent(bomb -> {
 				craft.heavyAmmunition -= bomb.ammunitionPerShot();
@@ -330,7 +345,11 @@ public final class Missions {
 		}
 	}
 
-	public static void deliver(CivWorldState state, Craft craft) {
+	public static void deliver(CivWorldState state, MilitaryCatalog catalog, Craft craft) {
+		if (craft.mission.kind() == Kind.FEED) {
+			AirDrop.deliver(state, catalog, craft);
+			return;
+		}
 		Villages.byId(state, craft.mission.townId()).ifPresent(village -> village.food += craft.mission.cargo());
 		craft.mission = craft.mission.unloaded();
 	}

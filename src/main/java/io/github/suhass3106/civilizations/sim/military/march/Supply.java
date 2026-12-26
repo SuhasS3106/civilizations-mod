@@ -57,6 +57,18 @@ public final class Supply {
 		}
 	}
 
+	public static long feed(Village home, Army army, MilitaryCatalog catalog, long food) {
+		long soldiers = army.squads.stream().mapToLong(squad -> squad.members.size()).sum();
+		long wanted = (long) Math.ceil(Math.max(0, CARRIED_DAYS - army.supplyDays) * soldiers);
+		long eaten = Math.min(wanted, food);
+		if (eaten > 0) {
+			army.supplyDays += (double) eaten / soldiers;
+			army.hungryTicks = 0;
+		}
+		giveAmmunition(home, army, catalog);
+		return eaten;
+	}
+
 	public static double mostDays(CivWorldState state, MilitaryCatalog catalog, Army army) {
 		long soldiers = army.squads.stream().mapToLong(squad -> squad.members.size()).sum();
 		double rations = state.military.crafts.stream().filter(craft -> isPulledBy(army, craft))

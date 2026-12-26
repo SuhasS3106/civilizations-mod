@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim.military;
 
+import io.github.suhass3106.civilizations.sim.military.air.Fall;
 import io.github.suhass3106.civilizations.sim.military.mind.Suppression;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +26,7 @@ public final class Squad {
 	public int unpaidDays;
 	public Suppression suppression = Suppression.NONE;
 	public boolean aboard;
+	public Fall fall;
 
 	public Squad(int id, String unitId, Order order) {
 		this.id = id;
@@ -41,6 +43,10 @@ public final class Squad {
 			&& members.stream().noneMatch(m -> m.state == SoldierState.READY);
 	}
 
+	public boolean falls() {
+		return fall != null && !fall.landed();
+	}
+
 	public Squad copy() {
 		Squad s = new Squad(id, unitId, order);
 		members.forEach(m -> s.members.add(m.copy()));
@@ -55,6 +61,7 @@ public final class Squad {
 		s.unpaidDays = unpaidDays;
 		s.suppression = suppression;
 		s.aboard = aboard;
+		s.fall = fall;
 		return s;
 	}
 
@@ -74,12 +81,13 @@ public final class Squad {
 			&& strict == s.strict
 			&& inactive == s.inactive
 			&& unpaidDays == s.unpaidDays
-			&& suppression.equals(s.suppression);
+			&& suppression.equals(s.suppression)
+			&& Objects.equals(fall, s.fall);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, unitId, members, crafts, leader, order, report, morale, fatigue, formation, strict,
-			inactive, unpaidDays, suppression);
+			inactive, unpaidDays, suppression, fall);
 	}
 }

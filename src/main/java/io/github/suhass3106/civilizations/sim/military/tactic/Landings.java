@@ -67,9 +67,10 @@ public final class Landings {
 
 	public static void step(CivWorldState state, BattleRules rules, RoutePlanner routes, long tick, long ticks) {
 		for (Army army : state.military.armies) {
-			if (army.landing != null) {
-				step(state, rules, routes, army, tick, ticks);
+			if (army.landing == null) {
+				continue;
 			}
+			step(state, rules, routes, army, tick, ticks);
 			boolean waits = army.landing != null && army.landing.phase() == Phase.UNLOAD;
 			army.squads.forEach(squad -> squad.aboard = waits && isAVehicle(state, rules.catalog(), squad));
 			if (waits) {

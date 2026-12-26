@@ -34,6 +34,9 @@ final class FlightCommands {
 	static LiteralArgumentBuilder<CommandSourceStack> fly() {
 		RequiredArgumentBuilder<CommandSourceStack, Integer> craft = Commands.argument(CRAFT, IntegerArgumentType.integer(1));
 		for (Mission.Kind kind : Mission.Kind.values()) {
+			if (!kind.isForATown()) {
+				continue;
+			}
 			craft.then(Commands.literal(word(kind)).then(Commands.argument(TOWN, IntegerArgumentType.integer(1))
 				.executes(context -> onKingdom(context, kingdom -> give(context, kingdom, kind)))));
 		}

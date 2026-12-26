@@ -287,7 +287,9 @@ public final class SoldierBodies {
 	private void spawn(Candidate candidate, Set<BlockPos> taken) {
 		ServerLevel level = candidate.level;
 		CivilizationsMod.MILITARY.catalog().unit(candidate.soldier.unitId).ifPresent(unit -> {
-			Vec3 place = freePlace(new LevelGround(level), candidate.place, taken);
+			boolean falls = candidate.squad.falls();
+			Vec3 place = falls ? LevelGround.vector(candidate.place)
+				: freePlace(new LevelGround(level), candidate.place, taken);
 			SoldierBody body = new SoldierBody(CivEntities.SOLDIER, level);
 			body.bind(candidate.soldier.id, candidate.army.kingdomId);
 			body.setPos(place);
@@ -295,6 +297,9 @@ public final class SoldierBodies {
 			SoldierSync sync = new SoldierSync(body, candidate.soldier);
 			sync.start();
 			if (level.addFreshEntity(body)) {
+				if (falls) {
+					body.jump(level);
+				}
 				Horses.of(candidate.soldier, unit).filter(mount -> level.dimension() != Level.NETHER)
 					.flatMap(mount -> SoldierHorse.under(level, body, candidate.soldier, unit, mount))
 					.ifPresent(sync::ride);

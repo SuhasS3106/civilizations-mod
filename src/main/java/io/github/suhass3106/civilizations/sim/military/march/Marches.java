@@ -35,7 +35,8 @@ public final class Marches {
 
 	public static boolean start(CivWorldState state, int armyId, March march, Order.Giver giver) {
 		Optional<Army> army = Armies.byId(state, armyId)
-			.filter(a -> !a.garrison && !a.isAboard() && !inTheNether(a) && Battles.battleOf(state, a.id).isEmpty());
+			.filter(a -> !a.garrison && !a.isAboard() && !a.isInTheAir() && !inTheNether(a)
+				&& Battles.battleOf(state, a.id).isEmpty());
 		army.ifPresent(a -> {
 			forgetTheLanding(a);
 			a.march = march;

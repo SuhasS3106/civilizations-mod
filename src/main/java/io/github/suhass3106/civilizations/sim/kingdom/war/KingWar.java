@@ -179,7 +179,8 @@ public final class KingWar {
 	}
 
 	private static boolean isFree(CivWorldState state, Army army) {
-		return !army.garrison && army.march == null && !Landings.isBusy(army) && !Raids.isRaiding(state, army.id)
+		return !army.garrison && army.march == null && !Landings.isBusy(army) && !army.isInTheAir()
+			&& !Raids.isRaiding(state, army.id)
 			&& Battles.battleOf(state, army.id).isEmpty();
 	}
 

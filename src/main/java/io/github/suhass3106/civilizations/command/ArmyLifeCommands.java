@@ -55,6 +55,7 @@ final class ArmyLifeCommands {
 	}
 
 	static void addTo(LiteralArgumentBuilder<CommandSourceStack> army) {
+		AirDropCommands.addTo(army);
 		army.then(Commands.literal("recruit")
 				.then(Commands.argument("unit", IdentifierArgument.id())
 					.then(Commands.argument("count", IntegerArgumentType.integer(1, MOST_RECRUITS))

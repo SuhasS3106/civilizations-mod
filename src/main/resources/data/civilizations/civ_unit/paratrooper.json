@@ -1,0 +1,28 @@
+{
+	"id": "civilizations:paratrooper",
+	"family": "paratrooper",
+	"era": "machine",
+	"domain": "land",
+	"movement": { "kind": "foot", "speed": 0.22 },
+	"health": 20,
+	"equipment": {
+		"mainhand": "civilizations:submachine_gun",
+		"head": "minecraft:leather_helmet",
+		"chest": "minecraft:chainmail_chestplate",
+		"feet": "minecraft:leather_boots"
+	},
+	"weapons": ["civilizations:submachine_gun", "civilizations:bayonet", "civilizations:grenade"],
+	"supply": { "food_per_day": 1, "ammunition_per_day": 160 },
+	"cost": {
+		"goods": { "civilizations:steel": 6, "civilizations:wood": 2 },
+		"labour": 0,
+		"made_in": "civilizations:army_camp"
+	},
+	"squad": {
+		"minimum": 5,
+		"maximum": 12,
+		"orders": ["move", "hold", "attack", "retreat", "follow", "patrol", "escort", "besiege", "cut_road"]
+	},
+	"ai": { "behaviour": "soldier", "answers": ["obstacle"], "parameters": { "jumps": 1 } },
+	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "musketeer" }
+}

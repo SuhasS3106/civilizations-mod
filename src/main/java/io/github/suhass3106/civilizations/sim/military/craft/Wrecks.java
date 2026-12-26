@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Healing;
 import io.github.suhass3106.civilizations.sim.military.Losses;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
+import io.github.suhass3106.civilizations.sim.military.air.AirDrop;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,6 +28,10 @@ public final class Wrecks {
 				dead.add(id);
 			}
 		}
+		AirDrop.passengers(state, craft).stream().flatMap(squad -> squad.members.stream()).toList().forEach(soldier -> {
+			Losses.die(state, soldier);
+			dead.add(soldier.id);
+		});
 		state.military.crafts.removeIf(other -> other.id == craft.id);
 		Armies.squads(state).forEach(squad -> squad.crafts.remove(Integer.valueOf(craft.id)));
 		giveMetal(state, type, craft);
