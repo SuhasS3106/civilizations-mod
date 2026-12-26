@@ -134,7 +134,7 @@ public final class KingWar {
 			.forEach(enemy -> {
 				double chance = nearestTown(state, enemy, home)
 					.map(town -> VictoryChance.of(own, VictoryChance.defence(state, catalog, town))).orElse(0.0);
-				if (chance >= needed(catalog, king, enemy) && !isAtWar(state, king)) {
+				if (chance >= needed(state, catalog, king, enemy) && !isAtWar(state, king)) {
 					WarReason.of(state, king, enemy, chance)
 						.ifPresent(reason -> act(state, king, enemy, reason, chance, day));
 				}
@@ -190,7 +190,7 @@ public final class KingWar {
 		if (Peace.truce(state, king.id, enemy.id, day)) {
 			return false;
 		}
-		return !enemy.playerRuled() || day - enemy.crownedDay >= PEACE_FOR_A_NEW_RULER
+		return !enemy.playerRuled() || day - enemy.crownedDay >= WarDifficulty.of(state).quietDays()
 			&& enemy.rulers.stream().anyMatch(ruler -> players.of(ruler).isPresent());
 	}
 
@@ -198,15 +198,15 @@ public final class KingWar {
 		return catalog.era(enemy.era).order() > catalog.era(king.era).order();
 	}
 
-	private static double needed(MilitaryCatalog catalog, Kingdom king, Kingdom enemy) {
-		if (isOfALaterEra(catalog, enemy, king)) {
-			return CHANCE_AGAINST_A_LATER_ERA;
-		}
-		return king.personality == Personality.AGGRESSIVE ? AGGRESSIVE_CHANCE : NEEDED_CHANCE;
+	private static double needed(CivWorldState state, MilitaryCatalog catalog, Kingdom king, Kingdom enemy) {
+		double base = isOfALaterEra(catalog, enemy, king) ? CHANCE_AGAINST_A_LATER_ERA
+			: (king.personality == Personality.AGGRESSIVE ? AGGRESSIVE_CHANCE : NEEDED_CHANCE);
+		return Math.min(WarDifficulty.MAX_CHANCE, base + WarDifficulty.of(state).addedChance());
 	}
 
-	private static double neededForASiege(MilitaryCatalog catalog, Kingdom king, Kingdom enemy) {
-		return isOfALaterEra(catalog, enemy, king) ? CHANCE_AGAINST_A_LATER_ERA : SIEGE_CHANCE;
+	private static double neededForASiege(CivWorldState state, MilitaryCatalog catalog, Kingdom king, Kingdom enemy) {
+		double base = isOfALaterEra(catalog, enemy, king) ? CHANCE_AGAINST_A_LATER_ERA : SIEGE_CHANCE;
+		return Math.min(WarDifficulty.MAX_CHANCE, base + WarDifficulty.of(state).addedChance());
 	}
 
 	private static double strengthAt(CivWorldState state, MilitaryCatalog catalog, Army army, Village town) {
@@ -330,7 +330,7 @@ public final class KingWar {
 		double chance = target.map(town ->
 			VictoryChance.of(strengthAt(state, catalog, army, town), VictoryChance.defence(state, catalog, town))).orElse(0.0);
 		Optional<Kingdom> enemy = target.flatMap(town -> Kingdoms.of(state, town.id));
-		boolean isStrong = enemy.filter(owner -> chance >= needed(catalog, king, owner)).isPresent();
+		boolean isStrong = enemy.filter(owner -> chance >= needed(state, catalog, king, owner)).isPresent();
 		if (isStrong && distance(target.get(), middle.get()) > TownHallClock.RADIUS
 				&& jumps(state, catalog, routes, army, target.get())) {
 			return;
@@ -338,7 +338,7 @@ public final class KingWar {
 		boolean besieges = target.filter(town -> Sieges.isAtTheRing(town, army)).isPresent();
 		boolean supplyCut = besieges && army.hungryTicks > 0 && SiegeSupply.isCut(state, army, target.get());
 		boolean canGoIn = isStrong && !Gates.keepOut(state, target.get().id, king.id);
-		if (!canGoIn && !supplyCut && enemy.filter(owner -> chance >= neededForASiege(catalog, king, owner)).isPresent()
+		if (!canGoIn && !supplyCut && enemy.filter(owner -> chance >= neededForASiege(state, catalog, king, owner)).isPresent()
 				&& (besieges || Sieges.canOutlast(state, army, target.get(), config))) {
 			if (Research.has(state, king, SIEGE_TACTICS)) {
 				army.strategyId = SIEGE_STRATEGY;

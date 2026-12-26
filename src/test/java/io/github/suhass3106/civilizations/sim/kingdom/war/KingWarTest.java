@@ -285,4 +285,44 @@ class KingWarTest {
 		day();
 		assertEquals(2, state.military.training.stream().map(training -> training.unitId()).distinct().count());
 	}
+
+	@Test
+	void easyKingNeedsABetterChance() {
+		army(arden, 14);
+		army(brenn, 10);
+		hate();
+		WarDifficulty.EASY.set(state);
+		day();
+		assertFalse(war());
+		WarDifficulty.NORMAL.set(state);
+		day();
+		assertTrue(war());
+	}
+
+	@Test
+	void newRulerHasTenQuietDaysOnHard() {
+		army(arden, 14);
+		hate();
+		WarDifficulty.HARD.set(state);
+		brenn.rulers.add(PLAYER);
+		brenn.crownedDay = DAY - 9;
+		players = player -> Optional.of(ArmyScene.PLACE);
+		day();
+		assertFalse(war());
+		brenn.crownedDay = DAY - 10;
+		day();
+		assertTrue(war());
+	}
+
+	@Test
+	void aChangeDuringAWarKeepsTheWar() {
+		army(arden, 14);
+		hate();
+		WarDifficulty.HARD.set(state);
+		day();
+		assertTrue(war());
+		WarDifficulty.EASY.set(state);
+		day();
+		assertTrue(war());
+	}
 }

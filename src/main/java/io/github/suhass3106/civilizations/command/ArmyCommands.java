@@ -20,6 +20,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Right;
 import io.github.suhass3106.civilizations.sim.kingdom.Rights;
 import io.github.suhass3106.civilizations.sim.kingdom.vote.Vote;
 import io.github.suhass3106.civilizations.sim.kingdom.vote.Votes;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarDifficulty;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
@@ -130,8 +131,31 @@ public final class ArmyCommands {
 		return Commands.literal("war")
 			.then(betweenKingdoms("declare", ArmyCommands::declare))
 			.then(betweenKingdoms("end", ArmyCommands::end))
+			.then(difficulty())
 			.then(PlanCommands.plans())
 			.then(WeaponCommands.weapon());
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> difficulty() {
+		LiteralArgumentBuilder<CommandSourceStack> node = Commands.literal("difficulty")
+			.executes(ArmyCommands::showDifficulty);
+		for (WarDifficulty value : WarDifficulty.values()) {
+			node.then(Commands.literal(value.id()).executes(context -> setDifficulty(context, value)));
+		}
+		return node;
+	}
+
+	private static int showDifficulty(CommandContext<CommandSourceStack> context) {
+		CivServer civ = CivServer.get(context.getSource().getServer());
+		return succeed(context, Component.translatable("civilizations.command.war_difficulty",
+			WarDifficulty.of(civ.state()).id()));
+	}
+
+	private static int setDifficulty(CommandContext<CommandSourceStack> context, WarDifficulty difficulty) {
+		CivServer civ = CivServer.get(context.getSource().getServer());
+		difficulty.set(civ.state());
+		civ.markDirty();
+		return succeed(context, Component.translatable("civilizations.command.war_difficulty", difficulty.id()));
 	}
 
 	private interface PairAction {

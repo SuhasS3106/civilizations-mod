@@ -1060,6 +1060,7 @@
 	"civilizations.command.peace.result.not_possible": "The kingdom that gives cannot give this",
 	"civilizations.command.army_in_battle": "Army %s cannot start this battle",
 	"civilizations.command.war_started": "War %s: %s against %s",
+	"civilizations.command.war_difficulty": "War difficulty is %s",
 	"civilizations.command.war_ended": "The war is over",
 	"civilizations.command.no_war": "Those kingdoms are not at war",
 	"civilizations.annex.refusal.low_reputation": "That kingdom does not trust you",

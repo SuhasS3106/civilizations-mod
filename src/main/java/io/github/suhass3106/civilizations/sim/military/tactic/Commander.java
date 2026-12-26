@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Personality;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarDifficulty;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.Order;
@@ -13,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.research.Research;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -42,7 +44,7 @@ public final class Commander {
 				continue;
 			}
 			Optional<Kingdom> king = Kingdoms.byId(state, army.kingdomId).filter(k -> commands(k, army, players));
-			if (king.isPresent() && isTime(army, battle.get(), tick, ticks)) {
+			if (king.isPresent() && isTime(state, king.get(), army, battle.get(), tick, ticks)) {
 				decide(state, catalog, strategies, king.get(), army, battle.get(), tick);
 			}
 		}
@@ -56,8 +58,10 @@ public final class Commander {
 		return !online && (army.tactic == null || army.tactic.isOfTheCommander());
 	}
 
-	private static boolean isTime(Army army, Battle battle, long tick, long ticks) {
-		return army.tactic == null || army.tactic.hasFailed() || Math.floorMod(tick, battle.near ? NEAR_TICKS : FAR_TICKS) < ticks;
+	private static boolean isTime(CivWorldState state, Kingdom king, Army army, Battle battle, long tick, long ticks) {
+		WarDifficulty difficulty = king.playerRuled() ? WarDifficulty.NORMAL : WarDifficulty.of(state);
+		long period = battle.near ? difficulty.nearTicks() : difficulty.farTicks();
+		return army.tactic == null || army.tactic.hasFailed() || Math.floorMod(tick, period) < ticks;
 	}
 
 	private static void decide(CivWorldState state, MilitaryCatalog catalog, Map<String, Strategy> strategies,
@@ -72,7 +76,7 @@ public final class Commander {
 			return;
 		}
 		Personality personality = king.playerRuled() ? Personality.DEFENSIVE : king.personality;
-		Optional<Strategy> best = best(state, catalog, strategies, personality, army, known);
+		Optional<Strategy> best = best(state, catalog, strategies, king, personality, army, known);
 		if (best.isEmpty() && !king.playerRuled() && known.chance() < WEAK) {
 			retreat(king, army, tick);
 		} else if (best.isEmpty()) {
@@ -84,6 +88,17 @@ public final class Commander {
 
 	private static boolean fails(Strategy strategy, Tactic tactic, KnownBattlefield known) {
 		return tactic.hasFailed() || known.chance() < tactic.chance() - FAILING || strategy.appeal().waits() && !known.enemyAdvances();
+	}
+
+	private static Optional<Strategy> best(CivWorldState state, MilitaryCatalog catalog, Map<String, Strategy> strategies,
+			Kingdom king, Personality personality, Army army, KnownBattlefield known) {
+		WarDifficulty difficulty = king.playerRuled() ? WarDifficulty.NORMAL : WarDifficulty.of(state);
+		List<Strategy> options = ranked(state, catalog, strategies, personality, army, known).toList();
+		if (options.isEmpty()) {
+			return Optional.empty();
+		}
+		int index = Math.min(Math.max(0, difficulty.choice() - 1), options.size() - 1);
+		return Optional.of(options.get(index));
 	}
 
 	public static Optional<Strategy> best(CivWorldState state, MilitaryCatalog catalog, Map<String, Strategy> strategies,

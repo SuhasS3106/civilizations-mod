@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.persist.TestCatalogs;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.kingdom.Personality;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarDifficulty;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.BattleSide;
@@ -185,5 +186,63 @@ class CommanderTest {
 		scene.state.military.battles.clear();
 		decide();
 		assertEquals(Army.NO_STRATEGY, own.strategyId);
+	}
+
+	@Test
+	void easyCommanderTakesTheSecondStrategy() {
+		WarDifficulty.EASY.set(scene.state);
+		king().personality = Personality.AGGRESSIVE;
+		learnEverything();
+		fight(24);
+		decide();
+		assertNotEquals("all_out_charge", own.strategyId);
+		assertNotEquals(Army.NO_STRATEGY, own.strategyId);
+		Strategies.clear(own);
+		Commander.step(scene.state, BattleScene.RULES.catalog(),
+			Map.of("hold_the_line", STRATEGIES.get("hold_the_line")), players, 0, 20);
+		assertEquals("hold_the_line", own.strategyId);
+	}
+
+	@Test
+	void hardCommanderDecidesMoreOften() {
+		WarDifficulty.HARD.set(scene.state);
+		king().personality = Personality.AGGRESSIVE;
+		fight(24);
+		scene.state.military.battles.getFirst().near = true;
+		decide();
+		String first = own.strategyId;
+		own.squads.stream().flatMap(squad -> squad.members.stream()).forEach(soldier -> soldier.healthPart = 0.5);
+		Commander.step(scene.state, BattleScene.RULES.catalog(), STRATEGIES, players, 60, 20);
+		assertNotEquals(first, own.strategyId);
+	}
+
+	@Test
+	void knownBattlefieldIsTheSameAtEachDifficulty() {
+		fight(24);
+		Battle battle = scene.state.military.battles.getFirst();
+		WarDifficulty.EASY.set(scene.state);
+		KnownBattlefield easy = KnownBattlefield.of(scene.state, battle, own, BattleScene.RULES.catalog());
+		WarDifficulty.NORMAL.set(scene.state);
+		KnownBattlefield normal = KnownBattlefield.of(scene.state, battle, own, BattleScene.RULES.catalog());
+		WarDifficulty.HARD.set(scene.state);
+		KnownBattlefield hard = KnownBattlefield.of(scene.state, battle, own, BattleScene.RULES.catalog());
+		assertEquals(normal, easy);
+		assertEquals(normal, hard);
+	}
+
+	@Test
+	void armyOfAnOfflinePlayerIsNormal() {
+		king().rulers.add(PLAYER);
+		king().personality = Personality.DEFENSIVE;
+		WarDifficulty.HARD.set(scene.state);
+		fight(24);
+		scene.state.military.battles.getFirst().near = true;
+		decide();
+		String first = own.strategyId;
+		own.squads.stream().flatMap(squad -> squad.members.stream()).forEach(soldier -> soldier.healthPart = 0.5);
+		Commander.step(scene.state, BattleScene.RULES.catalog(), STRATEGIES, players, 60, 20);
+		assertEquals(first, own.strategyId);
+		Commander.step(scene.state, BattleScene.RULES.catalog(), STRATEGIES, players, 100, 20);
+		assertNotEquals(first, own.strategyId);
 	}
 }
