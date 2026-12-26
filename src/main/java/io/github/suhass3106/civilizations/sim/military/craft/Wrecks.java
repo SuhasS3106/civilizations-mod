@@ -1,7 +1,9 @@
 package io.github.suhass3106.civilizations.sim.military.craft;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Wreck;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Healing;
@@ -16,6 +18,7 @@ import java.util.function.BooleanSupplier;
 public final class Wrecks {
 	public static final double CREW_LIVES = 0.5;
 	public static final double METAL_LEFT = 0.3;
+	public static final long STAY_TICKS = Simulation.DAY_TICKS;
 
 	private Wrecks() {
 	}
@@ -34,8 +37,15 @@ public final class Wrecks {
 		});
 		state.military.crafts.removeIf(other -> other.id == craft.id);
 		Armies.squads(state).forEach(squad -> squad.crafts.remove(Integer.valueOf(craft.id)));
+		long salvage = metal(type);
+		state.military.records.wrecks.add(new Wreck(craft.id, craft.typeId, craft.motion.position(), craft.motion.yaw(),
+			salvage, state.lastTick + STAY_TICKS));
 		giveMetal(state, type, craft);
 		return dead;
+	}
+
+	public static void cleanup(CivWorldState state, long tick) {
+		state.military.records.wrecks.removeIf(wreck -> wreck.expiresTick() <= tick);
 	}
 
 	public static long metal(UnitType type) {

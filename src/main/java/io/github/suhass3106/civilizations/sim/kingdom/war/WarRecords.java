@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.kingdom.war;
 import io.github.suhass3106.civilizations.sim.military.UnitUpgrade;
 import io.github.suhass3106.civilizations.sim.military.siege.Minefield;
 import io.github.suhass3106.civilizations.sim.military.siege.SiegeDamage;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +31,10 @@ public final class WarRecords {
 	public SiegeDamage siegeDamage = new SiegeDamage();
 	public final List<UnitUpgrade> upgrades = new ArrayList<>();
 	public final List<Minefield> minefields = new ArrayList<>();
+	public final List<Wreck> wrecks = new ArrayList<>();
+
+	public record Wreck(int id, String typeId, Vec3d position, double yaw, long metal, long expiresTick) {
+	}
 
 	public record CraftOrder(int id, int villageId, int buildingId, String unitId, int labourLeft) {
 		public CraftOrder after(int labour) {
@@ -92,6 +97,7 @@ public final class WarRecords {
 		r.siegeDamage = siegeDamage.copy();
 		r.upgrades.addAll(upgrades);
 		r.minefields.addAll(minefields);
+		r.wrecks.addAll(wrecks);
 		return r;
 	}
 
@@ -114,13 +120,14 @@ public final class WarRecords {
 			&& craftOrders.equals(r.craftOrders)
 			&& siegeDamage.equals(r.siegeDamage)
 			&& upgrades.equals(r.upgrades)
-			&& minefields.equals(r.minefields);
+			&& minefields.equals(r.minefields)
+			&& wrecks.equals(r.wrecks);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(clocks, truces, tributes, offers, holdings, demands, raids, raidCounts,
 			prisoners, weaponLimits, moods, sieges, captureDays, craftOrders, siegeDamage, upgrades,
-			minefields);
+			minefields, wrecks);
 	}
 }

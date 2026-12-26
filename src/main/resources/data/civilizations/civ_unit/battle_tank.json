@@ -25,7 +25,7 @@
 	"ai": {
 		"behaviour": "crew",
 		"answers": ["soldiers", "craft", "structure"],
-		"parameters": { "distance": 40, "king_wants": 2, "leads": 1 }
+		"parameters": { "distance": 40, "king_wants": 2, "leads": 1, "moving_accuracy": 0.9 }
 	},
 	"body": { "kind": "craft", "model": "civilizations:battle_tank", "width": 3.6, "height": 2.6, "length": 6, "seat_height": 1, "icon": "tank" },
 	"counts_as": 16

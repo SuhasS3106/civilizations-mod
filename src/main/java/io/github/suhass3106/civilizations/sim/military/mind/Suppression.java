@@ -1,7 +1,10 @@
 package io.github.suhass3106.civilizations.sim.military.mind;
 
+import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Experience;
 import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.brain.BrainLevel;
+import io.github.suhass3106.civilizations.sim.military.brain.Brains;
 
 public record Suppression(double level, long tick) {
 	public static final Suppression NONE = new Suppression(0, 0);
@@ -16,8 +19,17 @@ public record Suppression(double level, long tick) {
 	private static final double WIDEST_SPREAD = 2.5;
 
 	public static void near(Squad squad, int bullets, long tick) {
+		near(squad, bullets, tick, Brains.level(squad));
+	}
+
+	public static void near(CivWorldState state, Squad squad, int bullets, long tick) {
+		near(squad, bullets, tick, Brains.level(state, squad));
+	}
+
+	private static void near(Squad squad, int bullets, long tick, BrainLevel brain) {
 		double experience = squad.members.stream().mapToDouble(soldier -> soldier.experience).average().orElse(0);
-		double effect = bullets * OF_ONE_BULLET * (1 - VETERAN_PART * Experience.part(experience));
+		double effect = bullets * OF_ONE_BULLET * (1 - VETERAN_PART * Experience.part(experience))
+			* Brains.suppressionFactor(brain);
 		squad.suppression = new Suppression(Math.min(FULL, of(squad, tick) + effect), tick);
 	}
 

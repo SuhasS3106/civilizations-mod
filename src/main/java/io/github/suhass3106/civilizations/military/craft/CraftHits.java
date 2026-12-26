@@ -9,9 +9,11 @@ import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
 import io.github.suhass3106.civilizations.sim.military.battle.SeaBattles;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
+import io.github.suhass3106.civilizations.sim.military.craft.GunRelocation;
 import io.github.suhass3106.civilizations.sim.military.craft.PartResult;
 import io.github.suhass3106.civilizations.sim.military.craft.Wrecks;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.List;
 import java.util.Optional;
@@ -21,6 +23,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.phys.Vec3;
 
 final class CraftHits {
 	private static final int SMOKE = 30;
@@ -43,6 +46,9 @@ final class CraftHits {
 			destroy(level, civ, body, craft.get());
 		} else if (result.healthLost() > 0) {
 			level.playSound(null, body.blockPosition(), SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.BLOCKS, 0.6F, 0.8F);
+			Vec3 from = source.getSourcePosition() != null ? source.getSourcePosition() : body.position();
+			GunRelocation.onHit(civ.state(), craft.get(), type.get(), new Vec3d(from.x, from.y, from.z),
+				level.getGameTime());
 		}
 		civ.markDirty();
 		return result.healthLost() > 0;

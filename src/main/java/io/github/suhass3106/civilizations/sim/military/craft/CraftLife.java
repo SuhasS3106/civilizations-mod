@@ -28,6 +28,7 @@ public final class CraftLife {
 		for (Craft craft : List.copyOf(state.military.crafts)) {
 			catalog.unit(craft.typeId).ifPresent(type -> step(state, catalog, craft, type, ticks));
 		}
+		Wrecks.cleanup(state, state.lastTick);
 	}
 
 	public static void daily(CivWorldState state, MilitaryCatalog catalog) {
@@ -39,6 +40,7 @@ public final class CraftLife {
 				CraftStones.refill(catalog, craft, type);
 			});
 		}
+		Wrecks.cleanup(state, state.lastTick);
 	}
 
 	private static void step(CivWorldState state, MilitaryCatalog catalog, Craft craft, UnitType type, long ticks) {

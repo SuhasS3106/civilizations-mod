@@ -17,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Siege;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Tribute;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Truce;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.WeaponLimit;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Wreck;
 import io.github.suhass3106.civilizations.sim.military.siege.Minefield;
 import io.github.suhass3106.civilizations.sim.military.siege.SiegeDamage;
 import java.util.List;
@@ -137,7 +138,16 @@ final class WarCodecs {
 		Codec.INT.fieldOf("mines").forGetter(Minefield::mines)
 	).apply(i, Minefield::new));
 
-	static final Codec<WarRecords> RECORDS= RecordCodecBuilder.create(i -> i.group(
+	private static final Codec<Wreck> WRECK = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("id").forGetter(Wreck::id),
+		Codec.STRING.fieldOf("type").forGetter(Wreck::typeId),
+		RailCodecs.VEC3D.fieldOf("position").forGetter(Wreck::position),
+		Codec.DOUBLE.optionalFieldOf("yaw", 0.0).forGetter(Wreck::yaw),
+		Codec.LONG.optionalFieldOf("metal", 0L).forGetter(Wreck::metal),
+		Codec.LONG.optionalFieldOf("expires_tick", 0L).forGetter(Wreck::expiresTick)
+	).apply(i, Wreck::new));
+
+	static final Codec<WarRecords> RECORDS = RecordCodecBuilder.create(i -> i.group(
 		CLOCK.listOf().optionalFieldOf("clocks", List.of()).forGetter(r -> List.copyOf(r.clocks.values())),
 		TRUCE.listOf().optionalFieldOf("truces", List.of()).forGetter(r -> r.truces),
 		TRIBUTE.listOf().optionalFieldOf("tributes", List.of()).forGetter(r -> r.tributes),
@@ -154,11 +164,14 @@ final class WarCodecs {
 			.forGetter(r -> List.copyOf(r.captureDays.entrySet())),
 		CRAFT_ORDER.listOf().optionalFieldOf("craft_orders", List.of()).forGetter(r -> r.craftOrders),
 		SiegeCodecs.DAMAGE.optionalFieldOf("siege_damage", new SiegeDamage()).forGetter(r -> r.siegeDamage),
-		Codec.mapPair(ArmyLifeCodecs.UPGRADE.listOf().optionalFieldOf("upgrades", List.of()),
-			MINEFIELD.listOf().optionalFieldOf("minefields", List.of()))
-			.forGetter(r -> Pair.of(r.upgrades, r.minefields))
+		Codec.mapPair(
+			ArmyLifeCodecs.UPGRADE.listOf().optionalFieldOf("upgrades", List.of()),
+			Codec.mapPair(
+				MINEFIELD.listOf().optionalFieldOf("minefields", List.of()),
+				WRECK.listOf().optionalFieldOf("wrecks", List.of())))
+			.forGetter(r -> Pair.of(r.upgrades, Pair.of(r.minefields, r.wrecks)))
 	).apply(i, (clocks, truces, tributes, offers, holdings, demands, raids, raidCounts, prisoners, limits, moods,
-			sieges, captureDays, craftOrders, siegeDamage, upgradesAndMinefields) -> {
+			sieges, captureDays, craftOrders, siegeDamage, extras) -> {
 		WarRecords records = new WarRecords();
 		clocks.forEach(clock -> records.clocks.put(clock.villageId(), clock));
 		records.truces.addAll(truces);
@@ -175,8 +188,9 @@ final class WarCodecs {
 		captureDays.forEach(entry -> records.captureDays.put(entry.getKey(), entry.getValue()));
 		records.craftOrders.addAll(craftOrders);
 		records.siegeDamage = siegeDamage.copy();
-		records.upgrades.addAll(upgradesAndMinefields.getFirst());
-		records.minefields.addAll(upgradesAndMinefields.getSecond());
+		records.upgrades.addAll(extras.getFirst());
+		records.minefields.addAll(extras.getSecond().getFirst());
+		records.wrecks.addAll(extras.getSecond().getSecond());
 		return records;
 	}));
 

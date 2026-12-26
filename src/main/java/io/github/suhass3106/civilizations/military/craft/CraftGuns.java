@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
+import io.github.suhass3106.civilizations.sim.military.craft.GunRelocation;
 import io.github.suhass3106.civilizations.sim.military.craft.GunSide;
 import io.github.suhass3106.civilizations.sim.military.craft.SeaSight;
 import io.github.suhass3106.civilizations.sim.military.mind.Formations;
@@ -71,7 +72,7 @@ public final class CraftGuns {
 					.flatMap(target -> shot(body, craft, weapon, target, now).stream())
 					.filter(shot -> targets.isSafe(shot.from(), shot.target(), weapon)).findFirst()
 					.ifPresent(shot -> launch(level, civ, craft, body, weapon,
-						new Shot(shot.from(), spread(level.getRandom(), shot.target(), weapon), shot.side())));
+						new Shot(shot.from(), spread(level.getRandom(), shot.target(), weapon, craft), shot.side())));
 			}
 		}
 	}
@@ -223,11 +224,14 @@ public final class CraftGuns {
 		return new Vec3d(body.getX(), body.getY(), body.getZ());
 	}
 
-	private static Vec3 spread(RandomSource random, Vec3 place, WeaponType weapon) {
+	private static Vec3 spread(RandomSource random, Vec3 place, WeaponType weapon, Craft craft) {
 		if (weapon.guided()) {
 			return place;
 		}
-		double spread = weapon.aim().flat() ? FLAT_SPREAD : SPREAD;
+		double base = weapon.aim().flat() ? FLAT_SPREAD : SPREAD;
+		double factor = CivilizationsMod.MILITARY.catalog().unit(craft.typeId)
+			.map(type -> GunRelocation.movingSpreadFactor(craft, type)).orElse(1.0);
+		double spread = base * factor;
 		return place.add((random.nextDouble() * 2 - 1) * spread, 0, (random.nextDouble() * 2 - 1) * spread);
 	}
 
