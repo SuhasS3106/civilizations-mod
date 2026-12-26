@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Order;
@@ -20,12 +21,15 @@ import io.github.suhass3106.civilizations.sim.military.Pay;
 import io.github.suhass3106.civilizations.sim.military.Recruitment;
 import io.github.suhass3106.civilizations.sim.military.Upgrades;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
+import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftBuilding;
 import io.github.suhass3106.civilizations.sim.military.craft.Voyages;
 import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.march.MarchRoute;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
+import io.github.suhass3106.civilizations.sim.military.tactic.Landing;
+import io.github.suhass3106.civilizations.sim.military.tactic.Landings;
 import io.github.suhass3106.civilizations.sim.military.tactic.Strategies;
 import io.github.suhass3106.civilizations.sim.military.tactic.Strategy;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
@@ -66,6 +70,8 @@ final class ArmyLifeCommands {
 				.then(Commands.argument("army", IntegerArgumentType.integer(1)).executes(ArmyLifeCommands::march)))
 			.then(Commands.literal("sail")
 				.then(Commands.argument("army", IntegerArgumentType.integer(1)).executes(ArmyLifeCommands::sail)))
+			.then(Commands.literal("land")
+				.then(Commands.argument("army", IntegerArgumentType.integer(1)).executes(ArmyLifeCommands::land)))
 			.then(Commands.literal("stop")
 				.then(Commands.argument("army", IntegerArgumentType.integer(1)).executes(ArmyLifeCommands::stop)))
 			.then(Commands.literal("strategy")
@@ -146,8 +152,11 @@ final class ArmyLifeCommands {
 	private static Optional<Village> nearestOwn(CivWorldState state, Kingdom kingdom, Vec3d place) {
 		return state.villages.stream()
 			.filter(village -> kingdom.villageIds.contains(village.id))
-			.min(Comparator.comparingDouble(village ->
-				Math.hypot(village.centre.x() - place.x(), village.centre.z() - place.z())));
+			.min(Comparator.comparingDouble(village -> distance(village, place)));
+	}
+
+	private static double distance(Village village, Vec3d place) {
+		return Math.hypot(village.centre.x() - place.x(), village.centre.z() - place.z());
 	}
 
 	private static int onArmy(CommandContext<CommandSourceStack> context, Function<Army, Integer> action) {
@@ -162,6 +171,33 @@ final class ArmyLifeCommands {
 
 	private static int sail(CommandContext<CommandSourceStack> context) {
 		return march(context, true);
+	}
+
+	private static int land(CommandContext<CommandSourceStack> context) {
+		CivServer civ = civ(context);
+		Vec3d place = position(context.getSource());
+		return onArmy(context, army -> {
+			Optional<Village> town = civ.state().villages.stream()
+				.filter(village -> Kingdoms.of(civ.state(), village.id)
+					.filter(owner -> Wars.atWar(civ.state(), army.kingdomId, owner.id)).isPresent())
+				.min(Comparator.comparingDouble(village -> distance(village, place)));
+			if (town.isEmpty()) {
+				return fail(context, "civilizations.command.no_enemy_town");
+			}
+			new LandRoutes(context.getSource().getServer()).findLanding(civ.state(), army, town.get(),
+				landing -> land(context, army.id, town.get(), landing));
+			return 1;
+		});
+	}
+
+	private static int land(CommandContext<CommandSourceStack> context, int armyId, Village town,
+			Optional<Landing> landing) {
+		CivServer civ = civ(context);
+		Optional<String> refusal =
+			Landings.begin(civ.state(), CivilizationsMod.MILITARY.catalog(), armyId, landing);
+		civ.markDirty();
+		return refusal.isPresent() ? fail(context, "civilizations.command." + refusal.get())
+			: succeed(context, Component.translatable("civilizations.command.army_lands", armyId, town.name));
 	}
 
 	private static int march(CommandContext<CommandSourceStack> context, boolean onlyBySea) {

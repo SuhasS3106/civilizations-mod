@@ -37,10 +37,22 @@ public final class Marches {
 		Optional<Army> army = Armies.byId(state, armyId)
 			.filter(a -> !a.garrison && !a.isAboard() && !inTheNether(a) && Battles.battleOf(state, a.id).isEmpty());
 		army.ifPresent(a -> {
+			forgetTheLanding(a);
 			a.march = march;
 			a.squads.forEach(squad -> lead(squad, march, giver, state.lastTick));
 		});
 		return army.isPresent();
+	}
+
+	private static void forgetTheLanding(Army army) {
+		if (army.landing != null && !army.landing.isAshore()) {
+			army.landing = null;
+		}
+	}
+
+	public static void sail(CivWorldState state, Army army, March march) {
+		army.march = march;
+		army.squads.forEach(squad -> lead(squad, march, Order.Giver.king(army.kingdomId), state.lastTick));
 	}
 
 	public static boolean inTheNether(Army army) {
@@ -52,6 +64,7 @@ public final class Marches {
 			army.march = army.march.untilTheNextPortal();
 			return;
 		}
+		forgetTheLanding(army);
 		army.march = null;
 		army.squads.forEach(squad -> {
 			Vec3d place = Battles.middle(squad.members).orElse(Vec3d.ZERO);
@@ -76,7 +89,8 @@ public final class Marches {
 			}
 			boolean blocked = false;
 			if (army.isAboard()) {
-				army.march = army.march.walk(speedAtSea(state, army, catalog) * ticks);
+				March next = army.march.walk(speedAtSea(state, army, catalog) * ticks);
+				army.march = army.landing != null && army.landing.staysAtSea() ? next.untilTheBeach() : next;
 				if (army.isAboard()) {
 					placeOnTheShips(state, army, catalog);
 				} else {

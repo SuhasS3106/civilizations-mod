@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.military;
 
 import io.github.suhass3106.civilizations.sim.military.march.March;
+import io.github.suhass3106.civilizations.sim.military.tactic.Landing;
 import io.github.suhass3106.civilizations.sim.military.tactic.Tactic;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +22,7 @@ public final class Army {
 	public long hungryTicks;
 	public March march;
 	public Tactic tactic;
+	public Landing landing;
 	public boolean bodied;
 	public boolean waitsAtSea;
 
@@ -45,6 +47,7 @@ public final class Army {
 		a.hungryTicks = hungryTicks;
 		a.march = march;
 		a.tactic = tactic;
+		a.landing = landing;
 		a.bodied = bodied;
 		a.waitsAtSea = waitsAtSea;
 		return a;
@@ -64,12 +67,13 @@ public final class Army {
 			&& garrison == a.garrison
 			&& hungryTicks == a.hungryTicks
 			&& Objects.equals(march, a.march)
-			&& Objects.equals(tactic, a.tactic);
+			&& Objects.equals(tactic, a.tactic)
+			&& Objects.equals(landing, a.landing);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, kingdomId, name, homeVillageId, general, squads, strategyId, supplyDays, garrison,
-			hungryTicks, march, tactic);
+			hungryTicks, march, tactic, landing);
 	}
 }

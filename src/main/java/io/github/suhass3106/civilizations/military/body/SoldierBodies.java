@@ -261,6 +261,9 @@ public final class SoldierBodies {
 				continue;
 			}
 			for (Squad squad : army.squads) {
+				if (squad.aboard) {
+					continue;
+				}
 				for (Soldier soldier : squad.members) {
 					boolean hasPlace = battle == null || entries.containsKey(soldier.id)
 						|| civ.nearBattles().isInFront(soldier.id);

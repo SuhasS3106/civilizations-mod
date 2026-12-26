@@ -55,6 +55,7 @@ import io.github.suhass3106.civilizations.sim.military.siege.Stage;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureDamage;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
 import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequest;
+import io.github.suhass3106.civilizations.sim.military.tactic.Landing;
 import io.github.suhass3106.civilizations.sim.military.tactic.PlanProgress;
 import io.github.suhass3106.civilizations.sim.military.tactic.Tactic;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -130,6 +131,8 @@ class MilitaryCodecsTest {
 		army.march = March.straight(ArmyScene.PLACE, new Vec3d(900, 70, -20), 0.7).at(33);
 		army.tactic = new Tactic(500, Map.of(squad.id, new Tactic.Part("main", 1, 620, ArmyScene.PLACE)), 0.6,
 			Optional.of(new PlanProgress(2, 610, true)));
+		army.landing = new Landing(second.capitalId, Landing.Phase.BOMBARD, 640, army.march, ArmyScene.PLACE,
+			List.of(new Landing.Beach(ArmyScene.PLACE, new Vec3d(900, 70, -20), 0.4, List.of(ArmyScene.PLACE))), 0);
 		Report report = new Report(first.capitalId, 700, Map.of("civilizations:wood", 12L), 80, 20, 8);
 		military.reports.put(report.villageId(), report);
 		military.messages.add(new Message(military.newId(), first.id, 77, "battle_won", List.of("Brenn", "10", "10"),

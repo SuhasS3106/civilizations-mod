@@ -24,6 +24,7 @@ public final class Squad {
 	public boolean inactive;
 	public int unpaidDays;
 	public Suppression suppression = Suppression.NONE;
+	public boolean aboard;
 
 	public Squad(int id, String unitId, Order order) {
 		this.id = id;
@@ -53,6 +54,7 @@ public final class Squad {
 		s.inactive = inactive;
 		s.unpaidDays = unpaidDays;
 		s.suppression = suppression;
+		s.aboard = aboard;
 		return s;
 	}
 

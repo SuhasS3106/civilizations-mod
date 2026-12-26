@@ -86,7 +86,7 @@ final class Line {
 	}
 
 	static boolean fights(Squad squad) {
-		return !squad.inactive
+		return !squad.inactive && !squad.aboard
 			&& !squad.order.type().equals(Order.RETREAT)
 			&& squad.morale >= squad.order.limits().retreatMorale()
 			&& Morale.state(squad.morale) != Morale.State.BROKEN;

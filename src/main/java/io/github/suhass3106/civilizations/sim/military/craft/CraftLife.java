@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.battle.SeaBattles;
 import io.github.suhass3106.civilizations.sim.military.march.March;
@@ -49,14 +50,15 @@ public final class CraftLife {
 		}
 		craft.crew.values().removeIf(id -> Armies.soldier(state, id).isEmpty());
 		Crew.moveUp(craft, type);
-		Optional<Army> army = Crew.driver(craft, type).flatMap(id -> Armies.squadOf(state, id))
-			.flatMap(squad -> Armies.ofSquad(state, squad.id));
+		Optional<Squad> squad = Crew.driver(craft, type).flatMap(id -> Armies.squadOf(state, id));
+		Optional<Army> army = squad.flatMap(found -> Armies.ofSquad(state, found.id));
 		if (!CraftParts.canMove(craft) && army.filter(a -> a.march != null).isPresent()) {
 			Crew.leaveAll(craft);
 		}
 		boolean isShip = Voyages.isShip(type);
 		March.Way way = army.filter(a -> a.march != null).map(a -> a.march.way()).orElse(March.Way.LAND);
-		craft.stowed = !isShip && (way != March.Way.LAND || army.filter(Marches::inTheNether).isPresent());
+		craft.stowed = !isShip && (way != March.Way.LAND || army.filter(Marches::inTheNether).isPresent()
+			|| squad.filter(found -> found.aboard).isPresent());
 		boolean manoeuvres = isShip && craft.bodied && way == March.Way.SHIP && SeaBattles.isArmed(state, catalog, craft)
 			&& SeaBattles.enemyOf(state, catalog, craft).isPresent();
 		if (!craft.steered && !manoeuvres && (!isShip || way == March.Way.SHIP)) {

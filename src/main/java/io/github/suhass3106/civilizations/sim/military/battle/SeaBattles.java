@@ -97,7 +97,7 @@ public final class SeaBattles {
 				&& craft.crew.size() >= catalog.unit(craft.typeId).orElseThrow().crew().minimum());
 	}
 
-	private static Stream<WeaponType> guns(MilitaryCatalog catalog, Craft craft) {
+	static Stream<WeaponType> guns(MilitaryCatalog catalog, Craft craft) {
 		return catalog.unit(craft.typeId).stream().flatMap(type -> type.weapons().stream())
 			.flatMap(id -> catalog.weapon(id).stream())
 			.filter(weapon -> weapon.heavy() && craft.heavyAmmunition >= weapon.ammunitionPerShot());

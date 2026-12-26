@@ -8,6 +8,7 @@ import java.util.Optional;
 public record March(Vec3d start, List<Leg> legs, double done) {
 	public static final int NO_PORTAL = 0;
 	private static final double THROUGH_A_PORTAL = 1;
+	private static final double OFF_THE_BEACH = 1;
 
 	public enum Way {
 		LAND,
@@ -93,6 +94,26 @@ public record March(Vec3d start, List<Leg> legs, double done) {
 
 	public boolean usesShips() {
 		return legs.stream().anyMatch(leg -> leg.way == Way.SHIP);
+	}
+
+	private double offTheBeach() {
+		double end = 0;
+		double sailed = 0;
+		Vec3d from = start;
+		for (Leg leg : legs) {
+			end += leg.length(from);
+			from = leg.to;
+			sailed = leg.way == Way.SHIP ? end : sailed;
+		}
+		return Math.max(0, sailed - OFF_THE_BEACH);
+	}
+
+	public boolean isOffTheBeach() {
+		return done >= offTheBeach() && usesShips();
+	}
+
+	public March untilTheBeach() {
+		return at(Math.min(done, offTheBeach()));
 	}
 
 	public List<Vec3d> shipRoute() {

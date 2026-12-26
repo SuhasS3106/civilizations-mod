@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.world;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.craft.Voyages;
 import io.github.suhass3106.civilizations.sim.military.march.March;
@@ -11,6 +12,8 @@ import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
 import io.github.suhass3106.civilizations.sim.military.march.SeaMarch;
 import io.github.suhass3106.civilizations.sim.military.march.Supply;
 import io.github.suhass3106.civilizations.sim.military.portal.Passage;
+import io.github.suhass3106.civilizations.sim.military.tactic.Landing;
+import io.github.suhass3106.civilizations.sim.military.tactic.LandingSearch;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.worldgen.WorldPlan;
 import java.util.Optional;
@@ -24,6 +27,26 @@ public record LandRoutes(MinecraftServer server) implements RoutePlanner {
 	@Override
 	public void plan(CivWorldState state, Army army, Vec3d from, Vec3d to, Consumer<March> then) {
 		find(state, army, from, to, route -> route.ifPresent(then));
+	}
+
+	@Override
+	public void planAttack(CivWorldState state, Army army, Vec3d from, Vec3d to, Village town, Consumer<March> byLand,
+			Consumer<Optional<Landing>> bySea) {
+		find(state, army, from, to, route ->
+			route.ifPresentOrElse(byLand, () -> findLanding(state, army, town, bySea)));
+	}
+
+	public void findLanding(CivWorldState state, Army army, Village town, Consumer<Optional<Landing>> then) {
+		Optional<LandingSearch> search =
+			LandingSearch.of(state, CivilizationsMod.MILITARY.catalog(), army.id, town);
+		Optional<WorldPlan> plan = WorldPlan.of(server.overworld());
+		if (search.isEmpty() || plan.isEmpty()) {
+			then.accept(Optional.empty());
+			return;
+		}
+		CompletableFuture
+			.supplyAsync(() -> search.get().find(plan.get().sampler()), Util.backgroundExecutor())
+			.thenAcceptAsync(then, server);
 	}
 
 	public void find(CivWorldState state, Army army, Vec3d from, Vec3d to, Consumer<Optional<March>> then) {

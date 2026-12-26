@@ -25,6 +25,8 @@ import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
 import io.github.suhass3106.civilizations.sim.military.news.NewsNotice;
 import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
 import io.github.suhass3106.civilizations.sim.military.siege.Gates;
+import io.github.suhass3106.civilizations.sim.military.tactic.Landing;
+import io.github.suhass3106.civilizations.sim.military.tactic.Landings;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -65,7 +67,7 @@ public final class KingWar {
 				}
 				List.copyOf(state.military.armies).stream()
 					.filter(army -> army.kingdomId == king.id && isFree(state, army))
-					.forEach(army -> command(state, config, routes, king, army));
+					.forEach(army -> command(state, config, catalog, routes, king, army));
 			});
 	}
 
@@ -177,11 +179,12 @@ public final class KingWar {
 	}
 
 	private static boolean isFree(CivWorldState state, Army army) {
-		return !army.garrison && army.march == null && !Raids.isRaiding(state, army.id)
+		return !army.garrison && army.march == null && !Landings.isBusy(army) && !Raids.isRaiding(state, army.id)
 			&& Battles.battleOf(state, army.id).isEmpty();
 	}
 
-	private static void command(CivWorldState state, SimConfig config, RoutePlanner routes, Kingdom king, Army army) {
+	private static void command(CivWorldState state, SimConfig config, MilitaryCatalog catalog, RoutePlanner routes,
+			Kingdom king, Army army) {
 		Optional<Vec3d> middle = Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList());
 		if (middle.isEmpty()) {
 			return;
@@ -198,16 +201,31 @@ public final class KingWar {
 		if (!canGoIn && chance >= SIEGE_CHANCE
 				&& (besieges || Sieges.canOutlast(state, army, target.get(), config))) {
 			if (!besieges) {
-				routes.plan(state, army, middle.get(), Sieges.camp(target.get(), middle.get()),
-					march -> start(state, king, army.id, march));
+				routes.planAttack(state, army, middle.get(), Sieges.camp(target.get(), middle.get()), target.get(),
+					march -> start(state, king, army.id, march), landing -> land(state, catalog, king, army.id, landing));
 			}
 			return;
 		}
 		target.filter(town -> canGoIn).or(() -> home(state, king, army)).ifPresent(town -> {
-			if (distance(town, middle.get()) > TownHallClock.RADIUS) {
+			if (distance(town, middle.get()) <= TownHallClock.RADIUS) {
+				return;
+			}
+			if (canGoIn) {
+				routes.planAttack(state, army, middle.get(), place(town), town,
+					march -> start(state, king, army.id, march), landing -> land(state, catalog, king, army.id, landing));
+			} else {
 				routes.plan(state, army, middle.get(), place(town), march -> start(state, king, army.id, march));
 			}
 		});
+	}
+
+	private static void land(CivWorldState state, MilitaryCatalog catalog, Kingdom king, int armyId,
+			Optional<Landing> landing) {
+		boolean isFree = Armies.byId(state, armyId)
+			.filter(army -> army.landing == null && isFree(state, army) && army.kingdomId == king.id).isPresent();
+		if (isFree && landing.isPresent()) {
+			Landings.begin(state, catalog, armyId, landing);
+		}
 	}
 
 	private static void start(CivWorldState state, Kingdom king, int armyId, March march) {

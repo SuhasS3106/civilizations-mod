@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.tactic.Appeal;
 import io.github.suhass3106.civilizations.sim.military.tactic.BattlePlan;
 import io.github.suhass3106.civilizations.sim.military.tactic.Condition;
+import io.github.suhass3106.civilizations.sim.military.tactic.Landing;
 import io.github.suhass3106.civilizations.sim.military.tactic.PlanPhase;
 import io.github.suhass3106.civilizations.sim.military.tactic.PlanProgress;
 import io.github.suhass3106.civilizations.sim.military.tactic.Strategy;
@@ -69,6 +70,25 @@ public final class ArmyLifeCodecs {
 			leg.listOf().fieldOf("legs").forGetter(March::legs),
 			Limits.atLeastZero("done").fieldOf("done").forGetter(March::done)
 		).apply(i, March::new));
+	}
+
+	static Codec<Landing> landing(Codec<Vec3d> place) {
+		Codec<Landing.Beach> beach = RecordCodecBuilder.create(i -> i.group(
+			place.fieldOf("ship").forGetter(Landing.Beach::ship),
+			place.fieldOf("shore").forGetter(Landing.Beach::shore),
+			Codec.DOUBLE.optionalFieldOf("score", 0.0).forGetter(Landing.Beach::score),
+			place.listOf().fieldOf("route").forGetter(Landing.Beach::route)
+		).apply(i, Landing.Beach::new));
+		return RecordCodecBuilder.<Landing>create(i -> i.group(
+			Codec.INT.fieldOf("village").forGetter(Landing::villageId),
+			Limits.oneOf(Landing.Phase.class).fieldOf("phase").forGetter(Landing::phase),
+			Codec.LONG.fieldOf("since").forGetter(Landing::sinceTick),
+			march(place).fieldOf("walk").forGetter(Landing::walk),
+			place.fieldOf("deck").forGetter(Landing::deck),
+			beach.listOf(1, Landing.MOST_BEACHES).fieldOf("beaches").forGetter(Landing::beaches),
+			Codec.intRange(0, Landing.MOST_BEACHES - 1).fieldOf("current").forGetter(Landing::current)
+		).apply(i, Landing::new)).validate(landing -> landing.current() < landing.beaches().size()
+			? DataResult.success(landing) : DataResult.error(() -> "A landing has no beach " + landing.current()));
 	}
 
 	private static final Codec<PlanProgress> PROGRESS = RecordCodecBuilder.create(i -> i.group(

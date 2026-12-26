@@ -1,11 +1,13 @@
 package io.github.suhass3106.civilizations.sim.military.march;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.portal.Passage;
 import io.github.suhass3106.civilizations.sim.military.portal.PortalLinks;
+import io.github.suhass3106.civilizations.sim.military.tactic.Landing;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -17,6 +19,11 @@ public interface RoutePlanner {
 			(start, end) -> Optional.of(March.straight(start, end, MarchCosts.OPEN))).ifPresent(then);
 
 	void plan(CivWorldState state, Army army, Vec3d from, Vec3d to, Consumer<March> then);
+
+	default void planAttack(CivWorldState state, Army army, Vec3d from, Vec3d to, Village town, Consumer<March> byLand,
+			Consumer<Optional<Landing>> bySea) {
+		plan(state, army, from, to, byLand);
+	}
 
 	static Optional<Passage> passage(CivWorldState state, Army army, Predicate<Craft> fitsThrough, Vec3d from, Vec3d to) {
 		boolean allFit = army.squads.stream().flatMap(squad -> squad.crafts.stream())

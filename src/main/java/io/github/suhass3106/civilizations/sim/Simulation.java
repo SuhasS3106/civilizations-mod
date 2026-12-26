@@ -38,6 +38,7 @@ import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
 import io.github.suhass3106.civilizations.sim.military.portal.PortalLinks;
 import io.github.suhass3106.civilizations.sim.military.portal.RoadSize;
 import io.github.suhass3106.civilizations.sim.military.tactic.Commander;
+import io.github.suhass3106.civilizations.sim.military.tactic.Landings;
 import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import io.github.suhass3106.civilizations.sim.military.gun.Gunsmith;
 import io.github.suhass3106.civilizations.sim.military.gun.GunsmithShop;
@@ -224,6 +225,7 @@ public final class Simulation {
 			}
 			Commander.step(state, battleRules.get().catalog(), battleRules.get().strategies(), playerPlaces, tick,
 				STEP_TICKS);
+			Landings.step(state, battleRules.get(), routePlanner, tick, STEP_TICKS);
 			ArmyLife.step(state, battleRules.get(), tick, STEP_TICKS);
 			SeaBattles.step(state, battleRules.get(), tick / STEP_TICKS);
 			Encounters.step(state, battleRules.get(), battleRules.get().catalog().era(EraType.START).garrison(),

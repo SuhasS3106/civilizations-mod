@@ -172,9 +172,10 @@ public final class MilitaryCodecs {
 		Codec.BOOL.optionalFieldOf("garrison", false).forGetter(a -> a.garrison),
 		Codec.LONG.optionalFieldOf("hungry_ticks", 0L).forGetter(a -> a.hungryTicks),
 		ArmyLifeCodecs.march(PLACE).optionalFieldOf("march").forGetter(a -> Optional.ofNullable(a.march)),
-		ArmyLifeCodecs.tactic(PLACE).optionalFieldOf("tactic").forGetter(a -> Optional.ofNullable(a.tactic))
+		ArmyLifeCodecs.tactic(PLACE).optionalFieldOf("tactic").forGetter(a -> Optional.ofNullable(a.tactic)),
+		ArmyLifeCodecs.landing(PLACE).optionalFieldOf("landing").forGetter(a -> Optional.ofNullable(a.landing))
 	).apply(i, (id, kingdom, name, home, general, squads, strategy, supplyDays, garrison, hungryTicks, march,
-			tactic) -> {
+			tactic, landing) -> {
 		Army a = new Army(id, kingdom, name);
 		a.homeVillageId = home.orElse(null);
 		a.general = general.orElse(null);
@@ -185,6 +186,7 @@ public final class MilitaryCodecs {
 		a.hungryTicks = hungryTicks;
 		a.march = march.orElse(null);
 		a.tactic = tactic.orElse(null);
+		a.landing = landing.orElse(null);
 		return a;
 	}));
 

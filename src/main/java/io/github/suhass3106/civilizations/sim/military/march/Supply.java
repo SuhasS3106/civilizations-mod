@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftFuel;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftStones;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
+import io.github.suhass3106.civilizations.sim.military.tactic.Landing;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
@@ -61,7 +62,8 @@ public final class Supply {
 		double rations = state.military.crafts.stream().filter(craft -> isPulledBy(army, craft))
 			.flatMap(craft -> catalog.unit(craft.typeId).stream())
 			.mapToDouble(unit -> unit.ai().parameters().getOrDefault(RATIONS, 0.0)).sum();
-		return CARRIED_DAYS + rations / Math.max(1, soldiers);
+		double stores = army.landing != null && army.landing.isAshore() ? Landing.STORES_OF_THE_SHIPS : 0;
+		return CARRIED_DAYS + stores + rations / Math.max(1, soldiers);
 	}
 
 	public static boolean isWagon(MilitaryCatalog catalog, Craft craft) {
