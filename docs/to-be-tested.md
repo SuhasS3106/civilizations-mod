@@ -806,3 +806,14 @@ Not run yet. The Minecraft side of several criteria is open in `docs/to-be-done.
 ### Multiplayer load benchmark (Task 19)
 - Run `.\gradlew.bat runWorldgenCheck -PworldgenCheckFilter=manyPlayers --no-daemon`.
 - Read `docs/multiplayer-load-report.md` and check all metrics that exceed the limits (`mod tick p95`, `mod tick max`, and peace initial sync bandwidth).
+
+## Models of craft, soldiers and shots (Plan 23, manual)
+
+- [ ] Drive a tank. Expected: the wheels and tracks move with the speed, the turret follows your look, and the barrel kicks back at each shot.
+- [ ] Fly a fighter and a helicopter. Expected: the propeller and the rotors turn. The landing gear is out on the ground.
+- [ ] Sail a destroyer and a gunboat. Expected: the driver stands at the helm, not inside the deckhouse. The hull sits correctly in the water.
+- [ ] Look at soldiers of all five eras from two kingdoms. Expected: each era has its own clothes, and each kingdom has its own colour. Armour shows only on medieval soldiers.
+- [ ] Go far away from the same soldiers. Expected: the simple far soldiers have the colour of the kingdom.
+- [ ] Fire a cannon, a torpedo and a guided missile, and drop a bomb. Expected: each shot has its own model and points in the direction of flight.
+- [ ] Send a transport plane with cargo to a settlement. Expected: a parcel falls slowly below a parachute.
+- [ ] Hold the assault rifle, the horn and the fabric. Expected: each one has a 3D model in the hand and in the inventory.
