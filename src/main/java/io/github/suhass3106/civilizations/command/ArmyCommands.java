@@ -15,6 +15,9 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.debug.DebugActions;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Members;
+import io.github.suhass3106.civilizations.sim.kingdom.vote.Vote;
+import io.github.suhass3106.civilizations.sim.kingdom.vote.Votes;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
@@ -153,6 +156,27 @@ public final class ArmyCommands {
 	}
 
 	private static int declare(CommandSourceStack source, CivWorldState state, Kingdom from, Kingdom to) {
+		if (source.getPlayer() != null && Members.of(state, from.id).size() >= 2 && !from.rulerDecidesAlone) {
+			PlayerRef ref = new PlayerRef(source.getPlayer().getUUID());
+			Votes.OpenResult result = Votes.open(state, from.id, ref, Vote.Subject.WAR, to.id,
+				Optional.empty(), List.of(), state.lastTick, System.currentTimeMillis());
+			if (result instanceof Votes.Opened opened) {
+				source.sendSuccess(() -> Component.translatable("civilizations.command.vote.opened",
+					opened.vote().id()), false);
+				return 1;
+			}
+			if (result instanceof Votes.Refused) {
+				source.sendFailure(Component.translatable("civilizations.command.vote.refused"));
+				return 0;
+			}
+			Optional<War> started = Wars.between(state, from.id, to.id);
+			if (started.isPresent()) {
+				War war = started.get();
+				source.sendSuccess(() -> Component.translatable("civilizations.command.war_started", war.id,
+					names(state, war.attackers), names(state, war.defenders)), false);
+			}
+			return 1;
+		}
 		War war = Wars.declare(state, from, to, "command", state.lastTick);
 		source.sendSuccess(() -> Component.translatable("civilizations.command.war_started", war.id,
 			names(state, war.attackers), names(state, war.defenders)), false);

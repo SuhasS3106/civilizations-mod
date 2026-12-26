@@ -113,6 +113,7 @@ public final class CivCommands {
 			.then(ArmyCommands.army())
 			.then(ArmyCommands.war())
 			.then(PeaceCommands.peace())
+			.then(VoteCommands.vote())
 			.then(StructureExport.structure())
 			.then(debug()));
 	}

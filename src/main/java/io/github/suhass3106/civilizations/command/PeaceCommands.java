@@ -12,6 +12,10 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.kingdom.Members;
+import io.github.suhass3106.civilizations.sim.kingdom.vote.Vote;
+import io.github.suhass3106.civilizations.sim.kingdom.vote.Votes;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer;
 import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer.Term;
@@ -91,6 +95,10 @@ final class PeaceCommands {
 			if (war.isEmpty()) {
 				return answer(context, Peace.Result.NO_WAR);
 			}
+			if (context.getSource().getPlayer() != null && Members.of(civ.state(), own.id).size() >= 2
+					&& !own.rulerDecidesAlone) {
+				return openPeaceVote(context, civ, own.id, enemy, terms);
+			}
 			PeaceOffer offer = new PeaceOffer(war.get().id, own.id, enemy, demand ? enemy : own.id, terms);
 			return answer(context, Peace.offer(civ.state(), offer, civ.state().lastTick / DAY));
 		});
@@ -112,10 +120,33 @@ final class PeaceCommands {
 	}
 
 	private static int accept(CommandContext<CommandSourceStack> context) {
-		CivWorldState state = civ(context).state();
+		CivServer civ = civ(context);
+		CivWorldState state = civ.state();
 		return onKingdom(context, own -> received(context, own)
-			.map(offer -> answer(context, Peace.accept(state, offer, state.lastTick / DAY)))
+			.map(offer -> {
+				if (context.getSource().getPlayer() != null && Members.of(state, own.id).size() >= 2
+						&& !own.rulerDecidesAlone) {
+					return openPeaceVote(context, civ, own.id, offer.from(), offer.terms());
+				}
+				return answer(context, Peace.accept(state, offer, state.lastTick / DAY));
+			})
 			.orElseGet(() -> fail(context, TEXT + "no_offer")));
+	}
+
+	private static int openPeaceVote(CommandContext<CommandSourceStack> context, CivServer civ, int kingdomId,
+			int enemy, List<Term> terms) {
+		PlayerRef ref = new PlayerRef(context.getSource().getPlayer().getUUID());
+		Votes.OpenResult result = Votes.open(civ.state(), kingdomId, ref, Vote.Subject.PEACE, enemy,
+			Optional.empty(), terms, civ.state().lastTick, System.currentTimeMillis());
+		if (result instanceof Votes.Opened opened) {
+			civ.markDirty();
+			return succeed(context, Component.translatable("civilizations.command.vote.opened", opened.vote().id()));
+		}
+		if (result instanceof Votes.Refused) {
+			return fail(context, "civilizations.command.vote.refused");
+		}
+		civ.markDirty();
+		return succeed(context, Component.translatable(TEXT + "result.accepted"));
 	}
 
 	private static int refuse(CommandContext<CommandSourceStack> context) {

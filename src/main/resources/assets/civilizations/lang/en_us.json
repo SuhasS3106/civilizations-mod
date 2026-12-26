@@ -235,7 +235,7 @@
 	"civilizations.invalid.station_busy": "a train is at this station",
 	"civilizations.invalid.tracks_blocked": "The station tracks (the long outlines at the sides) go through a building",
 	"civilizations.invalid.needs_outpost": "Needs an outpost, and you cannot start one here",
-	"civilizations.placement.blocker":"In the way: %s #%s at x %s, z %s",
+	"civilizations.placement.blocker": "In the way: %s #%s at x %s, z %s",
 	"civilizations.placement.blocker_site": "In the way: construction site of %s #%s at x %s, z %s. It is not built yet",
 	"civilizations.command.overlay_on": "village overlay on",
 	"civilizations.command.overlay_off": "village overlay off",
@@ -1076,5 +1076,10 @@
 	"civilizations.weapon.depth_charge": "Depth charge",
 	"civilizations.building.trench": "Trench",
 	"civilizations.building.rail_depot": "Rail depot",
-	"civilizations.strategy.trench_defence": "Trench defence"
+	"civilizations.strategy.trench_defence": "Trench defence",
+	"civilizations.command.vote.none": "There are no open votes",
+	"civilizations.command.vote.row": "Vote %s (%s): %s yes, %s no, %s ticks left",
+	"civilizations.command.vote.opened": "Vote %s opened",
+	"civilizations.command.vote.cast": "Cast %s on vote %s",
+	"civilizations.command.vote.refused": "Cannot cast or open that vote"
 }
