@@ -27,7 +27,7 @@ The step numbers are those of D 11. Read this file before each plan. Record prog
 | 7b | `07b-brains.md` | Trained networks for soldiers and squads | 7 |
 | 8 | `08-army-life.md` | Camp, pay, supply, marches, military complex, export | 7, 5b |
 | 9 | `09-messengers.md` | Messengers, reports, frozen panels, sleep | 8 |
-| 10 | Not written. See "Plans that wait". | Command UI | 9 and the review of the author |
+| 10 | `2026-12-26-war-engine-10-army-screens.md` | Command UI | 9 and the review of the author |
 | 11 | `11-medieval-craft.md` | Medieval units and craft, siege weapons, gate, deposits | 3, 8 |
 | 12 | `12-war.md` | War reasons, siege, occupation, peace, NPC commander | 2b, 9, 11 |
 | 13 | `13-portals.md` | NPC portal rule, Nether road, portal guard | 9, 12 |
@@ -63,16 +63,11 @@ The author answered 18 open questions on 2026-12-26 ([decisions](../specs/2026-1
 | 10 | `10-army-screens.md` | Army tab, order bar, horn, map, reports, battle groups | Nothing. The concepts are approved. |
 | 23 | `23-models-and-structures.md` | Models of all craft, missing levels of buildings | Nothing. The author approves each group. |
 | 20 | `20-large-multiplayer.md` | Rights, votes, offline kingdoms, 8 players | Task 4 needs step 10 |
+| 21 | `21-balance-and-texts.md` | War difficulty, strength of armies, fear of large kingdoms, balance and length of the eras, all texts | Tasks 1 to 6 can start now. Task 7 needs steps 10, 20, 22 and 23. |
 
-Steps 22 and 23 have numbers after 21, but they do not wait for it.
+Steps 22 and 23 have numbers after 21, but they do not wait for it. Step 21 ends after them, because its proof needs the full game.
 
-## Plans that wait
-
-This plan is not written, because it needs results that do not exist now.
-
-| Step | Content (spec) | Gate |
-|---|---|---|
-| 21 | Balance and texts | Step 20 |
+No step of the build order waits for a plan.
 
 **What protects these steps from a redesign:** the test pack of plan 4 contains a test tank, a test aircraft, a test ship and a unit with an unknown behaviour. It runs in each `./gradlew.bat build`. A step from 14 to 19 can add the classes and the changes that its plan names. If it needs a different change of the core in `sim/military/`, stop and report it to the author (M 10, step 17).
 

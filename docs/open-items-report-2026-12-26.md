@@ -54,7 +54,7 @@ These items exist in code or data and pass unit tests, but no live server tick, 
 | Plan 20 Task 4 (Multiplayer UI) | Client screens and networking: `MembersSection.java`, `VoteScreen.java`, `VoteToast.java`, `MemberPayloads.java`, and `ArmySection` order-giver display. |
 | Plan 20 Task 5 (8-player benchmark) | `ManyPlayersBench.java` and `docs/multiplayer-load-report.md`. |
 | Plan 20 Task 6 & 7 (Abuse & live proof) | `HostileClientGameTest.java`, multiplayer test script in `docs/to-be-tested.md`, and live 2-player / 8-player server verification. |
-| Plan 21 (Balance and texts) | Plan 21 is not written and not implemented (gated behind Step 20). |
+| Plan 21 (Balance and texts) | The [plan](superpowers/plans/2026-12-26-war-engine-21-balance-and-texts.md) is written. It is not implemented. Tasks 1 to 6 can start now. |
 | Plan 22 (Game tests & world soak) | `weaponCommandChangesTheGun`, `BrokenBlocks` game tests (`handBreaksABlockAndLosesReputation`, `bulletBreaksGlassWithTheSameLoss`, etc.), `WorldOfKingdomsTest` 3-minute check, and `runGameTest` / `docs/issues.md` updates. |
 | Plan 23 Task 1, 5, 6, 7, 8 | Picture render script in `tools/`, era/kingdom-colour soldier clothes, missile/bomb/torpedo/parcel models, `dock` pit-fill removal, `large_field` check, review/upgrade of the 16 Step 14 to 19 structures, NPC king gate markers and `GateGameTest` tests (`gateOfAKingCloses`, `citizensUseTheOpenGate`, `ramBreaksTheGateOfAKing`), and `StructureGallery` + world-seed proof. |
 | Plan 24 | No Plan 24 exists in `docs/superpowers/plans/`. |
