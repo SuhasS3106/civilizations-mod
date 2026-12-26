@@ -19,4 +19,5 @@ A gate fills an opening of up to 9 by 9 blocks. All its blocks must open, close 
 
 - A gate changes up to 5 ticks after its cause.
 - An admin command that removes one gate block has no permanent effect, because `GateKeeper` puts it back.
-- The gates of the author's walls are structures. They are not gate records, thus the towns of kings have no gate that opens or closes.
+- A settlement of a king gets a gate record for each gatehouse of its wall when the world founds it (2026-12-26). `GateOpening` measures the opening in the template, above the street. The template needs no marker for it.
+- A settlement that was founded before this change keeps its old records or has none.

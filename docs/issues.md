@@ -336,7 +336,7 @@ Status on 2026-12-24, branch `war/3`.
 - **An NPC army becomes hungry before the siege ends.** An army carries food for one day, and one soldier of each squad leaves each day from the third hungry day. A town surrenders after 4 to 10 days. A king starts a siege only if at least 10 soldiers stay until the end. Closed on 2026-12-25: the home town feeds a besieging army each day (`SiegeSupply`). An enemy army within 64 blocks of the straight line between the two stops the food.
 - **Nobody cuts the supply of a siege on purpose.** The defenders do not send an army to the route, and a king who besieges does not leave when the route is cut. Next step: add both to `KingWar`.
 - **Wall damage from a blast has no game test.** The flat test world has no settlement plan. The catapult now fires blasts in the game.
-- **The towns of kings have no gate that opens or closes.** The gates of the author's walls are structures, not gate records (ADR 0075). Next step: a gate record for each gate structure.
+- **The towns of kings have no gate that opens or closes.** Closed on 2026-12-26 for new worlds. Each gatehouse gets a gate record (ADR 0075). A settlement in an older world stays as it is.
 - **One closed gate protects a town without walls.** `Gates.keepOut` does not examine if the town has a wall.
 - **Kings do not attack over the sea and do not build docks.** `KingWar` uses land routes only (ADR 0082).
 - **The ghost of a dock shows the aimed height.** The building goes to the height of the water. Next step: send the corrected origin to the client.
