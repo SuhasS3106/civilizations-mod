@@ -15,8 +15,10 @@ import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.air.AirFire;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
+import io.github.suhass3106.civilizations.sim.military.craft.SeaSight;
 import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.march.March.Leg;
 import io.github.suhass3106.civilizations.sim.military.march.March.Way;
@@ -179,6 +181,45 @@ class SeaBattlesTest {
 		io.github.suhass3106.civilizations.sim.military.siege.Bombardment.daily(state, RULES.catalog());
 		assertTrue(ship.heavyAmmunition < 60);
 		assertFalse(state.military.records.siegeDamage.structures.isEmpty());
+	}
+
+	private static final String DESTROYER = "civilizations:missile_destroyer";
+	private static final String SUBMARINE = "civilizations:modern_submarine";
+
+	@Test
+	void destroyerProtectsTheFleetAgainstMissiles() {
+		Army convoy = fleet(arden, sea(0), sea(2000));
+		Craft transport = ship(convoy, arden, COG, 0);
+		assertEquals(1, AirFire.chanceOfAMissile(state, RULES.catalog(), transport));
+		ship(convoy, arden, DESTROYER, 100);
+		assertEquals(0.4, AirFire.chanceOfAMissile(state, RULES.catalog(), transport), 1e-9);
+		transport.motion = CraftMotion.at(sea(500), 0);
+		assertEquals(1, AirFire.chanceOfAMissile(state, RULES.catalog(), transport));
+	}
+
+	@Test
+	void modernSubmarineFiresAMissileAndIsSeenAfterIt() {
+		Craft submarine = ship(fleet(arden, sea(0), sea(2000)), arden, SUBMARINE, 100);
+		Craft enemy = ship(fleet(brenn, sea(400), sea(-2000)), brenn, WARSHIP, 0);
+		assertFalse(SeaSight.sees(state, RULES.catalog(), brenn.id,
+			submarine));
+		for (int i = 0; i < HOUR && submarine.heavyAmmunition == 100; i++) {
+			sail(1);
+		}
+		double distance = submarine.motion.position().subtract(enemy.motion.position()).horizontalLength();
+		assertTrue(submarine.heavyAmmunition < 100 && distance > 48, "distance " + distance);
+		assertTrue(SeaSight.sees(state, RULES.catalog(), brenn.id,
+			submarine));
+	}
+
+	@Test
+	void fleetStaysTogether() {
+		Army army = fleet(arden, sea(0), sea(2000));
+		Craft destroyer = ship(army, arden, DESTROYER, 100);
+		Craft submarine = ship(army, arden, SUBMARINE, 100);
+		sail(120);
+		assertTrue(destroyer.motion.position().x() > 100);
+		assertTrue(destroyer.motion.position().subtract(submarine.motion.position()).horizontalLength() < 60);
 	}
 
 	@Test

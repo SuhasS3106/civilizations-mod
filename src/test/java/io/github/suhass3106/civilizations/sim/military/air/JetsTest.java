@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.persist.TestCatalogs;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.RunwayPlan;
+import io.github.suhass3106.civilizations.sim.construction.Works;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.air.Mission.Kind;
 import io.github.suhass3106.civilizations.sim.military.air.Missions.Result;
@@ -16,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
 import io.github.suhass3106.civilizations.sim.military.craft.MovementProfile;
 import io.github.suhass3106.civilizations.sim.military.craft.WingMovement;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.research.ResearchState;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -122,6 +125,25 @@ class JetsTest {
 		}
 		scene.fire();
 		assertTrue(jet.lightAmmunition < light);
+	}
+
+	@Test
+	void airStrikeFirstAttacksRadarAndRunways() {
+		AirScene scene = new AirScene(LONG);
+		AirScene.build(scene.target, 1, "civilizations:house", Effects.NONE);
+		AirScene.build(scene.target, 30, "civilizations:test_radar", Effects.NONE.with(Works.radar(20, 1500)));
+		Craft bomber = scene.craft(scene.own, "civilizations:jet_bomber");
+		KingAir.daily(scene.state, AirScene.CATALOG, 0);
+		assertEquals(Missions.middle(scene.target), bomber.mission.target());
+		bomber.mission = null;
+		scene.state.military.research.computeIfAbsent(scene.own.id, id -> new ResearchState()).finished
+			.add("air_strike_first");
+		KingAir.daily(scene.state, AirScene.CATALOG, 0);
+		assertEquals(scene.target.centre.x() + 30, bomber.mission.target().x());
+		scene.target.buildings.removeIf(building -> building.id() == 30);
+		bomber.mission = null;
+		KingAir.daily(scene.state, AirScene.CATALOG, 0);
+		assertEquals(scene.target.centre.x() + AirScene.FIELD, bomber.mission.target().x());
 	}
 
 	@Test

@@ -45,12 +45,13 @@ class WorldOfKingdomsTest {
 
 	private Kingdom kingdom(int number) {
 		Kingdom kingdom = scene.kingdom("Kingdom " + number, 60);
-		kingdom.era = "machine";
+		boolean isModern = number % 4 == 3;
+		kingdom.era = isModern ? "modern" : "machine";
 		Village capital = scene.capital(kingdom);
 		KingDomainsTest.airfield(capital);
 		capital.food = 60_000;
 		capital.treasury.deposit(20_000);
-		army(kingdom, RIFLEMAN, number % 2 == 1 ? 3 : 1);
+		army(kingdom, isModern ? "civilizations:mechanised_infantry" : RIFLEMAN, number % 2 == 1 ? 3 : 1);
 		if (number % 8 == 1) {
 			army(kingdom, "civilizations:paratrooper", 1);
 			for (String unit : List.of("fighter", "fighter", "bomber", "transport_plane")) {
