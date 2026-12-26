@@ -49,7 +49,7 @@ final class FleetPairsCheck {
 	private static final int SETTLE_TICKS = 200;
 	private static final int LONGEST_BATTLE = 12_000;
 	private static final int AMMUNITION = 600;
-	private static final double SHIP_SPACE = 40;
+	private static final double SHIP_SPACE = 24;
 	private static final double VOYAGE = 100;
 	private static final double WINS = 0.15;
 	private static final double HEALTH = 0.15;

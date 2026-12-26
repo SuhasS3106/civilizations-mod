@@ -29,6 +29,7 @@ import java.util.stream.Stream;
 
 public final class SeaBattles {
 	private static final long SEED = 0x5EA;
+	private static final int TURN_TICKS = 144;
 	public static final double COAST_SWIM_RANGE = 48;
 	public static final double FAR_COAST_LIMIT = 200;
 	public static final double RESCUE_RANGE = 48;
@@ -172,6 +173,11 @@ public final class SeaBattles {
 			.filter(weapon -> weapon.heavy() && craft.heavyAmmunition >= weapon.ammunitionPerShot());
 	}
 
+	static int interval(WeaponType gun) {
+		int reload = gun.meanInterval();
+		return gun.aim().fromTheSides() ? Math.min(reload, Math.max(Math.ceilDiv(reload, 2), TURN_TICKS)) : reload;
+	}
+
 	private static boolean mayFollow(CivWorldState state, Craft craft, WeaponType gun, Craft enemy) {
 		return !gun.guided() || !craft.isAPost() || Radar.isAContact(state, craft.kingdomId, enemy.id);
 	}
@@ -184,24 +190,33 @@ public final class SeaBattles {
 		UnitType target = rules.catalog().unit(enemy.typeId).orElseThrow();
 		Dice dice = Dice.ofCraft(SEED + state.lastTick, step, craft.id);
 		for (WeaponType gun : guns(rules.catalog(), craft).filter(gun -> mayFollow(state, craft, gun, enemy)).toList()) {
-			int interval = gun.meanInterval();
+			int interval = interval(gun);
 			long clock = step * FarBattle.STEP_TICKS + craft.id;
 			for (int tick = (int) Math.floorMod(-clock, (long) interval); tick < FarBattle.STEP_TICKS
 					&& craft.heavyAmmunition >= gun.ammunitionPerShot(); tick += interval) {
 				craft.heavyAmmunition -= gun.ammunitionPerShot();
 				SeaSight.showAfterAShot(state, craft);
-				double chance = gun.guided() ? AirFire.chanceOfAMissile(state, rules.catalog(), enemy)
-					: rules.calibration().of(gun.weaponClass(), Ground.OPEN).hitChanceAt(distance(craft, enemy), gun.hitDistances());
-				if (!dice.chance(chance)) {
-					continue;
-				}
-				Fighter hit = Fighter.craft(null, enemy, target, dice);
-				hit.takeOnAPart(gun.damage(), tick, dice.roll());
-				if (hit.diedAt != Fighter.ALIVE) {
+				double expected = gun.guided() ? AirFire.chanceOfAMissile(state, rules.catalog(), enemy)
+					: gun.aim().seaHits() * rules.calibration().of(gun.weaponClass(), Ground.OPEN)
+						.hitChanceAt(distance(craft, enemy), gun.hitDistances());
+				if (isSunk(enemy, target, gun, hits(expected, dice.roll()), tick, dice)) {
 					sink(state, rules.catalog(), enemy, () -> dice.chance(Wrecks.CREW_LIVES));
 					return;
 				}
 			}
 		}
+	}
+
+	static int hits(double expected, double roll) {
+		int sure = (int) expected;
+		return roll < expected - sure ? sure + 1 : sure;
+	}
+
+	private static boolean isSunk(Craft enemy, UnitType target, WeaponType gun, int hits, int tick, Dice dice) {
+		Fighter hull = Fighter.craft(null, enemy, target, dice);
+		for (int hit = 0; hit < hits && hull.diedAt == Fighter.ALIVE; hit++) {
+			hull.takeOnAPart(gun.damage(), tick, dice.roll());
+		}
+		return hull.diedAt != Fighter.ALIVE;
 	}
 }

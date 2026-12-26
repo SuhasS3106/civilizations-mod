@@ -23,6 +23,7 @@ import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.march.March.Leg;
 import io.github.suhass3106.civilizations.sim.military.march.March.Way;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
+import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -92,6 +93,33 @@ class SeaBattlesTest {
 		Craft enemy = ship(fleet(brenn, sea(400), sea(-2000)), brenn, WARSHIP, 600);
 		sail(HOUR);
 		assertTrue(isBeaten(own) || isBeaten(enemy));
+	}
+
+	@Test
+	void shipWithSlowGunsTurnsAndFiresItsOtherSide() {
+		WeaponType slow = sideGun("civilizations:ship_cannon");
+		assertTrue(SeaBattles.interval(slow) < slow.meanInterval());
+		assertTrue(2 * SeaBattles.interval(slow) >= slow.meanInterval());
+	}
+
+	@Test
+	void shipWithFastGunsDoesNotTurnForItsOtherSide() {
+		WeaponType fast = sideGun("civilizations:ship_gun");
+		assertEquals(fast.meanInterval(), SeaBattles.interval(fast));
+	}
+
+	@Test
+	void shotCanDamageAShipMoreThanOnce() {
+		assertEquals(2, SeaBattles.hits(1.25, 0.2));
+		assertEquals(1, SeaBattles.hits(1.25, 0.3));
+		assertEquals(1, SeaBattles.hits(0.6, 0.5));
+		assertEquals(0, SeaBattles.hits(0.6, 0.7));
+	}
+
+	private static WeaponType sideGun(String id) {
+		WeaponType gun = RULES.catalog().weapon(id).orElseThrow();
+		assertTrue(gun.aim().fromTheSides());
+		return gun;
 	}
 
 	private boolean isBeaten(Craft craft) {
