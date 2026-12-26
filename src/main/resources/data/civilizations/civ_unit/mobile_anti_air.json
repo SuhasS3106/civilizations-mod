@@ -3,25 +3,86 @@
 	"family": "mobile_anti_air",
 	"era": "modern",
 	"domain": "land",
-	"movement": { "kind": "track", "speed": 0.42, "turn_radius": 3 },
-	"crew": { "seats": ["driver", "gunner"], "minimum": 2 },
+	"movement": {
+		"kind": "track",
+		"speed": 0.42,
+		"turn_radius": 3
+	},
+	"crew": {
+		"seats": [
+			"driver",
+			"gunner"
+		],
+		"minimum": 2
+	},
 	"health": 20,
 	"parts": {
-		"body": { "health": 180, "armour_threshold": 10 },
-		"weapon": { "health": 100, "armour_threshold": 8 }
+		"body": {
+			"health": 180,
+			"armour_threshold": 10
+		},
+		"weapon": {
+			"health": 100,
+			"armour_threshold": 8
+		}
 	},
-	"weapons": ["civilizations:anti_air_gun"],
+	"weapons": [
+		"civilizations:anti_air_gun"
+	],
 	"supply": {
-		"food_per_day": 1, "ammunition_per_day": 0, "fuel_per_block": 0.02, "fuel": "civilizations:fuel", "tank": 60
+		"food_per_day": 1,
+		"ammunition_per_day": 0,
+		"fuel_per_block": 0.02,
+		"fuel": "civilizations:fuel",
+		"tank": 60
 	},
 	"cost": {
-		"goods": { "civilizations:steel": 100, "civilizations:electronics": 6 },
+		"goods": {
+			"civilizations:steel": 100,
+			"civilizations:electronics": 6
+		},
 		"labour": 420,
 		"made_in": "civilizations:vehicle_works",
-		"upkeep": { "goods": { "civilizations:steel": 1 }, "crowns": 5 }
+		"upkeep": {
+			"goods": {
+				"civilizations:steel": 1
+			},
+			"crowns": 5
+		}
 	},
-	"squad": { "minimum": 1, "maximum": 6, "orders": ["move", "hold", "attack", "retreat", "follow", "escort", "support"] },
-	"ai": { "behaviour": "crew", "answers": ["aircraft", "soldiers"], "parameters": { "distance": 60, "light_ammunition": 240, "king_wants": 1 } },
-	"body": { "kind": "craft", "model": "civilizations:self_propelled_gun", "width": 3, "height": 3, "length": 5, "seat_height": 1, "icon": "cannon" },
+	"squad": {
+		"minimum": 1,
+		"maximum": 6,
+		"orders": [
+			"move",
+			"hold",
+			"attack",
+			"retreat",
+			"follow",
+			"escort",
+			"support"
+		]
+	},
+	"ai": {
+		"behaviour": "crew",
+		"answers": [
+			"aircraft",
+			"soldiers"
+		],
+		"parameters": {
+			"distance": 60,
+			"light_ammunition": 240,
+			"king_wants": 1
+		}
+	},
+	"body": {
+		"kind": "craft",
+		"model": "civilizations:mobile_anti_air",
+		"width": 3,
+		"height": 3,
+		"length": 5,
+		"seat_height": 1,
+		"icon": "cannon"
+	},
 	"counts_as": 8
 }

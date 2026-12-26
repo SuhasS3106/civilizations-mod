@@ -1,69 +1,109 @@
 {
-  "id": "civilizations:power_station",
-  "category": "industry",
-  "levels": [
-    {
-      "template": "civilizations:power_station/level_1",
-      "cost": [
-        { "type": "civilizations:coins", "amount": 3000 },
-        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 100 }
-      ],
-      "requires": [{ "type": "civilizations:research", "topic": "steam_and_steel" }],
-      "effects": {
-        "staff": 3,
-        "job_slots": 3,
-        "recipes": [
-          {
-            "uses": { "civilizations:coal": 10 },
-            "makes": "civilizations:energy",
-            "amount": 160,
-            "times_per_day": 1
-          }
-        ]
-      }
-    },
-    {
-      "template": "civilizations:power_station/level_1",
-      "cost": [
-        { "type": "civilizations:coins", "amount": 4500 },
-        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 400 },
-        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 80 }
-      ],
-      "requires": [],
-      "effects": {
-        "staff": 4,
-        "job_slots": 4,
-        "recipes": [
-          {
-            "uses": { "civilizations:coal": 10 },
-            "makes": "civilizations:energy",
-            "amount": 160,
-            "times_per_day": 2
-          }
-        ]
-      }
-    },
-    {
-      "template": "civilizations:power_station/level_1",
-      "cost": [
-        { "type": "civilizations:coins", "amount": 7000 },
-        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 800 },
-        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 160 }
-      ],
-      "requires": [],
-      "effects": {
-        "staff": 5,
-        "job_slots": 5,
-        "recipes": [
-          {
-            "uses": { "civilizations:coal": 10 },
-            "makes": "civilizations:energy",
-            "amount": 160,
-            "times_per_day": 4
-          }
-        ]
-      }
-    }
-  ],
-  "buffer": 2
+	"id": "civilizations:power_station",
+	"category": "industry",
+	"levels": [
+		{
+			"template": "civilizations:power_station/level_1",
+			"cost": [
+				{
+					"type": "civilizations:coins",
+					"amount": 3000
+				},
+				{
+					"type": "civilizations:goods",
+					"good": "civilizations:wood",
+					"amount": 100
+				}
+			],
+			"requires": [
+				{
+					"type": "civilizations:research",
+					"topic": "steam_and_steel"
+				}
+			],
+			"effects": {
+				"staff": 3,
+				"job_slots": 3,
+				"recipes": [
+					{
+						"uses": {
+							"civilizations:coal": 10
+						},
+						"makes": "civilizations:energy",
+						"amount": 160,
+						"times_per_day": 1
+					}
+				]
+			}
+		},
+		{
+			"template": "civilizations:power_station/level_2",
+			"cost": [
+				{
+					"type": "civilizations:coins",
+					"amount": 4500
+				},
+				{
+					"type": "civilizations:goods",
+					"good": "civilizations:wood",
+					"amount": 400
+				},
+				{
+					"type": "civilizations:goods",
+					"good": "civilizations:metal",
+					"amount": 80
+				}
+			],
+			"requires": [],
+			"effects": {
+				"staff": 4,
+				"job_slots": 4,
+				"recipes": [
+					{
+						"uses": {
+							"civilizations:coal": 10
+						},
+						"makes": "civilizations:energy",
+						"amount": 160,
+						"times_per_day": 2
+					}
+				]
+			}
+		},
+		{
+			"template": "civilizations:power_station/level_3",
+			"cost": [
+				{
+					"type": "civilizations:coins",
+					"amount": 7000
+				},
+				{
+					"type": "civilizations:goods",
+					"good": "civilizations:wood",
+					"amount": 800
+				},
+				{
+					"type": "civilizations:goods",
+					"good": "civilizations:metal",
+					"amount": 160
+				}
+			],
+			"requires": [],
+			"effects": {
+				"staff": 5,
+				"job_slots": 5,
+				"recipes": [
+					{
+						"uses": {
+							"civilizations:coal": 10
+						},
+						"makes": "civilizations:energy",
+						"amount": 160,
+						"times_per_day": 4
+					}
+				]
+			}
+		}
+	],
+	"buffer": 2
 }

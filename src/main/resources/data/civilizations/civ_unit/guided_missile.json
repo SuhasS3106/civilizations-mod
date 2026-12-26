@@ -3,22 +3,61 @@
 	"family": "guided_missile",
 	"era": "modern",
 	"domain": "land",
-	"movement": { "kind": "wheel", "speed": 0.1, "turn_radius": 4 },
-	"crew": { "seats": ["driver", "gunner"], "minimum": 2 },
+	"movement": {
+		"kind": "wheel",
+		"speed": 0.1,
+		"turn_radius": 4
+	},
+	"crew": {
+		"seats": [
+			"driver",
+			"gunner"
+		],
+		"minimum": 2
+	},
 	"health": 20,
 	"parts": {
-		"body": { "health": 160, "armour_threshold": 6 },
-		"weapon": { "health": 100, "armour_threshold": 6 }
+		"body": {
+			"health": 160,
+			"armour_threshold": 6
+		},
+		"weapon": {
+			"health": 100,
+			"armour_threshold": 6
+		}
 	},
-	"weapons": ["civilizations:guided_missile"],
-	"supply": { "ammunition_per_day": 40 },
+	"weapons": [
+		"civilizations:guided_missile"
+	],
+	"supply": {
+		"ammunition_per_day": 40
+	},
 	"cost": {
-		"goods": { "civilizations:steel": 60, "civilizations:electronics": 12 },
+		"goods": {
+			"civilizations:steel": 60,
+			"civilizations:electronics": 12
+		},
 		"labour": 300,
 		"made_in": "civilizations:missile_site"
 	},
-	"squad": { "minimum": 1, "maximum": 1, "orders": ["hold"] },
-	"ai": { "behaviour": "crew" },
-	"body": { "kind": "craft", "model": "civilizations:cannon", "width": 2.5, "height": 4, "length": 4, "seat_height": 0.8, "icon": "cannon" },
+	"squad": {
+		"minimum": 1,
+		"maximum": 1,
+		"orders": [
+			"hold"
+		]
+	},
+	"ai": {
+		"behaviour": "crew"
+	},
+	"body": {
+		"kind": "craft",
+		"model": "civilizations:guided_missile",
+		"width": 2.5,
+		"height": 4,
+		"length": 4,
+		"seat_height": 0.8,
+		"icon": "cannon"
+	},
 	"counts_as": 8
 }

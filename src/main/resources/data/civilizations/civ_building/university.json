@@ -1,36 +1,70 @@
 {
-  "id": "civilizations:university",
-  "category": "civic",
-  "levels": [
-    {
-      "template": "civilizations:university/level_1",
-      "cost": [
-        { "type": "civilizations:coins", "amount": 2500 },
-        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 100 }
-      ],
-      "requires": [{ "type": "civilizations:research", "topic": "powder" }],
-      "effects": {}
-    },
-    {
-      "template": "civilizations:university/level_1",
-      "cost": [
-        { "type": "civilizations:coins", "amount": 4000 },
-        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 400 },
-        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 80 }
-      ],
-      "requires": [],
-      "effects": {}
-    },
-    {
-      "template": "civilizations:university/level_1",
-      "cost": [
-        { "type": "civilizations:coins", "amount": 6000 },
-        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 800 },
-        { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 160 }
-      ],
-      "requires": [],
-      "effects": {}
-    }
-  ],
-  "buffer": 2
+	"id": "civilizations:university",
+	"category": "civic",
+	"levels": [
+		{
+			"template": "civilizations:university/level_1",
+			"cost": [
+				{
+					"type": "civilizations:coins",
+					"amount": 2500
+				},
+				{
+					"type": "civilizations:goods",
+					"good": "civilizations:wood",
+					"amount": 100
+				}
+			],
+			"requires": [
+				{
+					"type": "civilizations:research",
+					"topic": "powder"
+				}
+			],
+			"effects": {}
+		},
+		{
+			"template": "civilizations:university/level_2",
+			"cost": [
+				{
+					"type": "civilizations:coins",
+					"amount": 4000
+				},
+				{
+					"type": "civilizations:goods",
+					"good": "civilizations:wood",
+					"amount": 400
+				},
+				{
+					"type": "civilizations:goods",
+					"good": "civilizations:metal",
+					"amount": 80
+				}
+			],
+			"requires": [],
+			"effects": {}
+		},
+		{
+			"template": "civilizations:university/level_3",
+			"cost": [
+				{
+					"type": "civilizations:coins",
+					"amount": 6000
+				},
+				{
+					"type": "civilizations:goods",
+					"good": "civilizations:wood",
+					"amount": 800
+				},
+				{
+					"type": "civilizations:goods",
+					"good": "civilizations:metal",
+					"amount": 160
+				}
+			],
+			"requires": [],
+			"effects": {}
+		}
+	],
+	"buffer": 2
 }

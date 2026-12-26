@@ -3,23 +3,82 @@
 	"family": "missile_crew",
 	"era": "modern",
 	"domain": "land",
-	"movement": { "kind": "wheel", "speed": 0.2, "turn_radius": 2 },
-	"crew": { "seats": ["driver", "gunner"], "minimum": 2 },
+	"movement": {
+		"kind": "wheel",
+		"speed": 0.2,
+		"turn_radius": 2
+	},
+	"crew": {
+		"seats": [
+			"driver",
+			"gunner"
+		],
+		"minimum": 2
+	},
 	"health": 20,
 	"parts": {
-		"body": { "health": 60, "armour_threshold": 3 },
-		"weapon": { "health": 60, "armour_threshold": 3 }
+		"body": {
+			"health": 60,
+			"armour_threshold": 3
+		},
+		"weapon": {
+			"health": 60,
+			"armour_threshold": 3
+		}
 	},
-	"weapons": ["civilizations:guided_missile"],
-	"supply": { "food_per_day": 1, "ammunition_per_day": 24 },
+	"weapons": [
+		"civilizations:guided_missile"
+	],
+	"supply": {
+		"food_per_day": 1,
+		"ammunition_per_day": 24
+	},
 	"cost": {
-		"goods": { "civilizations:steel": 20, "civilizations:electronics": 6 },
+		"goods": {
+			"civilizations:steel": 20,
+			"civilizations:electronics": 6
+		},
 		"labour": 200,
 		"made_in": "civilizations:arsenal",
-		"upkeep": { "goods": { "civilizations:metal": 1 }, "crowns": 4 }
+		"upkeep": {
+			"goods": {
+				"civilizations:metal": 1
+			},
+			"crowns": 4
+		}
 	},
-	"squad": { "minimum": 1, "maximum": 6, "orders": ["move", "hold", "attack", "retreat", "follow", "support"] },
-	"ai": { "behaviour": "crew", "answers": ["craft", "aircraft", "ship"], "parameters": { "distance": 90, "king_wants": 2 } },
-	"body": { "kind": "craft", "model": "civilizations:cannon", "width": 1.5, "height": 1.6, "length": 2.5, "seat_height": 0.6, "icon": "cannon" },
+	"squad": {
+		"minimum": 1,
+		"maximum": 6,
+		"orders": [
+			"move",
+			"hold",
+			"attack",
+			"retreat",
+			"follow",
+			"support"
+		]
+	},
+	"ai": {
+		"behaviour": "crew",
+		"answers": [
+			"craft",
+			"aircraft",
+			"ship"
+		],
+		"parameters": {
+			"distance": 90,
+			"king_wants": 2
+		}
+	},
+	"body": {
+		"kind": "craft",
+		"model": "civilizations:missile_crew",
+		"width": 1.5,
+		"height": 1.6,
+		"length": 2.5,
+		"seat_height": 0.6,
+		"icon": "cannon"
+	},
 	"counts_as": 6
 }

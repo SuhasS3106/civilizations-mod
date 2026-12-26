@@ -3,30 +3,95 @@
 	"family": "tank",
 	"era": "industrial",
 	"domain": "land",
-	"movement": { "kind": "track", "speed": 0.65, "turn_radius": 8 },
-	"crew": { "seats": ["driver", "gunner", "gunner_2", "loader"], "minimum": 2 },
+	"movement": {
+		"kind": "track",
+		"speed": 0.65,
+		"turn_radius": 8
+	},
+	"crew": {
+		"seats": [
+			"driver",
+			"gunner",
+			"gunner_2",
+			"loader"
+		],
+		"minimum": 2
+	},
 	"health": 20,
 	"parts": {
-		"body": { "health": 520, "armour_threshold": 20, "armour": 14 },
-		"engine": { "health": 200, "armour_threshold": 16 },
-		"weapon": { "health": 180, "armour_threshold": 14 }
+		"body": {
+			"health": 520,
+			"armour_threshold": 20,
+			"armour": 14
+		},
+		"engine": {
+			"health": 200,
+			"armour_threshold": 16
+		},
+		"weapon": {
+			"health": 180,
+			"armour_threshold": 14
+		}
 	},
-	"weapons": ["civilizations:field_gun", "civilizations:machine_gun"],
+	"weapons": [
+		"civilizations:field_gun",
+		"civilizations:machine_gun"
+	],
 	"supply": {
-		"food_per_day": 1, "ammunition_per_day": 120, "fuel_per_block": 0.02, "fuel": "civilizations:coal", "tank": 100
+		"food_per_day": 1,
+		"ammunition_per_day": 120,
+		"fuel_per_block": 0.02,
+		"fuel": "civilizations:coal",
+		"tank": 100
 	},
 	"cost": {
-		"goods": { "civilizations:steel": 240, "civilizations:metal": 60 },
+		"goods": {
+			"civilizations:steel": 240,
+			"civilizations:metal": 60
+		},
 		"labour": 640,
 		"made_in": "civilizations:arsenal",
-		"upkeep": { "goods": { "civilizations:steel": 2 }, "crowns": 8 }
+		"upkeep": {
+			"goods": {
+				"civilizations:steel": 2
+			},
+			"crowns": 8
+		}
 	},
-	"squad": { "minimum": 1, "maximum": 2, "orders": ["move", "hold", "attack", "retreat", "patrol", "support"] },
+	"squad": {
+		"minimum": 1,
+		"maximum": 2,
+		"orders": [
+			"move",
+			"hold",
+			"attack",
+			"retreat",
+			"patrol",
+			"support"
+		]
+	},
 	"ai": {
 		"behaviour": "crew",
-		"answers": ["soldiers", "craft", "structure"],
-		"parameters": { "distance": 80, "carries": 24, "rail_only": 1, "moving_accuracy": 0.8 }
+		"answers": [
+			"soldiers",
+			"craft",
+			"structure"
+		],
+		"parameters": {
+			"distance": 80,
+			"carries": 24,
+			"rail_only": 1,
+			"moving_accuracy": 0.8
+		}
 	},
-	"body": { "kind": "long_craft", "model": "civilizations:tank", "width": 3.4, "height": 3.8, "length": 18, "seat_height": 1.2, "icon": "tank" },
+	"body": {
+		"kind": "long_craft",
+		"model": "civilizations:armoured_train",
+		"width": 3.4,
+		"height": 3.8,
+		"length": 18,
+		"seat_height": 1.2,
+		"icon": "tank"
+	},
 	"counts_as": 18
 }

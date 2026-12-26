@@ -3,29 +3,88 @@
 	"family": "sailing_warship",
 	"era": "machine",
 	"domain": "sea",
-	"movement": { "kind": "hull", "speed": 0.55, "turn_radius": 32, "water_depth": 6 },
-	"crew": { "seats": ["driver", "gunner", "gunner_2", "sailor", "sailor_2", "sailor_3"], "minimum": 4 },
+	"movement": {
+		"kind": "hull",
+		"speed": 0.55,
+		"turn_radius": 32,
+		"water_depth": 6
+	},
+	"crew": {
+		"seats": [
+			"driver",
+			"gunner",
+			"gunner_2",
+			"sailor",
+			"sailor_2",
+			"sailor_3"
+		],
+		"minimum": 4
+	},
 	"health": 20,
 	"parts": {
-		"body": { "health": 1800, "armour_threshold": 28 },
-		"weapon": { "health": 320, "armour_threshold": 20 }
+		"body": {
+			"health": 1800,
+			"armour_threshold": 28
+		},
+		"weapon": {
+			"health": 320,
+			"armour_threshold": 20
+		}
 	},
-	"weapons": ["civilizations:anti_air_gun"],
+	"weapons": [
+		"civilizations:anti_air_gun"
+	],
 	"supply": {
-		"food_per_day": 1, "ammunition_per_day": 200, "fuel_per_block": 0.04, "fuel": "civilizations:fuel", "tank": 300
+		"food_per_day": 1,
+		"ammunition_per_day": 200,
+		"fuel_per_block": 0.04,
+		"fuel": "civilizations:fuel",
+		"tank": 300
 	},
 	"cost": {
-		"goods": { "civilizations:steel": 720, "civilizations:metal": 120 },
+		"goods": {
+			"civilizations:steel": 720,
+			"civilizations:metal": 120
+		},
 		"labour": 1800,
 		"made_in": "civilizations:shipyard",
-		"upkeep": { "goods": { "civilizations:steel": 3 }, "crowns": 18 }
+		"upkeep": {
+			"goods": {
+				"civilizations:steel": 3
+			},
+			"crowns": 18
+		}
 	},
-	"squad": { "minimum": 1, "maximum": 4, "orders": ["move", "hold", "retreat", "follow", "support"] },
+	"squad": {
+		"minimum": 1,
+		"maximum": 4,
+		"orders": [
+			"move",
+			"hold",
+			"retreat",
+			"follow",
+			"support"
+		]
+	},
 	"ai": {
 		"behaviour": "crew",
-		"answers": ["aircraft"],
-		"parameters": { "carries": 12, "carries_aircraft": 6, "best_range": 140 }
+		"answers": [
+			"aircraft"
+		],
+		"parameters": {
+			"carries": 12,
+			"carries_aircraft": 6,
+			"best_range": 140
+		}
 	},
-	"body": { "kind": "long_craft", "model": "civilizations:cruiser", "width": 12, "height": 11, "length": 64, "seat_height": 2, "icon": "sailing_warship" },
+	"body": {
+		"kind": "long_craft",
+		"model": "civilizations:aircraft_carrier",
+		"width": 12,
+		"height": 11,
+		"length": 64,
+		"seat_height": 2,
+		"icon": "sailing_warship"
+	},
 	"counts_as": 32
 }

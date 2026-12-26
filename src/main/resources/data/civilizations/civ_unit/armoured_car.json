@@ -3,30 +3,93 @@
 	"family": "tank",
 	"era": "machine",
 	"domain": "land",
-	"movement": { "kind": "track", "speed": 0.55, "turn_radius": 3.5 },
-	"crew": { "seats": ["driver", "gunner"], "minimum": 1 },
+	"movement": {
+		"kind": "track",
+		"speed": 0.55,
+		"turn_radius": 3.5
+	},
+	"crew": {
+		"seats": [
+			"driver",
+			"gunner"
+		],
+		"minimum": 1
+	},
 	"health": 20,
 	"parts": {
-		"body": { "health": 130, "armour_threshold": 10, "armour": 6, "sides": { "rear": 3 } },
-		"engine": { "health": 60, "armour_threshold": 8 },
-		"weapon": { "health": 60, "armour_threshold": 8 }
+		"body": {
+			"health": 130,
+			"armour_threshold": 10,
+			"armour": 6,
+			"sides": {
+				"rear": 3
+			}
+		},
+		"engine": {
+			"health": 60,
+			"armour_threshold": 8
+		},
+		"weapon": {
+			"health": 60,
+			"armour_threshold": 8
+		}
 	},
-	"weapons": ["civilizations:machine_gun"],
+	"weapons": [
+		"civilizations:machine_gun"
+	],
 	"supply": {
-		"food_per_day": 1, "ammunition_per_day": 80, "fuel_per_block": 0.01, "fuel": "civilizations:fuel", "tank": 35
+		"food_per_day": 1,
+		"ammunition_per_day": 80,
+		"fuel_per_block": 0.01,
+		"fuel": "civilizations:fuel",
+		"tank": 35
 	},
 	"cost": {
-		"goods": { "civilizations:steel": 60, "civilizations:metal": 20 },
+		"goods": {
+			"civilizations:steel": 60,
+			"civilizations:metal": 20
+		},
 		"labour": 260,
 		"made_in": "civilizations:vehicle_works",
-		"upkeep": { "goods": { "civilizations:metal": 1 }, "crowns": 3 }
+		"upkeep": {
+			"goods": {
+				"civilizations:metal": 1
+			},
+			"crowns": 3
+		}
 	},
-	"squad": { "minimum": 1, "maximum": 6, "orders": ["move", "hold", "attack", "retreat", "follow", "patrol", "support"] },
+	"squad": {
+		"minimum": 1,
+		"maximum": 6,
+		"orders": [
+			"move",
+			"hold",
+			"attack",
+			"retreat",
+			"follow",
+			"patrol",
+			"support"
+		]
+	},
 	"ai": {
 		"behaviour": "crew",
-		"answers": ["soldiers"],
-		"parameters": { "distance": 45, "king_wants": 2, "moving_accuracy": 0.75 }
+		"answers": [
+			"soldiers"
+		],
+		"parameters": {
+			"distance": 45,
+			"king_wants": 2,
+			"moving_accuracy": 0.75
+		}
 	},
-	"body": { "kind": "craft", "model": "civilizations:truck", "width": 2.4, "height": 2.4, "length": 4.8, "seat_height": 1, "icon": "tank" },
+	"body": {
+		"kind": "craft",
+		"model": "civilizations:armoured_car",
+		"width": 2.4,
+		"height": 2.4,
+		"length": 4.8,
+		"seat_height": 1,
+		"icon": "tank"
+	},
 	"counts_as": 5
 }

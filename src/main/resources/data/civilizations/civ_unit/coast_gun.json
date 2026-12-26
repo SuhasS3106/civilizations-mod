@@ -3,22 +3,61 @@
 	"family": "coast_gun",
 	"era": "machine",
 	"domain": "land",
-	"movement": { "kind": "wheel", "speed": 0.1, "turn_radius": 4 },
-	"crew": { "seats": ["driver", "gunner", "loader"], "minimum": 2 },
+	"movement": {
+		"kind": "wheel",
+		"speed": 0.1,
+		"turn_radius": 4
+	},
+	"crew": {
+		"seats": [
+			"driver",
+			"gunner",
+			"loader"
+		],
+		"minimum": 2
+	},
 	"health": 20,
 	"parts": {
-		"body": { "health": 400, "armour_threshold": 24 },
-		"weapon": { "health": 220, "armour_threshold": 20 }
+		"body": {
+			"health": 400,
+			"armour_threshold": 24
+		},
+		"weapon": {
+			"health": 220,
+			"armour_threshold": 20
+		}
 	},
-	"weapons": ["civilizations:coast_gun"],
-	"supply": { "ammunition_per_day": 60 },
+	"weapons": [
+		"civilizations:coast_gun"
+	],
+	"supply": {
+		"ammunition_per_day": 60
+	},
 	"cost": {
-		"goods": { "civilizations:steel": 80 },
+		"goods": {
+			"civilizations:steel": 80
+		},
 		"labour": 320,
 		"made_in": "civilizations:coast_battery"
 	},
-	"squad": { "minimum": 1, "maximum": 1, "orders": ["hold"] },
-	"ai": { "behaviour": "crew" },
-	"body": { "kind": "craft", "model": "civilizations:cannon", "width": 3, "height": 3, "length": 6, "seat_height": 0.8, "icon": "cannon" },
+	"squad": {
+		"minimum": 1,
+		"maximum": 1,
+		"orders": [
+			"hold"
+		]
+	},
+	"ai": {
+		"behaviour": "crew"
+	},
+	"body": {
+		"kind": "craft",
+		"model": "civilizations:coast_gun",
+		"width": 3,
+		"height": 3,
+		"length": 6,
+		"seat_height": 0.8,
+		"icon": "cannon"
+	},
 	"counts_as": 10
 }
