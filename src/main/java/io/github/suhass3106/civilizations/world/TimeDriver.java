@@ -4,11 +4,14 @@ import io.github.suhass3106.civilizations.construction.BuilderDispatch;
 import io.github.suhass3106.civilizations.military.craft.WreckDisplay;
 import io.github.suhass3106.civilizations.military.news.TelegraphPoles;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 
 public final class TimeDriver {
 	private static final int TELEGRAPH_INTERVAL = 20;
+	private static final int RAIL_REPAIR_INTERVAL = 200;
 
 	private TimeDriver() {
 	}
@@ -27,6 +30,11 @@ public final class TimeDriver {
 		WreckDisplay.tick(server.overworld(), state);
 		if (server.getTickCount() % TELEGRAPH_INTERVAL == 0) {
 			TelegraphPoles.placeLoaded(server.overworld(), state);
+		}
+		if (server.getTickCount() % RAIL_REPAIR_INTERVAL == 0
+				&& RailMaintenance.repairBrokenBeds(state,
+					pos -> server.overworld().isLoaded(new BlockPos(pos.x(), pos.y(), pos.z()))) > 0) {
+			civ.markDirty();
 		}
 		if (state.lastTick != before) {
 			civ.markDirty();
