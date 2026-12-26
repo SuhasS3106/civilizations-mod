@@ -40,6 +40,7 @@ key H minecraft:smooth_stone
 key I minecraft:smooth_stone_slab[type=bottom]
 key J minecraft:waxed_chiseled_copper
 key K minecraft:yellow_concrete
+key L minecraft:light_gray_stained_glass
 layer 0
 ',,,,,,,,',,,,,,,,',,,,,,,
 ,HHHHHHH?HHHHHHHHHHHH?HHH,
@@ -91,7 +92,7 @@ layer 1
 -.::..-.........../..000.4
 4.::..-..........#-..0>0.4
 4.::..-&.........#-......4
-4.....---(-;)<--/--......-
+4.....---(-L)L--/--......-
 -........................4
 766-666-1...!...566-666-63
 layer 2
@@ -118,7 +119,7 @@ layer 2
 -.D...-...........-..00%..
 ......-..........#-..0>%..
 ......-..........#-.......
-......--9--;*<--9--......-
+......--9--L*L--9--......-
 -.........................
 ...-...-...........-...-..
 layer 3
