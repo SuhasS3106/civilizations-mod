@@ -49,7 +49,7 @@ public final class GrowthGameTest {
 	}
 
 	@GameTest(setupTicks = 0)
-	public void kingUpgradesTheCampOnceAndStopsWithoutAHigherTemplate(GameTestHelper context) {
+	public void kingUpgradesTheCampToTheHighestLevelAndStops(GameTestHelper context) {
 		GrowthSite site = new GrowthSite(context, 9310, 5000);
 		try {
 			site.road(2, FORCE);
@@ -62,16 +62,18 @@ public final class GrowthGameTest {
 			context.assertValueEqual(built, "civilizations:army_camp planned by the village", "first level");
 			finishTheJob(site.village);
 			site.village.need = Need.SOLDIERS;
-			String upgraded = GrowthService.runNow(site.level, site.village);
-			context.assertValueEqual(upgraded, "civilizations:army_camp upgrade planned by the king", "second level");
-			ConstructionJob job = site.village.constructionQueue.getLast();
-			context.assertValueEqual(job.type, ConstructionJob.Type.UPGRADE, "job type");
-			context.assertValueEqual(job.target.level(), 2, "level");
-			context.assertValueEqual(site.village.growthJobId, job.id, "growth job id");
-			finishTheJob(site.village);
-			site.village.need = Need.SOLDIERS;
+			for (int level = 2; level <= 3; level++) {
+				String upgraded = GrowthService.runNow(site.level, site.village);
+				context.assertValueEqual(upgraded, "civilizations:army_camp upgrade planned by the king", "level " + level);
+				ConstructionJob job = site.village.constructionQueue.getLast();
+				context.assertValueEqual(job.type, ConstructionJob.Type.UPGRADE, "job type");
+				context.assertValueEqual(job.target.level(), level, "level");
+				context.assertValueEqual(site.village.growthJobId, job.id, "growth job id");
+				finishTheJob(site.village);
+				site.village.need = Need.SOLDIERS;
+			}
 			String last = GrowthService.runNow(site.level, site.village);
-			context.assertValueEqual(last, "no higher level of civilizations:army_camp", "third level");
+			context.assertValueEqual(last, "no higher level of civilizations:army_camp", "after the highest level");
 		} finally {
 			site.close();
 		}
