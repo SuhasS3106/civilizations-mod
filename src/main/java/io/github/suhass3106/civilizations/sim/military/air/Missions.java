@@ -355,7 +355,8 @@ public final class Missions {
 		Vec3d at = craft.motion.position();
 		double step = (hovers(type) ? type.movement().speed() : type.movement().minimumSpeed()) * ticks;
 		double way = field.strip().start().subtract(at).horizontalLength();
-		if (way <= step) {
+		boolean isOverTheRunway = field.strip().along(at) > 0;
+		if (way <= step || isOverTheRunway) {
 			finish(state, craft, field);
 			return;
 		}

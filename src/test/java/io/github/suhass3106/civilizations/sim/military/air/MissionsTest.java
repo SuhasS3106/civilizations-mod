@@ -134,6 +134,17 @@ class MissionsTest {
 	}
 
 	@Test
+	void aircraftThatLosesItsBodyOnTheRunwayHasLanded() {
+		Craft bomber = craft(own, BOMBER);
+		give(bomber, Kind.STRIKE, target);
+		Airfield field = Airfield.homeOf(state, bomber, CATALOG.unit(BOMBER).orElseThrow()).orElseThrow();
+		bomber.mission = bomber.mission.now(Manoeuvre.LAND);
+		bomber.motion = CraftMotion.at(field.strip().point(55, 0), field.strip().yaw());
+		step();
+		assertNull(bomber.mission);
+	}
+
+	@Test
 	void noBombWithoutAWar() {
 		state.military.wars.clear();
 		assertEquals(Result.NO_WAR, give(craft(own, BOMBER), Kind.STRIKE, target));
