@@ -85,7 +85,7 @@ public final class PlacementService {
 			return Either.left("template " + levelDefinition.template() + " is missing");
 		}
 		BlockPos origin = DockGround.origin(serverLevel, definition.get(), template.get().footprint(), rotation, aimed);
-		PlacedTemplate site = DockGround.site(definition.get(), template.get().at(Positions.toPos(origin)), origin);
+		PlacedTemplate site = template.get().at(Positions.toPos(origin));
 		if (!loaded(serverLevel, site.footprint(), definition.get().buffer())) {
 			return Either.left("the building site is not loaded");
 		}

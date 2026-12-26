@@ -237,7 +237,7 @@ Status on 2026-12-19, branch `main`.
 
 Status on 2026-12-19, branch `factions-02-settlement-layout`.
 
-- **The large field has no structure.** The Build screen shows "Large field", but an order says that the template is missing until the author supplies it (`docs/template-dimensions.md`). Automatic growth skips it.
+- **The large field has no structure.** Closed on 2026-12-26. `large_field/level_1` exists, and automatic growth can build it.
 - **A placed building does not remember its variant.** Closed on 2026-12-25. Each building keeps its model, and `BuildingModels` finds the model of an older building from its blocks (ADR 0085).
 - **A station upgrade needs new streets.** A higher station level grows away from the capital. It covers the street in front of it, and it goes out of the 112 blocks. The player must build a new street and have sufficient build radius.
 - **One throat of a station goes out of the area.** With the level 5 station, the outer junction is approximately 24 blocks outside the 112 blocks. Nothing is there in the plan. The roads of plan 3 must not cross it.
@@ -339,7 +339,6 @@ Status on 2026-12-24, branch `war/3`.
 - **The towns of kings have no gate that opens or closes.** The gates of the author's walls are structures, not gate records (ADR 0075). Next step: a gate record for each gate structure.
 - **One closed gate protects a town without walls.** `Gates.keepOut` does not examine if the town has a wall.
 - **Kings do not attack over the sea and do not build docks.** `KingWar` uses land routes only (ADR 0082).
-- **The entrance of the dock structure is below the street.** The code fills the pit with stone bricks. Next step: the author moves the entrance of `dock/level_1` up.
 - **The ghost of a dock shows the aimed height.** The building goes to the height of the water. Next step: send the corrected origin to the client.
 - **An army that loses its ships at sea continues at walking speed.** Next step: the author decides what occurs to the soldiers.
 - **Nobody tested builders that put blocks under water.** Next step: build a dock in the game.

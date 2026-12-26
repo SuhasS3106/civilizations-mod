@@ -141,7 +141,7 @@ hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
 hhhhhhhhhhhhhLzzzzLhhhhhhhhhhhhh
 hhhhhhhhhhhhhzzzzz-hhhhhhhhhhhhh
 hhhhhhhhhhhhhKnnnnzhhhhhhhhhhhhh
-KLzLLzLzKLzK-z..!.KzKLzLLL--zz-z
+KLzLLzLzKLzK-zzzzzKzKLzLLL--zz-z
 layer 2
 }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
 }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
@@ -165,8 +165,8 @@ hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
 hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
 hhhhhhhhhhhhh-zzzzzhhhhhhhhhhhhh
 hhhhhhhhhhhhhLnnnnzhhhhhhhhhhhhh
-hhhhhhhhhhhhhz....zhhhhhhhhhhhhh
-zzzKL-KzzzzKLz....-L-zzzKzzzz-zK
+hhhhhhhhhhhhhzzzzzzhhhhhhhhhhhhh
+zzzKL-KzzzzKLzzzzz-L-zzzKzzzz-zK
 layer 3
 ................................
 ................................
@@ -191,7 +191,7 @@ zbbbbbbbbbbz(((zC(z((("(((bbb(zC
 (bbbbbbbbbb""znnnnz(z((((""((("z
 (bbbbbbbbbb(Cz....zz(z((z"(z((((
 ((z((z((C(((Cz....zC(("(""z(((z(
-zz-zzzzzzzzzz-....zz-zzzzzzzzzzz
+zz-zzzzzzzzzz-..!.zz-zzzzzzzzzzz
 layer 4
 ................................
 ................................
