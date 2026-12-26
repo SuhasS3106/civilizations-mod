@@ -221,6 +221,7 @@ class VotesTest {
 		PlayerRef p2 = player(2);
 		Kingdom a = playerKingdom("Arden", p1, p2);
 		Kingdom b = scene.kingdom("Beren", 6);
+		Wars.declare(state, a, b, "test", 0L);
 		Votes.Opened opened = assertInstanceOf(Votes.Opened.class,
 			Votes.open(state, a.id, p1, Vote.Subject.PEACE, b.id, Optional.empty(),
 				List.of(PeaceOffer.Term.crowns(100)), 100L, NOW));

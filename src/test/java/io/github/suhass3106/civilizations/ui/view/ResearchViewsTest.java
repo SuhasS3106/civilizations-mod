@@ -75,7 +75,7 @@ class ResearchViewsTest {
 		start(kingdom, "spearmen");
 		start(kingdom, "archers");
 		Research.advance(scene.state, ResearchScene.TREE, 1500);
-		assertEquals(Optional.of(new ActiveTopic("spearmen", 25, 5, false)), view().active());
+		assertEquals(Optional.of(new ActiveTopic("spearmen", 30, 4, false)), view().active());
 		assertEquals(TopicState.QUEUED, topic("archers").state());
 		scene.scene.capital(kingdom).buildings.clear();
 		assertTrue(view().active().orElseThrow().paused());

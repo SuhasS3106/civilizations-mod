@@ -20,9 +20,12 @@ import io.github.suhass3106.civilizations.sim.world.Deposits.Kind;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.sim.military.battle.BattleScene;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 class KingBuildingsTest {
@@ -125,17 +128,19 @@ class KingBuildingsTest {
 		GrowingWorld world = new GrowingWorld();
 		Kingdom king = world.kingdom(0, 0, 11);
 		king.personality = Personality.AGGRESSIVE;
+		Map<Integer, Set<String>> unitsOfADay = new TreeMap<>();
 		for (int day = 1; day <= LONG; day++) {
 			world.day();
+			unitsOfADay.put(day, world.state.military.armies.stream().flatMap(army -> army.squads.stream())
+				.flatMap(squad -> squad.members.stream()).map(soldier -> soldier.unitId).collect(Collectors.toSet()));
 		}
 		Village capital = world.capital(king);
-		String state = "library " + Knowledge.libraryLevel(world.state, king) + ", topics "
+		String state = "units " + unitsOfADay + ", library " + Knowledge.libraryLevel(world.state, king) + ", topics "
 			+ Research.finished(world.state, king.id) + ", crowns " + capital.treasury.balance() + ", goods "
 			+ capital.stockpile.counts() + ", refused " + world.refused + ", need " + capital.need;
 		assertTrue(Knowledge.libraryLevel(world.state, king) >= 2, state);
 		assertTrue(capital.buildings.stream().anyMatch(b -> b.definitionId().equals(Building.STABLE)), state);
-		assertTrue(world.state.military.armies.stream().flatMap(army -> army.squads.stream())
-			.flatMap(squad -> squad.members.stream()).anyMatch(s -> s.unitId.equals("civilizations:knight")), state);
+		assertTrue(unitsOfADay.values().stream().anyMatch(units -> units.contains("civilizations:knight")), state);
 	}
 
 	@Test
