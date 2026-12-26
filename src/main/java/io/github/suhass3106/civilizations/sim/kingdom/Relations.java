@@ -95,7 +95,7 @@ public final class Relations {
 			a.relationEvents.keySet().retainAll(ids);
 			for (Kingdom b : state.kingdoms) {
 				if (a.id != b.id) {
-					moveRelation(a, b, borders);
+					moveRelation(state, a, b, borders);
 				}
 			}
 			a.relations.keySet().retainAll(ids);
@@ -104,8 +104,8 @@ public final class Relations {
 		state.kingdoms.forEach(k -> payTrade(state, k));
 	}
 
-	private static void moveRelation(Kingdom a, Kingdom b, Borders borders) {
-		int target = clamp(base(a, b, borders) + eventsTotal(a, b.id));
+	private static void moveRelation(CivWorldState state, Kingdom a, Kingdom b, Borders borders) {
+		int target = clamp(base(a, b, borders) + eventsTotal(a, b.id) + GrowthFear.change(state, a, b));
 		int current = a.relations.getOrDefault(b.id, 0);
 		int next = Math.abs(target - current) <= STEP ? target : current + Integer.signum(target - current) * STEP;
 		a.relations.put(b.id, clamp(next));
