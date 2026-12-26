@@ -261,7 +261,7 @@ public final class SoldierBodies {
 				continue;
 			}
 			for (Squad squad : army.squads) {
-				if (squad.aboard) {
+				if (squad.aboard || squad.rides) {
 					continue;
 				}
 				for (Soldier soldier : squad.members) {

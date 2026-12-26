@@ -32,7 +32,15 @@ final class AirDropCommands {
 		army.then(Commands.literal("drop").then(Commands.argument(ARMY, IntegerArgumentType.integer(1))
 				.executes(AirDropCommands::drop)))
 			.then(Commands.literal("feed").then(Commands.argument(ARMY, IntegerArgumentType.integer(1))
-				.executes(AirDropCommands::feed)));
+				.executes(AirDropCommands::feed)))
+			.then(Commands.literal("pick_up").then(Commands.argument(ARMY, IntegerArgumentType.integer(1))
+				.executes(AirDropCommands::pickUp)));
+	}
+
+	private static int pickUp(CommandContext<CommandSourceStack> context) {
+		ServerLevel level = context.getSource().getServer().overworld();
+		return order(context, "army_is_picked_up", (state, army) -> AirDrop.pickUp(state,
+			CivilizationsMod.MILITARY.catalog(), army, new DryGround(level), level.getGameTime()));
 	}
 
 	private static int drop(CommandContext<CommandSourceStack> context) {

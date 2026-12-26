@@ -28,6 +28,7 @@ public final class ArmyLife {
 			Upgrades.step(state, rules.catalog(), ticks);
 		}
 		CraftLife.step(state, rules.catalog(), ticks);
+		Riders.step(state, rules.catalog());
 		KingAir.step(state, rules.catalog(), tick, ticks);
 		Missions.step(state, rules.catalog(), ticks);
 		AirFire.step(state, rules.catalog(), tick, ticks);

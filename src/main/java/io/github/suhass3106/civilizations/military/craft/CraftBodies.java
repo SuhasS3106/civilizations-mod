@@ -4,7 +4,6 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.military.Attackers;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Craft;
-import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
@@ -120,7 +119,7 @@ public final class CraftBodies {
 			civ.markDirty();
 		} else if (ShipSteering.steer(civ.state(), craft, body, guns, level.getGameTime())) {
 			civ.markDirty();
-		} else if (body.kind() != CraftKind.WING && !vehicles.drive(level, civ.state(), craft, body)) {
+		} else if (!body.kind().flies() && !vehicles.drive(level, civ.state(), craft, body)) {
 			body.moveTo(Glide.step(body.motion(), craft.motion, body.ground()));
 		}
 	}

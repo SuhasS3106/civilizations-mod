@@ -33,11 +33,13 @@ public final class CraftShapes {
 		buffer.writeDouble(shape.speed());
 		buffer.writeDouble(shape.turnDegrees());
 		buffer.writeVarInt(shape.waterDepth());
+		buffer.writeDouble(shape.take().slowest());
+		buffer.writeDouble(shape.take().acceleration());
 	}
 
 	private static CraftShape read(RegistryFriendlyByteBuf buffer) {
 		return new CraftShape(buffer.readUtf(), buffer.readEnum(CraftKind.class), buffer.readVarInt(),
 			buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(),
-			buffer.readVarInt());
+			buffer.readVarInt(), new CraftShape.Take(buffer.readDouble(), buffer.readDouble()));
 	}
 }

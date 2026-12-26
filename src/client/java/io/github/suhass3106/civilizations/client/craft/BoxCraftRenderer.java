@@ -42,6 +42,16 @@ public class BoxCraftRenderer extends EntityRenderer<CraftBody, CraftRenderState
 		new Box(-1.3, 0, 0.8, -1.1, 0.9, 1.2, DARK),
 		new Box(1.1, 0, 0.8, 1.3, 0.9, 1.2, DARK));
 
+	private static final List<Box> HELICOPTER = List.of(
+		new Box(-1, 0.6, -1.5, 1, 2.4, 3, GREEN),
+		new Box(-0.25, 1.6, -5, 0.25, 2.1, -1.5, GREEN),
+		new Box(-0.08, 1.6, -5.4, 0.08, 3, -4.6, RED),
+		new Box(-0.1, 2.4, 0.4, 0.1, 2.9, 0.6, DARK),
+		new Box(-4.5, 2.9, 0.35, 4.5, 2.95, 0.65, DARK),
+		new Box(-0.15, 2.9, -4, 0.15, 2.95, 5, DARK),
+		new Box(-1.1, 0, -1.5, -0.9, 0.15, 2.8, DARK),
+		new Box(0.9, 0, -1.5, 1.1, 0.15, 2.8, DARK));
+
 	private record Box(double x0, double y0, double z0, double x1, double y1, double z1, int rgb) {
 	}
 
@@ -113,6 +123,7 @@ public class BoxCraftRenderer extends EntityRenderer<CraftBody, CraftRenderState
 				submit(TANK_TURRET, poseStack, collector);
 			}
 			case WING -> submit(AIRCRAFT, poseStack, collector);
+			case HOVER -> submit(HELICOPTER, poseStack, collector);
 			case HULL -> submit(ship(state.shape.length() / 2.0, state.shape.width() / 2), poseStack, collector);
 		}
 	}

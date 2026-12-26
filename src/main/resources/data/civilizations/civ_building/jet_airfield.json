@@ -1,0 +1,27 @@
+{
+	"id": "civilizations:jet_airfield",
+	"category": "military",
+	"levels": [
+		{
+			"template": "civilizations:jet_airfield/level_1",
+			"cost": [
+				{ "type": "civilizations:coins", "amount": 9000 },
+				{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 100 }
+			],
+			"requires": [{ "type": "civilizations:research", "topic": "jet_fighters" }],
+			"effects": {
+				"staff": 6,
+				"job_slots": 6,
+				"runway": {
+					"start": [9, 1, 10],
+					"end": [134, 1, 10],
+					"places": [
+						[48, 1, 38], [64, 1, 38], [80, 1, 38], [96, 1, 38],
+						[16, 1, 38], [32, 1, 38], [112, 1, 38], [128, 1, 38]
+					]
+				}
+			}
+		}
+	],
+	"buffer": 2
+}

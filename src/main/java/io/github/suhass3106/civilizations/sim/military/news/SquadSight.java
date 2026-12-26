@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.air.Missions;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
@@ -54,12 +55,19 @@ public final class SquadSight {
 
 	private static boolean scoutIsNear(CivWorldState state, MilitaryCatalog catalog, int kingdomId, Squad seen) {
 		Optional<Vec3d> place = Battles.middle(seen.members);
-		return place.isPresent() && state.military.armies.stream()
+		return place.isPresent() && (soldierIsNear(state, catalog, kingdomId, place.get())
+			|| state.military.crafts.stream().filter(craft -> craft.kingdomId == kingdomId && Missions.isFlying(craft))
+				.filter(craft -> catalog.unit(craft.typeId).map(UnitType::sightFactor).orElse(1.0) > 1)
+				.anyMatch(craft -> craft.motion.position().subtract(place.get()).horizontalLength() <= SCOUT_DISTANCE));
+	}
+
+	private static boolean soldierIsNear(CivWorldState state, MilitaryCatalog catalog, int kingdomId, Vec3d place) {
+		return state.military.armies.stream()
 			.filter(army -> army.kingdomId == kingdomId)
 			.flatMap(army -> army.squads.stream())
 			.filter(squad -> catalog.unit(squad.unitId).map(UnitType::sightFactor).orElse(1.0) > 1)
 			.flatMap(squad -> squad.members.stream())
 			.filter(SquadSight::stands)
-			.anyMatch(scout -> scout.position.subtract(place.get()).horizontalLength() <= SCOUT_DISTANCE);
+			.anyMatch(scout -> scout.position.subtract(place).horizontalLength() <= SCOUT_DISTANCE);
 	}
 }

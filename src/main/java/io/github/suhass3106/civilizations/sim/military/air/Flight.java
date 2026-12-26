@@ -22,7 +22,7 @@ public final class Flight {
 	private static final double LOOK_AHEAD = 60;
 	private static final double LANDING_LOOK = 30;
 	private static final double SAMPLE = 16;
-	private static final double SAFE_SPEED = 1.1;
+	static final double SAFE_SPEED = 1.1;
 	private static final double CLIMB_ANGLE = 25;
 	private static final double DIVE_ANGLE = 40;
 	private static final double SINK_ANGLE = 4;

@@ -47,7 +47,7 @@ public enum SampleCraft {
 
 	public CraftShape shape(int craftLength) {
 		return new CraftShape(id(), kind, craftLength, width, height, seatHeight, speed, turnDegrees,
-			kind == CraftKind.HULL ? waterDepth(craftLength) : 0);
+			kind == CraftKind.HULL ? waterDepth(craftLength) : 0, CraftShape.Take.PROPELLER);
 	}
 
 	public MovementProfile profile(int craftLength) {

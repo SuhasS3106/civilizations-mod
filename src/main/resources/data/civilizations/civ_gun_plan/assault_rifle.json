@@ -1,0 +1,5 @@
+{
+	"gun": "civilizations:assault_rifle",
+	"topic": "battle_tanks",
+	"parts": ["civilizations:gun_barrel", "minecraft:iron_ingot", "minecraft:redstone", "civilizations:gun_stock"]
+}

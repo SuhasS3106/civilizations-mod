@@ -11,14 +11,24 @@ public record Mission(Kind kind, int airfieldId, int townId, Vec3d target, Manoe
 		TRANSPORT,
 		SUPPORT,
 		DROP,
-		FEED;
+		FEED,
+		PICK_UP,
+		LOOK;
 
 		public boolean hunts() {
 			return this == PATROL || this == INTERCEPT;
 		}
 
 		public boolean isForATown() {
-			return this != DROP && this != FEED;
+			return this != DROP && this != FEED && this != PICK_UP;
+		}
+
+		boolean fights() {
+			return hunts() || this == STRIKE || this == SUPPORT;
+		}
+
+		boolean comesDown() {
+			return this == PICK_UP;
 		}
 
 		boolean carriesFood() {
@@ -26,8 +36,16 @@ public record Mission(Kind kind, int airfieldId, int townId, Vec3d target, Manoe
 		}
 
 		boolean needsAmmunition() {
-			return !carriesFood() && this != DROP;
+			return fights();
 		}
+	}
+
+	boolean hasPassengers() {
+		return kind != Kind.PICK_UP || cargo > 0;
+	}
+
+	Mission boarded() {
+		return new Mission(kind, airfieldId, townId, target, manoeuvre, since, 1, drop);
 	}
 
 	public Mission(Kind kind, int airfieldId, int townId, Vec3d target, Manoeuvre manoeuvre, long since, long cargo) {

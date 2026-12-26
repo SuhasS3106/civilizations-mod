@@ -1,0 +1,30 @@
+{
+	"id": "civilizations:jet_bomber",
+	"family": "bomber",
+	"era": "modern",
+	"domain": "air",
+	"movement": { "kind": "wing", "speed": 2.0, "turn_radius": 44, "minimum_speed": 1.3, "acceleration": 0.009 },
+	"crew": { "seats": ["driver", "gunner"], "minimum": 1 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 180 },
+		"engine": { "health": 100 },
+		"weapon": { "health": 80 }
+	},
+	"weapons": ["civilizations:bomb"],
+	"supply": { "ammunition_per_day": 40, "fuel_per_block": 0.03, "fuel": "civilizations:fuel", "tank": 260 },
+	"cost": {
+		"goods": { "civilizations:steel": 160, "civilizations:metal": 80, "civilizations:electronics": 12 },
+		"labour": 1000,
+		"made_in": "civilizations:aircraft_works",
+		"upkeep": { "goods": { "civilizations:steel": 2 }, "crowns": 14 }
+	},
+	"squad": { "minimum": 1, "maximum": 5, "orders": ["hold"] },
+	"ai": {
+		"behaviour": "crew",
+		"answers": ["soldiers", "craft", "structure", "ship"],
+		"parameters": { "decoys": 0.3, "king_wants": 1 }
+	},
+	"body": { "kind": "craft", "model": "civilizations:jet_bomber", "width": 12, "height": 3.6, "length": 12, "seat_height": 1, "icon": "aircraft" },
+	"counts_as": 20
+}

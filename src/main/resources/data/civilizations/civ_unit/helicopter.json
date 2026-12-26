@@ -1,0 +1,30 @@
+{
+	"id": "civilizations:helicopter",
+	"family": "helicopter",
+	"era": "modern",
+	"domain": "air",
+	"movement": { "kind": "hover", "speed": 0.9, "turn_radius": 10 },
+	"crew": { "seats": ["driver"], "minimum": 1 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 110 },
+		"engine": { "health": 50 },
+		"weapon": { "health": 50 }
+	},
+	"weapons": ["civilizations:guided_missile"],
+	"supply": { "ammunition_per_day": 16, "fuel_per_block": 0.02, "fuel": "civilizations:fuel", "tank": 120 },
+	"cost": {
+		"goods": { "civilizations:steel": 80, "civilizations:metal": 40, "civilizations:electronics": 8 },
+		"labour": 600,
+		"made_in": "civilizations:aircraft_works",
+		"upkeep": { "goods": { "civilizations:steel": 1 }, "crowns": 8 }
+	},
+	"squad": { "minimum": 1, "maximum": 5, "orders": ["hold"] },
+	"ai": {
+		"behaviour": "crew",
+		"answers": ["craft", "structure", "soldiers"],
+		"parameters": { "soldiers": 12, "decoys": 0.2, "king_wants": 1 }
+	},
+	"body": { "kind": "craft", "model": "civilizations:helicopter", "width": 3, "height": 3, "length": 9, "seat_height": 0.8, "icon": "aircraft" },
+	"counts_as": 12
+}

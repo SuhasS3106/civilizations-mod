@@ -1,0 +1,30 @@
+{
+	"id": "civilizations:jet_fighter",
+	"family": "fighter",
+	"era": "modern",
+	"domain": "air",
+	"movement": { "kind": "wing", "speed": 2.0, "turn_radius": 40, "minimum_speed": 1.3, "acceleration": 0.009 },
+	"crew": { "seats": ["driver"], "minimum": 1 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 90 },
+		"engine": { "health": 60 },
+		"weapon": { "health": 60 }
+	},
+	"weapons": ["civilizations:guided_missile", "civilizations:aircraft_gun"],
+	"supply": { "ammunition_per_day": 16, "fuel_per_block": 0.02, "fuel": "civilizations:fuel", "tank": 160 },
+	"cost": {
+		"goods": { "civilizations:steel": 90, "civilizations:metal": 60, "civilizations:electronics": 10 },
+		"labour": 700,
+		"made_in": "civilizations:aircraft_works",
+		"upkeep": { "goods": { "civilizations:steel": 1 }, "crowns": 10 }
+	},
+	"squad": { "minimum": 1, "maximum": 5, "orders": ["hold"] },
+	"ai": {
+		"behaviour": "crew",
+		"answers": ["soldiers", "aircraft"],
+		"parameters": { "light_ammunition": 120, "decoys": 0.3, "king_wants": 2 }
+	},
+	"body": { "kind": "craft", "model": "civilizations:jet_fighter", "width": 9, "height": 3, "length": 10, "seat_height": 1, "icon": "aircraft" },
+	"counts_as": 16
+}

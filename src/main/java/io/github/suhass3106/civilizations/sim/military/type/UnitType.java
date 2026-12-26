@@ -22,7 +22,7 @@ public record UnitType(String id, String family, String era, Domain domain, Trav
 	}
 
 	public record Travel(String kind, double speed, double turnRadius, double slope, double waterDepth,
-			double minimumSpeed, Optional<Mount> mount) {
+			double minimumSpeed, double acceleration, Optional<Mount> mount) {
 	}
 
 	public record Mount(double health, double footSpeed) {

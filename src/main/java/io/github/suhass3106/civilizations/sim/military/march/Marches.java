@@ -127,7 +127,7 @@ public final class Marches {
 	}
 
 	private static double speed(Army army, MilitaryCatalog catalog) {
-		double slowest = army.squads.stream()
+		double slowest = army.squads.stream().filter(squad -> !squad.rides)
 			.flatMapToDouble(squad -> catalog.unit(squad.unitId).stream()
 				.flatMapToDouble(unit -> squad.members.stream().mapToDouble(soldier -> Horses.speed(soldier, unit))))
 			.filter(speed -> speed > 0)

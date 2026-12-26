@@ -11,8 +11,12 @@ public record Strip(Vec3d start, Vec3d end) {
 		return Math.toDegrees(Math.atan2(start.x() - end.x(), end.z() - start.z()));
 	}
 
+	private boolean isAPad() {
+		return length() == 0;
+	}
+
 	double along(Vec3d at) {
-		return ((at.x() - start.x()) * (end.x() - start.x()) + (at.z() - start.z()) * (end.z() - start.z())) / length();
+		return isAPad() ? 0 : ((at.x() - start.x()) * (end.x() - start.x()) + (at.z() - start.z()) * (end.z() - start.z())) / length();
 	}
 
 	double aside(Vec3d at) {
@@ -21,7 +25,7 @@ public record Strip(Vec3d start, Vec3d end) {
 	}
 
 	Vec3d point(double along, double height) {
-		double share = along / length();
+		double share = isAPad() ? 0 : along / length();
 		return new Vec3d(start.x() + (end.x() - start.x()) * share, start.y() + height,
 			start.z() + (end.z() - start.z()) * share);
 	}

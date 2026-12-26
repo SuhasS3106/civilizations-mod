@@ -8,11 +8,15 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.RunwayPlan;
 import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
 import io.github.suhass3106.civilizations.sim.military.siege.Stage;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureHealth;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -25,10 +29,20 @@ public record Airfield(Village village, Building building, Strip strip, List<Vec
 			.map(plan -> of(village, building, plan)));
 	}
 
-	public static Optional<Airfield> homeOf(CivWorldState state, Craft craft) {
+	public static Optional<Airfield> homeOf(CivWorldState state, Craft craft, UnitType type) {
 		return Optional.ofNullable(craft.homeVillageId).flatMap(id -> Villages.byId(state, id))
-			.flatMap(village -> in(village)
-				.filter(field -> craft.mission == null || craft.mission.airfieldId() == field.building.id()).findFirst());
+			.flatMap(village -> in(village).filter(field -> field.holds(type))
+				.filter(field -> craft.mission == null || craft.mission.airfieldId() == field.building.id())
+				.min(Comparator.comparingDouble(field -> field.strip.length())));
+	}
+
+	boolean holds(UnitType type) {
+		if (CraftKind.of(type.movement().kind()) == CraftKind.HOVER) {
+			return true;
+		}
+		CraftShape.Take take = CraftShape.Take.of(type.movement());
+		double leaves = take.slowest() * Flight.SAFE_SPEED;
+		return leaves * leaves / (2 * take.acceleration()) <= strip.length();
 	}
 
 	public boolean isDamaged(CivWorldState state) {

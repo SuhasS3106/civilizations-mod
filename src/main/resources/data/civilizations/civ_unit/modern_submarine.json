@@ -1,0 +1,27 @@
+{
+	"id": "civilizations:modern_submarine",
+	"family": "submarine",
+	"era": "modern",
+	"domain": "sea",
+	"movement": { "kind": "hull", "speed": 0.6, "turn_radius": 14, "water_depth": 8 },
+	"crew": { "seats": ["driver", "gunner", "sailor"], "minimum": 2 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 420, "armour_threshold": 14 },
+		"weapon": { "health": 220, "armour_threshold": 14 }
+	},
+	"weapons": ["civilizations:guided_missile", "civilizations:torpedo"],
+	"supply": {
+		"food_per_day": 1, "ammunition_per_day": 40, "fuel_per_block": 0.01, "fuel": "civilizations:fuel", "tank": 160
+	},
+	"cost": {
+		"goods": { "civilizations:steel": 280, "civilizations:electronics": 16 },
+		"labour": 1000,
+		"made_in": "civilizations:shipyard",
+		"upkeep": { "goods": { "civilizations:steel": 1 }, "crowns": 11 }
+	},
+	"squad": { "minimum": 1, "maximum": 6, "orders": ["move", "hold", "attack", "retreat", "follow"] },
+	"ai": { "behaviour": "crew", "answers": ["ship", "structure"], "parameters": { "best_range": 100, "hidden": 1 } },
+	"body": { "kind": "long_craft", "model": "civilizations:submarine", "width": 5, "height": 5, "length": 26, "seat_height": 1.5, "icon": "sailing_warship" },
+	"counts_as": 18
+}

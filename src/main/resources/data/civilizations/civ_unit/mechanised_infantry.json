@@ -1,0 +1,28 @@
+{
+	"id": "civilizations:mechanised_infantry",
+	"family": "archer",
+	"era": "modern",
+	"domain": "land",
+	"movement": { "kind": "foot", "speed": 0.21 },
+	"health": 22,
+	"equipment": {
+		"mainhand": "civilizations:assault_rifle",
+		"head": "minecraft:iron_helmet",
+		"chest": "minecraft:chainmail_chestplate",
+		"feet": "minecraft:leather_boots"
+	},
+	"weapons": ["civilizations:assault_rifle", "civilizations:bayonet", "civilizations:grenade"],
+	"supply": { "food_per_day": 1, "ammunition_per_day": 160 },
+	"cost": {
+		"goods": { "civilizations:steel": 6, "civilizations:metal": 2 },
+		"labour": 0,
+		"made_in": "civilizations:army_camp"
+	},
+	"squad": {
+		"minimum": 5,
+		"maximum": 12,
+		"orders": ["move", "hold", "attack", "retreat", "follow", "patrol", "escort", "besiege", "cut_road"]
+	},
+	"ai": { "behaviour": "soldier", "answers": ["craft", "obstacle"], "parameters": { "rides": 1 } },
+	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "musketeer" }
+}

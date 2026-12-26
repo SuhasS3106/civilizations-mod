@@ -120,7 +120,7 @@ class MissionsTest {
 	void aircraftComesHomeWhenOnlyTheAirfieldIsNearAPlayer() {
 		Craft bomber = craft(own, BOMBER);
 		give(bomber, Kind.STRIKE, target);
-		Airfield field = Airfield.homeOf(state, bomber).orElseThrow();
+		Airfield field = Airfield.homeOf(state, bomber, CATALOG.unit(BOMBER).orElseThrow()).orElseThrow();
 		boolean cameDown = false;
 		for (int i = 0; i < LONGEST && !cameDown; i++) {
 			step();

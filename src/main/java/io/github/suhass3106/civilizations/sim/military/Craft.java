@@ -13,7 +13,7 @@ import java.util.TreeMap;
 public final class Craft {
 	public final int id;
 	public String name;
-	public final String typeId;
+	public String typeId;
 	public int kingdomId;
 	public CraftMotion motion;
 	public final Map<String, Double> partHealth = new TreeMap<>();

@@ -1,0 +1,20 @@
+{
+	"id": "air_strike_first",
+	"topic": "air_strike_first",
+	"phases": [
+		{
+			"id": "strike",
+			"tasks": { "aircraft": "support", "all": "hold" },
+			"done": [{ "kind": "air_won" }, { "kind": "enemy_near", "value": 12 }],
+			"failed": [{ "kind": "chance_below", "value": 0.15 }],
+			"maximum_ticks": 600
+		},
+		{
+			"id": "march",
+			"tasks": { "aircraft": "support", "all": "attack" },
+			"failed": [{ "kind": "chance_below", "value": 0.15 }],
+			"maximum_ticks": 2400
+		}
+	],
+	"appeal": { "aggressive": 1.4, "trader": 1.0, "defensive": 0.9, "stronger": 0.3 }
+}

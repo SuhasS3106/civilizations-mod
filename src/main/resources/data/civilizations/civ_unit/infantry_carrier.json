@@ -1,0 +1,32 @@
+{
+	"id": "civilizations:infantry_carrier",
+	"family": "infantry_carrier",
+	"era": "modern",
+	"domain": "land",
+	"movement": { "kind": "track", "speed": 0.5, "turn_radius": 3 },
+	"crew": { "seats": ["driver", "gunner"], "minimum": 1 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 200, "armour_threshold": 12, "armour": 6 },
+		"engine": { "health": 90, "armour_threshold": 10 },
+		"weapon": { "health": 80, "armour_threshold": 8 }
+	},
+	"weapons": ["civilizations:tank_gun"],
+	"supply": {
+		"food_per_day": 1, "ammunition_per_day": 16, "fuel_per_block": 0.02, "fuel": "civilizations:fuel", "tank": 60
+	},
+	"cost": {
+		"goods": { "civilizations:steel": 90, "civilizations:metal": 30, "civilizations:electronics": 2 },
+		"labour": 400,
+		"made_in": "civilizations:vehicle_works",
+		"upkeep": { "goods": { "civilizations:steel": 1 }, "crowns": 4 }
+	},
+	"squad": { "minimum": 1, "maximum": 4, "orders": ["move", "hold", "attack", "retreat", "follow", "support"] },
+	"ai": {
+		"behaviour": "crew",
+		"answers": ["soldiers"],
+		"parameters": { "distance": 50, "king_wants": 1, "riders": 12 }
+	},
+	"body": { "kind": "craft", "model": "civilizations:infantry_carrier", "width": 3, "height": 2.6, "length": 5.5, "seat_height": 1, "icon": "tank" },
+	"counts_as": 6
+}

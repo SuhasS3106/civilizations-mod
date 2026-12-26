@@ -1,0 +1,20 @@
+{
+	"id": "civilizations:helicopter_pad",
+	"category": "military",
+	"levels": [
+		{
+			"template": "civilizations:helicopter_pad/level_1",
+			"cost": [
+				{ "type": "civilizations:coins", "amount": 3000 },
+				{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 40 }
+			],
+			"requires": [{ "type": "civilizations:research", "topic": "helicopters" }],
+			"effects": {
+				"staff": 3,
+				"job_slots": 3,
+				"runway": { "start": [7, 1, 8], "end": [7, 1, 8], "places": [[7, 1, 8]] }
+			}
+		}
+	],
+	"buffer": 2
+}

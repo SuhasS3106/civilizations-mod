@@ -8,6 +8,7 @@ import net.minecraft.world.entity.player.Input;
 
 final class CraftInput {
 	private Input before = Input.EMPTY;
+	private static final double CLIMB = 60;
 	private double power;
 
 	double power() {
@@ -17,11 +18,15 @@ final class CraftInput {
 	CraftControl read(CraftKind kind, LocalPlayer player) {
 		Input keys = player.input.keyPresses;
 		power = switch (kind) {
-			case TRACK -> axis(keys.forward(), keys.backward());
+			case TRACK, HOVER -> axis(keys.forward(), keys.backward());
 			case WING -> Lever.throttle(power, keys.forward(), keys.backward());
 			case HULL -> Lever.engineStep(power, keys.forward() && !before.forward(), keys.backward() && !before.backward());
 		};
 		before = keys;
+		if (kind == CraftKind.HOVER) {
+			return new CraftControl(power, axis(keys.right(), keys.left()), player.getYRot(),
+				CLIMB * axis(keys.sprint(), keys.jump()), false);
+		}
 		return new CraftControl(power, axis(keys.right(), keys.left()), player.getYRot(), player.getXRot(), keys.jump());
 	}
 

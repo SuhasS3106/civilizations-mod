@@ -40,6 +40,7 @@ public final class MilitaryTypeCodecs {
 		Limits.atLeastZero("slope").optionalFieldOf("slope", 1.0).forGetter(Travel::slope),
 		Limits.atLeastZero("water_depth").optionalFieldOf("water_depth", 0.0).forGetter(Travel::waterDepth),
 		Limits.atLeastZero("minimum_speed").optionalFieldOf("minimum_speed", 0.0).forGetter(Travel::minimumSpeed),
+		Limits.atLeastZero("acceleration").optionalFieldOf("acceleration", 0.0).forGetter(Travel::acceleration),
 		MOUNT.optionalFieldOf("mount").forGetter(Travel::mount)
 	).apply(i, Travel::new));
 

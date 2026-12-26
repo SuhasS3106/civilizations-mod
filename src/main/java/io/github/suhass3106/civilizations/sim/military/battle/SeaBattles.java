@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.military.Losses;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.air.AirFire;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
 import io.github.suhass3106.civilizations.sim.military.craft.SeaSight;
 import io.github.suhass3106.civilizations.sim.military.craft.Voyages;
@@ -122,8 +123,8 @@ public final class SeaBattles {
 					&& craft.heavyAmmunition >= gun.ammunitionPerShot(); tick += interval) {
 				craft.heavyAmmunition -= gun.ammunitionPerShot();
 				SeaSight.showAfterAShot(state, craft);
-				double chance = gun.guided() ? 1 - target.decoys() : rules.calibration().of(gun.weaponClass(), Ground.OPEN)
-					.hitChanceAt(distance(craft, enemy), gun.hitDistances());
+				double chance = gun.guided() ? AirFire.chanceOfAMissile(state, rules.catalog(), enemy)
+					: rules.calibration().of(gun.weaponClass(), Ground.OPEN).hitChanceAt(distance(craft, enemy), gun.hitDistances());
 				if (!dice.chance(chance)) {
 					continue;
 				}

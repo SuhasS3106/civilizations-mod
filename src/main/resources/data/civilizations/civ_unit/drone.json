@@ -1,0 +1,23 @@
+{
+	"id": "civilizations:drone",
+	"family": "drone",
+	"era": "modern",
+	"domain": "air",
+	"movement": { "kind": "hover", "speed": 0.7, "turn_radius": 6 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 15 },
+		"engine": { "health": 15 }
+	},
+	"supply": { "fuel_per_block": 0.005, "fuel": "civilizations:fuel", "tank": 30 },
+	"cost": {
+		"goods": { "civilizations:metal": 20, "civilizations:electronics": 8 },
+		"labour": 200,
+		"made_in": "civilizations:aircraft_works",
+		"upkeep": { "goods": { "civilizations:metal": 1 }, "crowns": 2 }
+	},
+	"squad": { "minimum": 1, "maximum": 5, "orders": ["hold"] },
+	"ai": { "behaviour": "crew", "parameters": { "sight": 2 } },
+	"body": { "kind": "craft", "model": "civilizations:drone", "width": 2, "height": 0.8, "length": 2, "seat_height": 0.5, "icon": "aircraft" },
+	"counts_as": 1
+}

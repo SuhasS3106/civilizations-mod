@@ -57,6 +57,7 @@ public final class CivItems {
 	public static final Item REVOLVER = gun("revolver", 12, 500);
 	public static final Item MACHINE_GUN = gun("machine_gun", 0, 2000);
 	public static final Item SUBMACHINE_GUN = gun("submachine_gun", 7, 1200);
+	public static final Item ASSAULT_RIFLE = gun("assault_rifle", 7, 1500);
 
 	public static final Item GUN_TABLE = register("gun_table",
 		properties -> new BlockItem(CivBlocks.GUN_TABLE, properties.useBlockDescriptionPrefix()));
@@ -100,6 +101,7 @@ public final class CivItems {
 			output.accept(RIFLE);
 			output.accept(MACHINE_GUN);
 			output.accept(SUBMACHINE_GUN);
+			output.accept(ASSAULT_RIFLE);
 			output.accept(PAPER_CARTRIDGE);
 		});
 	}

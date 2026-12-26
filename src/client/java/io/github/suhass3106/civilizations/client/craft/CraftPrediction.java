@@ -102,6 +102,8 @@ public final class CraftPrediction {
 			case TRACK -> Component.translatable("civilizations.craft.tank", speed);
 			case HULL -> Component.translatable("civilizations.craft.ship",
 				Component.translatable("civilizations.craft.engine." + Lever.nearestStep(input.power())), speed);
+			case HOVER -> Component.translatable("civilizations.craft.helicopter", speed,
+				Math.round(motion.position().y() - ground.height(motion.position().x(), motion.position().z())));
 			case WING -> WingMovement.waitsForLand(motion, control, profile, ground)
 				? Component.translatable("civilizations.craft.waiting")
 				: Component.translatable("civilizations.craft.aircraft", Math.round(input.power() * 100), speed,

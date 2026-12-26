@@ -31,7 +31,8 @@ public final class Upgrades {
 
 	private static List<UnitType> newer(MilitaryCatalog catalog, String unitId) {
 		return catalog.unit(unitId).stream()
-			.flatMap(old -> catalog.units().stream().filter(unit -> !unit.isCraft() && unit.family().equals(old.family())
+			.flatMap(old -> catalog.units().stream().filter(unit -> unit.isCraft() == old.isCraft()
+				&& unit.domain() == old.domain() && unit.family().equals(old.family())
 				&& catalog.era(unit.era()).order() > catalog.era(old.era()).order()))
 			.sorted(Comparator.comparingInt((UnitType unit) -> catalog.era(unit.era()).order()).reversed()
 				.thenComparing(UnitType::id))
@@ -82,13 +83,14 @@ public final class Upgrades {
 		List<SoldierId> soldiers = squad.get().members.stream()
 			.filter(soldier -> soldier.unitId.equals(old.get()))
 			.sorted(Comparator.comparingDouble((Soldier soldier) -> soldier.experience).reversed())
-			.limit(affordable(camp.get(), cost))
+			.limit(wanted.get().isCraft() ? Squad.MAX_SOLDIERS : affordable(camp.get(), cost))
 			.map(soldier -> soldier.id)
 			.toList();
-		if (soldiers.isEmpty()) {
+		int count = wanted.get().isCraft() ? squad.get().crafts.size() : soldiers.size();
+		if (count == 0 || affordable(camp.get(), cost) < count) {
 			return Result.CANNOT_PAY;
 		}
-		cost.forEach((good, amount) -> camp.get().stockpile.remove(good, (long) amount * soldiers.size()));
+		cost.forEach((good, amount) -> camp.get().stockpile.remove(good, (long) amount * count));
 		state.military.records.upgrades.add(new UnitUpgrade(squadId, wanted.get().id(), soldiers, DURATION));
 		return Result.STARTED;
 	}
@@ -108,7 +110,9 @@ public final class Upgrades {
 	private static Optional<Village> camp(CivWorldState state, int kingdomId, Squad squad, UnitType wanted) {
 		return Kingdoms.byId(state, kingdomId).stream()
 			.flatMap(kingdom -> state.villages.stream().filter(village -> kingdom.villageIds.contains(village.id)))
-			.filter(village -> Recruitment.places(village, wanted.cost().madeIn()) > 0)
+			.filter(village -> wanted.isCraft() ? village.buildings.stream()
+				.anyMatch(building -> building.definitionId().equals(wanted.cost().madeIn()))
+				: Recruitment.places(village, wanted.cost().madeIn()) > 0)
 			.filter(village -> squad.members.stream()
 				.allMatch(soldier -> Healing.isInside(village, soldier.position)))
 			.findFirst();
@@ -134,6 +138,10 @@ public final class Upgrades {
 			} else {
 				upgrades.remove(upgrade);
 				finish(catalog, squad.get(), unit.get(), upgrade.soldiers());
+				if (unit.get().isCraft()) {
+					state.military.crafts.stream().filter(craft -> squad.get().crafts.contains(craft.id))
+						.forEach(craft -> craft.typeId = unit.get().id());
+				}
 			}
 		}
 	}

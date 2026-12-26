@@ -1,16 +1,23 @@
 package io.github.suhass3106.civilizations.sim.military.air;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.Works;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.air.Mission.Kind;
+import io.github.suhass3106.civilizations.sim.military.siege.Stage;
+import io.github.suhass3106.civilizations.sim.military.siege.StructureHealth;
+import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.research.Research;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -47,6 +54,8 @@ public final class KingAir {
 			}
 		}
 	}
+
+	private static final String AIR_STRIKE_FIRST = "air_strike_first";
 
 	public static boolean canSupport(CivWorldState state, MilitaryCatalog catalog, int kingdomId, Battle battle) {
 		return state.military.crafts.stream().anyMatch(craft -> craft.kingdomId == kingdomId
@@ -99,7 +108,26 @@ public final class KingAir {
 
 	private static void bomb(CivWorldState state, MilitaryCatalog catalog, List<Craft> aircraft, long tick) {
 		aircraft.stream().filter(craft -> craft.mission == null).forEach(craft -> nearestEnemyTown(state, craft)
-			.ifPresent(town -> Missions.give(state, catalog, craft, Kind.STRIKE, town, tick)));
+			.ifPresent(town -> Missions.strike(state, catalog, craft, town, aim(state, craft, town), tick)));
+	}
+
+	private static Vec3d aim(CivWorldState state, Craft craft, Village town) {
+		boolean first = Kingdoms.byId(state, craft.kingdomId)
+			.filter(king -> Research.has(state, king, AIR_STRIKE_FIRST)).isPresent();
+		return town.buildings.stream().filter(building -> first && isForTheAir(town, building))
+			.filter(building -> StructureHealth.stage(state, StructureId.building(town.id, building.id())) == Stage.WHOLE)
+			.min(Comparator.comparing((Building building) -> works(town, building).radarRange() <= 0)
+				.thenComparingInt(Building::id))
+			.map(building -> new Vec3d(building.origin().x(), building.origin().y(), building.origin().z()))
+			.orElse(Missions.middle(town));
+	}
+
+	private static boolean isForTheAir(Village town, Building building) {
+		return works(town, building).radarRange() > 0 || works(town, building).runway().isPresent();
+	}
+
+	private static Works works(Village town, Building building) {
+		return town.buildingEffects.getOrDefault(building.id(), Effects.NONE).works();
 	}
 
 	private static Optional<Village> nearestEnemyTown(CivWorldState state, Craft craft) {

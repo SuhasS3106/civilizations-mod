@@ -147,7 +147,7 @@ public class CraftBody extends Entity {
 	}
 
 	public MotionGround ground() {
-		return new LevelGround(level(), kind() == CraftKind.WING ? level().getMinY() : getY());
+		return new LevelGround(level(), kind().flies() ? level().getMinY() : getY());
 	}
 
 	public void showAttack() {
@@ -229,12 +229,12 @@ public class CraftBody extends Entity {
 	}
 
 	public boolean isInTheAir() {
-		return kind() == CraftKind.WING && -depth(new Vec3d(getX(), getY(), getZ())) > ON_GROUND;
+		return kind().flies() && -depth(new Vec3d(getX(), getY(), getZ())) > ON_GROUND;
 	}
 
 	public boolean mayLeave() {
 		boolean moves = isInTheAir() || Math.abs(motion.speed()) > STANDS_STILL;
-		return kind() != CraftKind.WING || !moves || sneakTicks >= SNEAK_TICKS_TO_LEAVE;
+		return !kind().flies() || !moves || sneakTicks >= SNEAK_TICKS_TO_LEAVE;
 	}
 
 	@Override
@@ -278,7 +278,7 @@ public class CraftBody extends Entity {
 	@Override
 	protected void positionRider(Entity passenger, MoveFunction move) {
 		move.accept(passenger, getX(), getY() + shape().seatHeight(), getZ());
-		if (kind() != CraftKind.WING) {
+		if (!kind().flies()) {
 			float turn = Mth.wrapDegrees(getYRot() - yRotO);
 			passenger.setYRot(passenger.getYRot() + turn);
 			passenger.setYHeadRot(passenger.getYHeadRot() + turn);

@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim.military.type;
 
+import io.github.suhass3106.civilizations.sim.military.craft.HoverMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.HullMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.TrackMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.WingMovement;
@@ -20,6 +21,7 @@ public final class Kinds<T> {
 		MOVEMENT.register("track", length -> new TrackMovement());
 		MOVEMENT.register(TOWED, length -> new TrackMovement());
 		MOVEMENT.register("wing", length -> new WingMovement());
+		MOVEMENT.register("hover", length -> new HoverMovement());
 		MOVEMENT.register("hull", length -> new HullMovement(length / 2));
 		ORDER.register("stay", OrderKind.STAY);
 		ORDER.register("go", OrderKind.GO);

@@ -1,0 +1,32 @@
+{
+	"id": "civilizations:battle_tank",
+	"family": "tank",
+	"era": "modern",
+	"domain": "land",
+	"movement": { "kind": "track", "speed": 0.5, "turn_radius": 3 },
+	"crew": { "seats": ["driver", "gunner", "loader"], "minimum": 2 },
+	"health": 20,
+	"parts": {
+		"body": { "health": 380, "armour_threshold": 28, "armour": 18, "sides": { "rear": 8 } },
+		"engine": { "health": 130, "armour_threshold": 18 },
+		"weapon": { "health": 130, "armour_threshold": 18 }
+	},
+	"weapons": ["civilizations:battle_tank_gun"],
+	"supply": {
+		"food_per_day": 1, "ammunition_per_day": 40, "fuel_per_block": 0.03, "fuel": "civilizations:fuel", "tank": 60
+	},
+	"cost": {
+		"goods": { "civilizations:steel": 170, "civilizations:metal": 50, "civilizations:electronics": 8 },
+		"labour": 700,
+		"made_in": "civilizations:vehicle_works",
+		"upkeep": { "goods": { "civilizations:steel": 2 }, "crowns": 9 }
+	},
+	"squad": { "minimum": 1, "maximum": 5, "orders": ["move", "hold", "attack", "retreat", "follow", "support"] },
+	"ai": {
+		"behaviour": "crew",
+		"answers": ["soldiers", "craft", "structure"],
+		"parameters": { "distance": 40, "king_wants": 2, "leads": 1 }
+	},
+	"body": { "kind": "craft", "model": "civilizations:battle_tank", "width": 3.6, "height": 2.6, "length": 6, "seat_height": 1, "icon": "tank" },
+	"counts_as": 16
+}

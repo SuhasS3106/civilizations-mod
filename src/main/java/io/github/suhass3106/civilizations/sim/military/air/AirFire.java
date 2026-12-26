@@ -39,6 +39,9 @@ public final class AirFire {
 		}
 	}
 
+	private static final String STOPS_MISSILES = "stops_missiles";
+	private static final double STOPS_WITHIN = 96;
+
 	public static Optional<Craft> nearestEnemy(CivWorldState state, int kingdomId, Vec3d from, double reach) {
 		return nearestEnemy(state, kingdomId, from, reach, craft -> true);
 	}
@@ -92,7 +95,7 @@ public final class AirFire {
 				return;
 			}
 			take(craft, weapon, true);
-			if (isAHit(catalog, craft, weapon, enemy.get(), dice)) {
+			if (isAHit(state, catalog, craft, weapon, enemy.get(), dice)) {
 				strike(state, catalog, enemy.get(), weapon, dice);
 			}
 		}
@@ -103,18 +106,29 @@ public final class AirFire {
 			&& (!craft.isAPost() || Radar.isAContact(state, craft.kingdomId, enemy.id));
 	}
 
-	private static boolean isAHit(MilitaryCatalog catalog, Craft craft, WeaponType weapon, Craft enemy,
-			SplittableRandom dice) {
+	private static boolean isAHit(CivWorldState state, MilitaryCatalog catalog, Craft craft, WeaponType weapon,
+			Craft enemy, SplittableRandom dice) {
 		if (weapon.guided()) {
 			return MissileFlight.launch(craft.motion.position(), enemy.motion.position(), weapon.reach(),
-				isDecoyed(catalog, enemy, dice.nextDouble())).reaches(MissileFlight.straightOn(enemy));
+				isDecoyed(state, catalog, enemy, dice.nextDouble())).reaches(MissileFlight.straightOn(enemy));
 		}
 		double far = distance(enemy, craft.motion.position()) / weapon.reach();
 		return dice.nextDouble() < HIT_AT_NO_DISTANCE * (1 - far);
 	}
 
-	public static boolean isDecoyed(MilitaryCatalog catalog, Craft target, double roll) {
-		return catalog.unit(target.typeId).filter(type -> roll < type.decoys()).isPresent();
+	public static boolean isDecoyed(CivWorldState state, MilitaryCatalog catalog, Craft target, double roll) {
+		return roll >= chanceOfAMissile(state, catalog, target);
+	}
+
+	public static double chanceOfAMissile(CivWorldState state, MilitaryCatalog catalog, Craft target) {
+		double decoys = catalog.unit(target.typeId).map(UnitType::decoys).orElse(0.0);
+		double stopped = state.military.crafts.stream()
+			.filter(craft -> craft.kingdomId == target.kingdomId && !craft.crew.isEmpty()
+				&& CraftParts.health(craft, CraftParts.WEAPON) > 0)
+			.filter(craft -> distance(craft, target.motion.position()) <= STOPS_WITHIN)
+			.mapToDouble(craft -> catalog.unit(craft.typeId)
+				.map(type -> type.ai().parameters().getOrDefault(STOPS_MISSILES, 0.0)).orElse(0.0)).max().orElse(0);
+		return (1 - decoys) * (1 - stopped);
 	}
 
 	public static void strike(CivWorldState state, MilitaryCatalog catalog, Craft enemy, WeaponType weapon,
@@ -140,7 +154,12 @@ public final class AirFire {
 		boolean engine = type.parts().containsKey(CraftParts.ENGINE) && dice.nextInt(PARTS_FOR_AN_ENGINE_HIT) == 0;
 		CraftParts.rest(craft, Integer.MAX_VALUE);
 		PartResult result = CraftParts.hit(craft, type, engine ? CraftParts.ENGINE : CraftParts.body(type), "", damage);
-		if (result.outcome() == PartResult.Outcome.DESTROYED || CraftParts.health(craft, CraftParts.ENGINE) <= 0) {
+		if (result.outcome() != PartResult.Outcome.DESTROYED && Missions.falls(craft, type)) {
+			if (!craft.bodied) {
+				Missions.fallFrom(state, craft, type);
+			}
+		} else if (result.outcome() == PartResult.Outcome.DESTROYED
+				|| CraftParts.health(craft, CraftParts.ENGINE) <= 0) {
 			Wrecks.destroy(state, type, craft, dice::nextBoolean);
 		}
 	}

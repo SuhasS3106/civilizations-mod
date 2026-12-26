@@ -1,0 +1,24 @@
+{
+	"id": "civilizations:assault_rifle",
+	"class": "firearm",
+	"damage": 3.5,
+	"interval": 3,
+	"reach": 80,
+	"hit_distances": [16, 32, 48, 64, 80],
+	"ammunition": "civilizations:paper_cartridge",
+	"ammunition_per_shot": 1,
+	"gun": {
+		"pellets": 1,
+		"shots": 30,
+		"reload_ticks": 50,
+		"good_range": 56,
+		"speed": 8.0,
+		"gravity": 0.03,
+		"spread_aimed": 0.8,
+		"spread_hip": 3.0,
+		"recoil": 0.8,
+		"push": 0,
+		"slots": ["barrel", "stock", "sight"],
+		"handling": { "aim_ticks": 4, "aimed_walk": 0.6, "aimed_view": 0.75 }
+	}
+}

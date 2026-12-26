@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
+import io.github.suhass3106.civilizations.sim.military.Fatigue;
 import io.github.suhass3106.civilizations.sim.military.Garrison;
 import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.OrderTarget;
@@ -21,6 +22,9 @@ import java.util.Optional;
 public final class Encounters {
 	public static final double MEET = 40;
 	public static final double ALARM = 96;
+	private static final String SEEN_AT_NIGHT = "seen_at_night";
+	private static final long NIGHT_STARTS = 13_000;
+	private static final long NIGHT_ENDS = 23_000;
 	private static final int ROW = 6;
 	private static final double SPACE = 1.5;
 
@@ -33,25 +37,34 @@ public final class Encounters {
 			return;
 		}
 		for (Village village : List.copyOf(state.villages)) {
-			if (enemyIsNear(state, village)) {
+			if (enemyIsNear(state, rules, village, step)) {
 				Garrison.of(state, village, guards).ifPresent(army -> gather(army, village));
 			}
 		}
 		for (Army army : List.copyOf(state.military.armies)) {
 			if (isReady(state, army)) {
-				nearestEnemy(state, army).ifPresent(enemy -> meet(state, rules, army, enemy, step));
+				nearestEnemy(state, rules, army, step).ifPresent(enemy -> meet(state, rules, army, enemy, step));
 			}
 		}
 	}
 
-	private static boolean enemyIsNear(CivWorldState state, Village village) {
+	private static boolean isNight(long step) {
+		long time = Math.floorMod(step * FarBattle.STEP_TICKS, Fatigue.DAY);
+		return time >= NIGHT_STARTS && time < NIGHT_ENDS;
+	}
+
+	private static double seen(BattleRules rules, Army army, long step) {
+		return isNight(step) ? army.squads.stream().mapToDouble(squad -> rules.catalog().unit(squad.unitId)
+			.map(type -> type.ai().parameters().getOrDefault(SEEN_AT_NIGHT, 1.0)).orElse(1.0)).max().orElse(1) : 1;
+	}
+
+	private static boolean enemyIsNear(CivWorldState state, BattleRules rules, Village village, long step) {
 		Optional<Kingdom> owner = Kingdoms.of(state, village.id);
 		Vec3d centre = new Vec3d(village.centre.x(), village.centre.y(), village.centre.z());
 		return owner.isPresent() && state.military.armies.stream()
 			.filter(army -> !army.garrison
 				&& Sides.relation(state, owner.get().id, army.kingdomId) == Relation.ENEMY)
-			.flatMap(army -> middle(army).stream())
-			.anyMatch(place -> place.subtract(centre).horizontalLength() <= ALARM);
+			.anyMatch(army -> distance(army, centre) <= ALARM * seen(rules, army, step));
 	}
 
 	private static void gather(Army army, Village village) {
@@ -82,11 +95,12 @@ public final class Encounters {
 		return Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList());
 	}
 
-	private static Optional<Army> nearestEnemy(CivWorldState state, Army army) {
+	private static Optional<Army> nearestEnemy(CivWorldState state, BattleRules rules, Army army, long step) {
 		Vec3d place = middle(army).orElseThrow();
 		return state.military.armies.stream()
 			.filter(other -> Sides.relation(state, army.kingdomId, other.kingdomId) == Relation.ENEMY && canFight(other))
-			.filter(other -> !(army.garrison && other.garrison) && distance(other, place) <= MEET)
+			.filter(other -> !(army.garrison && other.garrison) && distance(other, place)
+				<= MEET * Math.min(seen(rules, army, step), seen(rules, other, step)))
 			.min(Comparator.comparingDouble((Army other) -> distance(other, place)).thenComparingInt(other -> other.id));
 	}
 

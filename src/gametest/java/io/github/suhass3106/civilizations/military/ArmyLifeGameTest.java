@@ -138,7 +138,7 @@ public final class ArmyLifeGameTest {
 	public void strategyNeedsItsTopic(GameTestHelper context) throws CommandSyntaxException {
 		Scene scene = new Scene(context, 9735);
 		try {
-			context.assertValueEqual(CivilizationsMod.STRATEGIES.strategies().size(), 12, "strategies");
+			context.assertValueEqual(CivilizationsMod.STRATEGIES.strategies().size(), 13, "strategies");
 			scene.run("civ army spawn civilizations:swordsman 6");
 			int id = scene.army().id;
 			context.assertValueEqual(scene.run("civ army strategy " + id + " hold_the_line"), 1, "free strategy");

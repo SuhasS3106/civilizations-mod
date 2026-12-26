@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.sim.military.SquadReport;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.air.Mission.Kind;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+import io.github.suhass3106.civilizations.sim.military.craft.HoverMovement;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
 import io.github.suhass3106.civilizations.sim.military.march.Supply;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
@@ -83,7 +84,7 @@ public final class AirDrop {
 		if (places.size() < soldiers) {
 			return Optional.of(NO_DRY_PLACE);
 		}
-		Map<Craft, List<Squad>> seats = seats(state, catalog, army, target);
+		Map<Craft, List<Squad>> seats = seats(state, catalog, army, target, Kind.DROP);
 		if (seats.isEmpty()) {
 			return Optional.of(NO_PLANE);
 		}
@@ -103,10 +104,64 @@ public final class AirDrop {
 		return Optional.empty();
 	}
 
+	public static Optional<String> pickUp(CivWorldState state, MilitaryCatalog catalog, Army army, Ground ground,
+			long tick) {
+		Optional<Vec3d> middle = Battles.middle(soldiers(army));
+		if (isBusy(army) || middle.isEmpty()) {
+			return Optional.of(BUSY);
+		}
+		Map<Craft, List<Squad>> seats = seats(state, catalog, army, middle.get(), Kind.PICK_UP);
+		if (seats.isEmpty()) {
+			return Optional.of(NO_PLANE);
+		}
+		Ground open = LandingGround.of(state, army.kingdomId, ground);
+		Map<Craft, Vec3d> landings = new LinkedHashMap<>();
+		for (Craft craft : seats.keySet()) {
+			Optional<Vec3d> place = catalog.unit(craft.typeId)
+				.flatMap(type -> HoverMovement.landing(open, middle.get(), type));
+			if (place.isEmpty()) {
+				return Optional.of(NO_DRY_PLACE);
+			}
+			landings.put(craft, place.get());
+		}
+		seats.forEach((craft, squads) -> {
+			Drop drop = new Drop(army.id, squads.stream().map(squad -> squad.id).toList(), List.of());
+			Missions.drop(state, catalog, craft, Kind.PICK_UP, landings.get(craft), drop, tick);
+		});
+		Marches.stop(army);
+		return Optional.empty();
+	}
+
+	static boolean waits(CivWorldState state, Craft craft) {
+		return Armies.byId(state, craft.mission.drop().armyId()).filter(army -> !isBusy(army))
+			.flatMap(army -> Battles.middle(soldiers(army)))
+			.filter(place -> way(place, craft.mission.target()) <= RADIUS).isPresent();
+	}
+
+	public static void board(CivWorldState state, Craft craft) {
+		if (waits(state, craft)) {
+			craft.mission = craft.mission.boarded();
+		}
+	}
+
+	static void getOff(CivWorldState state, Craft craft, Vec3d ground) {
+		List<Squad> squads = passengers(state, craft);
+		for (Squad squad : squads) {
+			squad.aboard = false;
+			for (int i = 0; i < squad.members.size(); i++) {
+				squad.members.get(i).position = ground.add(new Vec3d(i % SPACE, 0, i / SPACE + 1));
+			}
+			order(squad, Order.HOLD, ground, state.lastTick);
+		}
+	}
+
+	private static boolean isBusy(Army army) {
+		return army.garrison || army.isAboard() || army.isInTheAir() || army.landing != null
+			|| Marches.inTheNether(army);
+	}
+
 	private static Optional<String> refusal(CivWorldState state, MilitaryCatalog catalog, Army army, Vec3d target) {
-		boolean isBusy = army.garrison || army.isAboard() || army.isInTheAir() || army.landing != null
-			|| Marches.inTheNether(army) || Battles.battleOf(state, army.id).isPresent();
-		if (isBusy) {
+		if (isBusy(army) || Battles.battleOf(state, army.id).isPresent()) {
 			return Optional.of(BUSY);
 		}
 		if (!jumps(catalog, army)) {
@@ -134,7 +189,8 @@ public final class AirDrop {
 			.anyMatch(owner -> owner.id != kingdomId && !Wars.atWar(state, kingdomId, owner.id));
 	}
 
-	private static Map<Craft, List<Squad>> seats(CivWorldState state, MilitaryCatalog catalog, Army army, Vec3d target) {
+	private static Map<Craft, List<Squad>> seats(CivWorldState state, MilitaryCatalog catalog, Army army, Vec3d target,
+			Kind kind) {
 		Map<Craft, List<Squad>> seats = new LinkedHashMap<>();
 		List<Squad> waiting = new ArrayList<>(army.squads);
 		Optional<Vec3d> middle = Battles.middle(soldiers(army));
@@ -142,8 +198,9 @@ public final class AirDrop {
 			if (waiting.isEmpty()) {
 				break;
 			}
-			if (craft.kingdomId != army.kingdomId || !isAtTheAirfield(state, craft, middle)
-					|| Missions.check(state, catalog, craft, Kind.DROP, target) != Missions.Result.GIVEN) {
+			if (craft.kingdomId != army.kingdomId
+					|| kind == Kind.DROP && !isAtTheAirfield(state, catalog, craft, middle)
+					|| Missions.check(state, catalog, craft, kind, target) != Missions.Result.GIVEN) {
 				continue;
 			}
 			double room = catalog.unit(craft.typeId)
@@ -163,8 +220,9 @@ public final class AirDrop {
 		return waiting.isEmpty() ? seats : Map.of();
 	}
 
-	private static boolean isAtTheAirfield(CivWorldState state, Craft craft, Optional<Vec3d> army) {
-		return army.isPresent() && Airfield.homeOf(state, craft)
+	private static boolean isAtTheAirfield(CivWorldState state, MilitaryCatalog catalog, Craft craft,
+			Optional<Vec3d> army) {
+		return army.isPresent() && catalog.unit(craft.typeId).flatMap(type -> Airfield.homeOf(state, craft, type))
 			.filter(field -> field.strip().start().subtract(army.get()).horizontalLength() <= AT_THE_AIRFIELD).isPresent();
 	}
 
@@ -191,7 +249,7 @@ public final class AirDrop {
 
 	static void deliver(CivWorldState state, MilitaryCatalog catalog, Craft craft) {
 		Mission mission = craft.mission;
-		Airfield.homeOf(state, craft).ifPresent(field -> {
+		catalog.unit(craft.typeId).flatMap(type -> Airfield.homeOf(state, craft, type)).ifPresent(field -> {
 			long eaten = Armies.byId(state, mission.drop().armyId())
 				.filter(army -> placeOfTheArmy(state, mission)
 					.filter(place -> place.subtract(mission.target()).horizontalLength() <= FED).isPresent())
@@ -202,7 +260,7 @@ public final class AirDrop {
 	}
 
 	public static List<Squad> passengers(CivWorldState state, Craft craft) {
-		return craft.mission == null ? List.of() : craft.mission.drop().squads().stream()
+		return craft.mission == null || !craft.mission.hasPassengers() ? List.of() : craft.mission.drop().squads().stream()
 			.flatMap(id -> Armies.squad(state, id).stream()).toList();
 	}
 
@@ -235,7 +293,7 @@ public final class AirDrop {
 
 	public static void step(CivWorldState state, long tick, long ticks) {
 		Map<Integer, Craft> carriers = new HashMap<>();
-		state.military.crafts.stream().filter(craft -> craft.mission != null)
+		state.military.crafts.stream().filter(craft -> craft.mission != null && craft.mission.hasPassengers())
 			.forEach(craft -> craft.mission.drop().squads().forEach(id -> carriers.put(id, craft)));
 		for (Army army : state.military.armies) {
 			for (Squad squad : army.squads) {

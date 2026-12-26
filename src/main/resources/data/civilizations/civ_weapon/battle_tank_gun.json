@@ -1,0 +1,13 @@
+{
+	"id": "civilizations:battle_tank_gun",
+	"class": "cannon",
+	"zones": { "hits": ["front", "support", "rear", "sea"] },
+	"damage": 65,
+	"interval": 80,
+	"reach": 128,
+	"hit_distances": [26, 52, 78, 104, 128],
+	"ammunition": "civilizations:heavy_ammunition",
+	"ammunition_per_shot": 1,
+	"blast": { "power": 2.5, "block_radius": 2, "max_blocks": 12, "siege_damage": 70 },
+	"aim": { "arc": "flat" }
+}
