@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.suhass3106.civilizations.persist.TestCatalogs;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
@@ -147,15 +148,28 @@ class PeaceTest {
 	void losingNpcKingPaysForPeace() {
 		scene.capital(brenn).treasury.deposit(5000);
 		war.score.put(arden.id, KingPeace.LOSES_AT);
-		KingPeace.daily(state, 3);
+		kings(3);
 		assertFalse(Wars.atWar(state, arden.id, brenn.id));
+	}
+
+	private void kings(long day) {
+		KingPeace.daily(state, TestCatalogs.real(), day);
 	}
 
 	@Test
 	void npcKingsContinueAFreshWar() {
-		KingPeace.daily(state, 3);
+		kings(3);
 		assertTrue(Wars.atWar(state, arden.id, brenn.id));
-		KingPeace.daily(state, KingPeace.TIRED_AFTER_DAYS);
+		kings(KingPeace.TIRED_AFTER_DAYS);
+		assertFalse(Wars.atWar(state, arden.id, brenn.id));
+	}
+
+	@Test
+	void kingAsksAKingdomOfALaterEraForPeaceSoon() {
+		kings(KingPeace.TIRED_OF_A_LATER_ERA_AFTER_DAYS);
+		assertTrue(Wars.atWar(state, arden.id, brenn.id));
+		brenn.era = "gunpowder";
+		kings(KingPeace.TIRED_OF_A_LATER_ERA_AFTER_DAYS);
 		assertFalse(Wars.atWar(state, arden.id, brenn.id));
 	}
 
@@ -163,8 +177,8 @@ class PeaceTest {
 	void playerIsAskedOnlyOnce() {
 		arden.rulers.add(new PlayerRef(new UUID(0, 6)));
 		war.score.put(arden.id, KingPeace.LOSES_AT);
-		KingPeace.daily(state, 3);
-		KingPeace.daily(state, 4);
+		kings(3);
+		kings(4);
 		assertEquals(1, state.military.records.offers.size());
 		assertEquals(1, arden.pendingNotices.size());
 	}

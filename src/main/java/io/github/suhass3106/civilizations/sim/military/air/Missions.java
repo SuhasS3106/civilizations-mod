@@ -148,7 +148,7 @@ public final class Missions {
 		return type.supply().usesFuel() && needed > craft.fuel ? Result.NO_FUEL : Result.GIVEN;
 	}
 
-	private static boolean canDo(MilitaryCatalog catalog, UnitType type, Kind kind) {
+	static boolean canDo(MilitaryCatalog catalog, UnitType type, Kind kind) {
 		return switch (kind) {
 			case PATROL, INTERCEPT -> weapon(catalog, type, true).isPresent();
 			case STRIKE -> weapon(catalog, type, false).isPresent();

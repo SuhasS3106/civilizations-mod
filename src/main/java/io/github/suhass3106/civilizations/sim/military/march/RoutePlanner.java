@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.air.AirDrop;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.portal.Passage;
 import io.github.suhass3106.civilizations.sim.military.portal.PortalLinks;
@@ -23,6 +24,10 @@ public interface RoutePlanner {
 	default void planAttack(CivWorldState state, Army army, Vec3d from, Vec3d to, Village town, Consumer<March> byLand,
 			Consumer<Optional<Landing>> bySea) {
 		plan(state, army, from, to, byLand);
+	}
+
+	default Optional<AirDrop.Ground> ground() {
+		return Optional.empty();
 	}
 
 	static Optional<Passage> passage(CivWorldState state, Army army, Predicate<Craft> fitsThrough, Vec3d from, Vec3d to) {

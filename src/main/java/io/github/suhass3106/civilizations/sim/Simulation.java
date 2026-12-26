@@ -173,7 +173,7 @@ public final class Simulation {
 				OutpostLinks.refresh(state);
 				Relations.daily(state, Relations.Borders.none());
 				Peace.daily(state, day);
-				KingPeace.daily(state, day);
+				KingPeace.daily(state, battleRules.get().catalog(), day);
 				WarMood.daily(state, config, day);
 				Occupation.daily(state);
 				PortalLinks.daily(state, netherRoadSize.get());

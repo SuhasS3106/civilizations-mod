@@ -180,7 +180,7 @@ final class Line {
 		squads(state, battle.sides.get(side)).forEach(squad -> own.add(squad.id));
 		Set<Integer> fighting = new HashSet<>();
 		squads.forEach(squad -> fighting.add(squad.id));
-		HelpRequests.Targets targets = HelpRequests.Targets.of(squads(state, battle.sides.get(1 - side)));
+		HelpRequests.Targets targets = HelpRequests.Targets.of(catalog, squads(state, battle.sides.get(1 - side)));
 		Map<Integer, Task> tasks = new HashMap<>();
 		for (HelpRequest request : battle.requests) {
 			if (request.isOpen() || !own.contains(request.squadId())) {

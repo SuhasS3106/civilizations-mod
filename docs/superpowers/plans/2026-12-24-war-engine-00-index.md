@@ -414,6 +414,28 @@ Steps 16 and 17 (branch `war/14`, 2026-12-25). Complete in part. All numbers are
 - **Ruling: the topic `tanks` also gives the assault infantry and the submachine gun.** No topic exists for them.
 - **Ruling: the topic `bunkers` also gives the coast battery, the topic `tanks` also gives the self-propelled gun, and the topic `submarine` also gives the destroyer, the cruiser and the landing ship.** No topic exists for them.
 
+Step 18, combined operations (branch `war/18`, from `war/14`, 2026-12-26). Tasks 1 to 6 are complete. All numbers are first values. The checks by a person are in `docs/to-be-tested.md`.
+
+- **Proof of era 4:** in 400 far battles between equal armies, the side with help requests won 373 (93 percent) against a side without them. The limit was 65 percent. The first versions won 50 to 61 percent. Three errors caused this: helpers aimed at the nearest enemy and not at the kind of the request, helpers answered that could not hurt the target, and many squads asked for the same craft.
+- **Proof of the world:** 20 kingdoms of the machine era ran for 200 days with patrols, interceptions, bombings and drops. 34 wars started and all ended. The longest took 29 days.
+- **Ruling: step 18 started although step 17 has open parts.** The user ordered this. The carrier stays open in step 17.
+- **Ruling: a request is answered by a squad or by a craft.** The pilots are workers of the airfield, so an aircraft has no squad.
+- **Ruling: gunners keep their order and only change their target.** Soldiers on foot get an order to attack.
+- **Ruling: the mission `SUPPORT` is new.** Step 16 left it open.
+- **Ruling: the grenadier, the assault infantry and the ram answer a request at an obstacle.** No engineer exists. An obstacle is a gate or a building of the enemy town, not a part of a wall.
+- **Ruling: one request for each enemy craft.** A helper must be able to hurt this craft. A squad that is under heavy fire replaces its request against a craft with a request against the soldiers.
+- **Ruling: the file of a weapon has `zones`.** Without this field, the calibration decides.
+- **Ruling: guns stand in the rear zone only while own soldiers fight.** Ships fight only when the battle is in reach of their guns.
+- **Ruling: the test of far and near battles compares the zone rules of each weapon.** It does not compare complete near battles, because the near arena has no craft.
+- **Ruling: a king sees unknown defenders of a coast only from 160 blocks.** It always knows the coast batteries. The strategy `scout_bombard_land_camp` already existed.
+- **Ruling: only an army of paratroopers jumps.** A transport plane carries 24. A drop is refused above a town that is not at war with the kingdom. Soldiers fall 60 blocks at 0.25 blocks each tick. A parcel gives food for one day and ammunition.
+- **Ruling: paratroopers of a king get their own army.** The king drops them when the strength of all its armies at the target is sufficient.
+- **Ruling: a king sends each second fighter above the enemy town.** The other fighters stay at home. The bombers start when no enemy aircraft flies within 500 blocks of this patrol. A king without fighters bombs at once.
+- **Ruling: a king of an earlier era attacks a kingdom of a later era only with a chance of 90 percent.** It asks for peace after 5 days. The search for allies and the purchase of weapons are in `docs/issues.md`.
+- **Ruling: suggested plans are the command `/civ war plans`.** It shows a maximum of three plans, each with a reason and a chance. It uses only enemies that the kingdom sees.
+- **Ruling: `Generals` did not change.** The commander already selects the plan.
+- **Commands:** `/civ army land`, `/civ army drop`, `/civ army feed` and `/civ war plans`.
+
 Rulings for craft (2026-12-25). All numbers are first values:
 
 - **Ruling: an empty craft is captured after 10 seconds.** An enemy soldier must be within 4 blocks, and no soldier of the owner or an ally. The capturers then get in.

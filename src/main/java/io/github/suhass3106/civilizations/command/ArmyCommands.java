@@ -124,7 +124,8 @@ public final class ArmyCommands {
 	public static LiteralArgumentBuilder<CommandSourceStack> war() {
 		return Commands.literal("war")
 			.then(betweenKingdoms("declare", ArmyCommands::declare))
-			.then(betweenKingdoms("end", ArmyCommands::end));
+			.then(betweenKingdoms("end", ArmyCommands::end))
+			.then(PlanCommands.plans());
 	}
 
 	private interface PairAction {

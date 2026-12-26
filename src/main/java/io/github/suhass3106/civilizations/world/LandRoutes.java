@@ -4,6 +4,8 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.military.Army;
+import io.github.suhass3106.civilizations.sim.military.air.AirDrop;
+import io.github.suhass3106.civilizations.sim.military.air.SampledGround;
 import io.github.suhass3106.civilizations.sim.military.craft.Voyages;
 import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.march.MarchCosts;
@@ -34,6 +36,11 @@ public record LandRoutes(MinecraftServer server) implements RoutePlanner {
 			Consumer<Optional<Landing>> bySea) {
 		find(state, army, from, to, route ->
 			route.ifPresentOrElse(byLand, () -> findLanding(state, army, town, bySea)));
+	}
+
+	@Override
+	public Optional<AirDrop.Ground> ground() {
+		return WorldPlan.of(server.overworld()).map(plan -> new SampledGround(plan.sampler()));
 	}
 
 	public void findLanding(CivWorldState state, Army army, Village town, Consumer<Optional<Landing>> then) {

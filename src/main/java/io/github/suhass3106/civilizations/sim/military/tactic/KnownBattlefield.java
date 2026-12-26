@@ -7,8 +7,12 @@ import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.BattleSide;
 import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 public record KnownBattlefield(double own, double enemy, double shooters, boolean enemyAdvances) {
@@ -18,6 +22,24 @@ public record KnownBattlefield(double own, double enemy, double shooters, boolea
 		List<Squad> visible = battle.sides.stream().filter(side -> !side.armyIds().contains(army.id))
 			.flatMap(side -> squads(state, side).filter(squad -> !side.reserveSquadIds().contains(squad.id)))
 			.toList();
+		return of(catalog, friends, visible);
+	}
+
+	public static KnownBattlefield near(CivWorldState state, Army army, MilitaryCatalog catalog) {
+		Optional<Vec3d> eye = place(army);
+		List<Squad> visible = state.military.armies.stream()
+			.filter(other -> Wars.atWar(state, army.kingdomId, other.kingdomId))
+			.filter(other -> eye.isPresent() && place(other)
+				.filter(place -> place.subtract(eye.get()).horizontalLength() <= ShoreThreats.SIGHT).isPresent())
+			.flatMap(other -> other.squads.stream()).toList();
+		return of(catalog, army.squads, visible);
+	}
+
+	private static Optional<Vec3d> place(Army army) {
+		return Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList());
+	}
+
+	private static KnownBattlefield of(MilitaryCatalog catalog, List<Squad> friends, List<Squad> visible) {
 		double own = strength(friends);
 		double shooting = strength(friends.stream().filter(squad -> Groups.shoots(catalog, squad)).toList());
 		return new KnownBattlefield(own, strength(visible), own <= 0 ? 0 : shooting / own,

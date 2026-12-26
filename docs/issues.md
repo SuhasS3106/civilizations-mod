@@ -1,5 +1,12 @@
 # Issues
 
+## War engine step 18: combined operations
+
+- **A king of an earlier era does not look for allies and does not buy weapons.** It avoids open battle and asks for peace after 5 days. Next step: an offer of an alliance and a purchase of weapons between NPC kings.
+- **The search for near enemies becomes slow with many armies at war.** `Encounters` and `TownHallClock` compare each army with each other army in each step. With 20 kingdoms, one step of 20 ticks takes approximately 1 millisecond. The test `worldOf20KingdomsRuns200Days` needs approximately 2.5 minutes. Next step: a list of enemy armies by area.
+- **Suggested plans show only as text of the command `/civ war plans`.** Next step: show them on the war screen.
+- **No engineer unit answers a request at an obstacle.** The grenadier, the assault infantry and the ram answer it. Next step: the engineer of step 15.
+
 ## War engine steps 15 to 17: industrial and machine era
 
 - **A far king does not claim a deposit.** `KingClaims` needs a loaded area to examine the ground. Next step: decide the claim from the seed, as for the outposts of a far king.

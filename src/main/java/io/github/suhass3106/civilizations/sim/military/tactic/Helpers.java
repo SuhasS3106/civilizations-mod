@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.air.Mission;
+import io.github.suhass3106.civilizations.sim.military.air.Missions;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Domain;
@@ -23,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 
 final class Helpers {
 	static final double WALK = 64;
@@ -69,9 +71,9 @@ final class Helpers {
 		}
 	}
 
-	Optional<Integer> takeNearest(HelpRequest request) {
+	Optional<Integer> takeNearest(HelpRequest request, Predicate<UnitType> hurtsTheTarget) {
 		Optional<Helper> nearest = free.stream()
-			.filter(helper -> helper.type.ai().answers().contains(request.target()))
+			.filter(helper -> helper.type.ai().answers().contains(request.target()) && hurtsTheTarget.test(helper.type))
 			.filter(helper -> away(helper, request) <= reach(helper, request))
 			.min(Comparator.comparingDouble((Helper helper) -> away(helper, request)).thenComparingInt(Helper::id));
 		nearest.ifPresent(free::remove);
@@ -128,7 +130,7 @@ final class Helpers {
 
 	private double reach(Helper helper, HelpRequest request) {
 		if (helper.flies) {
-			return Double.MAX_VALUE;
+			return Missions.ALARM;
 		}
 		if (helper.walks || request.target() == HelpRequest.Target.OBSTACLE) {
 			return WALK;

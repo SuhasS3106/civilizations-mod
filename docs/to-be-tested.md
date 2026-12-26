@@ -2,6 +2,17 @@
 
 Each item has steps, an expected result and the commit SHA.
 
+## War engine step 18: combined operations (branch `war/18`)
+
+- [ ] Fight a near battle with riflemen, a field gun and an enemy tank. Expected: the squad that cannot hurt the tank asks for help, and the field gun or a tank fires at the enemy tank.
+- [ ] Load an army into landing ships with a cruiser and run `/civ army land` for an enemy town on a different coast. Expected: the cruiser fires at the beach, the soldiers land first, the vehicles land later, and the army makes a camp.
+- [ ] Look at this landing from the beach. Expected: soldiers and vehicles come ashore at a correct height.
+- [ ] Put an army of paratroopers near an airfield with a transport plane, and run `/civ army drop` at a different place. Expected: the plane takes off, and each soldier falls slowly below a parachute and lands on dry ground.
+- [ ] Look at the parachute. Expected: its size and its position above the soldier are correct.
+- [ ] Run `/civ army feed` for a far army. Expected: a plane drops a parcel, and the army gets food and ammunition.
+- [ ] Run `/civ war plans` near an enemy army in a war, and again far from all enemies. Expected: three plans or less, each with a reason and a chance. Without a visible enemy, a message says that no plan is possible.
+- [ ] Watch a war of an NPC king with fighters, bombers and paratroopers. Expected: the fighters fly first, and the bombers start when no enemy aircraft is near the town. The paratroopers drop when other soldiers march to the same town.
+
 ## War engine steps 15 to 17: industrial and machine era (branch `war/14`)
 
 - [ ] Look at the rifle, the revolver and the machine gun in the hand and in the inventory. Expected: each has its own simple model.

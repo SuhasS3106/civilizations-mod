@@ -22,6 +22,7 @@ import io.github.suhass3106.civilizations.sim.military.SquadReport;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.air.Manoeuvre;
 import io.github.suhass3106.civilizations.sim.military.air.Mission;
+import io.github.suhass3106.civilizations.sim.military.air.Missions;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.mind.SquadMind;
 import io.github.suhass3106.civilizations.sim.military.mind.Suppression;
@@ -204,6 +205,16 @@ class HelpRequestsTest {
 	}
 
 	@Test
+	void farAircraftDoesNotAnswer() {
+		Craft bomber = aircraft("civilizations:bomber");
+		bomber.motion = CraftMotion.at(ArmyScene.PLACE.add(new Vec3d(Missions.ALARM + GAP + 1, 90, 0)), 0);
+		fight();
+		suppress(asker);
+		step();
+		assertTrue(request().isOpen());
+	}
+
+	@Test
 	void aircraftWithoutARequestDoesNotJoin() {
 		Craft bomber = aircraft("civilizations:bomber");
 		fight();
@@ -331,6 +342,48 @@ class HelpRequestsTest {
 		suppress(asker);
 		HelpRequests.step(scene.state, BattleScene.RULES.catalog(), battle, tick);
 		assertTrue(request().isOpen());
+	}
+
+	@Test
+	void pinnedSquadAsksForTheGreaterDanger() {
+		Squad tank = scene.craft(enemy, "civilizations:tank", 20);
+		fight();
+		place(tank, 2 * GAP);
+		step();
+		assertEquals(Target.CRAFT, request().target());
+		suppress(asker);
+		step();
+		assertEquals(Target.SOLDIERS, request().target());
+	}
+
+	@Test
+	void oneCraftGetsOneRequest() {
+		scene.add(own, RIFLEMAN, 24);
+		scene.craft(enemy, "civilizations:tank", 20);
+		fight();
+		step();
+		assertEquals(1, battle.requests.size());
+	}
+
+	@Test
+	void helperWithoutTheDamageDoesNotAnswer() {
+		scene.add(own, "civilizations:assault_infantry", 10);
+		scene.craft(enemy, "civilizations:tank", 20);
+		fight();
+		step();
+		assertTrue(request().isOpen());
+	}
+
+	@Test
+	void helperAimsAtTheKindOfTheRequest() {
+		Squad tank = scene.craft(enemy, "civilizations:tank", 20);
+		fight();
+		place(tank, 2 * GAP);
+		HelpRequests.Targets targets = HelpRequests.Targets.of(BattleScene.RULES.catalog(), enemy.squads);
+		HelpRequest againstATank = new HelpRequest(1, asker.id, ArmyScene.PLACE, Target.CRAFT, 0, OptionalInt.empty());
+		HelpRequest againstSoldiers = new HelpRequest(2, asker.id, ArmyScene.PLACE, Target.SOLDIERS, 0, OptionalInt.empty());
+		assertEquals(Optional.of(tank), targets.nearest(againstATank));
+		assertEquals(Optional.of(enemy.squads.getFirst()), targets.nearest(againstSoldiers));
 	}
 
 	private static final class BattlefieldPlace {

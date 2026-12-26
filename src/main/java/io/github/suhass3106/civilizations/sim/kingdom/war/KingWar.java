@@ -17,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.military.Recruitment;
 import io.github.suhass3106.civilizations.sim.military.Upgrades;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.air.AirDrop;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftBuilding;
 import io.github.suhass3106.civilizations.sim.military.march.March;
@@ -42,6 +43,7 @@ public final class KingWar {
 	public static final double NEEDED_CHANCE = 0.6;
 	public static final double AGGRESSIVE_CHANCE = 0.5;
 	public static final double SIEGE_CHANCE = 0.4;
+	public static final double CHANCE_AGAINST_A_LATER_ERA = 0.9;
 	public static final double LONGEST_MARCH = 4000;
 	public static final String DECLARED = "war_for_";
 	private static final int DAYS_OF_PAY = 5;
@@ -61,7 +63,7 @@ public final class KingWar {
 				keepTheChestFull(state, king);
 				if (state.military.wars.stream().noneMatch(war -> war.attackers.contains(king.id)
 						|| war.defenders.contains(king.id))) {
-					startAWar(state, players, king, day);
+					startAWar(state, catalog, players, king, day);
 					Raids.unpaid(state, king.id, day)
 						.ifPresent(demand -> takeByForce(state, players, routes, king, demand, day));
 				}
@@ -100,7 +102,8 @@ public final class KingWar {
 		}
 	}
 
-	private static void startAWar(CivWorldState state, PlayerPlaces players, Kingdom king, long day) {
+	private static void startAWar(CivWorldState state, MilitaryCatalog catalog, PlayerPlaces players, Kingdom king,
+			long day) {
 		double own = VictoryChance.fieldStrength(state, king.id);
 		Optional<Village> capital = Villages.byId(state, king.capitalId);
 		if (own < SMALLEST_ARMY || capital.isEmpty()) {
@@ -114,7 +117,7 @@ public final class KingWar {
 			.forEach(enemy -> {
 				double chance = nearestTown(state, enemy, home)
 					.map(town -> VictoryChance.of(own, VictoryChance.defence(state, town))).orElse(0.0);
-				if (chance >= needed(king) && !isAtWar(state, king)) {
+				if (chance >= needed(catalog, king, enemy) && !isAtWar(state, king)) {
 					WarReason.of(state, king, enemy, chance)
 						.ifPresent(reason -> act(state, king, enemy, reason, chance, day));
 				}
@@ -174,8 +177,38 @@ public final class KingWar {
 			&& enemy.rulers.stream().anyMatch(ruler -> players.of(ruler).isPresent());
 	}
 
-	private static double needed(Kingdom king) {
+	static boolean isOfALaterEra(MilitaryCatalog catalog, Kingdom enemy, Kingdom king) {
+		return catalog.era(enemy.era).order() > catalog.era(king.era).order();
+	}
+
+	private static double needed(MilitaryCatalog catalog, Kingdom king, Kingdom enemy) {
+		if (isOfALaterEra(catalog, enemy, king)) {
+			return CHANCE_AGAINST_A_LATER_ERA;
+		}
 		return king.personality == Personality.AGGRESSIVE ? AGGRESSIVE_CHANCE : NEEDED_CHANCE;
+	}
+
+	private static double neededForASiege(MilitaryCatalog catalog, Kingdom king, Kingdom enemy) {
+		return isOfALaterEra(catalog, enemy, king) ? CHANCE_AGAINST_A_LATER_ERA : SIEGE_CHANCE;
+	}
+
+	private static double strengthAt(CivWorldState state, Army army, Village town) {
+		return VictoryChance.strength(army) + state.military.armies.stream()
+			.filter(other -> other != army && other.kingdomId == army.kingdomId && !other.garrison)
+			.filter(other -> isAt(other, town))
+			.mapToDouble(VictoryChance::strength).sum();
+	}
+
+	private static boolean isAt(Army army, Village town) {
+		return Optional.ofNullable(army.march).map(March::end)
+			.or(() -> Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList()))
+			.filter(place -> distance(town, place) <= Sieges.RING).isPresent();
+	}
+
+	private static boolean jumps(CivWorldState state, MilitaryCatalog catalog, RoutePlanner routes, Army army,
+			Village town) {
+		return AirDrop.jumps(catalog, army) && routes.ground()
+			.filter(ground -> AirDrop.order(state, catalog, army, place(town), ground, state.lastTick).isEmpty()).isPresent();
 	}
 
 	private static boolean isFree(CivWorldState state, Army army) {
@@ -195,11 +228,16 @@ public final class KingWar {
 			.flatMap(enemy -> nearestTown(state, enemy, middle.get()).stream())
 			.min(Comparator.comparingDouble(town -> distance(town, middle.get())));
 		double chance = target.map(town ->
-			VictoryChance.of(VictoryChance.strength(army), VictoryChance.defence(state, town))).orElse(0.0);
+			VictoryChance.of(strengthAt(state, army, town), VictoryChance.defence(state, town))).orElse(0.0);
+		Optional<Kingdom> enemy = target.flatMap(town -> Kingdoms.of(state, town.id));
+		boolean isStrong = enemy.filter(owner -> chance >= needed(catalog, king, owner)).isPresent();
+		if (isStrong && distance(target.get(), middle.get()) > TownHallClock.RADIUS
+				&& jumps(state, catalog, routes, army, target.get())) {
+			return;
+		}
 		boolean besieges = target.filter(town -> Sieges.isAtTheRing(town, army)).isPresent();
-		boolean canGoIn = chance >= needed(king)
-			&& target.filter(town -> Gates.keepOut(state, town.id, king.id)).isEmpty();
-		if (!canGoIn && chance >= SIEGE_CHANCE
+		boolean canGoIn = isStrong && !Gates.keepOut(state, target.get().id, king.id);
+		if (!canGoIn && enemy.filter(owner -> chance >= neededForASiege(catalog, king, owner)).isPresent()
 				&& (besieges || Sieges.canOutlast(state, army, target.get(), config))) {
 			if (!besieges) {
 				routes.planAttack(state, army, middle.get(), Sieges.camp(target.get(), middle.get()), target.get(),

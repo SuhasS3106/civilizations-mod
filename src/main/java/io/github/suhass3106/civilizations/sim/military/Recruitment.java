@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
+import io.github.suhass3106.civilizations.sim.military.air.AirDrop;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -187,7 +188,7 @@ public final class Recruitment {
 			} else if (training.daysLeft() > 1) {
 				state.military.training.add(training.with(here, training.daysLeft() - 1));
 			} else {
-				join(state, village.get(), unit.get(), here);
+				join(state, catalog, village.get(), unit.get(), here);
 			}
 		}
 		Armies.removeDeadLinks(state);
@@ -198,13 +199,14 @@ public final class Recruitment {
 		goods.forEach((good, amount) -> village.stockpile.add(good, (long) amount * recruits));
 	}
 
-	private static void join(CivWorldState state, Village village, UnitType unit, List<Integer> recruits) {
+	private static void join(CivWorldState state, MilitaryCatalog catalog, Village village, UnitType unit,
+			List<Integer> recruits) {
 		Optional<Kingdom> kingdom = Kingdoms.of(state, village.id);
 		if (kingdom.isEmpty() || recruits.isEmpty()) {
 			return;
 		}
 		Vec3d place = musterPlace(village, unit.cost().madeIn());
-		Army army = homeArmy(state, village, kingdom.get());
+		Army army = homeArmy(state, catalog, village, kingdom.get(), unit);
 		List<Integer> left = new ArrayList<>(recruits);
 		while (!left.isEmpty()) {
 			Squad squad = squadWithRoom(state, army, unit, place);
@@ -217,8 +219,10 @@ public final class Recruitment {
 		}
 	}
 
-	private static Army homeArmy(CivWorldState state, Village village, Kingdom kingdom) {
+	private static Army homeArmy(CivWorldState state, MilitaryCatalog catalog, Village village, Kingdom kingdom,
+			UnitType unit) {
 		return state.military.armies.stream()
+			.filter(army -> army.squads.stream().allMatch(squad -> AirDrop.jumps(catalog, squad) == AirDrop.jumps(unit)))
 			.filter(army -> !army.garrison && army.march == null && army.kingdomId == kingdom.id
 				&& Objects.equals(army.homeVillageId, village.id) && isAtHome(army, village))
 			.findFirst()

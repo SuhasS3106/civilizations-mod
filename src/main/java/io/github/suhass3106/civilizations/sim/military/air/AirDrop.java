@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
 import io.github.suhass3106.civilizations.sim.military.march.Supply;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -108,14 +109,22 @@ public final class AirDrop {
 		if (isBusy) {
 			return Optional.of(BUSY);
 		}
-		if (army.squads.isEmpty() || !army.squads.stream().allMatch(squad -> jumps(catalog, squad))) {
+		if (!jumps(catalog, army)) {
 			return Optional.of(NOT_PARATROOPERS);
 		}
 		return isOverAnAlly(state, army.kingdomId, target) ? Optional.of(OVER_AN_ALLY) : Optional.empty();
 	}
 
+	public static boolean jumps(MilitaryCatalog catalog, Army army) {
+		return !army.squads.isEmpty() && army.squads.stream().allMatch(squad -> jumps(catalog, squad));
+	}
+
 	public static boolean jumps(MilitaryCatalog catalog, Squad squad) {
-		return catalog.unit(squad.unitId).filter(type -> type.ai().parameters().containsKey(JUMPS)).isPresent();
+		return catalog.unit(squad.unitId).filter(AirDrop::jumps).isPresent();
+	}
+
+	public static boolean jumps(UnitType type) {
+		return type.ai().parameters().containsKey(JUMPS);
 	}
 
 	private static boolean isOverAnAlly(CivWorldState state, int kingdomId, Vec3d target) {
