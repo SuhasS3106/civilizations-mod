@@ -9,7 +9,9 @@ key ' minecraft:rooted_dirt
 key ( minecraft:sandstone_slab[type=bottom]
 key ) minecraft:smooth_sandstone
 key * minecraft:spruce_planks
-key + minecraft:stripped_spruce_log[axis=y]
+key + minecraft:spruce_slab[type=bottom]
+key , minecraft:spruce_slab[type=top]
+key - minecraft:stripped_spruce_log[axis=y]
 layer 0
 #$$'$
 '****
@@ -17,17 +19,17 @@ $****
 $*&**
 #***$
 layer 1
-+#$$+
-#"...
-$....
-$....
-+.!.+
+-#$$-
+#",,,
+$,+..
+$,...
+-,!.-
 layer 2
-+***+
+-***-
 *%...
 *....
 *....
-+...+
+-...-
 layer 3
 ))(((
 )....
