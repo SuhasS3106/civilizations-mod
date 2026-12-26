@@ -9,7 +9,9 @@ import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.construction.BuildingCountRequirement;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
@@ -19,6 +21,7 @@ import io.github.suhass3106.civilizations.sim.construction.JobStage;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.GoodsCost;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
+import io.github.suhass3106.civilizations.sim.economy.EnergySources;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import java.util.List;
@@ -166,6 +169,25 @@ class RealmViewsTest {
 			new ViewPart.CostRow(Goods.WOOD, 60, 50),
 			new ViewPart.CostRow(Goods.METAL, 20, 0)),
 			view.build().catalogue().getFirst().cost());
+	}
+
+	@Test
+	void anOutpostShowsTheGoodsOfItsParent() {
+		CivWorldState state = new CivWorldState();
+		Village parent = village();
+		Village outpost = new Village(2, "Outpost 2", new Pos(500, 64, 0), 42L);
+		outpost.kind = VillageKind.OUTPOST;
+		outpost.parentId = parent.id;
+		state.villages.addAll(List.of(parent, outpost));
+		RealmView view = RealmViews.build(state, outpost, "medieval", CONFIG, DEFINITIONS, true, List.of(), map(), 3,
+			new ViewPart.LinesPart(List.of(), List.of(), new ViewPart.RailTerms(2, 4096, 256, 8)),
+			new ViewPart.TerritoryPart(0, 0, 0, new byte[0], List.of(), List.of()),
+			new ViewPart.KingdomsPart(List.of()),
+			new ViewPart.SettlementsPart(List.of(), new ViewPart.Rect(0, 0, 0, 0)),
+			new ViewPart.SightPart(0, 0, 0, new byte[0]), List.of(), ViewPart.ResearchPart.EMPTY,
+			EnergySources.WOOD_ONLY);
+		assertTrue(houseEntry(view).affordable());
+		assertEquals(List.of(new ViewPart.CostRow(Goods.COINS, 30, 200)), houseEntry(view).cost());
 	}
 
 	@Test

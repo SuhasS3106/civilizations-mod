@@ -3,17 +3,21 @@ package io.github.suhass3106.civilizations.village;
 import io.github.suhass3106.civilizations.block.CivBlocks;
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
 import io.github.suhass3106.civilizations.economy.CivItems;
+import io.github.suhass3106.civilizations.growth.FlagTownService;
 import io.github.suhass3106.civilizations.growth.GrowthService;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
 import io.github.suhass3106.civilizations.sim.growth.SiteSearch;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.world.Positions;
+import io.github.suhass3106.civilizations.world.TestClock;
 import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -170,6 +174,50 @@ public final class FlagGameTest {
 			network, area.civ.config().growthSiteTries(), area.civ.state().villages).isPresent(),
 			"the town hall has a site that the settlement can pay");
 		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void aNewSettlementOrdersItsStreetAndTownHall(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 12);
+		Kingdom kingdom = area.home(area.ref(), 12);
+		area.use(kingdom.id);
+		Village village = area.planted().getFirst();
+		context.assertTrue(FlagTownService.runNow(area.level, village), "the town hall is ordered: " + village.chronicle);
+		context.assertValueEqual(village.constructionQueue.getFirst().target.definitionId(), Building.TOWN_HALL, "job");
+		context.assertTrue(!village.backlog.isEmpty(), "the settlers lay a street");
+		context.assertTrue(village.backlog.stream().noneMatch(item ->
+			item.pos().x() == area.spot.getX() && item.pos().z() == area.spot.getZ()), "the street goes around the flag");
+		context.assertTrue(!FlagTownService.runNow(area.level, village), "one town hall is sufficient");
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void aSettlementGrowsAfterItsTownHall(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 13);
+		area.use(null);
+		Village village = area.planted().getFirst();
+		FlagTownService.runNow(area.level, village);
+		Simulation simulation = new Simulation(area.civ.config());
+		simulation.finishJob(village, village.constructionQueue.getFirst().id);
+		village.backlog.forEach(item -> area.apply(village, item));
+		village.backlog.clear();
+		area.civ.roads().clear();
+		village.need = GrowthNeeds.need(village, area.civ.config()).orElse(null);
+		context.assertTrue(village.need != null, "the settlement needs a building");
+		String answer = GrowthService.runNow(area.level, village);
+		context.assertTrue(village.constructionQueue.size() == 1, "the settlement orders a building: " + answer);
+		context.assertTrue(area.flagStands(), "the flag stands");
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = BODY_TICKS)
+	public void theSettlersStartToWork(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 14);
+		TestClock.dayShift(area.level.getServer());
+		area.use(null);
+		context.succeedWhen(() -> context.assertTrue(
+			area.level.getEntitiesOfClass(CitizenEntity.class, new AABB(area.spot).inflate(40)).stream()
+				.anyMatch(body -> body.task().isPresent()), "a settler has work"));
 	}
 
 	@GameTest(setupTicks = 0)

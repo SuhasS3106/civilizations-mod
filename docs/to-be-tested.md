@@ -50,6 +50,15 @@ Each item has steps, an expected result and the commit SHA.
 - [ ] Let a submarine meet a cruiser, and then a destroyer. Expected: the cruiser does not fire before the submarine does. The destroyer fires when it is near.
 - [ ] Open the realm screen in the industrial era. Expected: you can read all texts in the new colours.
 
+## Demolition (commit `508bc265`)
+
+- [ ] Open Build, Buildings, and scroll down to a large field. Press `Demolish`. Expected: the list does not move, and the button shows `Confirm?`. Press it again. Expected: the order shows in the queue.
+- [ ] Change from Buildings to Queue and back. Expected: the list starts at the top.
+- [ ] Open Railways, scroll down and press a button of a line. Expected: the list does not move.
+- [ ] Wait until the demolition of a large field is complete. Expected: flat dirt with no hole and no water.
+- [ ] Demolish some different houses of a generated town in an old world. Expected: no part of a house stays.
+- [ ] Demolish a dock. Expected: no dirt shows in the water.
+
 ## War engine step 14: gunpowder era (branch `war/14`)
 
 - [ ] Look at a musketeer, a pikeman, a dragoon and a grenadier. Expected: each has the correct weapon. The units have no own models yet.
@@ -141,6 +150,11 @@ Use a new world. The layout of settlements is different from old worlds.
 - [ ] Build a mining camp on rocky land. Expected: ore grows at about 24 each day with 4 workers.
 - [ ] Put a lumber camp on rocky land. Expected: no wood is made.
 - [ ] Fill the outpost stockpile to its capacity. Expected: production stops and nothing is lost.
+- [ ] Order a lumber camp in the Build tab and aim at a free forest. Expected: the preview is green and shows the extra price of the claim (120 crowns, 60 wood, 4 builders). Confirm. Expected: a message gives the position of the outpost. The builders lay a track along the front of the camp, build the outpost, and then build the camp exactly where you put it. Then the outpost orders a bunkhouse.
+- [ ] Aim a mining camp at a forest. Expected: the preview is red, and the reason tells which camp the land needs.
+- [ ] Aim a lumber camp at a forest that your scouts did not look at yet, and do not move. Expected: the message about the scouts goes away after a short time.
+- [ ] Stand in a complete outpost, open the Build tab and order a lumber camp beside the dirt track. Expected: the prices show the goods of the parent settlement, and the parent pays.
+- [ ] Run `/civ debug resource_lands` near a forest. Expected: walls of particles show the border of each resource land near you (green: wood, yellow: rich wood, orange: ore). The line above the hotbar shows the land, its owner and if you can claim it. Run the command again. Expected: the walls stop.
 
 ## Plan 6, links (commit of the links and refinery core)
 
@@ -285,7 +299,7 @@ Run `./gradlew.bat runClient`, make a new world. A client screenshot test is not
 - [ ] Open each tab (Citizens, Build, Treasury, Approval). Expected: the data shows. Screenshot each.
 - [ ] Citizens: press plus on the builder target. Expected: the list changes while the screen is open. The job button cycles through Auto, Builder, Farmer, Trader, Idle.
 - [ ] Build: order a house. Expected: the screen closes and placement starts. A disabled order button shows the reason in its tooltip.
-- [ ] Build: press Demolish twice on a building. Expected: the first press shows `Demolish? Click again`, the second sends the order.
+- [ ] Build: press Demolish twice on a building. Expected: the first press shows `Confirm?`, the second sends the order.
 - [ ] Treasury: press plus and minus for the tax rate. Expected: the percent and the forecast change.
 - [ ] Hover over a construction site on the map. Expected: a tooltip with the building name, `Building...` and `next/total`.
 - [ ] Leave the screen open and run `/civ sim advance 1 days`. Expected: the ledger gets a new row. Note any flicker or scroll jump.
@@ -401,6 +415,13 @@ Set-up: crown one village with `/civ crown`. Go to a second village and run `/ci
 - [ ] Ride into a tunnel at night. Expected: the coach lamps are lit and the world shows through the windows.
 - [ ] Leave the world while riding, join again. Expected: you stand on the track.
 - [ ] In third person: a walking rider stands, a seated rider sits.
+
+## Scaffolding removal, quiet builders and the search row (2026-12-25)
+
+- [ ] Order two tall buildings far from each other and watch the end of the work. Expected: a builder removes all the scaffolding of one tower, then goes to the next tower. No scaffolding stays.
+- [ ] Put a wall around a scaffolding tower that is not in use. Expected: the builders remove the other scaffolding first. Then they remove this tower from a distance.
+- [ ] Stand near builders at work for some minutes. Expected: you hear blocks, but no villager voice. Hit a builder: you hear the hurt sound.
+- [ ] Open Build, then "Your buildings". Expected: the search box fills the row and shows "Search by name or ID". The total is on the line of the column names, at the right. Type a name: the total changes to, for example, "3 of 40".
 
 ## Plan-aware scaffolding, doorway holds and builder debug (ADR 0035, 0036)
 
@@ -555,7 +576,9 @@ Get a flag with `/civ flag give`. The flag block is a white cube until the autho
 - [ ] Plant a flag 400 blocks or more away on flat ground. Expected: the block appears, the text shows the name of the settlement, and 5 settlers appear at the flag in approximately 5 seconds.
 - [ ] Try a cliff, a lake and the Nether. Expected: each refusal shows its reason.
 - [ ] Break the flag block. Expected: it returns in 5 seconds or less.
-- [ ] Make a path that touches the flag, and order a town hall next to it on the royal screen. Expected: the settlers build it, and the settlement then grows.
+- [ ] Plant a flag and wait near it. Expected: in approximately 10 seconds, the settlers start to lay a short dirt street at the flag. Then they build a town hall next to the street, and the settlement orders houses and fields. The flag block stays.
+- [ ] Load a world that has a flag settlement with no town hall and stand near its flag. Expected: the settlers start to work in the same way.
+- [ ] Make a path that touches the flag before the settlers start. Expected: they build the town hall next to your path if there is room.
 
 ## War engine step 2a: the battle on the client (manual)
 

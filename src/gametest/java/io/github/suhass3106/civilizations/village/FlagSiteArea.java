@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.village;
 
 import io.github.suhass3106.civilizations.block.CivBlocks;
 import io.github.suhass3106.civilizations.block.FlagItem;
+import io.github.suhass3106.civilizations.construction.BlockApplier;
 import io.github.suhass3106.civilizations.economy.CivItems;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
@@ -9,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.MockPlayers;
 import io.github.suhass3106.civilizations.world.Positions;
@@ -17,6 +19,7 @@ import io.github.suhass3106.civilizations.world.TestKingdoms;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -79,7 +82,7 @@ final class FlagSiteArea {
 		civ.roads().clear();
 		level.setBlockAndUpdate(spot, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
 		changed.forEach(level::setBlockAndUpdate);
-		MockPlayers.leaveAll(level.getServer());
+		MockPlayers.leave(level.getServer(), player);
 		force(x, false);
 	}
 
@@ -109,6 +112,12 @@ final class FlagSiteArea {
 	void set(BlockPos pos, Block block) {
 		changed.putIfAbsent(pos, level.getBlockState(pos));
 		level.setBlockAndUpdate(pos, block.defaultBlockState());
+	}
+
+	void apply(Village village, WorkItem item) {
+		BlockPos pos = Positions.toBlockPos(item.pos());
+		changed.putIfAbsent(pos, level.getBlockState(pos));
+		BlockApplier.apply(level, Optional.of(village), item, false);
 	}
 
 	ItemStack use(Integer kingdomId) {

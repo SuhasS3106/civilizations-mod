@@ -8,10 +8,15 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
+import io.github.suhass3106.civilizations.sim.construction.Cost;
+import io.github.suhass3106.civilizations.sim.construction.GoodsCost;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.world.DistrictKey;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -32,6 +37,17 @@ public final class Claims {
 	}
 
 	private Claims() {
+	}
+
+	public static List<Cost> withOutpost(List<Cost> costs) {
+		Map<String, Long> total = new LinkedHashMap<>();
+		total.put(Goods.COINS, OUTPOST_COINS);
+		total.put(Goods.WOOD, OUTPOST_WOOD);
+		costs.forEach(cost -> total.merge(cost.good(), cost.amount(), Long::sum));
+		return total.entrySet().stream()
+			.<Cost>map(entry -> entry.getKey().equals(Goods.COINS)
+				? new CoinsCost(entry.getValue()) : new GoodsCost(entry.getKey(), entry.getValue()))
+			.toList();
 	}
 
 	public static Optional<ClaimRefusal> refusal(CivWorldState state, Territory.District district,

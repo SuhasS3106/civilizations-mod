@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.realm;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.growth.OutpostNeeds;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.OutpostGround;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
@@ -50,10 +51,18 @@ final class LandSurvey {
 			.or(() -> district(civ, overworld, pos));
 	}
 
-	static boolean isOn(CivServer civ, ServerLevel overworld, Territory.District claim, Pos pos) {
-		return DistrictKey.isDeposit(claim.key())
-			? depositAt(civ, overworld, Set.of(Kind.values()), pos).filter(claim::equals).isPresent()
-			: district(civ, overworld, pos).filter(claim::equals).isPresent();
+	static Optional<Territory.District> campLandAt(CivServer civ, ServerLevel overworld, PlayerRef player, String campId,
+			Pos pos) {
+		return depositAt(civ, overworld, visibleDeposits(civ, player), pos)
+			.filter(deposit -> OutpostNeeds.campFor(deposit.resource()).equals(campId))
+			.or(() -> district(civ, overworld, pos));
+	}
+
+	static boolean isOn(CivServer civ, ServerLevel overworld, String districtKey, Pos pos) {
+		Optional<Territory.District> there = DistrictKey.isDeposit(districtKey)
+			? depositAt(civ, overworld, Set.of(Kind.values()), pos)
+			: district(civ, overworld, pos);
+		return there.filter(district -> district.key().equals(districtKey)).isPresent();
 	}
 
 	static Set<Kind> visibleDeposits(CivServer civ, PlayerRef player) {

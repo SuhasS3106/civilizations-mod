@@ -10,8 +10,10 @@ public record Building(
 	int rotation,
 	Set<Pos> footprint,
 	int beds,
-	int jobSlots
+	int jobSlots,
+	String model
 ) {
+	public static final String UNKNOWN_MODEL = "";
 	public static final String WHEAT_FIELD = "civilizations:wheat_field";
 	public static final String HOUSE = "civilizations:house";
 	public static final String TOWN_HALL = "civilizations:town_hall";
@@ -27,6 +29,15 @@ public record Building(
 
 	public Building {
 		footprint = Set.copyOf(footprint);
+	}
+
+	public Building(int id, String definitionId, int level, Pos origin, int rotation, Set<Pos> footprint, int beds,
+			int jobSlots) {
+		this(id, definitionId, level, origin, rotation, footprint, beds, jobSlots, UNKNOWN_MODEL);
+	}
+
+	public boolean hasKnownModel() {
+		return !model.equals(UNKNOWN_MODEL);
 	}
 
 	public boolean isField() {

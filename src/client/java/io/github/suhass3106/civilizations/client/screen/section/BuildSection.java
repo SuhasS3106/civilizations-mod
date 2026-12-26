@@ -58,6 +58,8 @@ public final class BuildSection {
 	private static final int DEMOLISH_WIDTH = 60;
 	private static final int MAX_QUERY = 40;
 	private static final int SEARCH_HEIGHT = 24;
+	private static final int HEADINGS_LEFT = 22;
+	private static final int COUNT_RIGHT = 3;
 
 	private static Page page = Page.CATALOGUE;
 	private static String query = "";
@@ -77,11 +79,12 @@ public final class BuildSection {
 		page = Page.CATALOGUE;
 	}
 
-	public static FlowLayout build(RealmView view, int height, Runnable closeScreen, Runnable refresh) {
+	public static FlowLayout build(RealmView view, int height, Runnable closeScreen, Runnable openPage,
+			Runnable refresh) {
 		Theme theme = Theme.forEra(view.header().era());
 		ViewPart.BuildPart part = view.build();
 		FlowLayout root = Sections.column(4);
-		root.child(pages(theme, part.growth(), refresh));
+		root.child(pages(theme, part.growth(), openPage));
 		FlowLayout list = Sections.column(page == Page.BUILDINGS ? 0 : 3);
 		int above = ABOVE_LIST;
 		switch (page) {
@@ -240,29 +243,30 @@ public final class BuildSection {
 			FlowLayout list, Runnable refresh) {
 		FlowLayout rows = Sections.column(0);
 		FlowLayout bar = Sections.fixedRow(Sections.ROW_WIDTH, 20, 4);
-		bar.child(Sections.text(theme, "head", "civilizations.build.search"));
-		search = UIComponents.textBox(Sizing.fixed(160), query);
+		search = UIComponents.textBox(Sizing.fixed(Sections.ROW_WIDTH), query);
 		search.setMaxLength(MAX_QUERY);
+		search.setHint(Component.translatable("civilizations.build.search"));
 		search.onChanged().subscribe(text -> {
 			query = text;
 			fillBuildings(theme, buildings, rows, refresh);
 		});
 		bar.child(search);
-		LabelComponent count = Sections.cellRight(theme, "ink_muted", Component.empty(), 110);
-		bar.child(count);
 		root.child(bar);
 		FlowLayout headings = Sections.fixedRow(Sections.ROW_WIDTH, 12, 0);
-		headings.padding(Insets.left(22));
+		headings.padding(Insets.left(HEADINGS_LEFT));
 		headings.child(Sections.cell(theme, "head", Component.translatable("civilizations.build.column.id"), ID_WIDTH));
 		headings.child(Sections.cell(theme, "head",
 			Component.translatable("civilizations.build.column.building"), NAME_WIDTH));
 		headings.child(Sections.cell(theme, "head", LEVEL_HEADING, levelWidth()));
 		headings.child(Sections.cell(theme, "head",
 			Component.translatable("civilizations.build.column.staff"), STAFF_WIDTH));
+		int columns = HEADINGS_LEFT + ID_WIDTH + NAME_WIDTH + levelWidth() + STAFF_WIDTH;
+		shownCount = Sections.cellRight(theme, "ink_muted", Component.empty(),
+			Sections.ROW_WIDTH - columns - COUNT_RIGHT);
+		headings.child(shownCount);
 		list.child(headings);
 		list.child(Sections.rule(theme, Sections.ROW_WIDTH));
 		list.child(rows);
-		shownCount = count;
 		fillBuildings(theme, buildings, rows, refresh);
 	}
 
@@ -279,8 +283,9 @@ public final class BuildSection {
 			rows.child(Sections.text(theme, "ink_muted", "civilizations.build.search_none", query));
 		}
 		if (shownCount != null) {
-			shownCount.text(Component.translatable("civilizations.build.search_count", shown.size(),
-				buildings.size()));
+			shownCount.text(shown.size() == buildings.size()
+				? Component.translatable("civilizations.build.count", buildings.size())
+				: Component.translatable("civilizations.build.search_count", shown.size(), buildings.size()));
 		}
 	}
 

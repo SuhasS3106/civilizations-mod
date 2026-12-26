@@ -74,7 +74,7 @@ class StateCodecsTest {
 		village.jobTargets.put(Job.FARMER, 2);
 		village.jobTargets.put(Job.BUILDER, 1);
 		Building house = new Building(5, Building.HOUSE, 2, new Pos(1, 64, 1), 1,
-			Set.of(new Pos(1, 64, 1), new Pos(2, 64, 1)), 4, 0);
+			Set.of(new Pos(1, 64, 1), new Pos(2, 64, 1)), 4, 0, "civilizations:house/level_2");
 		village.buildings.add(house);
 		Effects effects = new Effects(4, 1, 2, 8, true, 30, 3);
 		WorkItem placed = new WorkItem(WorkKind.PLACE, new Pos(1, 65, 1), "minecraft:oak_planks",

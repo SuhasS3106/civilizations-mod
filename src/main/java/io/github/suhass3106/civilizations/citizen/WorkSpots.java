@@ -1,10 +1,10 @@
 package io.github.suhass3106.civilizations.citizen;
 
 import io.github.suhass3106.civilizations.block.CivBlocks;
+import io.github.suhass3106.civilizations.construction.BuildingModels;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
-import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
@@ -45,7 +45,7 @@ public final class WorkSpots {
 	}
 
 	public static List<BlockPos> spots(ServerLevel level, Building building) {
-		Optional<Template> template = template(level, building);
+		Optional<Template> template = BuildingModels.recorded(CivServer.get(level.getServer()), building);
 		if (template.isPresent() && !template.get().staffSpots().isEmpty()) {
 			Pos origin = building.origin();
 			return template.get().staffSpots().stream()
@@ -54,16 +54,6 @@ public final class WorkSpots {
 				.toList();
 		}
 		return floorCells(level, building);
-	}
-
-	private static Optional<Template> template(ServerLevel level, Building building) {
-		CivServer civ = CivServer.get(level.getServer());
-		Optional<BuildingDefinition> definition = civ.definitions().get(building.definitionId());
-		if (definition.isEmpty()) {
-			return Optional.empty();
-		}
-		return definition.get().level(building.level())
-			.flatMap(l -> civ.templates().get(l.template(), building.rotation()));
 	}
 
 	private static List<BlockPos> floorCells(ServerLevel level, Building building) {

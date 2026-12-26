@@ -93,7 +93,7 @@ class ConstructionOrdersTest {
 		Village v = village();
 		terrain.blocks.put(new Pos(3, Y + 1, 2), FlatTerrain.FLOWER);
 		ConstructionOrders.Result result = ConstructionOrders.build(v, HOUSE, 1, site(4, 1, 3), new Pos(4, Y, 1), 0, road(),
-			false, b -> Map.of(), terrain, CONFIG);
+			false, b -> StandingBlocks.NONE, terrain, CONFIG);
 		Ordered ordered = assertInstanceOf(Ordered.class, result);
 		assertEquals(1, ordered.jobIds().size());
 		assertEquals(170, v.treasury.balance());
@@ -104,6 +104,7 @@ class ConstructionOrdersTest {
 		assertEquals(WorkKind.PLACE, job.items().get(job.items().size() - 1).kind());
 		assertEquals(HOUSE_EFFECTS, job.effects);
 		assertEquals(3, job.target.beds());
+		assertEquals(HOUSE.levels().getFirst().template(), job.target.model());
 	}
 
 	@Test
@@ -111,7 +112,7 @@ class ConstructionOrdersTest {
 		Village v = village();
 		Village before = v.copy();
 		ConstructionOrders.Result result = ConstructionOrders.build(v, HOUSE, 1, site(4, 20, 3), new Pos(4, Y, 20), 0, road(),
-			false, b -> Map.of(), terrain, CONFIG);
+			false, b -> StandingBlocks.NONE, terrain, CONFIG);
 		assertEquals(List.of(Invalid.NOT_ON_ROAD), assertInstanceOf(Rejected.class, result).problems());
 		assertEquals(before, v);
 	}
@@ -127,7 +128,7 @@ class ConstructionOrdersTest {
 		Village v = village();
 		v.stockpile.add(Goods.WOOD, 10);
 		ConstructionOrders.Result result = ConstructionOrders.build(v, woodHall(), 1, site(4, 1, 3), new Pos(4, Y, 1), 0,
-			road(), false, b -> Map.of(), terrain, CONFIG);
+			road(), false, b -> StandingBlocks.NONE, terrain, CONFIG);
 		assertEquals(List.of(Invalid.CANNOT_AFFORD), assertInstanceOf(Rejected.class, result).problems());
 		assertEquals(200, v.treasury.balance());
 		assertEquals(10, v.stockpile.count(Goods.WOOD));
@@ -139,7 +140,7 @@ class ConstructionOrdersTest {
 		Village v = village();
 		v.stockpile.add(Goods.WOOD, 80);
 		ConstructionOrders.Result result = ConstructionOrders.build(v, woodHall(), 1, site(4, 1, 3), new Pos(4, Y, 1), 0,
-			road(), false, b -> Map.of(), terrain, CONFIG);
+			road(), false, b -> StandingBlocks.NONE, terrain, CONFIG);
 		assertInstanceOf(Ordered.class, result);
 		assertEquals(170, v.treasury.balance());
 		assertEquals(20, v.stockpile.count(Goods.WOOD));
@@ -151,7 +152,7 @@ class ConstructionOrdersTest {
 		Building old = oldHouse(v, square(5, 2, 3));
 		Map<Pos, String> oldBlocks = Map.of(new Pos(5, Y + 1, 2), "minecraft:stone", new Pos(6, Y + 1, 2), "minecraft:stone");
 		ConstructionOrders.Result result = ConstructionOrders.build(v, HOUSE, 1, site(4, 1, 3), new Pos(4, Y, 1), 0, road(),
-			true, b -> oldBlocks, terrain, CONFIG);
+			true, b -> StandingBlocks.onLand(oldBlocks, Y), terrain, CONFIG);
 		Ordered ordered = assertInstanceOf(Ordered.class, result);
 		assertEquals(2, ordered.jobIds().size());
 		assertEquals(ConstructionJob.Type.DEMOLISH, v.constructionQueue.get(0).type);
@@ -167,7 +168,7 @@ class ConstructionOrdersTest {
 		v.treasury.withdraw(165);
 		oldHouse(v, square(5, 2, 3));
 		ConstructionOrders.Result result = ConstructionOrders.build(v, HOUSE, 1, site(4, 1, 3), new Pos(4, Y, 1), 0, road(),
-			true, b -> Map.of(), terrain, CONFIG);
+			true, b -> StandingBlocks.NONE, terrain, CONFIG);
 		assertEquals(List.of(Invalid.CANNOT_AFFORD), assertInstanceOf(Rejected.class, result).problems());
 		assertEquals(35, v.treasury.balance());
 	}
@@ -177,7 +178,7 @@ class ConstructionOrdersTest {
 		Village v = village();
 		BuildingDefinition wide = new BuildingDefinition(Building.HOUSE, "housing", HOUSE.levels(), 3);
 		ConstructionOrders.Result result = ConstructionOrders.build(v, wide, 1, site(2, 1, 3), new Pos(2, Y, 1), 0, road(),
-			false, b -> Map.of(), terrain, CONFIG);
+			false, b -> StandingBlocks.NONE, terrain, CONFIG);
 		assertTrue(assertInstanceOf(Rejected.class, result).problems().contains(Invalid.OVERLAPS_CENTRE));
 	}
 
@@ -200,6 +201,7 @@ class ConstructionOrdersTest {
 		ConstructionJob job = v.constructionQueue.get(0);
 		assertEquals(ConstructionJob.Type.UPGRADE, job.type);
 		assertEquals(2, job.target.level());
+		assertEquals(TOWN_HALL.levels().getLast().template(), job.target.model());
 		assertEquals(hall.id(), job.target.id());
 		assertEquals(hall.origin(), job.target.origin());
 		assertEquals(100, v.treasury.balance());
@@ -238,7 +240,8 @@ class ConstructionOrdersTest {
 		resident.homeBuildingId = house.id();
 		v.citizens.add(resident);
 		Ordered ordered = assertInstanceOf(Ordered.class,
-			ConstructionOrders.demolish(v, house, Map.of(new Pos(5, Y + 1, 2), "minecraft:stone"), CONFIG, new RailNetwork()));
+			ConstructionOrders.demolish(v, house,
+				StandingBlocks.onLand(Map.of(new Pos(5, Y + 1, 2), "minecraft:stone"), Y), CONFIG, new RailNetwork()));
 		assertEquals(190, v.treasury.balance());
 		new Simulation(CONFIG).finishJob(v, ordered.jobIds().get(0));
 		assertNull(resident.homeBuildingId);
@@ -249,15 +252,15 @@ class ConstructionOrdersTest {
 	void demolishNeedsCoinsAndAnIdleBuilding() {
 		Village v = village();
 		Building house = oldHouse(v, square(5, 2, 3));
-		assertInstanceOf(Ordered.class, ConstructionOrders.demolish(v, house, Map.of(), CONFIG, new RailNetwork()));
-		assertTrue(assertInstanceOf(Rejected.class, ConstructionOrders.demolish(v, house, Map.of(), CONFIG, new RailNetwork()))
+		assertInstanceOf(Ordered.class, ConstructionOrders.demolish(v, house, StandingBlocks.NONE, CONFIG, new RailNetwork()));
+		assertTrue(assertInstanceOf(Rejected.class, ConstructionOrders.demolish(v, house, StandingBlocks.NONE, CONFIG, new RailNetwork()))
 			.problems().contains(Invalid.BUSY));
 		Village poor = village();
 		poor.treasury.withdraw(195);
 		Building other = oldHouse(poor, square(5, 2, 3));
 		assertEquals(List.of(Invalid.CANNOT_AFFORD),
 			assertInstanceOf(Rejected.class,
-				ConstructionOrders.demolish(poor, other, Map.of(), CONFIG, new RailNetwork())).problems());
+				ConstructionOrders.demolish(poor, other, StandingBlocks.NONE, CONFIG, new RailNetwork())).problems());
 	}
 
 	@Test
@@ -281,10 +284,10 @@ class ConstructionOrdersTest {
 				v, station, TOWN_HALL, level1, level2, terrain, road(), List.of(v), CONFIG, rail)).problems());
 		assertEquals(List.of(Invalid.STATION_BUSY),
 			assertInstanceOf(Rejected.class,
-				ConstructionOrders.demolish(v, station, Map.of(), CONFIG, rail)).problems());
+				ConstructionOrders.demolish(v, station, StandingBlocks.NONE, CONFIG, rail)).problems());
 		assertEquals(List.of(Invalid.STATION_BUSY),
 			assertInstanceOf(Rejected.class,
 				ConstructionOrders.build(v, HOUSE, 1, site(4, 1, 3), new Pos(4, Y, 1), 0, road(),
-					true, b -> Map.of(), terrain, CONFIG, rail)).problems());
+					true, b -> StandingBlocks.NONE, terrain, CONFIG, rail)).problems());
 	}
 }

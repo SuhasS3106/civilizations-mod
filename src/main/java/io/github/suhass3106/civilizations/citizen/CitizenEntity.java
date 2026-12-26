@@ -41,6 +41,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -320,6 +321,17 @@ public class CitizenEntity extends Villager {
 			&& Alarm.active(CivServer.get(server.getServer()).state(), villageId);
 		return CitizenSchedule.activity(level().getOverworldClockTime(), c.job, c.child, c.striking, task != null, c.id,
 			alarm);
+	}
+
+	@Override
+	public SoundEvent getAmbientSound() {
+		return isBuilding() ? null : super.getAmbientSound();
+	}
+
+	private boolean isBuilding() {
+		return task != null || job == Job.BUILDER && village()
+			.filter(v -> !v.constructionQueue.isEmpty() || !v.backlog.isEmpty() || !v.scaffolding.isEmpty())
+			.isPresent();
 	}
 
 	@Override

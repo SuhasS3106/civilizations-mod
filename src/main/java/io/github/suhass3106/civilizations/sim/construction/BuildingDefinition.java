@@ -6,6 +6,8 @@ import java.util.Set;
 
 public record BuildingDefinition(String id, String category, List<LevelDefinition> levels, int buffer,
 		Optional<Waterside> waterside) {
+	public static final String CAMP = "camp";
+
 	public record Waterside(int waterLine, int depth) {
 	}
 
@@ -15,6 +17,10 @@ public record BuildingDefinition(String id, String category, List<LevelDefinitio
 
 	public BuildingDefinition(String id, String category, List<LevelDefinition> levels, int buffer) {
 		this(id, category, levels, buffer, Optional.empty());
+	}
+
+	public boolean isCamp() {
+		return category.equals(CAMP);
 	}
 
 	public BuildingDefinition withTopics(Set<String> finished) {

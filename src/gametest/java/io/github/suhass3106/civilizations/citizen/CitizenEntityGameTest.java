@@ -10,6 +10,8 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.WorkItem;
+import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -94,6 +96,18 @@ public final class CitizenEntityGameTest {
 	@GameTest
 	public void badTradeDataDecodesToEmpty(GameTestHelper context) {
 		context.assertTrue(TradeData.decode("{not snbt", context.getLevel().registryAccess()).isEmpty(), "empty");
+		context.succeed();
+	}
+
+	@GameTest
+	public void aBuilderIsQuietWhileItBuilds(GameTestHelper context) {
+		CitizenEntity body = spawn(context, 2, 2);
+		body.show(record(Job.BUILDER));
+		context.assertTrue(body.getAmbientSound() != null, "a builder without work has a voice");
+		body.assign(new WorkItem(WorkKind.PLACE, new Pos(0, 0, 0), "minecraft:stone", 1));
+		context.assertTrue(body.getAmbientSound() == null, "a builder at work is quiet");
+		body.clearTask();
+		body.discard();
 		context.succeed();
 	}
 

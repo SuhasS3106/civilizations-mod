@@ -55,6 +55,7 @@ public final class BuilderBehaviourGameTest {
 	private static final class Watch {
 		private static final double MAX_STEP = 1.5;
 		private static final double MAX_ARM = 5.1;
+		private static final int MAX_REPORTED = 8;
 		private final Fixture fixture;
 		private final List<CitizenEntity> builders;
 		private final Set<Pos> missing;
@@ -113,12 +114,14 @@ public final class BuilderBehaviourGameTest {
 
 		private String report() {
 			return "jumps=" + jumps + " remotePlacements=" + remotePlacements + " longestStill=" + longestStill
-				+ " ticks=" + ticks + " walked=" + Math.round(walked) + " missing=" + missing.size()
+				+ " ticks=" + ticks + " walked=" + Math.round(walked) + " missing=" + missing.size() + " "
+				+ missing.stream().limit(MAX_REPORTED)
+					.map(p -> Positions.toBlockPos(p).subtract(fixture.base).toShortString()).toList()
 				+ " longest still: " + stillReport;
 		}
 	}
 
-	private static CitizenEntity builder(Fixture fixture, Village village, BlockPos at) {
+	static CitizenEntity builder(Fixture fixture, Village village, BlockPos at) {
 		Citizen citizen = new Citizen(village.newId(), "Ann", false, false);
 		citizen.job = Job.BUILDER;
 		citizen.jobOverride = Job.BUILDER;
@@ -287,8 +290,17 @@ public final class BuilderBehaviourGameTest {
 		});
 	}
 
-	private static void buildReal(GameTestHelper context, int offset, int villageId, String id, int count) {
+	private static void layGroundBelowTheFloor(Fixture fixture) {
+		for (int x = Fixture.FLOOR_MIN; x <= Fixture.FLOOR_MAX; x++) {
+			for (int z = Fixture.FLOOR_MIN; z <= Fixture.FLOOR_MAX; z++) {
+				fixture.level.setBlock(fixture.at(x, -2, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+			}
+		}
+	}
+
+	static void buildReal(GameTestHelper context, int offset, int villageId, String id, int count) {
 		Fixture fixture = Fixture.fenced(context, offset);
+		layGroundBelowTheFloor(fixture);
 		context.runAfterDelay(CHUNK_SETTLE_TICKS, () -> {
 			Village village = fixture.ruled(villageId);
 			ServerPlayer player = fixture.player();

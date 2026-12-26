@@ -33,6 +33,7 @@ This file lists the work that plan 6 still needs. Items marked **author** need a
 - [ ] **code** `CampWorkGoal`: citizens walk to a work marker near a player.
 - [ ] **code** Camp placement check against the land (`CampStep` refuses production on the wrong land, but placement is not checked).
 - [x] An outpost orders its bunkhouse and its camp without the ruler (`OutpostService`).
+- [x] A camp on free resource land also claims the land (`CampClaims`, ADR 0084).
 
 ## Code: Task 4 (links)
 
@@ -83,7 +84,7 @@ This file lists the work that plan 6 still needs. Items marked **author** need a
 - [ ] **author** Royal screen: show the flag layout and the amount for the player in `RealmSection` and `PreCrownScreen` (Plan 7 Task 1, Ruling 72). A placeholder text line is planned.
 - [ ] **author** Settlement structures for flag villages, if they must be different from the usual town hall.
 - [x] **code** Plan 7 Task 2: right-click planting, the place rule, the flag block and its return (`FlagPlanting`, `FlagGround`, ADR 0064).
-- [ ] **code** Plan 7 Task 2: a new flag settlement orders its first street and its town hall. Until then, the player makes a path at the flag and orders the town hall. Automatic growth starts only when the town hall exists.
+- [x] **code** Plan 7 Task 2: a new flag settlement orders its first street and its town hall (`FlagTownService`). Automatic growth starts when the town hall exists.
 - [ ] **code** Plan 7 Task 2: the flag preview screen, `Settlers` bodies that walk to the flag (now they appear at the flag), and the reputation loss (-30) in each kingdom that loses land.
 - [ ] **code** Plan 7 Task 2: `Territory` reads the flag sites. Now a flag settlement owns no land on the map.
 - [ ] **code** NPC kings plant a flag without a terrain check. The position is always 401 blocks east of the capital.

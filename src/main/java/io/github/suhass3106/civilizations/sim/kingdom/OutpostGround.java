@@ -13,6 +13,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 public record OutpostGround(Pos centre, Set<Pos> track) {
 	public static final String TRACK_BLOCK = "minecraft:dirt_path";
@@ -20,6 +23,7 @@ public record OutpostGround(Pos centre, Set<Pos> track) {
 	public static final int HALF_LENGTH = 24;
 	private static final int SEARCH_STEP = 8;
 	private static final int TRACK_HALF_LENGTH = 14;
+	private static final int ENTRANCE_TO_MIDDLE = 2;
 	private static final int HALF_WIDTH = 16;
 	private static final int SAMPLE_STEP = 4;
 	private static final int MAX_RELIEF = 16;
@@ -52,6 +56,26 @@ public record OutpostGround(Pos centre, Set<Pos> track) {
 		}
 		return candidates.stream()
 			.min(Comparator.comparingInt(Candidate::relief).thenComparingDouble(Candidate::distance))
+			.map(Candidate::ground);
+	}
+
+	public static List<OutpostGround> around(TerrainView terrain, Pos centre) {
+		return AXES.stream()
+			.map(axis -> new OutpostGround(centre, track(terrain, centre, axis).stream()
+				.filter(ground -> ground.x() != centre.x() || ground.z() != centre.z())
+				.collect(Collectors.toUnmodifiableSet())))
+			.toList();
+	}
+
+	public static Stream<OutpostGround> beside(TerrainView terrain, Pos entrance, Pos outward, Predicate<Pos> onLand) {
+		Axis alongTheFront = outward.x() == 0 ? AXES.getFirst() : AXES.getLast();
+		Pos front = entrance.offset(outward.x() * ENTRANCE_TO_MIDDLE, 0, outward.z() * ENTRANCE_TO_MIDDLE);
+		return IntStream.range(-TRACK_HALF_LENGTH, TRACK_HALF_LENGTH + 1)
+			.boxed()
+			.sorted(Comparator.comparingInt(Math::abs))
+			.map(along -> alongTheFront.at(front, along, 0))
+			.filter(onLand)
+			.flatMap(middle -> candidate(terrain, entrance, middle, alongTheFront).stream())
 			.map(Candidate::ground);
 	}
 

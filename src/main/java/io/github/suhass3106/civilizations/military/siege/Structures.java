@@ -2,11 +2,11 @@ package io.github.suhass3106.civilizations.military.siege;
 
 import io.github.suhass3106.civilizations.block.SettlementFlagBlock;
 import io.github.suhass3106.civilizations.construction.BlockStrings;
+import io.github.suhass3106.civilizations.construction.BuildingModels;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
-import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.sim.military.siege.Stage;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureHealth;
@@ -72,10 +72,7 @@ public final class Structures {
 	}
 
 	private static Optional<Structure> building(CivServer civ, Village village, Building building) {
-		return civ.definitions().get(building.definitionId())
-			.flatMap(definition -> definition.level(building.level()))
-			.map(LevelDefinition::template)
-			.flatMap(id -> civ.templates().get(id, building.rotation()))
+		return BuildingModels.recorded(civ, building)
 			.map(template -> new Structure(StructureId.building(village.id, building.id()), template, building.origin()));
 	}
 

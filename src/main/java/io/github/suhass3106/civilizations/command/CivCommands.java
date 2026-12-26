@@ -574,6 +574,7 @@ public final class CivCommands {
 			.then(Commands.literal("village").executes(CivCommands::toggleOverlay))
 			.then(Commands.literal("builder").executes(CivCommands::toggleBuilderDebug))
 			.then(Commands.literal("rail").executes(CivCommands::toggleRailDebug))
+			.then(Commands.literal("resource_lands").executes(CivCommands::toggleResourceLandDebug))
 			.then(BattleCommands.battle())
 			.then(CraftCommands.craft())
 			.then(Commands.literal("structures").executes(CivCommands::placeStructureGallery))
@@ -603,6 +604,14 @@ public final class CivCommands {
 		return reply(source, Component.translatable(enabled
 			? "civilizations.command.rail_debug_on"
 			: "civilizations.command.rail_debug_off"));
+	}
+
+	private static int toggleResourceLandDebug(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		CommandSourceStack source = context.getSource();
+		boolean enabled = ResourceLandDebug.toggle(source.getPlayerOrException());
+		return reply(source, Component.translatable(enabled
+			? "civilizations.command.land_debug_on"
+			: "civilizations.command.land_debug_off"));
 	}
 
 	private static int toggleBuilderDebug(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

@@ -13,7 +13,8 @@ public enum ClaimRefusal {
 	TOO_FAR,
 	CANNOT_PAY,
 	NOT_ENOUGH_BUILDERS,
-	NO_FLAT_GROUND;
+	NO_FLAT_GROUND,
+	WRONG_CAMP;
 
 	public String textKey() {
 		return "civilizations.claim.refused." + name().toLowerCase(Locale.ROOT);

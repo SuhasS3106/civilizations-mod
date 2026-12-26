@@ -142,17 +142,23 @@ public final class ScaffoldPlan {
 
 	private Set<Pos> findRetired(Set<Pos> scaffolding) {
 		Set<Pos> retired = new HashSet<>();
-		Set<Pos> seen = new HashSet<>();
-		for (Pos start : scaffolding) {
-			if (seen.contains(start)) {
-				continue;
-			}
-			Set<Pos> component = connected(start, scaffolding, seen);
-			if (!stillNeeded(component)) {
-				retired.addAll(component);
+		for (Set<Pos> structure : structures(scaffolding)) {
+			if (!stillNeeded(structure)) {
+				retired.addAll(structure);
 			}
 		}
 		return retired;
+	}
+
+	public static List<Set<Pos>> structures(Set<Pos> scaffolding) {
+		List<Set<Pos>> structures = new ArrayList<>();
+		Set<Pos> seen = new HashSet<>();
+		for (Pos start : scaffolding) {
+			if (!seen.contains(start)) {
+				structures.add(connected(start, scaffolding, seen));
+			}
+		}
+		return structures;
 	}
 
 	private static Set<Pos> connected(Pos start, Set<Pos> scaffolding, Set<Pos> seen) {

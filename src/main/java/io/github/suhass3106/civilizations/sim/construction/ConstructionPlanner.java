@@ -70,16 +70,16 @@ public final class ConstructionPlanner {
 		return items;
 	}
 
-	public static List<WorkItem> planDemolition(Map<Pos, String> blocks, double refund) {
-		List<Map.Entry<Pos, String>> sorted = blocks.entrySet().stream()
+	public static List<WorkItem> planDemolition(StandingBlocks standing, double refund) {
+		List<Map.Entry<Pos, String>> sorted = standing.blocks().entrySet().stream()
 			.sorted(Map.Entry.comparingByKey(TOP_DOWN))
 			.toList();
 		List<WorkItem> items = new ArrayList<>();
 		for (int k = 0; k < sorted.size(); k++) {
 			boolean salvage = Math.floor((k + 1) * refund) > Math.floor(k * refund);
 			Map.Entry<Pos, String> e = sorted.get(k);
-			items.add(new WorkItem(salvage ? WorkKind.SALVAGE : WorkKind.REMOVE, e.getKey(), AIR, e.getValue(),
-				LABOUR_PER_ITEM));
+			items.add(new WorkItem(salvage ? WorkKind.SALVAGE : WorkKind.REMOVE, e.getKey(),
+				standing.remainsAt(e.getKey()), e.getValue(), LABOUR_PER_ITEM));
 		}
 		return items;
 	}

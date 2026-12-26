@@ -62,11 +62,11 @@ public final class RailSection {
 		armed = NONE;
 	}
 
-	public static FlowLayout build(RealmView view, int height, Runnable refresh) {
+	public static FlowLayout build(RealmView view, int height, Runnable openPage, Runnable refresh) {
 		Theme theme = Theme.forEra(view.header().era());
 		ViewPart.LinesPart part = view.lines();
 		FlowLayout root = Sections.column(4);
-		root.child(pages(theme, part, refresh));
+		root.child(pages(theme, part, openPage));
 		FlowLayout list = Sections.column(4);
 		switch (page) {
 			case LINES -> lines(theme, view, list, refresh);

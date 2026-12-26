@@ -13,7 +13,6 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -31,28 +30,28 @@ public final class ConstructionOrders {
 	}
 
 	public static Result build(Village village, BuildingDefinition definition, int level, PlacedTemplate site, Pos origin,
-			int rotation, Set<Pos> network, boolean demolishConfirmed, Function<Building, Map<Pos, String>> blocksOf,
+			int rotation, Set<Pos> network, boolean demolishConfirmed, Function<Building, StandingBlocks> blocksOf,
 			TerrainView terrain, SimConfig config) {
 		return build(village, village, definition, level, site, origin, rotation, network, demolishConfirmed, blocksOf,
 			terrain, config);
 	}
 
 	public static Result build(Village village, Village funds, BuildingDefinition definition, int level, PlacedTemplate site,
-			Pos origin, int rotation, Set<Pos> network, boolean demolishConfirmed, Function<Building, Map<Pos, String>> blocksOf,
+			Pos origin, int rotation, Set<Pos> network, boolean demolishConfirmed, Function<Building, StandingBlocks> blocksOf,
 			TerrainView terrain, SimConfig config) {
 		return build(village, funds, definition, level, site, origin, rotation, network, demolishConfirmed, blocksOf,
 			terrain, config, new RailNetwork());
 	}
 
 	public static Result build(Village village, BuildingDefinition definition, int level, PlacedTemplate site, Pos origin,
-			int rotation, Set<Pos> network, boolean demolishConfirmed, Function<Building, Map<Pos, String>> blocksOf,
+			int rotation, Set<Pos> network, boolean demolishConfirmed, Function<Building, StandingBlocks> blocksOf,
 			TerrainView terrain, SimConfig config, RailNetwork rail) {
 		return build(village, village, definition, level, site, origin, rotation, network, demolishConfirmed, blocksOf,
 			terrain, config, rail);
 	}
 
 	public static Result build(Village village, Village funds, BuildingDefinition definition, int level, PlacedTemplate site,
-			Pos origin, int rotation, Set<Pos> network, boolean demolishConfirmed, Function<Building, Map<Pos, String>> blocksOf,
+			Pos origin, int rotation, Set<Pos> network, boolean demolishConfirmed, Function<Building, StandingBlocks> blocksOf,
 			TerrainView terrain, SimConfig config, RailNetwork rail) {
 		LevelDefinition levelDefinition = definition.levels().get(level - 1);
 		List<Invalid> problems = new ArrayList<>(PlacementValidator.validate(village, funds, levelDefinition,
@@ -102,9 +101,10 @@ public final class ConstructionOrders {
 			int rotation, Set<Pos> network, Set<Pos> protectedArea, TerrainView terrain) {
 		List<WorkItem> items = ConstructionPlanner.planNew(
 			site.blocks(), site.footprint(), definition.buffer(), origin.y(), network, protectedArea, terrain);
-		Effects effects = definition.levels().get(level - 1).effects();
+		LevelDefinition levelDefinition = definition.levels().get(level - 1);
+		Effects effects = levelDefinition.effects();
 		Building target = new Building(village.newId(), definition.id(), level, origin, rotation, site.footprint(),
-			effects.beds(), effects.jobSlots());
+			effects.beds(), effects.jobSlots(), levelDefinition.template());
 		ConstructionJob job = new ConstructionJob(village.newId(), ConstructionJob.Type.BUILD, target, effects, items);
 		village.constructionQueue.add(job);
 		village.log(definition.id() + " ordered");
@@ -149,14 +149,14 @@ public final class ConstructionOrders {
 			otherFootprints(village, List.of(building)), terrain);
 		Effects effects = next.effects();
 		Building target = new Building(building.id(), definition.id(), building.level() + 1, targetOrigin,
-			building.rotation(), to.footprint(), effects.beds(), effects.jobSlots());
+			building.rotation(), to.footprint(), effects.beds(), effects.jobSlots(), next.template());
 		ConstructionJob job = new ConstructionJob(village.newId(), ConstructionJob.Type.UPGRADE, target, effects, items);
 		village.constructionQueue.add(job);
 		village.log(definition.id() + " upgrade ordered");
 		return new Ordered(List.of(job.id));
 	}
 
-	public static Result demolish(Village village, Building building, Map<Pos, String> blocks, SimConfig config,
+	public static Result demolish(Village village, Building building, StandingBlocks blocks, SimConfig config,
 			RailNetwork rail) {
 		List<Invalid> problems = new ArrayList<>();
 		if (RailRules.stationBusy(rail, village.id, building.id())) {
@@ -174,7 +174,7 @@ public final class ConstructionOrders {
 		return new Ordered(List.of(queueDemolition(village, building, blocks, config)));
 	}
 
-	private static int queueDemolition(Village village, Building building, Map<Pos, String> blocks, SimConfig config) {
+	private static int queueDemolition(Village village, Building building, StandingBlocks blocks, SimConfig config) {
 		village.treasury.withdraw(config.demolitionCoins());
 		village.approval.set(village.approval.value() - config.demolitionApprovalDrop());
 		village.approval.addEvent("demolition", config.demolitionApprovalEvent(), config);

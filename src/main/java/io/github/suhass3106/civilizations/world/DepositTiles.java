@@ -24,14 +24,24 @@ public final class DepositTiles {
 	private final Cache<Tile, List<Deposit>> tiles = CacheBuilder.newBuilder().maximumSize(MAX_TILES).build();
 	private final Set<Tile> pending = ConcurrentHashMap.newKeySet();
 
+	private Optional<Deposits> testDeposits = Optional.empty();
+
+	public void setTestDeposits(Optional<Deposits> deposits) {
+		testDeposits = deposits;
+		tiles.invalidateAll();
+	}
+
+	private Optional<Deposits> deposits(ServerLevel overworld) {
+		return testDeposits.or(() -> WorldPlan.of(overworld).map(WorldPlan::deposits));
+	}
+
 	public List<Deposit> in(CivServer civ, ServerLevel overworld, Area area) {
-		Optional<Deposits> deposits = WorldPlan.of(overworld).map(WorldPlan::deposits);
-		return deposits.map(found -> in(found, area, civ.territoryExecutor())).orElse(List.of());
+		return deposits(overworld).map(found -> in(found, area, civ.territoryExecutor())).orElse(List.of());
 	}
 
 	public boolean isReady(CivServer civ, ServerLevel overworld, Area area) {
 		in(civ, overworld, area);
-		return WorldPlan.of(overworld).isEmpty()
+		return deposits(overworld).isEmpty()
 			|| tilesOf(area).stream().allMatch(tile -> tiles.getIfPresent(tile) != null);
 	}
 

@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.kingdom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.Pos;
@@ -86,6 +87,23 @@ class OutpostGroundTest {
 	@Test
 	void aPlaceOutsideTheLandIsNotUsed() {
 		assertEquals(Optional.empty(), OutpostGround.find(hills((x, z) -> 64), NEAR, pos -> false));
+	}
+
+	@Test
+	void aTrackBesideACampTouchesTheEntranceOnEachSide() {
+		for (Pos outward : List.of(new Pos(0, 0, -1), new Pos(1, 0, 0), new Pos(0, 0, 1), new Pos(-1, 0, 0))) {
+			List<OutpostGround> grounds = OutpostGround.beside(hills((x, z) -> 64), NEAR, outward, pos -> true).toList();
+			assertFalse(grounds.isEmpty());
+			for (OutpostGround ground : grounds) {
+				assertTrue(RoadNetwork.touches(NEAR, ground.track()));
+				assertTrue(ground.track().stream().allMatch(p -> p.x() * outward.x() + p.z() * outward.z() > 0));
+			}
+		}
+	}
+
+	@Test
+	void aTrackBesideACampStaysOnTheLand() {
+		assertEquals(0, OutpostGround.beside(hills((x, z) -> 64), NEAR, new Pos(1, 0, 0), pos -> false).count());
 	}
 
 	@Test
