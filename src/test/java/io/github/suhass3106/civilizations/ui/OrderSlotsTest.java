@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.suhass3106.civilizations.military.HornItem;
+import io.github.suhass3106.civilizations.military.CommandTools;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
@@ -84,10 +84,10 @@ class OrderSlotsTest {
 		map.toggle();
 		map.onOpenScreen();
 		assertFalse(map.isOpen());
-		assertEquals("horn", HornItem.toolForEra("medieval"));
-		assertEquals("field_telephone", HornItem.toolForEra("industrial"));
-		assertEquals("radio", HornItem.toolForEra("modern"));
-		assertEquals("data_link", HornItem.toolForEra("future"));
+		assertEquals("horn", CommandTools.toolForEra("medieval"));
+		assertEquals("field_telephone", CommandTools.toolForEra("industrial"));
+		assertEquals("radio", CommandTools.toolForEra("modern"));
+		assertEquals("data_link", CommandTools.toolForEra("future"));
 	}
 
 	@Test

@@ -14,13 +14,7 @@ public final class HornItem extends Item {
 	}
 
 	public static String toolForEra(String eraId) {
-		return switch (eraId) {
-			case "medieval", "early" -> "horn";
-			case "gunpowder", "musket" -> "horn_and_flags";
-			case "industrial", "rifle" -> "field_telephone";
-			case "modern", "world_war" -> "radio";
-			default -> "data_link";
-		};
+		return CommandTools.toolForEra(eraId);
 	}
 
 	@Override
