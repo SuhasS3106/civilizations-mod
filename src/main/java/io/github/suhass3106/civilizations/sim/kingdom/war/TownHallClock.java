@@ -18,17 +18,22 @@ import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.stream.Stream;
 
 public final class TownHallClock {
 	public static final long HOLD_TICKS = 24_000;
 	public static final double RADIUS = 24;
 	private static final String LONE_PLAYERS_CAPTURE = "on";
+	private static final int CELL = 64;
+
+	private record Fighter(int kingdomId, Vec3d position) {
+	}
 
 	private TownHallClock() {
 	}
@@ -39,6 +44,7 @@ public final class TownHallClock {
 			state.military.records.clocks.clear();
 			return;
 		}
+		Map<Long, List<Fighter>> fighters = indexFighters(state);
 		for (Village village : List.copyOf(state.villages)) {
 			Optional<Kingdom> owner = Kingdoms.of(state, village.id);
 			if (village.kind == VillageKind.OUTPOST || owner.isEmpty()
@@ -46,8 +52,35 @@ public final class TownHallClock {
 				state.military.records.clocks.remove(village.id);
 				continue;
 			}
-			advance(state, topics, players, village, owner.get(), tick, ticks, live);
+			advance(state, topics, players, village, owner.get(), fighters, tick, ticks, live);
 		}
+	}
+
+	private static Map<Long, List<Fighter>> indexFighters(CivWorldState state) {
+		Map<Long, List<Fighter>> grid = new HashMap<>();
+		for (var army : state.military.armies) {
+			for (Squad squad : army.squads) {
+				if (squad.inactive || squad.broken()) {
+					continue;
+				}
+				for (Soldier soldier : squad.members) {
+					if (soldier.state == SoldierState.READY || soldier.state == SoldierState.WOUNDED) {
+						long key = cellKey(soldier.position);
+						grid.computeIfAbsent(key, ignored -> new ArrayList<>())
+							.add(new Fighter(army.kingdomId, soldier.position));
+					}
+				}
+			}
+		}
+		return grid;
+	}
+
+	private static long cellKey(Vec3d place) {
+		return pack(Math.floorDiv((int) Math.floor(place.x()), CELL), Math.floorDiv((int) Math.floor(place.z()), CELL));
+	}
+
+	private static long pack(int cx, int cz) {
+		return (((long) cx) << 32) | (cz & 0xffffffffL);
 	}
 
 	private static boolean isIn(Set<Integer> attackers, Set<Integer> defenders, int kingdomId) {
@@ -55,9 +88,9 @@ public final class TownHallClock {
 	}
 
 	private static void advance(CivWorldState state, TopicTree topics, PlayerPlaces players, Village village,
-			Kingdom owner, long tick, long ticks, boolean live) {
+			Kingdom owner, Map<Long, List<Fighter>> fighters, long tick, long ticks, boolean live) {
 		Map<Integer, Integer> enemies = new TreeMap<>();
-		boolean defended = countSoldiers(state, village, owner, enemies);
+		boolean defended = countSoldiers(state, village, owner, fighters, enemies);
 		defended |= countPlayers(state, players, village, owner, enemies);
 		HallClock clock = state.military.records.clocks.get(village.id);
 		Optional<Integer> holder = holder(clock, enemies);
@@ -109,19 +142,29 @@ public final class TownHallClock {
 	}
 
 	private static boolean countSoldiers(CivWorldState state, Village village, Kingdom owner,
-			Map<Integer, Integer> enemies) {
+			Map<Long, List<Fighter>> fighters, Map<Integer, Integer> enemies) {
+		Vec3d hall = hallPlace(village);
+		int cx = Math.floorDiv((int) Math.floor(hall.x()), CELL);
+		int cz = Math.floorDiv((int) Math.floor(hall.z()), CELL);
+		Map<Integer, Integer> counts = new HashMap<>();
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				List<Fighter> bucket = fighters.get(pack(cx + dx, cz + dz));
+				if (bucket == null) {
+					continue;
+				}
+				for (Fighter fighter : bucket) {
+					if (hall.subtract(fighter.position()).horizontalLength() <= RADIUS) {
+						counts.merge(fighter.kingdomId(), 1, Integer::sum);
+					}
+				}
+			}
+		}
 		boolean defended = false;
-		for (var army : state.military.armies) {
-			int present = (int) army.squads.stream().filter(squad -> !squad.inactive && !squad.broken())
-				.flatMap(TownHallClock::fighters).filter(soldier -> isAtTheHall(village, soldier.position)).count();
-			defended |= present > 0 && add(state, owner, army.kingdomId, present, enemies);
+		for (Map.Entry<Integer, Integer> entry : counts.entrySet()) {
+			defended |= add(state, owner, entry.getKey(), entry.getValue(), enemies);
 		}
 		return defended;
-	}
-
-	private static Stream<Soldier> fighters(Squad squad) {
-		return squad.members.stream()
-			.filter(soldier -> soldier.state == SoldierState.READY || soldier.state == SoldierState.WOUNDED);
 	}
 
 	private static boolean countPlayers(CivWorldState state, PlayerPlaces players, Village village, Kingdom owner,

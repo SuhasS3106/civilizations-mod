@@ -26,6 +26,8 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class Structures {
+	private static final int ORIGIN_MARGIN = 32;
+
 	public record Structure(StructureId id, Template template, Pos origin) {
 		public boolean contains(Pos pos) {
 			return template.blocks().containsKey(pos.offset(-origin.x(), -origin.y(), -origin.z()));
@@ -50,6 +52,23 @@ public final class Structures {
 		List<WallPart> walls = walls(level, village);
 		return Stream.concat(village.buildings.stream().flatMap(building -> building(civ, village, building).stream()),
 			IntStream.range(0, walls.size()).boxed().flatMap(i -> wall(civ, village, i, walls.get(i)).stream())).toList();
+	}
+
+	public static List<Structure> near(ServerLevel level, Village village, Pos centre, int radius) {
+		CivServer civ = CivServer.get(level.getServer());
+		int limit = radius + ORIGIN_MARGIN;
+		Stream<Structure> buildings = village.buildings.stream()
+			.filter(building -> within(building.origin(), centre, limit))
+			.flatMap(building -> building(civ, village, building).stream());
+		List<WallPart> walls = village.walled ? walls(level, village) : List.of();
+		Stream<Structure> wallParts = IntStream.range(0, walls.size()).boxed()
+			.filter(i -> within(walls.get(i).origin(), centre, limit))
+			.flatMap(i -> wall(civ, village, i, walls.get(i)).stream());
+		return Stream.concat(buildings, wallParts).toList();
+	}
+
+	private static boolean within(Pos a, Pos b, int limit) {
+		return Math.abs(a.x() - b.x()) <= limit && Math.abs(a.z() - b.z()) <= limit;
 	}
 
 	public static Optional<Structure> find(ServerLevel level, Village village, StructureId id) {

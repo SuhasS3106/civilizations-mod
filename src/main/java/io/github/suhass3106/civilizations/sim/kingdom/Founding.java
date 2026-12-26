@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.JobAssigner;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.NameGenerator;
+import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Professions;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
@@ -17,7 +18,6 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
-import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.military.siege.Gate;
 import io.github.suhass3106.civilizations.sim.military.siege.Gates;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlan;
@@ -48,23 +48,39 @@ public final class Founding {
 		return cell.cellX() + ":" + cell.cellZ();
 	}
 
-	public static Kingdom found(CivWorldState state, List<SettlementPlan> plans, TemplateShapes shapes,
-			Function<Plot, LevelDefinition> levels, SimConfig config) {
-		SettlementSite capital = plans.getFirst().site();
+	public static Kingdom begin(CivWorldState state, SettlementSite capital) {
 		return founded(state, capital.key()).orElseGet(() -> {
 			Kingdom kingdom = Kingdoms.create(state, KingdomNames.kingdom(state, capital.seed()),
 				KingdomNames.colour(capital.key().cellX(), capital.key().cellZ()));
 			kingdom.banner = Banner.fromSeed(capital.seed(), kingdom.colour);
 			kingdom.siteCell = cellText(capital.key());
+			return kingdom;
+		});
+	}
+
+	public static void addSettlement(CivWorldState state, Kingdom kingdom, SettlementPlan plan, TemplateShapes shapes,
+			Function<Plot, LevelDefinition> levels, SimConfig config) {
+		String key = plan.site().key().text();
+		if (state.villages.stream().anyMatch(v -> key.equals(v.siteKey))) {
+			return;
+		}
+		Village village = settle(Kingdoms.nextVillageId(state), plan, shapes, levels, config);
+		state.villages.add(village);
+		Kingdoms.addVillage(state, kingdom, village);
+		placeGates(state, village, plan, shapes);
+		if (plan.site().capital() && kingdom.npcKingId == null) {
+			kingdom.npcKingId = village.citizens.stream()
+				.filter(c -> c.livingAdult() && c.job == Job.IDLE).findFirst().map(c -> c.id).orElse(null);
+		}
+	}
+
+	public static Kingdom found(CivWorldState state, List<SettlementPlan> plans, TemplateShapes shapes,
+			Function<Plot, LevelDefinition> levels, SimConfig config) {
+		SettlementSite capital = plans.getFirst().site();
+		return founded(state, capital.key()).orElseGet(() -> {
+			Kingdom kingdom = begin(state, capital);
 			for (SettlementPlan plan : plans) {
-				Village village = settle(Kingdoms.nextVillageId(state), plan, shapes, levels, config);
-				state.villages.add(village);
-				Kingdoms.addVillage(state, kingdom, village);
-				placeGates(state, village, plan, shapes);
-				if (plan.site().capital()) {
-					kingdom.npcKingId = village.citizens.stream()
-						.filter(c -> c.livingAdult() && c.job == Job.IDLE).findFirst().map(c -> c.id).orElse(null);
-				}
+				addSettlement(state, kingdom, plan, shapes, levels, config);
 			}
 			return kingdom;
 		});

@@ -99,7 +99,10 @@ public final class Blasts {
 		if (!isAllowed(civ.state(), village, kingdomId)) {
 			return;
 		}
-		List<Structure> structures = village.map(v -> Structures.of(request.level(), v)).orElse(List.of());
+		int reach = (int) Math.ceil(Math.min(request.blast().blockRadius(), LARGEST_RADIUS));
+		List<Structure> structures = village
+			.map(v -> Structures.near(request.level(), v, Positions.toPos(centre), reach))
+			.orElse(List.of());
 		Map<StructureId, Structure> hit = new HashMap<>();
 		for (Target target : targets(request, centre, structures)) {
 			request.level().destroyBlock(target.pos(), false, request.shooter());

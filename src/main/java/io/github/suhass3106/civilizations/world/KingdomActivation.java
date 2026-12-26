@@ -7,10 +7,12 @@ import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.sim.world.SettlementSites;
 import io.github.suhass3106.civilizations.sim.world.SiteKey;
 import io.github.suhass3106.civilizations.worldgen.WorldPlan;
+import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Queue;
 import java.util.concurrent.RejectedExecutionException;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
@@ -25,20 +27,36 @@ public final class KingdomActivation {
 	private record Near(SiteKey cell, double distance) {
 	}
 
+	private record PendingSettlement(Kingdom kingdom, SettlementPlan plan, WorldPlan world) {
+	}
+
 	private final Map<SiteKey, Optional<SettlementSite>> capitals = new HashMap<>();
+	private final Queue<PendingSettlement> pending = new ArrayDeque<>();
 	private boolean working;
 
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			CivServer civ = CivServer.get(server);
+			civ.kingdomActivation().drainOne(civ);
 			if (server.getTickCount() % INTERVAL_TICKS == 0) {
-				CivServer civ = CivServer.get(server);
 				civ.kingdomActivation().step(server, civ);
 			}
 		});
 	}
 
+	private void drainOne(CivServer civ) {
+		PendingSettlement next = pending.poll();
+		if (next == null || civ.planningStopped().get()) {
+			return;
+		}
+		Founding.addSettlement(civ.state(), next.kingdom(), next.plan(), next.world().shapes(),
+			plot -> civ.definitions().get(plot.definitionId()).flatMap(d -> d.level(plot.level())).orElseThrow(),
+			civ.config());
+		civ.markDirty();
+	}
+
 	private void step(MinecraftServer server, CivServer civ) {
-		if (!working) {
+		if (!working && pending.isEmpty()) {
 			WorldPlan.of(server.overworld())
 				.ifPresent(world -> nearest(server, civ).ifPresent(cell -> work(server, civ, world, cell)));
 		}
@@ -114,11 +132,12 @@ public final class KingdomActivation {
 		if (capital.isPresent()
 				&& withinRadius(server, civ, capital.get())
 				&& Founding.founded(civ.state(), cell).isEmpty()) {
-			Kingdom kingdom = Founding.found(civ.state(), plans, world.shapes(),
-				plot -> civ.definitions().get(plot.definitionId()).flatMap(d -> d.level(plot.level())).orElseThrow(),
-				civ.config());
-			civ.markDirty();
-			LOGGER.info("The kingdom {} is active with {} settlements", kingdom.name, kingdom.villageIds.size());
+			Kingdom kingdom = Founding.begin(civ.state(), capital.get());
+			for (SettlementPlan plan : plans) {
+				pending.add(new PendingSettlement(kingdom, plan, world));
+			}
+			drainOne(civ);
+			LOGGER.info("The kingdom {} is activating with {} settlements", kingdom.name, plans.size());
 		}
 	}
 
