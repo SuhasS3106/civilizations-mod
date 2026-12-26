@@ -14,6 +14,7 @@ public final class KingWork {
 	static final double FOOD_MARGIN = 1.2;
 	static final int SHORT_FOOD_DAYS = 3;
 	static final int PEOPLE_PER_GUARD = 10;
+	static final int FIRST_BUILDERS = 2;
 	static final int CAPITAL_BUILDERS = 6;
 	static final int TOWN_BUILDERS = 2;
 
@@ -28,6 +29,8 @@ public final class KingWork {
 		int left = JobTargets.free(village);
 		EnumMap<Job, Integer> targets = new EnumMap<>(Job.class);
 		left -= put(targets, Job.FARMER, farmers(village, config), left);
+		int firstBuilders = Math.min(FIRST_BUILDERS, left);
+		left -= firstBuilders;
 		left -= put(targets, Job.GUARD, guards(village), left);
 		left -= put(targets, Job.STAFF, Staffing.required(village), left);
 		int gunsmiths = Staffing.gunsmithPlaces(village);
@@ -35,7 +38,7 @@ public final class KingWork {
 			left -= put(targets, Job.GUNSMITH, gunsmiths, left);
 		}
 		left -= Math.min(campPlaces, left);
-		put(targets, Job.BUILDER, capital ? CAPITAL_BUILDERS : TOWN_BUILDERS, left);
+		put(targets, Job.BUILDER, capital ? CAPITAL_BUILDERS : TOWN_BUILDERS, firstBuilders + left);
 		return targets;
 	}
 

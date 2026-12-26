@@ -123,13 +123,22 @@ class KingWorkTest {
 	}
 
 	@Test
-	void openCampPlacesComeBeforeBuilders() {
+	void openCampPlacesComeBeforeTheOtherBuilders() {
 		Village village = townWithField(8, PLENTY);
 		Map<Job, Integer> withoutCamp = KingWork.targets(village, CONFIG, true, 0);
 		Map<Job, Integer> withCamp = KingWork.targets(village, CONFIG, true, 4);
 		assertEquals(withoutCamp.get(Job.FARMER), withCamp.get(Job.FARMER));
 		assertEquals(withoutCamp.get(Job.GUARD), withCamp.get(Job.GUARD));
-		assertEquals(4, 8 - total(withCamp));
+		assertEquals(5, withoutCamp.get(Job.BUILDER));
+		assertEquals(2, withCamp.get(Job.BUILDER));
+	}
+
+	@Test
+	void twoBuildersComeBeforeGuardsAndCampPlaces() {
+		Village small = townWithField(3, PLENTY);
+		assertEquals(Map.of(Job.FARMER, 1, Job.BUILDER, 2, Job.GUARD, 0, Job.STAFF, 0),
+			KingWork.targets(small, CONFIG, true));
+		assertEquals(2, KingWork.targets(townWithField(20, PLENTY), CONFIG, true, 20).get(Job.BUILDER));
 	}
 
 	@Test
