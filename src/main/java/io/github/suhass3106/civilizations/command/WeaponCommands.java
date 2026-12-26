@@ -40,7 +40,7 @@ public final class WeaponCommands {
 		String id = normalize(StringArgumentType.getString(context, "id"));
 		Optional<WeaponType> weapon = CivilizationsMod.MILITARY.catalog().weapon(id);
 		if (weapon.isEmpty()) {
-			context.getSource().sendFailure(Component.literal("Unknown weapon: " + id));
+			context.getSource().sendFailure(Component.translatable("civilizations.command.unknown_weapon", id));
 			return 0;
 		}
 		WeaponType w = weapon.get();
@@ -62,35 +62,38 @@ public final class WeaponCommands {
 		String field = StringArgumentType.getString(context, "field");
 		double value = DoubleArgumentType.getDouble(context, "value");
 		if (CivilizationsMod.MILITARY.catalog().weapon(id).isEmpty()) {
-			context.getSource().sendFailure(Component.literal("Unknown weapon: " + id));
+			context.getSource().sendFailure(Component.translatable("civilizations.command.unknown_weapon", id));
 			return 0;
 		}
 		if (!WeaponTuning.FIELDS.contains(field)) {
-			context.getSource().sendFailure(Component.literal("Unknown field: " + field));
+			context.getSource().sendFailure(Component.translatable("civilizations.command.unknown_weapon_field", field));
 			return 0;
 		}
 		Map<String, WeaponChange> map = new LinkedHashMap<>(CivilizationsMod.MILITARY.tuning());
 		WeaponChange current = map.getOrDefault(id, WeaponChange.NONE);
 		Optional<WeaponChange> updated = current.withField(field, value);
 		if (updated.isEmpty()) {
-			context.getSource().sendFailure(Component.literal("Invalid value for " + field + ": " + value));
+			context.getSource().sendFailure(
+				Component.translatable("civilizations.command.invalid_weapon_value", field, value));
 			return 0;
 		}
 		map.put(id, updated.get());
 		try {
 			CivilizationsMod.MILITARY.updateTuning(map);
 		} catch (IOException e) {
-			context.getSource().sendFailure(Component.literal("Failed to write weapon config: " + e.getMessage()));
+			context.getSource().sendFailure(
+				Component.translatable("civilizations.command.weapon_write_failed", e.getMessage()));
 			return 0;
 		}
-		context.getSource().sendSuccess(() -> Component.literal("Set " + id + " " + field + " = " + value), false);
+		context.getSource().sendSuccess(
+			() -> Component.translatable("civilizations.command.weapon_set", id, field, value), false);
 		return 1;
 	}
 
 	private static int reset(CommandContext<CommandSourceStack> context) {
 		String id = normalize(StringArgumentType.getString(context, "id"));
 		if (CivilizationsMod.MILITARY.catalog().weapon(id).isEmpty()) {
-			context.getSource().sendFailure(Component.literal("Unknown weapon: " + id));
+			context.getSource().sendFailure(Component.translatable("civilizations.command.unknown_weapon", id));
 			return 0;
 		}
 		Map<String, WeaponChange> map = new LinkedHashMap<>(CivilizationsMod.MILITARY.tuning());
@@ -98,10 +101,11 @@ public final class WeaponCommands {
 		try {
 			CivilizationsMod.MILITARY.updateTuning(map);
 		} catch (IOException e) {
-			context.getSource().sendFailure(Component.literal("Failed to write weapon config: " + e.getMessage()));
+			context.getSource().sendFailure(
+				Component.translatable("civilizations.command.weapon_write_failed", e.getMessage()));
 			return 0;
 		}
-		context.getSource().sendSuccess(() -> Component.literal("Reset " + id + " to data values"), false);
+		context.getSource().sendSuccess(() -> Component.translatable("civilizations.command.weapon_reset", id), false);
 		return 1;
 	}
 }

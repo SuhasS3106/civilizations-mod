@@ -158,7 +158,8 @@ public final class CivCommands {
 				+ " food " + train.food + " cargo " + train.cargo + " passengers " + train.passengers.size()
 				+ " orders " + train.orders);
 		}
-		return Component.literal(lines.isEmpty() ? "no trains" : String.join("\n", lines));
+		return lines.isEmpty() ? Component.translatable("civilizations.command.no_trains")
+			: Component.literal(String.join("\n", lines));
 	}
 
 	private static void requireRight(CommandContext<CommandSourceStack> context, CivServer civ, Village village, Right right) {
@@ -181,7 +182,7 @@ public final class CivCommands {
 		}
 		return switch (TrainDispatch.buy(civ.state(), village.id, IntegerArgumentType.getInteger(context, "edge"), cars, CivilizationsMod.CONFIG.trainLocomotivePrice(), CivilizationsMod.CONFIG.trainCarPrice())) {
 			case TrainDispatch.Refused refused -> throw new Refusal(Component.literal(refused.reason()));
-			case TrainDispatch.Bought bought -> Component.literal("Train #" + bought.trainId() + " bought");
+			case TrainDispatch.Bought bought -> Component.translatable("civilizations.command.train_bought", bought.trainId());
 		};
 	}
 
@@ -189,7 +190,7 @@ public final class CivCommands {
 		CivServer civ = CivServer.get(context.getSource().getServer());
 		Optional<TrainState> train = civ.state().rail.train(IntegerArgumentType.getInteger(context, "train"));
 		if (train.isEmpty()) {
-			context.getSource().sendFailure(Component.literal("No such train"));
+			context.getSource().sendFailure(Component.translatable("civilizations.command.no_such_train"));
 			return 0;
 		}
 		Optional<Kingdom> owner = Kingdoms.of(civ.state(), train.get().villageId);
@@ -204,7 +205,8 @@ public final class CivCommands {
 			train.get().orders.put(item, count);
 		}
 		civ.markDirty();
-		return reply(context.getSource(), Component.literal("Train #" + train.get().id + " carries " + count + " " + item));
+		return reply(context.getSource(),
+			Component.translatable("civilizations.command.train_carries", train.get().id, count, item));
 	}
 
 	private static int resumeLine(CommandContext<CommandSourceStack> context) {
@@ -215,7 +217,7 @@ public final class CivCommands {
 			return ArmyCommands.noRight(context, Right.TRAINS);
 		}
 		civ.railResumes().add(edgeId);
-		return reply(context.getSource(), Component.literal("The blocked place is checked again"));
+		return reply(context.getSource(), Component.translatable("civilizations.command.rail_resume"));
 	}
 
 	private static Component railNodes(CivServer civ) {
@@ -225,7 +227,8 @@ public final class CivCommands {
 				+ " at " + (int) node.position().x() + " " + (int) node.position().y() + " " + (int) node.position().z()
 				+ (node.stationBuildingId() == RailNode.NO_STATION ? " no station" : ""));
 		}
-		return Component.literal(lines.isEmpty() ? "no rail nodes" : String.join("\n", lines));
+		return lines.isEmpty() ? Component.translatable("civilizations.command.no_rail_nodes")
+			: Component.literal(String.join("\n", lines));
 	}
 
 	private static Component railEdges(CivServer civ) {
@@ -240,7 +243,8 @@ public final class CivCommands {
 					+ " " + edge.blockedAt.z()));
 			}
 		}
-		return Component.literal(lines.isEmpty() ? "no lines" : String.join("\n", lines));
+		return lines.isEmpty() ? Component.translatable("civilizations.command.no_rail_lines")
+			: Component.literal(String.join("\n", lines));
 	}
 
 	private static Component orderLine(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
@@ -252,7 +256,7 @@ public final class CivCommands {
 			case RailOrders.Refused refused -> throw new Refusal(Component.literal(refused.reason()));
 			case RailOrders.Ordered ordered -> {
 				RailRoutePlanner.submit(context.getSource().getServer(), civ, ordered.edgeId());
-				yield Component.literal("Line #" + ordered.edgeId() + " ordered. Planning starts");
+				yield Component.translatable("civilizations.command.line_ordered", ordered.edgeId());
 			}
 		};
 	}
@@ -266,7 +270,7 @@ public final class CivCommands {
 		}
 		RailOrders.cancel(civ.state(), edgeId);
 		civ.markDirty();
-		return reply(context.getSource(), Component.literal("Line cancelled"));
+		return reply(context.getSource(), Component.translatable("civilizations.command.line_cancelled"));
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> growth() {
@@ -361,7 +365,8 @@ public final class CivCommands {
 	private static Component setReputation(CommandContext<CommandSourceStack> context, CivServer civ, Village village,
 			boolean replace) throws CommandSyntaxException {
 		Kingdom kingdom = Kingdoms.of(civ.state(), village.id)
-			.orElseThrow(() -> new Refusal(Component.literal(village.name + " has no kingdom")));
+			.orElseThrow(() -> new Refusal(
+				Component.translatable("civilizations.command.settlement_no_kingdom", village.name)));
 		PlayerRef player = new PlayerRef(context.getSource().getPlayerOrException().getUUID());
 		int value = IntegerArgumentType.getInteger(context, "value");
 		long day = civ.state().lastTick / Simulation.DAY_TICKS;
@@ -532,7 +537,8 @@ public final class CivCommands {
 		for (ConstructionJob job : shown.constructionQueue) {
 			lines.add("job " + job.id + " " + job.type + " " + job.nextIndex() + "/" + job.items().size());
 		}
-		return Component.literal(lines.isEmpty() ? "no buildings" : String.join("\n", lines));
+		return lines.isEmpty() ? Component.translatable("civilizations.command.no_buildings")
+			: Component.literal(String.join("\n", lines));
 	}
 
 	private static Component finishFirstJob(CommandContext<CommandSourceStack> context, CivServer civ, Village village) {
@@ -602,7 +608,8 @@ public final class CivCommands {
 			lines.append(" home ").append(c.homeBuildingId == null ? "none" : "#" + c.homeBuildingId);
 			lines.append(" body ").append(CitizenReports.where(civ, context.getSource().getServer().overworld(), shown, c));
 		});
-		return Component.literal(lines.length() == 0 ? "no citizens" : lines.toString());
+		return lines.length() == 0 ? Component.translatable("civilizations.command.no_citizens")
+			: Component.literal(lines.toString());
 	}
 
 	private static Component setJob(Village village, CivServer civ, CommandContext<CommandSourceStack> context,

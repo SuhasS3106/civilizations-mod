@@ -54,7 +54,7 @@ public final class RailRoutePlanner {
 		civ.markDirty();
 		for (RailEdge edge : expired) {
 			Notifications.tellRulers(server, state, edge.ownerVillageId,
-				Component.literal("The quote for the line " + RailOrders.lineName(state, edge) + " expired"));
+				Component.translatable("civilizations.rail.quote_expired", RailOrders.lineName(state, edge)));
 		}
 	}
 

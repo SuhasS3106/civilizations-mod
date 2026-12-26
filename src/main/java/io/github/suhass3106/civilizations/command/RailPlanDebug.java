@@ -68,7 +68,7 @@ public final class RailPlanDebug {
 		Optional<RailNode> from = civ.state().rail.node(fromId);
 		Optional<RailNode> to = civ.state().rail.node(toId);
 		if (from.isEmpty() || to.isEmpty()) {
-			return Component.literal("No rail node #" + (from.isEmpty() ? fromId : toId));
+			return Component.translatable("civilizations.rail.no_node", from.isEmpty() ? fromId : toId);
 		}
 		Set<Long> closed = RailClosedCells.of(civ.state(), fromId, toId);
 		TerrainProbe probe = new NoiseTerrainProbe(server.overworld());
@@ -80,9 +80,9 @@ public final class RailPlanDebug {
 				server.execute(() -> show(server, viewer, fromId, toId, result));
 			});
 		} catch (RejectedExecutionException stopped) {
-			return Component.literal("The rail planner is stopped");
+			return Component.translatable("civilizations.rail.planner_stopped");
 		}
-		return Component.literal("Planning #" + fromId + " to #" + toId + " for debug");
+		return Component.translatable("civilizations.rail.debug_planning", fromId, toId);
 	}
 
 	private static Result compute(TerrainProbe probe, RailNode from, RailNode to, Set<Long> closed,
@@ -143,8 +143,8 @@ public final class RailPlanDebug {
 		if (player == null) {
 			return;
 		}
-		player.sendSystemMessage(Component.literal("Debug plan #" + fromId + " to #" + toId + ": " + result.summary()
-			+ "\ngreen: fine, red: too tight, orange: too steep, white: route search cells. Shown for 2 minutes."));
+		player.sendSystemMessage(
+			Component.translatable("civilizations.rail.debug_result", fromId, toId, result.summary()));
 		result.trace().ifPresentOrElse(
 			trace -> SHOWN.put(viewer, new Shown(result.cells(), trace, server.getTickCount() + SHOW_TICKS)),
 			() -> SHOWN.remove(viewer));

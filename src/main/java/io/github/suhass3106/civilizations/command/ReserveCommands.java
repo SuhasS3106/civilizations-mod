@@ -12,6 +12,7 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftReserve;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
+import io.github.suhass3106.civilizations.ui.ReadableIds;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -52,7 +53,7 @@ final class ReserveCommands {
 	}
 
 	private static Component name(Craft craft) {
-		return Component.translatable("civilizations.unit." + craft.typeId.replace(':', '.'));
+		return ReadableIds.unit(craft.typeId);
 	}
 
 	private static int onCraft(CommandContext<CommandSourceStack> context, Function<Craft, Integer> action) {

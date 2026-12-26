@@ -196,9 +196,10 @@ public final class TrainRiders {
 			case DRIVING -> {
 				int change = (input.forward() && !before.forward() ? 1 : 0) - (input.backward() && !before.backward() ? 1 : 0);
 				train.driverNotch = Math.max(0, Math.min(TrainMotion.MAX_NOTCH, Math.max(0, train.driverNotch) + change));
-				player.sendOverlayMessage(Component.literal(String.format(Locale.ROOT,
-					"Notch %d/%d · %.1f blocks/s · %.0f blocks to stop", train.driverNotch, TrainMotion.MAX_NOTCH,
-					train.velocity * 20, toStop(network, train))));
+				player.sendOverlayMessage(Component.translatable("civilizations.rail.driver_notch",
+					train.driverNotch, TrainMotion.MAX_NOTCH,
+					String.format(Locale.ROOT, "%.1f", train.velocity * 20),
+					Math.round(toStop(network, train))));
 				yield spot;
 			}
 		};

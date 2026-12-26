@@ -23,6 +23,7 @@ import io.github.suhass3106.civilizations.sim.military.Recruitment;
 import io.github.suhass3106.civilizations.sim.military.Upgrades;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.ui.ReadableIds;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftBuilding;
 import io.github.suhass3106.civilizations.sim.military.craft.Voyages;
@@ -153,7 +154,7 @@ final class ArmyLifeCommands {
 			civ.markDirty();
 			int missing = CivilizationsMod.MILITARY.catalog().unit(unitId)
 				.map(unit -> CraftBuilding.missingCrew(civ.state(), kingdom, unit)).orElse(0);
-			Component name = Component.translatable("civilizations.unit." + unitId.replace(':', '.'));
+			Component name = ReadableIds.unit(unitId);
 			return succeed(context, missing == 0
 				? Component.translatable("civilizations.command.craft_ordered", name)
 				: Component.translatable("civilizations.command.craft_ordered_without_crew", name, missing));

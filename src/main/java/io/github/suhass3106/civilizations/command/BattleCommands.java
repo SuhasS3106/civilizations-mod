@@ -113,7 +113,7 @@ public final class BattleCommands {
 		script.start();
 		running = new Battle(level, centre, script);
 		tell(level, new BattleBenchPayload(script.size()));
-		source.sendSuccess(() -> Component.translatable("civilizations.command.battle_started", script.size()), false);
+		source.sendSuccess(() -> Component.translatable("civilizations.command.bench_started", script.size()), false);
 		return script.size();
 	}
 
