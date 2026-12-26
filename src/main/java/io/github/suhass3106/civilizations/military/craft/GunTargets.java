@@ -18,6 +18,8 @@ import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.craft.SeaSight;
 import io.github.suhass3106.civilizations.sim.military.siege.Bombardment;
 import io.github.suhass3106.civilizations.sim.military.siege.Gates;
+import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequest;
+import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequests;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -55,7 +57,7 @@ final class GunTargets {
 	}
 
 	Stream<Vec3> inOrder(WeaponType weapon) {
-		return Stream.concat(gate(weapon), Stream.concat(Stream.concat(crafts(weapon), soldiers(weapon)),
+		return Stream.concat(gate(weapon), Stream.concat(units(weapon),
 			building(weapon).stream()));
 	}
 
@@ -65,10 +67,23 @@ final class GunTargets {
 			.map(gate -> new Vec3(gate.middle().x(), gate.middle().y(), gate.middle().z())).stream();
 	}
 
+	private Stream<Vec3> units(WeaponType weapon) {
+		boolean soldiersFirst = HelpRequests.answeredBy(state, craft)
+			.filter(request -> request.target() == HelpRequest.Target.SOLDIERS).isPresent();
+		return soldiersFirst ? Stream.concat(soldiers(weapon), crafts(weapon))
+			: Stream.concat(crafts(weapon), soldiers(weapon));
+	}
+
+	private Vec3 middle() {
+		return HelpRequests.answeredBy(state, craft).map(HelpRequest::place)
+			.map(place -> new Vec3(place.x(), place.y(), place.z())).orElse(body.position());
+	}
+
 	private Stream<Vec3> crafts(WeaponType weapon) {
+		Vec3 middle = middle();
 		return level.getEntitiesOfClass(CraftBody.class, body.getBoundingBox().inflate(weapon.reach()), this::isEnemy)
 			.stream().filter(other -> isInReach(other.position(), weapon) && isSeen(other))
-			.sorted(Comparator.comparingDouble(other -> other.distanceToSqr(body)))
+			.sorted(Comparator.comparingDouble(other -> other.distanceToSqr(middle)))
 			.map(other -> other.position().add(0, other.shape().height() / 2, 0));
 	}
 
@@ -83,10 +98,11 @@ final class GunTargets {
 	}
 
 	private Stream<Vec3> soldiers(WeaponType weapon) {
+		Vec3 middle = middle();
 		return level.getEntitiesOfClass(SoldierBody.class, body.getBoundingBox().inflate(weapon.reach()),
 				soldier -> soldier.isAlive() && BodySides.isEnemyOf(state, craft.kingdomId, soldier)).stream()
 			.filter(soldier -> isInReach(soldier.position(), weapon))
-			.sorted(Comparator.comparingDouble(soldier -> soldier.distanceToSqr(body)))
+			.sorted(Comparator.comparingDouble(soldier -> soldier.distanceToSqr(middle)))
 			.map(soldier -> soldier.position().add(0, weapon.aim().flat() ? CHEST : 0, 0));
 	}
 

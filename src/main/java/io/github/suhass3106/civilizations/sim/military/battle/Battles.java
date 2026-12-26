@@ -9,7 +9,6 @@ import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.BattleSide;
 import io.github.suhass3106.civilizations.sim.military.Experience;
 import io.github.suhass3106.civilizations.sim.military.Morale;
-import io.github.suhass3106.civilizations.sim.military.news.BattleNews;
 import io.github.suhass3106.civilizations.sim.military.Morale.MoraleInput;
 import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
@@ -19,6 +18,8 @@ import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.SquadReport;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
+import io.github.suhass3106.civilizations.sim.military.news.BattleNews;
+import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequests;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
@@ -132,9 +133,11 @@ public final class Battles {
 		for (Battle battle : List.copyOf(state.military.battles)) {
 			if (battle.near) {
 				battle.doneStep = step;
+				HelpRequests.step(state, rules.catalog(), battle, step * FarBattle.STEP_TICKS);
 				continue;
 			}
 			while (battle.doneStep < step && !budget.isUsed()) {
+				HelpRequests.step(state, rules.catalog(), battle, (battle.doneStep + 1) * FarBattle.STEP_TICKS);
 				BattleReport report = FarBattle.step(battle, state, rules.catalog(), rules.calibration(),
 					battle.doneStep + 1, (int) (wanted(state, rules, battle) * share));
 				long now = System.nanoTime();

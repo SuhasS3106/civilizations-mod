@@ -1,7 +1,6 @@
 package io.github.suhass3106.civilizations.sim.military.battle;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
-import io.github.suhass3106.civilizations.sim.military.tactic.Strategies;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.BattleSide;
@@ -13,6 +12,10 @@ import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.battle.Fighter.Task;
+import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequest;
+import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequests;
+import io.github.suhass3106.civilizations.sim.military.tactic.Strategies;
 import io.github.suhass3106.civilizations.sim.military.type.Loadout;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.OrderKind;
@@ -36,6 +39,7 @@ final class Line {
 	final List<Fighter> support = new ArrayList<>();
 	final List<Fighter> crafts = new ArrayList<>();
 	boolean advances;
+	private int visitors;
 
 	private final CivWorldState state;
 	private final MilitaryCatalog catalog;
@@ -55,6 +59,9 @@ final class Line {
 	static Line of(CivWorldState state, MilitaryCatalog catalog, Battle battle, int side, long step, int places) {
 		Line line = new Line(state, catalog, battle, step);
 		line.collect(squads(state, battle.sides.get(side)), places);
+		if (!battle.requests.isEmpty()) {
+			line.help(side);
+		}
 		return line;
 	}
 
@@ -153,12 +160,43 @@ final class Line {
 			&& craft.partHealth.getOrDefault("weapon", 1.0) > 0;
 	}
 
+	private void help(int side) {
+		List<Squad> enemies = squads(state, battle.sides.get(1 - side));
+		for (HelpRequest request : battle.requests) {
+			if (request.isOpen() || HelpRequests.sideOf(state, battle, request) != side) {
+				continue;
+			}
+			int helper = request.answeredBy().getAsInt();
+			Task task = new Task(request.target(), HelpRequests.enemy(request, enemies).orElse(null));
+			if (squads.stream().noneMatch(squad -> squad.id == helper)) {
+				visit(helper);
+			}
+			for (List<Fighter> group : List.of(front, support, crafts)) {
+				group.stream().filter(fighter -> fighter.squad.id == helper).forEach(fighter -> fighter.task = task);
+			}
+		}
+	}
+
+	private void visit(int helper) {
+		int before = crafts.size();
+		Armies.squad(state, helper).ifPresentOrElse(this::addCrafts, () -> addAircraft(helper));
+		crafts.subList(before, crafts.size()).forEach(craft -> craft.visits = true);
+		visitors += crafts.size() - before;
+	}
+
+	private void addAircraft(int craftId) {
+		state.military.crafts.stream().filter(craft -> craft.id == craftId).forEach(craft ->
+			catalog.unit(craft.typeId).ifPresent(type -> crafts.add(Fighter.craft(
+				new Squad(craftId, craft.typeId, Order.hold(craft.motion.position())), craft, type,
+				Dice.ofCraft(battle.seed, step, craftId)))));
+	}
+
 	int soldiers() {
 		return front.size() + support.size();
 	}
 
 	int strength() {
-		return soldiers() + crafts.size();
+		return soldiers() + crafts.size() - visitors;
 	}
 
 	List<Fighter> targets(Zone zone) {

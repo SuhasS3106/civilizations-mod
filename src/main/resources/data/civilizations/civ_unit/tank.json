@@ -22,7 +22,7 @@
 		"upkeep": { "goods": { "civilizations:steel": 1 }, "crowns": 5 }
 	},
 	"squad": { "minimum": 1, "maximum": 5, "orders": ["move", "hold", "attack", "retreat", "follow", "support"] },
-	"ai": { "behaviour": "crew", "parameters": { "distance": 40, "king_wants": 2, "leads": 1 } },
+	"ai": { "behaviour": "crew", "answers": ["soldiers", "craft", "structure"], "parameters": { "distance": 40, "king_wants": 2, "leads": 1 } },
 	"body": { "kind": "craft", "model": "civilizations:tank", "width": 3.2, "height": 2.6, "length": 5, "seat_height": 1, "icon": "tank" },
 	"counts_as": 10
 }

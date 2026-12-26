@@ -18,7 +18,7 @@
 		"made_in": "civilizations:dock"
 	},
 	"squad": { "minimum": 1, "maximum": 12, "orders": ["move", "hold", "attack", "retreat", "follow", "bombard", "transport", "land"] },
-	"ai": { "behaviour": "crew", "parameters": { "carries": 24, "best_range": 48 } },
+	"ai": { "behaviour": "crew", "answers": ["soldiers", "structure", "ship"], "parameters": { "carries": 24, "best_range": 48 } },
 	"body": { "kind": "long_craft", "model": "civilizations:sailing_warship", "width": 7, "height": 10, "length": 28, "seat_height": 1.5, "icon": "sailing_warship" },
 	"counts_as": 8
 }

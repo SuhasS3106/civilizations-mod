@@ -5,6 +5,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.suhass3106.civilizations.sim.military.Garrison;
 import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequest;
 import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import io.github.suhass3106.civilizations.sim.military.type.OrderType;
 import io.github.suhass3106.civilizations.sim.military.type.TargetKind;
@@ -89,7 +90,9 @@ public final class MilitaryTypeCodecs {
 
 	private static final Codec<Mind> MIND = RecordCodecBuilder.create(i -> i.group(
 		Codec.STRING.fieldOf("behaviour").forGetter(Mind::behaviour),
-		Codec.unboundedMap(Codec.STRING, Codec.DOUBLE).optionalFieldOf("parameters", Map.of()).forGetter(Mind::parameters)
+		Codec.unboundedMap(Codec.STRING, Codec.DOUBLE).optionalFieldOf("parameters", Map.of()).forGetter(Mind::parameters),
+		Limits.oneOf(HelpRequest.Target.class).listOf().<Set<HelpRequest.Target>>xmap(Set::copyOf, List::copyOf)
+			.optionalFieldOf("answers", Set.of()).forGetter(Mind::answers)
 	).apply(i, Mind::new));
 
 	private static final Codec<Body> BODY = RecordCodecBuilder.create(i -> i.group(

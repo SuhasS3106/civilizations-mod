@@ -420,6 +420,7 @@
 	"civilizations.flight.given.intercept": "The aircraft waits on the airfield and protects %s",
 	"civilizations.flight.given.strike": "The aircraft goes to bomb %s",
 	"civilizations.flight.given.transport": "The aircraft takes food to %s",
+	"civilizations.flight.given.support": "The aircraft helps your squads near %s",
 	"civilizations.flight.refused.not_an_aircraft": "This is not an aircraft",
 	"civilizations.flight.refused.busy": "This aircraft is in use",
 	"civilizations.flight.refused.no_airfield": "The settlement of this aircraft has no airfield",

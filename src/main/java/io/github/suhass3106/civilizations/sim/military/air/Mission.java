@@ -7,7 +7,8 @@ public record Mission(Kind kind, int airfieldId, int townId, Vec3d target, Manoe
 		PATROL,
 		INTERCEPT,
 		STRIKE,
-		TRANSPORT;
+		TRANSPORT,
+		SUPPORT;
 
 		public boolean hunts() {
 			return this == PATROL || this == INTERCEPT;

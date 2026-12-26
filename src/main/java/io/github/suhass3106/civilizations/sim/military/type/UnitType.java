@@ -1,8 +1,10 @@
 package io.github.suhass3106.civilizations.sim.military.type;
 
+import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequest;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public record UnitType(String id, String family, String era, Domain domain, Travel movement, Crew crew, double health,
 		Map<String, String> equipment, Map<String, Part> parts, List<String> weapons, Supply supply, Cost cost,
@@ -72,9 +74,10 @@ public record UnitType(String id, String family, String era, Domain domain, Trav
 		}
 	}
 
-	public record Mind(String behaviour, Map<String, Double> parameters) {
+	public record Mind(String behaviour, Map<String, Double> parameters, Set<HelpRequest.Target> answers) {
 		public Mind {
 			parameters = Map.copyOf(parameters);
+			answers = Set.copyOf(answers);
 		}
 	}
 

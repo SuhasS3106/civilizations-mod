@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.military.air.Missions;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftControl;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
+import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequests;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.Optional;
@@ -78,13 +79,18 @@ final class AircraftFlight {
 		}
 	}
 
+	private static boolean dropsBombs(CivWorldState state, Craft craft) {
+		return craft.mission.kind() == Mission.Kind.STRIKE
+			|| craft.mission.kind() == Mission.Kind.SUPPORT && HelpRequests.answeredBy(state, craft).isPresent();
+	}
+
 	private static void attack(ServerLevel level, CivWorldState state, Craft craft, UnitType type, CraftBody body) {
 		if (craft.mission.kind() == Mission.Kind.TRANSPORT) {
 			Missions.deliver(state, craft);
 			return;
 		}
 		Vec3d way = craft.mission.target().subtract(craft.motion.position());
-		if (craft.mission.kind() != Mission.Kind.STRIKE || level.getGameTime() % TICKS_BETWEEN_BOMBS != 0
+		if (!dropsBombs(state, craft) || level.getGameTime() % TICKS_BETWEEN_BOMBS != 0
 				|| way.horizontalLength() > BOMBS_FROM) {
 			return;
 		}

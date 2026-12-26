@@ -23,6 +23,6 @@
 		"maximum": 12,
 		"orders": ["move", "hold", "attack", "retreat", "follow", "patrol", "escort", "besiege", "cut_road"]
 	},
-	"ai": { "behaviour": "soldier" },
+	"ai": { "behaviour": "soldier", "answers": ["craft", "obstacle"] },
 	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "musketeer" }
 }

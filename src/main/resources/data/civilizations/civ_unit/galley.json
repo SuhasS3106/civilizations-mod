@@ -18,7 +18,7 @@
 		"made_in": "civilizations:dock"
 	},
 	"squad": { "minimum": 1, "maximum": 12, "orders": ["move", "hold", "attack", "retreat", "follow", "bombard", "transport", "land"] },
-	"ai": { "behaviour": "crew", "parameters": { "carries": 24 } },
+	"ai": { "behaviour": "crew", "answers": ["soldiers", "structure", "ship"], "parameters": { "carries": 24 } },
 	"body": { "kind": "long_craft", "model": "civilizations:galley", "width": 6, "height": 10, "length": 28, "seat_height": 1.5, "icon": "galley" },
 	"counts_as": 6
 }

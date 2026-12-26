@@ -19,7 +19,7 @@
 		"made_in": "civilizations:army_camp"
 	},
 	"squad": { "minimum": 2, "maximum": 6, "orders": ["move", "hold", "attack", "retreat", "follow", "escort"] },
-	"ai": { "behaviour": "soldier" },
+	"ai": { "behaviour": "soldier", "answers": ["soldiers"] },
 	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "musketeer" },
 	"counts_as": 3
 }

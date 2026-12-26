@@ -88,7 +88,7 @@ public final class Strategies {
 			if (part == null || isTaken(squad, army.tactic)) {
 				continue;
 			}
-			if (squad.members.isEmpty() || squad.broken()) {
+			if (squad.members.isEmpty() || squad.broken() || isHelping(squad, view)) {
 				parts.put(squad.id, part);
 				continue;
 			}
@@ -108,6 +108,11 @@ public final class Strategies {
 		}
 		army.tactic = army.tactic.with(parts);
 		return orders.entrySet().stream().map(e -> new SquadOrder(e.getKey(), e.getValue())).toList();
+	}
+
+	private static boolean isHelping(Squad squad, BattlefieldView view) {
+		return squad.crafts.isEmpty() && view.battle().isPresent()
+			&& HelpRequests.answeredBy(view.battle().get(), squad.id).isPresent();
 	}
 
 	private static boolean isTaken(Squad squad, Tactic tactic) {

@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
 import io.github.suhass3106.civilizations.sim.military.craft.PartResult.Outcome;
+import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequest;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Mount;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
@@ -15,6 +16,9 @@ import java.util.Map;
 import java.util.Optional;
 
 final class Fighter {
+	record Task(HelpRequest.Target target, Squad enemy) {
+	}
+
 	static final int ALIVE = Integer.MAX_VALUE;
 	private static final double HITS_ON_THE_HORSE = 0.5;
 
@@ -31,6 +35,8 @@ final class Fighter {
 	Optional<Mount> mount = Optional.empty();
 	Optional<WeaponType> bayonet = Optional.empty();
 	Optional<WeaponType> thrown = Optional.empty();
+	Task task;
+	boolean visits;
 
 	private Fighter(Squad squad, Soldier soldier, Craft craft, UnitType craftType, Zone zone, Dice dice,
 			Optional<WeaponType> shot) {

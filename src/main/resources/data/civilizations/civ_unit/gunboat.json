@@ -21,7 +21,7 @@
 		"upkeep": { "goods": { "civilizations:metal": 1 }, "crowns": 3 }
 	},
 	"squad": { "minimum": 1, "maximum": 12, "orders": ["move", "hold", "attack", "retreat", "follow", "bombard"] },
-	"ai": { "behaviour": "crew", "parameters": { "carries": 6, "best_range": 48 } },
+	"ai": { "behaviour": "crew", "answers": ["soldiers", "structure", "ship"], "parameters": { "carries": 6, "best_range": 48 } },
 	"body": { "kind": "long_craft", "model": "civilizations:gunboat", "width": 5, "height": 5, "length": 16, "seat_height": 1.2, "icon": "sailing_warship" },
 	"counts_as": 6
 }

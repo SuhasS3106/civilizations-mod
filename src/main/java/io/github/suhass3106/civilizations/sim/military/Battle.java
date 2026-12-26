@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.military;
 
 import io.github.suhass3106.civilizations.sim.military.battle.Ground;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -26,6 +27,7 @@ public final class Battle {
 	public final List<SoldierId> dead = new ArrayList<>();
 	public final List<SoldierId> missing = new ArrayList<>();
 	public final Set<Integer> knownTo = new TreeSet<>();
+	public final List<HelpRequest> requests = new ArrayList<>();
 
 	public Battle(int id, BattleSide first, BattleSide second, Vec3d place, long startStep, long seed) {
 		this.id = id;
@@ -50,6 +52,7 @@ public final class Battle {
 		b.dead.addAll(dead);
 		b.missing.addAll(missing);
 		b.knownTo.addAll(knownTo);
+		b.requests.addAll(requests);
 		return b;
 	}
 
@@ -70,12 +73,13 @@ public final class Battle {
 			&& closingSpeed == b.closingSpeed
 			&& dead.equals(b.dead)
 			&& missing.equals(b.missing)
-			&& knownTo.equals(b.knownTo);
+			&& knownTo.equals(b.knownTo)
+			&& requests.equals(b.requests);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, sides, place, startStep, seed, near, doneStep, placedStep, ground, frontWidth, gap,
-			closingSpeed, dead, missing, knownTo);
+			closingSpeed, dead, missing, knownTo, requests);
 	}
 }

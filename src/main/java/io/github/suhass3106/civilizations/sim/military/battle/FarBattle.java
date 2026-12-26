@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.military.battle.Calibration.Values
 import io.github.suhass3106.civilizations.sim.military.craft.Wrecks;
 import io.github.suhass3106.civilizations.sim.military.mind.Suppression;
 import io.github.suhass3106.civilizations.sim.military.mind.Sweep;
+import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequest;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.OrderKind;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
@@ -24,6 +25,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public final class FarBattle {
 	public static final int STEP_TICKS = 20;
@@ -34,6 +36,7 @@ public final class FarBattle {
 	private static final double AIR_DISTANCE = 12;
 	private static final double FIST = 3;
 	private static final double SHOT_AT_CRAFT = 0.2;
+	private static final int STEPS_FOR_A_PASS = 10;
 
 	private record Strike(int tick, Fighter attacker, Fighter target, double damage, boolean shieldRaised, double roll,
 			double gapTicks) {
@@ -241,6 +244,9 @@ public final class FarBattle {
 	}
 
 	private void fire(Fighter fighter, Line enemy) {
+		if (fighter.visits && fighter.zone == Zone.AIR && Math.floorMod(step + fighter.craft.id, STEPS_FOR_A_PASS) != 0) {
+			return;
+		}
 		for (String weaponId : fighter.craftType.weapons()) {
 			Optional<WeaponType> weapon = catalog.weapon(weaponId);
 			if (weapon.isPresent() && weapon.get().weaponClass() != WeaponClass.CONTACT
@@ -280,6 +286,12 @@ public final class FarBattle {
 	}
 
 	private Fighter shotTarget(Fighter attacker, WeaponType weapon, double damage, Line enemy) {
+		if (attacker.task != null) {
+			List<Fighter> wanted = wanted(attacker, weapon, damage, enemy);
+			if (!wanted.isEmpty()) {
+				return wanted.get(attacker.dice.index(wanted.size()));
+			}
+		}
 		List<Fighter> crafts = enemy.crafts.isEmpty() ? List.of() : enemy.crafts.stream()
 			.filter(craft -> reaches(attacker, weapon, craft.zone) && craft.canBeHurtBy(damage))
 			.toList();
@@ -293,6 +305,19 @@ public final class FarBattle {
 			return crafts.get(attacker.dice.index(crafts.size()));
 		}
 		return soldiers.isEmpty() ? null : soldiers.get(attacker.dice.index(soldiers.size()));
+	}
+
+	private List<Fighter> wanted(Fighter attacker, WeaponType weapon, double damage, Line enemy) {
+		HelpRequest.Target target = attacker.task.target();
+		if (target.isACraft()) {
+			return enemy.crafts.stream().filter(craft -> craft.squad == attacker.task.enemy()
+				&& reaches(attacker, weapon, craft.zone) && craft.canBeHurtBy(damage)).toList();
+		}
+		if (target != HelpRequest.Target.SOLDIERS) {
+			return List.of();
+		}
+		return Stream.concat(enemy.front.stream(), enemy.support.stream())
+			.filter(soldier -> soldier.squad == attacker.task.enemy() && reaches(attacker, weapon, soldier.zone)).toList();
 	}
 
 	private boolean reaches(Fighter attacker, WeaponType weapon, Zone zone) {

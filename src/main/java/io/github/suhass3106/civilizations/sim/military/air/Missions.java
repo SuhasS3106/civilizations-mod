@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.air.Mission.Kind;
@@ -19,6 +20,8 @@ import io.github.suhass3106.civilizations.sim.military.craft.Wrecks;
 import io.github.suhass3106.civilizations.sim.military.siege.Bombardment;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureHealth;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
+import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequest;
+import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequests;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
@@ -110,6 +113,7 @@ public final class Missions {
 			case PATROL, INTERCEPT -> weapon(catalog, type, true).isPresent();
 			case STRIKE -> weapon(catalog, type, false).isPresent();
 			case TRANSPORT -> type.ai().parameters().containsKey(CARRIES);
+			case SUPPORT -> !type.weapons().isEmpty() && !type.ai().answers().isEmpty();
 		};
 	}
 
@@ -171,6 +175,9 @@ public final class Missions {
 				&& AirFire.nearestEnemy(state, craft.kingdomId, mission.target(), ALARM).isEmpty()) {
 			return;
 		}
+		if (mission.kind() == Kind.SUPPORT && battle(state, craft).isEmpty()) {
+			return;
+		}
 		if (mayUseTheRunway(state, craft, type, field)) {
 			craft.motion = CraftMotion.at(field.strip().start(), field.strip().yaw());
 			craft.mission = mission.now(Manoeuvre.TAKE_OFF);
@@ -189,12 +196,20 @@ public final class Missions {
 			case PATROL, INTERCEPT -> craft.lightAmmunition <= 0;
 			case STRIKE -> !isEnemy(state, craft, mission.townId()) || !hasAmmunition(catalog, craft, type);
 			case TRANSPORT -> mission.cargo() == 0;
+			case SUPPORT -> !hasAmmunition(catalog, craft, type) || battle(state, craft).isEmpty();
 		};
 		if (lowFuel || damaged || done) {
 			craft.mission = mission.now(Manoeuvre.RETURN);
 		} else if (mission.kind().hunts()) {
 			hunt(state, craft);
+		} else if (mission.kind() == Kind.SUPPORT) {
+			craft.mission = mission.to(HelpRequests.answeredBy(state, craft).map(HelpRequest::place)
+				.orElseGet(() -> battle(state, craft).orElseThrow().place));
 		}
+	}
+
+	private static Optional<Battle> battle(CivWorldState state, Craft craft) {
+		return HelpRequests.battleNear(state, craft.kingdomId, craft.mission.target(), ALARM);
 	}
 
 	private static void hunt(CivWorldState state, Craft craft) {

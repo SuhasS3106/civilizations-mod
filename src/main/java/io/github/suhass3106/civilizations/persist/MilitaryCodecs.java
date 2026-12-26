@@ -29,12 +29,14 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftCare;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.mind.Suppression;
 import io.github.suhass3106.civilizations.sim.military.news.Message;
+import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequest;
 import io.github.suhass3106.civilizations.sim.military.type.TargetKind;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.research.ResearchState;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 public final class MilitaryCodecs {
 	private static final Codec<Vec3d> PLACE = RailCodecs.VEC3D;
@@ -234,6 +236,24 @@ public final class MilitaryCodecs {
 		Codec.INT.listOf().optionalFieldOf("reserve", List.of()).forGetter(BattleSide::reserveSquadIds)
 	).apply(i, BattleSide::new));
 
+	private record Losses(List<SoldierId> dead, List<SoldierId> missing) {
+	}
+
+	private static final MapCodec<Losses> LOSSES = RecordCodecBuilder.mapCodec(i -> i.group(
+		SOLDIER_ID.listOf().optionalFieldOf("dead", List.of()).forGetter(Losses::dead),
+		SOLDIER_ID.listOf().optionalFieldOf("missing", List.of()).forGetter(Losses::missing)
+	).apply(i, Losses::new));
+
+	private static final Codec<HelpRequest> REQUEST = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("id").forGetter(HelpRequest::id),
+		Codec.INT.fieldOf("squad").forGetter(HelpRequest::squadId),
+		PLACE.fieldOf("place").forGetter(HelpRequest::place),
+		Limits.oneOf(HelpRequest.Target.class).fieldOf("target").forGetter(HelpRequest::target),
+		Codec.LONG.fieldOf("tick").forGetter(HelpRequest::tick),
+		Codec.INT.optionalFieldOf("answered_by").forGetter(r -> r.answeredBy().stream().boxed().findFirst())
+	).apply(i, (id, squad, place, target, tick, helper) -> new HelpRequest(id, squad, place, target, tick,
+		helper.map(OptionalInt::of).orElseGet(OptionalInt::empty))));
+
 	private static final Codec<Battle> BATTLE = RecordCodecBuilder.create(i -> i.group(
 		Codec.INT.fieldOf("id").forGetter(b -> b.id),
 		SIDE.fieldOf("first").forGetter(b -> b.sides.get(0)),
@@ -247,12 +267,12 @@ public final class MilitaryCodecs {
 		Limits.atLeastZero("front_width").optionalFieldOf("front_width", Reach.NO_LIMIT).forGetter(b -> b.frontWidth),
 		Limits.atLeastZero("gap").optionalFieldOf("gap", 0.0).forGetter(b -> b.gap),
 		Limits.atLeastZero("closing_speed").optionalFieldOf("closing_speed", 0.0).forGetter(b -> b.closingSpeed),
-		SOLDIER_ID.listOf().optionalFieldOf("dead", List.of()).forGetter(b -> b.dead),
-		SOLDIER_ID.listOf().optionalFieldOf("missing", List.of()).forGetter(b -> b.missing),
+		LOSSES.forGetter(b -> new Losses(b.dead, b.missing)),
 		Codec.LONG.optionalFieldOf("placed_step", Battle.NEVER).forGetter(b -> b.placedStep),
-		Codec.INT.listOf().optionalFieldOf("known_to", List.of()).forGetter(b -> List.copyOf(b.knownTo))
-	).apply(i, (id, first, second, place, startStep, seed, near, doneStep, ground, frontWidth, gap, closingSpeed, dead,
-			missing, placedStep, knownTo) -> {
+		Codec.INT.listOf().optionalFieldOf("known_to", List.of()).forGetter(b -> List.copyOf(b.knownTo)),
+		REQUEST.listOf().optionalFieldOf("requests", List.of()).forGetter(b -> b.requests)
+	).apply(i, (id, first, second, place, startStep, seed, near, doneStep, ground, frontWidth, gap, closingSpeed, losses,
+			placedStep, knownTo, requests) -> {
 		Battle b = new Battle(id, first, second, place, startStep, seed);
 		b.near = near;
 		b.doneStep = doneStep;
@@ -262,8 +282,9 @@ public final class MilitaryCodecs {
 		b.closingSpeed = closingSpeed;
 		b.placedStep = placedStep;
 		b.knownTo.addAll(knownTo);
-		b.dead.addAll(dead);
-		b.missing.addAll(missing);
+		b.dead.addAll(losses.dead());
+		b.missing.addAll(losses.missing());
+		b.requests.addAll(requests);
 		return b;
 	}));
 
