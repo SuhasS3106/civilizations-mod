@@ -17,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.military.OrderTarget;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.mind.SquadMind;
 import io.github.suhass3106.civilizations.sim.military.mind.KnownEnemies.Enemy;
 import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import io.github.suhass3106.civilizations.sim.military.type.Loadout;
@@ -123,6 +124,7 @@ public final class Garrisons {
 		changeAlarm(civ, level, village, watch.group, now);
 		Set<SoldierId> offDuty = new HashSet<>(watch.posts.keySet());
 		onDuty.forEach(body -> offDuty.remove(id(body)));
+		watch.group.useNetworks(SquadMind.useNetworks(civ.state()));
 		watch.group.plan(army.squads, offDuty, ground, watch.route.getFirst(), now);
 		if (before.isEmpty() || !before.get().equals(army)) {
 			civ.markDirty();

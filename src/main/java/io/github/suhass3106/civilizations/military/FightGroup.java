@@ -45,6 +45,11 @@ public final class FightGroup {
 	private final Map<SoldierId, BlockPos> slots = new HashMap<>();
 	private final Map<BlockPos, Long> changes = new HashMap<>();
 	private long lastBlockChange;
+	private boolean useNetworks;
+
+	public void useNetworks(boolean networks) {
+		useNetworks = networks;
+	}
 
 	public KnownEnemies enemies() {
 		return enemies;
@@ -138,6 +143,7 @@ public final class FightGroup {
 		mind.retreatTo(retreat);
 		mind.goal(goal);
 		mind.offDuty(offDuty);
+		mind.useNetworks(useNetworks);
 		plans.put(squad.id, mind.plan(squad, enemies, ground, tick));
 	}
 

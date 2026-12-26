@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.military.brain.Brains;
 import io.github.suhass3106.civilizations.sim.military.Morale;
 import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.OrderTarget;
+import io.github.suhass3106.civilizations.sim.military.PlaytestSwitch;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.Squad;
@@ -62,6 +63,8 @@ public final class SquadMind {
 	private final Volley volley = new Volley();
 	private final Map<SoldierId, Vec3d> covers = new HashMap<>();
 	private long coverSearched = Long.MIN_VALUE / 2;
+	private boolean useNetworks;
+	private Senses lastSenses = Senses.NONE;
 
 	public SquadMind(EnemyClaims claims, Vec3d retreat) {
 		this.claims = claims;
@@ -94,6 +97,22 @@ public final class SquadMind {
 
 	public void goal(Optional<Vec3d> place) {
 		goal = place;
+	}
+
+	public void useNetworks(boolean networks) {
+		useNetworks = networks;
+	}
+
+	public boolean usesNetworks() {
+		return useNetworks;
+	}
+
+	public static boolean useNetworks(CivWorldState state) {
+		return "networks".equals(PlaytestSwitch.SOLDIER_BRAIN.value(state));
+	}
+
+	public Senses lastSenses() {
+		return lastSenses;
 	}
 
 	public void offDuty(Set<SoldierId> soldiers) {
@@ -152,8 +171,10 @@ public final class SquadMind {
 		boolean closed = allClosed(squad, inSight, tick);
 		Map<SoldierId, Vec3d> places = places(squad, inSight, closed, ground, tick);
 		boolean underFire = Suppression.of(squad, tick) >= Suppression.LOOKS_FOR_COVER;
-		Brains.Choice brainChoice = inSight.isEmpty() ? Brains.Choice.HOLD
-			: Brains.choose(Brains.level(squad), new double[io.github.suhass3106.civilizations.sim.military.brain.BrainLevel.INPUTS]);
+		Senses sensed = senses(squad, inSight, ground, tick);
+		lastSenses = sensed;
+		Brains.Choice brainChoice = !useNetworks || inSight.isEmpty() ? Brains.Choice.HOLD
+			: Brains.choose(Brains.level(squad), sensed);
 		if (closed || underFire || brainChoice == Brains.Choice.TAKE_COVER) {
 			takeCover(squad, enemies, ground, places, tick);
 		} else {
@@ -419,5 +440,56 @@ public final class SquadMind {
 		boolean moves = squad.members.stream().anyMatch(member -> places.containsKey(member.id)
 			&& places.get(member.id).subtract(member.position).horizontalLength() > AT_POST);
 		return moves ? new SquadReport(SquadReport.State.MOVING, "") : SquadReport.IN_POSITION;
+	}
+
+	public static Senses senses(Squad squad, List<Enemy> inSight, SquadGround ground, long tick) {
+		if (squad.members.isEmpty()) {
+			return Senses.NONE;
+		}
+		Vec3d center = middle(squad.members);
+		double health = squad.members.stream().mapToDouble(s -> s.healthPart).average().orElse(0);
+		double armour = squad.members.stream().mapToDouble(s -> Math.clamp(s.combat.armour() / 20.0, 0, 1)).average().orElse(0);
+		double experience = squad.members.stream().mapToDouble(s -> Math.clamp(s.experience / 100.0, 0, 1)).average().orElse(0);
+		double ready = squad.members.stream().mapToDouble(s -> s.attackCooldown <= 0 ? 1.0 : 0.0).average().orElse(0);
+		double ammo = squad.members.stream().mapToDouble(s -> Math.clamp(s.ammunition / 32.0, 0, 1)).average().orElse(0);
+		double suppression = Math.clamp(Suppression.of(squad, tick) / Suppression.FULL, 0, 1);
+		double moralePart = Math.clamp(squad.morale / Squad.FULL_MORALE, 0, 1);
+		Senses.Self self = new Senses.Self(health, armour, 0, moralePart, experience, ready, ammo, suppression);
+
+		String type = squad.order.type();
+		Optional<Vec3d> post = post(squad.order);
+		double postDist = post.map(p -> Math.clamp(p.subtract(center).horizontalLength() / 64.0, 0, 1)).orElse(0.0);
+		Vec3d postDir = post.map(p -> p.subtract(center).normalize()).orElse(Vec3d.ZERO);
+		Senses.Duty duty = new Senses.Duty(
+			type.equals(Order.HOLD) ? 1 : 0,
+			type.equals(Order.ATTACK) ? 1 : 0,
+			type.equals(Order.RETREAT) ? 1 : 0,
+			squad.strict ? 1 : 0,
+			postDist, postDir.z(), postDir.x());
+
+		List<Senses.Foe> foes = inSight.stream()
+			.sorted(Comparator.comparingDouble(e -> e.place().subtract(center).length()))
+			.limit(Senses.FOES)
+			.map(e -> {
+				Vec3d delta = e.place().subtract(center);
+				double dist = Math.clamp(delta.length() / 64.0, 0, 1);
+				Vec3d dir = delta.length() > 1e-6 ? delta.normalize() : Vec3d.ZERO;
+				double reach = e.kind().shoots() ? 1.0 : 0.25;
+				return new Senses.Foe(dist, dir.z(), dir.x(), Math.clamp(e.healthPart(), 0, 1), reach,
+					e.danger() > 0 ? 1.0 : 0.0);
+			})
+			.toList();
+
+		double wounded = squad.members.stream().filter(s -> s.healthPart < WOUNDED_BELOW).count()
+			/ (double) squad.members.size();
+		double number = Math.clamp(squad.members.size() / (double) Squad.MAX_SOLDIERS, 0, 1);
+		Senses.Friends friends = new Senses.Friends(0, 0, 0, wounded, number, 0);
+
+		double coverNear = ground.narrow(center) ? 1.0 : 0.0;
+		Senses.Land land = new Senses.Land(0, coverNear, 0, 0, coverNear);
+
+		double strength = Math.clamp(squad.members.size() / (double) Math.max(1, inSight.size() + squad.members.size()), 0, 1);
+		Senses.Group group = new Senses.Group(moralePart, strength, 0, 0);
+		return new Senses(self, duty, foes, friends, land, group);
 	}
 }

@@ -23,6 +23,7 @@ import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.mind.SquadMind;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.type.Loadout;
 import io.github.suhass3106.civilizations.sim.military.type.OrderKind;
@@ -106,6 +107,7 @@ public final class Bands {
 			for (int i = 0; i < band.squads.size(); i++) {
 				Squad squad = band.squads.get(i);
 				if (Math.floorMod(turn + i + 1, INTERVAL) == 0 || band.group.plan(squad).isEmpty()) {
+					band.group.useNetworks(SquadMind.useNetworks(civ.state()));
 					band.group.plan(squad, withoutBody(squad, bodies), ground, band.retreat,
 						goal(civ.state(), level, band, squad), now);
 				}
