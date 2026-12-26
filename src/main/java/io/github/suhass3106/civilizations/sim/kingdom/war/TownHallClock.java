@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Members;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.HallClock;
 import io.github.suhass3106.civilizations.sim.military.PlaytestSwitch;
 import io.github.suhass3106.civilizations.sim.military.Sides;
@@ -29,6 +30,8 @@ import java.util.TreeMap;
 public final class TownHallClock {
 	public static final long HOLD_TICKS = 24_000;
 	public static final double RADIUS = 24;
+	public static final long OFFLINE_GRACE_TICKS = 6_000;
+	public static final double BATTLE_GRACE_RADIUS = 128;
 	private static final String LONE_PLAYERS_CAPTURE = "on";
 	private static final int CELL = 64;
 
@@ -99,7 +102,7 @@ public final class TownHallClock {
 			return;
 		}
 		long before = clock != null && clock.holderId() == holder.get() ? clock.ticks() : 0;
-		boolean runs = !defended && canCount(state, players, owner, holder.get(), live);
+		boolean runs = !defended && canCount(state, players, owner, village, holder.get(), tick, live);
 		HallClock now = new HallClock(village.id, holder.get(), before + (runs ? ticks : 0));
 		state.military.records.clocks.put(village.id, now);
 		if (runs && now.ticks() >= needed(village)) {
@@ -115,13 +118,36 @@ public final class TownHallClock {
 			: enemies.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey);
 	}
 
-	private static boolean canCount(CivWorldState state, PlayerPlaces players, Kingdom owner, int holderId,
-			boolean live) {
+	public static boolean hasOnlineMember(CivWorldState state, PlayerPlaces players, Kingdom kingdom) {
+		return Members.of(state, kingdom.id).stream().anyMatch(m -> players.isOnline(m.player()));
+	}
+
+	private static boolean battleNear(CivWorldState state, Village village) {
+		Vec3d hall = hallPlace(village);
+		return state.military.battles.stream()
+			.anyMatch(b -> b.place.subtract(hall).horizontalLength() <= BATTLE_GRACE_RADIUS);
+	}
+
+	private static boolean canCount(CivWorldState state, PlayerPlaces players, Kingdom owner, Village village,
+			int holderId, long tick, boolean live) {
 		boolean npcHolder = Kingdoms.byId(state, holderId).filter(Kingdom::playerRuled).isEmpty();
 		if (!owner.playerRuled()) {
 			return live || npcHolder;
 		}
-		return live && owner.rulers.stream().anyMatch(players::isOnline);
+		if (!live) {
+			return false;
+		}
+		boolean online = hasOnlineMember(state, players, owner);
+		if (online) {
+			if (battleNear(state, village)) {
+				owner.offlineGraceUntil = tick + OFFLINE_GRACE_TICKS;
+			}
+			return true;
+		}
+		if (owner.villageIds.size() <= 1) {
+			return false;
+		}
+		return tick < owner.offlineGraceUntil;
 	}
 
 	public static long needed(Village village) {

@@ -30,6 +30,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Revolt;
 import io.github.suhass3106.civilizations.sim.kingdom.KingOrders;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns;
+import io.github.suhass3106.civilizations.sim.kingdom.vote.Votes;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.battle.BattleRules;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
@@ -239,6 +240,7 @@ public final class Simulation {
 			Battles.advance(state, battleRules.get(), tick / STEP_TICKS, battleWork);
 			Messages.advance(state, battleRules.get().catalog(), playerPlaces, tick, STEP_TICKS);
 			TownHallClock.advance(state, topics.get(), playerPlaces, tick, STEP_TICKS, live);
+			Votes.step(state, tick, System.currentTimeMillis());
 			Armies.removeDeadLinks(state);
 			ResearchNotices.step(state, topics.get(), STEP_TICKS);
 		}

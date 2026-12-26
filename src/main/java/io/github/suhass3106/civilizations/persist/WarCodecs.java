@@ -3,6 +3,9 @@ package io.github.suhass3106.civilizations.persist;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.kingdom.vote.Ballot;
+import io.github.suhass3106.civilizations.sim.kingdom.vote.Vote;
 import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.CraftOrder;
@@ -154,6 +157,27 @@ final class WarCodecs {
 		Codec.LONG.optionalFieldOf("expires_tick", 0L).forGetter(Wreck::expiresTick)
 	).apply(i, Wreck::new));
 
+	private static final Codec<Pair<PlayerRef, Ballot>> BALLOT_ENTRY = RecordCodecBuilder.create(i -> i.group(
+		StateCodecs.PLAYER.fieldOf("player").forGetter(Pair::getFirst),
+		StateCodecs.enumCodec(Ballot.class).fieldOf("ballot").forGetter(Pair::getSecond)
+	).apply(i, Pair::of));
+
+	private static final Codec<Vote> VOTE = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("id").forGetter(Vote::id),
+		Codec.INT.fieldOf("kingdom_id").forGetter(Vote::kingdomId),
+		StateCodecs.enumCodec(Vote.Subject.class).fieldOf("subject").forGetter(Vote::subject),
+		Codec.INT.optionalFieldOf("other_kingdom_id", 0).forGetter(Vote::otherKingdomId),
+		StateCodecs.PLAYER.optionalFieldOf("candidate").forGetter(Vote::candidate),
+		TERM.listOf().optionalFieldOf("terms", List.of()).forGetter(Vote::terms),
+		Codec.LONG.fieldOf("ends_at").forGetter(Vote::endsAt),
+		BALLOT_ENTRY.listOf().optionalFieldOf("ballots", List.of()).forGetter(v -> v.ballots().entrySet().stream()
+			.map(e -> Pair.of(e.getKey(), e.getValue())).toList())
+	).apply(i, (id, kingdomId, subject, otherKingdomId, candidate, terms, endsAt, ballots) -> {
+		java.util.Map<PlayerRef, Ballot> map = new java.util.LinkedHashMap<>();
+		ballots.forEach(pair -> map.put(pair.getFirst(), pair.getSecond()));
+		return new Vote(id, kingdomId, subject, otherKingdomId, candidate, terms, endsAt, map);
+	}));
+
 	static final Codec<WarRecords> RECORDS = RecordCodecBuilder.create(i -> i.group(
 		CLOCK.listOf().optionalFieldOf("clocks", List.of()).forGetter(r -> List.copyOf(r.clocks.values())),
 		TRUCE.listOf().optionalFieldOf("truces", List.of()).forGetter(r -> r.truces),
@@ -177,8 +201,10 @@ final class WarCodecs {
 				STALEMATE.listOf().optionalFieldOf("stalemates", List.of())),
 			Codec.mapPair(
 				MINEFIELD.listOf().optionalFieldOf("minefields", List.of()),
-				WRECK.listOf().optionalFieldOf("wrecks", List.of())))
-			.forGetter(r -> Pair.of(Pair.of(r.upgrades, r.stalemates), Pair.of(r.minefields, r.wrecks)))
+				Codec.mapPair(
+					WRECK.listOf().optionalFieldOf("wrecks", List.of()),
+					VOTE.listOf().optionalFieldOf("votes", List.of()))))
+			.forGetter(r -> Pair.of(Pair.of(r.upgrades, r.stalemates), Pair.of(r.minefields, Pair.of(r.wrecks, r.votes))))
 	).apply(i, (clocks, truces, tributes, offers, holdings, demands, raids, raidCounts, prisoners, limits, moods,
 			sieges, captureDays, craftOrders, siegeDamage, extras) -> {
 		WarRecords records = new WarRecords();
@@ -200,7 +226,8 @@ final class WarCodecs {
 		records.upgrades.addAll(extras.getFirst().getFirst());
 		records.stalemates.addAll(extras.getFirst().getSecond());
 		records.minefields.addAll(extras.getSecond().getFirst());
-		records.wrecks.addAll(extras.getSecond().getSecond());
+		records.wrecks.addAll(extras.getSecond().getSecond().getFirst());
+		records.votes.addAll(extras.getSecond().getSecond().getSecond());
 		return records;
 	}));
 

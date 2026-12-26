@@ -2,6 +2,10 @@ package io.github.suhass3106.civilizations.sim;
 
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.Personality;
+import io.github.suhass3106.civilizations.sim.kingdom.Right;
+import io.github.suhass3106.civilizations.sim.military.Role;
+import java.util.EnumMap;
+import java.util.EnumSet;
 import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -36,6 +40,11 @@ public final class Kingdom {
 	public final List<String> pendingNotices = new ArrayList<>();
 	public final Map<Integer, Integer> relations = new HashMap<>();
 	public final Map<Integer, Map<String, Integer>> relationEvents = new HashMap<>();
+	public final Map<Role, Set<Right>> roleRights = new EnumMap<>(Role.class);
+	public final Map<PlayerRef, Long> memberLastSeen = new HashMap<>();
+	public final Map<PlayerRef, Long> invitations = new HashMap<>();
+	public boolean rulerDecidesAlone;
+	public long offlineGraceUntil;
 
 	public Kingdom(int id) {
 		this.id = id;
@@ -70,6 +79,11 @@ public final class Kingdom {
 		k.pendingNotices.addAll(pendingNotices);
 		k.relations.putAll(relations);
 		relationEvents.forEach((id, events) -> k.relationEvents.put(id, new HashMap<>(events)));
+		roleRights.forEach((role, rights) -> k.roleRights.put(role, rights.isEmpty() ? EnumSet.noneOf(Right.class) : EnumSet.copyOf(rights)));
+		k.memberLastSeen.putAll(memberLastSeen);
+		k.invitations.putAll(invitations);
+		k.rulerDecidesAlone = rulerDecidesAlone;
+		k.offlineGraceUntil = offlineGraceUntil;
 		return k;
 	}
 
@@ -99,12 +113,17 @@ public final class Kingdom {
 			&& unrestDays == k.unrestDays
 			&& pendingNotices.equals(k.pendingNotices)
 			&& relations.equals(k.relations)
-			&& relationEvents.equals(k.relationEvents);
+			&& relationEvents.equals(k.relationEvents)
+			&& roleRights.equals(k.roleRights)
+			&& memberLastSeen.equals(k.memberLastSeen)
+			&& invitations.equals(k.invitations)
+			&& rulerDecidesAlone == k.rulerDecidesAlone
+			&& offlineGraceUntil == k.offlineGraceUntil;
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, rulers, governance, era, villageIds, name, colour, banner, npcKingId, capitalId,
-			crownedDay, siteCell, reputation, lastContact, heroes, exiles, personality, relations, relationEvents, lastFlagDay, annexations, heldCells, unrestDays, pendingNotices);
+			crownedDay, siteCell, reputation, lastContact, heroes, exiles, personality, relations, relationEvents, lastFlagDay, annexations, heldCells, unrestDays, pendingNotices, roleRights, memberLastSeen, invitations, rulerDecidesAlone, offlineGraceUntil);
 	}
 }

@@ -4,6 +4,8 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Right;
+import io.github.suhass3106.civilizations.sim.kingdom.Rights;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -57,12 +59,14 @@ public final class Roles {
 	}
 
 	public static boolean mayOrder(CivWorldState state, PlayerRef player, Army army) {
-		return switch (of(state, army.kingdomId, player)) {
-			case RULER, GENERAL -> true;
-			case CAPTAIN -> appointment(state, army.kingdomId, player)
+		if (Rights.has(state, army.kingdomId, player, Right.ORDER_ALL)) {
+			return true;
+		}
+		if (Rights.has(state, army.kingdomId, player, Right.ORDER_OWN)) {
+			return appointment(state, army.kingdomId, player)
 				.flatMap(Appointment::armyId).filter(id -> id == army.id).isPresent();
-			case MEMBER, NONE -> false;
-		};
+		}
+		return false;
 	}
 
 	private static Optional<Appointment> appointment(CivWorldState state, int kingdomId, PlayerRef player) {

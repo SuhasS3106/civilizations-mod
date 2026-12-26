@@ -36,6 +36,10 @@ import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.Personality;
+import io.github.suhass3106.civilizations.sim.kingdom.Right;
+import io.github.suhass3106.civilizations.sim.military.Role;
+import java.util.EnumMap;
+import java.util.EnumSet;
 import io.github.suhass3106.civilizations.sim.military.MilitaryState;
 import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
@@ -421,10 +425,44 @@ public final class StateCodecs {
 		Codec.STRING.listOf().optionalFieldOf("pending_notices", List.of()).forGetter(d -> d.pendingNotices)
 	).apply(i, Diplomacy::new));
 
-	public static final Codec<Kingdom> KINGDOM = Codec.mapPair(KINGDOM_CORE, DIPLOMACY).codec().xmap(
+	private record Membership(Map<Role, List<Right>> roleRights, Map<PlayerRef, Long> memberLastSeen,
+			Map<PlayerRef, Long> invitations, boolean rulerDecidesAlone, long offlineGraceUntil) {
+	}
+
+	private static final Codec<Pair<Role, List<Right>>> ROLE_RIGHTS_ENTRY = RecordCodecBuilder.create(i -> i.group(
+		enumCodec(Role.class).fieldOf("role").forGetter(Pair::getFirst),
+		enumCodec(Right.class).listOf().optionalFieldOf("rights", List.of()).forGetter(Pair::getSecond)
+	).apply(i, Pair::of));
+
+	private static final Codec<Pair<PlayerRef, Long>> PLAYER_LONG_ENTRY = RecordCodecBuilder.create(i -> i.group(
+		PLAYER.fieldOf("player").forGetter(Pair::getFirst),
+		Codec.LONG.fieldOf("value").forGetter(Pair::getSecond)
+	).apply(i, Pair::of));
+
+	private static final com.mojang.serialization.MapCodec<Membership> MEMBERSHIP = RecordCodecBuilder.mapCodec(i -> i.group(
+		ROLE_RIGHTS_ENTRY.listOf().optionalFieldOf("role_rights", List.of()).forGetter(m -> m.roleRights().entrySet().stream()
+			.map(e -> Pair.of(e.getKey(), e.getValue())).toList()),
+		PLAYER_LONG_ENTRY.listOf().optionalFieldOf("member_last_seen", List.of()).forGetter(m -> m.memberLastSeen().entrySet().stream()
+			.map(e -> Pair.of(e.getKey(), e.getValue())).toList()),
+		PLAYER_LONG_ENTRY.listOf().optionalFieldOf("invitations", List.of()).forGetter(m -> m.invitations().entrySet().stream()
+			.map(e -> Pair.of(e.getKey(), e.getValue())).toList()),
+		Codec.BOOL.optionalFieldOf("ruler_decides_alone", false).forGetter(Membership::rulerDecidesAlone),
+		Codec.LONG.optionalFieldOf("offline_grace_until", 0L).forGetter(Membership::offlineGraceUntil)
+	).apply(i, (rr, seen, inv, alone, grace) -> {
+		Map<Role, List<Right>> rights = new EnumMap<>(Role.class);
+		rr.forEach(p -> rights.put(p.getFirst(), p.getSecond()));
+		Map<PlayerRef, Long> seenMap = new HashMap<>();
+		seen.forEach(p -> seenMap.put(p.getFirst(), p.getSecond()));
+		Map<PlayerRef, Long> invMap = new HashMap<>();
+		inv.forEach(p -> invMap.put(p.getFirst(), p.getSecond()));
+		return new Membership(rights, seenMap, invMap, alone, grace);
+	}));
+
+	public static final Codec<Kingdom> KINGDOM = Codec.mapPair(Codec.mapPair(KINGDOM_CORE, DIPLOMACY), MEMBERSHIP).codec().xmap(
 		pair -> {
-			Kingdom k = pair.getFirst();
-			Diplomacy d = pair.getSecond();
+			Kingdom k = pair.getFirst().getFirst();
+			Diplomacy d = pair.getFirst().getSecond();
+			Membership m = pair.getSecond();
 			k.personality = d.personality();
 			k.relations.putAll(d.relations());
 			d.events().forEach((id, events) -> k.relationEvents.put(id, new HashMap<>(events)));
@@ -433,10 +471,20 @@ public final class StateCodecs {
 			k.heldCells.addAll(d.heldCells());
 			k.unrestDays = d.unrestDays();
 			k.pendingNotices.addAll(d.pendingNotices());
+			m.roleRights().forEach((role, list) -> k.roleRights.put(role, list.isEmpty() ? EnumSet.noneOf(Right.class) : EnumSet.copyOf(list)));
+			k.memberLastSeen.putAll(m.memberLastSeen());
+			k.invitations.putAll(m.invitations());
+			k.rulerDecidesAlone = m.rulerDecidesAlone();
+			k.offlineGraceUntil = m.offlineGraceUntil();
 			return k;
 		},
-		k -> new Pair<>(k, new Diplomacy(k.personality, k.relations, k.relationEvents, k.lastFlagDay,
-			k.annexations, k.heldCells, k.unrestDays, k.pendingNotices)));
+		k -> {
+			Map<Role, List<Right>> rr = new EnumMap<>(Role.class);
+			k.roleRights.forEach((role, set) -> rr.put(role, List.copyOf(set)));
+			return Pair.of(Pair.of(k, new Diplomacy(k.personality, k.relations, k.relationEvents, k.lastFlagDay,
+				k.annexations, k.heldCells, k.unrestDays, k.pendingNotices)),
+				new Membership(rr, k.memberLastSeen, k.invitations, k.rulerDecidesAlone, k.offlineGraceUntil));
+		});
 
 	private static final Codec<Link.Shipment> SHIPMENT =RecordCodecBuilder.create(i -> i.group(
 		Codec.STRING.fieldOf("good").forGetter(Link.Shipment::good),
