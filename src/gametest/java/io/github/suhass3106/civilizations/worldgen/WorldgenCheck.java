@@ -57,6 +57,7 @@ public final class WorldgenCheck implements ModInitializer {
 			registerBench(TickBenchCheck.NAME, TickBenchCheck::start);
 			BattleBenchCheck.register();
 			BattlePairsCheck.register();
+			FleetPairsCheck.register();
 			FlightCheck.register();
 			ManyPlayersCheck.register();
 			ServerTickEvents.END_SERVER_TICK.register(server -> {

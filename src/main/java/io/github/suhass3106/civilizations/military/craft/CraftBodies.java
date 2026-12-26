@@ -136,6 +136,10 @@ public final class CraftBodies {
 		};
 	}
 
+	private Vec3d place(Craft craft) {
+		return body(craft.id).map(body -> body.motion().position()).orElse(craft.motion.position());
+	}
+
 	private void follow(ServerLevel level, CivServer civ, Craft craft, CraftBody body) {
 		CivilizationsMod.MILITARY.catalog().unit(craft.typeId).ifPresent(type -> {
 			double capacity = type.supply().tank();
@@ -150,7 +154,7 @@ public final class CraftBodies {
 		} else if (craft.mission != null) {
 			AircraftFlight.step(level, civ.state(), craft, body);
 			civ.markDirty();
-		} else if (ShipSteering.steer(civ.state(), craft, body, guns, level.getGameTime())) {
+		} else if (ShipSteering.steer(civ.state(), craft, body, guns, this::place, level.getGameTime())) {
 			CraftMotion current = body.motion();
 			double surface = body.ground().height(current.position().x(), current.position().z());
 			Vec3d placed = bodyPosition(civ, craft, surface);

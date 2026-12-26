@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 class SeaFightTest {
 	private static final double BEST = 48;
 	private static final int MINUTE = 1200;
+	private static final int LOADING = 240;
+	private static final double REACH = 80;
 	private static final CraftShape SHIP = CraftShape.of(TestCatalogs.real().unit("civilizations:sailing_warship")
 		.orElseThrow());
 	private static final CraftView ENEMY = CraftView.target(new Vec3d(0, 63, 200));
@@ -66,8 +68,18 @@ class SeaFightTest {
 	void shipWithoutLoadedGunsTurnsAway() {
 		sail(true, true, DEEP, MINUTE);
 		double before = distance();
-		sail(false, false, DEEP, MINUTE);
-		assertTrue(distance() > before + 100, before + " to " + distance());
+		sail(false, false, DEEP, LOADING);
+		assertTrue(distance() > before + 5, before + " to " + distance());
+	}
+
+	@Test
+	void shipStaysInReachWhileItLoadsItsGuns() {
+		sail(true, true, DEEP, MINUTE);
+		for (int i = 0; i < 5 * MINUTE; i++) {
+			boolean isLoaded = i % (LOADING + 20) < 20;
+			sail(isLoaded, isLoaded, DEEP, 1);
+			assertTrue(distance() <= REACH, "tick " + i + " distance " + distance());
+		}
 	}
 
 	@Test

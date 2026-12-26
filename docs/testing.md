@@ -152,6 +152,10 @@ The checks `pairs.*` (class `BattlePairsCheck`) fight the same battle in the two
 - `build/battle-pairs/<name>.csv` has one line for each attack of a near battle. `./gradlew.bat calibrate -Pbattles=build/battle-pairs` makes the hit chances from it.
 - In the game, `/civ debug battle record` starts and stops the same recorder. The file is in the folder `battle-logs` of the server.
 
+The checks `fleets.*` (class `FleetPairsCheck`) do the same for ships: sailing warships and destroyers, one against one and in small fleets. The near fleets hold their position in a basin with a depth of 8 blocks. The limits are the same, with the health of the ships in place of the soldiers that are alive.
+
+`./gradlew.bat runWorldgenCheck -Pseed=1 "-PworldgenCheckFilter=fleets.*"`
+
 ## Rule
 
 1. During a task, run `./gradlew.bat build` and the filtered game tests for the areas that you touched.

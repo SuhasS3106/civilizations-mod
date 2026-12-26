@@ -6,6 +6,7 @@ import java.util.stream.DoubleStream;
 
 public final class SeaFight {
 	private static final double ACROSS = 90;
+	private static final double SAFE = 1.15;
 	private static final double FAR = 1.4;
 	private static final double MOST_CORRECTION = 40;
 	private static final double FULL_RUDDER = 15;
@@ -20,19 +21,19 @@ public final class SeaFight {
 	public static Course course(CraftView own, CraftView enemy, double bestRange) {
 		Vec3d way = enemy.position().subtract(own.position());
 		double toTheEnemy = Formations.yaw(own.position(), enemy.position());
-		if (!own.isLoaded()) {
+		double distance = way.horizontalLength();
+		if (!own.isLoaded() && distance < bestRange * SAFE) {
 			return new Course(Heading.wrap(toTheEnemy + 180), 1);
 		}
-		double distance = way.horizontalLength();
 		if (distance > bestRange * FAR) {
 			return new Course(toTheEnemy, 1);
 		}
 		double away = Math.clamp((bestRange - distance) / bestRange * ACROSS, -MOST_CORRECTION, MOST_CORRECTION);
 		DoubleStream.Builder courses = DoubleStream.builder();
-		if (own.leftLoaded()) {
+		if (own.leftLoaded() || !own.isLoaded()) {
 			courses.add(Heading.wrap(toTheEnemy + ACROSS + away));
 		}
-		if (own.rightLoaded()) {
+		if (own.rightLoaded() || !own.isLoaded()) {
 			courses.add(Heading.wrap(toTheEnemy - ACROSS - away));
 		}
 		double yaw = courses.build().boxed()

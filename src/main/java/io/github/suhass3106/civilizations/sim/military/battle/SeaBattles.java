@@ -50,8 +50,12 @@ public final class SeaBattles {
 		}
 	}
 
+	public static double reach(MilitaryCatalog catalog, Craft craft) {
+		return guns(catalog, craft).mapToDouble(WeaponType::reach).max().orElse(0);
+	}
+
 	public static Optional<Craft> enemyOf(CivWorldState state, MilitaryCatalog catalog, Craft craft) {
-		double reach = guns(catalog, craft).mapToDouble(WeaponType::reach).max().orElse(0);
+		double reach = reach(catalog, craft);
 		return state.military.crafts.stream()
 			.filter(other -> Wars.atWar(state, craft.kingdomId, other.kingdomId) && distance(craft, other) <= reach)
 			.filter(other -> isShip(catalog, other) ? !other.crew.isEmpty()
