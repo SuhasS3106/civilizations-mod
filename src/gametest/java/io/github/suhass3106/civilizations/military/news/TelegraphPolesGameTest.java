@@ -64,6 +64,17 @@ public final class TelegraphPolesGameTest {
 				context.assertTrue(level.getBlockState(ground).is(Blocks.OAK_FENCE), "pole base placed in loaded chunk");
 				context.assertTrue(level.getBlockState(ground.above(2)).is(Blocks.IRON_BARS), "pole top placed");
 				context.assertFalse(level.isLoaded(farPole), "unloaded chunk was not loaded or forced");
+				TelegraphPoles.placeLoaded(level, state);
+				TelegraphPoles.placeLoaded(level, state);
+				context.assertTrue(level.getBlockState(ground.above(3)).isAir(), "no second pole on top of the pole");
+				localLink.state = LinkState.BROKEN;
+				farLink.state = LinkState.BROKEN;
+				TelegraphPoles.placeLoaded(level, state);
+				context.assertTrue(level.getBlockState(ground.above(2)).isAir(), "a cut line has no wire on its pole");
+				localLink.state = LinkState.WORKING;
+				farLink.state = LinkState.WORKING;
+				TelegraphPoles.placeLoaded(level, state);
+				context.assertTrue(level.getBlockState(ground.above(2)).is(Blocks.IRON_BARS), "a repaired line has its wire");
 			} finally {
 				state.links.remove(localLink);
 				state.links.remove(farLink);

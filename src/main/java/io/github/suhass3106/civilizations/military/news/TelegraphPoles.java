@@ -13,6 +13,18 @@ public final class TelegraphPoles {
 	private TelegraphPoles() {
 	}
 
+	private static BlockPos foot(ServerLevel level, int x, int z) {
+		BlockPos foot = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+		while (isPolePart(level, foot.below())) {
+			foot = foot.below();
+		}
+		return foot;
+	}
+
+	private static boolean isPolePart(ServerLevel level, BlockPos place) {
+		return level.getBlockState(place).is(Blocks.OAK_FENCE) || level.getBlockState(place).is(Blocks.IRON_BARS);
+	}
+
 	public static void placeLoaded(ServerLevel level, CivWorldState state) {
 		for (Kingdom kingdom : state.kingdoms) {
 			for (Telegraph.Line line : Telegraph.lines(state, kingdom)) {
@@ -21,9 +33,8 @@ public final class TelegraphPoles {
 					if (!level.isLoaded(base)) {
 						continue;
 					}
-					int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pole.x(), pole.z());
-					BlockPos ground = new BlockPos(pole.x(), surface, pole.z());
-					if (level.getBlockState(ground).isAir()) {
+					BlockPos ground = foot(level, pole.x(), pole.z());
+					if (level.getBlockState(ground).isAir() || isPolePart(level, ground)) {
 						level.setBlockAndUpdate(ground, Blocks.OAK_FENCE.defaultBlockState());
 						level.setBlockAndUpdate(ground.above(), Blocks.OAK_FENCE.defaultBlockState());
 						level.setBlockAndUpdate(ground.above(2),
