@@ -21,7 +21,9 @@ import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.War;
 import io.github.suhass3106.civilizations.sim.military.air.Mission;
+import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.battle.BattleScene;
+import io.github.suhass3106.civilizations.sim.military.battle.FarBattle;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import java.util.EnumSet;
@@ -98,7 +100,13 @@ class WorldOfKingdomsTest {
 		Set<Mission.Kind> missions = EnumSet.noneOf(Mission.Kind.class);
 		int battles = 0;
 		for (int day = 1; day <= DAYS; day++) {
-			simulation.advance(state, day * DAY);
+			for (long sub = (day - 1) * DAY + 1200; sub <= day * DAY; sub += 1200) {
+				simulation.advance(state, sub);
+				for (Battle battle : state.military.battles) {
+					assertTrue(state.lastTick - battle.lastHurtTick < FarBattle.STALEMATE_TICKS,
+						"battle " + battle.id + " open without a hit for " + (state.lastTick - battle.lastHurtTick));
+				}
+			}
 			now.clear();
 			state.military.wars.stream().map((War war) -> war.id).forEach(now::add);
 			now.forEach(war -> daysOfWar.merge(war, 1, Integer::sum));

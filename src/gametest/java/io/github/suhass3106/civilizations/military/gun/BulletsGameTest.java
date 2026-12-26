@@ -1,14 +1,18 @@
 package io.github.suhass3106.civilizations.military.gun;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.citizen.CivEntities;
+import io.github.suhass3106.civilizations.economy.CivItems;
 import io.github.suhass3106.civilizations.military.body.SoldierBody;
 import io.github.suhass3106.civilizations.sim.military.gun.GunStats;
 import io.github.suhass3106.civilizations.world.TestCleanup;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,10 +28,14 @@ public final class BulletsGameTest {
 	private static final double ROW = 4.5;
 	private static final int FAR_AWAY = 1_000_000;
 
+	private static GunStats exact(GunStats gun) {
+		return new GunStats(gun.id(), gun.damage(), gun.pellets(), gun.shots(), gun.reloadTicks(),
+			gun.fireIntervalTicks(), gun.goodRange(), gun.speed(), 0, 0, 0, gun.recoil(), gun.push(),
+			gun.ammunition(), gun.slots(), gun.handling());
+	}
+
 	private static GunStats exactMusket() {
-		GunStats gun = CivilizationsMod.MILITARY.gun("civilizations:musket").orElseThrow();
-		return new GunStats(gun.id(), gun.damage(), gun.pellets(), gun.shots(), gun.reloadTicks(), gun.fireIntervalTicks(),
-			gun.goodRange(), gun.speed(), 0, 0, 0, gun.recoil(), gun.push(), gun.ammunition(), gun.slots(), gun.handling());
+		return exact(CivilizationsMod.MILITARY.gun("civilizations:musket").orElseThrow());
 	}
 
 	private static SoldierBody body(GameTestHelper context, double x, double y) {
@@ -204,6 +212,44 @@ public final class BulletsGameTest {
 			run(bullets, 1);
 			context.assertTrue(bullets.inFlight() == 5, "bullets that wait: " + bullets.inFlight());
 			context.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void weaponCommandChangesTheGun(GameTestHelper context) {
+		SoldierBody shooter = body(context, 1, HEIGHT);
+		SoldierBody beforeTarget = body(context, 4, HEIGHT);
+		SoldierBody afterTarget = body(context, 4, HEIGHT + 2);
+		CommandSourceStack source = context.getLevel().getServer().createCommandSourceStack()
+			.withPermission(LevelBasedPermissionSet.GAMEMASTER);
+		context.runAfterDelay(SETTLE_TICKS, () -> {
+			try {
+				Bullets bullets = new Bullets(context.getLevel());
+				GunStats before = exact(GunItem.stats(new ItemStack(CivItems.SUBMACHINE_GUN)).orElseThrow());
+				aimAt(shooter, beforeTarget);
+				bullets.fire(shooter, before, true);
+				run(bullets, 5);
+				float beforeLoss = lost(beforeTarget);
+				context.getLevel().getServer().getCommands().getDispatcher()
+					.execute("civ war weapon submachine_gun damage 1", source);
+				GunStats after = exact(GunItem.stats(new ItemStack(CivItems.SUBMACHINE_GUN)).orElseThrow());
+				aimAt(shooter, afterTarget);
+				bullets.fire(shooter, after, true);
+				run(bullets, 5);
+				float afterLoss = lost(afterTarget);
+				context.assertTrue(beforeLoss > 1.5f, "default damage was " + beforeLoss);
+				context.assertTrue(Math.abs(afterLoss - 1.0f) < 0.05f, "changed damage was " + afterLoss);
+				context.assertTrue(afterLoss < beforeLoss, "damage dropped from " + beforeLoss + " to " + afterLoss);
+				context.succeed();
+			} catch (CommandSyntaxException e) {
+				throw new RuntimeException(e);
+			} finally {
+				try {
+					context.getLevel().getServer().getCommands().getDispatcher()
+						.execute("civ war weapon submachine_gun reset", source);
+				} catch (CommandSyntaxException ignored) {
+				}
+			}
 		});
 	}
 }
