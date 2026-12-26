@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.growth.FullTowns;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.growth.OutpostNeeds;
 import io.github.suhass3106.civilizations.sim.military.Recruitment;
@@ -16,7 +17,9 @@ import io.github.suhass3106.civilizations.sim.research.TopicTree;
 import io.github.suhass3106.civilizations.sim.world.DepositLand;
 import io.github.suhass3106.civilizations.sim.world.Deposits.Kind;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
+import io.github.suhass3106.civilizations.sim.world.StarFort;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -26,6 +29,10 @@ import java.util.stream.Stream;
 public final class KingBuildings {
 	private static final Set<String> NAVAL_BUILDINGS = Set.of("civilizations:dock", "civilizations:shipyard", "civilizations:coast_battery");
 	private static final String PORTAL_BUILDING = "civilizations:portal_building";
+	private static final Map<Need, String> BUILDING_OF = Map.of(Need.KNOWLEDGE, Knowledge.LIBRARY, Need.SOLDIERS,
+		Building.ARMY_CAMP, Need.HORSES, Building.STABLE, Need.SIEGE, Building.SIEGE_WORKSHOP);
+	private static final Set<String> ONLY_IN_THE_CAPITAL = Set.of(Building.ARMY_CAMP, Building.STABLE,
+		Building.SIEGE_WORKSHOP, PORTAL_BUILDING);
 	public static final double PORTAL_DISTANCE = 1000;
 
 	private static boolean wantsPortal(CivWorldState state, Kingdom kingdom, Village capital) {
@@ -55,38 +62,53 @@ public final class KingBuildings {
 
 	static Optional<KingOrder> order(CivWorldState state, Kingdom kingdom, TopicTree topics, long day) {
 		return Villages.byId(state, kingdom.capitalId).flatMap(capital -> {
-			List<Need> wishes = wishes(state, kingdom, capital, topics);
+			List<String> wanted = wantedBuildings(state, kingdom, capital, topics).stream()
+				.filter(building -> place(state, kingdom, capital, building, day).isPresent()).toList();
+			List<Need> wishes = wishes(state, kingdom, capital, topics).stream()
+				.filter(wish -> wish == Need.WANTED_BUILDING ? !wanted.isEmpty()
+					: place(state, kingdom, capital, BUILDING_OF.get(wish), day).isPresent()).toList();
 			int turn = Math.floorMod(day - 1, wishes.size() + 1);
 			boolean turnOfTheTown = turn == wishes.size();
 			if (turnOfTheTown) {
 				return Optional.empty();
 			}
 			Need wish = wishes.get(turn);
-			if (wish != Need.WANTED_BUILDING) {
-				return Optional.of(new KingOrder.AskFor(capital.id, wish));
-			}
-			List<String> wanted = wantedBuildings(state, kingdom, capital, topics);
-			String building = wanted.get(Math.floorMod((day - 1) / (wishes.size() + 1), wanted.size()));
-			return Optional.of(new KingOrder.AskFor(capital.id, wish, building));
+			String building = wish == Need.WANTED_BUILDING
+				? wanted.get(Math.floorMod((day - 1) / (wishes.size() + 1), wanted.size())) : BUILDING_OF.get(wish);
+			return place(state, kingdom, capital, building, day).map(town -> wish == Need.WANTED_BUILDING
+				? new KingOrder.AskFor(town.id, wish, building) : new KingOrder.AskFor(town.id, wish));
 		});
+	}
+
+	private static Optional<Village> place(CivWorldState state, Kingdom kingdom, Village capital, String building,
+			long day) {
+		if (ONLY_IN_THE_CAPITAL.contains(building) || StarFort.isPart(building)) {
+			return Optional.of(capital).filter(town -> FullTowns.canTry(town, building, day));
+		}
+		return KingSupply.towns(state, kingdom).stream()
+			.filter(town -> FullTowns.canTry(town, building, day))
+			.min(Comparator.comparingInt((Village town) -> -level(town, building))
+				.thenComparing(town -> town.id != capital.id));
 	}
 
 	static List<String> wantedBuildings(CivWorldState state, Kingdom kingdom, Village capital, TopicTree topics) {
 		Set<String> finished = Research.finished(state, kingdom.id);
+		List<Village> towns = KingSupply.towns(state, kingdom);
 		List<String> wanted = new ArrayList<>();
 		keyBuildings(kingdom, topics, finished).forEach((building, level) -> {
-			if (!OutpostNeeds.isCamp(building) && level(capital, building) < level) {
+			if (!OutpostNeeds.isCamp(building) && Knowledge.level(state, kingdom, building) < level) {
 				wanted.add(building);
 			}
 		});
 		higherLibrary(state, kingdom, capital, topics, finished).ifPresent(wanted::add);
 		topics.all().stream().filter(topic -> finished.contains(topic.id()))
 			.flatMap(topic -> Stream.concat(topic.kingBuilds().stream(), answers(state, kingdom, topic)))
-			.filter(building -> !wanted.contains(building) && !has(capital, building))
+			.filter(building -> !wanted.contains(building))
+			.filter(building -> towns.stream().noneMatch(town -> has(town, building)))
 			.filter(building -> !isNavalBuilding(building) || has(capital, "civilizations:army_camp"))
 			.filter(building -> !PORTAL_BUILDING.equals(building) || wantsPortal(state, kingdom, capital))
 			.forEach(wanted::add);
-		wanted.removeIf(building -> builds(capital, building));
+		wanted.removeIf(building -> towns.stream().anyMatch(town -> builds(town, building)));
 		return wanted;
 	}
 
@@ -133,7 +155,8 @@ public final class KingBuildings {
 
 	private static List<Need> wishes(CivWorldState state, Kingdom kingdom, Village capital, TopicTree topics) {
 		List<Need> wishes = new ArrayList<>();
-		if (wantsALibrary(state, kingdom, topics) && !builds(capital, Knowledge.LIBRARY)) {
+		boolean buildsALibrary = KingSupply.towns(state, kingdom).stream().anyMatch(town -> builds(town, Knowledge.LIBRARY));
+		if (wantsALibrary(state, kingdom, topics) && !buildsALibrary) {
 			wishes.add(Need.KNOWLEDGE);
 		}
 		if (wantsACamp(state, kingdom, capital) && !builds(capital, Building.ARMY_CAMP)) {

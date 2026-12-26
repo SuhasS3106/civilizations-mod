@@ -14,6 +14,7 @@ import java.util.Optional;
 public final class KingTrade {
 	public static final long PRICE_OF_METAL = 20;
 	public static final int METAL_IN_A_DAY = 10;
+	public static final int METAL_FOR_RESEARCH_IN_A_DAY = 50;
 	public static final long ENOUGH_METAL = 200;
 	public static final long RESERVE = 1000;
 	public static final long ENOUGH_GOOD = 100;
@@ -30,6 +31,16 @@ public final class KingTrade {
 		boolean needsMetal = capital.stockpile.count(Goods.METAL) < ENOUGH_METAL;
 		boolean isRich = capital.treasury.balance() >= RESERVE + PRICE_OF_METAL * METAL_IN_A_DAY;
 		return needsMetal && isRich ? Optional.of(new KingOrder.BuyMetal(capital.id, METAL_IN_A_DAY)) : Optional.empty();
+	}
+
+	static Optional<KingOrder> order(Village capital, long metalOfTheResearch) {
+		if (metalOfTheResearch == 0) {
+			return order(capital);
+		}
+		long missing = ENOUGH_METAL + metalOfTheResearch - capital.stockpile.count(Goods.METAL);
+		long payable = (capital.treasury.balance() - RESERVE) / PRICE_OF_METAL;
+		long amount = Math.min(METAL_FOR_RESEARCH_IN_A_DAY, Math.min(missing, payable));
+		return amount > 0 ? Optional.of(new KingOrder.BuyMetal(capital.id, (int) amount)) : Optional.empty();
 	}
 
 	static List<KingOrder> goodOrders(Village capital) {

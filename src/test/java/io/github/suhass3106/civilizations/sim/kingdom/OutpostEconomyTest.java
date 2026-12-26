@@ -53,7 +53,7 @@ class OutpostEconomyTest {
 	private void addIdleAdults() {
 		scene.parent.food = 10_000;
 		scene.parent.approval.set(100);
-		scene.addCitizens(CAMP_WORKERS + GUARDS_AT_HOME, Job.IDLE);
+		scene.addCitizens(CAMP_WORKERS + GUARDS_AT_HOME + KingWork.FIRST_BUILDERS, Job.IDLE);
 	}
 
 	private static void addCamp(Village outpost, String good) {

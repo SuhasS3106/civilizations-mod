@@ -61,6 +61,7 @@ public final class Village {
 	public String siteKey;
 	public final List<String> guaranteedProfessions = new ArrayList<>();
 	public final Map<String, Long> missingSince = new TreeMap<>();
+	public final Map<String, Long> noPlaceSince = new TreeMap<>();
 	public final List<Long> golemDeathDays = new ArrayList<>();
 	public final Map<UUID, Pos> golems = new TreeMap<>();
 	public final Set<Integer> poweredBuildings = new TreeSet<>();
@@ -126,6 +127,7 @@ public final class Village {
 		v.growthPoints = growthPoints;
 		v.guaranteedProfessions.addAll(guaranteedProfessions);
 		v.missingSince.putAll(missingSince);
+		v.noPlaceSince.putAll(noPlaceSince);
 		v.golemDeathDays.addAll(golemDeathDays);
 		v.golems.putAll(golems);
 		v.poweredBuildings.addAll(poweredBuildings);
@@ -172,6 +174,7 @@ public final class Village {
 			&& growthPoints == v.growthPoints
 			&& guaranteedProfessions.equals(v.guaranteedProfessions)
 			&& missingSince.equals(v.missingSince)
+			&& noPlaceSince.equals(v.noPlaceSince)
 			&& golemDeathDays.equals(v.golemDeathDays)
 			&& golems.equals(v.golems)
 			&& poweredBuildings.equals(v.poweredBuildings)

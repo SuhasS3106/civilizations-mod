@@ -8,10 +8,12 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.economy.CampStep;
+import io.github.suhass3106.civilizations.sim.world.Deposits.Kind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public final class KingAi {
 	public static final double TAX_LOW = 0.75;
@@ -36,13 +38,14 @@ public final class KingAi {
 		for (int id : kingdom.villageIds) {
 			Villages.byId(state, id).ifPresent(v -> orders.add(new KingOrder.SetTax(v.id, tax(v))));
 		}
+		int firstBuilders = wantsAnOutpost(state, kingdom, view) ? Claims.OUTPOST_BUILDERS : KingWork.FIRST_BUILDERS;
 		for (int id : kingdom.villageIds) {
 			Villages.byId(state, id).filter(v -> v.kind != VillageKind.OUTPOST)
-				.flatMap(v -> newTargets(v, view.config(), v.id == capital.get().id, campPlaces(state, v)))
+				.flatMap(v -> newTargets(v, view.config(), v.id == capital.get().id, campPlaces(state, v), firstBuilders))
 				.ifPresent(orders::add);
 		}
 		KingBuildings.order(state, kingdom, view.topics(), day).ifPresent(orders::add);
-		KingTrade.order(capital.get()).ifPresent(orders::add);
+		KingTrade.order(capital.get(), KingResearch.metalOfTheGoal(state, kingdom, view.topics())).ifPresent(orders::add);
 		orders.addAll(KingTrade.goodOrders(capital.get()));
 		KingResearch.order(state, kingdom, view.topics()).ifPresent(orders::add);
 		if (canPlantFlag(kingdom, capital.get(), day) && view.flagSpot().isPresent()) {
@@ -58,8 +61,14 @@ public final class KingAi {
 			.sum();
 	}
 
-	private static Optional<KingOrder> newTargets(Village village, SimConfig config, boolean capital, int campPlaces) {
-		Map<Job, Integer> targets = KingWork.targets(village, config, capital, campPlaces);
+	private static boolean wantsAnOutpost(CivWorldState state, Kingdom kingdom, KingView view) {
+		return Stream.of(Kind.values()).anyMatch(kind -> KingBuildings.wantsADeposit(state, kingdom, view.topics(), kind));
+	}
+
+	private static Optional<KingOrder> newTargets(Village village, SimConfig config, boolean capital, int campPlaces,
+			int firstBuilders) {
+		Map<Job, Integer> targets = KingWork.targets(village, config, capital, campPlaces,
+			capital ? firstBuilders : KingWork.FIRST_BUILDERS);
 		return KingWork.differ(village, targets)
 			? Optional.of(new KingOrder.SetTargets(village.id, targets))
 			: Optional.empty();

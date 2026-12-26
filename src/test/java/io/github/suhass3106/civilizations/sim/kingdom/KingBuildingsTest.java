@@ -5,10 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.sim.growth.FullTowns;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.growth.OutpostNeeds;
 import io.github.suhass3106.civilizations.sim.kingdom.war.VictoryChance;
@@ -217,6 +220,70 @@ class KingBuildingsTest {
 		assertEquals(ask(Need.HORSES), order(1));
 		scene.build(arden, Building.STABLE, 1);
 		assertEquals(Optional.empty(), order(1));
+	}
+
+	private void learnCannonsWithAllOtherBuildings() {
+		scene.build(arden, Knowledge.LIBRARY, Knowledge.HIGHEST_LIBRARY);
+		scene.build(arden, Building.ARMY_CAMP, 1);
+		scene.build(arden, "civilizations:cannon_post", 1);
+		scene.research(arden).finished.add("cannon");
+	}
+
+	@Test
+	void kingAsksAnotherSettlementWhenTheCapitalHasNoPlace() {
+		learnCannonsWithAllOtherBuildings();
+		Village town = scene.scene.village(arden, 4);
+		Village capital = scene.scene.capital(arden);
+		String arsenal = "civilizations:arsenal";
+		assertEquals(Optional.of(new KingOrder.AskFor(capital.id, Need.WANTED_BUILDING, arsenal)), order(1));
+		FullTowns.noPlace(capital, arsenal, 1);
+		assertEquals(Optional.of(new KingOrder.AskFor(town.id, Need.WANTED_BUILDING, arsenal)), order(3));
+		FullTowns.noPlace(town, arsenal, 3);
+		assertEquals(Optional.empty(), order(5));
+		long later = 1 + FullTowns.DAYS_UNTIL_THE_NEXT_TRY;
+		assertEquals(Optional.of(new KingOrder.AskFor(capital.id, Need.WANTED_BUILDING, arsenal)), order(later + later % 2 - 1));
+	}
+
+	@Test
+	void buildingOfAnotherSettlementIsEnough() {
+		learnCannonsWithAllOtherBuildings();
+		Village town = scene.scene.village(arden, 4);
+		town.buildings.add(new Building(901, "civilizations:arsenal", 1, town.centre, 0, Set.of(), 0, 4));
+		assertEquals(Optional.empty(), order(1));
+	}
+
+	@Test
+	void kingWhoWantsCoalHasEnoughBuildersForAnOutpost() {
+		Village capital = scene.scene.capital(arden);
+		capital.citizens.clear();
+		for (int i = 0; i < Claims.OUTPOST_BUILDERS; i++) {
+			capital.citizens.add(new Citizen(capital.newId(), "C" + i, false, false));
+		}
+		assertEquals(KingWork.FIRST_BUILDERS + 1, builders(capital));
+		learnAllBeforeTheIndustrialEra();
+		assertEquals(Claims.OUTPOST_BUILDERS, builders(capital));
+	}
+
+	private int builders(Village capital) {
+		capital.jobTargets.clear();
+		return KingAi.decide(scene.state, arden, new KingView(Optional.empty(), GrowingWorld.CONFIG, ResearchScene.TREE), 1)
+			.stream().filter(KingOrder.SetTargets.class::isInstance).map(KingOrder.SetTargets.class::cast)
+			.filter(order -> order.villageId() == capital.id).findFirst().orElseThrow().targets().get(Job.BUILDER);
+	}
+
+	@Test
+	void kingBuysTheMetalOfHisResearch() {
+		Village capital = scene.scene.capital(arden);
+		capital.stockpile.remove(Goods.METAL, capital.stockpile.count(Goods.METAL));
+		capital.stockpile.setCapacity(capital.stockpile.total() + 5000);
+		capital.stockpile.add(Goods.METAL, KingTrade.ENOUGH_METAL);
+		assertEquals(Optional.empty(), KingTrade.order(capital, 0));
+		assertEquals(Optional.of(new KingOrder.BuyMetal(capital.id, KingTrade.METAL_FOR_RESEARCH_IN_A_DAY)),
+			KingTrade.order(capital, 250));
+		capital.stockpile.add(Goods.METAL, 240);
+		assertEquals(Optional.of(new KingOrder.BuyMetal(capital.id, 10)), KingTrade.order(capital, 250));
+		capital.treasury.withdrawUpTo(capital.treasury.balance() - KingTrade.RESERVE);
+		assertEquals(Optional.empty(), KingTrade.order(capital, 250));
 	}
 
 	@Test

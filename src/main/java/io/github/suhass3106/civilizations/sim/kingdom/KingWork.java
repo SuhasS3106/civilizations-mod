@@ -26,10 +26,15 @@ public final class KingWork {
 	}
 
 	public static EnumMap<Job, Integer> targets(Village village, SimConfig config, boolean capital, int campPlaces) {
+		return targets(village, config, capital, campPlaces, FIRST_BUILDERS);
+	}
+
+	static EnumMap<Job, Integer> targets(Village village, SimConfig config, boolean capital, int campPlaces,
+			int wantedFirstBuilders) {
 		int left = JobTargets.free(village);
 		EnumMap<Job, Integer> targets = new EnumMap<>(Job.class);
 		left -= put(targets, Job.FARMER, farmers(village, config), left);
-		int firstBuilders = Math.min(FIRST_BUILDERS, left);
+		int firstBuilders = Math.min(wantedFirstBuilders, left);
 		left -= firstBuilders;
 		left -= put(targets, Job.GUARD, guards(village), left);
 		left -= put(targets, Job.STAFF, Staffing.required(village), left);

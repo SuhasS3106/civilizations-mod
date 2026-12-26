@@ -4,10 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class LinkStepTest {
@@ -59,6 +62,29 @@ class LinkStepTest {
 		assertEquals(0, f.parent.stockpile.count(WOOD));
 		LinkStep.run(f.state, DAY + 999, DAY + 1000);
 		assertEquals(50, f.parent.stockpile.count(WOOD));
+	}
+
+	private static long oreAtHome(boolean ruledByAPlayer) {
+		Fixture f = new Fixture();
+		Kingdom kingdom = new Kingdom(1);
+		kingdom.villageIds.add(f.parent.id);
+		if (ruledByAPlayer) {
+			kingdom.rulers.add(new PlayerRef(new UUID(1, 2)));
+		}
+		f.state.kingdoms.add(kingdom);
+		f.road(100);
+		f.camp.stockpile.setCapacity(1000);
+		f.camp.stockpile.add(ORE, 1000);
+		for (long day = 1; day <= 10; day++) {
+			f.day(day);
+		}
+		return f.parent.stockpile.count(ORE);
+	}
+
+	@Test
+	void campFillsOnlyAPartOfTheStorageOfAnNpcKing() {
+		assertEquals(100, oreAtHome(false));
+		assertEquals(256, oreAtHome(true));
 	}
 
 	@Test

@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.growth;
 
 import io.github.suhass3106.civilizations.construction.BuildingModels;
+import io.github.suhass3106.civilizations.construction.DockGround;
 import io.github.suhass3106.civilizations.construction.PlacementService;
 import io.github.suhass3106.civilizations.construction.WorldRoads;
 import io.github.suhass3106.civilizations.construction.WorldTerrain;
@@ -8,6 +9,7 @@ import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
 import io.github.suhass3106.civilizations.realm.BuildActions;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
@@ -16,7 +18,9 @@ import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import io.github.suhass3106.civilizations.sim.kingdom.KingSupply;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.growth.FullTowns;
 import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.growth.SiteSearch;
@@ -41,6 +45,7 @@ import org.slf4j.LoggerFactory;
 public final class GrowthService {
 	public static final int INTERVAL_TICKS = 200;
 
+	private static final String NOT_LOADED = "civilizations.message.site_not_loaded";
 	private static final Logger LOGGER = LoggerFactory.getLogger(GrowthService.class);
 	private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
 
@@ -73,7 +78,11 @@ public final class GrowthService {
 			Building current = standing.get();
 			Optional<LevelDefinition> next = civ.definitions().get(current.definitionId())
 				.flatMap(def -> def.level(current.level() + 1));
-			if (next.isEmpty() || !GrowthNeeds.affordable(village, next.get(), civ.config())) {
+			if (next.isEmpty()) {
+				return noPlace(civ, village, current.definitionId(), "no higher level of " + current.definitionId());
+			}
+			KingSupply.payForTheWishOfTheKing(civ.state(), village, next.get().cost(), civ.config());
+			if (!GrowthNeeds.affordable(village, next.get(), civ.config())) {
 				return "cannot upgrade " + current.definitionId();
 			}
 			queueUnloaded(civ, village, ConstructionJob.Type.UPGRADE, current.id(), current.definitionId(),
@@ -86,6 +95,10 @@ public final class GrowthService {
 		}
 		BuildingDefinition definition = chosen.get();
 		LevelDefinition levelOne = definition.levels().get(0);
+		if (definition.waterside().isPresent()) {
+			return noPlace(civ, village, definition.id(), "no known water for " + definition.id());
+		}
+		KingSupply.payForTheWishOfTheKing(civ.state(), village, levelOne.cost(), civ.config());
 		if (!GrowthNeeds.affordable(village, levelOne, civ.config())) {
 			return "cannot afford " + definition.id();
 		}
@@ -145,6 +158,7 @@ public final class GrowthService {
 		}
 		BuildingDefinition definition = chosen.get();
 		LevelDefinition levelOne = definition.levels().get(0);
+		KingSupply.payForTheWishOfTheKing(civ.state(), village, levelOne.cost(), civ.config());
 		if (!GrowthNeeds.affordable(village, levelOne, civ.config())) {
 			return "cannot afford " + definition.id();
 		}
@@ -156,7 +170,10 @@ public final class GrowthService {
 		Optional<SiteSearch.Site> site = SiteSearch.findWithRoom(village, levelOne, definition.buffer(), levels, network,
 			civ.config().growthSiteTries(), civ.state().villages, civ.state().rail, wallColumns(level, village));
 		if (site.isEmpty()) {
-			return finish(village, "no site for " + definition.id());
+			return noPlace(civ, village, definition.id(), "no site for " + definition.id());
+		}
+		if (DockGround.isDry(level, definition, site.get().placed().footprint(), site.get().rotation())) {
+			return noPlace(civ, village, definition.id(), "no water for " + definition.id());
 		}
 		ConstructionOrders.Result result = ConstructionOrders.build(village, definition, 1, site.get().placed(),
 			site.get().origin(), site.get().rotation(), network, false,
@@ -178,14 +195,17 @@ public final class GrowthService {
 			.flatMap(definition -> definition.level(building.level() + 1))
 			.filter(higher -> civ.templates().get(higher.template(), building.rotation()).isPresent());
 		if (next.isEmpty()) {
-			return finish(village, "no higher level of " + building.definitionId());
+			return noPlace(civ, village, building.definitionId(), "no higher level of " + building.definitionId());
 		}
+		KingSupply.payForTheWishOfTheKing(civ.state(), village, next.get().cost(), civ.config());
 		if (!GrowthNeeds.affordable(village, next.get(), civ.config())) {
 			return "cannot afford the upgrade of " + building.definitionId();
 		}
 		ActionResult result = BuildActions.upgrade(level, village, building.id());
 		if (result.ok()) {
 			village.growthJobId = village.constructionQueue.getLast().id;
+		} else if (!result.messageKey().equals(NOT_LOADED)) {
+			FullTowns.noPlace(village, building.definitionId(), today(civ));
 		}
 		return finish(village, building.definitionId() + (result.ok() ? " upgrade planned by the king"
 			: " upgrade rejected: " + result.messageKey()));
@@ -194,6 +214,16 @@ public final class GrowthService {
 	private static Set<Pos> wallColumns(ServerLevel level, Village village) {
 		return village.siteKey == null ? Set.of() : WorldPlan.of(level)
 			.map(plan -> plan.settlement(SiteKey.parse(village.siteKey)).wallColumns(plan.shapes())).orElse(Set.of());
+	}
+
+	private static String noPlace(CivServer civ, Village village, String building, String text) {
+		FullTowns.noPlace(village, building, today(civ));
+		civ.markDirty();
+		return finish(village, text);
+	}
+
+	private static long today(CivServer civ) {
+		return civ.state().lastTick / Simulation.DAY_TICKS;
 	}
 
 	private static String finish(Village village, String text) {

@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.economy.Link.Shipment;
+import io.github.suhass3106.civilizations.sim.kingdom.KingSupply;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Sieges;
 import java.util.ArrayList;
 import java.util.List;
@@ -79,7 +80,10 @@ public final class LinkStep {
 			if (load <= 0) {
 				break;
 			}
-			long take = Math.min(entry.getValue(), load);
+			long take = Math.min(entry.getValue(), Math.min(load, KingSupply.wantsFromACamp(state, parent.get(), entry.getKey())));
+			if (take <= 0) {
+				continue;
+			}
 			camp.get().stockpile.remove(entry.getKey(), take);
 			camp.get().goodsMovedThisWeek += (int) take;
 			link.shipments.add(new Shipment(entry.getKey(), take, now + travel));

@@ -35,6 +35,18 @@ public final class KingResearch {
 		if (capital.isEmpty() || busy) {
 			return Optional.empty();
 		}
+		return goal(state, kingdom, topics)
+			.filter(topic -> topics.missing(topic, state, kingdom).isEmpty() && keepsTheReserve(topic, capital.get()))
+			.map(Topic::id);
+	}
+
+	static long metalOfTheGoal(CivWorldState state, Kingdom kingdom, TopicTree topics) {
+		return Knowledge.libraryLevel(state, kingdom) == 0 ? 0 : goal(state, kingdom, topics).stream()
+			.flatMap(topic -> topic.cost().stream()).filter(cost -> Goods.METAL.equals(cost.good()))
+			.mapToLong(Cost::amount).sum();
+	}
+
+	private static Optional<Topic> goal(CivWorldState state, Kingdom kingdom, TopicTree topics) {
 		Set<String> finished = Research.finished(state, kingdom.id);
 		List<Topic> wishes = topics.all().stream()
 			.filter(topic -> !finished.contains(topic.id()) && topics.hasEra(kingdom, topic))
@@ -45,7 +57,7 @@ public final class KingResearch {
 			Topic first = firstStep(wish, topics, finished);
 			List<Missing> missing = topics.missing(first, state, kingdom);
 			if (missing.stream().allMatch(m -> m.kind() == Missing.Kind.GOODS)) {
-				return Optional.of(first).filter(t -> missing.isEmpty() && keepsTheReserve(t, capital.get())).map(Topic::id);
+				return Optional.of(first);
 			}
 		}
 		return Optional.empty();

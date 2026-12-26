@@ -21,6 +21,7 @@ import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.sim.construction.TerrainView;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+import io.github.suhass3106.civilizations.sim.growth.FullTowns;
 import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
 import io.github.suhass3106.civilizations.sim.growth.OutpostNeeds;
 import io.github.suhass3106.civilizations.sim.research.Research;
@@ -141,6 +142,7 @@ final class GrowingWorld {
 	}
 
 	private void growOutpost(Village outpost) {
+		outpost.backlog.clear();
 		OutpostNeeds.next(state, outpost).ifPresent(id -> {
 			Village payer = Claims.payer(state, outpost).orElseThrow();
 			if (Cost.payAll(levelOne(id).cost(), payer)) {
@@ -175,20 +177,31 @@ final class GrowingWorld {
 			DEFINITIONS.stream().map(definition -> definition.withTopics(finished)).toList());
 		if (chosen.isEmpty()) {
 			refused.add("no definition " + town.need + " " + town.wantedBuilding);
+			if (!town.wantedBuilding.isEmpty()) {
+				noPlace(town, town.wantedBuilding);
+			}
 			town.need = null;
 		}
+		chosen.ifPresent(definition -> KingSupply.payForTheWishOfTheKing(state, town,
+			definition.levels().getFirst().cost(), CONFIG));
 		chosen.filter(definition -> GrowthNeeds.affordable(town, definition.levels().getFirst(), CONFIG))
 			.ifPresent(definition -> build(town, definition));
+	}
+
+	private void noPlace(Village town, String building) {
+		FullTowns.noPlace(town, building, state.lastTick / Simulation.DAY_TICKS);
 	}
 
 	private void upgrade(Village town, Building building) {
 		int highest = HIGHEST.getOrDefault(building.definitionId(), 1);
 		if (building.level() >= highest) {
+			noPlace(town, building.definitionId());
 			town.need = null;
 			return;
 		}
 		List<LevelDefinition> levels = IntStream.rangeClosed(1, highest)
 			.mapToObj(number -> level(building.definitionId(), number)).toList();
+		KingSupply.payForTheWishOfTheKing(state, town, levels.get(building.level()).cost(), CONFIG);
 		if (!GrowthNeeds.affordable(town, levels.get(building.level()), CONFIG)) {
 			return;
 		}
@@ -202,6 +215,7 @@ final class GrowingWorld {
 			town.growthJobId = ordered.jobIds().getLast();
 		} else {
 			refused.add(building.definitionId() + " " + building.level() + " " + result);
+			noPlace(town, building.definitionId());
 		}
 		town.need = null;
 	}
@@ -212,6 +226,7 @@ final class GrowingWorld {
 			definition.levels().getFirst(), streets);
 		if (site.isEmpty()) {
 			refused.add("no site " + definition.id());
+			noPlace(town, definition.id());
 		}
 		if (site.isPresent() && ConstructionOrders.build(town, definition, 1, site.get().placed(), site.get().origin(),
 				site.get().rotation(), streets, false, building -> StandingBlocks.NONE, new Flat(), CONFIG)

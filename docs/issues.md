@@ -20,11 +20,12 @@
 - **The topic `professional_soldiers` has no effect on the brain.** No code of the game uses `BrainLevel`. Next step: do this in the step that connects the trained brain.
 - **No jet carrier exists.** Next step: make the carrier of step 17 first.
 - **The assault rifle uses the model of the submachine gun, and the modern craft use simple boxes.** Decided on 2026-12-26: the agent makes the models. Next step: step 23.
-- **An NPC kingdom does not leave the medieval era with a real economy.** `KingAllErasTest` gives money, goods and buildings, so it does not show this. A test run of 300 days on 2026-12-26 with `GrowingWorld` and all its buildings showed these causes:
-  - Wool and fabric have no limit. They fill the storage, and then the settlement cannot gather wood. In the test run, a limit of 5 percent of the storage for each corrected this.
-  - `KingWork` gives work to builders last. With a full army, the capital has no builder, and a job stays at 0 blocks. In the test run, two builders before the guards let the kingdom reach the gunpowder era on day 155 to 174. The same change breaks `KingWorkTest.openCampPlacesComeBeforeBuilders`, so the order of the jobs needs a decision.
-  - After that, the kingdom has 14 to 16 topics, but it does not build the arsenal, the steelworks and the train station. The cause is not known. A king also asks for a dock again and again in a capital that possibly has no coast.
-  - The author decided on 2026-12-26 to do this later. No code of this test run is in the game. Next step: Plan 21, task 5, the test `EraEconomyTest`.
+- **An NPC kingdom does not reach the modern era with a real economy.** `EraEconomyTest` shows that a kingdom reaches the gunpowder era on day 53 to 57, the industrial era on day 145 to 161 and the machine era on day 415 to 462 (seeds 1 to 3, ADR 0087 and ADR 0088). The test runs 200 days. For a long run, set `CIV_ERA_DAYS=1500`. The limits of Plan 21, task 5, were day 60, 120 and 300 (modern). These items stay open:
+  - No kingdom can reach the modern era, also not the kingdom of a player. The topic `electronics` needs library level 8, which is laboratory level 2, but `laboratory.json` has level 1 only. Next step: add laboratory levels 2 and 3 with their structures.
+  - Crowns and metal limit the industrial and the machine era. A king pays 20 crowns for one unit of metal. Next step: the author decides if the prices or the limits of the plan change.
+  - The storage of a capital can become full. Then the king cannot buy the metal of an expensive topic (seed 2, 1,324 of 1,500). Next step: the king asks for a higher level of the warehouse.
+  - With seed 3, no settlement built the aircraft works in 1,500 days. The cause is not proved. A probable cause is that no settlement has a place.
+- **A king does not search for water for a dock.** The king asks for a dock after the topic `cogs_and_galleys`. The search for a place looked at roads only, so a dock could go on dry land. Now a dry place is refused, and the king waits 30 days. A king with a coast can still be without a dock. Next step: a search for a place at the water.
 
 ## War engine step 18: combined operations
 
@@ -35,7 +36,7 @@
 
 ## War engine steps 15 to 17: industrial and machine era
 
-- **A far king does not claim a deposit.** `KingClaims` needs a loaded area to examine the ground. Next step: decide the claim from the seed, as for the outposts of a far king.
+- **A far king does not claim a deposit.** `ClaimActions.claim` refuses an area that is not loaded. Without a coal mine, this king stops in the gunpowder era. `EraEconomyTest` does not show this, because its deposits are always available. Next step: decide the claim from the seed, as for the outposts of a far king.
 - **The gunsmith does not sell the rifle, the revolver and the machine gun.** An offer has a level, but no topic, so the shop would sell them too early. Next step: add a topic to an offer.
 - **A telegraph line has no poles.** The structure `telegraph_pole` exists, but no code puts it at the road. Next step: put one pole each 16 blocks.
 - **A craft that a player drives does not become slow with an empty tank.** The client also calculates the movement, and it does not know the tank. Next step: send the state of the tank to the client.

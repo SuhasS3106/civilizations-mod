@@ -9,7 +9,11 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
+import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
+import io.github.suhass3106.civilizations.sim.construction.GoodsCost;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.sim.growth.Need;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -75,6 +79,54 @@ class KingSupplyTest {
 		nextDay();
 		assertEquals(2, wood(capital));
 		assertEquals(398, wood(town));
+	}
+
+	@Test
+	void townSendsItsSpareCrownsToTheCapital() {
+		town.treasury.deposit(KingSupply.CROWNS_KEPT_BY_A_TOWN + 300);
+		KingSupply.daily(state, kingdom);
+		assertEquals(300, capital.treasury.balance());
+		assertEquals(KingSupply.CROWNS_KEPT_BY_A_TOWN, town.treasury.balance());
+	}
+
+	@Test
+	void capitalPaysWhatATownNeedsForTheWishOfTheKing() {
+		long reserve = SimConfig.defaults().growthReserve();
+		fill(capital, 5000, 300);
+		fill(town, 200, 40);
+		town.need = Need.WANTED_BUILDING;
+		pay();
+		assertEquals(1500 + reserve, town.treasury.balance());
+		assertEquals(100, wood(town));
+		assertEquals(5200, town.treasury.balance() + capital.treasury.balance());
+		assertEquals(340, wood(town) + wood(capital));
+	}
+
+	@Test
+	void capitalSendsNothingWhenItCannotPayAll() {
+		fill(capital, 5000, 50);
+		town.need = Need.WANTED_BUILDING;
+		pay();
+		assertEquals(0, town.treasury.balance());
+		assertEquals(50, wood(capital));
+	}
+
+	@Test
+	void capitalDoesNotPayForTheOwnNeedOfATown() {
+		fill(capital, 5000, 300);
+		town.need = Need.BEDS;
+		pay();
+		assertEquals(0, town.treasury.balance());
+	}
+
+	private static void fill(Village village, long crowns, long wood) {
+		village.treasury.deposit(crowns);
+		village.stockpile.add(Goods.WOOD, wood);
+	}
+
+	private void pay() {
+		KingSupply.payForTheWishOfTheKing(state, town,
+			List.of(new CoinsCost(1500), new GoodsCost(Goods.WOOD, 100)), SimConfig.defaults());
 	}
 
 	@Test
