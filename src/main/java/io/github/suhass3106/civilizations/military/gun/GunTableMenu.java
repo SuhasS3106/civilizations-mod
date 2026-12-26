@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.military.gun;
 
+import io.github.suhass3106.civilizations.network.PayloadGuard;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.block.CivBlocks;
 import io.github.suhass3106.civilizations.network.GunPayloads.GunAssemble;
@@ -84,8 +85,13 @@ public final class GunTableMenu extends AbstractContainerMenu {
 		Optional<GunRefusal> run(GunTableMenu menu, ServerPlayer player, T message);
 	}
 
+	private static final PayloadGuard GUARD = new PayloadGuard();
+
 	private static <T extends CustomPacketPayload> void receive(CustomPacketPayload.Type<T> type, Action<T> action) {
 		ServerPlayNetworking.registerGlobalReceiver(type, (message, context) -> {
+			if (!GUARD.allowRate(context.player().getUUID(), System.currentTimeMillis())) {
+				return;
+			}
 			if (context.player().containerMenu instanceof GunTableMenu menu && menu.stillValid(context.player())) {
 				action.run(menu, context.player(), message)
 					.ifPresent(refusal -> context.player().sendOverlayMessage(refusal.text()));

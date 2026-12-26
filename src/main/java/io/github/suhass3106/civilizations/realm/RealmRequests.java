@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.realm;
 
 import com.mojang.datafixers.util.Either;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementStart;
+import io.github.suhass3106.civilizations.network.PayloadGuard;
 import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
 import io.github.suhass3106.civilizations.CivilizationsMod;
@@ -64,6 +65,7 @@ public final class RealmRequests {
 	private static final int MAX_KINGDOM_NAME = 24;
 
 	private static final Map<UUID, Long> LAST_REQUEST = new HashMap<>();
+	private static final PayloadGuard GUARD = new PayloadGuard();
 
 	private RealmRequests() {
 	}
@@ -114,6 +116,9 @@ public final class RealmRequests {
 	}
 
 	static boolean throttled(ServerPlayer player) {
+		if (!GUARD.allowRate(player.getUUID(), System.currentTimeMillis())) {
+			return true;
+		}
 		long now = player.level().getGameTime();
 		Long last = LAST_REQUEST.put(player.getUUID(), now);
 		return last != null && now >= last && now - last < MIN_TICKS_BETWEEN_REQUESTS;
@@ -182,7 +187,8 @@ public final class RealmRequests {
 
 	public static Optional<ActionResult> setTaxRate(ServerPlayer player, SetTaxRate request) {
 		return withVillage(player, Right.TAXES, village -> {
-			if (Double.isNaN(request.rate()) || Double.isInfinite(request.rate())) {
+			if (!PayloadGuard.isFinite(request.rate())) {
+				GUARD.logThrottled(player.getUUID(), "non-finite tax rate", System.currentTimeMillis());
 				return BuildActions.fail("civilizations.message.bad_tax_rate");
 			}
 			double clamped = Math.clamp(request.rate(), 0, Taxes.MAX_TAX_RATE);
@@ -200,6 +206,10 @@ public final class RealmRequests {
 
 	public static Optional<ActionResult> build(ServerPlayer player, BuildRequest request) {
 		return withVillage(player, Right.BUILD, village -> {
+			if (!PayloadGuard.isTextAllowed(request.definitionId())) {
+				GUARD.logThrottled(player.getUUID(), "invalid building id", System.currentTimeMillis());
+				return BuildActions.fail("civilizations.message.unknown_building", "");
+			}
 			Either<String, PlacementStart> start = PlacementPayloadHandler.start(player, request.definitionId(), 1);
 			if (start.left().isPresent()) {
 				return BuildActions.fail("civilizations.message.unknown_building", request.definitionId());
@@ -235,7 +245,13 @@ public final class RealmRequests {
 	}
 
 	public static Optional<ActionResult> claimLand(ServerPlayer player, ClaimLand request) {
-		return withVillage(player, Right.BUILD, village -> ClaimActions.claim(player, village, request.districtKey()));
+		return withVillage(player, Right.BUILD, village -> {
+			if (!PayloadGuard.isTextAllowed(request.districtKey())) {
+				GUARD.logThrottled(player.getUUID(), "invalid district key", System.currentTimeMillis());
+				return BuildActions.fail("civilizations.message.no_village");
+			}
+			return ClaimActions.claim(player, village, request.districtKey());
+		});
 	}
 
 	public static Optional<ActionResult> selectSettlement(ServerPlayer player, SelectSettlement request) {
@@ -257,7 +273,11 @@ public final class RealmRequests {
 
 	public static Optional<ActionResult> renameKingdom(ServerPlayer player, RenameKingdom request) {
 		return withKingdom(player, (civ, kingdom) -> {
-			String stripped = ChatFormatting.stripFormatting(request.name() == null ? "" : request.name());
+			if (!PayloadGuard.isTextAllowed(request.name())) {
+				GUARD.logThrottled(player.getUUID(), "oversized kingdom name", System.currentTimeMillis());
+				return BuildActions.fail("civilizations.message.bad_kingdom_name");
+			}
+			String stripped = ChatFormatting.stripFormatting(request.name());
 			String cleaned = stripped == null ? "" : stripped.trim();
 			if (cleaned.length() < MIN_KINGDOM_NAME || cleaned.length() > MAX_KINGDOM_NAME) {
 				return BuildActions.fail("civilizations.message.bad_kingdom_name");
@@ -325,8 +345,13 @@ public final class RealmRequests {
 	}
 
 	public static Optional<ActionResult> startResearch(ServerPlayer player, StartResearch request) {
-		return withKingdom(player, Right.RESEARCH, (civ, kingdom) -> told(
-			Research.start(civ.state(), CivilizationsMod.TOPICS.tree(), kingdom.id, request.topicId())));
+		return withKingdom(player, Right.RESEARCH, (civ, kingdom) -> {
+			if (!PayloadGuard.isTextAllowed(request.topicId())) {
+				GUARD.logThrottled(player.getUUID(), "invalid topic id", System.currentTimeMillis());
+				return BuildActions.fail("civilizations.research.result.unknown");
+			}
+			return told(Research.start(civ.state(), CivilizationsMod.TOPICS.tree(), kingdom.id, request.topicId()));
+		});
 	}
 
 	public static Optional<ActionResult> cancelResearch(ServerPlayer player, CancelResearch request) {

@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.military.gun;
 import io.github.suhass3106.civilizations.network.GunPayloads.BulletFired;
 import io.github.suhass3106.civilizations.network.GunPayloads.GunFire;
 import io.github.suhass3106.civilizations.network.GunPayloads.GunReload;
+import io.github.suhass3106.civilizations.network.PayloadGuard;
 import io.github.suhass3106.civilizations.sim.military.gun.Ballistics;
 import io.github.suhass3106.civilizations.sim.military.gun.Bullet;
 import io.github.suhass3106.civilizations.sim.military.gun.GunPower;
@@ -57,15 +58,23 @@ public final class GunActions {
 	private static final float SHOT_VOLUME = 6;
 	private static final float SHOT_PITCH = 0.7F;
 	private static final Map<UUID, Long> RELOADS = new HashMap<>();
+	private static final PayloadGuard GUARD = new PayloadGuard();
 
 	private GunActions() {
 	}
 
 	public static void register() {
 		Bullets.register();
-		ServerPlayNetworking.registerGlobalReceiver(GunFire.TYPE, (payload, context) ->
-			fire(context.player(), payload.aimed() && GunItem.isReadyToAim(context.player())));
-		ServerPlayNetworking.registerGlobalReceiver(GunReload.TYPE, (payload, context) -> startReload(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(GunFire.TYPE, (payload, context) -> {
+			if (GUARD.allowRate(context.player().getUUID(), System.currentTimeMillis())) {
+				fire(context.player(), payload.aimed() && GunItem.isReadyToAim(context.player()));
+			}
+		});
+		ServerPlayNetworking.registerGlobalReceiver(GunReload.TYPE, (payload, context) -> {
+			if (GUARD.allowRate(context.player().getUUID(), System.currentTimeMillis())) {
+				startReload(context.player());
+			}
+		});
 		ServerTickEvents.END_SERVER_TICK.register(GunActions::tick);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> RELOADS.clear());
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> refuseWithGun(player));

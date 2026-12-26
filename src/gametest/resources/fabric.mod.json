@@ -49,6 +49,7 @@
 			"io.github.suhass3106.civilizations.realm.ViewSyncGameTest",
 			"io.github.suhass3106.civilizations.realm.RealmRequestsGameTest",
 			"io.github.suhass3106.civilizations.realm.RightsEnforcementGameTest",
+			"io.github.suhass3106.civilizations.network.HostileClientGameTest",
 			"io.github.suhass3106.civilizations.realm.ClaimGameTest",
 			"io.github.suhass3106.civilizations.village.CoronationGameTest",
 			"io.github.suhass3106.civilizations.village.FlagGameTest",

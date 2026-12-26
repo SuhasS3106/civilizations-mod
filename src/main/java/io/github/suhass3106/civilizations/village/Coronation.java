@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.village;
 
 import com.mojang.datafixers.util.Either;
+import io.github.suhass3106.civilizations.network.PayloadGuard;
 import io.github.suhass3106.civilizations.network.RealmPayloads.CoronationConfirm;
 import io.github.suhass3106.civilizations.network.RealmPayloads.CoronationOffer;
 import io.github.suhass3106.civilizations.network.RealmPayloads.CoronationResult;
@@ -20,13 +21,17 @@ import net.minecraft.world.level.Level;
 
 public final class Coronation {
 	public static final double CONFIRM_DISTANCE = 16;
+	private static final PayloadGuard GUARD = new PayloadGuard();
 
 	private Coronation() {
 	}
 
 	public static void register() {
-		ServerPlayNetworking.registerGlobalReceiver(CoronationConfirm.TYPE, (confirm, context) ->
-			CivServer.get(context.server()).viewSync().send(context.player(), confirm(context.player(), confirm)));
+		ServerPlayNetworking.registerGlobalReceiver(CoronationConfirm.TYPE, (confirm, context) -> {
+			if (GUARD.allowRate(context.player().getUUID(), System.currentTimeMillis())) {
+				CivServer.get(context.server()).viewSync().send(context.player(), confirm(context.player(), confirm));
+			}
+		});
 	}
 
 	public static boolean offer(ServerPlayer player, BlockPos bell) {

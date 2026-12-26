@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.military.LevelGround;
 import io.github.suhass3106.civilizations.network.RealmPayloads.MapFocus;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmClose;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmDelta;
+import io.github.suhass3106.civilizations.network.PayloadGuard;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmOpen;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ReputationView;
 import io.github.suhass3106.civilizations.network.RealmPayloads.TerrainTiles;
@@ -80,13 +81,24 @@ public final class ViewSync {
 	private final Map<UUID, Integer> selectedSettlement = new HashMap<>();
 	private Sender sender = ServerPlayNetworking::send;
 
+	private static final PayloadGuard GUARD = new PayloadGuard();
+
 	public static void register() {
-		ServerPlayNetworking.registerGlobalReceiver(RealmOpen.TYPE, (payload, context) ->
-			CivServer.get(context.server()).viewSync().open(context.player()));
-		ServerPlayNetworking.registerGlobalReceiver(RealmClose.TYPE, (payload, context) ->
-			CivServer.get(context.server()).viewSync().close(context.player()));
-		ServerPlayNetworking.registerGlobalReceiver(MapFocus.TYPE, (payload, context) ->
-			CivServer.get(context.server()).viewSync().focus(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(RealmOpen.TYPE, (payload, context) -> {
+			if (GUARD.allowRate(context.player().getUUID(), System.currentTimeMillis())) {
+				CivServer.get(context.server()).viewSync().open(context.player());
+			}
+		});
+		ServerPlayNetworking.registerGlobalReceiver(RealmClose.TYPE, (payload, context) -> {
+			if (GUARD.allowRate(context.player().getUUID(), System.currentTimeMillis())) {
+				CivServer.get(context.server()).viewSync().close(context.player());
+			}
+		});
+		ServerPlayNetworking.registerGlobalReceiver(MapFocus.TYPE, (payload, context) -> {
+			if (GUARD.allowRate(context.player().getUUID(), System.currentTimeMillis())) {
+				CivServer.get(context.server()).viewSync().focus(context.player(), payload);
+			}
+		});
 		ServerPlayConnectionEvents.JOIN.register((handler, packets, server) ->
 			CivServer.get(server).viewSync().prepare(handler.getPlayer()));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->

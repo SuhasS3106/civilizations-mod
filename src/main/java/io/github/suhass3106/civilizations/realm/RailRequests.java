@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.realm;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.network.PayloadGuard;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
 import io.github.suhass3106.civilizations.network.RealmPayloads.BuyTrain;
 import io.github.suhass3106.civilizations.network.RealmPayloads.LineAction;
@@ -133,7 +134,7 @@ public final class RailRequests {
 			if (train.isEmpty()) {
 				return BuildActions.fail("civilizations.message.rail_not_yours");
 			}
-			if (!knownItem(request.item()) || request.count() < 0 || request.count() > MAX_ORDER) {
+			if (!PayloadGuard.isTextAllowed(request.item()) || !knownItem(request.item()) || request.count() < 0 || request.count() > MAX_ORDER) {
 				return BuildActions.fail("civilizations.message.bad_train_order");
 			}
 			if (request.count() == 0) {

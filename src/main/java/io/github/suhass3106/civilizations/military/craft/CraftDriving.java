@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.citizen.CivEntities;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftCorrect;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftFire;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftMove;
+import io.github.suhass3106.civilizations.network.PayloadGuard;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
@@ -26,6 +27,7 @@ import net.minecraft.world.phys.Vec3;
 public final class CraftDriving {
 	private static final int SEARCH_RADIUS = 16;
 	private static final int SEARCH_STEP = 2;
+	private static final PayloadGuard GUARD = new PayloadGuard();
 
 	private CraftDriving() {
 	}
@@ -33,8 +35,11 @@ public final class CraftDriving {
 	public static void register() {
 		ServerPlayNetworking.registerGlobalReceiver(CraftMove.TYPE,
 			(payload, context) -> move(context.player(), payload.craft(), payload.motion()));
-		ServerPlayNetworking.registerGlobalReceiver(CraftFire.TYPE,
-			(payload, context) -> CraftGuns.fire(context.player(), payload.craft()));
+		ServerPlayNetworking.registerGlobalReceiver(CraftFire.TYPE, (payload, context) -> {
+			if (GUARD.allowRate(context.player().getUUID(), System.currentTimeMillis())) {
+				CraftGuns.fire(context.player(), payload.craft());
+			}
+		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> leaveSafely(handler.getPlayer()));
 		ServerLifecycleEvents.SERVER_STOPPING.register(server ->
 			server.getPlayerList().getPlayers().forEach(CraftDriving::leaveSafely));
@@ -74,6 +79,21 @@ public final class CraftDriving {
 	}
 
 	public static boolean move(ServerPlayer player, int craft, CraftMotion next) {
+		long now = System.currentTimeMillis();
+		if (!GUARD.allowRate(player.getUUID(), now)) {
+			return false;
+		}
+		if (next == null || next.position() == null
+				|| !PayloadGuard.isFinite(next.position().x())
+				|| !PayloadGuard.isFinite(next.position().y())
+				|| !PayloadGuard.isFinite(next.position().z())
+				|| !PayloadGuard.isFinite(next.yaw())
+				|| !PayloadGuard.isFinite(next.pitch())
+				|| !PayloadGuard.isFinite(next.roll())
+				|| !PayloadGuard.isFinite(next.speed())) {
+			GUARD.logThrottled(player.getUUID(), "non-finite craft motion", now);
+			return false;
+		}
 		if (!(player.getVehicle() instanceof CraftBody body) || body.getId() != craft) {
 			return false;
 		}

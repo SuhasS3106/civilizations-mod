@@ -49,6 +49,7 @@ public final class PlacementPayloadHandler {
 	public static final long MIN_TICKS_BETWEEN_QUERIES = 2;
 
 	private static final Map<UUID, Long> LAST_QUERY = new ConcurrentHashMap<>();
+	private static final PayloadGuard GUARD = new PayloadGuard();
 
 	private PlacementPayloadHandler() {
 	}
@@ -65,6 +66,17 @@ public final class PlacementPayloadHandler {
 	}
 
 	public static Optional<PlacementVerdict> answer(ServerPlayer player, PlacementQuery query) {
+		long nowMillis = System.currentTimeMillis();
+		if (!GUARD.allowRate(player.getUUID(), nowMillis)) {
+			return Optional.empty();
+		}
+		if (!PayloadGuard.isTextAllowed(query.definitionId())
+				|| !PayloadGuard.isFinite(query.origin().getX())
+				|| !PayloadGuard.isFinite(query.origin().getY())
+				|| !PayloadGuard.isFinite(query.origin().getZ())) {
+			GUARD.logThrottled(player.getUUID(), "invalid placement query", nowMillis);
+			return Optional.empty();
+		}
 		long now = player.level().getGameTime();
 		Long last = LAST_QUERY.put(player.getUUID(), now);
 		if (last != null && now >= last && now - last < MIN_TICKS_BETWEEN_QUERIES) {
@@ -105,6 +117,17 @@ public final class PlacementPayloadHandler {
 	}
 
 	public static PlacementEnd confirm(ServerPlayer player, PlacementConfirm confirm) {
+		long nowMillis = System.currentTimeMillis();
+		if (!GUARD.allowRate(player.getUUID(), nowMillis)) {
+			return new PlacementEnd(false, "rate limit exceeded");
+		}
+		if (!PayloadGuard.isTextAllowed(confirm.definitionId())
+				|| !PayloadGuard.isFinite(confirm.origin().getX())
+				|| !PayloadGuard.isFinite(confirm.origin().getY())
+				|| !PayloadGuard.isFinite(confirm.origin().getZ())) {
+			GUARD.logThrottled(player.getUUID(), "invalid placement confirm", nowMillis);
+			return new PlacementEnd(false, "invalid placement");
+		}
 		Either<String, Integer> result = PlacementService.confirm(player, confirm.definitionId(), confirm.level(),
 			confirm.origin(), confirm.rotation(), confirm.demolishConfirmed());
 		return result.map(message -> new PlacementEnd(false, message),
