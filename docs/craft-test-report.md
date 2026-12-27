@@ -43,6 +43,35 @@ Slow ticks:
 - The cause on seed 3 is not known. Other programs on the computer could also have an effect, because builds ran during a part of the measurement.
 - The speed rule of the aircraft stays necessary. It decreases the speed when land is missing, and it protects the player on a slow computer.
 
+## Vehicle overhaul: check of all vehicles
+
+Started on 2026-12-27. Each part of the [vehicle overhaul](superpowers/specs/2026-12-27-vehicle-overhaul-design.md) fills its columns. "Yes" means that automatic tests or the shared code cover it. The user has not looked at these results in the game yet. "-" means that the column does not apply. An empty cell is not done.
+
+The camera "sight" is above the barrel. "Seat" is the usual view of the player. "Cockpit" is the view of the pilot.
+
+| Vehicle | Barrel | Impact marker | Reload | Camera | Sound | Collision | Weight | Seats | Crash |
+|---|---|---|---|---|---|---|---|---|---|
+| tank, battle_tank, infantry_carrier | Yes | Yes | Yes | Sight | | | | | - |
+| self_propelled_gun, rocket_artillery | Yes | Yes | Yes | Sight | | | | | - |
+| armoured_car, half_track, mobile_anti_air | Yes | Yes | Yes | Sight | | | | | - |
+| truck, supply_wagon | - | - | - | Seat | | | | | - |
+| armoured_train | Yes | Yes | Yes | Sight | | | | | - |
+| ram | - | - | Yes | Seat | | | | | - |
+| catapult, cannon, field_gun, howitzer, mortar | Yes | Yes | Yes | Sight | | | | | - |
+| bunker_gun, coast_gun, anti_air_gun | Yes | Yes | Yes | Sight | | | | | - |
+| guided_missile, missile_crew | Yes | Yes | Yes | Sight | | | | | - |
+| fighter, jet_fighter | Yes | Yes | Yes | Cockpit | | | | | |
+| bomber, jet_bomber | Yes | Yes | Yes | Cockpit | | | | | |
+| transport_plane | - | - | - | Cockpit | | | | | |
+| helicopter | Yes | Yes | Yes | Seat | | | | | |
+| balloon | - | - | - | Seat | | | | | |
+| galley, sailing_warship | Yes | One barrel | Yes | Seat | | | | | - |
+| gunboat, ironclad, cruiser, destroyer, missile_destroyer | Yes | Yes | Yes | Seat | | | | | - |
+| submarine, modern_submarine | Yes | Yes | Yes | Seat | | | | | - |
+| aircraft_carrier, jet_carrier | Yes | Yes | Yes | Seat | | | | | - |
+| cog, landing_ship, transport_steamer | - | - | - | Seat | | | | | - |
+| drone (new in part 6) | | | | | | | | | |
+
 ## Open
 
 - Repeat with `-Pflights=5` on a computer with no other work before step 17 (jets). If 2.5 passes then, increase the jet speed in the data file.

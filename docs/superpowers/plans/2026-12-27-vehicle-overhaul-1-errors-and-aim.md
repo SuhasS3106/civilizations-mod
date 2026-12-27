@@ -104,6 +104,8 @@
 
 ### Task 8: End of part 1
 
+Status on 2026-12-27: tasks 1 to 7 are committed. Some names and values changed during the work. ADR 0105 and ADR 0106 record the changes that are decisions.
+
 - [ ] `./gradlew build` and the full `runGameTest`.
 - [ ] Fill the columns barrel, impact marker and camera of the table in `docs/craft-test-report.md`.
 - [ ] ADR 0105: the model gives the places of the barrels.
