@@ -126,7 +126,7 @@ class KingdomsTest {
 		original.relations.put(2, 40);
 
 		Kingdom copy = original.copy();
-		assertEquals(original, copy);
+		assertTrue(original.sameContent(copy));
 		copy.heldCells.add("9:9");
 		copy.pendingNotices.add("other");
 		assertFalse(original.heldCells.contains("9:9"));

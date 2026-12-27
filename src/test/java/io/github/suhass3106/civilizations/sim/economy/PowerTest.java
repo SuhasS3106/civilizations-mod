@@ -169,8 +169,8 @@ class PowerTest {
 		day(v);
 		Village loaded = StateCodecs.VILLAGE.parse(JsonOps.INSTANCE,
 			StateCodecs.VILLAGE.encodeStart(JsonOps.INSTANCE, v).getOrThrow()).getOrThrow();
-		assertEquals(v, loaded);
-		assertEquals(v, v.copy());
+		assertTrue(v.sameContent(loaded));
+		assertTrue(v.sameContent(v.copy()));
 		assertTrue(v.copy().poweredBuildings.contains(radar.id()));
 		assertTrue(loaded.poweredBuildings.contains(radar.id()));
 	}

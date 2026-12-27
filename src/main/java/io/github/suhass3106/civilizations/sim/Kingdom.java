@@ -87,10 +87,8 @@ public final class Kingdom {
 		return k;
 	}
 
-	@Override
-	public boolean equals(Object o) {
-		return o instanceof Kingdom k
-			&& id == k.id
+	public boolean sameContent(Kingdom k) {
+		return id == k.id
 			&& rulers.equals(k.rulers)
 			&& governance.equals(k.governance)
 			&& era.equals(k.era)
@@ -119,11 +117,5 @@ public final class Kingdom {
 			&& invitations.equals(k.invitations)
 			&& rulerDecidesAlone == k.rulerDecidesAlone
 			&& offlineGraceUntil == k.offlineGraceUntil;
-	}
-
-	@Override
-	public int hashCode() {
-		return Objects.hash(id, rulers, governance, era, villageIds, name, colour, banner, npcKingId, capitalId,
-			crownedDay, siteCell, reputation, lastContact, heroes, exiles, personality, relations, relationEvents, lastFlagDay, annexations, heldCells, unrestDays, pendingNotices, roleRights, memberLastSeen, invitations, rulerDecidesAlone, offlineGraceUntil);
 	}
 }

@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.BiPredicate;
+import java.util.stream.IntStream;
 
 public final class CivWorldState {
 	public static final int SCHEMA_VERSION = 2;
@@ -57,8 +59,8 @@ public final class CivWorldState {
 		return o instanceof CivWorldState s
 			&& schemaVersion == s.schemaVersion
 			&& worldPlanVersion == s.worldPlanVersion
-			&& kingdoms.equals(s.kingdoms)
-			&& villages.equals(s.villages)
+			&& same(kingdoms, s.kingdoms, Kingdom::sameContent)
+			&& same(villages, s.villages, Village::sameContent)
 			&& lastTick == s.lastTick
 			&& rail.equals(s.rail)
 			&& claimedLands.equals(s.claimedLands)
@@ -72,9 +74,14 @@ public final class CivWorldState {
 			&& lastVillageId == s.lastVillageId;
 	}
 
+	private static <T> boolean same(List<T> first, List<T> second, BiPredicate<T, T> isSame) {
+		return first.size() == second.size()
+			&& IntStream.range(0, first.size()).allMatch(i -> isSame.test(first.get(i), second.get(i)));
+	}
+
 	@Override
 	public int hashCode() {
-		return Objects.hash(schemaVersion, worldPlanVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand,
+		return Objects.hash(schemaVersion, worldPlanVersion, lastTick, rail, claimedLands, npcOwnsResourceLand,
 			explored, exploredChunks, links, flags, military, lastKingdomId, lastVillageId);
 	}
 }

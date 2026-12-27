@@ -166,7 +166,7 @@ class StateCodecsTest {
 		assertEquals(outpost.kind, loaded.kind);
 		assertEquals(Integer.valueOf(1), loaded.parentId);
 		assertEquals("forest:1:2", loaded.districtKey);
-		assertEquals(outpost, loaded);
+		assertTrue(outpost.sameContent(loaded));
 	}
 
 	@Test
@@ -233,7 +233,7 @@ class StateCodecsTest {
 			assertEquals(2, loaded.npcKingId);
 			assertEquals(3, loaded.capitalId);
 			assertEquals("-1:2", loaded.siteCell);
-			assertEquals(kingdom, loaded);
+			assertTrue(kingdom.sameContent(loaded));
 		}
 	}
 

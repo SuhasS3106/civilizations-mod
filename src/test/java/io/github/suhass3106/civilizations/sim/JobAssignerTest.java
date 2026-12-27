@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -105,7 +106,7 @@ class JobAssignerTest {
 		JobAssigner.assign(v);
 		Village first = v.copy();
 		JobAssigner.assign(v);
-		assertEquals(first, v);
+		assertTrue(first.sameContent(v));
 	}
 
 	@Test
