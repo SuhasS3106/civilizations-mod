@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.kingdom.war;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
@@ -21,7 +22,7 @@ public final class Peace {
 	public static final String BROKEN = "broken_peace";
 	public static final int WEAPON_LIMIT_DAYS = 30;
 	public static final int WEAPON_LIMIT_POINTS = 15;
-	private static final long DAY = 24_000;
+	private static final long DAY = Simulation.DAY_TICKS;
 	private static final long CROWNS_FOR_A_POINT = 20;
 	private static final int GOODS_FOR_A_POINT = 50;
 	private static final long MOST_GOODS = 100_000;

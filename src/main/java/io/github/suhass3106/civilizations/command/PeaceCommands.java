@@ -10,6 +10,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
@@ -37,7 +38,7 @@ import net.minecraft.network.chat.MutableComponent;
 
 final class PeaceCommands {
 	private static final String TEXT = "civilizations.command.peace.";
-	private static final long DAY = 24_000;
+	private static final long DAY = Simulation.DAY_TICKS;
 	private static final long MINUTE = 1200;
 	private static final int MOST = 100_000;
 	private static final int MOST_DAYS = 100;

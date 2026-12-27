@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.kingdom.vote;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Member;
 import io.github.suhass3106.civilizations.sim.kingdom.Members;
@@ -22,8 +23,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public final class Votes {
-	private static final long DAY = 24_000L;
-	public static final long DURATION_TICKS = DAY;
+	public static final long DURATION_TICKS = Simulation.DAY_TICKS;
 	public static final long ACTIVE_WINDOW_MILLIS = 3L * 24 * 3600 * 1000;
 	public static final long ABSENT_RULER_MILLIS = 7L * 24 * 3600 * 1000;
 
