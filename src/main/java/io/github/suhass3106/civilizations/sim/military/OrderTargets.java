@@ -11,7 +11,17 @@ import java.util.Optional;
 import java.util.function.Function;
 
 public final class OrderTargets {
+	private static final double FOLLOW_CRAFT_DISTANCE = 6;
+
 	private OrderTargets() {
+	}
+
+	public static Optional<Vec3d> steeredCraft(CivWorldState state, Squad squad) {
+		return Battles.middle(squad.members).flatMap(centre -> squad.crafts.stream()
+			.flatMap(id -> Crew.craft(state, id).stream())
+			.map(craft -> craft.motion.position())
+			.filter(place -> place.subtract(centre).horizontalLength() > FOLLOW_CRAFT_DISTANCE)
+			.findFirst());
 	}
 
 	public static Optional<Vec3d> position(CivWorldState state, OrderTarget target,

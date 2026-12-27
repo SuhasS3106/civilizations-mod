@@ -83,6 +83,16 @@ class OrderTargetGoalTest {
 	}
 
 	@Test
+	void squadFollowsItsCraftThatAPlayerSteersAway() {
+		Craft ram = new Craft(5, "Ram", "civilizations:ram", 1, CraftMotion.at(new Vec3d(5, 0, 0), 0));
+		state.military.crafts.add(ram);
+		squad.crafts.add(ram.id);
+		assertEquals(Optional.empty(), OrderTargets.steeredCraft(state, squad));
+		ram.motion = CraftMotion.at(new Vec3d(20, 0, 0), 0);
+		assertEquals(Optional.of(new Vec3d(20, 0, 0)), OrderTargets.steeredCraft(state, squad));
+	}
+
+	@Test
 	void squadGoesToACraft() {
 		state.military.crafts.add(new Craft(5, "Ram", "civilizations:ram", 1, CraftMotion.at(new Vec3d(-50, 0, 10), 0)));
 		assertGoesTo(new OrderTarget.CraftTarget(5), new Vec3d(-50, 0, 10));
