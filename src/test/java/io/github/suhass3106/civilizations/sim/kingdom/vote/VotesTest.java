@@ -124,6 +124,27 @@ class VotesTest {
 		assertFalse(Wars.atWar(state, a.id, b.id));
 	}
 
+	private boolean warAfterOneVoteOfFour(long clock) {
+		Kingdom a = playerKingdom("Arden", player(1), player(2), player(3), player(4));
+		Kingdom b = scene.kingdom("Beren", 6);
+		Votes.open(state, a.id, player(1), Vote.Subject.WAR, b.id, Optional.empty(), List.of(), 0L, NOW);
+		Simulation simulation = new Simulation(SimConfig.defaults());
+		simulation.setClock(() -> clock);
+		simulation.advance(state, Votes.DURATION_TICKS);
+		assertTrue(state.military.records.votes.isEmpty());
+		return Wars.atWar(state, a.id, b.id);
+	}
+
+	@Test
+	void theSimulationCountsActiveMembersWithItsClock() {
+		assertFalse(warAfterOneVoteOfFour(NOW));
+	}
+
+	@Test
+	void theSimulationForgetsMembersWhoAreAwayForLong() {
+		assertTrue(warAfterOneVoteOfFour(NOW + 2 * Votes.ACTIVE_WINDOW_MILLIS));
+	}
+
 	@Test
 	void voteEndsEarly() {
 		PlayerRef p1 = player(1);
