@@ -24,8 +24,8 @@ public final class TelegraphPolesGameTest {
 	public void polesArePlacedInLoadedChunksWithoutLoadingUnloadedChunks(GameTestHelper context) {
 		ServerLevel level = context.getLevel();
 		CivWorldState state = CivServer.get(level.getServer()).state();
-		BlockPos start = context.absolutePos(new BlockPos(1, 2, 1));
-		BlockPos mid = start.offset(16, 0, 0);
+		BlockPos mid = context.absolutePos(new BlockPos(3, 2, 3));
+		BlockPos start = mid.offset(-16, 0, 0);
 		BlockPos end = start.offset(48, 0, 0);
 		BlockPos farEnd = start.offset(1600, 0, 0);
 		BlockPos farPole = start.offset(1584, 0, 0);

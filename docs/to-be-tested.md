@@ -33,6 +33,15 @@ Each item has steps, an expected result and the commit SHA.
 - [ ] Look at a railway while the line grows, and turn the camera. Expected: the track shows with no gaps. (`8e49f90a`)
 - [ ] Play for some time with many kingdoms, and search the log for "Slow work on the server thread". Expected: tell the agent the names and the times. (`7e2dddad`)
 
+- [ ] Order a rail line and cancel it before the first track. Expected: all crowns come back, and a message shows the number. Cancel a line with some track. Expected: no crowns come back. (`5bfdf8ee`)
+- [ ] Make peace, promise goods for some days, and then empty the stockpile of your capital. Expected: a message on the next day, and a war after 3 more days. Do it again and put the goods back in 3 days. Expected: no war. (`1b11dec5`)
+- [ ] Stand at the town hall of your kingdom as a member, while an enemy squad is there. Expected: the enemy does not capture the town. (`7d5d0fd5`, two players)
+- [ ] Wait as a member until news of a battle, a siege or a finished topic arrives. Expected: the ruler and the member get the message. (`7d5d0fd5`, two players)
+- [ ] Take the controls of a train as a member. Expected: this works only if the ruler gave members the right "Trains". (`7d5d0fd5`, two players)
+- [ ] Give a flight order to an aircraft on a carrier, when no settlement has an airfield. Expected: a message says that it cannot start from a carrier. Build an airfield. Expected: the aircraft goes there. (`fb3615d2`)
+- [ ] Finish a battle and open "War Plans". Expected: below the plans, "Battle Reports" shows the day, the enemy, the result and the dead of the two sides. No text goes out of its box. (`4526ef05`)
+- [ ] Fill a stockpile and remove a workshop with an order. Expected: the goods come back, and the stockpile shows more than its capacity. (`a08e0cb4`)
+
 ## Members and votes (branch `main`, two players)
 
 - [ ] Open the royal screen and the "Members" tab. Expected: your name, your role and "Online" show. No text goes out of its box.
@@ -463,7 +472,6 @@ Branch: `main`.
 
 Set-up: crown one village with `/civ crown`. Go to a second village and run `/civ kingdom annex`. The command adds the village around you, or the village with the nearest bell, to your kingdom. Then the two villages can have a line between their stations.
 
-- [ ] Run `/civ kingdom annex` far from all villages. Expected: "no village nearby". Run it in a village you rule. Expected: a red message that the village is already ruled.
 - [ ] Buy a train `L,C,C` on a finished line. Expected: the locomotive model and two coaches show on the platform and move smoothly.
 - [ ] Look at the locomotive cab from the side. Expected: the model is centred on the car. The cab box of `CarInterior` (`-1.9` to `-0.8` along the car) is inside the cab.
 - [ ] Right-click a docked coach. Expected: you stand inside the coach, not seated, with the floor under your feet.
@@ -527,7 +535,6 @@ Commit: not committed yet (working tree of 2026-12-17).
 - [ ] Open the advancements screen (L). Expected: a "Civilizations" tab with a bell icon. "Long Live the King" is done.
 - [ ] Run `./gradlew runGameTest -PgameTestFilter=CrownedAdvancement` when the Xaero game test crash is fixed (see `docs/issues.md`). Expected: the test passes.
 - [ ] Run `/civ crown` in a vanilla village. Expected: the same fanfare plays.
-- [ ] As a ruler, annex a second village. Expected: the same fanfare plays.
 
 ## Rail line quotes
 
@@ -795,7 +802,6 @@ Not run yet. The Minecraft side of several criteria is open in `docs/to-be-done.
 - [ ] 4. Earn the crown and rule all settlements of the faction. Expected: every settlement of the faction is under your rule.
 - [ ] 5. Open the map. Expected: the borders of other kingdoms show.
 - [ ] 6. Claim resource land, collect ore, move it home, refine it into metal. Expected: the metal appears in the home settlement.
-- [ ] 7. Annex a second kingdom by reputation. Expected: the offer appears at its capital, the price is paid, and every settlement joins you. Known gap: the offer button is not built yet (see `docs/to-be-done.md`, Plan 7 Task 5).
 - [ ] 8. Plant a flag and start a new settlement. Expected: the flag preview shows, the settlers walk to the spot, and a new settlement starts there. Known gap: the preview, the settler walk and the automatic town hall are not built yet (see `docs/to-be-done.md`, Plan 7 Task 2).
 
 ## Multiplayer rules and wired features (2026-12-26)

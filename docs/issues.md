@@ -1,5 +1,11 @@
 # Issues
 
+## Decisions after the code audit (2026-12-27)
+
+- **An aircraft cannot start from a carrier.** The order is refused (ADR 0101). Next step, only if the user wants it: one type for the home of an aircraft, with an airfield form and a carrier form.
+- **The telegraph game test needed a second attempt in each full run.** Closed: the pole stood 16 blocks away, in the place of a neighbouring test, and that test changed the ground before tick 25. The pole now stands in the place of its own test. The code of the game was correct, and the changes S3 and S5 were not the cause.
+- **Some game tests share the world state and need a second attempt in a full run.** Seen on 2026-12-27: `used_colour_is_refused`, `the_settlers_start_to_work`, `a_friend_opens_it_and_an_enemy_does_not` and `rail_builder_tells_the_railway_that_it_reached_its_work`. The cause is not examined.
+
 ## Soldier brains in mixed battles (2026-12-26)
 
 - **Archers win less often as the first army of a battle.** The commander of the NPC king gave orders (hold, retreat) to the armies of a test. Its personality comes from the kingdom id, thus earlier results of the `brains.*` checks are not reliable. This is corrected: `Commander` ignores the armies in `armiesOfTheLastTest`. With the rules, 10 archers then won 8 of 40 near battles as the first army, 3 of 40 in a second run, and 26 of 40 as the second army. The cause of the remaining difference is not proved. The checks now change the order in each second battle. Next step: measure again.

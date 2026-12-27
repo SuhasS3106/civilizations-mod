@@ -33,19 +33,19 @@ The fixes are on the branch `worktree-agent-ad88c6569a8e06437`. The sections bel
 
 | No. | State | Commit | Remarks |
 |---|---|---|---|
-| B1, B5 | Fixed | `bd253cb7` | The refund for a cancelled line waits for a decision. |
-| B2, B3, B7 | Fixed | `74dd7b0c` | The effect of a missed peace payment waits for a decision. |
+| B1, B5 | Fixed | `bd253cb7`, `5bfdf8ee` | A line without a track gives all its crowns back. ADR 0101. |
+| B2, B3, B7 | Fixed | `74dd7b0c`, `1b11dec5` | A missed payment gives a warning, and the war starts again after 3 days. ADR 0101. |
 | B4 | Fixed | `1f255f68` | See the corrections below. |
 | B6 | Fixed for growth and upgrades | `00498a21` | The unit test covers the search for places. No game test covers an unloaded town. `FarOutposts` still uses a fixed distance between its buildings. |
 | B8 | Fixed | `5c213668` | |
 | B9 | Fixed | `5247ab6c` | ADR 0100. |
-| B10 | Waits for a decision | | Aircraft on a carrier. |
+| B10 | Fixed | `fb3615d2` | The order is refused. An aircraft on a deck goes home. ADR 0101. |
 | B11 | Cause removed | `5e0e08a8` | The key of the map does not change now. `TrapGuard` itself did not change, and S8 is open. |
-| B12, Q2 | Waits for a decision | | Rights of council members. |
+| B12, Q2 | Fixed | `7d5d0fd5` | Council members are members in each place. Rights stay separate. ADR 0101. |
 | B13, B18 | Fixed | `2b7da350` | The full game test run finishes. |
-| B14 | Partly fixed | `1f255f68` | Only `Raids.pay`. Refunds of `Recruitment` and `Production`, and the metal of wrecks, still lose the overflow. |
+| B14 | Fixed | `1f255f68`, `a08e0cb4` | Refunds and the metal of wrecks stay in a full stockpile. ADR 0101. |
 | B15 | Fixed | `420846c2` | |
-| B16, B17, Q9 | Waits for a decision | | Connect or delete. |
+| B16, B17, Q9 | Partly fixed | `98b4cd99`, `4526ef05` | Annexation is removed. Battle reports are finished. The other unused code of Q9 is still there. |
 | S1 | Fixed | `5c213668`, `5e0e08a8` | |
 | S2 | Fixed | `07a56d4f` | |
 | S3 | Fixed | `4711c056` | |
