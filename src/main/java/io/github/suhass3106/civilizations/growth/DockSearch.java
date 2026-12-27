@@ -32,7 +32,8 @@ import org.slf4j.LoggerFactory;
 
 final class DockSearch {
 	static final int MAX_FITS = 3000;
-	static final int MAX_PATHS = 4;
+	static final int MAX_PATHS = 3;
+	private static final int NEXT_COAST = 4 * DockPaths.SAME_COAST;
 	private static final Logger LOGGER = LoggerFactory.getLogger(DockSearch.class);
 	private static final int GRID = 8;
 	private static final int BACK_TO_THE_COAST = 24;
@@ -59,6 +60,7 @@ final class DockSearch {
 	private final SiteSearch.Ground coast;
 	private final Set<Pos> walls;
 	private final Set<Aim> tried = new HashSet<>();
+	private final List<Pos> withoutAPath = new ArrayList<>();
 	private int fits;
 	private int paths;
 	private boolean surveying;
@@ -158,6 +160,7 @@ final class DockSearch {
 		}
 		DockPaths.Answer answer = DockPaths.plan(level, civ, village, fitted.get().placed(), network);
 		paths++;
+		withoutAPath.add(fitted.get().placed().entrance());
 		surveying |= answer.surveying();
 		missesChunks |= answer.missesChunks();
 		return answer.problem().isEmpty() ? Optional.of(new Place(fitted.get(), answer.path())) : Optional.empty();
@@ -165,7 +168,9 @@ final class DockSearch {
 
 	private boolean isFree(Site site) {
 		Set<Pos> footprint = site.placed().footprint();
-		return PlacementValidator.validate(village, village, levelOne, footprint, site.placed().entrance(), network,
+		return withoutAPath.stream().noneMatch(old -> old.horizontalDistance(site.placed().entrance()) <= NEXT_COAST)
+			&& DockPaths.canStart(level, civ, village, site.placed())
+			&& PlacementValidator.validate(village, village, levelOne, footprint, site.placed().entrance(), network,
 				definition.buffer(), false, definition.reach(village)).stream().allMatch(Invalid.NOT_ON_ROAD::equals)
 			&& footprint.stream().noneMatch(pos -> walls.contains(new Pos(pos.x(), 0, pos.z())))
 			&& !PlacementValidator.overlapsOtherVillage(village, civ.state().villages, footprint, definition.buffer())

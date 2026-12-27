@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.placement.PathGround.Column;
 import io.github.suhass3106.civilizations.sim.placement.PathGround.Kind;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -20,8 +21,9 @@ public final class PathPlanner {
 	public static final int MAX_FORD_DEPTH = 3;
 	public static final int MAX_FORD_LENGTH = 12;
 	public static final int MAX_LENGTH = 320;
-	public static final int MAX_STEPS = 60_000;
+	public static final int MAX_STEPS = 40_000;
 	private static final int DETOUR = 48;
+	private static final int LARGEST_SIDE = 1024;
 	private static final int ENTRANCE_TO_MIDDLE = 2;
 	private static final int ANY_DIRECTION = -1;
 	private static final double CLIMB_COST = 3;
@@ -38,7 +40,7 @@ public final class PathPlanner {
 	private record Branch(Step corner, int direction, double leastCost) {
 	}
 
-	private record Waiting(Step step, double leastCost) {
+	private record Waiting(Step step, int leastCorners, double leastCost) {
 	}
 
 	private record Square(boolean blocked, int lowest, int highest, int water) {
@@ -52,8 +54,12 @@ public final class PathPlanner {
 	private final Map<Long, Integer> roads = new HashMap<>();
 	private final Map<Integer, TreeSet<Integer>> roadsByX = new HashMap<>();
 	private final Map<Integer, TreeSet<Integer>> roadsByZ = new HashMap<>();
-	private final Map<Long, Column> columns = new HashMap<>();
-	private final Map<Long, Square> squares = new HashMap<>();
+	private Column[] columns;
+	private Square[] squares;
+	private int west;
+	private int east;
+	private int north;
+	private int south;
 	private int minX = Integer.MAX_VALUE;
 	private int maxX = Integer.MIN_VALUE;
 	private int minZ = Integer.MAX_VALUE;
@@ -83,7 +89,7 @@ public final class PathPlanner {
 		int x = entrance.x() + outward.x() * ENTRANCE_TO_MIDDLE;
 		int z = entrance.z() + outward.z() * ENTRANCE_TO_MIDDLE;
 		int y = entrance.y() - 1;
-		if (!fits(x, z, y)) {
+		if (!setSearchedArea(x, z) || !fits(x, z, y)) {
 			return Optional.empty();
 		}
 		Step start = new Step(x, z, y, ANY_DIRECTION, 0, 0, 1, 0, null);
@@ -91,6 +97,32 @@ public final class PathPlanner {
 			return Optional.of(finish(start));
 		}
 		return oneCornerAtMost(start).or(() -> fewestCorners(start)).map(this::finish);
+	}
+
+	private boolean setSearchedArea(int x, int z) {
+		west = Math.min(minX, x) - DETOUR;
+		east = Math.max(maxX, x) + DETOUR;
+		north = Math.min(minZ, z) - DETOUR;
+		south = Math.max(maxZ, z) + DETOUR;
+		if (east - west > LARGEST_SIDE || south - north > LARGEST_SIDE) {
+			return false;
+		}
+		int cells = columnsInARow() * (south - north + 1 + 2 * PathPlan.HALF_WIDTH);
+		columns = new Column[cells];
+		squares = new Square[cells];
+		return true;
+	}
+
+	private int columnsInARow() {
+		return east - west + 1 + 2 * PathPlan.HALF_WIDTH;
+	}
+
+	private int cell(int x, int z) {
+		return (z - north + PathPlan.HALF_WIDTH) * columnsInARow() + x - west + PathPlan.HALF_WIDTH;
+	}
+
+	private boolean isSearched(int x, int z) {
+		return x >= west && x <= east && z >= north && z <= south;
 	}
 
 	private Optional<Step> oneCornerAtMost(Step start) {
@@ -155,18 +187,14 @@ public final class PathPlanner {
 	}
 
 	private Optional<Step> fewestCorners(Step start) {
-		int west = Math.min(minX, start.x()) - DETOUR;
-		int east = Math.max(maxX, start.x()) + DETOUR;
-		int north = Math.min(minZ, start.z()) - DETOUR;
-		int south = Math.max(maxZ, start.z()) + DETOUR;
 		PriorityQueue<Waiting> queue = new PriorityQueue<>(
-			Comparator.comparingInt((Waiting waiting) -> waiting.step().corners()).thenComparingDouble(Waiting::leastCost));
-		Set<Long> done = new HashSet<>();
-		queue.add(new Waiting(start, 0));
+			Comparator.comparingInt(Waiting::leastCorners).thenComparingDouble(Waiting::leastCost));
+		BitSet done = new BitSet(DX.length * columns.length);
+		queue.add(new Waiting(start, 0, 0));
 		int steps = 0;
 		while (!queue.isEmpty() && steps < MAX_STEPS) {
 			Step step = queue.poll().step();
-			if (!done.add(4 * key(step.x(), step.z()) + Math.max(0, step.direction())) && step.previous() != null) {
+			if (step.previous() != null && isDone(done, step)) {
 				continue;
 			}
 			steps++;
@@ -176,13 +204,40 @@ public final class PathPlanner {
 			for (int direction = 0; direction < DX.length; direction++) {
 				boolean back = step.direction() != ANY_DIRECTION && direction == (step.direction() + 2) % DX.length;
 				Step next = back ? null : advance(step, direction);
-				if (next != null && next.x() >= west && next.x() <= east && next.z() >= north && next.z() <= south
-						&& !done.contains(4 * key(next.x(), next.z()) + direction)) {
-					queue.add(new Waiting(next, next.cost() + distanceToTheTown(next)));
+				if (next != null && !done.get(DX.length * cell(next.x(), next.z()) + direction)) {
+					int corners = leastCornersToTheTown(next);
+					queue.add(new Waiting(next, next.corners() + corners,
+						next.cost() + CORNER_COST * corners + distanceToTheTown(next)));
 				}
 			}
 		}
 		return Optional.empty();
+	}
+
+	private boolean isDone(BitSet done, Step step) {
+		int state = DX.length * cell(step.x(), step.z()) + step.direction();
+		boolean before = done.get(state);
+		done.set(state);
+		return before;
+	}
+
+	private int leastCornersToTheTown(Step step) {
+		boolean besideX = step.x() >= minX - 1 && step.x() <= maxX + 1;
+		boolean besideZ = step.z() >= minZ - 1 && step.z() <= maxZ + 1;
+		if (besideX && besideZ) {
+			return 0;
+		}
+		boolean alongZ = DX[step.direction()] == 0;
+		boolean ahead = switch (step.direction()) {
+			case 0 -> step.z() > maxZ;
+			case 1 -> step.x() < minX;
+			case 2 -> step.z() < minZ;
+			default -> step.x() > maxX;
+		};
+		if (ahead) {
+			return (alongZ ? besideX : besideZ) ? 0 : 1;
+		}
+		return (alongZ ? besideZ : besideX) ? 1 : 2;
 	}
 
 	private int distanceToTheTown(Step step) {
@@ -193,7 +248,7 @@ public final class PathPlanner {
 	private Step advance(Step from, int direction) {
 		int x = from.x() + DX[direction];
 		int z = from.z() + DZ[direction];
-		if (from.length() >= MAX_LENGTH || square(x, z).blocked()) {
+		if (from.length() >= MAX_LENGTH || !isSearched(x, z) || square(x, z).blocked()) {
 			return null;
 		}
 		Column column = column(x, z);
@@ -216,7 +271,11 @@ public final class PathPlanner {
 	}
 
 	private Square square(int x, int z) {
-		return squares.computeIfAbsent(key(x, z), ignored -> readSquare(x, z));
+		int cell = cell(x, z);
+		if (squares[cell] == null) {
+			squares[cell] = readSquare(x, z);
+		}
+		return squares[cell];
 	}
 
 	private Square readSquare(int x, int z) {
@@ -240,10 +299,12 @@ public final class PathPlanner {
 	}
 
 	private Column column(int x, int z) {
-		return columns.computeIfAbsent(key(x, z), at -> {
-			Integer road = roads.get(at);
-			return road == null ? ground.at(x, z) : Column.land(road);
-		});
+		int cell = cell(x, z);
+		if (columns[cell] == null) {
+			Integer road = roads.get(key(x, z));
+			columns[cell] = road == null ? ground.at(x, z) : Column.land(road);
+		}
+		return columns[cell];
 	}
 
 	private boolean joins(Step step) {

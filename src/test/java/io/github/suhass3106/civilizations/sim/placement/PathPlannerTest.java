@@ -122,6 +122,15 @@ class PathPlannerTest {
 	}
 
 	@Test
+	void blockedLFarFromTheTownGetsTwoCorners() {
+		PathGround ground = blocked(blocked(FLAT, 130, 150, 30, 40), -40, -30, 130, 150);
+		PathPlan plan = PathPlanner.plan(entrance(140, 142), NORTH, road(0, 0, 0, 0),
+			blocked(ground, 20, 30, 120, 160)).orElseThrow();
+		assertEquals(2, plan.corners());
+		assertStraightLegs(plan);
+	}
+
+	@Test
 	void refusedWhenAWallIsRoundTheTown() {
 		PathGround ground = (x, z) -> Math.max(Math.abs(x), Math.abs(z)) == 60 ? Column.BLOCKED : Column.land(Y);
 		assertEquals(Optional.empty(), PathPlanner.plan(entrance(50, 100), NORTH, town(), ground));

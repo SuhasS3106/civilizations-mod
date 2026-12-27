@@ -6,7 +6,10 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.placement.PathGround;
 import io.github.suhass3106.civilizations.world.CivServer;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
@@ -29,13 +32,14 @@ final class WorldPathGround implements PathGround {
 	private final LandRights land;
 	private final Set<Pos> blocked = new HashSet<>();
 	private final Set<Pos> ownPaths = new HashSet<>();
+	private final Map<Long, Column> known = new HashMap<>();
+	private Optional<Pos> withoutAPath = Optional.empty();
 	private boolean missing;
 
-	WorldPathGround(ServerLevel level, CivServer civ, Village village, LandRights land, Set<Pos> site) {
+	WorldPathGround(ServerLevel level, CivServer civ, Village village) {
 		this.level = level;
-		this.land = land;
+		land = new LandRights(level, civ, village);
 		terrain = new WorldTerrain(level);
-		block(site.stream());
 		civ.state().villages.stream()
 			.filter(other -> other.centre.horizontalDistance(village.centre) <= VILLAGES_WITHIN)
 			.flatMap(other -> Stream.concat(other.buildings.stream(), other.constructionQueue.stream().map(job -> job.target)))
@@ -57,8 +61,24 @@ final class WorldPathGround implements PathGround {
 		return missing;
 	}
 
+	void noPathFrom(Pos entrance) {
+		withoutAPath = Optional.of(entrance);
+	}
+
+	Optional<Pos> withoutAPath() {
+		return withoutAPath;
+	}
+
+	LandRights land() {
+		return land;
+	}
+
 	@Override
 	public Column at(int x, int z) {
+		return known.computeIfAbsent(((long) x << 32) ^ (z & 0xffffffffL), ignored -> read(x, z));
+	}
+
+	private Column read(int x, int z) {
 		if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) {
 			missing = true;
 			return Column.BLOCKED;

@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
 import io.github.suhass3106.civilizations.sim.placement.EntranceSide;
+import io.github.suhass3106.civilizations.sim.placement.PathGround;
 import io.github.suhass3106.civilizations.sim.placement.PathPlan;
 import io.github.suhass3106.civilizations.sim.placement.PathPlanner;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
@@ -21,6 +22,7 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 
 public final class DockPaths {
+	public static final int SAME_COAST = 8;
 	private static final int LARGEST_TICKET = 10;
 
 	public record Answer(PathPlan path, Optional<Invalid> problem, boolean surveying, boolean missesChunks) {
@@ -33,7 +35,8 @@ public final class DockPaths {
 	}
 
 	public static Answer plan(ServerLevel level, CivServer civ, Village village, PlacedTemplate site, Set<Pos> network) {
-		LandRights land = new LandRights(level, civ, village);
+		WorldPathGround ground = civ.roads().pathGround(level, civ, village);
+		LandRights land = ground.land();
 		if (land.anyOf(site.footprint(), Land.FOREIGN)) {
 			return Answer.refused(Invalid.FOREIGN_LAND, false, false);
 		}
@@ -44,17 +47,33 @@ public final class DockPaths {
 				: new Answer(PathPlan.NONE, Optional.empty(), false, false);
 		}
 		Set<Pos> columns = site.footprint().stream().map(p -> new Pos(p.x(), 0, p.z())).collect(Collectors.toSet());
-		WorldPathGround ground = new WorldPathGround(level, civ, village, land, columns);
+		Optional<Pos> failed = ground.withoutAPath();
+		if (failed.isPresent() && failed.get().horizontalDistance(site.entrance()) <= SAME_COAST) {
+			return Answer.refused(Invalid.NO_PATH, !failed.get().equals(site.entrance()), ground.missesChunks());
+		}
+		PathGround besideTheSite =(x, z) -> columns.contains(new Pos(x, 0, z)) ? PathGround.Column.BLOCKED
+			: ground.at(x, z);
 		Optional<PathPlan> path = EntranceSide.outward(columns, site.entrance())
-			.flatMap(outward -> PathPlanner.plan(site.entrance(), outward, roads, ground));
+			.flatMap(outward -> PathPlanner.plan(site.entrance(), outward, roads, besideTheSite));
 		boolean missing = ground.missesChunks() || network.isEmpty();
 		if (path.isEmpty()) {
+			ground.noPathFrom(site.entrance());
 			return Answer.refused(Invalid.NO_PATH, surveying, missing);
 		}
 		if (surveying || land.anyOf(path.get().blocks(), Land.UNKNOWN)) {
 			return Answer.refused(Invalid.NO_PATH, true, missing);
 		}
 		return new Answer(path.get().withSurface(surface(level, civ, path.get(), roads)), Optional.empty(), false, missing);
+	}
+
+	public static boolean canStart(ServerLevel level, CivServer civ, Village village, PlacedTemplate site) {
+		Set<Pos> columns = site.footprint().stream().map(p -> new Pos(p.x(), 0, p.z())).collect(Collectors.toSet());
+		Pos entrance = site.entrance();
+		return EntranceSide.outward(columns, entrance)
+			.map(side -> civ.roads().pathGround(level, civ, village).at(entrance.x() + 2 * side.x(), entrance.z() + 2 * side.z()))
+			.filter(column -> column.kind() != PathGround.Kind.BLOCKED
+				&& Math.abs(column.y() - entrance.y() + 1) <= PathPlanner.MAX_CHANGE)
+			.isPresent();
 	}
 
 	public static Set<Pos> withPlannedPaths(Village village, Set<Pos> network) {

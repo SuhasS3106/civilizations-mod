@@ -10,6 +10,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.server.level.ServerLevel;
@@ -22,8 +23,12 @@ public final class WorldRoads {
 	private record Cached(long gameTime, Set<Pos> reserved, Set<Pos> network) {
 	}
 
+	private record CachedGround(long gameTime, int orders, WorldPathGround ground) {
+	}
+
 	private final Set<String> pathBlocks;
 	private final Map<Integer, Cached> cache = new ConcurrentHashMap<>();
+	private final Map<Integer, CachedGround> grounds = new ConcurrentHashMap<>();
 
 	public WorldRoads(Set<String> pathBlocks) {
 		this.pathBlocks = Set.copyOf(pathBlocks);
@@ -46,8 +51,21 @@ public final class WorldRoads {
 		return network;
 	}
 
+	WorldPathGround pathGround(ServerLevel level, CivServer civ, Village village) {
+		long now = level.getGameTime();
+		int orders = Objects.hash(village.nextId, village.paths.size());
+		CachedGround cached = grounds.get(village.id);
+		if (cached != null && now - cached.gameTime() < LIFETIME_TICKS && cached.orders() == orders) {
+			return cached.ground();
+		}
+		WorldPathGround ground = new WorldPathGround(level, civ, village);
+		grounds.put(village.id, new CachedGround(now, orders, ground));
+		return ground;
+	}
+
 	public void clear() {
 		cache.clear();
+		grounds.clear();
 	}
 
 	private static Set<Pos> centreFootprint(Village village) {
