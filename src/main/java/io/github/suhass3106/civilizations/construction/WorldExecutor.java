@@ -41,7 +41,7 @@ public final class WorldExecutor {
 			if (!isLoaded(level, village.backlog.get(0).pos()) && !startsWithLoadedWork(level, village)) {
 				continue;
 			}
-			if (BuilderDispatch.watched(level, civ, village)) {
+			if (BuilderDispatch.watched(level, civ, village) && !BuilderDispatch.buildersAreAway(level, civ, village)) {
 				if (BuilderDispatch.hasBuilderBodies(civ, village)) {
 					BuilderDispatch.work(level, civ, village);
 				}

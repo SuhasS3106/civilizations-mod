@@ -1,19 +1,27 @@
 package io.github.suhass3106.civilizations.construction;
 
 import com.mojang.datafixers.util.Either;
+import io.github.suhass3106.civilizations.citizen.CitizenEntity;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementQuery;
 import io.github.suhass3106.civilizations.network.CivPayloads.PlacementVerdict;
 import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.construction.WorkItem;
+import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
 import io.github.suhass3106.civilizations.world.ForcedChunks;
+import io.github.suhass3106.civilizations.world.Positions;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 
 public final class DockGameTest {
 	private static final String DOCK = "civilizations:dock";
@@ -126,6 +134,72 @@ public final class DockGameTest {
 		FarDocks.build(fixture.level, fixture.civ, fixture.village);
 		FarDocks.assertPathInTheNetwork(h, fixture.level, fixture.civ, fixture.village);
 		h.succeed();
+	}
+
+	private static WorkItem stoneAtTheDock(Fixture fixture) {
+		return new WorkItem(WorkKind.PLACE, Positions.toPos(fixture.at(ENTRANCE_X + 3, 0, ENTRANCE_Z + 2)),
+			"minecraft:stone", 1);
+	}
+
+	private static double awayFromThePath(Fixture fixture, CitizenEntity body) {
+		Pos feet = Positions.toPos(body.blockPosition());
+		return fixture.village.paths.stream().mapToDouble(feet::horizontalDistance).min().orElseThrow();
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 9000)
+	public void aBuilderOfTheTownWalksAlongThePathToTheFarDock(GameTestHelper h) {
+		ServerPlayer player = h.makeMockServerPlayerInLevel();
+		Fixture fixture = farTown(h, 18_400, 29994, player);
+		h.assertTrue(PlacementService.confirm(player, DOCK, 1, aimed(fixture), 0, false).right().isPresent(),
+			"the order is refused");
+		FarDocks.build(fixture.level, fixture.civ, fixture.village);
+		player.setPos(Vec3.atBottomCenterOf(fixture.at(ENTRANCE_X - 3, 0, ENTRANCE_Z + 2)));
+		h.runAfterDelay(20, () -> {
+			CitizenEntity body = BuilderBehaviourGameTest.builder(fixture, fixture.village,
+				fixture.at(TOWN_X, 0, TOWN_Z));
+			WorkItem stone = stoneAtTheDock(fixture);
+			fixture.village.backlog.add(stone);
+			AtomicReference<Double> farthest = new AtomicReference<>(0.0);
+			h.succeedWhen(() -> {
+				farthest.accumulateAndGet(awayFromThePath(fixture, body), Math::max);
+				h.assertTrue(fixture.level.getBlockState(Positions.toBlockPos(stone.pos())).is(Blocks.STONE),
+					"the builder is at " + body.blockPosition().subtract(fixture.base) + " and does not build at the dock");
+				h.assertTrue(farthest.get() <= 12, "the builder left the path by " + farthest.get());
+			});
+		});
+	}
+
+	private static void buildWithoutABody(GameTestHelper h, int offsetX, int villageId, int townAwayX, boolean built) {
+		ServerPlayer player = h.makeMockServerPlayerInLevel();
+		Fixture fixture = coast(h, offsetX, 3);
+		fixture.rule(player, villageId, 1000);
+		player.setPos(Vec3.atBottomCenterOf(fixture.at(ENTRANCE_X - 3, 0, ENTRANCE_Z - 6)));
+		Citizen citizen = new Citizen(fixture.village.newId(), "Ann", false, false);
+		citizen.job = Job.BUILDER;
+		fixture.village.citizens.add(citizen);
+		fixture.village.centre = Positions.toPos(fixture.at(ENTRANCE_X + townAwayX, 0, ENTRANCE_Z - 6));
+		WorkItem stone = new WorkItem(WorkKind.PLACE, Positions.toPos(fixture.at(ENTRANCE_X, 0, ENTRANCE_Z - 6)),
+			"minecraft:stone", 1);
+		fixture.village.paths.add(Positions.toPos(fixture.at(ENTRANCE_X, -1, ENTRANCE_Z + 1)));
+		h.runAfterDelay(20, () -> {
+			fixture.village.backlog.add(stone);
+			for (int i = 0; i < 100; i++) {
+				fixture.tickAlone();
+			}
+			h.assertValueEqual(fixture.level.getBlockState(Positions.toBlockPos(stone.pos())).is(Blocks.STONE), built,
+				"the work at the dock is done without a builder");
+			h.succeed();
+		});
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 200)
+	public void workAtTheFarDockContinuesWhenTheTownIsNotLoaded(GameTestHelper h) {
+		buildWithoutABody(h, 19_000, 29995, 196, true);
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 200)
+	public void workInALoadedTownWaitsForTheBuilders(GameTestHelper h) {
+		buildWithoutABody(h, 19_600, 29996, 0, false);
 	}
 
 	@GameTest(setupTicks = 0)

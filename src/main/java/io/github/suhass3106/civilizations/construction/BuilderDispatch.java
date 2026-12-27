@@ -45,6 +45,12 @@ public final class BuilderDispatch {
 		return builders(village).stream().anyMatch(c -> body(civ, village, c.id).isPresent());
 	}
 
+	public static boolean buildersAreAway(ServerLevel level, CivServer civ, Village village) {
+		return !village.paths.isEmpty() && !level.isPositionEntityTicking(Positions.toBlockPos(village.centre))
+			&& builders(village).stream().flatMap(c -> body(civ, village, c.id).stream())
+				.noneMatch(body -> canAct(level, body));
+	}
+
 	public static boolean watched(ServerLevel level, CivServer civ, Village village) {
 		if (civ.rushedSites().contains(village.id)) {
 			return false;
