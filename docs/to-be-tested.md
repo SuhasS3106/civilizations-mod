@@ -929,3 +929,21 @@ Use `/civ debug everything` and then `/civ army build civilizations:<unit>`.
 - [ ] Build it next to a railway and drive it. Expected: it follows the curves, stops at the end, and does not turn on the spot. A and D select the line at a switch.
 - [ ] Look at the train from the outside. Expected: you can see through the windows, and the driver is in the cab.
 - [ ] Move the list of tabs in the royal screen down and click a tab. Expected: the list stays where it is. Go back to a page. Expected: the page is at its old position.
+
+## Vehicle overhaul, part 2: movement (2026-12-27, manual)
+
+Use `/civ debug everything` and then `/civ army build civilizations:<unit>`.
+
+- [ ] Drive the battle tank. Expected: it needs 4 seconds to full speed and 2 seconds to stop, the body leans, and it follows a slope. Fire. Expected: the body moves back a little.
+- [ ] Drive the armoured car. Expected: 8 blocks each second.
+- [ ] Leave a fighter in the air with G. Expected: it glides, the nose goes down, and it explodes at the ground.
+- [ ] Leave a helicopter in the air. Expected: it falls faster and faster, turns, and explodes.
+- [ ] Leave a fighter that stands on the ground. Expected: it stays and does not explode.
+- [ ] Hold S in a fighter that stands on the ground. Expected: it goes back slowly.
+- [ ] Fly the helicopter. Expected: Space goes up, Shift goes down, W and S go ahead and back, A and D turn, the mouse tilts it. It hovers when you do nothing. Only G leaves it.
+- [ ] Fire the gun and the missiles of the helicopter with the two mouse buttons. Expected: they go to the middle of the view.
+- [ ] Walk into a tank, a truck and a parked aircraft. Expected: you do not go through them. Jump on the roof. Expected: you stand on it.
+- [ ] Walk on the deck of a carrier while a second player moves it. Expected: you move and turn with the ship and do not shake.
+- [ ] Get out of a ship. Expected: you stand on the deck.
+- [ ] Drive a tank into a car. Expected: they push each other apart, and the car moves more.
+- [ ] Outside a settlement, drive the battle tank through a fence, glass and plants. Expected: they break. Do this with the armoured car. Expected: they do not break. Drive the tank against stone. Expected: it does not break.

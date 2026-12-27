@@ -51,26 +51,31 @@ The camera "sight" is above the barrel. "Seat" is the usual view of the player. 
 
 | Vehicle | Barrel | Impact marker | Reload | Camera | Sound | Collision | Weight | Seats | Crash |
 |---|---|---|---|---|---|---|---|---|---|
-| tank, battle_tank, infantry_carrier | Yes | Yes | Yes | Sight | | | | | - |
-| self_propelled_gun, rocket_artillery | Yes | Yes | Yes | Sight | | | | | - |
-| armoured_car, half_track, mobile_anti_air | Yes | Yes | Yes | Sight | | | | | - |
-| truck, supply_wagon | - | - | - | Seat | | | | | - |
-| armoured_train | Yes | Yes | Yes | Sight | | | | | - |
-| ram | - | - | Yes | Seat | | | | | - |
-| catapult, cannon, field_gun, howitzer, mortar | Yes | Yes | Yes | Sight | | | | | - |
-| bunker_gun, coast_gun, anti_air_gun | Yes | Yes | Yes | Sight | | | | | - |
-| guided_missile, missile_crew | Yes | Yes | Yes | Sight | | | | | - |
-| fighter, jet_fighter | Yes | Yes | Yes | Cockpit | | | | | |
-| bomber, jet_bomber | Yes | Yes | Yes | Cockpit | | | | | |
-| transport_plane | - | - | - | Cockpit | | | | | |
-| helicopter | Yes | Yes | Yes | Seat | | | | | |
-| balloon | - | - | - | Seat | | | | | |
-| galley, sailing_warship | Yes | One barrel | Yes | Seat | | | | | - |
-| gunboat, ironclad, cruiser, destroyer, missile_destroyer | Yes | Yes | Yes | Seat | | | | | - |
-| submarine, modern_submarine | Yes | Yes | Yes | Seat | | | | | - |
-| aircraft_carrier, jet_carrier | Yes | Yes | Yes | Seat | | | | | - |
-| cog, landing_ship, transport_steamer | - | - | - | Seat | | | | | - |
-| drone (new in part 6) | | | | | | | | | |
+| tank, battle_tank | Yes | Yes | Yes | Sight | | Yes | Heavy | | - |
+| infantry_carrier | Yes | Yes | Yes | Sight | | Yes | Medium | | - |
+| self_propelled_gun | Yes | Yes | Yes | Sight | | Yes | Heavy | | - |
+| rocket_artillery, half_track, mobile_anti_air | Yes | Yes | Yes | Sight | | Yes | Medium | | - |
+| armoured_car | Yes | Yes | Yes | Sight | | Yes | Light | | - |
+| truck | - | - | - | Seat | | Yes | Medium | | - |
+| supply_wagon | - | - | - | Seat | | Yes | Light | | - |
+| armoured_train | Yes | Yes | Yes | Sight | | Yes | Heavy | | - |
+| ram | - | - | Yes | Seat | | Yes | Light | | - |
+| catapult, cannon, field_gun, howitzer, mortar | Yes | Yes | Yes | Sight | | Yes | Light | | - |
+| bunker_gun, coast_gun, anti_air_gun | Yes | Yes | Yes | Sight | | Yes | Light | | - |
+| guided_missile, missile_crew | Yes | Yes | Yes | Sight | | Yes | Light | | - |
+| fighter, jet_fighter | Yes | Yes | Yes | Cockpit | | People | - | | Yes |
+| bomber, jet_bomber | Yes | Yes | Yes | Cockpit | | People | - | | Yes |
+| transport_plane | - | - | - | Cockpit | | People | - | | Yes |
+| helicopter | Yes | Yes | Yes | Cockpit | | People | - | | Yes |
+| balloon | - | - | - | Seat | | - | - | | - |
+| galley, sailing_warship | Yes | One barrel | Yes | Seat | | Yes | - | | - |
+| gunboat, ironclad, cruiser, destroyer, missile_destroyer | Yes | Yes | Yes | Seat | | Yes | - | | - |
+| submarine, modern_submarine | Yes | Yes | Yes | Seat | | Yes | - | | - |
+| aircraft_carrier, jet_carrier | Yes | Yes | Yes | Seat | | Yes | - | | - |
+| cog, landing_ship, transport_steamer | - | - | - | Seat | | Yes | - | | - |
+| drone (new in part 6) | | | | | | - | - | | Yes |
+
+In the column "Collision", "People" means that people collide with it, but other vehicles do not. The balloon has a rope, so it does not crash.
 
 ## Open
 
