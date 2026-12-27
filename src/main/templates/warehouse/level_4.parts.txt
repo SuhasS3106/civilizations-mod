@@ -1,0 +1,1 @@
+part hay_hoist pivot 12 8 19 box 12 8 19 12 8 19 copy 12 9 19 12 10 19

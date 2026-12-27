@@ -205,7 +205,8 @@ public final class Simulation {
 				continuousStep(state, v, watched);
 				if (tick % DAY_TICKS == 0) {
 					refreshRadius(v, config);
-					Professions.restore(v, tick / DAY_TICKS, kingdomSettings.lostProfessionDays());
+					v.workedBuildings.clear();
+					Professions.restore(v,tick / DAY_TICKS, kingdomSettings.lostProfessionDays());
 					Village payer = Claims.payer(state, v).orElse(v);
 					if (v.kind == VillageKind.OUTPOST) {
 						CampStep.daily(payer, v);

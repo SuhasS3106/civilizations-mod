@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.military.portal.PortalGuards;
+import io.github.suhass3106.civilizations.sim.show.TownEvents;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.List;
@@ -58,6 +59,8 @@ public final class GuardedPortals {
 			if (guard.isPresent()) {
 				exit = PortalGuards.exit(CivServer.get(level.getServer()).state(), Positions.toPos(wanted),
 					Optional.of(ref(player)), PORTAL_SEARCH, place -> isInside(border, place)).map(Positions::toBlockPos);
+				CivServer.get(level.getServer()).state().military.townEvents
+					.happened(guard.get().id, TownEvents.Kind.PORTAL_MOVED);
 				player.sendOverlayMessage(Component.translatable(exit.isPresent()
 					? "civilizations.portal_guard.exit_moved" : "civilizations.portal_guard.no_exit", guard.get().name));
 				return exit;

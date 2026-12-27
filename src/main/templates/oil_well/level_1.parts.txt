@@ -1,0 +1,2 @@
+part pump_jack pivot 10 5 4
+part tower_light pivot 4 20 5

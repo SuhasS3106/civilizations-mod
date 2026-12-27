@@ -1,0 +1,31 @@
+scale 0.25
+pivot 0 1 4
+key K minecraft:black_concrete
+key I minecraft:iron_block
+layer
+K
+K
+K
+.
+.
+.
+.
+.
+layer
+K
+K
+K
+I
+I
+I
+I
+I
+layer
+K
+K
+K
+.
+.
+.
+.
+.

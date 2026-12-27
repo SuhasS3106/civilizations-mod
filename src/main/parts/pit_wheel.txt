@@ -1,0 +1,27 @@
+scale 0.45
+pivot 5 5 0
+key K minecraft:polished_deepslate
+key S minecraft:iron_block
+key R minecraft:red_concrete
+layer
+...KKKKK...
+layer
+..KK.S.KK..
+layer
+.KK..S..KK.
+layer
+KKS..S..SKK
+layer
+K..S.S.S..K
+layer
+KSSSSRSSSSK
+layer
+K..S.S.S..K
+layer
+KKS..S..SKK
+layer
+.KK..S..KK.
+layer
+..KK.S.KK..
+layer
+...KKKKK...

@@ -1,0 +1,2 @@
+part clock pivot 14 23 12 facing north
+part clock pivot 14 23 20 facing south

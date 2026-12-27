@@ -1,0 +1,7 @@
+sound relay_noise at 15 3 12 when working
+part roof_fan pivot 6 9 7
+part roof_fan pivot 10 9 7
+part roof_fan pivot 15 9 7
+part roof_fan pivot 6 9 14
+part roof_fan pivot 10 9 14
+part roof_fan pivot 15 9 14

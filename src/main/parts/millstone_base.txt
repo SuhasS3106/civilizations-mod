@@ -1,0 +1,36 @@
+scale 0.25
+offset 0 -0.45 0
+pivot 3 3 3
+key S minecraft:polished_deepslate
+layer
+.SSSSS.
+SSSSSSS
+SSSSSSS
+SSSSSSS
+SSSSSSS
+SSSSSSS
+.SSSSS.
+layer
+..SSS..
+.SSSSS.
+SSSSSSS
+SSSSSSS
+SSSSSSS
+.SSSSS.
+..SSS..
+layer
+..SSS..
+.SSSSS.
+SSSSSSS
+SSSSSSS
+SSSSSSS
+.SSSSS.
+..SSS..
+layer
+.SSSSS.
+SSSSSSS
+SSSSSSS
+SSSSSSS
+SSSSSSS
+SSSSSSS
+.SSSSS.

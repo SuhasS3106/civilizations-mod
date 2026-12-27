@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.construction.Stockpile;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.IntConsumer;
 
 public final class TownWork {
 	public static final long BASE_WOOD = 8;
@@ -21,10 +22,14 @@ public final class TownWork {
 	}
 
 	public static void daily(Village town) {
-		output(town).forEach(town.stockpile::add);
+		output(town, town.workedBuildings::add).forEach(town.stockpile::add);
 	}
 
 	public static Map<String, Long> output(Village town) {
+		return output(town, building -> { });
+	}
+
+	private static Map<String, Long> output(Village town, IntConsumer worked) {
 		Map<String, Long> made = new TreeMap<>();
 		long hands = town.citizens.stream().filter(c -> c.livingAdult() && c.job == Job.IDLE).count();
 		for (Building building : town.buildings.stream().sorted(Comparator.comparingInt(Building::id)).toList()) {
@@ -38,6 +43,7 @@ public final class TownWork {
 			long amount = effects.producesPerDay() * workers * CAMP_PERCENT / (slots * 100);
 			if (amount > 0) {
 				made.merge(effects.produces(), amount, Long::sum);
+				worked.accept(building.id());
 			}
 		}
 		if (!made.containsKey(Goods.WOOL)) {

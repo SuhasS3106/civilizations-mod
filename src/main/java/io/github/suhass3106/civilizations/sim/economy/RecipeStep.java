@@ -90,6 +90,7 @@ public final class RecipeStep {
 
 	public static void run(Village village, EnergySources sources) {
 		for (Made made : plan(village, sources)) {
+			village.workedBuildings.add(made.buildingId());
 			Recipe recipe = made.recipe();
 			long needed = recipe.energy() * made.times();
 			Energy.burn(village, sources, needed);

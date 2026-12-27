@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations;
 
 import io.github.suhass3106.civilizations.block.CivBlocks;
 import io.github.suhass3106.civilizations.block.GateBlockEntity;
+import io.github.suhass3106.civilizations.block.MovingPartBlockEntity;
 import io.github.suhass3106.civilizations.citizen.CitizenBodies;
 import io.github.suhass3106.civilizations.military.Garrisons;
 import io.github.suhass3106.civilizations.military.body.SoldierBodies;
@@ -63,6 +64,8 @@ import io.github.suhass3106.civilizations.realm.ResourceBarSync;
 import io.github.suhass3106.civilizations.realm.ViewSync;
 import io.github.suhass3106.civilizations.river.RiverParticles;
 import io.github.suhass3106.civilizations.river.RiverSync;
+import io.github.suhass3106.civilizations.show.StructureShows;
+import io.github.suhass3106.civilizations.show.StructureSound;
 import io.github.suhass3106.civilizations.village.BellTickets;
 import io.github.suhass3106.civilizations.village.Coronation;
 import io.github.suhass3106.civilizations.village.FlagPlanting;
@@ -172,7 +175,10 @@ public final class CivilizationsMod implements ModInitializer {
 		NetherRoads.register();
 		RuinedPortals.register();
 		GateBlockEntity.register();
+		MovingPartBlockEntity.register();
 		GateKeeper.register();
+		StructureSound.register();
+		StructureShows.register();
 		CivCommands.register();
 		DebugOverlay.register();
 		BuilderDebug.register();

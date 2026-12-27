@@ -250,11 +250,12 @@ public final class StateCodecs {
 	private record VillageExtras(VillageKind kind, Optional<Integer> parentId, Optional<String> districtKey,
 			Optional<ResourceLands.Resource> resource, long energy, StationTowns.Stage stage, int goodsMoved,
 			int idleDays, int growthPoints, Map<UUID, Pos> golems, String wantedBuilding, List<Integer> poweredBuildings,
-			boolean walled, Map<String, Long> noPlaceSince) {
+			boolean walled, Map<String, Long> noPlaceSince, List<Integer> workedBuildings) {
 		static VillageExtras of(Village v) {
 			return new VillageExtras(v.kind, Optional.ofNullable(v.parentId), Optional.ofNullable(v.districtKey),
 				Optional.ofNullable(v.resource), v.energy, v.stage, v.goodsMovedThisWeek, v.idleDays, v.growthPoints,
-				v.golems, v.wantedBuilding, List.copyOf(v.poweredBuildings), v.walled, v.noPlaceSince);
+				v.golems, v.wantedBuilding, List.copyOf(v.poweredBuildings), v.walled, v.noPlaceSince,
+				List.copyOf(v.workedBuildings));
 		}
 	}
 
@@ -273,7 +274,8 @@ public final class StateCodecs {
 		Codec.INT.listOf().optionalFieldOf("powered_buildings", List.of()).forGetter(VillageExtras::poweredBuildings),
 		Codec.BOOL.optionalFieldOf("walled", false).forGetter(VillageExtras::walled),
 		Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("no_place_since", Map.of())
-			.forGetter(VillageExtras::noPlaceSince)
+			.forGetter(VillageExtras::noPlaceSince),
+		Codec.INT.listOf().optionalFieldOf("worked_buildings", List.of()).forGetter(VillageExtras::workedBuildings)
 	).apply(i, VillageExtras::new));
 
 	private static final MapCodec<VillageCore> VILLAGE_CORE = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -338,6 +340,7 @@ public final class StateCodecs {
 		v.wantedBuilding = core.link().wantedBuilding();
 		v.golems.putAll(core.link().golems());
 		v.poweredBuildings.addAll(core.link().poweredBuildings());
+		v.workedBuildings.addAll(core.link().workedBuildings());
 		v.walled = core.link().walled();
 		v.noPlaceSince.putAll(core.link().noPlaceSince());
 		v.guaranteedProfessions.addAll(core.guaranteedProfessions());

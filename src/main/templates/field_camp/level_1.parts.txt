@@ -1,0 +1,3 @@
+sound training_noise at 7 3 6
+part camp_flag pivot 8 6 2 box 8 6 2 9 7 2
+part target_dummy pivot 11 1 10 box 11 1 10 11 1 10

@@ -1,0 +1,13 @@
+scale 0.25
+offset 0.5 -0.3 0.5
+pivot 3 0 3
+key B minecraft:light_gray_concrete
+key K minecraft:black_concrete
+layer
+...BB..
+...B...
+B..B...
+BBBKBBB
+...B..B
+...B...
+..BB...

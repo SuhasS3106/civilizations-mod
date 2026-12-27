@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.military.news.Radar;
 import io.github.suhass3106.civilizations.sim.military.news.Report;
 import io.github.suhass3106.civilizations.sim.military.portal.PortalLink;
 import io.github.suhass3106.civilizations.sim.research.ResearchState;
+import io.github.suhass3106.civilizations.sim.show.TownEvents;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -42,6 +43,7 @@ public final class MilitaryState {
 	public final List<Radar.Track> radarTracks = new ArrayList<>();
 	public WarRecords records = new WarRecords();
 	public boolean storm;
+	public final TownEvents townEvents = new TownEvents();
 	public final Map<Integer, Optional<BrainLevel>> brainsForTests = new TreeMap<>();
 	public final List<Integer> armiesOfTheLastTest = new ArrayList<>();
 

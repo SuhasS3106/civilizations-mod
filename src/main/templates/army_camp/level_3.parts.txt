@@ -1,0 +1,5 @@
+sound training_noise at 13 3 13
+part army_flag pivot 20 14 18 box 20 14 18 22 15 18
+part target_dummy pivot 4 2 21 box 4 2 21 4 2 21
+part target_dummy pivot 6 2 21 box 6 2 21 6 2 21
+part target_dummy pivot 8 2 21 box 8 2 21 8 2 21

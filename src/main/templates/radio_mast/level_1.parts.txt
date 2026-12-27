@@ -1,0 +1,3 @@
+part mast_light pivot 3 33 4
+part radio_dishes pivot 3 20 2
+part radio_dishes pivot 3 28 2

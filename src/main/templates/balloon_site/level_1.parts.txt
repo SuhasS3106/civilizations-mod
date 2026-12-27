@@ -1,0 +1,2 @@
+part balloon_streamer pivot 5 16 6 box 5 15 6 5 15 6 box 5 16 6 5 16 7
+part balloon_winch pivot 14 2 10 box 14 2 10 14 2 10

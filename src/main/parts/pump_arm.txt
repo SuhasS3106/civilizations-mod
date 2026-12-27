@@ -1,0 +1,31 @@
+scale 0.2
+pivot 0 13 0
+key I minecraft:iron_block
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I

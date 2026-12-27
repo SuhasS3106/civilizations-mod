@@ -254,7 +254,8 @@ tasks.register('bakeTemplates', JavaExec) {
 	dependsOn 'testClasses'
 	classpath = sourceSets.test.runtimeClasspath
 	mainClass = 'io.github.suhass3106.civilizations.tools.TemplateBaker'
-	args 'src/main/templates', 'src/main/resources/data/civilizations/structure'
+	args 'src/main/templates', 'src/main/resources/data/civilizations/structure',
+		'src/main/parts', 'src/main/resources/assets/civilizations/moving_part'
 }
 
 tasks.register('calibrate', JavaExec) {

@@ -1,0 +1,10 @@
+scale 1
+pivot 1 0 0
+key B minecraft:stripped_oak_log[axis=x]
+key C minecraft:iron_chain[axis=y,waterlogged=false]
+layer
+BBB
+layer
+.C.
+layer
+.C.

@@ -24,8 +24,15 @@ public final class CampStep {
 	public static void run(Village outpost) {
 		long amount = perDay(outpost);
 		if (amount > 0) {
+			outpost.buildings.stream().filter(building -> producesHere(outpost, building) && workersAt(outpost, building) > 0)
+				.forEach(building -> outpost.workedBuildings.add(building.id()));
 			outpost.stockpile.add(goodOf(outpost.resource), amount);
 		}
+	}
+
+	private static boolean producesHere(Village outpost, Building building) {
+		Effects effects = outpost.buildingEffects.get(building.id());
+		return effects != null && goodOf(outpost.resource).equals(effects.produces());
 	}
 
 	public static long perDay(Village outpost) {
@@ -99,7 +106,7 @@ public final class CampStep {
 		return effects.producesPerDay();
 	}
 
-	private static long workersAt(Village outpost, Building building) {
+	public static long workersAt(Village outpost, Building building) {
 		return outpost.citizens.stream()
 			.filter(c -> c.livingAdult() && c.job == Job.CAMP_WORKER && c.workplaceOverride != null && c.workplaceOverride == building.id())
 			.count();
