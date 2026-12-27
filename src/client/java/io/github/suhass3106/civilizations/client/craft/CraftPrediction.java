@@ -54,7 +54,7 @@ public final class CraftPrediction {
 
 	private static boolean isDrivenHere(CraftBody body) {
 		LocalPlayer player = Minecraft.getInstance().player;
-		return player != null && body.getFirstPassenger() == player;
+		return player != null && body.isDriver(player);
 	}
 
 	private static void forget() {

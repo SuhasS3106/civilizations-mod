@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -73,6 +74,11 @@ final class CraftHits {
 		SeaBattles.sink(civ.state(), CivilizationsMod.MILITARY.catalog(), craft,
 			() -> random.nextDouble() < Wrecks.CREW_LIVES);
 		smoke(level, body);
+		for (Entity passenger : List.copyOf(body.getPassengers())) {
+			if (passenger instanceof ServerPlayer player) {
+				CraftDriving.leaveSafely(player);
+			}
+		}
 		body.ejectPassengers();
 		body.discard();
 	}

@@ -82,6 +82,7 @@
 			"io.github.suhass3106.civilizations.military.GarrisonGameTest",
 			"io.github.suhass3106.civilizations.military.BattleCommandsGameTest",
 			"io.github.suhass3106.civilizations.military.craft.CraftGameTest",
+			"io.github.suhass3106.civilizations.military.craft.CraftSeatsGameTest",
 			"io.github.suhass3106.civilizations.military.craft.CrashGameTest",
 			"io.github.suhass3106.civilizations.military.craft.SolidCraftGameTest",
 			"io.github.suhass3106.civilizations.military.craft.WreckDisplayGameTest",

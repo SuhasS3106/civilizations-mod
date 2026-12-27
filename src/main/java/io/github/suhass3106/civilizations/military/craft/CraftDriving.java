@@ -58,8 +58,8 @@ public final class CraftDriving {
 			player.sendOverlayMessage(Component.translatable("civilizations.craft.not_yours"));
 			return InteractionResult.FAIL;
 		}
-		if (body.getPassengers().isEmpty()) {
-			return player.startRiding(body, true, true) ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+		if (body.seats().enter(player)) {
+			return InteractionResult.SUCCESS;
 		}
 		return body.kind() == CraftKind.HULL && !(player.getVehicle() instanceof DeckAnchor)
 			? standOnDeck(player, body)
@@ -111,7 +111,8 @@ public final class CraftDriving {
 			GUARD.logThrottled(player.getUUID(), "non-finite craft motion", now);
 			return false;
 		}
-		if (!(player.getVehicle() instanceof CraftBody body) || body.getId() != craft) {
+		if (!(player.getVehicle() instanceof CraftBody body) || body.getId() != craft
+				|| !body.isDriver(player)) {
 			return false;
 		}
 		if (body.accept(next, boosts)) {

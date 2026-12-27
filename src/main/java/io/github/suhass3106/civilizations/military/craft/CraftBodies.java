@@ -79,7 +79,7 @@ public final class CraftBodies {
 		bodies.entrySet().removeIf(entry -> {
 			boolean wanted = !entry.getValue().isRemoved()
 				&& Crew.craft(state, entry.getKey())
-					.filter(craft -> entry.getValue().driver().isPresent() || isActive(level, craft)).isPresent();
+					.filter(craft -> !entry.getValue().getPassengers().isEmpty() || isActive(level, craft)).isPresent();
 			if (!wanted) {
 				entry.getValue().discard();
 			}

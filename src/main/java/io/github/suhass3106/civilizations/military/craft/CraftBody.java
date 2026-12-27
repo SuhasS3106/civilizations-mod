@@ -83,6 +83,8 @@ public class CraftBody extends Entity {
 		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.QUATERNION);
 	private static final EntityDataAccessor<Boolean> BOOSTS =
 		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<String> SEAT_IDS =
+		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.STRING);
 	private static final float ROTATION_SHARE = 0.5F;
 	private static final double FLAME_CHANGE = 0.25;
 	private static final double STANDS_STILL = 0.05;
@@ -126,6 +128,7 @@ public class CraftBody extends Entity {
 	private ExhaustFlame flameBefore = ExhaustFlame.NONE;
 	private int attackTicks;
 	private final GunCrew gunCrew = new GunCrew(this);
+	private final CraftSeats seats = new CraftSeats(this);
 	private Integer craftId;
 
 	public CraftBody(EntityType<? extends CraftBody> type, Level level) {
@@ -170,6 +173,7 @@ public class CraftBody extends Entity {
 		builder.define(AIM_PITCH, 0F);
 		builder.define(ROTATION, new Quaternionf());
 		builder.define(BOOSTS, false);
+		builder.define(SEAT_IDS, "");
 	}
 
 	@Override
@@ -367,8 +371,24 @@ public class CraftBody extends Entity {
 		return List.copyOf(parts);
 	}
 
+	public CraftSeats seats() {
+		return seats;
+	}
+
+	String seatIds() {
+		return entityData.get(SEAT_IDS);
+	}
+
+	void setSeatIds(String ids) {
+		entityData.set(SEAT_IDS, ids);
+	}
+
+	public boolean isDriver(Entity entity) {
+		return entity != null && seats.driver() == entity;
+	}
+
 	public Optional<ServerPlayer> driver() {
-		return getFirstPassenger() instanceof ServerPlayer player ? Optional.of(player) : Optional.empty();
+		return seats.driver() instanceof ServerPlayer player ? Optional.of(player) : Optional.empty();
 	}
 
 	public CraftMotion motion() {
@@ -542,10 +562,13 @@ public class CraftBody extends Entity {
 
 	@Override
 	public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+		int index = Math.max(0, getPassengers().indexOf(passenger));
 		double side = shape().width() / 2 + STEP_ASIDE;
 		double radians = Math.toRadians(getYRot());
-		double x = getX() - Math.cos(radians) * side;
-		double z = getZ() - Math.sin(radians) * side;
+		double shift = (index % 2 == 0 ? 1 : -1) * side;
+		double along = (index / 2) * STEP_ASIDE;
+		double x = getX() - Math.cos(radians) * shift - Math.sin(radians) * along;
+		double z = getZ() - Math.sin(radians) * shift + Math.cos(radians) * along;
 		double height = ground().height(x, z);
 		boolean canStepDown = kind() != CraftKind.HULL && Math.abs(height - getY()) <= DEEPEST_IN_GROUND;
 		return canStepDown ? new Vec3(x, height, z) : new Vec3(getX(), getY() + HullBoxes.top(shape()), getZ());
@@ -575,7 +598,13 @@ public class CraftBody extends Entity {
 
 	@Override
 	protected boolean canAddPassenger(Entity passenger) {
-		return getPassengers().isEmpty();
+		return getPassengers().size() < seats.capacity();
+	}
+
+	@Override
+	protected void removePassenger(Entity passenger) {
+		super.removePassenger(passenger);
+		seats.remove(passenger);
 	}
 
 	@Override

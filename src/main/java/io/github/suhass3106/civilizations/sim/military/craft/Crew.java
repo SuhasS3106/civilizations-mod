@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public final class Crew {
 	public static final String DRIVER = "driver";
@@ -99,14 +100,19 @@ public final class Crew {
 	}
 
 	static void moveUp(Craft craft, UnitType type) {
+		moveUp(craft, type, Set.of());
+	}
+
+	public static void moveUp(Craft craft, UnitType type, Set<String> takenByPlayers) {
 		List<String> seats = seats(type);
-		List<SoldierId> crew = seats.stream().filter(craft.crew::containsKey).map(craft.crew::get).toList();
-		if (crew.size() < craft.crew.size() || crew.isEmpty() || craft.crew.containsKey(seats.getFirst())) {
+		List<String> open = seats.stream().filter(seat -> !takenByPlayers.contains(seat)).toList();
+		List<SoldierId> crew = open.stream().filter(craft.crew::containsKey).map(craft.crew::get).toList();
+		if (open.isEmpty() || crew.size() < craft.crew.size() || crew.isEmpty() || craft.crew.containsKey(open.getFirst())) {
 			return;
 		}
 		craft.crew.clear();
 		for (int i = 0; i < crew.size(); i++) {
-			craft.crew.put(seats.get(i), crew.get(i));
+			craft.crew.put(open.get(i), crew.get(i));
 		}
 	}
 
