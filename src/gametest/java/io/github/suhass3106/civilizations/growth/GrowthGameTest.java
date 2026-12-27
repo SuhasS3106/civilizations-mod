@@ -5,16 +5,25 @@ import static io.github.suhass3106.civilizations.growth.GrowthSite.RADIUS;
 
 import io.github.suhass3106.civilizations.construction.DockGround;
 import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.growth.OutpostNeeds;
+import io.github.suhass3106.civilizations.sim.kingdom.Claims;
+import io.github.suhass3106.civilizations.sim.kingdom.Territory;
+import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.ForcedChunks;
+import io.github.suhass3106.civilizations.world.TestKingdoms;
 import java.util.HashSet;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 
 public final class GrowthGameTest {
@@ -160,6 +169,40 @@ public final class GrowthGameTest {
 			context.assertValueEqual(site.village.treasury.balance(), 5000L, "treasury");
 		} finally {
 			site.close();
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void kingClaimsFarLandWithoutLoadingIt(GameTestHelper context) {
+		CivServer civ = CivServer.get(context.getLevel().getServer());
+		ServerLevel level = context.getLevel().getServer().overworld();
+		Pos centre = new Pos(61_000, 64, 61_000);
+		Village capital = new Village(9314, "Far king", centre.offset(1000, 0, 0), 1L);
+		capital.treasury.deposit(1000);
+		capital.stockpile.add(Goods.WOOD, 200);
+		for (int i = 0; i < Claims.OUTPOST_BUILDERS; i++) {
+			Citizen builder = new Citizen(capital.newId(), "Builder " + i, false, false);
+			builder.job = Job.BUILDER;
+			capital.citizens.add(builder);
+		}
+		Kingdom kingdom = TestKingdoms.npc(civ.state(), capital);
+		Territory.District land = new Territory.District("r:9314:9314:0", null);
+		try {
+			context.assertTrue(FarOutposts.claim(level, civ, capital, land, centre), "the far claim is accepted");
+			context.assertTrue(level.getChunkSource().getChunkNow(centre.x() >> 4, centre.z() >> 4) == null,
+				"the far land is not loaded");
+			context.assertValueEqual(kingdom.villageIds.size(), 2, "settlements of the king");
+			Village outpost = civ.state().villages.stream()
+				.filter(v -> v != capital && kingdom.villageIds.contains(v.id)).findFirst().orElseThrow();
+			context.assertValueEqual(outpost.constructionQueue.getFirst().target.definitionId(), OutpostNeeds.OUTPOST,
+				"first building");
+			context.assertFalse(FarOutposts.claim(level, civ, capital, land, centre), "a second claim is accepted");
+		} finally {
+			civ.state().villages.removeIf(v -> kingdom.villageIds.contains(v.id));
+			civ.state().kingdoms.remove(kingdom);
+			civ.state().claimedLands.remove(land.key());
+			civ.state().links.removeIf(link -> kingdom.villageIds.contains(link.fromVillageId));
 		}
 		context.succeed();
 	}
