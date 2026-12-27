@@ -46,7 +46,8 @@ final class WarCodecs {
 		Codec.INT.fieldOf("receiver").forGetter(Tribute::receiver),
 		Codec.STRING.fieldOf("good").forGetter(Tribute::good),
 		Codec.LONG.fieldOf("amount").forGetter(Tribute::amount),
-		Codec.LONG.fieldOf("last_day").forGetter(Tribute::lastDay)
+		Codec.LONG.fieldOf("last_day").forGetter(Tribute::lastDay),
+		Codec.LONG.optionalFieldOf("missed_day", Tribute.PAID).forGetter(Tribute::missedDay)
 	).apply(i, Tribute::new));
 
 	private static final Codec<PeaceOffer.Term> TERM = RecordCodecBuilder.create(i -> i.group(

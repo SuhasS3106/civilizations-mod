@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer.Term;
 import io.github.suhass3106.civilizations.sim.military.ArmyScene;
 import io.github.suhass3106.civilizations.sim.military.War;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.news.NewsNotice;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,8 @@ import org.junit.jupiter.api.Test;
 class PeaceTest {
 	private static final long DAY = 24_000;
 
+	private static final PlayerRef ARDEN_RULER = new PlayerRef(new UUID(0, 1));
+	private static final PlayerRef BRENN_RULER = new PlayerRef(new UUID(0, 2));
 	private final ArmyScene scene = new ArmyScene();
 	private final CivWorldState state = scene.state;
 	private final Kingdom arden = scene.kingdom("Arden", 10);
@@ -84,6 +87,71 @@ class PeaceTest {
 		assertEquals(before + 30, scene.capital(arden).stockpile.count(Goods.METAL));
 		assertEquals(giverBefore - 30, scene.capital(brenn).stockpile.count(Goods.METAL), "the goods are not copied");
 		assertTrue(state.military.records.tributes.isEmpty());
+	}
+
+	private void owesMetal(int lastDay) {
+		Peace.accept(state, PeaceOffer.white(war.id, arden.id, brenn.id), 1);
+		scene.capital(brenn).stockpile.setCapacity(1000);
+		scene.capital(arden).stockpile.setCapacity(1000);
+		scene.capital(brenn).stockpile.remove(Goods.METAL, scene.capital(brenn).stockpile.count(Goods.METAL));
+		state.military.records.tributes.add(new WarRecords.Tribute(brenn.id, arden.id, Goods.METAL, 10, lastDay));
+		arden.rulers.add(ARDEN_RULER);
+		brenn.rulers.add(BRENN_RULER);
+	}
+
+	private static List<String> news(Kingdom kingdom, PlayerRef reader) {
+		return NewsNotice.take(reader, kingdom.pendingNotices).stream().map(NewsNotice::event).toList();
+	}
+
+	@Test
+	void missedPaymentWarnsOnceAndStartsTheWarAgainAfterThreeDays() {
+		owesMetal(20);
+		Peace.daily(state, 5);
+		assertEquals(List.of("payment_owed"), news(brenn, BRENN_RULER));
+		assertEquals(List.of("payment_missed"), news(arden, ARDEN_RULER));
+		Peace.daily(state, 6);
+		Peace.daily(state, 7);
+		assertTrue(brenn.pendingNotices.isEmpty());
+		assertFalse(Wars.atWar(state, arden.id, brenn.id));
+		Peace.daily(state, 8);
+		assertTrue(Wars.atWar(state, arden.id, brenn.id));
+		assertFalse(Peace.truce(state, arden.id, brenn.id, 8));
+		assertTrue(state.military.records.tributes.isEmpty());
+		assertEquals(List.of("war_for_our_debt"), news(brenn, BRENN_RULER));
+		assertEquals(List.of("war_for_their_debt"), news(arden, ARDEN_RULER));
+	}
+
+	@Test
+	void paymentInsideThreeDaysClosesTheMatter() {
+		owesMetal(6);
+		Peace.daily(state, 5);
+		Peace.daily(state, 6);
+		scene.capital(brenn).stockpile.add(Goods.METAL, 10);
+		Peace.daily(state, 7);
+		assertEquals(0, scene.capital(brenn).stockpile.count(Goods.METAL));
+		Peace.daily(state, 8);
+		Peace.daily(state, 9);
+		assertFalse(Wars.atWar(state, arden.id, brenn.id));
+		assertTrue(state.military.records.tributes.isEmpty());
+	}
+
+	@Test
+	void partOfAPaymentIsAMissedPayment() {
+		owesMetal(20);
+		scene.capital(brenn).stockpile.add(Goods.METAL, 9);
+		Peace.daily(state, 5);
+		assertEquals(0, scene.capital(brenn).stockpile.count(Goods.METAL));
+		assertTrue(state.military.records.tributes.getFirst().isMissed());
+	}
+
+	@Test
+	void fullStockpileOfTheReceiverIsNotAMissedPayment() {
+		owesMetal(20);
+		scene.capital(brenn).stockpile.add(Goods.METAL, 10);
+		scene.capital(arden).stockpile.setCapacity(0);
+		Peace.daily(state, 5);
+		assertFalse(state.military.records.tributes.getFirst().isMissed());
+		assertEquals(10, scene.capital(brenn).stockpile.count(Goods.METAL));
 	}
 
 	@Test

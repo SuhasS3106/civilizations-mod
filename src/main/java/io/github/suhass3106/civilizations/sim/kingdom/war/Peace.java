@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Members;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
 import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer.Term;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Tribute;
@@ -14,10 +15,18 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.WeaponLimit
 import io.github.suhass3106.civilizations.sim.military.War;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public final class Peace {
 	public static final int TRUCE_DAYS = 20;
+	public static final int DAYS_TO_PAY = 3;
+	public static final String MISSED_PAYMENT = "missed_payment";
+	private static final String PAYMENT_OWED = "payment_owed";
+	private static final String PAYMENT_MISSED = "payment_missed";
+	private static final String WAR_FOR_OUR_DEBT = "war_for_our_debt";
+	private static final String WAR_FOR_THEIR_DEBT = "war_for_their_debt";
 	public static final int BROKEN_TRUST = -40;
 	public static final String BROKEN = "broken_peace";
 	public static final int WEAPON_LIMIT_DAYS = 30;
@@ -177,23 +186,61 @@ public final class Peace {
 	public static void daily(CivWorldState state, long day) {
 		WarRecords records = state.military.records;
 		records.truces.removeIf(t -> day >= t.endDay() || gone(state, t.first()) || gone(state, t.second()));
-		records.tributes.removeIf(t -> day > t.lastDay() || gone(state, t.giver()) || gone(state, t.receiver()));
+		records.tributes.removeIf(t -> day > t.lastDay() && !t.isMissed() || gone(state, t.giver()) || gone(state, t.receiver()));
 		records.weaponLimits.removeIf(limit -> day >= limit.endDay() || gone(state, limit.kingdomId()));
 		records.offers.removeIf(o -> war(state, o).isEmpty());
-		records.tributes.forEach(tribute -> send(state, tribute));
+		records.tributes.replaceAll(tribute -> collect(state, tribute, day));
+		List.copyOf(records.tributes).stream()
+			.filter(tribute -> tribute.isMissed() && day - tribute.missedDay() >= DAYS_TO_PAY)
+			.forEach(tribute -> endForMissedPayment(state, tribute));
+	}
+
+	private static Tribute collect(CivWorldState state, Tribute tribute, long day) {
+		if (send(state, tribute)) {
+			return tribute.missedOn(Tribute.PAID);
+		}
+		if (tribute.isMissed()) {
+			return tribute;
+		}
+		String amount = Long.toString(tribute.amount());
+		String good = Raids.shortName(tribute.good());
+		tell(state, tribute.giver(), tribute.receiver(), PAYMENT_OWED, amount, good, Integer.toString(DAYS_TO_PAY));
+		tell(state, tribute.receiver(), tribute.giver(), PAYMENT_MISSED, amount, good, Integer.toString(DAYS_TO_PAY));
+		return tribute.missedOn(day);
+	}
+
+	private static void endForMissedPayment(CivWorldState state, Tribute tribute) {
+		if (Wars.atWar(state, tribute.giver(), tribute.receiver())) {
+			state.military.records.tributes.remove(tribute);
+			return;
+		}
+		Kingdom giver = Kingdoms.byId(state, tribute.giver()).orElseThrow();
+		Kingdom receiver = Kingdoms.byId(state, tribute.receiver()).orElseThrow();
+		Wars.declare(state, giver, receiver, MISSED_PAYMENT, state.lastTick);
+		tell(state, giver.id, receiver.id, WAR_FOR_OUR_DEBT);
+		tell(state, receiver.id, giver.id, WAR_FOR_THEIR_DEBT);
+	}
+
+	private static void tell(CivWorldState state, int readerId, int otherId, String event, String... words) {
+		Kingdom reader = Kingdoms.byId(state, readerId).orElseThrow();
+		String other = Kingdoms.byId(state, otherId).orElseThrow().name;
+		Members.tell(state, reader, state.lastTick, event,
+			Stream.concat(Stream.of(other), Stream.of(words)).toList());
 	}
 
 	private static boolean gone(CivWorldState state, int kingdomId) {
 		return Kingdoms.byId(state, kingdomId).isEmpty();
 	}
 
-	private static void send(CivWorldState state, Tribute tribute) {
+	private static boolean send(CivWorldState state, Tribute tribute) {
 		Optional<Village> from = Kingdoms.byId(state, tribute.giver()).flatMap(k -> Villages.byId(state, k.capitalId));
 		Optional<Village> to = Kingdoms.byId(state, tribute.receiver()).flatMap(k -> Villages.byId(state, k.capitalId));
-		if (from.isPresent() && to.isPresent()) {
-			long amount = Math.min(tribute.amount(), from.get().stockpile.count(tribute.good()));
-			long overflow = to.get().stockpile.add(tribute.good(), amount);
-			from.get().stockpile.remove(tribute.good(), amount - overflow);
+		if (from.isEmpty() || to.isEmpty()) {
+			return true;
 		}
+		long amount = Math.min(tribute.amount(), from.get().stockpile.count(tribute.good()));
+		long overflow = to.get().stockpile.add(tribute.good(), amount);
+		from.get().stockpile.remove(tribute.good(), amount - overflow);
+		return amount == tribute.amount();
 	}
 }

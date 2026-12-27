@@ -104,7 +104,20 @@ public final class WarRecords {
 		}
 	}
 
-	public record Tribute(int giver, int receiver, String good, long amount, long lastDay) {
+	public record Tribute(int giver, int receiver, String good, long amount, long lastDay, long missedDay) {
+		public static final long PAID = -1;
+
+		public Tribute(int giver, int receiver, String good, long amount, long lastDay) {
+			this(giver, receiver, good, amount, lastDay, PAID);
+		}
+
+		public boolean isMissed() {
+			return missedDay != PAID;
+		}
+
+		Tribute missedOn(long day) {
+			return new Tribute(giver, receiver, good, amount, lastDay, day);
+		}
 	}
 
 	public WarRecords copy() {

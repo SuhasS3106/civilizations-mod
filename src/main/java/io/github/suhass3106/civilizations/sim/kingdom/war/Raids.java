@@ -202,7 +202,7 @@ public final class Raids {
 		return Kingdoms.byId(state, kingdomId).isEmpty();
 	}
 
-	private static String shortName(String good) {
+	static String shortName(String good) {
 		return good.substring(good.indexOf(':') + 1);
 	}
 
