@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.growth;
 import static io.github.suhass3106.civilizations.growth.GrowthSite.FORCE;
 import static io.github.suhass3106.civilizations.growth.GrowthSite.RADIUS;
 
+import io.github.suhass3106.civilizations.construction.DockGround;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -14,8 +15,13 @@ import java.util.HashSet;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.block.Blocks;
 
 public final class GrowthGameTest {
+	private static final String DOCK = "civilizations:dock";
+	private static final int SEA_END = 48;
+	private static final int BEACH = 12;
+
 	private static boolean entranceTouchesRoad(GrowthSite site, ConstructionJob job) {
 		Set<Pos> road = site.roadBlocks(2, 16);
 		return job.target.footprint().stream().anyMatch(p -> p.neighbours4().stream()
@@ -97,6 +103,61 @@ public final class GrowthGameTest {
 				context.assertValueEqual(site.village.constructionQueue.getLast().target.level(), level, "target level");
 				finishTheJob(site.village);
 			}
+		} finally {
+			site.close();
+		}
+		context.succeed();
+	}
+
+	private static GrowthSite dockSite(GameTestHelper context, int id) {
+		GrowthSite site = new GrowthSite(context, id, 5000);
+		site.road(2, FORCE);
+		widen(site, 3 * RADIUS);
+		site.village.stockpile.setCapacity(5000);
+		site.village.stockpile.add(Goods.WOOD, 2000);
+		site.village.need = Need.WANTED_BUILDING;
+		site.village.wantedBuilding = DOCK;
+		return site;
+	}
+
+	private static void sea(GrowthSite site, int firstX) {
+		for (int x = firstX; x <= SEA_END; x++) {
+			for (int z = -SEA_END; z <= -BEACH; z++) {
+				for (int y = -3; y < 0; y++) {
+					site.level.setBlock(site.base.offset(x, y, z), Blocks.WATER.defaultBlockState(), 2);
+				}
+				for (int y = 0; y < 12; y++) {
+					site.level.setBlock(site.base.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+				}
+			}
+		}
+	}
+
+	@GameTest(setupTicks = 0)
+	public void kingFindsTheCoastForADock(GameTestHelper context) {
+		GrowthSite site = dockSite(context, 9312);
+		try {
+			sea(site, -2);
+			String result = GrowthService.runNow(site.level, site.village);
+			context.assertValueEqual(result, DOCK + " planned by the village", "result");
+			Building dock = site.village.constructionQueue.getFirst().target;
+			context.assertValueEqual(dock.origin().y(), site.floorY - 2, "height of the lowest layer");
+			context.assertFalse(DockGround.isDry(site.level, site.civ.definitions().get(DOCK).orElseThrow(),
+				dock.footprint(), dock.rotation()), "the dock is at the water");
+		} finally {
+			site.close();
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void kingRefusesADockOnDryLand(GameTestHelper context) {
+		GrowthSite site = dockSite(context, 9313);
+		try {
+			String result = GrowthService.runNow(site.level, site.village);
+			context.assertValueEqual(result, "no water for " + DOCK, "result");
+			context.assertValueEqual(site.village.constructionQueue.size(), 0, "jobs");
+			context.assertValueEqual(site.village.treasury.balance(), 5000L, "treasury");
 		} finally {
 			site.close();
 		}

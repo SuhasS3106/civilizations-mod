@@ -4,10 +4,13 @@ import io.github.suhass3106.civilizations.military.craft.LevelGround;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition.Waterside;
+import io.github.suhass3106.civilizations.sim.construction.Template;
+import io.github.suhass3106.civilizations.sim.growth.SiteSearch;
 import io.github.suhass3106.civilizations.sim.military.craft.DockFront;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -25,6 +28,21 @@ public final class DockGround {
 		Waterside waterside = definition.waterside().get();
 		OptionalInt water = waterHeight(level, waterside, placed(relativeFootprint, aimed), rotation);
 		return water.isPresent() ? aimed.atY(water.getAsInt() - waterside.waterLine()) : aimed;
+	}
+
+	public static SiteSearch.Ground of(Level level, BuildingDefinition definition) {
+		return definition.waterside().<SiteSearch.Ground>map(side -> (site, template) -> onTheWater(level, side, site,
+			template)).orElse(SiteSearch.Ground.ANY);
+	}
+
+	private static Optional<SiteSearch.Site> onTheWater(Level level, Waterside waterside, SiteSearch.Site site,
+			Template template) {
+		OptionalInt water = waterHeight(level, waterside, site.placed().footprint(), site.rotation());
+		if (water.isEmpty()) {
+			return Optional.empty();
+		}
+		Pos origin = new Pos(site.origin().x(), water.getAsInt() - waterside.waterLine(), site.origin().z());
+		return Optional.of(new SiteSearch.Site(origin, site.rotation(), template.at(origin)));
 	}
 
 	public static boolean isDry(Level level, BuildingDefinition definition, Set<Pos> footprint, int rotation) {

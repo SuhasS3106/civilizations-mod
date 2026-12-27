@@ -174,12 +174,11 @@ public final class GrowthService {
 			.map(each -> rotations(civ, each)).toList();
 		Set<Pos> network = civ.roads().network(level, village);
 		Optional<SiteSearch.Site> site = SiteSearch.findWithRoom(village, levelOne, definition.buffer(), levels, network,
-			civ.config().growthSiteTries(), civ.state().villages, civ.state().rail, wallColumns(level, village));
+			civ.config().growthSiteTries(), civ.state().villages, civ.state().rail, wallColumns(level, village),
+			DockGround.of(level, definition));
 		if (site.isEmpty()) {
-			return noPlace(civ, village, definition.id(), "no site for " + definition.id());
-		}
-		if (DockGround.isDry(level, definition, site.get().placed().footprint(), site.get().rotation())) {
-			return noPlace(civ, village, definition.id(), "no water for " + definition.id());
+			return noPlace(civ, village, definition.id(),
+				(definition.waterside().isPresent() ? "no water for " : "no site for ") + definition.id());
 		}
 		ConstructionOrders.Result result = ConstructionOrders.build(village, definition, 1, site.get().placed(),
 			site.get().origin(), site.get().rotation(), network, false,
