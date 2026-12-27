@@ -25,6 +25,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Wreck;
 import io.github.suhass3106.civilizations.sim.military.siege.Minefield;
 import io.github.suhass3106.civilizations.sim.military.siege.SiegeDamage;
 import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 
 final class WarCodecs {
@@ -178,14 +179,16 @@ final class WarCodecs {
 		StateCodecs.enumCodec(Vote.Subject.class).fieldOf("subject").forGetter(Vote::subject),
 		Codec.INT.optionalFieldOf("other_kingdom_id", 0).forGetter(Vote::otherKingdomId),
 		StateCodecs.PLAYER.optionalFieldOf("candidate").forGetter(Vote::candidate),
+		Codec.INT.optionalFieldOf("giver").forGetter(vote -> Optional.of(vote.giver())),
 		TERM.listOf().optionalFieldOf("terms", List.of()).forGetter(Vote::terms),
 		Codec.LONG.fieldOf("ends_at").forGetter(Vote::endsAt),
 		BALLOT_ENTRY.listOf().optionalFieldOf("ballots", List.of()).forGetter(v -> v.ballots().entrySet().stream()
 			.map(e -> Pair.of(e.getKey(), e.getValue())).toList())
-	).apply(i, (id, kingdomId, subject, otherKingdomId, candidate, terms, endsAt, ballots) -> {
+	).apply(i, (id, kingdomId, subject, otherKingdomId, candidate, giver, terms, endsAt, ballots) -> {
 		java.util.Map<PlayerRef, Ballot> map = new java.util.LinkedHashMap<>();
 		ballots.forEach(pair -> map.put(pair.getFirst(), pair.getSecond()));
-		return new Vote(id, kingdomId, subject, otherKingdomId, candidate, terms, endsAt, map);
+		return new Vote(id, kingdomId, subject, otherKingdomId, candidate, giver.orElse(kingdomId), terms, endsAt,
+			map);
 	}));
 
 	static final Codec<WarRecords> RECORDS = RecordCodecBuilder.create(i -> i.group(

@@ -15,7 +15,6 @@ import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.kingdom.Members;
 import io.github.suhass3106.civilizations.sim.kingdom.Right;
-import io.github.suhass3106.civilizations.sim.kingdom.vote.Vote;
 import io.github.suhass3106.civilizations.sim.kingdom.vote.Votes;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer;
@@ -99,11 +98,11 @@ final class PeaceCommands {
 			if (war.isEmpty()) {
 				return answer(context, Peace.Result.NO_WAR);
 			}
+			PeaceOffer offer = new PeaceOffer(war.get().id, own.id, enemy, demand ? enemy : own.id, terms);
 			if (context.getSource().getPlayer() != null && Members.of(civ.state(), own.id).size() >= 2
 					&& !own.rulerDecidesAlone) {
-				return openPeaceVote(context, civ, own.id, enemy, terms);
+				return openPeaceVote(context, civ, offer);
 			}
-			PeaceOffer offer = new PeaceOffer(war.get().id, own.id, enemy, demand ? enemy : own.id, terms);
 			return answer(context, Peace.offer(civ.state(), offer, civ.state().lastTick / DAY));
 		});
 	}
@@ -134,7 +133,8 @@ final class PeaceCommands {
 			.map(offer -> {
 				if (context.getSource().getPlayer() != null && Members.of(state, own.id).size() >= 2
 						&& !own.rulerDecidesAlone) {
-					return openPeaceVote(context, civ, own.id, offer.from(), offer.terms());
+					return openPeaceVote(context, civ,
+						new PeaceOffer(offer.warId(), own.id, offer.from(), offer.giver(), offer.terms()));
 				}
 				return answer(context, Peace.accept(state, offer, state.lastTick / DAY));
 			})
@@ -142,11 +142,10 @@ final class PeaceCommands {
 		});
 	}
 
-	private static int openPeaceVote(CommandContext<CommandSourceStack> context, CivServer civ, int kingdomId,
-			int enemy, List<Term> terms) {
+	private static int openPeaceVote(CommandContext<CommandSourceStack> context, CivServer civ, PeaceOffer offer) {
 		PlayerRef ref = new PlayerRef(context.getSource().getPlayer().getUUID());
-		Votes.OpenResult result = Votes.open(civ.state(), kingdomId, ref, Vote.Subject.PEACE, enemy,
-			Optional.empty(), terms, civ.state().lastTick, System.currentTimeMillis());
+		Votes.OpenResult result = Votes.openPeace(civ.state(), offer, ref, civ.state().lastTick,
+			System.currentTimeMillis());
 		if (result instanceof Votes.Opened opened) {
 			civ.markDirty();
 			return succeed(context, Component.translatable("civilizations.command.vote.opened", opened.vote().id()));

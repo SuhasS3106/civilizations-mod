@@ -98,7 +98,8 @@ public final class Peace {
 		return switch (term.kind()) {
 			case LAND -> Occupation.towns(state, giver).stream().anyMatch(v -> v.id == term.villageId());
 			case CROWNS -> term.amount() > 0 && term.amount() <= crowns(state, giver);
-			case GOODS -> term.amount() > 0 && term.amount() <= MOST_GOODS && term.days() > 0;
+			case GOODS -> term.amount() > 0 && term.amount() <= MOST_GOODS && term.days() > 0
+				&& term.amount() <= Villages.byId(state, giver.capitalId).map(v -> v.stockpile.count(term.good())).orElse(0L);
 			case WEAPON_LIMIT -> term.days() == WEAPON_LIMIT_DAYS;
 		};
 	}

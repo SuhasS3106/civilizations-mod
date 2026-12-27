@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public final class Votes {
 	private static final long DAY = 24_000L;
@@ -44,6 +45,27 @@ public final class Votes {
 	public static OpenResult open(CivWorldState state, int kingdomId, PlayerRef proposer, Vote.Subject subject,
 			int otherKingdomId, Optional<PlayerRef> candidate, List<PeaceOffer.Term> terms, long tick,
 			long nowMillis) {
+		Optional<PeaceOffer> answered = subject == Vote.Subject.PEACE && terms.isEmpty()
+			? received(state, kingdomId, otherKingdomId).findFirst() : Optional.empty();
+		return open(state, kingdomId, proposer, subject, otherKingdomId, candidate,
+			answered.map(PeaceOffer::giver).orElse(kingdomId), answered.map(PeaceOffer::terms).orElse(terms), tick,
+			nowMillis);
+	}
+
+	public static OpenResult openPeace(CivWorldState state, PeaceOffer offer, PlayerRef proposer, long tick,
+			long nowMillis) {
+		return open(state, offer.from(), proposer, Vote.Subject.PEACE, offer.to(), Optional.empty(), offer.giver(),
+			offer.terms(), tick, nowMillis);
+	}
+
+	private static Stream<PeaceOffer> received(CivWorldState state, int kingdomId, int otherKingdomId) {
+		return state.military.records.offers.stream()
+			.filter(o -> o.from() == otherKingdomId && o.to() == kingdomId);
+	}
+
+	private static OpenResult open(CivWorldState state, int kingdomId, PlayerRef proposer, Vote.Subject subject,
+			int otherKingdomId, Optional<PlayerRef> candidate, int giver, List<PeaceOffer.Term> terms, long tick,
+			long nowMillis) {
 		Optional<Kingdom> kingdom = Kingdoms.byId(state, kingdomId);
 		if (kingdom.isEmpty() || !Members.isMember(state, kingdomId, proposer)) {
 			return new Refused("not_a_member");
@@ -65,13 +87,13 @@ public final class Votes {
 			if (Roles.of(state, kingdomId, proposer) != Role.RULER) {
 				return new Refused("ruler_only");
 			}
-			Vote immediate = new Vote(state.military.newId(), kingdomId, subject, otherKingdomId, candidate, terms,
+			Vote immediate = new Vote(state.military.newId(), kingdomId, subject, otherKingdomId, candidate, giver, terms,
 				tick, Map.of(proposer, Ballot.YES));
 			applyOutcome(state, immediate, true, tick);
 			tellMembers(state, new Vote.Outcome(immediate, true), tick);
 			return new DecidedImmediately(true);
 		}
-		Vote vote = new Vote(state.military.newId(), kingdomId, subject, otherKingdomId, candidate, terms,
+		Vote vote = new Vote(state.military.newId(), kingdomId, subject, otherKingdomId, candidate, giver, terms,
 			tick + DURATION_TICKS, Map.of(proposer, Ballot.YES));
 		state.military.records.votes.add(vote);
 		return new Opened(vote);
@@ -177,17 +199,14 @@ public final class Votes {
 			}
 		} else if (vote.subject() == Vote.Subject.PEACE) {
 			long day = tick / DURATION_TICKS;
-			Optional<PeaceOffer> received = state.military.records.offers.stream()
-				.filter(o -> o.from() == vote.otherKingdomId() && o.to() == vote.kingdomId())
+			Optional<PeaceOffer> received = received(state, vote.kingdomId(), vote.otherKingdomId())
+				.filter(o -> o.terms().equals(vote.terms()) && (o.terms().isEmpty() || o.giver() == vote.giver()))
 				.findFirst();
 			if (received.isPresent()) {
 				Peace.accept(state, received.get(), day);
 			} else {
-				Wars.between(state, vote.kingdomId(), vote.otherKingdomId()).ifPresent(war -> {
-					PeaceOffer offer = new PeaceOffer(war.id, vote.kingdomId(), vote.otherKingdomId(),
-						vote.kingdomId(), vote.terms());
-					Peace.offer(state, offer, day);
-				});
+				Wars.between(state, vote.kingdomId(), vote.otherKingdomId())
+					.ifPresent(war -> Peace.offer(state, vote.offer(war.id), day));
 			}
 		} else if (vote.subject() == Vote.Subject.RULER && vote.candidate().isPresent()) {
 			Kingdoms.byId(state, vote.kingdomId()).ifPresent(k -> {
