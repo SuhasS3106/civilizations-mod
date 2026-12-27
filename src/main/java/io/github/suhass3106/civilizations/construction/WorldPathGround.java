@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-final class WorldPathGround implements PathGround {
+public final class WorldPathGround implements PathGround {
 	private static final TagKey<Block> PATH_GROUND = TagKey.create(Registries.BLOCK,
 		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "path_ground"));
 	private static final int VILLAGES_WITHIN = 512;

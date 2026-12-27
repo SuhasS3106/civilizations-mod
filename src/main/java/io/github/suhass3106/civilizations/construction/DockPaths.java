@@ -1,6 +1,5 @@
 package io.github.suhass3106.civilizations.construction;
 
-import io.github.suhass3106.civilizations.construction.LandRights.Land;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
@@ -9,7 +8,6 @@ import io.github.suhass3106.civilizations.sim.placement.PathGround;
 import io.github.suhass3106.civilizations.sim.placement.PathPlan;
 import io.github.suhass3106.civilizations.sim.placement.PathPlanner;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
-import io.github.suhass3106.civilizations.sim.placement.RoadNetwork;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.HashSet;
 import java.util.List;
@@ -26,7 +24,7 @@ public final class DockPaths {
 	private static final int LARGEST_TICKET = 10;
 
 	public record Answer(PathPlan path, Optional<Invalid> problem, boolean surveying, boolean missesChunks) {
-		private static Answer refused(Invalid problem, boolean surveying, boolean missesChunks) {
+		static Answer refused(Invalid problem, boolean surveying, boolean missesChunks) {
 			return new Answer(PathPlan.NONE, Optional.of(problem), surveying, missesChunks);
 		}
 	}
@@ -35,42 +33,17 @@ public final class DockPaths {
 	}
 
 	public static Answer plan(ServerLevel level, CivServer civ, Village village, PlacedTemplate site, Set<Pos> network) {
-		WorldPathGround ground = civ.roads().pathGround(level, civ, village);
-		LandRights land = ground.land();
-		if (land.anyOf(site.footprint(), Land.FOREIGN)) {
-			return Answer.refused(Invalid.FOREIGN_LAND, false, false);
-		}
-		boolean surveying = land.anyOf(site.footprint(), Land.UNKNOWN);
-		Set<Pos> roads = withPlannedPaths(village, network);
-		if (RoadNetwork.touches(site.entrance(), roads)) {
-			return surveying ? Answer.refused(Invalid.NO_PATH, true, false)
-				: new Answer(PathPlan.NONE, Optional.empty(), false, false);
-		}
-		Set<Pos> columns = site.footprint().stream().map(p -> new Pos(p.x(), 0, p.z())).collect(Collectors.toSet());
-		Optional<Pos> failed = ground.withoutAPath();
-		if (failed.isPresent() && failed.get().horizontalDistance(site.entrance()) <= SAME_COAST) {
-			return Answer.refused(Invalid.NO_PATH, !failed.get().equals(site.entrance()), ground.missesChunks());
-		}
-		PathGround besideTheSite =(x, z) -> columns.contains(new Pos(x, 0, z)) ? PathGround.Column.BLOCKED
-			: ground.at(x, z);
-		Optional<PathPlan> path = EntranceSide.outward(columns, site.entrance())
-			.flatMap(outward -> PathPlanner.plan(site.entrance(), outward, roads, besideTheSite));
-		boolean missing = ground.missesChunks() || network.isEmpty();
-		if (path.isEmpty()) {
-			ground.noPathFrom(site.entrance());
-			return Answer.refused(Invalid.NO_PATH, surveying, missing);
-		}
-		if (surveying || land.anyOf(path.get().blocks(), Land.UNKNOWN)) {
-			return Answer.refused(Invalid.NO_PATH, true, missing);
-		}
-		return new Answer(path.get().withSurface(surface(level, civ, path.get(), roads)), Optional.empty(), false, missing);
+		DockPathSearch search = new DockPathSearch(level, civ, village, site, network,
+			civ.roads().pathGround(level, civ, village));
+		search.search(Long.MAX_VALUE);
+		return search.answer().orElseThrow();
 	}
 
-	public static boolean canStart(ServerLevel level, CivServer civ, Village village, PlacedTemplate site) {
+	public static boolean canStart(PathGround ground, PlacedTemplate site) {
 		Set<Pos> columns = site.footprint().stream().map(p -> new Pos(p.x(), 0, p.z())).collect(Collectors.toSet());
 		Pos entrance = site.entrance();
 		return EntranceSide.outward(columns, entrance)
-			.map(side -> civ.roads().pathGround(level, civ, village).at(entrance.x() + 2 * side.x(), entrance.z() + 2 * side.z()))
+			.map(side -> ground.at(entrance.x() + 2 * side.x(), entrance.z() + 2 * side.z()))
 			.filter(column -> column.kind() != PathGround.Kind.BLOCKED
 				&& Math.abs(column.y() - entrance.y() + 1) <= PathPlanner.MAX_CHANGE)
 			.isPresent();
@@ -98,7 +71,7 @@ public final class DockPaths {
 		return true;
 	}
 
-	private static String surface(ServerLevel level, CivServer civ, PathPlan path, Set<Pos> roads) {
+	static String surface(ServerLevel level, CivServer civ, PathPlan path, Set<Pos> roads) {
 		Pos end = path.line().getLast();
 		WorldTerrain terrain = new WorldTerrain(level);
 		return end.neighbours4().stream()

@@ -1,9 +1,11 @@
 package io.github.suhass3106.civilizations.growth;
 
 import io.github.suhass3106.civilizations.construction.DockGround;
+import io.github.suhass3106.civilizations.construction.DockPathSearch;
 import io.github.suhass3106.civilizations.construction.DockPaths;
 import io.github.suhass3106.civilizations.construction.PlacementService;
 import io.github.suhass3106.civilizations.construction.TownWalls;
+import io.github.suhass3106.civilizations.construction.WorldPathGround;
 import io.github.suhass3106.civilizations.military.craft.LevelGround;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -43,10 +45,10 @@ final class DockSearch {
 	record Place(Site site, PathPlan path) {
 	}
 
-	record Result(Optional<Place> place, boolean surveying, boolean missesChunks) {
+	private record Aim(Pos origin, int rotation) {
 	}
 
-	private record Aim(Pos origin, int rotation) {
+	private record PathTo(Site site, DockPathSearch search) {
 	}
 
 	private final ServerLevel level;
@@ -59,14 +61,29 @@ final class DockSearch {
 	private final LevelGround water;
 	private final SiteSearch.Ground coast;
 	private final Set<Pos> walls;
+	private final WorldPathGround pathGround;
+	private final int reach;
+	private final int pointsInARow;
+	private final List<Pos> waterPoints = new ArrayList<>();
+	private final List<Aim> aims = new ArrayList<>();
 	private final Set<Aim> tried = new HashSet<>();
 	private final List<Pos> withoutAPath = new ArrayList<>();
+	private int nextPoint;
+	private int nextCoast;
+	private Optional<Site> atTheWater = Optional.empty();
+	private Optional<Site> free = Optional.empty();
+	private Optional<PathTo> path = Optional.empty();
+	private Optional<Place> place = Optional.empty();
+	private boolean finished;
 	private int fits;
 	private int paths;
 	private boolean surveying;
 	private boolean missesChunks;
+	private int parts;
+	private long nanos;
+	private long slowestPart;
 
-	private DockSearch(ServerLevel level, CivServer civ, Village village, BuildingDefinition definition, Set<Pos> network) {
+	DockSearch(ServerLevel level, CivServer civ, Village village, BuildingDefinition definition, Set<Pos> network) {
 		this.level = level;
 		this.civ = civ;
 		this.village = village;
@@ -77,99 +94,173 @@ final class DockSearch {
 		water = new LevelGround(level, level.getMinY());
 		coast = DockGround.of(level, definition);
 		walls = TownWalls.columns(level, village);
+		pathGround = civ.roads().pathGround(level, civ, village);
+		reach = definition.reach(village);
+		pointsInARow = 2 * (reach / GRID) + 1;
 	}
 
-	static Result find(ServerLevel level, CivServer civ, Village village, BuildingDefinition definition, Set<Pos> network) {
+	Village village() {
+		return village;
+	}
+
+	BuildingDefinition definition() {
+		return definition;
+	}
+
+	Set<Pos> network() {
+		return network;
+	}
+
+	boolean isFinished() {
+		return finished;
+	}
+
+	Optional<Place> place() {
+		return place;
+	}
+
+	boolean surveying() {
+		return surveying;
+	}
+
+	boolean missesChunks() {
+		return missesChunks;
+	}
+
+	long search(long limit) {
 		long start = System.nanoTime();
-		DockSearch search = new DockSearch(level, civ, village, definition, network);
-		Optional<Place> place = search.nearestPlace();
-		LOGGER.info("Dock search of village {}: {} places and {} paths in {} ms", village.id, search.fits, search.paths,
-			String.format("%.1f", (System.nanoTime() - start) / NANOS_IN_A_MILLI));
-		return new Result(place, search.surveying, search.missesChunks);
+		long work = 0;
+		while (!finished && work < limit) {
+			work += step(limit - work);
+		}
+		long part = System.nanoTime() - start;
+		parts++;
+		nanos += part;
+		slowestPart = Math.max(slowestPart, part);
+		if (finished) {
+			LOGGER.info("Dock search of village {}: {} places and {} paths in {} ms, {} parts, slowest part {} ms",
+				village.id, fits, paths, millis(nanos), parts, millis(slowestPart));
+		}
+		return work;
 	}
 
-	private Optional<Place> nearestPlace() {
-		for (Pos point : waterPoints()) {
-			for (int rotation = 0; rotation < rotations.size(); rotation++) {
-				Optional<Place> place = atTheCoast(point, rotation);
-				if (place.isPresent() || surveying || fits >= MAX_FITS || paths >= MAX_PATHS) {
-					return place;
-				}
+	private static String millis(long nanos) {
+		return String.format("%.1f", nanos / NANOS_IN_A_MILLI);
+	}
+
+	private long step(long limit) {
+		if (path.isPresent()) {
+			return searchPath(path.get(), limit);
+		}
+		if (free.isPresent()) {
+			return startPath(free.get());
+		}
+		if (atTheWater.isPresent()) {
+			return checkPlace(atTheWater.get());
+		}
+		if (nextPoint < pointsInARow * pointsInARow) {
+			return readPoint();
+		}
+		if (surveying || fits >= MAX_FITS || paths >= MAX_PATHS) {
+			finished = true;
+			return 1;
+		}
+		if (!aims.isEmpty()) {
+			return tryPlace(aims.removeFirst());
+		}
+		if (nextCoast < waterPoints.size() * rotations.size()) {
+			return aimAtTheCoast();
+		}
+		finished = true;
+		return 1;
+	}
+
+	private long readPoint() {
+		int dx = GRID * (nextPoint / pointsInARow - pointsInARow / 2);
+		int dz = GRID * (nextPoint % pointsInARow - pointsInARow / 2);
+		nextPoint++;
+		Pos point = village.centre.offset(dx, 0, dz);
+		if (dx * dx + dz * dz <= reach * reach) {
+			if (!isLoaded(point.x(), point.z())) {
+				missesChunks = true;
+			} else if (water.waterDepth(point.x(), point.z()) >= definition.waterside().orElseThrow().depth()) {
+				waterPoints.add(point);
 			}
 		}
-		return Optional.empty();
-	}
-
-	private List<Pos> waterPoints() {
-		int reach = definition.reach(village);
-		int depth = definition.waterside().orElseThrow().depth();
-		List<Pos> points = new ArrayList<>();
-		for (int dx = -reach; dx <= reach; dx += GRID) {
-			for (int dz = -reach; dz <= reach; dz += GRID) {
-				Pos point = village.centre.offset(dx, 0, dz);
-				if (dx * dx + dz * dz > reach * reach) {
-					continue;
-				}
-				if (!isLoaded(point.x(), point.z())) {
-					missesChunks = true;
-				} else if (water.waterDepth(point.x(), point.z()) >= depth) {
-					points.add(point);
-				}
-			}
+		if (nextPoint == pointsInARow * pointsInARow) {
+			waterPoints.sort(Comparator.comparingDouble(each -> each.horizontalDistance(village.centre)));
 		}
-		points.sort(Comparator.comparingDouble(point -> point.horizontalDistance(village.centre)));
-		return points;
+		return 1;
 	}
 
-	private Optional<Place> atTheCoast(Pos point, int rotation) {
-		Template template = rotations.get(rotation);
-		DockFront front = DockFront.of(template.at(new Pos(0, 0, 0)).footprint(), rotation);
+	private long aimAtTheCoast() {
+		Pos point = waterPoints.get(nextCoast / rotations.size());
+		int rotation = nextCoast % rotations.size();
+		nextCoast++;
+		Set<Pos> footprint = rotations.get(rotation).at(new Pos(0, 0, 0)).footprint();
+		DockFront front = DockFront.of(footprint, rotation);
 		int outX = (int) front.outward().x();
 		int outZ = (int) front.outward().z();
 		int back = 1;
 		while (back <= BACK_TO_THE_COAST && isWater(point.x() - outX * back, point.z() - outZ * back)) {
 			back++;
 		}
-		if (back > BACK_TO_THE_COAST) {
-			return Optional.empty();
-		}
 		Vec3d middle = front.middle();
-		for (int forward = 0; forward <= FORWARD_SHIFTS && fits < MAX_FITS && paths < MAX_PATHS && !surveying; forward++) {
-			Pos origin = new Pos((int) Math.floor(point.x() - outX * (back - forward) - middle.x()), village.centre.y(),
-				(int) Math.floor(point.z() - outZ * (back - forward) - middle.z()));
-			Optional<Place> place = at(new Aim(origin, rotation), template);
-			if (place.isPresent()) {
-				return place;
-			}
+		for (int forward = 0; back <= BACK_TO_THE_COAST && forward <= FORWARD_SHIFTS; forward++) {
+			aims.add(new Aim(new Pos((int) Math.floor(point.x() - outX * (back - forward) - middle.x()),
+				village.centre.y(), (int) Math.floor(point.z() - outZ * (back - forward) - middle.z())), rotation));
 		}
-		return Optional.empty();
+		return back + footprint.size();
 	}
 
-	private Optional<Place> at(Aim aim, Template template) {
+	private long tryPlace(Aim aim) {
 		if (!tried.add(aim)) {
-			return Optional.empty();
+			return 1;
 		}
 		fits++;
+		Template template = rotations.get(aim.rotation());
+		long work = template.footprint().size();
 		Site aimed = new Site(aim.origin(), aim.rotation(), template.at(aim.origin()));
 		if (!PlacementService.loaded(level, aimed.placed().footprint(), (int) DockFront.BERTH_SPACE * 3)) {
-			return Optional.empty();
+			return work;
 		}
-		Optional<Site> fitted = coast.fit(aimed, template).filter(this::isFree);
-		if (fitted.isEmpty()) {
-			return Optional.empty();
-		}
-		DockPaths.Answer answer = DockPaths.plan(level, civ, village, fitted.get().placed(), network);
-		paths++;
-		withoutAPath.add(fitted.get().placed().entrance());
-		surveying |= answer.surveying();
-		missesChunks |= answer.missesChunks();
-		return answer.problem().isEmpty() ? Optional.of(new Place(fitted.get(), answer.path())) : Optional.empty();
+		atTheWater = coast.fit(aimed, template);
+		return work;
+	}
+
+	private long checkPlace(Site site) {
+		atTheWater = Optional.empty();
+		free = Optional.of(site).filter(this::isFree);
+		return DockSearches.WORK_IN_A_TICK;
+	}
+
+	private long startPath(Site site) {
+		free = Optional.empty();
+		path = Optional.of(new PathTo(site,
+			new DockPathSearch(level, civ, village, site.placed(), network, pathGround)));
+		return DockSearches.WORK_IN_A_TICK;
+	}
+
+	private long searchPath(PathTo target, long limit) {
+		long work = target.search().search(limit);
+		target.search().answer().ifPresent(answer -> {
+			path = Optional.empty();
+			paths++;
+			withoutAPath.add(target.site().placed().entrance());
+			surveying |= answer.surveying();
+			missesChunks |= answer.missesChunks();
+			if (answer.problem().isEmpty()) {
+				place = Optional.of(new Place(target.site(), answer.path()));
+				finished = true;
+			}
+		});
+		return work + 1;
 	}
 
 	private boolean isFree(Site site) {
 		Set<Pos> footprint = site.placed().footprint();
 		return withoutAPath.stream().noneMatch(old -> old.horizontalDistance(site.placed().entrance()) <= NEXT_COAST)
-			&& DockPaths.canStart(level, civ, village, site.placed())
+			&& DockPaths.canStart(pathGround, site.placed())
 			&& PlacementValidator.validate(village, village, levelOne, footprint, site.placed().entrance(), network,
 				definition.buffer(), false, definition.reach(village)).stream().allMatch(Invalid.NOT_ON_ROAD::equals)
 			&& footprint.stream().noneMatch(pos -> walls.contains(new Pos(pos.x(), 0, pos.z())))

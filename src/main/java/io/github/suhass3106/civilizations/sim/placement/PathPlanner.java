@@ -50,6 +50,8 @@ public final class PathPlanner {
 	private record Nearest(int y, int squared) {
 	}
 
+	private enum Phase { FIRST_LEGS, SECOND_LEGS, MORE_CORNERS, FINISHED }
+
 	private final PathGround ground;
 	private final Map<Long, Integer> roads = new HashMap<>();
 	private final Map<Integer, TreeSet<Integer>> roadsByX = new HashMap<>();
@@ -64,6 +66,19 @@ public final class PathPlanner {
 	private int maxX = Integer.MIN_VALUE;
 	private int minZ = Integer.MAX_VALUE;
 	private int maxZ = Integer.MIN_VALUE;
+	private final List<Branch> branches = new ArrayList<>();
+	private final PriorityQueue<Waiting> queue = new PriorityQueue<>(
+		Comparator.comparingInt(Waiting::leastCorners).thenComparingDouble(Waiting::leastCost));
+	private Phase phase = Phase.FIRST_LEGS;
+	private Step start;
+	private Step walker;
+	private int walkerDirection;
+	private int nextBranch;
+	private Optional<Step> best = Optional.empty();
+	private BitSet done;
+	private int steps;
+	private long work;
+	private Optional<PathPlan> result = Optional.empty();
 
 	private PathPlanner(Set<Pos> network, PathGround ground) {
 		this.ground = ground;
@@ -79,24 +94,57 @@ public final class PathPlanner {
 	}
 
 	public static Optional<PathPlan> plan(Pos entrance, Pos outward, Set<Pos> network, PathGround ground) {
-		if (network.isEmpty()) {
-			return Optional.empty();
-		}
-		return new PathPlanner(network, ground).plan(entrance, outward);
+		PathPlanner planner = start(entrance, outward, network, ground);
+		planner.search(Long.MAX_VALUE);
+		return planner.result();
 	}
 
-	private Optional<PathPlan> plan(Pos entrance, Pos outward) {
-		int x = entrance.x() + outward.x() * ENTRANCE_TO_MIDDLE;
-		int z = entrance.z() + outward.z() * ENTRANCE_TO_MIDDLE;
-		int y = entrance.y() - 1;
+	public static PathPlanner start(Pos entrance, Pos outward, Set<Pos> network, PathGround ground) {
+		PathPlanner planner = new PathPlanner(network, ground);
+		if (network.isEmpty()) {
+			planner.finish(Optional.empty());
+		} else {
+			planner.startAt(entrance.x() + outward.x() * ENTRANCE_TO_MIDDLE,
+				entrance.z() + outward.z() * ENTRANCE_TO_MIDDLE, entrance.y() - 1);
+		}
+		return planner;
+	}
+
+	public long search(long limit) {
+		work = 0;
+		while (phase != Phase.FINISHED && work < limit) {
+			switch (phase) {
+				case FIRST_LEGS -> walkTheFirstLeg();
+				case SECOND_LEGS -> walkTheSecondLeg();
+				default -> searchMoreCorners();
+			}
+		}
+		return work;
+	}
+
+	public boolean isFinished() {
+		return phase == Phase.FINISHED;
+	}
+
+	public Optional<PathPlan> result() {
+		return result;
+	}
+
+	private void finish(Optional<Step> end) {
+		result = end.map(this::toPlan);
+		phase = Phase.FINISHED;
+	}
+
+	private void startAt(int x, int z, int y) {
 		if (!setSearchedArea(x, z) || !fits(x, z, y)) {
-			return Optional.empty();
+			finish(Optional.empty());
+			return;
 		}
-		Step start = new Step(x, z, y, ANY_DIRECTION, 0, 0, 1, 0, null);
+		start = new Step(x, z, y, ANY_DIRECTION, 0, 0, 1, 0, null);
+		walker = start;
 		if (joins(start)) {
-			return Optional.of(finish(start));
+			finish(Optional.of(start));
 		}
-		return oneCornerAtMost(start).or(() -> fewestCorners(start)).map(this::finish);
 	}
 
 	private boolean setSearchedArea(int x, int z) {
@@ -125,39 +173,60 @@ public final class PathPlanner {
 		return x >= west && x <= east && z >= north && z <= south;
 	}
 
-	private Optional<Step> oneCornerAtMost(Step start) {
-		Optional<Step> best = Optional.empty();
-		List<Branch> branches = new ArrayList<>();
-		for (int direction = 0; direction < DX.length; direction++) {
-			Step step = advance(start, direction);
-			while (step != null) {
-				if (joins(step)) {
-					best = cheaper(best, step);
-					break;
-				}
-				addBranch(branches, step, (direction + 1) % DX.length);
-				addBranch(branches, step, (direction + 3) % DX.length);
-				step = leavesTheTown(step) ? null : advance(step, direction);
+	private void walkTheFirstLeg() {
+		Step step = advance(walker, walkerDirection);
+		if (step != null && !joins(step)) {
+			addBranch(step, (walkerDirection + 1) % DX.length);
+			addBranch(step, (walkerDirection + 3) % DX.length);
+			if (!leavesTheTown(step)) {
+				walker = step;
+				return;
 			}
+		} else if (step != null) {
+			best = cheaper(best, step);
 		}
-		branches.sort(Comparator.comparingDouble(Branch::leastCost));
-		for (Branch branch : branches) {
-			if (best.isPresent() && branch.leastCost() >= best.get().cost()) {
-				break;
-			}
-			Optional<Step> joined = follow(branch.corner(), branch.direction());
-			if (joined.isPresent()) {
-				best = cheaper(best, joined.get());
-			}
+		walker = start;
+		walkerDirection++;
+		if (walkerDirection == DX.length) {
+			branches.sort(Comparator.comparingDouble(Branch::leastCost));
+			phase = Phase.SECOND_LEGS;
+			startTheNextBranch();
 		}
-		return best;
+	}
+
+	private void walkTheSecondLeg() {
+		Step step = advance(walker, walkerDirection);
+		if (step != null && joins(step)) {
+			best = cheaper(best, step);
+			startTheNextBranch();
+		} else if (step == null || leavesTheTown(step)) {
+			startTheNextBranch();
+		} else {
+			walker = step;
+		}
+	}
+
+	private void startTheNextBranch() {
+		boolean canBeCheaper = nextBranch < branches.size()
+			&& best.filter(found -> branches.get(nextBranch).leastCost() >= found.cost()).isEmpty();
+		if (canBeCheaper) {
+			walker = branches.get(nextBranch).corner();
+			walkerDirection = branches.get(nextBranch).direction();
+			nextBranch++;
+		} else if (best.isPresent()) {
+			finish(best);
+		} else {
+			done = new BitSet(DX.length * columns.length);
+			queue.add(new Waiting(start, 0, 0));
+			phase = Phase.MORE_CORNERS;
+		}
 	}
 
 	private static Optional<Step> cheaper(Optional<Step> best, Step other) {
 		return best.isPresent() && best.get().cost() <= other.cost() ? best : Optional.of(other);
 	}
 
-	private void addBranch(List<Branch> branches, Step corner, int direction) {
+	private void addBranch(Step corner, int direction) {
 		TreeSet<Integer> line = DX[direction] == 0 ? roadsByX.get(corner.x()) : roadsByZ.get(corner.z());
 		if (line == null) {
 			return;
@@ -169,14 +238,6 @@ public final class PathPlanner {
 		}
 	}
 
-	private Optional<Step> follow(Step from, int direction) {
-		Step step = advance(from, direction);
-		while (step != null && !joins(step)) {
-			step = leavesTheTown(step) ? null : advance(step, direction);
-		}
-		return Optional.ofNullable(step);
-	}
-
 	private boolean leavesTheTown(Step step) {
 		return switch (step.direction()) {
 			case 0 -> step.z() < minZ;
@@ -186,35 +247,33 @@ public final class PathPlanner {
 		};
 	}
 
-	private Optional<Step> fewestCorners(Step start) {
-		PriorityQueue<Waiting> queue = new PriorityQueue<>(
-			Comparator.comparingInt(Waiting::leastCorners).thenComparingDouble(Waiting::leastCost));
-		BitSet done = new BitSet(DX.length * columns.length);
-		queue.add(new Waiting(start, 0, 0));
-		int steps = 0;
-		while (!queue.isEmpty() && steps < MAX_STEPS) {
-			Step step = queue.poll().step();
-			if (step.previous() != null && isDone(done, step)) {
-				continue;
-			}
-			steps++;
-			if (joins(step)) {
-				return Optional.of(step);
-			}
-			for (int direction = 0; direction < DX.length; direction++) {
-				boolean back = step.direction() != ANY_DIRECTION && direction == (step.direction() + 2) % DX.length;
-				Step next = back ? null : advance(step, direction);
-				if (next != null && !done.get(DX.length * cell(next.x(), next.z()) + direction)) {
-					int corners = leastCornersToTheTown(next);
-					queue.add(new Waiting(next, next.corners() + corners,
-						next.cost() + CORNER_COST * corners + distanceToTheTown(next)));
-				}
+	private void searchMoreCorners() {
+		work++;
+		if (queue.isEmpty() || steps >= MAX_STEPS) {
+			finish(Optional.empty());
+			return;
+		}
+		Step step = queue.poll().step();
+		if (step.previous() != null && isDone(step)) {
+			return;
+		}
+		steps++;
+		if (joins(step)) {
+			finish(Optional.of(step));
+			return;
+		}
+		for (int direction = 0; direction < DX.length; direction++) {
+			boolean back = step.direction() != ANY_DIRECTION && direction == (step.direction() + 2) % DX.length;
+			Step next = back ? null : advance(step, direction);
+			if (next != null && !done.get(DX.length * cell(next.x(), next.z()) + direction)) {
+				int corners = leastCornersToTheTown(next);
+				queue.add(new Waiting(next, next.corners() + corners,
+					next.cost() + CORNER_COST * corners + distanceToTheTown(next)));
 			}
 		}
-		return Optional.empty();
 	}
 
-	private boolean isDone(BitSet done, Step step) {
+	private boolean isDone(Step step) {
 		int state = DX.length * cell(step.x(), step.z()) + step.direction();
 		boolean before = done.get(state);
 		done.set(state);
@@ -246,6 +305,7 @@ public final class PathPlanner {
 	}
 
 	private Step advance(Step from, int direction) {
+		work++;
 		int x = from.x() + DX[direction];
 		int z = from.z() + DZ[direction];
 		if (from.length() >= MAX_LENGTH || !isSearched(x, z) || square(x, z).blocked()) {
@@ -301,6 +361,7 @@ public final class PathPlanner {
 	private Column column(int x, int z) {
 		int cell = cell(x, z);
 		if (columns[cell] == null) {
+			work++;
 			Integer road = roads.get(key(x, z));
 			columns[cell] = road == null ? ground.at(x, z) : Column.land(road);
 		}
@@ -318,7 +379,7 @@ public final class PathPlanner {
 		return road != null && Math.abs(road - y) <= 1;
 	}
 
-	private PathPlan finish(Step end) {
+	private PathPlan toPlan(Step end) {
 		List<Pos> line = new ArrayList<>();
 		for (Step step = end; step != null; step = step.previous()) {
 			line.add(new Pos(step.x(), step.y(), step.z()));

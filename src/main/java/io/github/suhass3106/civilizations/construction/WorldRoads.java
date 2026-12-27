@@ -51,7 +51,7 @@ public final class WorldRoads {
 		return network;
 	}
 
-	WorldPathGround pathGround(ServerLevel level, CivServer civ, Village village) {
+	public WorldPathGround pathGround(ServerLevel level, CivServer civ, Village village) {
 		long now = level.getGameTime();
 		int orders = Objects.hash(village.nextId, village.paths.size());
 		CachedGround cached = grounds.get(village.id);

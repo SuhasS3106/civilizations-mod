@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 class PathPlannerTest {
@@ -134,6 +135,35 @@ class PathPlannerTest {
 	void refusedWhenAWallIsRoundTheTown() {
 		PathGround ground = (x, z) -> Math.max(Math.abs(x), Math.abs(z)) == 60 ? Column.BLOCKED : Column.land(Y);
 		assertEquals(Optional.empty(), PathPlanner.plan(entrance(50, 100), NORTH, town(), ground));
+	}
+
+	private static final int WORK = 500;
+	private static final int ONE_STEP = 40;
+
+	private static void assertSmallPartsFindTheSame(PathGround ground, Set<Pos> town) {
+		AtomicInteger reads = new AtomicInteger();
+		PathPlanner planner = PathPlanner.start(entrance(50, 100), NORTH, town, (x, z) -> {
+			reads.incrementAndGet();
+			return ground.at(x, z);
+		});
+		int parts = 0;
+		while (!planner.isFinished()) {
+			int before = reads.get();
+			long work = planner.search(WORK);
+			assertTrue(work <= WORK + ONE_STEP, "work in one part: " + work);
+			assertTrue(reads.get() - before <= WORK + ONE_STEP, "columns in one part: " + (reads.get() - before));
+			parts++;
+		}
+		assertTrue(parts > 1, "the search is not divided");
+		assertEquals(PathPlanner.plan(entrance(50, 100), NORTH, town, ground), planner.result());
+	}
+
+	@Test
+	void searchInPartsHasALimitForEachPart() {
+		assertSmallPartsFindTheSame(FLAT, town());
+		assertSmallPartsFindTheSame(blocked(blocked(FLAT, 45, 55, 20, 30), -5, 5, 20, 30), road(0, 0, 0, 0));
+		assertSmallPartsFindTheSame((x, z) -> Math.max(Math.abs(x), Math.abs(z)) == 60 ? Column.BLOCKED : Column.land(Y),
+			town());
 	}
 
 	@Test

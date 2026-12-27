@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.construction.ExecutionSettings;
 import io.github.suhass3106.civilizations.config.ConfigMapping;
 import io.github.suhass3106.civilizations.config.ReputationAmounts;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;
+import io.github.suhass3106.civilizations.growth.DockSearches;
 import io.github.suhass3106.civilizations.rail.RailWorkQueue;
 import io.github.suhass3106.civilizations.rail.TrainBodies;
 import io.github.suhass3106.civilizations.realm.MapTiles;
@@ -98,6 +99,7 @@ public final class CivServer {
 	private final Map<Integer, SiteClaims> siteClaims = new ConcurrentHashMap<>();
 	private final Set<Integer> rushedSites = ConcurrentHashMap.newKeySet();
 	private final RailWorkQueue railWorkQueue = new RailWorkQueue();
+	private final DockSearches dockSearches = new DockSearches();
 	private final TrainBodies trainBodies = new TrainBodies();
 	private final Map<Integer, NearWork> railNearWork = new ConcurrentHashMap<>();
 	private final Map<Integer, EdgeView> railSent = new HashMap<>();
@@ -309,6 +311,10 @@ public final class CivServer {
 
 	public TrainBodies trainBodies() {
 		return trainBodies;
+	}
+
+	public DockSearches dockSearches() {
+		return dockSearches;
 	}
 
 	public RailWorkQueue railWorkQueue() {

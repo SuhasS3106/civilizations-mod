@@ -67,12 +67,13 @@ public final class GrowthService {
 		ServerLevel level = server.overworld();
 		List<Village> villages = civ.state().villages.stream()
 			.filter(v -> isTurnOf(v, server.getTickCount()) && v.growthJobId == null
-				&& (v.need != null || FortService.goesOn(v)))
+				&& (v.need != null || FortService.goesOn(v)) && !civ.dockSearches().isRunning(v))
 			.sorted(Comparator.comparingInt(v -> v.id))
 			.toList();
 		for (Village village : villages) {
-			runNow(level, village);
+			run(level, village, false);
 		}
+		civ.dockSearches().tick(level, civ);
 	}
 
 	private static String runUnloadedNpc(ServerLevel level, CivServer civ, Village village, Need need,
@@ -175,6 +176,10 @@ public final class GrowthService {
 	}
 
 	public static String runNow(ServerLevel level, Village village) {
+		return run(level, village, true);
+	}
+
+	static String run(ServerLevel level, Village village, boolean atOnce) {
 		CivServer civ = CivServer.get(level.getServer());
 		Need need = village.need;
 		if (FortService.goesOn(village) && areaLoaded(level, village)) {
@@ -214,7 +219,7 @@ public final class GrowthService {
 			civ.config().growthSiteTries(), civ.state().villages, civ.state().rail, TownWalls.columns(level, village),
 			DockGround.of(level, definition));
 		if (site.isEmpty() && definition.waterside().isPresent()) {
-			return farDock(level, civ, village, definition, network);
+			return farDock(level, civ, village, definition, network, atOnce);
 		}
 		if (site.isEmpty()) {
 			return noPlace(civ, village, definition.id(), "no site for " + definition.id());
@@ -223,11 +228,34 @@ public final class GrowthService {
 	}
 
 	private static String farDock(ServerLevel level, CivServer civ, Village village, BuildingDefinition definition,
-			Set<Pos> network) {
-		DockSearch.Result search = DockSearch.find(level, civ, village, definition, network);
+			Set<Pos> network, boolean atOnce) {
+		DockSearch search = new DockSearch(level, civ, village, definition, network);
+		if (!atOnce) {
+			civ.dockSearches().add(search);
+			return "the village looks for water for " + definition.id();
+		}
+		while (!search.isFinished()) {
+			search.search(DockSearches.WORK_IN_A_TICK);
+		}
+		return orderTheDock(level, civ, search);
+	}
+
+	static void finishDockSearch(ServerLevel level, CivServer civ, DockSearch search) {
+		Village village = search.village();
+		boolean wanted = village.growthJobId == null && village.need != null && areaLoaded(level, village)
+			&& GrowthNeeds.definitionFor(village, village.need, usableDefinitions(civ, village))
+				.filter(search.definition()::equals).isPresent();
+		if (wanted) {
+			orderTheDock(level, civ, search);
+		}
+	}
+
+	private static String orderTheDock(ServerLevel level, CivServer civ, DockSearch search) {
+		Village village = search.village();
+		BuildingDefinition definition = search.definition();
 		if (search.place().isPresent()) {
 			return order(level, civ, village, definition, search.place().get().site(),
-				DockPaths.withPlannedPaths(village, network), search.place().get().path());
+				DockPaths.withPlannedPaths(village, search.network()), search.place().get().path());
 		}
 		if (search.surveying()) {
 			return "the land for " + definition.id() + " is not surveyed yet";

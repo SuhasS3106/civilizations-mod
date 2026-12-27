@@ -21,14 +21,18 @@ import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.ForcedChunks;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 
 public final class GrowthGameTest {
 	private static final String DOCK = "civilizations:dock";
+	private static final int LARGEST_STEP = 1500;
+	private static final int WALL = 29;
 	private static final int SEA_END = 48;
 	private static final int BEACH = 12;
 	private static final int DRY_LAND = 15_200;
@@ -196,6 +200,54 @@ public final class GrowthGameTest {
 			context.assertFalse(site.village.paths.isEmpty(), "the dock has no path");
 			FarDocks.build(site.level, site.civ, site.village);
 			FarDocks.assertPathInTheNetwork(context, site.level, site.civ, site.village);
+		} finally {
+			site.close();
+		}
+		context.succeed();
+	}
+
+	private static int searchInTicks(GameTestHelper context, GrowthSite site) {
+		String result = GrowthService.run(site.level, site.village, false);
+		context.assertValueEqual(result, "the village looks for water for " + DOCK, "result of the first tick");
+		int ticks = 0;
+		while (site.civ.dockSearches().isRunning(site.village)) {
+			long work = site.civ.dockSearches().tick(site.level, site.civ);
+			context.assertTrue(work <= DockSearches.WORK_IN_A_TICK + LARGEST_STEP, "work in one tick: " + work);
+			ticks++;
+		}
+		return ticks;
+	}
+
+	@GameTest(setupTicks = 0)
+	public void kingSearchesTheFarCoastInManyTicks(GameTestHelper context) {
+		GrowthSite site = dockSite(context, 29314, FAR_COAST + 4_600);
+		try {
+			site.village.buildRadius = RADIUS;
+			farCoast(site);
+			context.assertTrue(searchInTicks(context, site) > 2, "the search is not divided");
+			context.assertValueEqual(site.village.constructionQueue.getFirst().target.definitionId(), DOCK, "ordered building");
+			context.assertFalse(site.village.paths.isEmpty(), "the dock has no path");
+		} finally {
+			site.close();
+		}
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void kingBehindAWallSearchesInManyTicksAndGivesUp(GameTestHelper context) {
+		GrowthSite site = dockSite(context, 29315, FAR_COAST + 5_200);
+		try {
+			site.village.buildRadius = RADIUS;
+			farCoast(site);
+			for (int along = -WALL; along <= WALL; along++) {
+				for (BlockPos stone : List.of(site.base.offset(along, 0, -WALL), site.base.offset(along, 0, WALL),
+						site.base.offset(-WALL, 0, along), site.base.offset(WALL, 0, along))) {
+					site.level.setBlock(stone, Blocks.COBBLESTONE.defaultBlockState(), 2);
+				}
+			}
+			context.assertTrue(searchInTicks(context, site) > 2, "the search is not divided");
+			context.assertValueEqual(site.village.constructionQueue.size(), 0, "jobs");
+			context.assertTrue(site.village.need == null, "the king asks again at once");
 		} finally {
 			site.close();
 		}
