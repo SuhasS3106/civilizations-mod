@@ -18,17 +18,20 @@ import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.siege.Gate;
 import io.github.suhass3106.civilizations.sim.military.siege.Gates;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.ForcedChunks;
 import io.github.suhass3106.civilizations.world.MockPlayers;
 import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TestCleanup;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
 import java.util.List;
+import java.util.concurrent.locks.LockSupport;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
@@ -39,6 +42,8 @@ import net.minecraft.world.phys.Vec3;
 
 public final class GateGameTest {
 	private static final int FAR = 400;
+	private static final long LONGEST_WAIT_NANOS = 2_000_000_000;
+	private static final long PAUSE_NANOS = 500_000;
 
 	private static final class Site {
 		final GameTestHelper h;
@@ -134,6 +139,19 @@ public final class GateGameTest {
 
 		void put(ServerPlayer player, int distance) {
 			player.setPos(Vec3.atBottomCenterOf(base.offset(1, 0, distance)));
+			ChunkPos chunk = ChunkPos.containing(player.blockPosition());
+			ForcedChunks.force(level, chunk.x(), chunk.z());
+			long end = System.nanoTime() + LONGEST_WAIT_NANOS;
+			while (!isSeen(player) && System.nanoTime() < end) {
+				if (!level.getChunkSource().pollTask()) {
+					LockSupport.parkNanos(PAUSE_NANOS);
+				}
+			}
+			h.assertTrue(isSeen(player), "the chunk does not show the player");
+		}
+
+		private boolean isSeen(ServerPlayer player) {
+			return !level.getEntities((Entity) null, player.getBoundingBox(), one -> one == player).isEmpty();
 		}
 
 		boolean isOpenAfterATick() {
