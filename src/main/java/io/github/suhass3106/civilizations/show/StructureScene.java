@@ -9,14 +9,20 @@ import io.github.suhass3106.civilizations.sim.show.LitRule;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
 
 final class StructureScene {
 	private static final int SET_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+
+	private static final int SMOKE_PUFFS = 6;
+	private static final double SMOKE_SPREAD = 0.5;
+	private static final double SMOKE_SPEED = 0.02;
 
 	private StructureScene() {
 	}
@@ -41,6 +47,14 @@ final class StructureScene {
 			}
 		}
 		return isLoaded;
+	}
+
+	static void smoke(ServerLevel level, Pos origin, ShowLayout layout, BuildingShow show) {
+		if (show.isStopped()) {
+			Vec3 roof = Vec3.atCenterOf(at(origin, layout.roof()));
+			level.sendParticles(ParticleTypes.LARGE_SMOKE, roof.x, roof.y + 1, roof.z, SMOKE_PUFFS, SMOKE_SPREAD, SMOKE_SPREAD,
+				SMOKE_SPREAD, SMOKE_SPEED);
+		}
 	}
 
 	private static BlockPos at(Pos origin, Pos relative) {

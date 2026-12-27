@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.block.GateBlock;
 import io.github.suhass3106.civilizations.block.GateBlockEntity;
 import io.github.suhass3106.civilizations.economy.CivItems;
 import io.github.suhass3106.civilizations.military.Attackers;
+import io.github.suhass3106.civilizations.show.StructureSound;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
@@ -35,7 +36,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -174,9 +174,8 @@ public final class GateKeeper {
 		if (open != gate.open()) {
 			Gates.set(civ.state(), gate.id(), open);
 			civ.markDirty();
-			SoundEvent sound = open ? SoundEvents.FENCE_GATE_OPEN : SoundEvents.FENCE_GATE_CLOSE;
-			level.playSound(null, gate.middle().x(), gate.middle().y(), gate.middle().z(), sound, SoundSource.BLOCKS, 1.5F,
-				0.6F);
+			SoundEvent sound = (open ? StructureSound.GATE_OPEN : StructureSound.GATE_CLOSE).event();
+			level.playSound(null, gate.middle().x(), gate.middle().y(), gate.middle().z(), sound, SoundSource.BLOCKS, 1.5F, 1);
 		}
 		Gates.at(civ.state(), gate.corner()).ifPresent(now -> show(level, now));
 	}

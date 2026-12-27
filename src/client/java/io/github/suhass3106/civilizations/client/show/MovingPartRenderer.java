@@ -37,6 +37,7 @@ public final class MovingPartRenderer implements BlockEntityRenderer<MovingPartB
 	public static void register() {
 		BlockEntityRendererRegistry.register(MovingPartBlockEntity.TYPE, context -> new MovingPartRenderer());
 		LoadedParts.register();
+		PartVoices.register();
 	}
 
 	@Override

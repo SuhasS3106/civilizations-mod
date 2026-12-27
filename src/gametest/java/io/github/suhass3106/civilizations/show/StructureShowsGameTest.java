@@ -14,14 +14,20 @@ import io.github.suhass3106.civilizations.sim.military.siege.StructureHealth;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
 import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TestCleanup;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
@@ -95,6 +101,23 @@ public class StructureShowsGameTest {
 		List<WorkItem> oldItems = upgrade(site, factory);
 		context.assertTrue(old.keySet().stream().allMatch(pos -> removes(oldItems, Positions.toBlockPos(pos))),
 			"the upgrade removes the wheel of an old building");
+		context.succeed();
+	}
+
+	@GameTest
+	public void eachStructureSoundUsesASoundOfTheGame(GameTestHelper context) {
+		JsonObject sounds = JsonParser.parseReader(new InputStreamReader(
+			StructureSound.class.getResourceAsStream("/assets/civilizations/sounds.json"), StandardCharsets.UTF_8))
+			.getAsJsonObject();
+		for (StructureSound sound : StructureSound.values()) {
+			JsonObject entry = sounds.getAsJsonObject(sound.event().location().getPath());
+			context.assertTrue(entry != null && entry.has("subtitle"), sound + " has an entry and a subtitle");
+			entry.getAsJsonArray("sounds").forEach(one -> {
+				String name = one.getAsJsonObject().get("name").getAsString();
+				context.assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(Identifier.parse(name)), name + " exists");
+			});
+		}
+		context.assertValueEqual(sounds.size(), StructureSound.values().length, "sounds");
 		context.succeed();
 	}
 

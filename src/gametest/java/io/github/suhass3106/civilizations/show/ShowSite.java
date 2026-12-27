@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.show;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.block.MovingPartBlock;
 import io.github.suhass3106.civilizations.block.MovingPartBlockEntity;
 import io.github.suhass3106.civilizations.construction.BlockStrings;
 import io.github.suhass3106.civilizations.construction.MovingParts;
@@ -92,6 +93,7 @@ final class ShowSite {
 		return blocks(building).entrySet().stream().filter(entry -> MovingParts.isAnchor(entry.getValue()))
 			.map(entry -> level.getBlockEntity(Positions.toBlockPos(entry.getKey())))
 			.filter(MovingPartBlockEntity.class::isInstance).map(MovingPartBlockEntity.class::cast)
+			.filter(part -> part.getBlockState().getValue(MovingPartBlock.PART).hasAShape())
 			.findFirst().orElseThrow();
 	}
 

@@ -35,6 +35,7 @@ public final class StructureShows {
 	private static final Map<StructureId, Shown> SHOWN = new HashMap<>();
 	private static final Map<Template, ShowLayout> LAYOUTS = new IdentityHashMap<>();
 	private static final ShowCost COST = new ShowCost();
+	private static long lastDayTime;
 
 	private StructureShows() {
 	}
@@ -53,6 +54,7 @@ public final class StructureShows {
 		SHOWN.clear();
 		LAYOUTS.clear();
 		COST.clear();
+		StructureEvents.forget();
 	}
 
 	public static ShowCost cost() {
@@ -73,6 +75,8 @@ public final class StructureShows {
 			}
 		}
 		SHOWN.keySet().retainAll(seen);
+		StructureEvents.step(level);
+		lastDayTime = level.getOverworldClockTime();
 		COST.add(System.nanoTime() - start);
 	}
 
@@ -107,7 +111,14 @@ public final class StructureShows {
 				ShowLayout layout = isKnown ? before.layout : layout(level, building);
 				if (StructureScene.apply(level, building.origin(), layout, wanted, isFinished(village, building))) {
 					SHOWN.put(id, new Shown(building, layout, wanted));
+					if (isKnown) {
+						StructureEvents.changed(level, building, layout, before.show, wanted);
+					}
 				}
+			}
+			if (isKnown) {
+				StructureEvents.timePassed(building, before.layout, wanted, lastDayTime, dayTime);
+				StructureScene.smoke(level, building.origin(), before.layout, wanted);
 			}
 		}
 		return seen;
