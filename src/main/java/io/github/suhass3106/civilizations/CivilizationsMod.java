@@ -63,6 +63,7 @@ import io.github.suhass3106.civilizations.realm.ResourceBarSync;
 import io.github.suhass3106.civilizations.realm.ViewSync;
 import io.github.suhass3106.civilizations.river.RiverParticles;
 import io.github.suhass3106.civilizations.river.RiverSync;
+import io.github.suhass3106.civilizations.show.StructureShows;
 import io.github.suhass3106.civilizations.village.BellTickets;
 import io.github.suhass3106.civilizations.village.Coronation;
 import io.github.suhass3106.civilizations.village.FlagPlanting;
@@ -173,6 +174,7 @@ public final class CivilizationsMod implements ModInitializer {
 		RuinedPortals.register();
 		GateBlockEntity.register();
 		GateKeeper.register();
+		StructureShows.register();
 		CivCommands.register();
 		DebugOverlay.register();
 		BuilderDebug.register();

@@ -17,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.military.portal.Passage;
 import io.github.suhass3106.civilizations.sim.military.portal.PortalLinks;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.show.TownEvents;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -137,13 +138,22 @@ public final class Messages {
 		Message aimed = aim(state, players, kingdom, message);
 		double speed = catalog.era(kingdom.era).messengerSpeed();
 		Message moved = speed > 0 ? aimed.on(NetherJourney.walk(state, aimed.march(), speed * ticks).march()) : aimed;
-		boolean arrived = speed <= 0 || moved.march().arrived() || goesOnAWire(state, kingdom, aimed) || !moved.march().inTheNether()
+		boolean onAWire = goesOnAWire(state, kingdom, aimed);
+		if (onAWire) {
+			villageAt(state, kingdom, aimed.place()).ifPresent(from -> telegram(state, from));
+			villageAt(state, kingdom, aimed.march().end()).ifPresent(to -> telegram(state, to));
+		}
+		boolean arrived = speed <= 0 || moved.march().arrived() || onAWire || !moved.march().inTheNether()
 			&& rulers(players, kingdom).anyMatch(ruler -> ruler.subtract(moved.place()).horizontalLength() <= SEEN);
 		if (!arrived) {
 			return Optional.of(moved);
 		}
 		deliver(state, kingdom, moved);
 		return Optional.empty();
+	}
+
+	private static void telegram(CivWorldState state, Village village) {
+		state.military.townEvents.happened(village.id, TownEvents.Kind.TELEGRAM);
 	}
 
 	private static boolean goesOnAWire(CivWorldState state, Kingdom kingdom, Message message) {

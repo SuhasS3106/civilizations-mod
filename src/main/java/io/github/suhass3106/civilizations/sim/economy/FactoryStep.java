@@ -6,6 +6,8 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 public final class FactoryStep {
 	public static final int POWDER_FROM_ONE_ORE = 2;
@@ -13,6 +15,10 @@ public final class FactoryStep {
 
 	public record Batch(long ore, long energy, long wood, long metal, long powder) {
 		public static final Batch NONE = new Batch(0, 0, 0, 0, 0);
+
+		private boolean madeGoods() {
+			return metal > 0 || powder > 0;
+		}
 
 		private Batch and(Batch other) {
 			return new Batch(ore + other.ore, energy + other.energy, wood + other.wood, metal + other.metal,
@@ -28,7 +34,13 @@ public final class FactoryStep {
 	}
 
 	public static void run(Village village, long woodReserve, EnergySources sources) {
-		Batch batch = plan(village, woodReserve, sources);
+		Map<Integer, Batch> batches = batches(village, woodReserve, sources);
+		batches.forEach((building, batch) -> {
+			if (batch.madeGoods()) {
+				village.workedBuildings.add(building);
+			}
+		});
+		Batch batch = batches.values().stream().reduce(Batch.NONE, Batch::and);
 		Energy.burn(village, sources, batch.energy());
 		village.energy -= batch.energy();
 		village.stockpile.remove(Goods.WOOD, batch.wood());
@@ -54,6 +66,8 @@ public final class FactoryStep {
 		long room = TownWork.roomForCloth(village.stockpile, Goods.FABRIC);
 		long made = Math.min(room, Math.min(capacity, wool / WOOL_PER_FABRIC));
 		if (made > 0) {
+			village.buildings.stream().filter(building -> refinesNow(village, building))
+				.forEach(building -> village.workedBuildings.add(building.id()));
 			village.stockpile.remove(Goods.WOOL, made * WOOL_PER_FABRIC);
 			village.stockpile.add(Goods.FABRIC, made);
 		}
@@ -63,9 +77,19 @@ public final class FactoryStep {
 		return plan(village, woodReserve, EnergySources.WOOD_ONLY);
 	}
 
+	private static boolean refinesNow(Village village, Building building) {
+		Effects effects = village.buildingEffects.get(building.id());
+		return effects != null && effects.refinesPerDay() > 0 && Staffing.ratio(village, building.id()) > 0;
+	}
+
 	public static Batch plan(Village village, long woodReserve, EnergySources sources) {
+		return batches(village, woodReserve, sources).values().stream().reduce(Batch.NONE, Batch::and);
+	}
+
+	private static Map<Integer, Batch> batches(Village village, long woodReserve, EnergySources sources) {
+		Map<Integer, Batch> batches = new TreeMap<>();
 		if (village.stockpile.total() >= village.stockpile.capacity()) {
-			return Batch.NONE;
+			return batches;
 		}
 		long ore = village.stockpile.count(Goods.ORE);
 		long wood = Math.max(0, village.stockpile.count(Goods.WOOD) - woodReserve);
@@ -79,11 +103,14 @@ public final class FactoryStep {
 				continue;
 			}
 			double staff = Staffing.ratio(village, building.id()) * village.factoryShare;
-			used = used.and(refine(Math.round(effects.refinesPerDay() * staff), ore - used.ore(), wood - used.wood(),
-				energy - used.energy(), woodUnits));
-			used = used.and(makePowder(Math.round(effects.powderPerDay() * staff), ore - used.ore(), wood - used.wood()));
+			Batch refined = refine(Math.round(effects.refinesPerDay() * staff), ore - used.ore(), wood - used.wood(),
+				energy - used.energy(), woodUnits);
+			used = used.and(refined);
+			Batch powder = makePowder(Math.round(effects.powderPerDay() * staff), ore - used.ore(), wood - used.wood());
+			used = used.and(powder);
+			batches.put(building.id(), refined.and(powder));
 		}
-		return used;
+		return batches;
 	}
 
 	private static Batch refine(long rate, long ore, long wood, long energy, long woodUnits) {

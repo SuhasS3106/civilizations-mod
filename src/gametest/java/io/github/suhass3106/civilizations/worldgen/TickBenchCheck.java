@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.worldgen;
 
 import io.github.suhass3106.civilizations.military.bench.TickSections;
+import io.github.suhass3106.civilizations.show.StructureShows;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.Locale;
@@ -77,6 +78,7 @@ final class TickBenchCheck {
 	private void report() {
 		finished = true;
 		CivServer civ = CivServer.get(context.level().getServer());
+		context.report().add(StructureShows.cost().report());
 		context.level().getServer().getPlayerList().remove(player);
 		double modP50 = TickSections.percentile(modSamples, 50);
 		double modP95 = TickSections.percentile(modSamples, 95);
