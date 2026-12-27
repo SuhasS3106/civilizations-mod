@@ -80,7 +80,7 @@ final class GunCrew {
 	private GunAim wanted(Barrel barrel, WeaponType weapon, Vec3 target) {
 		Barrel.Hull hull = hull();
 		Vec3d from = hull.narrow() ? sim(body.position().add(0, body.shape().height() / 2, 0)) : barrel.axis(hull);
-		GunAim wanted = GunAim.along(velocity(weapon, from, sim(target))).turned(-body.getYRot());
+		GunAim wanted = GunAim.along(hull.attitude().local(velocity(weapon, from, sim(target))));
 		return barrel.elevates() ? wanted : new GunAim(wanted.yaw(), barrel.rest());
 	}
 
@@ -101,7 +101,8 @@ final class GunCrew {
 			Vec3d velocity = velocity(weapon, from, sim(target));
 			if (barrel.mount().moves()) {
 				GunAim missed = used.missedBy(wanted(barrel, laidFor, target));
-				velocity = ahead(missed.applyTo(velocity), used.turned(body.getYRot()).way());
+				Attitude attitude = hull.attitude();
+				velocity = ahead(attitude.world(missed.applyTo(attitude.local(velocity))), attitude.world(used.way()));
 			} else if (weapon.weaponClass() == WeaponClass.BOMB) {
 				velocity = body.motion().velocity();
 			} else if (barrel.mount() == Mount.FIXED) {

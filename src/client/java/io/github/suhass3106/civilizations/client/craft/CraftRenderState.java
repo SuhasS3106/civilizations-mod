@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.military.craft.CraftBody;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMoves;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
 import io.github.suhass3106.civilizations.sim.military.craft.SampleCraft;
+import io.github.suhass3106.civilizations.sim.military.craft.Suspension;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.AnimationState;
 import org.joml.Quaternionf;
@@ -17,6 +18,7 @@ public class CraftRenderState extends EntityRenderState {
 	public boolean hidden;
 	public float attackAge = CraftBody.ATTACK_TICKS;
 	public CraftMoves.View moves = CraftMoves.View.STILL;
+	public Suspension.View suspension = Suspension.View.STILL;
 	public final AnimationState idle = new AnimationState();
 	public final AnimationState walk = new AnimationState();
 	public final AnimationState run = new AnimationState();

@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.craft.DiveMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.SeaSight;
+import io.github.suhass3106.civilizations.sim.military.craft.Suspension;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftControl;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
@@ -105,6 +106,7 @@ public class CraftBody extends Entity {
 	private final InterpolationHandler interpolation = new InterpolationHandler(this);
 	private final List<CraftPart> parts = new ArrayList<>();
 	private final CraftMoves moves = new CraftMoves();
+	private final Suspension suspension = new Suspension();
 	private final MoveAllowance allowance = new MoveAllowance(Util.getMillis());
 	private CraftMotion motion = CraftMotion.at(Vec3d.ZERO, 0);
 	private Movement movement;
@@ -244,6 +246,9 @@ public class CraftBody extends Entity {
 		if (event == ATTACK_EVENT) {
 			attackTicks = ATTACK_TICKS;
 			attackAnimationState.start(tickCount);
+			if (kind().isOnLand()) {
+				suspension.fire();
+			}
 		} else {
 			super.handleEntityEvent(event);
 		}
@@ -260,6 +265,9 @@ public class CraftBody extends Entity {
 		walkAnimationState.animateWhen(!attacks && speed >= MOVES && speed < RUNS, tickCount);
 		runAnimationState.animateWhen(!attacks && speed >= RUNS, tickCount);
 		moves.tick(step(speed));
+		if (kind().isOnLand()) {
+			suspension.tick(entityData.get(SPEED), profile(), shape().weight().lean());
+		}
 		if (isDamaged() && tickCount % SMOKE_TICKS == 0) {
 			level().addParticle(ParticleTypes.LARGE_SMOKE, getRandomX(SMOKE_SPREAD), getY(SMOKE_HEIGHT),
 				getRandomZ(SMOKE_SPREAD), 0, SMOKE_RISE, 0);
@@ -324,6 +332,10 @@ public class CraftBody extends Entity {
 
 	public CraftMoves.View moves(float partialTick) {
 		return moves.view(partialTick);
+	}
+
+	public Suspension.View suspension(float partialTick) {
+		return suspension.view(partialTick);
 	}
 
 	public float attackAge(float partialTick) {

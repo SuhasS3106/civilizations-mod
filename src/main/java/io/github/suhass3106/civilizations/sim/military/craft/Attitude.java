@@ -35,6 +35,14 @@ public record Attitude(Vec3d nose, Vec3d up) {
 		return nose.cross(up);
 	}
 
+	public Vec3d local(Vec3d way) {
+		return new Vec3d(-way.dot(right()), way.dot(up), way.dot(nose));
+	}
+
+	public Vec3d world(Vec3d local) {
+		return right().scale(-local.x()).add(up.scale(local.y())).add(nose.scale(local.z()));
+	}
+
 	Attitude pitchUp(double degrees) {
 		return turned(right(), degrees);
 	}

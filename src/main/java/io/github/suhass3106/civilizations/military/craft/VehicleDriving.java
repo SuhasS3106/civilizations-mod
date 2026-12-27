@@ -48,7 +48,8 @@ final class VehicleDriving {
 		}
 		if (craft.crew.isEmpty() || !CraftParts.canMove(craft)) {
 			drivers.remove(craft.id);
-			body.moveTo(CraftMotion.at(body.motion().position(), body.motion().yaw()));
+			CraftControl nobody = new CraftControl(0, 0, body.motion().yaw(), 0, true);
+			body.moveTo(body.movement().step(body.motion(), nobody, body.profile(), body.ground()));
 			craft.motion = body.motion();
 			return true;
 		}

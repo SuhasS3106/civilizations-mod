@@ -65,6 +65,7 @@ public class CraftRenderer extends EntityRenderer<CraftBody, CraftRenderState> {
 		state.hidden = PilotSeat.isTheCockpitOf(entity);
 		state.attackAge = entity.attackAge(partialTick);
 		state.moves = entity.moves(partialTick);
+		state.suspension = entity.suspension(partialTick);
 		state.idle.copyFrom(entity.idleAnimationState);
 		state.walk.copyFrom(entity.walkAnimationState);
 		state.run.copyFrom(entity.runAnimationState);
@@ -113,8 +114,11 @@ public class CraftRenderer extends EntityRenderer<CraftBody, CraftRenderState> {
 	private static void turn(CraftRenderState state, PoseStack poseStack, boolean rocks) {
 		float pitch = rocks ? wave(state.ageInTicks * PITCH_SPEED, PITCH_IN_WAVES, state.shape.length()) : 0;
 		float roll = rocks ? wave(state.ageInTicks * ROLL_SPEED, ROLL_IN_WAVES, state.shape.width()) : 0;
+		float shotYaw = (state.yaw + state.moves.aimYaw()) * Mth.DEG_TO_RAD;
+		float back = state.suspension.back();
+		poseStack.translate(Mth.sin(shotYaw) * back, 0, -Mth.cos(shotYaw) * back);
 		poseStack.mulPose(Axis.YP.rotationDegrees(180 - state.yaw));
-		poseStack.mulPose(Axis.XP.rotationDegrees(pitch - state.pitch));
+		poseStack.mulPose(Axis.XP.rotationDegrees(pitch - state.pitch - state.suspension.pitch()));
 		poseStack.mulPose(Axis.ZP.rotationDegrees(roll - state.roll));
 	}
 

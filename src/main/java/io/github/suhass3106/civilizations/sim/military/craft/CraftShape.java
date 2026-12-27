@@ -58,7 +58,7 @@ public record CraftShape(String model, CraftKind kind, int length, double width,
 
 	public Movement movement() {
 		return switch (kind) {
-			case TRACK -> new TrackMovement(weight.ticksToFullTurn());
+			case TRACK -> new TrackMovement(weight.ticksToFullTurn(), length, width);
 			case RAIL -> new RailMovement(length);
 			case WING -> new WingMovement();
 			case HOVER -> new HoverMovement();

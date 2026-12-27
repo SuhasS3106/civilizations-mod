@@ -105,6 +105,22 @@ public final class BarrelFireGameTest {
 	}
 
 	@GameTest(maxTicks = 100)
+	public void shotFromASlopeGoesWhereTheGunnerLooks(GameTestHelper h) {
+		Crewed tank = new Crewed(h, "battle_tank", new Vec3(4.5, 40, 4.5));
+		h.startSequence().thenWaitUntil(tank::board).thenExecute(() -> {
+			WeaponType gun = weapon("battle_tank_gun");
+			CraftMotion level = tank.body.motion();
+			tank.body.moveTo(new CraftMotion(level.position(), 0, -15, 10, 0));
+			tank.look(60, 0);
+			tank.lay(gun);
+			Shell shell = tank.shell(gun);
+			GunAim wanted = GunAim.along(shell.at(gun, shell.target()).velocity());
+			GunAim missed = GunAim.along(shell.velocity()).missedBy(wanted);
+			h.assertTrue(Math.abs(missed.yaw()) < 1 && Math.abs(missed.pitch()) < 1, "the shot misses by " + missed);
+		}).thenSucceed();
+	}
+
+	@GameTest(maxTicks = 100)
 	public void barrelsFireInTurn(GameTestHelper h) {
 		Crewed fighter = new Crewed(h, "fighter", new Vec3(4.5, 40, 4.5));
 		h.startSequence().thenWaitUntil(fighter::board).thenExecute(() -> {
