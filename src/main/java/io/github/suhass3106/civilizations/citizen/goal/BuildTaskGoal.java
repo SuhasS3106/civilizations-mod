@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.citizen.goal;
 
 import com.mojang.logging.LogUtils;
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
+import io.github.suhass3106.civilizations.citizen.FarWalk;
 import io.github.suhass3106.civilizations.construction.ScaffoldingSupport;
 import io.github.suhass3106.civilizations.construction.StandFinder;
 import io.github.suhass3106.civilizations.construction.TrapGuard;
@@ -178,6 +179,7 @@ public final class BuildTaskGoal extends Goal {
 	private void plan(ServerLevel level, CivServer civ, Village village, BlockPos target) {
 		Set<Pos> occupied = ScaffoldingSupport.occupiedColumns(level, village, body);
 		Optional<Path> route = StandFinder.pathInReach(level, body, target, civ.builderEyeReach(), occupied)
+			.or(() -> FarWalk.leg(body, target).flatMap(leg -> StandFinder.pathTo(body, leg)))
 			.or(() -> StandFinder.legTowards(body, target));
 		if (route.isPresent() && body.getNavigation().moveTo(route.get(), SPEED)) {
 			return;

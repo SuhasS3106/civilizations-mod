@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.citizen.goal;
 
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
 import io.github.suhass3106.civilizations.citizen.CitizenSchedule.Activity;
+import io.github.suhass3106.civilizations.citizen.FarWalk;
 import io.github.suhass3106.civilizations.citizen.WorkSpots;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
@@ -63,7 +64,8 @@ public final class WorkInBuildingGoal extends Goal {
 		double distance = body.distanceToSqr(target.getX() + 0.5, target.getY(), target.getZ() + 0.5);
 		if (distance > REACH_SQUARED) {
 			if (body.getNavigation().isDone()) {
-				body.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, SPEED);
+				BlockPos next = FarWalk.next(body, target);
+				body.getNavigation().moveTo(next.getX() + 0.5, next.getY(), next.getZ() + 0.5, SPEED);
 			}
 			return;
 		}

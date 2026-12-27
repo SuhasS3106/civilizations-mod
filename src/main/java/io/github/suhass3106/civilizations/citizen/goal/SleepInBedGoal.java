@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.citizen.goal;
 import io.github.suhass3106.civilizations.citizen.CitizenBeds;
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
 import io.github.suhass3106.civilizations.citizen.CitizenSchedule.Activity;
+import io.github.suhass3106.civilizations.citizen.FarWalk;
 import io.github.suhass3106.civilizations.citizen.SpawnSpots;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.Positions;
@@ -58,15 +59,16 @@ public final class SleepInBedGoal extends Goal {
 		if (body.distanceToSqr(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5) <= REACH_SQUARED) {
 			body.startSleeping(pos);
 		} else if (body.getNavigation().isDone()) {
-			body.getNavigation().moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, SPEED);
+			BlockPos next = FarWalk.next(body, pos);
+			body.getNavigation().moveTo(next.getX() + 0.5, next.getY(), next.getZ() + 0.5, SPEED);
 		}
 	}
 
 	private void stayNearCentre(Village village) {
 		double distance = Math.hypot(body.getX() - village.centre.x(), body.getZ() - village.centre.z());
 		if (distance > HOMELESS_RADIUS && body.getNavigation().isDone()) {
-			BlockPos spot = SpawnSpots.onGround((ServerLevel) body.level(), Positions.toBlockPos(village.centre),
-				body.getType());
+			BlockPos spot = FarWalk.next(body, SpawnSpots.onGround((ServerLevel) body.level(),
+				Positions.toBlockPos(village.centre), body.getType()));
 			body.getNavigation().moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, SPEED);
 		}
 	}
