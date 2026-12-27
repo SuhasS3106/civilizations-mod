@@ -270,9 +270,11 @@ public final class CivCommands {
 		if (owner.isPresent() && !ArmyCommands.hasRight(context.getSource(), civ.state(), owner.get().id, Right.TRAINS)) {
 			return ArmyCommands.noRight(context, Right.TRAINS);
 		}
-		RailOrders.cancel(civ.state(), edgeId);
+		long refund = RailOrders.cancel(civ.state(), edgeId);
 		civ.markDirty();
-		return reply(context.getSource(), Component.translatable("civilizations.command.line_cancelled"));
+		return reply(context.getSource(), refund > 0
+			? Component.translatable("civilizations.message.line_cancelled_refund", refund)
+			: Component.translatable("civilizations.command.line_cancelled"));
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> growth() {

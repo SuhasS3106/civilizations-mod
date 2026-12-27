@@ -218,20 +218,25 @@ public final class RailOrders {
 		});
 	}
 
-	public static void cancel(CivWorldState state, int edgeId) {
+	public static long cancel(CivWorldState state, int edgeId) {
 		Optional<RailEdge> found = state.rail.edge(edgeId)
 			.filter(e -> e.kind == EdgeKind.MAIN && e.status != EdgeStatus.ACTIVE && e.status != EdgeStatus.ABANDONED);
 		if (found.isEmpty()) {
-			return;
+			return 0;
 		}
 		RailEdge edge = found.get();
-		Villages.byId(state, edge.ownerVillageId).ifPresent(v -> v.log("Line cancelled"));
-		boolean started = edge.status == EdgeStatus.BUILDING || edge.status == EdgeStatus.BLOCKED;
-		if (!started || edge.builtDistance <= 0) {
+		boolean paid = edge.status == EdgeStatus.BUILDING || edge.status == EdgeStatus.BLOCKED;
+		if (!paid || edge.builtDistance <= 0) {
+			long refund = paid ? edge.cost : 0;
+			Villages.byId(state, edge.ownerVillageId).ifPresent(v -> {
+				new CoinsCost(refund).giveBack(v);
+				v.log(refund > 0 ? "Line cancelled: " + refund + " crowns came back" : "Line cancelled");
+			});
 			state.rail.edges.remove(edge);
 			RailProgress.release(state);
-			return;
+			return refund;
 		}
+		Villages.byId(state, edge.ownerVillageId).ifPresent(v -> v.log("Line cancelled"));
 		double cutDistance = edge.builtDistance;
 		edge.bridges = edge.bridges.stream().filter(b -> b.sStart() < cutDistance).toList();
 		edge.setSegments(cutAt(edge.spline(), cutDistance));
@@ -241,6 +246,7 @@ public final class RailOrders {
 		edge.builtDistance = edge.length();
 		edge.blockedAt = null;
 		RailProgress.release(state);
+		return 0;
 	}
 
 	public static long cost(FitResult fit, RailSettings settings) {

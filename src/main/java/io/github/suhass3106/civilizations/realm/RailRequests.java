@@ -86,8 +86,10 @@ public final class RailRequests {
 		if (edge.status == EdgeStatus.ACTIVE) {
 			return BuildActions.fail("civilizations.message.line_open");
 		}
-		RailOrders.cancel(civ.state(), edge.id);
-		return ok("civilizations.message.line_cancelled");
+		long refund = RailOrders.cancel(civ.state(), edge.id);
+		return refund > 0
+			? new ActionResult(true, "civilizations.message.line_cancelled_refund", List.of(Long.toString(refund)))
+			: ok("civilizations.message.line_cancelled");
 	}
 
 	private static ActionResult resume(CivServer civ, RailEdge edge) {

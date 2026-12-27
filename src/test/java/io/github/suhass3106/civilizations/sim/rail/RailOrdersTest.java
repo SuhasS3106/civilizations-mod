@@ -248,6 +248,18 @@ class RailOrdersTest {
 	}
 
 	@Test
+	void cancelBeforeTheFirstTrackGivesAllCrownsBack() {
+		int id = order();
+		RailOrders.planned(state, id, fit(100, 0, 0), SETTINGS, NOW);
+		RailOrders.confirm(state, id, SETTINGS, NOW);
+		assertEquals(800, village(1).treasury.balance());
+		assertEquals(200, RailOrders.cancel(state, id));
+		assertEquals(1000, village(1).treasury.balance());
+		assertEquals(0, RailOrders.cancel(state, id));
+		assertEquals(1000, village(1).treasury.balance());
+	}
+
+	@Test
 	void cancelAfterBuildingLeavesDeadTrack() {
 		int id = order();
 		RailOrders.planned(state, id, fit(100, 0, 0), SETTINGS, NOW);
