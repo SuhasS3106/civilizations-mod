@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.military.portal.PortalLink;
 import io.github.suhass3106.civilizations.sim.military.portal.RoadSize;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
+import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,9 +48,9 @@ public final class NetherRoads {
 
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			if (server.getTickCount() % INTERVAL == 0) {
+			if (TickSlot.NETHER_ROADS.isDue(server.getTickCount(), INTERVAL)) {
 				CivServer civ = CivServer.get(server);
-				civ.netherRoads().update(civ, server.getTickCount() % CHECK_INTERVAL == 0);
+				civ.netherRoads().update(civ, TickSlot.NETHER_ROADS.isDue(server.getTickCount(), CHECK_INTERVAL));
 			}
 		});
 	}

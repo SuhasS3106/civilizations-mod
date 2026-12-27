@@ -1,12 +1,15 @@
 package io.github.suhass3106.civilizations.sim.rail.build;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
@@ -100,5 +103,33 @@ class RailProgressTest {
 		RailProgress.assign(village, edge, SETTINGS);
 		RailProgress.release(state);
 		assertEquals(List.of(1, 2), railBuilderIds());
+	}
+
+	@Test
+	void aLineWithoutBuildersGetsThemWhenTheyAreFree() {
+		edge.ownerVillageId = village.id;
+		village.citizens.forEach(c -> c.job = Job.IDLE);
+		RailProgress.assign(village, edge, SETTINGS);
+		RailProgress.assignMissing(state, SETTINGS);
+		assertTrue(railBuilderIds().isEmpty());
+		village.citizens.forEach(c -> c.job = Job.BUILDER);
+		RailProgress.assignMissing(state, SETTINGS);
+		assertEquals(List.of(1, 2), railBuilderIds());
+	}
+
+	@Test
+	void aLineThatHasABuilderTakesNoMore() {
+		edge.ownerVillageId = village.id;
+		village.citizens.get(3).railEdgeId = edge.id;
+		RailProgress.assignMissing(state, SETTINGS);
+		assertEquals(List.of(4), railBuilderIds());
+	}
+
+	@Test
+	void theSimulationGivesABuilderToAPaidLine() {
+		edge.ownerVillageId = village.id;
+		village.citizens.forEach(c -> c.jobOverride = Job.BUILDER);
+		new Simulation(SimConfig.defaults()).advance(state, 2 * Simulation.DAY_TICKS);
+		assertTrue(edge.builtDistance > 0);
 	}
 }

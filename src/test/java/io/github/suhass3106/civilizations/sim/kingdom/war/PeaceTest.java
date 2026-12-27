@@ -182,4 +182,14 @@ class PeaceTest {
 		assertEquals(1, state.military.records.offers.size());
 		assertEquals(1, arden.pendingNotices.size());
 	}
+
+	@Test
+	void goodsThatTheGiverDoesNotHaveAreNotPossible() {
+		war.score.put(brenn.id, 30);
+		for (Term term : List.of(Term.goods("nothing:at_all", 100_000, 30), Term.goods(Goods.METAL, 100_000, 30))) {
+			PeaceOffer offer = new PeaceOffer(war.id, arden.id, brenn.id, arden.id, List.of(term));
+			assertEquals(Result.NOT_POSSIBLE, Peace.offer(state, offer, 1));
+		}
+		assertTrue(Wars.atWar(state, arden.id, brenn.id));
+	}
 }

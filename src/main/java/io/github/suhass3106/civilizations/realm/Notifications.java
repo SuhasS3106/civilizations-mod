@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.ui.view.BuildingChanges;
 import io.github.suhass3106.civilizations.ui.view.Hints;
 import io.github.suhass3106.civilizations.village.SleepRules;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -25,6 +26,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -43,10 +45,11 @@ public final class Notifications {
 
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			if (server.getTickCount() % INTERVAL_TICKS == 0) {
+			if (TickSlot.NOTIFICATIONS.isDue(server.getTickCount(), INTERVAL_TICKS)) {
 				run(server, server.getPlayerList().getPlayers(), server.getTickCount());
 			}
 		});
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> reset());
 	}
 
 	public static void tellRulers(MinecraftServer server, CivWorldState state, int villageId, Component message) {
@@ -68,6 +71,8 @@ public final class Notifications {
 		players.forEach(player -> tellResearch(civ, player));
 		players.forEach(player -> tellNews(civ, player));
 		players.forEach(SleepRules::wake);
+		SNAPSHOTS.keySet().removeIf(id -> Villages.byId(civ.state(), id).isEmpty());
+		LAST_HINT.values().removeIf(last -> now - last >= HINT_GAP_TICKS);
 		for (Village village : civ.state().villages) {
 			if (!Kingdoms.playerRules(civ.state(), village)) {
 				continue;

@@ -10,12 +10,12 @@ import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders.Re
 import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
 import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
 import io.github.suhass3106.civilizations.sim.world.FortWork;
-import io.github.suhass3106.civilizations.sim.world.SettlementPlan;
 import io.github.suhass3106.civilizations.sim.world.SiteKey;
 import io.github.suhass3106.civilizations.sim.world.StarFort;
 import io.github.suhass3106.civilizations.sim.world.StarFort.Part;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.worldgen.WorldPlan;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -26,7 +26,7 @@ import net.minecraft.server.level.ServerLevel;
 final class FortService {
 	static final String NO_WALL = "no wall for a star fort";
 	static final String READY = "the star fort is ready";
-	private static final Map<SettlementPlan, List<Part>> PLANS = new WeakHashMap<>();
+	private static final Map<WorldPlan, Map<String, List<Part>>> PLANS = new WeakHashMap<>();
 
 	private FortService() {
 	}
@@ -75,7 +75,7 @@ final class FortService {
 
 	private static List<Part> plan(ServerLevel level, Village village) {
 		return village.siteKey == null ? List.of() : WorldPlan.of(level)
-			.map(world -> PLANS.computeIfAbsent(world.settlement(SiteKey.parse(village.siteKey)),
-				town -> StarFort.plan(town, world.shapes()))).orElse(List.of());
+			.map(world -> PLANS.computeIfAbsent(world, any -> new HashMap<>()).computeIfAbsent(village.siteKey,
+				site -> StarFort.plan(world.settlement(SiteKey.parse(site)), world.shapes()))).orElse(List.of());
 	}
 }

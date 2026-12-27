@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public record Vote(int id, int kingdomId, Subject subject, int otherKingdomId, Optional<PlayerRef> candidate,
-		List<PeaceOffer.Term> terms, long endsAt, Map<PlayerRef, Ballot> ballots) {
+		int giver, List<PeaceOffer.Term> terms, long endsAt, Map<PlayerRef, Ballot> ballots) {
 	public enum Subject {
 		WAR,
 		PEACE,
@@ -23,9 +23,13 @@ public record Vote(int id, int kingdomId, Subject subject, int otherKingdomId, O
 		ballots = Map.copyOf(ballots);
 	}
 
+	public PeaceOffer offer(int warId) {
+		return new PeaceOffer(warId, kingdomId, otherKingdomId, giver, terms);
+	}
+
 	public Vote withBallot(PlayerRef player, Ballot ballot) {
 		Map<PlayerRef, Ballot> next = new LinkedHashMap<>(ballots);
 		next.put(player, ballot);
-		return new Vote(id, kingdomId, subject, otherKingdomId, candidate, terms, endsAt, next);
+		return new Vote(id, kingdomId, subject, otherKingdomId, candidate, giver, terms, endsAt, next);
 	}
 }

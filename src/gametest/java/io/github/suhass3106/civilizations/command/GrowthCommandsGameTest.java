@@ -43,7 +43,7 @@ public final class GrowthCommandsGameTest {
 			site.village.need = Need.BEDS;
 			Village before = site.village.copy();
 			context.assertValueEqual(run(context, "civ growth status 9502"), 1, "result");
-			context.assertValueEqual(site.village, before, "status changes nothing");
+			context.assertTrue(site.village.sameContent(before), "status changes nothing");
 		} finally {
 			site.close();
 		}

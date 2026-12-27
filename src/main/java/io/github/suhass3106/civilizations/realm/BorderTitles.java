@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.realm;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -65,7 +66,7 @@ public final class BorderTitles {
 	}
 
 	public static void tick(MinecraftServer server) {
-		if (server.getTickCount() % INTERVAL_TICKS != 0) {
+		if (!TickSlot.BORDER_TITLES.isDue(server.getTickCount(), INTERVAL_TICKS)) {
 			return;
 		}
 		ServerLevel overworld = server.overworld();

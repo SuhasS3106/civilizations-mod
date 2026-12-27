@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.BiPredicate;
+import java.util.stream.IntStream;
 
 public final class CivWorldState {
 	public static final int SCHEMA_VERSION = 2;
@@ -29,6 +31,8 @@ public final class CivWorldState {
 	public final List<Link> links = new ArrayList<>();
 	public final List<FlagSite> flags = new ArrayList<>();
 	public MilitaryState military = new MilitaryState();
+	public int lastKingdomId;
+	public int lastVillageId;
 
 	public CivWorldState copy() {
 		CivWorldState s = new CivWorldState();
@@ -45,6 +49,8 @@ public final class CivWorldState {
 		links.forEach(l -> s.links.add(l.copy()));
 		s.flags.addAll(flags);
 		s.military = military.copy();
+		s.lastKingdomId = lastKingdomId;
+		s.lastVillageId = lastVillageId;
 		return s;
 	}
 
@@ -53,8 +59,8 @@ public final class CivWorldState {
 		return o instanceof CivWorldState s
 			&& schemaVersion == s.schemaVersion
 			&& worldPlanVersion == s.worldPlanVersion
-			&& kingdoms.equals(s.kingdoms)
-			&& villages.equals(s.villages)
+			&& same(kingdoms, s.kingdoms, Kingdom::sameContent)
+			&& same(villages, s.villages, Village::sameContent)
 			&& lastTick == s.lastTick
 			&& rail.equals(s.rail)
 			&& claimedLands.equals(s.claimedLands)
@@ -63,12 +69,19 @@ public final class CivWorldState {
 			&& exploredChunks.equals(s.exploredChunks)
 			&& links.equals(s.links)
 			&& flags.equals(s.flags)
-			&& military.equals(s.military);
+			&& military.equals(s.military)
+			&& lastKingdomId == s.lastKingdomId
+			&& lastVillageId == s.lastVillageId;
+	}
+
+	private static <T> boolean same(List<T> first, List<T> second, BiPredicate<T, T> isSame) {
+		return first.size() == second.size()
+			&& IntStream.range(0, first.size()).allMatch(i -> isSame.test(first.get(i), second.get(i)));
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(schemaVersion, worldPlanVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand,
-			explored, exploredChunks, links, flags, military);
+		return Objects.hash(schemaVersion, worldPlanVersion, lastTick, rail, claimedLands, npcOwnsResourceLand,
+			explored, exploredChunks, links, flags, military, lastKingdomId, lastVillageId);
 	}
 }

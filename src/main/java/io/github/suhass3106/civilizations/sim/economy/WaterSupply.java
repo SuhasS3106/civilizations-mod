@@ -7,12 +7,14 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public final class WaterSupply {
 	public static final long WATER_PER_PERSON = 1;
 	public static final long WATER_PER_INDUSTRIAL = 4;
 	public static final long WELL_OUTPUT = 20;
 	public static final long TRAIN_BATCH = 40;
+	private static final Set<String> SOURCES = Set.of(Building.TOWN_HALL, "civilizations:dock");
 
 	private WaterSupply() {
 	}
@@ -29,9 +31,7 @@ public final class WaterSupply {
 
 	public static long localSupply(Village village) {
 		long sources = village.buildings.stream()
-			.filter(b -> b.definitionId().contains("well") || b.definitionId().contains("dock")
-				|| b.definitionId().contains("pump") || b.definitionId().contains("farm")
-				|| b.definitionId().contains("town_hall"))
+			.filter(b -> SOURCES.contains(b.definitionId()))
 			.count();
 		return Math.max(WELL_OUTPUT, sources * WELL_OUTPUT);
 	}
@@ -42,9 +42,9 @@ public final class WaterSupply {
 
 	public static void daily(CivWorldState state) {
 		for (Village village : state.villages) {
-			long produced = localSupply(village);
-			village.stockpile.add(Goods.WATER, produced);
 			long needed = demand(village);
+			long space = needed + TRAIN_BATCH - village.stockpile.count(Goods.WATER);
+			village.stockpile.add(Goods.WATER, Math.min(localSupply(village), space));
 			if (village.stockpile.count(Goods.WATER) < needed) {
 				deliverByRail(state, village, needed - village.stockpile.count(Goods.WATER));
 			}

@@ -314,4 +314,16 @@ class RailOrdersTest {
 	void costFormula() {
 		assertEquals(2 * 100 + 30 + 4 * 10, RailOrders.cost(fit(100, 30, 10), SETTINGS));
 	}
+
+	@Test
+	void cancelledLineCanBeOrderedAgainAndTheDeadTrackStays() {
+		int id = order();
+		RailOrders.planned(state, id, fit(100, 0, 0), SETTINGS, NOW);
+		RailOrders.confirm(state, id, SETTINGS, NOW);
+		state.rail.edge(id).orElseThrow().builtDistance = 40;
+		RailOrders.cancel(state, id);
+		assertInstanceOf(Ordered.class, RailOrders.orderBetween(state, 1, 1, 2));
+		assertEquals(EdgeStatus.ABANDONED, state.rail.edge(id).orElseThrow().status);
+		assertInstanceOf(Refused.class, RailOrders.order(state, 1, nodeA, nodeB));
+	}
 }

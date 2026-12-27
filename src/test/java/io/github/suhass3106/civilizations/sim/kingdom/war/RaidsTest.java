@@ -167,4 +167,13 @@ class RaidsTest {
 		TownHallClock.advance(state, TopicTree.EMPTY, PlayerPlaces.NOBODY, 20, 20, false);
 		assertTrue(state.military.records.clocks.isEmpty());
 	}
+
+	@Test
+	void aPaymentThatDoesNotFitStaysWithThePayer() {
+		home.stockpile.setCapacity(STOCK + 50);
+		nextDay();
+		assertTrue(Raids.pay(state, state.military.records.demands.getFirst(), day));
+		assertEquals(50, home.stockpile.count(Goods.METAL));
+		assertEquals(STOCK - 50, rich.stockpile.count(Goods.METAL));
+	}
 }

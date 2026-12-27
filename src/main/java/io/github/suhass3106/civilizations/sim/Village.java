@@ -137,10 +137,8 @@ public final class Village {
 		return v;
 	}
 
-	@Override
-	public boolean equals(Object o) {
-		return o instanceof Village v
-			&& id == v.id
+	public boolean sameContent(Village v) {
+		return id == v.id
 			&& name.equals(v.name)
 			&& Objects.equals(centre, v.centre)
 			&& buildRadius == v.buildRadius
@@ -182,10 +180,5 @@ public final class Village {
 			&& poweredBuildings.equals(v.poweredBuildings)
 			&& workedBuildings.equals(v.workedBuildings)
 			&& walled == v.walled;
-	}
-
-	@Override
-	public int hashCode() {
-		return Objects.hash(id, name, centre, citizens, buildings, seed, nextId, siteKey, guaranteedProfessions, missingSince);
 	}
 }

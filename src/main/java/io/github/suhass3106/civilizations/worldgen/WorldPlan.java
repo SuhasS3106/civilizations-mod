@@ -24,6 +24,7 @@ import io.github.suhass3106.civilizations.sim.world.SettlementPlanner;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.sim.world.SettlementSites;
 import io.github.suhass3106.civilizations.sim.world.SiteKey;
+import io.github.suhass3106.civilizations.world.SlowWork;
 import io.github.suhass3106.civilizations.sim.world.TemplateShapes;
 import io.github.suhass3106.civilizations.sim.world.WorldPlanView;
 import io.github.suhass3106.civilizations.sim.world.WorldSampler;
@@ -282,7 +283,9 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 
 	private static <K, V> V cached(Cache<K, V> cache, K key, Callable<V> loader) {
 		try {
-			return cache.get(key, loader);
+			V ready = cache.getIfPresent(key);
+			return ready != null ? ready
+				: SlowWork.onTheServerThread("world plan " + key, () -> cache.get(key, loader));
 		} catch (ExecutionException | UncheckedExecutionException e) {
 			throw new IllegalStateException("The world plan failed for " + key, e.getCause());
 		}

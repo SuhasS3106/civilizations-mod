@@ -56,10 +56,11 @@ import io.github.suhass3106.civilizations.sim.rail.train.Trains;
 import io.github.suhass3106.civilizations.sim.rail.build.RailProgress;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.LongSupplier;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 public final class Simulation {
 	public static final long DAY_TICKS = 24000;
@@ -74,6 +75,7 @@ public final class Simulation {
 	private final Supplier<BattleRules> battleRules;
 	private final Supplier<TopicTree> topics;
 	private final Supplier<GunsmithShop> gunsmithShop;
+	private LongSupplier clock = System::currentTimeMillis;
 	private double labourMultiplier = 1.0;
 	private PlayerPlaces playerPlaces = PlayerPlaces.NOBODY;
 	private RoutePlanner routePlanner = RoutePlanner.STRAIGHT;
@@ -106,6 +108,10 @@ public final class Simulation {
 		this.config = config;
 		this.railSettings = railSettings;
 		this.kingdomSettings = kingdomSettings;
+	}
+
+	public void setClock(LongSupplier millis) {
+		clock = millis;
 	}
 
 	public void setPlayerPlaces(PlayerPlaces places) {
@@ -197,9 +203,12 @@ public final class Simulation {
 			Trains.advance(state, trainTick, tick, config, railSettings, live);
 			trainTick = tick;
 			RailProgress.release(state);
-			Set<Village> presentVillages = new HashSet<>(state.villages);
+			if (tick % DAY_TICKS == 0) {
+				RailProgress.assignMissing(state, railSettings);
+			}
+			Set<Integer> presentVillages = state.villages.stream().map(v -> v.id).collect(Collectors.toSet());
 			for (Village v : all) {
-				if (!presentVillages.contains(v)) {
+				if (!presentVillages.contains(v.id)) {
 					continue;
 				}
 				continuousStep(state, v, watched);
@@ -246,7 +255,7 @@ public final class Simulation {
 			Battles.advance(state, battleRules.get(), tick / STEP_TICKS, battleWork);
 			Messages.advance(state, battleRules.get().catalog(), playerPlaces, tick, STEP_TICKS);
 			TownHallClock.advance(state, topics.get(), playerPlaces, tick, STEP_TICKS, live);
-			for (Vote.Outcome outcome : Votes.step(state, tick, System.currentTimeMillis())) {
+			for (Vote.Outcome outcome : Votes.step(state, tick, clock.getAsLong())) {
 				Votes.tellMembers(state, outcome, tick);
 			}
 			Armies.removeDeadLinks(state);

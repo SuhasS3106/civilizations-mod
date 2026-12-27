@@ -22,6 +22,16 @@ Each item has steps, an expected result and the commit SHA.
 - [ ] Set `structureAnimation` to off, then `structureSound`. Expected: the parts stop, then the sounds stop.
 - [ ] Install Entity Culling and stand so that a wall hides the anchor of a radar dish, but not the dish. Expected: the dish stays. If it goes away, put `civilizations:moving_part` on the exempt list of that mod and write it in the instructions.
 - [ ] Look at the frame rate in a town with a train station of level 5 and in a town without it. Expected: no large difference.
+## Fixes of the code audit (2026-12-27)
+
+- [ ] Order a rail line, cancel it, and order the same line again. Expected: the second order is accepted. (`bd253cb7`)
+- [ ] Order a rail line when the town has no builder, and make a builder on the next day. Expected: the builder starts the line. (`bd253cb7`)
+- [ ] Start a peace vote that demands 100 crowns from the enemy. Expected: after the vote, the enemy pays you. (`74dd7b0c`)
+- [ ] Offer peace for goods that your capital does not have. Expected: the offer is refused. (`74dd7b0c`)
+- [ ] Stay far from an NPC town for some days, and then go there. Expected: new buildings stand at the streets, and no building stands in a different building. (`00498a21`)
+- [ ] Look at a town with more citizens than the body limit. Expected: the nearest citizens have bodies. (`07a56d4f`)
+- [ ] Look at a railway while the line grows, and turn the camera. Expected: the track shows with no gaps. (`8e49f90a`)
+- [ ] Play for some time with many kingdoms, and search the log for "Slow work on the server thread". Expected: tell the agent the names and the times. (`7e2dddad`)
 
 ## Members and votes (branch `main`, two players)
 

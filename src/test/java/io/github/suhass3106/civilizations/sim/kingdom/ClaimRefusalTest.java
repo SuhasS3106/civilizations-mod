@@ -1,10 +1,12 @@
 package io.github.suhass3106.civilizations.sim.kingdom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -92,5 +94,16 @@ class ClaimRefusalTest {
 	void aParentWithTooFewBuildersIsRefused() {
 		scene.parent.citizens.removeLast();
 		assertRefused(ClaimRefusal.NOT_ENOUGH_BUILDERS);
+	}
+
+	@Test
+	void aNewClaimDoesNotGetTheIdOfACancelledOne() {
+		Village first = scene.claim();
+		scene.state.claimedLands.put(ClaimScene.LAND, scene.rival.id);
+		Claims.finish(scene.state, first);
+		assertFalse(scene.state.villages.contains(first));
+		scene.state.claimedLands.clear();
+		Village second = scene.claim();
+		assertEquals(first.id + 1, second.id);
 	}
 }

@@ -114,7 +114,7 @@ class ConstructionOrdersTest {
 		ConstructionOrders.Result result = ConstructionOrders.build(v, HOUSE, 1, site(4, 20, 3), new Pos(4, Y, 20), 0, road(),
 			false, b -> StandingBlocks.NONE, terrain, CONFIG);
 		assertEquals(List.of(Invalid.NOT_ON_ROAD), assertInstanceOf(Rejected.class, result).problems());
-		assertEquals(before, v);
+		assertTrue(before.sameContent(v));
 	}
 
 	private static BuildingDefinition woodHall() {

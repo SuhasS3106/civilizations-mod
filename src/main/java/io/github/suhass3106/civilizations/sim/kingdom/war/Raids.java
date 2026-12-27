@@ -67,8 +67,8 @@ public final class Raids {
 		if (from.isEmpty() || to.isEmpty() || from.get().stockpile.count(demand.good()) < demand.amount()) {
 			return false;
 		}
-		from.get().stockpile.remove(demand.good(), demand.amount());
-		to.get().stockpile.add(demand.good(), demand.amount());
+		long overflow = to.get().stockpile.add(demand.good(), demand.amount());
+		from.get().stockpile.remove(demand.good(), demand.amount() - overflow);
 		state.military.records.demands.remove(demand);
 		state.military.records.truces.add(new Truce(demand.from(), demand.to(), day + QUIET_DAYS));
 		return true;

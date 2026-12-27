@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -31,13 +32,7 @@ public final class BodyLimit {
 		}
 		Set<Long> selected = new HashSet<>();
 		for (Pos player : players) {
-			List<Long> nearest = candidates.stream()
-				.sorted(Comparator.comparing(Candidate::needed).reversed()
-					.thenComparingLong(c -> c.distance(player))
-					.thenComparingLong(Candidate::key))
-				.limit(limit + MARGIN)
-				.map(Candidate::key)
-				.toList();
+			List<Long> nearest = nearest(candidates, player, limit + MARGIN);
 			for (int place = 0; place < nearest.size(); place++) {
 				if (place < limit || current.contains(nearest.get(place))) {
 					selected.add(nearest.get(place));
@@ -45,5 +40,21 @@ public final class BodyLimit {
 			}
 		}
 		return selected;
+	}
+
+	private static List<Long> nearest(List<Candidate> candidates, Pos player, int count) {
+		Comparator<Candidate> order = Comparator.comparing(Candidate::needed).reversed()
+			.thenComparingLong(c -> c.distance(player))
+			.thenComparingLong(Candidate::key);
+		PriorityQueue<Candidate> lastFirst = new PriorityQueue<>(order.reversed());
+		for (Candidate candidate : candidates) {
+			if (lastFirst.size() < count) {
+				lastFirst.add(candidate);
+			} else if (!lastFirst.isEmpty() && order.compare(candidate, lastFirst.peek()) < 0) {
+				lastFirst.poll();
+				lastFirst.add(candidate);
+			}
+		}
+		return lastFirst.stream().sorted(order).map(Candidate::key).toList();
 	}
 }

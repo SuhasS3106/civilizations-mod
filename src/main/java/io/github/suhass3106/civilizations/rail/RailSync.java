@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +33,7 @@ public final class RailSync {
 	}
 
 	private static void tick(MinecraftServer server) {
-		if (server.getTickCount() % INTERVAL_TICKS != 0) {
+		if (!TickSlot.RAIL_SYNC.isDue(server.getTickCount(), INTERVAL_TICKS)) {
 			return;
 		}
 		CivServer civ = CivServer.get(server);

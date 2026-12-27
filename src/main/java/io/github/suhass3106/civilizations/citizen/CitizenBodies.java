@@ -19,6 +19,7 @@ import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
+import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -134,7 +135,7 @@ public final class CitizenBodies {
 	}
 
 	public static void tick(MinecraftServer server) {
-		if (server.getTickCount() % TICK_INTERVAL != 0) {
+		if (!TickSlot.CITIZEN_BODIES.isDue(server.getTickCount(), TICK_INTERVAL)) {
 			return;
 		}
 		CivServer civ = CivServer.get(server);

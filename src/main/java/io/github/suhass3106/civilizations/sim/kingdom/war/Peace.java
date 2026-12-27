@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.kingdom.war;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
@@ -21,7 +22,7 @@ public final class Peace {
 	public static final String BROKEN = "broken_peace";
 	public static final int WEAPON_LIMIT_DAYS = 30;
 	public static final int WEAPON_LIMIT_POINTS = 15;
-	private static final long DAY = 24_000;
+	private static final long DAY = Simulation.DAY_TICKS;
 	private static final long CROWNS_FOR_A_POINT = 20;
 	private static final int GOODS_FOR_A_POINT = 50;
 	private static final long MOST_GOODS = 100_000;
@@ -98,7 +99,8 @@ public final class Peace {
 		return switch (term.kind()) {
 			case LAND -> Occupation.towns(state, giver).stream().anyMatch(v -> v.id == term.villageId());
 			case CROWNS -> term.amount() > 0 && term.amount() <= crowns(state, giver);
-			case GOODS -> term.amount() > 0 && term.amount() <= MOST_GOODS && term.days() > 0;
+			case GOODS -> term.amount() > 0 && term.amount() <= MOST_GOODS && term.days() > 0
+				&& term.amount() <= Villages.byId(state, giver.capitalId).map(v -> v.stockpile.count(term.good())).orElse(0L);
 			case WEAPON_LIMIT -> term.days() == WEAPON_LIMIT_DAYS;
 		};
 	}

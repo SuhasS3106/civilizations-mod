@@ -38,7 +38,7 @@ public final class CoronationGameTest {
 	private static final BlockPos BELL = new BlockPos(2, 1, 2);
 	private static final BlockPos PLAYER_SPOT = new BlockPos(2, 1, 4);
 	private static final int VILLAGE_ID = 9300;
-	private static final int OTHER_ID = 9301;
+	private static final int OTHER_ID = 7657;
 
 	private static ServerPlayer player(GameTestHelper context) {
 		ServerPlayer player = MockPlayers.make(context);

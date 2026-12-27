@@ -36,7 +36,7 @@ import net.minecraft.world.level.storage.SavedDataStorage;
 public final class TimeDriverGameTest {
 	private static final int DAY = 24000;
 	private static final int SETTLE_TICKS = 2;
-	private static final int DAWN_VILLAGE_ID = 9200;
+	private static final int DAWN_VILLAGE_ID = 7645;
 	private static final List<Path> TEMP_FOLDERS = new CopyOnWriteArrayList<>();
 
 	private static Village ruledVillageWithTwoBuilders() {
@@ -105,7 +105,7 @@ public final class TimeDriverGameTest {
 				context.assertTrue(gained >= days * DAY && gained < days * DAY + 2 * settle, "ticks gained: " + gained);
 				context.assertValueEqual(daysRun, (long) days, "daily steps run");
 				civ.simulation().advance(expected, actual.lastTick);
-				context.assertValueEqual(own, expected.villages.get(0), "village after the clock moved");
+				context.assertTrue(own.sameContent(expected.villages.get(0)), "village after the clock moved");
 				long balanceAfter = own.treasury.balance();
 				context.assertTrue(balanceAfter > balanceBefore, "treasury went up: " + balanceBefore + " to " + balanceAfter);
 			} finally {

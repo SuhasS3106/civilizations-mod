@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.mojang.serialization.JsonOps;
+import io.github.suhass3106.civilizations.persist.StateCodecs;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
@@ -124,10 +126,38 @@ class KingdomsTest {
 		original.relations.put(2, 40);
 
 		Kingdom copy = original.copy();
-		assertEquals(original, copy);
+		assertTrue(original.sameContent(copy));
 		copy.heldCells.add("9:9");
 		copy.pendingNotices.add("other");
 		assertFalse(original.heldCells.contains("9:9"));
 		assertEquals(1, original.pendingNotices.size());
+	}
+
+	@Test
+	void theIdOfARemovedVillageIsNotUsedAgain() {
+		Village old = village(12);
+		Kingdoms.removeVillage(state, old);
+		assertEquals(13, Kingdoms.nextVillageId(state));
+		assertEquals(14, Kingdoms.nextVillageId(state));
+	}
+
+	@Test
+	void theIdOfARemovedKingdomIsNotUsedAgain() {
+		Kingdom old = Kingdoms.create(state, "Arden", 1);
+		Kingdoms.remove(state, old);
+		assertEquals(old.id + 1, Kingdoms.create(state, "Brand", 2).id);
+	}
+
+	@Test
+	void theLastIdsAreSaved() {
+		Kingdoms.create(state, "Arden", 1);
+		Kingdoms.removeVillage(state, village(12));
+		var saved = StateCodecs.STATE.encodeStart(JsonOps.INSTANCE, state).getOrThrow();
+		assertEquals(state, StateCodecs.STATE.parse(JsonOps.INSTANCE, saved).getOrThrow());
+		saved.getAsJsonObject().remove("last_village_id");
+		saved.getAsJsonObject().remove("last_kingdom_id");
+		CivWorldState old = StateCodecs.STATE.parse(JsonOps.INSTANCE, saved).getOrThrow();
+		assertEquals(2, Kingdoms.create(old, "Brand", 2).id);
+		assertEquals(1, Kingdoms.nextVillageId(old));
 	}
 }

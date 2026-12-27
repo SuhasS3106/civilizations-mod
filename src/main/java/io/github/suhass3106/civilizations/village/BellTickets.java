@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.village;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
+import io.github.suhass3106.civilizations.world.TickSlot;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -21,7 +22,7 @@ public final class BellTickets {
 
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			if (server.getTickCount() % INTERVAL_TICKS != 0) {
+			if (!TickSlot.BELL_TICKETS.isDue(server.getTickCount(), INTERVAL_TICKS)) {
 				return;
 			}
 			ServerLevel overworld = server.overworld();

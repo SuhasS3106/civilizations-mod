@@ -2,6 +2,8 @@ package io.github.suhass3106.civilizations.world;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.Encoder;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.persist.StateCodecs;
@@ -26,11 +28,20 @@ import org.slf4j.LoggerFactory;
 public final class CivSavedData extends SavedData {
 	private static final Logger LOGGER = LoggerFactory.getLogger(CivilizationsMod.MOD_ID);
 
-	static final Codec<CivSavedData> CODEC = StateCodecs.strict(RecordCodecBuilder.create(i -> i.group(
+	static final Codec<CivSavedData> CODEC = timed(StateCodecs.strict(RecordCodecBuilder.create(i -> i.group(
 		StateCodecs.STATE.fieldOf("state").forGetter(CivSavedData::state),
 		StateCodecs.CLOCK.optionalFieldOf("clock").forGetter(data -> Optional.of(data.clock()))
 	).apply(i, (state, clock) -> new CivSavedData(
-		state, clock.orElseGet(() -> SimClock.startingAt(state.lastTick))))));
+		state, clock.orElseGet(() -> SimClock.startingAt(state.lastTick)))))));
+
+	private static Codec<CivSavedData> timed(Codec<CivSavedData> codec) {
+		return Codec.of(new Encoder<>() {
+			@Override
+			public <T> DataResult<T> encode(CivSavedData data, DynamicOps<T> ops, T prefix) {
+				return SlowWork.onTheServerThread("save", () -> codec.encode(data, ops, prefix));
+			}
+		}, codec);
+	}
 
 	public static final SavedDataType<CivSavedData> TYPE = new SavedDataType<>(
 		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "state"),

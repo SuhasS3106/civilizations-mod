@@ -39,7 +39,7 @@ public final class GrowthGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void bedShortageOrdersHouseOnRoad(GameTestHelper context) {
-		GrowthSite site = new GrowthSite(context, 9301, 200);
+		GrowthSite site = new GrowthSite(context, 7651, 200);
 		try {
 			site.road(2, 16);
 			site.village.need = Need.BEDS;

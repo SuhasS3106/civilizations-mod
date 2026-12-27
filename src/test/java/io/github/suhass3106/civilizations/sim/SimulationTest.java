@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -365,5 +366,38 @@ class SimulationTest {
 		sim.advance(s, DAY);
 		assertFalse(s.villages.contains(outpost));
 		assertTrue(outpost.ledger.isEmpty());
+	}
+
+	private static CivWorldState campOf(int campId, int parentId) {
+		CivWorldState state = new CivWorldState();
+		Village parent = new Village(parentId, "Parent", new Pos(0, 64, 0), 1L);
+		for (int i = 0; i < 10; i++) {
+			parent.citizens.add(new Citizen(parent.newId(), "C" + i, false, false));
+		}
+		parent.food = 1000;
+		parent.jobTargets.clear();
+		Village camp = new Village(campId, "Camp", new Pos(500, 64, 0), 1L);
+		camp.kind = VillageKind.OUTPOST;
+		camp.parentId = parentId;
+		camp.districtKey = "d1";
+		camp.resource = Resource.WOOD;
+		camp.buildings.add(new Building(50, "civilizations:lumber_camp", 1, new Pos(500, 64, 0), 0, Set.of(), 0, 4));
+		camp.buildings.add(new Building(51, "civilizations:bunkhouse", 1, new Pos(510, 64, 0), 0, Set.of(), 10, 0));
+		camp.buildingEffects.put(50, new Effects(0, 4, 0, 0, false, 0, 0, "civilizations:wood", 40));
+		Kingdom kingdom = new Kingdom(1);
+		kingdom.villageIds.addAll(List.of(parentId, campId));
+		kingdom.capitalId = parentId;
+		state.kingdoms.add(kingdom);
+		state.claimedLands.put("d1", 1);
+		state.villages.addAll(List.of(parent, camp));
+		return state;
+	}
+
+	@Test
+	void aTownHasItsDayAfterACampRecruitsFromIt() {
+		CivWorldState state = campOf(1, 2);
+		new Simulation(SimConfig.defaults()).advance(state, Simulation.DAY_TICKS);
+		assertTrue(state.villages.getFirst().citizens.size() < 10, "the camp recruited");
+		assertTrue(state.villages.getFirst().food < 1000, "the town ate");
 	}
 }

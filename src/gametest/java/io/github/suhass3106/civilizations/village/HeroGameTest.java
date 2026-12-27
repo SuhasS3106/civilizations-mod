@@ -26,7 +26,7 @@ public final class HeroGameTest {
 
 	private static Village village(GameTestHelper context) {
 		BlockPos bell = context.absolutePos(CENTRE);
-		Village village = new Village(9200, "Hero village", new Pos(bell.getX(), bell.getY(), bell.getZ()), 1L);
+		Village village = new Village(7643, "Hero village", new Pos(bell.getX(), bell.getY(), bell.getZ()), 1L);
 		village.buildRadius = 40;
 		TestKingdoms.npc(CivServer.get(context.getLevel().getServer()).state(), village);
 		return village;

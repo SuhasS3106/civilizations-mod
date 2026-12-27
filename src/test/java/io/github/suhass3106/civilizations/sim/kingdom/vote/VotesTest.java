@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import io.github.suhass3106.civilizations.persist.StateCodecs;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
@@ -121,6 +122,27 @@ class VotesTest {
 		assertEquals(1, closed.size());
 		assertFalse(closed.getFirst().passed());
 		assertFalse(Wars.atWar(state, a.id, b.id));
+	}
+
+	private boolean warAfterOneVoteOfFour(long clock) {
+		Kingdom a = playerKingdom("Arden", player(1), player(2), player(3), player(4));
+		Kingdom b = scene.kingdom("Beren", 6);
+		Votes.open(state, a.id, player(1), Vote.Subject.WAR, b.id, Optional.empty(), List.of(), 0L, NOW);
+		Simulation simulation = new Simulation(SimConfig.defaults());
+		simulation.setClock(() -> clock);
+		simulation.advance(state, Votes.DURATION_TICKS);
+		assertTrue(state.military.records.votes.isEmpty());
+		return Wars.atWar(state, a.id, b.id);
+	}
+
+	@Test
+	void theSimulationCountsActiveMembersWithItsClock() {
+		assertFalse(warAfterOneVoteOfFour(NOW));
+	}
+
+	@Test
+	void theSimulationForgetsMembersWhoAreAwayForLong() {
+		assertTrue(warAfterOneVoteOfFour(NOW + 2 * Votes.ACTIVE_WINDOW_MILLIS));
 	}
 
 	@Test
@@ -281,5 +303,74 @@ class VotesTest {
 			assertEquals("vote_war_passed", notices.getFirst().event());
 			assertEquals(List.of("Beren"), notices.getFirst().words());
 		}
+	}
+
+	private void endTheVote(PlayerRef voter) {
+		Vote vote = state.military.records.votes.getFirst();
+		Votes.cast(state, vote.id(), voter, Ballot.YES);
+		Votes.step(state, vote.endsAt(), NOW);
+	}
+
+	@Test
+	void aVoteForADemandTakesTheCrownsOfTheEnemy() {
+		Kingdom a = playerKingdom("Arden", player(1), player(2));
+		Kingdom b = scene.kingdom("Beren", 6);
+		scene.capital(a).treasury.deposit(1000);
+		scene.capital(b).treasury.deposit(1000);
+		long own = scene.capital(a).treasury.balance();
+		War war = Wars.declare(state, a, b, "test", 0L);
+		war.score.put(a.id, 100);
+		PeaceOffer demand = new PeaceOffer(war.id, a.id, b.id, b.id, List.of(PeaceOffer.Term.crowns(500)));
+		assertInstanceOf(Votes.Opened.class, Votes.openPeace(state, demand, player(1), 100L, NOW));
+		var encoded = StateCodecs.STATE.encodeStart(JsonOps.INSTANCE, state).getOrThrow();
+		assertEquals(state.military.records.votes,
+			StateCodecs.STATE.parse(JsonOps.INSTANCE, encoded).getOrThrow().military.records.votes);
+		endTheVote(player(2));
+		assertFalse(Wars.atWar(state, a.id, b.id));
+		assertEquals(own + 500, scene.capital(a).treasury.balance());
+	}
+
+	@Test
+	void aVoteDoesNotAcceptAnOfferWithOtherTerms() {
+		Kingdom a = playerKingdom("Arden", player(1), player(2));
+		Kingdom b = playerKingdom("Beren", player(3));
+		scene.capital(a).treasury.deposit(1000);
+		long own = scene.capital(a).treasury.balance();
+		War war = Wars.declare(state, a, b, "test", 0L);
+		PeaceOffer white = PeaceOffer.white(war.id, a.id, b.id);
+		Votes.openPeace(state, white, player(1), 100L, NOW);
+		state.military.records.offers.add(new PeaceOffer(war.id, b.id, a.id, a.id, List.of(PeaceOffer.Term.crowns(900))));
+		endTheVote(player(2));
+		assertTrue(Wars.atWar(state, a.id, b.id));
+		assertEquals(own, scene.capital(a).treasury.balance());
+		assertTrue(state.military.records.offers.contains(white));
+	}
+
+	@Test
+	void aVoteForAReceivedOfferAcceptsIt() {
+		Kingdom a = playerKingdom("Arden", player(1), player(2));
+		Kingdom b = playerKingdom("Beren", player(3));
+		scene.capital(b).treasury.deposit(1000);
+		long own = scene.capital(a).treasury.balance();
+		War war = Wars.declare(state, a, b, "test", 0L);
+		state.military.records.offers.add(new PeaceOffer(war.id, b.id, a.id, b.id, List.of(PeaceOffer.Term.crowns(300))));
+		Votes.open(state, a.id, player(1), Vote.Subject.PEACE, b.id, Optional.empty(), List.of(), 100L, NOW);
+		endTheVote(player(2));
+		assertFalse(Wars.atWar(state, a.id, b.id));
+		assertEquals(own + 300, scene.capital(a).treasury.balance());
+	}
+
+	@Test
+	void aVoteOfAnOldSaveOffersTheTermsItself() {
+		Kingdom a = playerKingdom("Arden", player(1), player(2));
+		Kingdom b = scene.kingdom("Beren", 6);
+		Wars.declare(state, a, b, "test", 0L);
+		Votes.open(state, a.id, player(1), Vote.Subject.PEACE, b.id, Optional.empty(),
+			List.of(PeaceOffer.Term.crowns(100)), 100L, NOW);
+		String saved = StateCodecs.STATE.encodeStart(JsonOps.INSTANCE, state).getOrThrow().toString();
+		String old = saved.replace("\"giver\":" + a.id + ",", "");
+		assertTrue(old.length() < saved.length());
+		CivWorldState loaded = StateCodecs.STATE.parse(JsonOps.INSTANCE, JsonParser.parseString(old)).getOrThrow();
+		assertEquals(state.military.records.votes, loaded.military.records.votes);
 	}
 }

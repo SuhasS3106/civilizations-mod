@@ -544,9 +544,11 @@ public final class StateCodecs {
 		LINK.listOf().optionalFieldOf("links", List.of()).forGetter(s -> s.links),
 		FLAG_SITE.listOf().optionalFieldOf("flags", List.of()).forGetter(s -> s.flags),
 		Codec.lazyInitialized(() -> MilitaryCodecs.MILITARY).optionalFieldOf("military")
-			.forGetter(s -> Optional.of(s.military))
+			.forGetter(s -> Optional.of(s.military)),
+		Codec.INT.optionalFieldOf("last_kingdom_id", 0).forGetter(s -> s.lastKingdomId),
+		Codec.INT.optionalFieldOf("last_village_id", 0).forGetter(s -> s.lastVillageId)
 	).apply(i, (schemaVersion, worldPlanVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand, explored,
-			exploredChunks, links, flags, military) -> {
+			exploredChunks, links, flags, military, lastKingdomId, lastVillageId) -> {
 		CivWorldState s = new CivWorldState();
 		s.schemaVersion = schemaVersion;
 		s.worldPlanVersion = worldPlanVersion;
@@ -561,6 +563,8 @@ public final class StateCodecs {
 		s.links.addAll(links);
 		s.flags.addAll(flags);
 		s.military = military.orElseGet(MilitaryState::new);
+		s.lastKingdomId = lastKingdomId;
+		s.lastVillageId = lastVillageId;
 		return s;
 	}));
 

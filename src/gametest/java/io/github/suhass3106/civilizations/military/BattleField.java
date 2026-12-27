@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.NameGenerator;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.debug.DebugActions;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
@@ -42,6 +43,8 @@ final class BattleField {
 
 	BattleField(GameTestHelper context, int firstId) {
 		this.context = context;
+		context.assertTrue(Villages.byId(state(), firstId).isEmpty() && Villages.byId(state(), firstId + 1).isEmpty(),
+			"another test uses the village id " + firstId + " or " + (firstId + 1));
 		BlockPos base = context.absolutePos(new BlockPos(8, 1, 8));
 		home = new Village(firstId, "Home " + firstId, new Pos(base.getX(), base.getY(), base.getZ()), 1L);
 		other = new Village(firstId + 1, "Other " + firstId, new Pos(base.getX() + 4000, base.getY(), base.getZ()), 2L);

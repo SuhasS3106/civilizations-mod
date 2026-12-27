@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
+import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.Comparator;
 import java.util.List;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -61,7 +62,7 @@ public final class VillagerConversion {
 	}
 
 	public static void admitArrivals(MinecraftServer server) {
-		if (server.getTickCount() % ARRIVAL_INTERVAL != 0) {
+		if (!TickSlot.VILLAGER_ARRIVALS.isDue(server.getTickCount(), ARRIVAL_INTERVAL)) {
 			return;
 		}
 		CivServer civ = CivServer.get(server);

@@ -84,7 +84,7 @@ class RealmViewsTest {
 		v.log("civilizations:house finished");
 		Village before = v.copy();
 		view(v);
-		assertEquals(before, v);
+		assertTrue(before.sameContent(v));
 	}
 
 	@Test

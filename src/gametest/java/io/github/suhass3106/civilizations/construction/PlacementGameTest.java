@@ -111,7 +111,7 @@ public final class PlacementGameTest {
 			Either<String, Integer> confirmation = PlacementService.confirm(
 				player, "civilizations:missing_template", 1, fixture.at(5, 0, 1).atY(fixture.floorY), 0, false);
 			context.assertTrue(confirmation.left().isPresent(), "confirm refuses");
-			context.assertValueEqual(village, before, "village after the refusal");
+			context.assertTrue(village.sameContent(before), "village after the refusal");
 		} finally {
 			fixture.forget();
 		}

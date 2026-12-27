@@ -120,7 +120,7 @@ public final class RailRoutePlannerGameTest {
 	public void planOnFlatGroundBecomesQuoted(GameTestHelper h) {
 		Executor old = civ(h).planningExecutor();
 		civ(h).setPlanningExecutor(Runnable::run);
-		Line line = orderLine(h, 9301, 1_000);
+		Line line = orderLine(h, 7653, 1_000);
 		RailRoutePlanner.submit(h.getLevel().getServer(), civ(h), line.edgeId);
 		h.runAfterDelay(5, () -> {
 			try {

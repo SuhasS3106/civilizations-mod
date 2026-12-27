@@ -146,6 +146,9 @@ public final class RailConstructionService {
 
 	private static void repair(CivServer civ, ServerLevel level, RailTerrain terrain, RailEdge edge,
 			Set<ChunkKey> loadedNow) {
+		if (loadedNow.isEmpty()) {
+			return;
+		}
 		for (int entry = 0; entry < edge.chunkIndex.size(); entry++) {
 			ChunkSpan span = edge.chunkIndex.get(entry);
 			if (!loadedNow.contains(span.chunk()) || from(edge, entry) < span.sMax() - DONE

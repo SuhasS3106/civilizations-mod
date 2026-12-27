@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import java.util.List;
@@ -57,7 +58,7 @@ class DailyAccountTest {
 		Village v = village();
 		Village before = v.copy();
 		DailyAccount.compute(v, config, 3);
-		assertEquals(before, v);
+		assertTrue(before.sameContent(v));
 	}
 
 	@Test

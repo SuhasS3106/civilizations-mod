@@ -54,7 +54,7 @@ public final class TelegraphPoles {
 				Map<BlockPos, BlockState> blocks = poles.computeIfAbsent(rotation, turn -> blocks(level, turn));
 				Optional<BlockPos> last = Optional.empty();
 				for (Pos pole : Telegraph.polePositions(state, line)) {
-					Optional<BlockPos> next = areaIsLoaded(level, pole) && !isInABuilding(state, pole)
+					Optional<BlockPos> next = areaIsLoaded(level, pole) && !Villages.hasBuildingAt(state, pole.x(), pole.z())
 						? Optional.of(foot(level, pole.x(), pole.z())).filter(foot -> place(level, foot, blocks, line.cut()))
 						: Optional.empty();
 					if (last.isPresent() && next.isPresent() && !line.cut()) {
@@ -84,12 +84,6 @@ public final class TelegraphPoles {
 	private static boolean areaIsLoaded(ServerLevel level, Pos pole) {
 		return level.isLoaded(new BlockPos(pole.x() - HALF_AN_ARM, pole.y(), pole.z() - HALF_AN_ARM))
 			&& level.isLoaded(new BlockPos(pole.x() + HALF_AN_ARM, pole.y(), pole.z() + HALF_AN_ARM));
-	}
-
-	private static boolean isInABuilding(CivWorldState state, Pos pole) {
-		return state.villages.stream().flatMap(village -> village.buildings.stream())
-			.flatMap(building -> building.footprint().stream())
-			.anyMatch(column -> column.x() == pole.x() && column.z() == pole.z());
 	}
 
 	private static boolean place(ServerLevel level, BlockPos foot, Map<BlockPos, BlockState> blocks, boolean cut) {

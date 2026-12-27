@@ -34,9 +34,9 @@ import net.minecraft.world.phys.Vec3;
 public final class LecternGameTest {
 	private static final BlockPos LECTERN = new BlockPos(2, 1, 2);
 	private static final BlockPos PLAYER_SPOT = new BlockPos(2, 1, 4);
-	private static final int HALL_VILLAGE = 9400;
-	private static final int NEAR_VILLAGE = 9401;
-	private static final int KINGDOM = 9400;
+	private static final int HALL_VILLAGE = 7631;
+	private static final int NEAR_VILLAGE = 7632;
+	private static final int KINGDOM = 7631;
 
 	private static CivServer civ(GameTestHelper context) {
 		return CivServer.get(context.getLevel().getServer());

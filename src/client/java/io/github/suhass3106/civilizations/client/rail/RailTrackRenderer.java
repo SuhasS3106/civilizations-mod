@@ -34,6 +34,7 @@ public final class RailTrackRenderer {
 	private static final ClientRail RAIL = new ClientRail();
 	private static final Map<Integer, RailSpline> SPLINES = new HashMap<>();
 	private static final Map<Key, Mesh> MESHES = new HashMap<>();
+	private static final Map<Key, Vec3d> CENTRES = new HashMap<>();
 	private static long seenVersion = -1;
 
 	private record Key(int edgeId, int window, long bucket) {
@@ -69,7 +70,13 @@ public final class RailTrackRenderer {
 		RAIL.edges().forEach(e -> views.put(e.id(), e));
 		SPLINES.keySet().removeIf(id -> !views.containsKey(id));
 		views.values().forEach(e -> SPLINES.put(e.id(), new RailSpline(e.segments())));
-		MESHES.keySet().removeIf(k -> !views.containsKey(k.edgeId()) || !key(views.get(k.edgeId()), k.window()).equals(k));
+		MESHES.keySet().removeIf(k -> isOld(views, k));
+		CENTRES.keySet().removeIf(k -> isOld(views, k));
+	}
+
+	private static boolean isOld(Map<Integer, EdgeView> views, Key key) {
+		EdgeView edge = views.get(key.edgeId());
+		return edge == null || !key(edge, key.window()).equals(key);
 	}
 
 	private static Key key(EdgeView edge, int window) {
@@ -94,14 +101,14 @@ public final class RailTrackRenderer {
 			for (int window = 0; window < windows; window++) {
 				double from = window * RailTrackMesh.WINDOW;
 				double to = Math.min(from + RailTrackMesh.WINDOW, built);
-				Vec3d centre = spline.sampleAt((from + to) / 2);
+				Key key = key(edge, window);
+				Vec3d centre = CENTRES.computeIfAbsent(key, k -> spline.sampleAt((from + to) / 2));
 				double dx = centre.x() - camera.x;
 				double dz = centre.z() - camera.z;
 				if (dx * dx + dz * dz > reach * reach) {
 					continue;
 				}
-				Mesh mesh = MESHES.computeIfAbsent(key(edge, window),
-					k -> Mesh.create(spline, from, to, centre));
+				Mesh mesh = MESHES.computeIfAbsent(key, k -> Mesh.create(spline, from, to, centre));
 				if (mesh.built().slices().isEmpty() || frustum != null && !frustum.isVisible(mesh.bounds())) {
 					continue;
 				}

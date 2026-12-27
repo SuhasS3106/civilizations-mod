@@ -239,7 +239,7 @@ public final class CivCommandsGameTest {
 			CivWorldState actual = civ(context).state();
 			civ(context).simulation().advance(expected, actual.lastTick);
 			Village expectedVillage = expected.villages.stream().filter(v -> v.id == village.id).findFirst().orElseThrow();
-			context.assertValueEqual(village, expectedVillage, "village after one day");
+			context.assertTrue(village.sameContent(expectedVillage), "village after one day");
 			context.assertTrue(village.treasury.balance() > balanceBefore, "treasury went up");
 			context.assertValueEqual(village.treasury.balance() - balanceBefore, expectedVillage.treasury.balance() - balanceBefore, "one day of taxes");
 		} finally {

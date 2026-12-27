@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.kingdom.war;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Mood;
 import io.github.suhass3106.civilizations.sim.military.War;
 import java.util.List;
@@ -18,7 +19,7 @@ public final class WarMood {
 	public static final double ATTACKER_WINS = 5;
 	public static final double DEFENDER_WINS = 15;
 	private static final double MOST_TIRED = -20;
-	private static final long DAY = 24_000;
+	private static final long DAY = Simulation.DAY_TICKS;
 
 	private WarMood() {
 	}

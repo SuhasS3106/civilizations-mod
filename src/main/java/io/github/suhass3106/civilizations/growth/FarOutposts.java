@@ -62,7 +62,7 @@ final class FarOutposts {
 	private static void queue(CivServer civ, Village outpost, BuildingDefinition definition, List<Cost> paid) {
 		Pos origin = outpost.centre.offset(outpost.buildings.size() * SPACING, 1, 0);
 		outpost.constructionQueue.add(GrowthService.farJob(civ, outpost, ConstructionJob.Type.BUILD, outpost.newId(),
-			definition.id(), 1, origin, definition.levels().getFirst(), paid));
+			definition.id(), 1, origin, 0, definition.levels().getFirst(), paid));
 		civ.markDirty();
 	}
 

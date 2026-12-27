@@ -2,7 +2,9 @@ package io.github.suhass3106.civilizations.sim;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -47,5 +49,18 @@ class BodyLimitTest {
 	@Test
 	void withoutPlayersThereIsNoLimit() {
 		assertEquals(keys(0, 40), BodyLimit.select(line(40), List.of(), Set.of(), LIMIT));
+	}
+
+	@Test
+	void theSelectionIsTheFirstPartOfTheSortedCandidates() {
+		Random random = new Random(1);
+		List<BodyLimit.Candidate> candidates = IntStream.range(0, 2000).mapToObj(i -> new BodyLimit.Candidate(i,
+			new Pos(random.nextInt(60), 64, random.nextInt(60)), i % 90 == 0)).toList();
+		Comparator<BodyLimit.Candidate> order = Comparator.comparing(BodyLimit.Candidate::needed).reversed()
+			.thenComparingLong(c -> (long) c.pos().x() * c.pos().x() + (long) c.pos().z() * c.pos().z())
+			.thenComparingLong(BodyLimit.Candidate::key);
+		Set<Long> expected = candidates.stream().sorted(order).limit(80).map(BodyLimit.Candidate::key)
+			.collect(Collectors.toSet());
+		assertEquals(expected, BodyLimit.select(candidates, List.of(new Pos(0, 64, 0)), Set.of(), 80));
 	}
 }

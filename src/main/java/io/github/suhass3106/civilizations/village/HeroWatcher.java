@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.reputation.Crowning;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
+import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -36,7 +37,7 @@ public final class HeroWatcher {
 	}
 
 	public static void tick(MinecraftServer server) {
-		if (server.getTickCount() % INTERVAL_TICKS != 0) {
+		if (!TickSlot.HEROES.isDue(server.getTickCount(), INTERVAL_TICKS)) {
 			return;
 		}
 		CivServer civ = CivServer.get(server);

@@ -104,7 +104,7 @@ public final class BuildCommandsGameTest {
 			fixture.forceScanArea();
 			Village before = fixture.village.copy();
 			context.assertValueEqual(run(context, player, "civ build upgrade " + hall.id()), 0, "upgrade command result");
-			context.assertValueEqual(fixture.village, before, "village after the refusal");
+			context.assertTrue(fixture.village.sameContent(before), "village after the refusal");
 		} finally {
 			fixture.forget();
 		}
