@@ -18,9 +18,11 @@ public final class FarmFieldGoal extends Goal {
 	private static final double SPEED = 0.5;
 	private static final int SWING_INTERVAL = 40;
 	private static final int COLUMN_TICKS = 200;
+	private static final int TICKS_BETWEEN_SEARCHES = 20;
 	private final CitizenEntity body;
 	private Pos column;
 	private int ticks;
+	private int nextSearch;
 
 	public FarmFieldGoal(CitizenEntity body) {
 		this.body = body;
@@ -54,7 +56,8 @@ public final class FarmFieldGoal extends Goal {
 		}
 		double distance = body.distanceToSqr(column.x() + 0.5, column.y(), column.z() + 0.5);
 		if (distance > 2.0) {
-			if (body.getNavigation().isDone()) {
+			if (body.getNavigation().isDone() && ticks >= nextSearch) {
+				nextSearch = ticks + TICKS_BETWEEN_SEARCHES;
 				body.getNavigation().moveTo(column.x() + 0.5, column.y(), column.z() + 0.5, SPEED);
 			}
 			return;
@@ -66,6 +69,7 @@ public final class FarmFieldGoal extends Goal {
 	}
 
 	private void pickColumn() {
+		nextSearch = ticks;
 		Optional<Building> field = field();
 		if (field.isEmpty() || field.get().footprint().isEmpty()) {
 			column = null;

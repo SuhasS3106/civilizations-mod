@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.citizen;
 
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
@@ -13,6 +14,8 @@ import net.minecraft.world.phys.Vec3;
 
 public final class CitizenPathNavigation extends GroundPathNavigation {
 	private static final int CLIMB_STUCK_GRACE_TICKS = 40;
+	private static final int SIDE_OF_A_PATH = 1;
+	private static final int HEAD_ROOM = 2;
 	private double lastClimbY;
 	private long lastClimbTime;
 
@@ -30,6 +33,18 @@ public final class CitizenPathNavigation extends GroundPathNavigation {
 	@Override
 	protected boolean canUpdatePath() {
 		return super.canUpdatePath() || mob.onClimbable() || isTouchingScaffolding();
+	}
+
+	@Override
+	public boolean shouldRecomputePath(BlockPos changed) {
+		return super.shouldRecomputePath(changed) && isNearTheWayAhead(changed);
+	}
+
+	private boolean isNearTheWayAhead(BlockPos changed) {
+		return IntStream.range(path.getNextNodeIndex(), path.getNodeCount()).mapToObj(path::getNode)
+			.anyMatch(node -> Math.abs(node.x - changed.getX()) <= SIDE_OF_A_PATH
+				&& Math.abs(node.z - changed.getZ()) <= SIDE_OF_A_PATH
+				&& changed.getY() >= node.y - 1 && changed.getY() <= node.y + HEAD_ROOM);
 	}
 
 	public boolean canSearchNow() {

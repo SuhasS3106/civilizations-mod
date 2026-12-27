@@ -964,3 +964,18 @@ Use `/civ debug everything` and then `/civ army build civilizations:<unit>`. The
 - [ ] Drop a bomb and stand near its place of impact. Expected: you hear it fall, and then the explosion.
 - [ ] Look at an explosion from 20 blocks and from 200 blocks. Expected: the far sound is different and quieter.
 - [ ] Fly the helicopter and hover. Expected: the rotor sounds in the air and stops after you leave it on the ground.
+
+## Vehicle overhaul, part 4: block damage and repair (2026-12-27, manual)
+
+Use `/civ debug everything` and then `/civ army build civilizations:<unit>`.
+
+- [ ] Fire the battle tank at a hill, a tree and a house outside a town, in peace. Expected: the blocks near the impact break. Stone needs more than one shot.
+- [ ] Fire at a house and at the wall of your own town. Expected: the house loses blocks fast, and the wall needs more shots. A chest, a bed and the flag stay.
+- [ ] Drop a bomb, and fire the coast gun, the howitzer and a missile at a building. Expected: each makes a hole. The game does not stop for a moment.
+- [ ] Fire at a town of a different kingdom in peace. Expected: a message tells that your reputation decreased.
+- [ ] Drive the battle tank through a fence in a town. Expected: the fence breaks.
+- [ ] Open the royal screen, page "Realm". Expected: below the approval, a list "Damage" shows each damaged building with its price and percent, the most damaged one first.
+- [ ] Select "Repair". Expected: the crowns and goods decrease, the button shows "At work", and the builders put the blocks back from the bottom. The building then goes out of the list.
+- [ ] Make a building damaged when the town does not have the goods. Expected: the button is not active, and its tooltip shows what is missing.
+- [ ] Damage two buildings and select "Repair all". Expected: the town starts all repairs that it can pay, and the title shows how many.
+- [ ] Wait one day with a damaged building and no payment. Expected: it stays damaged.

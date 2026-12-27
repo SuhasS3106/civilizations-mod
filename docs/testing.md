@@ -142,6 +142,12 @@ Run one of them, for example:
 
 The client part is manual. See `docs/to-be-tested.md`.
 
+## The vehicle fire test
+
+The check `vehicleFire` (class `VehicleFireCheck`) puts 30 battle tanks around a capital. They fire at the town for 1,200 ticks. The check measures the total tick for 1,200 ticks before the shots, with the shots, and after them. It passes when the p95 with the shots is at most 5 ms above the lower of the other two values. It runs only when the filter names it. Run it alone.
+
+`./gradlew.bat runWorldgenCheck -Pseed=1 "-PworldgenCheckFilter=vehicleFire"`
+
 ## Near battles against far battles
 
 The checks `pairs.*` (class `BattlePairsCheck`) fight the same battle in the two ways: near, with bodies and the real soldier AI, and far, with numbers only. Each check has 100 near battles and 1,000 far battles on open ground. `-PbattlePairs=5` makes a short trial. A trial is not a result.

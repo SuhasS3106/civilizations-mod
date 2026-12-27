@@ -94,6 +94,21 @@ Commit `d959d1b`, seed 1, 100 near and 1,000 far battles for each pair, on open 
 - The limits are 30 ms at p95 and 100 ms for one tick. These battles are short, and there are no archers, no town and no other kingdoms. The full load test of step 7 (5 runs, field and town) is thus not done.
 - Not measured: forest, narrow place, town, a gate, and a change from near to far in the middle of a battle.
 
+## Vehicles that fire at a town (2026-12-27)
+
+The check `vehicleFire`: 30 battle tanks fire 450 shots at a capital in 1,200 ticks. The limit is a p95 of the total tick that is at most 5 ms above the quiet time. The table compares with the lower of the two quiet times. All times are in milliseconds.
+
+| Run | p95 before | p95 with the shots | p95 after | More | Longest tick | Result |
+|---|---|---|---|---|---|---|
+| Before the change of the paths | 10.53 | 18.03 | 14.11 | 7.50 | 58 | Fail |
+| The same, with a profiler | 11.30 | 17.63 | 14.91 | 6.33 | 82 | Fail |
+| After the change, run 1 | 9.98 | 14.45 | 10.38 | 4.46 | 70 | Pass, small margin |
+| After the change, run 2 | 10.39 | 13.53 | 9.17 | 4.36 | 88 | Pass, small margin |
+
+- **The cause was the citizens and not the explosions.** The explosions used 7 % of the time. Each broken block made the citizens in a wide area calculate their paths again.
+- **The change.** A citizen calculates its path again only if the block is at most 1 block beside the rest of its path. A farmer who cannot reach the field searches one time each second and not in each tick.
+- One tick with the shots takes 58 to 88 ms. The cause is not known.
+
 ## Open items
 
 1. The author measures the client with `/civ debug battle 240`. The steps are in [to be tested](to-be-tested.md), "War engine step 2a".

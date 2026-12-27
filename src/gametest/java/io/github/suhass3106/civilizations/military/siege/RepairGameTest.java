@@ -75,7 +75,8 @@ public final class RepairGameTest {
 		double before = row(site).share();
 		house.blocks().keySet().stream().map(Positions::toBlockPos)
 			.filter(pos -> !site.level.getBlockState(pos).isAir()).limit(20)
-			.forEach(pos -> site.level.setBlock(pos, Blocks.GOLD_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS));
+			.forEach(pos -> site.level.setBlock(pos, Blocks.GOLD_BLOCK.defaultBlockState(),
+				Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
 		context.assertValueEqual(row(site).share(), before, "share of the damage");
 		context.succeed();
 	}

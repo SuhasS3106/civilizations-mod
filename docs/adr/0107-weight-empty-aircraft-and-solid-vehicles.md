@@ -17,7 +17,7 @@ Minecraft gives each entity one collision box that does not turn. One box for a 
 - **Solid vehicles.** `HullBoxes` divides the area of a vehicle into boxes of at most 1 block that turn with it. `EntityGetterMixin` adds the boxes near a person to the usual collisions. A ship has one flat deck at its seat height. The boxes do not include the bridge.
 - **People on a vehicle.** The vehicle carries each person on it, and pushes a person out if it drives into them. The client does this for its own player, because the client controls the position of the player. The server does not stop the player a second time.
 - **Vehicles against vehicles.** `HullPush` moves two vehicles apart. The lighter one moves more. A ship or an aircraft does not move for a ground vehicle.
-- **Crush.** A moving heavy tracked vehicle breaks the blocks of the tag `civilizations:crushed_by_tanks`. A player can do this in all places outside a settlement. In a settlement, and for vehicles of the computer, the rules of `Blasts` apply: there must be a war. Part 4 of the vehicle overhaul changes these rules.
+- **Crush.** A moving heavy tracked vehicle breaks the blocks of the tag `civilizations:crushed_by_tanks`. A player can do this in all places outside a settlement. In a settlement, and for vehicles of the computer, the rules of `Blasts` apply: there must be a war. [ADR 0109](0109-block-damage-and-paid-repair.md) replaces the rules for a settlement in peace.
 
 ## Consequences
 
