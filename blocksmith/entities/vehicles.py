@@ -14,6 +14,7 @@ from steel import (
     gun_tube,
     hazard,
     lay_tracks,
+    openings,
     painted,
     pane,
     railing,
@@ -400,6 +401,8 @@ def armoured_train():
     pale = painted("naval", NAVAL, 3)
     dark = painted("naval", NAVAL, 1)
     rail_wheel = disc("rail_wheel", iron("rail_iron", 2))
+    wagon = openings("wagon", grey, [(0, (9 + 18 * slit, 15 + 18 * slit), (8, 9)) for slit in range(4)])
+    cab = openings("cab", grey, [(0, (6, 18), (9, 17)), (2, (2, 10), (2, 10)), (2, (30, 38), (2, 10))])
 
     def bogie(z0, wheels, radius=6, gap=14):
         for index in range(wheels):
@@ -415,12 +418,12 @@ def armoured_train():
     def gun_wagon(front, back, name, backwards):
         middle = (front + back) / 2
         slab(craft, (-20, 20), (-17, -12), (front, back), dark)
-        slab(craft, (-21, 21), (-38, -17), (front + 2, back - 2), grey)
+        slab(craft, (-21, 21), (-38, -17), (front + 2, back - 2), wagon)
         slab(craft, (-18, 18), (-41, -38), (front + 4, back - 4), pale)
         for side in (-1, 1):
             for index in range(4):
                 z = front + 10 + index * 18
-                slab(craft, (side * 21, side * 21.8), (-31, -28), (z, z + 8), pane("slit"))
+                slab(craft, (side * 21, side * 21.8), (-31, -28), (z, z + 8), glazing("slit", NAVAL, 20))
                 slab(craft, (side * 21, side * 22.4), (-32.4, -31), (z - 1, z + 9), steel)
         bogie(front + 14, 2)
         bogie(back - 28, 2)
@@ -447,9 +450,9 @@ def armoured_train():
     round_bar(craft, stack, 5, -12, 2, grey, "y")
     round_bar(craft, stack, 6, -13, -10, steel, "y")
     round_bar(craft, craft.bone("dome", "body", (0, -44, -16)), 6, -6, 2, brass, "y")
-    slab(craft, (-20, 20), (-54, -16), (8, 34), grey)
+    slab(craft, (-20, 20), (-54, -16), (8, 34), cab)
     slab(craft, (-22, 22), (-57, -54), (5, 37), pale)
-    twin(craft, (20, 20.8), (-46, -36), (13, 27), pane())
+    twin(craft, (20, 20.8), (-46, -36), (13, 27), glazing("cab", NAVAL, 20))
     slab(craft, (-18, 18), (-34, -16), (34, 50), dark)
     slab(craft, (-15, 15), (-37, -34), (36, 49), iron("coal", 0))
     slab(craft, (-4, 4), (-14, -10), (-57, -49), steel)

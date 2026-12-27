@@ -5,15 +5,18 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.military.craft.LevelGround;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.military.Production;
 import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.DebugCraft;
 import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
+import io.github.suhass3106.civilizations.sim.military.craft.RailMovement;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.ui.ReadableIds;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -35,7 +38,12 @@ final class DebugCraftCommands {
 		}
 		CivServer civ = CivServer.get(source.getServer());
 		ServerLevel level = source.getLevel();
-		CraftMotion place = inFront(source, unit.get());
+		Optional<CraftMotion> found = place(source, civ, unit.get());
+		if (found.isEmpty()) {
+			source.sendFailure(Component.translatable("civilizations.command.no_rails", ReadableIds.unit(unitId)));
+			return 0;
+		}
+		CraftMotion place = found.get();
 		Optional<Kingdom> kingdom = Optional.ofNullable(source.getPlayer())
 			.flatMap(player -> Roles.kingdomOf(civ.state(), new PlayerRef(player.getUUID())));
 		DebugCraft.give(civ.state(), unit.get(), kingdom, place);
@@ -44,6 +52,17 @@ final class DebugCraftCommands {
 		source.sendSuccess(() -> Component.translatable("civilizations.command.debug_craft", ReadableIds.unit(unitId)),
 			false);
 		return 1;
+	}
+
+	private static Optional<CraftMotion> place(CommandSourceStack source, CivServer civ, UnitType unit) {
+		CraftMotion inFront = inFront(source, unit);
+		if (!Production.needsRails(unit)) {
+			return Optional.of(inFront);
+		}
+		Vec3 here = source.getPosition();
+		CraftMotion atThePlayer = CraftMotion.at(new Vec3d(here.x, here.y, here.z), inFront.yaw());
+		return Stream.of(atThePlayer, inFront)
+			.flatMap(wanted -> Production.onTheRails(civ.state(), unit, wanted, RailMovement.REACH).stream()).findFirst();
 	}
 
 	private static CraftMotion inFront(CommandSourceStack source, UnitType unit) {

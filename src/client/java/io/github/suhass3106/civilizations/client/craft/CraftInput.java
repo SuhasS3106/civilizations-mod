@@ -22,7 +22,7 @@ final class CraftInput {
 		Input keys = player.input.keyPresses;
 		power = switch (kind) {
 			case TETHER, WING -> 0;
-			case TRACK, HOVER -> axis(keys.forward(), keys.backward());
+			case TRACK, RAIL, HOVER -> axis(keys.forward(), keys.backward());
 			case HULL -> Lever.engineStep(power, keys.forward() && !before.forward(), keys.backward() && !before.backward());
 		};
 		before = keys;

@@ -130,6 +130,7 @@ record CraftLook(String name, Supplier<LayerDefinition> body, Optional<Keys> key
 	static String standIn(CraftKind kind) {
 		return id(switch (kind) {
 			case TRACK -> "tank";
+			case RAIL -> "armoured_train";
 			case WING -> "fighter";
 			case HOVER -> "helicopter";
 			case TETHER -> "balloon";

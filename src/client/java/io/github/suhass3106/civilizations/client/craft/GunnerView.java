@@ -56,7 +56,7 @@ public final class GunnerView {
 
 	static boolean canZoom() {
 		return craft().filter(body -> body.kind() != CraftKind.WING
-			&& !(body.kind() == CraftKind.TRACK && loads().size() > 1)).isPresent() && !loads().isEmpty();
+			&& !(body.kind().isOnLand() && loads().size() > 1)).isPresent() && !loads().isEmpty();
 	}
 
 	public static float zoom() {

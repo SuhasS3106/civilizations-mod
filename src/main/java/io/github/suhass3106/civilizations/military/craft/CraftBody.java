@@ -21,6 +21,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.Movement;
 import io.github.suhass3106.civilizations.sim.military.craft.MovementProfile;
 import io.github.suhass3106.civilizations.sim.military.craft.PilotCheck;
 import io.github.suhass3106.civilizations.sim.military.craft.PilotLimits;
+import io.github.suhass3106.civilizations.sim.military.craft.RailMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.SampleCraft;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
@@ -386,6 +387,10 @@ public class CraftBody extends Entity {
 	}
 
 	private boolean goesIntoTheGround(CraftMotion next) {
+		if (kind() == CraftKind.RAIL) {
+			return !next.position().equals(motion.position())
+				&& ground().rails().nearest(next.position(), RailMovement.REACH).isEmpty();
+		}
 		double depth = depth(next.position());
 		return depth > DEEPEST_IN_GROUND && depth > depth(motion.position());
 	}

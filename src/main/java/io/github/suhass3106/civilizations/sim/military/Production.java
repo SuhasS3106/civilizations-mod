@@ -11,12 +11,15 @@ import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.CraftOrder;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftFuel;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftStones;
 import io.github.suhass3106.civilizations.sim.military.craft.DockFront;
+import io.github.suhass3106.civilizations.sim.military.craft.RailMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.Voyages;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
+import io.github.suhass3106.civilizations.sim.rail.RailTrack;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
 import java.util.HashMap;
@@ -29,6 +32,8 @@ public final class Production {
 	public static final int LABOUR_PER_WORKER = 10;
 	public static final String NO_WORKSHOP = "no_workshop";
 	public static final String NO_PARKING = "no_parking";
+	public static final String NO_RAILS = "no_rails";
+	public static final double RAIL_REACH = 48;
 
 	public sealed interface Result {
 	}
@@ -72,8 +77,12 @@ public final class Production {
 		if (Peace.isLimited(state, kingdom.id)) {
 			return Optional.of(Recruitment.LIMITED);
 		}
-		if (workshop(village, buildingId, unit).isEmpty()) {
+		Optional<Building> workshop = workshop(village, buildingId, unit);
+		if (workshop.isEmpty()) {
 			return Optional.of(NO_WORKSHOP);
+		}
+		if (needsRails(unit) && onTheRails(state, unit, at(workshop.get()), RAIL_REACH).isEmpty()) {
+			return Optional.of(NO_RAILS);
 		}
 		if (parked(state, catalog, village, unit.cost().madeIn()) >= parking(village, unit.cost().madeIn())) {
 			return Optional.of(NO_PARKING);
@@ -141,6 +150,18 @@ public final class Production {
 		unit.cost().goods().forEach((good, amount) -> village.stockpile.giveBack(good, amount));
 	}
 
+	public static boolean needsRails(UnitType unit) {
+		return CraftKind.of(unit.movement().kind()) == CraftKind.RAIL;
+	}
+
+	public static Optional<CraftMotion> onTheRails(CivWorldState state, UnitType unit, CraftMotion wanted, double reach) {
+		return new RailMovement(unit.body().length()).settle(wanted, RailTrack.of(state.rail), reach);
+	}
+
+	private static CraftMotion at(Building workshop) {
+		return CraftMotion.at(new Vec3d(workshop.origin().x() + 0.5, workshop.origin().y(), workshop.origin().z() + 0.5), 0);
+	}
+
 	private static CraftMotion firstPlace(CivWorldState state, MilitaryCatalog catalog, Village village, UnitType unit,
 			Building workshop) {
 		if (Voyages.isShip(unit)) {
@@ -148,7 +169,8 @@ public final class Production {
 				&& isMadeIn(catalog, craft.typeId, workshop.definitionId())).count();
 			return DockFront.of(workshop.footprint(), workshop.rotation()).berth(berth, workshop.origin().y());
 		}
-		return CraftMotion.at(new Vec3d(workshop.origin().x() + 0.5, workshop.origin().y(), workshop.origin().z() + 0.5), 0);
+		CraftMotion place = at(workshop);
+		return needsRails(unit) ? onTheRails(state, unit, place, RAIL_REACH).orElse(place) : place;
 	}
 
 	private static void finish(CivWorldState state, MilitaryCatalog catalog, Village village, UnitType unit,

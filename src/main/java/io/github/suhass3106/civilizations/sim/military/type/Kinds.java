@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.military.type;
 
 import io.github.suhass3106.civilizations.sim.military.craft.HoverMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.HullMovement;
+import io.github.suhass3106.civilizations.sim.military.craft.RailMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.TetherMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.TrackMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.WingMovement;
@@ -21,6 +22,7 @@ public final class Kinds<T> {
 		MOVEMENT.register("horse", length -> (now, control, profile, ground) -> now);
 		MOVEMENT.register("track", length -> new TrackMovement());
 		MOVEMENT.register(TOWED, length -> new TrackMovement());
+		MOVEMENT.register("rail", RailMovement::new);
 		MOVEMENT.register("wing", length -> new WingMovement());
 		MOVEMENT.register("hover", length -> new HoverMovement());
 		MOVEMENT.register("tether", length -> new TetherMovement());

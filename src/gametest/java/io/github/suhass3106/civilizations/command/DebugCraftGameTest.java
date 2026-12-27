@@ -5,9 +5,16 @@ import io.github.suhass3106.civilizations.military.craft.CraftBody;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
+import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
+import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
+import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
+import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
@@ -20,6 +27,8 @@ import net.minecraft.world.phys.Vec3;
 public final class DebugCraftGameTest {
 	private static final int VILLAGE = 9611;
 	private static final String BUILD_JET = "civ army build civilizations:jet_fighter";
+	private static final String TRAIN = "civilizations:armoured_train";
+	private static final String BUILD_TRAIN = "civ army build " + TRAIN;
 
 	private static void run(GameTestHelper h, ServerPlayer player, String command) throws CommandSyntaxException {
 		CommandSourceStack source = player.createCommandSourceStack().withPermission(LevelBasedPermissionSet.GAMEMASTER);
@@ -40,6 +49,36 @@ public final class DebugCraftGameTest {
 	private static void removeJets(GameTestHelper h, ServerPlayer player) {
 		h.getLevel().getEntitiesOfClass(CraftBody.class, new AABB(player.blockPosition()).inflate(16))
 			.forEach(CraftBody::discard);
+	}
+
+	private static List<CraftBody> trainsNear(GameTestHelper h, ServerPlayer player) {
+		return h.getLevel().getEntitiesOfClass(CraftBody.class, new AABB(player.blockPosition()).inflate(16)).stream()
+			.filter(body -> body.kind() == CraftKind.RAIL).toList();
+	}
+
+	@GameTest
+	public void armouredTrainNeedsATrack(GameTestHelper h) throws CommandSyntaxException {
+		ServerPlayer player = player(h);
+		CivServer civ = CivServer.get(h.getLevel().getServer());
+		run(h, player, "civ debug everything");
+		run(h, player, BUILD_TRAIN);
+		int withoutRails = trainsNear(h, player).size();
+		Vec3d middle = new Vec3d(player.getX() + 2, player.getY(), player.getZ());
+		RailEdge edge = new RailEdge(civ.state().rail.newId(), EdgeKind.THROAT, -1, -1,
+			List.of(CubicBezier3D.line(middle.add(new Vec3d(0, 0, -30)), middle.add(new Vec3d(0, 0, 30)))));
+		edge.status = EdgeStatus.ACTIVE;
+		civ.state().rail.edges.add(edge);
+		run(h, player, BUILD_TRAIN);
+		List<CraftBody> trains = trainsNear(h, player);
+		run(h, player, "civ debug everything");
+		civ.state().rail.edges.remove(edge);
+		civ.state().military.crafts.removeIf(craft -> craft.typeId.equals(TRAIN));
+		trains.forEach(CraftBody::discard);
+		player.discard();
+		h.assertValueEqual(withoutRails, 0, "trains without rails");
+		h.assertValueEqual(trains.size(), 1, "trains on the rails");
+		h.assertTrue(Math.abs(trains.getFirst().getX() - middle.x()) < 0.01, "the train is not on the rail");
+		h.succeed();
 	}
 
 	@GameTest

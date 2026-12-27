@@ -8,7 +8,7 @@ public enum Trigger {
 	public boolean firesTheGun(CraftKind kind, boolean hasAGun, boolean hasHeavyWeapons) {
 		return hasAGun && switch (kind) {
 			case WING -> this == HOLD;
-			case TRACK -> this == SECOND || this == HOLD && !hasHeavyWeapons;
+			case TRACK, RAIL -> this == SECOND || this == HOLD && !hasHeavyWeapons;
 			default -> false;
 		};
 	}

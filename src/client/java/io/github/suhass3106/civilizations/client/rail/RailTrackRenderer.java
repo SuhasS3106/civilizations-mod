@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.client.rail;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.military.craft.LevelGround;
 import io.github.suhass3106.civilizations.network.EdgeView;
 import io.github.suhass3106.civilizations.network.RailSyncPayload;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
@@ -56,6 +57,7 @@ public final class RailTrackRenderer {
 	}
 
 	public static void register() {
+		LevelGround.clientRails = RAIL::track;
 		ClientPlayNetworking.registerGlobalReceiver(RailSyncPayload.TYPE, (payload, context) -> RAIL.apply(payload));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> RAIL.clear());
 		LevelRenderEvents.COLLECT_SUBMITS.register(RailTrackRenderer::collect);

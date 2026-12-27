@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.military.Attackers;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.Production;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftControl;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftFuel;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
@@ -102,6 +103,10 @@ public final class CraftBodies {
 	}
 
 	private static CraftMotion start(ServerLevel level, CivServer civ, Craft craft, UnitType type) {
+		if (Production.needsRails(type)) {
+			return Production.onTheRails(civ.state(), type, craft.motion, Production.RAIL_REACH)
+				.orElseGet(() -> onTheGround(level, craft.motion));
+		}
 		if (craft.mission == null || !craft.mission.manoeuvre().flies()) {
 			CraftMotion ground = onTheGround(level, craft.motion);
 			Vec3d placed = bodyPosition(civ, craft, ground.position().y());

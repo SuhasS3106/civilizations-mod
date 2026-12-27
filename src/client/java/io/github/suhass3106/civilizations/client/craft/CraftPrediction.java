@@ -109,7 +109,7 @@ public final class CraftPrediction {
 		if (clicked) {
 			pull(body, Trigger.CLICK);
 		}
-		if (body.kind() != CraftKind.WING && body.kind() != CraftKind.TRACK) {
+		if (body.kind() != CraftKind.WING && !body.kind().isOnLand()) {
 			return;
 		}
 		boolean repeats = client.player.tickCount % HOLD_INTERVAL == 0;
@@ -119,7 +119,7 @@ public final class CraftPrediction {
 		if (GunnerView.canZoom()) {
 			return;
 		}
-		boolean secondHeld = body.kind() == CraftKind.TRACK && client.options.keyUse.isDown() && repeats;
+		boolean secondHeld = body.kind().isOnLand() && client.options.keyUse.isDown() && repeats;
 		if (client.options.keyUse.consumeClick() || secondHeld) {
 			pull(body, Trigger.SECOND);
 		}
@@ -132,7 +132,7 @@ public final class CraftPrediction {
 	private static Component message(CraftKind kind, MotionGround ground) {
 		String speed = String.format(Locale.ROOT, "%.0f", Math.abs(motion.speed()) * TICKS_PER_SECOND);
 		return switch (kind) {
-			case TRACK -> Component.translatable("civilizations.craft.tank", speed);
+			case TRACK, RAIL -> Component.translatable("civilizations.craft.tank", speed);
 			case HULL -> Component.translatable("civilizations.craft.ship",
 				Component.translatable("civilizations.craft.engine." + Lever.nearestStep(input.power())), speed);
 			case HOVER -> Component.translatable("civilizations.craft.helicopter", speed,

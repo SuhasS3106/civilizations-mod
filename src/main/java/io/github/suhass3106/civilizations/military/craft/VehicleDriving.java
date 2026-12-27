@@ -3,10 +3,12 @@ package io.github.suhass3106.civilizations.military.craft;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftControl;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
 import io.github.suhass3106.civilizations.sim.military.craft.Glide;
+import io.github.suhass3106.civilizations.sim.military.craft.RailMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.VehicleDriver;
 import io.github.suhass3106.civilizations.sim.military.type.Kinds;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
@@ -32,6 +34,10 @@ final class VehicleDriving {
 	}
 
 	boolean drive(ServerLevel level, CivWorldState state, Craft craft, CraftBody body) {
+		if (body.kind() == CraftKind.RAIL) {
+			driveOnRails(craft, body);
+			return true;
+		}
 		boolean isVehicle = body.kind() == CraftKind.TRACK && !craft.isAPost()
 			&& CivilizationsMod.MILITARY.catalog().unit(craft.typeId)
 				.filter(type -> !type.movement().kind().equals(Kinds.TOWED)).isPresent();
@@ -54,6 +60,17 @@ final class VehicleDriving {
 			body.profile(), body.ground());
 		body.moveTo(next);
 		return true;
+	}
+
+	private static void driveOnRails(Craft craft, CraftBody body) {
+		CraftMotion now = body.motion();
+		boolean canDrive = !craft.crew.isEmpty() && CraftParts.canMove(craft);
+		CraftControl control = canDrive ? RailMovement.steer(now, craft.motion.position())
+			: new CraftControl(0, 0, now.yaw(), 0, true);
+		body.moveTo(body.movement().step(now, control, body.profile(), body.ground()));
+		if (body.motion().speed() == 0) {
+			craft.motion = body.motion();
+		}
 	}
 
 	private void look(ServerLevel level, CivWorldState state, Craft craft, CraftBody body) {

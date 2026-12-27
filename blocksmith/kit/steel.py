@@ -70,6 +70,18 @@ def windows(name, inner, top, height, wide=5, gap=4, ends=True):
     return Skin(f"{name}_windows", shade)
 
 
+def openings(name, inner, holes):
+    def shade(point):
+        along = 2 if point.normal == 0 else 0
+        is_open = any(
+            normal == point.normal and start <= point.at[along] < end and top <= point.at[1] < bottom
+            for normal, (start, end), (top, bottom) in holes
+        )
+        return CLEAR if is_open else inner(point)
+
+    return Skin(f"{name}_openings", shade)
+
+
 def portholes(name, inner, rows, period=14, radius=1.6):
     def shade(point):
         if point.normal == 1:

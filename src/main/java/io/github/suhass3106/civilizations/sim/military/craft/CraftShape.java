@@ -47,6 +47,7 @@ public record CraftShape(String model, CraftKind kind, int length, double width,
 	public MovementProfile profile() {
 		return switch (kind) {
 			case TRACK -> new MovementProfile("track", 0, speed, 0.02, turnDegrees, 1, 0);
+			case RAIL -> new MovementProfile("rail", 0, speed, 0.02, turnDegrees, 1, 0);
 			case WING -> new MovementProfile("wing", take.slowest(), speed, take.acceleration(), turnDegrees, 0.5, 0);
 			case HOVER -> new MovementProfile("hover", 0, speed, 0.02, turnDegrees, 0, 0);
 			case TETHER -> new MovementProfile("tether", 0, speed, 0.02, turnDegrees, 0, 0);
@@ -57,6 +58,7 @@ public record CraftShape(String model, CraftKind kind, int length, double width,
 	public Movement movement() {
 		return switch (kind) {
 			case TRACK -> new TrackMovement();
+			case RAIL -> new RailMovement(length);
 			case WING -> new WingMovement();
 			case HOVER -> new HoverMovement();
 			case TETHER -> new TetherMovement();
