@@ -605,6 +605,10 @@ public class CraftBody extends Entity {
 	protected void removePassenger(Entity passenger) {
 		super.removePassenger(passenger);
 		seats.remove(passenger);
+		if (passenger instanceof ServerPlayer player && level() instanceof ServerLevel serverLevel) {
+			SeatChanges.drop(player.getUUID());
+			SeatChanges.sync(serverLevel, CivServer.get(serverLevel.getServer()), this);
+		}
 	}
 
 	@Override

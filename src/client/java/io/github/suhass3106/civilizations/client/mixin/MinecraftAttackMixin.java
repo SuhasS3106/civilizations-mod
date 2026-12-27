@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.client.mixin;
 
 import io.github.suhass3106.civilizations.client.craft.CraftPrediction;
+import io.github.suhass3106.civilizations.client.craft.SeatKeys;
 import io.github.suhass3106.civilizations.client.gun.GunControls;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,6 +14,7 @@ public class MinecraftAttackMixin {
 	@Inject(method = "handleKeybinds", at = @At("HEAD"))
 	private void civilizations$fireGun(CallbackInfo info) {
 		Minecraft client = (Minecraft) (Object) this;
+		SeatKeys.tick(client);
 		if (GunControls.active(client) && !CraftPrediction.isPilot(client)) {
 			GunControls.fire(client);
 		} else {

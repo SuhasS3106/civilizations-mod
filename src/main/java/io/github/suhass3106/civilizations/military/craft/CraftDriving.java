@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.world.CivServer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -48,6 +49,7 @@ public final class CraftDriving {
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> leaveSafely(handler.getPlayer()));
 		ServerLifecycleEvents.SERVER_STOPPING.register(server ->
 			server.getPlayerList().getPlayers().forEach(CraftDriving::leaveSafely));
+		SeatChanges.register();
 	}
 
 	public static InteractionResult board(ServerPlayer player, CraftBody body) {
@@ -59,6 +61,7 @@ public final class CraftDriving {
 			return InteractionResult.FAIL;
 		}
 		if (body.seats().enter(player)) {
+			SeatChanges.sync(player.level(), CivServer.get(player.level().getServer()), body);
 			return InteractionResult.SUCCESS;
 		}
 		return body.kind() == CraftKind.HULL && !(player.getVehicle() instanceof DeckAnchor)

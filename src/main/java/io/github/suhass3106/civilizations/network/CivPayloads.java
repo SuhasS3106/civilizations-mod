@@ -148,5 +148,6 @@ public final class CivPayloads {
 		TiredStage.register();
 		SquadSeen.register();
 		CraftPayloads.register();
+		SeatPayloads.register();
 	}
 }
