@@ -2,6 +2,26 @@
 
 Each item has steps, an expected result and the commit SHA.
 
+## Living structures (branch `worktree-agent-a31006d282fc9c318`, commit `0f086c4f` and later)
+
+- [ ] Open a world from before this change and go to a town with a gunpowder factory or a radar station. Expected: after some seconds the wheel or the dish turns. No old block stays in it, and there is no hole.
+- [ ] Look at the placement preview of an oil well and a coal mine. Expected: the preview shows the pump and the pit wheel in the correct place.
+- [ ] Look at the oil well from all sides. Expected: beam, rod, arm and crank move together. No joint opens. The pump also moves at night.
+- [ ] Look at the clocks of a town hall of level 3 or more. Expected: the hands show the time of the day from each side, and they turn in the correct direction. You do not see the painted hands behind the clock.
+- [ ] Look at a coal mine at noon and at night. Expected: the wheel and the cage move only while the mine works, and they stop slowly.
+- [ ] Take all goods of a factory away, or start a strike. Expected: the chimney goes out, the parts stop, and the sound stops.
+- [ ] Wait for a train at a station. Expected: the arm goes up before the train comes and down when it stops. The bell rings when it leaves.
+- [ ] Order a ship in a dock and in a shipyard. Expected: the crane and the trolleys move only while the ship is in production. No trolley goes through its frame.
+- [ ] Put goods into a warehouse of level 2 to 5. Expected: the hoist makes one trip. The chain has no gap.
+- [ ] Finish an aircraft. Expected: the hall doors open one time and close.
+- [ ] Load a missile site and let an enemy aircraft come near. Expected: only the rails with a missile go up. After a launch there is flame, then smoke, and the rail goes down.
+- [ ] Stand between an anti-air post and a known enemy aircraft. Expected: the lamp points to the aircraft and the siren plays.
+- [ ] Start an alarm. Expected: the town bell and the horn sound, the market is quiet, and work stops.
+- [ ] Stand in the middle of a large town at noon with subtitles on. Expected: you can hear each building near you, no sound is too loud, and the subtitles are correct.
+- [ ] Set `structureAnimation` to off, then `structureSound`. Expected: the parts stop, then the sounds stop.
+- [ ] Install Entity Culling and stand so that a wall hides the anchor of a radar dish, but not the dish. Expected: the dish stays. If it goes away, put `civilizations:moving_part` on the exempt list of that mod and write it in the instructions.
+- [ ] Look at the frame rate in a town with a train station of level 5 and in a town without it. Expected: no large difference.
+
 ## Members and votes (branch `main`, two players)
 
 - [ ] Open the royal screen and the "Members" tab. Expected: your name, your role and "Online" show. No text goes out of its box.
