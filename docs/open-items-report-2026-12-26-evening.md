@@ -59,10 +59,10 @@ The column "Source" shows how sure an item is:
 |---|---|---|---|
 | Multiplayer, p95 of the mod tick | 19.783 ms | 16.7 ms | Notes |
 | Multiplayer, longest mod tick | 299.045 ms | 100 ms | Notes |
-| Multiplayer, data for each player after the join | 64.91 kB/s | 5 kB/s | Notes |
+| Multiplayer, data for each player after the join | 9.25 kB/s on 2026-12-27, before 64.91 kB/s. The payloads of the mod are approximately 0.42 kB/s. | 5 kB/s | Checked |
 | One tick when many kingdoms started | 27.9 s, cause not known | None | Notes |
 | One tick of the test with 240 soldiers | 189 ms, cause not known | The test permits one slow tick | Checked |
-| Search for near enemies with many armies | Slow with 20 kingdoms at war | None | Notes |
+| Search for near enemies with many armies | Closed: commit `cb85fe8b` has a grid. `worldOf20KingdomsRuns200Days` took 218 s before this commit and 106 s after it. | None | Checked |
 
 The test with 240 soldiers passes. Its p95 is 15.49 ms, and the limit is 30 ms.
 

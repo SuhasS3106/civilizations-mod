@@ -35,7 +35,7 @@
 ## War engine step 18: combined operations
 
 - **A king of an earlier era buys no weapons.** Closed on 2026-12-27: `ForeignHelp` buys an upgrade of a squad from a kingdom of a later era (ADR 0091). `ForeignHelpTest` covers the ally, the metal, the ammunition and the weapons.
-- **The search for near enemies becomes slow with many armies at war.** Closed: commit `cb85fe8b` gave `Encounters` and `TownHallClock` a grid of armies by area. `EncountersTest.armiesAreFoundByCell` covers it.
+- **The search for near enemies becomes slow with many armies at war.** Closed: commit `cb85fe8b` gave `Encounters` and `TownHallClock` a grid of armies by area. `EncountersTest.armiesAreFoundByCell` covers it. The test `worldOf20KingdomsRuns200Days` took 218 seconds before this commit and 106 seconds after it (one run each on 2026-12-27, with other work on the machine). The commit also contains other improvements of speed.
 - **Suggested plans show only as text of the command `/civ war plans`.** Closed on 2026-12-26: `PlansSection` shows them on the royal screen. No playtest yet.
 - **No engineer unit answers a request at an obstacle.** Closed on 2026-12-27: `civ_unit/engineer.json` already answers an obstacle, and `HelpRequestsTest.engineerOpensAWall` now proves it with a real engineer.
 
