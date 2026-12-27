@@ -1,0 +1,22 @@
+scale 0.2
+offset 0 -0.1 0
+pivot 1 0 1
+key M minecraft:magma_block
+key O minecraft:shroomlight
+key Y minecraft:glowstone
+layer
+MOM
+OOO
+MOM
+layer
+.O.
+OYO
+.O.
+layer
+...
+.YO
+...
+layer
+...
+.Y.
+...

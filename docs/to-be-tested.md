@@ -17,6 +17,7 @@ Each item has steps, an expected result and the commit SHA.
 - [ ] Load a missile site and let an enemy aircraft come near. Expected: only the rails with a missile go up. After a launch there is flame, then smoke, and the rail goes down.
 - [ ] Stand between an anti-air post and a known enemy aircraft. Expected: the lamp points to the aircraft and the siren plays.
 - [ ] Start an alarm. Expected: the town bell and the horn sound, the market is quiet, and work stops.
+- [ ] Look at a star fort corner before and during an alarm. Expected: the two fire bowls burn only in the alarm.
 - [ ] Stand in the middle of a large town at noon with subtitles on. Expected: you can hear each building near you, no sound is too loud, and the subtitles are correct.
 - [ ] Set `structureAnimation` to off, then `structureSound`. Expected: the parts stop, then the sounds stop.
 - [ ] Install Entity Culling and stand so that a wall hides the anchor of a radar dish, but not the dish. Expected: the dish stays. If it goes away, put `civilizations:moving_part` on the exempt list of that mod and write it in the instructions.

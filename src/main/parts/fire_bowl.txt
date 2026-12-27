@@ -1,0 +1,29 @@
+scale 0.2
+offset 0 -0.9 0
+pivot 2 0 2
+key S minecraft:polished_blackstone
+key C minecraft:coal_block
+layer
+.....
+.SSS.
+.SSS.
+.SSS.
+.....
+layer
+.....
+.....
+..S..
+.....
+.....
+layer
+.....
+.SSS.
+.SSS.
+.SSS.
+.....
+layer
+SSSSS
+SCCCS
+SCCCS
+SCCCS
+SSSSS

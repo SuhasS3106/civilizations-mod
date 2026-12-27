@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.client.show;
 
 import io.github.suhass3106.civilizations.block.MovingPart;
 import io.github.suhass3106.civilizations.block.MovingPartBlockEntity;
+import io.github.suhass3106.civilizations.sim.show.Activity;
 import io.github.suhass3106.civilizations.sim.show.BuildingShow;
 import java.util.List;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -55,6 +56,7 @@ final class PartEffects {
 			case PORTAL_DOOR -> puff(level, part, works, 1, ParticleTypes.PORTAL, 1.5, 1, 0.5);
 			case PORTAL_CRYSTAL -> puff(level, part, part.clock().isOnATrip(), 1, ParticleTypes.WITCH, 1, 0, 0.1);
 			case MORSE_KEY -> puff(level, part, part.clock().isOnATrip(), 8, ParticleTypes.ELECTRIC_SPARK, 0.1, 0.2, 0.05);
+			case FIRE_BOWL -> puff(level, part, show.activity() == Activity.ALARM, 5, ParticleTypes.SMOKE, 0.3, 0.7, 0.02);
 			case RAIL_FIRST, RAIL_SECOND, RAIL_THIRD, RAIL_FOURTH -> launch(level, part);
 			default -> {
 			}

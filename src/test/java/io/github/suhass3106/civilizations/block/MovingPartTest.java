@@ -111,6 +111,21 @@ class MovingPartTest {
 		assertEquals(0, turnX(MovingPart.RAIL_FIRST, clock));
 	}
 
+	@Test
+	void theFireBowlBurnsOnlyInAnAlarm() {
+		assertFalse(flameBurns(BuildingShow.IDLE));
+		assertFalse(flameBurns(BuildingShow.DAMAGED));
+		assertTrue(flameBurns(new BuildingShow(Activity.ALARM, 0, 0)));
+	}
+
+	private static boolean flameBurns(BuildingShow show) {
+		PartClock clock = new PartClock();
+		for (int i = 0; i < 100; i++) {
+			clock.tick(MovingPart.FIRE_BOWL_FLAME.move(), show, FIRST_TICK + i);
+		}
+		return MovingPart.FIRE_BOWL_FLAME.move().place().apply(clock.at(1, NOON, 0, 0)).drawn();
+	}
+
 	private static double turnX(MovingPart part, PartClock clock) {
 		return part.move().place().apply(clock.at(1, NOON, 0, 0)).turnX();
 	}

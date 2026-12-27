@@ -1,0 +1,2 @@
+part fire_bowl pivot 9 6 0
+part fire_bowl pivot 0 6 9

@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.block;
 
 import io.github.suhass3106.civilizations.show.StructureSound;
 import io.github.suhass3106.civilizations.show.Voice;
+import io.github.suhass3106.civilizations.sim.show.Activity;
 import io.github.suhass3106.civilizations.sim.show.BuildingShow;
 import io.github.suhass3106.civilizations.sim.show.PartMove;
 import io.github.suhass3106.civilizations.sim.show.PartMove.Axis;
@@ -79,6 +80,8 @@ public enum MovingPart implements StringRepresentable {
 	SEARCH_LIGHT(PartMove.points(MovingPart.NORTH), MovingPart.FAR,
 		List.of(new Limb(SEARCH_LIGHT_STAND), new Limb(SEARCH_LIGHT_LENS))),
 	SIREN(Voice.atWork(StructureSound.AIR_SIREN, 90, 1F, 0.8F)),
+	FIRE_BOWL_FLAME(PartMove.shownWhen(show -> show.activity() == Activity.ALARM), MovingPart.FAR),
+	FIRE_BOWL(PartMove.still(), MovingPart.FAR, List.of(new Limb(FIRE_BOWL_FLAME))),
 	MISSILE_FIRST(MovingPart.missile(1), MovingPart.FAR),
 	MISSILE_SECOND(MovingPart.missile(2), MovingPart.FAR),
 	MISSILE_THIRD(MovingPart.missile(3), MovingPart.FAR),
@@ -173,7 +176,7 @@ public enum MovingPart implements StringRepresentable {
 
 	public boolean glows() {
 		return switch (this) {
-			case TOWER_LIGHT, MAST_LIGHT, RADIO_DISHES, PAD_LIGHT, SEARCH_LIGHT_LENS -> true;
+			case TOWER_LIGHT, MAST_LIGHT, RADIO_DISHES, PAD_LIGHT, SEARCH_LIGHT_LENS, FIRE_BOWL_FLAME -> true;
 			default -> false;
 		};
 	}
