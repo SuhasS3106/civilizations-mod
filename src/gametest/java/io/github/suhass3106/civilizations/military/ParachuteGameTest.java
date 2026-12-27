@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.Blocks;
 public final class ParachuteGameTest {
 	private static final String ENVIRONMENT = "civilizations:battles";
 	private static final String PARATROOPER = "civilizations:paratrooper";
-	private static final int FIRST_ID = 8871;
+	private static final int FIRST_ID = 7611;
 	private static final double HEIGHT = 20;
 
 	private static final class Scene {

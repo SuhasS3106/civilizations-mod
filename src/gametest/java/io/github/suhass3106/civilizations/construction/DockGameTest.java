@@ -60,7 +60,7 @@ public final class DockGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void dockTakesTheHeightOfTheWater(GameTestHelper h) {
-		Fixture fixture = coast(h, 9200, 3);
+		Fixture fixture = coast(h, 7641, 3);
 		ServerPlayer player = fixture.player();
 		prepare(fixture, player, 9991);
 		PlacementService.Evaluation evaluation = evaluate(fixture, player).right().orElseThrow();

@@ -36,7 +36,7 @@ import net.minecraft.world.level.storage.SavedDataStorage;
 public final class TimeDriverGameTest {
 	private static final int DAY = 24000;
 	private static final int SETTLE_TICKS = 2;
-	private static final int DAWN_VILLAGE_ID = 9200;
+	private static final int DAWN_VILLAGE_ID = 7645;
 	private static final List<Path> TEMP_FOLDERS = new CopyOnWriteArrayList<>();
 
 	private static Village ruledVillageWithTwoBuilders() {

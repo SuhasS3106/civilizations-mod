@@ -11,7 +11,7 @@ import org.slf4j.Logger;
 
 public final class SoldierSceneGameTest {
 	private static final Logger LOGGER = LogUtils.getLogger();
-	private static final int FIRST_ID = 9601;
+	private static final int FIRST_ID = 7621;
 	private static final int FIGHT_TICKS = 600;
 	private static final int CLOSED_TICKS = 300;
 
