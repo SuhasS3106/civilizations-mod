@@ -84,11 +84,11 @@ def barrel(model, bone, turret):
     if yaw:
         raise ValueError(f"{model}: the barrel {bone['name']} is turned to the side")
     place = {"mount": "turret" if turret else "carriage", "pivot": local(bone["pivot"]), "rest": pitch,
-             "highest": STEEP.get(model, HIGHEST), "lowest": LOWEST, "ends": ends_of(bone)}
+             "highest": STEEP.get(model, HIGHEST), "lowest": LOWEST, "ends": ends_of(bone),
+             "turn_speed": TURN_SPEED.get(model, USUAL_TURN_SPEED)}
     if turret:
         place["turret"] = local(turret["pivot"])
         place["turret_yaw"] = turret["rotation"][1]
-        place["turn_speed"] = TURN_SPEED.get(model, USUAL_TURN_SPEED)
     return place
 
 

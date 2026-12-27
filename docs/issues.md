@@ -398,6 +398,7 @@ Status on 2026-12-24, branch `war/3`.
 - **The last report of a cut-off settlement is not saved.** Closed on 2026-12-27 for the food and the goods: the save has them, and `KnownVillagesTest.reportSurvivesRestartAndUpdatesOnNewMessage` covers it. After a restart, the other data of the panel (for example the citizens) are those of the time of the restart.
 - **A message does not change the panel of a cut-off settlement.** Closed on 2026-12-27: `KnownVillages` puts the food and the goods of a newer report into the panel. The same test covers it.
 - **A `/civ` command can show the truth about a cut-off settlement.** Only the realm screen and the resource bar use the last report. Next step: examine the commands that a player without operator rights can use.
+- **The armoured train goes through the trains of the towns.** `RailMovement` does not know the trains of `TrainDispatch`, and the dispatcher does not know the armoured train. Next step: reserve the edge of the armoured train in `edgeHolder`.
 - **Game tests can depend on the group that ran before.** The groups run in a random order, and all use one world clock. The guard scenes failed when the group before them left the night. `TestClock.dayShift` corrects this for the guard scenes. Next step: examine the other groups that need the day.
 
 ## Plan 7 Task 1: shift-click crafting of flags

@@ -24,6 +24,8 @@ import net.minecraft.world.phys.Vec3;
 public final class BarrelFireGameTest {
 	private static final int LONG_TURN = 90;
 	private static final double SAME_PLACE = 1.5;
+	private static final double NEAR_THE_VIEW = 5;
+	private static final double SAME_ANGLE = 5;
 
 	private static final class Crewed {
 		final GameTestHelper h;
@@ -129,6 +131,37 @@ public final class BarrelFireGameTest {
 			}
 			h.assertValueEqual(before, 120.0, "reach of the catapult");
 		}).thenSucceed();
+	}
+
+	private static void markerIsWhereTheGunnerLooks(GameTestHelper h, String unit, String weaponId) {
+		Crewed gun = new Crewed(h, unit, new Vec3(4.5, 1, 4.5));
+		h.startSequence().thenWaitUntil(gun::board).thenExecute(() -> {
+			WeaponType weapon = weapon(weaponId);
+			gun.look(0, 10);
+			gun.lay(weapon);
+			Vec3 wanted = GunSight.target(gun.body, gun.player, weapon);
+			Shell shell = gun.shell(weapon);
+			Vec3 marked = GunSight.impact(gun.body, weapon, shell).orElseThrow();
+			double missed = marked.subtract(wanted).horizontalDistance();
+			double tooFlat = GunAim.along(shell.velocity()).pitch() - GunAim.along(shell.at(weapon, wanted).velocity()).pitch();
+			h.assertTrue(missed < NEAR_THE_VIEW, "the marker is %.1f blocks from the view".formatted(missed));
+			h.assertTrue(Math.abs(tooFlat) < SAME_ANGLE, "the barrel is %.1f degrees too flat".formatted(tooFlat));
+		}).thenSucceed();
+	}
+
+	@GameTest(maxTicks = 100)
+	public void howitzerIsLaidWhereTheGunnerLooks(GameTestHelper h) {
+		markerIsWhereTheGunnerLooks(h, "howitzer", "howitzer");
+	}
+
+	@GameTest(maxTicks = 100)
+	public void mortarIsLaidWhereTheGunnerLooks(GameTestHelper h) {
+		markerIsWhereTheGunnerLooks(h, "mortar", "mortar");
+	}
+
+	@GameTest(maxTicks = 100)
+	public void catapultIsLaidWhereTheGunnerLooks(GameTestHelper h) {
+		markerIsWhereTheGunnerLooks(h, "catapult", "catapult");
 	}
 
 	private static void hitsTheMarker(GameTestHelper h, String unit, String weaponId, float pitch) {

@@ -73,6 +73,14 @@ class GunPlacesTest {
 	}
 
 	@Test
+	void eachBarrelThatMovesHasATurnSpeed() {
+		List<String> stuck = crafts().stream().map(unit -> unit.body().model())
+			.filter(model -> GunPlaces.of(model).stream()
+				.anyMatch(barrel -> barrel.mount().moves() && barrel.elevates() && barrel.turnSpeed() <= 0)).toList();
+		assertEquals(List.of(), stuck);
+	}
+
+	@Test
 	void eachWeaponOfACraftHasABarrel() {
 		List<String> missing = crafts().stream().flatMap(unit -> unit.weapons().stream()
 			.filter(weapon -> GunPlaces.of(unit.body().model(), weapon).isEmpty())

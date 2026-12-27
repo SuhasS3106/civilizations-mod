@@ -912,3 +912,20 @@ Not run yet. The Minecraft side of several criteria is open in `docs/to-be-done.
 - [ ] Look at each gun in the inventory, on the ground, and in the hand of a soldier. Expected: the gun has a good size and the hand is at the grip.
 - [ ] Attach each part to each gun that accepts it. Expected: the part touches the gun and does not float.
 - [ ] Look at an NPC sniper. Expected: it holds the sniper rifle.
+
+## Vehicle overhaul, part 1: aim, trains and tabs (2026-12-27, manual)
+
+Use `/civ debug everything` and then `/civ army build civilizations:<unit>`.
+
+- [ ] Fire the missiles of the jet and of the helicopter. Expected: they fly away fast and do not explode near you.
+- [ ] Fire the gun of the fighter. Expected: the bullets come from the wings, not from the propeller.
+- [ ] Look quickly to the side in the battle tank. Expected: the turret follows slowly, and the shot goes where the barrel points.
+- [ ] Look up and down in the catapult, the howitzer, the mortar and the bunker gun. Expected: a circle on the ground shows the place of impact, and the shot hits there. Up is farther. The catapult reaches 120 blocks.
+- [ ] Fly the bomber. Expected: the circle moves over the ground, and the bombs hit it.
+- [ ] Fire each gun. Expected: a bar at the right side shows the reload time and the number of shots.
+- [ ] Sit in the coast gun, the anti-aircraft gun, the bunker gun and the missile launcher. Expected: you see clearly above the barrel. The right button zooms.
+- [ ] Drive a tank with a machine gun. Expected: the right button fires the machine gun and does not zoom.
+- [ ] Build the armoured train away from a railway. Expected: a message says that it needs rails.
+- [ ] Build it next to a railway and drive it. Expected: it follows the curves, stops at the end, and does not turn on the spot. A and D select the line at a switch.
+- [ ] Look at the train from the outside. Expected: you can see through the windows, and the driver is in the cab.
+- [ ] Move the list of tabs in the royal screen down and click a tab. Expected: the list stays where it is. Go back to a page. Expected: the page is at its old position.

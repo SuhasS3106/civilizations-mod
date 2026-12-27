@@ -1,6 +1,6 @@
 # Vehicle overhaul: design
 
-Date: 2026-12-27. Status: waits for the approval of the user.
+Date: 2026-12-27. Status: accepted by the user.
 
 This design adds to `2026-12-27-pilot-flight-design.md`. Where the two are different, this document applies.
 
