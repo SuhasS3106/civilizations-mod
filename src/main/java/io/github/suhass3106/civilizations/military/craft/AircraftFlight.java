@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 final class AircraftFlight {
@@ -25,6 +26,9 @@ final class AircraftFlight {
 	private static final double BOMBS_FROM = 100;
 	private static final double APPROACH_SPEED = 1.1;
 	private static final double TOUCHES = 0.01;
+	private static final double CIRCLE_TURN = 25;
+	private static final double CIRCLE_HEIGHT = 40;
+	private static final double CIRCLE_CLIMB = -10;
 
 	private record LoadedGround(MotionGround ground) implements MotionGround {
 		@Override
@@ -54,6 +58,22 @@ final class AircraftFlight {
 		double height = new LevelGround(level, level.getMinY()).height(place.x(), place.z()) + Missions.cruiseHeight(type);
 		return new CraftMotion(new Vec3d(place.x(), Math.max(place.y(), height), place.z()), craft.motion.yaw(), 0, 0,
 			type.movement().speed());
+	}
+
+	static void circle(Craft craft, CraftBody body) {
+		MotionGround ground = new LoadedGround(body.ground());
+		CraftMotion now = body.motion();
+		CraftControl control;
+		if (body.kind() == CraftKind.HOVER) {
+			control = new CraftControl(0, 0, now.yaw(), 0, true);
+		} else {
+			double altitude = now.position().y() - ground.height(now.position().x(), now.position().z());
+			double pitch = altitude < CIRCLE_HEIGHT ? CIRCLE_CLIMB : 0;
+			double yaw = Mth.wrapDegrees(now.yaw() + CIRCLE_TURN);
+			control = new CraftControl(1, 0, yaw, pitch, false);
+		}
+		craft.motion = body.movement().step(now, control, body.profile(), ground);
+		body.moveTo(craft.motion);
 	}
 
 	static void step(ServerLevel level, CivWorldState state, Craft craft, CraftBody body) {

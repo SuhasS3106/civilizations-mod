@@ -2,11 +2,17 @@ package io.github.suhass3106.civilizations.military.craft;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.Order;
+import io.github.suhass3106.civilizations.sim.military.OrderTargets;
+import io.github.suhass3106.civilizations.sim.military.SoldierId;
+import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftControl;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
+import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.craft.Glide;
 import io.github.suhass3106.civilizations.sim.military.craft.RailMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.VehicleDriver;
@@ -41,12 +47,16 @@ final class VehicleDriving {
 		boolean isVehicle = body.kind() == CraftKind.TRACK && !craft.isAPost()
 			&& CivilizationsMod.MILITARY.catalog().unit(craft.typeId)
 				.filter(type -> !type.movement().kind().equals(Kinds.TOWED)).isPresent();
-		Vec3d wanted = craft.motion.position();
-		if (!isVehicle || wanted.subtract(body.motion().position()).horizontalLength() > Glide.LONGEST) {
+		Optional<Vec3d> ordered = orderTarget(state, craft);
+		Vec3d wanted = ordered.orElse(craft.motion.position());
+		if (!isVehicle || ordered.isEmpty()
+				&& wanted.subtract(body.motion().position()).horizontalLength() > Glide.LONGEST) {
 			drivers.remove(craft.id);
 			return false;
 		}
-		if (craft.crew.isEmpty() || !CraftParts.canMove(craft)) {
+		boolean hasDriver = craft.crew.containsKey(Crew.DRIVER);
+		boolean stopForPassenger = ordered.isEmpty() && !body.seats().humanSeats().isEmpty();
+		if (!hasDriver || !CraftParts.canMove(craft) || stopForPassenger) {
 			drivers.remove(craft.id);
 			CraftControl nobody = new CraftControl(0, 0, body.motion().yaw(), 0, true);
 			body.moveTo(CraftCollision.apart(body, body.motion(),
@@ -61,12 +71,27 @@ final class VehicleDriving {
 			Optional.ofNullable(dangers.get(craft.id)), others(level, craft, body), body.profile(), body.ground()),
 			body.profile(), body.ground());
 		body.moveTo(CraftCollision.apart(body, body.motion(), next));
+		if (ordered.isPresent()) {
+			craft.motion = body.motion();
+		}
 		return true;
+	}
+
+	private static Optional<Vec3d> orderTarget(CivWorldState state, Craft craft) {
+		SoldierId driver = craft.crew.get(Crew.DRIVER);
+		if (driver == null) {
+			return Optional.empty();
+		}
+		Optional<Squad> squad = Armies.squadOf(state, driver);
+		if (squad.isEmpty() || squad.get().order == null || Order.HOLD.equals(squad.get().order.type())) {
+			return Optional.empty();
+		}
+		return OrderTargets.position(state, squad.get().order.target(), ref -> Optional.empty());
 	}
 
 	private static void driveOnRails(Craft craft, CraftBody body) {
 		CraftMotion now = body.motion();
-		boolean canDrive = !craft.crew.isEmpty() && CraftParts.canMove(craft);
+		boolean canDrive = craft.crew.containsKey(Crew.DRIVER) && CraftParts.canMove(craft);
 		CraftControl control = canDrive ? RailMovement.steer(now, craft.motion.position(), body.profile())
 			: new CraftControl(0, 0, now.yaw(), 0, true);
 		body.moveTo(body.movement().step(now, control, body.profile(), body.ground()));

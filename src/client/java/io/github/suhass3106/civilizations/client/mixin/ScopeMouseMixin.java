@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.client.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import io.github.suhass3106.civilizations.client.craft.Binoculars;
 import io.github.suhass3106.civilizations.client.craft.PilotSeat;
 import io.github.suhass3106.civilizations.client.gun.GunScope;
 import net.minecraft.client.MouseHandler;
@@ -18,6 +19,6 @@ public class ScopeMouseMixin {
 			PilotSeat.moveMouse(across, up);
 			return;
 		}
-		turn.call(player, GunScope.slower(across), GunScope.slower(up));
+		turn.call(player, Binoculars.slower(GunScope.slower(across)), Binoculars.slower(GunScope.slower(up)));
 	}
 }

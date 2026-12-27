@@ -43,6 +43,7 @@ public final class CraftPrediction {
 		PilotHud.register();
 		GunnerHud.register();
 		SeatHud.register();
+		Binoculars.register();
 		ImpactMarker.register();
 		CraftVoices.register();
 		FlashParticle.register();
@@ -108,7 +109,7 @@ public final class CraftPrediction {
 	}
 
 	public static void fire(Minecraft client) {
-		if (client.player == null || !(client.player.getVehicle() instanceof CraftBody body) || !isDrivenHere(body)) {
+		if (client.player == null || !(client.player.getVehicle() instanceof CraftBody body)) {
 			return;
 		}
 		boolean clicked = client.options.keyAttack.consumeClick();
@@ -122,7 +123,7 @@ public final class CraftPrediction {
 		if (clicked || client.options.keyAttack.isDown() && repeats) {
 			pull(body, Trigger.HOLD);
 		}
-		if (GunnerView.canZoom()) {
+		if (GunnerView.canZoom() || Binoculars.isShown(client)) {
 			return;
 		}
 		boolean secondHeld = body.kind().isOnLand() && client.options.keyUse.isDown() && repeats;

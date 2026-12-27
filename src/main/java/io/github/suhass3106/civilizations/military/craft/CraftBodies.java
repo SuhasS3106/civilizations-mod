@@ -176,7 +176,12 @@ public final class CraftBodies {
 				body.profile(), body.ground()));
 			craft.motion = body.motion();
 		} else if (body.kind().flies()) {
-			flyEmpty(level, civ, craft, body);
+			if (craft.crew.containsKey(Crew.DRIVER) && (body.isInTheAir() || body.motion().speed() > 0)) {
+				AircraftFlight.circle(craft, body);
+				civ.markDirty();
+			} else {
+				flyEmpty(level, civ, craft, body);
+			}
 		} else if (ShipSteering.steer(civ.state(), craft, body, guns, this::place, level.getGameTime())) {
 			CraftMotion current = body.motion();
 			double surface = body.ground().height(current.position().x(), current.position().z());

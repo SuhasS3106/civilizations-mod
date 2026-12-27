@@ -48,8 +48,13 @@ public final class GunnerView {
 
 	static Optional<CraftBody> craft() {
 		LocalPlayer player = Minecraft.getInstance().player;
-		return player != null && player.getVehicle() instanceof CraftBody body && body.getFirstPassenger() == player
+		return player != null && player.getVehicle() instanceof CraftBody body
 			? Optional.of(body) : Optional.empty();
+	}
+
+	static Optional<String> seat() {
+		LocalPlayer player = Minecraft.getInstance().player;
+		return player == null ? Optional.empty() : craft().flatMap(body -> body.seats().seatOf(player));
 	}
 
 	static Optional<Sight> sight() {
@@ -67,7 +72,11 @@ public final class GunnerView {
 	}
 
 	public static float zoom() {
-		return canZoom() && Minecraft.getInstance().options.keyUse.isDown() ? ZOOM : 1;
+		Minecraft client = Minecraft.getInstance();
+		if (Binoculars.isShown(client)) {
+			return Binoculars.ZOOM;
+		}
+		return canZoom() && client.options.keyUse.isDown() ? ZOOM : 1;
 	}
 
 	public static Optional<Vec3> eye(Entity viewer, float partialTick) {

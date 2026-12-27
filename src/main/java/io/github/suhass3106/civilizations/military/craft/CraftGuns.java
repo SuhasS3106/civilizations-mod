@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.craft.GunRelocation;
 import io.github.suhass3106.civilizations.sim.military.craft.GunSide;
 import io.github.suhass3106.civilizations.sim.military.craft.SeaSight;
+import io.github.suhass3106.civilizations.sim.military.craft.SeatWork;
 import io.github.suhass3106.civilizations.sim.military.craft.Trigger;
 import io.github.suhass3106.civilizations.sim.military.mind.Formations;
 import io.github.suhass3106.civilizations.sim.military.siege.Bombardment;
@@ -28,6 +29,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerLevel;
@@ -48,6 +50,7 @@ public final class CraftGuns {
 	private static final int LOOK_INTERVAL = 10;
 	private static final int TARGETS_IN_A_LOOK = 6;
 	private static final int BURST_TICKS = 5;
+	private static final String LOADER = "loader";
 
 	private record Gun(int craftId, String weaponId, GunSide side) {
 	}
@@ -63,14 +66,18 @@ public final class CraftGuns {
 
 	void tick(ServerLevel level, CivServer civ, Craft craft, CraftBody body) {
 		long now = level.getGameTime();
-		body.driver().ifPresent(player -> laidWeapon(craft, body).ifPresent(weapon ->
+		aimingPlayer(body).ifPresent(player -> laidWeapon(craft, body).ifPresent(weapon ->
 			body.gunCrew().order(weapon, GunSight.target(body, player, weapon))));
 		body.gunCrew().tick();
 		if (now % SIGHT_INTERVAL == 0) {
-			body.driver().ifPresent(player -> showTheSight(craft, body, player, now));
+			for (Entity passenger : body.getPassengers()) {
+				if (passenger instanceof ServerPlayer player) {
+					showTheSight(craft, body, player, now);
+				}
+			}
 		}
-		if (craft.steered || Math.floorMod(now + craft.id, LOOK_INTERVAL) != 0 || !isAtWar(civ.state(), craft)
-				|| !isManned(civ.state(), craft) && !flies(craft)) {
+		if (craft.steered || hasPlayerGunner(body) || Math.floorMod(now + craft.id, LOOK_INTERVAL) != 0
+				|| !isAtWar(civ.state(), craft) || !isManned(civ.state(), craft) && !flies(craft)) {
 			return;
 		}
 		List<WeaponType> weapons = weapons(craft).stream()
@@ -90,6 +97,38 @@ public final class CraftGuns {
 						shot.at(weapon, spread(level.getRandom(), shot.shell().target(), weapon, craft))));
 			}
 		}
+	}
+
+	private static Optional<ServerPlayer> aimingPlayer(CraftBody body) {
+		for (String seat : body.seats().humanSeats()) {
+			if (SeatWork.isGunner(seat)) {
+				Optional<ServerPlayer> gunner = body.seats().playerIn(seat);
+				if (gunner.isPresent()) {
+					return gunner;
+				}
+			}
+		}
+		return body.driver();
+	}
+
+	private static boolean hasPlayerGunner(CraftBody body) {
+		return body.seats().humanSeats().stream().anyMatch(SeatWork::isGunner);
+	}
+
+	private static boolean hasLoader(Craft craft, CraftBody body) {
+		return craft.crew.containsKey(LOADER) || body.seats().hasHumanIn(LOADER);
+	}
+
+	private static int reloadInterval(Craft craft, CraftBody body, WeaponType weapon) {
+		return SeatWork.reload(weapon.meanInterval(), hasLoader(craft, body), !body.seats().humanSeats().isEmpty());
+	}
+
+	private static Set<String> seatWeaponIds(Craft craft, CraftBody body, ServerPlayer player) {
+		String seat = body.seats().seatOf(player).orElse(Crew.DRIVER);
+		boolean gunnerIsAPlayer = hasPlayerGunner(body);
+		return CivilizationsMod.MILITARY.catalog().unit(craft.typeId)
+			.map(type -> Set.copyOf(SeatWork.weapons(type, seat, gunnerIsAPlayer)))
+			.orElseGet(Set::of);
 	}
 
 	private static boolean isTurnedTo(CraftBody body, WeaponType weapon, Shot shot) {
@@ -120,7 +159,9 @@ public final class CraftGuns {
 		if (!ServerPlayNetworking.canSend(player, CraftSight.TYPE)) {
 			return;
 		}
-		List<WeaponType> all = allWeapons(craft).filter(weapon -> !hitsOnlyGates(weapon)).toList();
+		Set<String> allowed = seatWeaponIds(craft, body, player);
+		List<WeaponType> all = allWeapons(craft)
+			.filter(weapon -> allowed.contains(weapon.id()) && !hitsOnlyGates(weapon)).toList();
 		Optional<Vec3> impact = all.stream().filter(weapon -> !weapon.guided())
 			.filter(weapon -> weapon.heavy() || !body.kind().hasAPilot()).findFirst()
 			.flatMap(weapon -> shell(craft, body, weapon, GunSight.target(body, player, weapon))
@@ -128,15 +169,16 @@ public final class CraftGuns {
 		float radius = all.stream().filter(weapon -> !weapon.guided()).findFirst().flatMap(WeaponType::blast)
 			.map(blast -> (float) blast.power()).orElse(0F);
 		ServerPlayNetworking.send(player, new CraftSight(body.getId(), impact, radius,
-			all.stream().map(weapon -> load(craft, weapon, now)).toList()));
+			all.stream().map(weapon -> load(craft, body, weapon, now)).toList()));
 	}
 
-	private Load load(Craft craft, WeaponType weapon, long now) {
+	private Load load(Craft craft, CraftBody body, WeaponType weapon, long now) {
 		int left = weapon.aim().fromTheSides()
 			? Math.min(ticksLeft(craft, weapon, GunSide.LEFT, now), ticksLeft(craft, weapon, GunSide.RIGHT, now))
 			: ticksLeft(craft, weapon, GunSide.ALL_AROUND, now);
 		int ammunition = weapon.heavy() ? craft.heavyAmmunition : craft.lightAmmunition;
-		return new Load(weapon.id(), left, weapon.meanInterval(), ammunition / Math.max(1, weapon.ammunitionPerShot()));
+		return new Load(weapon.id(), left, reloadInterval(craft, body, weapon),
+			ammunition / Math.max(1, weapon.ammunitionPerShot()));
 	}
 
 	private int ticksLeft(Craft craft, WeaponType weapon, GunSide side, long now) {
@@ -162,13 +204,20 @@ public final class CraftGuns {
 			return false;
 		}
 		Craft craft = found.get();
+		Set<String> allowed = seatWeaponIds(craft, body, player);
+		if (allowed.isEmpty()) {
+			return false;
+		}
 		CraftGuns guns = civ.craftBodies().guns();
-		boolean hasAGun = allWeapons(craft).anyMatch(weapon -> !weapon.heavy());
-		boolean hasHeavyWeapons = allWeapons(craft).anyMatch(WeaponType::heavy);
+		List<WeaponType> seatAll = allWeapons(craft).filter(weapon -> allowed.contains(weapon.id())).toList();
+		boolean hasAGun = seatAll.stream().anyMatch(weapon -> !weapon.heavy());
+		boolean hasHeavyWeapons = seatAll.stream().anyMatch(WeaponType::heavy);
 		if (trigger.firesTheGun(body.kind(), hasAGun, hasHeavyWeapons)) {
-			return lightWeapons(craft).stream().anyMatch(weapon -> guns.fireTheGun(level, civ, player, craft, body, weapon));
+			return lightWeapons(craft).stream().filter(weapon -> allowed.contains(weapon.id()))
+				.anyMatch(weapon -> guns.fireTheGun(level, civ, player, craft, body, weapon));
 		}
 		return trigger.firesHeavyWeapons(body.kind(), hasAGun) && weapons(craft).stream()
+			.filter(weapon -> allowed.contains(weapon.id()))
 			.anyMatch(weapon -> guns.fire(level, civ, player, craft, body, weapon));
 	}
 
@@ -178,7 +227,7 @@ public final class CraftGuns {
 		if (shell.isEmpty() || !isLoaded(craft, weapon, GunSide.ALL_AROUND, level.getGameTime())) {
 			return false;
 		}
-		reload(level, craft, weapon, GunSide.ALL_AROUND);
+		reload(level, craft, body, weapon, GunSide.ALL_AROUND);
 		craft.lightAmmunition -= weapon.ammunitionPerShot();
 		civ.markDirty();
 		AircraftGunFire.launch(level, pilot, weapon, shell.get());
@@ -277,12 +326,12 @@ public final class CraftGuns {
 		return !craft.steered && craft.motion.speed() == 0 && !hasATurret(body);
 	}
 
-	private void reload(ServerLevel level, Craft craft, WeaponType weapon, GunSide side) {
-		readyAt.put(new Gun(craft.id, weapon.id(), side), level.getGameTime() + weapon.meanInterval());
+	private void reload(ServerLevel level, Craft craft, CraftBody body, WeaponType weapon, GunSide side) {
+		readyAt.put(new Gun(craft.id, weapon.id(), side), level.getGameTime() + reloadInterval(craft, body, weapon));
 	}
 
 	private void use(ServerLevel level, CivServer civ, Craft craft, CraftBody body, WeaponType weapon, GunSide side) {
-		reload(level, craft, weapon, side);
+		reload(level, craft, body, weapon, side);
 		craft.heavyAmmunition -= weapon.ammunitionPerShot();
 		SeaSight.showAfterAShot(civ.state(), craft);
 		body.showAttack();
