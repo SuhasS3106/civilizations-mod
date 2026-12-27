@@ -11,14 +11,15 @@ The column "Source" shows how sure an item is:
 
 | Area | Most important open item |
 |---|---|
-| Repository | 139 changed files and approximately 40 new files are not committed |
 | Game progress | No long run shows that an NPC kingdom reaches the modern era |
-| Features | A king does not search for a coast, and squads ignore some targets of an order |
+| Features | The brains of soldiers of levels 2 to 4 are not ready |
 | Speed | The multiplayer load is above its limits |
-| Tests | 4 unit tests and 1 game test fail |
-| Author | 463 playtests are open |
+| Tests | 3 unit tests and 1 game test fail |
+| Author | More than 463 playtests are open |
 
-**Recommended order:** first commit the finished work. Then the unit test of the submarine, because it can hide a real defect. Then a long run of the NPC kingdoms for the modern era and the settlements without food.
+**Recommended order:** first the soldier brains. Then a long run of the NPC kingdoms for the modern era and the settlements without food.
+
+**Updated on 2026-12-27.** An item with the word "Closed" in the tables below has code and an automatic test, but no playtest.
 
 **Corrected at 21:30 on 2026-12-26.** The tables below show the state after a second look at the code. A corrected item has code, but this does not prove that it works in the game.
 
@@ -33,7 +34,7 @@ The column "Source" shows how sure an item is:
 | Item | Detail | Source |
 |---|---|---|
 | Modern era | The laboratory does not block it now. No long run with an NPC kingdom has tested it. Set `CIV_ERA_DAYS=1500`. | Checked |
-| Docks of kings | A king does not search for a coast. A king near water can stay without a dock. | Checked |
+| Docks of kings | Closed on 2026-12-27 for a coast that a road touches. Open: a king builds no road to a coast, and an area that is not loaded gets no dock. | Checked |
 | Settlements without food | A new NPC settlement now starts with two houses and a field. No run of one year shows the result. | Checked |
 | Far settlements | An NPC settlement can now order a building in an area that is not loaded. Nobody measured the growth. | Checked |
 
@@ -43,13 +44,13 @@ The column "Source" shows how sure an item is:
 |---|---|---|
 | Soldier brains | Levels 1 and 2 have files. Level 2 loses against level 1. Levels 3 and 4 are not trained. | Checked |
 | Professional soldiers | The topic has an effect in far battles only, until the trained brains are the default. | Checked |
-| Targets of an order | A squad ignores an order with a squad, a craft, a settlement, a player or a structure as its target. | Checked |
-| Engineers | They do not answer a request for help at an obstacle. | Checked |
-| Weaker kings | They look for allies and buy metal and ammunition, but no weapons. No test covers this. | Checked |
-| Lost camps | A lost claim gives back the price of the outpost, but not the price of the jobs in the queue. | Checked |
-| Reserve and roles | They have commands but no screen. | Checked |
-| Telegraph line | No wire hangs between the poles. | Checked |
-| Armoured train | It is 3.4 blocks wide, and a station has 3.0 blocks between two platforms. | Checked |
+| Targets of an order | Closed on 2026-12-27. The code was already complete. Tests now cover each type of target. | Checked |
+| Engineers | Closed on 2026-12-27. The engineer already answered. A test now covers it. | Checked |
+| Weaker kings | Closed on 2026-12-27. They also buy weapons (ADR 0091), and tests cover allies and purchases. | Checked |
+| Lost camps | Closed on 2026-12-27. A lost claim also gives back the price of the jobs in the queue. | Checked |
+| Reserve and roles | Closed on 2026-12-27. Both have a page in the "Members" tab. | Checked |
+| Telegraph line | Closed on 2026-12-27. Wires hang between the poles. The client drawing has no automatic test. | Checked |
+| Armoured train | Closed on 2026-12-27. It is 2.8 blocks wide. | Checked |
 | Airfields | An airfield needs a flat area of 96 by 48 blocks. A town on hills possibly never gets one. | Notes |
 
 ## 3. Speed
@@ -67,11 +68,10 @@ The test with 240 soldiers passes. Its p95 is 15.49 ms, and the limit is 30 ms.
 
 ## 4. Tests
 
-In the full run of 21:28, 4 of 2,450 unit tests fail. The run includes the changes that are not committed.
+In the full run of 21:28 on 2026-12-26, 4 of 2,450 unit tests failed. `SeaSightTest.destroyerFindsASubmarineForItsFleet` passes since 2026-12-27 (ADR 0090). The others are open:
 
 | Test | Failures | Cause |
 |---|---|---|
-| `SeaSightTest.destroyerFindsASubmarineForItsFleet` | 1 | Not known |
 | `BrainTest`, level 2 | 1 | Probable: its files are older than the files of level 1 |
 | `BrainTest`, levels 3 and 4 | 2 | They are not trained |
 
@@ -82,7 +82,7 @@ Other open items:
 - **Checked:** the game test `army_life_game_test_strategy_needs_its_topic` expects 13 strategies, but 14 exist. The author must approve a change of this test.
 - **Checked:** the battles of three ships against three have no complete measurement after the last change. `FleetPairsCheck` exists.
 - **Checked:** a near battle of two destroyers takes 884 ticks, and a far battle takes 651 ticks. The permitted difference is 25 percent of the near value.
-- **Checked:** no test covers the claim of a far king and the refusal of a dock on dry land.
+- **Closed on 2026-12-27:** game tests cover the claim of far land and the refusal of a dock on dry land.
 - **Checked:** `EraEconomyTest` runs 200 days, so it does not prove the machine era. Set `CIV_ERA_DAYS=900` for a long run.
 - **Notes:** some game tests fail at random in a full run.
 
@@ -111,7 +111,6 @@ All items in this part come from the notes.
 
 ## 7. Repository
 
-- 139 changed files and approximately 40 new files on `main` are not committed.
-- All commits of `main` are on GitHub.
+- The changed files of 2026-12-26 are committed.
 - The branch `war/19` has one commit that `main` does not have. It changes one line of `docs/issues.md`.
 - 13 old worktrees and the stash `wip-blocksmith-and-models` still exist. The models of the stash are in `main`. Remove them only when the author agrees.

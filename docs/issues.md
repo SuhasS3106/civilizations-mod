@@ -10,8 +10,8 @@
 
 - **Game test `army_life_game_test_strategy_needs_its_topic` is broken.** It failed in 3 of 3 isolated runs (`Expected strategies to be 13: was 14 on tick 0`). Fourteen strategy files exist in `data/civilizations/civ_strategy/` (`trench_defence.json` was added). Do not weaken the test without author approval.
 - **Game tests that passed only on retry (flaky in full run):** `nether_road_game_test_soldiers_in_the_road_have_bodies_and_hit_back`, `growth_game_test_growth_waits_for_generated_chunks`, and `flag_game_test_the_settlers_start_to_work`.
-- **Unit test failures (4 of 2,450, full run of 21:28 on 2026-12-26, with changes that are not committed):**
-  - `SeaSightTest.destroyerFindsASubmarineForItsFleet`: expected submarine, was empty. The cause is not known.
+- **Unit test failures (4 of 2,450, full run of 21:28 on 2026-12-26):**
+  - `SeaSightTest.destroyerFindsASubmarineForItsFleet`: closed on 2026-12-27 (ADR 0090).
   - `BrainTest`, level `DRILLED`: it won 247 of 2,000 battles against `MILITIA`. A probable cause is that the files of level 2 are older than the files of level 1. Next step: train level 2 again.
   - `BrainTest`, levels `VETERAN` and `PROFESSIONAL`: no brain files exist. Next step: train levels 3 and 4.
   - The other failures of the first audit (13 of 2,262) pass now: `OutpostEconomyTest`, `UpgradesTest`, `ZonesTest`, `CombinedArenaTest` and `TemplateBakerTest`.
@@ -29,21 +29,22 @@
   - The storage of a capital can become full. Then the king cannot buy the metal of an expensive topic (seed 2, 1,324 of 1,500). A wish of the king for a higher level of the warehouse gave no measured benefit in 900 days, so it is not in the game.
   - The test world has warehouse level 1 only, but the game has 5 levels. With level 2 in the test world, seed 2 reaches the gunpowder era on day 61, which is more than the limit of 60, and seed 1 has 37 topics on day 900. The cause is not known. Next step: find why a higher warehouse makes the kingdom slower, then give the test world all levels.
   - With seed 3, no settlement built the aircraft works in 1,500 days. The cause is not proved. A probable cause is that no settlement has a place.
-- **A king does not search for water for a dock.** The king asks for a dock after the topic `cogs_and_galleys`. The search for a place looked at roads only, so a dock could go on dry land. Now a dry place is refused, and the king waits 30 days. A king with a coast can still be without a dock. Next step: a search for a place at the water.
+- **A king does not search for water for a dock.** Closed on 2026-12-27 for a coast that a road touches: `SiteSearch` now examines all roads of the town and ignores each place that is not at deep water (`DockGround.of`). The game tests `kingFindsTheCoastForADock` and `kingRefusesADockOnDryLand` cover it.
+- **A king builds no road to a coast.** A town with water in its area, but without a road at the water, still gets no dock. An area that is not loaded also gets no dock, because the game does not know the water there. Next step: a path from the nearest road to the coast.
 
 ## War engine step 18: combined operations
 
-- **A king of an earlier era buys no weapons.** At war with a kingdom of a later era, `KingWar` now sends a gift to find an ally, and it buys metal and light ammunition from a kingdom of a later era. It does not buy the weapons. No test covers this code. Next step: a test, then the author decides if metal and ammunition are sufficient.
-- **The search for near enemies becomes slow with many armies at war.** `Encounters` and `TownHallClock` compare each army with each other army in each step. With 20 kingdoms, one step of 20 ticks takes approximately 1 millisecond. The test `worldOf20KingdomsRuns200Days` needs approximately 2.5 minutes. Next step: a list of enemy armies by area.
+- **A king of an earlier era buys no weapons.** Closed on 2026-12-27: `ForeignHelp` buys an upgrade of a squad from a kingdom of a later era (ADR 0091). `ForeignHelpTest` covers the ally, the metal, the ammunition and the weapons.
+- **The search for near enemies becomes slow with many armies at war.** Closed: commit `cb85fe8b` gave `Encounters` and `TownHallClock` a grid of armies by area. `EncountersTest.armiesAreFoundByCell` covers it.
 - **Suggested plans show only as text of the command `/civ war plans`.** Closed on 2026-12-26: `PlansSection` shows them on the royal screen. No playtest yet.
-- **No engineer unit answers a request at an obstacle.** The grenadier, the assault infantry and the ram answer it. The engineer exists now, but no code gives it these requests. Next step: let the engineer answer them.
+- **No engineer unit answers a request at an obstacle.** Closed on 2026-12-27: `civ_unit/engineer.json` already answers an obstacle, and `HelpRequestsTest.engineerOpensAWall` now proves it with a real engineer.
 
 ## War engine steps 15 to 17: industrial and machine era
 
-- **The claim of a far king has no test.** A king now claims a deposit in an area that is not loaded (`FarOutposts`, ADR 0088). `EraEconomyTest` does not use this code, because its deposits are always available. Next step: a game test with a deposit in an area that is not loaded.
+- **The claim of a far king has no test.** Closed on 2026-12-27: the game test `kingClaimsFarLandWithoutLoadingIt` covers `FarOutposts.claim`. The selection of the deposit in `KingClaims` has no test of its own.
 - **The gunsmith does not sell the rifle, the revolver and the machine gun.** Closed on 2026-12-26: an offer has a topic, and the shop sells these guns after the topics `riflemen` and `machine_guns`.
-- **The poles of a telegraph line have no visible wire.** The game puts the structure `telegraph_pole` each 16 blocks. A cut line loses its insulators, but no wire hangs between the poles. Next step: draw the wire on the client.
-- **The armoured train is 3.4 blocks wide.** It is a craft, not a train of the railway, so the smaller width of the railway trains does not apply to it. It can go through the edge of a platform. Next step: make its model 3 blocks wide.
+- **The poles of a telegraph line have no visible wire.** Closed on 2026-12-27: `TelegraphWireRenderer` draws four wires between two poles, and a cut line has none. No playtest yet.
+- **The armoured train is 3.4 blocks wide.** Closed on 2026-12-27: the body and the model are 2.8 blocks wide, and a station has 3.0 blocks between two platforms. `ArmouredTrainWidthTest` covers it. No playtest yet.
 - **A craft that a player drives does not become slow with an empty tank.** Closed on 2026-12-26: the server sends the speed factor and the fuel to the client, and the client uses them in the movement. No playtest yet.
 - **Kings do not order a shipyard or a coast battery.** Closed on 2026-12-26: `KingBuildings` includes both. The king still does not search for water (see "A king does not search for water for a dock").
 - **NPC kings do not lay mines, and no unit clears them.** Closed on 2026-12-26: `KingWar` lays land mines near a town, and an engineer squad clears enemy mines. `WarOpenItemsTest` tests the engineer. We found no test of the king who lays mines.
@@ -53,7 +54,7 @@
 
 ## Camps that claim their land
 
-- **A lost claim does not give back the price of the camp.** `Claims.cancel` gives back the price of the outpost only. It occurs when a different kingdom gets the land before the outpost is complete, and a camp is in the queue. Next step: also give back the price of the jobs in the queue.
+- **A lost claim does not give back the price of the camp.** Closed on 2026-12-27: each job keeps the price that was paid, and a lost claim gives it back. `ClaimsTest.lostClaimGivesBackThePriceOfTheJobsInTheQueue` covers it.
 
 ## War engine step 2a: battle load test
 
@@ -343,16 +344,16 @@ Status on 2026-12-24, branch `war/3`.
 - **The towns of kings have no gate that opens or closes.** Closed on 2026-12-26 for new worlds. Each gatehouse gets a gate record (ADR 0075). A settlement in an older world stays as it is.
 - **One closed gate protects a town without walls.** Closed on 2026-12-26: `Gates.keepOut` first examines if the town has a wall.
 - **Kings do not attack over the sea.** `KingWar` uses land routes only (ADR 0082). A king can order a dock now, but it does not search for water.
-- **The ghost of a dock shows the aimed height.** The building goes to the height of the water. Next step: send the corrected origin to the client.
+- **The ghost of a dock shows the aimed height.** Closed on 2026-12-27: the server sends the corrected height, and the ghost uses it. No playtest yet.
 - **An army that loses its ships at sea continues at walking speed.** Next step: the author decides what occurs to the soldiers.
 - **Nobody tested builders that put blocks under water.** Next step: build a dock in the game.
-- **A squad does not follow a ram or a catapult that a player steers away.** Next step: give the squad an order to move when the craft is more than 6 blocks away.
+- **A squad does not follow a ram or a catapult that a player steers away.** Closed on 2026-12-27: `Bands` already gave this order at more than 6 blocks. The rule is now in `OrderTargets.steeredCraft`, and `OrderTargetGoalTest` covers it.
 - **A refinery burns lava buckets from the store, and the empty bucket is lost.** Before 2026-12-25, no code stored their energy. Closed on 2026-12-26: the author decided that the bucket is lost.
 - **Craft models.** Closed: the author approved them on 2026-12-26. The ram, the catapult, the supply wagon, the cog, the galley and the gate use the models of the agent. See `docs/superpowers/mockups/2026-12-25-craft-models/`.
 - **A wreck goes away immediately.** Closed on 2026-12-26: the save has a wreck record, and the wreck stays for one day. Its metal still goes immediately to the village that holds the ground.
 - **A crew repairs a craft with metal from its home town at any distance.** Closed on 2026-12-26: `Repair` uses the metal of a town of the kingdom that is near, or of a supply depot with a working link to that town.
-- **The reserve and the roles have commands but no screen.** Use `/civ army reserve`, `/civ army wake` and `/civ army role`. Next step: a screen.
-- **A squad ignores some targets of an order.** `SquadMind` knows only a place and an area as a target. An order with a squad, a craft, a settlement, a player or a structure as its target is accepted, but the squad does not go there. Next step: give each of these targets a place in `SquadMind.post`.
+- **The reserve and the roles have commands but no screen.** Closed on 2026-12-27: the "Members" tab of the royal screen has a page for the roles and a page "Reserve" for the craft. No playtest yet.
+- **A squad ignores some targets of an order.** Closed on 2026-12-27: the game already gives each target a place with `OrderTargets.position`. `OrderTargetGoalTest` now proves it for each type of target.
 - **An army waits at sea without a time limit when a wall closes its route** (ADR 0083). Decided on 2026-12-26: it lands at the nearest free coast. Next step: step 22, task 4.
 - **Energy sources are not data yet.** Closed on 2026-12-25: `civ_energy/*.json`, and the refinery uses them.
 - **An NPC town builds only while its area is loaded.** A king thus gets a library and a camp only when a player stays near the capital. The simulation can finish a building that is already ordered.
@@ -387,8 +388,8 @@ Status on 2026-12-24, branch `war/3`.
 
 - **The game test of the real town hall failed one time.** The message was "scaffolding removed: 3 on tick 40002", and the next attempt passed. The cause is not known.
 - **`builder_under_aroof_stays_below_it` failed in some runs on 2026-12-25.** The message was "backlog applied: 1 on tick 702". The two corrections of the test harness above are also for this test. Next step: open this again if it fails.
-- **The last report of a cut-off settlement is not saved.** `KnownVillages` keeps it in memory. After a restart of the server in a siege, the panel shows the settlement at the time of the restart. The save now has battle reports (`WarRecords.savedReports`), but the panel does not use them. Next step: save the last report of the settlement.
-- **A message does not change the panel of a cut-off settlement.** The panel shows the settlement before the attack, also after a newer report arrives. Next step: put the food and the goods of the report into the panel.
+- **The last report of a cut-off settlement is not saved.** Closed on 2026-12-27 for the food and the goods: the save has them, and `KnownVillagesTest.reportSurvivesRestartAndUpdatesOnNewMessage` covers it. After a restart, the other data of the panel (for example the citizens) are those of the time of the restart.
+- **A message does not change the panel of a cut-off settlement.** Closed on 2026-12-27: `KnownVillages` puts the food and the goods of a newer report into the panel. The same test covers it.
 - **A `/civ` command can show the truth about a cut-off settlement.** Only the realm screen and the resource bar use the last report. Next step: examine the commands that a player without operator rights can use.
 - **Game tests can depend on the group that ran before.** The groups run in a random order, and all use one world clock. The guard scenes failed when the group before them left the night. `TestClock.dayShift` corrects this for the guard scenes. Next step: examine the other groups that need the day.
 

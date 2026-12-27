@@ -13,6 +13,18 @@ Each item has steps, an expected result and the commit SHA.
 - [ ] Vote for peace with an NPC kingdom. Expected: the war ends, or it goes on if the king refuses.
 - [ ] Click "Leave the kingdom" one time. Expected: the button changes to "Confirm", and nothing else happens.
 
+## Open items of 2026-12-27 (branch `worktree-agent-abbd4d50385c3c294`)
+
+- [ ] Open the "Members" tab of the royal screen and click "Reserve". Expected: a list of all craft of your kingdom. The four page buttons fit in one row, and no text goes out of its box.
+- [ ] Click "Put into reserve" for a craft that nobody uses. Expected: a message shows, and the row changes to "In reserve". Click "Take out of reserve". Expected: the row changes to "Ready".
+- [ ] Look at the page during a war. Expected: the button is not active, and a tooltip gives the reason.
+- [ ] Stand between two poles of a telegraph line. Expected: four thin wires hang from insulator to insulator. Turn and go away. Expected: they stay in their place.
+- [ ] Break one block of the road of the line. Expected: the wires go away. Repair the road. Expected: they come back.
+- [ ] Aim a dock at a coast. Expected: the ghost goes to the height of the water, and the finished dock has the same height.
+- [ ] Look at an armoured train, and drive it between two platforms. Expected: it does not go through the platforms, and its model has no gaps.
+- [ ] Look at an NPC town with a road at deep water after the topic "Cogs and galleys". Expected: the king builds the dock at the water, and not on dry land.
+- [ ] Fight against a kingdom of a later era as the ally of a weaker king. Expected: after some days, squads of the weaker king have newer weapons.
+
 ## Telegraph wires on the map (branch `main`)
 
 - [ ] Build a telegraph office in two of your towns with a road between them, and open the map. Expected: a thin line on small poles follows the road.
