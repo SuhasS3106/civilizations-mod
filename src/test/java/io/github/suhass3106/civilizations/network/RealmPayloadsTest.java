@@ -115,7 +115,8 @@ class RealmPayloadsTest {
 		ViewPart.PlansPart plans = new ViewPart.PlansPart(List.of(
 			new ViewPart.ArmyPlansRow(7, "First Army", List.of(
 				new ViewPart.PlanRow("flank", Appeal.Reason.STRONGER, 72),
-				new ViewPart.PlanRow("hold_the_line", Appeal.Reason.SHOOTERS, 58)))));
+				new ViewPart.PlanRow("hold_the_line", Appeal.Reason.SHOOTERS, 58)))),
+			List.of(new ViewPart.ReportRow(12, -1, 5, 300, "Brenn"), new ViewPart.ReportRow(3, 1, 9, 0, "")));
 		FriendlyByteBuf partBuf = new FriendlyByteBuf(Unpooled.buffer());
 		RealmPartCodec.writeAll(partBuf, List.of(plans));
 		assertEquals(List.of(plans), RealmPartCodec.readAll(partBuf));

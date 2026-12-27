@@ -3,6 +3,8 @@ package io.github.suhass3106.civilizations.ui.view;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Pay;
 import io.github.suhass3106.civilizations.sim.military.Roles;
@@ -15,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Domain;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,10 +33,7 @@ public final class ArmyViews {
 	public record SeenArmy(int kingdomId, Vec3d place, int roughSize, String unitId, long ageTicks) {
 	}
 
-	public record ReportRow(int id, long tick, String reason, int winnerSide, int lossesA, int lossesB) {
-	}
-
-	public record ArmiesPart(List<ArmyRow> own, List<SeenArmy> seen, List<ReportRow> reports) {
+	public record ArmiesPart(List<ArmyRow> own, List<SeenArmy> seen, List<ViewPart.ReportRow> reports) {
 	}
 
 	private ArmyViews() {
@@ -75,11 +75,16 @@ public final class ArmyViews {
 				seen.add(new SeenArmy(track.craftId(), track.place(), roundSize(1), "", age));
 			}
 		}
-		List<ReportRow> reports = state.military.records.savedReports.stream()
-			.filter(r -> r.kingdomId() == kingdom.id)
-			.map(r -> new ReportRow(r.id(), r.tick(), r.reason(), r.winnerSide(), r.lossesA(), r.lossesB()))
+		return new ArmiesPart(own, seen, reports(state, kingdom.id));
+	}
+
+	static List<ViewPart.ReportRow> reports(CivWorldState state, int kingdomId) {
+		return state.military.records.savedReports.stream()
+			.filter(report -> report.kingdomId() == kingdomId)
+			.sorted(Comparator.comparingLong(WarRecords.SavedReport::tick).reversed())
+			.map(report -> new ViewPart.ReportRow(report.tick() / Simulation.DAY_TICKS, report.winnerSide(),
+				report.lossesA(), report.lossesB(), report.enemy()))
 			.toList();
-		return new ArmiesPart(own, seen, reports);
 	}
 
 	private static Vec3d armyPlace(Army army) {

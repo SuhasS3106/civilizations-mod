@@ -171,7 +171,8 @@ final class WarCodecs {
 		Codec.STRING.fieldOf("reason").forGetter(WarRecords.SavedReport::reason),
 		Codec.INT.fieldOf("winner_side").forGetter(WarRecords.SavedReport::winnerSide),
 		Codec.INT.fieldOf("losses_a").forGetter(WarRecords.SavedReport::lossesA),
-		Codec.INT.fieldOf("losses_b").forGetter(WarRecords.SavedReport::lossesB)
+		Codec.INT.fieldOf("losses_b").forGetter(WarRecords.SavedReport::lossesB),
+		Codec.STRING.optionalFieldOf("enemy", "").forGetter(WarRecords.SavedReport::enemy)
 	).apply(i, WarRecords.SavedReport::new));
 
 	private static final Codec<Vote> VOTE = RecordCodecBuilder.create(i -> i.group(

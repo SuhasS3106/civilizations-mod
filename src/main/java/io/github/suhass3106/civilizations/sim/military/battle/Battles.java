@@ -2,7 +2,10 @@ package io.github.suhass3106.civilizations.sim.military.battle;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Prisoners;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.SavedReport;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarScore;
 import io.github.suhass3106.civilizations.sim.military.Fatigue;
 import io.github.suhass3106.civilizations.sim.military.Order;
@@ -266,7 +269,30 @@ public final class Battles {
 			.map(army -> army.kingdomId).findFirst();
 	}
 
+	public static List<Integer> kingdoms(CivWorldState state, BattleSide side) {
+		return state.military.armies.stream().filter(army -> side.armyIds().contains(army.id))
+			.map(army -> army.kingdomId).distinct().toList();
+	}
+
+	private static void save(CivWorldState state, Battle battle, BattleReport report) {
+		long tick = Math.max(state.lastTick, battle.doneStep * FarBattle.STEP_TICKS);
+		for (int side = 0; side < 2; side++) {
+			List<Integer> own = kingdoms(state, battle.sides.get(side));
+			int losses = (int) battle.dead.stream()
+				.filter(soldier -> Kingdoms.of(state, soldier.villageId()).filter(k -> own.contains(k.id)).isPresent())
+				.count();
+			int winner = report.winnerSide() == BattleReport.NOBODY ? SavedReport.NOBODY
+				: report.winnerSide() == side ? SavedReport.OWN : SavedReport.ENEMY;
+			String enemy = kingdoms(state, battle.sides.get(1 - side)).stream()
+				.flatMap(id -> Kingdoms.byId(state, id).stream()).map(kingdom -> kingdom.name).findFirst().orElse("");
+			own.stream().flatMap(id -> Kingdoms.byId(state, id).stream()).filter(Kingdom::playerRuled)
+				.forEach(kingdom -> state.military.records.addReport(new SavedReport(battle.id, kingdom.id, tick,
+					report.reason(), winner, losses, battle.dead.size() - losses, enemy)));
+		}
+	}
+
 	private static void end(CivWorldState state, Battle battle, BattleReport report) {
+		save(state, battle, report);
 		state.military.battles.remove(battle);
 		for (int side = 0; side < 2; side++) {
 			if (side != report.winnerSide()) {

@@ -10,7 +10,9 @@ import io.github.suhass3106.civilizations.persist.StateCodecs;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.SavedReport;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.military.Army;
@@ -22,6 +24,7 @@ import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class FarBattleTest {
@@ -76,6 +79,22 @@ class FarBattleTest {
 			+ report.missing().size());
 		assertEquals(report.dead().size(), scene.state.villages.stream().flatMap(v -> v.citizens.stream())
 			.filter(c -> c.dead).count());
+	}
+
+	@Test
+	void theEndOfABattleSavesAReportForEachPlayerKingdom() {
+		Army first = scene.army("Arden", BattleScene.SWORDSMAN, 40);
+		Army second = scene.army("Brenn", BattleScene.SWORDSMAN, 10);
+		scene.state.kingdoms.forEach(kingdom -> kingdom.rulers.add(new PlayerRef(new UUID(1, kingdom.id))));
+		BattleReport report = scene.finish(scene.battle(first, second, 0), LONG);
+		List<SavedReport> saved = scene.state.military.records.savedReports;
+		assertEquals(List.of(first.kingdomId, second.kingdomId), saved.stream().map(SavedReport::kingdomId).toList());
+		assertEquals(0, report.winnerSide());
+		assertEquals(List.of(SavedReport.OWN, SavedReport.ENEMY), saved.stream().map(SavedReport::winnerSide).toList());
+		assertEquals(List.of("Brenn", "Arden"), saved.stream().map(SavedReport::enemy).toList());
+		assertEquals(report.dead().size(), saved.getFirst().lossesA() + saved.getFirst().lossesB());
+		assertEquals(saved.getFirst().lossesA(), saved.getLast().lossesB());
+		assertEquals(10 - BattleScene.soldiers(second).size() - report.missing().size(), saved.getLast().lossesA());
 	}
 
 	@Test

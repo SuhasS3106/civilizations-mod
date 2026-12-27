@@ -39,7 +39,11 @@ public final class WarRecords {
 
 	public static final int MAX_SAVED_REPORTS = 20;
 
-	public record SavedReport(int id, int kingdomId, long tick, String reason, int winnerSide, int lossesA, int lossesB) {
+	public record SavedReport(int id, int kingdomId, long tick, String reason, int winnerSide, int lossesA, int lossesB,
+			String enemy) {
+		public static final int NOBODY = -1;
+		public static final int OWN = 0;
+		public static final int ENEMY = 1;
 	}
 
 	public void addReport(SavedReport report) {

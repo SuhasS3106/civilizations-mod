@@ -273,6 +273,13 @@ public final class RealmPartCodec {
 						pb.writeVarInt(plan.chancePercent());
 					});
 				});
+				writeList(buf, p.reports(), (b, report) -> {
+					b.writeVarLong(report.day());
+					b.writeByte(report.winnerSide());
+					b.writeVarInt(report.ownLosses());
+					b.writeVarInt(report.enemyLosses());
+					b.writeUtf(report.enemy());
+				});
 			}
 		}
 	}
@@ -360,7 +367,9 @@ public final class RealmPartCodec {
 			case PLANS -> new ViewPart.PlansPart(readList(buf, b -> new ViewPart.ArmyPlansRow(
 				b.readVarInt(), b.readUtf(),
 				readList(b, pb -> new ViewPart.PlanRow(pb.readUtf(), pb.readEnum(Appeal.Reason.class),
-					pb.readVarInt())))));
+					pb.readVarInt())))),
+				readList(buf, b -> new ViewPart.ReportRow(b.readVarLong(), b.readByte(), b.readVarInt(), b.readVarInt(),
+					b.readUtf())));
 			default -> throw new IllegalArgumentException("Unknown realm part tag " + tag);
 		};
 	}

@@ -172,6 +172,7 @@ class MilitaryCodecsTest {
 		military.records.truces.add(new WarRecords.Truce(first.id, second.id, 31));
 		military.records.tributes.add(new WarRecords.Tribute(second.id, first.id, "civilizations:wood", 16, 40));
 		military.records.tributes.add(new WarRecords.Tribute(second.id, first.id, "civilizations:metal", 4, 40, 28));
+		military.records.savedReports.add(new WarRecords.SavedReport(3, first.id, 900, "beaten", 0, 4, 11, "Brenn"));
 		military.records.offers.add(new PeaceOffer(5, first.id, second.id, second.id, List.of(
 			PeaceOffer.Term.land(town), PeaceOffer.Term.crowns(200), PeaceOffer.Term.goods("civilizations:wood", 8, 10))));
 		military.records.holdings.put(town, new WarRecords.Holding(town, second.id, first.id, 3));

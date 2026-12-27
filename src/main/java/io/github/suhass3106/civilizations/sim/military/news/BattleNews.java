@@ -4,8 +4,8 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.Battle;
-import io.github.suhass3106.civilizations.sim.military.BattleSide;
 import io.github.suhass3106.civilizations.sim.military.battle.BattleReport;
+import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import java.util.List;
 
@@ -38,19 +38,14 @@ public final class BattleNews {
 
 	private static void tell(CivWorldState state, MilitaryCatalog catalog, Battle battle, int side, long tick,
 			String event) {
-		String enemy = kingdoms(state, battle.sides.get(1 - side)).stream()
+		String enemy = Battles.kingdoms(state, battle.sides.get(1 - side)).stream()
 			.flatMap(id -> Kingdoms.byId(state, id).stream()).map(kingdom -> kingdom.name).findFirst().orElse("");
 		List<String> words = List.of(enemy, Long.toString(Math.round(battle.place.x())),
 			Long.toString(Math.round(battle.place.z())));
-		for (int kingdomId : kingdoms(state, battle.sides.get(side))) {
+		for (int kingdomId : Battles.kingdoms(state, battle.sides.get(side))) {
 			if (Kingdoms.byId(state, kingdomId).filter(Kingdom::playerRuled).isPresent()) {
 				Messages.send(state, catalog, kingdomId, battle.id, battle.place, event, words, tick);
 			}
 		}
-	}
-
-	private static List<Integer> kingdoms(CivWorldState state, BattleSide side) {
-		return state.military.armies.stream().filter(army -> side.armyIds().contains(army.id))
-			.map(army -> army.kingdomId).distinct().toList();
 	}
 }

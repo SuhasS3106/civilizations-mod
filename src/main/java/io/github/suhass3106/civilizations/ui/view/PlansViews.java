@@ -38,6 +38,6 @@ public final class PlansViews {
 				rows.add(new ViewPart.ArmyPlansRow(army.id, army.name, suggested));
 			}
 		}
-		return rows.isEmpty() ? ViewPart.PlansPart.EMPTY : new ViewPart.PlansPart(List.copyOf(rows));
+		return new ViewPart.PlansPart(List.copyOf(rows), ArmyViews.reports(state, kingdom.id));
 	}
 }

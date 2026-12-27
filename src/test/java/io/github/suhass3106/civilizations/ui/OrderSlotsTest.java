@@ -103,7 +103,7 @@ class OrderSlotsTest {
 		Roles.appoint(state, new Appointment(k.id, captain, Role.CAPTAIN, Optional.of(a1.id)));
 		Roles.appoint(state, new Appointment(k.id, member, Role.MEMBER, Optional.empty()));
 		for (int i = 1; i <= 25; i++) {
-			state.military.records.addReport(new WarRecords.SavedReport(i, k.id, i * 100L, "win", 0, 5, 10));
+			state.military.records.addReport(new WarRecords.SavedReport(i, k.id, i * 100L, "win", 0, 5, 10, "Brenn"));
 		}
 		assertEquals(WarRecords.MAX_SAVED_REPORTS, state.military.records.savedReports.size());
 		assertEquals(6, state.military.records.savedReports.getFirst().id());

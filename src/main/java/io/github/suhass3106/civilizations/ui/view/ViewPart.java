@@ -325,7 +325,10 @@ public sealed interface ViewPart {
 	record ArmyPlansRow(int armyId, String armyName, List<PlanRow> plans) {
 	}
 
-	record PlansPart(List<ArmyPlansRow> armies) implements ViewPart {
-		public static final PlansPart EMPTY = new PlansPart(List.of());
+	record ReportRow(long day, int winnerSide, int ownLosses, int enemyLosses, String enemy) {
+	}
+
+	record PlansPart(List<ArmyPlansRow> armies, List<ReportRow> reports) implements ViewPart {
+		public static final PlansPart EMPTY = new PlansPart(List.of(), List.of());
 	}
 }
