@@ -84,7 +84,9 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 	private final FogTexture mapFog = new FogTexture();
 	private final MapCameraState mapCamera = new MapCameraState();
 	private Section current = last;
+	private final ScrollPositions<Section> positions = new ScrollPositions<>();
 	private FlowLayout body;
+	private FlowLayout tabList;
 	private MapComponent realmMap;
 	private LabelComponent headline;
 	private FlowLayout resources;
@@ -146,7 +148,9 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		frame.child(resources);
 		FlowLayout middle = UIContainers.horizontalFlow(Sizing.content(), Sizing.fixed(activeBodyHeight));
 		middle.margins(Insets.vertical(3));
-		middle.child(tabs(theme, activeTabWidth, activeBodyHeight));
+		tabList = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
+		tabList.child(tabs(theme, activeTabWidth, activeBodyHeight));
+		middle.child(tabList);
 		builtWidth = width;
 		builtHeight = height;
 		body = Sections.panel(theme, Sizing.fixed(currentBodyWidth), Sizing.fixed(activeBodyHeight));
@@ -264,11 +268,22 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	public void show(Section section) {
+		if (uiAdapter == null) {
+			current = section;
+			last = section;
+			return;
+		}
+		if (body != null) {
+			positions.keep(current, KeptScroll.offsets(body));
+		}
+		List<Double> tabPositions = tabList == null ? List.of() : KeptScroll.offsets(tabList);
 		current = section;
 		last = section;
-		if (uiAdapter != null) {
-			uiAdapter.rootComponent.clearChildren();
-			build(uiAdapter.rootComponent);
+		uiAdapter.rootComponent.clearChildren();
+		build(uiAdapter.rootComponent);
+		if (body != null) {
+			KeptScroll.restore(body, positions.of(section));
+			KeptScroll.restore(tabList, tabPositions);
 		}
 	}
 
