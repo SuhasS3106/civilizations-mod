@@ -979,3 +979,19 @@ Use `/civ debug everything` and then `/civ army build civilizations:<unit>`.
 - [ ] Make a building damaged when the town does not have the goods. Expected: the button is not active, and its tooltip shows what is missing.
 - [ ] Damage two buildings and select "Repair all". Expected: the town starts all repairs that it can pay, and the title shows how many.
 - [ ] Wait one day with a damaged building and no payment. Expected: it stays damaged.
+
+## Vehicle overhaul part 5: seats (2026-12-27)
+
+- [ ] Board a battle tank with one player. Expected: you sit in the driver seat and can steer and fire both the main gun and the machine gun.
+- [ ] Press Ctrl+2 or B in a tank with an NPC crew. Expected: you swap into the gunner seat immediately, the NPC takes the driver seat, and the seat list appears on the left for 5 seconds (or while Ctrl is held).
+- [ ] In a tank with a squad move order, switch from driver to gunner. Expected: the NPC driver continues driving toward the order target. Without an order, the tank stops.
+- [ ] In a bomber in flight with an NPC crew and no mission, switch from driver to gunner. Expected: the NPC pilot circles level instead of crashing.
+- [ ] Sit in a sailor, spotter or guard seat and hold right-click in first person. Expected: 8x binoculars scope view opens and mouse turn slows.
+- [ ] Check closed vehicles (tanks, aircraft, submarines) from third person. Expected: riders in `inside` seats are hidden from outside. Check open vehicles (ships, cannons, balloon, truck). Expected: riders sit or stand at distinct seat positions.
+
+### Two players (part 5: seats)
+
+- [ ] Board a battle tank with two players. Expected: player 1 takes driver, player 2 takes gunner. Only player 1 can steer; player 2 aims and fires the main gun; player 1 fires the machine gun.
+- [ ] Board with a third player as loader. Expected: reload time is 25 percent faster while the loader is present.
+- [ ] Press Ctrl+1 as player 2 to request the driver seat. Expected: player 1 sees the request banner above the hotbar with a shrinking timer bar. Press Y to swap seats immediately; test again and press N to keep seats and notify player 2.
+- [ ] Destroy a vehicle carrying two or more players. Expected: all players dismount safely without getting stuck inside the wreck.
