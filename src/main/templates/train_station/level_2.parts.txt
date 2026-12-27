@@ -1,1 +1,2 @@
 sound platform_noise at 11 3 7
+part signal_arm pivot 1 7 5

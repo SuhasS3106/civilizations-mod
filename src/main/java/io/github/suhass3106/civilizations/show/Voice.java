@@ -16,8 +16,12 @@ public record Voice(StructureSound sound, int everyTicks, float volume, float pi
 		return new Voice(sound, everyTicks, volume, pitch, (show, clock) -> show.works());
 	}
 
-	public static Voice whileItMoves(StructureSound sound, int everyTicks, float volume, float pitch) {
-		return new Voice(sound, everyTicks, volume, pitch, (show, clock) -> !show.isStopped() && clock.moves());
+	public static Voice onATrip(StructureSound sound, int everyTicks, float volume, float pitch) {
+		return new Voice(sound, everyTicks, volume, pitch, (show, clock) -> !show.isStopped() && clock.isOnATrip());
+	}
+
+	public static Voice whileItRises(StructureSound sound, int everyTicks, float volume, float pitch) {
+		return new Voice(sound, everyTicks, volume, pitch, (show, clock) -> !show.isStopped() && clock.rises());
 	}
 
 	public static Voice withPose(int bits, StructureSound sound, int everyTicks, float volume, float pitch) {

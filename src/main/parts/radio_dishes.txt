@@ -1,0 +1,11 @@
+scale 1.02
+pivot 1 0 0
+key S minecraft:sea_lantern
+layer
+..S..
+.....
+S...S
+layer
+..S..
+.....
+S...S

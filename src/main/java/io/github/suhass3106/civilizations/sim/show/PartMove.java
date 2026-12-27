@@ -1,10 +1,16 @@
 package io.github.suhass3106.civilizations.sim.show;
 
 import java.util.function.Function;
+import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 
-public record PartMove(Cause cause, Predicate<BuildingShow> raises, Function<PartMoment, PartPlace> place) {
+public record PartMove(Cause cause, Predicate<BuildingShow> raises, int raiseTicks,
+		Function<PartMoment, PartPlace> place) {
 	public static final int TRIP_TICKS = 120;
+	private static final int RAISE_TICKS = 40;
+	private static final double DUSK = 12500;
+	private static final double DAY = 24000;
+	private static final double KNOCKS_IN_A_TRIP = 9;
 	private static final double FULL_TURN = 360;
 	private static final double SECOND = 20;
 	private static final double HALF_DAY = 12000;
@@ -27,6 +33,19 @@ public record PartMove(Cause cause, Predicate<BuildingShow> raises, Function<Par
 		X,
 		Y,
 		Z
+	}
+
+	public PartMove(Cause cause, Predicate<BuildingShow> raises, Function<PartMoment, PartPlace> place) {
+		this(cause, raises, RAISE_TICKS, place);
+	}
+
+	public PartMove in(int ticks) {
+		return new PartMove(cause, raises, ticks, place);
+	}
+
+	public PartMove shownInPose(IntPredicate poses) {
+		return new PartMove(cause, raises, raiseTicks,
+			now -> poses.test(now.pose()) ? place.apply(now) : PartPlace.HIDDEN);
 	}
 
 	private static PartMove of(Cause cause, Function<PartMoment, PartPlace> place) {
@@ -122,6 +141,55 @@ public record PartMove(Cause cause, Predicate<BuildingShow> raises, Function<Par
 			now -> PartPlace.turnedY(-(now.bearing() - now.facing() - frontYaw) * smooth(now.raised())));
 	}
 
+	public static PartMove pointsAndShines(double frontYaw) {
+		return new PartMove(Cause.WORK, BuildingShow::works, now -> now.raised() > 0
+			? points(frontYaw).place().apply(now) : PartPlace.HIDDEN);
+	}
+
+	public static PartMove shakes(Axis axis, double degrees, double secondsForOneShake, Predicate<BuildingShow> raises) {
+		return new PartMove(Cause.WORK, raises,
+			now -> turned(axis, degrees * now.raised() * wave(now.worldTicks(), secondsForOneShake)));
+	}
+
+	public static PartMove flashes(double secondsForOneFlash, Predicate<BuildingShow> raises) {
+		return new PartMove(Cause.WORK, raises, now -> now.raised() > 0 && wave(now.worldTicks(), secondsForOneFlash) > 0
+			? PartPlace.REST : PartPlace.HIDDEN);
+	}
+
+	public static PartMove flashesAtNight(double secondsForOneFlash) {
+		return of(Cause.CONSTANT, now -> isNight(now.dayTime()) && wave(now.worldTicks(), secondsForOneFlash) > 0
+			? PartPlace.REST : PartPlace.HIDDEN);
+	}
+
+	private static boolean isNight(double dayTime) {
+		return dayTime % DAY > DUSK;
+	}
+
+	public static PartMove bobs(double height, double secondsForOneStroke) {
+		return of(Cause.CONSTANT, now -> PartPlace.moved(0, height * wave(now.worldTicks(), secondsForOneStroke), 0));
+	}
+
+	public static PartMove connectingRod(double rise, double radius, double length, double secondsForOneStroke) {
+		return of(Cause.CONSTANT, now -> {
+			double angle = turn(now.worldTicks(), secondsForOneStroke);
+			double lean = Math.toDegrees(Math.asin(radius * Math.cos(Math.toRadians(angle)) / length));
+			return new PartPlace(-lean, 0, 0, 0, -rise * Math.sin(Math.toRadians(angle)), 0, true);
+		});
+	}
+
+	public static PartMove opensAfterAnEvent(double x) {
+		return of(Cause.WORK, now -> now.tripUp()
+			? PartPlace.moved(x * smooth(2 * Math.sin(trip(now) * Math.PI)), 0, 0) : PartPlace.REST);
+	}
+
+	public static PartMove knocksAfterAnEvent(Axis axis, double degrees) {
+		return of(Cause.WORK, now -> turned(axis, degrees * Math.abs(Math.sin(trip(now) * KNOCKS_IN_A_TRIP * Math.PI))));
+	}
+
+	private static double trip(PartMoment now) {
+		return Math.clamp(now.tripTicks() / TRIP_TICKS, 0, 1);
+	}
+
 	public static PartMove radar(double secondsForOneTurn, double frontYaw) {
 		return new PartMove(Cause.CONSTANT, BuildingShow::works, now -> {
 			double free = -turn(now.worldTicks(), secondsForOneTurn);
@@ -132,8 +200,7 @@ public record PartMove(Cause cause, Predicate<BuildingShow> raises, Function<Par
 
 	public static PartMove quickAfterAnEvent(Axis axis, double secondsForOneTurn, double extraTurns) {
 		return of(Cause.CONSTANT, now -> {
-			double part = Math.clamp(now.tripTicks() / TRIP_TICKS, 0, 1);
-			return turned(axis, turn(now.worldTicks(), secondsForOneTurn) + FULL_TURN * extraTurns * smooth(part));
+			return turned(axis, turn(now.worldTicks(), secondsForOneTurn) + FULL_TURN * extraTurns * smooth(trip(now)));
 		});
 	}
 

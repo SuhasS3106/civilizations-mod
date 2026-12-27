@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 record ShowLayout(String building, Map<Pos, String> fires, Map<Pos, BlockState> anchors, List<Pos> bells, Pos roof) {
 	static final ShowLayout EMPTY = new ShowLayout("", Map.of(), Map.of(), List.of(), new Pos(0, 0, 0));
 	private static final String BURNS = "lit=true";
+	private static final String OPEN = "open=true";
 	private static final String BELL = "minecraft:bell";
 
 	static ShowLayout of(String definitionId, Template template) {
@@ -23,7 +24,7 @@ record ShowLayout(String building, Map<Pos, String> fires, Map<Pos, BlockState> 
 		template.blocks().forEach((pos, block) -> {
 			if (MovingParts.isAnchor(block)) {
 				BlockStrings.parse(block).ifPresent(state -> anchors.put(pos, state));
-			} else if (block.contains(BURNS) && LitRule.follows(building, BlockStrings.id(block))) {
+			} else if ((block.contains(BURNS) || block.contains(OPEN)) && LitRule.follows(building, BlockStrings.id(block))) {
 				fires.put(pos, BlockStrings.id(block));
 			}
 		});

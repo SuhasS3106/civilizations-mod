@@ -7,7 +7,10 @@ import io.github.suhass3106.civilizations.block.MovingPart;
 import io.github.suhass3106.civilizations.block.MovingPartBlock;
 import io.github.suhass3106.civilizations.block.MovingPartBlockEntity;
 import io.github.suhass3106.civilizations.construction.MovingParts;
+import io.github.suhass3106.civilizations.sim.show.PartMoment;
 import io.github.suhass3106.civilizations.sim.show.PartPlace;
+import java.util.ArrayList;
+import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -17,6 +20,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -25,9 +29,11 @@ public final class MovingPartRenderer implements BlockEntityRenderer<MovingPartB
 	private static final float MIDDLE = 0.5F;
 	private static final int WHITE = 0xFFFFFFFF;
 
+	private record Drawn(float[] mesh, Vec3 joint, PartPlace place, boolean glows) {
+	}
+
 	public static final class State extends BlockEntityRenderState {
-		private float[] mesh = new float[0];
-		private PartPlace place = PartPlace.HIDDEN;
+		private final List<Drawn> drawn = new ArrayList<>();
 		private float facing;
 	}
 
@@ -38,6 +44,7 @@ public final class MovingPartRenderer implements BlockEntityRenderer<MovingPartB
 		BlockEntityRendererRegistry.register(MovingPartBlockEntity.TYPE, context -> new MovingPartRenderer());
 		LoadedParts.register();
 		PartVoices.register();
+		PartEffects.register();
 	}
 
 	@Override
@@ -50,33 +57,45 @@ public final class MovingPartRenderer implements BlockEntityRenderer<MovingPartB
 			ModelFeatureRenderer.CrumblingOverlay breaking) {
 		BlockEntityRenderer.super.extractRenderState(part, state, partialTick, camera, breaking);
 		Level level = part.getLevel();
+		state.drawn.clear();
 		if (level == null || !LoadedParts.isDrawn(part)) {
-			state.place = PartPlace.HIDDEN;
 			return;
 		}
-		int turns = MovingParts.turns(part.getBlockState().getValue(MovingPartBlock.FACING));
 		MovingPart kind = part.part();
-		state.facing = turns * QUARTER_TURN;
-		state.mesh = PartMesh.of(kind);
-		state.place = LoadedParts.moves() ? kind.move().place().apply(part.clock().at(partialTick,
-			level.getOverworldClockTime(), level.getRainLevel(partialTick), state.facing)) : PartPlace.REST;
+		state.facing = MovingParts.turns(part.getBlockState().getValue(MovingPartBlock.FACING)) * QUARTER_TURN;
+		PartMoment now = part.clock().at(partialTick, level.getOverworldClockTime(), level.getRainLevel(partialTick),
+			state.facing);
+		add(state, kind, Vec3.ZERO, now);
+		kind.limbs().forEach(limb -> add(state, limb.part(), new Vec3(limb.x(), limb.y(), limb.z()), now));
+	}
+
+	private static void add(State state, MovingPart part, Vec3 joint, PartMoment now) {
+		PartPlace moved = part.move().place().apply(now);
+		PartPlace place = LoadedParts.moves() || !moved.drawn() ? moved : PartPlace.REST;
+		if (place.drawn()) {
+			state.drawn.add(new Drawn(PartMesh.of(part), joint, place, part.glows()));
+		}
 	}
 
 	@Override
 	public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
-		PartPlace place = state.place;
-		if (!place.drawn() || state.mesh.length == 0) {
-			return;
-		}
 		poseStack.pushPose();
 		poseStack.translate(MIDDLE, MIDDLE, MIDDLE);
 		poseStack.mulPose(Axis.YP.rotationDegrees(-state.facing));
-		poseStack.translate(place.moveX(), place.moveY(), place.moveZ());
+		for (Drawn one : state.drawn) {
+			submit(one, one.glows ? LightCoordsUtil.FULL_BRIGHT : state.lightCoords, poseStack, collector);
+		}
+		poseStack.popPose();
+	}
+
+	private static void submit(Drawn one, int light, PoseStack poseStack, SubmitNodeCollector collector) {
+		PartPlace place = one.place;
+		poseStack.pushPose();
+		poseStack.translate(one.joint.x + place.moveX(), one.joint.y + place.moveY(), one.joint.z + place.moveZ());
 		poseStack.mulPose(Axis.YP.rotationDegrees((float) place.turnY()));
 		poseStack.mulPose(Axis.XP.rotationDegrees((float) place.turnX()));
 		poseStack.mulPose(Axis.ZP.rotationDegrees((float) place.turnZ()));
-		float[] mesh = state.mesh;
-		int light = state.lightCoords;
+		float[] mesh = one.mesh;
 		collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS),
 			(pose, consumer) -> draw(pose, consumer, mesh, light));
 		poseStack.popPose();

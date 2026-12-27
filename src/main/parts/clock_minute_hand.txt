@@ -1,0 +1,28 @@
+scale 0.12
+offset 0 0 0.01
+pivot 0 2 0
+key K minecraft:polished_blackstone
+layer
+K
+layer
+K
+layer
+K
+layer
+K
+layer
+K
+layer
+K
+layer
+K
+layer
+K
+layer
+K
+layer
+K
+layer
+K
+layer
+K

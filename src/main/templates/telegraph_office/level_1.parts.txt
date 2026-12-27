@@ -1,0 +1,1 @@
+part morse_key pivot 4 2 4 box 4 2 4 4 2 4

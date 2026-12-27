@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.show;
 
 import io.github.suhass3106.civilizations.block.CivBlocks;
+import io.github.suhass3106.civilizations.block.MovingPart;
 import io.github.suhass3106.civilizations.block.MovingPartBlock;
 import io.github.suhass3106.civilizations.block.MovingPartBlockEntity;
 import io.github.suhass3106.civilizations.construction.BuildingModels;
@@ -11,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionPlanner;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureHealth;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.CraftOrder;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
 import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TestCleanup;
@@ -30,6 +32,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 public class StructureShowsGameTest {
 	private static final int QUARTER_TURN = 1;
@@ -40,7 +43,7 @@ public class StructureShowsGameTest {
 		Building square = site.build("gunpowder_factory", 1, 0);
 		site.town.workedBuildings.add(square.id());
 		site.show(ShowSite.NOON);
-		MovingPartBlockEntity wheel = site.part(square);
+		MovingPartBlockEntity wheel = site.part(square, MovingPart.WATER_WHEEL);
 		context.assertTrue(wheel.buildingShow().works(), "the anchor knows that the factory works");
 		CompoundTag saved = wheel.saveWithFullMetadata(site.level.registryAccess());
 		BlockEntity loaded = BlockEntity.loadStatic(wheel.getBlockPos(), wheel.getBlockState(), saved,
@@ -54,7 +57,7 @@ public class StructureShowsGameTest {
 		ShowSite site = new ShowSite(context, 9200, 9805);
 		Building factory = site.build("gunpowder_factory", 1, QUARTER_TURN);
 		site.show(ShowSite.NOON);
-		context.assertValueEqual(site.part(factory).getBlockState().getValue(MovingPartBlock.FACING), Direction.EAST,
+		context.assertValueEqual(site.part(factory, MovingPart.WATER_WHEEL).getBlockState().getValue(MovingPartBlock.FACING), Direction.EAST,
 			"facing");
 		context.succeed();
 	}
@@ -64,12 +67,12 @@ public class StructureShowsGameTest {
 		ShowSite site = new ShowSite(context, 9300, 9807);
 		Building radar = site.build("radar_station", 1, 0);
 		site.show(ShowSite.NOON);
-		context.assertFalse(site.part(radar).buildingShow().isGone(), "a whole radar station shows the dish");
+		context.assertFalse(site.part(radar, MovingPart.RADAR_DISH).buildingShow().isGone(), "a whole radar station shows the dish");
 		StructureId id = StructureId.building(site.town.id, radar.id());
 		StructureHealth.damage(site.civ.state(), id, Double.MAX_VALUE);
 		TestCleanup.onFinish(context, () -> site.civ.state().military.records.siegeDamage.structures.remove(id));
 		site.show(ShowSite.NOON);
-		context.assertTrue(site.part(radar).buildingShow().isGone(), "a ruin shows no dish");
+		context.assertTrue(site.part(radar, MovingPart.RADAR_DISH).buildingShow().isGone(), "a ruin shows no dish");
 		context.succeed();
 	}
 
@@ -77,7 +80,7 @@ public class StructureShowsGameTest {
 	public void oldBuildingGetsItsParts(GameTestHelper context) {
 		ShowSite site = new ShowSite(context, 9400, 9809);
 		Building factory = site.build("gunpowder_factory", 1, QUARTER_TURN);
-		BlockPos anchor = site.part(factory).getBlockPos();
+		BlockPos anchor = site.part(factory, MovingPart.WATER_WHEEL).getBlockPos();
 		Map<Pos, String> old = MovingParts.cutBlocks(anchor, site.level.getBlockState(anchor));
 		site.place(old);
 		context.assertTrue(site.level.getBlockState(anchor).is(Blocks.DARK_OAK_LOG), "the axle of the old wheel");
@@ -93,7 +96,7 @@ public class StructureShowsGameTest {
 	public void upgradeRemovesTheOldAnchor(GameTestHelper context) {
 		ShowSite site = new ShowSite(context, 9500, 9811);
 		Building factory = site.build("gunpowder_factory", 1, 0);
-		BlockPos anchor = site.part(factory).getBlockPos();
+		BlockPos anchor = site.part(factory, MovingPart.WATER_WHEEL).getBlockPos();
 		List<WorkItem> items = upgrade(site, factory);
 		context.assertTrue(removes(items, anchor), "the upgrade removes the anchor");
 		Map<Pos, String> old = MovingParts.cutBlocks(anchor, site.level.getBlockState(anchor));
@@ -102,6 +105,37 @@ public class StructureShowsGameTest {
 		context.assertTrue(old.keySet().stream().allMatch(pos -> removes(oldItems, Positions.toBlockPos(pos))),
 			"the upgrade removes the wheel of an old building");
 		context.succeed();
+	}
+
+	@GameTest
+	public void dockCraneWorksOnlyForAnOrder(GameTestHelper context) {
+		ShowSite site = new ShowSite(context, 9600, 9813);
+		Building dock = site.build("dock", 1, 0);
+		site.show(ShowSite.NOON);
+		context.assertFalse(site.part(dock, MovingPart.DOCK_JIB).buildingShow().works(), "no order, no motion");
+		CraftOrder order = new CraftOrder(9813, site.town.id, dock.id(), "civilizations:cog", 100);
+		site.civ.state().military.records.craftOrders.add(order);
+		TestCleanup.onFinish(context, () -> site.civ.state().military.records.craftOrders.remove(order));
+		site.show(ShowSite.NOON);
+		context.assertTrue(site.part(dock, MovingPart.DOCK_JIB).buildingShow().works(), "the crane works for the order");
+		context.succeed();
+	}
+
+	@GameTest
+	public void loftDoorsOpenForTheDay(GameTestHelper context) {
+		ShowSite site = new ShowSite(context, 9700, 9815);
+		Building stable = site.build("stable", 1, 0);
+		site.show(ShowSite.NIGHT);
+		context.assertValueEqual(openDoors(site, stable), 0L, "open loft doors at night");
+		site.show(ShowSite.NOON);
+		context.assertValueEqual(openDoors(site, stable), 8L, "open loft doors in the day");
+		context.succeed();
+	}
+
+	private static long openDoors(ShowSite site, Building stable) {
+		return site.blocks(stable).entrySet().stream().filter(entry -> entry.getValue().contains("spruce_trapdoor"))
+			.filter(entry -> site.level.getBlockState(Positions.toBlockPos(entry.getKey()))
+				.getValue(BlockStateProperties.OPEN)).count();
 	}
 
 	@GameTest

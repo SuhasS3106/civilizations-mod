@@ -1,0 +1,1 @@
+part search_light pivot 4 9 3

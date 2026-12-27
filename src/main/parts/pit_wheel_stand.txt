@@ -1,0 +1,28 @@
+scale 0.5
+pivot 2 5 1
+key D minecraft:dark_oak_planks
+key I minecraft:iron_block
+layer
+D...D
+.....
+D...D
+layer
+D...D
+.....
+D...D
+layer
+.D.D.
+.....
+.D.D.
+layer
+.D.D.
+.....
+.D.D.
+layer
+..D..
+.....
+..D..
+layer
+..I..
+.....
+..I..

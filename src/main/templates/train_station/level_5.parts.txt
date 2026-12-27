@@ -1,1 +1,13 @@
 sound platform_noise at 26 10 26
+part signal_arm pivot 1 7 6 facing south
+part signal_arm pivot 51 7 6 facing south
+part signal_arm pivot 1 7 13
+part signal_arm pivot 51 7 13
+part signal_arm pivot 1 7 21 facing south
+part signal_arm pivot 51 7 21 facing south
+part signal_arm pivot 1 7 31
+part signal_arm pivot 51 7 31
+part clock pivot 26 19 39 facing north
+part clock pivot 26 19 47 facing south
+part clock pivot 22 19 43 facing west
+part clock pivot 30 19 43 facing east

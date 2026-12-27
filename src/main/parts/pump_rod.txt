@@ -1,0 +1,40 @@
+scale 0.2
+pivot 0 17 0
+key I minecraft:iron_block
+key K minecraft:polished_blackstone
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+I
+layer
+K

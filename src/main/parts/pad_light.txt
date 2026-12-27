@@ -1,0 +1,12 @@
+scale 0.25
+offset 0 -0.35 0
+pivot 1 0 1
+key R minecraft:redstone_block
+layer
+.R.
+RRR
+.R.
+layer
+...
+.R.
+...

@@ -1,0 +1,6 @@
+part windsock pivot 14 9 11 box 14 9 11 17 9 11
+part pad_light pivot 7 2 2
+part pad_light pivot 1 2 8
+part pad_light pivot 13 2 8
+part pad_light pivot 7 2 14
+sound pad_tones at 7 3 8 when working

@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.client.placement;
 
 import io.github.suhass3106.civilizations.block.CivBlocks;
+import io.github.suhass3106.civilizations.block.MovingPart;
 import io.github.suhass3106.civilizations.block.MovingPartBlock;
 import io.github.suhass3106.civilizations.client.show.PartMesh;
 import io.github.suhass3106.civilizations.construction.MovingParts;
@@ -21,6 +22,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3fc;
 
 final class GhostMesh {
@@ -78,13 +80,19 @@ final class GhostMesh {
 	}
 
 	private static void addPart(List<Float> out, BlockPos at, BlockState anchor) {
-		float[] mesh = PartMesh.of(anchor.getValue(MovingPartBlock.PART));
+		MovingPart part = anchor.getValue(MovingPartBlock.PART);
 		int turns = MovingParts.turns(anchor.getValue(MovingPartBlock.FACING));
+		addMesh(out, at, PartMesh.of(part), turns, Vec3.ZERO);
+		part.limbs().forEach(limb -> addMesh(out, at, PartMesh.of(limb.part()), turns,
+			new Vec3(limb.x(), limb.y(), limb.z())));
+	}
+
+	private static void addMesh(List<Float> out, BlockPos at, float[] mesh, int turns, Vec3 joint) {
 		for (int i = 0; i < mesh.length; i += FLOATS_PER_VERTEX) {
-			float[] place = turned(mesh[i], mesh[i + 2], turns);
+			float[] place = turned(mesh[i] + (float) joint.x, mesh[i + 2] + (float) joint.z, turns);
 			float[] normal = turned(mesh[i + 5], mesh[i + 7], turns);
 			out.add(at.getX() + MIDDLE + place[0]);
-			out.add(at.getY() + MIDDLE + mesh[i + 1]);
+			out.add(at.getY() + MIDDLE + mesh[i + 1] + (float) joint.y);
 			out.add(at.getZ() + MIDDLE + place[1]);
 			out.add(mesh[i + 3]);
 			out.add(mesh[i + 4]);

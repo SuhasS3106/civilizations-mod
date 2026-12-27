@@ -1,0 +1,1 @@
+part depot_hoist pivot 7 7 13 box 7 7 13 7 7 13 copy 7 8 13 7 9 13

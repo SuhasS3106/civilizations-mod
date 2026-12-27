@@ -39,7 +39,8 @@ public final class PartMesh {
 	}
 
 	public static int faces(MovingPart part) {
-		return of(part).length / FLOATS_PER_VERTEX / BakedQuad.VERTEX_COUNT;
+		return of(part).length / FLOATS_PER_VERTEX / BakedQuad.VERTEX_COUNT
+			+ part.limbs().stream().mapToInt(limb -> faces(limb.part())).sum();
 	}
 
 	private static float[] build(PartShape shape, BlockStateModelSet models) {

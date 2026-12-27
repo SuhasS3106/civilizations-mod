@@ -1,0 +1,2 @@
+part windsock pivot 87 7 40 box 87 7 40 90 7 40
+part mast_light pivot 47 24 40

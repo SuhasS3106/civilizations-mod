@@ -1,0 +1,32 @@
+scale 0.75
+offset 0.625 0.375 0.1
+pivot 3 6 0
+key G minecraft:gray_concrete
+key L minecraft:light_gray_concrete
+key W minecraft:light_blue_stained_glass
+key Y minecraft:yellow_concrete
+key K minecraft:black_concrete
+layer
+YKYKYK
+layer
+GLLLLG
+layer
+GLLLLG
+layer
+GLLLLG
+layer
+GGGGGG
+layer
+GLLLLG
+layer
+GLLLLG
+layer
+GGGGGG
+layer
+GWWWWG
+layer
+GWWWWG
+layer
+GGGGGG
+layer
+GLLLLG

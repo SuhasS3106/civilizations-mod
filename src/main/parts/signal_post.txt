@@ -1,0 +1,15 @@
+scale 0.25
+offset 0 0 0
+pivot 0 2 0
+key K minecraft:black_concrete
+key R minecraft:red_concrete
+layer
+K
+layer
+K
+layer
+K
+layer
+K
+layer
+R

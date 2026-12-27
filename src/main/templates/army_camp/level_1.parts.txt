@@ -1,1 +1,4 @@
 sound training_noise at 13 3 13
+part straw_target pivot 4 2 13 box 4 2 13 4 2 13
+part straw_target pivot 6 2 13 box 6 2 13 6 2 13
+part straw_target pivot 8 2 13 box 8 2 13 8 2 13

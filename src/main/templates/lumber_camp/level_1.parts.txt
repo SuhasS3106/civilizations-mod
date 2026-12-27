@@ -1,0 +1,1 @@
+part saw_blade pivot 8 1 2 facing west

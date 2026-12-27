@@ -1,0 +1,31 @@
+scale 0.23
+offset 0 0 0.385
+pivot 6 6 0
+key K minecraft:polished_blackstone
+key W minecraft:white_concrete
+layer
+....KKKKK....
+layer
+..KKWWKWWKK..
+layer
+.KWWWWWWWWWK.
+layer
+.KWWWWWWWWWK.
+layer
+KWWWWWWWWWWWK
+layer
+KWWWWWWWWWWWK
+layer
+KKWWWWWWWWWKK
+layer
+KWWWWWWWWWWWK
+layer
+KWWWWWWWWWWWK
+layer
+.KWWWWWWWWWK.
+layer
+.KWWWWWWWWWK.
+layer
+..KKWWKWWKK..
+layer
+....KKKKK....

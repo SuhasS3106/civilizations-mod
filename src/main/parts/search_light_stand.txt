@@ -1,0 +1,27 @@
+scale 0.25
+pivot 2 5 1
+key D minecraft:polished_deepslate
+layer
+DDDDD
+DDDDD
+DDDDD
+layer
+DDDDD
+DDDDD
+DDDDD
+layer
+DDDDD
+DDDDD
+DDDDD
+layer
+D...D
+D...D
+D...D
+layer
+.....
+D...D
+.....
+layer
+.....
+D...D
+.....

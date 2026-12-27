@@ -4,7 +4,6 @@ import java.util.Optional;
 
 public final class PartClock {
 	private static final double START_STEP = 1.0 / 50;
-	private static final double RAISE_STEP = 1.0 / 40;
 	private static final double BEARING_STEP = 0.1;
 	private static final double HALF_TURN = 180;
 	private static final double FULL_TURN = 360;
@@ -40,7 +39,7 @@ public final class PartClock {
 		}
 		speed = near(speed, (double) show.pace() / BuildingShow.FULL_PACE, START_STEP);
 		workTicks += speed;
-		raised = near(raised, !show.isStopped() && move.raises().test(show) ? 1 : 0, RAISE_STEP);
+		raised = near(raised, !show.isStopped() && move.raises().test(show) ? 1 : 0, 1.0 / move.raiseTicks());
 		if (show.works()) {
 			bearing += shortestWay(bearing, Bearing.degrees(show.pose())) * BEARING_STEP;
 		}
@@ -67,12 +66,20 @@ public final class PartClock {
 		}
 	}
 
-	public boolean moves() {
-		return speed > 0 || raised != lastRaised || tripTicks < PartMove.TRIP_TICKS;
+	public boolean rises() {
+		return raised != lastRaised;
 	}
 
 	public boolean startsATrip() {
 		return tripTicks == 0;
+	}
+
+	public boolean isOnATrip() {
+		return tripTicks < PartMove.TRIP_TICKS;
+	}
+
+	public boolean cameDownInTheLast(int ticks) {
+		return !tripUp && tripTicks < ticks;
 	}
 
 	public PartMoment at(double partial, long dayTime, double rain, double facing) {

@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.Vec3;
 
 final class StructureScene {
@@ -63,9 +64,11 @@ final class StructureScene {
 
 	private static void light(ServerLevel level, BlockPos place, String blockId, boolean burns) {
 		BlockState now = level.getBlockState(place);
-		if (now.hasProperty(BlockStateProperties.LIT) && now.getValue(BlockStateProperties.LIT) != burns
+		BooleanProperty property = now.hasProperty(BlockStateProperties.LIT) ? BlockStateProperties.LIT
+			: BlockStateProperties.OPEN;
+		if (now.hasProperty(property) && now.getValue(property) != burns
 				&& BlockStrings.id(BlockStrings.of(now)).equals(blockId)) {
-			level.setBlock(place, now.setValue(BlockStateProperties.LIT, burns), SET_FLAGS);
+			level.setBlock(place, now.setValue(property, burns), SET_FLAGS);
 		}
 	}
 
