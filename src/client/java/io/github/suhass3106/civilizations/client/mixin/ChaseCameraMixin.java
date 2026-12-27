@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.client.mixin;
 
 import io.github.suhass3106.civilizations.client.craft.ChaseView;
+import io.github.suhass3106.civilizations.client.craft.GunnerView;
 import io.github.suhass3106.civilizations.client.craft.PilotSeat;
 import net.minecraft.client.Camera;
 import net.minecraft.util.Mth;
@@ -48,6 +49,7 @@ public abstract class ChaseCameraMixin {
 
 	@Inject(method = "alignWithEntity", at = @At("TAIL"))
 	private void civilizations$flyWithTheAircraft(float partialTick, CallbackInfo info) {
+		GunnerView.eye(entity, partialTick).ifPresent(this::setPosition);
 		PilotSeat.frame(entity, partialTick).ifPresent(view -> {
 			civilizations$turn(view.rotation());
 			setPosition(view.centre());

@@ -1,9 +1,11 @@
 package io.github.suhass3106.civilizations.client.craft;
 
+import io.github.suhass3106.civilizations.military.craft.CraftBody;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftControl;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.Lever;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Input;
 
 final class CraftInput {
@@ -15,7 +17,8 @@ final class CraftInput {
 		return power;
 	}
 
-	CraftControl read(CraftKind kind, LocalPlayer player) {
+	CraftControl read(CraftBody body, LocalPlayer player) {
+		CraftKind kind = body.kind();
 		Input keys = player.input.keyPresses;
 		power = switch (kind) {
 			case TETHER, WING -> 0;
@@ -27,7 +30,14 @@ final class CraftInput {
 			return new CraftControl(power, axis(keys.right(), keys.left()), player.getYRot(),
 				CLIMB * axis(keys.sprint(), keys.jump()), false);
 		}
-		return new CraftControl(power, axis(keys.right(), keys.left()), player.getYRot(), player.getXRot(), keys.jump());
+		double keyed = axis(keys.right(), keys.left());
+		double turn = keyed == 0 && power == 0 && body.turnsToTheLook()
+			? turnToTheLook(player.getYRot() - body.getYRot(), body.profile().turnDegrees()) : keyed;
+		return new CraftControl(power, turn, player.getYRot(), player.getXRot(), keys.jump());
+	}
+
+	static double turnToTheLook(float away, double fastest) {
+		return Math.clamp(Mth.wrapDegrees(away) / fastest, -1, 1);
 	}
 
 	private static double axis(boolean more, boolean less) {

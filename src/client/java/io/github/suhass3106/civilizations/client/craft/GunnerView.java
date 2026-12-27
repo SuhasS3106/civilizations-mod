@@ -1,0 +1,82 @@
+package io.github.suhass3106.civilizations.client.craft;
+
+import io.github.suhass3106.civilizations.military.craft.CraftBody;
+import io.github.suhass3106.civilizations.military.craft.GunSight;
+import io.github.suhass3106.civilizations.network.CraftPayloads.CraftSight;
+import io.github.suhass3106.civilizations.network.CraftPayloads.Load;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+public final class GunnerView {
+	private static final float ZOOM = 1 / 3F;
+	private static final double OFF_THE_WALL = 0.2;
+	private static final int TICKS_OF_A_SIGHT = 10;
+
+	record Sight(CraftSight now, Optional<Vec3> before, long at) {
+	}
+
+	private static Sight sight;
+
+	private GunnerView() {
+	}
+
+	static void receive(CraftSight payload) {
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (player != null) {
+			Optional<Vec3> before = sight == null ? Optional.empty() : sight.now().impact();
+			sight = new Sight(payload, before, player.level().getGameTime());
+		}
+	}
+
+	static void forget() {
+		sight = null;
+	}
+
+	static Optional<CraftBody> craft() {
+		LocalPlayer player = Minecraft.getInstance().player;
+		return player != null && player.getVehicle() instanceof CraftBody body && body.getFirstPassenger() == player
+			? Optional.of(body) : Optional.empty();
+	}
+
+	static Optional<Sight> sight() {
+		return craft().filter(body -> sight != null && sight.now().craft() == body.getId()
+			&& body.level().getGameTime() - sight.at() <= TICKS_OF_A_SIGHT).map(body -> sight);
+	}
+
+	static List<Load> loads() {
+		return sight().map(seen -> seen.now().loads()).orElse(List.of());
+	}
+
+	static boolean canZoom() {
+		return craft().filter(body -> body.kind() != CraftKind.WING
+			&& !(body.kind() == CraftKind.TRACK && loads().size() > 1)).isPresent() && !loads().isEmpty();
+	}
+
+	public static float zoom() {
+		return canZoom() && Minecraft.getInstance().options.keyUse.isDown() ? ZOOM : 1;
+	}
+
+	public static Optional<Vec3> eye(Entity viewer, float partialTick) {
+		Minecraft client = Minecraft.getInstance();
+		if (viewer != client.player || !client.options.getCameraType().isFirstPerson()) {
+			return Optional.empty();
+		}
+		return craft().flatMap(body -> GunSight.eye(body, body.getPosition(partialTick), body.getYRot(partialTick),
+			viewer.getViewYRot(partialTick), viewer.getViewXRot(partialTick)))
+			.map(eye -> inFrontOfTheWall(viewer, viewer.getEyePosition(partialTick), eye));
+	}
+
+	private static Vec3 inFrontOfTheWall(Entity viewer, Vec3 from, Vec3 to) {
+		HitResult wall = viewer.level().clip(new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE,
+			viewer));
+		return wall.getType() == HitResult.Type.MISS ? to
+			: wall.getLocation().add(from.subtract(to).normalize().scale(OFF_THE_WALL));
+	}
+}

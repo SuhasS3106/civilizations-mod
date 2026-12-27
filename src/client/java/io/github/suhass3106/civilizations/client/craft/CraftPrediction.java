@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.military.craft.DeckAnchor;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftCorrect;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftFire;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftMove;
+import io.github.suhass3106.civilizations.network.CraftPayloads.CraftSight;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
@@ -39,6 +40,9 @@ public final class CraftPrediction {
 		CraftBody.drivenHere = CraftPrediction::isDrivenHere;
 		ChaseView.register();
 		PilotHud.register();
+		GunnerHud.register();
+		ImpactMarker.register();
+		ClientPlayNetworking.registerGlobalReceiver(CraftSight.TYPE, (payload, context) -> GunnerView.receive(payload));
 		CraftBody.clientTick = CraftPrediction::tick;
 		DeckAnchor.clientTick = CraftPrediction::walk;
 		ClientPlayNetworking.registerGlobalReceiver(CraftCorrect.TYPE, (payload, context) -> correct(payload));
@@ -54,6 +58,7 @@ public final class CraftPrediction {
 		craft = NO_CRAFT;
 		motion = null;
 		PilotSeat.leave();
+		GunnerView.forget();
 		deck = null;
 		deckSpot = null;
 	}
@@ -85,7 +90,7 @@ public final class CraftPrediction {
 		}
 		MovementProfile profile = body.profile();
 		MotionGround ground = body.ground();
-		motion = body.movement().step(motion, input.read(kind, player), profile, ground);
+		motion = body.movement().step(motion, input.read(body, player), profile, ground);
 		body.moveTo(motion);
 		ClientPlayNetworking.send(new CraftMove(craft, motion, false));
 		player.sendOverlayMessage(message(kind, ground));
@@ -110,6 +115,9 @@ public final class CraftPrediction {
 		boolean repeats = client.player.tickCount % HOLD_INTERVAL == 0;
 		if (clicked || client.options.keyAttack.isDown() && repeats) {
 			pull(body, Trigger.HOLD);
+		}
+		if (GunnerView.canZoom()) {
+			return;
 		}
 		boolean secondHeld = body.kind() == CraftKind.TRACK && client.options.keyUse.isDown() && repeats;
 		if (client.options.keyUse.consumeClick() || secondHeld) {
