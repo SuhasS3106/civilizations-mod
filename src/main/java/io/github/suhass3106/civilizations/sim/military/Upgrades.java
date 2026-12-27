@@ -1,8 +1,10 @@
 package io.github.suhass3106.civilizations.sim.military;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
@@ -58,6 +60,22 @@ public final class Upgrades {
 	}
 
 	public static Result order(CivWorldState state, TopicTree topics, MilitaryCatalog catalog, int squadId) {
+		return order(state, topics, catalog, squadId, Optional.empty());
+	}
+
+	public static Result buy(CivWorldState state, TopicTree topics, MilitaryCatalog catalog, int squadId, Kingdom seller,
+			long priceOfAGood) {
+		Optional<Village> store = Villages.byId(state, seller.capitalId);
+		Optional<Village> buyer = Armies.ofSquad(state, squadId)
+			.flatMap(army -> Kingdoms.byId(state, army.kingdomId))
+			.flatMap(kingdom -> Villages.byId(state, kingdom.capitalId));
+		return store.isEmpty() || buyer.isEmpty() ? Result.CANNOT_PAY
+			: order(state, topics, catalog, squadId,
+				Optional.of(new Sale(seller, store.get(), buyer.get(), priceOfAGood)));
+	}
+
+	private static Result order(CivWorldState state, TopicTree topics, MilitaryCatalog catalog, int squadId,
+			Optional<Sale> seller) {
 		Optional<Army> army = Armies.ofSquad(state, squadId);
 		Optional<Squad> squad = army.flatMap(a -> a.squads.stream().filter(s -> s.id == squadId).findFirst());
 		if (squad.isEmpty() || squad.get().members.isEmpty()) {
@@ -71,7 +89,8 @@ public final class Upgrades {
 		if (old.isEmpty()) {
 			return Result.NEWEST;
 		}
-		Optional<UnitType> wanted = next(state, topics, catalog, army.get().kingdomId, old.get());
+		int maker = seller.map(sale -> sale.kingdom().id).orElse(army.get().kingdomId);
+		Optional<UnitType> wanted = next(state, topics, catalog, maker, old.get());
 		if (wanted.isEmpty()) {
 			return Result.LOCKED;
 		}
@@ -80,19 +99,38 @@ public final class Upgrades {
 			return Result.NOT_AT_A_CAMP;
 		}
 		Map<String, Integer> cost = cost(catalog.unit(old.get()).orElseThrow(), wanted.get());
+		long affordable = seller.map(sale -> sale.affordable(cost)).orElseGet(() -> affordable(camp.get(), cost));
 		List<SoldierId> soldiers = squad.get().members.stream()
 			.filter(soldier -> soldier.unitId.equals(old.get()))
 			.sorted(Comparator.comparingDouble((Soldier soldier) -> soldier.experience).reversed())
-			.limit(wanted.get().isCraft() ? Squad.MAX_SOLDIERS : affordable(camp.get(), cost))
+			.limit(wanted.get().isCraft() ? Squad.MAX_SOLDIERS : affordable)
 			.map(soldier -> soldier.id)
 			.toList();
 		int count = wanted.get().isCraft() ? squad.get().crafts.size() : soldiers.size();
-		if (count == 0 || affordable(camp.get(), cost) < count) {
+		if (count == 0 || affordable < count) {
 			return Result.CANNOT_PAY;
 		}
-		cost.forEach((good, amount) -> camp.get().stockpile.remove(good, (long) amount * count));
+		Village store = seller.map(Sale::store).orElse(camp.get());
+		cost.forEach((good, amount) -> store.stockpile.remove(good, (long) amount * count));
+		seller.ifPresent(sale -> sale.pay(cost, count));
 		state.military.records.upgrades.add(new UnitUpgrade(squadId, wanted.get().id(), soldiers, DURATION));
 		return Result.STARTED;
+	}
+
+	private record Sale(Kingdom kingdom, Village store, Village buyer, long price) {
+		private long priceOfOne(Map<String, Integer> cost) {
+			return price * cost.values().stream().mapToInt(Integer::intValue).sum();
+		}
+
+		private long affordable(Map<String, Integer> cost) {
+			long one = priceOfOne(cost);
+			long inStock = Upgrades.affordable(store, cost);
+			return one == 0 ? inStock : Math.min(inStock, buyer.treasury.balance() / one);
+		}
+
+		private void pay(Map<String, Integer> cost, int count) {
+			store.treasury.deposit(buyer.treasury.withdrawUpTo(priceOfOne(cost) * count));
+		}
 	}
 
 	private static Optional<String> oldestType(MilitaryCatalog catalog, Squad squad) {
