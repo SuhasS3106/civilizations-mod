@@ -43,7 +43,7 @@ Each item has steps, an expected result and the commit SHA.
 - [ ] Send a drone past the range of the radio mast. Expected: it turns back.
 - [ ] Send mechanised infantry and an infantry carrier on a march, and stand near the way. Expected: you see only the carrier. The soldiers show behind it when a battle starts.
 - [ ] Upgrade a tank in a town with vehicle works. Expected: the same tank becomes a battle tank, with its new look.
-- [ ] Make an assault rifle at the gun table and fire it. Expected: it is automatic and has the model of the submachine gun.
+- [ ] Make an assault rifle at the gun table and fire it. Expected: it is automatic and has its own model.
 - [ ] Put a missile destroyer near a transport ship and fire missiles at the transport ship. Expected: many missiles miss.
 - [ ] Start the modern era of your kingdom. Expected: the screens use the blue and grey theme, and all text is easy to read.
 
@@ -853,3 +853,17 @@ Not run yet. The Minecraft side of several criteria is open in `docs/to-be-done.
 - [ ] Look at a tank and a coast gun of an NPC kingdom in a battle. Expected: the turret turns to the target before the shot, the body does not turn, and the turret goes back to the front after 10 seconds.
 - [ ] Hold each gun in first and third person. Expected: the models look correct, and the bullet starts at the end of the barrel.
 - [ ] Look at a train in a station of each level. Expected: the train does not go through the edge of the platform or through a train on the next track.
+
+## Sniper rifle and new gun models (2026-12-27, manual)
+
+- [ ] Hold the sniper rifle and aim. Expected: the gun comes up, and then you see a round view with a thin cross. The gun and the usual crosshair do not show. The zoom is 5 times.
+- [ ] Move the mouse in the scope. Expected: the view turns slowly and is easy to control.
+- [ ] Fire in the scope at a target 60 blocks away. Expected: the bullet hits near the centre of the cross.
+- [ ] End the scope view in each of these ways: stop the aim, change the slot, open the inventory, change to third person, die. Expected: the usual view comes back immediately each time.
+- [ ] Look through the scope at the GUI scales 2 and 4, and in a narrow window. Expected: the view stays round, and the area at its sides is black.
+- [ ] Aim with each of the other guns. Expected: the front sight is at the centre of the screen. Do this again with a ring sight. Expected: the centre of the ring is at the centre of the screen.
+- [ ] Fire each gun from the hip and with the aim. Expected: the bullet and the smoke start at the end of the barrel.
+- [ ] Set the main hand to left and aim. Expected: the sights come to the centre of the screen.
+- [ ] Look at each gun in the inventory, on the ground, and in the hand of a soldier. Expected: the gun has a good size and the hand is at the grip.
+- [ ] Attach each part to each gun that accepts it. Expected: the part touches the gun and does not float.
+- [ ] Look at an NPC sniper. Expected: it holds the sniper rifle.

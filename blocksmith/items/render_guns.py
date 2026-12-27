@@ -13,7 +13,8 @@ OLD = ("musket", "blunderbuss", "pistol", "rifle", "revolver")
 NEW = ("sniper_rifle", "submachine_gun", "machine_gun", "assault_rifle", "rocket_launcher")
 SIDE = {"right": (1, 0.12, 0.12), "corner": (-0.62, 0.95, 0.42), "back": (0.8, -0.85, 0.5)}
 VIEW_SIZE = {"right": (1100, 420), "corner": (760, 420), "back": (760, 420), "hip": (854, 480), "aimed": (854, 480),
-             "icon": (300, 300), "body": (420, 420)}
+             "icon": (300, 300), "body": (420, 420), "field": (1280, 720), "scope": (1280, 720)}
+SCOPE = 0.2
 ARM = (0.56, -0.52, -0.72)
 WOOD = (0x58 / 255, 0x3F / 255, 0x2A / 255)
 FIELD_OF_VIEW = 70
@@ -180,6 +181,33 @@ def render_inside(folder, views, names):
         camera.location = centre + view * distance
         camera.rotation_quaternion = view.to_track_quat("Z", "Y")
 
+    looks = {name: plain(name, colour) for name, colour in {
+        "leaf": (0.05, 0.14, 0.03), "bark": (0.09, 0.05, 0.02), "stone": (0.2, 0.2, 0.2), "plank": (0.32, 0.2, 0.09),
+        "roof": (0.2, 0.06, 0.04), "coat": (0.3, 0.04, 0.04), "dirt": (0.16, 0.1, 0.05)}.items()}
+
+    def soldier(x, z, floor):
+        cuboid((x - 0.24, floor, z - 0.12), (x + 0.24, floor + 0.72, z + 0.12), cloth)
+        cuboid((x - 0.48, floor + 0.72, z - 0.12), (x + 0.48, floor + 1.44, z + 0.12), looks["coat"])
+        cuboid((x - 0.24, floor + 1.44, z - 0.24), (x + 0.24, floor + 1.92, z + 0.24), skin)
+
+    def battlefield():
+        floor = -1.62
+        cuboid((-200, floor - 1, -300), (200, floor, 5), grass)
+        for x, z, height in ((-16, -70, 5), (-9, -82, 6), (13, -64, 5), (19, -78, 7), (-28, -60, 6), (30, -66, 5), (4, -96, 6)):
+            cuboid((x, floor, z), (x + 1, floor + height, z + 1), looks["bark"])
+            cuboid((x - 2, floor + height - 2, z - 2), (x + 3, floor + height, z + 3), looks["leaf"])
+            cuboid((x - 1, floor + height, z - 1), (x + 2, floor + height + 1, z + 2), looks["leaf"])
+        cuboid((-7, floor, -66), (-1, floor + 4, -60), looks["plank"])
+        cuboid((-8, floor + 4, -67), (0, floor + 5, -59), looks["roof"])
+        cuboid((-6, floor + 5, -65), (-2, floor + 6, -61), looks["roof"])
+        cuboid((-5, floor, -59.98), (-4, floor + 2, -59.9), looks["bark"])
+        for step in range(6):
+            cuboid((1 + step, floor, -56), (2 + step, floor + 1 - step % 2 * 0.4, -55), looks["stone"])
+        cuboid((0.6, floor, -53), (8, floor + 0.06, -48), looks["dirt"])
+        soldier(0, -50, floor)
+        soldier(2.6, -52, floor)
+        soldier(5.1, -57.5, floor)
+
     for label in names:
         name, *wanted = label.split("+")
         gun = load(f"civilizations:item/{name}")
@@ -220,11 +248,15 @@ def render_inside(folder, views, names):
             else:
                 hold = gun["display"]["firstperson_righthand"]
                 arm = aimed_arm(name, wanted) if view == "aimed" else ARM
-                build(models, lambda point: [value + step for value, step in zip(shown(point, hold), arm)])
-                cuboid((-60, -1.75, -120), (60, -1.62, 5), grass)
+                if view != "scope":
+                    build(models, lambda point: [value + step for value, step in zip(shown(point, hold), arm)])
+                if view in ("field", "scope"):
+                    battlefield()
+                else:
+                    cuboid((-60, -1.75, -120), (60, -1.62, 5), grass)
                 sky.default_value = (0.42, 0.6, 0.95, 1)
                 camera.data.sensor_fit = "VERTICAL"
-                camera.data.angle = math.radians(FIELD_OF_VIEW)
+                camera.data.angle = math.radians(FIELD_OF_VIEW * (SCOPE if view == "scope" else 1))
                 camera.location = (0, 0, 0)
                 camera.rotation_quaternion = Matrix.Rotation(math.radians(90), 3, "X").to_quaternion()
             scene.render.filepath = str(Path(folder) / f"{label}_{view}.png")
@@ -249,7 +281,14 @@ def compose(folder, sheet, names, views, columns):
         start = left = place % columns * wide
         for view in views:
             image = Image.open(Path(folder) / f"{label}_{view}.png").convert("RGB")
-            if view in ("hip", "aimed"):
+            if view == "scope":
+                glass = Image.open(ASSETS / "textures/gui/gun_scope.png").convert("RGBA").resize((image.height, image.height))
+                dark = Image.new("RGB", image.size, (0, 0, 0))
+                edge = (image.width - image.height) // 2
+                dark.paste(image.crop((edge, 0, edge + image.height, image.height)), (edge, 0))
+                dark.paste(glass, (edge, 0), glass)
+                image = dark
+            if view in ("hip", "aimed", "field"):
                 middle = (image.width // 2, image.height // 2)
                 cross = ImageDraw.Draw(image)
                 cross.line((middle[0] - 7, middle[1], middle[0] + 7, middle[1]), fill=(255, 255, 255))
@@ -273,4 +312,4 @@ if __name__ == "__main__":
         with tempfile.TemporaryDirectory() as temporary:
             subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "-P", __file__, "--",
                             temporary, chosen_views, *guns], check=True, stdout=subprocess.DEVNULL)
-            compose(temporary, target, guns, chosen_views.split(","), 1 if "corner" in chosen_views else 2)
+            compose(temporary, target, guns, chosen_views.split(","), 1 if "corner" in chosen_views else min(2, len(guns)))
