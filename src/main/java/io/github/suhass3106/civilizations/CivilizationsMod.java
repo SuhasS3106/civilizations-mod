@@ -35,6 +35,8 @@ import io.github.suhass3106.civilizations.military.craft.CraftBodies;
 import io.github.suhass3106.civilizations.military.craft.SeaWatch;
 import io.github.suhass3106.civilizations.military.craft.CraftDriving;
 import io.github.suhass3106.civilizations.military.craft.CraftShapes;
+import io.github.suhass3106.civilizations.military.craft.CraftSound;
+import io.github.suhass3106.civilizations.military.craft.MuzzleFlash;
 import io.github.suhass3106.civilizations.military.gun.GunActions;
 import io.github.suhass3106.civilizations.military.gun.GunParts;
 import io.github.suhass3106.civilizations.military.gun.GunTableMenu;
@@ -178,6 +180,8 @@ public final class CivilizationsMod implements ModInitializer {
 		MovingPartBlockEntity.register();
 		GateKeeper.register();
 		StructureSound.register();
+		CraftSound.register();
+		MuzzleFlash.register();
 		StructureShows.register();
 		CivCommands.register();
 		DebugOverlay.register();

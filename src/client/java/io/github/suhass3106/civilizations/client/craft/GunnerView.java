@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.client.craft;
 
 import io.github.suhass3106.civilizations.military.craft.CraftBody;
+import io.github.suhass3106.civilizations.military.craft.CraftSound;
 import io.github.suhass3106.civilizations.military.craft.GunSight;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftSight;
 import io.github.suhass3106.civilizations.network.CraftPayloads.Load;
@@ -30,8 +31,15 @@ public final class GunnerView {
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (player != null) {
 			Optional<Vec3> before = sight == null ? Optional.empty() : sight.now().impact();
+			if (sight != null && sight.now().craft() == payload.craft() && becomesReady(sight.now(), payload)) {
+				player.playSound(CraftSound.READY.event(), 1, 1);
+			}
 			sight = new Sight(payload, before, player.level().getGameTime());
 		}
+	}
+
+	private static boolean becomesReady(CraftSight before, CraftSight now) {
+		return now.loads().stream().anyMatch(load -> before.loads().stream().anyMatch(load::isReadyAfter));
 	}
 
 	static void forget() {

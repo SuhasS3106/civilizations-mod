@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.suhass3106.civilizations.citizen.CivEntities;
 import io.github.suhass3106.civilizations.military.craft.CraftBody;
+import io.github.suhass3106.civilizations.military.craft.Exhausts;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.TetherMovement;
 import java.util.HashMap;
@@ -64,6 +65,7 @@ public class CraftRenderer extends EntityRenderer<CraftBody, CraftRenderState> {
 		state.rotation = PilotSeat.rotation(entity, partialTick);
 		state.hidden = PilotSeat.isTheCockpitOf(entity);
 		state.attackAge = entity.attackAge(partialTick);
+		state.flame = entity.flame(partialTick);
 		state.moves = entity.moves(partialTick);
 		state.suspension = entity.suspension(partialTick);
 		state.idle.copyFrom(entity.idleAnimationState);
@@ -107,6 +109,8 @@ public class CraftRenderer extends EntityRenderer<CraftBody, CraftRenderState> {
 		poseStack.translate(0, -MODEL_GROUND, 0);
 		collector.submitModel(look.model(), state, poseStack, RenderTypes.entityCutout(look.texture()),
 			state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
+		Exhausts.of(state.shape.model()).ifPresent(exhausts ->
+			FlameRenderer.submit(poseStack, collector, exhausts, state.flame, state.ageInTicks));
 		poseStack.popPose();
 		super.submit(state, poseStack, collector, camera);
 	}

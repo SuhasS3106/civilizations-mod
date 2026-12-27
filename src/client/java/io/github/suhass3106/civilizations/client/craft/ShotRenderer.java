@@ -3,7 +3,9 @@ package io.github.suhass3106.civilizations.client.craft;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.suhass3106.civilizations.citizen.CivEntities;
+import io.github.suhass3106.civilizations.military.craft.Exhausts;
 import io.github.suhass3106.civilizations.military.craft.StoneProjectile;
+import io.github.suhass3106.civilizations.sim.military.craft.ExhaustFlame;
 import java.util.HashMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
@@ -83,6 +85,8 @@ public final class ShotRenderer<T extends StoneProjectile> extends ThrownItemRen
 		poseStack.translate(0, -shot.model().getChild("body").y / 16, 0);
 		collector.submitModelPart(shot.model(), poseStack, RenderTypes.entityCutout(shot.look().texture()),
 			state.lightCoords, OverlayTexture.NO_OVERLAY, null);
+		Exhausts.of(shot.look().model()).ifPresent(exhausts ->
+			FlameRenderer.submit(poseStack, collector, exhausts, ExhaustFlame.ROCKET, state.ageInTicks));
 		poseStack.popPose();
 	}
 }

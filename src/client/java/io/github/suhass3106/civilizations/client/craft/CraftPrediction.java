@@ -43,6 +43,8 @@ public final class CraftPrediction {
 		PilotHud.register();
 		GunnerHud.register();
 		ImpactMarker.register();
+		CraftVoices.register();
+		FlashParticle.register();
 		ClientPlayNetworking.registerGlobalReceiver(CraftSight.TYPE, (payload, context) -> GunnerView.receive(payload));
 		CraftBody.clientTick = CraftPrediction::tick;
 		DeckAnchor.clientTick = CraftPrediction::walk;

@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.military.siege;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.military.Attackers;
+import io.github.suhass3106.civilizations.military.craft.CraftSounds;
 import io.github.suhass3106.civilizations.military.siege.Structures.Structure;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Pos;
@@ -30,8 +31,14 @@ import java.util.Queue;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ExplosionParticleInfo;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -43,6 +50,9 @@ public final class Blasts {
 	private static final double RESISTANCE_FOR_ONE_POWER = 3.5;
 	private static final double GATE_MARGIN = 0.5;
 	private static final Blast CRUSH = new Blast(0.1, 0, 0);
+	private static final WeightedList<ExplosionParticleInfo> DUST = WeightedList.<ExplosionParticleInfo>builder()
+		.add(new ExplosionParticleInfo(ParticleTypes.POOF, 0.5F, 1))
+		.add(new ExplosionParticleInfo(ParticleTypes.SMOKE, 1, 1)).build();
 	private static final Queue<Request> WAITING = new ArrayDeque<>();
 
 	private record Request(ServerLevel level, Vec3 place, Blast blast, Entity shooter, OptionalInt kingdomId) {
@@ -75,8 +85,11 @@ public final class Blasts {
 
 	private static void run(Request request) {
 		Vec3 place = request.place();
-		request.level().explode(request.shooter(), place.x, place.y, place.z, (float) request.blast().power(),
-			Level.ExplosionInteraction.NONE);
+		request.level().explode(request.shooter(), Explosion.getDefaultDamageSource(request.level(), request.shooter()),
+			null, place.x, place.y, place.z, (float) request.blast().power(), false, Level.ExplosionInteraction.NONE,
+			ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, DUST,
+			BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.EMPTY));
+		CraftSounds.explosion(request.level(), place, request.blast().power());
 		CivServer civ = CivServer.get(request.level().getServer());
 		OptionalInt attacker = request.kingdomId().isPresent() ? request.kingdomId()
 			: Attackers.kingdom(civ.state(), request.shooter());

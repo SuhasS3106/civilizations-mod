@@ -20,8 +20,6 @@ import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
@@ -33,6 +31,7 @@ import net.minecraft.world.phys.Vec3;
 
 public final class MissileProjectile extends StoneProjectile {
 	private static final int SMOKE = 20;
+	private static final double BURST_POWER = 1;
 
 	private MissileFlight flight;
 	private WeaponType weapon;
@@ -164,7 +163,7 @@ public final class MissileProjectile extends StoneProjectile {
 
 	private void burst(ServerLevel level) {
 		level.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(), getZ(), SMOKE, 0.6, 0.6, 0.6, 0.05);
-		level.playSound(null, blockPosition(), SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.BLOCKS, 4F, 0.7F);
+		CraftSounds.explosion(level, position(), BURST_POWER);
 		discard();
 	}
 

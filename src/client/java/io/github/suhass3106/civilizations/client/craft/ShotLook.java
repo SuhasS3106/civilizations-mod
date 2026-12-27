@@ -45,6 +45,10 @@ record ShotLook(String name, Supplier<LayerDefinition> body, boolean pointsAhead
 		return new ModelLayerLocation(identifier(name), "shot");
 	}
 
+	String model() {
+		return identifier(name).toString();
+	}
+
 	Identifier texture() {
 		return identifier("textures/entity/" + name + ".png");
 	}

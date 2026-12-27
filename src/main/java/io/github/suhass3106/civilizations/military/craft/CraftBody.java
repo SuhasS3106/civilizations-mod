@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftMoves;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
 import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
 import io.github.suhass3106.civilizations.sim.military.craft.EmptyFlight;
+import io.github.suhass3106.civilizations.sim.military.craft.ExhaustFlame;
 import io.github.suhass3106.civilizations.sim.military.craft.HullBoxes;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionCheck;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
@@ -59,7 +60,6 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
-import org.joml.Vector3f;
 
 public class CraftBody extends Entity {
 	private static final int SNEAK_TICKS_TO_LEAVE = 20;
@@ -84,7 +84,7 @@ public class CraftBody extends Entity {
 	private static final EntityDataAccessor<Boolean> BOOSTS =
 		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.BOOLEAN);
 	private static final float ROTATION_SHARE = 0.5F;
-	private static final int FLAMES = 3;
+	private static final double FLAME_CHANGE = 0.25;
 	private static final double STANDS_STILL = 0.05;
 	private static final double ON_GROUND = 0.1;
 	private static final double DEEPEST_IN_GROUND = 2;
@@ -121,6 +121,9 @@ public class CraftBody extends Entity {
 	private Quaternionf rotation;
 	private Quaternionf rotationBefore;
 	private double boostedWay;
+	private double throttle;
+	private ExhaustFlame flame = ExhaustFlame.NONE;
+	private ExhaustFlame flameBefore = ExhaustFlame.NONE;
 	private int attackTicks;
 	private final GunCrew gunCrew = new GunCrew(this);
 	private Integer craftId;
@@ -277,18 +280,32 @@ public class CraftBody extends Entity {
 			level().addParticle(ParticleTypes.LARGE_SMOKE, getRandomX(SMOKE_SPREAD), getY(SMOKE_HEIGHT),
 				getRandomZ(SMOKE_SPREAD), 0, SMOKE_RISE, 0);
 		}
-		if (entityData.get(BOOSTS)) {
-			showTheBooster();
-		}
+		flameBefore = flame;
+		double share = speedShare();
+		flame = flame.towards(ExhaustFlame.of(engineRuns(), drivenHere.test(this) ? throttle : share, share, boosts()),
+			FLAME_CHANGE);
 	}
 
-	private void showTheBooster() {
-		Vector3f tail = new Vector3f(0, 0, length() / 2F).rotate(rotation(1));
-		for (int i = 0; i < FLAMES; i++) {
-			double part = (double) i / FLAMES;
-			level().addParticle(ParticleTypes.FLAME, true, false, Mth.lerp(part, xo, getX()) + tail.x,
-				Mth.lerp(part, yo, getY()) + shape().height() + tail.y, Mth.lerp(part, zo, getZ()) + tail.z, 0, 0, 0);
-		}
+	public ExhaustFlame flame(float partialTick) {
+		return flameBefore.towards(flame, partialTick);
+	}
+
+	public void showTheThrottle(double newThrottle) {
+		throttle = newThrottle;
+	}
+
+	public boolean boosts() {
+		return entityData.get(BOOSTS);
+	}
+
+	public double speedShare() {
+		double fastest = boosts() ? pilotLimits().boostSpeed() : shape().speed();
+		return Math.abs(entityData.get(SPEED)) / fastest;
+	}
+
+	public boolean engineRuns() {
+		return fuelPercent() > 0
+			&& (getFirstPassenger() != null || Math.abs(entityData.get(SPEED)) >= MOVES || isInTheAir());
 	}
 
 	public Quaternionf rotation(float partialTick) {
@@ -313,16 +330,15 @@ public class CraftBody extends Entity {
 		double travelled = (getX() - xo) * ahead.x() + (getZ() - zo) * ahead.z();
 		double turn = Mth.wrapDegrees(getYRot() - yRotO) / shape().turnDegrees();
 		double altitude = kind().flies() ? -depth(new Vec3d(getX(), getY(), getZ())) : 0;
-		return new CraftMoves.Step(travelled, Math.clamp(turn, -1, 1), altitude, power(speed, altitude),
+		return new CraftMoves.Step(travelled, Math.clamp(turn, -1, 1), altitude, power(speed),
 			entityData.get(AIM_YAW), entityData.get(AIM_PITCH), speed < MOVES && isAtShore(ahead));
 	}
 
-	private double power(double speed, double altitude) {
+	private double power(double speed) {
 		if (!kind().flies()) {
 			return Math.min(1, speed / shape().speed());
 		}
-		boolean runs = getFirstPassenger() != null || speed >= MOVES || altitude > ON_GROUND;
-		return runs && fuelPercent() > 0 ? 1 : 0;
+		return engineRuns() ? 1 : 0;
 	}
 
 	private boolean isAtShore(Vec3d ahead) {

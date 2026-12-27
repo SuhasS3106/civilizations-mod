@@ -151,7 +151,8 @@ public class StructureShowsGameTest {
 				context.assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(Identifier.parse(name)), name + " exists");
 			});
 		}
-		context.assertValueEqual(sounds.size(), StructureSound.values().length, "sounds");
+		context.assertValueEqual((int) sounds.keySet().stream().filter(name -> name.startsWith("structure.")).count(),
+			StructureSound.values().length, "sounds");
 		context.succeed();
 	}
 

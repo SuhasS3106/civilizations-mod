@@ -6,6 +6,7 @@ import java.util.List;
 
 public final class VoiceBudget {
 	public static final int MAX_VOICES = 6;
+	public static final int MAX_CRAFT_VOICES = 12;
 	public static final double SAME_PLACE = 12;
 
 	public record Speaker<T>(T part, String sound, double x, double y, double z, double distance, double reach) {
@@ -21,11 +22,15 @@ public final class VoiceBudget {
 	}
 
 	public static <T> List<T> nearest(List<Speaker<T>> speakers) {
+		return nearest(speakers, MAX_VOICES);
+	}
+
+	public static <T> List<T> nearest(List<Speaker<T>> speakers, int most) {
 		List<Speaker<T>> heard = new ArrayList<>();
 		for (Speaker<T> speaker : speakers.stream().filter(one -> one.distance() <= one.reach())
 				.sorted(Comparator.comparingDouble(Speaker::distance)).toList()) {
 			boolean isDouble = heard.stream().anyMatch(one -> one.sound().equals(speaker.sound()) && one.isNear(speaker));
-			if (!isDouble && heard.size() < MAX_VOICES) {
+			if (!isDouble && heard.size() < most) {
 				heard.add(speaker);
 			}
 		}

@@ -80,6 +80,7 @@ public final class PilotSeat {
 			throttle = boosts ? 1 : Lever.throttle(throttle, keys.forward(), keys.backward());
 			Levers levers = new Levers(throttle, boosts, keys.jump(), keys.backward());
 			flight = PilotMovement.step(flight, attitude, levers, limits, ground);
+			body.showTheThrottle(throttle);
 		}
 		situation = situation(ground);
 		waits = !hovers() && !situation.grounded() && PilotMovement.waitsForLand(flight, ground);

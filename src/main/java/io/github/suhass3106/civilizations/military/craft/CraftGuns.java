@@ -30,7 +30,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -48,7 +47,7 @@ public final class CraftGuns {
 	private static final int SIGHT_INTERVAL = 2;
 	private static final int LOOK_INTERVAL = 10;
 	private static final int TARGETS_IN_A_LOOK = 6;
-	private static final int SMOKE = 12;
+	private static final int BURST_TICKS = 5;
 
 	private record Gun(int craftId, String weaponId, GunSide side) {
 	}
@@ -60,6 +59,7 @@ public final class CraftGuns {
 	}
 
 	private final Map<Gun, Long> readyAt = new HashMap<>();
+	private final Map<Integer, Long> burstAt = new HashMap<>();
 
 	void tick(ServerLevel level, CivServer civ, Craft craft, CraftBody body) {
 		long now = level.getGameTime();
@@ -183,6 +183,7 @@ public final class CraftGuns {
 		civ.markDirty();
 		AircraftGunFire.launch(level, pilot, weapon, shell.get());
 		body.gunCrew().fired();
+		showTheShot(level, craft, body, weapon, shell.get());
 		return true;
 	}
 
@@ -315,12 +316,19 @@ public final class CraftGuns {
 			fireASalvo(level, body, weapon, shell);
 		}
 		body.gunCrew().fired();
-		if (weapon.ammunition().equals(WeaponType.NO_AMMUNITION)) {
+		showTheShot(level, craft, body, weapon, shell);
+	}
+
+	private void showTheShot(ServerLevel level, Craft craft, CraftBody body, WeaponType weapon, Shell shell) {
+		CraftSound sound = CraftSound.shotOf(weapon);
+		MuzzleFlash.show(level, shell, sound, body.motion().velocity());
+		long now = level.getGameTime();
+		if (sound != CraftSound.SHOT_MACHINE_GUN || now - burstAt.getOrDefault(craft.id, 0L) >= BURST_TICKS) {
+			burstAt.put(craft.id, now);
+			CraftSounds.play(level, shell.from(), sound, 1, 1);
+		}
+		if (sound == CraftSound.SHOT_CATAPULT) {
 			level.playSound(null, body.blockPosition(), SoundEvents.CROSSBOW_SHOOT, SoundSource.BLOCKS, 2F, 0.5F);
-		} else {
-			level.playSound(null, body.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 4F, 1.4F);
-			level.sendParticles(ParticleTypes.LARGE_SMOKE, shell.from().x, shell.from().y, shell.from().z, SMOKE, 0.4,
-				0.3, 0.4, 0.03);
 		}
 	}
 

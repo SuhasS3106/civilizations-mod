@@ -89,6 +89,12 @@ public final class CraftPayloads {
 			ByteBufCodecs.VAR_INT, Load::interval,
 			ByteBufCodecs.VAR_INT, Load::shots,
 			Load::new);
+		private static final int SLOW_RELOAD = 40;
+
+		public boolean isReadyAfter(Load before) {
+			return weapon.equals(before.weapon) && before.ticksLeft > 0 && ticksLeft == 0 && shots > 0
+				&& interval >= SLOW_RELOAD;
+		}
 	}
 
 	public record CraftSight(int craft, Optional<Vec3> impact, float radius, List<Load> loads)
