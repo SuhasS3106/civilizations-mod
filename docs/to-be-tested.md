@@ -62,7 +62,15 @@ Each item has steps, an expected result and the commit SHA.
 - [ ] Break one block of the road of the line. Expected: the wires go away. Repair the road. Expected: they come back.
 - [ ] Aim a dock at a coast. Expected: the ghost goes to the height of the water, and the finished dock has the same height.
 - [ ] Look at an armoured train, and drive it between two platforms. Expected: it does not go through the platforms, and its model has no gaps.
-- [ ] Look at an NPC town with a road at deep water after the topic "Cogs and galleys". Expected: the king builds the dock at the water, and not on dry land.
+- [ ] Look at an NPC town with deep water within 200 blocks after the topic "Cogs and galleys". Expected: the king builds the dock at the water, and not on dry land. A path with straight legs goes from the dock to the town. The game does not stop for a moment before the order.
+- [ ] Aim a dock at a coast 100 to 200 blocks from the town. Expected: the outline of an L-shaped path to the town road shows, and it follows the ground. The preview stays smooth when you move the aim.
+- [ ] Aim a dock more than 200 blocks from the town, behind a cliff, and on the land of a different kingdom. Expected: each time the dock is refused, and the text gives the correct reason.
+- [ ] Order the far dock and stay near it. Expected: the builders make the path first and walk along it to the dock. They finish the dock, also the blocks under water.
+- [ ] Go to a far dock from a different direction, so that the town is not loaded. Expected: the work continues without builders.
+- [ ] Let people work in a finished far dock for one day. Expected: they walk along the path to the dock in the morning and back to their beds in the evening.
+- [ ] Look at a path over hills and over shallow water. Expected: the steps are not higher than one block, and the water has a wooden deck.
+- [ ] Save, stop and start the world while the path is not complete. Expected: the work continues, and the path is still a road of the town.
+- [ ] Demolish the far dock. Expected: the dock goes away, and the path stays.
 - [ ] Close a strait with a wall while an enemy army is at sea. Expected: the ships find a different coast, or the army goes home. It does not wait at the wall.
 - [ ] Fight against a kingdom of a later era as the ally of a weaker king. Expected: after some days, squads of the weaker king have newer weapons.
 

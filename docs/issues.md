@@ -36,7 +36,8 @@
   - The test world has warehouse level 1 only, but the game has 5 levels. With level 2 in the test world, seed 2 reaches the gunpowder era on day 61, which is more than the limit of 60, and seed 1 has 37 topics on day 900. The cause is not known. Next step: find why a higher warehouse makes the kingdom slower, then give the test world all levels.
   - With seed 3, no settlement built the aircraft works in 1,500 days. The cause is not proved. A probable cause is that no settlement has a place.
 - **A king does not search for water for a dock.** Closed on 2026-12-27 for a coast that a road touches: `SiteSearch` now examines all roads of the town and ignores each place that is not at deep water (`DockGround.of`). The game tests `kingFindsTheCoastForADock` and `kingRefusesADockOnDryLand` cover it.
-- **A king builds no road to a coast.** A town with water in its area, but without a road at the water, still gets no dock. An area that is not loaded also gets no dock, because the game does not know the water there. Next step: a path from the nearest road to the coast.
+- **A king builds no road to a coast.** Closed on 2026-12-27: a king searches for water up to 200 blocks from the town, and the dock gets a path to the town road (ADR 0102). An area that is not loaded still gets no dock, because the game does not know the water there.
+- **The search of one king makes other kings wait.** `DockSearches` does one search at a time. A search without a result took 1562 ticks in a test. Next step: measure it in a world with many kingdoms at the coast.
 
 ## War engine step 18: combined operations
 
@@ -52,7 +53,7 @@
 - **The poles of a telegraph line have no visible wire.** Closed on 2026-12-27: `TelegraphWireRenderer` draws four wires between two poles, and a cut line has none. No playtest yet.
 - **The armoured train is 3.4 blocks wide.** Closed on 2026-12-27: the body and the model are 2.8 blocks wide, and a station has 3.0 blocks between two platforms. `ArmouredTrainWidthTest` covers it. No playtest yet.
 - **A craft that a player drives does not become slow with an empty tank.** Closed on 2026-12-26: the server sends the speed factor and the fuel to the client, and the client uses them in the movement. No playtest yet.
-- **Kings do not order a shipyard or a coast battery.** Closed on 2026-12-26: `KingBuildings` includes both. The king still does not search for water (see "A king does not search for water for a dock").
+- **Kings do not order a shipyard or a coast battery.** Closed on 2026-12-26: `KingBuildings` includes both. Since 2026-12-27 the king searches for water for a shipyard as for a dock (ADR 0102).
 - **NPC kings do not lay mines, and no unit clears them.** Closed on 2026-12-26: `KingWar` lays land mines near a town, and an engineer squad clears enemy mines. `WarOpenItemsTest` tests the engineer. We found no test of the king who lays mines.
 - **A submarine shows at the surface near a player.** Closed on 2026-12-26: `DiveMovement` draws it under water, and the client of an enemy gets no data of a submarine that its kingdom does not see. No playtest yet.
 - **The modern ships, the aircraft and the submarine have no model of their own.** Closed on 2026-12-26: they have models. No playtest yet.
@@ -349,7 +350,7 @@ Status on 2026-12-24, branch `war/3`.
 - **Wall damage from a blast has no game test.** The flat test world has no settlement plan. The catapult now fires blasts in the game.
 - **The towns of kings have no gate that opens or closes.** Closed on 2026-12-26 for new worlds. Each gatehouse gets a gate record (ADR 0075). A settlement in an older world stays as it is.
 - **One closed gate protects a town without walls.** Closed on 2026-12-26: `Gates.keepOut` first examines if the town has a wall.
-- **Kings do not attack over the sea.** `KingWar` uses land routes only (ADR 0082). A king can order a dock now, if a road of the town touches deep water.
+- **Kings do not attack over the sea.** `KingWar` uses land routes only (ADR 0082). A king can order a dock now, if there is deep water within 200 blocks of the town and a path to it is possible.
 - **The ghost of a dock shows the aimed height.** Closed on 2026-12-27: the server sends the corrected height, and the ghost uses it. No playtest yet.
 - **An army that loses its ships at sea continues at walking speed.** Decided on 2026-12-26 (step 22, task 4): soldiers near a coast swim to it, and a ship of the fleet saves others. `SeaBattles` has a method for this, but no code calls it and no test covers it. Next step: give the nearest coast to `CraftHits` and to the far battle.
 - **Nobody tested builders that put blocks under water.** Next step: build a dock in the game.
