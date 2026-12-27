@@ -23,6 +23,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 final class CraftHits {
@@ -35,7 +36,7 @@ final class CraftHits {
 		CivServer civ = CivServer.get(level.getServer());
 		Optional<Craft> craft = body.craftId().flatMap(id -> Crew.craft(civ.state(), id));
 		Optional<UnitType> type = craft.flatMap(c -> CivilizationsMod.MILITARY.catalog().unit(c.typeId));
-		if (type.isEmpty() || !isEnemy(civ.state(), craft.get(), source)) {
+		if (type.isEmpty() || !isEnemy(civ.state(), craft.get(), body, source.getEntity())) {
 			return false;
 		}
 		RandomSource random = level.getRandom();
@@ -54,8 +55,11 @@ final class CraftHits {
 		return result.healthLost() > 0;
 	}
 
-	private static boolean isEnemy(CivWorldState state, Craft craft, DamageSource source) {
-		return Attackers.kingdom(state, source.getEntity()).stream()
+	private static boolean isEnemy(CivWorldState state, Craft craft, CraftBody body, Entity attacker) {
+		if (craft.isForEverybody()) {
+			return attacker != null && attacker != body && !body.hasPassenger(attacker);
+		}
+		return Attackers.kingdom(state, attacker).stream()
 			.anyMatch(kingdom -> Sides.relation(state, craft.kingdomId, kingdom) == Relation.ENEMY);
 	}
 

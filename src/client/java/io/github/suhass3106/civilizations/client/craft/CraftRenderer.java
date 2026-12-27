@@ -61,6 +61,8 @@ public class CraftRenderer extends EntityRenderer<CraftBody, CraftRenderState> {
 		state.yaw = entity.getYRot(partialTick);
 		state.pitch = entity.getXRot(partialTick);
 		state.roll = entity.roll(partialTick);
+		state.rotation = PilotSeat.rotation(entity, partialTick);
+		state.hidden = PilotSeat.isTheCockpitOf(entity);
 		state.attackAge = entity.attackAge(partialTick);
 		state.moves = entity.moves(partialTick);
 		state.idle.copyFrom(entity.idleAnimationState);
@@ -87,20 +89,33 @@ public class CraftRenderer extends EntityRenderer<CraftBody, CraftRenderState> {
 	@Override
 	public void submit(CraftRenderState state, PoseStack poseStack, SubmitNodeCollector collector,
 			CameraRenderState camera) {
+		if (state.hidden) {
+			return;
+		}
 		Drawn look = drawn.getOrDefault(state.shape.model(), drawn.get(CraftLook.standIn(state.shape.kind())));
-		boolean rocks = look.rocks() && state.shape.kind() == CraftKind.HULL;
-		float pitch = rocks ? wave(state.ageInTicks * PITCH_SPEED, PITCH_IN_WAVES, state.shape.length()) : 0;
-		float roll = rocks ? wave(state.ageInTicks * ROLL_SPEED, ROLL_IN_WAVES, state.shape.width()) : 0;
 		poseStack.pushPose();
-		poseStack.mulPose(Axis.YP.rotationDegrees(180 - state.yaw));
-		poseStack.mulPose(Axis.XP.rotationDegrees(pitch - state.pitch));
-		poseStack.mulPose(Axis.ZP.rotationDegrees(roll - state.roll));
+		if (state.shape.kind() == CraftKind.WING) {
+			float middle = (float) state.shape.height();
+			poseStack.translate(0, middle, 0);
+			poseStack.mulPose(state.rotation);
+			poseStack.translate(0, -middle, 0);
+		} else {
+			turn(state, poseStack, look.rocks() && state.shape.kind() == CraftKind.HULL);
+		}
 		poseStack.scale(-1, -1, 1);
 		poseStack.translate(0, -MODEL_GROUND, 0);
 		collector.submitModel(look.model(), state, poseStack, RenderTypes.entityCutout(look.texture()),
 			state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
 		poseStack.popPose();
 		super.submit(state, poseStack, collector, camera);
+	}
+
+	private static void turn(CraftRenderState state, PoseStack poseStack, boolean rocks) {
+		float pitch = rocks ? wave(state.ageInTicks * PITCH_SPEED, PITCH_IN_WAVES, state.shape.length()) : 0;
+		float roll = rocks ? wave(state.ageInTicks * ROLL_SPEED, ROLL_IN_WAVES, state.shape.width()) : 0;
+		poseStack.mulPose(Axis.YP.rotationDegrees(180 - state.yaw));
+		poseStack.mulPose(Axis.XP.rotationDegrees(pitch - state.pitch));
+		poseStack.mulPose(Axis.ZP.rotationDegrees(roll - state.roll));
 	}
 
 	private static float wave(float time, float size, double span) {

@@ -4,9 +4,17 @@ import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 
 public record CraftShape(String model, CraftKind kind, int length, double width, double height, double seatHeight,
-		double speed, double turnDegrees, int waterDepth, Take take, UnitType.Helm helm) {
+		double speed, double turnDegrees, int waterDepth, Take take, UnitType.Helm helm, Handling handling) {
 	private static final double PART_LENGTH = 8;
 	private static final double STANDARD_TURN = 3;
+
+	public record Handling(double boostSpeed, double agility) {
+		public static final Handling PROPELLER = new Handling(0, 1);
+
+		boolean isAJet() {
+			return boostSpeed > 0;
+		}
+	}
 
 	public record Take(double slowest, double acceleration) {
 		public static final Take PROPELLER = new Take(0.9, 0.008);
@@ -24,7 +32,8 @@ public record CraftShape(String model, CraftKind kind, int length, double width,
 		return new CraftShape(type.body().model(), CraftKind.of(travel.kind()), (int) Math.ceil(type.body().length()),
 			type.body().width(), type.body().height(), type.body().seatHeight(), travel.speed(), turn,
 			(int) Math.ceil(travel.waterDepth()), Take.of(travel),
-			type.body().helm().orElse(inTheMiddle(type.body().seatHeight())));
+			type.body().helm().orElse(inTheMiddle(type.body().seatHeight())),
+			new Handling(travel.boostSpeed(), travel.agility()));
 	}
 
 	public static UnitType.Helm inTheMiddle(double seatHeight) {

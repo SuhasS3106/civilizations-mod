@@ -2,13 +2,16 @@ package io.github.suhass3106.civilizations.network;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.craft.Trigger;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.netty.buffer.ByteBuf;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ByIdMap;
 import net.minecraft.world.phys.Vec3;
 
 public final class CraftPayloads {
@@ -22,16 +25,31 @@ public final class CraftPayloads {
 		ByteBufCodecs.DOUBLE, CraftMotion::roll,
 		ByteBufCodecs.DOUBLE, CraftMotion::speed,
 		CraftMotion::new);
+	private static final StreamCodec<ByteBuf, Trigger> TRIGGER = ByteBufCodecs.idMapper(
+		ByIdMap.continuous(Trigger::ordinal, Trigger.values(), ByIdMap.OutOfBoundsStrategy.ZERO), Trigger::ordinal);
 
-	public record CraftMove(int craft, CraftMotion motion) implements CustomPacketPayload {
+	public record CraftMove(int craft, CraftMotion motion, boolean boosts) implements CustomPacketPayload {
 		public static final Type<CraftMove> TYPE = typeOf("craft_move");
 		public static final StreamCodec<RegistryFriendlyByteBuf, CraftMove> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, CraftMove::craft,
 			MOTION, CraftMove::motion,
+			ByteBufCodecs.BOOL, CraftMove::boosts,
 			CraftMove::new);
 
 		@Override
 		public Type<CraftMove> type() {
+			return TYPE;
+		}
+	}
+
+	public record CraftLeave(int craft) implements CustomPacketPayload {
+		public static final Type<CraftLeave> TYPE = typeOf("craft_leave");
+		public static final StreamCodec<RegistryFriendlyByteBuf, CraftLeave> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, CraftLeave::craft,
+			CraftLeave::new);
+
+		@Override
+		public Type<CraftLeave> type() {
 			return TYPE;
 		}
 	}
@@ -49,10 +67,12 @@ public final class CraftPayloads {
 		}
 	}
 
-	public record CraftFire(int craft) implements CustomPacketPayload {
+	public record CraftFire(int craft, Trigger trigger) implements CustomPacketPayload {
 		public static final Type<CraftFire> TYPE = typeOf("craft_fire");
-		public static final StreamCodec<RegistryFriendlyByteBuf, CraftFire> CODEC =
-			ByteBufCodecs.VAR_INT.<RegistryFriendlyByteBuf>cast().map(CraftFire::new, CraftFire::craft);
+		public static final StreamCodec<RegistryFriendlyByteBuf, CraftFire> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, CraftFire::craft,
+			TRIGGER, CraftFire::trigger,
+			CraftFire::new);
 
 		@Override
 		public Type<CraftFire> type() {
@@ -69,6 +89,7 @@ public final class CraftPayloads {
 
 	static void register() {
 		PayloadTypeRegistry.serverboundPlay().register(CraftMove.TYPE, CraftMove.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(CraftLeave.TYPE, CraftLeave.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(CraftFire.TYPE, CraftFire.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CraftCorrect.TYPE, CraftCorrect.CODEC);
 	}

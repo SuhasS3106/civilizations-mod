@@ -19,6 +19,8 @@ import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
 import io.github.suhass3106.civilizations.sim.military.craft.MoveAllowance;
 import io.github.suhass3106.civilizations.sim.military.craft.Movement;
 import io.github.suhass3106.civilizations.sim.military.craft.MovementProfile;
+import io.github.suhass3106.civilizations.sim.military.craft.PilotCheck;
+import io.github.suhass3106.civilizations.sim.military.craft.PilotLimits;
 import io.github.suhass3106.civilizations.sim.military.craft.SampleCraft;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
@@ -50,9 +52,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Quaternionfc;
+import org.joml.Vector3f;
 
 public class CraftBody extends Entity {
-	public static final int SNEAK_TICKS_TO_LEAVE = 20;
+	private static final int SNEAK_TICKS_TO_LEAVE = 20;
 	public static final byte ATTACK_EVENT = 70;
 	public static final int ATTACK_TICKS = 60;
 	private static final EntityDataAccessor<CraftShape> SHAPE =
@@ -71,6 +76,12 @@ public class CraftBody extends Entity {
 		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> AIM_PITCH =
 		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Quaternionfc> ROTATION =
+		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.QUATERNION);
+	private static final EntityDataAccessor<Boolean> BOOSTS =
+		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.BOOLEAN);
+	private static final float ROTATION_SHARE = 0.5F;
+	private static final int FLAMES = 3;
 	private static final int AIM_TICKS = 200;
 	private static final float AIMED_WITHIN = 30;
 	private static final double STANDS_STILL = 0.05;
@@ -102,6 +113,9 @@ public class CraftBody extends Entity {
 	private int sneakTicks;
 	private float roll;
 	private float rollBefore;
+	private Quaternionf rotation;
+	private Quaternionf rotationBefore;
+	private double boostedWay;
 	private int attackTicks;
 	private int aimTicks;
 	private Integer craftId;
@@ -147,6 +161,8 @@ public class CraftBody extends Entity {
 		builder.define(AIMS, false);
 		builder.define(AIM_YAW, 0F);
 		builder.define(AIM_PITCH, 0F);
+		builder.define(ROTATION, new Quaternionf());
+		builder.define(BOOSTS, false);
 	}
 
 	@Override
@@ -176,6 +192,10 @@ public class CraftBody extends Entity {
 	public MovementProfile profile() {
 		float factor = speedFactor();
 		return factor < 1F ? shape().profile().scaled(factor) : shape().profile();
+	}
+
+	public PilotLimits pilotLimits() {
+		return PilotLimits.of(shape(), speedFactor(), fuelPercent() > 0);
 	}
 
 	public float speedFactor() {
@@ -262,6 +282,35 @@ public class CraftBody extends Entity {
 			level().addParticle(ParticleTypes.LARGE_SMOKE, getRandomX(SMOKE_SPREAD), getY(SMOKE_HEIGHT),
 				getRandomZ(SMOKE_SPREAD), 0, SMOKE_RISE, 0);
 		}
+		if (entityData.get(BOOSTS)) {
+			showTheBooster();
+		}
+	}
+
+	private void showTheBooster() {
+		Vector3f tail = new Vector3f(0, 0, length() / 2F).rotate(rotation(1));
+		for (int i = 0; i < FLAMES; i++) {
+			double part = (double) i / FLAMES;
+			level().addParticle(ParticleTypes.FLAME, true, false, Mth.lerp(part, xo, getX()) + tail.x,
+				Mth.lerp(part, yo, getY()) + shape().height() + tail.y, Mth.lerp(part, zo, getZ()) + tail.z, 0, 0, 0);
+		}
+	}
+
+	public Quaternionf rotation(float partialTick) {
+		if (rotation == null) {
+			return new Quaternionf(entityData.get(ROTATION));
+		}
+		return new Quaternionf(rotationBefore).slerp(rotation, partialTick);
+	}
+
+	private void rotate() {
+		if (rotation == null) {
+			rotation = new Quaternionf(entityData.get(ROTATION));
+		}
+		rotationBefore = new Quaternionf(rotation);
+		if (!drivenHere.test(this)) {
+			rotation.slerp(entityData.get(ROTATION), ROTATION_SHARE);
+		}
 	}
 
 	private CraftMoves.Step step(double speed) {
@@ -326,21 +375,39 @@ public class CraftBody extends Entity {
 		setXRot((float) next.pitch());
 		if (level().isClientSide()) {
 			roll = (float) next.roll();
+			rotation = CraftRotation.of(next);
 			return;
+		}
+		if (kind() == CraftKind.WING) {
+			entityData.set(ROTATION, CraftRotation.of(next));
 		}
 		entityData.set(SPEED, (float) next.speed());
 		entityData.set(ROLL, (float) next.roll());
 		parts.forEach(part -> part.follow(this));
 	}
 
-	public boolean accept(CraftMotion next) {
+	public boolean accept(CraftMotion next, boolean boosts) {
 		boolean possible = allowance.take(Util.getMillis())
-			&& MotionCheck.accepts(motion, next, profile(), 1)
+			&& (kind() == CraftKind.WING ? PilotCheck.accepts(motion, next, pilotLimits(), boosts)
+				: MotionCheck.accepts(motion, next, profile(), 1))
 			&& !goesIntoTheGround(next);
 		if (possible) {
 			moveTo(next);
+			showBoost(boosts);
 		}
 		return possible;
+	}
+
+	private void showBoost(boolean boosts) {
+		boolean works = boosts && kind() == CraftKind.WING && pilotLimits().canBoost();
+		entityData.set(BOOSTS, works);
+		boostedWay += works ? motion.speed() : 0;
+	}
+
+	double takeBoostedWay() {
+		double way = boostedWay;
+		boostedWay = 0;
+		return way;
 	}
 
 	private boolean goesIntoTheGround(CraftMotion next) {
@@ -357,6 +424,9 @@ public class CraftBody extends Entity {
 	}
 
 	public boolean mayLeave() {
+		if (kind() == CraftKind.WING) {
+			return false;
+		}
 		boolean moves = isInTheAir() || Math.abs(motion.speed()) > STANDS_STILL;
 		return !kind().flies() || !moves || sneakTicks >= SNEAK_TICKS_TO_LEAVE;
 	}
@@ -366,6 +436,7 @@ public class CraftBody extends Entity {
 		super.tick();
 		if (level().isClientSide()) {
 			rollBefore = roll;
+			rotate();
 			if (!drivenHere.test(this)) {
 				interpolation.interpolate();
 				roll = entityData.get(ROLL);
@@ -377,6 +448,9 @@ public class CraftBody extends Entity {
 		restTheGuns();
 		Optional<ServerPlayer> driver = driver();
 		sneakTicks = driver.filter(player -> player.getLastClientInput().shift()).isPresent() ? sneakTicks + 1 : 0;
+		if (driver.isEmpty()) {
+			entityData.set(BOOSTS, false);
+		}
 		if (driver.isEmpty() && craftId == null) {
 			rollOut();
 		}

@@ -16,6 +16,9 @@ public final class CivKeys {
 	public static final KeyMapping ROYAL = register("royal", RawKeys.ROYAL);
 	public static final KeyMapping RELOAD = register("reload", RawKeys.RELOAD);
 	public static final KeyMapping SQUAD_STATS = register("squad_stats", RawKeys.SQUAD_STATS);
+	public static final KeyMapping AIRCRAFT_VIEW = register("aircraft_view", RawKeys.AIRCRAFT_VIEW);
+	public static final KeyMapping LEAVE_AIRCRAFT = register("leave_aircraft", RawKeys.LEAVE_AIRCRAFT);
+	public static final KeyMapping LOOK_AROUND = register("look_around", RawKeys.LOOK_AROUND);
 
 	private CivKeys() {
 	}

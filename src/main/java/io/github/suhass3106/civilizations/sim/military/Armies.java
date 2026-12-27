@@ -95,7 +95,7 @@ public final class Armies {
 		MilitaryState military = state.military;
 		Set<Integer> kingdoms = state.kingdoms.stream().map(k -> k.id).collect(Collectors.toSet());
 		military.armies.removeIf(a -> !kingdoms.contains(a.kingdomId));
-		military.crafts.removeIf(c -> !kingdoms.contains(c.kingdomId));
+		military.crafts.removeIf(c -> !c.isForEverybody() && !kingdoms.contains(c.kingdomId));
 
 		Map<SoldierId, Citizen> adults = military.armies.isEmpty() ? Map.of() : adults(state);
 		military.armies.removeIf(a -> a.garrison && Villages.byId(state, a.homeVillageId).isEmpty());

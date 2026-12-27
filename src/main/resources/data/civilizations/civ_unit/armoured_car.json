@@ -79,7 +79,8 @@
 		"parameters": {
 			"distance": 45,
 			"king_wants": 2,
-			"moving_accuracy": 0.75
+			"moving_accuracy": 0.75,
+			"light_ammunition": 200
 		}
 	},
 	"body": {

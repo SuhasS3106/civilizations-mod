@@ -11,7 +11,7 @@
 		"engine": { "health": 90, "armour_threshold": 14 },
 		"weapon": { "health": 90, "armour_threshold": 14 }
 	},
-	"weapons": ["civilizations:tank_gun"],
+	"weapons": ["civilizations:tank_gun", "civilizations:machine_gun"],
 	"supply": {
 		"food_per_day": 1, "ammunition_per_day": 40, "fuel_per_block": 0.02, "fuel": "civilizations:fuel", "tank": 40
 	},
@@ -22,7 +22,7 @@
 		"upkeep": { "goods": { "civilizations:steel": 1 }, "crowns": 5 }
 	},
 	"squad": { "minimum": 1, "maximum": 5, "orders": ["move", "hold", "attack", "retreat", "follow", "support"] },
-	"ai": { "behaviour": "crew", "answers": ["soldiers", "craft", "structure"], "parameters": { "distance": 40, "king_wants": 2, "leads": 1, "moving_accuracy": 0.7 } },
+	"ai": { "behaviour": "crew", "answers": ["soldiers", "craft", "structure"], "parameters": { "distance": 40, "king_wants": 2, "leads": 1, "moving_accuracy": 0.7, "light_ammunition": 200 } },
 	"body": { "kind": "craft", "model": "civilizations:tank", "turret": true, "width": 3.2, "height": 2.6, "length": 5, "seat_height": 1, "icon": "tank" },
 	"counts_as": 110
 }

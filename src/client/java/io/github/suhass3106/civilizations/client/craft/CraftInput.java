@@ -18,9 +18,8 @@ final class CraftInput {
 	CraftControl read(CraftKind kind, LocalPlayer player) {
 		Input keys = player.input.keyPresses;
 		power = switch (kind) {
-			case TETHER -> 0;
+			case TETHER, WING -> 0;
 			case TRACK, HOVER -> axis(keys.forward(), keys.backward());
-			case WING -> Lever.throttle(power, keys.forward(), keys.backward());
 			case HULL -> Lever.engineStep(power, keys.forward() && !before.forward(), keys.backward() && !before.backward());
 		};
 		before = keys;

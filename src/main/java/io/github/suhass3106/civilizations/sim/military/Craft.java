@@ -11,6 +11,8 @@ import java.util.Objects;
 import java.util.TreeMap;
 
 public final class Craft {
+	public static final int NO_KINGDOM = 0;
+
 	public final int id;
 	public String name;
 	public String typeId;
@@ -32,6 +34,7 @@ public final class Craft {
 	public boolean bodied;
 	public boolean stowed;
 	public Vec3d burnedAt;
+	public double boostedWay;
 
 	public Craft(int id, String name, String typeId, int kingdomId, CraftMotion motion) {
 		this.id = id;
@@ -39,6 +42,10 @@ public final class Craft {
 		this.typeId = typeId;
 		this.kingdomId = kingdomId;
 		this.motion = motion;
+	}
+
+	public boolean isForEverybody() {
+		return kingdomId == NO_KINGDOM;
 	}
 
 	public Craft copy() {
@@ -59,6 +66,7 @@ public final class Craft {
 		c.bodied = bodied;
 		c.stowed = stowed;
 		c.burnedAt = burnedAt;
+		c.boostedWay = boostedWay;
 		return c;
 	}
 

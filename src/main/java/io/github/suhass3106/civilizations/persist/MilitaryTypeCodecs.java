@@ -42,6 +42,8 @@ public final class MilitaryTypeCodecs {
 		Limits.atLeastZero("water_depth").optionalFieldOf("water_depth", 0.0).forGetter(Travel::waterDepth),
 		Limits.atLeastZero("minimum_speed").optionalFieldOf("minimum_speed", 0.0).forGetter(Travel::minimumSpeed),
 		Limits.atLeastZero("acceleration").optionalFieldOf("acceleration", 0.0).forGetter(Travel::acceleration),
+		Limits.atLeastZero("boost_speed").optionalFieldOf("boost_speed", 0.0).forGetter(Travel::boostSpeed),
+		Limits.atLeastZero("agility").optionalFieldOf("agility", 1.0).forGetter(Travel::agility),
 		MOUNT.optionalFieldOf("mount").forGetter(Travel::mount)
 	).apply(i, Travel::new));
 

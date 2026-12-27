@@ -47,8 +47,8 @@ public final class CraftBodies {
 		}
 		CivWorldState state = CivServer.get(player.level().getServer()).state();
 		Optional<Craft> craft = Crew.craft(state, body.craftId().get()).filter(c -> c.care.isReady());
-		return craft.isPresent()
-			&& Attackers.kingdom(state, player).stream().anyMatch(kingdom -> kingdom == craft.get().kingdomId);
+		return craft.isPresent() && (craft.get().isForEverybody()
+			|| Attackers.kingdom(state, player).stream().anyMatch(kingdom -> kingdom == craft.get().kingdomId));
 	}
 
 	public Optional<CraftBody> body(int craftId) {
@@ -76,7 +76,8 @@ public final class CraftBodies {
 		CivWorldState state = civ.state();
 		bodies.entrySet().removeIf(entry -> {
 			boolean wanted = !entry.getValue().isRemoved()
-				&& Crew.craft(state, entry.getKey()).filter(craft -> isActive(level, craft)).isPresent();
+				&& Crew.craft(state, entry.getKey())
+					.filter(craft -> entry.getValue().driver().isPresent() || isActive(level, craft)).isPresent();
 			if (!wanted) {
 				entry.getValue().discard();
 			}
@@ -152,6 +153,7 @@ public final class CraftBodies {
 		craft.steered = body.driver().isPresent();
 		if (craft.steered) {
 			craft.motion = body.motion();
+			craft.boostedWay += body.takeBoostedWay();
 			craft.mission = null;
 			civ.markDirty();
 		} else if (craft.mission != null) {

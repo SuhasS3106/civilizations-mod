@@ -10,6 +10,9 @@ public final class RawKeys {
 	public static final int ROYAL = InputConstants.KEY_J;
 	public static final int RELOAD = InputConstants.KEY_R;
 	public static final int SQUAD_STATS = InputConstants.KEY_K;
+	public static final int AIRCRAFT_VIEW = InputConstants.KEY_V;
+	public static final int LEAVE_AIRCRAFT = InputConstants.KEY_G;
+	public static final int LOOK_AROUND = InputConstants.KEY_LALT;
 
 	private RawKeys() {
 	}

@@ -17,13 +17,22 @@ public final class PayloadGuard {
 
 	private final Map<UUID, Window> rates = new ConcurrentHashMap<>();
 	private final Map<UUID, Long> lastLogged = new ConcurrentHashMap<>();
+	private final int maxPerSecond;
+
+	public PayloadGuard() {
+		this(MAX_PER_SECOND);
+	}
+
+	public PayloadGuard(int maxPerSecond) {
+		this.maxPerSecond = maxPerSecond;
+	}
 
 	public boolean allowRate(UUID playerId, long nowMillis) {
 		long sec = nowMillis / 1000L;
 		rates.values().removeIf(window -> window.second() != sec);
 		Window updated = rates.compute(playerId, (id, prev) ->
 			prev == null || prev.second() != sec ? new Window(sec, 1) : new Window(sec, prev.count() + 1));
-		if (updated.count() > MAX_PER_SECOND) {
+		if (updated.count() > maxPerSecond) {
 			logThrottled(playerId, "payload rate limit exceeded", nowMillis);
 			return false;
 		}

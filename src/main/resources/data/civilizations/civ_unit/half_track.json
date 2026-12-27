@@ -79,7 +79,8 @@
 			"distance": 40,
 			"carries": 12,
 			"king_wants": 1,
-			"moving_accuracy": 0.7
+			"moving_accuracy": 0.7,
+			"light_ammunition": 200
 		}
 	},
 	"body": {

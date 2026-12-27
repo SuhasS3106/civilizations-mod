@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.military.craft;
 
+import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
@@ -9,9 +10,14 @@ import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
+import io.github.suhass3106.civilizations.sim.military.craft.DebugCraft;
+import io.github.suhass3106.civilizations.sim.military.craft.Trigger;
 import io.github.suhass3106.civilizations.sim.military.siege.Gate;
 import io.github.suhass3106.civilizations.sim.military.siege.Gates;
 import io.github.suhass3106.civilizations.sim.military.type.Blast;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType;
+import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.ForcedChunks;
@@ -19,14 +25,21 @@ import io.github.suhass3106.civilizations.world.MockPlayers;
 import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TestCleanup;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
+import java.util.List;
+import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 
 public final class SiegeCraftGameTest {
 	private static final int FAR = 5000;
+	private static final int TICKS_BETWEEN_HITS = 20;
 
 	private static final class Site {
 		final GameTestHelper h;
@@ -139,6 +152,121 @@ public final class SiegeCraftGameTest {
 		h.assertTrue(CraftBodies.mayBoard(site.player, body), "the owner cannot board");
 		h.assertFalse(CraftBodies.mayBoard(stranger, body), "a stranger boards");
 		h.succeed();
+	}
+
+	@GameTest(maxTicks = 300)
+	public void playersWithoutAKingdomFightWithDebugJets(GameTestHelper h) {
+		CivServer civ = CivServer.get(h.getLevel().getServer());
+		Vec3 base = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(4, 1, 4)));
+		UnitType type = CivilizationsMod.MILITARY.catalog().unit("civilizations:jet_fighter").orElseThrow();
+		Craft own = DebugCraft.give(civ.state(), type, Optional.empty(),
+			CraftMotion.at(new Vec3d(base.x, base.y, base.z), 0));
+		Craft other = DebugCraft.give(civ.state(), type, Optional.empty(),
+			CraftMotion.at(new Vec3d(base.x, base.y, base.z + 14), 0));
+		ServerPlayer pilot = MockPlayers.make(h);
+		TestCleanup.onFinish(h, () -> {
+			pilot.stopRiding();
+			civ.state().military.crafts.removeAll(List.of(own, other));
+			civ.craftBodies().update(civ, h.getLevel());
+			pilot.discard();
+		});
+		List<BlockPos> places = List.of(BlockPos.containing(base), BlockPos.containing(base.add(0, 0, 14)));
+		places.forEach(place -> ForcedChunks.force(h.getLevel(), place.getX() >> 4, place.getZ() >> 4));
+		h.startSequence()
+			.thenWaitUntil(() -> h.assertTrue(places.stream().allMatch(h.getLevel()::isPositionEntityTicking),
+				"the jets are not in active chunks"))
+			.thenExecute(() -> fightWithoutAKingdom(h, civ, pilot, own, other))
+			.thenSucceed();
+	}
+
+	private static void fightWithoutAKingdom(GameTestHelper h, CivServer civ, ServerPlayer pilot, Craft own, Craft other) {
+		civ.craftBodies().update(civ, h.getLevel());
+		CraftBody body = civ.craftBodies().body(own.id).orElseThrow();
+		CraftBody target = civ.craftBodies().body(other.id).orElseThrow();
+		h.assertTrue(CraftBodies.mayBoard(pilot, body), "a player without a kingdom boards");
+		pilot.startRiding(body, true, true);
+		body.positionRider(pilot);
+		h.assertTrue(CraftGuns.fire(pilot, body.getId(), Trigger.HOLD), "the gun does not fire");
+		h.assertTrue(CraftGuns.fire(pilot, body.getId(), Trigger.SECOND), "no missile");
+		WeaponType missile = CivilizationsMod.MILITARY.catalog().weapon("civilizations:guided_missile").orElseThrow();
+		h.assertTrue(new GunTargets(h.getLevel(), own, body).followed(missile,
+			target.position().add(0, target.shape().height() / 2, 0)).filter(other::equals).isPresent(), "no lock");
+		h.assertFalse(body.hurtServer(h.getLevel(), h.getLevel().damageSources().playerAttack(pilot), 50),
+			"the pilot damages the own jet");
+		for (int hit = 0; hit < 500 && !target.isRemoved(); hit++) {
+			target.hurtServer(h.getLevel(), h.getLevel().damageSources().playerAttack(pilot), 50);
+			CraftParts.rest(other, TICKS_BETWEEN_HITS);
+		}
+		h.assertTrue(target.isRemoved(), "the other jet is not destroyed");
+	}
+
+	@GameTest(maxTicks = 300)
+	public void pilotFiresTheGunAndTheMissilesOfAJet(GameTestHelper h) {
+		Site site = new Site(h, 9961, "civilizations:jet_fighter");
+		site.craft.lightAmmunition = 120;
+		Mob husk = EntityTypes.HUSK.create(h.getLevel(), EntitySpawnReason.TRIGGERED);
+		Vec3 ahead = new Vec3(0, 0, 6.5);
+		Vec3 start = site.body().position().add(ahead);
+		husk.setPos(start);
+		husk.setNoAi(true);
+		husk.setNoGravity(true);
+		h.getLevel().addFreshEntity(husk);
+		TestCleanup.onFinish(h, husk::discard);
+		BlockPos place = BlockPos.containing(start);
+		ForcedChunks.force(h.getLevel(), place.getX() >> 4, place.getZ() >> 4);
+		float whole = husk.getHealth();
+		h.startSequence()
+			.thenWaitUntil(() -> h.assertTrue(h.getLevel().isPositionEntityTicking(place), "the husk is not in an active chunk"))
+			.thenExecute(() -> {
+				CraftBody body = site.body();
+				site.player.startRiding(body, true, true);
+				body.positionRider(site.player);
+				husk.setPos(body.position().add(ahead));
+				site.player.lookAt(EntityAnchorArgument.Anchor.EYES, husk.getBoundingBox().getCenter());
+				h.assertFalse(CraftGuns.fire(site.player, body.getId(), Trigger.CLICK), "a click fires a missile");
+				h.assertTrue(CraftGuns.fire(site.player, body.getId(), Trigger.HOLD), "the gun does not fire");
+				h.assertFalse(CraftGuns.fire(site.player, body.getId(), Trigger.HOLD), "the gun has no interval");
+				h.assertValueEqual(site.craft.lightAmmunition, 119, "rounds of the gun");
+				h.assertValueEqual(site.craft.heavyAmmunition, 40, "missiles after the gun");
+			})
+			.thenWaitUntil(() -> h.assertTrue(husk.getHealth() < whole, "the bullet does not hit"))
+			.thenExecute(() -> {
+				h.assertTrue(CraftGuns.fire(site.player, site.body().getId(), Trigger.SECOND), "no missile");
+				h.assertValueEqual(site.craft.heavyAmmunition, 36, "missiles after a missile");
+			})
+			.thenSucceed();
+	}
+
+	@GameTest(maxTicks = 300)
+	public void driverFiresTheMachineGunOfATank(GameTestHelper h) {
+		Site site = new Site(h, 9963, "civilizations:tank");
+		site.craft.lightAmmunition = 200;
+		Mob husk = EntityTypes.HUSK.create(h.getLevel(), EntitySpawnReason.TRIGGERED);
+		Vec3 ahead = new Vec3(0, 0, 6.5);
+		Vec3 start = site.body().position().add(ahead);
+		husk.setPos(start);
+		husk.setNoAi(true);
+		husk.setNoGravity(true);
+		h.getLevel().addFreshEntity(husk);
+		TestCleanup.onFinish(h, husk::discard);
+		BlockPos place = BlockPos.containing(start);
+		ForcedChunks.force(h.getLevel(), place.getX() >> 4, place.getZ() >> 4);
+		float whole = husk.getHealth();
+		h.startSequence()
+			.thenWaitUntil(() -> h.assertTrue(h.getLevel().isPositionEntityTicking(place), "the husk is not in an active chunk"))
+			.thenExecute(() -> {
+				CraftBody body = site.body();
+				site.player.startRiding(body, true, true);
+				body.positionRider(site.player);
+				husk.setPos(body.position().add(ahead));
+				site.player.lookAt(EntityAnchorArgument.Anchor.EYES, husk.getBoundingBox().getCenter());
+				h.assertFalse(CraftGuns.fire(site.player, body.getId(), Trigger.HOLD), "the left button holds the gun");
+				h.assertTrue(CraftGuns.fire(site.player, body.getId(), Trigger.SECOND), "the gun does not fire");
+				h.assertValueEqual(site.craft.lightAmmunition, 199, "rounds of the gun");
+				h.assertValueEqual(site.craft.heavyAmmunition, 40, "shells after the gun");
+			})
+			.thenWaitUntil(() -> h.assertTrue(husk.getHealth() < whole, "the bullet does not hit"))
+			.thenSucceed();
 	}
 
 	@GameTest(maxTicks = 300)

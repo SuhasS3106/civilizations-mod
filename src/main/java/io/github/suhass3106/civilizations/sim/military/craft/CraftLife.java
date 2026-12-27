@@ -47,6 +47,7 @@ public final class CraftLife {
 		craft.care = craft.care.after(ticks);
 		CraftParts.rest(craft, (int) ticks);
 		CraftFuel.burn(type, craft, ticks);
+		DebugCraft.supplyWhenParked(type, craft);
 		if (craft.isAPost() || craft.mission != null) {
 			return;
 		}

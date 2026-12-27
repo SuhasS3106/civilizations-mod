@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.suhass3106.civilizations.client.craft.PilotSeat;
 import io.github.suhass3106.civilizations.client.gun.GunAim;
 import io.github.suhass3106.civilizations.client.gun.GunScope;
 import io.github.suhass3106.civilizations.military.gun.GunItem;
@@ -19,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class GunHandMixin {
 	@Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)
 	private void civilizations$hideHandsInScope(CallbackInfo info) {
-		if (GunScope.isShown(Minecraft.getInstance())) {
+		if (GunScope.isShown(Minecraft.getInstance()) || PilotSeat.isTaken()) {
 			info.cancel();
 		}
 	}

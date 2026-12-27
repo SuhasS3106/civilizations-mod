@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.craft.GunRelocation;
 import io.github.suhass3106.civilizations.sim.military.craft.GunSide;
 import io.github.suhass3106.civilizations.sim.military.craft.SeaSight;
+import io.github.suhass3106.civilizations.sim.military.craft.Trigger;
 import io.github.suhass3106.civilizations.sim.military.mind.Formations;
 import io.github.suhass3106.civilizations.sim.military.siege.Bombardment;
 import io.github.suhass3106.civilizations.sim.military.siege.Gate;
@@ -23,6 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -106,15 +108,39 @@ public final class CraftGuns {
 	}
 
 	static boolean fire(ServerPlayer player, int entityId) {
+		return fire(player, entityId, Trigger.CLICK);
+	}
+
+	static boolean fire(ServerPlayer player, int entityId, Trigger trigger) {
 		if (!(player.getVehicle() instanceof CraftBody body) || body.getId() != entityId) {
 			return false;
 		}
 		ServerLevel level = player.level();
 		CivServer civ = CivServer.get(level.getServer());
-		Optional<Craft> craft = body.craftId().flatMap(id -> Crew.craft(civ.state(), id));
+		Optional<Craft> found = body.craftId().flatMap(id -> Crew.craft(civ.state(), id));
+		if (found.isEmpty()) {
+			return false;
+		}
+		Craft craft = found.get();
 		CraftGuns guns = civ.craftBodies().guns();
-		return craft.isPresent() && weapons(craft.get()).stream()
-			.anyMatch(weapon -> guns.fire(level, civ, player, craft.get(), body, weapon));
+		boolean hasAGun = allWeapons(craft).anyMatch(weapon -> !weapon.heavy());
+		boolean hasHeavyWeapons = allWeapons(craft).anyMatch(WeaponType::heavy);
+		if (trigger.firesTheGun(body.kind(), hasAGun, hasHeavyWeapons)) {
+			return lightWeapons(craft).stream().anyMatch(weapon -> guns.fireTheGun(level, civ, player, craft, weapon));
+		}
+		return trigger.firesHeavyWeapons(body.kind(), hasAGun) && weapons(craft).stream()
+			.anyMatch(weapon -> guns.fire(level, civ, player, craft, body, weapon));
+	}
+
+	private boolean fireTheGun(ServerLevel level, CivServer civ, ServerPlayer pilot, Craft craft, WeaponType weapon) {
+		if (!isLoaded(craft, weapon, GunSide.ALL_AROUND, level.getGameTime())) {
+			return false;
+		}
+		reload(level, craft, weapon, GunSide.ALL_AROUND);
+		craft.lightAmmunition -= weapon.ammunitionPerShot();
+		civ.markDirty();
+		AircraftGunFire.launch(level, pilot, weapon);
+		return true;
 	}
 
 	private boolean fire(ServerLevel level, CivServer civ, ServerPlayer player, Craft craft, CraftBody body,
@@ -157,13 +183,22 @@ public final class CraftGuns {
 	}
 
 	private static List<WeaponType> weapons(Craft craft) {
-		if (CraftParts.health(craft, CraftParts.WEAPON) <= 0) {
-			return List.of();
-		}
+		return usableWeapons(craft)
+			.filter(weapon -> weapon.heavy() && craft.heavyAmmunition >= weapon.ammunitionPerShot()).toList();
+	}
+
+	private static List<WeaponType> lightWeapons(Craft craft) {
+		return usableWeapons(craft)
+			.filter(weapon -> !weapon.heavy() && craft.lightAmmunition >= weapon.ammunitionPerShot()).toList();
+	}
+
+	private static Stream<WeaponType> usableWeapons(Craft craft) {
+		return CraftParts.health(craft, CraftParts.WEAPON) <= 0 ? Stream.empty() : allWeapons(craft);
+	}
+
+	private static Stream<WeaponType> allWeapons(Craft craft) {
 		return CivilizationsMod.MILITARY.catalog().unit(craft.typeId).stream().flatMap(unit -> unit.weapons().stream())
-			.flatMap(id -> CivilizationsMod.MILITARY.catalog().weapon(id).stream())
-			.filter(weapon -> weapon.heavy() && craft.heavyAmmunition >= weapon.ammunitionPerShot())
-			.toList();
+			.flatMap(id -> CivilizationsMod.MILITARY.catalog().weapon(id).stream());
 	}
 
 	private static boolean hitsOnlyGates(WeaponType weapon) {
@@ -188,8 +223,12 @@ public final class CraftGuns {
 			body.getZ() + way.z);
 	}
 
-	private void use(ServerLevel level, CivServer civ, Craft craft, CraftBody body, WeaponType weapon, GunSide side) {
+	private void reload(ServerLevel level, Craft craft, WeaponType weapon, GunSide side) {
 		readyAt.put(new Gun(craft.id, weapon.id(), side), level.getGameTime() + weapon.meanInterval());
+	}
+
+	private void use(ServerLevel level, CivServer civ, Craft craft, CraftBody body, WeaponType weapon, GunSide side) {
+		reload(level, craft, weapon, side);
 		craft.heavyAmmunition -= weapon.ammunitionPerShot();
 		SeaSight.showAfterAShot(civ.state(), craft);
 		body.showAttack();

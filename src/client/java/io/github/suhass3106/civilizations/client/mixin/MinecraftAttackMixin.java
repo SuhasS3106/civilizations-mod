@@ -13,17 +13,24 @@ public class MinecraftAttackMixin {
 	@Inject(method = "handleKeybinds", at = @At("HEAD"))
 	private void civilizations$fireGun(CallbackInfo info) {
 		Minecraft client = (Minecraft) (Object) this;
-		if (GunControls.active(client)) {
+		if (GunControls.active(client) && !CraftPrediction.isPilot(client)) {
 			GunControls.fire(client);
 		} else {
 			CraftPrediction.fire(client);
 		}
 	}
 
+	@Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
+	private void civilizations$pilotUsesNoItems(CallbackInfo info) {
+		if (CraftPrediction.isPilot((Minecraft) (Object) this)) {
+			info.cancel();
+		}
+	}
+
 	@Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
 	private void civilizations$noDiggingWithGun(boolean down, CallbackInfo info) {
 		Minecraft client = (Minecraft) (Object) this;
-		if (GunControls.active(client)) {
+		if (GunControls.active(client) || CraftPrediction.isPilot(client)) {
 			client.gameMode.stopDestroyBlock();
 			info.cancel();
 		}

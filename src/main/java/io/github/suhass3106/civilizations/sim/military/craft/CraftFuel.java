@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 public final class CraftFuel {
 	public static final double SPEED_WITHOUT_FUEL = 0.25;
 	private static final double LONGEST_WAY = 2;
+	private static final double BOOSTER_USE = 4;
 
 	private CraftFuel() {
 	}
@@ -36,8 +37,10 @@ public final class CraftFuel {
 		if (craft.burnedAt != null && type.supply().usesFuel()) {
 			double way = Math.min(place.subtract(craft.burnedAt).horizontalLength(),
 				type.movement().speed() * ticks * LONGEST_WAY);
-			craft.fuel = Math.max(0, craft.fuel - way * type.supply().fuelPerBlock());
+			double paid = way + craft.boostedWay * (BOOSTER_USE - 1);
+			craft.fuel = Math.max(0, craft.fuel - paid * type.supply().fuelPerBlock());
 		}
+		craft.boostedWay = 0;
 		craft.burnedAt = place;
 	}
 }

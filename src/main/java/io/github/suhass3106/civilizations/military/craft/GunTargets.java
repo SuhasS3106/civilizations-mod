@@ -123,6 +123,10 @@ final class GunTargets {
 	}
 
 	private boolean isEnemy(Entity entity) {
+		if (craft.isForEverybody()) {
+			return entity != body && entity instanceof CraftBody other
+				&& other.craftId().flatMap(id -> Crew.craft(state, id)).filter(Craft::isForEverybody).isPresent();
+		}
 		return Attackers.kingdom(state, entity).stream()
 			.anyMatch(kingdom -> Sides.relation(state, craft.kingdomId, kingdom) == Relation.ENEMY);
 	}

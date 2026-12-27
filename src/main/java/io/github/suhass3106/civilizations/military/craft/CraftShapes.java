@@ -39,12 +39,15 @@ public final class CraftShapes {
 		buffer.writeDouble(shape.helm().ahead());
 		buffer.writeDouble(shape.helm().right());
 		buffer.writeDouble(shape.helm().height());
+		buffer.writeDouble(shape.handling().boostSpeed());
+		buffer.writeDouble(shape.handling().agility());
 	}
 
 	private static CraftShape read(RegistryFriendlyByteBuf buffer) {
 		return new CraftShape(buffer.readUtf(), buffer.readEnum(CraftKind.class), buffer.readVarInt(),
 			buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(),
 			buffer.readVarInt(), new CraftShape.Take(buffer.readDouble(), buffer.readDouble()),
-			new UnitType.Helm(buffer.readDouble(), buffer.readDouble(), buffer.readDouble()));
+			new UnitType.Helm(buffer.readDouble(), buffer.readDouble(), buffer.readDouble()),
+			new CraftShape.Handling(buffer.readDouble(), buffer.readDouble()));
 	}
 }

@@ -110,20 +110,31 @@ public final class CraftGameTest {
 	}
 
 	@GameTest(maxTicks = 60)
-	public void movingAircraftNeedsOneSecondOfSneak(GameTestHelper h) {
+	public void pilotLeavesWithTheExitKeyAndNotWithShift(GameTestHelper h) {
 		CraftBody body = flying(h);
 		ServerPlayer player = player(h);
 		rightClick(player, body);
 		player.setLastClientInput(SHIFT);
 		player.setShiftKeyDown(true);
-		for (int i = 1; i < CraftBody.SNEAK_TICKS_TO_LEAVE; i++) {
+		for (int i = 1; i <= 40; i++) {
 			body.tick();
 			player.rideTick();
 			h.assertTrue(player.isPassenger(), "the pilot is inside after " + i + " ticks");
 		}
-		body.tick();
-		player.rideTick();
-		h.assertFalse(player.isPassenger(), "the pilot is out after one second");
+		h.assertFalse(CraftDriving.leave(player, body.getId() + 1), "the id of another craft");
+		h.assertTrue(CraftDriving.leave(player, body.getId()), "the exit key works");
+		h.assertFalse(player.isPassenger(), "the pilot is out");
+		h.succeed();
+	}
+
+	@GameTest
+	public void onlyAJetGetsTheSpeedOfTheBooster(GameTestHelper h) {
+		CraftBody body = flying(h);
+		ServerPlayer player = player(h);
+		rightClick(player, body);
+		CraftMotion before = body.motion();
+		CraftMotion boosted = new CraftMotion(before.position().add(new Vec3d(0, 0, 3)), 0, 0, 0, 3.2);
+		h.assertFalse(CraftDriving.move(player, body.getId(), boosted, true), "a propeller aircraft has no booster");
 		h.succeed();
 	}
 

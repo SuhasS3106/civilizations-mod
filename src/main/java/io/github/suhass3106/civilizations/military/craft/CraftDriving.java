@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.military.craft;
 import io.github.suhass3106.civilizations.citizen.CivEntities;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftCorrect;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftFire;
+import io.github.suhass3106.civilizations.network.CraftPayloads.CraftLeave;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftMove;
 import io.github.suhass3106.civilizations.network.PayloadGuard;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
@@ -27,17 +28,21 @@ import net.minecraft.world.phys.Vec3;
 public final class CraftDriving {
 	private static final int SEARCH_RADIUS = 16;
 	private static final int SEARCH_STEP = 2;
-	private static final PayloadGuard GUARD = new PayloadGuard();
+	private static final int MOVES_PER_SECOND = 40;
+	private static final PayloadGuard GUARD = new PayloadGuard(MOVES_PER_SECOND);
+	private static final PayloadGuard FIRE_GUARD = new PayloadGuard();
 
 	private CraftDriving() {
 	}
 
 	public static void register() {
 		ServerPlayNetworking.registerGlobalReceiver(CraftMove.TYPE,
-			(payload, context) -> move(context.player(), payload.craft(), payload.motion()));
+			(payload, context) -> move(context.player(), payload.craft(), payload.motion(), payload.boosts()));
+		ServerPlayNetworking.registerGlobalReceiver(CraftLeave.TYPE,
+			(payload, context) -> leave(context.player(), payload.craft()));
 		ServerPlayNetworking.registerGlobalReceiver(CraftFire.TYPE, (payload, context) -> {
-			if (GUARD.allowRate(context.player().getUUID(), System.currentTimeMillis())) {
-				CraftGuns.fire(context.player(), payload.craft());
+			if (FIRE_GUARD.allowRate(context.player().getUUID(), System.currentTimeMillis())) {
+				CraftGuns.fire(context.player(), payload.craft(), payload.trigger());
 			}
 		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> leaveSafely(handler.getPlayer()));
@@ -78,7 +83,19 @@ public final class CraftDriving {
 		return InteractionResult.FAIL;
 	}
 
+	static boolean leave(ServerPlayer player, int craft) {
+		if (!(player.getVehicle() instanceof CraftBody body) || body.getId() != craft || body.kind() != CraftKind.WING) {
+			return false;
+		}
+		player.stopRiding();
+		return true;
+	}
+
 	public static boolean move(ServerPlayer player, int craft, CraftMotion next) {
+		return move(player, craft, next, false);
+	}
+
+	static boolean move(ServerPlayer player, int craft, CraftMotion next, boolean boosts) {
 		long now = System.currentTimeMillis();
 		if (!GUARD.allowRate(player.getUUID(), now)) {
 			return false;
@@ -97,7 +114,7 @@ public final class CraftDriving {
 		if (!(player.getVehicle() instanceof CraftBody body) || body.getId() != craft) {
 			return false;
 		}
-		if (body.accept(next)) {
+		if (body.accept(next, boosts)) {
 			return true;
 		}
 		if (ServerPlayNetworking.canSend(player, CraftCorrect.TYPE)) {

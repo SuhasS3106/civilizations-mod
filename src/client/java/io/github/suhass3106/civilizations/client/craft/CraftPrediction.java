@@ -5,16 +5,14 @@ import io.github.suhass3106.civilizations.military.craft.DeckAnchor;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftCorrect;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftFire;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftMove;
-import io.github.suhass3106.civilizations.sim.military.craft.CraftControl;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
-import io.github.suhass3106.civilizations.sim.military.craft.LandingHelp;
 import io.github.suhass3106.civilizations.sim.military.craft.Lever;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
 import io.github.suhass3106.civilizations.sim.military.craft.MovementProfile;
 import io.github.suhass3106.civilizations.sim.military.craft.TetherMovement;
-import io.github.suhass3106.civilizations.sim.military.craft.WingMovement;
+import io.github.suhass3106.civilizations.sim.military.craft.Trigger;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -26,6 +24,7 @@ public final class CraftPrediction {
 	private static final int NO_CRAFT = -1;
 	private static final double DECK_RESET_DISTANCE = 1;
 	private static final int TICKS_PER_SECOND = 20;
+	private static final int HOLD_INTERVAL = 2;
 
 	private static int craft = NO_CRAFT;
 	private static CraftMotion motion;
@@ -38,6 +37,8 @@ public final class CraftPrediction {
 
 	public static void register() {
 		CraftBody.drivenHere = CraftPrediction::isDrivenHere;
+		ChaseView.register();
+		PilotHud.register();
 		CraftBody.clientTick = CraftPrediction::tick;
 		DeckAnchor.clientTick = CraftPrediction::walk;
 		ClientPlayNetworking.registerGlobalReceiver(CraftCorrect.TYPE, (payload, context) -> correct(payload));
@@ -52,6 +53,7 @@ public final class CraftPrediction {
 	private static void forget() {
 		craft = NO_CRAFT;
 		motion = null;
+		PilotSeat.leave();
 		deck = null;
 		deckSpot = null;
 	}
@@ -59,6 +61,7 @@ public final class CraftPrediction {
 	private static void correct(CraftCorrect payload) {
 		if (payload.craft() == craft) {
 			motion = payload.motion();
+			PilotSeat.put(motion);
 		}
 	}
 
@@ -76,29 +79,49 @@ public final class CraftPrediction {
 		}
 		LocalPlayer player = Minecraft.getInstance().player;
 		CraftKind kind = body.kind();
+		if (kind == CraftKind.WING) {
+			PilotSeat.tick(body, player);
+			return;
+		}
 		MovementProfile profile = body.profile();
 		MotionGround ground = body.ground();
-		CraftControl control = input.read(kind, player);
-		if (kind == CraftKind.WING) {
-			control = LandingHelp.guide(motion, control, profile, ground);
-		}
-		motion = body.movement().step(motion, control, profile, ground);
+		motion = body.movement().step(motion, input.read(kind, player), profile, ground);
 		body.moveTo(motion);
-		ClientPlayNetworking.send(new CraftMove(craft, motion));
-		player.sendOverlayMessage(message(body, kind, control, profile, ground));
+		ClientPlayNetworking.send(new CraftMove(craft, motion, false));
+		player.sendOverlayMessage(message(kind, ground));
 	}
 
-	public static boolean fire(Minecraft client) {
-		boolean drives = client.player != null && client.player.getVehicle() instanceof CraftBody body
-			&& isDrivenHere(body) && body.craftId().isPresent();
-		if (drives && client.options.keyAttack.consumeClick()) {
-			ClientPlayNetworking.send(new CraftFire(craft));
+	public static boolean isPilot(Minecraft client) {
+		return client.player != null && client.player.getVehicle() instanceof CraftBody body
+			&& isDrivenHere(body) && body.kind() == CraftKind.WING;
+	}
+
+	public static void fire(Minecraft client) {
+		if (client.player == null || !(client.player.getVehicle() instanceof CraftBody body) || !isDrivenHere(body)) {
+			return;
 		}
-		return drives;
+		boolean clicked = client.options.keyAttack.consumeClick();
+		if (clicked) {
+			pull(body, Trigger.CLICK);
+		}
+		if (body.kind() != CraftKind.WING && body.kind() != CraftKind.TRACK) {
+			return;
+		}
+		boolean repeats = client.player.tickCount % HOLD_INTERVAL == 0;
+		if (clicked || client.options.keyAttack.isDown() && repeats) {
+			pull(body, Trigger.HOLD);
+		}
+		boolean secondHeld = body.kind() == CraftKind.TRACK && client.options.keyUse.isDown() && repeats;
+		if (client.options.keyUse.consumeClick() || secondHeld) {
+			pull(body, Trigger.SECOND);
+		}
 	}
 
-	private static Component message(CraftBody body, CraftKind kind, CraftControl control, MovementProfile profile,
-			MotionGround ground) {
+	private static void pull(CraftBody body, Trigger trigger) {
+		ClientPlayNetworking.send(new CraftFire(body.getId(), trigger));
+	}
+
+	private static Component message(CraftKind kind, MotionGround ground) {
 		String speed = String.format(Locale.ROOT, "%.0f", Math.abs(motion.speed()) * TICKS_PER_SECOND);
 		return switch (kind) {
 			case TRACK -> Component.translatable("civilizations.craft.tank", speed);
@@ -109,11 +132,7 @@ public final class CraftPrediction {
 			case TETHER -> Component.translatable("civilizations.craft.balloon",
 				Math.round(motion.position().y() - ground.height(motion.position().x(), motion.position().z())),
 				Math.round(TetherMovement.ROPE));
-			case WING -> WingMovement.waitsForLand(motion, control, profile, ground)
-				? Component.translatable("civilizations.craft.waiting")
-				: Component.translatable("civilizations.craft.aircraft", Math.round(input.power() * 100), speed,
-					Math.round(motion.position().y() - ground.height(motion.position().x(), motion.position().z())),
-					Math.round(body.fuelPercent() * 100));
+			case WING -> Component.empty();
 		};
 	}
 

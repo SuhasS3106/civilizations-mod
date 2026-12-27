@@ -2,13 +2,11 @@ package io.github.suhass3106.civilizations.command;
 
 import com.mojang.brigadier.context.CommandContext;
 import io.github.suhass3106.civilizations.CivilizationsMod;
-import io.github.suhass3106.civilizations.military.craft.CraftBody;
 import io.github.suhass3106.civilizations.military.craft.LevelGround;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
-import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
 import io.github.suhass3106.civilizations.sim.military.craft.DebugCraft;
 import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
@@ -40,16 +38,11 @@ final class DebugCraftCommands {
 		CraftMotion place = inFront(source, unit.get());
 		Optional<Kingdom> kingdom = Optional.ofNullable(source.getPlayer())
 			.flatMap(player -> Roles.kingdomOf(civ.state(), new PlayerRef(player.getUUID())));
-		if (kingdom.isPresent()) {
-			DebugCraft.give(civ.state(), unit.get(), kingdom.get(), place);
-			civ.markDirty();
-			civ.craftBodies().update(civ, level);
-		} else if (CraftBody.spawn(level, CraftShape.of(unit.get()), place).isEmpty()) {
-			return 0;
-		}
-		source.sendSuccess(() -> Component.translatable(kingdom.isPresent()
-			? "civilizations.command.debug_craft"
-			: "civilizations.command.debug_craft_unarmed", ReadableIds.unit(unitId)), false);
+		DebugCraft.give(civ.state(), unit.get(), kingdom, place);
+		civ.markDirty();
+		civ.craftBodies().update(civ, level);
+		source.sendSuccess(() -> Component.translatable("civilizations.command.debug_craft", ReadableIds.unit(unitId)),
+			false);
 		return 1;
 	}
 
