@@ -20,6 +20,7 @@ public final class PayloadGuard {
 
 	public boolean allowRate(UUID playerId, long nowMillis) {
 		long sec = nowMillis / 1000L;
+		rates.values().removeIf(window -> window.second() != sec);
 		Window updated = rates.compute(playerId, (id, prev) ->
 			prev == null || prev.second() != sec ? new Window(sec, 1) : new Window(sec, prev.count() + 1));
 		if (updated.count() > MAX_PER_SECOND) {
@@ -40,8 +41,13 @@ public final class PayloadGuard {
 	public void logThrottled(UUID playerId, String reason, long nowMillis) {
 		long prev = lastLogged.getOrDefault(playerId, 0L);
 		if (nowMillis - prev >= LOG_INTERVAL_MILLIS) {
+			lastLogged.values().removeIf(last -> nowMillis - last >= LOG_INTERVAL_MILLIS);
 			lastLogged.put(playerId, nowMillis);
 			LOG.warn("Rejected payload from {}: {}", playerId, reason);
 		}
+	}
+
+	int rememberedPlayers() {
+		return Math.max(rates.size(), lastLogged.size());
 	}
 }
