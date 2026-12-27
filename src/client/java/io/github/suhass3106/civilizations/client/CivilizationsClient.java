@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.client.hud.TiredEdges;
 import io.github.suhass3106.civilizations.client.input.CivKeys;
 import io.github.suhass3106.civilizations.client.military.FarSoldiers;
 import io.github.suhass3106.civilizations.client.military.SoldierRenderer;
+import io.github.suhass3106.civilizations.client.military.TelegraphWireRenderer;
 import io.github.suhass3106.civilizations.client.placement.GhostRenderer;
 import io.github.suhass3106.civilizations.client.rail.RailTrackRenderer;
 import io.github.suhass3106.civilizations.client.realm.ClientMembers;
@@ -91,6 +92,7 @@ public final class CivilizationsClient implements ClientModInitializer {
 		GhostRenderer.register();
 		RailTrackRenderer.register();
 		ClientRivers.register();
+		TelegraphWireRenderer.register();
 		PlacementHud.register();
 		ResourceHud.register();
 		TiredEdges.register();

@@ -26,7 +26,7 @@ public final class TelegraphPolesGameTest {
 		CivWorldState state = CivServer.get(level.getServer()).state();
 		BlockPos start = context.absolutePos(new BlockPos(1, 2, 1));
 		BlockPos mid = start.offset(16, 0, 0);
-		BlockPos end = start.offset(32, 0, 0);
+		BlockPos end = start.offset(48, 0, 0);
 		BlockPos farEnd = start.offset(1600, 0, 0);
 		BlockPos farPole = start.offset(1584, 0, 0);
 		context.assertTrue(level.isLoaded(mid), "mid chunk is loaded");
@@ -70,9 +70,13 @@ public final class TelegraphPolesGameTest {
 				TelegraphPoles.placeLoaded(level, state);
 				TelegraphPoles.placeLoaded(level, state);
 				context.assertTrue(level.getBlockState(ground.above(10)).isAir(), "no second pole on top of the pole");
+				boolean secondPole = level.isLoaded(mid.offset(17, 0, 1)) && level.isLoaded(mid.offset(15, 0, -1));
+				context.assertValueEqual(TelegraphPoles.placeLoaded(level, state).stream()
+					.anyMatch(span -> span.from().equals(ground)), secondPole, "wire between two loaded poles");
 				localLink.state = LinkState.BROKEN;
 				farLink.state = LinkState.BROKEN;
-				TelegraphPoles.placeLoaded(level, state);
+				context.assertTrue(TelegraphPoles.placeLoaded(level, state).stream()
+					.noneMatch(span -> span.from().equals(ground)), "a cut line has no wire");
 				context.assertTrue(level.getBlockState(insulator).isAir(), "a cut line has no insulators on its pole");
 				localLink.state = LinkState.WORKING;
 				farLink.state = LinkState.WORKING;
