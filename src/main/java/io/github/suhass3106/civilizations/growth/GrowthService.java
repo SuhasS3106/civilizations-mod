@@ -21,6 +21,7 @@ import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import io.github.suhass3106.civilizations.sim.kingdom.KingSupply;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.growth.FarGround;
 import io.github.suhass3106.civilizations.sim.growth.FullTowns;
 import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
 import io.github.suhass3106.civilizations.sim.growth.Need;
@@ -70,7 +71,8 @@ public final class GrowthService {
 		}
 	}
 
-	private static String runUnloadedNpc(CivServer civ, Village village, Need need) {
+	private static String runUnloadedNpc(ServerLevel level, CivServer civ, Village village, Need need,
+			FarGround ground) {
 		if (!village.constructionQueue.isEmpty()) {
 			return "busy";
 		}
@@ -82,12 +84,16 @@ public final class GrowthService {
 			if (next.isEmpty()) {
 				return noPlace(civ, village, current.definitionId(), "no higher level of " + current.definitionId());
 			}
+			Optional<SiteSearch.Site> place = upgradePlace(civ, village, current, next.get(), ground);
+			if (place.isEmpty()) {
+				return noPlace(civ, village, current.definitionId(), "no room for a higher level of " + current.definitionId());
+			}
 			KingSupply.payForTheWishOfTheKing(civ.state(), village, next.get().cost(), civ.config());
 			if (!GrowthNeeds.affordable(village, next.get(), civ.config())) {
 				return "cannot upgrade " + current.definitionId();
 			}
 			queueUnloaded(civ, village, ConstructionJob.Type.UPGRADE, current.id(), current.definitionId(),
-				current.level() + 1, current.origin(), next.get());
+				current.level() + 1, place.get(), next.get());
 			return "upgraded " + current.definitionId();
 		}
 		Optional<BuildingDefinition> chosen = GrowthNeeds.definitionFor(village, need, usableDefinitions(civ, village));
@@ -103,16 +109,42 @@ public final class GrowthService {
 		if (!GrowthNeeds.affordable(village, levelOne, civ.config())) {
 			return "cannot afford " + definition.id();
 		}
-		Pos origin = new Pos(village.centre.x() + (village.buildings.size() % 5) * 6, village.centre.y(),
-			village.centre.z() + (village.buildings.size() / 5) * 6);
-		queueUnloaded(civ, village, ConstructionJob.Type.BUILD, village.newId(), definition.id(), 1, origin, levelOne);
+		Optional<SiteSearch.Site> site = SiteSearch.findWithRoom(village, levelOne, definition.buffer(),
+			List.of(rotations(civ, levelOne)), ground.network(), civ.config().growthSiteTries(), civ.state().villages,
+			civ.state().rail, wallColumns(level, village), ground);
+		if (site.isEmpty()) {
+			return noPlace(civ, village, definition.id(), "no site for " + definition.id());
+		}
+		queueUnloaded(civ, village, ConstructionJob.Type.BUILD, village.newId(), definition.id(), 1, site.get(), levelOne);
 		return "ordered " + definition.id();
 	}
 
+	private static Optional<SiteSearch.Site> upgradePlace(CivServer civ, Village village, Building building,
+			LevelDefinition next, FarGround ground) {
+		Optional<BuildingDefinition> definition = civ.definitions().get(building.definitionId());
+		Optional<Template> from = definition.flatMap(each -> each.level(building.level()))
+			.flatMap(each -> civ.templates().get(each.template(), building.rotation()));
+		Optional<Template> to = civ.templates().get(next.template(), building.rotation());
+		if (from.isEmpty() || to.isEmpty()) {
+			return Optional.empty();
+		}
+		Pos origin = ConstructionOrders.upgradeOrigin(building, from.get(), to.get());
+		SiteSearch.Site site = new SiteSearch.Site(origin, building.rotation(), to.get().at(origin));
+		return ground.fit(site, to.get()).filter(place -> PlacementValidator.validateUpgrade(village, building,
+			definition.get(), place.placed().footprint(), place.placed().entrance(), ground.network(),
+			civ.state().villages).isEmpty());
+	}
+
+	private static Optional<FarGround> farGround(ServerLevel level, Village village) {
+		return village.siteKey == null ? Optional.empty()
+			: WorldPlan.of(level).map(plan -> FarGround.of(plan.settlement(SiteKey.parse(village.siteKey))));
+	}
+
 	private static void queueUnloaded(CivServer civ, Village village, ConstructionJob.Type type, int buildingId,
-			String definitionId, int level, Pos origin, LevelDefinition def) {
+			String definitionId, int level, SiteSearch.Site site, LevelDefinition def) {
 		def.cost().forEach(cost -> cost.pay(village));
-		ConstructionJob job = farJob(civ, village, type, buildingId, definitionId, level, origin, def, def.cost());
+		ConstructionJob job = farJob(civ, village, type, buildingId, definitionId, level, site.origin(), site.rotation(),
+			def, def.cost());
 		village.constructionQueue.add(job);
 		village.growthJobId = job.id;
 		village.need = null;
@@ -121,16 +153,16 @@ public final class GrowthService {
 	}
 
 	static ConstructionJob farJob(CivServer civ, Village village, ConstructionJob.Type type, int buildingId,
-			String definitionId, int level, Pos origin, LevelDefinition def, List<Cost> paid) {
-		Optional<Template> tmpl = civ.templates().get(def.template(), 0);
+			String definitionId, int level, Pos origin, int rotation, LevelDefinition def, List<Cost> paid) {
+		Optional<Template> tmpl = civ.templates().get(def.template(), rotation);
 		Set<Pos> footprint = tmpl.map(t -> t.at(origin).footprint()).orElse(Set.of(origin));
 		List<WorkItem> items = tmpl.map(t -> t.at(origin).blocks().entrySet().stream()
 			.map(e -> new WorkItem(WorkKind.PLACE, e.getKey(), e.getValue(), null, 10))
 			.toList())
 			.filter(list -> !list.isEmpty())
 			.orElse(List.of(new WorkItem(WorkKind.PLACE, origin, "minecraft:oak_planks", null, 40)));
-		Building target = new Building(buildingId, definitionId, level, origin, 0, footprint,
-			def.effects().beds(), def.effects().jobSlots());
+		Building target = new Building(buildingId, definitionId, level, origin, rotation, footprint,
+			def.effects().beds(), def.effects().jobSlots(), def.template());
 		return new ConstructionJob(village.newId(), type, target, def.effects(), items, paid);
 	}
 
@@ -149,7 +181,8 @@ public final class GrowthService {
 		}
 		if (!areaLoaded(level, village)) {
 			boolean npc = Kingdoms.of(civ.state(), village.id).filter(k -> !k.playerRuled()).isPresent();
-			return npc ? runUnloadedNpc(civ, village, need) : "area not loaded";
+			return farGround(level, village).filter(ground -> npc)
+				.map(ground -> runUnloadedNpc(level, civ, village, need, ground)).orElse("area not loaded");
 		}
 		if (need == Need.WANTED_BUILDING && StarFort.isPart(village.wantedBuilding)) {
 			return finish(village, FortService.runNow(level, village));
