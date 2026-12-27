@@ -29,12 +29,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 class SeaMarchTest {
 	private static final MilitaryCatalog CATALOG = TestCatalogs.real();
 	private static final String COG = "civilizations:cog";
 	private static final int DEPTH = 2;
+	private static final int CLOSED = 3000;
 	private static final int STEP = 20;
 	private static final int MOST_STEPS = 2000;
 	private static final MarchCosts COSTS = new MarchCosts(Set.of());
@@ -139,7 +142,31 @@ class SeaMarchTest {
 	}
 
 	private static SeaLookout.Search search() {
-		return (march, depth, blocked, then) -> then.accept(SeaMarch.around(TWO_COASTS, march, depth, blocked));
+		return (march, depth, home, blocked, then) ->
+			then.accept(SeaMarch.aroundOrLand(TWO_COASTS, COSTS, march, depth, home, blocked));
+	}
+
+	private static Set<Cell> closedStrait() {
+		return IntStream.rangeClosed(-CLOSED, CLOSED).mapToObj(z -> Cell.of(new Pos(400, 0, z)))
+			.collect(Collectors.toSet());
+	}
+
+	private static Optional<March> landing(TestSea sea, Vec3d ship) {
+		return SeaMarch.landWhenBlocked(sea, COSTS, ship, DEPTH, TARGET, START, closedStrait());
+	}
+
+	@Test
+	void closedRouteLandsAtTheNearestCoastAndWalksToTheTarget() {
+		TestSea bay = new TestSea((x, z) -> x > 96 && x < 800 && z < 96 ? 40 : 70);
+		March march = landing(bay, new Vec3d(200, 63, 8)).orElseThrow();
+		assertEquals(TARGET, march.end());
+		assertEquals(Way.LAND, march.legs().getLast().way());
+	}
+
+	@Test
+	void armyGoesHomeWithoutALandRoute() {
+		March march = landing(TWO_COASTS, new Vec3d(200, 63, 8)).orElseThrow();
+		assertEquals(START, march.end());
 	}
 
 	private static boolean isWall(Pos place) {
@@ -179,7 +206,7 @@ class SeaMarchTest {
 		SeaLookout lookout = new SeaLookout();
 		Vec3d before = cog.motion.position();
 		for (int step = 0; step < 50; step++) {
-			lookout.look(state, CATALOG, place -> place.x() == 400, (march, depth, blocked, then) -> then.accept(Optional.empty()));
+			lookout.look(state, CATALOG, place -> place.x() == 400, (march, depth, home, blocked, then) -> then.accept(Optional.empty()));
 			sail();
 		}
 		assertEquals(before, cog.motion.position());

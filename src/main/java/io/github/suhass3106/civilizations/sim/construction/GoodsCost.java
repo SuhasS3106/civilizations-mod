@@ -15,4 +15,9 @@ public record GoodsCost(String good, long amount) implements Cost {
 		}
 		village.stockpile.remove(good, amount);
 	}
+
+	@Override
+	public void giveBack(Village village) {
+		village.stockpile.add(good, amount);
+	}
 }

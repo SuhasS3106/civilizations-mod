@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.world;
 import io.github.suhass3106.civilizations.construction.BuilderDispatch;
 import io.github.suhass3106.civilizations.military.craft.WreckDisplay;
 import io.github.suhass3106.civilizations.military.news.TelegraphPoles;
+import io.github.suhass3106.civilizations.military.news.WireSync;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -30,7 +31,7 @@ public final class TimeDriver {
 			village -> BuilderDispatch.watched(server.overworld(), civ, village));
 		WreckDisplay.tick(server.overworld(), state);
 		if (server.getTickCount() % TELEGRAPH_INTERVAL == 0) {
-			TelegraphPoles.placeLoaded(server.overworld(), state);
+			WireSync.send(server.overworld(), TelegraphPoles.placeLoaded(server.overworld(), state));
 		}
 		if (server.getTickCount() % RAIL_REPAIR_INTERVAL == 0
 				&& RailMaintenance.repairBrokenBeds(state,

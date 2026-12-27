@@ -1,6 +1,9 @@
 package io.github.suhass3106.civilizations.construction;
 
 import com.mojang.datafixers.util.Either;
+import io.github.suhass3106.civilizations.network.CivPayloads.PlacementQuery;
+import io.github.suhass3106.civilizations.network.CivPayloads.PlacementVerdict;
+import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
@@ -35,7 +38,11 @@ public final class DockGameTest {
 	}
 
 	private static Either<String, PlacementService.Evaluation> evaluate(Fixture fixture, ServerPlayer player) {
-		return PlacementService.evaluate(player, DOCK, 1, fixture.at(DOCK_X, 0, DOCK_Z), 0, false);
+		return PlacementService.evaluate(player, DOCK, 1, aimed(fixture), 0, false);
+	}
+
+	private static BlockPos aimed(Fixture fixture) {
+		return fixture.at(DOCK_X, 0, DOCK_Z).atY(fixture.floorY);
 	}
 
 	private static void prepare(Fixture fixture, ServerPlayer player, int villageId) {
@@ -60,6 +67,11 @@ public final class DockGameTest {
 		h.assertValueEqual(evaluation.problems(), List.of(), "problems of a dock at the coast");
 		h.assertValueEqual(evaluation.origin().getY(), fixture.floorY - 2, "height of the lowest layer");
 		h.assertValueEqual(evaluation.site().entrance().y(), fixture.floorY + 1, "height of the entrance");
+		BlockPos aimed = aimed(fixture);
+		PlacementVerdict verdict = PlacementPayloadHandler.answer(player, new PlacementQuery(DOCK, 1, aimed, 0))
+			.orElseThrow();
+		h.assertValueEqual(verdict.origin(), aimed, "aimed place in the answer");
+		h.assertValueEqual(verdict.shownAt(aimed), aimed.atY(fixture.floorY - 2), "place of the ghost");
 		h.succeed();
 	}
 

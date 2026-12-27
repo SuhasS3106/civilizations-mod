@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.vote.Vote;
 import io.github.suhass3106.civilizations.sim.military.Role;
 import io.github.suhass3106.civilizations.ui.view.MemberSheet;
 import io.github.suhass3106.civilizations.ui.view.MemberSheet.ArmyRow;
+import io.github.suhass3106.civilizations.ui.view.MemberSheet.CraftRow;
 import io.github.suhass3106.civilizations.ui.view.MemberSheet.ForeignRow;
 import io.github.suhass3106.civilizations.ui.view.MemberSheet.MemberRow;
 import io.github.suhass3106.civilizations.ui.view.MemberSheet.Position;
@@ -166,6 +167,21 @@ public final class MemberPayloads {
 		}
 	}
 
+	public record SetReserve(int craftId, boolean inReserve) implements CustomPacketPayload {
+		public static final Type<SetReserve> TYPE = typeOf("set_reserve");
+		public static final StreamCodec<RegistryFriendlyByteBuf, SetReserve> CODEC = StreamCodec.of(
+			(buf, set) -> {
+				buf.writeVarInt(set.craftId());
+				buf.writeBoolean(set.inReserve());
+			},
+			buf -> new SetReserve(buf.readVarInt(), buf.readBoolean()));
+
+		@Override
+		public Type<SetReserve> type() {
+			return TYPE;
+		}
+	}
+
 	private MemberPayloads() {
 	}
 
@@ -227,6 +243,12 @@ public final class MemberPayloads {
 			b.writeUtf(row.name());
 			b.writeBoolean(row.atWar());
 		});
+		RealmPartCodec.writeList(buf, sheet.crafts(), (b, row) -> {
+			b.writeVarInt(row.id());
+			b.writeUtf(row.unitId());
+			b.writeBoolean(row.inReserve());
+			RealmPartCodec.writeOptional(b, row.refusal(), FriendlyByteBuf::writeUtf);
+		});
 	}
 
 	private static MemberSheet readSheet(FriendlyByteBuf buf) {
@@ -239,7 +261,9 @@ public final class MemberPayloads {
 				RealmPartCodec.readOptional(b, c -> c.readEnum(Ballot.class)))),
 			readRoleRights(buf),
 			RealmPartCodec.readList(buf, b -> new ArmyRow(b.readVarInt(), b.readUtf())),
-			RealmPartCodec.readList(buf, b -> new ForeignRow(b.readVarInt(), b.readUtf(), b.readBoolean())));
+			RealmPartCodec.readList(buf, b -> new ForeignRow(b.readVarInt(), b.readUtf(), b.readBoolean())),
+			RealmPartCodec.readList(buf, b -> new CraftRow(b.readVarInt(), b.readUtf(), b.readBoolean(),
+				RealmPartCodec.readOptional(b, c -> c.readUtf()))));
 	}
 
 	private static Map<Role, Set<Right>> readRoleRights(FriendlyByteBuf buf) {
@@ -259,5 +283,6 @@ public final class MemberPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(SetRight.TYPE, SetRight.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ProposeVote.TYPE, ProposeVote.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(CastVote.TYPE, CastVote.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SetReserve.TYPE, SetReserve.CODEC);
 	}
 }

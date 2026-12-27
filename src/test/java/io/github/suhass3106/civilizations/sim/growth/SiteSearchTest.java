@@ -86,6 +86,28 @@ class SiteSearchTest {
 		assertTrue(columns(site.placed().footprint()).stream().noneMatch(roadColumns::contains));
 	}
 
+	private static Optional<SiteSearch.Site> findOn(SiteSearch.Ground ground, int tries) {
+		return SiteSearch.findWithRoom(village(48), LEVEL, BUFFER, List.of(rotations()), road(12), tries, List.of(),
+			new RailNetwork(), Set.of(), ground);
+	}
+
+	@Test
+	void goesAlongTheRoadToTheGroundThatFitsWithoutLossOfTries() {
+		SiteSearch.Site site = findOn((found, template) -> Optional.of(found).filter(at -> at.origin().x() >= 9), 1)
+			.orElseThrow();
+		assertEquals(9, site.origin().x());
+		assertTrue(findOn((found, template) -> Optional.empty(), 2000).isEmpty());
+	}
+
+	@Test
+	void takesTheHeightOfTheGround() {
+		SiteSearch.Site site = findOn((found, template) -> {
+			Pos lower = new Pos(found.origin().x(), 63, found.origin().z());
+			return Optional.of(new SiteSearch.Site(lower, found.rotation(), template.at(lower)));
+		}, 2000).orElseThrow();
+		assertEquals(64, site.placed().entrance().y());
+	}
+
 	@Test
 	void nearestRoadFirst() {
 		SiteSearch.Site site = SiteSearch.find(village(48), LEVEL, BUFFER, rotations(), road(12), 2000).orElseThrow();

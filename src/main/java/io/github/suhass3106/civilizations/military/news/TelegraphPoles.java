@@ -7,8 +7,11 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.military.news.Telegraph;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -42,19 +45,26 @@ public final class TelegraphPoles {
 		return PARTS.contains(block.getBlock()) || block.is(BlockTags.LIGHTNING_RODS);
 	}
 
-	public static void placeLoaded(ServerLevel level, CivWorldState state) {
+	public static List<WireSpan> placeLoaded(ServerLevel level, CivWorldState state) {
 		Map<Integer, Map<BlockPos, BlockState>> poles = new HashMap<>();
+		List<WireSpan> spans = new ArrayList<>();
 		for (Kingdom kingdom : state.kingdoms) {
 			for (Telegraph.Line line : Telegraph.lines(state, kingdom)) {
-				Map<BlockPos, BlockState> blocks = poles.computeIfAbsent(rotation(state, line),
-					rotation -> blocks(level, rotation));
+				int rotation = rotation(state, line);
+				Map<BlockPos, BlockState> blocks = poles.computeIfAbsent(rotation, turn -> blocks(level, turn));
+				Optional<BlockPos> last = Optional.empty();
 				for (Pos pole : Telegraph.polePositions(state, line)) {
-					if (areaIsLoaded(level, pole) && !isInABuilding(state, pole)) {
-						place(level, foot(level, pole.x(), pole.z()), blocks, line.cut());
+					Optional<BlockPos> next = areaIsLoaded(level, pole) && !isInABuilding(state, pole)
+						? Optional.of(foot(level, pole.x(), pole.z())).filter(foot -> place(level, foot, blocks, line.cut()))
+						: Optional.empty();
+					if (last.isPresent() && next.isPresent() && !line.cut()) {
+						spans.add(new WireSpan(last.get(), next.get(), rotation == 0));
 					}
+					last = next;
 				}
 			}
 		}
+		return spans;
 	}
 
 	private static int rotation(CivWorldState state, Telegraph.Line line) {
@@ -82,10 +92,10 @@ public final class TelegraphPoles {
 			.anyMatch(column -> column.x() == pole.x() && column.z() == pole.z());
 	}
 
-	private static void place(ServerLevel level, BlockPos foot, Map<BlockPos, BlockState> blocks, boolean cut) {
+	private static boolean place(ServerLevel level, BlockPos foot, Map<BlockPos, BlockState> blocks, boolean cut) {
 		if (!level.getFluidState(foot.below()).isEmpty()
 				|| !level.getBlockState(foot).isAir() && !isPolePart(level, foot)) {
-			return;
+			return false;
 		}
 		blocks.forEach((pos, block) -> {
 			BlockPos place = foot.offset(pos);
@@ -95,5 +105,6 @@ public final class TelegraphPoles {
 				level.setBlock(place, wanted, WITHOUT_UPDATES);
 			}
 		});
+		return true;
 	}
 }

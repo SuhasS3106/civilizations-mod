@@ -4,8 +4,10 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.military.craft.SeaRoute.Cell;
 import io.github.suhass3106.civilizations.sim.military.march.March;
+import io.github.suhass3106.civilizations.sim.military.march.MarchCosts;
 import io.github.suhass3106.civilizations.sim.military.march.SeaLookout;
 import io.github.suhass3106.civilizations.sim.military.march.SeaMarch;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.worldgen.WorldPlan;
 import java.util.Optional;
@@ -37,7 +39,8 @@ public final class SeaWatch {
 
 	private void look(CivServer civ, ServerLevel level) {
 		lookout.look(civ.state(), CivilizationsMod.MILITARY.catalog(), place -> isWall(level, place),
-			(march, depth, blocked, then) -> search(level, march, depth, blocked, then));
+			(march, depth, home, blocked, then) -> search(level, MarchCosts.of(civ.state()), march, depth, home, blocked,
+				then));
 	}
 
 	static boolean isWall(ServerLevel level, Pos place) {
@@ -49,10 +52,11 @@ public final class SeaWatch {
 		return !block.is(BlockTags.ICE) && !block.getCollisionShape(level, surface).isEmpty();
 	}
 
-	private static void search(ServerLevel level, March march, int depth, Set<Cell> blocked,
+	private static void search(ServerLevel level, MarchCosts costs, March march, int depth, Vec3d home, Set<Cell> blocked,
 			Consumer<Optional<March>> then) {
 		WorldPlan.of(level).ifPresent(plan -> CompletableFuture
-			.supplyAsync(() -> SeaMarch.around(plan.sampler(), march, depth, blocked), Util.backgroundExecutor())
+			.supplyAsync(() -> SeaMarch.aroundOrLand(plan.sampler(), costs, march, depth, home, blocked),
+				Util.backgroundExecutor())
 			.thenAcceptAsync(then, level.getServer()));
 	}
 }

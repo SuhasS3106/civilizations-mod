@@ -414,14 +414,14 @@ def armoured_train():
 
     def gun_wagon(front, back, name, backwards):
         middle = (front + back) / 2
-        slab(craft, (-24, 24), (-17, -12), (front, back), dark)
-        slab(craft, (-25, 25), (-38, -17), (front + 2, back - 2), grey)
-        slab(craft, (-22, 22), (-41, -38), (front + 4, back - 4), pale)
+        slab(craft, (-20, 20), (-17, -12), (front, back), dark)
+        slab(craft, (-21, 21), (-38, -17), (front + 2, back - 2), grey)
+        slab(craft, (-18, 18), (-41, -38), (front + 4, back - 4), pale)
         for side in (-1, 1):
             for index in range(4):
                 z = front + 10 + index * 18
-                slab(craft, (side * 25, side * 25.8), (-31, -28), (z, z + 8), pane("slit"))
-                slab(craft, (side * 25, side * 26.4), (-32.4, -31), (z - 1, z + 9), steel)
+                slab(craft, (side * 21, side * 21.8), (-31, -28), (z, z + 8), pane("slit"))
+                slab(craft, (side * 21, side * 22.4), (-32.4, -31), (z - 1, z + 9), steel)
         bogie(front + 14, 2)
         bogie(back - 28, 2)
         turret = craft.bone(name, "body", (0, -41, middle), (0, 180 if backwards else 0, 0))
@@ -441,17 +441,17 @@ def armoured_train():
     for z in (-34, -18, -2):
         round_bar(craft, boiler, 15.6, z, z + 2, steel)
     round_bar(craft, boiler, 12, -48, -46, bright)
-    twin(craft, (15.6, 25), (-26, -11), (-46, 8), pale)
-    twin(craft, (25, 25.8), (-24, -13), (-40, 2), grey)
+    twin(craft, (15.6, 21), (-26, -11), (-46, 8), pale)
+    twin(craft, (21, 21.8), (-24, -13), (-40, 2), grey)
     stack = craft.bone("stack", "body", (0, -44, -36))
     round_bar(craft, stack, 5, -12, 2, grey, "y")
     round_bar(craft, stack, 6, -13, -10, steel, "y")
     round_bar(craft, craft.bone("dome", "body", (0, -44, -16)), 6, -6, 2, brass, "y")
-    slab(craft, (-24, 24), (-54, -16), (8, 34), grey)
-    slab(craft, (-26, 26), (-57, -54), (5, 37), pale)
-    twin(craft, (24, 24.8), (-46, -36), (13, 27), pane())
-    slab(craft, (-22, 22), (-34, -16), (34, 50), dark)
-    slab(craft, (-19, 19), (-37, -34), (36, 49), iron("coal", 0))
+    slab(craft, (-20, 20), (-54, -16), (8, 34), grey)
+    slab(craft, (-22, 22), (-57, -54), (5, 37), pale)
+    twin(craft, (20, 20.8), (-46, -36), (13, 27), pane())
+    slab(craft, (-18, 18), (-34, -16), (34, 50), dark)
+    slab(craft, (-15, 15), (-37, -34), (36, 49), iron("coal", 0))
     slab(craft, (-4, 4), (-14, -10), (-57, -49), steel)
     slab(craft, (-4, 4), (-14, -10), (49, 57), steel)
     craft.beam("rod", (-14.8, -8, -36), (-14.8, -8, 18), 2, 1.4, bright)

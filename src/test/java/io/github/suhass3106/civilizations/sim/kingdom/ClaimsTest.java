@@ -11,6 +11,10 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
+import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
+import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
+import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.GoodsCost;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.world.Deposits;
 import io.github.suhass3106.civilizations.sim.world.FirstOwners;
@@ -19,6 +23,7 @@ import io.github.suhass3106.civilizations.sim.world.ResourceLands;
 import io.github.suhass3106.civilizations.sim.world.SettlementSites;
 import io.github.suhass3106.civilizations.sim.world.WorldPlanView;
 import io.github.suhass3106.civilizations.sim.world.WorldSampler;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -78,6 +83,24 @@ class ClaimsTest {
 		assertEquals(Claims.OUTPOST_COINS, parent.treasury.balance());
 		assertEquals(Claims.OUTPOST_WOOD, parent.stockpile.count(Goods.WOOD));
 		assertEquals(2, parent.citizens.size());
+	}
+
+	@Test
+	void lostClaimGivesBackThePriceOfTheJobsInTheQueue() {
+		CivWorldState state = new CivWorldState();
+		Kingdom first = Kingdoms.create(state, "Ash", 1);
+		Kingdom second = Kingdoms.create(state, "Birch", 2);
+		state.claimedLands.put(LAND, first.id);
+		Village parent = settlement(state, second, 1, new Pos(0, 64, 0));
+		Village outpost = outpost(state, second, parent, 2, LAND);
+		Building camp = new Building(outpost.newId(), "civilizations:lumber_camp", 1, outpost.centre, 0, Set.of(), 0, 0);
+		outpost.constructionQueue.add(new ConstructionJob(outpost.newId(), ConstructionJob.Type.BUILD, camp, Effects.NONE,
+			List.of(), List.of(new CoinsCost(80), new GoodsCost(Goods.WOOD, 30))));
+
+		Claims.finish(state, outpost);
+
+		assertEquals(Claims.OUTPOST_COINS + 80, parent.treasury.balance());
+		assertEquals(Claims.OUTPOST_WOOD + 30, parent.stockpile.count(Goods.WOOD));
 	}
 
 	@Test

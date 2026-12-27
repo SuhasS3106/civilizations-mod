@@ -1,5 +1,22 @@
 # Multiplayer Load Report
 
+## Second look at the network in peace (2026-12-27)
+
+One short run of `manyPlayers` (seed 1, 600 peace ticks, 1 battle run of 200 ticks) gave these values for each player:
+
+| Phase | Total | Largest sender | Payloads of the mod |
+| --- | --- | --- | --- |
+| First 100 ticks after the join | `351.45 kB/s` | Chunks of Minecraft: `315.04 kB/s` | Approximately `1.3 kB/s` |
+| Peace, 600 ticks | `9.25 kB/s` | Light updates of Minecraft: `8.71 kB/s` | Approximately `0.42 kB/s` |
+
+- The total is lower than the `64.91 kB/s` of the first report. The peace part has the same length in both runs. We did not find which change caused the difference.
+- A trace showed 612 light updates in 600 ticks, in only 22 chunks. The changed blocks near them are almost all lava, water and dirt. New land causes this: its lava and its water flow after the generation. It is not data of the mod.
+- `river_tile` sends each tile one time, and `realm_delta` sends only the changed parts. We found nothing in the mod that sends the same data again.
+- The report of the check now has a line with the payloads of the mod only. It does not count the bodies of soldiers and craft, because they use the packets of Minecraft.
+- Open: the total is still above the limit of `5.0 kB/s`. Next step: the author decides if the limit applies to the payloads of the mod only, or the check waits until the new land is still.
+
+# First report (2026-12-26)
+
 Measurements from `ManyPlayersBench` and `ManyPlayersCheck` on 2026-12-26. No optimisation changes were applied in this task.
 
 ## Scenario

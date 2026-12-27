@@ -20,4 +20,9 @@ public record CoinsCost(long amount) implements Cost {
 			throw new IllegalStateException("cannot pay " + amount + " coins");
 		}
 	}
+
+	@Override
+	public void giveBack(Village village) {
+		village.treasury.deposit(amount);
+	}
 }

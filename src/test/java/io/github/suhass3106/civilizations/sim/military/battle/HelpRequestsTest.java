@@ -267,9 +267,18 @@ class HelpRequestsTest {
 
 	@Test
 	void engineerOpensAWall() {
+		assertHelperOpensAWall("civilizations:engineer");
+	}
+
+	@Test
+	void grenadierOpensAWall() {
+		assertHelperOpensAWall("civilizations:grenadier");
+	}
+
+	private void assertHelperOpensAWall(String unit) {
 		Village town = scene.scene.capital(enemyKing);
 		Gate gate = Gates.place(scene.state, town.id, new Pos(20, 64, 10), true, 3, 3).orElseThrow();
-		scene.add(own, "civilizations:grenadier", 5);
+		scene.add(own, unit, 5);
 		Squad helper = own.squads.getLast();
 		fight();
 		asker.report = SquadReport.cannot(SquadMind.NO_WAY);

@@ -76,7 +76,7 @@ public final class GhostRenderer {
 		BlockPos entrance = TemplateTransform.rotate(start.entrance(), rotation);
 		float[] bounds = bounds(start, rotation);
 		Vec3 camera = context.levelState().cameraRenderState.pos;
-		BlockPos origin = session.origin();
+		BlockPos origin = session.shownOrigin();
 		PoseStack pose = context.poseStack();
 		pose.pushPose();
 		pose.translate(origin.getX() - camera.x, origin.getY() - camera.y, origin.getZ() - camera.z);

@@ -178,7 +178,8 @@ public final class StateCodecs {
 		DefinitionCodecs.EFFECTS.optionalFieldOf("effects", Effects.NONE).forGetter(j -> j.effects),
 		WORK_ITEM.listOf().optionalFieldOf("items", List.of()).forGetter(ConstructionJob::items),
 		Codec.DOUBLE.optionalFieldOf("labour", 0.0).forGetter(ConstructionJob::labour),
-		Codec.INT.optionalFieldOf("nextIndex", 0).forGetter(ConstructionJob::nextIndex)
+		Codec.INT.optionalFieldOf("nextIndex", 0).forGetter(ConstructionJob::nextIndex),
+		DefinitionCodecs.COST.listOf().optionalFieldOf("paid", List.of()).forGetter(ConstructionJob::paid)
 	).apply(i, ConstructionJob::restore));
 
 	private static final Codec<Approval.Event> APPROVAL_EVENT = RecordCodecBuilder.create(i -> i.group(

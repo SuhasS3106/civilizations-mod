@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.network.MemberPayloads.MemberState;
 import io.github.suhass3106.civilizations.network.MemberPayloads.ProposeVote;
 import io.github.suhass3106.civilizations.network.MemberPayloads.RemoveMember;
 import io.github.suhass3106.civilizations.network.MemberPayloads.SetPosition;
+import io.github.suhass3106.civilizations.network.MemberPayloads.SetReserve;
 import io.github.suhass3106.civilizations.network.MemberPayloads.SetRight;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
@@ -54,6 +55,8 @@ public final class MemberSync {
 			act(c.player(), actions -> actions.propose(p)));
 		ServerPlayNetworking.registerGlobalReceiver(CastVote.TYPE, (p, c) ->
 			act(c.player(), actions -> actions.cast(p)));
+		ServerPlayNetworking.registerGlobalReceiver(SetReserve.TYPE, (p, c) ->
+			act(c.player(), actions -> actions.setReserve(p)));
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % SEEN_INTERVAL_TICKS == 0) {
 				server.getPlayerList().getPlayers().forEach(MemberSync::seen);

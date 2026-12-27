@@ -222,6 +222,11 @@ final class ManyPlayersCheck {
 		return diff;
 	}
 
+	private static long bytesOfTheMod(Map<String, Long> byType) {
+		return byType.entrySet().stream().filter(entry -> entry.getKey().startsWith("custom:civilizations:"))
+			.mapToLong(Map.Entry::getValue).sum();
+	}
+
 	private static String formatTopTypes(Map<String, Long> byType, int ticks) {
 		if (byType.isEmpty()) {
 			return "none";
@@ -260,6 +265,9 @@ final class ManyPlayersCheck {
 			"%n  Normal peace (%d ticks): %.2f kB/player/s [%s]",
 			ManyPlayersBench.PEACE_TICKS, peaceKbPerPlayerSec,
 			formatTopTypes(peaceByType, ManyPlayersBench.PEACE_TICKS)));
+		report.append(String.format(Locale.ROOT, "%n  Payloads of the mod in normal peace: %.2f kB/player/s",
+			ManyPlayersBench.kbPerPlayerSec(bytesOfTheMod(peaceByType), ManyPlayersBench.PLAYERS,
+				ManyPlayersBench.PEACE_TICKS)));
 		report.append(String.format(Locale.ROOT,
 			"%n  Battle (%d ticks): %.2f kB/player/s [%s]",
 			ManyPlayersBench.RUNS * ManyPlayersBench.RUN_TICKS, summary.overallBattleKbPerPlayerSec(),

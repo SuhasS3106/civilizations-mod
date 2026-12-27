@@ -8,12 +8,15 @@ import io.github.suhass3106.civilizations.network.MemberPayloads.LeaveKingdom;
 import io.github.suhass3106.civilizations.network.MemberPayloads.ProposeVote;
 import io.github.suhass3106.civilizations.network.MemberPayloads.RemoveMember;
 import io.github.suhass3106.civilizations.network.MemberPayloads.SetPosition;
+import io.github.suhass3106.civilizations.network.MemberPayloads.SetReserve;
 import io.github.suhass3106.civilizations.network.MemberPayloads.SetRight;
 import io.github.suhass3106.civilizations.sim.kingdom.Right;
 import io.github.suhass3106.civilizations.sim.kingdom.vote.Ballot;
 import io.github.suhass3106.civilizations.sim.kingdom.vote.Vote;
 import io.github.suhass3106.civilizations.sim.military.Role;
+import io.github.suhass3106.civilizations.ui.ReadableIds;
 import io.github.suhass3106.civilizations.ui.view.MemberSheet;
+import io.github.suhass3106.civilizations.ui.view.MemberSheet.CraftRow;
 import io.github.suhass3106.civilizations.ui.view.MemberSheet.ForeignRow;
 import io.github.suhass3106.civilizations.ui.view.MemberSheet.MemberRow;
 import io.github.suhass3106.civilizations.ui.view.MemberSheet.VoteRow;
@@ -33,14 +36,17 @@ public final class MembersSection {
 	private enum Page {
 		MEMBERS,
 		VOTES,
-		RIGHTS
+		RIGHTS,
+		RESERVE
 	}
 
 	private static final String TEXT = "civilizations.member.";
 	private static final String VOTE = "civilizations.vote.";
+	private static final String RESERVE = "civilizations.reserve.";
 	private static final List<Role> ROLES = List.of(Role.MEMBER, Role.CAPTAIN, Role.GENERAL, Role.RULER);
 	private static final int GAP = 4;
-	private static final int PAGE_BUTTON = (Sections.WIDTH - 2 * GAP) / 3;
+	private static final int PAGES = Page.values().length;
+	private static final int PAGE_BUTTON = (Sections.WIDTH - (PAGES - 1) * GAP) / PAGES;
 	private static final int BAR = 16;
 	private static final int LINE = 18;
 	private static final int BUTTON = 14;
@@ -89,6 +95,7 @@ public final class MembersSection {
 			case MEMBERS -> members();
 			case VOTES -> votes();
 			case RIGHTS -> rights();
+			case RESERVE -> reserve();
 		});
 		return root;
 	}
@@ -264,6 +271,35 @@ public final class MembersSection {
 		}
 		page.child(Sections.scroll(theme, height - BAR - BUTTON - GAP - 2, rows));
 		return page;
+	}
+
+	private FlowLayout reserve() {
+		FlowLayout rows = Sections.column(1);
+		if (sheet.crafts().isEmpty()) {
+			rows.child(Sections.cell(theme, "ink_muted", Component.translatable(RESERVE + "none"), Sections.ROW_WIDTH));
+		}
+		for (int i = 0; i < sheet.crafts().size(); i++) {
+			rows.child(craft(i, sheet.crafts().get(i)));
+		}
+		FlowLayout page = Sections.column(0);
+		page.child(Sections.scroll(theme, height - BAR - GAP, rows));
+		return page;
+	}
+
+	private FlowLayout craft(int index, CraftRow craft) {
+		FlowLayout line = Sections.stripedRow(theme, index, LINE, GAP);
+		line.child(Sections.cell(theme, "ink", Component.translatable(RESERVE + "craft",
+			ReadableIds.unit(craft.unitId()), craft.id()), POSITION_WIDTH));
+		line.child(Sections.cell(theme, craft.inReserve() ? "ink_muted" : "positive",
+			Component.translatable(RESERVE + (craft.inReserve() ? "sleeps" : "ready")), SEEN_WIDTH));
+		ButtonComponent button = Sections.button(
+			Component.translatable(RESERVE + (craft.inReserve() ? "wake" : "put")), PROPOSE_WIDTH, BUTTON,
+			() -> send(new SetReserve(craft.id(), !craft.inReserve())));
+		button.active(sheet.mayChange(craft));
+		craft.refusal().ifPresent(reason ->
+			button.tooltip(Component.translatable(RESERVE + "refused." + reason)));
+		line.child(button);
+		return line;
 	}
 
 	private FlowLayout right(Role role, Right right) {

@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.realm;
 import io.github.suhass3106.civilizations.network.MemberPayloads.CastVote;
 import io.github.suhass3106.civilizations.network.MemberPayloads.ProposeVote;
 import io.github.suhass3106.civilizations.network.MemberPayloads.SetPosition;
+import io.github.suhass3106.civilizations.network.MemberPayloads.SetReserve;
 import io.github.suhass3106.civilizations.network.MemberPayloads.SetRight;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
@@ -10,13 +11,18 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Members;
+import io.github.suhass3106.civilizations.sim.kingdom.Right;
 import io.github.suhass3106.civilizations.sim.kingdom.Rights;
 import io.github.suhass3106.civilizations.sim.kingdom.vote.Vote;
 import io.github.suhass3106.civilizations.sim.kingdom.vote.Votes;
 import io.github.suhass3106.civilizations.sim.military.Appointment;
+import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Role;
 import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftReserve;
+import io.github.suhass3106.civilizations.sim.military.craft.Crew;
+import io.github.suhass3106.civilizations.ui.ReadableIds;
 import io.github.suhass3106.civilizations.ui.view.MemberSheet.Position;
 import java.util.List;
 import java.util.Locale;
@@ -26,6 +32,7 @@ import java.util.function.Function;
 public record MemberActions(CivWorldState state, PlayerRef actor, Function<PlayerRef, String> names, long nowMillis) {
 	private static final String TEXT = "civilizations.member.";
 	private static final String VOTE = "civilizations.vote.";
+	private static final String RESERVE = "civilizations.reserve.refused.";
 
 	private static ActionResult done(String key, String... args) {
 		return new ActionResult(true, key, List.of(args));
@@ -94,6 +101,34 @@ public record MemberActions(CivWorldState state, PlayerRef actor, Function<Playe
 		return inKingdom(kingdom -> Rights.set(state, kingdom.id, actor, request.role(), request.right(),
 				request.allowed())
 			? done("civilizations.message.done") : fail(TEXT + "right_refused"));
+	}
+
+	public ActionResult setReserve(SetReserve request) {
+		return inKingdom(kingdom -> {
+			Optional<Craft> craft = Crew.craft(state, request.craftId()).filter(found -> found.kingdomId == kingdom.id);
+			if (craft.isEmpty()) {
+				return fail("civilizations.command.no_craft", String.valueOf(request.craftId()));
+			}
+			if (!Rights.has(state, kingdom.id, actor, Right.RECRUIT)) {
+				return fail(RESERVE + "no_right");
+			}
+			return request.inReserve() ? putIntoReserve(craft.get()) : wake(craft.get());
+		});
+	}
+
+	private ActionResult putIntoReserve(Craft craft) {
+		Optional<String> refusal = CraftReserve.refusal(state, craft);
+		if (refusal.isPresent()) {
+			return fail(RESERVE + refusal.get());
+		}
+		CraftReserve.put(state, craft);
+		return done("civilizations.command.craft_in_reserve", ReadableIds.of(craft.typeId), String.valueOf(craft.id));
+	}
+
+	private static ActionResult wake(Craft craft) {
+		return CraftReserve.wake(craft)
+			? done("civilizations.command.craft_wakes", ReadableIds.of(craft.typeId), String.valueOf(craft.id))
+			: fail(RESERVE + "not_in_reserve");
 	}
 
 	public ActionResult propose(ProposeVote request) {

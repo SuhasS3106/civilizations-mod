@@ -20,10 +20,10 @@ class RestoreTest {
 	void jobRestoresProgress() {
 		Building target = new Building(7, Building.HOUSE, 1, new Pos(0, 64, 0), 0, Set.of(), 2, 0);
 		ConstructionJob job = new ConstructionJob(1, ConstructionJob.Type.BUILD, target, Effects.NONE,
-			List.of(item(0), item(1), item(2)));
+			List.of(item(0), item(1), item(2)), List.of(new CoinsCost(80)));
 		job.addLabour(1.5);
 		ConstructionJob restored = ConstructionJob.restore(job.id, job.type, job.target, job.effects, job.items(),
-			job.labour(), job.nextIndex());
+			job.labour(), job.nextIndex(), job.paid());
 		assertEquals(job, restored);
 	}
 

@@ -48,28 +48,26 @@ public final class SeaMarch {
 		return Optional.empty();
 	}
 
+	public static Optional<March> aroundOrLand(WorldSampler sampler, MarchCosts costs, March march, int depth, Vec3d home,
+			Set<Cell> blocked) {
+		return around(sampler, march, depth, blocked)
+			.or(() -> landWhenBlocked(sampler, costs, march.place(march.done()), depth, march.end(), home, blocked));
+	}
+
 	public static Optional<March> landWhenBlocked(WorldSampler sampler, MarchCosts costs, Vec3d shipPos, int depth,
 			Vec3d target, Vec3d home, Set<Cell> blocked) {
-		List<Beach> nearTarget = SeaRoute.beaches(sampler, pos(target), depth, NEAR_THE_TARGET, BEACHES);
-		for (Beach beach : nearTarget) {
+		return landNear(sampler, costs, shipPos, depth, shipPos, target, blocked)
+			.or(() -> landNear(sampler, costs, shipPos, depth, target, target, blocked))
+			.or(() -> landNear(sampler, costs, shipPos, depth, home, home, blocked));
+	}
+
+	private static Optional<March> landNear(WorldSampler sampler, MarchCosts costs, Vec3d shipPos, int depth, Vec3d coast,
+			Vec3d goal, Set<Cell> blocked) {
+		for (Beach beach : SeaRoute.beaches(sampler, pos(coast), depth, NEAR_THE_TARGET, BEACHES)) {
 			Optional<List<Pos>> sea = SeaRoute.find(sampler, pos(shipPos), beach.ship(), depth, blocked);
-			if (sea.isEmpty()) {
-				continue;
-			}
-			Optional<March> land = MarchRoute.find(sampler, costs, place(beach.shore()), target);
-			if (land.isPresent()) {
-				return Optional.of(sailAndWalk(shipPos, sea.get(), beach, land.get()));
-			}
-		}
-		List<Beach> nearHome = SeaRoute.beaches(sampler, pos(home), depth, NEAR_THE_TARGET, BEACHES);
-		for (Beach beach : nearHome) {
-			Optional<List<Pos>> sea = SeaRoute.find(sampler, pos(shipPos), beach.ship(), depth, blocked);
-			if (sea.isEmpty()) {
-				continue;
-			}
-			Optional<March> back = MarchRoute.find(sampler, costs, place(beach.shore()), home);
-			if (back.isPresent()) {
-				return Optional.of(sailAndWalk(shipPos, sea.get(), beach, back.get()));
+			Optional<March> walk = sea.flatMap(ignored -> MarchRoute.find(sampler, costs, place(beach.shore()), goal));
+			if (walk.isPresent()) {
+				return Optional.of(sailAndWalk(shipPos, sea.get(), beach, walk.get()));
 			}
 		}
 		return Optional.empty();

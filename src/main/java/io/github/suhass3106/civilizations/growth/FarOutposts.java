@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
 import io.github.suhass3106.civilizations.world.CivServer;
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
 import net.minecraft.server.level.ServerLevel;
@@ -35,7 +36,7 @@ final class FarOutposts {
 		if (!(Claims.start(civ.state(), district, holder, capital, centre, day) instanceof Claims.Started started)) {
 			return false;
 		}
-		queue(civ, Villages.byId(civ.state(), started.villageId()).orElseThrow(), definition.get());
+		queue(civ, Villages.byId(civ.state(), started.villageId()).orElseThrow(), definition.get(), List.of());
 		return true;
 	}
 
@@ -47,17 +48,21 @@ final class FarOutposts {
 		Optional<BuildingDefinition> needed = OutpostNeeds.nextInAFarArea(civ.state(), outpost)
 			.flatMap(civ.definitions()::get);
 		Optional<Village> payer = Claims.payer(civ.state(), outpost);
-		if (needed.isEmpty() || payer.isEmpty() || !Cost.payAll(needed.get().levels().getFirst().cost(), payer.get())) {
+		if (needed.isEmpty() || payer.isEmpty()) {
 			return false;
 		}
-		queue(civ, outpost, needed.get());
+		List<Cost> price = needed.get().levels().getFirst().cost();
+		if (!Cost.payAll(price, payer.get())) {
+			return false;
+		}
+		queue(civ, outpost, needed.get(), price);
 		return true;
 	}
 
-	private static void queue(CivServer civ, Village outpost, BuildingDefinition definition) {
+	private static void queue(CivServer civ, Village outpost, BuildingDefinition definition, List<Cost> paid) {
 		Pos origin = outpost.centre.offset(outpost.buildings.size() * SPACING, 1, 0);
 		outpost.constructionQueue.add(GrowthService.farJob(civ, outpost, ConstructionJob.Type.BUILD, outpost.newId(),
-			definition.id(), 1, origin, definition.levels().getFirst()));
+			definition.id(), 1, origin, definition.levels().getFirst(), paid));
 		civ.markDirty();
 	}
 

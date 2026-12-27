@@ -6,11 +6,8 @@ import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
-import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Personality;
-import io.github.suhass3106.civilizations.sim.kingdom.RelationState;
-import io.github.suhass3106.civilizations.sim.kingdom.Relations;
 import io.github.suhass3106.civilizations.sim.military.siege.Minefields;
 import io.github.suhass3106.civilizations.sim.research.Research;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Demand;
@@ -61,9 +58,6 @@ public final class KingWar {
 	private static final String SIEGE_TACTICS = "siege_tactics";
 	private static final int MINES_PER_FIELD = 8;
 	private static final double MINE_OFFSET = 32;
-	private static final long ALLIANCE_GIFT = 200;
-	private static final long WEAPON_PRICE = 25;
-	private static final int WEAPONS_BOUGHT = 10;
 
 	private KingWar() {
 	}
@@ -86,7 +80,7 @@ public final class KingWar {
 						.ifPresent(demand -> takeByForce(state, catalog, players, routes, king, demand, day));
 				} else {
 					layMines(state, catalog, topics, king);
-					seekAlliesAndWeapons(state, catalog, king);
+					ForeignHelp.daily(state, catalog, topics, king);
 				}
 				List.copyOf(state.military.armies).stream()
 					.filter(army -> army.kingdomId == king.id && isFree(state, army))
@@ -278,56 +272,6 @@ public final class KingWar {
 				}
 			});
 		}
-	}
-
-	private static void seekAlliesAndWeapons(CivWorldState state, MilitaryCatalog catalog, Kingdom king) {
-		boolean facesLaterEra = state.kingdoms.stream()
-			.anyMatch(enemy -> Wars.atWar(state, king.id, enemy.id) && isOfALaterEra(catalog, enemy, king));
-		if (!facesLaterEra) {
-			return;
-		}
-		Optional<Village> capital = Villages.byId(state, king.capitalId);
-		if (capital.isEmpty()) {
-			return;
-		}
-		state.kingdoms.stream()
-			.filter(other -> other.id != king.id && !Wars.atWar(state, king.id, other.id))
-			.filter(other -> Relations.state(king, other) != RelationState.HOSTILE
-				&& Relations.state(king, other) != RelationState.ALLIANCE)
-			.sorted(Comparator.comparingInt(k -> k.id))
-			.findFirst()
-			.ifPresent(prospect -> {
-				if (capital.get().treasury.balance() >= ALLIANCE_GIFT * 2) {
-					long gift = capital.get().treasury.withdrawUpTo(ALLIANCE_GIFT);
-					Villages.byId(state, prospect.capitalId).ifPresent(v -> v.treasury.deposit(gift));
-					Relations.event(king, prospect.id, "alliance_seek", 20);
-					Relations.event(prospect, king.id, "alliance_seek", 20);
-				}
-			});
-		state.kingdoms.stream()
-			.filter(seller -> seller.id != king.id && !Wars.atWar(state, king.id, seller.id))
-			.filter(seller -> Relations.state(king, seller) != RelationState.HOSTILE && isOfALaterEra(catalog, seller, king))
-			.sorted(Comparator.comparingInt(k -> k.id))
-			.findFirst()
-			.flatMap(seller -> Villages.byId(state, seller.capitalId))
-			.ifPresent(sellerCapital -> {
-				long available = sellerCapital.stockpile.count(Goods.METAL);
-				long want = Math.min(WEAPONS_BOUGHT, available / 2);
-				if (want > 0 && capital.get().treasury.balance() >= want * WEAPON_PRICE) {
-					long taken = sellerCapital.stockpile.remove(Goods.METAL, want);
-					capital.get().stockpile.add(Goods.METAL, taken);
-					long paid = capital.get().treasury.withdrawUpTo(taken * WEAPON_PRICE);
-					sellerCapital.treasury.deposit(paid);
-				}
-				long ammoAvail = sellerCapital.stockpile.count(Goods.LIGHT_AMMUNITION);
-				long ammoWant = Math.min(WEAPONS_BOUGHT * 4, ammoAvail / 2);
-				if (ammoWant > 0 && capital.get().treasury.balance() >= ammoWant * 5) {
-					long takenAmmo = sellerCapital.stockpile.remove(Goods.LIGHT_AMMUNITION, ammoWant);
-					capital.get().stockpile.add(Goods.LIGHT_AMMUNITION, takenAmmo);
-					long paidAmmo = capital.get().treasury.withdrawUpTo(takenAmmo * 5);
-					sellerCapital.treasury.deposit(paidAmmo);
-				}
-			});
 	}
 
 	private static Optional<Vec3d> siegeSupplyToCut(CivWorldState state, Kingdom king) {
