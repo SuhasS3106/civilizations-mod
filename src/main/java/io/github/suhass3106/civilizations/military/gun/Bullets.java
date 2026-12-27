@@ -124,9 +124,17 @@ public final class Bullets {
 		return fired;
 	}
 
+	public List<Bullet> fireFrom(LivingEntity shooter, GunStats gun, Vec3 muzzle, Vec3 way) {
+		return fire(shooter, gun, muzzle, way, true, GunPowers.NONE);
+	}
+
 	private List<Bullet> fire(LivingEntity shooter, GunStats gun, Vec3 way, boolean aimed, GunPowers powers) {
-		List<Bullet> fired = Ballistics
-			.fire(gun, toSim(shooter.getEyePosition()), toSim(way), aimed, random).stream()
+		return fire(shooter, gun, shooter.getEyePosition(), way, aimed, powers);
+	}
+
+	private List<Bullet> fire(LivingEntity shooter, GunStats gun, Vec3 from, Vec3 way, boolean aimed,
+			GunPowers powers) {
+		List<Bullet> fired = Ballistics.fire(gun, toSim(from), toSim(way), aimed, random).stream()
 			.map(bullet -> bullet.firedBy(nextId++, shooter.getId()))
 			.toList();
 		boolean carries = powers.of(GunPower.TELEPORT_COOLDOWN) > 0 && EnderRound.isReady(shooter);

@@ -24,9 +24,9 @@ final class AircraftGunFire {
 	private AircraftGunFire() {
 	}
 
-	static void launch(ServerLevel level, ServerPlayer pilot, WeaponType weapon) {
+	static void launch(ServerLevel level, ServerPlayer pilot, WeaponType weapon, GunCrew.Shell shell) {
 		GunStats gun = AircraftGun.stats(weapon);
-		Bullets.of(level).fire(pilot, gun, true).forEach(bullet -> show(pilot, gun, bullet));
+		Bullets.of(level).fireFrom(pilot, gun, shell.from(), GunCrew.world(shell.velocity())).forEach(bullet -> show(pilot, gun, bullet));
 		level.playSound(null, pilot.blockPosition(), SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.PLAYERS,
 			VOLUME, PITCH);
 	}

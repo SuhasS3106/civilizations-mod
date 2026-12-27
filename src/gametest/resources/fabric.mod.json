@@ -87,6 +87,7 @@
 			"io.github.suhass3106.civilizations.military.news.TelegraphPolesGameTest",
 			"io.github.suhass3106.civilizations.military.craft.SiegeCraftGameTest",
 			"io.github.suhass3106.civilizations.military.craft.OwnShotGameTest",
+			"io.github.suhass3106.civilizations.military.craft.BarrelFireGameTest",
 			"io.github.suhass3106.civilizations.military.craft.MissileGameTest",
 			"io.github.suhass3106.civilizations.military.siege.BlastsGameTest",
 			"io.github.suhass3106.civilizations.show.StructureShowsGameTest",

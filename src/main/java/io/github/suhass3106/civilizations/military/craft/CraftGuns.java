@@ -1,9 +1,14 @@
 package io.github.suhass3106.civilizations.military.craft;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.military.craft.GunCrew.Shell;
+import io.github.suhass3106.civilizations.network.CraftPayloads.CraftSight;
+import io.github.suhass3106.civilizations.network.CraftPayloads.Load;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.craft.Barrel;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
@@ -25,15 +30,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 public final class CraftGuns {
@@ -41,9 +46,7 @@ public final class CraftGuns {
 	private static final double SPREAD = 1.5;
 	private static final double FLAT_SPREAD = 0.6;
 	private static final double SALVO_SPREAD = 8;
-	private static final double HEIGHT_OF_A_BARREL = 0.7;
-	private static final double BEFORE_THE_CRAFT = 0.5;
-	private static final float HIGH_ARC = -45;
+	private static final int SIGHT_INTERVAL = 2;
 	private static final int LOOK_INTERVAL = 10;
 	private static final int TARGETS_IN_A_LOOK = 6;
 	private static final int SMOKE = 12;
@@ -51,13 +54,22 @@ public final class CraftGuns {
 	private record Gun(int craftId, String weaponId, GunSide side) {
 	}
 
-	private record Shot(Vec3 from, Vec3 target, GunSide side) {
+	private record Shot(Shell shell, GunSide side) {
+		Shot at(WeaponType weapon, Vec3 target) {
+			return new Shot(shell.at(weapon, target), side);
+		}
 	}
 
 	private final Map<Gun, Long> readyAt = new HashMap<>();
 
 	void tick(ServerLevel level, CivServer civ, Craft craft, CraftBody body) {
 		long now = level.getGameTime();
+		body.driver().ifPresent(player -> laidWeapon(craft, body).ifPresent(weapon ->
+			body.gunCrew().order(weapon, GunSight.target(body, player, weapon))));
+		body.gunCrew().tick();
+		if (now % SIGHT_INTERVAL == 0) {
+			body.driver().ifPresent(player -> showTheSight(craft, body, player, now));
+		}
 		if (craft.steered || Math.floorMod(now + craft.id, LOOK_INTERVAL) != 0 || !isAtWar(civ.state(), craft)
 				|| !isManned(civ.state(), craft) && !flies(craft)) {
 			return;
@@ -73,34 +85,63 @@ public final class CraftGuns {
 				GunTargets targets = new GunTargets(level, craft, body);
 				targets.inOrder(weapon).limit(TARGETS_IN_A_LOOK)
 					.flatMap(target -> shot(body, craft, weapon, target, now).stream())
-					.filter(shot -> targets.isSafe(shot.from(), shot.target(), weapon)).findFirst()
-					.filter(shot -> isTurnedTo(craft, body, weapon, shot))
+					.filter(shot -> targets.isSafe(shot.shell().from(), shot.shell().target(), weapon)).findFirst()
+					.filter(shot -> isTurnedTo(body, weapon, shot))
 					.ifPresent(shot -> launch(level, civ, craft, body, weapon,
-						new Shot(shot.from(), spread(level.getRandom(), shot.target(), weapon, craft), shot.side())));
+						shot.at(weapon, spread(level.getRandom(), shot.shell().target(), weapon, craft))));
 			}
 		}
 	}
 
-	private static boolean isTurnedTo(Craft craft, CraftBody body, WeaponType weapon, Shot shot) {
-		if (shot.side() != GunSide.ALL_AROUND || !hasATurret(craft)) {
+	private static boolean isTurnedTo(CraftBody body, WeaponType weapon, Shot shot) {
+		if (!moves(body, weapon)) {
 			return true;
 		}
-		float yaw = (float) Formations.yaw(place(body), new Vec3d(shot.target().x, shot.target().y, shot.target().z));
-		boolean turned = body.isAimedAt(yaw);
-		body.aim(yaw, pitch(weapon, shot));
-		return turned;
+		body.gunCrew().order(weapon, shot.shell().target());
+		return !hasATurret(body) || body.gunCrew().isAimedAt(weapon, shot.shell().target());
 	}
 
-	private static float pitch(WeaponType weapon, Shot shot) {
-		if (!weapon.aim().flat() && !weapon.guided()) {
-			return HIGH_ARC;
+	private static boolean moves(CraftBody body, WeaponType weapon) {
+		return GunPlaces.of(body.shape().model(), weapon.id()).stream().anyMatch(barrel -> barrel.mount().moves());
+	}
+
+	private static boolean hasATurret(CraftBody body) {
+		return GunPlaces.main(body.shape().model()).filter(barrel -> barrel.mount() == Barrel.Mount.TURRET).isPresent();
+	}
+
+	private static Optional<WeaponType> laidWeapon(Craft craft, CraftBody body) {
+		return allWeapons(craft).filter(weapon -> moves(body, weapon)).findFirst();
+	}
+
+	private static Optional<Shell> shell(Craft craft, CraftBody body, WeaponType weapon, Vec3 target) {
+		return body.gunCrew().byHand(weapon, laidWeapon(craft, body).orElse(weapon), target);
+	}
+
+	private void showTheSight(Craft craft, CraftBody body, ServerPlayer player, long now) {
+		if (!ServerPlayNetworking.canSend(player, CraftSight.TYPE)) {
+			return;
 		}
-		Vec3 way = shot.target().subtract(shot.from());
-		return (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance()));
+		List<WeaponType> all = allWeapons(craft).filter(weapon -> !hitsOnlyGates(weapon)).toList();
+		Optional<Vec3> impact = all.stream().filter(weapon -> !weapon.guided())
+			.filter(weapon -> weapon.heavy() || body.kind() != CraftKind.WING).findFirst()
+			.flatMap(weapon -> shell(craft, body, weapon, GunSight.target(body, player, weapon))
+				.flatMap(shell -> GunSight.impact(body, weapon, shell)));
+		float radius = all.stream().filter(weapon -> !weapon.guided()).findFirst().flatMap(WeaponType::blast)
+			.map(blast -> (float) blast.power()).orElse(0F);
+		ServerPlayNetworking.send(player, new CraftSight(body.getId(), impact, radius,
+			all.stream().map(weapon -> load(craft, weapon, now)).toList()));
 	}
 
-	private static boolean hasATurret(Craft craft) {
-		return CivilizationsMod.MILITARY.catalog().unit(craft.typeId).filter(type -> type.body().turret()).isPresent();
+	private Load load(Craft craft, WeaponType weapon, long now) {
+		int left = weapon.aim().fromTheSides()
+			? Math.min(ticksLeft(craft, weapon, GunSide.LEFT, now), ticksLeft(craft, weapon, GunSide.RIGHT, now))
+			: ticksLeft(craft, weapon, GunSide.ALL_AROUND, now);
+		int ammunition = weapon.heavy() ? craft.heavyAmmunition : craft.lightAmmunition;
+		return new Load(weapon.id(), left, weapon.meanInterval(), ammunition / Math.max(1, weapon.ammunitionPerShot()));
+	}
+
+	private int ticksLeft(Craft craft, WeaponType weapon, GunSide side, long now) {
+		return (int) Math.max(0, readyAt.getOrDefault(new Gun(craft.id, weapon.id(), side), now) - now);
 	}
 
 	private static boolean isAtWar(CivWorldState state, Craft craft) {
@@ -126,20 +167,23 @@ public final class CraftGuns {
 		boolean hasAGun = allWeapons(craft).anyMatch(weapon -> !weapon.heavy());
 		boolean hasHeavyWeapons = allWeapons(craft).anyMatch(WeaponType::heavy);
 		if (trigger.firesTheGun(body.kind(), hasAGun, hasHeavyWeapons)) {
-			return lightWeapons(craft).stream().anyMatch(weapon -> guns.fireTheGun(level, civ, player, craft, weapon));
+			return lightWeapons(craft).stream().anyMatch(weapon -> guns.fireTheGun(level, civ, player, craft, body, weapon));
 		}
 		return trigger.firesHeavyWeapons(body.kind(), hasAGun) && weapons(craft).stream()
 			.anyMatch(weapon -> guns.fire(level, civ, player, craft, body, weapon));
 	}
 
-	private boolean fireTheGun(ServerLevel level, CivServer civ, ServerPlayer pilot, Craft craft, WeaponType weapon) {
-		if (!isLoaded(craft, weapon, GunSide.ALL_AROUND, level.getGameTime())) {
+	private boolean fireTheGun(ServerLevel level, CivServer civ, ServerPlayer pilot, Craft craft, CraftBody body,
+			WeaponType weapon) {
+		Optional<Shell> shell = shell(craft, body, weapon, GunSight.target(body, pilot, weapon));
+		if (shell.isEmpty() || !isLoaded(craft, weapon, GunSide.ALL_AROUND, level.getGameTime())) {
 			return false;
 		}
 		reload(level, craft, weapon, GunSide.ALL_AROUND);
 		craft.lightAmmunition -= weapon.ammunitionPerShot();
 		civ.markDirty();
-		AircraftGunFire.launch(level, pilot, weapon);
+		AircraftGunFire.launch(level, pilot, weapon, shell.get());
+		body.gunCrew().fired();
 		return true;
 	}
 
@@ -149,12 +193,28 @@ public final class CraftGuns {
 		if (hitsOnlyGates(weapon)) {
 			return isLoaded(craft, weapon, GunSide.ALL_AROUND, now) && strikeTheGate(level, civ, craft, body, weapon);
 		}
+		Vec3 seen = GunSight.target(body, player, weapon);
 		Vec3 aim = weapon.guided() ? new GunTargets(level, craft, body)
-			.inSight(weapon, player.getEyePosition(), player.getLookAngle()).orElseGet(() -> aim(level, player, body, weapon))
-			: aim(level, player, body, weapon);
-		Optional<Shot> shot = shot(body, craft, weapon, aim, now);
+			.inSight(weapon, player.getEyePosition(), player.getLookAngle()).orElse(seen) : seen;
+		Optional<Shot> shot = sideOfAPlayer(body, weapon, aim).filter(side -> isLoaded(craft, weapon, side, now))
+			.flatMap(side -> shell(craft, body, weapon, aim).map(shell -> new Shot(shell, side)));
 		shot.ifPresent(s -> launch(level, civ, craft, body, weapon, s));
 		return shot.isPresent();
+	}
+
+	private static Optional<GunSide> sideOfAPlayer(CraftBody body, WeaponType weapon, Vec3 target) {
+		if (!weapon.aim().fromTheSides()) {
+			return Optional.of(GunSide.ALL_AROUND);
+		}
+		double yaw = yawTo(body, target);
+		if (!moves(body, weapon)) {
+			return GunSide.of(body.getYRot(), yaw);
+		}
+		return Optional.of(Mth.wrapDegrees(yaw - body.getYRot()) < 0 ? GunSide.LEFT : GunSide.RIGHT);
+	}
+
+	private static double yawTo(CraftBody body, Vec3 target) {
+		return Formations.yaw(place(body), GunCrew.sim(target));
 	}
 
 	private boolean isLoaded(Craft craft, WeaponType weapon, GunSide side, long now) {
@@ -206,21 +266,15 @@ public final class CraftGuns {
 	}
 
 	private Optional<Shot> shot(CraftBody body, Craft craft, WeaponType weapon, Vec3 target, long now) {
-		double yaw = Formations.yaw(place(body), new Vec3d(target.x, target.y, target.z));
-		Optional<GunSide> side = weapon.aim().fromTheSides() ? GunSide.of(body.getYRot(), yaw)
+		Optional<GunSide> side = weapon.aim().fromTheSides() ? GunSide.of(body.getYRot(), yawTo(body, target))
 			: Optional.of(GunSide.ALL_AROUND);
-		return side.filter(s -> isLoaded(craft, weapon, s, now)).map(s -> new Shot(muzzle(body, target, weapon, s),
-			target, s));
+		boolean turns = side.filter(GunSide.ALL_AROUND::equals).isPresent() && turnsForAShot(craft, body);
+		return side.filter(s -> isLoaded(craft, weapon, s, now))
+			.flatMap(s -> body.gunCrew().byTheComputer(weapon, target, turns).map(shell -> new Shot(shell, s)));
 	}
 
-	private static Vec3 muzzle(CraftBody body, Vec3 target, WeaponType weapon, GunSide side) {
-		if (!weapon.aim().flat() || weapon.guided()) {
-			return new Vec3(body.getX(), body.getY() + body.shape().height(), body.getZ());
-		}
-		double reach = (side == GunSide.ALL_AROUND ? body.length() : body.shape().width()) / 2 + BEFORE_THE_CRAFT;
-		Vec3 way = new Vec3(target.x - body.getX(), 0, target.z - body.getZ()).normalize().scale(reach);
-		return new Vec3(body.getX() + way.x, body.getY() + body.shape().height() * HEIGHT_OF_A_BARREL,
-			body.getZ() + way.z);
+	private static boolean turnsForAShot(Craft craft, CraftBody body) {
+		return !craft.steered && craft.motion.speed() == 0 && !hasATurret(body);
 	}
 
 	private void reload(ServerLevel level, Craft craft, WeaponType weapon, GunSide side) {
@@ -249,33 +303,37 @@ public final class CraftGuns {
 
 	private void launch(ServerLevel level, CivServer civ, Craft craft, CraftBody body, WeaponType weapon, Shot shot) {
 		use(level, civ, craft, body, weapon, shot.side());
-		if (shot.side() == GunSide.ALL_AROUND && !craft.steered && craft.motion.speed() == 0
-				&& !hasATurret(craft)) {
-			turnTo(craft, shot.target());
+		Shell shell = shot.shell();
+		if (shot.side() == GunSide.ALL_AROUND && turnsForAShot(craft, body)) {
+			turnTo(craft, shell.target());
 		}
 		if (weapon.guided()) {
-			MissileProjectile.launch(level, shot.from(), shot.target(), weapon, body,
-				new GunTargets(level, craft, body).followed(weapon, shot.target()));
+			MissileProjectile.launch(level, shell, weapon, body,
+				new GunTargets(level, craft, body).followed(weapon, shell.target()));
 		} else if (weapon.aim().flat()) {
-			BallProjectile.launch(level, shot.from(), shot.target(), weapon, body);
+			BallProjectile.launch(level, shell.from(), shell.velocity(), weapon, body);
 		} else {
-			fireASalvo(level, body, weapon, shot.from(), shot.target());
+			fireASalvo(level, body, weapon, shell);
 		}
+		body.gunCrew().fired();
 		if (weapon.ammunition().equals(WeaponType.NO_AMMUNITION)) {
 			level.playSound(null, body.blockPosition(), SoundEvents.CROSSBOW_SHOOT, SoundSource.BLOCKS, 2F, 0.5F);
 		} else {
 			level.playSound(null, body.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 4F, 1.4F);
-			level.sendParticles(ParticleTypes.LARGE_SMOKE, shot.from().x, shot.from().y, shot.from().z, SMOKE, 0.4, 0.3,
-				0.4, 0.03);
+			level.sendParticles(ParticleTypes.LARGE_SMOKE, shell.from().x, shell.from().y, shell.from().z, SMOKE, 0.4,
+				0.3, 0.4, 0.03);
 		}
 	}
 
-	static void fireASalvo(ServerLevel level, CraftBody body, WeaponType weapon, Vec3 from, Vec3 target) {
+	private static void fireASalvo(ServerLevel level, CraftBody body, WeaponType weapon, Shell shell) {
 		RandomSource random = level.getRandom();
+		Vec3d straight = shell.at(weapon, shell.target()).velocity();
 		for (int rocket = 0; rocket < weapon.aim().salvo(); rocket++) {
 			double wide = rocket == 0 ? 0 : SALVO_SPREAD;
-			StoneProjectile.lob(level, from, target.add((random.nextDouble() * 2 - 1) * wide, 0,
-				(random.nextDouble() * 2 - 1) * wide), weapon, body);
+			Vec3 place = shell.target().add((random.nextDouble() * 2 - 1) * wide, 0,
+				(random.nextDouble() * 2 - 1) * wide);
+			Vec3d aside = shell.at(weapon, place).velocity().subtract(straight);
+			StoneProjectile.lob(level, shell.from(), shell.velocity().add(aside), weapon, body);
 		}
 	}
 
@@ -297,15 +355,5 @@ public final class CraftGuns {
 			.map(type -> GunRelocation.movingSpreadFactor(craft, type)).orElse(1.0);
 		double spread = base * factor;
 		return place.add((random.nextDouble() * 2 - 1) * spread, 0, (random.nextDouble() * 2 - 1) * spread);
-	}
-
-	private static Vec3 aim(ServerLevel level, ServerPlayer player, CraftBody body, WeaponType weapon) {
-		Vec3 eyes = player.getEyePosition();
-		Vec3 end = eyes.add(player.getLookAngle().scale(weapon.reach()));
-		HitResult hit = level.clip(new ClipContext(eyes, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
-		if (hit.getType() != HitResult.Type.MISS) {
-			return hit.getLocation();
-		}
-		return new Vec3(end.x, body.ground().height(end.x, end.z), end.z);
 	}
 }

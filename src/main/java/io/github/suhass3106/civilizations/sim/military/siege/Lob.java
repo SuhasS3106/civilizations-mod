@@ -22,6 +22,10 @@ public final class Lob {
 		return velocity(way, Math.max(1, (int) Math.round(way.length() / FLAT_SPEED)));
 	}
 
+	public static Vec3d next(Vec3d velocity) {
+		return velocity.subtract(new Vec3d(0, GRAVITY, 0)).scale(DRAG);
+	}
+
 	private static Vec3d velocity(Vec3d way, int ticks) {
 		double carried = 0;
 		double fall = 0;

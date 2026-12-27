@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.client.craft;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.suhass3106.civilizations.sim.military.craft.Barrel;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMoves;
 import java.util.ArrayList;
@@ -16,8 +17,6 @@ import net.minecraft.util.Mth;
 final class MovingParts {
 	private static final float PIXELS = 16;
 	private static final float LINK_STEP = 4;
-	private static final float HIGHEST_BARREL = -30;
-	private static final float LOWEST_BARREL = 8;
 	private static final float RECOIL = 4;
 	private static final float RECOIL_TICKS = 3;
 	private static final float RUDDER_TURN = 0.5F;
@@ -27,8 +26,6 @@ final class MovingParts {
 	private static final float PENNANT_SWING = 0.25F;
 	private static final float FLAME_SPEED = 0.9F;
 	private static final float FLAME_CHANGE = 0.2F;
-	private static final float FREE_ARC = 110;
-	private static final float LAST_ARC = 150;
 
 	enum Kind {
 		TURRET("turret"),
@@ -126,13 +123,13 @@ final class MovingParts {
 		}
 		float kick = RECOIL * (float) Math.exp(-state.attackAge / RECOIL_TICKS);
 		for (ModelPart barrel : of(Kind.BARREL)) {
-			barrel.xRot += Mth.clamp(state.moves.aimPitch(), HIGHEST_BARREL, LOWEST_BARREL) * Mth.DEG_TO_RAD;
+			barrel.xRot += state.moves.aimPitch() * Mth.DEG_TO_RAD;
 			barrel.y -= Mth.sin(barrel.xRot) * kick;
 			barrel.z += Mth.cos(barrel.xRot) * kick;
 		}
 	}
 
 	static float inArc(float turn) {
-		return turn * Mth.clamp((LAST_ARC - Math.abs(turn)) / (LAST_ARC - FREE_ARC), 0, 1);
+		return (float) Barrel.inArc(turn);
 	}
 }

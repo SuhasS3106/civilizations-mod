@@ -5,6 +5,8 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.Trigger;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.netty.buffer.ByteBuf;
+import java.util.List;
+import java.util.Optional;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -80,6 +82,31 @@ public final class CraftPayloads {
 		}
 	}
 
+	public record Load(String weapon, int ticksLeft, int interval, int shots) {
+		static final StreamCodec<ByteBuf, Load> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, Load::weapon,
+			ByteBufCodecs.VAR_INT, Load::ticksLeft,
+			ByteBufCodecs.VAR_INT, Load::interval,
+			ByteBufCodecs.VAR_INT, Load::shots,
+			Load::new);
+	}
+
+	public record CraftSight(int craft, Optional<Vec3> impact, float radius, List<Load> loads)
+			implements CustomPacketPayload {
+		public static final Type<CraftSight> TYPE = typeOf("craft_sight");
+		public static final StreamCodec<RegistryFriendlyByteBuf, CraftSight> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, CraftSight::craft,
+			ByteBufCodecs.optional(Vec3.STREAM_CODEC), CraftSight::impact,
+			ByteBufCodecs.FLOAT, CraftSight::radius,
+			Load.CODEC.apply(ByteBufCodecs.list()), CraftSight::loads,
+			CraftSight::new);
+
+		@Override
+		public Type<CraftSight> type() {
+			return TYPE;
+		}
+	}
+
 	private CraftPayloads() {
 	}
 
@@ -92,5 +119,6 @@ public final class CraftPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(CraftLeave.TYPE, CraftLeave.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(CraftFire.TYPE, CraftFire.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CraftCorrect.TYPE, CraftCorrect.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(CraftSight.TYPE, CraftSight.CODEC);
 	}
 }

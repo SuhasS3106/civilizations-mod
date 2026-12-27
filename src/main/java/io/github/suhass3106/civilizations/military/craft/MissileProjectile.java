@@ -46,6 +46,13 @@ public final class MissileProjectile extends StoneProjectile {
 
 	static MissileProjectile launch(ServerLevel level, Vec3 from, Vec3 to, WeaponType weapon, CraftBody shooter,
 			Optional<Craft> target) {
+		return launch(level, new GunCrew.Shell(from, vec(to.subtract(from)).normalize(), to), weapon, shooter, target);
+	}
+
+	static MissileProjectile launch(ServerLevel level, GunCrew.Shell shell, WeaponType weapon, CraftBody shooter,
+			Optional<Craft> target) {
+		Vec3 from = shell.from();
+		Vec3 to = shell.target();
 		CivWorldState state = CivServer.get(level.getServer()).state();
 		MissileProjectile missile = new MissileProjectile(CivEntities.MISSILE, level);
 		boolean decoyed = target.filter(craft -> AirFire.isDecoyed(state, CivilizationsMod.MILITARY.catalog(), craft,
@@ -57,6 +64,7 @@ public final class MissileProjectile extends StoneProjectile {
 		missile.kingdomId = Attackers.kingdom(state, shooter).orElse(0);
 		missile.flight = shooter.driver().isPresent()
 			? MissileFlight.launchByAPlayer(vec(from), missile.aim, weapon.reach(), decoyed, shooter.motion().velocity())
+				.pointed(shell.velocity())
 			: MissileFlight.launch(vec(from), missile.aim, weapon.reach(), decoyed);
 		missile.fly(level, from, missile.flight.speed(), weapon.blast().orElseThrow(), shooter);
 		return missile;

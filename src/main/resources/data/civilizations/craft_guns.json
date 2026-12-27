@@ -1,0 +1,1593 @@
+{
+ "civilizations:aircraft_carrier": [
+  {
+   "weapon": "civilizations:anti_air_gun",
+   "mount": "free",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rest": 0,
+   "highest": 0,
+   "lowest": 0,
+   "ends": [
+    [
+     -6.6,
+     2.4,
+     17.5
+    ],
+    [
+     6.6,
+     2.4,
+     17.5
+    ],
+    [
+     -6.6,
+     2.4,
+     -3.1
+    ],
+    [
+     6.6,
+     2.4,
+     -3.1
+    ],
+    [
+     -6.6,
+     2.4,
+     -22.2
+    ],
+    [
+     6.6,
+     2.4,
+     -22.2
+    ]
+   ]
+  }
+ ],
+ "civilizations:anti_air_gun": [
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.875,
+    0.0
+   ],
+   "rest": -32,
+   "highest": -85,
+   "lowest": 8,
+   "ends": [
+    [
+     0.175,
+     -0.0,
+     2.125
+    ],
+    [
+     -0.175,
+     -0.0,
+     2.125
+    ]
+   ],
+   "turret": [
+    0.0,
+    0.625,
+    0.0
+   ],
+   "turret_yaw": 0,
+   "turn_speed": 8,
+   "sight": [
+    0,
+    2.6,
+    0
+   ]
+  }
+ ],
+ "civilizations:armoured_car": [
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.25,
+    0.5625
+   ],
+   "rest": 0,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     -0.0,
+     -0.0,
+     1.3313
+    ]
+   ],
+   "turret": [
+    0.0,
+    1.75,
+    0.0
+   ],
+   "turret_yaw": 0,
+   "turn_speed": 8,
+   "sight": [
+    0,
+    2.75,
+    0
+   ]
+  }
+ ],
+ "civilizations:armoured_train": [
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.5,
+    0.8125
+   ],
+   "rest": 0,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     -0.0,
+     -0.0,
+     1.5813
+    ]
+   ],
+   "turret": [
+    0.0,
+    2.5625,
+    6.25
+   ],
+   "turret_yaw": 0,
+   "turn_speed": 3,
+   "sight": [
+    0,
+    4,
+    0
+   ]
+  },
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.5,
+    0.8125
+   ],
+   "rest": 0,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     -0.0,
+     -0.0,
+     1.5813
+    ]
+   ],
+   "turret": [
+    0.0,
+    2.5625,
+    -6.25
+   ],
+   "turret_yaw": 180,
+   "turn_speed": 3
+  }
+ ],
+ "civilizations:battle_tank": [
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.4375,
+    0.875
+   ],
+   "rest": 0,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     -0.0,
+     -0.0,
+     2.5187
+    ]
+   ],
+   "turret": [
+    0.0,
+    1.3125,
+    0.0
+   ],
+   "turret_yaw": 0,
+   "turn_speed": 3,
+   "sight": [
+    0,
+    2.95,
+    0
+   ]
+  }
+ ],
+ "civilizations:bomber": [
+  {
+   "weapon": "civilizations:bomb",
+   "mount": "fixed",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rest": 90,
+   "highest": 90,
+   "lowest": 90,
+   "ends": [
+    [
+     0,
+     1.1,
+     0
+    ]
+   ]
+  }
+ ],
+ "civilizations:bunker_gun": [
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.4375,
+    0.125
+   ],
+   "rest": 0,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     -0.0,
+     -0.0,
+     1.5813
+    ]
+   ],
+   "turret": [
+    0.0,
+    0.75,
+    -0.125
+   ],
+   "turret_yaw": 0,
+   "turn_speed": 3,
+   "sight": [
+    0,
+    2.25,
+    0
+   ]
+  }
+ ],
+ "civilizations:cannon": [
+  {
+   "mount": "carriage",
+   "pivot": [
+    0.0,
+    1.125,
+    0.3125
+   ],
+   "rest": -4,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     -0.0,
+     -0.0,
+     1.6812
+    ]
+   ],
+   "sight": [
+    0,
+    2,
+    -0.6
+   ]
+  }
+ ],
+ "civilizations:catapult": [
+  {
+   "weapon": "civilizations:catapult",
+   "mount": "carriage",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rest": 0,
+   "highest": 0,
+   "lowest": 0,
+   "ends": [
+    [
+     0,
+     3.2,
+     0.4
+    ]
+   ],
+   "sight": [
+    0,
+    4,
+    -0.5
+   ]
+  }
+ ],
+ "civilizations:coast_gun": [
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    1.3125,
+    0.0
+   ],
+   "rest": -6,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     -0.0,
+     -0.0,
+     3.2687
+    ]
+   ],
+   "turret": [
+    0.0,
+    0.4625,
+    0.0
+   ],
+   "turret_yaw": 0,
+   "turn_speed": 2,
+   "sight": [
+    0,
+    3.3,
+    0
+   ]
+  }
+ ],
+ "civilizations:cruiser": [
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.5,
+    1.6875
+   ],
+   "rest": 0,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     0.5731,
+     -0.0,
+     2.675
+    ],
+    [
+     -0.0,
+     -0.0,
+     2.675
+    ],
+    [
+     -0.5731,
+     -0.0,
+     2.675
+    ]
+   ],
+   "turret": [
+    0.0,
+    1.75,
+    16.625
+   ],
+   "turret_yaw": 0,
+   "turn_speed": 3
+  },
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.5,
+    1.6875
+   ],
+   "rest": 0,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     0.5731,
+     -0.0,
+     2.675
+    ],
+    [
+     -0.0,
+     -0.0,
+     2.675
+    ],
+    [
+     -0.5731,
+     -0.0,
+     2.675
+    ]
+   ],
+   "turret": [
+    0.0,
+    2.8125,
+    12.25
+   ],
+   "turret_yaw": 0,
+   "turn_speed": 3
+  },
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.5,
+    1.6875
+   ],
+   "rest": 0,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     0.5731,
+     -0.0,
+     2.675
+    ],
+    [
+     -0.0,
+     -0.0,
+     2.675
+    ],
+    [
+     -0.5731,
+     -0.0,
+     2.675
+    ]
+   ],
+   "turret": [
+    0.0,
+    2.8125,
+    -11.875
+   ],
+   "turret_yaw": 180,
+   "turn_speed": 3
+  },
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.5,
+    1.6875
+   ],
+   "rest": 0,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     0.5731,
+     -0.0,
+     2.675
+    ],
+    [
+     -0.0,
+     -0.0,
+     2.675
+    ],
+    [
+     -0.5731,
+     -0.0,
+     2.675
+    ]
+   ],
+   "turret": [
+    0.0,
+    1.75,
+    -16.625
+   ],
+   "turret_yaw": 180,
+   "turn_speed": 3
+  }
+ ],
+ "civilizations:destroyer": [
+  {
+   "weapon": "civilizations:depth_charge",
+   "mount": "free",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rest": 0,
+   "highest": 0,
+   "lowest": 0,
+   "ends": [
+    [
+     -1.5,
+     1.8,
+     -17
+    ],
+    [
+     1.5,
+     1.8,
+     -17
+    ]
+   ]
+  },
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.4375,
+    1.125
+   ],
+   "rest": 0,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     0.2925,
+     -0.0,
+     2.05
+    ],
+    [
+     -0.2919,
+     -0.0,
+     2.05
+    ]
+   ],
+   "turret": [
+    0.0,
+    1.75,
+    11.875
+   ],
+   "turret_yaw": 0,
+   "turn_speed": 3
+  },
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.4062,
+    1.0625
+   ],
+   "rest": 0,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     0.275,
+     -0.0,
+     1.925
+    ],
+    [
+     -0.275,
+     -0.0,
+     1.925
+    ]
+   ],
+   "turret": [
+    0.0,
+    2.75,
+    8.375
+   ],
+   "turret_yaw": 0,
+   "turn_speed": 3
+  },
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.4062,
+    1.0625
+   ],
+   "rest": 0,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     0.275,
+     -0.0,
+     1.925
+    ],
+    [
+     -0.275,
+     -0.0,
+     1.925
+    ]
+   ],
+   "turret": [
+    0.0,
+    2.8125,
+    -9.875
+   ],
+   "turret_yaw": 180,
+   "turn_speed": 3
+  },
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.4375,
+    1.125
+   ],
+   "rest": 0,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     0.2925,
+     -0.0,
+     2.05
+    ],
+    [
+     -0.2919,
+     -0.0,
+     2.05
+    ]
+   ],
+   "turret": [
+    0.0,
+    1.75,
+    -13.75
+   ],
+   "turret_yaw": 180,
+   "turn_speed": 3
+  }
+ ],
+ "civilizations:field_gun": [
+  {
+   "mount": "carriage",
+   "pivot": [
+    0.0,
+    1.0625,
+    0.25
+   ],
+   "rest": -3,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     -0.0,
+     -0.0,
+     2.3563
+    ]
+   ],
+   "sight": [
+    0,
+    2.3,
+    -0.4
+   ]
+  }
+ ],
+ "civilizations:fighter": [
+  {
+   "weapon": "civilizations:aircraft_gun",
+   "mount": "fixed",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rest": 0,
+   "highest": 0,
+   "lowest": 0,
+   "ends": [
+    [
+     -1.54,
+     1.08,
+     2.1
+    ],
+    [
+     1.54,
+     1.08,
+     2.1
+    ],
+    [
+     -1.79,
+     1.08,
+     2.1
+    ],
+    [
+     1.79,
+     1.08,
+     2.1
+    ]
+   ]
+  }
+ ],
+ "civilizations:galley": [
+  {
+   "weapon": "civilizations:catapult",
+   "mount": "free",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rest": 0,
+   "highest": 0,
+   "lowest": 0,
+   "ends": [
+    [
+     0,
+     3,
+     3
+    ]
+   ]
+  }
+ ],
+ "civilizations:guided_missile": [
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.875,
+    -0.125
+   ],
+   "rest": -38,
+   "highest": -80,
+   "lowest": 8,
+   "ends": [
+    [
+     -0.0,
+     -0.0437,
+     2.0
+    ]
+   ],
+   "turret": [
+    0.0,
+    0.75,
+    -0.5
+   ],
+   "turret_yaw": 0,
+   "turn_speed": 4,
+   "sight": [
+    1.3,
+    3,
+    0
+   ]
+  }
+ ],
+ "civilizations:gunboat": [
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.3438,
+    0.875
+   ],
+   "rest": 0,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     -0.0,
+     -0.0,
+     1.8
+    ]
+   ],
+   "turret": [
+    0.0,
+    1.4375,
+    4.5
+   ],
+   "turret_yaw": 0,
+   "turn_speed": 5
+  }
+ ],
+ "civilizations:half_track": [
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.125,
+    0.0
+   ],
+   "rest": 0,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     -0.0,
+     -0.0,
+     1.375
+    ]
+   ],
+   "turret": [
+    0.0,
+    2.0625,
+    -0.875
+   ],
+   "turret_yaw": 0,
+   "turn_speed": 8,
+   "sight": [
+    0,
+    3,
+    0
+   ]
+  }
+ ],
+ "civilizations:helicopter": [
+  {
+   "weapon": "civilizations:guided_missile",
+   "mount": "fixed",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rest": 0,
+   "highest": 0,
+   "lowest": 0,
+   "ends": [
+    [
+     -1.06,
+     0.9,
+     0.7
+    ],
+    [
+     1.06,
+     0.9,
+     0.7
+    ]
+   ]
+  }
+ ],
+ "civilizations:howitzer": [
+  {
+   "mount": "carriage",
+   "pivot": [
+    0.0,
+    0.9062,
+    0.25
+   ],
+   "rest": -28,
+   "highest": -70,
+   "lowest": 8,
+   "ends": [
+    [
+     -0.0,
+     -0.0,
+     1.4563
+    ]
+   ],
+   "sight": [
+    0,
+    2.6,
+    -0.4
+   ]
+  }
+ ],
+ "civilizations:infantry_carrier": [
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.3125,
+    0.75
+   ],
+   "rest": 0,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     -0.0,
+     -0.0,
+     1.8938
+    ]
+   ],
+   "turret": [
+    0.0,
+    1.9375,
+    0.0
+   ],
+   "turret_yaw": 0,
+   "turn_speed": 3,
+   "sight": [
+    0,
+    3,
+    0
+   ]
+  }
+ ],
+ "civilizations:ironclad": [
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.4688,
+    1.4375
+   ],
+   "rest": 0,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     0.4125,
+     -0.0,
+     2.05
+    ],
+    [
+     -0.4125,
+     -0.0,
+     2.05
+    ]
+   ],
+   "turret": [
+    0.0,
+    1.75,
+    8.75
+   ],
+   "turret_yaw": 0,
+   "turn_speed": 3
+  },
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.4688,
+    1.4375
+   ],
+   "rest": 0,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     0.4125,
+     -0.0,
+     2.05
+    ],
+    [
+     -0.4125,
+     -0.0,
+     2.05
+    ]
+   ],
+   "turret": [
+    0.0,
+    1.75,
+    -8.75
+   ],
+   "turret_yaw": 180,
+   "turn_speed": 3
+  }
+ ],
+ "civilizations:jet_bomber": [
+  {
+   "weapon": "civilizations:bomb",
+   "mount": "fixed",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rest": 90,
+   "highest": 90,
+   "lowest": 90,
+   "ends": [
+    [
+     0,
+     1.1,
+     0
+    ]
+   ]
+  }
+ ],
+ "civilizations:jet_carrier": [
+  {
+   "weapon": "civilizations:anti_air_gun",
+   "mount": "free",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rest": 0,
+   "highest": 0,
+   "lowest": 0,
+   "ends": [
+    [
+     -7.6,
+     2.4,
+     19.7
+    ],
+    [
+     7.6,
+     2.4,
+     19.7
+    ],
+    [
+     -7.6,
+     2.4,
+     -3.5
+    ],
+    [
+     7.6,
+     2.4,
+     -3.5
+    ],
+    [
+     -7.6,
+     2.4,
+     -25
+    ],
+    [
+     7.6,
+     2.4,
+     -25
+    ]
+   ]
+  },
+  {
+   "weapon": "civilizations:guided_missile",
+   "mount": "free",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rest": 0,
+   "highest": 0,
+   "lowest": 0,
+   "ends": [
+    [
+     -7.6,
+     2.8,
+     19.7
+    ],
+    [
+     7.6,
+     2.8,
+     19.7
+    ]
+   ]
+  }
+ ],
+ "civilizations:jet_fighter": [
+  {
+   "weapon": "civilizations:aircraft_gun",
+   "mount": "fixed",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rest": 0,
+   "highest": 0,
+   "lowest": 0,
+   "ends": [
+    [
+     -0.66,
+     2.16,
+     2.2
+    ],
+    [
+     0.66,
+     2.16,
+     2.2
+    ]
+   ]
+  },
+  {
+   "weapon": "civilizations:guided_missile",
+   "mount": "fixed",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rest": 0,
+   "highest": 0,
+   "lowest": 0,
+   "ends": [
+    [
+     -2.75,
+     1.46,
+     0.8
+    ],
+    [
+     2.75,
+     1.46,
+     0.8
+    ]
+   ]
+  }
+ ],
+ "civilizations:missile_crew": [
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.3375,
+    0.0
+   ],
+   "rest": -3,
+   "highest": -60,
+   "lowest": 8,
+   "ends": [
+    [
+     -0.0,
+     -0.0,
+     1.2063
+    ]
+   ],
+   "turret": [
+    0.0,
+    0.9375,
+    0.0
+   ],
+   "turret_yaw": 0,
+   "turn_speed": 5,
+   "sight": [
+    0,
+    1.9,
+    0
+   ]
+  }
+ ],
+ "civilizations:missile_destroyer": [
+  {
+   "weapon": "civilizations:guided_missile",
+   "mount": "free",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rest": 0,
+   "highest": 0,
+   "lowest": 0,
+   "ends": [
+    [
+     -2,
+     2.3,
+     -3.1
+    ],
+    [
+     2,
+     2.3,
+     -3.1
+    ]
+   ]
+  },
+  {
+   "weapon": "civilizations:anti_air_gun",
+   "mount": "free",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rest": 0,
+   "highest": 0,
+   "lowest": 0,
+   "ends": [
+    [
+     0,
+     3.8,
+     -10.8
+    ]
+   ]
+  },
+  {
+   "weapon": "civilizations:depth_charge",
+   "mount": "free",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rest": 0,
+   "highest": 0,
+   "lowest": 0,
+   "ends": [
+    [
+     -1.5,
+     1.8,
+     -17
+    ],
+    [
+     1.5,
+     1.8,
+     -17
+    ]
+   ]
+  },
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.4375,
+    0.9375
+   ],
+   "rest": 0,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     -0.0,
+     -0.0,
+     2.425
+    ]
+   ],
+   "turret": [
+    0.0,
+    1.75,
+    12.25
+   ],
+   "turret_yaw": 0,
+   "turn_speed": 3
+  }
+ ],
+ "civilizations:mobile_anti_air": [
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.5625,
+    0.0
+   ],
+   "rest": -22,
+   "highest": -85,
+   "lowest": 8,
+   "ends": [
+    [
+     0.85,
+     0.0625,
+     2.0
+    ],
+    [
+     0.85,
+     -0.1625,
+     2.0
+    ],
+    [
+     -0.85,
+     0.0625,
+     2.0
+    ],
+    [
+     -0.85,
+     -0.1625,
+     2.0
+    ]
+   ],
+   "turret": [
+    0.0,
+    1.375,
+    0.0
+   ],
+   "turret_yaw": 0,
+   "turn_speed": 8,
+   "sight": [
+    0,
+    3.8,
+    0
+   ]
+  }
+ ],
+ "civilizations:modern_submarine": [
+  {
+   "weapon": "civilizations:torpedo",
+   "mount": "free",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rest": 0,
+   "highest": 0,
+   "lowest": 0,
+   "ends": [
+    [
+     0,
+     0.8,
+     13.5
+    ]
+   ]
+  },
+  {
+   "weapon": "civilizations:guided_missile",
+   "mount": "free",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rest": 0,
+   "highest": 0,
+   "lowest": 0,
+   "ends": [
+    [
+     0,
+     4.4,
+     3
+    ]
+   ]
+  }
+ ],
+ "civilizations:mortar": [
+  {
+   "mount": "carriage",
+   "pivot": [
+    0.0,
+    0.9375,
+    0.0
+   ],
+   "rest": -48,
+   "highest": -85,
+   "lowest": 8,
+   "ends": [
+    [
+     -0.0,
+     -0.0,
+     0.8063
+    ]
+   ],
+   "sight": [
+    0,
+    2.1,
+    -0.6
+   ]
+  }
+ ],
+ "civilizations:rocket_artillery": [
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.8125,
+    -0.625
+   ],
+   "rest": -16,
+   "highest": -60,
+   "lowest": 8,
+   "ends": [
+    [
+     0.75,
+     0.9125,
+     2.7812
+    ],
+    [
+     0.75,
+     0.55,
+     2.7812
+    ],
+    [
+     0.75,
+     0.1875,
+     2.7812
+    ],
+    [
+     0.375,
+     0.9125,
+     2.7812
+    ],
+    [
+     0.375,
+     0.55,
+     2.7812
+    ],
+    [
+     0.375,
+     0.1875,
+     2.7812
+    ],
+    [
+     -0.0,
+     0.9125,
+     2.7812
+    ],
+    [
+     -0.0,
+     0.55,
+     2.7812
+    ],
+    [
+     -0.0,
+     0.1875,
+     2.7812
+    ],
+    [
+     -0.375,
+     0.9125,
+     2.7812
+    ],
+    [
+     -0.375,
+     0.55,
+     2.7812
+    ],
+    [
+     -0.375,
+     0.1875,
+     2.7812
+    ],
+    [
+     -0.75,
+     0.9125,
+     2.7812
+    ],
+    [
+     -0.75,
+     0.55,
+     2.7812
+    ],
+    [
+     -0.75,
+     0.1875,
+     2.7812
+    ]
+   ],
+   "turret": [
+    0.0,
+    1.125,
+    -1.125
+   ],
+   "turret_yaw": 0,
+   "turn_speed": 3,
+   "sight": [
+    2.2,
+    3.6,
+    0
+   ]
+  }
+ ],
+ "civilizations:sailing_warship": [
+  {
+   "weapon": "civilizations:ship_cannon",
+   "mount": "free",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rest": 0,
+   "highest": 0,
+   "lowest": 0,
+   "ends": [
+    [
+     -3.5,
+     1.3,
+     5.1
+    ],
+    [
+     3.5,
+     1.3,
+     5.1
+    ],
+    [
+     -3.5,
+     1.3,
+     3.3
+    ],
+    [
+     3.5,
+     1.3,
+     3.3
+    ],
+    [
+     -3.5,
+     1.3,
+     1.4
+    ],
+    [
+     3.5,
+     1.3,
+     1.4
+    ],
+    [
+     -3.5,
+     1.3,
+     -0.5
+    ],
+    [
+     3.5,
+     1.3,
+     -0.5
+    ],
+    [
+     -3.5,
+     1.3,
+     -2.4
+    ],
+    [
+     3.5,
+     1.3,
+     -2.4
+    ],
+    [
+     -3.5,
+     1.3,
+     -4.3
+    ],
+    [
+     3.5,
+     1.3,
+     -4.3
+    ],
+    [
+     -3.5,
+     1.3,
+     -6.1
+    ],
+    [
+     3.5,
+     1.3,
+     -6.1
+    ]
+   ]
+  }
+ ],
+ "civilizations:self_propelled_gun": [
+  {
+   "mount": "carriage",
+   "pivot": [
+    0.0,
+    1.75,
+    0.25
+   ],
+   "rest": -6,
+   "highest": -70,
+   "lowest": 8,
+   "ends": [
+    [
+     -0.0,
+     -0.0,
+     2.2687
+    ]
+   ],
+   "sight": [
+    0,
+    4.1,
+    0
+   ]
+  }
+ ],
+ "civilizations:submarine": [
+  {
+   "weapon": "civilizations:torpedo",
+   "mount": "free",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rest": 0,
+   "highest": 0,
+   "lowest": 0,
+   "ends": [
+    [
+     0,
+     0.8,
+     13.5
+    ]
+   ]
+  }
+ ],
+ "civilizations:tank": [
+  {
+   "mount": "turret",
+   "pivot": [
+    0.0,
+    0.4375,
+    0.875
+   ],
+   "rest": 0,
+   "highest": -30,
+   "lowest": 8,
+   "ends": [
+    [
+     -0.0,
+     -0.0,
+     1.8938
+    ]
+   ],
+   "turret": [
+    0.0,
+    1.375,
+    0.0
+   ],
+   "turret_yaw": 0,
+   "turn_speed": 3,
+   "sight": [
+    0,
+    3,
+    0
+   ]
+  }
+ ]
+}

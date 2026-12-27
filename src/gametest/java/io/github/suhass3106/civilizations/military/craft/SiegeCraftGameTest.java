@@ -205,7 +205,7 @@ public final class SiegeCraftGameTest {
 		Site site = new Site(h, 9961, "civilizations:jet_fighter");
 		site.craft.lightAmmunition = 120;
 		Mob husk = EntityTypes.HUSK.create(h.getLevel(), EntitySpawnReason.TRIGGERED);
-		Vec3 ahead = new Vec3(0, 0, 6.5);
+		Vec3 ahead = new Vec3(0.66, 1.2, 6.5);
 		Vec3 start = site.body().position().add(ahead);
 		husk.setPos(start);
 		husk.setNoAi(true);

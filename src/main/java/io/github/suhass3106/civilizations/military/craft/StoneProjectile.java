@@ -37,10 +37,10 @@ public class StoneProjectile extends ThrowableItemProjectile {
 		new StoneProjectile(CivEntities.STONE, level).fly(level, from, to, blast, shooter);
 	}
 
-	static void lob(ServerLevel level, Vec3 from, Vec3 to, WeaponType weapon, Entity shooter) {
+	static void lob(ServerLevel level, Vec3 from, Vec3d velocity, WeaponType weapon, Entity shooter) {
 		StoneProjectile shot = new StoneProjectile(CivEntities.STONE, level);
 		shot.load(weapon.id());
-		shot.fly(level, from, to, weapon.blast().orElseThrow(), shooter);
+		shot.fly(level, from, velocity, weapon.blast().orElseThrow(), shooter);
 	}
 
 	static void drop(ServerLevel level, Vec3 from, Vec3 to, WeaponType weapon, Entity shooter) {

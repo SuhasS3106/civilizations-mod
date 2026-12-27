@@ -28,6 +28,10 @@ public record MissileFlight(Vec3d place, Vec3d speed, double fastest, double lef
 		return new MissileFlight(from, way.scale(LAUNCH_SPEED + added), PILOTED_SPEED + added, range, to, decoyed, false);
 	}
 
+	public MissileFlight pointed(Vec3d way) {
+		return new MissileFlight(place, way.normalize().scale(speed.length()), fastest, left, seen, decoyed, lost);
+	}
+
 	public MissileFlight from(Vec3d actualPlace) {
 		return new MissileFlight(actualPlace, speed, fastest, left, seen, decoyed, lost);
 	}
