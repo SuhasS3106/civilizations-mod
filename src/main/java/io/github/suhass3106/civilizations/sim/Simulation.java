@@ -197,6 +197,9 @@ public final class Simulation {
 			Trains.advance(state, trainTick, tick, config, railSettings, live);
 			trainTick = tick;
 			RailProgress.release(state);
+			if (tick % DAY_TICKS == 0) {
+				RailProgress.assignMissing(state, railSettings);
+			}
 			Set<Village> presentVillages = new HashSet<>(state.villages);
 			for (Village v : all) {
 				if (!presentVillages.contains(v)) {

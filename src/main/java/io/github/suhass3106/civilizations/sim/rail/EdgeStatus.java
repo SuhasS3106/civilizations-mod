@@ -7,5 +7,9 @@ public enum EdgeStatus {
 	ACTIVE,
 	ABANDONED,
 	FAILED,
-	QUOTED
+	QUOTED;
+
+	public boolean isDead() {
+		return this == FAILED || this == ABANDONED;
+	}
 }

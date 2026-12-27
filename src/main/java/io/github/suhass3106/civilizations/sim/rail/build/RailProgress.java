@@ -2,7 +2,9 @@ package io.github.suhass3106.civilizations.sim.rail.build;
 
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
@@ -19,6 +21,21 @@ public final class RailProgress {
 			.sorted(Comparator.comparingInt(c -> c.id))
 			.limit(settings.buildersPerEdge())
 			.forEach(c -> c.railEdgeId = edge.id);
+	}
+
+	public static void assignMissing(CivWorldState state, RailSettings settings) {
+		for (RailEdge edge : state.rail.edges) {
+			if (edge.status == EdgeStatus.BUILDING) {
+				Villages.byId(state, edge.ownerVillageId)
+					.filter(village -> village.citizens.stream().noneMatch(c -> isBuilderOf(c, edge)))
+					.ifPresent(village -> assign(village, edge, settings));
+			}
+		}
+	}
+
+	private static boolean isBuilderOf(Citizen citizen, RailEdge edge) {
+		return citizen.livingAdult() && citizen.job == Job.BUILDER && citizen.railEdgeId != null
+			&& citizen.railEdgeId == edge.id;
 	}
 
 	public static void step(CivWorldState state, Village village, double labourPerBuilder, RailSettings settings) {

@@ -51,13 +51,12 @@ public final class RailOrders {
 		if (!sameKingdom(state, villageId, from.get().villageId(), to.get().villageId())) {
 			return new Refused("A line can connect only stations of one kingdom");
 		}
-		Optional<RailEdge> existing = network.edges.stream()
-			.filter(e -> e.kind == EdgeKind.MAIN && connects(e, fromNode, toNode))
-			.findFirst();
-		if (existing.isPresent() && existing.get().status != EdgeStatus.FAILED) {
+		List<RailEdge> existing = network.edges.stream()
+			.filter(e -> e.kind == EdgeKind.MAIN && connects(e, fromNode, toNode)).toList();
+		if (existing.stream().anyMatch(e -> !e.status.isDead())) {
 			return new Refused("These nodes already have a line");
 		}
-		existing.ifPresent(network.edges::remove);
+		network.edges.removeAll(existing.stream().filter(e -> e.status == EdgeStatus.FAILED).toList());
 		RailEdge edge = new RailEdge(network.newId(), EdgeKind.MAIN, fromNode, toNode, List.of());
 		edge.ownerVillageId = villageId;
 		network.edges.add(edge);
@@ -96,7 +95,7 @@ public final class RailOrders {
 
 	public static boolean linked(CivWorldState state, int villageA, int villageB) {
 		return state.rail.edges.stream()
-			.filter(e -> e.kind == EdgeKind.MAIN && e.status != EdgeStatus.FAILED && e.status != EdgeStatus.ABANDONED)
+			.filter(e -> e.kind == EdgeKind.MAIN && !e.status.isDead())
 			.anyMatch(e -> {
 				int a = villageOf(state, e.fromNode);
 				int b = villageOf(state, e.toNode);
@@ -117,7 +116,7 @@ public final class RailOrders {
 	private static Set<Integer> busyNodes(CivWorldState state) {
 		Set<Integer> busy = new HashSet<>();
 		state.rail.edges.stream()
-			.filter(e -> e.kind == EdgeKind.MAIN && e.status != EdgeStatus.FAILED && e.status != EdgeStatus.ABANDONED)
+			.filter(e -> e.kind == EdgeKind.MAIN && !e.status.isDead())
 			.forEach(e -> {
 				busy.add(e.fromNode);
 				busy.add(e.toNode);
