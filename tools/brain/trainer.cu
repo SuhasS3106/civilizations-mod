@@ -11,6 +11,9 @@
 #include <random>
 #include <string>
 #include <thread>
+#include <thrust/copy.h>
+#include <thrust/device_vector.h>
+#include <thrust/sequence.h>
 #include <vector>
 
 constexpr int GROUNDS = 192;
@@ -48,13 +51,32 @@ static void parallel(int count, Work work) {
 struct Outcome {
 	float score;
 	int result;
+	float edge;
 };
 
-__global__ void fightOn(Battle* battles, int count, const Ground* grounds, const uint8_t* ways, const Mind* minds) {
-	int index = blockIdx.x * blockDim.x + threadIdx.x;
-	if (index >= count || battles[index].over) {
+ANY inline float edgeOf(const Battle& battle) {
+	float dealt[2] = {0, 0};
+	for (int i = 0; i < battle.count; i++) {
+		dealt[battle.fighters[i].side] += battle.fighters[i].dealt;
+	}
+	return (dealt[battle.ownSide] - dealt[1 - battle.ownSide]) / (battle.count * 10);
+}
+
+struct IsRunning {
+	const Battle* battles;
+
+	__device__ bool operator()(int index) const {
+		return !battles[index].over;
+	}
+};
+
+__global__ void fightOn(Battle* battles, const int* active, int count, const Ground* grounds, const uint8_t* ways,
+		const Mind* minds, int lanes) {
+	int place = blockIdx.x * lanes + threadIdx.x;
+	if (threadIdx.x >= lanes || place >= count) {
 		return;
 	}
+	int index = active[place];
 	Battle& battle = battles[index];
 	const uint8_t* own = ways + (size_t) battle.ground * CELLS * CELLS;
 	Mind sides[2];
@@ -65,17 +87,14 @@ __global__ void fightOn(Battle* battles, int count, const Ground* grounds, const
 	}
 }
 
-__global__ void judge(const Battle* battles, int count, Outcome* outcomes, int* running) {
+__global__ void judge(const Battle* battles, int count, Outcome* outcomes) {
 	int index = blockIdx.x * blockDim.x + threadIdx.x;
 	if (index >= count) {
 		return;
 	}
 	const Battle& battle = battles[index];
-	if (!battle.over) {
-		atomicAdd(running, 1);
-		return;
-	}
-	outcomes[index] = {scoreOf(battle), battle.winner < 0 ? 0 : battle.winner == battle.ownSide ? 1 : -1};
+	outcomes[index] = {scoreOf(battle), battle.winner < 0 ? 0 : battle.winner == battle.ownSide ? 1 : -1,
+		edgeOf(battle)};
 }
 
 static void fill(uint8_t* cells, int fromX, int fromZ, int toX, int toZ, uint8_t value) {
@@ -150,6 +169,7 @@ static void findWays(const Ground& ground, uint8_t* ways) {
 }
 
 static float closeOnly = 0.3f;
+static int warps = 2112;
 
 static Battle makeBattle(const std::vector<Ground>& grounds, uint32_t random, bool equal, int ownSide) {
 	Battle battle;
@@ -257,7 +277,6 @@ class Gpu {
 	const std::vector<Ground>& grounds;
 	Ground* groundsThere = nullptr;
 	uint8_t* waysThere = nullptr;
-	int* running = nullptr;
 
 public:
 	explicit Gpu(const std::vector<Ground>& made) : grounds(made) {
@@ -269,7 +288,6 @@ public:
 		check(cudaMemcpy(waysThere, ways.data(), ways.size(), cudaMemcpyHostToDevice), "copy ways");
 		check(cudaMalloc(&groundsThere, sizeof(Ground) * GROUNDS), "grounds");
 		check(cudaMemcpy(groundsThere, made.data(), sizeof(Ground) * GROUNDS, cudaMemcpyHostToDevice), "copy grounds");
-		check(cudaMalloc(&running, sizeof(int)), "running");
 	}
 
 	std::vector<Outcome> fight(std::vector<Battle>& battles, const std::vector<const Pair*>& pairs) {
@@ -303,14 +321,18 @@ public:
 		check(cudaMalloc(&battlesThere, count * sizeof(Battle)), "battles");
 		check(cudaMemcpy(battlesThere, battles.data(), count * sizeof(Battle), cudaMemcpyHostToDevice), "copy battles");
 		check(cudaMalloc(&outcomesThere, count * sizeof(Outcome)), "outcomes");
-		int blocks = (count + 63) / 64;
+		thrust::device_vector<int> active(count), next(count);
+		thrust::sequence(active.begin(), active.end());
 		int left = count;
 		while (left > 0) {
-			fightOn<<<blocks, 64>>>(battlesThere, count, groundsThere, waysThere, mindsThere);
-			check(cudaMemset(running, 0, sizeof(int)), "reset");
-			judge<<<blocks, 64>>>(battlesThere, count, outcomesThere, running);
-			check(cudaMemcpy(&left, running, sizeof(int), cudaMemcpyDeviceToHost), "fight");
+			int lanes = std::min(32, (left + warps - 1) / warps);
+			fightOn<<<(left + lanes - 1) / lanes, 32>>>(battlesThere, thrust::raw_pointer_cast(active.data()), left, groundsThere,
+				waysThere, mindsThere, lanes);
+			left = (int) (thrust::copy_if(active.begin(), active.begin() + left, next.begin(), IsRunning{battlesThere}) - next.begin());
+			active.swap(next);
 		}
+		judge<<<(count + 63) / 64, 64>>>(battlesThere, count, outcomesThere);
+		check(cudaGetLastError(), "fight");
 		std::vector<Outcome> outcomes(count);
 		check(cudaMemcpy(outcomes.data(), outcomesThere, count * sizeof(Outcome), cudaMemcpyDeviceToHost), "outcomes");
 		cudaFree(weightsThere);
@@ -336,6 +358,25 @@ public:
 		});
 		return all;
 	}
+
+	std::vector<Battle> twinBattles(int twins, int setups, const std::vector<int>& opponents, uint32_t seed, float equal) const {
+		std::vector<Battle> all((size_t) twins * setups * 4);
+		parallel(twins * setups, [&](int i) {
+			uint32_t own = seed + 7919u * (uint32_t) i;
+			uint32_t dice = own ^ 0x5bd1e995u;
+			bool isEqual = unit(dice) < equal;
+			int opponent = opponents[whole(dice, 0, (int) opponents.size() - 1)];
+			for (int side = 0; side < 2; side++) {
+				for (int twin = 0; twin < 2; twin++) {
+					Battle& battle = all[(size_t) i * 4 + side * 2 + twin];
+					battle = makeBattle(grounds, own, isEqual, side);
+					battle.opponent = opponent;
+					battle.own = i / setups * 2 + twin;
+				}
+			}
+		});
+		return all;
+	}
 };
 
 struct Share {
@@ -346,10 +387,11 @@ struct Share {
 	}
 };
 
-static std::vector<Share> measure(Gpu& gpu, const std::vector<const Pair*>& owns, const Pair* opponent, uint32_t seed) {
+static std::vector<Share> measure(Gpu& gpu, const std::vector<const Pair*>& owns, const Pair* opponent, uint32_t seed,
+		int setups = VALIDATION_SETUPS) {
 	std::vector<const Pair*> pairs = owns;
 	pairs.push_back(opponent);
-	std::vector<Battle> battles = gpu.battles((int) owns.size(), VALIDATION_SETUPS, {(int) owns.size()}, seed, true);
+	std::vector<Battle> battles = gpu.battles((int) owns.size(), setups, {(int) owns.size()}, seed, true);
 	std::vector<Outcome> outcomes = gpu.fight(battles, pairs);
 	std::vector<Share> shares(owns.size());
 	for (size_t i = 0; i < outcomes.size(); i++) {
@@ -500,11 +542,126 @@ static bool load(Pair& pair, int level, const std::string& folder) {
 static std::map<std::string, std::string> options(int count, char** words) {
 	std::map<std::string, std::string> found{{"level", "1"}, {"generations", "200"}, {"population", "128"},
 		{"setups", "64"}, {"seed", "1"}, {"folder", "build/brains"}, {"resume", "no"}, {"target", "72"},
-		{"kind", "both"}};
+		{"kind", "both"}, {"drawcost", "0"}, {"lower", "6"}, {"method", "genetic"}, {"rules", "2"}, {"noise", "0.03"},
+		{"rate", "0.005"}, {"equal", "0.8"}, {"winpoints", "60"}, {"edgepoints", "40"}, {"seconds", "100000"},
+		{"warps", "2112"}};
 	for (int i = 1; i + 1 < count; i += 2) {
 		found[words[i] + 2] = words[i + 1];
 	}
 	return found;
+}
+
+struct Climber {
+	Weights slope, speed, spread, smooth;
+
+	explicit Climber(const Weights& net) : slope(net.size()), speed(net.size()), spread(net.size()), smooth(net) {
+	}
+
+	void climb(Weights& net, int step, float rate) {
+		float speedPart = 1 - std::pow(0.9f, (float) step), spreadPart = 1 - std::pow(0.99f, (float) step);
+		float keep = std::min(0.95f, step / (step + 5.0f));
+		for (size_t i = 0; i < net.size(); i++) {
+			speed[i] = 0.9f * speed[i] + 0.1f * slope[i];
+			spread[i] = 0.99f * spread[i] + 0.01f * slope[i] * slope[i];
+			net[i] += rate * (speed[i] / speedPart) / (std::sqrt(spread[i] / spreadPart) + 1e-8f);
+			smooth[i] = keep * smooth[i] + (1 - keep) * net[i];
+		}
+	}
+};
+
+static int climb(Gpu& gpu, std::map<std::string, std::string>& option, Pair centre, const Pair* lower, std::mt19937& random) {
+	int twins = std::stoi(option["population"]) / 2, setups = std::stoi(option["setups"]);
+	int trained = option["kind"] == "close" ? 0 : option["kind"] == "shooter" ? 1 : KINDS;
+	float sigma = std::stof(option["noise"]), rate = std::stof(option["rate"]), equal = std::stof(option["equal"]);
+	float winPoints = std::stof(option["winpoints"]), edgePoints = std::stof(option["edgepoints"]);
+	double drawCost = std::stod(option["drawcost"]);
+	uint32_t seed = (uint32_t) std::stoul(option["seed"]);
+	std::vector<Climber> climbers{Climber(centre.nets[0]), Climber(centre.nets[1])};
+	std::vector<Pair> members(twins * 2, centre);
+	double best = measure(gpu, {&centre}, lower, seed + 99, 2 * VALIDATION_SETUPS)[0].won();
+	auto begin = std::chrono::steady_clock::now();
+	for (int generation = 1; generation <= std::stoi(option["generations"]); generation++) {
+		uint32_t base = random();
+		parallel(twins, [&](int twin) {
+			std::mt19937 own(base + twin * 31u);
+			std::normal_distribution<float> normal(0, sigma);
+			for (int kind = 0; kind < KINDS; kind++) {
+				bool still = trained < KINDS && kind != trained;
+				const Weights& middle = centre.nets[kind];
+				for (size_t i = 0; i < middle.size(); i++) {
+					float step = still ? 0 : normal(own);
+					members[twin * 2].nets[kind][i] = middle[i] + step;
+					members[twin * 2 + 1].nets[kind][i] = middle[i] - step;
+				}
+			}
+		});
+		std::vector<const Pair*> pairs;
+		for (const Pair& member : members) {
+			pairs.push_back(&member);
+		}
+		std::vector<int> opponents(std::stoi(option["rules"]), (int) pairs.size());
+		pairs.push_back(nullptr);
+		if (lower != nullptr) {
+			opponents.insert(opponents.end(), std::stoi(option["lower"]), (int) pairs.size());
+			pairs.push_back(lower);
+		}
+		std::vector<Battle> battles = gpu.twinBattles(twins, setups, opponents, random(), equal);
+		std::vector<Outcome> outcomes = gpu.fight(battles, pairs);
+		std::vector<float> better(twins, 0);
+		double mean = 0, wins = 0;
+		for (size_t i = 0; i < outcomes.size(); i++) {
+			const Battle& battle = battles[i];
+			double value = outcomes[i].score;
+			if (battle.attacks[battle.ownSide]) {
+				value += winPoints * (outcomes[i].result > 0) + edgePoints * outcomes[i].edge - drawCost * (outcomes[i].result == 0);
+			}
+			better[battle.own / 2] += (float) (battle.own % 2 == 0 ? value : -value);
+			mean += value / outcomes.size();
+			wins += 100.0 * (outcomes[i].result > 0) / outcomes.size();
+		}
+		double spread = 0;
+		for (float value : better) {
+			spread += (double) value * value / twins;
+		}
+		float scale = 1 / (float) (std::sqrt(spread) * twins * sigma + 1e-9);
+		for (int kind = 0; kind < KINDS; kind++) {
+			if (trained < KINDS && kind != trained) {
+				continue;
+			}
+			size_t size = centre.nets[kind].size();
+			parallel((int) (size / 256 + 1), [&, size](int part) {
+				size_t from = part * (size_t) 256, to = std::min(size, from + 256);
+				std::fill(climbers[kind].slope.begin() + from, climbers[kind].slope.begin() + to, 0.0f);
+				for (int twin = 0; twin < twins; twin++) {
+					const Weights& net = members[twin * 2].nets[kind];
+					for (size_t i = from; i < to; i++) {
+						climbers[kind].slope[i] += better[twin] * scale * (net[i] - centre.nets[kind][i]);
+					}
+				}
+			});
+			climbers[kind].climb(centre.nets[kind], generation, rate);
+		}
+		double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
+		bool last = seconds > std::stod(option["seconds"]);
+		if (generation % REPORT_EVERY != 0 && !last) {
+			continue;
+		}
+		Pair smooth{centre.level, {climbers[0].smooth, climbers[1].smooth}};
+		Share share = measure(gpu, {&smooth}, lower, seed + 99, 2 * VALIDATION_SETUPS)[0];
+		Share rules = measure(gpu, {&smooth}, nullptr, seed + 98)[0];
+		std::printf("generation %d: score %.1f, won %.1f%%, against the level below %.1f%% (%d draws of %d), against the rules %.1f%%, %.0f s\n",
+			generation, mean, wins, share.won(), share.draws, 4 * VALIDATION_SETUPS, rules.won(), seconds);
+		std::fflush(stdout);
+		if (share.won() > best) {
+			best = share.won();
+			save(smooth, option["folder"]);
+		}
+		if (last || best >= std::stod(option["target"])) {
+			break;
+		}
+	}
+	std::printf("level %d: best %.1f%%\n", centre.level + 1, best);
+	return 0;
 }
 
 int main(int count, char** words) {
@@ -515,6 +672,7 @@ int main(int count, char** words) {
 	uint32_t seed = (uint32_t) std::stoul(option["seed"]);
 	std::string folder = option["folder"];
 	int trained = option["kind"] == "close" ? 0 : option["kind"] == "shooter" ? 1 : KINDS;
+	warps = std::stoi(option["warps"]);
 	closeOnly = trained == 0 ? 0.6f : trained == 1 ? 0.0f : 0.3f;
 	std::mt19937 random(seed * 1000003u + level);
 	std::vector<Ground> grounds(GROUNDS);
@@ -536,9 +694,14 @@ int main(int count, char** words) {
 	Share first = measure(gpu, {&start}, measuredAgainst, seed + 99)[0];
 	std::printf("level %d starts with %.1f%% wins, %d draws of %d\n", level + 1, first.won(), first.draws,
 		2 * VALIDATION_SETUPS);
+	std::fflush(stdout);
+	if (option["method"] == "climb") {
+		return climb(gpu, option, start, measuredAgainst, random);
+	}
 	std::vector<Member> members{Member{start}};
 	std::vector<Pair> older;
 	double best = option["resume"] == "yes" ? first.won() : -1;
+	double drawCost = std::stod(option["drawcost"]);
 	for (int generation = 1; generation <= std::stoi(option["generations"]); generation++) {
 		auto begin = std::chrono::steady_clock::now();
 		int parents = (int) members.size();
@@ -559,7 +722,7 @@ int main(int count, char** words) {
 		};
 		oppose(nullptr, hasLower ? OLDER_WINNERS / 2 : OLDER_WINNERS);
 		if (hasLower) {
-			oppose(&lower, OLDER_WINNERS);
+			oppose(&lower, std::stoi(option["lower"]));
 		}
 		for (const Pair& pair : older) {
 			oppose(&pair, 1);
@@ -568,7 +731,8 @@ int main(int count, char** words) {
 		std::vector<Outcome> outcomes = gpu.fight(battles, pairs);
 		std::vector<double> scores(population, 0);
 		for (size_t i = 0; i < outcomes.size(); i++) {
-			scores[battles[i].own] += outcomes[i].score / (2.0 * setups);
+			double cost = outcomes[i].result == 0 ? drawCost : 0;
+			scores[battles[i].own] += (outcomes[i].score - cost) / (2.0 * setups);
 		}
 		double mean = std::accumulate(scores.begin(), scores.end(), 0.0) / population;
 		for (int i = 0; i < population; i++) {

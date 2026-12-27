@@ -18,8 +18,10 @@ Two rules of the training also gave bad results:
 ## Decision
 
 - The files `civ_brain/close_<level>.bin` and `civ_brain/shooter_<level>.bin` are a part of the mod. The game reads them and does not train.
-- `tools/brain/trainer.cu` trains them with a genetic algorithm on a graphics card (CUDA). The task `trainBrains` builds and starts it. The mod and its tests do not need CUDA.
+- `tools/brain/trainer.cu` trains them on a graphics card (CUDA). The task `trainBrains` builds and starts it. The mod and its tests do not need CUDA.
 - The arena exists two times: in Java (`sim/military/battle/arena`) and in C++ (`tools/brain/arena.h` and `fight.h`). The two must stay equal. The Java arena measures the result of the C++ training (`judgeBrains`).
+- The trainer has two methods. `genetic` keeps the best networks and changes them. `climb` (since 2026-12-27) is an evolution strategy: it changes one network in many random directions, two opposite networks for each direction. The battles of the two networks have equal setups. The difference of their scores gives the direction of the next step. Use `climb` for levels 2 to 4. The genetic method did not get level 2 above 55 percent against level 1 in 300 generations. `climb` got it above 60 percent in 50 generations.
+- The score of `climb` gives more points for a win (`--winpoints`) and for the difference of the damage of the two sides (`--edgepoints`). A battle without a winner thus has almost no value, and the brain does not learn to wait.
 - A level starts from the weights of the level below.
 - Each training battle has a random speed for a step back, from 0.8 to 1.06.
 - Archers against swordsmen are at most 20 percent of the training battles. They are not a part of the measurement.
