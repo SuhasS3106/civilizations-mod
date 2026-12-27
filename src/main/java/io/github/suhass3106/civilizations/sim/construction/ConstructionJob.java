@@ -17,23 +17,33 @@ public final class ConstructionJob {
 	public final Building target;
 	public final Effects effects;
 	private final List<WorkItem> items;
+	private final List<Cost> paid;
 	private double labour;
 	private int nextIndex;
 
 	public ConstructionJob(int id, Type type, Building target, Effects effects, List<WorkItem> items) {
+		this(id, type, target, effects, items, List.of());
+	}
+
+	public ConstructionJob(int id, Type type, Building target, Effects effects, List<WorkItem> items, List<Cost> paid) {
 		this.id = id;
 		this.type = type;
 		this.target = target;
 		this.effects = effects;
 		this.items = List.copyOf(items);
+		this.paid = List.copyOf(paid);
 	}
 
 	public static ConstructionJob restore(int id, Type type, Building target, Effects effects, List<WorkItem> items,
-			double labour, int nextIndex) {
-		ConstructionJob j = new ConstructionJob(id, type, target, effects, items);
+			double labour, int nextIndex, List<Cost> paid) {
+		ConstructionJob j = new ConstructionJob(id, type, target, effects, items, paid);
 		j.labour = labour;
 		j.nextIndex = nextIndex;
 		return j;
+	}
+
+	public List<Cost> paid() {
+		return paid;
 	}
 
 	public double labour() {
@@ -67,10 +77,7 @@ public final class ConstructionJob {
 	}
 
 	public ConstructionJob copy() {
-		ConstructionJob j = new ConstructionJob(id, type, target, effects, items);
-		j.labour = labour;
-		j.nextIndex = nextIndex;
-		return j;
+		return restore(id, type, target, effects, items, labour, nextIndex, paid);
 	}
 
 	@Override
@@ -81,6 +88,7 @@ public final class ConstructionJob {
 			&& target.equals(j.target)
 			&& effects.equals(j.effects)
 			&& items.equals(j.items)
+			&& paid.equals(j.paid)
 			&& labour == j.labour
 			&& nextIndex == j.nextIndex;
 	}

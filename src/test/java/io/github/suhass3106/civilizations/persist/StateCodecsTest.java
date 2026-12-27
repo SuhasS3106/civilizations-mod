@@ -25,8 +25,10 @@ import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.economy.Link;
 import io.github.suhass3106.civilizations.sim.economy.LinkKind;
 import io.github.suhass3106.civilizations.sim.economy.LinkState;
+import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.GoodsCost;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
@@ -81,7 +83,7 @@ class StateCodecsTest {
 			"minecraft:air", 1.5);
 		WorkItem cleared = new WorkItem(WorkKind.CLEAR, new Pos(2, 65, 1), "minecraft:air", 0.5);
 		ConstructionJob job = new ConstructionJob(8, ConstructionJob.Type.UPGRADE, house, effects,
-			List.of(placed, cleared));
+			List.of(placed, cleared), List.of(new CoinsCost(80), new GoodsCost("civilizations:wood", 30)));
 		job.addLabour(1.75);
 		village.constructionQueue.add(job);
 		village.backlog.add(new WorkItem(WorkKind.REMOVE, new Pos(3, 65, 1), "minecraft:air", "minecraft:dirt", 2));

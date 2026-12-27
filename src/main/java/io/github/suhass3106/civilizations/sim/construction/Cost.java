@@ -12,6 +12,8 @@ public sealed interface Cost permits CoinsCost, GoodsCost {
 
 	void pay(Village village);
 
+	void giveBack(Village village);
+
 	default boolean canPay(Village village) {
 		return available(village) >= amount();
 	}

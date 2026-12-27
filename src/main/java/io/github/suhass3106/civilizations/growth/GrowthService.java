@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders;
+import io.github.suhass3106.civilizations.sim.construction.Cost;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
@@ -111,7 +112,7 @@ public final class GrowthService {
 	private static void queueUnloaded(CivServer civ, Village village, ConstructionJob.Type type, int buildingId,
 			String definitionId, int level, Pos origin, LevelDefinition def) {
 		def.cost().forEach(cost -> cost.pay(village));
-		ConstructionJob job = farJob(civ, village, type, buildingId, definitionId, level, origin, def);
+		ConstructionJob job = farJob(civ, village, type, buildingId, definitionId, level, origin, def, def.cost());
 		village.constructionQueue.add(job);
 		village.growthJobId = job.id;
 		village.need = null;
@@ -120,7 +121,7 @@ public final class GrowthService {
 	}
 
 	static ConstructionJob farJob(CivServer civ, Village village, ConstructionJob.Type type, int buildingId,
-			String definitionId, int level, Pos origin, LevelDefinition def) {
+			String definitionId, int level, Pos origin, LevelDefinition def, List<Cost> paid) {
 		Optional<Template> tmpl = civ.templates().get(def.template(), 0);
 		Set<Pos> footprint = tmpl.map(t -> t.at(origin).footprint()).orElse(Set.of(origin));
 		List<WorkItem> items = tmpl.map(t -> t.at(origin).blocks().entrySet().stream()
@@ -130,7 +131,7 @@ public final class GrowthService {
 			.orElse(List.of(new WorkItem(WorkKind.PLACE, origin, "minecraft:oak_planks", null, 40)));
 		Building target = new Building(buildingId, definitionId, level, origin, 0, footprint,
 			def.effects().beds(), def.effects().jobSlots());
-		return new ConstructionJob(village.newId(), type, target, def.effects(), items);
+		return new ConstructionJob(village.newId(), type, target, def.effects(), items, paid);
 	}
 
 	static boolean isTurnOf(Village village, int tick) {

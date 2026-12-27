@@ -105,7 +105,8 @@ public final class ConstructionOrders {
 		Effects effects = levelDefinition.effects();
 		Building target = new Building(village.newId(), definition.id(), level, origin, rotation, site.footprint(),
 			effects.beds(), effects.jobSlots(), levelDefinition.template());
-		ConstructionJob job = new ConstructionJob(village.newId(), ConstructionJob.Type.BUILD, target, effects, items);
+		ConstructionJob job = new ConstructionJob(village.newId(), ConstructionJob.Type.BUILD, target, effects, items,
+			levelDefinition.cost());
 		village.constructionQueue.add(job);
 		village.log(definition.id() + " ordered");
 		return job.id;
@@ -150,7 +151,8 @@ public final class ConstructionOrders {
 		Effects effects = next.effects();
 		Building target = new Building(building.id(), definition.id(), building.level() + 1, targetOrigin,
 			building.rotation(), to.footprint(), effects.beds(), effects.jobSlots(), next.template());
-		ConstructionJob job = new ConstructionJob(village.newId(), ConstructionJob.Type.UPGRADE, target, effects, items);
+		ConstructionJob job = new ConstructionJob(village.newId(), ConstructionJob.Type.UPGRADE, target, effects, items,
+			next.cost());
 		village.constructionQueue.add(job);
 		village.log(definition.id() + " upgrade ordered");
 		return new Ordered(List.of(job.id));
