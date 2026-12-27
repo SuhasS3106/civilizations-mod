@@ -10,6 +10,8 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.military.Appointment;
+import io.github.suhass3106.civilizations.sim.military.Role;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.ArmyScene;
 import io.github.suhass3106.civilizations.sim.military.PlaytestSwitch;
@@ -83,6 +85,16 @@ class TownHallClockTest {
 		arden.rulers.add(RULER);
 		put(arden, town);
 		run(2 * TownHallClock.HOLD_TICKS, false);
+		assertEquals(brenn, owner(town));
+	}
+
+	@Test
+	void aCouncilMemberAtTheHallDefendsIt() {
+		PlayerRef member = new PlayerRef(new UUID(0, 7));
+		state.military.appointments.add(new Appointment(brenn.id, member, Role.MEMBER, Optional.empty()));
+		put(arden, town);
+		places.put(member, middle(town));
+		run(TownHallClock.HOLD_TICKS, true);
 		assertEquals(brenn, owner(town));
 	}
 

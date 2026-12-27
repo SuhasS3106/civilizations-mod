@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.military.SoldierDriver.Post;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Members;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Prisoners;
 import io.github.suhass3106.civilizations.sim.military.Army;
@@ -185,15 +186,14 @@ public final class SoldierBodies {
 					index++;
 					body(soldier.id).filter(body -> body.level().dimension() == Level.NETHER)
 						.ifPresent(body -> NetherColumn.steer(body, place, soldier,
-							attacker -> !isRuler(state, army.kingdomId, attacker)));
+							attacker -> !isMember(state, army.kingdomId, attacker)));
 				}
 			}
 		}
 	}
 
-	private static boolean isRuler(CivWorldState state, int kingdomId, LivingEntity attacker) {
-		return Kingdoms.byId(state, kingdomId)
-			.filter(kingdom -> kingdom.rulers.contains(new PlayerRef(attacker.getUUID()))).isPresent();
+	private static boolean isMember(CivWorldState state, int kingdomId, LivingEntity attacker) {
+		return Members.isMember(state, kingdomId, new PlayerRef(attacker.getUUID()));
 	}
 
 	private List<SoldierBody> bodies(ServerLevel level) {

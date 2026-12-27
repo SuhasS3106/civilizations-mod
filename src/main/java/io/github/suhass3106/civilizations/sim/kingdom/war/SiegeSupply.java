@@ -7,11 +7,11 @@ import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Members;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.march.Supply;
-import io.github.suhass3106.civilizations.sim.military.news.NewsNotice;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
 import java.util.Optional;
@@ -114,8 +114,7 @@ public final class SiegeSupply {
 	}
 
 	private static void tell(CivWorldState state, Army army, Village town, long tick) {
-		Optional<Kingdom> kingdom = Kingdoms.byId(state, army.kingdomId);
-		kingdom.ifPresent(k -> k.rulers.forEach(ruler ->
-			k.pendingNotices.add(new NewsNotice(ruler, tick, CUT, List.of(army.name, town.name)).text())));
+		Kingdoms.byId(state, army.kingdomId)
+			.ifPresent(kingdom -> Members.tell(state, kingdom, tick, CUT, List.of(army.name, town.name)));
 	}
 }

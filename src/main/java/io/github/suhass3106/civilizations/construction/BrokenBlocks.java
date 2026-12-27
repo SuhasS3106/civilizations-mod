@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.kingdom.RelationState;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
 import io.github.suhass3106.civilizations.sim.military.Wars;
@@ -65,10 +66,7 @@ public final class BrokenBlocks {
 			return;
 		}
 		PlayerRef ref = new PlayerRef(player.getUUID());
-		if (owner.get().rulers.contains(ref)) {
-			return;
-		}
-		Optional<Kingdom> playerKingdom = state.kingdoms.stream().filter(k -> k.rulers.contains(ref)).findFirst();
+		Optional<Kingdom> playerKingdom = Roles.kingdomOf(state, ref);
 		if (playerKingdom.isPresent()) {
 			if (playerKingdom.get().id == owner.get().id
 					|| Wars.atWar(state, playerKingdom.get().id, owner.get().id)

@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Members;
 import io.github.suhass3106.civilizations.sim.kingdom.Revolt;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Holding;
 import io.github.suhass3106.civilizations.sim.military.Garrison;
@@ -68,8 +69,8 @@ public final class Occupation {
 		Wars.between(state, winner.id, loser.id).ifPresent(war -> war.occupied.add(village.id));
 		village.buildings.forEach(building ->
 			Research.capture(state, topics, winner.id, loser.id, building.definitionId()));
-		tell(winner, winner.rulers, CAPTURED, village.name, tick);
-		tell(loser, loser.rulers, LOST, village.name, tick);
+		Members.tell(state, winner, tick, CAPTURED, List.of(village.name));
+		Members.tell(state, loser, tick, LOST, List.of(village.name));
 		village.approval.set(Math.min(village.approval.value(), APPROVAL));
 		moveTo(state, winner, loser, village);
 		state.military.records.holdings.put(village.id, new Holding(village.id, loser.id, winner.id, 0));
@@ -104,7 +105,8 @@ public final class Occupation {
 			winner.exiles.add(ruler);
 			winner.reputation.put(ruler, Revolt.EXILE_REPUTATION);
 		}
-		tell(winner, loser.rulers, EXILED, loser.name, tick);
+		Members.players(state, loser).forEach(reader ->
+			winner.pendingNotices.add(new NewsNotice(reader, tick, EXILED, List.of(loser.name)).text()));
 		Kingdoms.remove(state, loser);
 	}
 
@@ -131,8 +133,8 @@ public final class Occupation {
 			return;
 		}
 		moveTo(state, former, holder, village);
-		tell(holder, holder.rulers, REBELLED, village.name, state.lastTick);
-		tell(former, former.rulers, RETURNED, village.name, state.lastTick);
+		Members.tell(state, holder, state.lastTick, REBELLED, List.of(village.name));
+		Members.tell(state, former, state.lastTick, RETURNED, List.of(village.name));
 	}
 
 	public static int neededGarrison(Village village) {
@@ -148,10 +150,5 @@ public final class Occupation {
 					|| Math.hypot(soldier.position.x() - village.centre.x(),
 						soldier.position.z() - village.centre.z()) <= reach))
 			.count();
-	}
-
-	private static void tell(Kingdom keeper, List<PlayerRef> readers, String event, String word, long tick) {
-		readers.forEach(ruler ->
-			keeper.pendingNotices.add(new NewsNotice(ruler, tick, event, List.of(word)).text()));
 	}
 }

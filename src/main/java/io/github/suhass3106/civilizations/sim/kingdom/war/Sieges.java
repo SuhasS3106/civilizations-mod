@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Members;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Siege;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Garrison;
@@ -16,7 +17,6 @@ import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.march.Supply;
-import io.github.suhass3106.civilizations.sim.military.news.NewsNotice;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
 import java.util.List;
@@ -46,7 +46,7 @@ public final class Sieges {
 			Optional<Kingdom> besieger = owner.flatMap(k -> besieger(state, k, village));
 			if (besieger.isEmpty()) {
 				if (siege != null) {
-					owner.ifPresent(k -> tell(k, BROKEN, village, tick));
+					owner.ifPresent(k -> tell(state, k, BROKEN, village, tick));
 				}
 				continue;
 			}
@@ -54,12 +54,12 @@ public final class Sieges {
 			Siege next = continues ? new Siege(village.id, siege.besiegerId(), siege.days() + 1, siege.lastsDays())
 				: new Siege(village.id, besieger.get().id, 0, lasts(village, config));
 			if (!continues) {
-				tell(besieger.get(), STARTED, village, tick);
+				tell(state, besieger.get(), STARTED, village, tick);
 			}
 			if (next.days() < next.lastsDays()) {
 				state.military.records.sieges.put(village.id, next);
 			} else {
-				tell(besieger.get(), SURRENDERED, village, tick);
+				tell(state, besieger.get(), SURRENDERED, village, tick);
 				Occupation.capture(state, topics, besieger.get(), village, tick);
 			}
 		}
@@ -124,8 +124,7 @@ public final class Sieges {
 		return new Vec3d(hall.x() + out.x() / length * away, hall.y(), hall.z() + out.z() / length * away);
 	}
 
-	private static void tell(Kingdom kingdom, String event, Village village, long tick) {
-		kingdom.rulers.forEach(ruler ->
-			kingdom.pendingNotices.add(new NewsNotice(ruler, tick, event, List.of(village.name)).text()));
+	private static void tell(CivWorldState state, Kingdom kingdom, String event, Village village, long tick) {
+		Members.tell(state, kingdom, tick, event, List.of(village.name));
 	}
 }

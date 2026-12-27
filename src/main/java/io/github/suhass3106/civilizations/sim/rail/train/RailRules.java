@@ -2,6 +2,8 @@ package io.github.suhass3106.civilizations.sim.rail.train;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.kingdom.Right;
+import io.github.suhass3106.civilizations.sim.kingdom.Rights;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
@@ -79,7 +81,7 @@ public final class RailRules {
 	public static boolean canDrive(CivWorldState state, TrainState train, UUID player) {
 		return state.kingdoms.stream()
 			.filter(k -> k.villageIds.contains(train.villageId))
-			.anyMatch(k -> k.rulers.contains(new PlayerRef(player)));
+			.anyMatch(k -> Rights.has(state, k.id, new PlayerRef(player), Right.TRAINS));
 	}
 
 	public static boolean stationBusy(RailNetwork network, int villageId, int buildingId) {

@@ -8,6 +8,8 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Members;
+import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
@@ -96,7 +98,7 @@ public final class Messages {
 
 	public static boolean handOver(CivWorldState state, Message written, PlayerRef player, Vec3d place) {
 		Optional<Kingdom> receiver = Kingdoms.byId(state, written.kingdomId()).filter(Kingdom::playerRuled);
-		boolean accepted = receiver.filter(kingdom -> kingdom.rulers.contains(player)
+		boolean accepted = receiver.filter(kingdom -> Members.isMember(state, kingdom.id, player)
 			|| !isEnemy(state, kingdom, player) && villageAt(state, kingdom, place).isPresent()).isPresent();
 		if (accepted) {
 			state.military.messages.removeIf(message -> isSameNews(message, written));
@@ -106,7 +108,7 @@ public final class Messages {
 	}
 
 	private static boolean isEnemy(CivWorldState state, Kingdom kingdom, PlayerRef player) {
-		return Kingdoms.ruledBy(state, player)
+		return Roles.kingdomOf(state, player)
 			.filter(own -> Sides.relation(state, kingdom.id, own.id) == Relation.ENEMY).isPresent();
 	}
 
@@ -144,7 +146,7 @@ public final class Messages {
 			villageAt(state, kingdom, aimed.march().end()).ifPresent(to -> telegram(state, to));
 		}
 		boolean arrived = speed <= 0 || moved.march().arrived() || onAWire || !moved.march().inTheNether()
-			&& rulers(players, kingdom).anyMatch(ruler -> ruler.subtract(moved.place()).horizontalLength() <= SEEN);
+			&& readers(state, players, kingdom).anyMatch(reader -> reader.subtract(moved.place()).horizontalLength() <= SEEN);
 		if (!arrived) {
 			return Optional.of(moved);
 		}
@@ -184,17 +186,17 @@ public final class Messages {
 			return message;
 		}
 		Vec3d now = message.place();
-		Optional<Vec3d> target = rulers(players, kingdom)
-			.filter(ruler -> villageAt(state, kingdom, ruler).isPresent())
-			.min(Comparator.comparingDouble(ruler -> ruler.subtract(now).horizontalLength()))
+		Optional<Vec3d> target = readers(state, players, kingdom)
+			.filter(reader -> villageAt(state, kingdom, reader).isPresent())
+			.min(Comparator.comparingDouble(reader -> reader.subtract(now).horizontalLength()))
 			.or(() -> capital(state, kingdom));
 		return target.filter(place -> place.subtract(message.march().end()).horizontalLength() > SEEN)
 			.map(place -> message.on(route(state, kingdom, now, place)))
 			.orElse(message);
 	}
 
-	private static Stream<Vec3d> rulers(PlayerPlaces players, Kingdom kingdom) {
-		return kingdom.rulers.stream().flatMap(ruler -> players.of(ruler).stream());
+	private static Stream<Vec3d> readers(CivWorldState state, PlayerPlaces players, Kingdom kingdom) {
+		return Members.players(state, kingdom).stream().flatMap(player -> players.of(player).stream());
 	}
 
 	private static void deliver(CivWorldState state, Kingdom kingdom, Message message) {
@@ -202,7 +204,6 @@ public final class Messages {
 			.forEach(battle -> battle.knownTo.add(kingdom.id));
 		message.report().ifPresent(report -> state.military.reports.merge(report.villageId(), report,
 			(old, latest) -> latest.tick() >= old.tick() ? latest : old));
-		kingdom.rulers.forEach(ruler ->
-			kingdom.pendingNotices.add(new NewsNotice(ruler, message.sentTick(), message.event(), message.words()).text()));
+		Members.tell(state, kingdom, message.sentTick(), message.event(), message.words());
 	}
 }

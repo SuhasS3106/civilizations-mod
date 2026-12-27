@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.Sides;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -38,7 +39,7 @@ public final class PortalGuards {
 
 	private static boolean isFriend(CivWorldState state, Village village, Optional<PlayerRef> player) {
 		Optional<Kingdom> owner = Kingdoms.of(state, village.id);
-		Optional<Kingdom> own = player.flatMap(p -> Kingdoms.ruledBy(state, p));
+		Optional<Kingdom> own = player.flatMap(p -> Roles.kingdomOf(state, p));
 		if (owner.isEmpty() || own.isEmpty()) {
 			return false;
 		}

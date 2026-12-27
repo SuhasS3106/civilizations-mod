@@ -13,6 +13,9 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Right;
+import io.github.suhass3106.civilizations.sim.kingdom.Rights;
+import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.Alarm;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.siege.Gate;
@@ -85,6 +88,12 @@ public final class GateKeeper {
 		if (town.isEmpty()) {
 			return refuse(player, NOT_YOUR_TOWN);
 		}
+		int kingdomId = Kingdoms.of(civ.state(), town.get().id).orElseThrow().id;
+		if (!Rights.has(civ.state(), kingdomId, new PlayerRef(player.getUUID()), Right.BUILD)) {
+			player.sendOverlayMessage(Component.translatable("civilizations.message.no_right",
+				Component.translatable("civilizations.right.build")));
+			return false;
+		}
 		boolean alongX = player.getDirection().getAxis() == Direction.Axis.Z;
 		ServerLevel level = player.level();
 		return switch (GateOpening.find(pos -> isFree(level, pos), Positions.toPos(start), alongX)) {
@@ -118,7 +127,7 @@ public final class GateKeeper {
 	}
 
 	private static Optional<Village> ownTown(CivWorldState state, ServerPlayer player, BlockPos place) {
-		Optional<Kingdom> kingdom = Kingdoms.ruledBy(state, new PlayerRef(player.getUUID()));
+		Optional<Kingdom> kingdom = Roles.kingdomOf(state, new PlayerRef(player.getUUID()));
 		Pos at = Positions.toPos(place);
 		return kingdom.stream().flatMap(own -> own.villageIds.stream()).flatMap(id -> Villages.byId(state, id).stream())
 			.filter(village -> village.centre.horizontalDistance(at) <= village.buildRadius + OUTSIDE_THE_TOWN)

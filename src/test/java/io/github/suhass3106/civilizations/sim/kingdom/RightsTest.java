@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.rail.train.RailRules;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
 import io.github.suhass3106.civilizations.sim.military.Appointment;
 import io.github.suhass3106.civilizations.sim.military.Role;
 import io.github.suhass3106.civilizations.sim.military.Roles;
@@ -41,6 +43,22 @@ class RightsTest {
 		assertTrue(Rights.defaults(Role.CAPTAIN).contains(Right.SUPPLIES));
 		assertFalse(Rights.defaults(Role.CAPTAIN).contains(Right.ORDER_ALL));
 		assertEquals(java.util.Set.of(Right.BUILD), Rights.defaults(Role.MEMBER));
+	}
+
+	@Test
+	void aMemberDrivesATrainOnlyWithTheRight() {
+		CivWorldState state = new CivWorldState();
+		Kingdom k = Kingdoms.create(state, "Realm", 0xFFFFFF);
+		k.villageIds.add(5);
+		PlayerRef ruler = player(1, "Ada");
+		PlayerRef member = player(2, "Ben");
+		k.rulers.add(ruler);
+		Roles.appoint(state, new Appointment(k.id, member, Role.MEMBER, Optional.empty()));
+		TrainState train = new TrainState(1, 5, 1, 1, java.util.List.of());
+		assertTrue(RailRules.canDrive(state, train, ruler.id()));
+		assertFalse(RailRules.canDrive(state, train, member.id()));
+		assertTrue(Rights.set(state, k.id, ruler, Role.MEMBER, Right.TRAINS, true));
+		assertTrue(RailRules.canDrive(state, train, member.id()));
 	}
 
 	@Test

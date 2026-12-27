@@ -5,7 +5,7 @@ import io.github.suhass3106.civilizations.military.body.SoldierBody;
 import io.github.suhass3106.civilizations.network.SquadSeen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
-import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.news.SquadSight;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TickSlot;
@@ -58,7 +58,7 @@ public final class SquadLooks {
 	}
 
 	public static SquadSeen seen(CivWorldState state, ServerPlayer player) {
-		OptionalInt viewer = Kingdoms.ruledBy(state, new PlayerRef(player.getUUID()))
+		OptionalInt viewer = Roles.kingdomOf(state, new PlayerRef(player.getUUID()))
 			.map(kingdom -> OptionalInt.of(kingdom.id)).orElse(OptionalInt.empty());
 		return lookedAt(player).flatMap(SoldierBody::soldierId)
 			.flatMap(id -> SquadSight.of(state, CivilizationsMod.MILITARY.catalog(), viewer, id))

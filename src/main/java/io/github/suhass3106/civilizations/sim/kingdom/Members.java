@@ -6,12 +6,14 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.military.Appointment;
 import io.github.suhass3106.civilizations.sim.military.Role;
 import io.github.suhass3106.civilizations.sim.military.Roles;
+import io.github.suhass3106.civilizations.sim.military.news.NewsNotice;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public final class Members {
 	public static final long INVITATION_TICKS = 24_000L;
@@ -38,6 +40,16 @@ public final class Members {
 			}
 		}
 		return new ArrayList<>(byPlayer.values());
+	}
+
+	public static List<PlayerRef> players(CivWorldState state, Kingdom kingdom) {
+		return Stream.concat(kingdom.rulers.stream(), state.military.appointments.stream()
+			.filter(appointment -> appointment.kingdomId() == kingdom.id).map(Appointment::player)).distinct().toList();
+	}
+
+	public static void tell(CivWorldState state, Kingdom kingdom, long tick, String event, List<String> words) {
+		players(state, kingdom).forEach(player ->
+			kingdom.pendingNotices.add(new NewsNotice(player, tick, event, words).text()));
 	}
 
 	public static boolean isMember(CivWorldState state, int kingdomId, PlayerRef player) {

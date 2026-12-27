@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Members;
 import io.github.suhass3106.civilizations.sim.military.news.Message;
 import io.github.suhass3106.civilizations.sim.military.news.Messages;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -66,7 +67,7 @@ public final class MessageItem extends Item {
 		PlayerRef player = new PlayerRef(reader.getUUID());
 		Optional<Kingdom> receiver = Kingdoms.byId(state, message.kingdomId());
 		if (Messages.handOver(state, message, player, LevelGround.vector(reader.position()))) {
-			if (!receiver.orElseThrow().rulers.contains(player)) {
+			if (!Members.isMember(state, receiver.orElseThrow().id, player)) {
 				reader.sendSystemMessage(Component.translatable("civilizations.message.message_given",
 					receiver.get().name));
 			}

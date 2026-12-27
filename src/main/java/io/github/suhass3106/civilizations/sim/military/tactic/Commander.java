@@ -3,6 +3,8 @@ package io.github.suhass3106.civilizations.sim.military.tactic;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Members;
+import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.kingdom.Personality;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarDifficulty;
 import io.github.suhass3106.civilizations.sim.military.Army;
@@ -43,18 +45,19 @@ public final class Commander {
 				}
 				continue;
 			}
-			Optional<Kingdom> king = Kingdoms.byId(state, army.kingdomId).filter(k -> commands(k, army, players));
+			Optional<Kingdom> king = Kingdoms.byId(state, army.kingdomId).filter(k -> commands(state, k, army, players));
 			if (king.isPresent() && isTime(state, king.get(), army, battle.get(), tick, ticks)) {
 				decide(state, catalog, strategies, king.get(), army, battle.get(), tick);
 			}
 		}
 	}
 
-	private static boolean commands(Kingdom kingdom, Army army, PlayerPlaces players) {
+	private static boolean commands(CivWorldState state, Kingdom kingdom, Army army, PlayerPlaces players) {
 		if (!kingdom.playerRuled()) {
 			return true;
 		}
-		boolean online = kingdom.rulers.stream().anyMatch(ruler -> players.of(ruler).isPresent());
+		boolean online = Members.players(state, kingdom).stream()
+			.anyMatch(player -> players.of(player).isPresent() && Roles.mayOrder(state, player, army));
 		return !online && (army.tactic == null || army.tactic.isOfTheCommander());
 	}
 

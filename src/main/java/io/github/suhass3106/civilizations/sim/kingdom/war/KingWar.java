@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Members;
 import io.github.suhass3106.civilizations.sim.kingdom.Personality;
 import io.github.suhass3106.civilizations.sim.military.siege.Minefields;
 import io.github.suhass3106.civilizations.sim.research.Research;
@@ -25,7 +26,6 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftBuilding;
 import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
 import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
-import io.github.suhass3106.civilizations.sim.military.news.NewsNotice;
 import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
 import io.github.suhass3106.civilizations.sim.military.siege.Gates;
 import io.github.suhass3106.civilizations.sim.military.tactic.Landing;
@@ -200,8 +200,7 @@ public final class KingWar {
 	private static void declare(CivWorldState state, Kingdom king, Kingdom enemy, WarReason reason) {
 		Raids.forget(state, king.id, enemy.id);
 		Wars.declare(state, king, enemy, reason.key, state.lastTick);
-		enemy.rulers.forEach(ruler -> enemy.pendingNotices.add(
-			new NewsNotice(ruler, state.lastTick, DECLARED + reason.key, List.of(king.name)).text()));
+		Members.tell(state, enemy, state.lastTick, DECLARED + reason.key, List.of(king.name));
 	}
 
 	private static boolean isAtWar(CivWorldState state, Kingdom king) {
@@ -214,7 +213,7 @@ public final class KingWar {
 			return false;
 		}
 		return !enemy.playerRuled() || day - enemy.crownedDay >= WarDifficulty.of(state).quietDays()
-			&& enemy.rulers.stream().anyMatch(ruler -> players.of(ruler).isPresent());
+			&& Members.players(state, enemy).stream().anyMatch(player -> players.of(player).isPresent());
 	}
 
 	static boolean isOfALaterEra(MilitaryCatalog catalog, Kingdom enemy, Kingdom king) {

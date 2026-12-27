@@ -5,10 +5,10 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Members;
 import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer.Term;
 import io.github.suhass3106.civilizations.sim.military.War;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
-import io.github.suhass3106.civilizations.sim.military.news.NewsNotice;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import java.util.List;
 import java.util.Optional;
@@ -43,8 +43,7 @@ public final class KingPeace {
 		}
 		Peace.Result result = Peace.offer(state, offer(state, war, king.get(), enemy.get()), day);
 		if (result == Peace.Result.SENT) {
-			enemy.get().rulers.forEach(ruler -> enemy.get().pendingNotices.add(
-				new NewsNotice(ruler, state.lastTick, OFFERED, List.of(king.get().name)).text()));
+			Members.tell(state, enemy.get(), state.lastTick, OFFERED, List.of(king.get().name));
 		}
 		return result == Peace.Result.ACCEPTED;
 	}

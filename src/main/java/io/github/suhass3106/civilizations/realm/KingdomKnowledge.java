@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Member;
 import io.github.suhass3106.civilizations.sim.kingdom.Members;
+import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
 import java.util.Collection;
 import java.util.HashSet;
@@ -38,7 +39,7 @@ public final class KingdomKnowledge {
 	}
 
 	public static Set<String> ownedDistricts(CivWorldState state, PlayerRef player) {
-		Optional<Kingdom> owned = Kingdoms.ruledBy(state, player);
+		Optional<Kingdom> owned = Roles.kingdomOf(state, player);
 		if (owned.isEmpty()) {
 			return Set.of();
 		}
@@ -96,7 +97,7 @@ public final class KingdomKnowledge {
 			Collection<Optional<Territory.Holder>> knownHolders) {
 		Set<Integer> ids = new HashSet<>();
 		for (Kingdom k : state.kingdoms) {
-			if (k.rulers.contains(player) || k.heroes.contains(player) || k.exiles.contains(player)
+			if (Members.isMember(state, k.id, player) || k.heroes.contains(player) || k.exiles.contains(player)
 					|| k.reputation.containsKey(player)) {
 				ids.add(k.id);
 			}

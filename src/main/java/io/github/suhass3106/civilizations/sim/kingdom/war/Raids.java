@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Members;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Demand;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Raid;
@@ -17,7 +18,6 @@ import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
 import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
-import io.github.suhass3106.civilizations.sim.military.news.NewsNotice;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
 import java.util.Optional;
@@ -207,7 +207,6 @@ public final class Raids {
 	}
 
 	private static void tell(CivWorldState state, Kingdom kingdom, String event, List<String> words) {
-		kingdom.rulers.forEach(ruler ->
-			kingdom.pendingNotices.add(new NewsNotice(ruler, state.lastTick, event, words).text()));
+		Members.tell(state, kingdom, state.lastTick, event, words);
 	}
 }

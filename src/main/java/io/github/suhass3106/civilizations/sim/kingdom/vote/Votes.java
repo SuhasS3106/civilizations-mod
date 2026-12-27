@@ -13,7 +13,6 @@ import io.github.suhass3106.civilizations.sim.military.Appointment;
 import io.github.suhass3106.civilizations.sim.military.Role;
 import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.Wars;
-import io.github.suhass3106.civilizations.sim.military.news.NewsNotice;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -243,9 +242,7 @@ public final class Votes {
 				event = "vote_ruler_" + suffix;
 				words = List.of();
 			}
-			for (Member member : Members.of(state, kingdom.id)) {
-				kingdom.pendingNotices.add(new NewsNotice(member.player(), tick, event, words).text());
-			}
+			Members.tell(state, kingdom, tick, event, words);
 		});
 	}
 

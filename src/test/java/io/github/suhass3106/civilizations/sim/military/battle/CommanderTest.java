@@ -18,7 +18,9 @@ import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.BattleSide;
 import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.OrderTarget;
+import io.github.suhass3106.civilizations.sim.military.Appointment;
 import io.github.suhass3106.civilizations.sim.military.Role;
+import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
 import io.github.suhass3106.civilizations.sim.military.tactic.Commander;
 import io.github.suhass3106.civilizations.sim.military.tactic.KnownBattlefield;
@@ -168,6 +170,21 @@ class CommanderTest {
 		decide();
 		assertEquals(Army.NO_STRATEGY, own.strategyId);
 		players = PlayerPlaces.NOBODY;
+		decide();
+		assertEquals("hold_the_line", own.strategyId);
+	}
+
+	@Test
+	void anOnlineGeneralKeepsTheCommandButAMemberDoesNot() {
+		king().rulers.add(PLAYER);
+		PlayerRef helper = new PlayerRef(new UUID(0, 77));
+		fight(24);
+		var place = own.squads.getFirst().members.getFirst().position;
+		players = player -> player.equals(helper) ? Optional.of(place) : Optional.empty();
+		Roles.appoint(scene.state, new Appointment(own.kingdomId, helper, Role.GENERAL, Optional.empty()));
+		decide();
+		assertEquals(Army.NO_STRATEGY, own.strategyId);
+		Roles.appoint(scene.state, new Appointment(own.kingdomId, helper, Role.MEMBER, Optional.empty()));
 		decide();
 		assertEquals("hold_the_line", own.strategyId);
 	}

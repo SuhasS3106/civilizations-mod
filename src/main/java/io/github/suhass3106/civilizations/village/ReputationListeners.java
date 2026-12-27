@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Members;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
@@ -69,7 +70,7 @@ public final class ReputationListeners {
 		}
 		Kingdom target = kingdom.get();
 		PlayerRef ref = new PlayerRef(player.getUUID());
-		if (target.rulers.contains(ref)) {
+		if (Members.isMember(state, target.id, ref)) {
 			if (village.isPresent()) {
 				if (event == ReputationEvent.HURT_VILLAGER) {
 					village.get().approval.addEvent("ruler_violence", RULER_HURT_APPROVAL, civ.config());

@@ -199,7 +199,7 @@ public final class TownHallClock {
 		Map<Integer, Integer> attackers = alone ? enemies : new TreeMap<>();
 		boolean defended = false;
 		for (Kingdom kingdom : state.kingdoms) {
-			int present = (int) kingdom.rulers.stream().flatMap(ruler -> players.of(ruler).stream())
+			int present = (int) Members.players(state, kingdom).stream().flatMap(player -> players.of(player).stream())
 				.filter(place -> isAtTheHall(village, place)).count();
 			defended |= present > 0 && add(state, owner, kingdom.id, present, attackers);
 		}

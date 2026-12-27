@@ -6,7 +6,7 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
-import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.ui.view.ForecastTile;
 import io.github.suhass3106.civilizations.ui.view.MapWindow;
 import io.github.suhass3106.civilizations.ui.view.MapWindow.TileKey;
@@ -57,7 +57,7 @@ final class MapSight {
 	}
 
 	private static List<Disc> homes(CivWorldState state, PlayerRef player) {
-		return Kingdoms.ruledBy(state, player).map(kingdom -> villages(state, kingdom)).orElse(List.of());
+		return Roles.kingdomOf(state, player).map(kingdom -> villages(state, kingdom)).orElse(List.of());
 	}
 
 	private static List<Disc> villages(CivWorldState state, Kingdom kingdom) {

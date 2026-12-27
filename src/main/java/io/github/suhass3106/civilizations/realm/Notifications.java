@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.Members;
 import io.github.suhass3106.civilizations.sim.kingdom.Revolt;
 import io.github.suhass3106.civilizations.sim.military.news.NewsNotice;
 import io.github.suhass3106.civilizations.sim.research.ResearchEvent;
@@ -54,8 +55,8 @@ public final class Notifications {
 
 	public static void tellRulers(MinecraftServer server, CivWorldState state, int villageId, Component message) {
 		Kingdoms.of(state, villageId).stream()
-			.flatMap(k -> k.rulers.stream())
-			.map(ruler -> server.getPlayerList().getPlayer(ruler.id()))
+			.flatMap(k -> Members.players(state, k).stream())
+			.map(member -> server.getPlayerList().getPlayer(member.id()))
 			.filter(Objects::nonNull)
 			.forEach(player -> player.sendSystemMessage(message));
 	}
@@ -68,7 +69,7 @@ public final class Notifications {
 	public static void run(MinecraftServer server, Collection<ServerPlayer> players, long now) {
 		CivServer civ = CivServer.get(server);
 		players.forEach(player -> tellLostCrowns(civ, player));
-		players.forEach(player -> tellResearch(civ, player));
+		civ.state().kingdoms.forEach(kingdom -> tellResearch(civ, kingdom, membersOf(civ, kingdom, players)));
 		players.forEach(player -> tellNews(civ, player));
 		players.forEach(SleepRules::wake);
 		SNAPSHOTS.keySet().removeIf(id -> Villages.byId(civ.state(), id).isEmpty());
@@ -78,31 +79,38 @@ public final class Notifications {
 				continue;
 			}
 			Map<Integer, BuildingChanges.Seen> before = SNAPSHOTS.get(village.id);
-			Optional<ServerPlayer> ruler = players.stream()
-				.filter(p -> Villages.ruledBy(civ.state(), new PlayerRef(p.getUUID()))
-					.filter(v -> v.id == village.id).isPresent())
-				.findFirst();
-			if (before != null && ruler.isPresent()) {
+			List<ServerPlayer> readers = Kingdoms.of(civ.state(), village.id)
+				.filter(kingdom -> kingdom.villageIds.getFirst() == village.id)
+				.map(kingdom -> membersOf(civ, kingdom, players)).orElse(List.of());
+			if (before != null && !readers.isEmpty()) {
 				for (BuildingChanges.Change change : BuildingChanges.between(before, village.buildings)) {
-					civ.viewSync().send(ruler.get(), new BuildingToast(change.definitionId(), change.level(),
-						change.kind().name().toLowerCase(Locale.ROOT)));
+					BuildingToast toast = new BuildingToast(change.definitionId(), change.level(),
+						change.kind().name().toLowerCase(Locale.ROOT));
+					readers.forEach(reader -> civ.viewSync().send(reader, toast));
 				}
 			}
 			SNAPSHOTS.put(village.id, BuildingChanges.snapshot(village.buildings));
-			ruler.ifPresent(player -> hint(civ, player, village, now));
+			readers.forEach(reader -> hint(civ, reader, village, now));
 		}
 	}
 
-	private static void tellResearch(CivServer civ, ServerPlayer player) {
-		Kingdoms.ruledBy(civ.state(), new PlayerRef(player.getUUID())).ifPresent(kingdom -> {
-			for (ResearchEvent event : ResearchNotices.take(kingdom.id, kingdom.pendingNotices)) {
-				String names = event.kind() == ResearchEvent.Kind.NEW_ERA ? "civilizations.era." : "civilizations.topic.";
-				player.sendSystemMessage(Component.translatable(
-					"civilizations.message.research." + event.kind().name().toLowerCase(Locale.ROOT),
-					Component.translatable(names + event.topicId())));
-				civ.markDirty();
-			}
-		});
+	private static List<ServerPlayer> membersOf(CivServer civ, Kingdom kingdom, Collection<ServerPlayer> players) {
+		return players.stream()
+			.filter(player -> Members.isMember(civ.state(), kingdom.id, new PlayerRef(player.getUUID()))).toList();
+	}
+
+	private static void tellResearch(CivServer civ, Kingdom kingdom, List<ServerPlayer> readers) {
+		if (readers.isEmpty()) {
+			return;
+		}
+		for (ResearchEvent event : ResearchNotices.take(kingdom.id, kingdom.pendingNotices)) {
+			String names = event.kind() == ResearchEvent.Kind.NEW_ERA ? "civilizations.era." : "civilizations.topic.";
+			Component message = Component.translatable(
+				"civilizations.message.research." + event.kind().name().toLowerCase(Locale.ROOT),
+				Component.translatable(names + event.topicId()));
+			readers.forEach(reader -> reader.sendSystemMessage(message));
+			civ.markDirty();
+		}
 	}
 
 	private static void tellNews(CivServer civ, ServerPlayer player) {

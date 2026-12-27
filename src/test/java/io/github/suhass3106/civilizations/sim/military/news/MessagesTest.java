@@ -15,7 +15,9 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.economy.Link;
 import io.github.suhass3106.civilizations.sim.economy.LinkKind;
 import io.github.suhass3106.civilizations.sim.economy.LinkState;
+import io.github.suhass3106.civilizations.sim.military.Appointment;
 import io.github.suhass3106.civilizations.sim.military.ArmyScene;
+import io.github.suhass3106.civilizations.sim.military.Role;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -175,6 +177,14 @@ class MessagesTest {
 	@Test
 	void rulerReadsAFoundMessageAtEachPlace() {
 		assertTrue(Messages.handOver(state, send(), RULER, new Vec3d(-90_000, 64, 0)));
+	}
+
+	@Test
+	void aCouncilMemberGetsTheNewsOfTheRuler() {
+		state.military.appointments.add(new Appointment(arden.id, OTHER_RULER, Role.MEMBER, Optional.empty()));
+		assertTrue(Messages.handOver(state, send(), OTHER_RULER, new Vec3d(-90_000, 64, 0)));
+		assertEquals(1, NewsNotice.take(OTHER_RULER, arden.pendingNotices).size());
+		assertEquals(1, NewsNotice.take(RULER, arden.pendingNotices).size());
 	}
 
 	@Test
