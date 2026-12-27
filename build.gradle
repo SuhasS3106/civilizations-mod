@@ -274,6 +274,7 @@ tasks.register('buildBrainTrainer', Exec) {
 tasks.register('trainBrains', Exec) {
 	dependsOn 'buildBrainTrainer'
 	commandLine 'build/brains/trainer.exe', '--folder', brainFolder,
+		'--method', providers.gradleProperty('method').getOrElse('genetic'),
 		'--level', providers.gradleProperty('level').getOrElse('1'),
 		'--kind', providers.gradleProperty('kind').getOrElse('both'),
 		'--generations', providers.gradleProperty('generations').getOrElse('300'),

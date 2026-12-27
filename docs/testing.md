@@ -162,7 +162,7 @@ The checks `fleets.*` (class `FleetPairsCheck`) do the same for ships: sailing w
 
 ADR 0089 tells why the brains are trained this way. `docs/brain-report.md` has the results.
 
-1. **Train.** `trainBrains` needs CUDA and Visual Studio. Options: `-Plevel` (1 to 4), `-Pkind` (`close`, `shooter` or `both`), `-Pgenerations`, `-Pseed`, `-Presume=yes` (continue from the weights in the folder) and `-Pbrains=<folder>`. Level N needs the weights of level N-1 in the same folder. Without `-Pbrains`, the task writes into the resources of the mod.
+1. **Train.** `trainBrains` needs CUDA and Visual Studio. Options: `-Plevel` (1 to 4), `-Pmethod` (`genetic` or `climb`; use `climb` for levels 2 to 4 and start `build/brains/trainer.exe` directly for its other options, see `docs/brain-report.md`), `-Pkind` (`close`, `shooter` or `both`), `-Pgenerations`, `-Pseed`, `-Presume=yes` (continue from the weights in the folder) and `-Pbrains=<folder>`. Level N needs the weights of level N-1 in the same folder. Without `-Pbrains`, the task writes into the resources of the mod.
 2. **Measure in the arena.** `judgeBrains` compares each level with the rules and with the level below. `showBrainActions` shows which actions a level selects.
 3. **Measure in Minecraft.** The checks `brains.*` (class `BattlePairsCheck`) fight 10 against 10 on open ground. They change the sides after each battle.
 
