@@ -56,10 +56,10 @@ import io.github.suhass3106.civilizations.sim.rail.train.Trains;
 import io.github.suhass3106.civilizations.sim.rail.build.RailProgress;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 public final class Simulation {
 	public static final long DAY_TICKS = 24000;
@@ -200,9 +200,9 @@ public final class Simulation {
 			if (tick % DAY_TICKS == 0) {
 				RailProgress.assignMissing(state, railSettings);
 			}
-			Set<Village> presentVillages = new HashSet<>(state.villages);
+			Set<Integer> presentVillages = state.villages.stream().map(v -> v.id).collect(Collectors.toSet());
 			for (Village v : all) {
-				if (!presentVillages.contains(v)) {
+				if (!presentVillages.contains(v.id)) {
 					continue;
 				}
 				continuousStep(state, v, watched);
