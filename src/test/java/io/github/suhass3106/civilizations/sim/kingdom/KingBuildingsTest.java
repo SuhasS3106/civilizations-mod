@@ -222,6 +222,30 @@ class KingBuildingsTest {
 		assertEquals(Optional.empty(), order(1));
 	}
 
+	private boolean wantsAPortal() {
+		return KingBuildings.wantedBuildings(scene.state, arden, scene.scene.capital(arden), ResearchScene.TREE)
+			.contains("civilizations:portal_building");
+	}
+
+	@Test
+	void kingBuildsAPortalOnlyForAFarSettlement() {
+		scene.research(arden).finished.add("portal_messengers");
+		assertFalse(wantsAPortal());
+		scene.scene.village(arden, 4);
+		assertFalse(wantsAPortal());
+		scene.scene.village(arden, 4);
+		assertTrue(wantsAPortal());
+	}
+
+	@Test
+	void kingBuildsOnlyOnePortal() {
+		scene.research(arden).finished.add("portal_messengers");
+		scene.scene.village(arden, 4);
+		scene.scene.village(arden, 4);
+		scene.build(arden, "civilizations:portal_building", 1);
+		assertFalse(wantsAPortal());
+	}
+
 	private void learnCannonsWithAllOtherBuildings() {
 		scene.build(arden, Knowledge.LIBRARY, Knowledge.HIGHEST_LIBRARY);
 		scene.build(arden, Building.ARMY_CAMP, 1);
