@@ -18,6 +18,7 @@ public final class GunControls {
 		ClientTickEvents.END_CLIENT_TICK.register(GunControls::reload);
 		ClientTickEvents.END_CLIENT_TICK.register(GunAim::tick);
 		BulletTrails.register();
+		GunScope.register();
 		GunHud.register();
 	}
 

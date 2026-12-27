@@ -2,7 +2,9 @@ package io.github.suhass3106.civilizations.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.suhass3106.civilizations.client.gun.GunAim;
+import io.github.suhass3106.civilizations.client.gun.GunScope;
 import io.github.suhass3106.civilizations.military.gun.GunItem;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -15,6 +17,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemInHandRenderer.class)
 public class GunHandMixin {
+	@Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)
+	private void civilizations$hideHandsInScope(CallbackInfo info) {
+		if (GunScope.isShown(Minecraft.getInstance())) {
+			info.cancel();
+		}
+	}
+
 	@Inject(method = "submitArmWithItem", at = @At(value = "INVOKE",
 		target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V"))
 	private void civilizations$bringGunToTheEye(AbstractClientPlayer player, float partialTick, float pitch,
