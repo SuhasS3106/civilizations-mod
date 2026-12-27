@@ -134,13 +134,8 @@ public final class Flags {
 			}
 			if (c.civilianAdult()) {
 				source.citizens.remove(c);
-				Citizen moved = c.copyWithId(target.newId());
-				moved.homeBuildingId = null;
-				moved.workplaceId = null;
-				moved.workplaceOverride = null;
-				moved.railEdgeId = null;
+				Citizen moved = c.movedTo(target);
 				moved.job = Job.IDLE;
-				moved.jobOverride = null;
 				taken.add(moved);
 			}
 		}

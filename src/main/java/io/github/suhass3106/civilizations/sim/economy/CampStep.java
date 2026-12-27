@@ -72,10 +72,7 @@ public final class CampStep {
 				.toList();
 			for (Citizen c : idle) {
 				parent.citizens.remove(c);
-				Citizen moved = c.copyWithId(outpost.newId());
-				moved.homeBuildingId = null;
-				moved.workplaceId = null;
-				moved.railEdgeId = null;
+				Citizen moved = c.movedTo(outpost);
 				moved.jobOverride = Job.CAMP_WORKER;
 				moved.workplaceOverride = building.id();
 				outpost.citizens.add(moved);

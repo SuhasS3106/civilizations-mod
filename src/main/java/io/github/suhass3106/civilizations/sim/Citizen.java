@@ -76,6 +76,16 @@ public final class Citizen {
 		return c;
 	}
 
+	public Citizen movedTo(Village target) {
+		Citizen moved = copyWithId(target.newId());
+		moved.homeBuildingId = null;
+		moved.workplaceId = null;
+		moved.workplaceOverride = null;
+		moved.railEdgeId = null;
+		moved.jobOverride = null;
+		return moved;
+	}
+
 	@Override
 	public boolean equals(Object o) {
 		return o instanceof Citizen c
