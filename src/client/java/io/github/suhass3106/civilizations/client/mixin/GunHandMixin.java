@@ -30,7 +30,7 @@ public class GunHandMixin {
 			InteractionHand hand, float attack, ItemStack stack, float lowered, PoseStack pose, SubmitNodeCollector collector,
 			int light, CallbackInfo info) {
 		if (hand == InteractionHand.MAIN_HAND && stack.getItem() instanceof GunItem) {
-			GunAim.moveToEye(pose, player.getMainArm(), partialTick);
+			GunAim.moveToEye(pose, stack, player.getMainArm(), partialTick);
 		}
 	}
 }

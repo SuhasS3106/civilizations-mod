@@ -6,11 +6,11 @@ import io.github.suhass3106.civilizations.military.gun.GunParts;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 public final class GunAim {
 	private static final float DOWN_PER_TICK = 0.25F;
-	private static final float TO_CENTRE = 0.56F;
-	private static final float TO_EYE = 0.265F;
 
 	private static float before;
 	private static float now;
@@ -24,9 +24,9 @@ public final class GunAim {
 		now = Mth.clamp(now + (aims ? 1F / GunParts.feel(client.player.getUseItem()).aimTicks() : -DOWN_PER_TICK), 0, 1);
 	}
 
-	public static void moveToEye(PoseStack pose, HumanoidArm arm, float partialTick) {
+	public static void moveToEye(PoseStack pose, ItemStack gun, HumanoidArm arm, float partialTick) {
 		float progress = (float) Mth.smoothstep(Mth.lerp(partialTick, before, now));
-		float side = arm == HumanoidArm.RIGHT ? -1 : 1;
-		pose.translate(side * TO_CENTRE * progress, TO_EYE * progress, 0);
+		Vec3 move = GunView.of(gun).toEye(gun).scale(progress);
+		pose.translate(arm == HumanoidArm.RIGHT ? move.x : -move.x, move.y, move.z);
 	}
 }

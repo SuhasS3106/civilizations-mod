@@ -54,8 +54,8 @@ def shoulder_stock(gun, wrist, comb, end, plate="steel", width=1.34):
     gun.slab("middle", "wood", width, (z1 + 0.2, middle1 + thick * 0.55), (z2 - 0.1, middle2 + thick * 0.55), thick * 1.1)
     gun.slab("toe", "wood", width - 0.02, (z1 + 0.25, low1 + 0.12), (back, low2 + 0.12 + (z2 - back) * slope), thick,
              below=False)
-    gun.slab("toe_line", "wood", width * 0.72, (z1 + 0.1, low1), (z2 - 0.1, low2 + 0.02), 0.5, below=False)
-    gun.bar("butt_end", "wood", width - 0.04, low2 + 0.12, top2 - 0.24, back - 0.5, z2)
+    gun.slab("toe_line", "wood", width * 0.86, (z1 + 0.1, low1), (z2 - 0.02, low2 + 0.02), 0.5, below=False)
+    gun.bar("butt_end", "wood", width - 0.04, low2 + 0.1 + (z2 - back + 0.3) * slope, top2 - 0.24, back - 0.3, z2)
     gun.bar("butt_plate", plate, width * 0.94, low2 - 0.02, top2 + 0.04, z2 - 0.04, z2 + 0.16)
     gun.bar("butt_heel", plate, width * 0.5, top2 - 0.05, top2 + 0.1, z2 - 0.8, z2 + 0.12)
 
@@ -217,14 +217,16 @@ def sniper_rifle():
     for index, z in enumerate((1.6, 6.2)):
         gun.bar(f"mount_{index}", "blued", 0.56, 9.2, 10.75, z, z + 0.6, marks=(screw(BOTH, z + 0.3, 9.7, 0.13),))
         gun.round(f"mount_ring_{index}", "blued", 0.52, 11.05, z, z + 0.6)
-    shoulder_stock(gun, (8.0, 8.5, 7.26), (10.4, 8.7, 6.1), (17, 8.3, 4.6), plate="black", width=1.4)
-    gun.slab("grip_curve", "wood", 1.0, (9.6, 5.5), (11.6, 5.84), 1.3, below=False)
+    shoulder_stock(gun, (8.0, 8.5, 7.26), (10.6, 8.36, 6.1), (17, 8.1, 4.6), plate="black", width=1.4)
+    gun.bar("grip_curve", "wood", 1.02, 5.9, 8.1, 9.3, 11.3)
     gun.slab("pistol_grip", "wood", 1.08, (8.1, 7.3), (9.5, 5.4), 1.5, below=False,
              marks=(checker(BOTH, 8.5, 10.2, 7.35, 8.2),))
-    gun.bar("grip_cap", "black", 1.02, 5.24, 5.44, 9.5, 10.7, ("x", -10))
-    gun.slab("cheek_pad", "leather", 1.5, (11.0, 8.82), (14.6, 8.6), 1.5)
-    for index, z in enumerate((11.5, 13.7)):
-        gun.slab(f"pad_strap_{index}", "canvas", 1.56, (z, 8.84 - (z - 11) * 0.06), (z + 0.35, 8.82 - (z - 11) * 0.06), 3.0)
+    gun.slab("grip_cap", "black", 1.02, (9.46, 5.4), (10.72, 6.33), 0.18)
+    gun.bar("cheek_pad", "leather", 1.54, 6.9, 8.66, 11.4, 15.0)
+    gun.bar("cheek_pad_top", "leather", 1.2, 8.6, 8.84, 11.6, 14.8)
+    for index, z in enumerate((12.0, 14.0)):
+        gun.bar(f"pad_strap_{index}", "canvas", 1.6, 6.3 - index * 0.5, 8.68, z, z + 0.3)
+        gun.bar(f"pad_strap_top_{index}", "canvas", 1.26, 8.66, 8.88, z, z + 0.3)
     return gun
 
 
@@ -237,9 +239,9 @@ def revolver():
     post(gun, 9.34, -1.5, 0.72, "blued", 0.14, 0.26)
     gun.slab("sight_ramp", "blued", 0.14, (-1.3, 10.0), (0.4, 9.36), 0.6)
     gun.bar("top_strap", "blued", 0.8, 9.42, 9.78, 2.7, 7.0)
-    gun.round("cylinder", "steel", 0.94, 8.42, 3.3, 6.1, marks=(patch(("east", "west", "up", "down"), 3.2, 4.9, 8.25, 8.6, 0.55),
+    gun.round("cylinder", "parkerized", 0.94, 8.42, 3.3, 6.1, marks=(patch(("east", "west", "up", "down"), 3.2, 4.9, 8.25, 8.6, 0.55),
                                                                patch(("up", "down"), 3.2, 4.9, 7.85, 8.15, 0.55)))
-    gun.round("cylinder_ring", "steel", 0.97, 8.42, 5.6, 5.8)
+    gun.round("cylinder_ring", "parkerized", 0.97, 8.42, 5.6, 5.8)
     gun.bar("frame_front", "blued", 0.92, 7.2, 9.6, 2.6, 3.24)
     gun.bar("frame_floor", "blued", 0.84, 7.0, 7.5, 2.7, 7.0)
     gun.bar("frame_back", "blued", 0.96, 7.0, 9.7, 6.16, 7.6, marks=(screw(BOTH, 6.9, 8.0, 0.14),))
@@ -254,9 +256,9 @@ def revolver():
     back = ((7.7, 8.9), (8.5, 7.7), (9.0, 6.0), (9.8, 4.0))
     front = ((6.8, 7.2), (7.2, 6.4), (7.5, 5.2), (8.1, 3.7))
     for index in range(3):
-        gun.slab(f"grip_back_{index}", "wood", 1.02 + 0.06 * index, back[index], back[index + 1], 0.95,
+        gun.slab(f"grip_back_{index}", "wood", 0.9 + 0.12 * index, back[index], back[index + 1], 0.95,
                  marks=(checker(BOTH, 7, 11, back[index][1] - 0.8, back[index][1] - 0.16),))
-        gun.slab(f"grip_front_{index}", "wood", 1.0 + 0.06 * index, front[index], front[index + 1], 0.9, below=False,
+        gun.slab(f"grip_front_{index}", "wood", 0.88 + 0.12 * index, front[index], front[index + 1], 0.9, below=False,
                  over=0.14)
         gun.slab(f"back_strap_{index}", "blued", 0.4, back[index], back[index + 1], 0.12, below=False)
     gun.bar("grip_cap", "blued", 1.1, 3.55, 3.85, 8.0, 9.95, ("x", -12))
@@ -273,7 +275,7 @@ def submachine_gun():
     gun.round("jacket", "blued", 0.6, AXIS, -6.2, 1.8, marks=holes)
     gun.round("jacket_ring", "steel", 0.66, AXIS, -6.3, -6.0)
     gun.round("receiver", "blued", 0.72, AXIS, 1.8, 9.2)
-    gun.round("receiver_cap", "steel", 0.76, AXIS, 9.2, 9.7)
+    gun.round("receiver_cap", "blued", 0.76, AXIS, 9.2, 9.7)
     gun.box("bolt_slot", "bore", 8.6, 8.74, 8.72, 8.94, 2.6, 7.4)
     gun.box("bolt_handle", "steel", 8.6, 9.5, 8.7, 8.96, 3.4, 3.66)
     gun.box("bolt_knob", "steel", 9.4, 9.72, 8.6, 9.06, 3.3, 3.76)
@@ -296,7 +298,7 @@ def submachine_gun():
 
 
 def machine_gun():
-    gun = Gun("machine_gun", -14, 11.3, (-2.5, 1.6, -0.6, 0.9), -0.1, barrel=8.6)
+    gun = Gun("machine_gun", -14, 11.3, (-2.5, 1.6, 0.4, 0.9), 0.1, barrel=8.6)
     gun.round("barrel", "steel", 0.34, 8.6, -13.2, -12.2)
     gun.round("booster", "blued", 0.52, 8.6, -14, -13).bore(0.2, 8.6, -14)
     corrugation = (ribs(("east", "west", "up", "down"), -11.7, 0.4, 7.0, 10.2, 0.34, 0.34, 0.78),)
@@ -380,7 +382,7 @@ def assault_rifle():
 
 
 def rocket_launcher():
-    gun = Gun("rocket_launcher", -16, 12.1, (-2.5, 2.2, 0.4, 0.9), 0.0, barrel=9.2)
+    gun = Gun("rocket_launcher", -16, 12.1, (-2.5, 2.2, 1.4, 0.9), 0.3, barrel=9.2)
     gun.round("tube", "olive", 0.72, 9.2, -5.6, 12.4)
     gun.round("tube_lip", "parkerized", 0.82, 9.2, -5.9, -5.4)
     gun.round("heat_guard", "wood", 0.98, 9.2, -1.2, 4.6)
