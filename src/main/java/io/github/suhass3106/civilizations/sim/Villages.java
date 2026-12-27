@@ -6,6 +6,8 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 public final class Villages {
+	private static final int LARGEST_BUILDING = 256;
+
 	private Villages() {
 	}
 
@@ -21,6 +23,14 @@ public final class Villages {
 		return state.villages.stream()
 			.filter(v -> v.centre.horizontalDistance(pos) <= v.buildRadius)
 			.min(byDistance(pos));
+	}
+
+	public static boolean hasBuildingAt(CivWorldState state, int x, int z) {
+		return state.villages.stream().flatMap(village -> village.buildings.stream())
+			.filter(building -> Math.abs(building.origin().x() - x) <= LARGEST_BUILDING
+				&& Math.abs(building.origin().z() - z) <= LARGEST_BUILDING)
+			.flatMap(building -> building.footprint().stream())
+			.anyMatch(column -> column.x() == x && column.z() == z);
 	}
 
 	public static Optional<Village> ruledBy(CivWorldState state, PlayerRef player) {

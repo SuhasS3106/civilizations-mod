@@ -1,12 +1,17 @@
 package io.github.suhass3106.civilizations.sim;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 class VillagesTest {
@@ -69,5 +74,25 @@ class VillagesTest {
 		assertEquals(1, Villages.ruledBy(s, player, new Pos(10, 64, 0)).orElseThrow().id);
 		assertEquals(1, Villages.byId(s, 1).orElseThrow().id);
 		assertTrue(Villages.byId(s, 9).isEmpty());
+	}
+
+	@Test
+	void aBuildingIsFoundAtEachColumnOfItsFootprint() {
+		CivWorldState s = new CivWorldState();
+		Village town = add(s, 1, new Pos(0, 64, 0), 0);
+		Set<Pos> strip = IntStream.range(0, 144).mapToObj(x -> new Pos(1000 - x, 64, 7)).collect(Collectors.toSet());
+		town.buildings.add(new Building(1, "civilizations:jet_airfield", 1, new Pos(1000, 64, 7), 2, strip, 0, 0));
+		assertTrue(Villages.hasBuildingAt(s, 1000, 7));
+		assertTrue(Villages.hasBuildingAt(s, 857, 7));
+		assertFalse(Villages.hasBuildingAt(s, 856, 7));
+		assertFalse(Villages.hasBuildingAt(s, 1000, 8));
+	}
+
+	@Test
+	void aChangedVillageIsStillFoundInASet() {
+		Village town = new Village(1, "Town", new Pos(0, 64, 0), 1L);
+		Set<Village> towns = new HashSet<>(List.of(town));
+		town.citizens.add(new Citizen(town.newId(), "New", false, false));
+		assertTrue(towns.contains(town));
 	}
 }
