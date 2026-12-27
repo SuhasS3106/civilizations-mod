@@ -158,7 +158,7 @@ public final class GateGameTest {
 
 	@GameTest
 	public void gateFillsAnOpeningOf5By6(GameTestHelper h) {
-		Site site = new Site(h, 8000, 9971);
+		Site site = new Site(h, 8000, 19971);
 		site.build(5, 6);
 		h.assertValueEqual(site.gateBlocks(), 30L, "gate blocks");
 		h.assertTrue(site.level.getBlockEntity(site.base) instanceof GateBlockEntity entity
@@ -168,7 +168,7 @@ public final class GateGameTest {
 
 	@GameTest
 	public void aTooLargeOpeningAndAForeignTownAreRefused(GameTestHelper h) {
-		Site site = new Site(h, 8100, 9973);
+		Site site = new Site(h, 8100, 19973);
 		site.wall(10, 3);
 		h.assertFalse(GateKeeper.place(site.owner, site.base), "a gate of 10 blocks");
 		site.wall(5, 6);
@@ -179,7 +179,7 @@ public final class GateGameTest {
 
 	@GameTest
 	public void aFriendOpensItAndAnEnemyDoesNot(GameTestHelper h) {
-		Site site = new Site(h, 8200, 9975);
+		Site site = new Site(h, 8200, 19975);
 		site.build(3, 3);
 		h.assertFalse(site.isOpenAfterATick(), "open with nobody near");
 		site.put(site.stranger, 2);
@@ -193,7 +193,7 @@ public final class GateGameTest {
 
 	@GameTest
 	public void alarmClosesTheGateAndAHandOpensIt(GameTestHelper h) {
-		Site site = new Site(h, 8300, 9977);
+		Site site = new Site(h, 8300, 19977);
 		site.build(3, 3);
 		site.put(site.owner, -2);
 		h.assertTrue(site.isOpenAfterATick(), "closed for its owner");
@@ -207,7 +207,7 @@ public final class GateGameTest {
 
 	@GameTest
 	public void closingDoesNotHurtAPlayer(GameTestHelper h) {
-		Site site = new Site(h, 8400, 9979);
+		Site site = new Site(h, 8400, 19979);
 		site.build(3, 3);
 		site.put(site.owner, 0);
 		h.assertTrue(site.isOpenAfterATick(), "closed for its owner");
@@ -221,7 +221,7 @@ public final class GateGameTest {
 
 	@GameTest
 	public void redstoneOpensTheGate(GameTestHelper h) {
-		Site site = new Site(h, 8500, 9981);
+		Site site = new Site(h, 8500, 19981);
 		site.build(3, 3);
 		site.level.setBlock(site.base.offset(3, 0, 0), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
 		h.assertTrue(site.isOpenAfterATick(), "closed with redstone power");
@@ -230,7 +230,7 @@ public final class GateGameTest {
 
 	@GameTest
 	public void aBrokenGateIsAFreePassageUntilTheRepair(GameTestHelper h) {
-		Site site = new Site(h, 8600, 9983);
+		Site site = new Site(h, 8600, 19983);
 		Gate gate = site.build(3, 3);
 		Gates.damage(site.state, gate.id(), gate.full());
 		GateKeeper.tick(site.level.getServer());
@@ -243,7 +243,7 @@ public final class GateGameTest {
 
 	@GameTest
 	public void gateOfAKingCloses(GameTestHelper h) {
-		Site site = new Site(h, 8800, 9987);
+		Site site = new Site(h, 8800, 19987);
 		Gate gate = site.gatehouse();
 		h.assertValueEqual(Positions.toBlockPos(gate.corner()), site.base, "corner of the opening");
 		h.assertFalse(site.isOpenAfterATick(), "open with nobody near");
@@ -259,7 +259,7 @@ public final class GateGameTest {
 
 	@GameTest(maxTicks = 200)
 	public void citizensUseTheOpenGate(GameTestHelper h) {
-		Site site = new Site(h, 8900, 9989);
+		Site site = new Site(h, 8900, 19989);
 		site.gatehouse();
 		h.assertFalse(site.isOpenAfterATick(), "open with nobody near");
 		site.citizenAt(-3);
@@ -268,7 +268,7 @@ public final class GateGameTest {
 
 	@GameTest
 	public void anEnemyDamagesItAndTheOwnerTakesItAway(GameTestHelper h) {
-		Site site = new Site(h, 8700, 9985);
+		Site site = new Site(h, 8700, 19985);
 		site.build(3, 3);
 		h.assertFalse(site.dig(site.stranger), "a stranger breaks a block");
 		h.assertValueEqual(site.gate().lost(), 0.0, "damage without a war");

@@ -96,7 +96,7 @@ public final class MissileGameTest {
 		Vec3 middle = new Vec3(4.5, 3, WALL);
 		TestVillages.floor(h);
 		h.startSequence().thenWaitUntil(() -> TestVillages.assertEntityTicking(h)).thenExecute(() -> {
-			site[0] = new Site(h, 9981, true);
+			site[0] = new Site(h, 19951, true);
 			site[0].wall();
 			missile[0] = site[0].launch(middle, Optional.empty());
 		}).thenWaitUntil(() -> h.assertTrue(missile[0].isRemoved(), "the missile still flies")).thenIdle(5)
@@ -115,7 +115,7 @@ public final class MissileGameTest {
 		Craft[] target = new Craft[1];
 		TestVillages.floor(h);
 		h.startSequence().thenWaitUntil(() -> TestVillages.assertEntityTicking(h)).thenExecute(() -> {
-			site[0] = new Site(h, 9983, false);
+			site[0] = new Site(h, 19953, false);
 			site[0].war();
 			target[0] = site[0].craft("civilizations:supply_wagon", site[0].foe, new Vec3(4.5, 1, 14.5));
 			site[0].launch(new Vec3(4.5, 5, 14.5), Optional.of(target[0]));
@@ -130,7 +130,7 @@ public final class MissileGameTest {
 		MissileProjectile[] missile = new MissileProjectile[1];
 		TestVillages.floor(h);
 		h.startSequence().thenWaitUntil(() -> TestVillages.assertEntityTicking(h)).thenExecute(() -> {
-			site[0] = new Site(h, 9985, false);
+			site[0] = new Site(h, 19955, false);
 			site[0].war();
 			String type = "civilizations:fighter";
 			Vec3 at = h.absoluteVec(new Vec3(4.5, 40, 50));
