@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.RunwayPlan;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
@@ -34,6 +35,13 @@ public record Airfield(Village village, Building building, Strip strip, List<Vec
 			.flatMap(village -> in(village).filter(field -> field.holds(type))
 				.filter(field -> craft.mission == null || craft.mission.airfieldId() == field.building.id())
 				.min(Comparator.comparingDouble(field -> field.strip.length())));
+	}
+
+	static Optional<Airfield> nearest(CivWorldState state, Craft craft, UnitType type) {
+		return Kingdoms.byId(state, craft.kingdomId).stream().flatMap(kingdom -> kingdom.villageIds.stream())
+			.flatMap(id -> Villages.byId(state, id).stream()).flatMap(Airfield::in).filter(field -> field.holds(type))
+			.min(Comparator.comparingDouble(field ->
+				field.strip.start().subtract(craft.motion.position()).horizontalLength()));
 	}
 
 	boolean holds(UnitType type) {

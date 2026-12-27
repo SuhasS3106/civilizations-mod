@@ -520,6 +520,7 @@
 	"civilizations.flight.refused.not_an_aircraft": "This is not an aircraft",
 	"civilizations.flight.refused.busy": "This aircraft is in use",
 	"civilizations.flight.refused.no_airfield": "The settlement of this aircraft has no airfield",
+	"civilizations.flight.refused.on_a_carrier": "An aircraft cannot start from a carrier. It goes home when one of your settlements has an airfield for it",
 	"civilizations.flight.refused.no_pilot": "No worker of the airfield can fly the aircraft",
 	"civilizations.flight.refused.runway_damaged": "The runway is damaged. Repair the airfield first.",
 	"civilizations.flight.refused.wrong_aircraft": "This aircraft cannot do this mission",

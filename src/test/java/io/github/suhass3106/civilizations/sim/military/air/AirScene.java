@@ -42,7 +42,7 @@ final class AirScene {
 		Wars.declare(state, own, enemy, "test", 0);
 	}
 
-	private static void field(Village village, RunwayPlan plan) {
+	static void field(Village village, RunwayPlan plan) {
 		build(village, FIELD, "civilizations:house", Effects.NONE.with(Works.airfield(plan)));
 		Citizen pilot = village.citizens.getLast();
 		pilot.job = Job.STAFF;

@@ -41,6 +41,7 @@ public final class Missions {
 		NOT_AN_AIRCRAFT,
 		BUSY,
 		NO_AIRFIELD,
+		ON_A_CARRIER,
 		NO_PILOT,
 		RUNWAY_DAMAGED,
 		WRONG_AIRCRAFT,
@@ -121,7 +122,11 @@ public final class Missions {
 			CraftFuel.load(type.get(), loaded, field.village().stockpile.copy());
 			CraftStones.load(catalog, loaded, field.village().stockpile.copy());
 			return check(state, catalog, loaded, type.get(), kind, field, Optional.empty(), place);
-		}).orElse(Result.NO_AIRFIELD);
+		}).orElseGet(() -> withoutAirfield(state, catalog, craft));
+	}
+
+	private static Result withoutAirfield(CivWorldState state, MilitaryCatalog catalog, Craft craft) {
+		return CarrierDeck.isOnADeck(state, catalog, craft) ? Result.ON_A_CARRIER : Result.NO_AIRFIELD;
 	}
 
 	private static Result give(CivWorldState state, MilitaryCatalog catalog, Craft craft, Kind kind,
@@ -135,15 +140,7 @@ public final class Missions {
 		}
 		Optional<Airfield> home = Airfield.homeOf(state, craft, type.get());
 		if (home.isEmpty()) {
-			Optional<Craft> carrier = CarrierDeck.availableCarrier(state, catalog, craft.kingdomId, type.get(),
-				craft.motion.position());
-			if (carrier.isPresent() && canDo(catalog, type.get(), kind)
-					&& (!kind.needsAmmunition() || hasAmmunition(catalog, craft, type.get()))) {
-				craft.mission = new Mission(kind, NO_TOWN, target.map(town -> town.id).orElse(NO_TOWN), place,
-					Manoeuvre.WAIT, tick, 0);
-				return Result.GIVEN;
-			}
-			return Result.NO_AIRFIELD;
+			return withoutAirfield(state, catalog, craft);
 		}
 		Airfield field = home.get();
 		CraftFuel.load(type.get(), craft, field.village().stockpile);

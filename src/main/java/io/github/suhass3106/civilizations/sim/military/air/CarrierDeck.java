@@ -6,7 +6,6 @@ import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
-import java.util.Optional;
 
 public final class CarrierDeck {
 	private static final String CARRIES_AIRCRAFT = "carries_aircraft";
@@ -43,15 +42,22 @@ public final class CarrierDeck {
 			.toList();
 	}
 
-	public static Optional<Craft> availableCarrier(CivWorldState state, MilitaryCatalog catalog, int kingdomId,
-			UnitType airType, Vec3d near) {
-		return state.military.crafts.stream()
-			.filter(ship -> ship.kingdomId == kingdomId && !ship.crew.isEmpty())
-			.filter(ship -> catalog.unit(ship.typeId).filter(st -> canHost(st, airType)
-				&& hostedOn(state, catalog, ship).size() < Math.max(aircraftCapacity(st), helicopterCapacity(st))).isPresent())
-			.min((a, b) -> Double.compare(
-				a.motion.position().subtract(near).horizontalLength(),
-				b.motion.position().subtract(near).horizontalLength()));
+	static boolean isOnADeck(CivWorldState state, MilitaryCatalog catalog, Craft aircraft) {
+		return catalog.unit(aircraft.typeId).filter(airType -> state.military.crafts.stream()
+			.filter(ship -> catalog.unit(ship.typeId).filter(shipType -> canHost(shipType, airType)).isPresent())
+			.anyMatch(ship -> hostedOn(state, catalog, ship).contains(aircraft))).isPresent();
+	}
+
+	public static void sendHome(CivWorldState state, MilitaryCatalog catalog, Craft carrier) {
+		for (Craft aircraft : hostedOn(state, catalog, carrier)) {
+			UnitType type = catalog.unit(aircraft.typeId).orElseThrow();
+			if (!aircraft.steered && Airfield.homeOf(state, aircraft, type).isEmpty()) {
+				Airfield.nearest(state, aircraft, type).ifPresent(field -> {
+					aircraft.homeVillageId = field.village().id;
+					aircraft.motion = field.place(state, aircraft);
+				});
+			}
+		}
 	}
 
 	public static void moveWithCarrier(CivWorldState state, MilitaryCatalog catalog, Craft carrier) {

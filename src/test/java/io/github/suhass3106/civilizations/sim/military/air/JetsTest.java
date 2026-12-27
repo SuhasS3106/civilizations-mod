@@ -2,9 +2,11 @@ package io.github.suhass3106.civilizations.sim.military.air;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.persist.TestCatalogs;
+import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.RunwayPlan;
 import io.github.suhass3106.civilizations.sim.construction.Works;
@@ -84,6 +86,26 @@ class JetsTest {
 		}
 		assertTrue(Flight.hasLanded(manoeuvre, motion, EVERYWHERE), manoeuvre + " " + motion);
 		assertTrue(STRIP.along(motion.position()) <= STRIP.length(), "stopped at " + STRIP.along(motion.position()));
+	}
+
+	@Test
+	void anAircraftOnACarrierIsRefusedAndGoesHomeWhenAnAirfieldExists() {
+		AirScene scene = new AirScene(SHORT);
+		Craft carrier = scene.craft(scene.own, "civilizations:aircraft_carrier");
+		carrier.crew.put("driver", scene.scene.squad(scene.own, 4).members.getFirst().id);
+		Craft fighter = scene.craft(scene.own, "civilizations:fighter");
+		scene.home.buildings.clear();
+		scene.home.buildingEffects.clear();
+		assertEquals(Result.ON_A_CARRIER, scene.give(fighter, Kind.PATROL));
+		assertEquals(Result.ON_A_CARRIER,
+			Missions.check(scene.state, AirScene.CATALOG, fighter, Kind.PATROL, fighter.motion.position()));
+		assertNull(fighter.mission);
+		assertEquals(0, fighter.fuel);
+		Village other = scene.scene.village(scene.own, 10);
+		AirScene.field(other, SHORT);
+		CarrierDeck.sendHome(scene.state, AirScene.CATALOG, carrier);
+		assertEquals(other.id, fighter.homeVillageId);
+		assertEquals(Result.GIVEN, scene.give(fighter, Kind.PATROL));
 	}
 
 	@Test

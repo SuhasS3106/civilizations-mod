@@ -35,7 +35,10 @@ public final class ArmyLife {
 		for (Craft craft : state.military.crafts) {
 			rules.catalog().unit(craft.typeId)
 				.filter(t -> CarrierDeck.aircraftCapacity(t) > 0 || CarrierDeck.helicopterCapacity(t) > 0)
-				.ifPresent(t -> CarrierDeck.moveWithCarrier(state, rules.catalog(), craft));
+				.ifPresent(t -> {
+					CarrierDeck.sendHome(state, rules.catalog(), craft);
+					CarrierDeck.moveWithCarrier(state, rules.catalog(), craft);
+				});
 		}
 		if (!state.military.records.minefields.isEmpty()) {
 			for (Army army : state.military.armies) {
