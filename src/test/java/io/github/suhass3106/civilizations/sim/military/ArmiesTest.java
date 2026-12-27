@@ -80,7 +80,7 @@ class ArmiesTest {
 	}
 
 	@Test
-	void annexedVillageKeepsItsSoldiers() {
+	void aVillageThatJoinsADifferentKingdomKeepsItsSoldiers() {
 		Kingdom other = scene.kingdom("Brenn", 3);
 		Village town = scene.village(kingdom, 4);
 		Squad squad = scene.squad(kingdom, 0);

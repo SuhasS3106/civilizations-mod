@@ -238,6 +238,15 @@ class StateCodecsTest {
 	}
 
 	@Test
+	void aSaveWithAnnexationsStillLoads() {
+		Kingdom kingdom = fullState().kingdoms.get(0);
+		var saved = StateCodecs.KINGDOM.encodeStart(JsonOps.INSTANCE, kingdom).getOrThrow().getAsJsonObject();
+		saved.addProperty("annexations", 3);
+		Kingdom loaded = StateCodecs.strict(StateCodecs.KINGDOM).parse(JsonOps.INSTANCE, saved).getOrThrow();
+		assertTrue(kingdom.sameContent(loaded));
+	}
+
+	@Test
 	void emptyClockDecodesToANotStartedClock() {
 		SimClock clock = StateCodecs.CLOCK.parse(JsonOps.INSTANCE, JsonParser.parseString("{}")).getOrThrow();
 		assertEquals(new SimClock(), clock);

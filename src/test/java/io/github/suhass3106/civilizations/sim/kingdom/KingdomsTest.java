@@ -119,7 +119,6 @@ class KingdomsTest {
 		original.exiles.add(player);
 		original.personality = Personality.AGGRESSIVE;
 		original.lastFlagDay = 12L;
-		original.annexations = 3;
 		original.heldCells.add("3:4");
 		original.unrestDays = 5;
 		original.pendingNotices.add("notice");
