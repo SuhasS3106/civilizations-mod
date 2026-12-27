@@ -138,7 +138,7 @@ public final class Production {
 	}
 
 	private static void giveBack(Village village, UnitType unit) {
-		unit.cost().goods().forEach((good, amount) -> village.stockpile.add(good, (long) amount));
+		unit.cost().goods().forEach((good, amount) -> village.stockpile.giveBack(good, amount));
 	}
 
 	private static CraftMotion firstPlace(CivWorldState state, MilitaryCatalog catalog, Village village, UnitType unit,

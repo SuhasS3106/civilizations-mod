@@ -29,6 +29,20 @@ class StockpileTest {
 	}
 
 	@Test
+	void goodsThatComeBackStayInAFullStockpile() {
+		Stockpile stockpile = new Stockpile(10);
+		stockpile.add("wood", 10);
+		stockpile.giveBack("metal", 5);
+		assertEquals(5, stockpile.count("metal"));
+		assertEquals(0, stockpile.room());
+		assertEquals(1, stockpile.add("wood", 1));
+		stockpile.setCapacity(12);
+		assertEquals(15, stockpile.total());
+		stockpile.setCapacity(11);
+		assertEquals(11, stockpile.total());
+	}
+
+	@Test
 	void negativeAddsAreIgnored() {
 		Stockpile s = new Stockpile(10);
 		assertEquals(0, s.add("minecraft:dirt", -4));

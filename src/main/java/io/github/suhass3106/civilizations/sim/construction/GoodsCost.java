@@ -18,6 +18,6 @@ public record GoodsCost(String good, long amount) implements Cost {
 
 	@Override
 	public void giveBack(Village village) {
-		village.stockpile.add(good, amount);
+		village.stockpile.giveBack(good, amount);
 	}
 }

@@ -43,7 +43,7 @@ public final class ArsenalStep {
 		long powder = village.stockpile.count(Goods.POWDER) / product.powder();
 		long metal = Math.max(0, village.stockpile.count(Goods.METAL) - METAL_RESERVE) / product.metal();
 		long missing = Math.max(0, most - village.stockpile.count(product.good()));
-		long room = village.stockpile.capacity() - village.stockpile.total();
+		long room = village.stockpile.room();
 		long wanted = Math.min(rate, missing) / product.amount();
 		long times = Math.min(wanted, Math.min(powder, metal));
 		if (times <= 0 || times * (product.amount() - product.powder() - product.metal()) > room) {

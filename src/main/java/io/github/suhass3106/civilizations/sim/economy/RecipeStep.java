@@ -31,7 +31,7 @@ public final class RecipeStep {
 
 		private Store(Village village, EnergySources sources) {
 			goods = new HashMap<>(village.stockpile.counts());
-			room = village.stockpile.capacity() - village.stockpile.total();
+			room = village.stockpile.room();
 			stored = village.energy;
 			fuel = sources.inStock(village);
 		}

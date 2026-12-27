@@ -221,7 +221,7 @@ public final class Recruitment {
 
 	private static void stop(Village village, Optional<UnitType> unit, int recruits) {
 		Map<String, Integer> goods = unit.map(Recruitment::equipment).orElse(Map.of());
-		goods.forEach((good, amount) -> village.stockpile.add(good, (long) amount * recruits));
+		goods.forEach((good, amount) -> village.stockpile.giveBack(good, (long) amount * recruits));
 	}
 
 	private static void join(CivWorldState state, MilitaryCatalog catalog, Village village, UnitType unit,

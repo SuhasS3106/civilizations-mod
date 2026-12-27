@@ -125,4 +125,14 @@ class ProductionTest {
 		assertTrue(orders().isEmpty());
 		assertEquals(100, home.stockpile.count(Goods.METAL));
 	}
+
+	@Test
+	void lostWorkshopGivesTheGoodsBackToAFullStockpile() {
+		works(4);
+		order();
+		home.stockpile.setCapacity(home.stockpile.total());
+		home.buildings.removeIf(building -> building.id() == WORKS);
+		days(1);
+		assertEquals(100, home.stockpile.count(Goods.METAL));
+	}
 }

@@ -124,7 +124,7 @@ public final class Research {
 	private static void giveBackHalf(Cost cost, Village capital) {
 		switch (cost) {
 			case CoinsCost coins -> capital.treasury.deposit(coins.amount() / HALF);
-			case GoodsCost goods -> capital.stockpile.add(goods.good(), goods.amount() / HALF);
+			case GoodsCost goods -> capital.stockpile.giveBack(goods.good(), goods.amount() / HALF);
 		}
 	}
 

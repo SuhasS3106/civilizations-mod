@@ -56,6 +56,6 @@ public final class Wrecks {
 		state.villages.stream()
 			.filter(village -> Healing.isInside(village, craft.motion.position()))
 			.findFirst()
-			.ifPresent(village -> village.stockpile.add(Goods.METAL, metal(type)));
+			.ifPresent(village -> village.stockpile.giveBack(Goods.METAL, metal(type)));
 	}
 }

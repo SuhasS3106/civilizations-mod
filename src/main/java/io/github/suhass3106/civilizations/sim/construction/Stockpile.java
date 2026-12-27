@@ -27,8 +27,9 @@ public final class Stockpile {
 	}
 
 	public void setCapacity(long capacity) {
+		boolean shrinks = capacity < this.capacity;
 		this.capacity = Math.max(0, capacity);
-		long excess = total() - this.capacity;
+		long excess = shrinks ? total() - this.capacity : 0;
 		while (excess > 0) {
 			Map.Entry<String, Long> last = counts.lastEntry();
 			long cut = Math.min(excess, last.getValue());
@@ -49,15 +50,25 @@ public final class Stockpile {
 		return counts.values().stream().mapToLong(Long::longValue).sum();
 	}
 
+	public long room() {
+		return Math.max(0, capacity - total());
+	}
+
 	public long add(String item, long amount) {
 		if (amount <= 0) {
 			return 0;
 		}
-		long stored = Math.min(amount, Math.max(0, capacity - total()));
+		long stored = Math.min(amount, room());
 		if (stored > 0) {
 			counts.merge(item, stored, Long::sum);
 		}
 		return amount - stored;
+	}
+
+	public void giveBack(String item, long amount) {
+		if (amount > 0) {
+			counts.merge(item, amount, Long::sum);
+		}
 	}
 
 	public long remove(String item, long amount) {
