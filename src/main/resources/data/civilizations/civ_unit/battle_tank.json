@@ -3,7 +3,7 @@
 	"family": "tank",
 	"era": "modern",
 	"domain": "land",
-	"movement": { "kind": "track", "speed": 0.5, "turn_radius": 3 },
+	"movement": { "kind": "track", "speed": 0.5, "turn_radius": 3, "weight": "heavy" },
 	"crew": { "seats": ["driver", "gunner", "loader"], "minimum": 2 },
 	"health": 20,
 	"parts": {

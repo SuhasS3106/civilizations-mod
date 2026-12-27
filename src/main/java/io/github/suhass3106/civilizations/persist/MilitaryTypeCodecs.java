@@ -5,6 +5,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.suhass3106.civilizations.sim.military.Garrison;
 import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.craft.Weight;
 import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequest;
 import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import io.github.suhass3106.civilizations.sim.military.type.OrderType;
@@ -34,6 +35,8 @@ public final class MilitaryTypeCodecs {
 		Limits.aboveZero("foot_speed").fieldOf("foot_speed").forGetter(Mount::footSpeed)
 	).apply(i, Mount::new));
 
+	private static final Codec<Weight> WEIGHT = Codec.stringResolver(Weight::id, Weight::named);
+
 	private static final Codec<Travel> TRAVEL = RecordCodecBuilder.create(i -> i.group(
 		Codec.STRING.fieldOf("kind").forGetter(Travel::kind),
 		Limits.atLeastZero("speed").fieldOf("speed").forGetter(Travel::speed),
@@ -44,7 +47,8 @@ public final class MilitaryTypeCodecs {
 		Limits.atLeastZero("acceleration").optionalFieldOf("acceleration", 0.0).forGetter(Travel::acceleration),
 		Limits.atLeastZero("boost_speed").optionalFieldOf("boost_speed", 0.0).forGetter(Travel::boostSpeed),
 		Limits.atLeastZero("agility").optionalFieldOf("agility", 1.0).forGetter(Travel::agility),
-		MOUNT.optionalFieldOf("mount").forGetter(Travel::mount)
+		MOUNT.optionalFieldOf("mount").forGetter(Travel::mount),
+		WEIGHT.optionalFieldOf("weight", Weight.LIGHT).forGetter(Travel::weight)
 	).apply(i, Travel::new));
 
 	private static final Codec<Crew> CREW = RecordCodecBuilder.<Crew>create(i -> i.group(

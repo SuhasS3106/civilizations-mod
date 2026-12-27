@@ -28,7 +28,8 @@ public final class RailMovement implements Movement {
 			Vec3d nearer = now.position().add(way.scale(Math.min(1, profile.maxSpeed() / way.length())));
 			return new CraftMotion(nearer, now.yaw(), now.pitch(), 0, 0);
 		}
-		double speed = Heading.nextSpeed(now.speed(), control.power() * profile.maxSpeed(), profile, control.brake());
+		double speed = Heading.nextSpeedOnLand(now.speed(), control.power() * profile.maxSpeed(), profile,
+			control.brake());
 		Vec3d forward = Heading.forward(now.yaw(), now.pitch());
 		RailTrack rails = ground.rails();
 		boolean isBlocked = speed != 0
@@ -44,9 +45,10 @@ public final class RailMovement implements Movement {
 			CraftMotion.at(rail.place(), along(rail.way(), Heading.forward(wanted.yaw(), 0))), 0, 180, 0));
 	}
 
-	public static CraftControl steer(CraftMotion now, Vec3d wanted) {
+	public static CraftControl steer(CraftMotion now, Vec3d wanted, MovementProfile profile) {
 		double ahead = wanted.subtract(now.position()).dot(Heading.forward(now.yaw(), 0));
-		return Math.abs(ahead) <= ARRIVED ? new CraftControl(0, 0, now.yaw(), 0, true)
+		boolean mustBrake = Math.abs(ahead) <= Math.max(ARRIVED, profile.wayToStop(now.speed()));
+		return mustBrake ? new CraftControl(0, 0, now.yaw(), 0, true)
 			: new CraftControl(ahead / SLOW_DOWN, 0, now.yaw(), 0, false);
 	}
 

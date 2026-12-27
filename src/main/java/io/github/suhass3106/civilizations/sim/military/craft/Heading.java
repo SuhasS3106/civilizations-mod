@@ -3,7 +3,7 @@ package io.github.suhass3106.civilizations.sim.military.craft;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 
 final class Heading {
-	static final double BRAKE_STRENGTH = 4;
+	private static final double ROLLS_OUT = 0.5;
 
 	private Heading() {
 	}
@@ -25,7 +25,15 @@ final class Heading {
 
 	static double nextSpeed(double speed, double target, MovementProfile profile, boolean brake) {
 		return brake
-			? approach(speed, 0, BRAKE_STRENGTH * profile.acceleration())
+			? approach(speed, 0, profile.braking())
 			: approach(speed, target, profile.acceleration());
+	}
+
+	static double nextSpeedOnLand(double speed, double target, MovementProfile profile, boolean brake) {
+		if (brake || speed * target < 0) {
+			return approach(speed, 0, profile.braking());
+		}
+		boolean rollsOut = Math.abs(target) < Math.abs(speed);
+		return approach(speed, target, rollsOut ? profile.braking() * ROLLS_OUT : profile.acceleration());
 	}
 }

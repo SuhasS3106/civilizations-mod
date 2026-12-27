@@ -52,7 +52,7 @@ public final class VehicleDriver {
 			backTicks = 0;
 			return danger.map(place -> turnTo(now, place, profile)).orElseGet(() -> CraftControl.idle(now));
 		}
-		Optional<Other> inTheWay = others.stream().filter(other -> isAhead(now, other)).findFirst();
+		Optional<Other> inTheWay = others.stream().filter(other -> isAhead(now, other, profile)).findFirst();
 		boolean isNewGoal = goal == null || goal.subtract(wanted).horizontalLength() > NEW_GOAL;
 		if ((isNewGoal || inTheWay.isPresent() || route.isEmpty()) && sinceSearch >= TICKS_BETWEEN_SEARCHES) {
 			search(now, wanted, inTheWay.map(Other::place).stream().toList(), ground);
@@ -109,15 +109,16 @@ public final class VehicleDriver {
 		double angle = angle(now, route.peekFirst());
 		double power = Math.abs(angle) > WIDEST_TURN_WITH_POWER ? 0
 			: Math.clamp(distance(now, route.peekLast()) / SLOW_DOWN, LEAST_POWER, 1.0);
-		return new CraftControl(power, angle / profile.turnDegrees(), now.yaw(), 0, power == 0);
+		boolean mustBrake = power == 0 || distance(now, route.peekLast()) <= profile.wayToStop(now.speed());
+		return new CraftControl(power, angle / profile.turnDegrees(), now.yaw(), 0, mustBrake);
 	}
 
 	private static CraftControl turnTo(CraftMotion now, Vec3d place, MovementProfile profile) {
 		return new CraftControl(0, angle(now, place) / profile.turnDegrees(), now.yaw(), 0, true);
 	}
 
-	private boolean isAhead(CraftMotion now, Other other) {
-		return distance(now, other.place()) < (length + other.length()) / 2 + ROOM_BETWEEN
+	private boolean isAhead(CraftMotion now, Other other, MovementProfile profile) {
+		return distance(now, other.place()) < (length + other.length()) / 2 + ROOM_BETWEEN + profile.wayToStop(now.speed())
 			&& Math.abs(angle(now, other.place())) < AHEAD;
 	}
 

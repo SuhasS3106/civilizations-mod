@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim.military.type;
 
+import io.github.suhass3106.civilizations.sim.military.craft.Weight;
 import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequest;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +23,8 @@ public record UnitType(String id, String family, String era, Domain domain, Trav
 	}
 
 	public record Travel(String kind, double speed, double turnRadius, double slope, double waterDepth,
-			double minimumSpeed, double acceleration, double boostSpeed, double agility, Optional<Mount> mount) {
+			double minimumSpeed, double acceleration, double boostSpeed, double agility, Optional<Mount> mount,
+			Weight weight) {
 	}
 
 	public record Mount(double health, double footSpeed) {

@@ -6,7 +6,8 @@
 	"movement": {
 		"kind": "rail",
 		"speed": 0.65,
-		"turn_radius": 8
+		"turn_radius": 8,
+		"weight": "heavy"
 	},
 	"crew": {
 		"seats": [

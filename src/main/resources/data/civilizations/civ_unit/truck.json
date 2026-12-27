@@ -3,7 +3,7 @@
 	"family": "supply_wagon",
 	"era": "industrial",
 	"domain": "land",
-	"movement": { "kind": "track", "speed": 0.5, "turn_radius": 4 },
+	"movement": { "kind": "track", "speed": 0.5, "turn_radius": 4, "weight": "medium" },
 	"crew": { "seats": ["driver", "guard"], "minimum": 1 },
 	"health": 20,
 	"parts": {

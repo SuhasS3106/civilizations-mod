@@ -4,7 +4,8 @@ import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 
 public record CraftShape(String model, CraftKind kind, int length, double width, double height, double seatHeight,
-		double speed, double turnDegrees, int waterDepth, Take take, UnitType.Helm helm, Handling handling) {
+		double speed, double turnDegrees, int waterDepth, Take take, UnitType.Helm helm, Handling handling,
+		Weight weight) {
 	private static final double PART_LENGTH = 8;
 	private static final double STANDARD_TURN = 3;
 
@@ -33,7 +34,7 @@ public record CraftShape(String model, CraftKind kind, int length, double width,
 			type.body().width(), type.body().height(), type.body().seatHeight(), travel.speed(), turn,
 			(int) Math.ceil(travel.waterDepth()), Take.of(travel),
 			type.body().helm().orElse(inTheMiddle(type.body().seatHeight())),
-			new Handling(travel.boostSpeed(), travel.agility()));
+			new Handling(travel.boostSpeed(), travel.agility()), travel.weight());
 	}
 
 	public static UnitType.Helm inTheMiddle(double seatHeight) {
@@ -46,8 +47,8 @@ public record CraftShape(String model, CraftKind kind, int length, double width,
 
 	public MovementProfile profile() {
 		return switch (kind) {
-			case TRACK -> new MovementProfile("track", 0, speed, 0.02, turnDegrees, 1, 0);
-			case RAIL -> new MovementProfile("rail", 0, speed, 0.02, turnDegrees, 1, 0);
+			case TRACK -> MovementProfile.onLand("track", speed, turnDegrees, weight);
+			case RAIL -> MovementProfile.onLand("rail", speed, turnDegrees, weight);
 			case WING -> new MovementProfile("wing", take.slowest(), speed, take.acceleration(), turnDegrees, 0.5, 0);
 			case HOVER -> new MovementProfile("hover", 0, speed, 0.02, turnDegrees, 0, 0);
 			case TETHER -> new MovementProfile("tether", 0, speed, 0.02, turnDegrees, 0, 0);
@@ -57,7 +58,7 @@ public record CraftShape(String model, CraftKind kind, int length, double width,
 
 	public Movement movement() {
 		return switch (kind) {
-			case TRACK -> new TrackMovement();
+			case TRACK -> new TrackMovement(weight.ticksToFullTurn());
 			case RAIL -> new RailMovement(length);
 			case WING -> new WingMovement();
 			case HOVER -> new HoverMovement();

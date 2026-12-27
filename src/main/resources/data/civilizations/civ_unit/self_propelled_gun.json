@@ -3,7 +3,7 @@
 	"family": "mortar",
 	"era": "machine",
 	"domain": "land",
-	"movement": { "kind": "track", "speed": 0.32, "turn_radius": 3 },
+	"movement": { "kind": "track", "speed": 0.32, "turn_radius": 3, "weight": "heavy" },
 	"crew": { "seats": ["driver", "gunner", "loader"], "minimum": 2 },
 	"health": 20,
 	"parts": {

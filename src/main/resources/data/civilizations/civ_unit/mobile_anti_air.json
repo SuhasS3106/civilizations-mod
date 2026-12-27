@@ -6,7 +6,8 @@
 	"movement": {
 		"kind": "track",
 		"speed": 0.42,
-		"turn_radius": 3
+		"turn_radius": 3,
+		"weight": "medium"
 	},
 	"crew": {
 		"seats": [

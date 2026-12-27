@@ -106,7 +106,7 @@ class RailMovementTest {
 		MotionGround ground = ground(List.of(List.of(STRAIGHT)));
 		CraftMotion now = CraftMotion.at(new Vec3d(0, 0, 45), 0);
 		for (int tick = 0; tick < 400; tick++) {
-			now = TRAIN.step(now, RailMovement.steer(now, new Vec3d(12, 0, 15)), PROFILE, ground);
+			now = TRAIN.step(now, RailMovement.steer(now, new Vec3d(12, 0, 15), PROFILE), PROFILE, ground);
 		}
 		assertEquals(15, now.position().z(), 4);
 		assertEquals(0, now.speed(), 1e-6);

@@ -107,6 +107,7 @@ public class CraftBody extends Entity {
 	private final CraftMoves moves = new CraftMoves();
 	private final MoveAllowance allowance = new MoveAllowance(Util.getMillis());
 	private CraftMotion motion = CraftMotion.at(Vec3d.ZERO, 0);
+	private Movement movement;
 	private int sneakTicks;
 	private float roll;
 	private float rollBefore;
@@ -165,6 +166,7 @@ public class CraftBody extends Entity {
 	public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
 		super.onSyncedDataUpdated(accessor);
 		if (SHAPE.equals(accessor)) {
+			movement = null;
 			refreshDimensions();
 		}
 	}
@@ -210,7 +212,10 @@ public class CraftBody extends Entity {
 	}
 
 	public Movement movement() {
-		return shape().movement();
+		if (movement == null) {
+			movement = shape().movement();
+		}
+		return movement;
 	}
 
 	public MotionGround ground() {

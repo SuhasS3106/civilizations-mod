@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.military.craft;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
+import io.github.suhass3106.civilizations.sim.military.craft.Weight;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityDataRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -41,6 +42,7 @@ public final class CraftShapes {
 		buffer.writeDouble(shape.helm().height());
 		buffer.writeDouble(shape.handling().boostSpeed());
 		buffer.writeDouble(shape.handling().agility());
+		buffer.writeEnum(shape.weight());
 	}
 
 	private static CraftShape read(RegistryFriendlyByteBuf buffer) {
@@ -48,6 +50,6 @@ public final class CraftShapes {
 			buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(),
 			buffer.readVarInt(), new CraftShape.Take(buffer.readDouble(), buffer.readDouble()),
 			new UnitType.Helm(buffer.readDouble(), buffer.readDouble(), buffer.readDouble()),
-			new CraftShape.Handling(buffer.readDouble(), buffer.readDouble()));
+			new CraftShape.Handling(buffer.readDouble(), buffer.readDouble()), buffer.readEnum(Weight.class));
 	}
 }

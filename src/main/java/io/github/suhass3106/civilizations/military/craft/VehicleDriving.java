@@ -65,7 +65,7 @@ final class VehicleDriving {
 	private static void driveOnRails(Craft craft, CraftBody body) {
 		CraftMotion now = body.motion();
 		boolean canDrive = !craft.crew.isEmpty() && CraftParts.canMove(craft);
-		CraftControl control = canDrive ? RailMovement.steer(now, craft.motion.position())
+		CraftControl control = canDrive ? RailMovement.steer(now, craft.motion.position(), body.profile())
 			: new CraftControl(0, 0, now.yaw(), 0, true);
 		body.moveTo(body.movement().step(now, control, body.profile(), body.ground()));
 		if (body.motion().speed() == 0) {
