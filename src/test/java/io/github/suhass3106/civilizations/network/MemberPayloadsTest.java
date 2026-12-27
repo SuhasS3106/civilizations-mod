@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.network.MemberPayloads.MemberState;
 import io.github.suhass3106.civilizations.network.MemberPayloads.ProposeVote;
 import io.github.suhass3106.civilizations.network.MemberPayloads.RemoveMember;
 import io.github.suhass3106.civilizations.network.MemberPayloads.SetPosition;
+import io.github.suhass3106.civilizations.network.MemberPayloads.SetReserve;
 import io.github.suhass3106.civilizations.network.MemberPayloads.SetRight;
 import io.github.suhass3106.civilizations.sim.kingdom.Right;
 import io.github.suhass3106.civilizations.sim.kingdom.vote.Ballot;
@@ -45,7 +46,9 @@ class MemberPayloadsTest {
 			List.of(new MemberSheet.VoteRow(9, Vote.Subject.WAR, "Brenn", 12, 1, 2, Optional.of(Ballot.NO)),
 				new MemberSheet.VoteRow(10, Vote.Subject.RULER, "Ben", 1, 0, 0, Optional.empty())),
 			Map.of(Role.GENERAL, Set.of(Right.RECRUIT, Right.SUPPLIES), Role.MEMBER, Set.of()),
-			List.of(new MemberSheet.ArmyRow(7, "First")), List.of(new MemberSheet.ForeignRow(4, "Brenn", true)));
+			List.of(new MemberSheet.ArmyRow(7, "First")), List.of(new MemberSheet.ForeignRow(4, "Brenn", true)),
+			List.of(new MemberSheet.CraftRow(5, "civilizations:ram", false, Optional.of("at_war")),
+				new MemberSheet.CraftRow(6, "civilizations:ram", true, Optional.empty())));
 		roundTrip(MemberState.CODEC, new MemberState(Optional.of(sheet), List.of()));
 		roundTrip(MemberState.CODEC, new MemberState(Optional.empty(), List.of(new Invitation(3, "Arden"))));
 	}
@@ -61,5 +64,6 @@ class MemberPayloadsTest {
 		roundTrip(ProposeVote.CODEC, ProposeVote.about(Vote.Subject.PEACE, 4));
 		roundTrip(ProposeVote.CODEC, ProposeVote.ruler(BEN));
 		roundTrip(CastVote.CODEC, new CastVote(9, Ballot.YES));
+		roundTrip(SetReserve.CODEC, new SetReserve(300, true));
 	}
 }

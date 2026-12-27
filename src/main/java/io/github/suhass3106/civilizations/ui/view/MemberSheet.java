@@ -13,7 +13,7 @@ import java.util.UUID;
 
 public record MemberSheet(int kingdomId, String kingdomName, String era, UUID me, Role myRole, Set<Right> myRights,
 		boolean rulerDecides, List<MemberRow> members, List<VoteRow> votes, Map<Role, Set<Right>> roleRights,
-		List<ArmyRow> armies, List<ForeignRow> foreign) {
+		List<ArmyRow> armies, List<ForeignRow> foreign, List<CraftRow> crafts) {
 	public record MemberRow(UUID id, String name, Position position, boolean online, int daysAway) {
 	}
 
@@ -37,6 +37,13 @@ public record MemberSheet(int kingdomId, String kingdomName, String era, UUID me
 	}
 
 	public record ForeignRow(int kingdomId, String name, boolean atWar) {
+	}
+
+	public record CraftRow(int id, String unitId, boolean inReserve, Optional<String> refusal) {
+	}
+
+	public boolean mayChange(CraftRow row) {
+		return myRights.contains(Right.RECRUIT) && (row.inReserve() || row.refusal().isEmpty());
 	}
 
 	public boolean maySetRoles() {

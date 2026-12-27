@@ -11,10 +11,13 @@ import io.github.suhass3106.civilizations.sim.kingdom.Rights;
 import io.github.suhass3106.civilizations.sim.kingdom.vote.Ballot;
 import io.github.suhass3106.civilizations.sim.kingdom.vote.Vote;
 import io.github.suhass3106.civilizations.sim.military.Appointment;
+import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Role;
 import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftReserve;
 import io.github.suhass3106.civilizations.ui.view.MemberSheet.ArmyRow;
+import io.github.suhass3106.civilizations.ui.view.MemberSheet.CraftRow;
 import io.github.suhass3106.civilizations.ui.view.MemberSheet.ForeignRow;
 import io.github.suhass3106.civilizations.ui.view.MemberSheet.MemberRow;
 import io.github.suhass3106.civilizations.ui.view.MemberSheet.Position;
@@ -60,7 +63,15 @@ public final class MemberViews {
 			roleRights(kingdom),
 			state.military.armies.stream().filter(army -> army.kingdomId == kingdom.id && !army.garrison)
 				.map(army -> new ArmyRow(army.id, army.name)).toList(),
-			foreign(state, kingdom, reader));
+			foreign(state, kingdom, reader), crafts(state, kingdom));
+	}
+
+	private static List<CraftRow> crafts(CivWorldState state, Kingdom kingdom) {
+		return state.military.crafts.stream().filter(craft -> craft.kingdomId == kingdom.id)
+			.sorted(Comparator.comparing((Craft craft) -> craft.typeId).thenComparingInt(craft -> craft.id))
+			.map(craft -> new CraftRow(craft.id, craft.typeId, craft.care.inReserve(),
+				CraftReserve.refusal(state, craft).filter(reason -> !reason.equals(CraftReserve.IN_RESERVE))))
+			.toList();
 	}
 
 	private static Set<Right> rights(CivWorldState state, Kingdom kingdom, PlayerRef player) {

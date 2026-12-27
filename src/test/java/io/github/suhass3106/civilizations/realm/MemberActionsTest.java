@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.suhass3106.civilizations.network.MemberPayloads.CastVote;
 import io.github.suhass3106.civilizations.network.MemberPayloads.ProposeVote;
 import io.github.suhass3106.civilizations.network.MemberPayloads.SetPosition;
+import io.github.suhass3106.civilizations.network.MemberPayloads.SetReserve;
 import io.github.suhass3106.civilizations.network.MemberPayloads.SetRight;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
@@ -20,9 +21,12 @@ import io.github.suhass3106.civilizations.sim.kingdom.vote.Ballot;
 import io.github.suhass3106.civilizations.sim.kingdom.vote.Vote;
 import io.github.suhass3106.civilizations.sim.military.Appointment;
 import io.github.suhass3106.civilizations.sim.military.Army;
+import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Role;
 import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.ui.view.MemberSheet.Position;
 import java.util.HashSet;
 import java.util.Optional;
@@ -107,6 +111,34 @@ class MemberActionsTest {
 		assertFalse(as(ADA).setPosition(new SetPosition(BEN.id(), new Position(Role.RULER, Optional.empty()))).ok());
 		assertFalse(as(ADA).setPosition(new SetPosition(BEN.id(), new Position(Role.CAPTAIN, Optional.empty()))).ok());
 		assertEquals(Role.MEMBER, role(BEN));
+	}
+
+	private Craft craft(int id, Kingdom owner) {
+		Craft craft = new Craft(id, "Ram", "civilizations:ram", owner.id, CraftMotion.at(Vec3d.ZERO, 0));
+		state.military.crafts.add(craft);
+		return craft;
+	}
+
+	@Test
+	void rulerPutsAnOwnCraftIntoReserveAndWakesIt() {
+		Craft craft = craft(5, own);
+		assertTrue(as(ADA).setReserve(new SetReserve(5, true)).ok());
+		assertTrue(craft.care.inReserve());
+		assertEquals("civilizations.reserve.refused.in_reserve",
+			as(ADA).setReserve(new SetReserve(5, true)).messageKey());
+		assertTrue(as(ADA).setReserve(new SetReserve(5, false)).ok());
+		assertFalse(craft.care.inReserve());
+	}
+
+	@Test
+	void reserveIsForOwnCraftsAndNeedsTheRight() {
+		craft(5, other);
+		Craft craft = craft(6, own);
+		appoint(BEN, Role.MEMBER);
+		assertFalse(as(ADA).setReserve(new SetReserve(5, true)).ok());
+		assertEquals("civilizations.reserve.refused.no_right",
+			as(BEN).setReserve(new SetReserve(6, true)).messageKey());
+		assertFalse(craft.care.inReserve());
 	}
 
 	@Test
