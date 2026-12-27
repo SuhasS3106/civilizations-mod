@@ -23,6 +23,7 @@ Each item has steps, an expected result and the commit SHA.
 - [ ] Aim a dock at a coast. Expected: the ghost goes to the height of the water, and the finished dock has the same height.
 - [ ] Look at an armoured train, and drive it between two platforms. Expected: it does not go through the platforms, and its model has no gaps.
 - [ ] Look at an NPC town with a road at deep water after the topic "Cogs and galleys". Expected: the king builds the dock at the water, and not on dry land.
+- [ ] Close a strait with a wall while an enemy army is at sea. Expected: the ships find a different coast, or the army goes home. It does not wait at the wall.
 - [ ] Fight against a kingdom of a later era as the ally of a weaker king. Expected: after some days, squads of the weaker king have newer weapons.
 
 ## Telegraph wires on the map (branch `main`)

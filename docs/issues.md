@@ -69,7 +69,7 @@
 ## War engine step 2c: musket
 
 - **Tests of `SoldierGunGameTest` sometimes need a second attempt.** It occurred in 1 of 5 full runs on 2026-12-25. The soldier moved away from the enemy and did not fire. A probable cause is the commander of the NPC king, which selects a new strategy on a timer. This is not proved. Next step: write the order and the strategy of the squad in the message of the test.
-- **A player who breaks a block of a settlement pays nothing.** The mod has no reputation event for it. The plan expects "the usual reputation" for glass that a bullet breaks. Decided on 2026-12-26: a small loss, for hands and bullets alike. Next step: step 22, task 5.
+- **A player who breaks a block of a settlement pays nothing.** The mod has no reputation event for it. The plan expects "the usual reputation" for glass that a bullet breaks. Decided on 2026-12-26: a small loss, for hands and bullets alike. Closed on 2026-12-27: `BrokenBlocks` does this, and `BrokenBlocksGameTest` covers it.
 
 ## Open items from the final review of plan 2
 
@@ -343,9 +343,9 @@ Status on 2026-12-24, branch `war/3`.
 - **Wall damage from a blast has no game test.** The flat test world has no settlement plan. The catapult now fires blasts in the game.
 - **The towns of kings have no gate that opens or closes.** Closed on 2026-12-26 for new worlds. Each gatehouse gets a gate record (ADR 0075). A settlement in an older world stays as it is.
 - **One closed gate protects a town without walls.** Closed on 2026-12-26: `Gates.keepOut` first examines if the town has a wall.
-- **Kings do not attack over the sea.** `KingWar` uses land routes only (ADR 0082). A king can order a dock now, but it does not search for water.
+- **Kings do not attack over the sea.** `KingWar` uses land routes only (ADR 0082). A king can order a dock now, if a road of the town touches deep water.
 - **The ghost of a dock shows the aimed height.** Closed on 2026-12-27: the server sends the corrected height, and the ghost uses it. No playtest yet.
-- **An army that loses its ships at sea continues at walking speed.** Next step: the author decides what occurs to the soldiers.
+- **An army that loses its ships at sea continues at walking speed.** Decided on 2026-12-26 (step 22, task 4): soldiers near a coast swim to it, and a ship of the fleet saves others. `SeaBattles` has a method for this, but no code calls it and no test covers it. Next step: give the nearest coast to `CraftHits` and to the far battle.
 - **Nobody tested builders that put blocks under water.** Next step: build a dock in the game.
 - **A squad does not follow a ram or a catapult that a player steers away.** Closed on 2026-12-27: `Bands` already gave this order at more than 6 blocks. The rule is now in `OrderTargets.steeredCraft`, and `OrderTargetGoalTest` covers it.
 - **A refinery burns lava buckets from the store, and the empty bucket is lost.** Before 2026-12-25, no code stored their energy. Closed on 2026-12-26: the author decided that the bucket is lost.
@@ -354,7 +354,7 @@ Status on 2026-12-24, branch `war/3`.
 - **A crew repairs a craft with metal from its home town at any distance.** Closed on 2026-12-26: `Repair` uses the metal of a town of the kingdom that is near, or of a supply depot with a working link to that town.
 - **The reserve and the roles have commands but no screen.** Closed on 2026-12-27: the "Members" tab of the royal screen has a page for the roles and a page "Reserve" for the craft. No playtest yet.
 - **A squad ignores some targets of an order.** Closed on 2026-12-27: the game already gives each target a place with `OrderTargets.position`. `OrderTargetGoalTest` now proves it for each type of target.
-- **An army waits at sea without a time limit when a wall closes its route** (ADR 0083). Decided on 2026-12-26: it lands at the nearest free coast. Next step: step 22, task 4.
+- **An army waits at sea without a time limit when a wall closes its route** (ADR 0083). Closed on 2026-12-27 (ADR 0092): it lands at a free coast and continues on land, or it goes home. `SeaMarchTest` covers it.
 - **Energy sources are not data yet.** Closed on 2026-12-25: `civ_energy/*.json`, and the refinery uses them.
 - **An NPC town builds only while its area is loaded.** A king thus gets a library and a camp only when a player stays near the capital. The simulation can finish a building that is already ordered.
 
@@ -363,7 +363,7 @@ Status on 2026-12-24, branch `war/3`.
 Status on 2026-12-25, branch `war/13`.
 
 - **Few towns get a road with the default of `npc_portals`.** The value `ruined` needs a ruined portal near the town, and most towns have none. Next step: the author tests both values and selects one.
-- **An NPC king builds no portal building.** Only players order it. Decided on 2026-12-26: NPC kings can build it. Next step: step 22, task 6.
+- **An NPC king builds no portal building.** Closed on 2026-12-27: a king with a settlement or an ally more than 1,000 blocks away builds one in the capital. `KingBuildingsTest` covers it.
 - **A Nether road replaces the blocks of a player.** The code does not know who placed a block. Closed on 2026-12-26: the author wants this, because it gives players a reason to fight.
 - **`bodies_keep_away_from_aplayer_except_after_alogin` failed in 1 of 3 full runs on 2026-12-25.** All its attempts failed. The last message was "the body appears farther from the player on tick 107". The other two runs passed all 517 tests. The cause is not known. Step 13 changed `SoldierBodies`, which this test uses, so a connection is possible. Next step: run the test many times on `war/3` and on `war/13`, and compare.
 - **An old road stays in the Nether.** When a town loses its portal, its road is not used and nobody removes the blocks.
