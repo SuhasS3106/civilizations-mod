@@ -63,14 +63,18 @@ final class CraftHits {
 			.anyMatch(kingdom -> Sides.relation(state, craft.kingdomId, kingdom) == Relation.ENEMY);
 	}
 
-	private static void destroy(ServerLevel level, CivServer civ, CraftBody body, Craft craft) {
+	static void destroy(ServerLevel level, CivServer civ, CraftBody body, Craft craft) {
 		RandomSource random = level.getRandom();
 		SeaBattles.sink(civ.state(), CivilizationsMod.MILITARY.catalog(), craft,
 			() -> random.nextDouble() < Wrecks.CREW_LIVES);
+		smoke(level, body);
+		body.ejectPassengers();
+		body.discard();
+	}
+
+	static void smoke(ServerLevel level, CraftBody body) {
 		level.sendParticles(ParticleTypes.LARGE_SMOKE, body.getX(), body.getY() + 1, body.getZ(), SMOKE,
 			body.shape().width() / 2, 1, body.shape().width() / 2, 0.02);
 		level.playSound(null, body.blockPosition(), SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.BLOCKS, 1F, 0.7F);
-		body.ejectPassengers();
-		body.discard();
 	}
 }

@@ -48,7 +48,7 @@ public final class GunSight {
 	}
 
 	static Vec3 target(CraftBody body, Entity gunner, WeaponType weapon) {
-		if (body.kind() == CraftKind.WING) {
+		if (body.kind().hasAPilot()) {
 			Vec3 middle = body.position().add(0, body.shape().height(), 0);
 			Vec3d nose = body.gunCrew().hull().attitude().nose();
 			return seen(body, middle, GunCrew.world(nose), weapon.reach());

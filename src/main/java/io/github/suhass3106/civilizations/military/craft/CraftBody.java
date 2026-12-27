@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMoves;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
 import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
+import io.github.suhass3106.civilizations.sim.military.craft.EmptyFlight;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionCheck;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
 import io.github.suhass3106.civilizations.sim.military.craft.MoveAllowance;
@@ -23,6 +24,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.MovementProfile;
 import io.github.suhass3106.civilizations.sim.military.craft.PilotCheck;
 import io.github.suhass3106.civilizations.sim.military.craft.PilotLimits;
 import io.github.suhass3106.civilizations.sim.military.craft.RailMovement;
+import io.github.suhass3106.civilizations.sim.military.craft.RotorCheck;
 import io.github.suhass3106.civilizations.sim.military.craft.SampleCraft;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
@@ -110,6 +112,8 @@ public class CraftBody extends Entity {
 	private final MoveAllowance allowance = new MoveAllowance(Util.getMillis());
 	private CraftMotion motion = CraftMotion.at(Vec3d.ZERO, 0);
 	private Movement movement;
+	private EmptyFlight emptyFlight;
+	private Vec3d drift = Vec3d.ZERO;
 	private int sneakTicks;
 	private float roll;
 	private float rollBefore;
@@ -371,7 +375,7 @@ public class CraftBody extends Entity {
 			rotation = CraftRotation.of(next);
 			return;
 		}
-		if (kind() == CraftKind.WING) {
+		if (kind().hasAPilot()) {
 			entityData.set(ROTATION, CraftRotation.of(next));
 		}
 		entityData.set(SPEED, (float) next.speed());
@@ -381,14 +385,22 @@ public class CraftBody extends Entity {
 
 	public boolean accept(CraftMotion next, boolean boosts) {
 		boolean possible = allowance.take(Util.getMillis())
-			&& (kind() == CraftKind.WING ? PilotCheck.accepts(motion, next, pilotLimits(), boosts)
-				: MotionCheck.accepts(motion, next, profile(), 1))
+			&& isPossible(next, boosts)
 			&& !goesIntoTheGround(next);
 		if (possible) {
+			drift = next.position().subtract(motion.position());
 			moveTo(next);
 			showBoost(boosts);
 		}
 		return possible;
+	}
+
+	private boolean isPossible(CraftMotion next, boolean boosts) {
+		return switch (kind()) {
+			case WING -> PilotCheck.accepts(motion, next, pilotLimits(), boosts, !isInTheAir());
+			case HOVER -> RotorCheck.accepts(motion, next, pilotLimits());
+			default -> MotionCheck.accepts(motion, next, profile(), 1);
+		};
 	}
 
 	private void showBoost(boolean boosts) {
@@ -421,7 +433,7 @@ public class CraftBody extends Entity {
 	}
 
 	public boolean mayLeave() {
-		if (kind() == CraftKind.WING) {
+		if (kind().hasAPilot()) {
 			return false;
 		}
 		boolean moves = isInTheAir() || Math.abs(motion.speed()) > STANDS_STILL;
@@ -446,13 +458,37 @@ public class CraftBody extends Entity {
 		sneakTicks = driver.filter(player -> player.getLastClientInput().shift()).isPresent() ? sneakTicks + 1 : 0;
 		if (driver.isEmpty()) {
 			entityData.set(BOOSTS, false);
+		} else {
+			emptyFlight = null;
 		}
 		if (driver.isEmpty() && craftId == null) {
 			rollOut();
 		}
 	}
 
+	double flyEmpty() {
+		if (emptyFlight == null) {
+			emptyFlight = new EmptyFlight(kind() == CraftKind.WING ? motion.velocity() : drift);
+			drift = Vec3d.ZERO;
+		}
+		EmptyFlight.Step step = emptyFlight.step(motion, shape(), ground());
+		if (step.motion().equals(motion)) {
+			emptyFlight = null;
+		} else {
+			moveTo(step.motion());
+		}
+		return step.impact();
+	}
+
+	boolean fliesEmpty() {
+		return emptyFlight != null;
+	}
+
 	private void rollOut() {
+		if (kind().hasAPilot()) {
+			Crash.into((ServerLevel) level(), this, flyEmpty());
+			return;
+		}
 		if (isInTheAir()) {
 			discard();
 			return;

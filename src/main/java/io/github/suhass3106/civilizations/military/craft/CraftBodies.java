@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.military.Attackers;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Production;
+import io.github.suhass3106.civilizations.sim.military.air.CarrierDeck;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftControl;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftFuel;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
@@ -108,7 +109,13 @@ public final class CraftBodies {
 				.orElseGet(() -> onTheGround(level, craft.motion));
 		}
 		if (craft.mission == null || !craft.mission.manoeuvre().flies()) {
+			if (CarrierDeck.standsOnADeck(civ.state(), CivilizationsMod.MILITARY.catalog(), craft)) {
+				return craft.motion;
+			}
 			CraftMotion ground = onTheGround(level, craft.motion);
+			if (CraftKind.of(type.movement().kind()).flies()) {
+				craft.motion = ground;
+			}
 			Vec3d placed = bodyPosition(civ, craft, ground.position().y());
 			return CraftMotion.at(placed, ground.yaw());
 		}
@@ -168,6 +175,8 @@ public final class CraftBodies {
 			body.moveTo(body.movement().step(body.motion(), new CraftControl(0, 0, body.motion().yaw(), STRAIGHT_DOWN, true),
 				body.profile(), body.ground()));
 			craft.motion = body.motion();
+		} else if (body.kind().flies()) {
+			flyEmpty(level, civ, craft, body);
 		} else if (ShipSteering.steer(civ.state(), craft, body, guns, this::place, level.getGameTime())) {
 			CraftMotion current = body.motion();
 			double surface = body.ground().height(current.position().x(), current.position().z());
@@ -177,8 +186,26 @@ public final class CraftBodies {
 					current.yaw(), current.pitch(), current.roll(), current.speed()));
 			}
 			civ.markDirty();
-		} else if (!body.kind().flies() && !vehicles.drive(level, civ.state(), craft, body)) {
+		} else if (!vehicles.drive(level, civ.state(), craft, body)) {
 			body.moveTo(Glide.step(body.motion(), craft.motion, diveGround(civ, craft, body.ground())));
 		}
+	}
+
+	private static void flyEmpty(ServerLevel level, CivServer civ, Craft craft, CraftBody body) {
+		if (!body.fliesEmpty()) {
+			if (!craft.motion.equals(body.motion())) {
+				body.moveTo(craft.motion);
+			}
+			if (CarrierDeck.standsOnADeck(civ.state(), CivilizationsMod.MILITARY.catalog(), craft)) {
+				return;
+			}
+		}
+		CraftMotion before = body.motion();
+		double impact = body.flyEmpty();
+		if (!before.equals(body.motion())) {
+			craft.motion = body.motion();
+			civ.markDirty();
+		}
+		Crash.into(level, civ, body, craft, impact);
 	}
 }

@@ -4,7 +4,6 @@ import io.github.suhass3106.civilizations.military.craft.CraftBody;
 import io.github.suhass3106.civilizations.military.craft.GunSight;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftSight;
 import io.github.suhass3106.civilizations.network.CraftPayloads.Load;
-import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
@@ -55,7 +54,7 @@ public final class GunnerView {
 	}
 
 	static boolean canZoom() {
-		return craft().filter(body -> body.kind() != CraftKind.WING
+		return craft().filter(body -> !body.kind().hasAPilot()
 			&& !(body.kind().isOnLand() && loads().size() > 1)).isPresent() && !loads().isEmpty();
 	}
 

@@ -8,7 +8,6 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.craft.Barrel;
-import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
@@ -123,7 +122,7 @@ public final class CraftGuns {
 		}
 		List<WeaponType> all = allWeapons(craft).filter(weapon -> !hitsOnlyGates(weapon)).toList();
 		Optional<Vec3> impact = all.stream().filter(weapon -> !weapon.guided())
-			.filter(weapon -> weapon.heavy() || body.kind() != CraftKind.WING).findFirst()
+			.filter(weapon -> weapon.heavy() || !body.kind().hasAPilot()).findFirst()
 			.flatMap(weapon -> shell(craft, body, weapon, GunSight.target(body, player, weapon))
 				.flatMap(shell -> GunSight.impact(body, weapon, shell)));
 		float radius = all.stream().filter(weapon -> !weapon.guided()).findFirst().flatMap(WeaponType::blast)

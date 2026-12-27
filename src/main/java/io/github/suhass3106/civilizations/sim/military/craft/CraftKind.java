@@ -23,6 +23,10 @@ public enum CraftKind {
 		return this == WING || this == HOVER || this == TETHER;
 	}
 
+	public boolean hasAPilot() {
+		return this == WING || this == HOVER;
+	}
+
 	public boolean isOnLand() {
 		return this == TRACK || this == RAIL;
 	}

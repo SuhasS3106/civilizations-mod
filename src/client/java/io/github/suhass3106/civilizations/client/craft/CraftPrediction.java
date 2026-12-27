@@ -84,7 +84,7 @@ public final class CraftPrediction {
 		}
 		LocalPlayer player = Minecraft.getInstance().player;
 		CraftKind kind = body.kind();
-		if (kind == CraftKind.WING) {
+		if (kind.hasAPilot()) {
 			PilotSeat.tick(body, player);
 			return;
 		}
@@ -98,7 +98,7 @@ public final class CraftPrediction {
 
 	public static boolean isPilot(Minecraft client) {
 		return client.player != null && client.player.getVehicle() instanceof CraftBody body
-			&& isDrivenHere(body) && body.kind() == CraftKind.WING;
+			&& isDrivenHere(body) && body.kind().hasAPilot();
 	}
 
 	public static void fire(Minecraft client) {
@@ -109,7 +109,7 @@ public final class CraftPrediction {
 		if (clicked) {
 			pull(body, Trigger.CLICK);
 		}
-		if (body.kind() != CraftKind.WING && !body.kind().isOnLand()) {
+		if (!body.kind().hasAPilot() && !body.kind().isOnLand()) {
 			return;
 		}
 		boolean repeats = client.player.tickCount % HOLD_INTERVAL == 0;
@@ -135,12 +135,10 @@ public final class CraftPrediction {
 			case TRACK, RAIL -> Component.translatable("civilizations.craft.tank", speed);
 			case HULL -> Component.translatable("civilizations.craft.ship",
 				Component.translatable("civilizations.craft.engine." + Lever.nearestStep(input.power())), speed);
-			case HOVER -> Component.translatable("civilizations.craft.helicopter", speed,
-				Math.round(motion.position().y() - ground.height(motion.position().x(), motion.position().z())));
 			case TETHER -> Component.translatable("civilizations.craft.balloon",
 				Math.round(motion.position().y() - ground.height(motion.position().x(), motion.position().z())),
 				Math.round(TetherMovement.ROPE));
-			case WING -> Component.empty();
+			case WING, HOVER -> Component.empty();
 		};
 	}
 

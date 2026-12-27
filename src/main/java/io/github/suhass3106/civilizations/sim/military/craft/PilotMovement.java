@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.military.craft;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 
 public final class PilotMovement {
+	static final double REVERSE_SPEED = 0.1;
 	static final double GRAVITY = 0.03;
 	static final double SINK_PER_TICK = 0.5;
 	private static final double ON_GROUND = 0.01;
@@ -24,7 +25,11 @@ public final class PilotMovement {
 	public record Flight(Vec3d position, Attitude attitude, Vec3d path, double speed) {
 		public static Flight of(CraftMotion motion) {
 			Attitude attitude = Attitude.of(motion);
-			return new Flight(motion.position(), attitude, attitude.nose(), Math.max(0, motion.speed()));
+			return new Flight(motion.position(), attitude, attitude.nose(), motion.speed());
+		}
+
+		public Flight stopped() {
+			return new Flight(position, attitude, path, 0);
 		}
 
 		public CraftMotion motion() {
@@ -32,7 +37,14 @@ public final class PilotMovement {
 		}
 	}
 
-	public record Levers(double throttle, boolean boost, boolean brake) {
+	public record Levers(double throttle, boolean boost, boolean brake, boolean reverse) {
+		public Levers(double throttle, boolean boost, boolean brake) {
+			this(throttle, boost, brake, false);
+		}
+
+		boolean goesBack() {
+			return reverse && !brake && !boost && throttle <= 0;
+		}
 	}
 
 	private record Way(Vec3d end, boolean blocked) {
@@ -93,7 +105,8 @@ public final class PilotMovement {
 		boolean boosts = levers.boost() && limits.canBoost();
 		double target = target(levers, limits, grounded, boosts);
 		double power = limits.acceleration() * (boosts ? BOOST : 1);
-		double drag = limits.acceleration() * (levers.brake() ? BRAKE : grounded ? 1 : DRAG);
+		boolean brakes = levers.brake() || grounded && levers.goesBack() && now.speed() > 0;
+		double drag = limits.acceleration() * (brakes ? BRAKE : grounded ? 1 : DRAG);
 		double driven = now.speed() < target ? Math.min(target, now.speed() + power)
 			: Math.max(target, now.speed() - drag);
 		if (grounded) {
@@ -108,6 +121,9 @@ public final class PilotMovement {
 	private static double target(Levers levers, PilotLimits limits, boolean grounded, boolean boosts) {
 		if (boosts) {
 			return limits.boostSpeed();
+		}
+		if (grounded && levers.goesBack()) {
+			return -REVERSE_SPEED;
 		}
 		if (grounded) {
 			return levers.brake() ? 0 : levers.throttle() * (limits.hasFuel() ? limits.maxSpeed() : EMPTY_TANK_SPEED);
@@ -128,7 +144,7 @@ public final class PilotMovement {
 	}
 
 	private static Way travel(Vec3d from, Vec3d path, double speed, boolean grounded, MotionGround ground) {
-		int samples = (int) Math.ceil(speed / SAMPLE);
+		int samples = (int) Math.ceil(Math.abs(speed) / SAMPLE);
 		Vec3d at = from;
 		for (int i = 0; i < samples; i++) {
 			Vec3d next = at.add(path.scale(speed / samples));

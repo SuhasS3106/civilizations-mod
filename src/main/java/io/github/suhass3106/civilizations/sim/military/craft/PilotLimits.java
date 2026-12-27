@@ -13,7 +13,7 @@ public record PilotLimits(double minSpeed, double maxSpeed, double boostSpeed, d
 	public static PilotLimits of(CraftShape shape, double speedFactor, boolean hasFuel) {
 		boolean jet = shape.handling().isAJet();
 		double factor = hasFuel ? Math.clamp(speedFactor, 0, 1) : 1;
-		double slowest = shape.take().slowest() * factor;
+		double slowest = shape.kind() == CraftKind.HOVER ? 0 : shape.take().slowest() * factor;
 		double run = jet ? JET_RUN : PROPELLER_RUN;
 		double agility = shape.handling().agility();
 		return new PilotLimits(slowest, shape.speed() * factor, shape.handling().boostSpeed() * factor,

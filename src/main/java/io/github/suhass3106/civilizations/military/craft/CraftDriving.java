@@ -84,7 +84,7 @@ public final class CraftDriving {
 	}
 
 	static boolean leave(ServerPlayer player, int craft) {
-		if (!(player.getVehicle() instanceof CraftBody body) || body.getId() != craft || body.kind() != CraftKind.WING) {
+		if (!(player.getVehicle() instanceof CraftBody body) || body.getId() != craft || !body.kind().hasAPilot()) {
 			return false;
 		}
 		player.stopRiding();

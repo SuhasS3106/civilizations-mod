@@ -11,6 +11,7 @@ public final class CarrierDeck {
 	private static final String CARRIES_AIRCRAFT = "carries_aircraft";
 	private static final String CARRIES_HELICOPTERS = "carries_helicopters";
 	private static final double DECK_RADIUS = 12;
+	private static final double ABOVE_THE_DECK = 3;
 
 	private CarrierDeck() {
 	}
@@ -48,6 +49,17 @@ public final class CarrierDeck {
 			.anyMatch(ship -> hostedOn(state, catalog, ship).contains(aircraft))).isPresent();
 	}
 
+	public static boolean standsOnADeck(CivWorldState state, MilitaryCatalog catalog, Craft aircraft) {
+		return catalog.unit(aircraft.typeId).filter(airType -> state.military.crafts.stream()
+			.filter(ship -> catalog.unit(ship.typeId).filter(shipType -> canHost(shipType, airType)).isPresent())
+			.filter(ship -> aircraft.motion.position().y() - deckHeight(catalog, ship) <= ABOVE_THE_DECK)
+			.anyMatch(ship -> hostedOn(state, catalog, ship).contains(aircraft))).isPresent();
+	}
+
+	private static double deckHeight(MilitaryCatalog catalog, Craft carrier) {
+		return carrier.motion.position().y() + catalog.unit(carrier.typeId).map(t -> t.body().height()).orElse(4.0);
+	}
+
 	public static void sendHome(CivWorldState state, MilitaryCatalog catalog, Craft carrier) {
 		for (Craft aircraft : hostedOn(state, catalog, carrier)) {
 			UnitType type = catalog.unit(aircraft.typeId).orElseThrow();
@@ -62,7 +74,7 @@ public final class CarrierDeck {
 
 	public static void moveWithCarrier(CivWorldState state, MilitaryCatalog catalog, Craft carrier) {
 		Vec3d deck = carrier.motion.position();
-		double deckY = deck.y() + catalog.unit(carrier.typeId).map(t -> t.body().height()).orElse(4.0);
+		double deckY = deckHeight(catalog, carrier);
 		for (Craft air : hostedOn(state, catalog, carrier)) {
 			air.motion = io.github.suhass3106.civilizations.sim.military.craft.CraftMotion.at(
 				new Vec3d(deck.x(), deckY, deck.z()), carrier.motion.yaw());

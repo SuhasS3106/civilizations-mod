@@ -7,6 +7,7 @@ import java.util.Optional;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -55,8 +56,12 @@ final class PilotHud {
 		int bottom = graphics.guiHeight() - MARGIN - ROW;
 		drawBar(graphics, client.font, "civilizations.pilot.fuel", shown.fuel(), bottom,
 			shown.fuel() < LOW_FUEL ? RED : GREEN);
-		drawBar(graphics, client.font, shown.boosts() ? "civilizations.pilot.booster" : "civilizations.pilot.throttle",
-			shown.throttle(), bottom - ROW, shown.boosts() ? AMBER : GREEN);
+		if (shown.hovers()) {
+			graphics.centeredText(client.font, rotorKeys(client.options), centre, bottom, GREEN);
+		} else {
+			drawBar(graphics, client.font, shown.boosts() ? "civilizations.pilot.booster" : "civilizations.pilot.throttle",
+				shown.throttle(), bottom - ROW, shown.boosts() ? AMBER : GREEN);
+		}
 		Component leave = Component.translatable(
 			shown.parked() ? "civilizations.pilot.leave_parked" : "civilizations.pilot.leave_moving",
 			CivKeys.LEAVE_AIRCRAFT.getTranslatedKeyMessage());
@@ -65,9 +70,18 @@ final class PilotHud {
 			graphics.centeredText(client.font, Component.translatable(key), centre, middle / 2, AMBER));
 	}
 
+	private static Component rotorKeys(Options options) {
+		return Component.translatable("civilizations.pilot.rotor_keys", options.keyJump.getTranslatedKeyMessage(),
+			options.keyShift.getTranslatedKeyMessage(), options.keyUp.getTranslatedKeyMessage(),
+			options.keyDown.getTranslatedKeyMessage());
+	}
+
 	static Optional<String> advice(Instruments shown) {
 		if (shown.fuel() <= 0) {
 			return Optional.of("civilizations.pilot.no_fuel");
+		}
+		if (shown.hovers()) {
+			return Optional.empty();
 		}
 		if (shown.waits()) {
 			return Optional.of("civilizations.craft.waiting");

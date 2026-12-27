@@ -70,11 +70,11 @@ public final class PilotStick {
 		return taken;
 	}
 
-	private static double share(double seconds, double smooth) {
+	static double share(double seconds, double smooth) {
 		return 1 - Math.exp(-seconds / smooth);
 	}
 
-	private static double limited(double value, double most) {
+	static double limited(double value, double most) {
 		return Math.clamp(value, -most, most);
 	}
 }

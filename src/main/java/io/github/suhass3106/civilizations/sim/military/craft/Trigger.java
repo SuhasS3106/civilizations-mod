@@ -7,7 +7,7 @@ public enum Trigger {
 
 	public boolean firesTheGun(CraftKind kind, boolean hasAGun, boolean hasHeavyWeapons) {
 		return hasAGun && switch (kind) {
-			case WING -> this == HOLD;
+			case WING, HOVER -> this == HOLD;
 			case TRACK, RAIL -> this == SECOND || this == HOLD && !hasHeavyWeapons;
 			default -> false;
 		};
@@ -15,9 +15,9 @@ public enum Trigger {
 
 	public boolean firesHeavyWeapons(CraftKind kind, boolean hasAGun) {
 		return switch (this) {
-			case CLICK -> kind != CraftKind.WING || !hasAGun;
+			case CLICK -> !kind.hasAPilot() || !hasAGun;
 			case HOLD -> false;
-			case SECOND -> kind == CraftKind.WING;
+			case SECOND -> kind.hasAPilot();
 		};
 	}
 }

@@ -14,8 +14,10 @@ public final class PilotCheck {
 	private PilotCheck() {
 	}
 
-	public static boolean accepts(CraftMotion before, CraftMotion after, PilotLimits limits, boolean boosts) {
+	public static boolean accepts(CraftMotion before, CraftMotion after, PilotLimits limits, boolean boosts,
+			boolean grounded) {
 		return isFinite(after)
+			&& after.speed() >= (grounded ? -PilotMovement.REVERSE_SPEED * TOLERANCE : 0)
 			&& Math.abs(after.yaw()) <= HALF_TURN
 			&& Math.abs(after.pitch()) <= QUARTER_TURN
 			&& Math.abs(after.roll()) <= HALF_TURN
@@ -36,9 +38,8 @@ public final class PilotCheck {
 
 	private static boolean speedIsPossible(CraftMotion before, CraftMotion after, PilotLimits limits, boolean boosts) {
 		double power = limits.acceleration() * (boosts && limits.canBoost() ? BOOST : 1) + PilotMovement.GRAVITY;
-		return after.speed() >= 0
-			&& after.speed() <= fastest(before, limits, boosts) + SLACK / 2
-			&& after.speed() - before.speed() <= power * TOLERANCE + SLACK / 10;
+		return after.speed() <= fastest(before, limits, boosts) + SLACK / 2
+			&& after.speed() - Math.max(0, before.speed()) <= power * TOLERANCE + SLACK / 10;
 	}
 
 	private static boolean distanceIsPossible(CraftMotion before, CraftMotion after, PilotLimits limits, boolean boosts) {

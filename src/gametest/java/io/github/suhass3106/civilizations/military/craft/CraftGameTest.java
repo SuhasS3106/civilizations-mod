@@ -1,9 +1,14 @@
 package io.github.suhass3106.civilizations.military.craft;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.military.craft.Attitude;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftControl;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
+import io.github.suhass3106.civilizations.sim.military.craft.PilotMovement.Flight;
+import io.github.suhass3106.civilizations.sim.military.craft.RotorMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.SampleCraft;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.MockPlayers;
@@ -128,6 +133,29 @@ public final class CraftGameTest {
 	}
 
 	@GameTest
+	public void helicopterGoesDownWithShiftAndKeepsItsPilot(GameTestHelper h) {
+		CraftShape shape = CraftShape.of(CivilizationsMod.MILITARY.catalog().unit("civilizations:helicopter").orElseThrow());
+		Vec3 at = h.absoluteVec(PLACE.add(0, HIGH, 0));
+		CraftBody body = CraftBody.spawn(h.getLevel(), shape, CraftMotion.at(new Vec3d(at.x, at.y, at.z), 0)).orElseThrow();
+		TestCleanup.onFinish(h, body::discard);
+		ServerPlayer player = player(h);
+		rightClick(player, body);
+		player.setLastClientInput(SHIFT);
+		player.setShiftKeyDown(true);
+		Flight flight = Flight.of(body.motion());
+		for (int i = 1; i <= 30; i++) {
+			flight = RotorMovement.step(flight, Attitude.of(0, 10, 5), -1, body.pilotLimits(), body.ground());
+			h.assertTrue(body.accept(flight.motion(), false), "the server refuses tick " + i);
+			body.tick();
+			player.rideTick();
+			h.assertTrue(player.isPassenger(), "the pilot is out after " + i + " ticks");
+		}
+		h.assertTrue(body.getY() < at.y - 5, "the helicopter did not go down");
+		h.assertTrue(CraftDriving.leave(player, body.getId()), "the exit key does not work");
+		h.succeed();
+	}
+
+	@GameTest
 	public void onlyAJetGetsTheSpeedOfTheBooster(GameTestHelper h) {
 		CraftBody body = flying(h);
 		ServerPlayer player = player(h);
@@ -187,10 +215,32 @@ public final class CraftGameTest {
 		h.succeed();
 	}
 
-	@GameTest(maxTicks = 60)
-	public void emptyAircraftInTheAirGoesAway(GameTestHelper h) {
+	@GameTest
+	public void emptyAircraftInTheAirCrashes(GameTestHelper h) {
 		CraftBody body = flying(h);
-		h.succeedWhen(() -> h.assertTrue(body.isRemoved(), "the aircraft is gone"));
+		body.setYRot(0);
+		double pitch = 0;
+		int ticks = 0;
+		while (!body.isRemoved() && ticks < 1200) {
+			body.tick();
+			ticks++;
+			h.assertTrue(ticks > 40 || !body.isRemoved(), "the aircraft goes away at once");
+			pitch = body.motion().pitch();
+		}
+		h.assertTrue(body.isRemoved(), "the aircraft does not crash");
+		h.assertTrue(pitch > 10, "the nose did not fall: " + pitch);
+		h.succeed();
+	}
+
+	@GameTest
+	public void softLandingWithoutAPilotDoesNoDamage(GameTestHelper h) {
+		CraftBody body = craft(h, SampleCraft.AIRCRAFT, SampleCraft.AIRCRAFT.length(), 0, 0.3);
+		for (int i = 0; i < 100; i++) {
+			body.tick();
+			h.assertFalse(body.isRemoved(), "the aircraft is gone in tick " + i);
+		}
+		h.assertValueEqual(body.motion().speed(), 0.0, "speed");
+		h.succeed();
 	}
 
 	@GameTest

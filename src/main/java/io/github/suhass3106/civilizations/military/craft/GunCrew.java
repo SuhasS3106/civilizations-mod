@@ -74,7 +74,7 @@ final class GunCrew {
 		boolean narrow = body.kind() == CraftKind.HULL || GunPlaces.of(body.shape().model()).stream()
 			.filter(barrel -> barrel.mount() == Mount.TURRET).count() > 1;
 		return new Barrel.Hull(sim(body.position()), Attitude.of(yaw, motion.pitch(), motion.roll()),
-			body.kind() == CraftKind.WING ? body.shape().height() : 0, narrow);
+			body.kind().hasAPilot() ? body.shape().height() : 0, narrow);
 	}
 
 	private GunAim wanted(Barrel barrel, WeaponType weapon, Vec3 target) {

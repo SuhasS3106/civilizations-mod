@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.military.craft.CraftRotation;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftLeave;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftMove;
 import io.github.suhass3106.civilizations.sim.military.craft.Attitude;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.Lever;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
@@ -15,6 +16,8 @@ import io.github.suhass3106.civilizations.sim.military.craft.PilotMovement.Fligh
 import io.github.suhass3106.civilizations.sim.military.craft.PilotMovement.Levers;
 import io.github.suhass3106.civilizations.sim.military.craft.PilotStick;
 import io.github.suhass3106.civilizations.sim.military.craft.PilotStick.Situation;
+import io.github.suhass3106.civilizations.sim.military.craft.RotorMovement;
+import io.github.suhass3106.civilizations.sim.military.craft.RotorStick;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -47,6 +50,7 @@ public final class PilotSeat {
 
 	private static CraftBody craft;
 	private static PilotStick stick = new PilotStick();
+	private static RotorStick rotor = new RotorStick();
 	private static Flight flight;
 	private static Attitude attitude;
 	private static Situation situation;
@@ -69,11 +73,16 @@ public final class PilotSeat {
 		Input keys = player.input.keyPresses;
 		PilotLimits limits = body.pilotLimits();
 		MotionGround ground = body.ground();
-		boosts = keys.shift() && limits.canBoost();
-		throttle = boosts ? 1 : Lever.throttle(throttle, keys.forward(), keys.backward());
-		flight = PilotMovement.step(flight, attitude, new Levers(throttle, boosts, keys.jump()), limits, ground);
+		if (hovers()) {
+			flight = RotorMovement.step(flight, attitude, axis(keys.jump(), keys.shift()), limits, ground);
+		} else {
+			boosts = keys.shift() && limits.canBoost();
+			throttle = boosts ? 1 : Lever.throttle(throttle, keys.forward(), keys.backward());
+			Levers levers = new Levers(throttle, boosts, keys.jump(), keys.backward());
+			flight = PilotMovement.step(flight, attitude, levers, limits, ground);
+		}
 		situation = situation(ground);
-		waits = !situation.grounded() && PilotMovement.waitsForLand(flight, ground);
+		waits = !hovers() && !situation.grounded() && PilotMovement.waitsForLand(flight, ground);
 		CraftMotion motion = flight.motion();
 		body.moveTo(motion);
 		ClientPlayNetworking.send(new CraftMove(body.getId(), motion, boosts));
@@ -85,8 +94,16 @@ public final class PilotSeat {
 		}
 	}
 
+	private static boolean hovers() {
+		return craft != null && craft.kind() == CraftKind.HOVER;
+	}
+
+	private static double axis(boolean more, boolean less) {
+		return (more ? 1 : 0) - (less ? 1 : 0);
+	}
+
 	private static boolean isParked() {
-		return situation.grounded() && situation.speed() < PARKED_SPEED;
+		return situation.grounded() && Math.abs(situation.speed()) < PARKED_SPEED;
 	}
 
 	private static void sitDown(CraftBody body, LocalPlayer player) {
@@ -95,6 +112,8 @@ public final class PilotSeat {
 			leaveTicks = 0;
 		}
 		stick = new PilotStick();
+		rotor = new RotorStick();
+		boosts = false;
 		leaveTicks = 0;
 		lookYaw = 0;
 		lookPitch = 0;
@@ -114,7 +133,7 @@ public final class PilotSeat {
 	}
 
 	static void put(CraftMotion motion) {
-		flight = Flight.of(motion);
+		flight = hovers() ? Flight.of(motion).stopped() : Flight.of(motion);
 		attitude = flight.attitude();
 	}
 
@@ -129,7 +148,7 @@ public final class PilotSeat {
 
 	private static boolean looksAround() {
 		return CivKeys.LOOK_AROUND.isDown()
-			|| situation.grounded() && situation.speed() < craft.pilotLimits().minSpeed();
+			|| situation.grounded() && (hovers() || situation.speed() < craft.pilotLimits().minSpeed());
 	}
 
 	public static void moveMouse(double across, double down) {
@@ -138,6 +157,8 @@ public final class PilotSeat {
 		if (looksAround()) {
 			lookYaw = Mth.wrapDegrees(lookYaw + right);
 			lookPitch = Math.clamp(lookPitch + lower, -HIGHEST_LOOK, HIGHEST_LOOK);
+		} else if (hovers()) {
+			rotor.push(-lower, right);
 		} else {
 			stick.push(-lower, right, craft.pilotLimits());
 		}
@@ -159,8 +180,12 @@ public final class PilotSeat {
 
 	private static void fly(LocalPlayer player, double seconds) {
 		Input keys = player.input.keyPresses;
-		double pedal = (keys.right() ? 1 : 0) - (keys.left() ? 1 : 0);
-		attitude = stick.turn(attitude, pedal, seconds, situation, craft.pilotLimits());
+		double pedal = axis(keys.right(), keys.left());
+		PilotLimits limits = craft.pilotLimits();
+		attitude = hovers()
+			? rotor.turn(attitude, pedal, axis(keys.forward(), keys.backward()), seconds, situation.grounded(),
+				Math.min(1, flight.speed() / craft.shape().speed()))
+			: stick.turn(attitude, pedal, seconds, situation, limits);
 		camera.slerp(CraftRotation.of(attitude), (float) share(seconds, CAMERA_SECONDS));
 		if (!looksAround()) {
 			lookYaw -= lookYaw * share(seconds, LOOK_BACK_SECONDS);
@@ -211,7 +236,8 @@ public final class PilotSeat {
 		}
 		PilotLimits limits = craft.pilotLimits();
 		double fastest = Math.max(limits.maxSpeed(), limits.boostSpeed());
-		double part = Math.clamp((flight.speed() - limits.minSpeed()) / (fastest - limits.minSpeed()), 0, 1);
+		double range = fastest - limits.minSpeed();
+		double part = range <= 0 ? 0 : Math.clamp((flight.speed() - limits.minSpeed()) / range, 0, 1);
 		return 1 + (float) part * WIDEST_VIEW * strength;
 	}
 
@@ -220,10 +246,10 @@ public final class PilotSeat {
 		Vec3d at = flight.position();
 		return new Instruments(flight.speed(), at.y() - craft.ground().height(at.x(), at.z()), throttle,
 			craft.fuelPercent(), boosts, situation.grounded(), flight.speed() >= limits.minSpeed(), waits,
-			isParked());
+			isParked(), hovers());
 	}
 
 	record Instruments(double speed, double height, double throttle, double fuel, boolean boosts, boolean grounded,
-			boolean fastEnough, boolean waits, boolean parked) {
+			boolean fastEnough, boolean waits, boolean parked, boolean hovers) {
 	}
 }

@@ -95,7 +95,7 @@ public class CraftRenderer extends EntityRenderer<CraftBody, CraftRenderState> {
 		}
 		Drawn look = drawn.getOrDefault(state.shape.model(), drawn.get(CraftLook.standIn(state.shape.kind())));
 		poseStack.pushPose();
-		if (state.shape.kind() == CraftKind.WING) {
+		if (state.shape.kind().hasAPilot()) {
 			float middle = (float) state.shape.height();
 			poseStack.translate(0, middle, 0);
 			poseStack.mulPose(state.rotation);

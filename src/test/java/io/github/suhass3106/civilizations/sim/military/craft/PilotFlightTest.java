@@ -15,6 +15,7 @@ class PilotFlightTest {
 	private static final Levers FULL = new Levers(1, false, false);
 	private static final Levers BOOST = new Levers(1, true, false);
 	private static final Levers IDLE = new Levers(0, false, false);
+	private static final Levers BACK = new Levers(0, false, false, true);
 	private static final double TICK = 0.05;
 	private static final Vec3d HIGH = new Vec3d(0, 200, 0);
 
@@ -33,8 +34,8 @@ class PilotFlightTest {
 		Attitude next = stick.turn(now.attitude(), 0, TICK, new PilotStick.Situation(now.speed(),
 			PilotMovement.isOnGround(now.position(), ground), PilotMovement.mustTurnAway(now, ground)), limits);
 		Flight after = PilotMovement.step(now, next, levers, limits, ground);
-		assertTrue(PilotCheck.accepts(now.motion(), after.motion(), limits, levers.boost()),
-			"the server refuses " + now.motion() + " -> " + after.motion());
+		assertTrue(PilotCheck.accepts(now.motion(), after.motion(), limits, levers.boost(),
+			PilotMovement.isOnGround(now.position(), ground)), "the server refuses " + now.motion() + " -> " + after.motion());
 		return after;
 	}
 
@@ -209,9 +210,52 @@ class PilotFlightTest {
 		CraftMotion far = new CraftMotion(HIGH.add(new Vec3d(0, 0, 50)), 0, 0, 0, 2);
 		CraftMotion fast = new CraftMotion(HIGH.add(new Vec3d(0, 0, 3)), 0, 0, 0, 3);
 		CraftMotion turned = new CraftMotion(HIGH, 90, 0, 0, 2);
-		assertFalse(PilotCheck.accepts(before, far, JET, true), "far");
-		assertFalse(PilotCheck.accepts(before, fast, JET, true), "fast");
-		assertFalse(PilotCheck.accepts(before, turned, JET, false), "turned");
-		assertFalse(PilotCheck.accepts(before, new CraftMotion(HIGH, 0, Double.NaN, 0, 2), JET, false), "not a number");
+		assertFalse(PilotCheck.accepts(before, far, JET, true, false), "far");
+		assertFalse(PilotCheck.accepts(before, fast, JET, true, false), "fast");
+		assertFalse(PilotCheck.accepts(before, turned, JET, false, false), "turned");
+		assertFalse(PilotCheck.accepts(before, new CraftMotion(HIGH, 0, Double.NaN, 0, 2), JET, false, false),
+			"not a number");
+	}
+
+	@Test
+	void planeGoesBackOnTheGround() {
+		Flight flight = fly(parked(), 20, 0, 0, BACK);
+		assertEquals(-0.1, flight.speed(), 1.0E-6);
+		assertTrue(flight.position().z() < -1, "z " + flight.position().z());
+		assertEquals(0, fly(flight, 20, 0, 0, IDLE).speed(), 1.0E-6);
+	}
+
+	@Test
+	void backwardKeyBrakesFirst() {
+		Flight rolling = Flight.of(new CraftMotion(Vec3d.ZERO, 0, 0, 0, 0.8));
+		assertTrue(fly(rolling, 15, 0, 0, BACK).speed() < fly(rolling, 15, 0, 0, IDLE).speed() - 0.3, "brakes");
+	}
+
+	@Test
+	void wallStopsTheReverse() {
+		TestGround wall = TestGround.heights((x, z) -> z < -2 ? 5 : 0);
+		Flight flight = parked();
+		for (int i = 0; i < 100; i++) {
+			flight = step(flight, 0, 0, BACK, JET, wall);
+		}
+		assertTrue(flight.position().z() >= -2, "z " + flight.position().z());
+	}
+
+	@Test
+	void planeDoesNotGoBackInTheAir() {
+		Flight flight = flying(-80, 0, 0.3);
+		for (int i = 0; i < 100; i++) {
+			flight = step(flight, 0, 0, BACK, JET, TestGround.flat());
+			assertTrue(flight.speed() >= 0, "speed " + flight.speed());
+		}
+	}
+
+	@Test
+	void serverAcceptsTheReverseOnlyOnTheGround() {
+		CraftMotion before = CraftMotion.at(HIGH, 0);
+		CraftMotion back = new CraftMotion(HIGH.add(new Vec3d(0, 0, -0.1)), 0, 0, 0, -0.1);
+		assertTrue(PilotCheck.accepts(before, back, JET, false, true), "on the ground");
+		assertFalse(PilotCheck.accepts(before, back, JET, false, false), "in the air");
+		assertFalse(PilotCheck.accepts(before, new CraftMotion(HIGH, 0, 0, 0, -0.5), JET, false, true), "too fast");
 	}
 }
