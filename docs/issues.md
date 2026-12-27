@@ -1,5 +1,9 @@
 # Issues
 
+## Vehicle overhaul part 5: seats (2026-12-27)
+
+- **Closed vehicle models have no interior space for crew seats.** The models `armoured_car`, `armoured_train`, `battle_tank`, `bomber`, `bunker_gun`, `fighter`, `helicopter`, `infantry_carrier`, `jet_bomber`, `jet_fighter`, `modern_submarine`, `rocket_artillery`, `self_propelled_gun`, `submarine`, `tank` and `transport_plane` mark all crew seats as `inside` in `craft_seats.json` so riders are not drawn from outside. Open vehicle seats were generated from unit body dimensions without Blender renders because Blender is not installed in this build environment. Next step: verify open-vehicle seat visuals in-game or in Blender and add interior cutouts during model work.
+
 ## Decisions after the code audit (2026-12-27)
 
 - **An aircraft cannot start from a carrier.** The order is refused (ADR 0101). Next step, only if the user wants it: one type for the home of an aircraft, with an airfield form and a carrier form.

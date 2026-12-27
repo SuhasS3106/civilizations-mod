@@ -551,7 +551,11 @@ public class CraftBody extends Entity {
 
 	@Override
 	protected void positionRider(Entity passenger, MoveFunction move) {
-		Vec3d seat = shape().seat(new Vec3d(getX(), getY(), getZ()), getYRot());
+		Vec3d origin = new Vec3d(getX(), getY(), getZ());
+		Vec3d seat = seats.seatOf(passenger)
+			.flatMap(role -> SeatPlaces.of(shape().model(), role))
+			.map(place -> new DeckSpot(place.place().z(), place.place().x()).world(origin, getYRot(), place.place().y()))
+			.orElseGet(() -> shape().seat(origin, getYRot()));
 		move.accept(passenger, seat.x(), seat.y(), seat.z());
 		if (!kind().flies() && !turnsToTheLook()) {
 			float turn = Mth.wrapDegrees(getYRot() - yRotO);

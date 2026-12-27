@@ -1,0 +1,1388 @@
+{
+ "civilizations:aircraft_carrier": {
+  "driver": {
+   "place": [
+    -3.705,
+    6.2,
+    31.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    3.705,
+    6.45,
+    31.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner_2": {
+   "place": [
+    -3.705,
+    6.45,
+    0.0
+   ],
+   "yaw": 90.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor": {
+   "place": [
+    3.705,
+    6.2,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor_2": {
+   "place": [
+    -3.705,
+    6.2,
+    -31.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor_3": {
+   "place": [
+    3.705,
+    6.2,
+    -31.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:anti_air_gun": {
+  "driver": {
+   "place": [
+    0.0,
+    1.08,
+    1.15
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    1.08,
+    -1.15
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:armoured_car": {
+  "driver": {
+   "place": [
+    0.0,
+    1.08,
+    2.05
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    1.08,
+    -2.05
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  }
+ },
+ "civilizations:armoured_train": {
+  "driver": {
+   "place": [
+    -0.715,
+    1.2,
+    8.65
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  },
+  "gunner": {
+   "place": [
+    0.715,
+    1.2,
+    8.65
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  },
+  "gunner_2": {
+   "place": [
+    -0.715,
+    1.2,
+    -8.65
+   ],
+   "yaw": 90.0,
+   "pose": "sits",
+   "inside": true
+  },
+  "loader": {
+   "place": [
+    0.715,
+    1.2,
+    -8.65
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  }
+ },
+ "civilizations:balloon": {
+  "driver": {
+   "place": [
+    0.0,
+    2.7,
+    1.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "spotter": {
+   "place": [
+    0.0,
+    2.7,
+    -1.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:battle_tank": {
+  "driver": {
+   "place": [
+    0.3,
+    1.17,
+    2.65
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    1.17,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  },
+  "loader": {
+   "place": [
+    -0.3,
+    1.17,
+    -2.65
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  }
+ },
+ "civilizations:bomber": {
+  "driver": {
+   "place": [
+    0.0,
+    1.53,
+    4.65
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    1.53,
+    -4.65
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  }
+ },
+ "civilizations:bunker_gun": {
+  "driver": {
+   "place": [
+    0.0,
+    0.9,
+    1.15
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    0.9,
+    -1.15
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  }
+ },
+ "civilizations:cannon": {
+  "driver": {
+   "place": [
+    0.3,
+    0.9,
+    1.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    0.9,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "loader": {
+   "place": [
+    -0.3,
+    0.9,
+    -1.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:catapult": {
+  "driver": {
+   "place": [
+    0.3,
+    1.35,
+    2.15
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    1.35,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "loader": {
+   "place": [
+    -0.3,
+    1.35,
+    -2.15
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:coast_gun": {
+  "driver": {
+   "place": [
+    0.3,
+    1.35,
+    2.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    1.35,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "loader": {
+   "place": [
+    -0.3,
+    1.35,
+    -2.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:cog": {
+  "driver": {
+   "place": [
+    -1.43,
+    4.5,
+    6.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor": {
+   "place": [
+    1.43,
+    4.5,
+    6.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor_2": {
+   "place": [
+    -1.43,
+    4.5,
+    -6.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor_3": {
+   "place": [
+    1.43,
+    4.5,
+    -6.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:cruiser": {
+  "driver": {
+   "place": [
+    -2.73,
+    6.3,
+    23.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    2.73,
+    6.55,
+    23.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner_2": {
+   "place": [
+    -2.73,
+    6.55,
+    0.0
+   ],
+   "yaw": 90.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner_3": {
+   "place": [
+    2.73,
+    6.55,
+    0.0
+   ],
+   "yaw": -90.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor": {
+   "place": [
+    -2.73,
+    6.3,
+    -23.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor_2": {
+   "place": [
+    2.73,
+    6.3,
+    -23.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:destroyer": {
+  "driver": {
+   "place": [
+    -2.08,
+    4.9,
+    17.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    2.08,
+    5.15,
+    17.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner_2": {
+   "place": [
+    -2.08,
+    5.15,
+    -17.65
+   ],
+   "yaw": 90.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor": {
+   "place": [
+    2.08,
+    4.9,
+    -17.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:field_gun": {
+  "driver": {
+   "place": [
+    0.3,
+    0.9,
+    1.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    0.9,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "loader": {
+   "place": [
+    -0.3,
+    0.9,
+    -1.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:fighter": {
+  "driver": {
+   "place": [
+    0.0,
+    1.17,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  }
+ },
+ "civilizations:galley": {
+  "driver": {
+   "place": [
+    -1.755,
+    4.5,
+    13.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    1.755,
+    4.75,
+    13.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "rower": {
+   "place": [
+    -1.755,
+    4.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "rower_2": {
+   "place": [
+    1.755,
+    4.5,
+    0.0
+   ],
+   "yaw": -90.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "rower_3": {
+   "place": [
+    -1.755,
+    4.5,
+    -13.65
+   ],
+   "yaw": 90.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "rower_4": {
+   "place": [
+    1.755,
+    4.5,
+    -13.65
+   ],
+   "yaw": -90.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:guided_missile": {
+  "driver": {
+   "place": [
+    0.0,
+    1.8,
+    1.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    1.8,
+    -1.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:gunboat": {
+  "driver": {
+   "place": [
+    0.3,
+    3.1,
+    7.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    3.35,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor": {
+   "place": [
+    -0.3,
+    3.1,
+    -7.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:half_track": {
+  "driver": {
+   "place": [
+    0.0,
+    1.125,
+    2.45
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    1.125,
+    -2.45
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": false
+  }
+ },
+ "civilizations:helicopter": {
+  "driver": {
+   "place": [
+    0.0,
+    1.35,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  }
+ },
+ "civilizations:howitzer": {
+  "driver": {
+   "place": [
+    0.3,
+    0.9,
+    1.15
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    0.9,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "loader": {
+   "place": [
+    -0.3,
+    0.9,
+    -1.15
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:infantry_carrier": {
+  "driver": {
+   "place": [
+    0.0,
+    1.17,
+    2.4
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    1.17,
+    -2.4
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  }
+ },
+ "civilizations:ironclad": {
+  "driver": {
+   "place": [
+    -2.08,
+    4.6,
+    15.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    2.08,
+    4.85,
+    15.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner_2": {
+   "place": [
+    -2.08,
+    4.85,
+    0.0
+   ],
+   "yaw": 90.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner_3": {
+   "place": [
+    2.08,
+    4.85,
+    0.0
+   ],
+   "yaw": -90.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor": {
+   "place": [
+    -2.08,
+    4.6,
+    -15.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor_2": {
+   "place": [
+    2.08,
+    4.6,
+    -15.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:jet_bomber": {
+  "driver": {
+   "place": [
+    0.0,
+    1.62,
+    5.65
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    1.62,
+    -5.65
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  }
+ },
+ "civilizations:jet_carrier": {
+  "driver": {
+   "place": [
+    -4.355,
+    6.2,
+    35.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    4.355,
+    6.45,
+    35.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner_2": {
+   "place": [
+    -4.355,
+    6.45,
+    0.0
+   ],
+   "yaw": 90.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor": {
+   "place": [
+    4.355,
+    6.2,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor_2": {
+   "place": [
+    -4.355,
+    6.2,
+    -35.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor_3": {
+   "place": [
+    4.355,
+    6.2,
+    -35.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:jet_fighter": {
+  "driver": {
+   "place": [
+    0.0,
+    1.35,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  }
+ },
+ "civilizations:landing_ship": {
+  "driver": {
+   "place": [
+    0.3,
+    5.2,
+    15.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor": {
+   "place": [
+    0.0,
+    5.2,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor_2": {
+   "place": [
+    -0.3,
+    5.2,
+    -15.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:missile_crew": {
+  "driver": {
+   "place": [
+    0.0,
+    0.72,
+    0.9
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    0.72,
+    -0.9
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:missile_destroyer": {
+  "driver": {
+   "place": [
+    -2.08,
+    5.0,
+    17.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    2.08,
+    5.25,
+    17.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner_2": {
+   "place": [
+    -2.08,
+    5.25,
+    -17.65
+   ],
+   "yaw": 90.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor": {
+   "place": [
+    2.08,
+    5.0,
+    -17.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:mobile_anti_air": {
+  "driver": {
+   "place": [
+    0.0,
+    1.35,
+    2.15
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    1.35,
+    -2.15
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": false
+  }
+ },
+ "civilizations:modern_submarine": {
+  "driver": {
+   "place": [
+    0.3,
+    3.9,
+    12.65
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    3.9,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  },
+  "sailor": {
+   "place": [
+    -0.3,
+    3.9,
+    -12.65
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  }
+ },
+ "civilizations:mortar": {
+  "driver": {
+   "place": [
+    0.3,
+    0.9,
+    1.15
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    0.9,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "loader": {
+   "place": [
+    -0.3,
+    0.9,
+    -1.15
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:ram": {
+  "driver": {
+   "place": [
+    0.3,
+    1.35,
+    2.15
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    1.35,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "pusher": {
+   "place": [
+    -0.3,
+    1.35,
+    -2.15
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:rocket_artillery": {
+  "driver": {
+   "place": [
+    0.3,
+    1.35,
+    2.65
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    1.35,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  },
+  "loader": {
+   "place": [
+    -0.3,
+    1.35,
+    -2.65
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  }
+ },
+ "civilizations:sailing_warship": {
+  "driver": {
+   "place": [
+    -2.08,
+    3.0,
+    13.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner": {
+   "place": [
+    2.08,
+    3.25,
+    13.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner_2": {
+   "place": [
+    -2.08,
+    3.25,
+    0.0
+   ],
+   "yaw": 90.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "gunner_3": {
+   "place": [
+    2.08,
+    3.25,
+    0.0
+   ],
+   "yaw": -90.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor": {
+   "place": [
+    -2.08,
+    3.0,
+    -13.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor_2": {
+   "place": [
+    2.08,
+    3.0,
+    -13.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:self_propelled_gun": {
+  "driver": {
+   "place": [
+    0.3,
+    1.26,
+    2.15
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    1.26,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  },
+  "loader": {
+   "place": [
+    -0.3,
+    1.26,
+    -2.15
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  }
+ },
+ "civilizations:submarine": {
+  "driver": {
+   "place": [
+    0.3,
+    3.4,
+    12.65
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    3.4,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  },
+  "sailor": {
+   "place": [
+    -0.3,
+    3.4,
+    -12.65
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  }
+ },
+ "civilizations:supply_wagon": {
+  "driver": {
+   "place": [
+    0.0,
+    1.26,
+    1.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "guard": {
+   "place": [
+    0.0,
+    1.26,
+    -1.65
+   ],
+   "yaw": 180.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:tank": {
+  "driver": {
+   "place": [
+    0.3,
+    1.17,
+    2.15
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  },
+  "gunner": {
+   "place": [
+    0.0,
+    1.17,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  },
+  "loader": {
+   "place": [
+    -0.3,
+    1.17,
+    -2.15
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  }
+ },
+ "civilizations:transport_plane": {
+  "driver": {
+   "place": [
+    0.0,
+    1.62,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": true
+  }
+ },
+ "civilizations:transport_steamer": {
+  "driver": {
+   "place": [
+    0.3,
+    4.7,
+    13.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor": {
+   "place": [
+    0.0,
+    4.7,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  },
+  "sailor_2": {
+   "place": [
+    -0.3,
+    4.7,
+    -13.65
+   ],
+   "yaw": 0.0,
+   "pose": "stands",
+   "inside": false
+  }
+ },
+ "civilizations:truck": {
+  "driver": {
+   "place": [
+    0.0,
+    1.26,
+    2.15
+   ],
+   "yaw": 0.0,
+   "pose": "sits",
+   "inside": false
+  },
+  "guard": {
+   "place": [
+    0.0,
+    1.26,
+    -2.15
+   ],
+   "yaw": 180.0,
+   "pose": "stands",
+   "inside": false
+  }
+ }
+}
