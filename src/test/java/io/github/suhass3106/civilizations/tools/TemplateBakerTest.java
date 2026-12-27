@@ -162,13 +162,14 @@ class TemplateBakerTest {
 	void bakedFilesMatchSources() throws IOException {
 		List<Path> sources;
 		try (Stream<Path> walk = Files.walk(SOURCES)) {
-			sources = walk.filter(p -> p.toString().endsWith(".txt")).sorted().toList();
+			sources = walk.filter(PartsBaker::isTemplate).sorted().toList();
 		}
+		PartsBaker parts = new PartsBaker();
 		assertTrue(!sources.isEmpty(), "no template sources");
 		for (Path file : sources) {
 			String relative = SOURCES.relativize(file).toString().replace('\\', '/');
 			Path committed = BAKED.resolve(relative.substring(0, relative.length() - ".txt".length()) + ".nbt");
-			CompoundTag expected = TemplateBaker.bake(relative, Files.readAllLines(file));
+			CompoundTag expected = TemplateBaker.bakeWithParts(parts, relative, file);
 			CompoundTag actual = NbtIo.readCompressed(committed, NbtAccounter.unlimitedHeap());
 			assertEquals(expected, actual, relative + " differs from " + committed + "; run bakeTemplates");
 		}

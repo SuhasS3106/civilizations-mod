@@ -125,6 +125,9 @@ public class CivConfigModel {
 	@RangeConstraint(min = 1, max = 64)
 	public int coachSeats = 8;
 
+	public boolean structureAnimation = true;
+	public boolean structureSound = true;
+
 	@Nest
 	public Reputation reputation = new Reputation();
 

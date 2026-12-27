@@ -1,7 +1,9 @@
 package io.github.suhass3106.civilizations.show;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.block.MovingPartBlockEntity;
 import io.github.suhass3106.civilizations.construction.BlockStrings;
+import io.github.suhass3106.civilizations.construction.MovingParts;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
@@ -84,6 +86,13 @@ final class ShowSite {
 		return blocks(building).entrySet().stream().filter(entry -> entry.getValue().contains("campfire"))
 			.filter(entry -> BlockStrings.of(level.getBlockState(Positions.toBlockPos(entry.getKey()))).contains("lit=true"))
 			.count();
+	}
+
+	MovingPartBlockEntity part(Building building) {
+		return blocks(building).entrySet().stream().filter(entry -> MovingParts.isAnchor(entry.getValue()))
+			.map(entry -> level.getBlockEntity(Positions.toBlockPos(entry.getKey())))
+			.filter(MovingPartBlockEntity.class::isInstance).map(MovingPartBlockEntity.class::cast)
+			.findFirst().orElseThrow();
 	}
 
 	void show(long dayTime) {

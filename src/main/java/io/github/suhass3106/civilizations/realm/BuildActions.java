@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.realm;
 
 import io.github.suhass3106.civilizations.construction.BuildingModels;
+import io.github.suhass3106.civilizations.construction.MovingParts;
 import io.github.suhass3106.civilizations.construction.PlacementService;
 import io.github.suhass3106.civilizations.construction.WorldRoads;
 import io.github.suhass3106.civilizations.construction.WorldTerrain;
@@ -93,7 +94,9 @@ public final class BuildActions {
 			return fail("civilizations.message.site_not_loaded");
 		}
 		Optional<Template> standing = BuildingModels.standing(level, building);
-		Optional<PlacedTemplate> from = standing.map(template -> template.at(building.origin()));
+		Optional<PlacedTemplate> from = standing.map(template -> template.at(building.origin()))
+			.map(placed -> new PlacedTemplate(MovingParts.asBuilt(level, placed.blocks()), placed.footprint(),
+				placed.entrance(), placed.ledger()));
 		Optional<PlacedTemplate> to = standing.flatMap(template ->
 			placedUpgrade(civ, definition.get(), building.level() + 1, building, template, village));
 		if (from.isEmpty() || to.isEmpty()) {

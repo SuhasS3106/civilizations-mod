@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.client.gate.GateRenderer;
 import io.github.suhass3106.civilizations.client.gun.GunControls;
 import io.github.suhass3106.civilizations.client.hud.ResourceHud;
 import io.github.suhass3106.civilizations.client.hud.SquadStatsHud;
+import io.github.suhass3106.civilizations.client.show.MovingPartRenderer;
 import io.github.suhass3106.civilizations.client.hud.TiredEdges;
 import io.github.suhass3106.civilizations.client.input.CivKeys;
 import io.github.suhass3106.civilizations.client.military.FarSoldiers;
@@ -75,6 +76,7 @@ public final class CivilizationsClient implements ClientModInitializer {
 		AnchorPrediction.register();
 		CraftRenderer.register();
 		GateRenderer.register();
+		MovingPartRenderer.register();
 		ShotRenderer.register();
 		EntityRendererRegistry.register(CivEntities.GRENADE,context -> new ThrownItemRenderer<>(context, 0.7F, false));
 		EntityRendererRegistry.register(CivEntities.CRAFT_PART, NoopRenderer::new);

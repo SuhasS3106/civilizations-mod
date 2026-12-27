@@ -45,6 +45,14 @@ public final class CivBlocks {
 			.isViewBlocking((state, level, pos) -> false)
 			.isValidSpawn((state, level, pos, type) -> false)));
 
+	private static final ResourceKey<Block> MOVING_PART_KEY =
+		ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "moving_part"));
+	public static final MovingPartBlock MOVING_PART = Registry.register(BuiltInRegistries.BLOCK, MOVING_PART_KEY,
+		new MovingPartBlock(BlockBehaviour.Properties.of().setId(MOVING_PART_KEY)
+			.mapColor(MapColor.NONE).sound(SoundType.WOOD).strength(1F, 1200F).noOcclusion().noCollision().noLootTable()
+			.pushReaction(PushReaction.BLOCK)
+			.isValidSpawn((state, level, pos, type) -> false)));
+
 	public static final TagKey<Block> RAIL_BED =
 		TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "rail_bed"));
 

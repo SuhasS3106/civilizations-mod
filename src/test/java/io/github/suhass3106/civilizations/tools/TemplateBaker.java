@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.tools;
 
+import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -40,14 +41,25 @@ public final class TemplateBaker {
 		Path output = Path.of(args[1]);
 		List<Path> files;
 		try (Stream<Path> walk = Files.walk(source)) {
-			files = walk.filter(p -> p.toString().endsWith(".txt")).sorted().toList();
+			files = walk.filter(PartsBaker::isTemplate).sorted().toList();
 		}
+		PartsBaker parts = new PartsBaker();
+		parts.readNewShapes(Path.of(args[2]));
 		for (Path file : files) {
 			String relative = source.relativize(file).toString().replace('\\', '/');
 			Path target = output.resolve(relative.substring(0, relative.length() - ".txt".length()) + ".nbt");
 			Files.createDirectories(target.getParent());
-			NbtIo.writeCompressed(bake(relative, Files.readAllLines(file)), target);
+			NbtIo.writeCompressed(bakeWithParts(parts, relative, file), target);
 		}
+		Path shapes = Path.of(args[3]);
+		Files.createDirectories(shapes);
+		for (Map.Entry<String, JsonObject> shape : parts.shapes().entrySet()) {
+			Files.writeString(shapes.resolve(shape.getKey() + ".json"), shape.getValue() + "\n");
+		}
+	}
+
+	static CompoundTag bakeWithParts(PartsBaker parts, String relative, Path file) throws IOException {
+		return parts.apply(relative, bake(relative, Files.readAllLines(file)), PartsBaker.partsOf(file));
 	}
 
 	public static int dataVersion() {

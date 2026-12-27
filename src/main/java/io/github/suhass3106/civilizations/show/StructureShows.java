@@ -105,12 +105,17 @@ public final class StructureShows {
 			boolean isKnown = before != null && before.building == building;
 			if (!isKnown || !before.show.equals(wanted) || checksAgain.test(id)) {
 				ShowLayout layout = isKnown ? before.layout : layout(level, building);
-				if (StructureScene.apply(level, building.origin(), layout, wanted)) {
+				if (StructureScene.apply(level, building.origin(), layout, wanted, isFinished(village, building))) {
 					SHOWN.put(id, new Shown(building, layout, wanted));
 				}
 			}
 		}
 		return seen;
+	}
+
+	private static boolean isFinished(Village village, Building building) {
+		return village.backlog.isEmpty()
+			&& village.constructionQueue.stream().noneMatch(job -> job.target.id() == building.id());
 	}
 
 	private static ShowLayout layout(ServerLevel level, Building building) {

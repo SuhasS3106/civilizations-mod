@@ -40,7 +40,7 @@ public final class BuildingModels {
 
 	public static StandingBlocks blocks(ServerLevel level, Building building) {
 		Map<Pos, String> blocks = standing(level, building)
-			.map(template -> template.at(building.origin()).blocks())
+			.map(template -> MovingParts.asBuilt(level, template.at(building.origin()).blocks()))
 			.orElse(Map.of());
 		boolean overWater = CivServer.get(level.getServer()).definitions().get(building.definitionId())
 			.flatMap(BuildingDefinition::waterside)

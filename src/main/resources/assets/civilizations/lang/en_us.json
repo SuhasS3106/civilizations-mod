@@ -115,6 +115,7 @@
 	"entity.civilizations.grenade": "Grenade",
 	"item.civilizations.gate": "Castle Gate",
 	"block.civilizations.gate": "Castle Gate",
+	"block.civilizations.moving_part": "Moving Part",
 	"civilizations.gate.too_large": "This opening is too large. A gate can be 9 blocks wide and 9 blocks high",
 	"civilizations.gate.not_closed": "A gate needs a rectangular opening with solid blocks on all four sides",
 	"civilizations.gate.not_your_town": "You can only put a gate in or near a town of your kingdom",
