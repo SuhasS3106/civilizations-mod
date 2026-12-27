@@ -105,7 +105,7 @@ public final class TimeDriverGameTest {
 				context.assertTrue(gained >= days * DAY && gained < days * DAY + 2 * settle, "ticks gained: " + gained);
 				context.assertValueEqual(daysRun, (long) days, "daily steps run");
 				civ.simulation().advance(expected, actual.lastTick);
-				context.assertValueEqual(own, expected.villages.get(0), "village after the clock moved");
+				context.assertTrue(own.sameContent(expected.villages.get(0)), "village after the clock moved");
 				long balanceAfter = own.treasury.balance();
 				context.assertTrue(balanceAfter > balanceBefore, "treasury went up: " + balanceBefore + " to " + balanceAfter);
 			} finally {

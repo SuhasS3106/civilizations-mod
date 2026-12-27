@@ -174,7 +174,7 @@ public final class RealmRequestsGameTest {
 			Village before = village.copy();
 			assertRefused(context, RealmRequests.setJobOverride(player, new SetJobOverride(dead.id, Optional.of(Job.FARMER))),
 				"civilizations.message.no_citizen");
-			context.assertValueEqual(village, before, "village after the refused request");
+			context.assertTrue(village.sameContent(before), "village after the refused request");
 		} finally {
 			forget(context);
 		}
@@ -239,7 +239,7 @@ public final class RealmRequestsGameTest {
 			Village before = village.copy();
 			assertRefused(context, RealmRequests.upgrade(player, new UpgradeRequest(777)),
 				"civilizations.command.no_such_building");
-			context.assertValueEqual(village, before, "village after the refused request");
+			context.assertTrue(village.sameContent(before), "village after the refused request");
 		} finally {
 			forget(context);
 		}
