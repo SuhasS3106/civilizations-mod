@@ -65,6 +65,10 @@ public final class PlacementSession {
 		return origin;
 	}
 
+	public BlockPos shownOrigin() {
+		return verdict == null ? origin : verdict.shownAt(origin);
+	}
+
 	public boolean armed() {
 		return armedOrigin != null && armedOrigin.equals(origin) && armedRotation == rotation;
 	}

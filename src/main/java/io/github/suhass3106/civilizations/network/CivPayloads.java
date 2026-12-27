@@ -65,7 +65,8 @@ public final class CivPayloads {
 	}
 
 	public record PlacementVerdict(BlockPos origin, int rotation, List<String> problems, int overlapped,
-			List<BlockPos> trackBoxes, List<BlockPos> blockerBoxes, boolean claimsLand) implements CustomPacketPayload {
+			List<BlockPos> trackBoxes, List<BlockPos> blockerBoxes, boolean claimsLand, int placedY)
+			implements CustomPacketPayload {
 		public static final Type<PlacementVerdict> TYPE = typeOf("placement_verdict");
 		public static final StreamCodec<RegistryFriendlyByteBuf, PlacementVerdict> CODEC = StreamCodec.composite(
 			BlockPos.STREAM_CODEC, PlacementVerdict::origin,
@@ -75,10 +76,15 @@ public final class CivPayloads {
 			BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list()), PlacementVerdict::trackBoxes,
 			BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list()), PlacementVerdict::blockerBoxes,
 			ByteBufCodecs.BOOL, PlacementVerdict::claimsLand,
+			ByteBufCodecs.VAR_INT, PlacementVerdict::placedY,
 			PlacementVerdict::new);
 
 		public PlacementVerdict(BlockPos origin, int rotation, List<String> problems, int overlapped) {
-			this(origin, rotation, problems, overlapped, List.of(), List.of(), false);
+			this(origin, rotation, problems, overlapped, List.of(), List.of(), false, origin.getY());
+		}
+
+		public BlockPos shownAt(BlockPos aimed) {
+			return placedY == origin.getY() ? aimed : aimed.atY(placedY);
 		}
 
 		@Override

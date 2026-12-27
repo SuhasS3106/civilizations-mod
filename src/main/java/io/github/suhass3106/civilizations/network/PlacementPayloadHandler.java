@@ -109,7 +109,7 @@ public final class PlacementPayloadHandler {
 		int y = query.origin().getY();
 		List<BlockPos> trackBoxes = result.trackBoxes().stream().map(p -> new BlockPos(p.x(), y, p.z())).toList();
 		return Optional.of(new PlacementVerdict(query.origin(), query.rotation(), problems, result.overlapped().size(),
-			trackBoxes, blockerBoxes, result.claim().isPresent()));
+			trackBoxes, blockerBoxes, result.claim().isPresent(), result.origin().getY()));
 	}
 
 	public static String claimProblem(ClaimRefusal refusal) {
