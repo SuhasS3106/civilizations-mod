@@ -2,6 +2,17 @@
 
 Each item has steps, an expected result and the commit SHA.
 
+## Fixes of the code audit (2026-12-27)
+
+- [ ] Order a rail line, cancel it, and order the same line again. Expected: the second order is accepted. (`bd253cb7`)
+- [ ] Order a rail line when the town has no builder, and make a builder on the next day. Expected: the builder starts the line. (`bd253cb7`)
+- [ ] Start a peace vote that demands 100 crowns from the enemy. Expected: after the vote, the enemy pays you. (`74dd7b0c`)
+- [ ] Offer peace for goods that your capital does not have. Expected: the offer is refused. (`74dd7b0c`)
+- [ ] Stay far from an NPC town for some days, and then go there. Expected: new buildings stand at the streets, and no building stands in a different building. (`00498a21`)
+- [ ] Look at a town with more citizens than the body limit. Expected: the nearest citizens have bodies. (`07a56d4f`)
+- [ ] Look at a railway while the line grows, and turn the camera. Expected: the track shows with no gaps. (`8e49f90a`)
+- [ ] Play for some time with many kingdoms, and search the log for "Slow work on the server thread". Expected: tell the agent the names and the times. (`7e2dddad`)
+
 ## Members and votes (branch `main`, two players)
 
 - [ ] Open the royal screen and the "Members" tab. Expected: your name, your role and "Online" show. No text goes out of its box.

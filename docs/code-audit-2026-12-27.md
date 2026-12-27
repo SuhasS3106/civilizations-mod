@@ -27,6 +27,58 @@ Effort: S is less than half a day, M is approximately one day, L is more. These 
 
 The mark **[guns]** or **[structures]** shows an item in an area that another agent changes now. Examine the code again before you fix it.
 
+### State of the findings
+
+The fixes are on the branch `worktree-agent-ad88c6569a8e06437`. The sections below describe the code before the fixes.
+
+| No. | State | Commit | Remarks |
+|---|---|---|---|
+| B1, B5 | Fixed | `bd253cb7` | The refund for a cancelled line waits for a decision. |
+| B2, B3, B7 | Fixed | `74dd7b0c` | The effect of a missed peace payment waits for a decision. |
+| B4 | Fixed | `1f255f68` | See the corrections below. |
+| B6 | Fixed for growth and upgrades | `00498a21` | The unit test covers the search for places. No game test covers an unloaded town. `FarOutposts` still uses a fixed distance between its buildings. |
+| B8 | Fixed | `5c213668` | |
+| B9 | Fixed | `5247ab6c` | ADR 0100. |
+| B10 | Waits for a decision | | Aircraft on a carrier. |
+| B11 | Cause removed | `5e0e08a8` | The key of the map does not change now. `TrapGuard` itself did not change, and S8 is open. |
+| B12, Q2 | Waits for a decision | | Rights of council members. |
+| B13, B18 | Fixed | `2b7da350` | The full game test run finishes. |
+| B14 | Partly fixed | `1f255f68` | Only `Raids.pay`. Refunds of `Recruitment` and `Production`, and the metal of wrecks, still lose the overflow. |
+| B15 | Fixed | `420846c2` | |
+| B16, B17, Q9 | Waits for a decision | | Connect or delete. |
+| S1 | Fixed | `5c213668`, `5e0e08a8` | |
+| S2 | Fixed | `07a56d4f` | |
+| S3 | Fixed | `4711c056` | |
+| S4, S11 | Timers added | `7e2dddad` | The log names each save and each world plan of 50 ms or more. |
+| S5 | Fixed | `a704460d` | |
+| S6, S7, S9, S10 | Open | | They need larger changes. No measurement shows that they are urgent. |
+| S12 | Partly fixed | `8e49f90a` | The centres are saved. The light is still calculated in each frame. |
+| S13 | Partly fixed | `8e49f90a` | Only `FortService`, and the early return in `RailConstructionService` (S7). |
+| Q1 | Fixed | `5e0e08a8`, `a79f918b` | ADR 0100. |
+| Q4 | Fixed | `439c241f` | |
+| Q5 | Partly fixed | `217105a7` | Only the length of a day. |
+| Q8 | Open | | The readers are static functions that get only the state. A correct fix changes many signatures of the battle code. |
+| Q10 | Partly fixed | `1f255f68` | Only `WaterSupply`. The text prefixes of the placement and the English sentences are open. |
+| Q12 | Fixed | `c5994742` | |
+| S8, Q3, Q6, Q7, Q11 | Open | | Not a part of this work. |
+
+### Measurements of `kingdomTickCost`
+
+One run each, seed 1, 20 kingdoms at the start, 1,200 ticks. The two worlds were not fully equal (95 and 100 villages at the end).
+
+| Value | Before (`e31ff0bc`) | After (`8e49f90a`) |
+|---|---|---|
+| p50 | 0.37 ms | 0.48 ms |
+| p95 | 10.18 ms, more than the limit of 10 ms | 4.77 ms |
+| Maximum | 59.0 ms | 55.0 ms |
+
+The timers show one save of 148 ms at the end of the run, and no slow save and no slow world plan in the measured ticks. Thus the cause of the maximum of 55 ms is not known, and C5 is not started.
+
+### Corrections to this report
+
+- **B4:** the probe used building ids with "farm". Such ids do not exist. The real sources were the town hall and the dock (20 water each day for each building), and the oil well by mistake. Only a small town with little use of water fills slowly. The statement that this is the probable cause of the full capital in `docs/issues.md` is withdrawn.
+- **C4:** `KingdomActivation` already had timers.
+
 ## 2. Bugs
 
 | No. | Title | Severity | Certainty | Effort |
