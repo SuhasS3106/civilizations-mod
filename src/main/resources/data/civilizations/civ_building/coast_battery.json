@@ -4,12 +4,13 @@
 	"levels": [
 		{
 			"template": "civilizations:coast_battery/level_1",
+			"strength": 6,
 			"cost": [
 				{ "type": "civilizations:coins", "amount": 2500 },
 				{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 40 }
 			],
 			"requires": [{ "type": "civilizations:research", "topic": "bunkers" }],
-			"effects": { "staff": 3, "job_slots": 3, "post": "civilizations:coast_gun" }
+			"effects": { "staff": 3, "job_slots": 3, "column_health": 24, "post": "civilizations:coast_gun" }
 		}
 	],
 	"buffer": 2

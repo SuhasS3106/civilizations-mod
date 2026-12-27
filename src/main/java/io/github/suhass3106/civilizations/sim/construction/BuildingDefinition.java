@@ -8,6 +8,8 @@ import java.util.Set;
 public record BuildingDefinition(String id, String category, List<LevelDefinition> levels, int buffer,
 		Optional<Waterside> waterside) {
 	public static final String CAMP = "camp";
+	public static final double WORKS_STRENGTH = 1.5;
+	private static final Set<String> STRONGER = Set.of(CAMP, "industry", "transport", "military");
 
 	public record Waterside(int waterLine, int depth, int reach) {
 	}
@@ -26,6 +28,10 @@ public record BuildingDefinition(String id, String category, List<LevelDefinitio
 
 	public boolean isCamp() {
 		return category.equals(CAMP);
+	}
+
+	public double strength(int level) {
+		return level(level).flatMap(LevelDefinition::strength).orElse(STRONGER.contains(category) ? WORKS_STRENGTH : 1);
 	}
 
 	public BuildingDefinition withTopics(Set<String> finished) {

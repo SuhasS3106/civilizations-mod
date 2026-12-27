@@ -25,7 +25,7 @@
 
 The spec leaves these points open:
 
-- **Force of a hit.** `force = power × 3.5 × (1 - distance / (radius + 1))`. The number 3.5 is `RESISTANCE_FOR_ONE_POWER`, thus one hit breaks the same blocks in the open field as now.
+- **Force of a hit.** `force = power × 3.5 × (2 - distance / radius)`, and 0 outside the radius. The number 3.5 is `RESISTANCE_FOR_ONE_POWER`, thus one hit breaks at least the same blocks in the open field as now. (Corrected during the work: the first formula broke fewer blocks than now.)
 - **Largest radius.** It increases from 2 to 3. A ball with the radius 2 has only 33 blocks, thus the limit of 40 has no effect without this.
 - **Place of the factor.** It is in `LevelDefinition`, not in `Effects`. A save contains the effects of each building, thus old buildings keep old effects.
 - **Reputation.** One hit costs 1 point for each broken block of the town, at least 1 and at most 10. The relation between the kingdoms decreases by 2 for each hit. `WarReason.REVENGE_AT` is -20, thus 10 hits give a reason for war.
@@ -59,7 +59,7 @@ The spec leaves these points open:
   - `aWallNeedsMoreHits`: strength 18, force 7: false, false, true.
   - `damageIsForgottenAfterFiveMinutes`: strength 18, force 7 at tick 0, `forget(6001)`, then `size()` is 0 and the next two hits are false.
   - `aNewBlockStartsWithoutDamage`: two hits on `stone_bricks`, then a hit on `oak_log` with strength 18 at the same place is false.
-  - `forceDecreasesWithDistance`: `force(2.5, 2, 0)` is 8.75, and `force(2.5, 2, 3)` is 0.
+  - `forceDecreasesWithDistance`: `force(2.5, 2, 0)` is 17.5, `force(2.5, 2, 2)` is 8.75, and `force(2.5, 2, 2.1)` is 0.
   - `eachBuildingHasItsStrength`: house 1, steelworks 1.5, `star_fort_gate` 4, bunker 6, coast_battery 6, wheat_field 1.
 - [ ] Run them. Expected: they do not compile.
 - [ ] Implement. The key of the map is `Pos`. A changed block name replaces the entry.

@@ -4,6 +4,7 @@
   "levels": [
     {
       "template": "civilizations:star_fort_gate/level_1",
+      "strength": 4,
       "cost": [
         { "type": "civilizations:coins", "amount": 150 },
         { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 30 }

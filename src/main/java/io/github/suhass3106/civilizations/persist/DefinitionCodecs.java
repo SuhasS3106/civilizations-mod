@@ -122,7 +122,8 @@ public final class DefinitionCodecs {
 		Codec.STRING.listOf().optionalFieldOf("variants", List.of()).forGetter(LevelDefinition::variants),
 		COST.listOf().optionalFieldOf("cost", List.of()).forGetter(LevelDefinition::cost),
 		REQUIREMENT.listOf().optionalFieldOf("requires", List.of()).forGetter(LevelDefinition::requires),
-		EFFECTS.optionalFieldOf("effects", Effects.NONE).forGetter(LevelDefinition::effects)
+		EFFECTS.optionalFieldOf("effects", Effects.NONE).forGetter(LevelDefinition::effects),
+		Limits.aboveZero("strength").optionalFieldOf("strength").forGetter(LevelDefinition::strength)
 	).apply(i, LevelDefinition::new));
 
 	private static final Codec<BuildingDefinition.Waterside> WATERSIDE = RecordCodecBuilder.create(i -> i.group(

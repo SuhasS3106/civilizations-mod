@@ -16,6 +16,7 @@ import java.util.Optional;
 public final class StructureHealth {
 	public static final double BUILDING_HEALTH_FOR_A_COLUMN = Works.USUAL_COLUMN_HEALTH;
 	public static final double WALL_HEALTH_FOR_A_COLUMN = 20;
+	public static final double WALL_STRENGTH = 3;
 	public static final double REPAIR_WITHOUT_BUILDERS = 10;
 	public static final double REPAIR_OF_A_BUILDER = 20;
 
