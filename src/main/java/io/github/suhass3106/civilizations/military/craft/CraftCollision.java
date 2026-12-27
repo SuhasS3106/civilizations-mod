@@ -1,0 +1,164 @@
+package io.github.suhass3106.civilizations.military.craft;
+
+import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
+import io.github.suhass3106.civilizations.sim.military.craft.HullBoxes;
+import io.github.suhass3106.civilizations.sim.military.craft.HullPush;
+import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.stream.Stream;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+public final class CraftCollision {
+	private static final double LONGEST_CARRY = 4;
+	private static final double STANDS_STILL = 0.02;
+	private static final double HIGHEST_STEP = 1;
+	private static final Map<Level, Set<CraftBody>> SOLID = Collections.synchronizedMap(new WeakHashMap<>());
+
+	private CraftCollision() {
+	}
+
+	static void know(CraftBody body) {
+		if (HullBoxes.isSolid(body.shape())) {
+			SOLID.computeIfAbsent(body.level(), level -> Collections.newSetFromMap(new WeakHashMap<>())).add(body);
+		}
+	}
+
+	static void forget(CraftBody body) {
+		Set<CraftBody> known = SOLID.get(body.level());
+		if (known != null) {
+			known.remove(body);
+		}
+	}
+
+	private static Stream<CraftBody> near(Level level, AABB area) {
+		Set<CraftBody> known = SOLID.get(level);
+		return known == null ? Stream.empty() : known.stream()
+			.filter(body -> !body.isRemoved() && area(body).intersects(area));
+	}
+
+	private static AABB area(CraftBody body) {
+		double reach = (body.length() + body.shape().width()) / 2;
+		return AABB.ofSize(body.position(), 2 * reach, 2 * body.shape().height() + 4, 2 * reach);
+	}
+
+	public static boolean isStopped(Entity entity) {
+		return !(entity instanceof ServerPlayer) && isSolidFor(entity);
+	}
+
+	private static boolean isSolidFor(Entity entity) {
+		return (entity instanceof LivingEntity || entity instanceof ItemEntity) && !entity.isPassenger()
+			&& !entity.isSpectator() && !entity.noPhysics
+			&& !EntityType.getKey(entity.getType()).getNamespace().equals(CivilizationsMod.MOD_ID);
+	}
+
+	public static List<VoxelShape> with(Level level, Entity source, AABB area, List<VoxelShape> others) {
+		if (source == null || !isStopped(source)) {
+			return others;
+		}
+		List<VoxelShape> all = new ArrayList<>();
+		Vec3 middle = area.getCenter();
+		double reach = Math.max(area.getXsize(), area.getZsize());
+		near(level, area).forEach(body ->
+			HullBoxes.near(body.shape(), placement(body), new Vec3d(middle.x, middle.y, middle.z), reach).stream()
+				.map(box -> new AABB(box.low().x(), box.low().y(), box.low().z(), box.high().x(), box.high().y(),
+					box.high().z()))
+				.filter(area::intersects).map(Shapes::create).forEach(all::add));
+		if (all.isEmpty()) {
+			return others;
+		}
+		all.addAll(others);
+		return all;
+	}
+
+	static CraftMotion placement(CraftBody body) {
+		return CraftMotion.at(new Vec3d(body.getX(), body.getY(), body.getZ()), body.getYRot());
+	}
+
+	public static boolean standsOnACraft(Entity entity) {
+		return near(entity.level(), entity.getBoundingBox().inflate(1)).anyMatch(body ->
+			HullBoxes.standsOn(body.shape(), placement(body), feet(entity), entity.getBbWidth() / 2 + 1));
+	}
+
+	static void carry(CraftBody body, CraftMotion before) {
+		CraftMotion after = placement(body);
+		if (before == null || before.equals(after) || !HullBoxes.isSolid(body.shape())
+				|| before.position().subtract(after.position()).length() > LONGEST_CARRY) {
+			return;
+		}
+		body.level().getEntities(body, area(body).inflate(1), CraftCollision::isMovedHere)
+			.forEach(entity -> carry(entity, body.shape(), before, after));
+	}
+
+	private static boolean isMovedHere(Entity entity) {
+		return isStopped(entity) && (!entity.level().isClientSide()
+			|| entity instanceof Player player && player.isLocalPlayer());
+	}
+
+	private static void carry(Entity entity, CraftShape shape, CraftMotion before, CraftMotion after) {
+		double half = entity.getBbWidth() / 2;
+		if (HullBoxes.standsOn(shape, before, feet(entity), half)) {
+			place(entity, HullBoxes.carried(shape, before, after, feet(entity)));
+			float turn = (float) Mth.wrapDegrees(after.yaw() - before.yaw());
+			entity.setYRot(entity.getYRot() + turn);
+			entity.setYHeadRot(entity.getYHeadRot() + turn);
+			return;
+		}
+		HullBoxes.pushedOut(shape, after, feet(entity), half, entity.getBbHeight())
+			.ifPresent(free -> place(entity, free));
+	}
+
+	private static void place(Entity entity, Vec3d place) {
+		AABB there = entity.getBoundingBox().move(place.x() - entity.getX(), place.y() - entity.getY(),
+			place.z() - entity.getZ());
+		if (entity.level().noBlockCollision(entity, there.deflate(1.0E-5))) {
+			entity.setPos(place.x(), place.y(), place.z());
+		}
+	}
+
+	private static Vec3d feet(Entity entity) {
+		return new Vec3d(entity.getX(), entity.getY(), entity.getZ());
+	}
+
+	public static CraftMotion apart(CraftBody body, CraftMotion before, CraftMotion now) {
+		boolean givesWay = body.kind() == CraftKind.TRACK || body.kind() == CraftKind.HULL;
+		if (!givesWay || !HullBoxes.isSolid(body.shape())) {
+			return now;
+		}
+		Vec3d push = near(body.level(), area(body)).filter(other -> other != body)
+			.filter(other -> moves(now) || moves(other.motion()))
+			.map(other -> HullPush.on(body.shape(), now, other.shape(), other.motion()))
+			.reduce(Vec3d.ZERO, Vec3d::add);
+		CraftMotion pushed = HullPush.pushed(before, now, push, body.profile().maxSpeed());
+		return isFree(body, now.position(), pushed.position()) ? pushed : now;
+	}
+
+	private static boolean isFree(CraftBody body, Vec3d from, Vec3d to) {
+		MotionGround ground = body.ground();
+		return ground.height(to.x(), to.z()) - ground.height(from.x(), from.z()) <= HIGHEST_STEP
+			&& (body.kind() != CraftKind.HULL || ground.waterDepth(to.x(), to.z()) >= body.shape().waterDepth());
+	}
+
+	private static boolean moves(CraftMotion motion) {
+		return Math.abs(motion.speed()) > STANDS_STILL;
+	}
+}

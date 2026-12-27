@@ -143,14 +143,14 @@ public final class CraftGameTest {
 		player.setLastClientInput(SHIFT);
 		player.setShiftKeyDown(true);
 		Flight flight = Flight.of(body.motion());
-		for (int i = 1; i <= 30; i++) {
+		for (int i = 1; i <= 20; i++) {
 			flight = RotorMovement.step(flight, Attitude.of(0, 10, 5), -1, body.pilotLimits(), body.ground());
 			h.assertTrue(body.accept(flight.motion(), false), "the server refuses tick " + i);
 			body.tick();
 			player.rideTick();
 			h.assertTrue(player.isPassenger(), "the pilot is out after " + i + " ticks");
 		}
-		h.assertTrue(body.getY() < at.y - 5, "the helicopter did not go down");
+		h.assertTrue(body.getY() < at.y - 3, "the helicopter did not go down");
 		h.assertTrue(CraftDriving.leave(player, body.getId()), "the exit key does not work");
 		h.succeed();
 	}

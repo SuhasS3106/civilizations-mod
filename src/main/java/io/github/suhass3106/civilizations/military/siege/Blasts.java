@@ -42,6 +42,7 @@ public final class Blasts {
 	public static final int BLASTS_IN_A_TICK = 2;
 	private static final double RESISTANCE_FOR_ONE_POWER = 3.5;
 	private static final double GATE_MARGIN = 0.5;
+	private static final Blast CRUSH = new Blast(0.1, 0, 0);
 	private static final Queue<Request> WAITING = new ArrayDeque<>();
 
 	private record Request(ServerLevel level, Vec3 place, Blast blast, Entity shooter, OptionalInt kingdomId) {
@@ -109,6 +110,26 @@ public final class Blasts {
 			target.structure().ifPresent(structure -> hit.put(structure.id(), structure));
 		}
 		hit.values().forEach(structure -> damage(civ, structure, request.blast()));
+	}
+
+	public static void crush(ServerLevel level, List<BlockPos> blocks, Entity vehicle, OptionalInt kingdomId,
+			boolean isDrivenByAPlayer) {
+		CivServer civ = CivServer.get(level.getServer());
+		Map<StructureId, Structure> hit = new HashMap<>();
+		for (BlockPos block : blocks) {
+			Pos pos = Positions.toPos(block);
+			Optional<Village> village = Villages.containing(civ.state(), pos);
+			boolean isFree = isDrivenByAPlayer && village.isEmpty();
+			if (!isFree && (kingdomId.isEmpty() || !isAllowed(civ.state(), village, kingdomId.getAsInt()))) {
+				continue;
+			}
+			Optional<Structure> structure = village.flatMap(v -> structureAt(Structures.near(level, v, pos, 0), pos));
+			if (structure.isPresent() || CivilizationsMod.CONFIG.siegeBreaksOtherBlocks()) {
+				level.destroyBlock(block, false, vehicle);
+				structure.ifPresent(s -> hit.put(s.id(), s));
+			}
+		}
+		hit.values().forEach(structure -> damage(civ, structure, CRUSH));
 	}
 
 	private static boolean isAllowed(CivWorldState state, Optional<Village> village, int kingdomId) {

@@ -1,0 +1,28 @@
+{
+  "values": [
+    "#minecraft:leaves",
+    "#minecraft:flowers",
+    "#minecraft:saplings",
+    "#minecraft:crops",
+    "#minecraft:fences",
+    "#minecraft:fence_gates",
+    "#c:glass_blocks",
+    "#c:glass_panes",
+    "minecraft:short_grass",
+    "minecraft:tall_grass",
+    "minecraft:fern",
+    "minecraft:large_fern",
+    "minecraft:dead_bush",
+    "minecraft:bush",
+    "minecraft:cactus",
+    "minecraft:vine",
+    "minecraft:brown_mushroom",
+    "minecraft:red_mushroom",
+    "minecraft:sugar_cane",
+    "minecraft:sweet_berry_bush",
+    "minecraft:pumpkin",
+    "minecraft:melon",
+    "minecraft:bamboo",
+    "minecraft:bamboo_sapling"
+  ]
+}

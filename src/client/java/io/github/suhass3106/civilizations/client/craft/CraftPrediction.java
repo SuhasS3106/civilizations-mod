@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.client.craft;
 
 import io.github.suhass3106.civilizations.military.craft.CraftBody;
+import io.github.suhass3106.civilizations.military.craft.CraftCollision;
 import io.github.suhass3106.civilizations.military.craft.DeckAnchor;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftCorrect;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftFire;
@@ -90,7 +91,8 @@ public final class CraftPrediction {
 		}
 		MovementProfile profile = body.profile();
 		MotionGround ground = body.ground();
-		motion = body.movement().step(motion, input.read(body, player), profile, ground);
+		motion = CraftCollision.apart(body, motion,
+			body.movement().step(motion, input.read(body, player), profile, ground));
 		body.moveTo(motion);
 		ClientPlayNetworking.send(new CraftMove(craft, motion, false));
 		player.sendOverlayMessage(message(kind, ground));

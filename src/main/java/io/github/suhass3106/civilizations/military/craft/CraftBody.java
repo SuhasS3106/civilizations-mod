@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftMoves;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
 import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
 import io.github.suhass3106.civilizations.sim.military.craft.EmptyFlight;
+import io.github.suhass3106.civilizations.sim.military.craft.HullBoxes;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionCheck;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
 import io.github.suhass3106.civilizations.sim.military.craft.MoveAllowance;
@@ -366,6 +367,7 @@ public class CraftBody extends Entity {
 	}
 
 	public void moveTo(CraftMotion next) {
+		CraftMotion before = CraftCollision.placement(this);
 		motion = next;
 		setPos(next.position().x(), next.position().y(), next.position().z());
 		setYRot((float) next.yaw());
@@ -381,6 +383,7 @@ public class CraftBody extends Entity {
 		entityData.set(SPEED, (float) next.speed());
 		entityData.set(ROLL, (float) next.roll());
 		parts.forEach(part -> part.follow(this));
+		CraftCollision.carry(this, before);
 	}
 
 	public boolean accept(CraftMotion next, boolean boosts) {
@@ -443,7 +446,9 @@ public class CraftBody extends Entity {
 	@Override
 	public void tick() {
 		super.tick();
+		CraftCollision.know(this);
 		if (level().isClientSide()) {
+			CraftMotion before = CraftCollision.placement(this);
 			rollBefore = roll;
 			rotate();
 			if (!drivenHere.test(this)) {
@@ -451,6 +456,7 @@ public class CraftBody extends Entity {
 				roll = entityData.get(ROLL);
 			}
 			clientTick.accept(this);
+			CraftCollision.carry(this, before);
 			animate();
 			return;
 		}
@@ -464,6 +470,7 @@ public class CraftBody extends Entity {
 		if (driver.isEmpty() && craftId == null) {
 			rollOut();
 		}
+		Crush.under((ServerLevel) level(), this);
 	}
 
 	double flyEmpty() {
@@ -495,7 +502,7 @@ public class CraftBody extends Entity {
 		}
 		boolean brake = kind() != CraftKind.HULL;
 		CraftControl nobody = new CraftControl(0, 0, motion.yaw(), 0, brake);
-		moveTo(movement().step(motion, nobody, profile(), ground()));
+		moveTo(CraftCollision.apart(this, motion, movement().step(motion, nobody, profile(), ground())));
 	}
 
 	@Override
@@ -525,7 +532,7 @@ public class CraftBody extends Entity {
 		double z = getZ() - Math.sin(radians) * side;
 		double height = ground().height(x, z);
 		boolean canStepDown = kind() != CraftKind.HULL && Math.abs(height - getY()) <= DEEPEST_IN_GROUND;
-		return canStepDown ? new Vec3(x, height, z) : new Vec3(getX(), getY() + shape().height(), getZ());
+		return canStepDown ? new Vec3(x, height, z) : new Vec3(getX(), getY() + HullBoxes.top(shape()), getZ());
 	}
 
 	@Override
@@ -546,6 +553,7 @@ public class CraftBody extends Entity {
 	@Override
 	public void remove(RemovalReason reason) {
 		super.remove(reason);
+		CraftCollision.forget(this);
 		parts.forEach(part -> part.discard());
 	}
 

@@ -10,6 +10,7 @@
 		"ChunkMapMixin",
 		"ConfiguredFeatureMixin",
 		"CraftingMenuMixin",
+		"EntityGetterMixin",
 		"EntityPortalMixin",
 		"FlowingFluidMixin",
 		"FluidTrackerMixin",
@@ -27,6 +28,7 @@
 		"RegionFileStorageMixin",
 		"ResultSlotMixin",
 		"ServerExplosionMixin",
+		"ServerGamePacketListenerMixin",
 		"ServerLevelMixin",
 		"ServerPlayerGameModeMixin",
 		"ServerPlayerMixin"

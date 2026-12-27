@@ -49,7 +49,8 @@ final class VehicleDriving {
 		if (craft.crew.isEmpty() || !CraftParts.canMove(craft)) {
 			drivers.remove(craft.id);
 			CraftControl nobody = new CraftControl(0, 0, body.motion().yaw(), 0, true);
-			body.moveTo(body.movement().step(body.motion(), nobody, body.profile(), body.ground()));
+			body.moveTo(CraftCollision.apart(body, body.motion(),
+				body.movement().step(body.motion(), nobody, body.profile(), body.ground())));
 			craft.motion = body.motion();
 			return true;
 		}
@@ -59,7 +60,7 @@ final class VehicleDriving {
 		CraftMotion next = body.movement().step(body.motion(), driver.steer(body.motion(), wanted,
 			Optional.ofNullable(dangers.get(craft.id)), others(level, craft, body), body.profile(), body.ground()),
 			body.profile(), body.ground());
-		body.moveTo(next);
+		body.moveTo(CraftCollision.apart(body, body.motion(), next));
 		return true;
 	}
 
