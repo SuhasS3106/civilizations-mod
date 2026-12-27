@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.military.siege.StructureDamage;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureHealth;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
+import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +36,7 @@ public final class Ruins {
 
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			if (server.getTickCount() % INTERVAL == 0) {
+			if (TickSlot.RUINS.isDue(server.getTickCount(), INTERVAL)) {
 				showAll(server);
 			}
 		});

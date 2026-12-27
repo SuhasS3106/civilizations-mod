@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.FlagResult;
 import io.github.suhass3106.civilizations.sim.kingdom.Flags;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
+import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -41,7 +42,7 @@ public final class FlagPlanting {
 
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			if (server.getTickCount() % RESTORE_INTERVAL_TICKS == 0) {
+			if (TickSlot.FLAG_RESTORE.isDue(server.getTickCount(), RESTORE_INTERVAL_TICKS)) {
 				restore(server);
 			}
 		});

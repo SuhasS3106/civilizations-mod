@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.ui.view.BuildingChanges;
 import io.github.suhass3106.civilizations.ui.view.Hints;
 import io.github.suhass3106.civilizations.village.SleepRules;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -43,7 +44,7 @@ public final class Notifications {
 
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			if (server.getTickCount() % INTERVAL_TICKS == 0) {
+			if (TickSlot.NOTIFICATIONS.isDue(server.getTickCount(), INTERVAL_TICKS)) {
 				run(server, server.getPlayerList().getPlayers(), server.getTickCount());
 			}
 		});

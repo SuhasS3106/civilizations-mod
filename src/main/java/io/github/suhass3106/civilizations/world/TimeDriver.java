@@ -30,10 +30,10 @@ public final class TimeDriver {
 		civ.simulation().advanceAtMostOneDay(state, simTime,
 			village -> BuilderDispatch.watched(server.overworld(), civ, village));
 		WreckDisplay.tick(server.overworld(), state);
-		if (server.getTickCount() % TELEGRAPH_INTERVAL == 0) {
+		if (TickSlot.TELEGRAPH_POLES.isDue(server.getTickCount(), TELEGRAPH_INTERVAL)) {
 			WireSync.send(server.overworld(), TelegraphPoles.placeLoaded(server.overworld(), state));
 		}
-		if (server.getTickCount() % RAIL_REPAIR_INTERVAL == 0
+		if (TickSlot.RAIL_REPAIR.isDue(server.getTickCount(), RAIL_REPAIR_INTERVAL)
 				&& RailMaintenance.repairBrokenBeds(state,
 					pos -> server.overworld().isLoaded(new BlockPos(pos.x(), pos.y(), pos.z()))) > 0) {
 			civ.markDirty();

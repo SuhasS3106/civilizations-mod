@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.rail.plan.LineSurvey;
 import io.github.suhass3106.civilizations.sim.rail.plan.SearchLimits;
 import io.github.suhass3106.civilizations.sim.rail.plan.TerrainProbe;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -38,7 +39,7 @@ public final class RailRoutePlanner {
 	public static void register() {
 		ServerLifecycleEvents.SERVER_STARTED.register(RailRoutePlanner::resume);
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			if (server.getTickCount() % EXPIRY_CHECK_TICKS == 0) {
+			if (TickSlot.RAIL_QUOTES.isDue(server.getTickCount(), EXPIRY_CHECK_TICKS)) {
 				expireQuotes(server);
 			}
 		});

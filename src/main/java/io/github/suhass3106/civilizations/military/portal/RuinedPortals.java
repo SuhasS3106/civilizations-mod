@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.military.portal.PortalLinks;
 import io.github.suhass3106.civilizations.sim.research.Research;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
+import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.Optional;
@@ -28,7 +29,7 @@ public final class RuinedPortals {
 
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			if (server.getTickCount() % INTERVAL == 0) {
+			if (TickSlot.RUINED_PORTALS.isDue(server.getTickCount(), INTERVAL)) {
 				update(server.overworld(), CivServer.get(server));
 			}
 		});

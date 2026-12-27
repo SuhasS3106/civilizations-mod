@@ -50,7 +50,7 @@ public final class GolemSpawns {
 	}
 
 	public static void tick(MinecraftServer server) {
-		if (server.getTickCount() % TICK_INTERVAL != 0) {
+		if (!TickSlot.GOLEMS.isDue(server.getTickCount(), TICK_INTERVAL)) {
 			return;
 		}
 		CivServer civ = CivServer.get(server);

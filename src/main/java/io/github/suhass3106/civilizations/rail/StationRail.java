@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.rail.StationGeometry;
 import io.github.suhass3106.civilizations.sim.rail.WorldPort;
 import io.github.suhass3106.civilizations.sim.rail.build.ChunkIndex;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -30,7 +31,7 @@ public final class StationRail {
 	}
 
 	private static void tick(MinecraftServer server) {
-		if (server.getTickCount() % INTERVAL_TICKS != 0) {
+		if (!TickSlot.STATION_RAIL.isDue(server.getTickCount(), INTERVAL_TICKS)) {
 			return;
 		}
 		CivServer civ = CivServer.get(server);

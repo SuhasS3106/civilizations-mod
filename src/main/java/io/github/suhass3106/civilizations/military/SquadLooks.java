@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.news.SquadSight;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.Optional;
@@ -36,7 +37,7 @@ public final class SquadLooks {
 	}
 
 	private static void tick(MinecraftServer server) {
-		if (server.getTickCount() % INTERVAL != 0) {
+		if (!TickSlot.SQUAD_LOOKS.isDue(server.getTickCount(), INTERVAL)) {
 			return;
 		}
 		CivWorldState state = CivServer.get(server).state();

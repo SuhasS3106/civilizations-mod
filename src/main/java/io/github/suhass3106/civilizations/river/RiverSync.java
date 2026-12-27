@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.river;
 
 import io.github.suhass3106.civilizations.network.RiverTilePayload;
+import io.github.suhass3106.civilizations.world.TickSlot;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.Comparator;
@@ -32,7 +33,7 @@ public final class RiverSync {
 	}
 
 	private static void tick(MinecraftServer server) {
-		if (server.getTickCount() % INTERVAL_TICKS != 0) {
+		if (!TickSlot.RIVER_SYNC.isDue(server.getTickCount(), INTERVAL_TICKS)) {
 			return;
 		}
 		int reach = SectionPos.sectionToBlockCoord(server.getPlayerList().getViewDistance() + 1);

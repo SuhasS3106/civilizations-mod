@@ -40,7 +40,7 @@ public final class KingdomActivation {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			CivServer civ = CivServer.get(server);
 			civ.kingdomActivation().drainOne(server, civ);
-			if (server.getTickCount() % INTERVAL_TICKS == 0) {
+			if (TickSlot.ACTIVATION.isDue(server.getTickCount(), INTERVAL_TICKS)) {
 				civ.kingdomActivation().step(server, civ);
 			}
 		});
