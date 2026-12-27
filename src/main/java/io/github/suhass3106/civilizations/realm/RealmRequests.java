@@ -109,6 +109,7 @@ public final class RealmRequests {
 			LAST_REQUEST.remove(handler.player.getUUID()));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> LAST_REQUEST.clear());
 		RailRequests.register();
+		RepairRequests.register();
 	}
 
 	static void reply(ServerPlayer player, Optional<ActionResult> result) {

@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.realm.RailRequests;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
+import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import io.github.suhass3106.civilizations.ui.view.ForecastTile;
@@ -193,6 +194,29 @@ public final class RealmPayloads {
 
 		@Override
 		public Type<UpgradeRequest> type() {
+			return TYPE;
+		}
+	}
+
+	public record RepairRequest(StructureId id) implements CustomPacketPayload {
+		public static final Type<RepairRequest> TYPE = typeOf("repair_request");
+		public static final StreamCodec<RegistryFriendlyByteBuf, RepairRequest> CODEC = StreamCodec.of(
+			(buf, p) -> RealmPartCodec.writeStructure(buf, p.id()),
+			buf -> new RepairRequest(RealmPartCodec.readStructure(buf)));
+
+		@Override
+		public Type<RepairRequest> type() {
+			return TYPE;
+		}
+	}
+
+	public record RepairAllRequest() implements CustomPacketPayload {
+		public static final Type<RepairAllRequest> TYPE = typeOf("repair_all_request");
+		public static final StreamCodec<RegistryFriendlyByteBuf, RepairAllRequest> CODEC =
+			StreamCodec.unit(new RepairAllRequest());
+
+		@Override
+		public Type<RepairAllRequest> type() {
 			return TYPE;
 		}
 	}
@@ -554,6 +578,8 @@ public final class RealmPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(BuildRequest.TYPE, BuildRequest.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(UpgradeRequest.TYPE, UpgradeRequest.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(DemolishRequest.TYPE, DemolishRequest.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(RepairRequest.TYPE, RepairRequest.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(RepairAllRequest.TYPE, RepairAllRequest.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(OrderLine.TYPE, OrderLine.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(LineAction.TYPE, LineAction.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(BuyTrain.TYPE, BuyTrain.CODEC);

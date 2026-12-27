@@ -136,6 +136,7 @@ public class CivConfigModel {
 
 	public boolean settlementRoads = false;
 	public boolean siegeBreaksOtherBlocks = true;
+	public boolean vehiclesBreakBlocksInPeace = true;
 
 	@RangeConstraint(min = 0, max = 100000)
 	public int activationDistance = 4000;

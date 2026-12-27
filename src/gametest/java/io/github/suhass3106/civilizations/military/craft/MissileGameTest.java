@@ -27,7 +27,7 @@ public final class MissileGameTest {
 	private static final int FAR = 5000;
 	private static final int WALL = 10;
 	private static final int WALL_BLOCKS = 9 * 5;
-	private static final int MOST_BLOCKS = 12;
+	private static final int MOST_BLOCKS = 40;
 
 	private static final class Site {
 		final GameTestHelper h;

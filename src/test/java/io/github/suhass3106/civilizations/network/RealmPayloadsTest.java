@@ -28,6 +28,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
 import io.github.suhass3106.civilizations.sim.military.news.Telegraph;
+import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
 import io.github.suhass3106.civilizations.sim.military.tactic.Appeal;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
@@ -121,6 +122,19 @@ class RealmPayloadsTest {
 		RealmPartCodec.writeAll(partBuf, List.of(plans));
 		assertEquals(List.of(plans), RealmPartCodec.readAll(partBuf));
 		assertEquals(0, partBuf.readableBytes());
+	}
+
+	@Test
+	void damageRoundTrips() {
+		ViewPart.DamagePart damage = new ViewPart.DamagePart(List.of(
+			new ViewPart.DamageRow(StructureId.building(4, 7), "civilizations:house", 35,
+				List.of(new ViewPart.CostRow("civilizations:wood", 14, 2)), false),
+			new ViewPart.DamageRow(StructureId.wall(4, 0), "civilizations:gate", 1, List.of(), true)), true);
+		FriendlyByteBuf partBuf = new FriendlyByteBuf(Unpooled.buffer());
+		RealmPartCodec.writeAll(partBuf, List.of(damage));
+		assertEquals(List.of(damage), RealmPartCodec.readAll(partBuf));
+		assertEquals(0, partBuf.readableBytes());
+		assertEquals(List.of(new ViewPart.CostRow("civilizations:wood", 12, 2)), damage.rows().getFirst().missing());
 	}
 
 	@Test

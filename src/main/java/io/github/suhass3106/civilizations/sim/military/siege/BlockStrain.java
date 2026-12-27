@@ -32,6 +32,10 @@ public final class BlockStrain {
 		return false;
 	}
 
+	public void clear(Pos pos) {
+		strains.remove(pos);
+	}
+
 	public void forget(long tick) {
 		strains.values().removeIf(strain -> tick - strain.tick() > FORGETS_AFTER);
 	}

@@ -44,7 +44,7 @@ public final class StructureHealth {
 		}
 		StructureDamage before = Optional.ofNullable(structures(state).get(id))
 			.orElseGet(() -> new StructureDamage(id, full, 0, Stage.WHOLE, Optional.empty()));
-		StructureDamage after = before.withLost(before.lost() + amount);
+		StructureDamage after = before.withLost(before.lost() + amount).withRepairing(false);
 		structures(state).put(id, after.stage() == Stage.WHOLE ? after : stopWork(state, after));
 		return after.stage();
 	}
@@ -55,6 +55,11 @@ public final class StructureHealth {
 
 	public static void show(CivWorldState state, StructureDamage damage, Stage shown) {
 		keep(state, damage.withShown(shown));
+	}
+
+	public static void finish(CivWorldState state, StructureDamage damage) {
+		startWork(state, damage);
+		structures(state).remove(damage.id());
 	}
 
 	public static void daily(CivWorldState state) {
@@ -68,7 +73,7 @@ public final class StructureHealth {
 	private static void repair(CivWorldState state, Village village) {
 		double labour = labour(village);
 		for (StructureDamage damage : List.copyOf(structures(state).values())) {
-			if (damage.id().villageId() == village.id && labour > 0) {
+			if (damage.id().villageId() == village.id && damage.repairing() && labour > 0) {
 				double repaired = Math.min(labour, damage.lost());
 				labour -= repaired;
 				StructureDamage after = damage.withLost(damage.lost() - repaired);

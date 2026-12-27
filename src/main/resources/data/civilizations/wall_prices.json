@@ -1,0 +1,30 @@
+{
+	"civilizations:wall/level_1": [
+		{ "type": "civilizations:coins", "amount": 20 },
+		{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 10 }
+	],
+	"civilizations:wall_corner/level_1": [
+		{ "type": "civilizations:coins", "amount": 30 },
+		{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 15 }
+	],
+	"civilizations:wall_tower/level_1": [
+		{ "type": "civilizations:coins", "amount": 60 },
+		{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 30 }
+	],
+	"civilizations:gate/level_1": [
+		{ "type": "civilizations:coins", "amount": 50 },
+		{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 40 }
+	],
+	"civilizations:star_fort_wall/level_1": [
+		{ "type": "civilizations:coins", "amount": 40 },
+		{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 10 }
+	],
+	"civilizations:star_fort_corner/level_1": [
+		{ "type": "civilizations:coins", "amount": 200 },
+		{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 40 }
+	],
+	"civilizations:star_fort_gate/level_1": [
+		{ "type": "civilizations:coins", "amount": 150 },
+		{ "type": "civilizations:goods", "good": "civilizations:wood", "amount": 30 }
+	]
+}

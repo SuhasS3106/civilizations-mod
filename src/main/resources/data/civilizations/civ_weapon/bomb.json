@@ -8,5 +8,5 @@
 	"hit_distances": [20, 40, 60, 80, 100],
 	"ammunition": "civilizations:heavy_ammunition",
 	"ammunition_per_shot": 4,
-	"blast": { "power": 4, "block_radius": 3, "max_blocks": 24, "siege_damage": 150 }
+	"blast": { "power": 4, "block_radius": 3, "max_blocks": 40, "siege_damage": 150 }
 }

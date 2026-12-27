@@ -7,6 +7,8 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.Cost;
+import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.sim.military.siege.Stage;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureHealth;
@@ -28,7 +30,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class Structures {
 	private static final int ORIGIN_MARGIN = 32;
 
-	public record Structure(StructureId id, Template template, Pos origin) {
+	public record Structure(StructureId id, String name, Template template, Pos origin, double strength,
+			List<Cost> price) {
 		public boolean contains(Pos pos) {
 			return template.blocks().containsKey(pos.offset(-origin.x(), -origin.y(), -origin.z()));
 		}
@@ -92,12 +95,29 @@ public final class Structures {
 
 	private static Optional<Structure> building(CivServer civ, Village village, Building building) {
 		return BuildingModels.recorded(civ, building)
-			.map(template -> new Structure(StructureId.building(village.id, building.id()), template, building.origin()));
+			.map(template -> new Structure(StructureId.building(village.id, building.id()), building.definitionId(),
+				template, building.origin(), strength(civ, building), price(civ, building)));
+	}
+
+	private static List<Cost> price(CivServer civ, Building building) {
+		return civ.definitions().get(building.definitionId()).flatMap(definition -> definition.level(building.level()))
+			.map(LevelDefinition::cost).orElse(List.of());
+	}
+
+	private static double strength(CivServer civ, Building building) {
+		return civ.definitions().get(building.definitionId()).map(definition -> definition.strength(building.level()))
+			.orElse(1.0);
 	}
 
 	private static Optional<Structure> wall(CivServer civ, Village village, int number, WallPart part) {
 		return civ.templates().get(part.templateId(), part.rotation())
-			.map(template -> new Structure(StructureId.wall(village.id, number), template, part.origin()));
+			.map(template -> new Structure(StructureId.wall(village.id, number), withoutLevel(part.templateId()), template,
+				part.origin(), StructureHealth.WALL_STRENGTH, WallPrices.of(part.templateId())));
+	}
+
+	private static String withoutLevel(String templateId) {
+		int slash = templateId.indexOf('/');
+		return slash < 0 ? templateId : templateId.substring(0, slash);
 	}
 
 	private static List<WallPart> walls(ServerLevel level, Village village) {

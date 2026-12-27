@@ -21,7 +21,8 @@ final class SiegeCodecs {
 		Limits.aboveZero("full").fieldOf("full").forGetter(StructureDamage::full),
 		Limits.atLeastZero("lost").fieldOf("lost").forGetter(StructureDamage::lost),
 		Limits.oneOf(Stage.class).optionalFieldOf("shown", Stage.WHOLE).forGetter(StructureDamage::shown),
-		DefinitionCodecs.EFFECTS.optionalFieldOf("stopped").forGetter(StructureDamage::stopped)
+		DefinitionCodecs.EFFECTS.optionalFieldOf("stopped").forGetter(StructureDamage::stopped),
+		Codec.BOOL.optionalFieldOf("repairing", false).forGetter(StructureDamage::repairing)
 	).apply(i, StructureDamage::new));
 
 	private static final Codec<Gate> GATE = RecordCodecBuilder.create(i -> i.group(

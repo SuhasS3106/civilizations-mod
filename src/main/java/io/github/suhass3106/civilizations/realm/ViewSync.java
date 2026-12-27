@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.realm;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.construction.SeatLocator;
 import io.github.suhass3106.civilizations.military.LevelGround;
+import io.github.suhass3106.civilizations.military.siege.DamageViews;
 import io.github.suhass3106.civilizations.network.RealmPayloads.MapFocus;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmClose;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmDelta;
@@ -58,6 +59,7 @@ import net.minecraft.server.level.ServerPlayer;
 public final class ViewSync {
 	public static final int INTERVAL_TICKS = 10;
 	private static final long TICKS_IN_A_MINUTE = 1200;
+	private static final int SURVEY_TICKS = 20;
 
 	@FunctionalInterface
 	public interface Sender {
@@ -72,6 +74,9 @@ public final class ViewSync {
 		private final TerrainStream terrain = new TerrainStream();
 		private MapWindow window;
 		private RealmView last;
+		private ViewPart.DamagePart damage = ViewPart.DamagePart.EMPTY;
+		private int damagedTown;
+		private int nextSurvey;
 
 		private Viewer(ServerPlayer player, MapWindow window, int phase) {
 			this.player = player;
@@ -238,6 +243,7 @@ public final class ViewSync {
 	}
 
 	public void sync(MinecraftServer server) {
+		viewers.values().forEach(viewer -> viewer.nextSurvey = 0);
 		syncViewers(server, new ArrayList<>(viewers.values()));
 	}
 
@@ -322,7 +328,17 @@ public final class ViewSync {
 			ResearchViews.research(civ.state(), ownKingdom, CivilizationsMod.TOPICS.tree()),
 			CivilizationsMod.ENERGY.sources(),
 			PlansViews.plans(civ.state(), ownKingdom, CivilizationsMod.MILITARY.catalog(),
-				CivilizationsMod.STRATEGIES.strategies()));
+				CivilizationsMod.STRATEGIES.strategies())).withDamage(damage(civ, viewer, village, overworld));
+	}
+
+	private static ViewPart.DamagePart damage(CivServer civ, Viewer viewer, Village village, ServerLevel overworld) {
+		int now = overworld.getServer().getTickCount();
+		if (viewer.damagedTown != village.id || now >= viewer.nextSurvey) {
+			viewer.damagedTown = village.id;
+			viewer.nextSurvey = now + SURVEY_TICKS;
+			viewer.damage = DamageViews.of(overworld, civ.state(), village);
+		}
+		return viewer.damage;
 	}
 
 	private static List<ViewPart.LandRow> lands(CivServer civ, ServerLevel overworld, ServerPlayer player,

@@ -55,6 +55,7 @@ public final class WorldgenCheck implements ModInitializer {
 			RiverChecks.register();
 			registerBench(LivingCheck.NAME, LivingCheck::start);
 			registerBench(TickBenchCheck.NAME, TickBenchCheck::start);
+			registerNamedBench(VehicleFireCheck.NAME, VehicleFireCheck::start);
 			BattleBenchCheck.register();
 			BattlePairsCheck.register();
 			FleetPairsCheck.register();

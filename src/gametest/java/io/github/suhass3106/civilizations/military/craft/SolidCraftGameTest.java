@@ -1,12 +1,17 @@
 package io.github.suhass3106.civilizations.military.craft;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
 import io.github.suhass3106.civilizations.sim.military.craft.HullBoxes;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.MockPlayers;
+import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TestCleanup;
+import io.github.suhass3106.civilizations.world.TestKingdoms;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -166,6 +171,34 @@ public final class SolidCraftGameTest {
 	@GameTest
 	public void battleTankBreaksAFence(GameTestHelper h) {
 		h.assertFalse(stays(h, "battle_tank", Blocks.OAK_FENCE), "the fence is still there");
+		h.succeed();
+	}
+
+	private static boolean staysInATown(GameTestHelper h, int villageId, boolean isPeaceOpen) {
+		CivWorldState state = CivServer.get(h.getLevel().getServer()).state();
+		Village town = new Village(villageId, "Fences " + villageId,
+			Positions.toPos(BlockPos.containing(h.absoluteVec(PLACE))), 1L);
+		town.buildRadius = 10;
+		TestKingdoms.npc(state, town);
+		boolean before = CivilizationsMod.CONFIG.vehiclesBreakBlocksInPeace();
+		CivilizationsMod.CONFIG.vehiclesBreakBlocksInPeace(isPeaceOpen);
+		try {
+			return stays(h, "battle_tank", Blocks.OAK_FENCE);
+		} finally {
+			CivilizationsMod.CONFIG.vehiclesBreakBlocksInPeace(before);
+			TestKingdoms.remove(state, town);
+		}
+	}
+
+	@GameTest
+	public void battleTankBreaksAFenceOfATownInPeace(GameTestHelper h) {
+		h.assertFalse(staysInATown(h, 19971, true), "the fence of the town is still there");
+		h.succeed();
+	}
+
+	@GameTest
+	public void peaceRuleProtectsTheFenceOfATown(GameTestHelper h) {
+		h.assertTrue(staysInATown(h, 19973, false), "the fence of the town is broken");
 		h.succeed();
 	}
 

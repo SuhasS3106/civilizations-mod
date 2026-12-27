@@ -30,6 +30,7 @@ public final class RealmSection {
 	private static final int RIGHT_WIDTH = 94;
 	private static final int GAP = 6;
 	private static final int CHRONICLE_LINES = 8;
+	private static final int LEAST_DAMAGE_HEIGHT = 48;
 	private static final int DAYS = 7;
 
 	private RealmSection() {
@@ -40,7 +41,7 @@ public final class RealmSection {
 
 	public static boolean changesCards(ViewPart part) {
 		return part instanceof ViewPart.Header || part instanceof ViewPart.TreasuryPart
-			|| part instanceof ViewPart.ApprovalPart;
+			|| part instanceof ViewPart.ApprovalPart || part instanceof ViewPart.DamagePart;
 	}
 
 	public static boolean changesMap(ViewPart part) {
@@ -94,6 +95,14 @@ public final class RealmSection {
 		card.child(Sections.bar(theme, inner, Sections.SLIM_BAR, Meters.percent(approval, 100),
 			Sections.tierToken(tier)));
 		usedHeight += Sections.SLIM_BAR + 2;
+		if (!view.damage().rows().isEmpty()) {
+			Component damageHead = Component.translatable("civilizations.repair.damage");
+			card.child(Sections.cell(theme, "head", damageHead, inner));
+			usedHeight += textHeight(damageHead, inner) + 2;
+			int damageHeight = Math.max(LEAST_DAMAGE_HEIGHT, (height - usedHeight) * 2 / 3);
+			card.child(DamageCard.build(view.damage(), theme, inner, damageHeight));
+			usedHeight += damageHeight + 2;
+		}
 		Component newsHead = Component.translatable("civilizations.realm.news");
 		card.child(Sections.cell(theme, "head", newsHead, inner));
 		usedHeight += textHeight(newsHead, inner) + 2;

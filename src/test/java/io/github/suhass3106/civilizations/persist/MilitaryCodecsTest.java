@@ -193,7 +193,7 @@ class MilitaryCodecsTest {
 		military.records.siegeDamage.structures.put(wall,
 			new StructureDamage(wall, 400, 300, Stage.DAMAGED, Optional.empty()));
 		military.records.siegeDamage.structures.put(farm,
-			new StructureDamage(farm, 80, 80, Stage.WHOLE, Optional.of(Effects.workshop(3, 2))));
+			new StructureDamage(farm, 80, 80, Stage.WHOLE, Optional.of(Effects.workshop(3, 2)), true));
 		military.records.siegeDamage.gates.put(11, new Gate(11, town, new Pos(4, 64, 9), true, 5, 6, true, 30));
 		PortalLink link = new PortalLink(military.newId(), first.id, first.capitalId, town, new Pos(10, 64, 20),
 			new Pos(900, 70, -20), new RoadSize(7, 8, 6));

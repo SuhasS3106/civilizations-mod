@@ -1,15 +1,19 @@
 package io.github.suhass3106.civilizations.military.siege;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.block.CivBlocks;
 import io.github.suhass3106.civilizations.military.siege.Structures.Structure;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.military.siege.Repairs;
 import io.github.suhass3106.civilizations.sim.military.siege.Stage;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureDamage;
-import io.github.suhass3106.civilizations.sim.military.siege.StructureHealth;
 import io.github.suhass3106.civilizations.sim.military.type.Blast;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -21,6 +25,8 @@ import net.minecraft.world.phys.Vec3;
 public final class BlastsGameTest {
 	private static final Blast STRONG = new Blast(4, 5, 100);
 	private static final int MIDDLE = 3;
+	private static final int MOST_SHOTS = 10;
+	private static final int MANY = 10;
 	private static final int SALVOS = 60;
 	private static final long MOST_NANOS = 2_000_000;
 
@@ -34,7 +40,7 @@ public final class BlastsGameTest {
 	}
 
 	@GameTest
-	public void blastBreaksAtMost12BlocksIn2BlocksRadius(GameTestHelper context) {
+	public void blastBreaksAtMost40BlocksIn3BlocksRadius(GameTestHelper context) {
 		SiegeSite site = new SiegeSite(context, 7000, 9921);
 		site.declareWar();
 		site.cube(Blocks.STONE);
@@ -49,13 +55,106 @@ public final class BlastsGameTest {
 	}
 
 	@GameTest
-	public void noBlockBreaksWithoutAWar(GameTestHelper context) {
+	public void peaceRuleProtectsTowns(GameTestHelper context) {
 		SiegeSite site = new SiegeSite(context, 7100, 9923);
 		site.cube(Blocks.STONE);
-		blast(site, middle(site));
+		inPeace(false, () -> blast(site, middle(site)));
 		context.assertValueEqual(site.missingFromCube(), 0L, "broken blocks");
 		site.clear();
 		context.succeed();
+	}
+
+	@GameTest
+	public void soldiersBreakNothingInPeace(GameTestHelper context) {
+		SiegeSite site = new SiegeSite(context, 8000, 9939);
+		site.cube(Blocks.STONE);
+		Blasts.explode(site.level, middle(site), STRONG, site.town.id);
+		Blasts.tick();
+		context.assertValueEqual(site.missingFromCube(), 0L, "broken blocks");
+		site.clear();
+		context.succeed();
+	}
+
+	@GameTest
+	public void aTankShotBreaksAHouseInPeace(GameTestHelper context) {
+		SiegeSite site = new SiegeSite(context, 8100, 9941);
+		context.assertValueEqual(shotsUntilABlockBreaks(site, "civilizations:house"), 1, "shots for a house");
+		context.succeed();
+	}
+
+	@GameTest
+	public void aTankShotBreaksTheOwnTown(GameTestHelper context) {
+		SiegeSite site = new SiegeSite(context, 8200, 9943);
+		site.ruleTheTown();
+		context.assertValueEqual(shotsUntilABlockBreaks(site, "civilizations:house"), 1, "shots for the own house");
+		context.succeed();
+	}
+
+	@GameTest
+	public void aFortNeedsMoreShotsThanAHouse(GameTestHelper context) {
+		SiegeSite site = new SiegeSite(context, 8300, 9945);
+		int shots = shotsUntilABlockBreaks(site, "civilizations:star_fort");
+		context.assertTrue(shots > 1 && shots < MOST_SHOTS, "shots for a fort: " + shots);
+		context.succeed();
+	}
+
+	@GameTest
+	public void chestsAndTheFlagStay(GameTestHelper context) {
+		SiegeSite site = new SiegeSite(context, 8400, 9947);
+		site.cube(Blocks.DIRT);
+		BlockPos centre = site.base.above(MIDDLE);
+		List<Block> strong = List.of(Blocks.CHEST, CivBlocks.SETTLEMENT_FLAG, Blocks.BARREL);
+		for (int i = 0; i < strong.size(); i++) {
+			site.level.setBlock(centre.offset(i - 1, 0, 0), strong.get(i).defaultBlockState(), Block.UPDATE_CLIENTS);
+		}
+		blast(site, middle(site));
+		for (int i = 0; i < strong.size(); i++) {
+			context.assertTrue(site.level.getBlockState(centre.offset(i - 1, 0, 0)).is(strong.get(i)), strong.get(i) + " broke");
+		}
+		context.assertTrue(site.missingFromCube() > 0, "no block broke");
+		site.clear();
+		context.succeed();
+	}
+
+	@GameTest
+	public void manyBlastsBreakBlocksInMoreThanOneTick(GameTestHelper context) {
+		SiegeSite site = new SiegeSite(context, 8500, 9949);
+		site.cube(Blocks.STONE);
+		for (int i = 0; i < MANY; i++) {
+			Blasts.explode(site.level, middle(site), STRONG, site.shooter);
+		}
+		long before = 0;
+		for (int tick = 0; tick < MANY; tick++) {
+			Blasts.tick();
+			long now = site.missingFromCube();
+			context.assertTrue(now - before <= Blasts.BLOCKS_IN_A_TICK, "broken blocks in a tick: " + (now - before));
+			before = now;
+		}
+		context.assertTrue(before > Blasts.BLOCKS_IN_A_TICK, "a request is lost: " + before);
+		site.clear();
+		context.succeed();
+	}
+
+	private static int shotsUntilABlockBreaks(SiegeSite site, String building) {
+		Structure structure = site.register(building);
+		site.place(structure);
+		long before = site.missing(structure);
+		Blast shot = CivilizationsMod.MILITARY.catalog().weapon("civilizations:tank_gun").orElseThrow().blast().orElseThrow();
+		Vec3 place = structure.blocks().entrySet().stream()
+			.filter(entry -> Structures.mayFall(entry.getValue()) && isAFullBlock(site, Positions.toBlockPos(entry.getKey())))
+			.min(Map.Entry.comparingByKey(Comparator.comparingInt(Pos::y).thenComparingInt(Pos::x).thenComparingInt(Pos::z)))
+			.map(entry -> Vec3.atCenterOf(Positions.toBlockPos(entry.getKey()))).orElseThrow();
+		int shots = 0;
+		while (site.missing(structure) == before && shots < MOST_SHOTS) {
+			Blasts.explode(site.level, place, shot, site.shooter);
+			Blasts.tick();
+			shots++;
+		}
+		return shots;
+	}
+
+	private static boolean isAFullBlock(SiegeSite site, BlockPos pos) {
+		return site.level.getBlockState(pos).isCollisionShapeFullBlock(site.level, pos);
 	}
 
 	@GameTest
@@ -122,11 +221,16 @@ public final class BlastsGameTest {
 		house.damage(site.civ.state(), Double.MAX_VALUE);
 		Ruins.showAll(site.level.getServer());
 		long missing = site.missing(house);
-		StructureDamage ruin = site.damage(house).orElseThrow();
-		StructureHealth.show(site.civ.state(), new StructureDamage(ruin.id(), ruin.full(), 0, Stage.RUIN,
-			ruin.stopped()), Stage.RUIN);
+		Ruins.showAll(site.level.getServer());
+		context.assertTrue(site.town.backlog.isEmpty(), "the builders work without a payment");
+		context.assertValueEqual(Repairs.start(site.civ.state(), site.town, house.id(), List.of()),
+			Repairs.Result.STARTED, "start of the repair");
 		Ruins.showAll(site.level.getServer());
 		context.assertValueEqual((long) site.town.backlog.size(), missing, "work for the builders");
+		context.assertTrue(site.damage(house).isPresent(), "the damage is forgotten too early");
+		site.town.backlog.clear();
+		site.place(house);
+		Ruins.showAll(site.level.getServer());
 		context.assertTrue(site.damage(house).isEmpty(), "the damage is forgotten");
 		context.succeed();
 	}
@@ -171,6 +275,16 @@ public final class BlastsGameTest {
 		long slow = times.get(times.size() * 95 / 100);
 		context.assertTrue(slow <= MOST_NANOS, "the blasts of a salvo need " + slow / 1000 + " microseconds in a tick");
 		context.succeed();
+	}
+
+	private static void inPeace(boolean mayBreak, Runnable action) {
+		boolean before = CivilizationsMod.CONFIG.vehiclesBreakBlocksInPeace();
+		CivilizationsMod.CONFIG.vehiclesBreakBlocksInPeace(mayBreak);
+		try {
+			action.run();
+		} finally {
+			CivilizationsMod.CONFIG.vehiclesBreakBlocksInPeace(before);
+		}
 	}
 
 	private static void withoutOtherBlocks(Runnable action) {

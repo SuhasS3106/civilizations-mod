@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.military.craft;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.citizen.CivEntities;
 import io.github.suhass3106.civilizations.military.Attackers;
+import io.github.suhass3106.civilizations.military.siege.Blasts;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
@@ -38,6 +39,7 @@ public final class MissileProjectile extends StoneProjectile {
 	private Integer targetId;
 	private Vec3d aim;
 	private int kingdomId;
+	private boolean isFiredByAPlayer;
 
 	public MissileProjectile(EntityType<? extends MissileProjectile> type, Level level) {
 		super(type, level);
@@ -61,7 +63,8 @@ public final class MissileProjectile extends StoneProjectile {
 		missile.aim = vec(to);
 		missile.targetId = target.map(craft -> craft.id).orElse(null);
 		missile.kingdomId = Attackers.kingdom(state, shooter).orElse(0);
-		missile.flight = shooter.driver().isPresent()
+		missile.isFiredByAPlayer = shooter.driver().isPresent();
+		missile.flight = missile.isFiredByAPlayer
 			? MissileFlight.launchByAPlayer(vec(from), missile.aim, weapon.reach(), decoyed, shooter.motion().velocity())
 				.pointed(shell.velocity())
 			: MissileFlight.launch(vec(from), missile.aim, weapon.reach(), decoyed);
@@ -148,11 +151,15 @@ public final class MissileProjectile extends StoneProjectile {
 	}
 
 	private void explodeOrBurst(ServerLevel level, HitResult result) {
-		if (flight.lost() || !isAtWarHere(CivServer.get(level.getServer()).state(), result.getLocation())) {
+		if (flight.lost() || !mayHit(CivServer.get(level.getServer()).state(), result.getLocation())) {
 			burst(level);
 		} else {
 			super.onHit(result);
 		}
+	}
+
+	private boolean mayHit(CivWorldState state, Vec3 place) {
+		return isFiredByAPlayer && Blasts.mayBreakInPeace(shooter()) || isAtWarHere(state, place);
 	}
 
 	private boolean isAtWarHere(CivWorldState state, Vec3 place) {

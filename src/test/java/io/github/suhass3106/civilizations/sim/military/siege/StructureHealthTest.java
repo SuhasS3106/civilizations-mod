@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Siege;
 import io.github.suhass3106.civilizations.sim.military.ArmyScene;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -75,9 +76,10 @@ class StructureHealthTest {
 	}
 
 	@Test
-	void citizensRepairAStage() {
+	void citizensRepairAStageThatTheTownPaid() {
 		StructureHealth.damage(state, farm, full * 0.3);
 		StructureHealth.show(state, state.military.records.siegeDamage.structures.get(farm), Stage.DAMAGED);
+		assertEquals(Repairs.Result.STARTED, Repairs.start(state, town, farm, List.of()));
 		StructureHealth.daily(state);
 		assertEquals(Stage.WHOLE, StructureHealth.stage(state, farm));
 		assertEquals(FARMING, town.buildingEffects.get(FARM));
@@ -92,6 +94,7 @@ class StructureHealthTest {
 	@Test
 	void nobodyRepairsInASiege() {
 		StructureHealth.damage(state, farm, full * 0.3);
+		Repairs.start(state, town, farm, List.of());
 		state.military.records.sieges.put(town.id, new Siege(town.id, 99, 1, 5));
 		StructureHealth.daily(state);
 		assertEquals(Stage.DAMAGED, StructureHealth.stage(state, farm));

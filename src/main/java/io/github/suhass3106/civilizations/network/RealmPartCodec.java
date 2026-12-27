@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
 import io.github.suhass3106.civilizations.sim.military.news.Telegraph;
+import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
 import io.github.suhass3106.civilizations.sim.military.tactic.Appeal;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Domain;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
@@ -53,6 +54,7 @@ public final class RealmPartCodec {
 	private static final int RESEARCH = 13;
 	private static final int RADAR = 14;
 	private static final int PLANS = 15;
+	private static final int DAMAGE = 16;
 
 	private static final int DEFAULT_MAX_LIST_SIZE = 16384;
 	private static final int MAX_RLE_BYTES = 262144;
@@ -281,6 +283,17 @@ public final class RealmPartCodec {
 					b.writeUtf(report.enemy());
 				});
 			}
+			case ViewPart.DamagePart d -> {
+				buf.writeByte(DAMAGE);
+				writeList(buf, d.rows(), (b, row) -> {
+					writeStructure(b, row.id());
+					b.writeUtf(row.name());
+					b.writeVarInt(row.percent());
+					writeCosts(b, row.price());
+					b.writeBoolean(row.repairing());
+				});
+				buf.writeBoolean(d.siege());
+			}
 		}
 	}
 
@@ -370,8 +383,20 @@ public final class RealmPartCodec {
 					pb.readVarInt())))),
 				readList(buf, b -> new ViewPart.ReportRow(b.readVarLong(), b.readByte(), b.readVarInt(), b.readVarInt(),
 					b.readUtf())));
+			case DAMAGE -> new ViewPart.DamagePart(readList(buf, b -> new ViewPart.DamageRow(readStructure(b), b.readUtf(),
+				b.readVarInt(), readCosts(b), b.readBoolean())), buf.readBoolean());
 			default -> throw new IllegalArgumentException("Unknown realm part tag " + tag);
 		};
+	}
+
+	static void writeStructure(FriendlyByteBuf buf, StructureId id) {
+		buf.writeVarInt(id.villageId());
+		buf.writeEnum(id.part());
+		buf.writeVarInt(id.number());
+	}
+
+	static StructureId readStructure(FriendlyByteBuf buf) {
+		return new StructureId(buf.readVarInt(), buf.readEnum(StructureId.Part.class), buf.readVarInt());
 	}
 
 	private static void writeSettlement(FriendlyByteBuf buf, ViewPart.SettlementShape s) {

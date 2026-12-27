@@ -47,6 +47,14 @@ class BlockStrainTest {
 	}
 
 	@Test
+	void aMinedBlockLeavesNoDamage() {
+		strain.hit(PLACE, BRICKS, WALL, SHOT, 0);
+		strain.hit(PLACE, BRICKS, WALL, SHOT, 1);
+		strain.clear(PLACE);
+		assertFalse(strain.hit(PLACE, BRICKS, WALL, SHOT, 2));
+	}
+
+	@Test
 	void bedrockIsNotRemembered() {
 		assertFalse(strain.hit(PLACE, "minecraft:bedrock", 3_600_000, SHOT, 0));
 		assertEquals(0, strain.size());

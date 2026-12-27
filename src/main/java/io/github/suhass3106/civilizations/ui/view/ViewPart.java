@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
 import io.github.suhass3106.civilizations.sim.military.news.Telegraph;
+import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
 import io.github.suhass3106.civilizations.sim.military.tactic.Appeal;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Domain;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
@@ -330,5 +331,16 @@ public sealed interface ViewPart {
 
 	record PlansPart(List<ArmyPlansRow> armies, List<ReportRow> reports) implements ViewPart {
 		public static final PlansPart EMPTY = new PlansPart(List.of(), List.of());
+	}
+
+	record DamageRow(StructureId id, String name, int percent, List<CostRow> price, boolean repairing) {
+		public List<CostRow> missing() {
+			return price.stream().filter(cost -> cost.have() < cost.amount())
+				.map(cost -> new CostRow(cost.good(), cost.amount() - cost.have(), cost.have())).toList();
+		}
+	}
+
+	record DamagePart(List<DamageRow> rows, boolean siege) implements ViewPart {
+		public static final DamagePart EMPTY = new DamagePart(List.of(), false);
 	}
 }

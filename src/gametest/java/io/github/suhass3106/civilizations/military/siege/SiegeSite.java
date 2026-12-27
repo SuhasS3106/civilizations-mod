@@ -37,8 +37,8 @@ final class SiegeSite {
 	final Village town;
 	final ServerPlayer shooter;
 	private final Village enemyTown;
-	private final Kingdom defender;
-	private final Kingdom attacker;
+	final Kingdom defender;
+	final Kingdom attacker;
 
 	SiegeSite(GameTestHelper context, int offsetX, int villageId) {
 		level = context.getLevel();
@@ -67,11 +67,24 @@ final class SiegeSite {
 			.filter(pos -> level.getBlockState(pos).isAir()).count();
 	}
 
+	int reputation() {
+		return defender.reputation.getOrDefault(new PlayerRef(shooter.getUUID()), 0);
+	}
+
+	void ruleTheTown() {
+		attacker.rulers.clear();
+		defender.rulers.add(new PlayerRef(shooter.getUUID()));
+	}
+
 	Structure registerHouse() {
+		return register(HOUSE);
+	}
+
+	Structure register(String definitionId) {
 		Pos origin = Positions.toPos(base.offset(HOUSE_OFFSET, 0, HOUSE_OFFSET));
-		Template template = CivilizationsMod.DEFINITIONS.get(HOUSE).flatMap(definition -> definition.level(1))
+		Template template = CivilizationsMod.DEFINITIONS.get(definitionId).flatMap(definition -> definition.level(1))
 			.flatMap(definition -> civ.templates().get(definition.template(), 0)).orElseThrow();
-		Building house = new Building(town.newId(), HOUSE, 1, origin, 0,
+		Building house = new Building(town.newId(), definitionId, 1, origin, 0,
 			template.footprint().stream().map(pos -> pos.offset(origin.x(), origin.y(), origin.z()))
 				.collect(Collectors.toSet()), 1, 0);
 		town.buildings.add(house);
