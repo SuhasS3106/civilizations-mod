@@ -1,6 +1,8 @@
 # Report of the soldier brains
 
-State on 2026-12-27 at 09:35. Levels 1, 2 and 3 are a part of the mod. Level 4 has no weights in the mod, so soldiers of this level use the rules. The training of level 4 started.
+State on 2026-12-27 at 11:50. All four levels are a part of the mod.
+
+Level 4 has 56.7 percent against level 3 in the arena. The user accepted a limit of 53 percent for this level (ADR 0103). In Minecraft its swordsmen win clearly against level 3, but its archers are almost equal to level 3. The check `brains.archer4v3` fails for this reason. Against the rules, level 4 is not better than level 3.
 
 Level 2 has the necessary 60 percent against level 1 in the arena. Its archers do not win against level 1 in Minecraft.
 
@@ -25,6 +27,10 @@ Level 3 has 63.8 percent against level 2 in the arena. In Minecraft it wins more
 | Level 3 archers against rules archers | 100 | 79 | 20 | 1 |
 | Level 3 swordsmen against level 2 | 100 | 56 | 25 | 19 |
 | Level 3 archers against level 2 | 100 | 59 | 36 | 5 |
+| Level 4 swordsmen against rules swordsmen | 100 | 91 | 8 | 1 |
+| Level 4 archers against rules archers | 100 | 74 | 23 | 3 |
+| Level 4 swordsmen against level 3 | 100 | 66 | 16 | 18 |
+| Level 4 archers against level 3 | 100 | 51 | 45 | 4 |
 
 The check `brains.archer2v1` fails: "the brain won only 0.45 of the battles". All four level 2 checks also report that the longest tick is too long (143 to 923 ms). The training used the processor and the graphics card at the same time, so these times are not a correct measurement.
 
@@ -41,6 +47,8 @@ Measured in Java with `judgeBrains` and 1000 setups (2000 battles). This is the 
 | 2 | Level 1 | 65.7 % | 1314 | 261 | 425 | yes |
 | 3 | Rules | 91.4 % | 1828 | 20 | 152 | yes |
 | 3 | Level 2 | 63.8 % | 1276 | 108 | 616 | yes |
+| 4 | Rules | 89.9 % | 1797 | 18 | 185 | yes |
+| 4 | Level 3 | 56.7 % | 1134 | 99 | 767 | yes |
 
 ## Weights
 
@@ -50,6 +58,7 @@ Measured in Java with `judgeBrains` and 1000 setups (2000 battles). This is the 
 | `shooter_1` | `build/brains/seven` |
 | `close_2`, `shooter_2` | `build/brains/judge2`: from the older level 2 weights, method `climb`, seed 302, approximately 60 generations |
 | `close_3`, `shooter_3` | `build/brains/v3d`: from level 2, method `climb`, seeds 501, 701, 801, 901 and 1001 |
+| `close_4`, `shooter_4` | `build/brains/v4`: from level 3, method `climb`, seed 1101, 363 generations in two hours |
 
 The folder `build` is not in the repository.
 
@@ -63,8 +72,7 @@ The folder `build` is not in the repository.
 
 ## Next steps
 
-1. Train level 4 from level 3. To continue after a stop, add `--resume yes` and use a new seed:
-   `build/brains/trainer.exe --method climb --level 4 --folder build/brains/v4 --generations 100000 --seconds 7200 --population 2048 --setups 4 --seed 1101 --noise 0.05 --rate 0.01 --lower 1 --rules 0 --equal 1 --target 64`
-2. Measure it with `./gradlew.bat judgeBrains -Pbrains=build/brains/v4 -Psetups=1000`. At 60 percent, copy `close_4.bin` and `shooter_4.bin` into the resources and do the checks `brains.*4v.*` in Minecraft.
-3. Find out why the results in Minecraft are lower than in the arena. Level 2 archers win against level 1 in the arena but not in Minecraft.
-4. Do the game tests. `reactionTimeFollowsTheLevel` and `BrainTest` for level 4 fail until level 4 has weights.
+1. Find out why the results of archers in Minecraft are lower than in the arena. Do this before more training.
+2. Continue level 4 from its best weights:
+   `build/brains/trainer.exe --method climb --level 4 --folder build/brains/v4 --resume yes --generations 100000 --seconds 28800 --population 2048 --setups 4 --seed 1201 --noise 0.05 --rate 0.01 --lower 1 --rules 0 --equal 1 --target 64`
+3. Measure it with `./gradlew.bat judgeBrains -Pbrains=build/brains/v4 -Psetups=1000`. At 60 percent, copy `close_4.bin` and `shooter_4.bin` into the resources, do the checks `brains.*4v.*` in Minecraft, and remove the special limit (ADR 0103).

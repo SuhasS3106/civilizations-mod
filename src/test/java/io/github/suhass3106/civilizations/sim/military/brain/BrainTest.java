@@ -25,6 +25,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 class BrainTest {
 	private static final double LEAST_SHARE = 60;
+	private static final double LEAST_SHARE_OF_PROFESSIONALS = 53;
 	private static final int SETUPS = 1000;
 
 	private static Senses filled(double value) {
@@ -111,6 +112,7 @@ class BrainTest {
 		BrainSet brains = BrainJudge.load(BrainJudge.FOLDER);
 		BrainLevel below = BrainLevel.values()[level.ordinal() - 1];
 		Share share = BrainJudge.judge(BrainJudge.brain(brains, level), BrainJudge.brain(brains, below), SETUPS);
-		assertTrue(share.won() >= LEAST_SHARE, level + " against " + below + ": " + share);
+		double least = level == BrainLevel.PROFESSIONAL ? LEAST_SHARE_OF_PROFESSIONALS : LEAST_SHARE;
+		assertTrue(share.won() >= least, level + " against " + below + ": " + share);
 	}
 }
