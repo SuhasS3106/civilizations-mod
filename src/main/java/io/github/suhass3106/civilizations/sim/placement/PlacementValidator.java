@@ -33,7 +33,10 @@ public final class PlacementValidator {
 		STATION_BUSY,
 		TRACKS_BLOCKED,
 		NO_DEEP_WATER,
-		NEEDS_OUTPOST
+		NEEDS_OUTPOST,
+		TOO_FAR,
+		NO_PATH,
+		FOREIGN_LAND
 	}
 
 	public record Blocker(Building building, boolean site) {
@@ -87,10 +90,16 @@ public final class PlacementValidator {
 
 	public static List<Invalid> validate(Village village, Village funds, LevelDefinition level, Set<Pos> footprint,
 			Pos entrance, Set<Pos> network, int buffer, boolean demolishConfirmed) {
+		return validate(village, funds, level, footprint, entrance, network, buffer, demolishConfirmed,
+			village.buildRadius);
+	}
+
+	public static List<Invalid> validate(Village village, Village funds, LevelDefinition level, Set<Pos> footprint,
+			Pos entrance, Set<Pos> network, int buffer, boolean demolishConfirmed, int reach) {
 		List<Invalid> problems = new ArrayList<>();
 		Set<Pos> columns = columns(footprint);
 
-		if (footprint.stream().anyMatch(p -> p.horizontalDistance(village.centre) > village.buildRadius)) {
+		if (footprint.stream().anyMatch(p -> p.horizontalDistance(village.centre) > reach)) {
 			problems.add(Invalid.OUTSIDE_RADIUS);
 		}
 		if (village.constructionQueue.stream().anyMatch(j -> overlaps(columns, j.target.footprint()))) {
@@ -130,7 +139,8 @@ public final class PlacementValidator {
 		if (village.constructionQueue.stream().anyMatch(j -> j.target.id() == building.id())) {
 			problems.add(Invalid.BUSY);
 		}
-		if (newFootprint.stream().anyMatch(p -> p.horizontalDistance(village.centre) > village.buildRadius)) {
+		int reach = definition.reach(village);
+		if (newFootprint.stream().anyMatch(p -> p.horizontalDistance(village.centre) > reach)) {
 			problems.add(Invalid.OUTSIDE_RADIUS);
 		}
 		if (village.constructionQueue.stream()

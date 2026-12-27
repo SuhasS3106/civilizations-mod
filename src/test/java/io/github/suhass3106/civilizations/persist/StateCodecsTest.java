@@ -170,6 +170,21 @@ class StateCodecsTest {
 	}
 
 	@Test
+	void pathsRoundTripAndAnOldTownHasNone() {
+		Village town = new Village(4, "Port", new Pos(500, 64, 0), 9L);
+		JsonElement old = StateCodecs.VILLAGE.encodeStart(JsonOps.INSTANCE, town).getOrThrow();
+		old.getAsJsonObject().remove("paths");
+		assertTrue(StateCodecs.VILLAGE.parse(JsonOps.INSTANCE, old).getOrThrow().paths.isEmpty());
+		town.paths.add(new Pos(600, 64, 1));
+		town.paths.add(new Pos(599, 65, 1));
+		DynamicOps<Object> ops = (DynamicOps<Object>) (DynamicOps<?>) JsonOps.INSTANCE;
+		Village loaded = roundTrip(StateCodecs.VILLAGE, ops, town);
+		assertEquals(town.paths, loaded.paths);
+		assertTrue(town.sameContent(loaded));
+		assertTrue(town.sameContent(town.copy()));
+	}
+
+	@Test
 	void linkRoundTrips() {
 		Link link = new Link(2, 1, LinkKind.RAIL, LinkState.NO_ROUTE, 412);
 		link.path.add(new Pos(1, 64, 2));

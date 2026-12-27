@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.construction;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.placement.PathPlan;
 import io.github.suhass3106.civilizations.sim.placement.RoadNetwork;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.ArrayDeque;
@@ -26,6 +27,10 @@ public final class WorldRoads {
 
 	public WorldRoads(Set<String> pathBlocks) {
 		this.pathBlocks = Set.copyOf(pathBlocks);
+	}
+
+	public boolean isPathBlock(String block) {
+		return pathBlocks.contains(block);
 	}
 
 	public Set<Pos> network(ServerLevel level, Village village) {
@@ -77,7 +82,18 @@ public final class WorldRoads {
 			}
 		}
 		addRoofedPaths(level, terrain, village, reserved, paths);
+		village.paths.stream()
+			.filter(block -> !reserved.contains(new Pos(block.x(), 0, block.z())) && isStandingPath(level, terrain, block))
+			.forEach(paths::add);
 		return paths;
+	}
+
+	private boolean isStandingPath(ServerLevel level, WorldTerrain terrain, Pos pos) {
+		if (level.getChunkSource().getChunkNow(pos.x() >> 4, pos.z() >> 4) == null) {
+			return false;
+		}
+		String block = BlockStrings.id(terrain.blockAt(pos));
+		return pathBlocks.contains(block) || block.equals(PathPlan.DECK_BLOCK);
 	}
 
 	private void addRoofedPaths(ServerLevel level, WorldTerrain terrain, Village village, Set<Pos> reserved,

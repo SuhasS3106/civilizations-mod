@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.placement.PathPlan;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
@@ -53,9 +54,18 @@ public final class ConstructionOrders {
 	public static Result build(Village village, Village funds, BuildingDefinition definition, int level, PlacedTemplate site,
 			Pos origin, int rotation, Set<Pos> network, boolean demolishConfirmed, Function<Building, StandingBlocks> blocksOf,
 			TerrainView terrain, SimConfig config, RailNetwork rail) {
+		return build(village, funds, definition, level, site, origin, rotation, network, demolishConfirmed, blocksOf,
+			terrain, config, rail, PathPlan.NONE);
+	}
+
+	public static Result build(Village village, Village funds, BuildingDefinition definition, int level, PlacedTemplate site,
+			Pos origin, int rotation, Set<Pos> roads, boolean demolishConfirmed, Function<Building, StandingBlocks> blocksOf,
+			TerrainView terrain, SimConfig config, RailNetwork rail, PathPlan path) {
+		Set<Pos> network = path.joinedTo(roads);
 		LevelDefinition levelDefinition = definition.levels().get(level - 1);
 		List<Invalid> problems = new ArrayList<>(PlacementValidator.validate(village, funds, levelDefinition,
-			site.footprint(), site.entrance(), network, definition.buffer(), demolishConfirmed));
+			site.footprint(), site.entrance(), network, definition.buffer(), demolishConfirmed,
+			definition.reach(village)));
 		Set<Pos> columns = columns(site.footprint());
 		List<Building> overlapped = demolishConfirmed
 			? village.buildings.stream()
@@ -79,7 +89,7 @@ public final class ConstructionOrders {
 		}
 		payLevel(funds, levelDefinition);
 		jobIds.add(queueNew(village, definition, level, site, origin, rotation, network,
-			otherFootprints(village, overlapped), terrain));
+			otherFootprints(village, overlapped), terrain, path));
 		return new Ordered(jobIds);
 	}
 
@@ -94,13 +104,15 @@ public final class ConstructionOrders {
 		}
 		payLevel(village, level);
 		return new Ordered(List.of(queueNew(village, definition, 1, site, origin, rotation, network,
-			otherFootprints(village, List.of()), terrain)));
+			otherFootprints(village, List.of()), terrain, PathPlan.NONE)));
 	}
 
 	private static int queueNew(Village village, BuildingDefinition definition, int level, PlacedTemplate site, Pos origin,
-			int rotation, Set<Pos> network, Set<Pos> protectedArea, TerrainView terrain) {
-		List<WorkItem> items = ConstructionPlanner.planNew(
-			site.blocks(), site.footprint(), definition.buffer(), origin.y(), network, protectedArea, terrain);
+			int rotation, Set<Pos> network, Set<Pos> protectedArea, TerrainView terrain, PathPlan path) {
+		List<WorkItem> items = new ArrayList<>(PathWork.of(path, terrain));
+		items.addAll(ConstructionPlanner.planNew(
+			site.blocks(), site.footprint(), definition.buffer(), origin.y(), network, protectedArea, terrain));
+		village.paths.addAll(path.blocks());
 		LevelDefinition levelDefinition = definition.levels().get(level - 1);
 		Effects effects = levelDefinition.effects();
 		Building target = new Building(village.newId(), definition.id(), level, origin, rotation, site.footprint(),

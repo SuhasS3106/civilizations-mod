@@ -163,14 +163,8 @@ public final class CitizenTargets {
 	private static boolean nearTerritory(CivServer civ, ServerLevel level, Kingdom kingdom, BlockPos pos, int margin) {
 		for (int villageId : kingdom.villageIds) {
 			Optional<Village> found = Villages.byId(civ.state(), villageId);
-			if (found.isPresent()) {
-				Village v = found.get();
-				double reach = v.buildRadius + margin;
-				double dx = pos.getX() - v.centre.x();
-				double dz = pos.getZ() - v.centre.z();
-				if (dx * dx + dz * dz <= reach * reach) {
-					return true;
-				}
+			if (found.isPresent() && Villages.isInside(found.get(), pos.getX(), pos.getZ(), margin)) {
+				return true;
 			}
 		}
 		if (margin == 0) {

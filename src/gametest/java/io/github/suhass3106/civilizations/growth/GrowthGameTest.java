@@ -4,6 +4,7 @@ import static io.github.suhass3106.civilizations.growth.GrowthSite.FORCE;
 import static io.github.suhass3106.civilizations.growth.GrowthSite.RADIUS;
 
 import io.github.suhass3106.civilizations.construction.DockGround;
+import io.github.suhass3106.civilizations.construction.FarDocks;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
@@ -30,6 +31,10 @@ public final class GrowthGameTest {
 	private static final String DOCK = "civilizations:dock";
 	private static final int SEA_END = 48;
 	private static final int BEACH = 12;
+	private static final int DRY_LAND = 15_200;
+	private static final int FAR_COAST = 16_000;
+	private static final int FAR_BEACH = 100;
+	private static final int FAR_SEA_END = 170;
 
 	private static boolean entranceTouchesRoad(GrowthSite site, ConstructionJob job) {
 		Set<Pos> road = site.roadBlocks(2, 16);
@@ -118,8 +123,8 @@ public final class GrowthGameTest {
 		context.succeed();
 	}
 
-	private static GrowthSite dockSite(GameTestHelper context, int id) {
-		GrowthSite site = new GrowthSite(context, id, 5000);
+	private static GrowthSite dockSite(GameTestHelper context, int id, int offsetX) {
+		GrowthSite site = new GrowthSite(context, id, 5000, offsetX);
 		site.road(2, FORCE);
 		widen(site, 3 * RADIUS);
 		site.village.stockpile.setCapacity(5000);
@@ -144,7 +149,7 @@ public final class GrowthGameTest {
 
 	@GameTest(setupTicks = 0)
 	public void kingFindsTheCoastForADock(GameTestHelper context) {
-		GrowthSite site = dockSite(context, 9312);
+		GrowthSite site = dockSite(context, 9312, 0);
 		try {
 			sea(site, -2);
 			String result = GrowthService.runNow(site.level, site.village);
@@ -159,9 +164,47 @@ public final class GrowthGameTest {
 		context.succeed();
 	}
 
+	private static void farCoast(GrowthSite site) {
+		for (int cx = (site.base.getX() - SEA_END) >> 4; cx <= (site.base.getX() + SEA_END) >> 4; cx++) {
+			for (int cz = (site.base.getZ() - FAR_SEA_END) >> 4; cz <= (site.base.getZ()) >> 4; cz++) {
+				ForcedChunks.force(site.level, cx, cz);
+			}
+		}
+		for (int x = -SEA_END; x <= SEA_END; x++) {
+			for (int z = -FAR_SEA_END; z < -FORCE; z++) {
+				boolean sea = z <= -FAR_BEACH;
+				for (int y = -4; y < 12; y++) {
+					site.level.setBlock(site.base.offset(x, y, z), (y >= 0 ? Blocks.AIR
+						: sea && y >= -3 ? Blocks.WATER : Blocks.STONE).defaultBlockState(), 2);
+				}
+			}
+		}
+	}
+
+	@GameTest(setupTicks = 0)
+	public void kingBuildsADockAtAFarCoastWithAnLShapedPath(GameTestHelper context) {
+		GrowthSite site = dockSite(context, 29312, FAR_COAST);
+		try {
+			site.village.buildRadius = RADIUS;
+			farCoast(site);
+			String result = GrowthService.runNow(site.level, site.village);
+			context.assertValueEqual(result, DOCK + " planned by the village", "result");
+			Building dock = site.village.constructionQueue.getFirst().target;
+			context.assertTrue(dock.origin().horizontalDistance(site.village.centre) > RADIUS, "the dock is in the town");
+			context.assertFalse(DockGround.isDry(site.level, site.civ.definitions().get(DOCK).orElseThrow(),
+				dock.footprint(), dock.rotation()), "the dock is at the water");
+			context.assertFalse(site.village.paths.isEmpty(), "the dock has no path");
+			FarDocks.build(site.level, site.civ, site.village);
+			FarDocks.assertPathInTheNetwork(context, site.level, site.civ, site.village);
+		} finally {
+			site.close();
+		}
+		context.succeed();
+	}
+
 	@GameTest(setupTicks = 0)
 	public void kingRefusesADockOnDryLand(GameTestHelper context) {
-		GrowthSite site = dockSite(context, 9313);
+		GrowthSite site = dockSite(context, 9313, DRY_LAND);
 		try {
 			String result = GrowthService.runNow(site.level, site.village);
 			context.assertValueEqual(result, "no water for " + DOCK, "result");

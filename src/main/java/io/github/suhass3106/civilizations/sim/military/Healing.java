@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.military;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -38,6 +39,6 @@ public final class Healing {
 	}
 
 	public static boolean isInside(Village village, Vec3d place) {
-		return Math.hypot(village.centre.x() - place.x(), village.centre.z() - place.z()) <= village.buildRadius;
+		return Villages.isInside(village, place.x(), place.z(), 0);
 	}
 }

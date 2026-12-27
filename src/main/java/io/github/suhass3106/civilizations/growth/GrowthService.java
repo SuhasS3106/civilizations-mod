@@ -2,7 +2,9 @@ package io.github.suhass3106.civilizations.growth;
 
 import io.github.suhass3106.civilizations.construction.BuildingModels;
 import io.github.suhass3106.civilizations.construction.DockGround;
+import io.github.suhass3106.civilizations.construction.DockPaths;
 import io.github.suhass3106.civilizations.construction.PlacementService;
+import io.github.suhass3106.civilizations.construction.TownWalls;
 import io.github.suhass3106.civilizations.construction.WorldRoads;
 import io.github.suhass3106.civilizations.construction.WorldTerrain;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
@@ -26,7 +28,9 @@ import io.github.suhass3106.civilizations.sim.growth.FullTowns;
 import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.growth.SiteSearch;
+import io.github.suhass3106.civilizations.sim.placement.PathPlan;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
+import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.world.SiteKey;
 import io.github.suhass3106.civilizations.sim.world.StarFort;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -111,7 +115,7 @@ public final class GrowthService {
 		}
 		Optional<SiteSearch.Site> site = SiteSearch.findWithRoom(village, levelOne, definition.buffer(),
 			List.of(rotations(civ, levelOne)), ground.network(), civ.config().growthSiteTries(), civ.state().villages,
-			civ.state().rail, wallColumns(level, village), ground);
+			civ.state().rail, TownWalls.columns(level, village), ground);
 		if (site.isEmpty()) {
 			return noPlace(civ, village, definition.id(), "no site for " + definition.id());
 		}
@@ -207,15 +211,39 @@ public final class GrowthService {
 			.map(each -> rotations(civ, each)).toList();
 		Set<Pos> network = civ.roads().network(level, village);
 		Optional<SiteSearch.Site> site = SiteSearch.findWithRoom(village, levelOne, definition.buffer(), levels, network,
-			civ.config().growthSiteTries(), civ.state().villages, civ.state().rail, wallColumns(level, village),
+			civ.config().growthSiteTries(), civ.state().villages, civ.state().rail, TownWalls.columns(level, village),
 			DockGround.of(level, definition));
-		if (site.isEmpty()) {
-			return noPlace(civ, village, definition.id(),
-				(definition.waterside().isPresent() ? "no water for " : "no site for ") + definition.id());
+		if (site.isEmpty() && definition.waterside().isPresent()) {
+			return farDock(level, civ, village, definition, network);
 		}
-		ConstructionOrders.Result result = ConstructionOrders.build(village, definition, 1, site.get().placed(),
-			site.get().origin(), site.get().rotation(), network, false,
-			building -> BuildingModels.blocks(level, building), new WorldTerrain(level), civ.config());
+		if (site.isEmpty()) {
+			return noPlace(civ, village, definition.id(), "no site for " + definition.id());
+		}
+		return order(level, civ, village, definition, site.get(), network, PathPlan.NONE);
+	}
+
+	private static String farDock(ServerLevel level, CivServer civ, Village village, BuildingDefinition definition,
+			Set<Pos> network) {
+		DockSearch.Result search = DockSearch.find(level, civ, village, definition, network);
+		if (search.place().isPresent()) {
+			return order(level, civ, village, definition, search.place().get().site(),
+				DockPaths.withPlannedPaths(village, network), search.place().get().path());
+		}
+		if (search.surveying()) {
+			return "the land for " + definition.id() + " is not surveyed yet";
+		}
+		String text = noPlace(civ, village, definition.id(), "no water for " + definition.id());
+		if (search.missesChunks()) {
+			FullTowns.unknownPlace(village, definition.id(), today(civ));
+		}
+		return text;
+	}
+
+	private static String order(ServerLevel level, CivServer civ, Village village, BuildingDefinition definition,
+			SiteSearch.Site site, Set<Pos> network, PathPlan path) {
+		ConstructionOrders.Result result = ConstructionOrders.build(village, village, definition, 1, site.placed(),
+			site.origin(), site.rotation(), network, false, building -> BuildingModels.blocks(level, building),
+			new WorldTerrain(level), civ.config(), new RailNetwork(), path);
 		civ.markDirty();
 		if (result instanceof ConstructionOrders.Ordered ordered) {
 			village.growthJobId = ordered.jobIds().get(ordered.jobIds().size() - 1);
@@ -247,11 +275,6 @@ public final class GrowthService {
 		}
 		return finish(village, building.definitionId() + (result.ok() ? " upgrade planned by the king"
 			: " upgrade rejected: " + result.messageKey()));
-	}
-
-	private static Set<Pos> wallColumns(ServerLevel level, Village village) {
-		return village.siteKey == null ? Set.of() : WorldPlan.of(level)
-			.map(plan -> plan.settlement(SiteKey.parse(village.siteKey)).wallColumns(plan.shapes())).orElse(Set.of());
 	}
 
 	private static String noPlace(CivServer civ, Village village, String building, String text) {

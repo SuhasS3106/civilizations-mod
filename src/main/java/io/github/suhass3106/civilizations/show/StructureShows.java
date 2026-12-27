@@ -69,7 +69,7 @@ public final class StructureShows {
 		Set<StructureId> seen = new HashSet<>();
 		int round = server.getTickCount() / INTERVAL;
 		for (Village village : civ.state().villages) {
-			if (isNear(players, village.centre, REACH + village.buildRadius)) {
+			if (!village.paths.isEmpty() || isNear(players, village.centre, REACH + village.buildRadius)) {
 				seen.addAll(show(level, village, building -> isNear(players, building.origin(), REACH),
 					level.getOverworldClockTime(), id -> (round + id.number()) % ROUNDS_BETWEEN_CHECKS == 0));
 			}

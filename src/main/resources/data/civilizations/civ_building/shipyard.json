@@ -13,5 +13,5 @@
 		}
 	],
 	"buffer": 0,
-	"waterside": { "water_line": 4, "depth": 4 }
+	"waterside": { "water_line": 4, "depth": 4, "reach": 200 }
 }

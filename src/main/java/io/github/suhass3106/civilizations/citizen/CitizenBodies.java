@@ -241,12 +241,8 @@ public final class CitizenBodies {
 		if (record.job != Job.BUILDER) {
 			return false;
 		}
-		return Villages.byId(civ.state(), body.villageId()).filter(v -> {
-			double reach = v.buildRadius + RailCamps.MAX_DISTANCE;
-			double dx = body.getX() - v.centre.x();
-			double dz = body.getZ() - v.centre.z();
-			return dx * dx + dz * dz > reach * reach;
-		}).isPresent();
+		return Villages.byId(civ.state(), body.villageId())
+			.filter(v -> !Villages.isInside(v, body.getX(), body.getZ(), RailCamps.MAX_DISTANCE)).isPresent();
 	}
 
 	private static void poof(ServerLevel level, CitizenEntity body) {

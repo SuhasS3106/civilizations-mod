@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.economy.Link;
 import io.github.suhass3106.civilizations.sim.economy.LinkState;
@@ -102,7 +103,7 @@ public final class Supply {
 	}
 
 	private static boolean isNear(Village village, Vec3d place) {
-		return Math.hypot(village.centre.x() - place.x(), village.centre.z() - place.z()) <= village.buildRadius + NEAR;
+		return Villages.isInside(village, place.x(), place.z(), NEAR);
 	}
 
 	private static Stream<Village> depots(CivWorldState state, Kingdom kingdom, Village village) {

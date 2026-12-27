@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders;
@@ -21,6 +22,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.Right;
 import io.github.suhass3106.civilizations.sim.kingdom.Rights;
 import io.github.suhass3106.civilizations.sim.military.Roles;
+import io.github.suhass3106.civilizations.sim.placement.PathPlan;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Blocker;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
@@ -45,7 +47,12 @@ import net.minecraft.world.level.Level;
 public final class PlacementService {
 	public record Evaluation(Village village, Village funds, BlockPos origin, PlacedTemplate site,
 			List<Invalid> problems, List<Building> overlapped, List<Cost> levelCost, List<Pos> trackBoxes,
-			List<Blocker> trackBlockers, Optional<ClaimRefusal> claimRefusal, Optional<CampClaims.Plan> claim) {
+			List<Blocker> trackBlockers, Optional<ClaimRefusal> claimRefusal, Optional<CampClaims.Plan> claim,
+			PathPlan path) {
+		private Evaluation with(List<Invalid> newProblems, boolean surveying, PathPlan newPath) {
+			return new Evaluation(village, funds, origin, site, newProblems, overlapped, levelCost, trackBoxes,
+				trackBlockers, surveying ? Optional.of(ClaimRefusal.SURVEYING) : claimRefusal, claim, newPath);
+		}
 	}
 
 	private PlacementService() {
@@ -74,7 +81,8 @@ public final class PlacementService {
 		if (ruled.isEmpty()) {
 			return Either.left("you rule no village");
 		}
-		Village village = ruled.get();
+		boolean waterside = civ.definitions().get(definitionId).flatMap(BuildingDefinition::waterside).isPresent();
+		Village village = waterside ? townOfTheDock(civ, kingdom.get(), ruled.get(), aimedPos) : ruled.get();
 		Optional<BuildingDefinition> definition = civ.definitionFor(village, definitionId);
 		if (definition.isEmpty() || level < 1 || level > definition.get().levels().size()) {
 			return Either.left("unknown building " + definitionId + " level " + level);
@@ -95,7 +103,7 @@ public final class PlacementService {
 		Village funds = Claims.payer(civ.state(), village).orElse(village);
 		List<Invalid> found = PlacementValidator.explainForeignSite(
 			PlacementValidator.validate(village, funds, levelDefinition, site.footprint(), site.entrance(), network,
-				definition.get().buffer(), demolishConfirmed),
+				definition.get().buffer(), demolishConfirmed, definition.get().reach(village)),
 			village, foreign, Positions.toPos(origin));
 		if (definition.get().isCamp() && found.contains(Invalid.OUTSIDE_RADIUS)
 				&& !CampClaims.isOnLandOf(serverLevel, civ, village, site.entrance())) {
@@ -132,15 +140,42 @@ public final class PlacementService {
 				&& !problems.contains(Invalid.STATION_BUSY)) {
 			problems.add(Invalid.STATION_BUSY);
 		}
-		return Either.right(new Evaluation(village, funds, origin, site, problems, overlapped,
-			levelDefinition.cost(), trackBoxes, trackBlockers, Optional.empty(), Optional.empty()));
+		Evaluation evaluation = new Evaluation(village, funds, origin, site, problems, overlapped,
+			levelDefinition.cost(), trackBoxes, trackBlockers, Optional.empty(), Optional.empty(), PathPlan.NONE);
+		return Either.right(waterside ? withPath(serverLevel, civ, evaluation, network) : evaluation);
+	}
+
+	private static Village townOfTheDock(CivServer civ, Kingdom kingdom, Village nearest, Pos aimed) {
+		if (nearest.centre.horizontalDistance(aimed) <= nearest.buildRadius) {
+			return nearest;
+		}
+		return kingdom.villageIds.stream()
+			.map(id -> Villages.byId(civ.state(), id))
+			.flatMap(Optional::stream)
+			.filter(village -> village.kind == VillageKind.SETTLEMENT)
+			.min(Comparator.<Village>comparingDouble(v -> v.centre.horizontalDistance(aimed)).thenComparingInt(v -> v.id))
+			.orElse(nearest);
+	}
+
+	private static Evaluation withPath(ServerLevel level, CivServer civ, Evaluation evaluation, Set<Pos> network) {
+		List<Invalid> problems = new ArrayList<>(evaluation.problems());
+		problems.remove(Invalid.NOT_ON_ROAD);
+		problems.replaceAll(problem -> problem == Invalid.OUTSIDE_RADIUS ? Invalid.TOO_FAR : problem);
+		if (problems.stream().anyMatch(problem -> problem != Invalid.CANNOT_AFFORD && problem != Invalid.REQUIREMENTS)) {
+			return evaluation.with(problems, false, PathPlan.NONE);
+		}
+		DockPaths.Answer answer = DockPaths.plan(level, civ, evaluation.village(), evaluation.site(), network);
+		answer.problem().ifPresent(problems::add);
+		boolean waits = answer.surveying() || answer.path().isEmpty() && answer.missesChunks()
+			&& DockPaths.loadTheTown(level, evaluation.village());
+		return evaluation.with(problems, waits, answer.path());
 	}
 
 	private static Evaluation withClaim(ServerLevel level, CivServer civ, PlayerRef player, Village parent,
 			BuildingDefinition definition, LevelDefinition levelDefinition, BlockPos origin, PlacedTemplate site) {
 		return CampClaims.plan(level, civ, player, parent, definition, site).map(
 			refusal -> new Evaluation(parent, parent, origin, site, List.of(Invalid.NEEDS_OUTPOST), List.of(),
-				levelDefinition.cost(), List.of(), List.of(), Optional.of(refusal), Optional.empty()),
+				levelDefinition.cost(), List.of(), List.of(), Optional.of(refusal), Optional.empty(), PathPlan.NONE),
 			plan -> {
 				List<Cost> total = Claims.withOutpost(levelDefinition.cost());
 				LevelDefinition both = new LevelDefinition(levelDefinition.template(), levelDefinition.variants(), total,
@@ -155,7 +190,7 @@ public final class PlacementService {
 					problems.add(Invalid.RAIL_RESERVED);
 				}
 				return new Evaluation(parent, parent, origin, site, problems, List.of(), total, List.of(), List.of(),
-					Optional.empty(), Optional.of(plan));
+					Optional.empty(), Optional.of(plan), PathPlan.NONE);
 			});
 	}
 
@@ -206,9 +241,9 @@ public final class PlacementService {
 				});
 		}
 		ConstructionOrders.Result result = ConstructionOrders.build(evaluation.village(), evaluation.funds(), definition, level,
-			evaluation.site(), Positions.toPos(evaluation.origin()), rotation, civ.roads().network(serverLevel, evaluation.village()),
+			evaluation.site(), Positions.toPos(evaluation.origin()), rotation, orderedRoads(serverLevel, civ, evaluation, definition),
 			demolishConfirmed, building -> BuildingModels.blocks(serverLevel, building),
-			new WorldTerrain(serverLevel), civ.config(), civ.state().rail);
+			new WorldTerrain(serverLevel), civ.config(), civ.state().rail, evaluation.path());
 		return switch (result) {
 			case ConstructionOrders.Ordered ordered -> {
 				civ.markDirty();
@@ -216,6 +251,12 @@ public final class PlacementService {
 			}
 			case ConstructionOrders.Rejected rejected -> Either.left(describeAll(rejected.problems()));
 		};
+	}
+
+	private static Set<Pos> orderedRoads(ServerLevel level, CivServer civ, Evaluation evaluation,
+			BuildingDefinition definition) {
+		Set<Pos> network = civ.roads().network(level, evaluation.village());
+		return definition.waterside().isPresent() ? DockPaths.withPlannedPaths(evaluation.village(), network) : network;
 	}
 
 	public static String describe(Invalid problem) {
@@ -236,6 +277,10 @@ public final class PlacementService {
 			case TRACKS_BLOCKED -> "the station tracks go through a building or a construction site";
 			case NO_DEEP_WATER -> "the front of this building needs open water that is deep enough for ships";
 			case NEEDS_OUTPOST -> "a camp outside a settlement needs an outpost, and you cannot start one here";
+			case TOO_FAR -> "the site is too far from the town for its waterside buildings";
+			case NO_PATH -> "no path can go from the entrance to a road of the town: water, a cliff, a building or"
+				+ " the land of another kingdom is in the way";
+			case FOREIGN_LAND -> "the site is on the land of another kingdom";
 		};
 	}
 

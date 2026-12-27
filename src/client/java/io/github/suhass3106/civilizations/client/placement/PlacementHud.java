@@ -65,7 +65,8 @@ public final class PlacementHud {
 			status = verdict.get().claimsLand()
 				? Component.translatable("civilizations.placement.valid_claim", Claims.OUTPOST_COINS, Claims.OUTPOST_WOOD,
 					Claims.OUTPOST_BUILDERS)
-				: Component.translatable("civilizations.placement.valid");
+				: Component.translatable(verdict.get().pathBoxes().isEmpty() ? "civilizations.placement.valid"
+					: "civilizations.placement.valid_path");
 			colour = GREEN;
 		} else {
 			status = problem(verdict.get().problems().get(0));

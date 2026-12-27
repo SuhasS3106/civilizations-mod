@@ -25,9 +25,13 @@ public final class GrowthSite {
 	public final Village village;
 
 	public GrowthSite(GameTestHelper context, int id, long treasury) {
+		this(context, id, treasury, 0);
+	}
+
+	public GrowthSite(GameTestHelper context, int id, long treasury, int offsetX) {
 		this.level = context.getLevel();
 		this.civ = CivServer.get(level.getServer());
-		this.base = context.absolutePos(BlockPos.ZERO);
+		this.base = context.absolutePos(BlockPos.ZERO).offset(offsetX, 0, 0);
 		this.floorY = base.getY() - 1;
 		for (int cx = (base.getX() - FORCE) >> 4; cx <= (base.getX() + FORCE) >> 4; cx++) {
 			for (int cz = (base.getZ() - FORCE) >> 4; cz <= (base.getZ() + FORCE) >> 4; cz++) {

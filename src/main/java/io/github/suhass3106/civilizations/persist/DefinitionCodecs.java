@@ -129,7 +129,9 @@ public final class DefinitionCodecs {
 		Codec.INT.validate(value -> nonNegativeInt(value, "water_line")).fieldOf("water_line")
 			.forGetter(BuildingDefinition.Waterside::waterLine),
 		Codec.INT.validate(value -> nonNegativeInt(value, "depth")).fieldOf("depth")
-			.forGetter(BuildingDefinition.Waterside::depth)
+			.forGetter(BuildingDefinition.Waterside::depth),
+		Codec.INT.validate(value -> nonNegativeInt(value, "reach")).optionalFieldOf("reach", 0)
+			.forGetter(BuildingDefinition.Waterside::reach)
 	).apply(i, BuildingDefinition.Waterside::new));
 
 	public static final Codec<BuildingDefinition> BUILDING = RecordCodecBuilder.create(i -> i.group(

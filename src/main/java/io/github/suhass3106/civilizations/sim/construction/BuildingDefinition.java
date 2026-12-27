@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim.construction;
 
+import io.github.suhass3106.civilizations.sim.Village;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -8,7 +9,7 @@ public record BuildingDefinition(String id, String category, List<LevelDefinitio
 		Optional<Waterside> waterside) {
 	public static final String CAMP = "camp";
 
-	public record Waterside(int waterLine, int depth) {
+	public record Waterside(int waterLine, int depth, int reach) {
 	}
 
 	public BuildingDefinition {
@@ -17,6 +18,10 @@ public record BuildingDefinition(String id, String category, List<LevelDefinitio
 
 	public BuildingDefinition(String id, String category, List<LevelDefinition> levels, int buffer) {
 		this(id, category, levels, buffer, Optional.empty());
+	}
+
+	public int reach(Village village) {
+		return Math.max(village.buildRadius, waterside.map(Waterside::reach).orElse(0));
 	}
 
 	public boolean isCamp() {

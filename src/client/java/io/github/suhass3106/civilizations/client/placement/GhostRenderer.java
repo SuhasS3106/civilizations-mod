@@ -71,7 +71,7 @@ public final class GhostRenderer {
 		Optional<PlacementVerdict> verdict = session.currentVerdict();
 		int fill = session.armed() ? AMBER : verdict.map(v -> v.problems().isEmpty() ? GREEN : RED).orElse(PENDING);
 		int entranceColour = verdict
-			.map(v -> v.problems().contains("NOT_ON_ROAD") ? LINE_RED : LINE_GREEN)
+			.map(v -> v.problems().contains("NOT_ON_ROAD") || v.problems().contains("NO_PATH") ? LINE_RED : LINE_GREEN)
 			.orElse(LINE_WHITE);
 		BlockPos entrance = TemplateTransform.rotate(start.entrance(), rotation);
 		float[] bounds = bounds(start, rotation);
@@ -94,6 +94,7 @@ public final class GhostRenderer {
 				int trackColour = v.problems().contains("TRACKS_BLOCKED") ? LINE_RED : LINE_WHITE;
 				areas(p, consumer, v.trackBoxes(), origin, 0, trackColour);
 				areas(p, consumer, v.blockerBoxes(), origin, BLOCKER_HEIGHT, LINE_RED);
+				areas(p, consumer, v.pathBoxes(), origin, 0, LINE_GREEN);
 			});
 		});
 		pose.popPose();

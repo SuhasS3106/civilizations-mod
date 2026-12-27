@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.world.CivServer;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -37,8 +38,7 @@ public final class WorldExecutor {
 				sharedBudget = teardownRemote(level, civ, village, sharedBudget);
 				continue;
 			}
-			WorkItem next = village.backlog.get(0);
-			if (!isLoaded(level, next.pos())) {
+			if (!isLoaded(level, village.backlog.get(0).pos()) && !startsWithLoadedWork(level, village)) {
 				continue;
 			}
 			if (BuilderDispatch.watched(level, civ, village)) {
@@ -65,6 +65,19 @@ public final class WorldExecutor {
 			}
 		}
 		RailConstructionService.drain(level, civ, Math.max(0, sharedBudget));
+	}
+
+	private static boolean startsWithLoadedWork(ServerLevel level, Village village) {
+		if (village.paths.isEmpty()) {
+			return false;
+		}
+		for (int i = 0; i < village.backlog.size(); i++) {
+			if (isLoaded(level, village.backlog.get(i).pos())) {
+				Collections.rotate(village.backlog, -i);
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static int applyFront(ServerLevel level, CivServer civ, Village village, int count) {

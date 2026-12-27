@@ -66,6 +66,7 @@ public final class Village {
 	public final Map<UUID, Pos> golems = new TreeMap<>();
 	public final Set<Integer> poweredBuildings = new TreeSet<>();
 	public final Set<Integer> workedBuildings = new TreeSet<>();
+	public final Set<Pos> paths = new LinkedHashSet<>();
 	public boolean walled;
 
 	public Village(int id, String name, Pos centre, long seed) {
@@ -133,6 +134,7 @@ public final class Village {
 		v.golems.putAll(golems);
 		v.poweredBuildings.addAll(poweredBuildings);
 		v.workedBuildings.addAll(workedBuildings);
+		v.paths.addAll(paths);
 		v.walled = walled;
 		return v;
 	}
@@ -179,6 +181,7 @@ public final class Village {
 			&& golems.equals(v.golems)
 			&& poweredBuildings.equals(v.poweredBuildings)
 			&& workedBuildings.equals(v.workedBuildings)
+			&& paths.equals(v.paths)
 			&& walled == v.walled;
 	}
 }

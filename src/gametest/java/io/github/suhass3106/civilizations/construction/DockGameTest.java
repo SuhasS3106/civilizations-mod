@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.network.PlacementPayloadHandler;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
+import io.github.suhass3106.civilizations.world.ForcedChunks;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -21,6 +22,11 @@ public final class DockGameTest {
 	private static final int DOCK_Z = 22;
 	private static final int ENTRANCE_X = DOCK_X + 16;
 	private static final int ENTRANCE_Z = DOCK_Z + 23;
+	private static final int TOWN_X = 70;
+	private static final int TOWN_Z = 130;
+	private static final int WALL = 10;
+	private static final int FAR_EAST = 84;
+	private static final int FAR_SOUTH = 144;
 
 	private static Fixture coast(GameTestHelper h, int offsetX, int depth) {
 		Fixture fixture = new Fixture(h, offsetX);
@@ -72,6 +78,85 @@ public final class DockGameTest {
 			.orElseThrow();
 		h.assertValueEqual(verdict.origin(), aimed, "aimed place in the answer");
 		h.assertValueEqual(verdict.shownAt(aimed), aimed.atY(fixture.floorY - 2), "place of the ghost");
+		h.succeed();
+	}
+
+	private static Fixture farTown(GameTestHelper h, int offsetX, int villageId, ServerPlayer player) {
+		Fixture fixture = coast(h, offsetX, 3);
+		for (int cx = fixture.at(Fixture.FLOOR_MIN, 0, 0).getX() >> 4; cx <= fixture.at(FAR_EAST, 0, 0).getX() >> 4; cx++) {
+			for (int cz = fixture.base.getZ() >> 4; cz <= fixture.at(0, 0, FAR_SOUTH).getZ() >> 4; cz++) {
+				ForcedChunks.force(fixture.level, cx, cz);
+			}
+		}
+		for (int x = Fixture.FLOOR_MIN; x <= FAR_EAST; x++) {
+			for (int z = x > Fixture.FLOOR_MAX ? Fixture.FLOOR_MIN : Fixture.FLOOR_MAX + 1; z <= FAR_SOUTH; z++) {
+				for (int y = -1; y < Fixture.AIR_HEIGHT; y++) {
+					fixture.level.setBlock(fixture.at(x, y, z),
+						(y < 0 ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 2);
+				}
+			}
+		}
+		for (int x = ENTRANCE_X - 2; x <= ENTRANCE_X + 2; x++) {
+			fixture.level.setBlock(fixture.at(x, -1, ENTRANCE_Z + 1), Blocks.STONE.defaultBlockState(), 2);
+		}
+		fixture.rule(player, villageId, 1000);
+		fixture.village.stockpile.setCapacity(1000);
+		fixture.village.stockpile.add(Goods.WOOD, 200);
+		BlockPos centre = fixture.at(TOWN_X, 0, TOWN_Z);
+		fixture.village.centre = new Pos(centre.getX(), centre.getY(), centre.getZ());
+		fixture.village.buildRadius = 12;
+		fixture.roadEast(TOWN_X - 5, TOWN_X + 5, TOWN_Z);
+		fixture.civ.roads().clear();
+		return fixture;
+	}
+
+	@GameTest(setupTicks = 0)
+	public void farDockGetsAnLShapedPathToTheTown(GameTestHelper h) {
+		ServerPlayer player = h.makeMockServerPlayerInLevel();
+		Fixture fixture = farTown(h, 16_600, 29991, player);
+		PlacementService.Evaluation evaluation = evaluate(fixture, player).right().orElseThrow();
+		h.assertValueEqual(evaluation.problems(), List.of(), "problems of a far dock");
+		h.assertValueEqual(evaluation.path().corners(), 1, "corners of the path");
+		PlacementVerdict verdict = PlacementPayloadHandler.answer(player,
+			new PlacementQuery(DOCK, 1, aimed(fixture), 0)).orElseThrow();
+		h.assertValueEqual(verdict.pathBoxes().size(), 4, "corners of the two legs in the preview");
+		h.assertTrue(PlacementService.confirm(player, DOCK, 1, aimed(fixture), 0, false).right().isPresent(),
+			"the order is refused");
+		h.assertValueEqual(fixture.village.paths, evaluation.path().blocks(), "path of the town");
+		FarDocks.build(fixture.level, fixture.civ, fixture.village);
+		FarDocks.assertPathInTheNetwork(h, fixture.level, fixture.civ, fixture.village);
+		h.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void buildersOfTheTownMakeTheFarPath(GameTestHelper h) {
+		ServerPlayer player = h.makeMockServerPlayerInLevel();
+		Fixture fixture = farTown(h, 17_200, 29992, player);
+		h.assertTrue(PlacementService.confirm(player, DOCK, 1, aimed(fixture), 0, false).right().isPresent(),
+			"the order is refused");
+		fixture.village.backlog.addAll(fixture.village.constructionQueue.getFirst().addLabour(fixture.village.paths.size() * 3));
+		for (int i = 0; i < 2000 && !fixture.village.backlog.isEmpty(); i++) {
+			fixture.tickAlone();
+		}
+		h.assertTrue(fixture.village.backlog.isEmpty(), fixture.village.backlog.size() + " items are left");
+		fixture.civ.roads().clear();
+		FarDocks.assertPathInTheNetwork(h, fixture.level, fixture.civ, fixture.village);
+		h.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void farDockOfATownBehindAStoneWallIsRefused(GameTestHelper h) {
+		ServerPlayer player = h.makeMockServerPlayerInLevel();
+		Fixture fixture = farTown(h, 17_800, 29993, player);
+		for (int along = -WALL; along <= WALL; along++) {
+			for (BlockPos stone : List.of(fixture.at(TOWN_X + along, 0, TOWN_Z - WALL),
+					fixture.at(TOWN_X + along, 0, TOWN_Z + WALL), fixture.at(TOWN_X - WALL, 0, TOWN_Z + along),
+					fixture.at(TOWN_X + WALL, 0, TOWN_Z + along))) {
+				fixture.level.setBlock(stone, Blocks.COBBLESTONE.defaultBlockState(), 2);
+			}
+		}
+		h.assertTrue(evaluate(fixture, player).right().orElseThrow().problems().contains(Invalid.NO_PATH),
+			"a dock without a way to the town is accepted");
 		h.succeed();
 	}
 
