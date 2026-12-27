@@ -947,3 +947,20 @@ Use `/civ debug everything` and then `/civ army build civilizations:<unit>`.
 - [ ] Get out of a ship. Expected: you stand on the deck.
 - [ ] Drive a tank into a car. Expected: they push each other apart, and the car moves more.
 - [ ] Outside a settlement, drive the battle tank through a fence, glass and plants. Expected: they break. Do this with the armoured car. Expected: they do not break. Drive the tank against stone. Expected: it does not break.
+
+## Vehicle overhaul, part 3: sound and effects (2026-12-27, manual)
+
+Use `/civ debug everything` and then `/civ army build civilizations:<unit>`. The volume control is "Blocks".
+
+- [ ] Drive the battle tank, the armoured car and the armoured train. Expected: each has its own engine sound. The pitch goes up with the speed. No click or gap occurs when the sound repeats.
+- [ ] Get out of the tank. Expected: the engine becomes quiet and stops.
+- [ ] Turn the turret of the tank. Expected: you hear the motor of the turret.
+- [ ] Fire the gun of the tank, the coast gun, the anti-aircraft gun, a machine gun, the catapult and a missile. Expected: each has a different sound. A flash and smoke show at the end of the barrel. The catapult has no flash.
+- [ ] Wait until the gun is ready. Expected: a short metal sound plays when the bar is full.
+- [ ] Fly the jet fighter and look at it from the outside. Expected: a flame with a white and blue core and an orange edge comes out of each of the two exhausts. It becomes longer and brighter with the throttle and the speed.
+- [ ] Hold Shift in the jet. Expected: the flame is much longer, has rings, and you hear the booster.
+- [ ] Do the same in the jet bomber. Expected: four exhausts.
+- [ ] Look at a flying missile. Expected: a flame is at its back, and you hear it when it is near.
+- [ ] Drop a bomb and stand near its place of impact. Expected: you hear it fall, and then the explosion.
+- [ ] Look at an explosion from 20 blocks and from 200 blocks. Expected: the far sound is different and quieter.
+- [ ] Fly the helicopter and hover. Expected: the rotor sounds in the air and stops after you leave it on the ground.

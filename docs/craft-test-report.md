@@ -51,31 +51,32 @@ The camera "sight" is above the barrel. "Seat" is the usual view of the player. 
 
 | Vehicle | Barrel | Impact marker | Reload | Camera | Sound | Collision | Weight | Seats | Crash |
 |---|---|---|---|---|---|---|---|---|---|
-| tank, battle_tank | Yes | Yes | Yes | Sight | | Yes | Heavy | | - |
-| infantry_carrier | Yes | Yes | Yes | Sight | | Yes | Medium | | - |
-| self_propelled_gun | Yes | Yes | Yes | Sight | | Yes | Heavy | | - |
-| rocket_artillery, half_track, mobile_anti_air | Yes | Yes | Yes | Sight | | Yes | Medium | | - |
-| armoured_car | Yes | Yes | Yes | Sight | | Yes | Light | | - |
-| truck | - | - | - | Seat | | Yes | Medium | | - |
-| supply_wagon | - | - | - | Seat | | Yes | Light | | - |
-| armoured_train | Yes | Yes | Yes | Sight | | Yes | Heavy | | - |
-| ram | - | - | Yes | Seat | | Yes | Light | | - |
-| catapult, cannon, field_gun, howitzer, mortar | Yes | Yes | Yes | Sight | | Yes | Light | | - |
-| bunker_gun, coast_gun, anti_air_gun | Yes | Yes | Yes | Sight | | Yes | Light | | - |
-| guided_missile, missile_crew | Yes | Yes | Yes | Sight | | Yes | Light | | - |
-| fighter, jet_fighter | Yes | Yes | Yes | Cockpit | | People | - | | Yes |
-| bomber, jet_bomber | Yes | Yes | Yes | Cockpit | | People | - | | Yes |
-| transport_plane | - | - | - | Cockpit | | People | - | | Yes |
-| helicopter | Yes | Yes | Yes | Cockpit | | People | - | | Yes |
-| balloon | - | - | - | Seat | | - | - | | - |
-| galley, sailing_warship | Yes | One barrel | Yes | Seat | | Yes | - | | - |
-| gunboat, ironclad, cruiser, destroyer, missile_destroyer | Yes | Yes | Yes | Seat | | Yes | - | | - |
-| submarine, modern_submarine | Yes | Yes | Yes | Seat | | Yes | - | | - |
-| aircraft_carrier, jet_carrier | Yes | Yes | Yes | Seat | | Yes | - | | - |
-| cog, landing_ship, transport_steamer | - | - | - | Seat | | Yes | - | | - |
-| drone (new in part 6) | | | | | | - | - | | Yes |
+| tank, battle_tank | Yes | Yes | Yes | Sight | Yes | Yes | Heavy | | - |
+| infantry_carrier | Yes | Yes | Yes | Sight | Yes | Yes | Medium | | - |
+| self_propelled_gun | Yes | Yes | Yes | Sight | Yes | Yes | Heavy | | - |
+| rocket_artillery, half_track, mobile_anti_air | Yes | Yes | Yes | Sight | Yes | Yes | Medium | | - |
+| armoured_car | Yes | Yes | Yes | Sight | Yes | Yes | Light | | - |
+| truck | - | - | - | Seat | Engine | Yes | Medium | | - |
+| supply_wagon | - | - | - | Seat | - | Yes | Light | | - |
+| armoured_train | Yes | Yes | Yes | Sight | Yes | Yes | Heavy | | - |
+| ram | - | - | Yes | Seat | Hit | Yes | Light | | - |
+| catapult, cannon, field_gun, howitzer, mortar | Yes | Yes | Yes | Sight | Shot | Yes | Light | | - |
+| bunker_gun, coast_gun, anti_air_gun | Yes | Yes | Yes | Sight | Shot | Yes | Light | | - |
+| guided_missile, missile_crew | Yes | Yes | Yes | Sight | Shot | Yes | Light | | - |
+| fighter, jet_fighter | Yes | Yes | Yes | Cockpit | Yes | People | - | | Yes |
+| bomber, jet_bomber | Yes | Yes | Yes | Cockpit | Yes | People | - | | Yes |
+| transport_plane | - | - | - | Cockpit | Engine | People | - | | Yes |
+| helicopter | Yes | Yes | Yes | Cockpit | Yes | People | - | | Yes |
+| balloon | - | - | - | Seat | - | - | - | | - |
+| galley, sailing_warship | Yes | One barrel | Yes | Seat | Shot | Yes | - | | - |
+| gunboat, ironclad, cruiser, destroyer, missile_destroyer | Yes | Yes | Yes | Seat | Yes | Yes | - | | - |
+| submarine, modern_submarine | Yes | Yes | Yes | Seat | Yes | Yes | - | | - |
+| aircraft_carrier, jet_carrier | Yes | Yes | Yes | Seat | Yes | Yes | - | | - |
+| cog | - | - | - | Seat | - | Yes | - | | - |
+| landing_ship, transport_steamer | - | - | - | Seat | Engine | Yes | - | | - |
+| drone (new in part 6) | | | | | Engine | - | - | | Yes |
 
-In the column "Collision", "People" means that people collide with it, but other vehicles do not. The balloon has a rope, so it does not crash.
+In the column "Sound", "Yes" means engine and shot. "Engine", "Shot" and "Hit" mean only that sound. No person has listened to the sounds in the game yet. In the column "Collision", "People" means that people collide with it, but other vehicles do not. The balloon has a rope, so it does not crash.
 
 ## Open
 
