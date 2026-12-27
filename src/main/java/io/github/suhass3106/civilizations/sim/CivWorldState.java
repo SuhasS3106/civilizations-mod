@@ -29,6 +29,8 @@ public final class CivWorldState {
 	public final List<Link> links = new ArrayList<>();
 	public final List<FlagSite> flags = new ArrayList<>();
 	public MilitaryState military = new MilitaryState();
+	public int lastKingdomId;
+	public int lastVillageId;
 
 	public CivWorldState copy() {
 		CivWorldState s = new CivWorldState();
@@ -45,6 +47,8 @@ public final class CivWorldState {
 		links.forEach(l -> s.links.add(l.copy()));
 		s.flags.addAll(flags);
 		s.military = military.copy();
+		s.lastKingdomId = lastKingdomId;
+		s.lastVillageId = lastVillageId;
 		return s;
 	}
 
@@ -63,12 +67,14 @@ public final class CivWorldState {
 			&& exploredChunks.equals(s.exploredChunks)
 			&& links.equals(s.links)
 			&& flags.equals(s.flags)
-			&& military.equals(s.military);
+			&& military.equals(s.military)
+			&& lastKingdomId == s.lastKingdomId
+			&& lastVillageId == s.lastVillageId;
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(schemaVersion, worldPlanVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand,
-			explored, exploredChunks, links, flags, military);
+			explored, exploredChunks, links, flags, military, lastKingdomId, lastVillageId);
 	}
 }

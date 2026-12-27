@@ -104,7 +104,7 @@ public final class Occupation {
 			winner.reputation.put(ruler, Revolt.EXILE_REPUTATION);
 		}
 		tell(winner, loser.rulers, EXILED, loser.name, tick);
-		state.kingdoms.remove(loser);
+		Kingdoms.remove(state, loser);
 	}
 
 	public static void daily(CivWorldState state) {

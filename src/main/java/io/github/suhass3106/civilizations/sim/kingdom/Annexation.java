@@ -73,7 +73,7 @@ public final class Annexation {
 			.filter(k -> k.id != receiver.id && k.id != target.id && k.lastContact.containsKey(ruler))
 			.forEach(k -> Relations.event(k, receiver.id, "annexation", FIRST_EVENT * (receiver.annexations + 1)));
 		receiver.annexations++;
-		state.kingdoms.remove(target);
+		Kingdoms.remove(state, target);
 		return new AnnexResult.Annexed(receiver);
 	}
 

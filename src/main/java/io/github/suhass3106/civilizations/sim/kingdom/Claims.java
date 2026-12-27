@@ -181,7 +181,7 @@ public final class Claims {
 		parent.ifPresent(p -> refund(p, outpost));
 		parent.ifPresent(p -> List.copyOf(outpost.citizens).forEach(c -> moveCitizen(c, outpost, p)));
 		kingdom.villageIds.remove(Integer.valueOf(outpost.id));
-		state.villages.remove(outpost);
+		Kingdoms.removeVillage(state, outpost);
 	}
 
 	private static void refund(Village parent, Village outpost) {
