@@ -6,12 +6,12 @@
 	"movement": { "kind": "foot", "speed": 0.21 },
 	"health": 18,
 	"equipment": {
-		"mainhand": "civilizations:rifle",
+		"mainhand": "civilizations:sniper_rifle",
 		"head": "minecraft:leather_helmet",
 		"chest": "minecraft:leather_chestplate",
 		"feet": "minecraft:leather_boots"
 	},
-	"weapons": ["civilizations:rifle"],
+	"weapons": ["civilizations:sniper_rifle"],
 	"supply": { "food_per_day": 1, "ammunition_per_day": 20 },
 	"cost": {
 		"goods": { "civilizations:steel": 5, "civilizations:wood": 4 },

@@ -37,12 +37,14 @@ public final class GunParts {
 	private static final int OPAQUE = 0xFF000000;
 	private static final String COPPER_METAL = CivilizationsMod.MOD_ID + ":copper";
 
-	public record Feel(int aimTicks, float view) {
-		public static final Feel USUAL = new Feel(Handling.USUAL.aimTicks(), (float) Handling.USUAL.aimedView());
+	public record Feel(int aimTicks, float view, boolean scope) {
+		public static final Feel USUAL = new Feel(Handling.USUAL.aimTicks(), (float) Handling.USUAL.aimedView(),
+			Handling.USUAL.scope());
 
 		private static final Codec<Feel> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.fieldOf("aim_ticks").forGetter(Feel::aimTicks),
-			Codec.FLOAT.fieldOf("view").forGetter(Feel::view)
+			Codec.FLOAT.fieldOf("view").forGetter(Feel::view),
+			Codec.BOOL.optionalFieldOf("scope", Handling.USUAL.scope()).forGetter(Feel::scope)
 		).apply(i, Feel::new));
 	}
 
@@ -130,7 +132,7 @@ public final class GunParts {
 				new ItemLore(List.of(Component.translatable("civilizations.gunsmith.made_by", build.maker()))));
 		}
 		stats(build).map(GunStats::handling).ifPresent(handling -> {
-			stack.set(FEEL, new Feel(handling.aimTicks(), (float) handling.aimedView()));
+			stack.set(FEEL, new Feel(handling.aimTicks(), (float) handling.aimedView(), handling.scope()));
 			stack.set(DataComponents.USE_EFFECTS, new UseEffects(false, true, (float) handling.aimedWalk()));
 		});
 		stack.set(DataComponents.CUSTOM_MODEL_DATA, look(build));

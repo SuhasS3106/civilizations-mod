@@ -9,6 +9,7 @@
 		"GunHandMixin",
 		"GunZoomMixin",
 		"MinecraftAttackMixin",
+		"ScopeMouseMixin",
 		"ToastManagerAccessor"
 	],
 	"injectors": {

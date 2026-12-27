@@ -1,31 +1,236 @@
 {
-	"parent": "civilizations:item/musket",
-	"elements": [
-		{
-			"name": "plate",
-			"from": [6.6, 3.4, 15],
-			"to": [9.4, 8.6, 17.5],
-			"faces": {
-				"north": {"uv": [0, 0, 3, 5], "texture": "#dark"},
-				"south": {"uv": [0, 0, 3, 5], "texture": "#dark"},
-				"east": {"uv": [0, 0, 3, 5], "texture": "#dark"},
-				"west": {"uv": [0, 0, 3, 5], "texture": "#dark"},
-				"up": {"uv": [0, 0, 3, 3], "texture": "#dark"},
-				"down": {"uv": [0, 0, 3, 3], "texture": "#dark"}
-			}
-		},
-		{
-			"name": "band",
-			"from": [6.7, 3.55, 11],
-			"to": [9.3, 8.45, 12.5],
-			"faces": {
-				"north": {"uv": [0, 0, 3, 5], "texture": "#metal"},
-				"south": {"uv": [0, 0, 3, 5], "texture": "#metal"},
-				"east": {"uv": [0, 0, 2, 5], "texture": "#metal"},
-				"west": {"uv": [0, 0, 2, 5], "texture": "#metal"},
-				"up": {"uv": [0, 0, 3, 2], "texture": "#metal"},
-				"down": {"uv": [0, 0, 3, 2], "texture": "#metal"}
-			}
-		}
-	]
+ "parent": "civilizations:item/musket",
+ "textures": {
+  "gun": "civilizations:item/gun/heavy_stock",
+  "particle": "civilizations:item/gun/heavy_stock"
+ },
+ "elements": [
+  {
+   "name": "pad",
+   "from": [
+    7.25,
+    4.36,
+    16.9
+   ],
+   "to": [
+    8.75,
+    8.02,
+    17.7
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      5.75,
+      0.25,
+      8.0,
+      5.75
+     ],
+     "texture": "#gun"
+    },
+    "south": {
+     "uv": [
+      8.5,
+      0.25,
+      10.75,
+      5.75
+     ],
+     "texture": "#gun"
+    },
+    "east": {
+     "uv": [
+      11.25,
+      0.25,
+      12.5,
+      5.75
+     ],
+     "texture": "#gun"
+    },
+    "west": {
+     "uv": [
+      13.0,
+      0.25,
+      14.25,
+      5.75
+     ],
+     "texture": "#gun"
+    },
+    "up": {
+     "uv": [
+      12.75,
+      11.5,
+      15.0,
+      12.75
+     ],
+     "texture": "#gun"
+    },
+    "down": {
+     "uv": [
+      0.25,
+      13.75,
+      2.5,
+      15.0
+     ],
+     "texture": "#gun"
+    }
+   }
+  },
+  {
+   "name": "weight_low",
+   "from": [
+    7.25,
+    5.62,
+    13.2
+   ],
+   "to": [
+    8.75,
+    6.72,
+    17.0658
+   ],
+   "rotation": {
+    "origin": [
+     8.0,
+     5.62,
+     13.2
+    ],
+    "axis": "x",
+    "angle": 16.8412
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      8.25,
+      6.5,
+      10.5,
+      8.25
+     ],
+     "texture": "#gun",
+     "tintindex": 1
+    },
+    "east": {
+     "uv": [
+      0.25,
+      11.5,
+      6.0,
+      13.25
+     ],
+     "texture": "#gun",
+     "tintindex": 1
+    },
+    "west": {
+     "uv": [
+      6.5,
+      11.5,
+      12.25,
+      13.25
+     ],
+     "texture": "#gun",
+     "tintindex": 1
+    },
+    "up": {
+     "uv": [
+      0.25,
+      0.25,
+      2.5,
+      6.0
+     ],
+     "texture": "#gun",
+     "tintindex": 1
+    },
+    "down": {
+     "uv": [
+      3.0,
+      0.25,
+      5.25,
+      6.0
+     ],
+     "texture": "#gun",
+     "tintindex": 1
+    }
+   }
+  },
+  {
+   "name": "strap",
+   "from": [
+    7.27,
+    5.34,
+    12.2
+   ],
+   "to": [
+    8.73,
+    8.34,
+    12.7016
+   ],
+   "rotation": {
+    "origin": [
+     8.0,
+     8.34,
+     12.2
+    ],
+    "axis": "x",
+    "angle": 4.5739
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      0.25,
+      6.5,
+      2.5,
+      11.0
+     ],
+     "texture": "#gun",
+     "tintindex": 1
+    },
+    "south": {
+     "uv": [
+      3.0,
+      6.5,
+      5.25,
+      11.0
+     ],
+     "texture": "#gun",
+     "tintindex": 1
+    },
+    "east": {
+     "uv": [
+      5.75,
+      6.5,
+      6.5,
+      11.0
+     ],
+     "texture": "#gun",
+     "tintindex": 1
+    },
+    "west": {
+     "uv": [
+      7.0,
+      6.5,
+      7.75,
+      11.0
+     ],
+     "texture": "#gun",
+     "tintindex": 1
+    },
+    "up": {
+     "uv": [
+      3.0,
+      13.75,
+      5.25,
+      14.5
+     ],
+     "texture": "#gun",
+     "tintindex": 1
+    },
+    "down": {
+     "uv": [
+      5.75,
+      13.75,
+      8.0,
+      14.5
+     ],
+     "texture": "#gun",
+     "tintindex": 1
+    }
+   }
+  }
+ ]
 }

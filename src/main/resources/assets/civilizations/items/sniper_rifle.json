@@ -1,0 +1,160 @@
+{
+ "model": {
+  "type": "minecraft:composite",
+  "models": [
+   {
+    "type": "minecraft:model",
+    "model": "civilizations:item/sniper_rifle",
+    "tints": [
+     {
+      "type": "minecraft:custom_model_data",
+      "index": 0,
+      "default": -10993878
+     },
+     {
+      "type": "minecraft:custom_model_data",
+      "index": 1,
+      "default": -1
+     }
+    ]
+   },
+   {
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "transformation": {
+     "translation": [
+      0.0,
+      0.0,
+      -0.875
+     ],
+     "left_rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "right_rotation": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    "cases": [
+     {
+      "when": "civilizations:bayonet",
+      "model": {
+       "type": "minecraft:model",
+       "model": "civilizations:attachment/sniper_rifle/bayonet"
+      }
+     },
+     {
+      "when": "civilizations:long_barrel",
+      "model": {
+       "type": "minecraft:model",
+       "model": "civilizations:attachment/sniper_rifle/long_barrel"
+      }
+     }
+    ],
+    "fallback": {
+     "type": "minecraft:empty"
+    }
+   },
+   {
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 3,
+    "transformation": {
+     "translation": [
+      0.0,
+      0.0,
+      -0.875
+     ],
+     "left_rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "right_rotation": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    "cases": [
+     {
+      "when": "civilizations:bayonet",
+      "model": {
+       "type": "minecraft:model",
+       "model": "civilizations:attachment/sniper_rifle/bayonet"
+      }
+     },
+     {
+      "when": "civilizations:long_barrel",
+      "model": {
+       "type": "minecraft:model",
+       "model": "civilizations:attachment/sniper_rifle/long_barrel"
+      }
+     }
+    ],
+    "fallback": {
+     "type": "minecraft:empty"
+    }
+   },
+   {
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 2,
+    "transformation": {
+     "translation": [
+      0.0,
+      0.0187,
+      0.0
+     ],
+     "left_rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "right_rotation": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    "cases": [
+     {
+      "when": "civilizations:heavy_stock",
+      "model": {
+       "type": "minecraft:model",
+       "model": "civilizations:attachment/sniper_rifle/heavy_stock"
+      }
+     }
+    ],
+    "fallback": {
+     "type": "minecraft:empty"
+    }
+   }
+  ]
+ }
+}

@@ -38,7 +38,8 @@ public final class WeaponCodecs {
 		Limits.atLeastZero("close_damage").optionalFieldOf("close_damage", Handling.USUAL.closeDamage())
 			.forGetter(Handling::closeDamage),
 		Limits.wholeAtLeastZero("stand_ticks").optionalFieldOf("stand_ticks", Handling.USUAL.standTicks())
-			.forGetter(Handling::standTicks)
+			.forGetter(Handling::standTicks),
+		Codec.BOOL.optionalFieldOf("scope", Handling.USUAL.scope()).forGetter(Handling::scope)
 	).apply(i, Handling::new));
 
 	private static final Codec<GunPart> GUN = RecordCodecBuilder.create(i -> i.group(
