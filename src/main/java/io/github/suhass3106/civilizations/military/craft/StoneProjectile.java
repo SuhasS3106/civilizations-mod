@@ -107,7 +107,10 @@ public class StoneProjectile extends ThrowableItemProjectile {
 	}
 
 	private boolean isOnTheShooter(Entity target) {
-		return target == shooter || target instanceof CraftPart part && part.isPartOf(shooter);
+		Entity carrier = target.getRootVehicle();
+		return shooter != null && (carrier == shooter
+			|| target instanceof CraftPart part && part.isPartOf(shooter)
+			|| carrier instanceof DeckAnchor deck && deck.craft().filter(ship -> ship == shooter).isPresent());
 	}
 
 	@Override

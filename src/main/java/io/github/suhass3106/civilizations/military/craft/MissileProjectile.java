@@ -55,7 +55,9 @@ public final class MissileProjectile extends StoneProjectile {
 		missile.aim = vec(to);
 		missile.targetId = target.map(craft -> craft.id).orElse(null);
 		missile.kingdomId = Attackers.kingdom(state, shooter).orElse(0);
-		missile.flight = MissileFlight.launch(vec(from), missile.aim, weapon.reach(), decoyed);
+		missile.flight = shooter.driver().isPresent()
+			? MissileFlight.launchByAPlayer(vec(from), missile.aim, weapon.reach(), decoyed, shooter.motion().velocity())
+			: MissileFlight.launch(vec(from), missile.aim, weapon.reach(), decoyed);
 		missile.fly(level, from, missile.flight.speed(), weapon.blast().orElseThrow(), shooter);
 		return missile;
 	}

@@ -109,6 +109,26 @@ class MissilesTest {
 		assertEquals(new Vec3d(0, 0, 3), Guidance.turn(Vec3d.ZERO, new Vec3d(0, 0, 3), new Vec3d(0, 0, 9), 0.1));
 	}
 
+	private static MissileFlight afterOneSecond(Vec3d carried) {
+		Vec3d target = new Vec3d(0, 64, 900);
+		MissileFlight flight = MissileFlight.launchByAPlayer(LAUNCHER, target, 900, false, carried);
+		for (int tick = 0; tick < 20; tick++) {
+			flight = flight.next(Optional.of(target));
+		}
+		return flight;
+	}
+
+	@Test
+	void missileOfAPlayerGetsTo120BlocksEachSecond() {
+		assertEquals(120, afterOneSecond(Vec3d.ZERO).speed().length() * 20, 1e-6);
+	}
+
+	@Test
+	void missileOfAPlayerAddsTheSpeedOfItsCraft() {
+		assertEquals(120 + JET * 20, afterOneSecond(new Vec3d(0, 0, JET)).speed().length() * 20, 1e-6);
+		assertEquals(120, afterOneSecond(new Vec3d(0, 0, -JET)).speed().length() * 20, 1e-6);
+	}
+
 	@Test
 	void missileFollowsAJet() {
 		assertTrue(hits(MissilesTest::circle, false));
