@@ -9,7 +9,8 @@
 		"body": { "health": 15 },
 		"engine": { "health": 15 }
 	},
-	"supply": { "fuel_per_block": 0.005, "fuel": "civilizations:fuel", "tank": 30 },
+	"weapons": ["civilizations:drone_gun"],
+	"supply": { "fuel_per_block": 0.005, "fuel": "civilizations:fuel", "tank": 30, "light_ammunition": 60 },
 	"cost": {
 		"goods": { "civilizations:metal": 20, "civilizations:electronics": 8 },
 		"labour": 200,

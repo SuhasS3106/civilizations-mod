@@ -45,6 +45,41 @@ public final class RemotePayloads {
 		}
 	}
 
+	public record DroneReturn() implements CustomPacketPayload {
+		public static final Type<DroneReturn> TYPE = typeOf("drone_return");
+		public static final StreamCodec<RegistryFriendlyByteBuf, DroneReturn> CODEC = StreamCodec.unit(new DroneReturn());
+
+		@Override
+		public Type<DroneReturn> type() {
+			return TYPE;
+		}
+	}
+
+	public record DroneExplode() implements CustomPacketPayload {
+		public static final Type<DroneExplode> TYPE = typeOf("drone_explode");
+		public static final StreamCodec<RegistryFriendlyByteBuf, DroneExplode> CODEC = StreamCodec.unit(new DroneExplode());
+
+		@Override
+		public Type<DroneExplode> type() {
+			return TYPE;
+		}
+	}
+
+	public record DroneState(int craft, int charge, boolean returning, int cartridges) implements CustomPacketPayload {
+		public static final Type<DroneState> TYPE = typeOf("drone_state");
+		public static final StreamCodec<RegistryFriendlyByteBuf, DroneState> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, DroneState::craft,
+			ByteBufCodecs.VAR_INT, DroneState::charge,
+			ByteBufCodecs.BOOL, DroneState::returning,
+			ByteBufCodecs.VAR_INT, DroneState::cartridges,
+			DroneState::new);
+
+		@Override
+		public Type<DroneState> type() {
+			return TYPE;
+		}
+	}
+
 	private RemotePayloads() {
 	}
 
@@ -55,6 +90,9 @@ public final class RemotePayloads {
 	public static void register() {
 		PayloadTypeRegistry.clientboundPlay().register(RemoteStart.TYPE, RemoteStart.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(RemoteEnd.TYPE, RemoteEnd.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(DroneState.TYPE, DroneState.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(RemoteLeave.TYPE, RemoteLeave.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(DroneReturn.TYPE, DroneReturn.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(DroneExplode.TYPE, DroneExplode.CODEC);
 	}
 }

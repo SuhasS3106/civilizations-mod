@@ -114,8 +114,12 @@ public final class CraftDriving {
 			GUARD.logThrottled(player.getUUID(), "non-finite craft motion", now);
 			return false;
 		}
-		if (!(player.getVehicle() instanceof CraftBody body) || body.getId() != craft
-				|| !body.isDriver(player)) {
+		CraftBody body = player.getVehicle() instanceof CraftBody ridden && ridden.getId() == craft
+				&& ridden.isDriver(player)
+			? ridden
+			: DroneControl.bodyOf(player).filter(drone -> drone.getId() == craft && !DroneControl.isReturning(player))
+				.orElse(null);
+		if (body == null) {
 			return false;
 		}
 		if (body.accept(next, boosts)) {

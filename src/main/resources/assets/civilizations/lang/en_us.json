@@ -1321,5 +1321,9 @@
 	"key.civilizations.seat_6": "Vehicle seat 6 (with Ctrl)",
 	"key.civilizations.seat_7": "Vehicle seat 7 (with Ctrl)",
 	"key.civilizations.seat_8": "Vehicle seat 8 (with Ctrl)",
-	"key.civilizations.seat_9": "Vehicle seat 9 (with Ctrl)"
+	"key.civilizations.seat_9": "Vehicle seat 9 (with Ctrl)",
+	"civilizations.drone.signal_lost": "Signal lost",
+	"civilizations.drone.returning": "Returning",
+	"civilizations.drone.low_charge": "Low battery",
+	"civilizations.drone.keys": "WASD move  Space/Ctrl height  Shift return  LMB fire  Hold RMB explode"
 }

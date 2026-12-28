@@ -162,6 +162,9 @@ public final class CraftBodies {
 			double percent = capacity > 0 ? Math.clamp(craft.fuel / capacity, 0, 1) : 1;
 			body.setFuel((float) CraftFuel.speedFactor(type, craft), (float) percent);
 		});
+		if (DroneControl.tick(level, civ, craft, body)) {
+			return;
+		}
 		craft.steered = body.driver().isPresent();
 		if (craft.steered) {
 			craft.motion = body.motion();

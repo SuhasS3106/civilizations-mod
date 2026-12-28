@@ -1,0 +1,12 @@
+{
+	"id": "civilizations:drone_gun",
+	"class": "machine_gun",
+	"zones": { "from": ["air"], "hits": ["front", "support", "rear", "air", "sea"] },
+	"damage": 3,
+	"interval": 4,
+	"reach": 60,
+	"hit_distances": [15, 30, 45, 60],
+	"ammunition": "civilizations:light_ammunition",
+	"ammunition_per_shot": 1,
+	"aim": { "arc": "flat", "at_aircraft": true }
+}

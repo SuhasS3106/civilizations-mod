@@ -194,7 +194,10 @@ public final class CraftGuns {
 	}
 
 	static boolean fire(ServerPlayer player, int entityId, Trigger trigger) {
-		if (!(player.getVehicle() instanceof CraftBody body) || body.getId() != entityId) {
+		CraftBody body = player.getVehicle() instanceof CraftBody ridden && ridden.getId() == entityId
+			? ridden
+			: DroneControl.bodyOf(player).filter(drone -> drone.getId() == entityId).orElse(null);
+		if (body == null) {
 			return false;
 		}
 		ServerLevel level = player.level();

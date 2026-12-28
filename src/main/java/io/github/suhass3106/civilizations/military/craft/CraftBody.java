@@ -546,6 +546,9 @@ public class CraftBody extends Entity {
 		if (!(player instanceof ServerPlayer serverPlayer) || hand != InteractionHand.MAIN_HAND) {
 			return level().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.PASS;
 		}
+		if (DroneControl.isDrone(this)) {
+			return DroneControl.start(serverPlayer, this) ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+		}
 		return CraftDriving.board(serverPlayer, this);
 	}
 

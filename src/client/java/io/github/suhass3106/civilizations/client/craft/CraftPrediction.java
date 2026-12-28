@@ -44,6 +44,7 @@ public final class CraftPrediction {
 		GunnerHud.register();
 		SeatHud.register();
 		RemoteCamera.register();
+		DroneSeat.register();
 		Binoculars.register();
 		ImpactMarker.register();
 		CraftVoices.register();
@@ -67,6 +68,7 @@ public final class CraftPrediction {
 		GunnerView.forget();
 		SeatHud.forget();
 		RemoteCamera.forget();
+		DroneSeat.forget();
 		deck = null;
 		deckSpot = null;
 	}
@@ -75,6 +77,7 @@ public final class CraftPrediction {
 		if (payload.craft() == craft) {
 			motion = payload.motion();
 			PilotSeat.put(motion);
+			DroneSeat.put(motion);
 		}
 	}
 

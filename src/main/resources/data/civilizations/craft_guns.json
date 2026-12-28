@@ -1594,5 +1594,26 @@
     0
    ]
   }
+ ],
+ "civilizations:drone": [
+  {
+   "weapon": "civilizations:drone_gun",
+   "mount": "fixed",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rest": 0,
+   "highest": 0,
+   "lowest": 0,
+   "ends": [
+    [
+     0.0,
+     0.3,
+     1.0
+    ]
+   ]
+  }
  ]
 }
