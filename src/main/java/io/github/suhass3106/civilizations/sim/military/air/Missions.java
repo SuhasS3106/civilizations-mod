@@ -32,7 +32,6 @@ import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 
 public final class Missions {
@@ -41,7 +40,6 @@ public final class Missions {
 		NOT_AN_AIRCRAFT,
 		BUSY,
 		NO_AIRFIELD,
-		ON_A_CARRIER,
 		NO_PILOT,
 		RUNWAY_DAMAGED,
 		WRONG_AIRCRAFT,
@@ -57,6 +55,7 @@ public final class Missions {
 	static final double SEES = 500;
 	static final double GOES_HOME = 0.4;
 	private static final double SPARE_FUEL = 1.25;
+	private static final double DEFAULT_GROUND_Y = 64.0;
 
 	private Missions() {
 	}
@@ -83,8 +82,18 @@ public final class Missions {
 		return give(state, catalog, craft, kind, Optional.of(target), middle(target), tick);
 	}
 
-	static Result strike(CivWorldState state, MilitaryCatalog catalog, Craft craft, Village town, Vec3d aim, long tick) {
+	public static Result strike(CivWorldState state, MilitaryCatalog catalog, Craft craft, Village town, Vec3d aim,
+			long tick) {
 		return give(state, catalog, craft, Kind.STRIKE, Optional.of(town), aim, tick);
+	}
+
+	public static Result strikePlace(CivWorldState state, MilitaryCatalog catalog, Craft craft, Vec3d aim, long tick) {
+		Optional<Village> town = nearestVillage(state, aim);
+		return give(state, catalog, craft, Kind.STRIKE, town, aim, tick);
+	}
+
+	public static Result patrol(CivWorldState state, MilitaryCatalog catalog, Craft craft, Vec3d place, long tick) {
+		return give(state, catalog, craft, Kind.PATROL, Optional.empty(), place, tick);
 	}
 
 	public static Result support(CivWorldState state, MilitaryCatalog catalog, Craft craft, Vec3d place, long tick) {
@@ -117,16 +126,27 @@ public final class Missions {
 		if (craft.mission != null || craft.steered || !craft.care.isReady()) {
 			return Result.BUSY;
 		}
-		return Airfield.homeOf(state, craft, type.get()).map(field -> {
+		return AirBase.homeOf(state, catalog, craft).map(base -> {
 			Craft loaded = craft.copy();
-			CraftFuel.load(type.get(), loaded, field.village().stockpile.copy());
-			CraftStones.load(catalog, loaded, field.village().stockpile.copy());
-			return check(state, catalog, loaded, type.get(), kind, field, Optional.empty(), place);
-		}).orElseGet(() -> withoutAirfield(state, catalog, craft));
+			simulateSupply(catalog, base, loaded, type.get());
+			return check(state, catalog, loaded, type.get(), kind, base, Optional.empty(), place);
+		}).orElse(Result.NO_AIRFIELD);
 	}
 
-	private static Result withoutAirfield(CivWorldState state, MilitaryCatalog catalog, Craft craft) {
-		return CarrierDeck.isOnADeck(state, catalog, craft) ? Result.ON_A_CARRIER : Result.NO_AIRFIELD;
+	private static void simulateSupply(MilitaryCatalog catalog, AirBase base, Craft loaded, UnitType type) {
+		if (base instanceof Airfield field) {
+			CraftFuel.load(type, loaded, field.village().stockpile.copy());
+			CraftStones.load(catalog, loaded, field.village().stockpile.copy());
+		} else if (base instanceof ShipBase shipBase) {
+			Craft ship = shipBase.ship();
+			double fuelBefore = ship.fuel;
+			int lightBefore = ship.lightAmmunition;
+			int heavyBefore = ship.heavyAmmunition;
+			shipBase.supply(null, loaded, type);
+			ship.fuel = fuelBefore;
+			ship.lightAmmunition = lightBefore;
+			ship.heavyAmmunition = heavyBefore;
+		}
 	}
 
 	private static Result give(CivWorldState state, MilitaryCatalog catalog, Craft craft, Kind kind,
@@ -138,18 +158,18 @@ public final class Missions {
 		if (craft.mission != null || craft.steered || !craft.care.isReady()) {
 			return Result.BUSY;
 		}
-		Optional<Airfield> home = Airfield.homeOf(state, craft, type.get());
+		Optional<AirBase> home = AirBase.homeOf(state, catalog, craft);
 		if (home.isEmpty()) {
-			return withoutAirfield(state, catalog, craft);
+			return Result.NO_AIRFIELD;
 		}
-		Airfield field = home.get();
-		CraftFuel.load(type.get(), craft, field.village().stockpile);
-		CraftStones.load(catalog, craft, field.village().stockpile);
-		Result result = check(state, catalog, craft, type.get(), kind, field, target, place);
+		AirBase base = home.get();
+		base.supply(state, catalog, craft, type.get());
+		Result result = check(state, catalog, craft, type.get(), kind, base, target, place);
 		if (result == Result.GIVEN) {
-			craft.motion = field.place(state, craft);
-			craft.mission = new Mission(kind, field.building().id(), target.map(town -> town.id).orElse(NO_TOWN), place, Manoeuvre.WAIT, tick,
-				kind.carriesFood() ? load(field.village(), type.get()) : 0);
+			base.prepareTakeoff(state, catalog, craft);
+			craft.motion = base.place(state, craft);
+			craft.mission = new Mission(kind, base.id(), target.map(town -> town.id).orElse(NO_TOWN), place,
+				Manoeuvre.WAIT, tick, kind.carriesFood() ? base.loadFood(type.get()) : 0, Drop.NONE, base.shipId());
 			if (kind == Kind.STRIKE || kind == Kind.DROP) {
 				assignEscort(state, catalog, craft, place, tick);
 			}
@@ -166,31 +186,33 @@ public final class Missions {
 	}
 
 	private static Result check(CivWorldState state, MilitaryCatalog catalog, Craft craft, UnitType type, Kind kind,
-			Airfield field, Optional<Village> target, Vec3d place) {
-		if (field.isDamaged(state)) {
+			AirBase base, Optional<Village> target, Vec3d place) {
+		if (base.isDamaged(state)) {
 			return Result.RUNWAY_DAMAGED;
 		}
-		if (!field.isStaffed()) {
+		if (!base.isStaffed()) {
 			return Result.NO_PILOT;
 		}
 		if (!canDo(catalog, type, kind)) {
 			return Result.WRONG_AIRCRAFT;
 		}
-		boolean own = target.flatMap(town -> Kingdoms.of(state, town.id)).filter(owner -> owner.id == craft.kingdomId).isPresent();
-		if (kind == Kind.STRIKE ? target.filter(town -> isEnemy(state, craft, town.id)).isEmpty() : kind == Kind.TRANSPORT && !own) {
+		boolean own = target.flatMap(town -> Kingdoms.of(state, town.id))
+			.filter(owner -> owner.id == craft.kingdomId).isPresent();
+		if (kind == Kind.STRIKE ? target.filter(town -> isEnemy(state, craft, town.id)).isEmpty()
+				: kind == Kind.TRANSPORT && !own) {
 			return Result.NO_WAR;
 		}
 		if (kind.needsAmmunition() && !hasAmmunition(catalog, craft, type)) {
 			return Result.NO_AMMUNITION;
 		}
-		double needed = 2 * SPARE_FUEL * Flight.fuelToGetHome(place, field.strip(), type.supply().fuelPerBlock());
+		double needed = 2 * SPARE_FUEL * Flight.fuelToGetHome(place, base.strip(), type.supply().fuelPerBlock());
 		if (type.supply().usesFuel() && needed > type.supply().tank()) {
 			return Result.OUT_OF_RANGE;
 		}
 		return type.supply().usesFuel() && needed > craft.fuel ? Result.NO_FUEL : Result.GIVEN;
 	}
 
-	static boolean canDo(MilitaryCatalog catalog, UnitType type, Kind kind) {
+	public static boolean canDo(MilitaryCatalog catalog, UnitType type, Kind kind) {
 		return switch (kind) {
 			case PATROL, INTERCEPT, ESCORT -> weapon(catalog, type, true).isPresent()
 				&& type.ai().answers().contains(HelpRequest.Target.AIRCRAFT);
@@ -218,10 +240,11 @@ public final class Missions {
 		return Kingdoms.of(state, townId).filter(owner -> Wars.atWar(state, craft.kingdomId, owner.id)).isPresent();
 	}
 
-	private static long load(Village village, UnitType type) {
-		long food = Math.min(village.food, type.ai().parameters().get(CARRIES).longValue());
-		village.food -= food;
-		return food;
+	private static Optional<Village> nearestVillage(CivWorldState state, Vec3d place) {
+		return state.villages.stream()
+			.min((a, b) -> Double.compare(
+				middle(a).subtract(place).horizontalLength(),
+				middle(b).subtract(place).horizontalLength()));
 	}
 
 	static Vec3d middle(Village village) {
@@ -237,26 +260,50 @@ public final class Missions {
 	}
 
 	private static void step(CivWorldState state, MilitaryCatalog catalog, Craft craft, UnitType type, long ticks) {
-		Optional<Airfield> home = Airfield.homeOf(state, craft, type);
+		Optional<AirBase> home = AirBase.homeOf(state, catalog, craft);
 		if (home.isEmpty()) {
+			if (craft.mission.shipId().isPresent() || craft.homeShipId != null) {
+				redirectOrLand(state, craft, type);
+				return;
+			}
 			if (craft.mission.manoeuvre().flies()) {
 				Wrecks.destroy(state, type, craft, () -> true);
 			}
 			craft.mission = null;
 			return;
 		}
-		Airfield field = home.get();
+		AirBase base = home.get();
 		if (craft.mission.manoeuvre() == Manoeuvre.WAIT) {
-			start(state, craft, type, field);
+			start(state, craft, type, base);
 			return;
 		}
-		decide(state, catalog, craft, type, field);
+		decide(state, catalog, craft, type, base);
 		if (!craft.bodied) {
-			fly(state, catalog, craft, type, field, ticks);
+			fly(state, catalog, craft, type, base, ticks);
 		}
 	}
 
-	private static void start(CivWorldState state, Craft craft, UnitType type, Airfield field) {
+	private static void redirectOrLand(CivWorldState state, Craft craft, UnitType type) {
+		craft.homeShipId = null;
+		craft.deckPlace = null;
+		craft.stowed = false;
+		Optional<Airfield> fallback = Airfield.nearest(state, craft, type);
+		if (fallback.isPresent()) {
+			Airfield field = fallback.get();
+			craft.homeVillageId = field.village().id;
+			if (craft.mission != null && craft.mission.manoeuvre().flies()) {
+				craft.mission = craft.mission.atBase(field.building().id(), Optional.empty()).now(Manoeuvre.RETURN);
+			} else {
+				craft.mission = null;
+				craft.motion = field.place(state, craft);
+			}
+			return;
+		}
+		Vec3d at = craft.motion.position();
+		landHere(state, craft, type, new Vec3d(at.x(), DEFAULT_GROUND_Y, at.z()));
+	}
+
+	private static void start(CivWorldState state, Craft craft, UnitType type, AirBase base) {
 		Mission mission = craft.mission;
 		if (mission.kind() == Kind.INTERCEPT && raider(state, craft, mission.target()).isEmpty()) {
 			return;
@@ -264,19 +311,19 @@ public final class Missions {
 		if (mission.kind() == Kind.SUPPORT && battle(state, craft).isEmpty()) {
 			return;
 		}
-		if (mayUseTheRunway(state, craft, type, field)) {
-			craft.motion = CraftMotion.at(field.strip().start(), field.strip().yaw());
+		if (mayUseTheRunway(state, craft, type, base)) {
+			craft.motion = CraftMotion.at(base.start(), base.yaw());
 			craft.mission = mission.now(Manoeuvre.TAKE_OFF);
 		}
 	}
 
-	private static void decide(CivWorldState state, MilitaryCatalog catalog, Craft craft, UnitType type, Airfield field) {
+	private static void decide(CivWorldState state, MilitaryCatalog catalog, Craft craft, UnitType type, AirBase base) {
 		Mission mission = craft.mission;
 		if (!mission.manoeuvre().goesOut()) {
 			return;
 		}
 		boolean lowFuel = type.supply().usesFuel() && craft.fuel <= SPARE_FUEL
-			* Flight.fuelToGetHome(craft.motion.position(), field.strip(), type.supply().fuelPerBlock());
+			* Flight.fuelToGetHome(craft.motion.position(), base.strip(), type.supply().fuelPerBlock());
 		boolean damaged = CraftParts.health(craft, CraftParts.body(type)) < GOES_HOME;
 		boolean done = switch (mission.kind()) {
 			case PATROL, INTERCEPT, ESCORT -> !hasAmmunition(catalog, craft, type);
@@ -320,21 +367,21 @@ public final class Missions {
 		enemy.map(other -> other.motion.position()).or(() -> town).ifPresent(place -> craft.mission = mission.to(place));
 	}
 
-	private static void fly(CivWorldState state, MilitaryCatalog catalog, Craft craft, UnitType type, Airfield field,
+	private static void fly(CivWorldState state, MilitaryCatalog catalog, Craft craft, UnitType type, AirBase base,
 			long ticks) {
 		Mission mission = craft.mission;
 		if (TetherFlight.isTethered(type)) {
-			riseOrSink(state, craft, field);
+			riseOrSink(state, catalog, craft, base);
 			return;
 		}
 		boolean out = mission.manoeuvre().goesOut() || mission.manoeuvre() == Manoeuvre.TAKE_OFF;
 		Vec3d at = craft.motion.position();
 		if (mission.manoeuvre().usesTheRunway() && !out) {
-			comeDown(state, craft, type, field, ticks);
+			comeDown(state, catalog, craft, type, base, ticks);
 			return;
 		}
-		Vec3d goal = out ? mission.target() : Flight.lineUp(field.strip());
-		Vec3d level = new Vec3d(goal.x(), Math.max(goal.y(), field.strip().start().y()) + cruiseHeight(type), goal.z());
+		Vec3d goal = out ? mission.target() : base.approach();
+		Vec3d level = new Vec3d(goal.x(), Math.max(goal.y(), base.start().y()) + cruiseHeight(type), goal.z());
 		double way = level.subtract(at).horizontalLength();
 		double step = type.movement().speed() * CraftParts.speedFactor(craft) * ticks;
 		if (out) {
@@ -348,32 +395,34 @@ public final class Missions {
 		} else if (way > step) {
 			move(craft, at, level, way, step);
 			craft.mission = mission.now(Manoeuvre.RETURN);
-		} else if (mayUseTheRunway(state, craft, type, field)) {
+		} else if (mayUseTheRunway(state, craft, type, base)) {
 			move(craft, at, level, way, way);
 			craft.mission = mission.now(Manoeuvre.APPROACH);
 		}
 	}
 
-	private static void riseOrSink(CivWorldState state, Craft craft, Airfield field) {
+	private static void riseOrSink(CivWorldState state, MilitaryCatalog catalog, Craft craft, AirBase base) {
 		if (craft.mission.manoeuvre().goesOut() || craft.mission.manoeuvre() == Manoeuvre.TAKE_OFF) {
-			craft.motion = CraftMotion.at(field.strip().start().add(new Vec3d(0, TetherMovement.ROPE, 0)), craft.motion.yaw());
+			craft.motion = CraftMotion.at(base.start().add(new Vec3d(0, TetherMovement.ROPE, 0)), craft.motion.yaw());
 			craft.mission = craft.mission.now(Manoeuvre.CRUISE);
 		} else {
-			finish(state, craft, field);
+			finish(state, catalog, craft, base);
 		}
 	}
 
-	private static void comeDown(CivWorldState state, Craft craft, UnitType type, Airfield field, long ticks) {
+	private static void comeDown(CivWorldState state, MilitaryCatalog catalog, Craft craft, UnitType type, AirBase base,
+			long ticks) {
 		Vec3d at = craft.motion.position();
+		Strip strip = base.strip();
 		double step = (hovers(type) ? type.movement().speed() : type.movement().minimumSpeed()) * ticks;
-		double way = field.strip().start().subtract(at).horizontalLength();
-		boolean isOverTheRunway = field.strip().along(at) > 0;
+		double way = strip.start().subtract(at).horizontalLength();
+		boolean isOverTheRunway = strip.along(at) > 0;
 		if (way <= step || isOverTheRunway) {
-			finish(state, craft, field);
+			finish(state, catalog, craft, base);
 			return;
 		}
-		move(craft, at, field.strip().start(), way, step);
-		craft.motion = Flight.onTheGlide(craft.motion, field.strip());
+		move(craft, at, strip.start(), way, step);
+		craft.motion = Flight.onTheGlide(craft.motion, strip);
 		craft.mission = craft.mission.now(Manoeuvre.APPROACH);
 	}
 
@@ -407,7 +456,7 @@ public final class Missions {
 		landHere(state, craft, type, craft.motion.position().subtract(new Vec3d(0, cruiseHeight(type), 0)));
 	}
 
-	public static CraftControl steer(Craft craft, UnitType type, Airfield field, MovementProfile profile,
+	public static CraftControl steer(Craft craft, UnitType type, AirBase base, MovementProfile profile,
 			MotionGround ground) {
 		if (falls(craft, type)) {
 			return HoverFlight.fall(craft.motion);
@@ -415,14 +464,18 @@ public final class Missions {
 		if (TetherFlight.isTethered(type)) {
 			return TetherFlight.steer(craft.mission.manoeuvre(), craft.motion);
 		}
-		return hovers(type) ? HoverFlight.steer(craft.mission, craft.motion, field.strip(), ground)
-			: Flight.steer(craft.mission.manoeuvre(), craft.motion, craft.mission.target(), field.strip(), profile, ground);
+		return hovers(type) ? HoverFlight.steer(craft.mission, craft.motion, base.strip(), ground)
+			: Flight.steer(craft.mission.manoeuvre(), craft.motion, craft.mission.target(), base.strip(), profile, ground);
 	}
 
-	public static void finish(CivWorldState state, Craft craft, Airfield field) {
-		AirDrop.getOff(state, craft, field.strip().start());
+	public static void finish(CivWorldState state, Craft craft, AirBase base) {
+		finish(state, null, craft, base);
+	}
+
+	public static void finish(CivWorldState state, MilitaryCatalog catalog, Craft craft, AirBase base) {
+		AirDrop.getOff(state, craft, base.strip().start());
 		craft.mission = null;
-		craft.motion = field.place(state, craft);
+		base.finishLanding(state, catalog, craft);
 	}
 
 	public static Optional<WeaponType> bomb(MilitaryCatalog catalog, Craft craft, UnitType type) {
@@ -457,33 +510,32 @@ public final class Missions {
 		craft.mission = craft.mission.unloaded();
 	}
 
-	public static Manoeuvre next(CivWorldState state, Craft craft, UnitType type, Airfield field, MotionGround ground) {
+	public static Manoeuvre next(CivWorldState state, Craft craft, UnitType type, AirBase base, MotionGround ground) {
 		Manoeuvre now = craft.mission.manoeuvre();
 		if (TetherFlight.isTethered(type)) {
 			return TetherFlight.next(now, craft.motion, ground);
 		}
-		Manoeuvre next = hovers(type) ? HoverFlight.next(craft.mission, craft.motion, field.strip(), ground)
-			: Flight.next(now, craft.motion, craft.mission.target(), field.strip(), ground);
+		Manoeuvre next = hovers(type) ? HoverFlight.next(craft.mission, craft.motion, base.strip(), ground)
+			: Flight.next(now, craft.motion, craft.mission.target(), base.strip(), ground);
 		boolean joins = next == Manoeuvre.APPROACH && now == Manoeuvre.RETURN;
-		return joins && !mayUseTheRunway(state, craft, type, field) ? now : next;
+		return joins && !mayUseTheRunway(state, craft, type, base) ? now : next;
 	}
 
-	private static boolean mayUseTheRunway(CivWorldState state, Craft craft, UnitType type, Airfield field) {
+	private static boolean mayUseTheRunway(CivWorldState state, Craft craft, UnitType type, AirBase base) {
 		List<Craft> users = state.military.crafts.stream()
-			.filter(other -> other.mission != null && other.mission.airfieldId() == field.building().id()
-				&& Objects.equals(other.homeVillageId, field.village().id)).toList();
+			.filter(base::matches).toList();
 		if (users.stream().anyMatch(other -> other != craft && other.mission.manoeuvre().usesTheRunway())) {
 			return false;
 		}
 		List<Request> waiting = users.stream()
-			.filter(other -> other == craft || other.mission.manoeuvre() == Manoeuvre.RETURN && isNear(other, field))
+			.filter(other -> other == craft || other.mission.manoeuvre() == Manoeuvre.RETURN && isNear(other, base))
 			.map(other -> new Request(other.id, other.mission.manoeuvre() == Manoeuvre.WAIT ? Use.TAKE_OFF : Use.LAND,
 				CraftFuel.range(type, other), other.mission.since())).toList();
-		boolean blocked = field.isDamaged(state) && craft.mission.manoeuvre() == Manoeuvre.WAIT;
+		boolean blocked = base.isDamaged(state) && craft.mission.manoeuvre() == Manoeuvre.WAIT;
 		return Runway.next(waiting, blocked).filter(first -> first.craftId() == craft.id).isPresent();
 	}
 
-	private static boolean isNear(Craft craft, Airfield field) {
-		return craft.motion.position().subtract(field.strip().start()).horizontalLength() <= SEES;
+	private static boolean isNear(Craft craft, AirBase base) {
+		return craft.motion.position().subtract(base.strip().start()).horizontalLength() <= SEES;
 	}
 }

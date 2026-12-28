@@ -88,14 +88,26 @@ public final class CarrierDeck {
 	public static void sendHome(CivWorldState state, MilitaryCatalog catalog, Craft carrier) {
 		for (Craft aircraft : hostedOn(state, catalog, carrier)) {
 			UnitType type = catalog.unit(aircraft.typeId).orElseThrow();
-			if (!aircraft.steered && Airfield.homeOf(state, aircraft, type).isEmpty()) {
-				Airfield.nearest(state, aircraft, type).ifPresent(field -> {
-					aircraft.homeVillageId = field.village().id;
-					aircraft.homeShipId = null;
-					aircraft.deckPlace = null;
-					aircraft.stowed = false;
+			if (aircraft.steered) {
+				continue;
+			}
+			aircraft.homeShipId = null;
+			aircraft.deckPlace = null;
+			aircraft.stowed = false;
+			var nearest = Airfield.nearest(state, aircraft, type);
+			if (nearest.isPresent()) {
+				Airfield field = nearest.get();
+				aircraft.homeVillageId = field.village().id;
+				if (aircraft.mission != null && aircraft.mission.manoeuvre().flies()) {
+					aircraft.mission = aircraft.mission.atBase(field.building().id(), java.util.Optional.empty())
+						.now(Manoeuvre.RETURN);
+				} else {
+					aircraft.mission = null;
 					aircraft.motion = field.place(state, aircraft);
-				});
+				}
+			} else if (aircraft.mission != null && aircraft.mission.manoeuvre().flies()) {
+				io.github.suhass3106.civilizations.sim.rail.Vec3d at = aircraft.motion.position();
+				Missions.landHere(state, aircraft, type, new io.github.suhass3106.civilizations.sim.rail.Vec3d(at.x(), 64.0, at.z()));
 			}
 		}
 	}

@@ -43,10 +43,29 @@ public final class Repair {
 
 	public static void daily(CivWorldState state, UnitType type, Craft craft) {
 		boolean damaged = type.parts().keySet().stream().anyMatch(part -> CraftParts.health(craft, part) < 1);
-		if (damaged && pay(workshop(state, type, craft), metal(type, WORKSHOP_METAL))) {
+		if (!damaged) {
+			return;
+		}
+		if (craft.homeShipId != null && onShip(state, type, craft)) {
+			return;
+		}
+		if (pay(workshop(state, type, craft), metal(type, WORKSHOP_METAL))) {
 			type.parts().keySet().forEach(part -> craft.partHealth.put(part,
 				Math.min(1, CraftParts.health(craft, part) + WORKSHOP_PART_IN_A_DAY)));
 		}
+	}
+
+	private static boolean onShip(CivWorldState state, UnitType type, Craft craft) {
+		Optional<Craft> ship = state.military.crafts.stream()
+			.filter(other -> Objects.equals(other.id, craft.homeShipId) && other.kingdomId == craft.kingdomId)
+			.findFirst();
+		if (ship.isEmpty() || ship.get().fuel <= 0) {
+			return false;
+		}
+		ship.get().fuel = Math.max(0, ship.get().fuel - 1.0);
+		type.parts().keySet().forEach(part -> craft.partHealth.put(part,
+			Math.min(1, CraftParts.health(craft, part) + WORKSHOP_PART_IN_A_DAY)));
+		return true;
 	}
 
 	private static Optional<Village> supplySource(CivWorldState state, Craft craft, Map<String, Integer> goods) {

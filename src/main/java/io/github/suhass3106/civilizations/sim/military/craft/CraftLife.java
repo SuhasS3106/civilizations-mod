@@ -60,8 +60,10 @@ public final class CraftLife {
 		}
 		boolean isShip = Voyages.isShip(type);
 		March.Way way = army.filter(a -> a.march != null).map(a -> a.march.way()).orElse(March.Way.LAND);
-		craft.stowed = !isShip && (way != March.Way.LAND || army.filter(Marches::inTheNether).isPresent()
-			|| squad.filter(found -> found.aboard).isPresent());
+		if (craft.homeShipId == null) {
+			craft.stowed = !isShip && (way != March.Way.LAND || army.filter(Marches::inTheNether).isPresent()
+				|| squad.filter(found -> found.aboard).isPresent());
+		}
 		boolean manoeuvres = isShip && craft.bodied && way == March.Way.SHIP && SeaBattles.isArmed(state, catalog, craft)
 			&& SeaBattles.enemyOf(state, catalog, craft).isPresent();
 		if (!craft.steered && !manoeuvres && (!isShip || way == March.Way.SHIP)) {

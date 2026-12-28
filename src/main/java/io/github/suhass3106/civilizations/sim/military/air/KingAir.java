@@ -70,7 +70,7 @@ public final class KingAir {
 
 	private static List<Craft> free(CivWorldState state, MilitaryCatalog catalog, Kingdom king) {
 		return state.military.crafts.stream()
-			.filter(craft -> craft.kingdomId == king.id && craft.mission == null && craft.homeVillageId != null)
+			.filter(craft -> craft.kingdomId == king.id && craft.mission == null && (craft.homeVillageId != null || craft.homeShipId != null))
 			.filter(craft -> catalog.unit(craft.typeId).filter(Missions::isAircraft).isPresent())
 			.sorted(Comparator.comparingInt(craft -> craft.id)).toList();
 	}
@@ -98,7 +98,7 @@ public final class KingAir {
 			Optional<Village> enemy = nearestEnemyTown(state, fighter);
 			boolean attacks = !staysAtHome && enemy.isPresent()
 				&& Missions.give(state, catalog, fighter, Kind.PATROL, enemy.get(), tick) == Missions.Result.GIVEN;
-			if (!attacks && enemy.isPresent()) {
+			if (!attacks && enemy.isPresent() && fighter.homeVillageId != null) {
 				Villages.byId(state, fighter.homeVillageId).ifPresent(home ->
 					Missions.give(state, catalog, fighter, Kind.INTERCEPT, home, tick));
 			}
@@ -131,7 +131,10 @@ public final class KingAir {
 	}
 
 	private static Optional<Village> nearestEnemyTown(CivWorldState state, Craft craft) {
-		return Villages.byId(state, craft.homeVillageId).map(Missions::middle).flatMap(from -> state.villages.stream()
+		Optional<Vec3d> origin = craft.homeVillageId != null
+			? Villages.byId(state, craft.homeVillageId).map(Missions::middle)
+			: Optional.of(craft.motion.position());
+		return origin.flatMap(from -> state.villages.stream()
 			.filter(village -> Kingdoms.of(state, village.id)
 				.filter(owner -> Wars.atWar(state, craft.kingdomId, owner.id)).isPresent())
 			.min(Comparator.comparingDouble((Village village) -> Missions.middle(village).subtract(from).horizontalLength())

@@ -89,18 +89,19 @@ class JetsTest {
 	}
 
 	@Test
-	void anAircraftOnACarrierIsRefusedAndGoesHomeWhenAnAirfieldExists() {
+	void anAircraftOnACarrierStartsAMissionAndGoesHomeWhenCarrierIsCleared() {
 		AirScene scene = new AirScene(SHORT);
 		Craft carrier = scene.craft(scene.own, "civilizations:aircraft_carrier");
 		carrier.crew.put("driver", scene.scene.squad(scene.own, 4).members.getFirst().id);
+		carrier.fuel = 500;
+		carrier.lightAmmunition = 200;
 		Craft fighter = scene.craft(scene.own, "civilizations:fighter");
+		fighter.homeVillageId = null;
+		fighter.homeShipId = carrier.id;
 		scene.home.buildings.clear();
 		scene.home.buildingEffects.clear();
-		assertEquals(Result.ON_A_CARRIER, scene.give(fighter, Kind.PATROL));
-		assertEquals(Result.ON_A_CARRIER,
-			Missions.check(scene.state, AirScene.CATALOG, fighter, Kind.PATROL, fighter.motion.position()));
-		assertNull(fighter.mission);
-		assertEquals(0, fighter.fuel);
+		assertEquals(Result.GIVEN, scene.give(fighter, Kind.PATROL));
+		fighter.mission = null;
 		Village other = scene.scene.village(scene.own, 10);
 		AirScene.field(other, SHORT);
 		CarrierDeck.sendHome(scene.state, AirScene.CATALOG, carrier);

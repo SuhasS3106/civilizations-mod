@@ -36,7 +36,7 @@ final class CraftCodecs {
 		Codec.BOOL.optionalFieldOf("landed", false).forGetter(Fall::landed)
 	).apply(i, Fall::new));
 
-	static final Codec<Mission> MISSION =RecordCodecBuilder.create(i -> i.group(
+	static final Codec<Mission> MISSION = RecordCodecBuilder.create(i -> i.group(
 		Limits.oneOf(Mission.Kind.class).fieldOf("kind").forGetter(Mission::kind),
 		Codec.INT.fieldOf("airfield").forGetter(Mission::airfieldId),
 		Codec.INT.fieldOf("town").forGetter(Mission::townId),
@@ -44,7 +44,8 @@ final class CraftCodecs {
 		Limits.oneOf(Manoeuvre.class).fieldOf("manoeuvre").forGetter(Mission::manoeuvre),
 		Codec.LONG.optionalFieldOf("since", 0L).forGetter(Mission::since),
 		Codec.LONG.optionalFieldOf("cargo", 0L).forGetter(Mission::cargo),
-		DROP.optionalFieldOf("drop", Drop.NONE).forGetter(Mission::drop)
+		DROP.optionalFieldOf("drop", Drop.NONE).forGetter(Mission::drop),
+		Codec.INT.optionalFieldOf("ship").forGetter(Mission::shipId)
 	).apply(i, Mission::new));
 
 	private CraftCodecs() {

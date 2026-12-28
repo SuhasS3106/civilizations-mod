@@ -4,7 +4,7 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.air.AirDrop;
-import io.github.suhass3106.civilizations.sim.military.air.Airfield;
+import io.github.suhass3106.civilizations.sim.military.air.AirBase;
 import io.github.suhass3106.civilizations.sim.military.air.Flight;
 import io.github.suhass3106.civilizations.sim.military.air.Manoeuvre;
 import io.github.suhass3106.civilizations.sim.military.air.Mission;
@@ -78,7 +78,7 @@ final class AircraftFlight {
 
 	static void step(ServerLevel level, CivWorldState state, Craft craft, CraftBody body) {
 		Optional<UnitType> type = CivilizationsMod.MILITARY.catalog().unit(craft.typeId);
-		Optional<Airfield> home = type.flatMap(unit -> Airfield.homeOf(state, craft, unit));
+		Optional<AirBase> home = AirBase.homeOf(state, CivilizationsMod.MILITARY.catalog(), craft);
 		if (type.isEmpty() || home.isEmpty()) {
 			return;
 		}
@@ -106,7 +106,7 @@ final class AircraftFlight {
 			}
 		}
 		if (Flight.hasLanded(next, craft.motion, ground)) {
-			Missions.finish(state, craft, home.get());
+			Missions.finish(state, CivilizationsMod.MILITARY.catalog(), craft, home.get());
 			body.moveTo(craft.motion);
 		}
 	}

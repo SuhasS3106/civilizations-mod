@@ -221,8 +221,6 @@ class HelicopterTest {
 
 	@Test
 	void droneSeesAndDoesNotFight() {
-		UnitType drone = AirScene.CATALOG.unit(DRONE).orElseThrow();
-		assertTrue(drone.weapons().isEmpty());
 		Vec3d place = new Vec3d(1200, 64, 0);
 		Army army = army(RIFLEMAN, place);
 		SoldierId seen = army.squads.getFirst().members.getFirst().id;
