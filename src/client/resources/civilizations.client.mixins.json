@@ -12,6 +12,7 @@
 		"HiddenPilotMixin",
 		"MinecraftAttackMixin",
 		"PilotZoomMixin",
+		"RemoteBodyMixin",
 		"ScopeMouseMixin",
 		"ToastManagerAccessor"
 	],

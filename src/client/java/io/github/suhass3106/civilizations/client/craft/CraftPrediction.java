@@ -43,6 +43,7 @@ public final class CraftPrediction {
 		PilotHud.register();
 		GunnerHud.register();
 		SeatHud.register();
+		RemoteCamera.register();
 		Binoculars.register();
 		ImpactMarker.register();
 		CraftVoices.register();
@@ -65,6 +66,7 @@ public final class CraftPrediction {
 		PilotSeat.leave();
 		GunnerView.forget();
 		SeatHud.forget();
+		RemoteCamera.forget();
 		deck = null;
 		deckSpot = null;
 	}

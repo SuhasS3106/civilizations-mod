@@ -149,5 +149,6 @@ public final class CivPayloads {
 		SquadSeen.register();
 		CraftPayloads.register();
 		SeatPayloads.register();
+		RemotePayloads.register();
 	}
 }

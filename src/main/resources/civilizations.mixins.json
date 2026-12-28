@@ -31,7 +31,8 @@
 		"ServerGamePacketListenerMixin",
 		"ServerLevelMixin",
 		"ServerPlayerGameModeMixin",
-		"ServerPlayerMixin"
+		"ServerPlayerMixin",
+		"TrackedEntityMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

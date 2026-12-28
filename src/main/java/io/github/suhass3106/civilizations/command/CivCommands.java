@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.command;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.military.craft.RemoteView;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -69,6 +70,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.decoration.ArmorStand;
 
 public final class CivCommands {
 	private static final long MAX_ADVANCE_DAYS = 365;
@@ -658,12 +660,25 @@ public final class CivCommands {
 			.then(Commands.literal("resource_lands").executes(CivCommands::toggleResourceLandDebug))
 			.then(BattleCommands.battle())
 			.then(CraftCommands.craft())
+			.then(Commands.literal("eye").executes(CivCommands::debugEye))
 			.then(Commands.literal("structures").executes(CivCommands::placeStructureGallery))
 			.then(Commands.literal("structure").executes(CivCommands::placeStructureGallery))
 			.then(Commands.literal("everything").executes(CivCommands::unlockEverything))
 			.then(Commands.literal("rail_plan").then(Commands.argument("fromNode", IntegerArgumentType.integer(1))
 				.then(Commands.argument("toNode", IntegerArgumentType.integer(1))
 					.executes(CivCommands::debugRailPlan))));
+	}
+
+
+	private static int debugEye(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		CommandSourceStack source = context.getSource();
+		ServerPlayer player = source.getPlayerOrException();
+		ArmorStand stand = new ArmorStand(player.level(), player.getX() + 280.0, player.getY() + 20.0, player.getZ());
+		stand.setNoGravity(true);
+		player.level().addFreshEntity(stand);
+		RemoteView.startTimed(player, stand, 200, true);
+		source.sendSuccess(() -> Component.literal("Remote view on for 10 seconds at +280 X."), false);
+		return 1;
 	}
 
 	private static int unlockEverything(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
