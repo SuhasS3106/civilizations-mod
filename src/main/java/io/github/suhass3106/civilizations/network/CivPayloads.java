@@ -150,5 +150,6 @@ public final class CivPayloads {
 		CraftPayloads.register();
 		SeatPayloads.register();
 		RemotePayloads.register();
+		AirPayloads.register();
 	}
 }

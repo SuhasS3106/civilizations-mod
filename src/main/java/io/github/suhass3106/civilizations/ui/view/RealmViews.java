@@ -95,7 +95,7 @@ public final class RealmViews {
 			territory,
 			kingdoms, ResourcesViews.resources(state, village, config, lands, energySources), settlements, sight,
 			research, RadarViews.radar(state, Kingdoms.of(state, village.id).map(kingdom -> kingdom.id).orElse(0)),
-			plans, ViewPart.DamagePart.EMPTY);
+			plans, ViewPart.DamagePart.EMPTY, ViewPart.AirPart.EMPTY);
 	}
 
 	public static ViewPart.KingdomsPart kingdoms(CivWorldState state, PlayerRef viewer, Set<Integer> knownIds,

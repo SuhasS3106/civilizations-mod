@@ -22,6 +22,14 @@ public record MapProjection(
 		return centerY + MapCameraState.rotateZ(rotation, wx - camX, wz - camZ) * pixelScale;
 	}
 
+	public double worldX(double sx, double sy) {
+		return camX + MapCameraState.unrotateX(rotation, sx - centerX, sy - centerY) / pixelScale;
+	}
+
+	public double worldZ(double sx, double sy) {
+		return camZ + MapCameraState.unrotateZ(rotation, sx - centerX, sy - centerY) / pixelScale;
+	}
+
 	public Box box(double minX, double minZ, double maxX, double maxZ) {
 		double xA = screenX(minX, minZ);
 		double yA = screenY(minX, minZ);

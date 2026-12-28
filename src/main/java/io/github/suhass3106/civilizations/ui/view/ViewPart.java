@@ -343,4 +343,23 @@ public sealed interface ViewPart {
 	record DamagePart(List<DamageRow> rows, boolean siege) implements ViewPart {
 		public static final DamagePart EMPTY = new DamagePart(List.of(), false);
 	}
+
+	enum PlaneState {
+		READY,
+		BELOW_DECK,
+		FLIES,
+		RETURNS,
+		REPAIRS,
+		NO_FUEL
+	}
+
+	record PlaneRow(int craftId, String typeId, PlaneState state, int fuelPercent, int ammunition) {
+	}
+
+	record BaseRow(String name, boolean ship, int places, List<PlaneRow> planes) {
+	}
+
+	record AirPart(List<BaseRow> bases) implements ViewPart {
+		public static final AirPart EMPTY = new AirPart(List.of());
+	}
 }

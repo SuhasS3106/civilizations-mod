@@ -19,15 +19,21 @@ public record RealmView(
 	ViewPart.ResearchPart research,
 	ViewPart.RadarPart radar,
 	ViewPart.PlansPart plans,
-	ViewPart.DamagePart damage
+	ViewPart.DamagePart damage,
+	ViewPart.AirPart air
 ) {
 	public RealmView withDamage(ViewPart.DamagePart newDamage) {
 		return new RealmView(header, citizens, build, treasury, approval, markers, map, lines, territory, kingdoms,
-			resources, settlements, sight, research, radar, plans, newDamage);
+			resources, settlements, sight, research, radar, plans, newDamage, air);
+	}
+
+	public RealmView withAir(ViewPart.AirPart newAir) {
+		return new RealmView(header, citizens, build, treasury, approval, markers, map, lines, territory, kingdoms,
+			resources, settlements, sight, research, radar, plans, damage, newAir);
 	}
 
 	public List<ViewPart> parts() {
 		return List.of(header, citizens, build, treasury, approval, markers, map, lines, territory, kingdoms,
-			resources, settlements, sight, research, radar, plans, damage);
+			resources, settlements, sight, research, radar, plans, damage, air);
 	}
 }

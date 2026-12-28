@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.client.map.MapSpriteRegistry;
 import io.github.suhass3106.civilizations.client.map.MapTerrainTexture;
 import io.github.suhass3106.civilizations.client.realm.ClientMembers;
 import io.github.suhass3106.civilizations.client.realm.ClientRealm;
+import io.github.suhass3106.civilizations.client.screen.section.AirSection;
 import io.github.suhass3106.civilizations.client.screen.section.ApprovalSection;
 import io.github.suhass3106.civilizations.client.screen.section.BuildSection;
 import io.github.suhass3106.civilizations.client.screen.section.CitizensSection;
@@ -60,7 +61,8 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		DIPLOMACY,
 		MEMBERS,
 		RESEARCH,
-		PLANS
+		PLANS,
+		AIR
 	}
 
 	private static final int MIN_TAB_WIDTH = 80;
@@ -83,6 +85,9 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 	private final ForecastTextures mapForecast = new ForecastTextures();
 	private final FogTexture mapFog = new FogTexture();
 	private final MapCameraState mapCamera = new MapCameraState();
+	private final MapCameraState airCamera = new MapCameraState();
+	private AirSection air;
+	private boolean airShown;
 	private Section current = last;
 	private final ScrollPositions<Section> positions = new ScrollPositions<>();
 	private FlowLayout body;
@@ -97,6 +102,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 
 	public RoyalScreen() {
 		super(Component.translatable("civilizations.realm.title"));
+		airCamera.setScale(MapCameraState.MapScale.CHUNKS_64);
 	}
 
 	@Override
@@ -121,6 +127,11 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		Optional<RealmView> view = ClientRealm.get().view();
 		if (view.isEmpty()) {
 			return;
+		}
+		airShown = AirSection.isShown(view.get());
+		if (current == Section.AIR && !airShown) {
+			current = Section.REALM;
+			last = current;
 		}
 		Theme theme = Theme.forEra(view.get().header().era());
 		root.surface(Surface.VANILLA_TRANSLUCENT);
@@ -193,7 +204,9 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 	private ScrollContainer<FlowLayout> tabs(Theme theme, int width, int height) {
 		FlowLayout tabs = Sections.column(2);
 		for (Section section : Section.values()) {
-			tabs.child(tab(theme, section, width - Sections.GUTTER));
+			if (section != Section.AIR || airShown) {
+				tabs.child(tab(theme, section, width - Sections.GUTTER));
+			}
 		}
 		return Sections.scroll(theme, width, height, tabs);
 	}
@@ -233,6 +246,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 			case MEMBERS -> Sections.icon(Items.PLAYER_HEAD, 16);
 			case RESEARCH -> Sections.icon(Items.BOOK, 16);
 			case PLANS -> Sections.icon(Items.IRON_SWORD, 16);
+			case AIR -> Sections.icon(Items.ELYTRA, 16);
 		});
 		return holder;
 	}
@@ -295,11 +309,31 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		if (body == null) {
 			return;
 		}
-		if (parts.stream().anyMatch(this::affectsCurrent)) {
+		if (ClientRealm.get().view().filter(view -> AirSection.isShown(view) != airShown).isPresent() && !typing()) {
+			show(current);
+			return;
+		}
+		if (current == Section.AIR) {
+			ClientRealm.get().view().ifPresent(view -> refreshAir(view, parts));
+		} else if (parts.stream().anyMatch(this::affectsCurrent)) {
 			refillInPlace();
 		} else if (current == Section.REALM && parts.stream().anyMatch(RealmSection::changesMap)) {
 			ClientRealm.get().view().ifPresent(view -> realmMap.show(view));
 		}
+	}
+
+	private void refreshAir(RealmView view, List<ViewPart> parts) {
+		if (parts.stream().anyMatch(ViewPart.AirPart.class::isInstance)) {
+			air.refresh(view);
+		}
+		if (parts.stream().anyMatch(RealmSection::changesMap)) {
+			air.map().show(view);
+		}
+	}
+
+	private FlowLayout air(RealmView view, int height) {
+		air = new AirSection(view, height, mapTerrain, mapForecast, mapFog, airCamera);
+		return air.root();
 	}
 
 	public void onMembers() {
@@ -359,6 +393,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 				.orElseGet(() -> Sections.column(0));
 			case RESEARCH -> ResearchSection.build(v, content);
 			case PLANS -> PlansSection.build(v, content);
+			case AIR -> air(v, content);
 		};
 		body.child(contentWidth < Sections.WIDTH && current != Section.REALM
 			? UIContainers.horizontalScroll(Sizing.fixed(contentWidth), Sizing.fixed(content), section)
@@ -388,6 +423,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 			case MEMBERS -> false;
 			case RESEARCH -> part instanceof ViewPart.ResearchPart;
 			case PLANS -> part instanceof ViewPart.PlansPart;
+			case AIR -> part instanceof ViewPart.AirPart;
 		};
 	}
 
@@ -415,6 +451,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		BuildSection.disarm();
 		RailSection.reset();
 		MembersSection.disarm();
+		AirSection.reset();
 		ClientRealm.get().closeScreen();
 	}
 }

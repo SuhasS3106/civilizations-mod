@@ -110,6 +110,7 @@ public final class RealmRequests {
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> LAST_REQUEST.clear());
 		RailRequests.register();
 		RepairRequests.register();
+		AirRequests.register();
 	}
 
 	static void reply(ServerPlayer player, Optional<ActionResult> result) {
@@ -375,7 +376,7 @@ public final class RealmRequests {
 		return withKingdom(player, null, action);
 	}
 
-	private static Optional<ActionResult> withKingdom(ServerPlayer player, Right right,
+	static Optional<ActionResult> withKingdom(ServerPlayer player, Right right,
 			java.util.function.BiFunction<CivServer, Kingdom, ActionResult> action) {
 		if (throttled(player)) {
 			return Optional.empty();

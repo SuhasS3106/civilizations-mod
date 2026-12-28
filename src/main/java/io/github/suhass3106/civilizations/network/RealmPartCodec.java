@@ -55,6 +55,7 @@ public final class RealmPartCodec {
 	private static final int RADAR = 14;
 	private static final int PLANS = 15;
 	private static final int DAMAGE = 16;
+	private static final int AIR = 17;
 
 	private static final int DEFAULT_MAX_LIST_SIZE = 16384;
 	private static final int MAX_RLE_BYTES = 262144;
@@ -294,7 +295,30 @@ public final class RealmPartCodec {
 				});
 				buf.writeBoolean(d.siege());
 			}
+			case ViewPart.AirPart a -> {
+				buf.writeByte(AIR);
+				writeList(buf, a.bases(), RealmPartCodec::writeBase);
+			}
 		}
+	}
+
+	private static void writeBase(FriendlyByteBuf buf, ViewPart.BaseRow base) {
+		buf.writeUtf(base.name());
+		buf.writeBoolean(base.ship());
+		buf.writeVarInt(base.places());
+		writeList(buf, base.planes(), (b, plane) -> {
+			b.writeVarInt(plane.craftId());
+			b.writeUtf(plane.typeId());
+			b.writeEnum(plane.state());
+			b.writeVarInt(plane.fuelPercent());
+			b.writeVarInt(plane.ammunition());
+		});
+	}
+
+	private static ViewPart.BaseRow readBase(FriendlyByteBuf buf) {
+		return new ViewPart.BaseRow(buf.readUtf(), buf.readBoolean(), buf.readVarInt(),
+			readList(buf, b -> new ViewPart.PlaneRow(b.readVarInt(), b.readUtf(), b.readEnum(ViewPart.PlaneState.class),
+				b.readVarInt(), b.readVarInt())));
 	}
 
 	private static void writeTopic(FriendlyByteBuf buf, ViewPart.TopicRow t) {
@@ -385,6 +409,7 @@ public final class RealmPartCodec {
 					b.readUtf())));
 			case DAMAGE -> new ViewPart.DamagePart(readList(buf, b -> new ViewPart.DamageRow(readStructure(b), b.readUtf(),
 				b.readVarInt(), readCosts(b), b.readBoolean())), buf.readBoolean());
+			case AIR -> new ViewPart.AirPart(readList(buf, RealmPartCodec::readBase));
 			default -> throw new IllegalArgumentException("Unknown realm part tag " + tag);
 		};
 	}

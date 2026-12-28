@@ -24,6 +24,7 @@ import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
+import io.github.suhass3106.civilizations.ui.view.AirViews;
 import io.github.suhass3106.civilizations.ui.view.ForecastTile;
 import io.github.suhass3106.civilizations.ui.view.MapWindow;
 import io.github.suhass3106.civilizations.ui.view.PlansViews;
@@ -328,7 +329,8 @@ public final class ViewSync {
 			ResearchViews.research(civ.state(), ownKingdom, CivilizationsMod.TOPICS.tree()),
 			CivilizationsMod.ENERGY.sources(),
 			PlansViews.plans(civ.state(), ownKingdom, CivilizationsMod.MILITARY.catalog(),
-				CivilizationsMod.STRATEGIES.strategies())).withDamage(damage(civ, viewer, village, overworld));
+				CivilizationsMod.STRATEGIES.strategies())).withDamage(damage(civ, viewer, village, overworld))
+			.withAir(AirViews.air(civ.state(), ownKingdom, CivilizationsMod.MILITARY.catalog()));
 	}
 
 	private static ViewPart.DamagePart damage(CivServer civ, Viewer viewer, Village village, ServerLevel overworld) {

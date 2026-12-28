@@ -12,11 +12,11 @@ public final class KeptScroll<C extends UIComponent> extends ScrollContainer<C> 
 		super(ScrollDirection.VERTICAL, Sizing.fixed(width), Sizing.fixed(height), content);
 	}
 
-	static List<Double> offsets(ParentUIComponent root) {
+	public static List<Double> offsets(ParentUIComponent root) {
 		return within(root).stream().map(scroll -> scroll.scrollOffset).toList();
 	}
 
-	static void restore(ParentUIComponent root, List<Double> offsets) {
+	public static void restore(ParentUIComponent root, List<Double> offsets) {
 		List<KeptScroll<?>> scrolls = within(root);
 		if (scrolls.size() != offsets.size()) {
 			return;

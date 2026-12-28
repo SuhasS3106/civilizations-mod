@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -59,6 +60,8 @@ public final class MapComponent extends BaseUIComponent {
 	private static final int CTRL_SIZE = 12;
 	private static final int CTRL_GAP = 2;
 	private static final int HUD_INSET = 4;
+	private static final int TARGET_SIZE = 3;
+	private static final double CLICK_SLACK = 2;
 
 	private sealed interface SpriteEntry permits TreeEntry, BuildingEntry {
 		int sortY();
@@ -129,6 +132,11 @@ public final class MapComponent extends BaseUIComponent {
 
 	private BuildingEntry hoveredBuilding;
 	private ViewPart.SettlementShape hoveredSettlement;
+	private Consumer<Pos> onPick;
+	private Pos target;
+	private double pressedX;
+	private double pressedY;
+	private double dragged;
 
 	public MapComponent(int side, RealmView view, Theme theme, MapTerrainTexture terrainTexture,
 			ForecastTextures forecastTextures, FogTexture fogTexture, MapCameraState camera) {
@@ -154,6 +162,34 @@ public final class MapComponent extends BaseUIComponent {
 			.filter(row -> row.x() != markers.centre().x() || row.z() != markers.centre().z()).toList();
 		links = view.resources().links();
 		camera.follow(markers.centre(), settlements.reach());
+	}
+
+	public void pickTarget(Optional<Pos> chosen, Consumer<Pos> onPick) {
+		target = chosen.orElse(null);
+		this.onPick = onPick;
+	}
+
+	private void pick() {
+		MapProjection proj = projection();
+		target = new Pos((int) Math.floor(proj.worldX(x + pressedX, y + pressedY)), 0,
+			(int) Math.floor(proj.worldZ(x + pressedX, y + pressedY)));
+		UISounds.playButtonSound();
+		onPick.accept(target);
+	}
+
+	private void drawTarget(OwoUIGraphics graphics, MapProjection proj) {
+		if (target == null) {
+			return;
+		}
+		int px = (int) Math.round(proj.screenX(target.x() + 0.5, target.z() + 0.5));
+		int py = (int) Math.round(proj.screenY(target.x() + 0.5, target.z() + 0.5));
+		int shadow = theme.colour("callout_shadow");
+		int colour = theme.colour("negative");
+		graphics.drawRectOutline(px - TARGET_SIZE, py - TARGET_SIZE, 2 * TARGET_SIZE + 1, 2 * TARGET_SIZE + 1, shadow);
+		graphics.drawRectOutline(px - TARGET_SIZE + 1, py - TARGET_SIZE + 1, 2 * TARGET_SIZE - 1, 2 * TARGET_SIZE - 1,
+			colour);
+		graphics.fill(px, py - TARGET_SIZE - 2, px + 1, py + TARGET_SIZE + 3, colour);
+		graphics.fill(px - TARGET_SIZE - 2, py, px + TARGET_SIZE + 3, py + 1, colour);
 	}
 
 	@Override
@@ -200,6 +236,9 @@ public final class MapComponent extends BaseUIComponent {
 				return true;
 			}
 			camera.setDragging(true);
+			pressedX = event.x();
+			pressedY = event.y();
+			dragged = 0;
 			return true;
 		}
 		return super.onMouseDown(event, doubled);
@@ -209,6 +248,9 @@ public final class MapComponent extends BaseUIComponent {
 	public boolean onMouseUp(MouseButtonEvent event) {
 		if (event.button() == 0 && camera.dragging()) {
 			camera.setDragging(false);
+			if (onPick != null && dragged <= CLICK_SLACK) {
+				pick();
+			}
 			return true;
 		}
 		return super.onMouseUp(event);
@@ -217,6 +259,7 @@ public final class MapComponent extends BaseUIComponent {
 	@Override
 	public boolean onMouseDrag(MouseButtonEvent event, double dragX, double dragY) {
 		if (camera.dragging() && event.button() == 0) {
+			dragged += Math.abs(dragX) + Math.abs(dragY);
 			camera.panByScreenDelta(dragX, dragY, pixelScale());
 			return true;
 		}
@@ -264,6 +307,7 @@ public final class MapComponent extends BaseUIComponent {
 		}
 		RadarLayer.draw(graphics, theme, frame(), radar, proj);
 		PlayerMarker.draw(graphics, theme, frame(), proj, Minecraft.getInstance().player);
+		drawTarget(graphics, proj);
 		graphics.disableScissor();
 		drawBorder(graphics);
 		drawCornerHud(graphics, mouseX - x, mouseY - y);
