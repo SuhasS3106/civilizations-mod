@@ -1332,5 +1332,10 @@
 	"civilizations.drone.distance": "DST %s m",
 	"civilizations.drone.signal": "SIG %s%%",
 	"civilizations.drone.charge": "BAT %s%%",
-	"civilizations.drone.cartridges": "AMMO %s"
+	"civilizations.drone.cartridges": "AMMO %s",
+	"civilizations.missile.height": "ALT %s m",
+	"civilizations.missile.speed": "SPD %s m/s",
+	"civilizations.missile.ground_ahead": "GND %s m",
+	"civilizations.missile.ground_clear": "GND ---",
+	"civilizations.missile.fuel": "FUEL %s%%"
 }

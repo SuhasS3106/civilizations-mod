@@ -118,7 +118,7 @@ final class DroneHud {
 		graphics.centeredText(client.font, lost, width / 2, height / 2 - 4, RED);
 	}
 
-	private static void drawNoise(GuiGraphicsExtractor graphics, int width, int height, float strength, long tick) {
+	static void drawNoise(GuiGraphicsExtractor graphics, int width, int height, float strength, long tick) {
 		int alpha = Math.min(180, Math.round(strength * 140));
 		int color = (alpha << 24) | 0xCCCCCC;
 		int stripHeight = Math.max(2, height / NOISE_STRIPS);

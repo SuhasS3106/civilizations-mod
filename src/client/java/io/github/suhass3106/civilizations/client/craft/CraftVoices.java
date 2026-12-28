@@ -79,6 +79,7 @@ final class CraftVoices {
 			}
 		}
 		addDroneNoise(client, speakers);
+		addMissileAudio(client, speakers);
 		return VoiceBudget.nearest(speakers, VoiceBudget.MAX_CRAFT_VOICES);
 	}
 
@@ -128,6 +129,19 @@ final class CraftVoices {
 				speakers.add(new Speaker<>(noise, CraftSound.RADIO_NOISE.name(), client.player.getX(),
 					client.player.getY(), client.player.getZ(), 0, CraftSound.RADIO_NOISE.range()));
 			}
+		});
+	}
+
+	private static void addMissileAudio(Minecraft client, List<Speaker<Wanted>> speakers) {
+		if (MissileSeat.impactNoiseTicks() > 0) {
+			Wanted noise = wanted(CraftSound.RADIO_NOISE, client.player, () -> new EngineTone(0.8F, 1.0F));
+			speakers.add(new Speaker<>(noise, CraftSound.RADIO_NOISE.name(), client.player.getX(),
+				client.player.getY(), client.player.getZ(), 0, CraftSound.RADIO_NOISE.range()));
+		}
+		MissileSeat.active().ifPresent(missile -> {
+			Wanted flight = wanted(CraftSound.MISSILE_FLIGHT, missile, () -> new EngineTone(1.0F, 1.0F));
+			speakers.add(new Speaker<>(flight, CraftSound.MISSILE_FLIGHT.name(), missile.getX(),
+				missile.getY(), missile.getZ(), 0, CraftSound.MISSILE_FLIGHT.range()));
 		});
 	}
 }

@@ -46,6 +46,8 @@ public final class CraftPrediction {
 		RemoteCamera.register();
 		DroneSeat.register();
 		DroneHud.register();
+		MissileSeat.register();
+		MissileHud.register();
 		Binoculars.register();
 		ImpactMarker.register();
 		CraftVoices.register();

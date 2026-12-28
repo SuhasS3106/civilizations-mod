@@ -33,6 +33,7 @@ public final class RemoteCamera {
 			entityId = NONE;
 			lastEnd = payload.why();
 			signalLostTicks = payload.why() == RemoteView.End.SIGNAL ? SIGNAL_LOST_DURATION : 0;
+			MissileSeat.onRemoteEnd(payload.why());
 			Minecraft client = context.client();
 			if (client.player != null) {
 				client.setCameraEntity(client.player);
@@ -72,6 +73,7 @@ public final class RemoteCamera {
 		entityId = NONE;
 		lastEnd = null;
 		signalLostTicks = 0;
+		MissileSeat.forget();
 	}
 
 	private static void sync(Minecraft client) {
