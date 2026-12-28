@@ -11,7 +11,9 @@ import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.air.AirFire;
 import io.github.suhass3106.civilizations.sim.military.battle.MissileFlight;
+import io.github.suhass3106.civilizations.sim.military.battle.SteeredFlight;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
+import io.github.suhass3106.civilizations.sim.military.type.Blast;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -21,11 +23,19 @@ import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -33,8 +43,18 @@ import net.minecraft.world.phys.Vec3;
 public final class MissileProjectile extends StoneProjectile {
 	private static final int SMOKE = 20;
 	private static final double BURST_POWER = 1;
+	private static final int TICKET_RADIUS = 3;
+	private static final int MAX_WAIT_TICKS = 40;
+	private static final String STEERED_WEAPON = CivilizationsMod.MOD_ID + ":steered_missile";
+	private static final Blast DEFAULT_STEERED_BLAST = new Blast(6.0, 4.0, 80, 120);
 
 	private MissileFlight flight;
+	private SteeredFlight steered;
+	private Vec3 launchOrigin;
+	private Vec3d wantedWay;
+	private int lever;
+	private int waitTicks;
+	private ChunkPos ticketChunk;
 	private WeaponType weapon;
 	private Integer targetId;
 	private Vec3d aim;
@@ -72,6 +92,49 @@ public final class MissileProjectile extends StoneProjectile {
 		return missile;
 	}
 
+	static MissileProjectile launchSteered(ServerLevel level, GunCrew.Shell shell, WeaponType fallbackWeapon,
+			CraftBody shooter, ServerPlayer operator) {
+		WeaponType used = CivilizationsMod.MILITARY.catalog().weapon(STEERED_WEAPON).orElse(fallbackWeapon);
+		Blast blast = used.blast().orElse(DEFAULT_STEERED_BLAST);
+		Vec3 from = shell.from();
+		Vec3d dir = shell.velocity().length() > 1.0E-6 ? shell.velocity().normalize() : new Vec3d(0, 0, 1);
+		CivWorldState state = CivServer.get(level.getServer()).state();
+		MissileProjectile missile = new MissileProjectile(CivEntities.MISSILE, level);
+		missile.load(used.id());
+		missile.weapon = used;
+		missile.kingdomId = Attackers.kingdom(state, shooter).orElse(0);
+		missile.isFiredByAPlayer = true;
+		missile.launchOrigin = from;
+		missile.steered = SteeredFlight.launch(vec(from), dir);
+		missile.wantedWay = missile.steered.nose();
+		missile.lever = 0;
+		missile.fly(level, from, missile.steered.speed(), blast, shooter);
+		missile.applyOrientation(missile.steered.nose());
+		missile.updateTicket(level, new ChunkPos(Mth.floor(from.x) >> 4, Mth.floor(from.z) >> 4));
+		MissileControl.start(operator, missile);
+		return missile;
+	}
+
+	void steer(float yaw, float pitch, byte newLever) {
+		Vec3 dir = Vec3.directionFromRotation(pitch, yaw);
+		wantedWay = new Vec3d(dir.x, dir.y, dir.z);
+		lever = Math.clamp(newLever, -1, 1);
+	}
+
+	public boolean isSteered() {
+		return steered != null;
+	}
+
+	public SteeredFlight steeredFlight() {
+		return steered;
+	}
+
+	void drainFuelForTest() {
+		if (steered != null) {
+			steered = new SteeredFlight(steered.place(), steered.nose(), steered.speed(), steered.pace(), 0.0);
+		}
+	}
+
 	@Override
 	protected Item getDefaultItem() {
 		return Items.FIREWORK_ROCKET;
@@ -84,7 +147,15 @@ public final class MissileProjectile extends StoneProjectile {
 
 	@Override
 	public void tick() {
-		if (!(level() instanceof ServerLevel level) || flight == null) {
+		if (!(level() instanceof ServerLevel level)) {
+			super.tick();
+			return;
+		}
+		if (steered != null) {
+			tickSteered(level);
+			return;
+		}
+		if (flight == null) {
 			super.tick();
 			return;
 		}
@@ -108,6 +179,92 @@ public final class MissileProjectile extends StoneProjectile {
 		} else if (flight.isOver()) {
 			burst(level);
 		}
+	}
+
+	private void tickSteered(ServerLevel level) {
+		if (!MissileControl.onMissileTick(level, this, steered, launchOrigin)) {
+			burst(level);
+			return;
+		}
+		Vec3 from = position();
+		SteeredFlight synced = new SteeredFlight(vec(from), steered.nose(), steered.speed(), steered.pace(),
+			steered.fuel());
+		Vec3 ahead = from.add(synced.speed().x() * 2.0, synced.speed().y() * 2.0, synced.speed().z() * 2.0);
+		updateTicket(level, new ChunkPos(Mth.floor(ahead.x) >> 4, Mth.floor(ahead.z) >> 4));
+		Vec3 nextEstimate = from.add(synced.speed().x(), synced.speed().y(), synced.speed().z());
+		if (!level.isLoaded(BlockPos.containing(nextEstimate))) {
+			waitTicks++;
+			if (waitTicks > MAX_WAIT_TICKS) {
+				burst(level);
+			}
+			return;
+		}
+		waitTicks = 0;
+		steered = synced.next(wantedWay, lever);
+		Vec3 to = new Vec3(steered.place().x(), steered.place().y(), steered.place().z());
+		BlockHitResult blockHit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
+			ClipContext.Fluid.NONE, this));
+		Vec3 segmentEnd = blockHit.getType() != HitResult.Type.MISS ? blockHit.getLocation() : to;
+		AABB box = getBoundingBox().expandTowards(segmentEnd.subtract(from)).inflate(1.0);
+		EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(level, this, from, segmentEnd, box,
+			this::canHitEntity);
+		if (entityHit != null) {
+			detonateSteered(level, entityHit.getLocation());
+			return;
+		}
+		if (blockHit.getType() != HitResult.Type.MISS) {
+			detonateSteered(level, blockHit.getLocation());
+			return;
+		}
+		setPos(to);
+		setDeltaMovement(steered.speed().x(), steered.speed().y(), steered.speed().z());
+		applyOrientation(steered.nose());
+		level.sendParticles(ParticleTypes.SMOKE, getX(), getY(), getZ(), 2, 0.05, 0.05, 0.05, 0.01);
+	}
+
+	private void detonateSteered(ServerLevel level, Vec3 at) {
+		setPos(at);
+		Blast blast = weapon != null ? weapon.blast().orElse(DEFAULT_STEERED_BLAST) : DEFAULT_STEERED_BLAST;
+		if (mayHit(CivServer.get(level.getServer()).state(), at)) {
+			Blasts.explode(level, at, blast, shooter());
+		} else {
+			level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, SMOKE, 0.6, 0.6, 0.6, 0.05);
+			CraftSounds.explosion(level, at, BURST_POWER);
+		}
+		discard();
+	}
+
+	private void applyOrientation(Vec3d nose) {
+		double horizontal = Math.hypot(nose.x(), nose.z());
+		float yaw = (float) (Mth.atan2(-nose.x(), nose.z()) * Mth.RAD_TO_DEG);
+		float pitch = (float) (-Mth.atan2(nose.y(), horizontal) * Mth.RAD_TO_DEG);
+		setYRot(yaw);
+		setXRot(pitch);
+	}
+
+	private void updateTicket(ServerLevel level, ChunkPos target) {
+		if (target.equals(ticketChunk)) {
+			return;
+		}
+		if (ticketChunk != null) {
+			level.getChunkSource().removeTicketWithRadius(TicketType.PORTAL, ticketChunk, TICKET_RADIUS);
+		}
+		level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, target, TICKET_RADIUS);
+		ticketChunk = target;
+	}
+
+	@Override
+	public void remove(RemovalReason reason) {
+		if (level() instanceof ServerLevel level) {
+			if (ticketChunk != null) {
+				level.getChunkSource().removeTicketWithRadius(TicketType.PORTAL, ticketChunk, TICKET_RADIUS);
+				ticketChunk = null;
+			}
+			if (steered != null) {
+				MissileControl.onMissileEnd(level, this);
+			}
+		}
+		super.remove(reason);
 	}
 
 	private boolean leavesTheArea(ServerLevel level) {
@@ -186,6 +343,9 @@ public final class MissileProjectile extends StoneProjectile {
 
 	@Override
 	protected boolean canHitEntity(Entity entity) {
+		if (steered != null) {
+			return entity != shooter() && super.canHitEntity(entity);
+		}
 		return (targetId == null || isOfTheTarget(entity)) && super.canHitEntity(entity);
 	}
 

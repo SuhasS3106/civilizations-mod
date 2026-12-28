@@ -33,6 +33,7 @@ import io.github.suhass3106.civilizations.growth.GrowthService;
 import io.github.suhass3106.civilizations.growth.OutpostService;
 import io.github.suhass3106.civilizations.military.craft.CraftBodies;
 import io.github.suhass3106.civilizations.military.craft.DroneControl;
+import io.github.suhass3106.civilizations.military.craft.MissileControl;
 import io.github.suhass3106.civilizations.military.craft.RemoteView;
 import io.github.suhass3106.civilizations.military.craft.SeaWatch;
 import io.github.suhass3106.civilizations.military.craft.CraftDriving;
@@ -141,6 +142,7 @@ public final class CivilizationsMod implements ModInitializer {
 		CivPayloads.register();
 		RemoteView.register();
 		DroneControl.register();
+		MissileControl.register();
 		PlacementPayloadHandler.register();
 		RealmPayloads.register();
 		MemberPayloads.register();

@@ -1,0 +1,13 @@
+{
+	"id": "civilizations:steered_missile",
+	"class": "guided",
+	"zones": { "hits": ["front", "support", "rear", "air", "sea"] },
+	"damage": 220,
+	"interval": 200,
+	"reach": 1000,
+	"hit_distances": [100, 300, 600, 1000],
+	"ammunition": "civilizations:heavy_ammunition",
+	"ammunition_per_shot": 4,
+	"blast": { "power": 6.0, "block_radius": 4.0, "max_blocks": 80, "siege_damage": 120 },
+	"aim": { "arc": "flat", "at_aircraft": true }
+}

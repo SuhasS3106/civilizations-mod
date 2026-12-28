@@ -80,6 +80,35 @@ public final class RemotePayloads {
 		}
 	}
 
+
+	public record MissileSteer(float yaw, float pitch, byte lever) implements CustomPacketPayload {
+		public static final Type<MissileSteer> TYPE = typeOf("missile_steer");
+		public static final StreamCodec<RegistryFriendlyByteBuf, MissileSteer> CODEC = StreamCodec.composite(
+			ByteBufCodecs.FLOAT, MissileSteer::yaw,
+			ByteBufCodecs.FLOAT, MissileSteer::pitch,
+			ByteBufCodecs.BYTE, MissileSteer::lever,
+			MissileSteer::new);
+
+		@Override
+		public Type<MissileSteer> type() {
+			return TYPE;
+		}
+	}
+
+	public record MissileState(int entity, float fuel, float speed) implements CustomPacketPayload {
+		public static final Type<MissileState> TYPE = typeOf("missile_state");
+		public static final StreamCodec<RegistryFriendlyByteBuf, MissileState> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, MissileState::entity,
+			ByteBufCodecs.FLOAT, MissileState::fuel,
+			ByteBufCodecs.FLOAT, MissileState::speed,
+			MissileState::new);
+
+		@Override
+		public Type<MissileState> type() {
+			return TYPE;
+		}
+	}
+
 	private RemotePayloads() {
 	}
 
@@ -91,8 +120,10 @@ public final class RemotePayloads {
 		PayloadTypeRegistry.clientboundPlay().register(RemoteStart.TYPE, RemoteStart.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(RemoteEnd.TYPE, RemoteEnd.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(DroneState.TYPE, DroneState.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(MissileState.TYPE, MissileState.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(RemoteLeave.TYPE, RemoteLeave.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(DroneReturn.TYPE, DroneReturn.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(DroneExplode.TYPE, DroneExplode.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(MissileSteer.TYPE, MissileSteer.CODEC);
 	}
 }

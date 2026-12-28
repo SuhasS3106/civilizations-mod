@@ -6,7 +6,9 @@
 	"environment": "*",
 	"license": "All-Rights-Reserved",
 	"entrypoints": {
-		"main": ["io.github.suhass3106.civilizations.worldgen.WorldgenCheck"],
+		"main": [
+			"io.github.suhass3106.civilizations.worldgen.WorldgenCheck"
+		],
 		"fabric-gametest": [
 			"io.github.suhass3106.civilizations.world.TimeDriverGameTest",
 			"io.github.suhass3106.civilizations.world.GolemSpawnsGameTest",
@@ -35,8 +37,8 @@
 			"io.github.suhass3106.civilizations.construction.PlacementGameTest",
 			"io.github.suhass3106.civilizations.construction.BuildCommandsGameTest",
 			"io.github.suhass3106.civilizations.construction.ExecutorGameTest",
-				"io.github.suhass3106.civilizations.construction.BuilderDispatchGameTest",
-				"io.github.suhass3106.civilizations.construction.BuilderBehaviourGameTest",
+			"io.github.suhass3106.civilizations.construction.BuilderDispatchGameTest",
+			"io.github.suhass3106.civilizations.construction.BuilderBehaviourGameTest",
 			"io.github.suhass3106.civilizations.construction.ScaffoldingTeardownGameTest",
 			"io.github.suhass3106.civilizations.construction.BrokenBlocksGameTest",
 			"io.github.suhass3106.civilizations.citizen.CitizenEntityGameTest",
@@ -112,10 +114,13 @@
 			"io.github.suhass3106.civilizations.citizen.GunsmithGameTest",
 			"io.github.suhass3106.civilizations.military.gun.GunEnchantmentsGameTest",
 			"io.github.suhass3106.civilizations.worldgen.GroundPlanGameTest",
-			"io.github.suhass3106.civilizations.worldgen.LandTagsGameTest"
+			"io.github.suhass3106.civilizations.worldgen.LandTagsGameTest",
+			"io.github.suhass3106.civilizations.military.craft.SteeredMissileGameTest"
 		]
 	},
-	"mixins": ["civilizations-gametest.mixins.json"],
+	"mixins": [
+		"civilizations-gametest.mixins.json"
+	],
 	"depends": {
 		"civilizations": "*"
 	}

@@ -194,6 +194,9 @@ public final class CraftGuns {
 	}
 
 	static boolean fire(ServerPlayer player, int entityId, Trigger trigger) {
+		if (MissileControl.isSteering(player)) {
+			return false;
+		}
 		CraftBody body = player.getVehicle() instanceof CraftBody ridden && ridden.getId() == entityId
 			? ridden
 			: DroneControl.bodyOf(player).filter(drone -> drone.getId() == entityId).orElse(null);
@@ -219,9 +222,12 @@ public final class CraftGuns {
 			return lightWeapons(craft).stream().filter(weapon -> allowed.contains(weapon.id()))
 				.anyMatch(weapon -> guns.fireTheGun(level, civ, player, craft, body, weapon));
 		}
-		return trigger.firesHeavyWeapons(body.kind(), hasAGun) && weapons(craft).stream()
+		boolean heavyAllowed = trigger.firesHeavyWeapons(body.kind(), hasAGun)
+			|| (trigger == Trigger.SECOND && !body.kind().hasAPilot()
+				&& weapons(craft).stream().anyMatch(w -> allowed.contains(w.id()) && w.guided()));
+		return heavyAllowed && weapons(craft).stream()
 			.filter(weapon -> allowed.contains(weapon.id()))
-			.anyMatch(weapon -> guns.fire(level, civ, player, craft, body, weapon));
+			.anyMatch(weapon -> guns.fire(level, civ, player, craft, body, weapon, trigger));
 	}
 
 	private boolean fireTheGun(ServerLevel level, CivServer civ, ServerPlayer pilot, Craft craft, CraftBody body,
@@ -240,7 +246,7 @@ public final class CraftGuns {
 	}
 
 	private boolean fire(ServerLevel level, CivServer civ, ServerPlayer player, Craft craft, CraftBody body,
-			WeaponType weapon) {
+			WeaponType weapon, Trigger trigger) {
 		long now = level.getGameTime();
 		if (hitsOnlyGates(weapon)) {
 			return isLoaded(craft, weapon, GunSide.ALL_AROUND, now) && strikeTheGate(level, civ, craft, body, weapon);
@@ -250,7 +256,7 @@ public final class CraftGuns {
 			.inSight(weapon, player.getEyePosition(), player.getLookAngle()).orElse(seen) : seen;
 		Optional<Shot> shot = sideOfAPlayer(body, weapon, aim).filter(side -> isLoaded(craft, weapon, side, now))
 			.flatMap(side -> shell(craft, body, weapon, aim).map(shell -> new Shot(shell, side)));
-		shot.ifPresent(s -> launch(level, civ, craft, body, weapon, s));
+		shot.ifPresent(s -> launch(level, civ, craft, body, weapon, s, player, trigger));
 		return shot.isPresent();
 	}
 
@@ -354,14 +360,23 @@ public final class CraftGuns {
 	}
 
 	private void launch(ServerLevel level, CivServer civ, Craft craft, CraftBody body, WeaponType weapon, Shot shot) {
+		launch(level, civ, craft, body, weapon, shot, null, Trigger.SECOND);
+	}
+
+	private void launch(ServerLevel level, CivServer civ, Craft craft, CraftBody body, WeaponType weapon, Shot shot,
+			ServerPlayer operator, Trigger trigger) {
 		use(level, civ, craft, body, weapon, shot.side());
 		Shell shell = shot.shell();
 		if (shot.side() == GunSide.ALL_AROUND && turnsForAShot(craft, body)) {
 			turnTo(craft, shell.target());
 		}
 		if (weapon.guided()) {
-			MissileProjectile.launch(level, shell, weapon, body,
-				new GunTargets(level, craft, body).followed(weapon, shell.target()));
+			if (operator != null && trigger == Trigger.CLICK && MissileControl.isSteerableLauncher(body, weapon)) {
+				MissileProjectile.launchSteered(level, shell, weapon, body, operator);
+			} else {
+				MissileProjectile.launch(level, shell, weapon, body,
+					new GunTargets(level, craft, body).followed(weapon, shell.target()));
+			}
 		} else if (weapon.aim().flat()) {
 			BallProjectile.launch(level, shell.from(), shell.velocity(), weapon, body);
 		} else {

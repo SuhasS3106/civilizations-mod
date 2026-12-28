@@ -53,6 +53,8 @@ import net.minecraft.world.phys.Vec3;
 public final class Blasts {
 	public static final double LARGEST_RADIUS = 3;
 	public static final int MOST_BLOCKS = 40;
+	public static final int MAX_WEAPON_BLOCKS = 80;
+	private static final double STEERED_RADIUS = 4;
 	public static final int BLASTS_IN_A_TICK = 2;
 	public static final int BLOCKS_IN_A_TICK = BLASTS_IN_A_TICK * MOST_BLOCKS;
 	private static final int TICKS_BETWEEN_FORGETTING = 200;
@@ -108,6 +110,12 @@ public final class Blasts {
 		WAITING.add(new Request(level, place, blast, null, OptionalInt.of(kingdomId)));
 	}
 
+	public static void flushForTest() {
+		while (!WAITING.isEmpty()) {
+			run(WAITING.poll());
+		}
+	}
+
 	static void tick() {
 		for (int i = 0; i < BLASTS_IN_A_TICK && !WAITING.isEmpty(); i++) {
 			run(WAITING.poll());
@@ -142,12 +150,13 @@ public final class Blasts {
 		if (!mayBreakInPeace(request.shooter()) && !isAtWar(civ.state(), village, kingdomId)) {
 			return;
 		}
-		int reach = (int) Math.ceil(Math.min(request.blast().blockRadius(), LARGEST_RADIUS));
+		double maxRadius = request.blast().maxBlocks() > MOST_BLOCKS ? STEERED_RADIUS : LARGEST_RADIUS;
+		int reach = (int) Math.ceil(Math.min(request.blast().blockRadius(), maxRadius));
 		List<Structure> structures = village
 			.map(v -> Structures.near(request.level(), v, Positions.toPos(centre), reach))
 			.orElse(List.of());
 		Map<StructureId, Structure> hit = new HashMap<>();
-		int most = Math.min(request.blast().maxBlocks(), MOST_BLOCKS);
+		int most = Math.min(request.blast().maxBlocks(), MAX_WEAPON_BLOCKS);
 		List<Target> targets = most > 0 ? targets(request, centre, structures) : List.of();
 		List<Target> broken = targets.stream().filter(target -> breaks(request, target)).limit(most).toList();
 		for (Target target : broken) {
@@ -165,7 +174,7 @@ public final class Blasts {
 
 	private static boolean breaks(Request request, Target target) {
 		BlockState state = request.level().getBlockState(target.pos());
-		double radius = Math.min(request.blast().blockRadius(), LARGEST_RADIUS);
+		double radius = Math.min(request.blast().blockRadius(), request.blast().maxBlocks() > MOST_BLOCKS ? STEERED_RADIUS : LARGEST_RADIUS);
 		return Structures.mayBreak(state) && strain(request.level()).hit(Positions.toPos(target.pos()),
 			BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString(), target.strength(state),
 			BlockStrain.force(request.blast().power(), radius, target.distance()), request.level().getGameTime());
@@ -210,7 +219,7 @@ public final class Blasts {
 	}
 
 	private static List<Target> targets(Request request, BlockPos centre, List<Structure> structures) {
-		double radius = Math.min(request.blast().blockRadius(), LARGEST_RADIUS);
+		double radius = Math.min(request.blast().blockRadius(), request.blast().maxBlocks() > MOST_BLOCKS ? STEERED_RADIUS : LARGEST_RADIUS);
 		int reach = (int) Math.ceil(radius);
 		return BlockPos.betweenClosedStream(centre.offset(-reach, -reach, -reach), centre.offset(reach, reach, reach))
 			.filter(pos -> Vec3.atCenterOf(pos).distanceTo(request.place()) <= radius)
