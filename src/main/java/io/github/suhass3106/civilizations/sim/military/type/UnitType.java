@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim.military.type;
 
+import io.github.suhass3106.civilizations.sim.military.craft.FlightDeck;
 import io.github.suhass3106.civilizations.sim.military.craft.Weight;
 import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequest;
 import java.util.List;
@@ -87,9 +88,15 @@ public record UnitType(String id, String family, String era, Domain domain, Trav
 	}
 
 	public record Body(String kind, String model, double width, double height, String icon, double length,
-			double seatHeight, Optional<Helm> helm, boolean turret) {
+			double seatHeight, Optional<Helm> helm, boolean turret, Optional<FlightDeck> deck) {
 		public Body {
 			length = length > 0 ? length : width;
+			deck = deck == null ? Optional.empty() : deck;
+		}
+
+		public Body(String kind, String model, double width, double height, String icon, double length,
+				double seatHeight, Optional<Helm> helm, boolean turret) {
+			this(kind, model, width, height, icon, length, seatHeight, helm, turret, Optional.empty());
 		}
 	}
 

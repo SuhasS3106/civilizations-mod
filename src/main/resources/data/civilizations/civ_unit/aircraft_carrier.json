@@ -84,8 +84,28 @@
 		"height": 11,
 		"length": 64,
 		"seat_height": 2,
-		"helm": { "ahead": 3, "right": 5.1, "height": 6.2 },
-		"icon": "sailing_warship"
+		"helm": {
+			"ahead": 3,
+			"right": 5.1,
+			"height": 6.2
+		},
+		"icon": "sailing_warship",
+		"deck": {
+			"height": 5.5,
+			"width": 12,
+			"catapult": 24,
+			"cable": 24,
+			"places": [
+				{
+					"along": 6,
+					"across": -2
+				},
+				{
+					"along": -6,
+					"across": -2
+				}
+			]
+		}
 	},
 	"counts_as": 176
 }

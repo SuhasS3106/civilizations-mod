@@ -5,6 +5,8 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.suhass3106.civilizations.sim.military.Garrison;
 import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
+import io.github.suhass3106.civilizations.sim.military.craft.FlightDeck;
 import io.github.suhass3106.civilizations.sim.military.craft.Weight;
 import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequest;
 import io.github.suhass3106.civilizations.sim.military.type.EraType;
@@ -109,6 +111,20 @@ public final class MilitaryTypeCodecs {
 		Limits.atLeastZero("height").fieldOf("height").forGetter(Helm::height)
 	).apply(i, Helm::new));
 
+
+	private static final Codec<DeckSpot> DECK_SPOT = RecordCodecBuilder.create(i -> i.group(
+		Codec.DOUBLE.fieldOf("along").forGetter(DeckSpot::along),
+		Codec.DOUBLE.fieldOf("across").forGetter(DeckSpot::across)
+	).apply(i, DeckSpot::new));
+
+	private static final Codec<FlightDeck> FLIGHT_DECK = RecordCodecBuilder.create(i -> i.group(
+		Limits.atLeastZero("height").fieldOf("height").forGetter(FlightDeck::height),
+		Limits.aboveZero("width").fieldOf("width").forGetter(FlightDeck::width),
+		Limits.atLeastZero("catapult").optionalFieldOf("catapult", 24.0).forGetter(FlightDeck::catapult),
+		Limits.atLeastZero("cable").optionalFieldOf("cable", 24.0).forGetter(FlightDeck::cable),
+		DECK_SPOT.listOf().optionalFieldOf("places", List.of()).forGetter(FlightDeck::places)
+	).apply(i, FlightDeck::new));
+
 	private static final Codec<Body> BODY =RecordCodecBuilder.create(i -> i.group(
 		Codec.STRING.fieldOf("kind").forGetter(Body::kind),
 		Codec.STRING.optionalFieldOf("model", "").forGetter(Body::model),
@@ -118,7 +134,8 @@ public final class MilitaryTypeCodecs {
 		Limits.atLeastZero("length").optionalFieldOf("length", 0.0).forGetter(Body::length),
 		Limits.atLeastZero("seat_height").optionalFieldOf("seat_height", 0.0).forGetter(Body::seatHeight),
 		HELM.optionalFieldOf("helm").forGetter(Body::helm),
-		Codec.BOOL.optionalFieldOf("turret", false).forGetter(Body::turret)
+		Codec.BOOL.optionalFieldOf("turret", false).forGetter(Body::turret),
+		FLIGHT_DECK.optionalFieldOf("deck").forGetter(Body::deck)
 	).apply(i, Body::new));
 
 	public static final Codec<UnitType> UNIT = RecordCodecBuilder.create(i -> i.group(

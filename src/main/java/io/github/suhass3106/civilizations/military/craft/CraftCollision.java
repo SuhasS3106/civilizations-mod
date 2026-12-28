@@ -4,6 +4,8 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
+import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
+import io.github.suhass3106.civilizations.sim.military.craft.FlightDeck;
 import io.github.suhass3106.civilizations.sim.military.craft.HullBoxes;
 import io.github.suhass3106.civilizations.sim.military.craft.HullPush;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
@@ -107,6 +109,27 @@ public final class CraftCollision {
 		}
 		body.level().getEntities(body, area(body).inflate(1), CraftCollision::isMovedHere)
 			.forEach(entity -> carry(entity, body.shape(), before, after));
+		body.shape().deck().ifPresent(deck -> carryAircraft(body, deck, before, after));
+	}
+
+
+	private static void carryAircraft(CraftBody ship, FlightDeck deck, CraftMotion before, CraftMotion after) {
+		double deckY = before.position().y() + deck.height();
+		double turn = Mth.wrapDegrees(after.yaw() - before.yaw());
+		for (CraftBody other : ship.level().getEntitiesOfClass(CraftBody.class, area(ship).inflate(4),
+				c -> c != ship && c.isAlive() && c.kind().flies())) {
+			if (Math.abs(other.getY() - deckY) > 1.2 || Math.abs(other.motion().speed()) > 0.1) {
+				continue;
+			}
+			DeckSpot spot = DeckSpot.at(other.motion().position(), before.position(), before.yaw());
+			if (!deck.contains(spot, ship.shape().length())) {
+				continue;
+			}
+			Vec3d nextPos = spot.world(after.position(), after.yaw(), deck.height());
+			CraftMotion next = new CraftMotion(nextPos, Mth.wrapDegrees(other.motion().yaw() + turn),
+				other.motion().pitch(), other.motion().roll(), other.motion().speed());
+			other.moveTo(next);
+		}
 	}
 
 	private static boolean isMovedHere(Entity entity) {

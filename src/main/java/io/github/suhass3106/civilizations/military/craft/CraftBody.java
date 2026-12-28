@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMoves;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
+import io.github.suhass3106.civilizations.sim.military.craft.DeckGround;
 import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
 import io.github.suhass3106.civilizations.sim.military.craft.EmptyFlight;
 import io.github.suhass3106.civilizations.sim.military.craft.ExhaustFlame;
@@ -233,7 +234,15 @@ public class CraftBody extends Entity {
 	}
 
 	public MotionGround ground() {
-		return new LevelGround(level(), kind().flies() ? level().getMinY() : getY());
+		LevelGround base = new LevelGround(level(), kind().flies() ? level().getMinY() : getY());
+		if (!kind().flies()) {
+			return base;
+		}
+		List<DeckGround.Deck> decks = level().getEntitiesOfClass(CraftBody.class, getBoundingBox().inflate(100),
+			other -> other != this && other.isAlive() && other.shape().deck().isPresent()).stream()
+			.map(other -> new DeckGround.Deck(other.craftId().orElse(other.getId()), other.shape(), other.motion()))
+			.toList();
+		return decks.isEmpty() ? base : new DeckGround(base, decks, getY());
 	}
 
 	public boolean turnsToTheLook() {

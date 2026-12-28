@@ -3,7 +3,12 @@ package io.github.suhass3106.civilizations.military.craft;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
+import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
+import io.github.suhass3106.civilizations.sim.military.craft.FlightDeck;
 import io.github.suhass3106.civilizations.sim.military.craft.Weight;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityDataRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -43,13 +48,49 @@ public final class CraftShapes {
 		buffer.writeDouble(shape.handling().boostSpeed());
 		buffer.writeDouble(shape.handling().agility());
 		buffer.writeEnum(shape.weight());
+		buffer.writeBoolean(shape.deck().isPresent());
+		if (shape.deck().isPresent()) {
+			FlightDeck d = shape.deck().get();
+			buffer.writeDouble(d.height());
+			buffer.writeDouble(d.width());
+			buffer.writeDouble(d.catapult());
+			buffer.writeDouble(d.cable());
+			buffer.writeVarInt(d.places().size());
+			for (DeckSpot spot : d.places()) {
+				buffer.writeDouble(spot.along());
+				buffer.writeDouble(spot.across());
+			}
+		}
 	}
 
 	private static CraftShape read(RegistryFriendlyByteBuf buffer) {
-		return new CraftShape(buffer.readUtf(), buffer.readEnum(CraftKind.class), buffer.readVarInt(),
-			buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(),
-			buffer.readVarInt(), new CraftShape.Take(buffer.readDouble(), buffer.readDouble()),
-			new UnitType.Helm(buffer.readDouble(), buffer.readDouble(), buffer.readDouble()),
-			new CraftShape.Handling(buffer.readDouble(), buffer.readDouble()), buffer.readEnum(Weight.class));
+		String model = buffer.readUtf();
+		CraftKind kind = buffer.readEnum(CraftKind.class);
+		int length = buffer.readVarInt();
+		double width = buffer.readDouble();
+		double height = buffer.readDouble();
+		double seatHeight = buffer.readDouble();
+		double speed = buffer.readDouble();
+		double turnDegrees = buffer.readDouble();
+		int waterDepth = buffer.readVarInt();
+		CraftShape.Take take = new CraftShape.Take(buffer.readDouble(), buffer.readDouble());
+		UnitType.Helm helm = new UnitType.Helm(buffer.readDouble(), buffer.readDouble(), buffer.readDouble());
+		CraftShape.Handling handling = new CraftShape.Handling(buffer.readDouble(), buffer.readDouble());
+		Weight weight = buffer.readEnum(Weight.class);
+		Optional<FlightDeck> deck = Optional.empty();
+		if (buffer.readBoolean()) {
+			double deckHeight = buffer.readDouble();
+			double deckWidth = buffer.readDouble();
+			double catapult = buffer.readDouble();
+			double cable = buffer.readDouble();
+			int count = buffer.readVarInt();
+			List<DeckSpot> places = new ArrayList<>(count);
+			for (int i = 0; i < count; i++) {
+				places.add(new DeckSpot(buffer.readDouble(), buffer.readDouble()));
+			}
+			deck = Optional.of(new FlightDeck(deckHeight, deckWidth, catapult, cable, places));
+		}
+		return new CraftShape(model, kind, length, width, height, seatHeight, speed, turnDegrees, waterDepth, take,
+			helm, handling, weight, deck);
 	}
 }

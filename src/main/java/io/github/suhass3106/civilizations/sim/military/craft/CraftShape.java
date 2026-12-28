@@ -2,10 +2,21 @@ package io.github.suhass3106.civilizations.sim.military.craft;
 
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.Optional;
 
 public record CraftShape(String model, CraftKind kind, int length, double width, double height, double seatHeight,
 		double speed, double turnDegrees, int waterDepth, Take take, UnitType.Helm helm, Handling handling,
-		Weight weight) {
+		Weight weight, Optional<FlightDeck> deck) {
+	public CraftShape {
+		deck = deck == null ? Optional.empty() : deck;
+	}
+
+	public CraftShape(String model, CraftKind kind, int length, double width, double height, double seatHeight,
+			double speed, double turnDegrees, int waterDepth, Take take, UnitType.Helm helm, Handling handling,
+			Weight weight) {
+		this(model, kind, length, width, height, seatHeight, speed, turnDegrees, waterDepth, take, helm, handling,
+			weight, Optional.empty());
+	}
 	private static final double PART_LENGTH = 8;
 	private static final double STANDARD_TURN = 3;
 
@@ -34,7 +45,7 @@ public record CraftShape(String model, CraftKind kind, int length, double width,
 			type.body().width(), type.body().height(), type.body().seatHeight(), travel.speed(), turn,
 			(int) Math.ceil(travel.waterDepth()), Take.of(travel),
 			type.body().helm().orElse(inTheMiddle(type.body().seatHeight())),
-			new Handling(travel.boostSpeed(), travel.agility()), travel.weight());
+			new Handling(travel.boostSpeed(), travel.agility()), travel.weight(), type.body().deck());
 	}
 
 	public static UnitType.Helm inTheMiddle(double seatHeight) {
