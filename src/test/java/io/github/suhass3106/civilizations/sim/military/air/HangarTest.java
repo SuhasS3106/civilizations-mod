@@ -76,6 +76,41 @@ class HangarTest {
 	}
 
 	@Test
+	void aPlaneOnTheDeckMovesWithTheShip() {
+		CivWorldState state = new CivWorldState();
+		Craft ship = new Craft(1, "Carrier", "civilizations:aircraft_carrier", 1, CraftMotion.at(new Vec3d(0, 62, 0), 0));
+		Craft plane = new Craft(10, "F", "civilizations:fighter", 1, CraftMotion.at(new Vec3d(0, 67.5, 0), 0));
+		state.military.crafts.add(ship);
+		state.military.crafts.add(plane);
+		Hangar hangar = Hangar.of(state, CATALOG, ship);
+		hangar.store(plane);
+		DeckSpot spot = plane.deckPlace;
+		ship.motion = CraftMotion.at(new Vec3d(400, 62, 300), 90);
+		hangar.sort();
+		assertEquals(spot, plane.deckPlace);
+		assertEquals(0, spot.distance(DeckSpot.at(plane.motion.position(), ship.motion.position(), 90)), 1e-6);
+	}
+
+	@Test
+	void aPlaneThatAPlayerParksElsewhereStaysThere() {
+		CivWorldState state = new CivWorldState();
+		Craft ship = new Craft(1, "Carrier", "civilizations:aircraft_carrier", 1, CraftMotion.at(new Vec3d(0, 62, 0), 0));
+		Craft plane = new Craft(10, "F", "civilizations:fighter", 1, CraftMotion.at(new Vec3d(0, 67.5, 0), 0));
+		state.military.crafts.add(ship);
+		state.military.crafts.add(plane);
+		Hangar hangar = Hangar.of(state, CATALOG, ship);
+		hangar.store(plane);
+		CraftMotion elsewhere = CraftMotion.at(new Vec3d(900, 70, 0), 0);
+		plane.steered = true;
+		plane.motion = elsewhere;
+		hangar.sort();
+		plane.steered = false;
+		hangar.sort();
+		assertEquals(elsewhere, plane.motion);
+		assertFalse(plane.stowed);
+	}
+
+	@Test
 	void anOldWorldIsSorted() {
 		CivWorldState state = new CivWorldState();
 		Craft ship = new Craft(1, "Carrier", "civilizations:aircraft_carrier", 1, CraftMotion.at(new Vec3d(0, 62, 0), 0));

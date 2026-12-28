@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.Trigger;
+import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.MockPlayers;
@@ -91,6 +92,32 @@ public final class SteeredMissileGameTest {
 			missile.tick();
 		}
 		h.assertTrue(missile.getX() > xBefore + 0.5, "missile turned toward steered direction");
+		h.succeed();
+	}
+
+	@GameTest
+	public void aDirectionThatIsNotANumberIsRefused(GameTestHelper h) {
+		Setup setup = spawnCraft(h, LAUNCHER, h.absoluteVec(PLACE).add(0, 12, 0));
+		ServerPlayer player = board(h, setup);
+		h.assertTrue(CraftGuns.fire(player, setup.body().getId(), Trigger.CLICK), "missile fired");
+		h.assertFalse(MissileControl.steer(player, Float.NaN, 0.0F, (byte) 0), "a yaw that is not a number");
+		h.assertFalse(MissileControl.steer(player, 0.0F, Float.POSITIVE_INFINITY, (byte) 0), "a pitch without an end");
+		h.succeed();
+	}
+
+	@GameTest
+	public void theRightButtonOfAShipFiresOnlyItsMissile(GameTestHelper h) {
+		Setup setup = spawnCraft(h, "civilizations:missile_destroyer", h.absoluteVec(PLACE).add(0, 12, 0));
+		ServerPlayer player = board(h, setup);
+		setup.body().seats().enter(player);
+		int before = setup.craft().heavyAmmunition;
+		h.assertTrue(CraftGuns.fire(player, setup.body().getId(), Trigger.SECOND), "right button fired");
+		WeaponType missile = CivilizationsMod.MILITARY.catalog().unit(setup.craft().typeId).orElseThrow().weapons().stream()
+			.flatMap(id -> CivilizationsMod.MILITARY.catalog().weapon(id).stream())
+			.filter(WeaponType::guided).findFirst().orElseThrow();
+		h.assertValueEqual(before - setup.craft().heavyAmmunition, missile.ammunitionPerShot(), "ammunition of one missile");
+		h.assertFalse(CraftGuns.fire(player, setup.body().getId(), Trigger.SECOND), "right button fired an other weapon");
+		h.assertFalse(MissileControl.isSteering(player), "right button missile is not player-steered");
 		h.succeed();
 	}
 

@@ -130,7 +130,11 @@ public record SeatPlan(List<String> seats, Map<String, Occupant> taken) {
 		if (from.isPresent()) {
 			next.put(from.get(), new Human(target));
 		} else {
-			firstFree(next).ifPresent(free -> next.put(free, new Human(target)));
+			Optional<String> free = firstFree(next).or(() -> firstWithASoldier(next));
+			if (free.isEmpty()) {
+				return this;
+			}
+			next.put(free.get(), new Human(target));
 		}
 		return new SeatPlan(seats, next);
 	}
@@ -170,6 +174,10 @@ public record SeatPlan(List<String> seats, Map<String, Occupant> taken) {
 			}
 		}
 		return Optional.empty();
+	}
+
+	private Optional<String> firstWithASoldier(Map<String, Occupant> map) {
+		return seats.stream().filter(seat -> map.get(seat) instanceof Npc).findFirst();
 	}
 
 	private Change refused() {

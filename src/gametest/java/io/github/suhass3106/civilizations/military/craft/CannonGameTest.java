@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.MockPlayers;
 import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TestCleanup;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
@@ -20,6 +21,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
@@ -142,6 +144,27 @@ public final class CannonGameTest {
 		}).thenWaitUntil(() -> {
 			h.assertTrue(row[0].getHealth() < whole[0], "the first body has no wound");
 			h.assertTrue(row[1].getHealth() < whole[0], "the second body has no wound");
+		}).thenSucceed();
+	}
+
+	@GameTest(maxTicks = 400)
+	public void theGunnerFiresForAPlayerWhoOnlyDrives(GameTestHelper h) {
+		AtomicReference<Site> site = new AtomicReference<>();
+		Site.ready(h).thenExecute(() -> {
+			site.set(new Site(h, 9979, "civilizations:battle_tank"));
+			Craft craft = site.get().craft;
+			CraftBody body = site.get().body(craft);
+			craft.crew.remove("driver");
+			ServerPlayer player = MockPlayers.make(h);
+			TestCleanup.onFinish(h, player::stopRiding);
+			player.setPos(body.position());
+			h.assertTrue(body.seats().enter(player), "the player has no seat");
+			h.assertTrue(body.isDriver(player), "the player does not drive");
+		}).thenWaitUntil(() -> {
+			Craft craft = site.get().craft;
+			craft.crew.put("gunner", new SoldierId(9979, 2));
+			h.assertTrue(craft.steered, "the player does not steer");
+			h.assertTrue(craft.heavyAmmunition < 40, "the gunner does not fire");
 		}).thenSucceed();
 	}
 

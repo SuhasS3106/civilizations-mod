@@ -102,11 +102,15 @@ class CraftSoundTest {
 
 	@Test
 	void onlyASlowWeaponSoundsWhenItIsReady() {
-		assertTrue(new Load("cannon", 0, 80, 5).isReadyAfter(new Load("cannon", 2, 80, 5)));
-		assertFalse(new Load("cannon", 0, 80, 5).isReadyAfter(new Load("cannon", 0, 80, 5)));
-		assertFalse(new Load("cannon", 0, 80, 0).isReadyAfter(new Load("cannon", 2, 80, 1)));
-		assertFalse(new Load("machine_gun", 0, 4, 90).isReadyAfter(new Load("machine_gun", 2, 4, 91)));
-		assertFalse(new Load("cannon", 0, 80, 5).isReadyAfter(new Load("missile", 2, 80, 5)));
+		assertTrue(load("cannon", 0, 80, 5).isReadyAfter(load("cannon", 2, 80, 5)));
+		assertFalse(load("cannon", 0, 80, 5).isReadyAfter(load("cannon", 0, 80, 5)));
+		assertFalse(load("cannon", 0, 80, 0).isReadyAfter(load("cannon", 2, 80, 1)));
+		assertFalse(load("machine_gun", 0, 4, 90).isReadyAfter(load("machine_gun", 2, 4, 91)));
+		assertFalse(load("cannon", 0, 80, 5).isReadyAfter(load("missile", 2, 80, 5)));
+	}
+
+	private static Load load(String weapon, int ticksLeft, int interval, int shots) {
+		return new Load(weapon, ticksLeft, interval, shots, false);
 	}
 
 	@Test

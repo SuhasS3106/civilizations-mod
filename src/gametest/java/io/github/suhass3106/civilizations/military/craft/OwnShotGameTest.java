@@ -52,6 +52,19 @@ public final class OwnShotGameTest {
 			.thenSucceed();
 	}
 
+	private static void fillTheSeats(GameTestHelper h, CraftBody ship) {
+		boolean hasASeat = true;
+		while (hasASeat) {
+			ServerPlayer other = MockPlayers.make(h);
+			TestCleanup.onFinish(h, () -> {
+				other.stopRiding();
+				other.discard();
+			});
+			other.setPos(ship.position());
+			hasASeat = ship.seats().enter(other);
+		}
+	}
+
 	private static void isNotHit(GameTestHelper h, StoneProjectile shot, CraftBody body, ServerPlayer player) {
 		TestCleanup.onFinish(h, shot::discard);
 		h.assertFalse(shot.canHitEntity(body), "the shot hits its own craft");
@@ -73,6 +86,7 @@ public final class OwnShotGameTest {
 	@GameTest(maxTicks = 100)
 	public void bodyOnTheDeckIsNotHitByTheGunsOfTheShip(GameTestHelper h) {
 		withACrew(h, "destroyer", (ship, helmsman) -> {
+			fillTheSeats(h, ship);
 			ServerPlayer sailor = MockPlayers.make(h);
 			TestCleanup.onFinish(h, sailor::discard);
 			sailor.setPos(ship.position());

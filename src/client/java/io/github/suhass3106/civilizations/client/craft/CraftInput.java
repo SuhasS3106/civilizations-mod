@@ -36,6 +36,12 @@ final class CraftInput {
 		return new CraftControl(power, turn, player.getYRot(), player.getXRot(), keys.jump());
 	}
 
+	CraftControl withoutHands(CraftBody body) {
+		power = body.kind() == CraftKind.HULL ? power : 0;
+		before = Input.EMPTY;
+		return new CraftControl(power, 0, body.getYRot(), 0, false);
+	}
+
 	static double turnToTheLook(float away, double fastest) {
 		return Math.clamp(Mth.wrapDegrees(away) / fastest, -1, 1);
 	}

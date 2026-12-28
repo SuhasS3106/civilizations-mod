@@ -104,7 +104,8 @@ class JetsTest {
 		fighter.mission = null;
 		Village other = scene.scene.village(scene.own, 10);
 		AirScene.field(other, SHORT);
-		CarrierDeck.sendHome(scene.state, AirScene.CATALOG, carrier);
+		scene.state.military.crafts.remove(carrier);
+		scene.step();
 		assertEquals(other.id, fighter.homeVillageId);
 		assertEquals(Result.GIVEN, scene.give(fighter, Kind.PATROL));
 	}

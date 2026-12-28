@@ -82,12 +82,13 @@ public final class CraftPayloads {
 		}
 	}
 
-	public record Load(String weapon, int ticksLeft, int interval, int shots) {
+	public record Load(String weapon, int ticksLeft, int interval, int shots, boolean guided) {
 		static final StreamCodec<ByteBuf, Load> CODEC = StreamCodec.composite(
 			ByteBufCodecs.STRING_UTF8, Load::weapon,
 			ByteBufCodecs.VAR_INT, Load::ticksLeft,
 			ByteBufCodecs.VAR_INT, Load::interval,
 			ByteBufCodecs.VAR_INT, Load::shots,
+			ByteBufCodecs.BOOL, Load::guided,
 			Load::new);
 		private static final int SLOW_RELOAD = 40;
 

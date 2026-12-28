@@ -30,6 +30,7 @@ final class SiegeSite {
 	private static final String HOUSE = "civilizations:house";
 	private static final int HOUSE_OFFSET = 10;
 	private static final int CLEAR = 6;
+	private static final int FIRST_ID = 40_000;
 
 	final ServerLevel level;
 	final CivServer civ;
@@ -40,7 +41,8 @@ final class SiegeSite {
 	final Kingdom defender;
 	final Kingdom attacker;
 
-	SiegeSite(GameTestHelper context, int offsetX, int villageId) {
+	SiegeSite(GameTestHelper context, int offsetX, int number) {
+		int villageId = FIRST_ID + number;
 		level = context.getLevel();
 		civ = CivServer.get(level.getServer());
 		base = context.absolutePos(BlockPos.ZERO).offset(offsetX, 1, 0);

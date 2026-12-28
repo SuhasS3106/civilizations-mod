@@ -162,6 +162,12 @@ public final class ShipBase implements AirBase {
 	}
 
 	@Override
+	public void takeOff(Craft craft) {
+		craft.deckPlace = null;
+		craft.stowed = false;
+	}
+
+	@Override
 	public void finishLanding(CivWorldState worldState, MilitaryCatalog militaryCatalog, Craft craft) {
 		Hangar hangar = Hangar.of(worldState, militaryCatalog, ship);
 		if (!hangar.store(craft)) {

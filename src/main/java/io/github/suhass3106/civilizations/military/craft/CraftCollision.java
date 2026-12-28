@@ -4,12 +4,14 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
+import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
 import io.github.suhass3106.civilizations.sim.military.craft.FlightDeck;
 import io.github.suhass3106.civilizations.sim.military.craft.HullBoxes;
 import io.github.suhass3106.civilizations.sim.military.craft.HullPush;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -17,6 +19,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.stream.Stream;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -112,7 +115,6 @@ public final class CraftCollision {
 		body.shape().deck().ifPresent(deck -> carryAircraft(body, deck, before, after));
 	}
 
-
 	private static void carryAircraft(CraftBody ship, FlightDeck deck, CraftMotion before, CraftMotion after) {
 		double deckY = before.position().y() + deck.height();
 		double turn = Mth.wrapDegrees(after.yaw() - before.yaw());
@@ -129,6 +131,10 @@ public final class CraftCollision {
 			CraftMotion next = new CraftMotion(nextPos, Mth.wrapDegrees(other.motion().yaw() + turn),
 				other.motion().pitch(), other.motion().roll(), other.motion().speed());
 			other.moveTo(next);
+			if (ship.level() instanceof ServerLevel level) {
+				other.craftId().flatMap(id -> Crew.craft(CivServer.get(level.getServer()).state(), id))
+					.ifPresent(craft -> craft.motion = next);
+			}
 		}
 	}
 

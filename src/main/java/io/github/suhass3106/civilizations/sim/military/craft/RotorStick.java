@@ -1,7 +1,7 @@
 package io.github.suhass3106.civilizations.sim.military.craft;
 
 public final class RotorStick {
-	static final double STEEPEST = 35;
+	public static final double STEEPEST = 35;
 	static final double MOST_ROLL = 40;
 	private static final double CRUISE_TILT = 25;
 	private static final double MOUSE_RATE = 90;

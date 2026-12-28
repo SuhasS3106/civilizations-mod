@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.PartShield;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 
 public final class Craft {
@@ -28,6 +29,7 @@ public final class Craft {
 	public Integer homeVillageId;
 	public Integer homeShipId;
 	public DeckSpot deckPlace;
+	public Set<String> playerSeats = Set.of();
 	public Integer postId;
 	public CraftCare care = CraftCare.NEW;
 	public CraftCapture capture;
@@ -64,6 +66,7 @@ public final class Craft {
 		c.homeVillageId = homeVillageId;
 		c.homeShipId = homeShipId;
 		c.deckPlace = deckPlace;
+		c.playerSeats = playerSeats;
 		c.postId = postId;
 		c.care = care;
 		c.capture = capture;

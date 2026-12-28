@@ -66,8 +66,12 @@ public final class GunnerView {
 		return sight().map(seen -> seen.now().loads()).orElse(List.of());
 	}
 
+	static boolean hasAMissile() {
+		return loads().stream().anyMatch(Load::guided);
+	}
+
 	static boolean canZoom() {
-		return craft().filter(body -> !body.kind().hasAPilot()
+		return !hasAMissile() && craft().filter(body -> !body.kind().hasAPilot()
 			&& !(body.kind().isOnLand() && loads().size() > 1)).isPresent() && !loads().isEmpty();
 	}
 

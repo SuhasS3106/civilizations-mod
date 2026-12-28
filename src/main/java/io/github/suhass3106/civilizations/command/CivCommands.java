@@ -677,7 +677,7 @@ public final class CivCommands {
 		stand.setNoGravity(true);
 		player.level().addFreshEntity(stand);
 		RemoteView.startTimed(player, stand, 200, true);
-		source.sendSuccess(() -> Component.literal("Remote view on for 10 seconds at +280 X."), false);
+		source.sendSuccess(() -> Component.translatable("civilizations.command.debug_eye"), false);
 		return 1;
 	}
 

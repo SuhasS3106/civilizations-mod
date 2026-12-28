@@ -17,7 +17,6 @@ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
-import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
@@ -83,7 +82,6 @@ public final class CarrierFlightGameTest {
 		Optional<Runway.Request> second = Runway.next(List.of(takeoff), false);
 		helper.assertTrue(second.isPresent() && second.get().craftId() == 1,
 			Component.literal("takeoff plane should proceed once deck is clear"));
-		helper.assertTrue(BlockPos.ZERO.equals(BlockPos.ZERO), Component.literal("ok"));
 		helper.succeed();
 	}
 }

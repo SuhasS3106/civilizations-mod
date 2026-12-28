@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.military.air;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -110,6 +111,37 @@ class ShipBaseTest {
 		assertNull(fighter.homeShipId);
 		assertNotNull(fighter.mission);
 		assertEquals(Manoeuvre.RETURN, fighter.mission.manoeuvre());
+	}
+
+	@Test
+	void aSunkShipDoesNotKeepItsParkedPlanes() {
+		AirScene scene = new AirScene(SHORT);
+		Craft ship = carrier(scene, new Vec3d(20, 62, 20), 500, 200, 100);
+		List<Craft> planes = List.of(hostedFighter(scene, ship), hostedFighter(scene, ship), hostedFighter(scene, ship));
+		assertTrue(planes.getLast().stowed);
+		scene.state.military.crafts.remove(ship);
+		scene.step();
+		for (Craft plane : planes) {
+			assertNull(plane.homeShipId);
+			assertEquals(scene.home.id, plane.homeVillageId);
+			assertFalse(plane.stowed);
+		}
+	}
+
+	@Test
+	void aPlaneInTheAirIsNotBelowTheDeck() {
+		AirScene scene = new AirScene(SHORT);
+		Craft ship = carrier(scene, new Vec3d(20, 62, 20), 5000, 2000, 1000);
+		List<Craft> planes = List.of(hostedFighter(scene, ship), hostedFighter(scene, ship), hostedFighter(scene, ship));
+		planes.forEach(plane -> assertEquals(Result.GIVEN, scene.give(plane, Kind.PATROL)));
+		for (int i = 0; i < 20; i++) {
+			scene.step();
+			planes.stream().filter(Missions::isFlying).forEach(plane -> {
+				assertFalse(plane.stowed);
+				assertNull(plane.deckPlace);
+			});
+		}
+		assertTrue(planes.stream().allMatch(Missions::isFlying));
 	}
 
 	@Test

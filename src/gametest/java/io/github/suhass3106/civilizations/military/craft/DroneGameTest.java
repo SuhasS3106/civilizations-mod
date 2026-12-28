@@ -11,10 +11,12 @@ import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.MockPlayers;
 import io.github.suhass3106.civilizations.world.TestCleanup;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 public final class DroneGameTest {
@@ -166,13 +168,30 @@ public final class DroneGameTest {
 	}
 
 	@GameTest
+	public void anEmptyDroneChargesWhereItStands(GameTestHelper h) {
+		Vec3 at = h.absoluteVec(PLACE);
+		Setup setup = spawnDrone(h, at, Craft.NO_KINGDOM);
+		setup.craft().charge = 0;
+		setup.craft().startPlace = new Vec3d(at.x + 100, at.y, at.z);
+		for (int i = 0; i < 200; i++) {
+			DroneControl.tick(h.getLevel(), setup.civ(), setup.craft(), setup.body());
+		}
+		h.assertTrue(setup.craft().charge > 0, "the drone does not charge");
+		ServerPlayer player = MockPlayers.make(h);
+		player.setPos(at);
+		h.assertTrue(DroneControl.start(player, setup.body()), "the drone does not start again");
+		h.succeed();
+	}
+
+	@GameTest(skyAccess = true)
 	public void shiftBringsItBack(GameTestHelper h) {
+		BlockPos.betweenClosed(0, 0, 0, 8, 0, 8).forEach(pos -> h.setBlock(pos, Blocks.STONE));
 		Vec3 at = h.absoluteVec(PLACE);
 		Setup setup = spawnDrone(h, at, Craft.NO_KINGDOM);
 		ServerPlayer player = MockPlayers.make(h);
 		player.setPos(at);
 		h.assertTrue(DroneControl.start(player, setup.body()), "drone started");
-		setup.body().moveTo(new CraftMotion(new Vec3d(at.x + 6.0, at.y + 12.0, at.z), 0, 0, 0, 0));
+		setup.body().moveTo(new CraftMotion(new Vec3d(at.x - 3.0, at.y + 12.0, at.z), 0, 0, 0, 0));
 		h.assertTrue(DroneControl.toggleReturn(player), "return toggled on");
 		h.assertTrue(DroneControl.isReturning(player), "returning active");
 		double before = setup.body().motion().position().subtract(setup.craft().startPlace).length();
@@ -180,7 +199,8 @@ public final class DroneGameTest {
 			DroneControl.tick(h.getLevel(), setup.civ(), setup.craft(), setup.body());
 		}
 		double after = setup.body().motion().position().subtract(setup.craft().startPlace).length();
-		h.assertTrue(after < before - 1.0, "drone moved back toward start");
+		h.assertTrue(after < before - 1.0, "the drone was " + before + " from the start and is now " + after + " at "
+			+ setup.body().motion().position() + " with start " + setup.craft().startPlace);
 		h.succeed();
 	}
 

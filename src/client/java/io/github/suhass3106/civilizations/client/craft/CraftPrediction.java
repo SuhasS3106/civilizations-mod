@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.network.CraftPayloads.CraftCorrect;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftFire;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftMove;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftSight;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftControl;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
@@ -70,8 +71,6 @@ public final class CraftPrediction {
 		PilotSeat.leave();
 		GunnerView.forget();
 		SeatHud.forget();
-		RemoteCamera.forget();
-		DroneSeat.forget();
 		deck = null;
 		deckSpot = null;
 	}
@@ -104,8 +103,8 @@ public final class CraftPrediction {
 		}
 		MovementProfile profile = body.profile();
 		MotionGround ground = body.ground();
-		motion = CraftCollision.apart(body, motion,
-			body.movement().step(motion, input.read(body, player), profile, ground));
+		CraftControl control = RemoteCamera.isOn() ? input.withoutHands(body) : input.read(body, player);
+		motion = CraftCollision.apart(body, motion, body.movement().step(motion, control, profile, ground));
 		body.moveTo(motion);
 		ClientPlayNetworking.send(new CraftMove(craft, motion, false));
 		player.sendOverlayMessage(message(kind, ground));
@@ -125,6 +124,9 @@ public final class CraftPrediction {
 			pull(body, Trigger.CLICK);
 		}
 		if (!body.kind().hasAPilot() && !body.kind().isOnLand()) {
+			if (GunnerView.hasAMissile() && !Binoculars.isShown(client) && client.options.keyUse.consumeClick()) {
+				pull(body, Trigger.SECOND);
+			}
 			return;
 		}
 		boolean repeats = client.player.tickCount % HOLD_INTERVAL == 0;

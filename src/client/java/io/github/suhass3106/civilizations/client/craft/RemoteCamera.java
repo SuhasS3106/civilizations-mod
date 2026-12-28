@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.client.craft;
 
+import io.github.suhass3106.civilizations.client.input.CivKeys;
 import io.github.suhass3106.civilizations.military.craft.RemoteView;
 import io.github.suhass3106.civilizations.network.RemotePayloads.RemoteEnd;
 import io.github.suhass3106.civilizations.network.RemotePayloads.RemoteLeave;
@@ -18,6 +19,7 @@ public final class RemoteCamera {
 	private static int entityId = NONE;
 	private static RemoteView.End lastEnd;
 	private static int signalLostTicks;
+	private static int leaveTicks;
 
 	private RemoteCamera() {
 	}
@@ -39,7 +41,10 @@ public final class RemoteCamera {
 				client.setCameraEntity(client.player);
 			}
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(RemoteCamera::sync);
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			sync(client);
+			readTheLeaveKey();
+		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> forget());
 	}
 
@@ -63,7 +68,24 @@ public final class RemoteCamera {
 		return signalLostTicks;
 	}
 
-	public static void leave() {
+	public static void forgetClicks(Minecraft client) {
+		while (client.options.keyAttack.consumeClick() || client.options.keyUse.consumeClick()) {
+		}
+	}
+
+	private static void readTheLeaveKey() {
+		if (!isOn()) {
+			leaveTicks = 0;
+			return;
+		}
+		boolean tapped = CivKeys.LEAVE_AIRCRAFT.consumeClick();
+		leaveTicks = CivKeys.LEAVE_AIRCRAFT.isDown() ? leaveTicks + 1 : 0;
+		if (tapped && DroneSeat.isParked() || leaveTicks == PilotSeat.TICKS_TO_LEAVE) {
+			leave();
+		}
+	}
+
+	private static void leave() {
 		if (isOn() && ClientPlayNetworking.canSend(RemoteLeave.TYPE)) {
 			ClientPlayNetworking.send(new RemoteLeave());
 		}

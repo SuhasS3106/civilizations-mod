@@ -134,33 +134,44 @@ public final class Hangar {
 	}
 
 	public void sort() {
-		Vec3d shipPos = ship.motion.position();
+		hosted().stream().filter(Hangar::isParked).forEach(this::keep);
 		for (Craft other : state.military.crafts) {
-			if (other.id == ship.id || other.kingdomId != ship.kingdomId || other.mission != null || other.steered) {
-				continue;
-			}
-			if (other.homeShipId != null && !Objects.equals(other.homeShipId, ship.id)) {
-				continue;
-			}
-			UnitType airType = catalog.unit(other.typeId).orElse(null);
-			if (airType == null || !CarrierDeck.canHost(shipType, airType)) {
-				continue;
-			}
-			if (Objects.equals(other.homeShipId, ship.id)) {
-				if (other.stowed) {
-					other.motion = CraftMotion.at(shipPos, ship.motion.yaw());
-				} else if (other.deckPlace == null) {
-					placeOnDeckOrStow(other);
-				}
-				continue;
-			}
-			DeckSpot local = DeckSpot.at(other.motion.position(), shipPos, ship.motion.yaw());
-			boolean near = deck.contains(local, shipType.body().length())
-				|| other.motion.position().subtract(shipPos).horizontalLength() <= LEGACY_RADIUS;
-			if (near) {
+			boolean isFree = other.id != ship.id && other.kingdomId == ship.kingdomId && other.homeShipId == null
+				&& other.mission == null && !other.steered;
+			if (isFree && isNear(other)
+					&& catalog.unit(other.typeId).filter(airType -> CarrierDeck.canHost(shipType, airType)).isPresent()) {
 				store(other);
 			}
 		}
+	}
+
+	private static boolean isParked(Craft aircraft) {
+		return aircraft.mission == null || aircraft.mission.manoeuvre() == Manoeuvre.WAIT;
+	}
+
+	private void keep(Craft aircraft) {
+		if (aircraft.steered) {
+			if (!isNear(aircraft)) {
+				aircraft.deckPlace = null;
+			}
+		} else if (aircraft.stowed) {
+			aircraft.motion = CraftMotion.at(ship.motion.position(), ship.motion.yaw());
+		} else if (aircraft.deckPlace != null) {
+			if (!aircraft.bodied) {
+				aircraft.motion = worldMotion(aircraft.deckPlace);
+			}
+		} else if (isNear(aircraft)) {
+			placeOnDeckOrStow(aircraft);
+		} else if (aircraft.mission == null) {
+			aircraft.homeShipId = null;
+		}
+	}
+
+	private boolean isNear(Craft aircraft) {
+		Vec3d place = aircraft.motion.position();
+		DeckSpot local = DeckSpot.at(place, ship.motion.position(), ship.motion.yaw());
+		return deck.contains(local, shipType.body().length())
+			|| place.subtract(ship.motion.position()).horizontalLength() <= LEGACY_RADIUS;
 	}
 
 	private void placeOnDeckOrStow(Craft aircraft) {

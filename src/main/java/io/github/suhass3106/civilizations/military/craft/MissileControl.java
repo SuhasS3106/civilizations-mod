@@ -84,7 +84,7 @@ public final class MissileControl {
 
 	public static boolean steer(ServerPlayer player, float yaw, float pitch, byte lever) {
 		Optional<MissileProjectile> found = missileOf(player);
-		if (found.isEmpty()) {
+		if (found.isEmpty() || !PayloadGuard.isFinite(yaw) || !PayloadGuard.isFinite(pitch)) {
 			return false;
 		}
 		found.get().steer(yaw, pitch, lever);

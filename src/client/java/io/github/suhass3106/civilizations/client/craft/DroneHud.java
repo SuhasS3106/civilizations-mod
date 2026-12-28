@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.client.craft;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.client.input.CivKeys;
 import io.github.suhass3106.civilizations.military.craft.CraftBody;
 import io.github.suhass3106.civilizations.sim.military.craft.DroneLink;
 import java.util.Optional;
@@ -97,7 +98,8 @@ final class DroneHud {
 		Component ammo = Component.translatable("civilizations.drone.cartridges", DroneSeat.cartridges());
 		graphics.centeredText(client.font, ammo, centre, height - MARGIN - ROW, GREEN);
 		if (DroneSeat.ticksActive() <= KEYS_DURATION_TICKS) {
-			Component keys = Component.translatable("civilizations.drone.keys");
+			Component keys = Component.translatable("civilizations.drone.keys",
+				CivKeys.LEAVE_AIRCRAFT.getTranslatedKeyMessage());
 			graphics.centeredText(client.font, keys, centre, height - MARGIN - ROW * 2 - 2, WHITE);
 		}
 	}

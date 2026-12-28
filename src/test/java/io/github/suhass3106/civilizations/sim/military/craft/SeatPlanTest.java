@@ -71,6 +71,24 @@ class SeatPlanTest {
 	}
 
 	@Test
+	void aPlayerWhoGivesTheSeatToAPlayerOnTheDeckKeepsASeat() {
+		SeatPlan plan = new SeatPlan(TANK_SEATS, Map.of(
+			"driver", new Human(BOB),
+			"gunner", new Npc(SOLDIER_1),
+			"loader", new Npc(SOLDIER_2)
+		));
+		SeatPlan swapped = plan.swap(ALICE, "driver");
+		assertEquals(Optional.of("driver"), swapped.seatOf(ALICE));
+		assertEquals(Optional.of("gunner"), swapped.seatOf(BOB));
+	}
+
+	@Test
+	void aFullVehicleOfPlayersDoesNotSwapWithTheDeck() {
+		SeatPlan plan = new SeatPlan(List.of("driver"), Map.of("driver", new Human(BOB)));
+		assertEquals(plan, plan.swap(ALICE, "driver"));
+	}
+
+	@Test
 	void nextGoesAroundAndSkipsPlayers() {
 		SeatPlan plan = new SeatPlan(TANK_SEATS, Map.of(
 			"driver", new Human(ALICE),

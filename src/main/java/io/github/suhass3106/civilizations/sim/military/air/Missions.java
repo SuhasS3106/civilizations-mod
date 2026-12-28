@@ -133,6 +133,35 @@ public final class Missions {
 		}).orElse(Result.NO_AIRFIELD);
 	}
 
+	public enum Recall {
+		COMES_BACK,
+		STAYS_AT_THE_BASE,
+		NO_MISSION,
+		STARTS_NOW
+	}
+
+	public static Recall callBack(CivWorldState state, MilitaryCatalog catalog, Craft craft) {
+		if (craft.mission == null || craft.mission.manoeuvre().comesBack()) {
+			return Recall.NO_MISSION;
+		}
+		if (craft.mission.manoeuvre() == Manoeuvre.TAKE_OFF) {
+			return Recall.STARTS_NOW;
+		}
+		if (craft.mission.manoeuvre().goesOut()) {
+			craft.mission = craft.mission.now(Manoeuvre.RETURN);
+			return Recall.COMES_BACK;
+		}
+		AirBase.homeOf(state, catalog, craft).ifPresentOrElse(base -> finish(state, catalog, craft, base),
+			() -> craft.mission = null);
+		return Recall.STAYS_AT_THE_BASE;
+	}
+
+	public static boolean canGetFuel(MilitaryCatalog catalog, AirBase base, Craft craft, UnitType type) {
+		Craft loaded = craft.copy();
+		simulateSupply(catalog, base, loaded, type);
+		return loaded.fuel > 0;
+	}
+
 	private static void simulateSupply(MilitaryCatalog catalog, AirBase base, Craft loaded, UnitType type) {
 		if (base instanceof Airfield field) {
 			CraftFuel.load(type, loaded, field.village().stockpile.copy());
@@ -255,8 +284,22 @@ public final class Missions {
 		for (Craft craft : List.copyOf(state.military.crafts)) {
 			if (craft.mission != null) {
 				catalog.unit(craft.typeId).ifPresent(type -> step(state, catalog, craft, type, ticks));
+			} else if (craft.homeShipId != null) {
+				catalog.unit(craft.typeId)
+					.filter(type -> ShipBase.of(state, catalog, craft.homeShipId, craft.kingdomId, type).isEmpty())
+					.ifPresent(type -> leaveTheLostShip(state, craft, type));
 			}
 		}
+	}
+
+	private static void leaveTheLostShip(CivWorldState state, Craft craft, UnitType type) {
+		if (!craft.steered) {
+			redirectOrLand(state, craft, type);
+			return;
+		}
+		craft.homeShipId = null;
+		craft.deckPlace = null;
+		craft.stowed = false;
 	}
 
 	private static void step(CivWorldState state, MilitaryCatalog catalog, Craft craft, UnitType type, long ticks) {
@@ -312,6 +355,7 @@ public final class Missions {
 			return;
 		}
 		if (mayUseTheRunway(state, craft, type, base)) {
+			base.takeOff(craft);
 			craft.motion = CraftMotion.at(base.start(), base.yaw());
 			craft.mission = mission.now(Manoeuvre.TAKE_OFF);
 		}

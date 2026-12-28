@@ -22,6 +22,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -94,6 +95,9 @@ public final class CraftBodies {
 			}
 			craft.bodied = bodies.containsKey(craft.id);
 			craft.steered &= craft.bodied;
+			if (!craft.bodied) {
+				craft.playerSeats = Set.of();
+			}
 		}
 	}
 
@@ -162,6 +166,7 @@ public final class CraftBodies {
 			double percent = capacity > 0 ? Math.clamp(craft.fuel / capacity, 0, 1) : 1;
 			body.setFuel((float) CraftFuel.speedFactor(type, craft), (float) percent);
 		});
+		craft.playerSeats = body.seats().humanSeats();
 		if (DroneControl.tick(level, civ, craft, body)) {
 			return;
 		}
@@ -179,7 +184,7 @@ public final class CraftBodies {
 				body.profile(), body.ground()));
 			craft.motion = body.motion();
 		} else if (body.kind().flies()) {
-			if (craft.crew.containsKey(Crew.DRIVER) && (body.isInTheAir() || body.motion().speed() > 0)) {
+			if (craft.crew.containsKey(Crew.DRIVER) && body.isInTheAir()) {
 				AircraftFlight.circle(craft, body);
 				civ.markDirty();
 			} else {

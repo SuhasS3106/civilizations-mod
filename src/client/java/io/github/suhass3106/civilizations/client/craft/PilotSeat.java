@@ -39,8 +39,8 @@ public final class PilotSeat {
 	private static final double LOOK_BACK_SECONDS = 0.15;
 	private static final double MILLIS = 1000;
 	private static final float HIGHEST_LOOK = 85;
-	private static final int TICKS_TO_LEAVE = 10;
-	private static final double PARKED_SPEED = 0.2;
+	static final int TICKS_TO_LEAVE = 10;
+	static final double PARKED_SPEED = 0.2;
 	private static final double EYE_ABOVE = 1.2;
 	private static final double EYE_AHEAD = 0.5;
 	private static final float WIDEST_VIEW = 0.2F;

@@ -28,9 +28,9 @@ class GunnerDisplayTest {
 
 	@Test
 	void barFillsWhileTheGunLoads() {
-		assertEquals(0, GunnerHud.loaded(new Load("gun", 80, 80, 5)));
-		assertEquals(0.5, GunnerHud.loaded(new Load("gun", 40, 80, 5)));
-		assertEquals(1, GunnerHud.loaded(new Load("gun", 0, 80, 5)));
+		assertEquals(0, GunnerHud.loaded(new Load("gun", 80, 80, 5, false)));
+		assertEquals(0.5, GunnerHud.loaded(new Load("gun", 40, 80, 5, false)));
+		assertEquals(1, GunnerHud.loaded(new Load("gun", 0, 80, 5, false)));
 	}
 
 	@Test

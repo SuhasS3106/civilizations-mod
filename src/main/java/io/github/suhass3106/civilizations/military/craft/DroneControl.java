@@ -232,9 +232,12 @@ public final class DroneControl {
 			fallOrDetonate(level, civ, craft, body);
 			return true;
 		}
-		boolean atStart = craft.startPlace != null
-			&& body.motion().position().subtract(craft.startPlace).length() <= AT_START_DISTANCE;
-		if (atStart && craft.charge < DroneLink.FULL) {
+		Vec3d place = body.motion().position();
+		if (craft.startPlace == null || place.subtract(craft.startPlace).length() > AT_START_DISTANCE) {
+			craft.startPlace = place;
+			civ.markDirty();
+		}
+		if (craft.charge < DroneLink.FULL) {
 			craft.charge = DroneLink.charge(craft.charge, false, true);
 			civ.markDirty();
 		}

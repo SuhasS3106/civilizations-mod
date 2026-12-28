@@ -53,7 +53,7 @@ public final class Crew {
 		}
 		Optional<String> seat = catalog.unit(craft.get().typeId).stream()
 			.flatMap(type -> seats(type).stream())
-			.filter(free -> !craft.get().crew.containsKey(free))
+			.filter(free -> !craft.get().crew.containsKey(free) && !craft.get().playerSeats.contains(free))
 			.findFirst();
 		seat.ifPresent(free -> {
 			craft.get().crew.put(free, id);
@@ -100,7 +100,7 @@ public final class Crew {
 	}
 
 	static void moveUp(Craft craft, UnitType type) {
-		moveUp(craft, type, Set.of());
+		moveUp(craft, type, craft.playerSeats);
 	}
 
 	public static void moveUp(Craft craft, UnitType type, Set<String> takenByPlayers) {
@@ -117,7 +117,8 @@ public final class Crew {
 	}
 
 	static void fill(CivWorldState state, MilitaryCatalog catalog, Craft craft, UnitType type) {
-		if (!craft.care.isReady() || !CraftParts.canMove(craft) || craft.crew.size() >= type.crew().seats().size()) {
+		int taken = craft.crew.size() + craft.playerSeats.size();
+		if (!craft.care.isReady() || !CraftParts.canMove(craft) || taken >= type.crew().seats().size()) {
 			return;
 		}
 		for (Army army : state.military.armies) {

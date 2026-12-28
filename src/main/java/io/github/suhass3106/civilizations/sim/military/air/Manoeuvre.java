@@ -19,6 +19,10 @@ public enum Manoeuvre {
 		return this == CLIMB || this == CRUISE || this == ATTACK_RUN || this == TURN_AWAY;
 	}
 
+	public boolean comesBack() {
+		return this == RETURN || this == APPROACH || this == LAND;
+	}
+
 	public boolean flies() {
 		return this != WAIT && this != TAKE_OFF;
 	}

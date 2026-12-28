@@ -151,6 +151,7 @@ public final class CraftSeats {
 		craft(state).ifPresent(craft -> {
 			craft.crew.clear();
 			craft.crew.putAll(plan.npcs());
+			craft.playerSeats = Set.copyOf(humans.keySet());
 		});
 		sync();
 	}

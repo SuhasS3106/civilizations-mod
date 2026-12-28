@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.network.SeatPayloads.SeatMove;
 import java.util.Optional;
 import java.util.function.IntConsumer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 
 public final class SeatKeys {
@@ -21,9 +22,12 @@ public final class SeatKeys {
 		}
 		Optional<CraftBody> body = craftOf(client);
 		if (body.isEmpty()) {
+			forgetClicks(CivKeys.SEAT_YES, CivKeys.SEAT_NO, CivKeys.NEXT_SEAT);
 			return;
 		}
-		if (SeatHud.hasAsk()) {
+		if (!SeatHud.hasAsk()) {
+			forgetClicks(CivKeys.SEAT_YES, CivKeys.SEAT_NO);
+		} else {
 			if (CivKeys.SEAT_YES.consumeClick()) {
 				SeatHud.clearAsk();
 				ClientPlayNetworking.send(new SeatAnswer(true));
@@ -55,6 +59,13 @@ public final class SeatKeys {
 		}
 		if (CivKeys.NEXT_SEAT.consumeClick()) {
 			ClientPlayNetworking.send(new SeatMove(body.get().getId(), SeatMove.NEXT));
+		}
+	}
+
+	private static void forgetClicks(KeyMapping... keys) {
+		for (KeyMapping key : keys) {
+			while (key.consumeClick()) {
+			}
 		}
 	}
 

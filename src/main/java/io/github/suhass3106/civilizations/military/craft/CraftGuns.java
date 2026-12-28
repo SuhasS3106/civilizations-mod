@@ -50,6 +50,7 @@ public final class CraftGuns {
 	private static final int LOOK_INTERVAL = 10;
 	private static final int TARGETS_IN_A_LOOK = 6;
 	private static final int BURST_TICKS = 5;
+	private static final int QUIET_TICKS = 60;
 	private static final String LOADER = "loader";
 
 	private record Gun(int craftId, String weaponId, GunSide side) {
@@ -63,11 +64,15 @@ public final class CraftGuns {
 
 	private final Map<Gun, Long> readyAt = new HashMap<>();
 	private final Map<Integer, Long> burstAt = new HashMap<>();
+	private final Map<Integer, Long> firedByHandAt = new HashMap<>();
+	private final Map<Integer, Long> crewAimsUntil = new HashMap<>();
 
 	void tick(ServerLevel level, CivServer civ, Craft craft, CraftBody body) {
 		long now = level.getGameTime();
-		aimingPlayer(body).ifPresent(player -> laidWeapon(craft, body).ifPresent(weapon ->
-			body.gunCrew().order(weapon, GunSight.target(body, player, weapon))));
+		if (hasPlayerGunner(body) || now > crewAimsUntil.getOrDefault(craft.id, Long.MIN_VALUE)) {
+			aimingPlayer(body).ifPresent(player -> laidWeapon(craft, body).ifPresent(weapon ->
+				body.gunCrew().order(weapon, GunSight.target(body, player, weapon))));
+		}
 		body.gunCrew().tick();
 		if (now % SIGHT_INTERVAL == 0) {
 			for (Entity passenger : body.getPassengers()) {
@@ -76,8 +81,9 @@ public final class CraftGuns {
 				}
 			}
 		}
-		if (craft.steered || hasPlayerGunner(body) || Math.floorMod(now + craft.id, LOOK_INTERVAL) != 0
-				|| !isAtWar(civ.state(), craft) || !isManned(civ.state(), craft) && !flies(craft)) {
+		if (craft.steered && !crewFiresForTheDriver(craft, body, now) || hasPlayerGunner(body)
+				|| Math.floorMod(now + craft.id, LOOK_INTERVAL) != 0 || !isAtWar(civ.state(), craft)
+				|| !isManned(civ.state(), craft) && !flies(craft)) {
 			return;
 		}
 		List<WeaponType> weapons = weapons(craft).stream()
@@ -89,14 +95,28 @@ public final class CraftGuns {
 				}
 			} else if (isAnySideLoaded(craft, weapon, now)) {
 				GunTargets targets = new GunTargets(level, craft, body);
-				targets.inOrder(weapon).limit(TARGETS_IN_A_LOOK)
+				Optional<Shot> best = targets.inOrder(weapon).limit(TARGETS_IN_A_LOOK)
 					.flatMap(target -> shot(body, craft, weapon, target, now).stream())
-					.filter(shot -> targets.isSafe(shot.shell().from(), shot.shell().target(), weapon)).findFirst()
-					.filter(shot -> isTurnedTo(body, weapon, shot))
-					.ifPresent(shot -> launch(level, civ, craft, body, weapon,
-						shot.at(weapon, spread(level.getRandom(), shot.shell().target(), weapon, craft))));
+					.filter(shot -> targets.isSafe(shot.shell().from(), shot.shell().target(), weapon)).findFirst();
+				best.ifPresent(shot -> crewAimsUntil.put(craft.id, now + LOOK_INTERVAL));
+				best.filter(shot -> isTurnedTo(body, weapon, shot))
+					.ifPresent(shot -> {
+						launch(level, civ, craft, body, weapon,
+							shot.at(weapon, spread(level.getRandom(), shot.shell().target(), weapon, craft)));
+						crewAimsUntil.put(craft.id, now + reloadInterval(craft, body, weapon) + LOOK_INTERVAL);
+					});
 			}
 		}
+	}
+
+	private boolean crewFiresForTheDriver(Craft craft, CraftBody body, long now) {
+		return !body.kind().hasAPilot() && craft.crew.keySet().stream().anyMatch(SeatWork::isGunner)
+			&& now - firedByHandAt.getOrDefault(craft.id, now - QUIET_TICKS) >= QUIET_TICKS;
+	}
+
+	private void takeTheGun(Craft craft, long now) {
+		firedByHandAt.put(craft.id, now);
+		crewAimsUntil.remove(craft.id);
 	}
 
 	private static Optional<ServerPlayer> aimingPlayer(CraftBody body) {
@@ -178,7 +198,7 @@ public final class CraftGuns {
 			: ticksLeft(craft, weapon, GunSide.ALL_AROUND, now);
 		int ammunition = weapon.heavy() ? craft.heavyAmmunition : craft.lightAmmunition;
 		return new Load(weapon.id(), left, reloadInterval(craft, body, weapon),
-			ammunition / Math.max(1, weapon.ammunitionPerShot()));
+			ammunition / Math.max(1, weapon.ammunitionPerShot()), weapon.guided());
 	}
 
 	private int ticksLeft(Craft craft, WeaponType weapon, GunSide side, long now) {
@@ -215,6 +235,7 @@ public final class CraftGuns {
 			return false;
 		}
 		CraftGuns guns = civ.craftBodies().guns();
+		guns.takeTheGun(craft, level.getGameTime());
 		List<WeaponType> seatAll = allWeapons(craft).filter(weapon -> allowed.contains(weapon.id())).toList();
 		boolean hasAGun = seatAll.stream().anyMatch(weapon -> !weapon.heavy());
 		boolean hasHeavyWeapons = seatAll.stream().anyMatch(WeaponType::heavy);
@@ -222,11 +243,11 @@ public final class CraftGuns {
 			return lightWeapons(craft).stream().filter(weapon -> allowed.contains(weapon.id()))
 				.anyMatch(weapon -> guns.fireTheGun(level, civ, player, craft, body, weapon));
 		}
-		boolean heavyAllowed = trigger.firesHeavyWeapons(body.kind(), hasAGun)
-			|| (trigger == Trigger.SECOND && !body.kind().hasAPilot()
-				&& weapons(craft).stream().anyMatch(w -> allowed.contains(w.id()) && w.guided()));
-		return heavyAllowed && weapons(craft).stream()
+		boolean firesAll = trigger.firesHeavyWeapons(body.kind(), hasAGun);
+		boolean followsATarget = trigger == Trigger.SECOND && !body.kind().hasAPilot();
+		return weapons(craft).stream()
 			.filter(weapon -> allowed.contains(weapon.id()))
+			.filter(weapon -> firesAll || followsATarget && weapon.guided())
 			.anyMatch(weapon -> guns.fire(level, civ, player, craft, body, weapon, trigger));
 	}
 
@@ -293,7 +314,7 @@ public final class CraftGuns {
 	private static boolean isManned(CivWorldState state, Craft craft) {
 		return craft.isAPost() ? Posts.isManned(state, craft)
 			: CivilizationsMod.MILITARY.catalog().unit(craft.typeId).map(UnitType::crew)
-				.filter(crew -> craft.crew.size() >= crew.minimum()).isPresent();
+				.filter(crew -> craft.crew.size() + craft.playerSeats.size() >= crew.minimum()).isPresent();
 	}
 
 	private static boolean flies(Craft craft) {

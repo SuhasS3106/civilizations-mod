@@ -108,6 +108,19 @@ class CraftLifeTest {
 	}
 
 	@Test
+	void aSoldierDoesNotTakeTheSeatOfAPlayer() {
+		Squad squad = squad(arden, 2, ArmyScene.PLACE);
+		SoldierId gunner = squad.members.get(0).id;
+		tank.playerSeats = Set.of("driver");
+		tank.crew.put("gunner", gunner);
+		squad.crafts.add(tank.id);
+		steps(1);
+		assertEquals(gunner, tank.crew.get("gunner"));
+		assertFalse(tank.crew.containsKey("driver"));
+		assertEquals(Optional.of("loader"), Crew.board(scene.state, CATALOG, tank.id, squad.members.get(1).id));
+	}
+
+	@Test
 	void anEnemyCannotBoard() {
 		Squad enemy = squad(brenn, 2, ArmyScene.PLACE);
 		assertTrue(Crew.board(scene.state, CATALOG, tank.id, enemy.members.getFirst().id).isEmpty());

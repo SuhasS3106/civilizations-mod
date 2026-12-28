@@ -54,6 +54,9 @@ public interface AirBase {
 	default void prepareTakeoff(CivWorldState state, MilitaryCatalog catalog, Craft craft) {
 	}
 
+	default void takeOff(Craft craft) {
+	}
+
 	default void finishLanding(CivWorldState state, MilitaryCatalog catalog, Craft craft) {
 		craft.motion = place(state, craft);
 	}

@@ -23,7 +23,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 public final class BlastsGameTest {
-	private static final Blast STRONG = new Blast(4, 5, 100);
+	private static final Blast STRONG = new Blast(4, 5, 40);
+	private static final Blast STEERED = new Blast(6, 5, 100);
 	private static final int MIDDLE = 3;
 	private static final int MOST_SHOTS = 10;
 	private static final int MANY = 10;
@@ -247,6 +248,21 @@ public final class BlastsGameTest {
 		context.assertValueEqual(site.missingFromCube(), 2L * Blasts.MOST_BLOCKS, "broken blocks after one tick");
 		Blasts.tick();
 		context.assertValueEqual(site.missingFromCube(), 3L * Blasts.MOST_BLOCKS, "broken blocks after two ticks");
+		site.clear();
+		context.succeed();
+	}
+
+	@GameTest
+	public void aSteeredMissileUsesTheWholeTick(GameTestHelper context) {
+		SiegeSite site = new SiegeSite(context, 8600, 9951);
+		site.declareWar();
+		site.cube(Blocks.DIRT);
+		Blasts.explode(site.level, middle(site).add(-2, 0, 0), STEERED, site.shooter);
+		Blasts.explode(site.level, middle(site).add(4, 0, 0), STRONG, site.shooter);
+		Blasts.tick();
+		context.assertValueEqual(site.missingFromCube(), (long) Blasts.MAX_WEAPON_BLOCKS, "broken blocks after one tick");
+		Blasts.tick();
+		context.assertTrue(site.missingFromCube() > Blasts.MAX_WEAPON_BLOCKS, "the second blast is lost");
 		site.clear();
 		context.succeed();
 	}

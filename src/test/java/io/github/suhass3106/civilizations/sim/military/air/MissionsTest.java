@@ -117,6 +117,29 @@ class MissionsTest {
 	}
 
 	@Test
+	void anAircraftThatWaitsStaysAtTheBase() {
+		Craft bomber = craft(own, BOMBER);
+		assertEquals(Missions.Recall.NO_MISSION, Missions.callBack(state, CATALOG, bomber));
+		give(bomber, Kind.STRIKE, target);
+		assertEquals(Missions.Recall.STAYS_AT_THE_BASE, Missions.callBack(state, CATALOG, bomber));
+		assertNull(bomber.mission);
+	}
+
+	@Test
+	void anAircraftInTheAirComesBackWhenItIsCalled() {
+		Craft bomber = craft(own, BOMBER);
+		give(bomber, Kind.STRIKE, target);
+		step();
+		assertEquals(Missions.Recall.STARTS_NOW, Missions.callBack(state, CATALOG, bomber));
+		step();
+		int bombs = bomber.heavyAmmunition;
+		assertEquals(Missions.Recall.COMES_BACK, Missions.callBack(state, CATALOG, bomber));
+		assertEquals(Missions.Recall.NO_MISSION, Missions.callBack(state, CATALOG, bomber));
+		flyHome(bomber);
+		assertEquals(bombs, bomber.heavyAmmunition);
+	}
+
+	@Test
 	void aircraftComesHomeWhenOnlyTheAirfieldIsNearAPlayer() {
 		Craft bomber = craft(own, BOMBER);
 		give(bomber, Kind.STRIKE, target);

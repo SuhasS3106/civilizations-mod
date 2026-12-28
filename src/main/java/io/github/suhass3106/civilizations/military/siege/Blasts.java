@@ -117,9 +117,24 @@ public final class Blasts {
 	}
 
 	static void tick() {
-		for (int i = 0; i < BLASTS_IN_A_TICK && !WAITING.isEmpty(); i++) {
-			run(WAITING.poll());
+		int left = BLASTS_IN_A_TICK;
+		while (!WAITING.isEmpty() && left >= share(WAITING.peek().blast())) {
+			Request next = WAITING.poll();
+			left -= share(next.blast());
+			run(next);
 		}
+	}
+
+	private static boolean isLarge(Blast blast) {
+		return blast.maxBlocks() > MOST_BLOCKS;
+	}
+
+	private static int share(Blast blast) {
+		return isLarge(blast) ? BLASTS_IN_A_TICK : 1;
+	}
+
+	private static double radius(Blast blast) {
+		return Math.min(blast.blockRadius(), isLarge(blast) ? STEERED_RADIUS : LARGEST_RADIUS);
 	}
 
 	private static void run(Request request) {
@@ -150,8 +165,7 @@ public final class Blasts {
 		if (!mayBreakInPeace(request.shooter()) && !isAtWar(civ.state(), village, kingdomId)) {
 			return;
 		}
-		double maxRadius = request.blast().maxBlocks() > MOST_BLOCKS ? STEERED_RADIUS : LARGEST_RADIUS;
-		int reach = (int) Math.ceil(Math.min(request.blast().blockRadius(), maxRadius));
+		int reach = (int) Math.ceil(radius(request.blast()));
 		List<Structure> structures = village
 			.map(v -> Structures.near(request.level(), v, Positions.toPos(centre), reach))
 			.orElse(List.of());
@@ -174,7 +188,7 @@ public final class Blasts {
 
 	private static boolean breaks(Request request, Target target) {
 		BlockState state = request.level().getBlockState(target.pos());
-		double radius = Math.min(request.blast().blockRadius(), request.blast().maxBlocks() > MOST_BLOCKS ? STEERED_RADIUS : LARGEST_RADIUS);
+		double radius = radius(request.blast());
 		return Structures.mayBreak(state) && strain(request.level()).hit(Positions.toPos(target.pos()),
 			BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString(), target.strength(state),
 			BlockStrain.force(request.blast().power(), radius, target.distance()), request.level().getGameTime());
@@ -219,7 +233,7 @@ public final class Blasts {
 	}
 
 	private static List<Target> targets(Request request, BlockPos centre, List<Structure> structures) {
-		double radius = Math.min(request.blast().blockRadius(), request.blast().maxBlocks() > MOST_BLOCKS ? STEERED_RADIUS : LARGEST_RADIUS);
+		double radius = radius(request.blast());
 		int reach = (int) Math.ceil(radius);
 		return BlockPos.betweenClosedStream(centre.offset(-reach, -reach, -reach), centre.offset(reach, reach, reach))
 			.filter(pos -> Vec3.atCenterOf(pos).distanceTo(request.place()) <= radius)
