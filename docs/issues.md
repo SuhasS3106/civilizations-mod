@@ -1,14 +1,20 @@
 # Issues
 
+## Vehicle overhaul part 6 (2026-12-28)
+
+- **The carriers have no visible catapult rail and no visible cable.** Both work, but the models `aircraft_carrier` and `jet_carrier` do not show them. Next step: add them to the models and send pictures to the user.
+- **A drone that starts below a roof flies through the roof when it returns.** `DroneFlight.back` goes straight down to the start place and does not check blocks. Next step: stop above the roof and give the steering back to the player.
+- **`/civ debug eye` leaves its armour stand in the world.** The command is only for tests. Next step: remove the armour stand at the end of the view.
+
 ## Vehicle overhaul part 5: seats (2026-12-27)
 
 - **Closed vehicle models have no interior space for crew seats.** The models `armoured_car`, `armoured_train`, `battle_tank`, `bomber`, `bunker_gun`, `fighter`, `helicopter`, `infantry_carrier`, `jet_bomber`, `jet_fighter`, `modern_submarine`, `rocket_artillery`, `self_propelled_gun`, `submarine`, `tank` and `transport_plane` mark all crew seats as `inside` in `craft_seats.json` so riders are not drawn from outside. Open vehicle seats were generated from unit body dimensions without Blender renders because Blender is not installed in this build environment. Next step: verify open-vehicle seat visuals in-game or in Blender and add interior cutouts during model work.
 
 ## Decisions after the code audit (2026-12-27)
 
-- **An aircraft cannot start from a carrier.** The order is refused (ADR 0101). Next step, only if the user wants it: one type for the home of an aircraft, with an airfield form and a carrier form.
+- **An aircraft cannot start from a carrier.** Closed on 2026-12-28: `AirBase` has an airfield form and a carrier form (ADR 0112).
 - **The telegraph game test needed a second attempt in each full run.** Closed: the pole stood 16 blocks away, in the place of a neighbouring test, and that test changed the ground before tick 25. The pole now stands in the place of its own test. The code of the game was correct, and the changes S3 and S5 were not the cause.
-- **Some game tests share the world state and need a second attempt in a full run.** Seen on 2026-12-27: `used_colour_is_refused`, `the_settlers_start_to_work`, `a_friend_opens_it_and_an_enemy_does_not` and `rail_builder_tells_the_railway_that_it_reached_its_work`. The cause is not examined.
+- **Some game tests share the world state and need a second attempt in a full run.** Seen on 2026-12-27: `used_colour_is_refused`, `the_settlers_start_to_work`, `a_friend_opens_it_and_an_enemy_does_not` and `rail_builder_tells_the_railway_that_it_reached_its_work`. The cause is not examined. On 2026-12-28, one cause was found for `a_catapult_stone_damages_a_gate`: two tests used the same settlement number. `SiegeSite` now has its own range of numbers. The three `barrel_fire` tests also needed a second attempt.
 
 ## Soldier brains in mixed battles (2026-12-26)
 

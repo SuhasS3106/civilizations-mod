@@ -74,7 +74,7 @@ The camera "sight" is above the barrel. "Seat" is the usual view of the player. 
 | aircraft_carrier, jet_carrier | Yes | Yes | Yes | Seat | Yes | Yes | - | Yes | - |
 | cog | - | - | - | Seat | - | Yes | - | Yes | - |
 | landing_ship, transport_steamer | - | - | - | Seat | Engine | Yes | - | Yes | - |
-| drone (new in part 6) | Yes (remote view) | Yes (hover, return) | Yes (drone_gun, blast 2) | Yes (hover, no passenger) | Engine, radio static | Yes | Yes (falls on loss) | Yes | Yes |
+| drone (new in part 6) | Yes | - | Yes | Remote view | Yes | People | - | - | Yes |
 
 In the column "Sound", "Yes" means engine and shot. "Engine", "Shot" and "Hit" mean only that sound. No person has listened to the sounds in the game yet. In the column "Collision", "People" means that people collide with it, but other vehicles do not. The balloon has a rope, so it does not crash.
 

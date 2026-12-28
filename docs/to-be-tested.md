@@ -38,7 +38,6 @@ Each item has steps, an expected result and the commit SHA.
 - [ ] Stand at the town hall of your kingdom as a member, while an enemy squad is there. Expected: the enemy does not capture the town. (`7d5d0fd5`, two players)
 - [ ] Wait as a member until news of a battle, a siege or a finished topic arrives. Expected: the ruler and the member get the message. (`7d5d0fd5`, two players)
 - [ ] Take the controls of a train as a member. Expected: this works only if the ruler gave members the right "Trains". (`7d5d0fd5`, two players)
-- [ ] Give a flight order to an aircraft on a carrier, when no settlement has an airfield. Expected: a message says that it cannot start from a carrier. Build an airfield. Expected: the aircraft goes there. (`fb3615d2`)
 - [ ] Finish a battle and open "War Plans". Expected: below the plans, "Battle Reports" shows the day, the enemy, the result and the dead of the two sides. No text goes out of its box. (`4526ef05`)
 - [ ] Fill a stockpile and remove a workshop with an order. Expected: the goods come back, and the stockpile shows more than its capacity. (`a08e0cb4`)
 
@@ -1000,7 +999,9 @@ Use `/civ debug everything` and then `/civ army build civilizations:<unit>`.
 
 - [ ] Run `/civ debug eye`. Expected: the camera moves 280 blocks away for 10 seconds, terrain and entities around the eye load, and the player body stays in place.
 - [ ] Right-click a drone on the ground. Expected: remote view opens without sitting on the drone, the HUD shows cross, altitude, speed, distance, signal, battery, cartridges, and keys for 5 seconds.
-- [ ] Fly with WASD, Space, and Ctrl. Expected: the drone hovers smoothly and descends with Ctrl.
+- [ ] Move the mouse, and fly with WASD, Space, and Ctrl. Expected: the drone turns to the mouse, A and D move it to the side without a turn, and it descends with Ctrl.
+- [ ] Land the drone and press the key for leaving (G). Expected: the view ends. In flight, a short press does nothing, and a hold of half a second ends the view.
+- [ ] Fly the drone while you hold an item. Expected: a click does not hit, break or place anything at your body.
 - [ ] Hold left-click to fire `drone_gun`. Expected: shots hit targets up to 60 blocks and use cartridges.
 - [ ] Fly past 250 blocks. Expected: radio static noise and screen static increase; below 25 percent signal flashes red. Past 300 blocks, "Signal lost" fills the screen for 2 seconds and the drone falls and explodes.
 - [ ] Press Shift in flight. Expected: the drone flies back above hills to its start place. Press Shift again to cancel.
@@ -1016,3 +1017,31 @@ Use `/civ debug everything` and then `/civ army build civilizations:<unit>`.
 - [ ] Fly a steered missile into a 1-block-thick wall at full speed. Expected: it detonates on the wall without tunnelling and breaks between 41 and 80 blocks.
 - [ ] Let fuel run out mid-air. Expected: the missile arcs downward under gravity.
 - [ ] Have another player damage your body during missile flight. Expected: remote view ends immediately while the missile continues flying on.
+- [ ] Steer a `missile_destroyer` and click right. Expected: a missile flies to the target. The view does not zoom.
+- [ ] Drive a battle tank with an NPC gunner near an enemy in a war, and do not fire. Expected: the NPC fires after 3 seconds. Fire yourself. Expected: the NPC stops and the barrel follows your view.
+
+## Vehicle overhaul part 6c: carrier (2026-12-28)
+
+Use `/civ debug everything` and then `/civ army build civilizations:<unit>`. You need an `aircraft_carrier` and at least three aircraft, for example two `fighter` and one `bomber`.
+
+- [ ] Walk on the deck of a carrier. Expected: you do not fall through it, and you do not float above it.
+- [ ] Land aircraft on the carrier until three stand there. Expected: two stand on the deck and one is below the deck.
+- [ ] Board an aircraft at the front of the deck and use full throttle. Expected: the display shows that the catapult is ready, and the aircraft gets its flight speed before the end of the deck.
+- [ ] Land at the rear of the deck at low speed. Expected: the cable stops you in approximately 16 blocks.
+- [ ] Land at the rear of the deck at full speed. Expected: the cable does not stop you, and you can fly on.
+- [ ] Open the royal screen, section "Air". Expected: the bases are on the left, the aircraft in the middle, and a map on the right. No text goes out of its box with GUI scales 2, 3 and 4.
+- [ ] Point at an order button that is not active. Expected: a tooltip tells the reason.
+- [ ] Select an aircraft, click on the map, and select "Patrol". Expected: a red mark shows the target. The aircraft starts, flies above the target and comes back. Its state changes in the list.
+- [ ] Move the map with the mouse. Expected: this does not set a target.
+- [ ] Select "Strike" on a settlement of a kingdom without a war. Expected: a message refuses it. Do it on an enemy. Expected: the bomber drops its bombs there.
+- [ ] Select "Return" during a mission. Expected: the aircraft comes back and lands.
+- [ ] Select an aircraft that is below the deck, and then "Bring to deck". Expected: it comes up. If the deck is full, one other aircraft goes down.
+- [ ] Destroy the carrier while its aircraft are in the air. Expected: they go to the nearest airfield of your kingdom.
+- [ ] Lose all aircraft, airfields and carriers. Expected: the section "Air" goes away.
+- [ ] Open a world of an older version with aircraft on a carrier. Expected: they stand on their places or are below the deck, not in one point.
+
+### Two players (part 6c: carrier)
+
+- [ ] One player steers the carrier in a curve, and the other starts and lands. Expected: the aircraft gets the speed of the ship and does not slide on the deck.
+- [ ] One player stands on the catapult while the other starts. Expected: the player is pushed away and does not stop the aircraft.
+- [ ] One player walks on the deck while the other steers the ship. Expected: the player moves and turns with the ship and does not shake.
