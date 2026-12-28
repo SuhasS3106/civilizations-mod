@@ -27,6 +27,7 @@ import io.github.suhass3106.civilizations.sim.military.battle.Ground;
 import io.github.suhass3106.civilizations.sim.military.battle.Reach;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftCare;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.craft.DroneLink;
 import io.github.suhass3106.civilizations.sim.military.mind.Suppression;
 import io.github.suhass3106.civilizations.sim.military.news.Message;
 import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequest;
@@ -202,6 +203,15 @@ public final class MilitaryCodecs {
 		Codec.DOUBLE.optionalFieldOf("speed", 0.0).forGetter(CraftMotion::speed)
 	).apply(i, CraftMotion::new));
 
+	private record CraftExtra(long seenUntil, int charge, Optional<Vec3d> startPlace) {
+	}
+
+	private static final MapCodec<CraftExtra> CRAFT_EXTRA = RecordCodecBuilder.mapCodec(i -> i.group(
+		Codec.LONG.optionalFieldOf("seen_until", 0L).forGetter(CraftExtra::seenUntil),
+		Codec.INT.optionalFieldOf("charge", DroneLink.FULL).forGetter(CraftExtra::charge),
+		PLACE.optionalFieldOf("start_place").forGetter(CraftExtra::startPlace)
+	).apply(i, CraftExtra::new));
+
 	private static final Codec<Craft> CRAFT = RecordCodecBuilder.create(i -> i.group(
 		Codec.INT.fieldOf("id").forGetter(c -> c.id),
 		Codec.STRING.optionalFieldOf("name", "").forGetter(c -> c.name),
@@ -219,9 +229,9 @@ public final class MilitaryCodecs {
 		CraftCodecs.CAPTURE.optionalFieldOf("capture").forGetter(c -> Optional.ofNullable(c.capture)),
 		Codec.INT.optionalFieldOf("post").forGetter(c -> Optional.ofNullable(c.postId)),
 		CraftCodecs.MISSION.optionalFieldOf("mission").forGetter(c -> Optional.ofNullable(c.mission)),
-		Codec.LONG.optionalFieldOf("seen_until", 0L).forGetter(c -> c.seenUntil)
+		CRAFT_EXTRA.forGetter(c -> new CraftExtra(c.seenUntil, c.charge, Optional.ofNullable(c.startPlace)))
 	).apply(i, (id, name, type, kingdom, motion, parts, fuel, light, heavy, crew, home, care, capture, post, mission,
-			seenUntil) -> {
+			extra) -> {
 		Craft c = new Craft(id, name, type, kingdom, motion);
 		c.partHealth.putAll(parts);
 		c.fuel = fuel;
@@ -233,7 +243,9 @@ public final class MilitaryCodecs {
 		c.capture = capture.orElse(null);
 		c.postId = post.orElse(null);
 		c.mission = mission.orElse(null);
-		c.seenUntil = seenUntil;
+		c.seenUntil = extra.seenUntil();
+		c.charge = extra.charge();
+		c.startPlace = extra.startPlace().orElse(null);
 		return c;
 	}));
 

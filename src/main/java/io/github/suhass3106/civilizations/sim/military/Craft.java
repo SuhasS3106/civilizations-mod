@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.military.air.Mission;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftCapture;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftCare;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.craft.DroneLink;
 import io.github.suhass3106.civilizations.sim.military.craft.PartShield;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.Map;
@@ -35,6 +36,8 @@ public final class Craft {
 	public boolean stowed;
 	public Vec3d burnedAt;
 	public double boostedWay;
+	public int charge = DroneLink.FULL;
+	public Vec3d startPlace;
 
 	public Craft(int id, String name, String typeId, int kingdomId, CraftMotion motion) {
 		this.id = id;
@@ -67,6 +70,8 @@ public final class Craft {
 		c.stowed = stowed;
 		c.burnedAt = burnedAt;
 		c.boostedWay = boostedWay;
+		c.charge = charge;
+		c.startPlace = startPlace;
 		return c;
 	}
 
