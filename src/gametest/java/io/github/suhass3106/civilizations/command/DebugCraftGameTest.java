@@ -30,6 +30,7 @@ import net.minecraft.world.phys.Vec3;
 
 public final class DebugCraftGameTest {
 	private static final int VILLAGE = 9611;
+	private static final int AIRCRAFT_ON_THE_CARRIERS = 13;
 	private static final String BUILD_JET = "civ army build civilizations:jet_fighter";
 	private static final String TRAIN = "civilizations:armoured_train";
 	private static final String BUILD_TRAIN = "civ army build " + TRAIN;
@@ -105,15 +106,17 @@ public final class DebugCraftGameTest {
 		} catch (CommandSyntaxException exception) {
 			throw new IllegalStateException(exception);
 		}
-		List<Craft> line = civ.state().military.crafts.stream().filter(craft -> !before.contains(craft)).toList();
+		List<Craft> made = civ.state().military.crafts.stream().filter(craft -> !before.contains(craft)).toList();
+		List<Craft> line = made.stream().filter(craft -> craft.homeShipId == null).toList();
 		boolean hasBodies = line.stream().anyMatch(craft -> civ.craftBodies().body(craft.id).isPresent());
-		civ.state().military.crafts.removeAll(line);
+		civ.state().military.crafts.removeAll(made);
 		civ.craftBodies().update(civ, h.getLevel());
 		player.discard();
 		List<String> vehicles = CivilizationsMod.MILITARY.catalog().units().stream().filter(UnitType::isCraft)
 			.map(UnitType::id).sorted().toList();
 		h.assertValueEqual(line.stream().map(craft -> craft.typeId).sorted().toList(), vehicles, "vehicles in the line");
 		h.assertTrue(line.stream().allMatch(Craft::isForEverybody), "a vehicle has an owner");
+		h.assertValueEqual(made.size() - line.size(), AIRCRAFT_ON_THE_CARRIERS, "aircraft on the two carriers");
 		h.assertTrue(hasBodies, "no vehicle is in the world");
 	}
 

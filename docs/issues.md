@@ -2,7 +2,9 @@
 
 ## Vehicle overhaul part 6 (2026-12-28)
 
-- **The carriers have no visible catapult rail and no visible cable.** Both work, but the models `aircraft_carrier` and `jet_carrier` do not show them. Next step: add them to the models and send pictures to the user.
+- **The carriers have no visible catapult rail and no visible cable.** Closed on 2026-12-28: the larger models show both ([ADR 0114](adr/0114-large-carriers-with-real-aircraft.md)).
+- **A dock does not examine the water for a full carrier.** `DockFront.soundings` examines 23 blocks in front of the dock, but a jet carrier needs 40 blocks and a length of 120 blocks. Next step: examine the water for the largest ship that the dock can make, or refuse the ship.
+- **Aircraft go through each other on the deck.** Vehicles that fly do not collide with other vehicles. Next step: stop an aircraft that rolls into a parked aircraft.
 - **A drone that starts below a roof flies through the roof when it returns.** `DroneFlight.back` goes straight down to the start place and does not check blocks. Next step: stop above the roof and give the steering back to the player.
 - **`/civ debug eye` leaves its armour stand in the world.** The command is only for tests. Next step: remove the armour stand at the end of the view.
 

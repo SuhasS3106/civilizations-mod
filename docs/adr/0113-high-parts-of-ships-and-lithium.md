@@ -18,7 +18,7 @@ The data also gave the flight deck of the two carriers a height of 5.5 and 6 blo
 - **`HighParts`** loads the file. The game does not send the parts, because the client and the server have the same file.
 - **`HullBoxes`** adds the parts to the flat deck. A person can stand on a roof, and the ship carries the person at that height.
 - **Free place.** A person who leaves a seat of a ship goes to the nearest place on the deck that is not in a part. A person who walks on the deck of a moving ship stops at a part, or goes along it.
-- **Flight deck.** The flight deck of the two carriers is at 2 blocks. A test compares it with the solid deck.
+- **Flight deck.** The flight deck of the two carriers is at the height of the model (4 blocks since [ADR 0114](0114-large-carriers-with-real-aircraft.md)). A test compares it with the solid deck.
 
 ## Consequences
 

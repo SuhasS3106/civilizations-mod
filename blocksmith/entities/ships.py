@@ -1,7 +1,9 @@
+import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kit"))
+UNITS = Path(__file__).resolve().parents[2] / "src/main/resources/data/civilizations/civ_unit"
 
 from craft import ShelfCraft as Craft
 from craft import round_bar
@@ -44,6 +46,7 @@ deep = painted("naval", NAVAL, 1, 32)
 black = painted("black", IRON, 1, 32)
 under = painted("under", MADDER, 0, 32)
 cream = painted("cream", LINEN, 3)
+chalk = Skin("chalk", lambda point: LINEN[4])
 teak = boards("teak", OAK, 4, "z", width=4, joint=46)
 steel_deck = painted("steel_deck", SKY, 0, 32)
 timber = beam("timber", OAK, 2)
@@ -504,111 +507,107 @@ def landing_mark():
     return Skin("landing_mark", shade)
 
 
-def flight_deck(edge):
+def flight_deck(lane, half_width):
     base = painted("flight_deck", IRON, 1, 32)
 
     def shade(point):
         if point.face != "up":
             return grey(point)
-        across = point.at[0] - point.size[0] / 2
-        if abs(across) < 1.2 and int(point.at[2]) % 24 < 14:
+        across = abs(point.at[0] - half_width)
+        if across < 1.6 and int(point.at[2]) % 48 < 28:
             return LINEN[4]
-        if edge and point.size[0] / 2 - 4 < abs(across) < point.size[0] / 2 - 2.6:
+        if lane < across < lane + 2.4:
             return LINEN[3]
         return base(point)
 
-    return Skin(f"flight_deck_{edge}", shade)
+    return Skin(f"flight_deck_{lane}", shade)
 
 
-def parked(craft, x, y, z, turn, jet):
-    plane = craft.bone(craft.label("parked"), "body", (x, y, z), (0, turn, 0))
-    skin = painted("sky", SKY, 3) if jet else painted("deck_plane", NAVAL, 1)
-    slab(craft, (-3, 3), (-11, -5), (-24, 26), skin, plane)
-    slab(craft, (-1.6, 1.6), (-9.6, -6), (-34, -24), skin, plane)
-    slab(craft, (-2, 2), (-14, -11), (-12, 2), pane("canopy"), plane)
-    if jet:
-        for index in range(4):
-            reach = 24 - index * 5
-            slab(craft, (-reach, reach), (-8.4, -7.2 + index * 0.05), (14 - index * 8, 22 - index * 8), skin, plane)
-        twin(craft, (4, 5), (-18, -9), (17, 26), skin, plane)
-    else:
-        slab(craft, (-20, 20), (-7, -5.4), (-14, -3), skin, plane)
-        slab(craft, (-0.6, 0.6), (-18, -10), (18, 26), skin, plane)
-        slab(craft, (-9, 9), (-9.4, -8.2), (19, 25), skin, plane)
-        slab(craft, (-0.8, 0.8), (-15, 0), (-35, -34), dark, plane)
-    twin(craft, (5, 7), (-6, 0), (0, 4), rubber("tyre"), plane)
-    slab(craft, (-1, 1), (-6, 0), (-20 if jet else 20, -17 if jet else 23), rubber("tyre"), plane)
+def parking_place(craft, x, deck, z, size):
+    half, corner = size / 2, size / 4
+    for side in (-1, 1):
+        for end in (-1, 1):
+            edge_x, edge_z = x + side * half, z + end * half
+            slab(craft, (edge_x, edge_x - side * corner), (deck - 0.25, deck + 0.4), (edge_z, edge_z - end * 2), chalk)
+            slab(craft, (edge_x, edge_x - side * 2), (deck - 0.3, deck + 0.4), (edge_z, edge_z - end * corner), chalk)
+    slab(craft, (x - 1, x + 1), (deck - 0.2, deck + 0.4), (z - half * 0.5, z + half), chalk)
 
 
-def carrier(name, half, long, height, jet):
-    craft = Craft(name, 2048)
-    deck = -32
-    skin = grey if not jet else pale
-    front, back = -long, long
-    hull = build_hull(craft, ShipPlan(half * 0.8, front + 14, back - 8, deck + 9, 34, skin, under, steel_deck, 0.7, 2, 0, 34, black))
-    marking, plain = flight_deck(True), flight_deck(False)
-    pieces = round((back - front) / 96)
-    step = (back - front) / pieces
-    for index in range(pieces):
-        zs = (front + index * step, front + (index + 1) * step)
-        reach = half * (0.62 if index == 0 else 0.86 if index in (1, pieces - 1) else 1)
-        slab(craft, (-reach, reach), (deck, deck + 3), zs, marking if 1 < index < pieces - 1 else plain)
-        for side in (-1, 1):
-            inner = hull.half_width_at(sum(zs) / 2)
-            if reach - inner > 3:
-                for share in (0.2, 0.7):
-                    z = zs[0] + step * share
-                    craft.beam("deck_knee", (side * (inner - 2), deck + 22, z), (side * (reach - 2), deck + 4, z), 3, 3, steel)
-                slab(craft, (side * (reach - 1), side * (reach + 7)), (deck + 5, deck + 6.4), (zs[0] + 10, zs[1] - 10), steel_deck)
-                slab(craft, (side * (reach + 6), side * (reach + 7)), (deck - 1, deck + 5), (zs[0] + 10, zs[1] - 10), railing("catwalk", 8))
-    for z in (-long * 0.42, long * 0.34):
-        slab(craft, (-22, 22), (deck - 0.3, deck + 0.4), (z - 24, z + 24), painted("lift", IRON, 2, 12))
-    for index in range(4):
-        z = long * 0.56 + index * 16
-        slab(craft, (-half * 0.72, half * 0.72), (deck - 0.7, deck - 0.1), (z, z + 0.8), bright)
-    island = 15 - half
-    levels = ((14, -84, 60), (13, -76, 40), (11, -66, 16), (9, -58, -8)) if not jet else ((14, 40, 150), (13, 48, 136), (12, 56, 116), (9, 62, 96))
+def carrier_island(craft, x, deck, near, far, skin, jet):
     y = deck
-    for index, (wide, near, far) in enumerate(levels):
-        tall = 17 if index < 3 else 12
-        painting = windows("island", skin, 4, 6, 6, 3) if index in (1, 2) else skin
-        slab(craft, (island - wide, island + wide), (y - tall, y), (near, far), painting)
-        slab(craft, (island - wide - 1, island + wide + 1), (y - tall - 1, y - tall), (near - 1, far + 1), steel_deck)
+    for wide, tall, ahead, behind in ((31, 40, 0, 0), (29, 40, 10, 14), (27, 40, 20, 34), (20, 34, 62, 66)):
+        front, back = near + ahead, far - behind
+        painting = windows("island", skin, 12, 11, 9, 6) if ahead else skin
+        slab(craft, (x - wide, x + wide), (y - tall, y), (front, back), painting)
+        slab(craft, (x - wide - 1, x + wide + 1), (y - tall - 1, y - tall), (front - 1, back + 1), steel_deck)
         y -= tall + 1
-    middle = (levels[-1][1] + levels[-1][2]) / 2
-    radar = craft.bone("rotor_radar", "body", (island, y - 22, middle))
-    slab(craft, (island - 1.4, island + 1.4), (y - 22, y), (middle - 1.4, middle + 1.4), steel)
-    slab(craft, (-14, 14), (-9, -1), (-1, 1), grille("radar", 3), radar)
-    slab(craft, (island - 12, island + 12), (y - 12, y - 10.6), (middle - 0.8, middle + 0.8), steel)
-    slab(craft, (island - 0.6, island + 0.6), (y - 52, y - 22), (middle + 4, middle + 5.2), steel)
-    if jet:
+    for z in (near + 44, far - 44):
+        slab(craft, (x + 31, x + 31.5), (deck - 32, deck), (z - 8, z + 8), steel)
+    middle = (near + far) / 2 - 4
+    slab(craft, (x - 3, x + 3), (y - 40, y), (middle - 3, middle + 3), steel)
+    radar = craft.bone("rotor_radar", "body", (x, y - 40, middle))
+    slab(craft, (-30, 30), (-20, -2), (-1.5, 1.5), grille("radar", 4), radar)
+    slab(craft, (x - 24, x + 24), (y - 24, y - 21.5), (middle - 1.2, middle + 1.2), steel)
+    slab(craft, (x - 1, x + 1), (y - 78, y - 20), (middle + 9, middle + 11), steel)
+    if not jet:
+        funnel(craft, x, far - 24, deck - 81, deck - 190, 17, skin, black, 5)
+
+
+def carrier(name, jet):
+    craft = Craft(name, 2048)
+    body = json.loads((UNITS / f"{name}.json").read_text(encoding="utf-8"))["body"]
+    plan = body["deck"]
+    deck, half, long = -plan["height"] * 16, plan["width"] * 8, body["length"] * 8
+    lane, size = (100, 192) if jet else (86, 160)
+    skin = pale if jet else grey
+    front, back = -long, long
+    hull = build_hull(craft, ShipPlan(half * 0.78, front + 24, back - 14, deck + 14, 44, skin, under, None, 0.7, 3, 0, 60, black))
+    bow = front + 96
+    pieces = round((back - bow) / 96)
+    step = (back - bow) / pieces
+    spans = [(front, bow, half * 0.7), *((bow + index * step, bow + (index + 1) * step, half) for index in range(pieces))]
+    for start, end, reach in spans:
+        slab(craft, (-reach, reach), (deck, deck + 4), (start, end), flight_deck(lane, reach))
+        inner = hull.half_width_at((start + end) / 2)
         for side in (-1, 1):
-            slab(craft, (side * 18 - 0.8, side * 18 + 0.8), (deck - 0.4, deck + 0.4), (front + 20, front + 200), bright)
-            craft.beam("blast_fence", (side * 18 - 14, deck, front + 214), (side * 18 + 14, deck, front + 214), 14, 1.4, pale, down=(0, 1, 0.6))
-        spots = [(half - 26, long * 0.5, 40), (half - 26, long * 0.66, 40), (half - 26, long * 0.82, 40), (-half + 28, -long * 0.18, -36), (-half + 28, 0, -36), (half - 30, -long * 0.2, 30), (0, long * 0.12, 0)]
-    else:
-        funnel(craft, island, 26, deck - 34, deck - 78, 9, skin, black, 5)
-        spots = [(-28, long * 0.5, 0), (24, long * 0.58, 0), (-28, long * 0.72, 0), (24, long * 0.8, 0), (-30, long * 0.16, 20), (0, -long * 0.6, 0)]
-    for x, z, turn in spots:
-        parked(craft, -x, deck, z, -turn, jet)
+            if reach - inner > 6:
+                for share in (0.2, 0.7):
+                    z = start + (end - start) * share
+                    craft.beam("deck_knee", (side * (inner - 3), deck + 40, z), (side * (reach - 4), deck + 6, z), 5, 5, steel)
+            slab(craft, (side * (reach - 1), side * (reach + 12)), (deck + 16, deck + 18), (start + 10, end - 10), steel_deck)
+            slab(craft, (side * (reach + 11), side * (reach + 12)), (deck + 4, deck + 16), (start + 10, end - 10), railing("catwalk", 8))
+    for z in (-long * 0.42, long * 0.42):
+        slab(craft, (-84, 84), (deck - 0.3, deck + 0.4), (z - 84, z + 84), painted("lift", IRON, 2, 24))
+    for index in range(4):
+        z = long * 0.6 + index * 40
+        slab(craft, (-half * 0.8, half * 0.8), (deck - 0.7, deck - 0.1), (z, z + 1), bright)
+    for side in (-1, 1):
+        slab(craft, (side * 12 - 1, side * 12 + 1), (deck - 0.5, deck + 0.4), (front + 16, front + 384), bright)
+    if jet:
+        slab(craft, (-56, 56), (deck - 0.6, deck + 0.4), (front + 400, front + 430), hazard())
+    for place in plan["places"]:
+        parking_place(craft, -place["across"] * 16, deck, -place["along"] * 16, size)
+    near, far = (-80, 256) if jet else (-64, 224)
+    carrier_island(craft, 36 - half, deck, near, far, skin, jet)
     for side in (-1, 1):
         for z in (-long * 0.55, long * 0.1, long * 0.7):
-            light_gun(craft, side * (half + 4), deck + 5, z)
-        lifeboat(craft, side * (half * 0.8 + 6), deck + 16, -long * 0.3, 34, cream, canvas("cover", 1))
-    anchors(craft, hull, -14, front + 70)
-    flag(craft, -half * 0.6, deck, back - 8, 26)
+            light_gun(craft, side * (half + 6), deck + 5, z)
+            slab(craft, (side * (half - 1), side * (half + 14)), (deck + 5, deck + 8), (z - 12, z + 12), steel_deck)
+        lifeboat(craft, side * (half * 0.78 + 8), deck + 34, -long * 0.3, 44, cream, canvas("cover", 1))
+    anchors(craft, hull, -24, front + 130)
+    flag(craft, -half * 0.6, deck, back - 8, 34)
     for side, mark in ((-1, "l"), (1, "r")):
-        ship_screw(craft, f"propeller_{mark}", side * 28, 22, back - 30, 11)
-    steering(craft, 4, 34, back - 18, skin, 12)
+        ship_screw(craft, f"propeller_{mark}", side * 70, 28, back - 44, 15)
+    steering(craft, 6, 44, back - 26, skin, 18)
     craft.save()
 
 
 def aircraft_carrier():
-    carrier("aircraft_carrier", 96, 508, 11, False)
+    carrier("aircraft_carrier", False)
 
 
 def jet_carrier():
-    carrier("jet_carrier", 112, 572, 12, True)
+    carrier("jet_carrier", True)
 
 
 def submarine_hull(craft, skin, belly, half, top, bottom, front, back):

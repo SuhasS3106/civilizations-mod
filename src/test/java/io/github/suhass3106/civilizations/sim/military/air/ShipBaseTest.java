@@ -19,6 +19,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 class ShipBaseTest {
@@ -117,7 +118,7 @@ class ShipBaseTest {
 	void aSunkShipDoesNotKeepItsParkedPlanes() {
 		AirScene scene = new AirScene(SHORT);
 		Craft ship = carrier(scene, new Vec3d(20, 62, 20), 500, 200, 100);
-		List<Craft> planes = List.of(hostedFighter(scene, ship), hostedFighter(scene, ship), hostedFighter(scene, ship));
+		List<Craft> planes = Stream.generate(() -> hostedFighter(scene, ship)).limit(6).toList();
 		assertTrue(planes.getLast().stowed);
 		scene.state.military.crafts.remove(ship);
 		scene.step();

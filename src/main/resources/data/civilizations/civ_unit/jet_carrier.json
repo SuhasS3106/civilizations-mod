@@ -6,7 +6,7 @@
 	"movement": {
 		"kind": "hull",
 		"speed": 0.65,
-		"turn_radius": 34,
+		"turn_radius": 58,
 		"water_depth": 6
 	},
 	"crew": {
@@ -83,33 +83,53 @@
 	"body": {
 		"kind": "long_craft",
 		"model": "civilizations:jet_carrier",
-		"width": 14,
-		"height": 12,
-		"length": 72,
-		"seat_height": 2,
+		"width": 38,
+		"height": 14,
+		"length": 120,
+		"seat_height": 4,
 		"helm": {
-			"ahead": -4.2,
-			"right": 6.1,
-			"height": 6.2
+			"ahead": 2.4,
+			"right": 16.75,
+			"height": 11.7
 		},
 		"icon": "sailing_warship",
 		"deck": {
-			"height": 2,
-			"width": 14,
+			"height": 4,
+			"width": 38,
 			"catapult": 24,
 			"cable": 24,
 			"places": [
 				{
-					"along": 10,
-					"across": -2
+					"along": 27,
+					"across": -12.5
 				},
 				{
-					"along": 0,
-					"across": -2
+					"along": 14,
+					"across": -12.5
 				},
 				{
-					"along": -10,
-					"across": -2
+					"along": 1,
+					"across": -12.5
+				},
+				{
+					"along": -12,
+					"across": -12.5
+				},
+				{
+					"along": -25,
+					"across": -12.5
+				},
+				{
+					"along": 27,
+					"across": 12.5
+				},
+				{
+					"along": 14,
+					"across": 12.5
+				},
+				{
+					"along": -25,
+					"across": 12.5
 				}
 			]
 		}

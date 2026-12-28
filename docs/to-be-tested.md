@@ -1039,7 +1039,12 @@ Keep Lithium in the `mods` folder for these tests.
 Use `/civ debug everything` and then `/civ army build civilizations:<unit>`. You need an `aircraft_carrier` and at least three aircraft, for example two `fighter` and one `bomber`.
 
 - [ ] Walk on the deck of a carrier. Expected: you do not fall through it, and you do not float above it.
-- [ ] Land aircraft on the carrier until three stand there. Expected: two stand on the deck and one is below the deck.
+- [ ] Make a new `aircraft_carrier` and a new `jet_carrier`. Expected: 5 fighters stand on the first, and 7 jet fighters and a helicopter on the second. They have their full size and stand in the painted places. No small aircraft are on the deck.
+- [ ] Walk between the parked aircraft, board one, start and land again. Expected: each aircraft works as an aircraft on land. The island and the other aircraft are not in the way of the runway.
+- [ ] Click on the deck at the side of the carrier, far from an aircraft. Expected: you board the ship.
+- [ ] Steer the carrier. Expected: you stand on the bridge and see the full deck, and the parked aircraft move with the ship.
+- [ ] Build a carrier at a dock. Expected: it lies in the water in front of the dock and does not touch the dock or another ship. It has no aircraft.
+- [ ] Land aircraft on an empty aircraft carrier until six stand there. Expected: five stand on the deck and one is below the deck.
 - [ ] Board an aircraft at the front of the deck and use full throttle. Expected: the display shows that the catapult is ready, and the aircraft gets its flight speed before the end of the deck.
 - [ ] Land at the rear of the deck at low speed. Expected: the cable stops you in approximately 16 blocks.
 - [ ] Land at the rear of the deck at full speed. Expected: the cable does not stop you, and you can fly on.

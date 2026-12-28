@@ -20,6 +20,7 @@ from materials import (
 )
 
 CHUNK = 64
+LONGEST_KEEL = 800
 
 
 def flat_axes(point):
@@ -345,14 +346,19 @@ def build_hull(craft, plan):
     bilge = strake(plan.keel * 0.6, plan.keel, 0.72, 1.3, plan.under, 0)
     for name, part in (("side", upper), ("low_side", lower), ("line", line), ("under", under), ("bilge", bilge)):
         plank_side(craft, name, part, overlap=plan.sheer * 0.5 + 0.6 if name in ("side", "low_side") else 0.4)
-    lay_deck(craft, upper, plan.deck, plan.bow + 5, plan.stern - 1, plan.boards)
+    if plan.boards:
+        lay_deck(craft, upper, plan.deck, plan.bow + 5, plan.stern - 1, plan.boards)
     end = plan.half * plan.transom
     if end > 2:
         slab(craft, (-end, end), (top - plan.sheer, middle), (plan.stern - 3, plan.stern), plan.side)
         slab(craft, (-end * 0.95, end * 0.95), (middle, 2), (plan.stern - 6, plan.stern - 2.6), plan.side)
         slab(craft, (-end * 0.9, end * 0.9), (2, plan.keel * 0.6), (plan.stern - 8, plan.stern - 4), plan.under)
     craft.beam("stem", (0, plan.keel, plan.bow + plan.rake * 1.3), (0, top - plan.sheer - 1.5, plan.bow - 1), 4, 3.4, plan.side)
-    slab(craft, (-2, 2), (plan.keel - 0.6, plan.keel + 1.6), (plan.bow + plan.rake * 1.3, plan.stern - 12), plan.under)
+    fore, aft = plan.bow + plan.rake * 1.3, plan.stern - 12
+    pieces = math.ceil((aft - fore) / LONGEST_KEEL)
+    for index in range(pieces):
+        ends = [fore + (aft - fore) * (index + end) / pieces for end in (0, 1)]
+        slab(craft, (-2, 2), (plan.keel - 0.6, plan.keel + 1.6), ends, plan.under)
     return upper
 
 

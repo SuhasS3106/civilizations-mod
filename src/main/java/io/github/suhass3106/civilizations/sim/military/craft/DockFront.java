@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.military.craft;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.military.mind.Formations;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.DoubleStream;
@@ -11,6 +12,7 @@ import java.util.stream.Stream;
 public record DockFront(Vec3d middle, Vec3d outward, double halfWidth) {
 	public static final double FIRST_BERTH = 5;
 	public static final double BERTH_SPACE = 9;
+	private static final double WATER_BETWEEN = 2;
 	private static final int BERTHS = 2;
 	private static final double STEP = 5;
 
@@ -38,7 +40,12 @@ public record DockFront(Vec3d middle, Vec3d outward, double halfWidth) {
 	}
 
 	public CraftMotion berth(int index, double y) {
-		Vec3d place = middle.add(outward.scale(FIRST_BERTH + index * BERTH_SPACE));
+		return berth(Collections.nCopies(index, 0.0), 0, y);
+	}
+
+	public CraftMotion berth(List<Double> widthsBefore, double width, double y) {
+		double before = widthsBefore.stream().mapToDouble(other -> Math.max(BERTH_SPACE, other + WATER_BETWEEN)).sum();
+		Vec3d place = middle.add(outward.scale(before + Math.max(FIRST_BERTH, width / 2 + WATER_BETWEEN / 2)));
 		double yaw = Heading.wrap(Formations.yaw(Vec3d.ZERO, outward) + 90);
 		return CraftMotion.at(new Vec3d(place.x(), y, place.z()), yaw);
 	}

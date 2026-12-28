@@ -3,13 +3,21 @@ package io.github.suhass3106.civilizations.military.craft;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.air.AirWing;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.craft.DebugCraft;
 import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TestCleanup;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.Vec3;
 
 public final class CarrierDeckGameTest {
@@ -34,6 +42,42 @@ public final class CarrierDeckGameTest {
 			civ.craftBodies().update(civ, h.getLevel());
 		});
 		return body;
+	}
+
+	@GameTest
+	public void aPlayerBoardsAnAircraftOnTheDeck(GameTestHelper h) {
+		Vec3 above = h.absoluteVec(PLACE);
+		Vec3 at = new Vec3(above.x, new LevelGround(h.getLevel(), above.y).height(above.x, above.z), above.z);
+		CivServer civ = CivServer.get(h.getLevel().getServer());
+		CivWorldState state = civ.state();
+		UnitType type = CivilizationsMod.MILITARY.catalog().unit("civilizations:jet_carrier").orElseThrow();
+		List<Craft> before = List.copyOf(state.military.crafts);
+		Craft ship = DebugCraft.give(state, type, Optional.empty(), CraftMotion.at(new Vec3d(at.x, at.y, at.z), 0));
+		AirWing.embark(state, CivilizationsMod.MILITARY.catalog(), ship, type, Optional.empty());
+		List<Craft> made = state.military.crafts.stream().filter(craft -> !before.contains(craft)).toList();
+		TestCleanup.onFinish(h, () -> {
+			state.military.crafts.removeAll(made);
+			civ.craftBodies().update(civ, h.getLevel());
+		});
+		civ.craftBodies().update(civ, h.getLevel());
+		Craft near = made.stream().filter(craft -> craft.deckPlace != null)
+			.min(Comparator.comparingDouble(craft -> craft.deckPlace.distance(new DeckSpot(0, 0)))).orElseThrow();
+		CraftBody jet = civ.craftBodies().body(near.id).orElseThrow();
+		CraftBody carrier = civ.craftBodies().body(ship.id).orElseThrow();
+		double deck = carrier.shape().deck().orElseThrow().height();
+		h.assertTrue(Math.abs(jet.getY() - carrier.getY() - deck) < 0.01, "the jet is not on the deck");
+		ServerPlayer player = h.makeMockServerPlayerInLevel();
+		TestCleanup.onFinish(h, player::discard);
+		player.setPos(jet.getX() + 5, jet.getY(), jet.getZ());
+		Vec3 eye = player.getEyePosition();
+		Vec3 aim = jet.getBoundingBox().getCenter();
+		h.assertTrue(carrier.level().getEntities(player, jet.getBoundingBox().inflate(5),
+			entity -> entity instanceof CraftPart && entity.getBoundingBox().clip(eye, aim).isPresent()).isEmpty(),
+			"a part of the ship hides the jet");
+		jet.interact(player, InteractionHand.MAIN_HAND, aim);
+		h.assertTrue(player.getVehicle() == jet, "the player does not sit in the jet");
+		player.stopRiding();
+		h.succeed();
 	}
 
 	@GameTest

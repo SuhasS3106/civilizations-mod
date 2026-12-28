@@ -25,7 +25,7 @@ class CraftLookTest {
 	private static final float PIXELS = 16;
 	private static final double WIDER = 0.5;
 	private static final Map<String, Double> OARS_DECKS_AND_PLANES = Map.of("civilizations:galley", 3.75,
-		"civilizations:aircraft_carrier", 0.7, "civilizations:jet_carrier", 0.7, "civilizations:submarine", 0.95);
+		"civilizations:aircraft_carrier", 1.0, "civilizations:jet_carrier", 1.0, "civilizations:submarine", 0.95);
 	private static final double GROUND = 1.5;
 	private static final Path PACK = Path.of("src/main/resources/data/civilizations");
 

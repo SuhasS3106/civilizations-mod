@@ -33,8 +33,8 @@ class HangarTest {
 		}
 		long onDeck = hangar.hosted().stream().filter(c -> !c.stowed && c.deckPlace != null).count();
 		long below = hangar.hosted().stream().filter(c -> c.stowed && c.deckPlace == null).count();
-		assertEquals(2, onDeck);
-		assertEquals(4, below);
+		assertEquals(5, onDeck);
+		assertEquals(1, below);
 	}
 
 	@Test
@@ -124,8 +124,8 @@ class HangarTest {
 		assertEquals(6, hangar.hosted().size());
 		long onDeck = hangar.hosted().stream().filter(c -> !c.stowed && c.deckPlace != null).count();
 		long below = hangar.hosted().stream().filter(c -> c.stowed && c.deckPlace == null).count();
-		assertEquals(2, onDeck);
-		assertEquals(4, below);
+		assertEquals(5, onDeck);
+		assertEquals(1, below);
 		Optional<DeckSpot> brought = hangar.bringUp(15);
 		assertTrue(brought.isPresent());
 		Craft sixth = state.military.crafts.stream().filter(c -> c.id == 15).findFirst().orElseThrow();

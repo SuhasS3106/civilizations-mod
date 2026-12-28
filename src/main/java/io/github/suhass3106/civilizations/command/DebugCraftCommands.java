@@ -5,8 +5,10 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.military.craft.LevelGround;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Production;
 import io.github.suhass3106.civilizations.sim.military.Roles;
+import io.github.suhass3106.civilizations.sim.military.air.AirWing;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.DebugCraft;
 import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
@@ -49,7 +51,7 @@ final class DebugCraftCommands {
 		CraftMotion place = found.get();
 		Optional<Kingdom> kingdom = Optional.ofNullable(source.getPlayer())
 			.flatMap(player -> Roles.kingdomOf(civ.state(), new PlayerRef(player.getUUID())));
-		DebugCraft.give(civ.state(), unit.get(), kingdom, place);
+		give(civ, unit.get(), kingdom, place);
 		civ.markDirty();
 		civ.craftBodies().update(civ, level);
 		source.sendSuccess(() -> Component.translatable("civilizations.command.debug_craft", ReadableIds.unit(unitId)),
@@ -62,11 +64,16 @@ final class DebugCraftCommands {
 		CivServer civ = CivServer.get(source.getServer());
 		ServerLevel level = source.getLevel();
 		List<VehicleLine.Slot> slots = VehicleLine.arrange(CivilizationsMod.MILITARY.catalog().units());
-		slots.forEach(slot -> DebugCraft.give(civ.state(), slot.unit(), Optional.empty(), inLine(source, slot)));
+		slots.forEach(slot -> give(civ, slot.unit(), Optional.empty(), inLine(source, slot)));
 		civ.markDirty();
 		civ.craftBodies().update(civ, level);
 		source.sendSuccess(() -> Component.translatable("civilizations.command.debug_vehicles", slots.size()), false);
 		return slots.size();
+	}
+
+	private static void give(CivServer civ, UnitType unit, Optional<Kingdom> kingdom, CraftMotion place) {
+		Craft craft = DebugCraft.give(civ.state(), unit, kingdom, place);
+		AirWing.embark(civ.state(), CivilizationsMod.MILITARY.catalog(), craft, unit, kingdom);
 	}
 
 	private static CraftMotion inLine(CommandSourceStack source, VehicleLine.Slot slot) {

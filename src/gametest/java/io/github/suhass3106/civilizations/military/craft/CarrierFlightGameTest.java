@@ -33,7 +33,7 @@ public final class CarrierFlightGameTest {
 
 		CraftBody carrier = CraftBody.spawn(helper.getLevel(), carrierShape,
 			new CraftMotion(new Vec3d(at.x, at.y, at.z), 0, 0, 0, 0.2)).orElseThrow();
-		Vec3d catapultPos = new DeckSpot(20, 0).world(new Vec3d(at.x, at.y, at.z), 0,
+		Vec3d catapultPos = new DeckSpot(35, 0).world(new Vec3d(at.x, at.y, at.z), 0,
 			carrierShape.deck().orElseThrow().height());
 		CraftBody fighter = CraftBody.spawn(helper.getLevel(), fighterShape,
 			CraftMotion.at(catapultPos, 0)).orElseThrow();
@@ -52,7 +52,7 @@ public final class CarrierFlightGameTest {
 
 		Vec3d movedShip = new Vec3d(at.x, at.y, at.z + 2.0);
 		carrier.moveTo(new CraftMotion(movedShip, 0, 0, 0, 0.2));
-		Vec3d cablePos = new DeckSpot(-20, 0).world(movedShip, 0, carrierShape.deck().orElseThrow().height());
+		Vec3d cablePos = new DeckSpot(-40, 0).world(movedShip, 0, carrierShape.deck().orElseThrow().height());
 		CraftMotion approach = new CraftMotion(cablePos, 0, 0, 0, limits.minSpeed() * 1.2 + 0.2);
 		fighter.moveTo(approach);
 

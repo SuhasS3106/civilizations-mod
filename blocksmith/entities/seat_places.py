@@ -26,7 +26,8 @@ CLOSED_MODELS = {
     "civilizations:transport_plane",
 }
 
-STANDING_SEATS = {"sailor", "spotter", "guard", "pusher", "loader"}
+EDGE_OF_THE_DECK = 0.6
+STANDING_SEATS ={"sailor", "spotter", "guard", "pusher", "loader"}
 
 
 def seat_pose(seat: str, inside: bool, kind: str) -> str:
@@ -50,6 +51,19 @@ def seat_yaw(seat: str, index: int) -> float:
     return 0.0
 
 
+def carrier_seats(seats: list, body: dict) -> dict:
+    helm = body["helm"]
+    result = {"driver": {"place": [helm["right"], helm["height"], helm["ahead"]], "yaw": 0.0, "pose": "stands",
+                         "inside": False}}
+    edge = body["deck"]["width"] / 2 - EDGE_OF_THE_DECK
+    for index, seat in enumerate(seat for seat in seats if seat != "driver"):
+        side = -1 if index % 2 == 0 else 1
+        ahead = body["length"] * (0.29 - 0.29 * (index // 2))
+        result[seat] = {"place": [side * edge, body["deck"]["height"], round(ahead, 3)], "yaw": 90.0 * side,
+                        "pose": "stands", "inside": False}
+    return result
+
+
 def build_seats(unit: dict) -> dict:
     body = unit.get("body", {})
     model = body.get("model", unit["id"])
@@ -66,6 +80,9 @@ def build_seats(unit: dict) -> dict:
 
     max_z = max(0.6, length / 2.0 - 0.35)
     max_x = max(0.35, width / 2.0 - 0.3)
+
+    if "deck" in body:
+        return carrier_seats(seats, body)
 
     n = len(seats)
     result = {}

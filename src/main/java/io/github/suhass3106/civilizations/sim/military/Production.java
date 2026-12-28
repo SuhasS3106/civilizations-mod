@@ -165,9 +165,11 @@ public final class Production {
 	private static CraftMotion firstPlace(CivWorldState state, MilitaryCatalog catalog, Village village, UnitType unit,
 			Building workshop) {
 		if (Voyages.isShip(unit)) {
-			int berth = (int) state.military.crafts.stream().filter(craft -> Objects.equals(craft.homeVillageId, village.id)
-				&& isMadeIn(catalog, craft.typeId, workshop.definitionId())).count();
-			return DockFront.of(workshop.footprint(), workshop.rotation()).berth(berth, workshop.origin().y());
+			List<Double> widths = state.military.crafts.stream().filter(craft -> Objects.equals(craft.homeVillageId, village.id)
+				&& isMadeIn(catalog, craft.typeId, workshop.definitionId()))
+				.flatMap(craft -> catalog.unit(craft.typeId).stream()).map(other -> other.body().width()).toList();
+			return DockFront.of(workshop.footprint(), workshop.rotation())
+				.berth(widths, unit.body().width(), workshop.origin().y());
 		}
 		CraftMotion place = at(workshop);
 		return needsRails(unit) ? onTheRails(state, unit, place, RAIL_REACH).orElse(place) : place;

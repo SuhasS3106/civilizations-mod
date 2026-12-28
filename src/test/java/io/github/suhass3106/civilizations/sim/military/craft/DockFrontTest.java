@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -50,6 +51,15 @@ class DockFrontTest {
 	void theSecondShipDoesNotTouchTheFirst() {
 		DockFront front = DockFront.of(footprint(0), 0);
 		assertTrue(front.berth(0, 0).position().subtract(front.berth(1, 0).position()).horizontalLength() > 7);
+	}
+
+	@Test
+	void wideShipsTouchNeitherTheDockNorEachOther() {
+		DockFront front = DockFront.of(footprint(0), 0);
+		double carrier = -front.berth(List.of(), 38, 60).position().z();
+		double cruiser = -front.berth(List.of(38.0), 7, 60).position().z();
+		assertTrue(carrier - 19 >= 1, "distance from the dock " + (carrier - 19));
+		assertTrue(cruiser - 3.5 >= carrier + 19 + 1, "carrier " + carrier + ", cruiser " + cruiser);
 	}
 
 	@Test

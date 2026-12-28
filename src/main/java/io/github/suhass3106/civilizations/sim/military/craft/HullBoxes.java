@@ -13,6 +13,8 @@ public final class HullBoxes {
 	private static final double DRAUGHT = 1.5;
 	private static final double BOW_FROM = 0.6;
 	private static final double BOW_WIDTH = 0.35;
+	private static final double DECK_BOW = 6;
+	private static final double DECK_BOW_WIDTH = 0.7;
 	private static final double STEP = 0.6;
 	private static final double TOUCHES = 0.1;
 	private static final double PERSON_HALF_WIDTH = 0.35;
@@ -71,6 +73,9 @@ public final class HullBoxes {
 	}
 
 	private static double widthAt(CraftShape shape, double along) {
+		if (shape.deck().isPresent()) {
+			return width(shape) * (along > shape.length() / 2.0 - DECK_BOW ? DECK_BOW_WIDTH : 1);
+		}
 		double part = Math.abs(along) / (shape.length() / 2.0);
 		if (shape.kind() != CraftKind.HULL || part <= BOW_FROM) {
 			return width(shape);

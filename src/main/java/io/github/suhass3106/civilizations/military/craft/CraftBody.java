@@ -613,7 +613,7 @@ public class CraftBody extends Entity {
 
 	@Override
 	public EntityDimensions getDimensions(Pose pose) {
-		return EntityDimensions.scalable((float) shape().width(), (float) shape().height());
+		return EntityDimensions.scalable((float) shape().boxWidth(), (float) shape().boxHeight());
 	}
 
 	@Override

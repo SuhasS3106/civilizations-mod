@@ -2,9 +2,9 @@
  "civilizations:aircraft_carrier": {
   "driver": {
    "place": [
-    -3.705,
-    6.2,
-    31.65
+    13.75,
+    11.7,
+    1.4
    ],
    "yaw": 0.0,
    "pose": "stands",
@@ -12,19 +12,19 @@
   },
   "gunner": {
    "place": [
-    3.705,
-    6.45,
-    31.65
+    -15.4,
+    4,
+    30.16
    ],
-   "yaw": 0.0,
+   "yaw": -90.0,
    "pose": "stands",
    "inside": false
   },
   "gunner_2": {
    "place": [
-    -3.705,
-    6.45,
-    0.0
+    15.4,
+    4,
+    30.16
    ],
    "yaw": 90.0,
    "pose": "stands",
@@ -32,31 +32,31 @@
   },
   "sailor": {
    "place": [
-    3.705,
-    6.2,
+    -15.4,
+    4,
     0.0
    ],
-   "yaw": 0.0,
+   "yaw": -90.0,
    "pose": "stands",
    "inside": false
   },
   "sailor_2": {
    "place": [
-    -3.705,
-    6.2,
-    -31.65
+    15.4,
+    4,
+    0.0
    ],
-   "yaw": 0.0,
+   "yaw": 90.0,
    "pose": "stands",
    "inside": false
   },
   "sailor_3": {
    "place": [
-    3.705,
-    6.2,
-    -31.65
+    -15.4,
+    4,
+    -30.16
    ],
-   "yaw": 0.0,
+   "yaw": -90.0,
    "pose": "stands",
    "inside": false
   }
@@ -822,9 +822,9 @@
  "civilizations:jet_carrier": {
   "driver": {
    "place": [
-    -4.355,
-    6.2,
-    35.65
+    16.75,
+    11.7,
+    2.4
    ],
    "yaw": 0.0,
    "pose": "stands",
@@ -832,19 +832,19 @@
   },
   "gunner": {
    "place": [
-    4.355,
-    6.45,
-    35.65
+    -18.4,
+    4,
+    34.8
    ],
-   "yaw": 0.0,
+   "yaw": -90.0,
    "pose": "stands",
    "inside": false
   },
   "gunner_2": {
    "place": [
-    -4.355,
-    6.45,
-    0.0
+    18.4,
+    4,
+    34.8
    ],
    "yaw": 90.0,
    "pose": "stands",
@@ -852,31 +852,31 @@
   },
   "sailor": {
    "place": [
-    4.355,
-    6.2,
+    -18.4,
+    4,
     0.0
    ],
-   "yaw": 0.0,
+   "yaw": -90.0,
    "pose": "stands",
    "inside": false
   },
   "sailor_2": {
    "place": [
-    -4.355,
-    6.2,
-    -35.65
+    18.4,
+    4,
+    0.0
    ],
-   "yaw": 0.0,
+   "yaw": 90.0,
    "pose": "stands",
    "inside": false
   },
   "sailor_3": {
    "place": [
-    4.355,
-    6.2,
-    -35.65
+    -18.4,
+    4,
+    -34.8
    ],
-   "yaw": 0.0,
+   "yaw": -90.0,
    "pose": "stands",
    "inside": false
   }

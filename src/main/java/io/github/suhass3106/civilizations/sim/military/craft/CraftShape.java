@@ -18,6 +18,10 @@ public record CraftShape(String model, CraftKind kind, int length, double width,
 			weight, Optional.empty());
 	}
 	private static final double PART_LENGTH = 8;
+	private static final double PART_WIDTH = 7;
+	private static final double PART_HEIGHT = 3;
+	private static final double DECK_PART = 12.5;
+	private static final double BELOW_THE_DECK = 0.1;
 	private static final double STANDARD_TURN = 3;
 
 	public record Handling(double boostSpeed, double agility) {
@@ -79,7 +83,46 @@ public record CraftShape(String model, CraftKind kind, int length, double width,
 	}
 
 	public int partCount() {
+		if (deck.isPresent()) {
+			return deckRows() * deckColumns();
+		}
 		return kind == CraftKind.HULL ? (int) Math.round(length / PART_LENGTH) + 1 : 0;
+	}
+
+	public double partWidth() {
+		return deck.isPresent() ? DECK_PART : PART_WIDTH;
+	}
+
+	public double partHeight() {
+		return deck.map(flat -> flat.height() - BELOW_THE_DECK).orElse(PART_HEIGHT);
+	}
+
+	public double boxWidth() {
+		return deck.isPresent() ? DECK_PART : width;
+	}
+
+	public double boxHeight() {
+		return deck.isPresent() ? partHeight() : height;
+	}
+
+	public DeckSpot partSpot(int index) {
+		if (deck.isEmpty()) {
+			return new DeckSpot(partOffset(index), 0);
+		}
+		return new DeckSpot(middleOfCell(index / deckColumns(), deckRows(), length),
+			middleOfCell(index % deckColumns(), deckColumns(), width));
+	}
+
+	private int deckRows() {
+		return (int) Math.round(length / DECK_PART);
+	}
+
+	private int deckColumns() {
+		return (int) Math.round(width / DECK_PART);
+	}
+
+	private static double middleOfCell(int cell, int cells, double size) {
+		return size * ((cell + 0.5) / cells - 0.5);
 	}
 
 	public double partOffset(int index) {

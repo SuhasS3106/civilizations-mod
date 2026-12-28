@@ -43,15 +43,16 @@ def along_the_sides(right, up, *places):
 
 
 TABLE = {
-    "aircraft_carrier": [free("anti_air_gun", *along_the_sides(6.6, 2.4, 17.5, -3.1, -22.2))],
-    "jet_carrier": [free("anti_air_gun", *along_the_sides(7.6, 2.4, 19.7, -3.5, -25)),
-                    free("guided_missile", *along_the_sides(7.6, 2.8, 19.7))],
+    "aircraft_carrier": [free("anti_air_gun", *along_the_sides(16.7, 4.4, 28.6, -5.2, -36.4))],
+    "jet_carrier": [free("anti_air_gun", *along_the_sides(19.7, 4.4, 33, -6, -42)),
+                    free("guided_missile", *along_the_sides(19.7, 4.8, 33))],
     "sailing_warship": [free("ship_cannon", *along_the_sides(3.5, 1.3, 5.1, 3.3, 1.4, -0.5, -2.4, -4.3, -6.1))],
     "galley": [free("catapult", (0, 3, 3))],
     "destroyer": [free("depth_charge", *both_sides(1.5, 1.8, -17))],
     "fighter": [fixed("aircraft_gun", *both_sides(1.54, 1.08, 2.1), *both_sides(1.79, 1.08, 2.1))],
     "jet_fighter": [fixed("aircraft_gun", *both_sides(0.66, 2.16, 2.2)),
                     fixed("guided_missile", *both_sides(2.75, 1.46, 0.8))],
+    "drone": [fixed("drone_gun", (0.0, 0.3, 1.0))],
     "helicopter": [fixed("guided_missile", *both_sides(1.06, 0.9, 0.7))],
     "bomber": [fixed("bomb", (0, 1.1, 0), down=90)],
     "jet_bomber": [fixed("bomb", (0, 1.1, 0), down=90)],
