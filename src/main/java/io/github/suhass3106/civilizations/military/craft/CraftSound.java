@@ -40,7 +40,8 @@ public enum CraftSound {
 	HIT(64),
 	CRASH(96),
 	EXPLOSION(96),
-	FAR_EXPLOSION(320);
+	FAR_EXPLOSION(320),
+	RADIO_NOISE(16);
 
 	private static final double HEAVY_BLAST = 3;
 

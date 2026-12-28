@@ -31,3 +31,4 @@ All recordings come from Freesound. The licence of each recording is Creative Co
 | `crash.ogg` | Clank Car Crash Collision | qubodup | https://freesound.org/people/qubodup/sounds/151624/ |
 | `explosion.ogg` | Large explosion | SamsterBirdies | https://freesound.org/people/SamsterBirdies/sounds/592000/ |
 | `far_explosion.ogg` | Big Far Explosion | unfa | https://freesound.org/people/unfa/sounds/156500/ |
+| `radio_noise.ogg` | Radio static noise | made by tools/radio_noise.py | — |

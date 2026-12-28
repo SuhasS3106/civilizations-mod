@@ -1323,7 +1323,14 @@
 	"key.civilizations.seat_8": "Vehicle seat 8 (with Ctrl)",
 	"key.civilizations.seat_9": "Vehicle seat 9 (with Ctrl)",
 	"civilizations.drone.signal_lost": "Signal lost",
-	"civilizations.drone.returning": "Returning",
+	"civilizations.drone.returning": "RETURNING",
 	"civilizations.drone.low_charge": "Low battery",
-	"civilizations.drone.keys": "WASD move  Space/Ctrl height  Shift return  LMB fire  Hold RMB explode"
+	"civilizations.drone.keys": "WASD move | Space/Ctrl up/down | LMB fire | Hold RMB explode | Shift return",
+	"subtitles.civilizations.craft.radio_noise": "Radio static",
+	"civilizations.drone.height": "ALT %s m",
+	"civilizations.drone.speed": "SPD %s m/s",
+	"civilizations.drone.distance": "DST %s m",
+	"civilizations.drone.signal": "SIG %s%%",
+	"civilizations.drone.charge": "BAT %s%%",
+	"civilizations.drone.cartridges": "AMMO %s"
 }

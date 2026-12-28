@@ -13,9 +13,11 @@ import net.minecraft.world.entity.Entity;
 
 public final class RemoteCamera {
 	private static final int NONE = -1;
+	private static final int SIGNAL_LOST_DURATION = 40;
 
 	private static int entityId = NONE;
 	private static RemoteView.End lastEnd;
+	private static int signalLostTicks;
 
 	private RemoteCamera() {
 	}
@@ -24,11 +26,13 @@ public final class RemoteCamera {
 		ClientPlayNetworking.registerGlobalReceiver(RemoteStart.TYPE, (payload, context) -> {
 			entityId = payload.entity();
 			lastEnd = null;
+			signalLostTicks = 0;
 			sync(context.client());
 		});
 		ClientPlayNetworking.registerGlobalReceiver(RemoteEnd.TYPE, (payload, context) -> {
 			entityId = NONE;
 			lastEnd = payload.why();
+			signalLostTicks = payload.why() == RemoteView.End.SIGNAL ? SIGNAL_LOST_DURATION : 0;
 			Minecraft client = context.client();
 			if (client.player != null) {
 				client.setCameraEntity(client.player);
@@ -54,6 +58,10 @@ public final class RemoteCamera {
 		return Optional.ofNullable(lastEnd);
 	}
 
+	public static int signalLostTicks() {
+		return signalLostTicks;
+	}
+
 	public static void leave() {
 		if (isOn() && ClientPlayNetworking.canSend(RemoteLeave.TYPE)) {
 			ClientPlayNetworking.send(new RemoteLeave());
@@ -63,9 +71,13 @@ public final class RemoteCamera {
 	static void forget() {
 		entityId = NONE;
 		lastEnd = null;
+		signalLostTicks = 0;
 	}
 
 	private static void sync(Minecraft client) {
+		if (signalLostTicks > 0) {
+			signalLostTicks--;
+		}
 		if (entityId == NONE || client.level == null) {
 			return;
 		}

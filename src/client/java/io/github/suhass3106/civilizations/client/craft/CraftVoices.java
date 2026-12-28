@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.military.craft.GunPlaces;
 import io.github.suhass3106.civilizations.military.craft.MissileProjectile;
 import io.github.suhass3106.civilizations.military.craft.StoneProjectile;
 import io.github.suhass3106.civilizations.sim.military.craft.Barrel;
+import io.github.suhass3106.civilizations.sim.military.craft.DroneLink;
 import io.github.suhass3106.civilizations.sim.military.craft.EngineTone;
 import io.github.suhass3106.civilizations.sim.show.VoiceBudget;
 import io.github.suhass3106.civilizations.sim.show.VoiceBudget.Speaker;
@@ -77,6 +78,7 @@ final class CraftVoices {
 				}
 			}
 		}
+		addDroneNoise(client, speakers);
 		return VoiceBudget.nearest(speakers, VoiceBudget.MAX_CRAFT_VOICES);
 	}
 
@@ -110,5 +112,22 @@ final class CraftVoices {
 
 	private static Wanted wanted(CraftSound sound, Entity entity, Supplier<EngineTone> tone) {
 		return new Wanted(new Source(entity.getId(), sound), entity, tone);
+	}
+
+	private static void addDroneNoise(Minecraft client, List<Speaker<Wanted>> speakers) {
+		if (RemoteCamera.signalLostTicks() > 0) {
+			Wanted noise = wanted(CraftSound.RADIO_NOISE, client.player, () -> new EngineTone(0.8F, 1.0F));
+			speakers.add(new Speaker<>(noise, CraftSound.RADIO_NOISE.name(), client.player.getX(),
+				client.player.getY(), client.player.getZ(), 0, CraftSound.RADIO_NOISE.range()));
+			return;
+		}
+		DroneSeat.active().ifPresent(drone -> {
+			float strength = SignalNoise.strength(DroneLink.signal(client.player.position().distanceTo(drone.position())));
+			if (strength > 0.0F) {
+				Wanted noise = wanted(CraftSound.RADIO_NOISE, client.player, () -> new EngineTone(strength, 1.0F));
+				speakers.add(new Speaker<>(noise, CraftSound.RADIO_NOISE.name(), client.player.getX(),
+					client.player.getY(), client.player.getZ(), 0, CraftSound.RADIO_NOISE.range()));
+			}
+		});
 	}
 }

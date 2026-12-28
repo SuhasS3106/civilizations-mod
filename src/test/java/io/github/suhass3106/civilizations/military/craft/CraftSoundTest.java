@@ -84,6 +84,7 @@ class CraftSoundTest {
 		assertEquals(CraftSound.SHOT_AUTOCANNON, shot("anti_air_gun"));
 		assertEquals(CraftSound.SHOT_MACHINE_GUN, shot("machine_gun"));
 		assertEquals(CraftSound.SHOT_MACHINE_GUN, shot("aircraft_gun"));
+		assertEquals(CraftSound.SHOT_MACHINE_GUN, shot("drone_gun"));
 		assertEquals(CraftSound.SHOT_MISSILE, shot("guided_missile"));
 		assertEquals(CraftSound.SHOT_MISSILE, shot("rocket_salvo"));
 		assertEquals(CraftSound.SHOT_CATAPULT, shot("catapult"));
