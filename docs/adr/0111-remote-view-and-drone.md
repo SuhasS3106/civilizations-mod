@@ -20,3 +20,10 @@ A player must steer a drone from a distance while the body of the player stays a
 - Remote view is reusable for guided missiles (part 6b) without moving the player body.
 - Old saves load without changes because `charge` and `startPlace` are optional fields in `CraftExtra`.
 - The client sends standard `CraftMove` and `CraftFire` packets for the drone, and the server checks them with `RotorCheck` and `PayloadGuard`.
+
+## Guided missile extension (part 6b)
+
+1. **Server-side steered flight (`SteeredFlight`).** The client sends only wanted yaw, wanted pitch, and a throttle lever (`-1`, `0`, or `+1`) in `MissileSteer` (rate-limited to 40 packets per second). The server runs `SteeredFlight` at 2.5 to 6.0 blocks per tick (50 to 120 blocks per second), with a turn rate of `7.5 / speed` degrees per tick (3.0 degrees at 2.5, 1.25 degrees at 6.0) and a 20 percent per-tick path lag behind the nose.
+2. **Fuel and ballistic fall.** A full tank holds 240 units (12 seconds at the middle speed of 4.25). Fuel use per tick is `(speed / 4.25)^2`. When fuel reaches zero, the missile loses 0.05 vertical speed per tick and its nose follows its path.
+3. **Chunk loading, range, and anti-tunneling.** `MissileProjectile` keeps a radius-3 chunk ticket ahead of the missile. If the chunk ahead is not ready, it waits up to 40 ticks without using fuel. Beyond 1000 blocks from launch, the link ends with `End.SIGNAL` and the missile bursts. Each tick clips a ray segment from the previous position to the next position so a 6-block-per-tick missile cannot tunnel through thin walls.
+4. **Launch modes and blast limit.** On ground and ship launchers (`guided_missile`, `missile_crew`, `missile_destroyer`, `jet_carrier`, `modern_submarine`), left-click launches a player-steered `steered_missile` (blast power 6, block limit 80 via `Blasts.MAX_WEAPON_BLOCKS`), while right-click launches a target-following missile. Jet and helicopter missiles never open remote view. On impact, `MissileHud` shows static noise for 1 second before returning to the launcher.

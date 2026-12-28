@@ -1006,3 +1006,13 @@ Use `/civ debug everything` and then `/civ army build civilizations:<unit>`.
 - [ ] Press Shift in flight. Expected: the drone flies back above hills to its start place. Press Shift again to cancel.
 - [ ] Hold right-click for 1 second. Expected: the hold bar fills and the drone detonates with power 2.
 - [ ] Have a second player damage your body while you fly the drone. Expected: remote view ends immediately.
+
+## Vehicle overhaul part 6b: guided missile (2026-12-28)
+
+- [ ] Board a `guided_missile` launcher and left-click. Expected: remote view opens from the missile nose with path cross, wanted-direction marker (clamped within 30 degrees), fuel bar, speed, altitude, and ground distance ahead.
+- [ ] Move the mouse and hold W/S. Expected: the missile turns smoothly (slower at high speed), speeds up toward 120 blocks/s with W, slows toward 50 blocks/s with S, and cannot stop.
+- [ ] Right-click from the launcher instead of left-click. Expected: a target-following missile fires without opening remote view.
+- [ ] Fire a missile from a `jet_fighter` or `helicopter`. Expected: no remote view opens.
+- [ ] Fly a steered missile into a 1-block-thick wall at full speed. Expected: it detonates on the wall without tunnelling and breaks between 41 and 80 blocks.
+- [ ] Let fuel run out mid-air. Expected: the missile arcs downward under gravity.
+- [ ] Have another player damage your body during missile flight. Expected: remote view ends immediately while the missile continues flying on.
