@@ -995,3 +995,14 @@ Use `/civ debug everything` and then `/civ army build civilizations:<unit>`.
 - [ ] Board with a third player as loader. Expected: reload time is 25 percent faster while the loader is present.
 - [ ] Press Ctrl+1 as player 2 to request the driver seat. Expected: player 1 sees the request banner above the hotbar with a shrinking timer bar. Press Y to swap seats immediately; test again and press N to keep seats and notify player 2.
 - [ ] Destroy a vehicle carrying two or more players. Expected: all players dismount safely without getting stuck inside the wreck.
+
+## Vehicle overhaul part 6a: remote view and drone (2026-12-28)
+
+- [ ] Run `/civ debug eye`. Expected: the camera moves 280 blocks away for 10 seconds, terrain and entities around the eye load, and the player body stays in place.
+- [ ] Right-click a drone on the ground. Expected: remote view opens without sitting on the drone, the HUD shows cross, altitude, speed, distance, signal, battery, cartridges, and keys for 5 seconds.
+- [ ] Fly with WASD, Space, and Ctrl. Expected: the drone hovers smoothly and descends with Ctrl.
+- [ ] Hold left-click to fire `drone_gun`. Expected: shots hit targets up to 60 blocks and use cartridges.
+- [ ] Fly past 250 blocks. Expected: radio static noise and screen static increase; below 25 percent signal flashes red. Past 300 blocks, "Signal lost" fills the screen for 2 seconds and the drone falls and explodes.
+- [ ] Press Shift in flight. Expected: the drone flies back above hills to its start place. Press Shift again to cancel.
+- [ ] Hold right-click for 1 second. Expected: the hold bar fills and the drone detonates with power 2.
+- [ ] Have a second player damage your body while you fly the drone. Expected: remote view ends immediately.
