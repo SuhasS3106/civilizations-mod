@@ -15,6 +15,7 @@
 - **An aircraft cannot start from a carrier.** Closed on 2026-12-28: `AirBase` has an airfield form and a carrier form (ADR 0112).
 - **The telegraph game test needed a second attempt in each full run.** Closed: the pole stood 16 blocks away, in the place of a neighbouring test, and that test changed the ground before tick 25. The pole now stands in the place of its own test. The code of the game was correct, and the changes S3 and S5 were not the cause.
 - **Some game tests share the world state and need a second attempt in a full run.** Seen on 2026-12-27: `used_colour_is_refused`, `the_settlers_start_to_work`, `a_friend_opens_it_and_an_enemy_does_not` and `rail_builder_tells_the_railway_that_it_reached_its_work`. The cause is not examined. On 2026-12-28, one cause was found for `a_catapult_stone_damages_a_gate`: two tests used the same settlement number. `SiegeSite` now has its own range of numbers. The three `barrel_fire` tests also needed a second attempt.
+- **A full run of the game tests is not reliable.** On 2026-12-28, the same code passed in one of three full runs. `network_soldier_stays_out_of_lava` failed most often: a soldier goes into the lava in some fights. It passed three times when only its group ran. Next step: find out if the soldier brain or the load of a full run is the cause.
 
 ## Soldier brains in mixed battles (2026-12-26)
 

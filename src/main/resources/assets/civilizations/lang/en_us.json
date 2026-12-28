@@ -373,6 +373,7 @@
 	"civilizations.command.debug_everything_off": "Debug everything is off",
 	"civilizations.command.debug_eye": "The remote view is on for 10 seconds, 280 blocks to the east",
 	"civilizations.command.debug_craft": "%s is ready in front of you",
+	"civilizations.command.debug_vehicles": "%s vehicles are in a line in front of you. Each player can use them",
 	"civilizations.command.no_rails": "%s needs rails. Stand less than 3 blocks from a track",
 	"civilizations.command.world_here": "Cell %s, %s. Land: %s. %s",
 	"civilizations.command.world_capital": "Nearest capital: %s, %s blocks away",

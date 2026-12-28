@@ -1040,6 +1040,8 @@ Use `/civ debug everything` and then `/civ army build civilizations:<unit>`. You
 - [ ] Lose all aircraft, airfields and carriers. Expected: the section "Air" goes away.
 - [ ] Open a world of an older version with aircraft on a carrier. Expected: they stand on their places or are below the deck, not in one point.
 
+- [ ] Stand on a large flat area and run `/civ debug vehicles`. Expected: all vehicles of the `/civ army build` list stand in one line in front of you, with their noses to you and the same space between them. Land vehicles, aircraft and ships are in three groups, each from short to long.
+
 ### Two players (part 6c: carrier)
 
 - [ ] One player steers the carrier in a curve, and the other starts and lands. Expected: the aircraft gets the speed of the ship and does not slide on the deck.

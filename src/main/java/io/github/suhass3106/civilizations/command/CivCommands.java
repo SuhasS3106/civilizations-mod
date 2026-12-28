@@ -663,6 +663,7 @@ public final class CivCommands {
 			.then(Commands.literal("eye").executes(CivCommands::debugEye))
 			.then(Commands.literal("structures").executes(CivCommands::placeStructureGallery))
 			.then(Commands.literal("structure").executes(CivCommands::placeStructureGallery))
+			.then(Commands.literal("vehicles").executes(DebugCraftCommands::giveAll))
 			.then(Commands.literal("everything").executes(CivCommands::unlockEverything))
 			.then(Commands.literal("rail_plan").then(Commands.argument("fromNode", IntegerArgumentType.integer(1))
 				.then(Commands.argument("toNode", IntegerArgumentType.integer(1))

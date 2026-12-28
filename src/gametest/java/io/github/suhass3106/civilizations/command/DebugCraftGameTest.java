@@ -1,20 +1,24 @@
 package io.github.suhass3106.civilizations.command;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.military.craft.CraftBody;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.ForcedChunks;
 import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
 import java.util.List;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
@@ -79,6 +83,38 @@ public final class DebugCraftGameTest {
 		h.assertValueEqual(trains.size(), 1, "trains on the rails");
 		h.assertTrue(Math.abs(trains.getFirst().getX() - middle.x()) < 0.01, "the train is not on the rail");
 		h.succeed();
+	}
+
+	@GameTest(maxTicks = 200)
+	public void debugVehiclesGivesEachVehicleOnce(GameTestHelper h) {
+		ServerPlayer player = player(h);
+		List<BlockPos> middle = Stream.of(-16, 0, 16).map(across -> player.blockPosition().offset(across, 0, 14)).toList();
+		middle.forEach(pos -> ForcedChunks.force(h.getLevel(), pos.getX() >> 4, pos.getZ() >> 4));
+		h.startSequence()
+			.thenWaitUntil(() -> h.assertTrue(middle.stream().allMatch(h.getLevel()::isPositionEntityTicking),
+				"the chunks are not active"))
+			.thenExecute(() -> assertLine(h, player))
+			.thenSucceed();
+	}
+
+	private static void assertLine(GameTestHelper h, ServerPlayer player) {
+		CivServer civ = CivServer.get(h.getLevel().getServer());
+		List<Craft> before = List.copyOf(civ.state().military.crafts);
+		try {
+			run(h, player, "civ debug vehicles");
+		} catch (CommandSyntaxException exception) {
+			throw new IllegalStateException(exception);
+		}
+		List<Craft> line = civ.state().military.crafts.stream().filter(craft -> !before.contains(craft)).toList();
+		boolean hasBodies = line.stream().anyMatch(craft -> civ.craftBodies().body(craft.id).isPresent());
+		civ.state().military.crafts.removeAll(line);
+		civ.craftBodies().update(civ, h.getLevel());
+		player.discard();
+		List<String> vehicles = CivilizationsMod.MILITARY.catalog().units().stream().filter(UnitType::isCraft)
+			.map(UnitType::id).sorted().toList();
+		h.assertValueEqual(line.stream().map(craft -> craft.typeId).sorted().toList(), vehicles, "vehicles in the line");
+		h.assertTrue(line.stream().allMatch(Craft::isForEverybody), "a vehicle has an owner");
+		h.assertTrue(hasBodies, "no vehicle is in the world");
 	}
 
 	@GameTest
