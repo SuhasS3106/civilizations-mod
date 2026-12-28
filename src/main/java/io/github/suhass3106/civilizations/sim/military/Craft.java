@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.military.air.Mission;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftCapture;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftCare;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
 import io.github.suhass3106.civilizations.sim.military.craft.DroneLink;
 import io.github.suhass3106.civilizations.sim.military.craft.PartShield;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -25,6 +26,8 @@ public final class Craft {
 	public int heavyAmmunition;
 	public final Map<String, SoldierId> crew = new TreeMap<>();
 	public Integer homeVillageId;
+	public Integer homeShipId;
+	public DeckSpot deckPlace;
 	public Integer postId;
 	public CraftCare care = CraftCare.NEW;
 	public CraftCapture capture;
@@ -59,6 +62,8 @@ public final class Craft {
 		c.heavyAmmunition = heavyAmmunition;
 		c.crew.putAll(crew);
 		c.homeVillageId = homeVillageId;
+		c.homeShipId = homeShipId;
+		c.deckPlace = deckPlace;
 		c.postId = postId;
 		c.care = care;
 		c.capture = capture;
@@ -89,17 +94,20 @@ public final class Craft {
 			&& heavyAmmunition == c.heavyAmmunition
 			&& crew.equals(c.crew)
 			&& Objects.equals(homeVillageId, c.homeVillageId)
+			&& Objects.equals(homeShipId, c.homeShipId)
+			&& Objects.equals(deckPlace, c.deckPlace)
 			&& Objects.equals(postId, c.postId)
 			&& care.equals(c.care)
 			&& Objects.equals(capture, c.capture)
 			&& Objects.equals(mission, c.mission)
-			&& seenUntil == c.seenUntil;
+			&& seenUntil == c.seenUntil
+			&& stowed == c.stowed;
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, name, typeId, kingdomId, motion, partHealth, fuel, lightAmmunition, heavyAmmunition, crew,
-			homeVillageId, postId, care, capture, mission, seenUntil);
+			homeVillageId, homeShipId, deckPlace, postId, care, capture, mission, seenUntil, stowed);
 	}
 
 	public boolean isAPost() {

@@ -245,12 +245,14 @@ public final class PilotSeat {
 	static Instruments instruments() {
 		PilotLimits limits = craft.pilotLimits();
 		Vec3d at = flight.position();
-		return new Instruments(flight.speed(), at.y() - craft.ground().height(at.x(), at.z()), throttle,
+		MotionGround ground = craft.ground();
+		boolean catapultReady = !hovers() && PilotMovement.onCatapult(at, ground) && flight.speed() < limits.minSpeed();
+		return new Instruments(flight.speed(), at.y() - ground.height(at.x(), at.z()), throttle,
 			craft.fuelPercent(), boosts, situation.grounded(), flight.speed() >= limits.minSpeed(), waits,
-			isParked(), hovers());
+			isParked(), hovers(), catapultReady);
 	}
 
 	record Instruments(double speed, double height, double throttle, double fuel, boolean boosts, boolean grounded,
-			boolean fastEnough, boolean waits, boolean parked, boolean hovers) {
+			boolean fastEnough, boolean waits, boolean parked, boolean hovers, boolean catapultReady) {
 	}
 }

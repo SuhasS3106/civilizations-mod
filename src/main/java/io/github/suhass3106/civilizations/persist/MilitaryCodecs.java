@@ -27,6 +27,7 @@ import io.github.suhass3106.civilizations.sim.military.battle.Ground;
 import io.github.suhass3106.civilizations.sim.military.battle.Reach;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftCare;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
 import io.github.suhass3106.civilizations.sim.military.craft.DroneLink;
 import io.github.suhass3106.civilizations.sim.military.mind.Suppression;
 import io.github.suhass3106.civilizations.sim.military.news.Message;
@@ -203,13 +204,22 @@ public final class MilitaryCodecs {
 		Codec.DOUBLE.optionalFieldOf("speed", 0.0).forGetter(CraftMotion::speed)
 	).apply(i, CraftMotion::new));
 
-	private record CraftExtra(long seenUntil, int charge, Optional<Vec3d> startPlace) {
+	private static final Codec<DeckSpot> DECK_SPOT = RecordCodecBuilder.create(i -> i.group(
+		Codec.DOUBLE.fieldOf("along").forGetter(DeckSpot::along),
+		Codec.DOUBLE.fieldOf("across").forGetter(DeckSpot::across)
+	).apply(i, DeckSpot::new));
+
+	private record CraftExtra(long seenUntil, int charge, Optional<Vec3d> startPlace, Optional<Integer> homeShipId,
+			Optional<DeckSpot> deckPlace, boolean stowed) {
 	}
 
 	private static final MapCodec<CraftExtra> CRAFT_EXTRA = RecordCodecBuilder.mapCodec(i -> i.group(
 		Codec.LONG.optionalFieldOf("seen_until", 0L).forGetter(CraftExtra::seenUntil),
 		Codec.INT.optionalFieldOf("charge", DroneLink.FULL).forGetter(CraftExtra::charge),
-		PLACE.optionalFieldOf("start_place").forGetter(CraftExtra::startPlace)
+		PLACE.optionalFieldOf("start_place").forGetter(CraftExtra::startPlace),
+		Codec.INT.optionalFieldOf("home_ship").forGetter(CraftExtra::homeShipId),
+		DECK_SPOT.optionalFieldOf("deck_place").forGetter(CraftExtra::deckPlace),
+		Codec.BOOL.optionalFieldOf("stowed", false).forGetter(CraftExtra::stowed)
 	).apply(i, CraftExtra::new));
 
 	private static final Codec<Craft> CRAFT = RecordCodecBuilder.create(i -> i.group(
@@ -229,7 +239,7 @@ public final class MilitaryCodecs {
 		CraftCodecs.CAPTURE.optionalFieldOf("capture").forGetter(c -> Optional.ofNullable(c.capture)),
 		Codec.INT.optionalFieldOf("post").forGetter(c -> Optional.ofNullable(c.postId)),
 		CraftCodecs.MISSION.optionalFieldOf("mission").forGetter(c -> Optional.ofNullable(c.mission)),
-		CRAFT_EXTRA.forGetter(c -> new CraftExtra(c.seenUntil, c.charge, Optional.ofNullable(c.startPlace)))
+		CRAFT_EXTRA.forGetter(c -> new CraftExtra(c.seenUntil, c.charge, Optional.ofNullable(c.startPlace), Optional.ofNullable(c.homeShipId), Optional.ofNullable(c.deckPlace), c.stowed))
 	).apply(i, (id, name, type, kingdom, motion, parts, fuel, light, heavy, crew, home, care, capture, post, mission,
 			extra) -> {
 		Craft c = new Craft(id, name, type, kingdom, motion);
@@ -246,6 +256,9 @@ public final class MilitaryCodecs {
 		c.seenUntil = extra.seenUntil();
 		c.charge = extra.charge();
 		c.startPlace = extra.startPlace().orElse(null);
+		c.homeShipId = extra.homeShipId().orElse(null);
+		c.deckPlace = extra.deckPlace().orElse(null);
+		c.stowed = extra.stowed();
 		return c;
 	}));
 

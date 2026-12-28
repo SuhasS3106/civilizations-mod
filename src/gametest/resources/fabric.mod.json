@@ -116,7 +116,8 @@
 			"io.github.suhass3106.civilizations.worldgen.GroundPlanGameTest",
 			"io.github.suhass3106.civilizations.worldgen.LandTagsGameTest",
 			"io.github.suhass3106.civilizations.military.craft.SteeredMissileGameTest",
-			"io.github.suhass3106.civilizations.military.craft.CarrierDeckGameTest"
+			"io.github.suhass3106.civilizations.military.craft.CarrierDeckGameTest",
+			"io.github.suhass3106.civilizations.military.craft.CarrierFlightGameTest"
 		]
 	},
 	"mixins": [

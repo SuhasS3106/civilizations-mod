@@ -357,6 +357,7 @@
 	"civilizations.pilot.fuel": "Fuel %s%%",
 	"civilizations.pilot.no_fuel": "No fuel",
 	"civilizations.pilot.more_power": "Forward: more throttle · Backward: go back",
+	"civilizations.pilot.catapult_ready": "Catapult ready",
 	"civilizations.pilot.lift_off": "Pull up: move the mouse up",
 	"civilizations.pilot.too_slow": "Too slow",
 	"civilizations.craft.ship": "Engine: %s · %s blocks each second",

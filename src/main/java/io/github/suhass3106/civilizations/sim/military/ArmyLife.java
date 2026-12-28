@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.military.air.AirDrop;
 import io.github.suhass3106.civilizations.sim.military.air.AirFire;
 import io.github.suhass3106.civilizations.sim.military.air.KingAir;
 import io.github.suhass3106.civilizations.sim.military.air.CarrierDeck;
+import io.github.suhass3106.civilizations.sim.military.air.Hangar;
 import io.github.suhass3106.civilizations.sim.military.air.Missions;
 import io.github.suhass3106.civilizations.sim.military.air.TetherFlight;
 import io.github.suhass3106.civilizations.sim.military.siege.Minefields;
@@ -36,8 +37,7 @@ public final class ArmyLife {
 			rules.catalog().unit(craft.typeId)
 				.filter(t -> CarrierDeck.aircraftCapacity(t) > 0 || CarrierDeck.helicopterCapacity(t) > 0)
 				.ifPresent(t -> {
-					CarrierDeck.sendHome(state, rules.catalog(), craft);
-					CarrierDeck.moveWithCarrier(state, rules.catalog(), craft);
+					Hangar.of(state, rules.catalog(), craft).sort();
 				});
 		}
 		if (!state.military.records.minefields.isEmpty()) {

@@ -2,15 +2,17 @@ package io.github.suhass3106.civilizations.sim.military.air;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.craft.DeckGround;
+import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
+import io.github.suhass3106.civilizations.sim.military.craft.FlightDeck;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
-import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
+import java.util.Objects;
 
 public final class CarrierDeck {
 	private static final String CARRIES_AIRCRAFT = "carries_aircraft";
 	private static final String CARRIES_HELICOPTERS = "carries_helicopters";
-	private static final double DECK_RADIUS = 12;
 	private static final double ABOVE_THE_DECK = 3;
 
 	private CarrierDeck() {
@@ -34,12 +36,16 @@ public final class CarrierDeck {
 		return aircraftCapacity(shipType) > 0;
 	}
 
+	public static boolean isCarrier(UnitType shipType) {
+		return aircraftCapacity(shipType) > 0 || helicopterCapacity(shipType) > 0;
+	}
+
 	public static List<Craft> hostedOn(CivWorldState state, MilitaryCatalog catalog, Craft carrier) {
-		Vec3d deck = carrier.motion.position();
 		return state.military.crafts.stream()
 			.filter(other -> other.id != carrier.id && other.kingdomId == carrier.kingdomId)
 			.filter(other -> catalog.unit(other.typeId).filter(t -> t.domain() == UnitType.Domain.AIR).isPresent())
-			.filter(other -> other.mission == null && other.motion.position().subtract(deck).horizontalLength() <= DECK_RADIUS)
+			.filter(other -> Objects.equals(other.homeShipId, carrier.id)
+				|| (other.homeShipId == null && other.mission == null && onDeckFootprint(catalog, carrier, other)))
 			.toList();
 	}
 
@@ -50,14 +56,33 @@ public final class CarrierDeck {
 	}
 
 	public static boolean standsOnADeck(CivWorldState state, MilitaryCatalog catalog, Craft aircraft) {
+		if (aircraft.stowed) {
+			return false;
+		}
 		return catalog.unit(aircraft.typeId).filter(airType -> state.military.crafts.stream()
+			.filter(ship -> ship.id != aircraft.id && ship.kingdomId == aircraft.kingdomId)
 			.filter(ship -> catalog.unit(ship.typeId).filter(shipType -> canHost(shipType, airType)).isPresent())
-			.filter(ship -> aircraft.motion.position().y() - deckHeight(catalog, ship) <= ABOVE_THE_DECK)
-			.anyMatch(ship -> hostedOn(state, catalog, ship).contains(aircraft))).isPresent();
+			.anyMatch(ship -> onDeckFootprint(catalog, ship, aircraft)
+				&& Math.abs(aircraft.motion.position().y() - deckHeight(catalog, ship)) <= ABOVE_THE_DECK)).isPresent();
 	}
 
-	private static double deckHeight(MilitaryCatalog catalog, Craft carrier) {
-		return carrier.motion.position().y() + catalog.unit(carrier.typeId).map(t -> t.body().height()).orElse(4.0);
+	public static double deckHeight(MilitaryCatalog catalog, Craft carrier) {
+		return carrier.motion.position().y() + catalog.unit(carrier.typeId)
+			.map(t -> t.body().deck().map(FlightDeck::height).orElse(t.body().height()))
+			.orElse(4.0);
+	}
+
+	private static boolean onDeckFootprint(MilitaryCatalog catalog, Craft carrier, Craft aircraft) {
+		UnitType shipType = catalog.unit(carrier.typeId).orElse(null);
+		if (shipType == null) {
+			return false;
+		}
+		FlightDeck deck = shipType.body().deck().orElse(new FlightDeck(shipType.body().height(),
+			shipType.body().width(), 0, 0, List.of()));
+		DeckSpot spot = DeckSpot.at(aircraft.motion.position(), carrier.motion.position(), carrier.motion.yaw());
+		double y = aircraft.motion.position().y();
+		double deckY = carrier.motion.position().y() + deck.height();
+		return deck.contains(spot, shipType.body().length()) && y >= deckY - DeckGround.BELOW_TOLERANCE;
 	}
 
 	public static void sendHome(CivWorldState state, MilitaryCatalog catalog, Craft carrier) {
@@ -66,18 +91,12 @@ public final class CarrierDeck {
 			if (!aircraft.steered && Airfield.homeOf(state, aircraft, type).isEmpty()) {
 				Airfield.nearest(state, aircraft, type).ifPresent(field -> {
 					aircraft.homeVillageId = field.village().id;
+					aircraft.homeShipId = null;
+					aircraft.deckPlace = null;
+					aircraft.stowed = false;
 					aircraft.motion = field.place(state, aircraft);
 				});
 			}
-		}
-	}
-
-	public static void moveWithCarrier(CivWorldState state, MilitaryCatalog catalog, Craft carrier) {
-		Vec3d deck = carrier.motion.position();
-		double deckY = deckHeight(catalog, carrier);
-		for (Craft air : hostedOn(state, catalog, carrier)) {
-			air.motion = io.github.suhass3106.civilizations.sim.military.craft.CraftMotion.at(
-				new Vec3d(deck.x(), deckY, deck.z()), carrier.motion.yaw());
 		}
 	}
 }

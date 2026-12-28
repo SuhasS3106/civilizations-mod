@@ -1,6 +1,8 @@
 package io.github.suhass3106.civilizations.sim.military.craft;
 
+import io.github.suhass3106.civilizations.sim.military.air.DeckGear;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.Optional;
 
 public final class PilotMovement {
 	static final double REVERSE_SPEED = 0.1;
@@ -21,6 +23,8 @@ public final class PilotMovement {
 	private static final int CHUNKS_TO_TURN = 2;
 	private static final double SLOW_DOWN = 0.09;
 	private static final double TICKS_PER_SECOND = 20;
+	private static final double FULL_THROTTLE = 0.99;
+	private static final double CABLE_THROTTLE = 0.5;
 
 	public record Flight(Vec3d position, Attitude attitude, Vec3d path, double speed) {
 		public static Flight of(CraftMotion motion) {
@@ -53,11 +57,43 @@ public final class PilotMovement {
 	private PilotMovement() {
 	}
 
+	public static boolean onCatapult(Vec3d at, MotionGround ground) {
+		if (!isOnGround(at, ground) || !(ground instanceof DeckGround decks)) {
+			return false;
+		}
+		return decks.deckAt(at)
+			.filter(deck -> deck.flightDeck().onCatapult(deck.local(at.x(), at.z()), deck.shape().length()))
+			.isPresent();
+	}
+
 	public static Flight step(Flight now, Attitude next, Levers levers, PilotLimits limits, MotionGround ground) {
 		boolean grounded = isOnGround(now.position(), ground);
+		if (grounded && ground instanceof DeckGround decks) {
+			Optional<DeckGround.Deck> onDeck = decks.deckAt(now.position());
+			if (onDeck.isPresent()) {
+				DeckGround.Deck deck = onDeck.get();
+				if (now.speed() > 0 && !levers.boost() && levers.throttle() < CABLE_THROTTLE
+						&& DeckGear.caught(now.motion(), deck.hull(), deck.flightDeck(), deck.shape().length(),
+							limits.minSpeed())) {
+					CraftMotion caught = DeckGear.stopped(now.motion(), deck.hull());
+					return new Flight(caught.position(), next, Heading.forward(next.yaw(), 0), caught.speed());
+				}
+			}
+		}
 		boolean waits = !grounded && waitsForLand(now, ground);
 		double turned = now.attitude().degreesTo(next);
 		double speed = speed(now, next, levers, limits, grounded, waits, turned);
+		if (grounded && levers.throttle() >= FULL_THROTTLE && limits.hasFuel() && !levers.brake()
+				&& ground instanceof DeckGround decks) {
+			Optional<DeckGround.Deck> onDeck = decks.deckAt(now.position());
+			if (onDeck.isPresent()) {
+				DeckGround.Deck deck = onDeck.get();
+				if (deck.flightDeck().onCatapult(deck.local(now.position().x(), now.position().z()),
+						deck.shape().length())) {
+					speed = Math.max(speed, DeckGear.thrown(now.motion(), deck.hull(), limits.minSpeed()).speed());
+				}
+			}
+		}
 		Vec3d path = path(now, next, limits, grounded, speed);
 		Way way = travel(now.position(), path, speed, grounded, ground);
 		if (way.blocked()) {
@@ -68,7 +104,20 @@ public final class PilotMovement {
 		}
 		Vec3d end = sunk(way.end(), speed, limits, ground);
 		boolean lands = isOnGround(end, ground);
-		return new Flight(end, next, path, lands ? speed * path.horizontalLength() : speed);
+		double landedSpeed = lands ? speed * path.horizontalLength() : speed;
+		if (lands && ground instanceof DeckGround decks) {
+			Optional<DeckGround.Deck> onDeck = decks.deckAt(end);
+			if (onDeck.isPresent()) {
+				DeckGround.Deck deck = onDeck.get();
+				CraftMotion landing = new CraftMotion(end, next.yaw(), 0, 0, landedSpeed);
+				if (DeckGear.caught(landing, deck.hull(), deck.flightDeck(), deck.shape().length(),
+						limits.minSpeed())) {
+					CraftMotion caught = DeckGear.stopped(landing, deck.hull());
+					return new Flight(caught.position(), next, Heading.forward(next.yaw(), 0), caught.speed());
+				}
+			}
+		}
+		return new Flight(end, next, path, landedSpeed);
 	}
 
 	public static boolean isOnGround(Vec3d at, MotionGround ground) {

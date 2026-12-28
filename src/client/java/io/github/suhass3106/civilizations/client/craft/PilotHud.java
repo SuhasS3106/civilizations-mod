@@ -87,6 +87,9 @@ final class PilotHud {
 			return Optional.of("civilizations.craft.waiting");
 		}
 		if (shown.grounded()) {
+			if (shown.catapultReady()) {
+				return Optional.of("civilizations.pilot.catapult_ready");
+			}
 			return shown.fastEnough() ? Optional.of("civilizations.pilot.lift_off")
 				: shown.throttle() <= 0 ? Optional.of("civilizations.pilot.more_power") : Optional.empty();
 		}

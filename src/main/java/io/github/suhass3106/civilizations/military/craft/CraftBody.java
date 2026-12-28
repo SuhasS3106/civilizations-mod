@@ -26,6 +26,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.Movement;
 import io.github.suhass3106.civilizations.sim.military.craft.MovementProfile;
 import io.github.suhass3106.civilizations.sim.military.craft.PilotCheck;
 import io.github.suhass3106.civilizations.sim.military.craft.PilotLimits;
+import io.github.suhass3106.civilizations.sim.military.craft.PilotMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.RailMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.RotorCheck;
 import io.github.suhass3106.civilizations.sim.military.craft.SampleCraft;
@@ -445,7 +446,7 @@ public class CraftBody extends Entity {
 
 	private boolean isPossible(CraftMotion next, boolean boosts) {
 		return switch (kind()) {
-			case WING -> PilotCheck.accepts(motion, next, pilotLimits(), boosts, !isInTheAir());
+			case WING -> PilotCheck.accepts(motion, next, pilotLimits(), boosts, !isInTheAir(), PilotMovement.onCatapult(motion.position(), ground()));
 			case HOVER -> RotorCheck.accepts(motion, next, pilotLimits());
 			default -> MotionCheck.accepts(motion, next, profile(), 1);
 		};
