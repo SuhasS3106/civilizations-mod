@@ -24,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
 public final class CarrierFlightGameTest {
 	@GameTest(maxTicks = 120)
 	public void aPlayerStartsAndLandsOnAMovingShip(GameTestHelper helper) {
-		Vec3 at = helper.absoluteVec(new Vec3(4.5, 4, 4.5));
+		Vec3 at = helper.absoluteVec(new Vec3(4.5, 60, 4.5));
 		UnitType carrierType = CivilizationsMod.MILITARY.catalog().unit("civilizations:aircraft_carrier").orElseThrow();
 		UnitType fighterType = CivilizationsMod.MILITARY.catalog().unit("civilizations:fighter").orElseThrow();
 		CraftShape carrierShape = CraftShape.of(carrierType);

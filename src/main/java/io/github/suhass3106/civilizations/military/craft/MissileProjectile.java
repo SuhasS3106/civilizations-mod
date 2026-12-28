@@ -22,12 +22,16 @@ import java.util.Optional;
 import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -48,6 +52,19 @@ public final class MissileProjectile extends StoneProjectile {
 	private static final String STEERED_WEAPON = CivilizationsMod.MOD_ID + ":steered_missile";
 	private static final Blast DEFAULT_STEERED_BLAST = new Blast(6.0, 4.0, 80, 120);
 
+	private static final int FOLLOW_STEPS = 2;
+	private static final float FOLLOW_TURN = 0.5F;
+	private static final EntityDataAccessor<Boolean> STEERED =
+		SynchedEntityData.defineId(MissileProjectile.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Float> NOSE_YAW =
+		SynchedEntityData.defineId(MissileProjectile.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> NOSE_PITCH =
+		SynchedEntityData.defineId(MissileProjectile.class, EntityDataSerializers.FLOAT);
+
+	private final InterpolationHandler follower = new InterpolationHandler(this, FOLLOW_STEPS);
+	private float shownYaw;
+	private float shownPitch;
+	private boolean isShown;
 	private MissileFlight flight;
 	private SteeredFlight steered;
 	private Vec3 launchOrigin;
@@ -63,6 +80,19 @@ public final class MissileProjectile extends StoneProjectile {
 
 	public MissileProjectile(EntityType<? extends MissileProjectile> type, Level level) {
 		super(type, level);
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(STEERED, false);
+		builder.define(NOSE_YAW, 0F);
+		builder.define(NOSE_PITCH, 0F);
+	}
+
+	@Override
+	public InterpolationHandler getInterpolation() {
+		return follower;
 	}
 
 	static MissileProjectile launch(ServerLevel level, Vec3 from, Vec3 to, WeaponType weapon, CraftBody shooter,
@@ -108,8 +138,9 @@ public final class MissileProjectile extends StoneProjectile {
 		missile.steered = SteeredFlight.launch(vec(from), dir);
 		missile.wantedWay = missile.steered.nose();
 		missile.lever = 0;
-		missile.fly(level, from, missile.steered.speed(), blast, shooter);
+		missile.entityData.set(STEERED, true);
 		missile.applyOrientation(missile.steered.nose());
+		missile.fly(level, from, missile.steered.speed(), blast, shooter);
 		missile.updateTicket(level, new ChunkPos(Mth.floor(from.x) >> 4, Mth.floor(from.z) >> 4));
 		MissileControl.start(operator, missile);
 		return missile;
@@ -148,7 +179,7 @@ public final class MissileProjectile extends StoneProjectile {
 	@Override
 	public void tick() {
 		if (!(level() instanceof ServerLevel level)) {
-			super.tick();
+			followTheServer();
 			return;
 		}
 		if (steered != null) {
@@ -179,6 +210,34 @@ public final class MissileProjectile extends StoneProjectile {
 		} else if (flight.isOver()) {
 			burst(level);
 		}
+	}
+
+	void followTheServer() {
+		baseTick();
+		follower.interpolate();
+		if (!entityData.get(STEERED)) {
+			return;
+		}
+		float noseYaw = entityData.get(NOSE_YAW);
+		float nosePitch = entityData.get(NOSE_PITCH);
+		float turn = isShown ? FOLLOW_TURN : 1;
+		shownYaw = Mth.rotLerp(turn, shownYaw, noseYaw);
+		shownPitch = Mth.lerp(turn, shownPitch, nosePitch);
+		setYRot(shownYaw);
+		setXRot(shownPitch);
+		if (!isShown) {
+			yRotO = shownYaw;
+			xRotO = shownPitch;
+			isShown = true;
+		}
+	}
+
+	public float noseYaw() {
+		return entityData.get(NOSE_YAW);
+	}
+
+	public float nosePitch() {
+		return entityData.get(NOSE_PITCH);
 	}
 
 	private void tickSteered(ServerLevel level) {
@@ -240,6 +299,8 @@ public final class MissileProjectile extends StoneProjectile {
 		float pitch = (float) (-Mth.atan2(nose.y(), horizontal) * Mth.RAD_TO_DEG);
 		setYRot(yaw);
 		setXRot(pitch);
+		entityData.set(NOSE_YAW, yaw);
+		entityData.set(NOSE_PITCH, pitch);
 	}
 
 	private void updateTicket(ServerLevel level, ChunkPos target) {

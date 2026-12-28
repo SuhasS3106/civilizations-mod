@@ -96,6 +96,28 @@ public final class SteeredMissileGameTest {
 	}
 
 	@GameTest
+	public void theViewLooksAlongTheNoseInEachTick(GameTestHelper h) {
+		Setup setup = spawnCraft(h, LAUNCHER, h.absoluteVec(PLACE).add(0, 12, 0));
+		ServerPlayer player = board(h, setup);
+		h.assertTrue(CraftGuns.fire(player, setup.body().getId(), Trigger.CLICK), "missile fired");
+		MissileProjectile missile = MissileControl.missileOf(player).orElseThrow();
+		MissileControl.steer(player, -60.0F, -20.0F, (byte) 0);
+		for (int i = 0; i < 5; i++) {
+			missile.tick();
+		}
+		Vec3d nose = missile.steeredFlight().nose();
+		Vec3 place = missile.position();
+		for (int i = 0; i < 20; i++) {
+			missile.followTheServer();
+			Vec3 view = Vec3.directionFromRotation(missile.getXRot(), missile.getYRot());
+			double away = view.distanceTo(new Vec3(nose.x(), nose.y(), nose.z()));
+			h.assertTrue(away < 0.01, "the view is " + away + " away from the nose in tick " + i);
+		}
+		h.assertTrue(missile.position().equals(place), "the client moved the missile without the server");
+		h.succeed();
+	}
+
+	@GameTest
 	public void aDirectionThatIsNotANumberIsRefused(GameTestHelper h) {
 		Setup setup = spawnCraft(h, LAUNCHER, h.absoluteVec(PLACE).add(0, 12, 0));
 		ServerPlayer player = board(h, setup);

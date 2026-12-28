@@ -579,6 +579,9 @@ public class CraftBody extends Entity {
 
 	@Override
 	public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+		if (kind() == CraftKind.HULL) {
+			return freeDeckPlace(passenger);
+		}
 		int index = Math.max(0, getPassengers().indexOf(passenger));
 		double side = shape().width() / 2 + STEP_ASIDE;
 		double radians = Math.toRadians(getYRot());
@@ -587,8 +590,15 @@ public class CraftBody extends Entity {
 		double x = getX() - Math.cos(radians) * shift - Math.sin(radians) * along;
 		double z = getZ() - Math.sin(radians) * shift + Math.cos(radians) * along;
 		double height = ground().height(x, z);
-		boolean canStepDown = kind() != CraftKind.HULL && Math.abs(height - getY()) <= DEEPEST_IN_GROUND;
+		boolean canStepDown = Math.abs(height - getY()) <= DEEPEST_IN_GROUND;
 		return canStepDown ? new Vec3(x, height, z) : new Vec3(getX(), getY() + HullBoxes.top(shape()), getZ());
+	}
+
+	private Vec3 freeDeckPlace(LivingEntity passenger) {
+		Vec3d hull = new Vec3d(getX(), getY(), getZ());
+		DeckSpot seat = DeckSpot.at(new Vec3d(passenger.getX(), passenger.getY(), passenger.getZ()), hull, getYRot());
+		Vec3d place = HullBoxes.freeSpot(shape(), seat).world(hull, getYRot(), HullBoxes.top(shape()));
+		return new Vec3(place.x(), place.y(), place.z());
 	}
 
 	@Override

@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.network.PayloadGuard;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
+import io.github.suhass3106.civilizations.sim.military.craft.HullBoxes;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -77,7 +78,7 @@ public final class CraftDriving {
 		}
 		Vec3d place = new Vec3d(player.getX(), player.getY(), player.getZ());
 		Vec3d hull = new Vec3d(body.getX(), body.getY(), body.getZ());
-		anchor.bind(body, DeckSpot.at(place, hull, body.getYRot()).inside(body.length(), body.shape().width()));
+		anchor.bind(body, HullBoxes.freeSpot(body.shape(), DeckSpot.at(place, hull, body.getYRot())));
 		level.addFreshEntity(anchor);
 		if (player.startRiding(anchor, true, true)) {
 			return InteractionResult.SUCCESS;

@@ -1020,6 +1020,20 @@ Use `/civ debug everything` and then `/civ army build civilizations:<unit>`.
 - [ ] Steer a `missile_destroyer` and click right. Expected: a missile flies to the target. The view does not zoom.
 - [ ] Drive a battle tank with an NPC gunner near an enemy in a war, and do not fire. Expected: the NPC fires after 3 seconds. Fire yourself. Expected: the NPC stops and the barrel follows your view.
 
+## Solid ships and missile view (2026-12-28)
+
+Keep Lithium in the `mods` folder for these tests.
+
+- [ ] Walk into a parked tank and into the side of a ship. Expected: you cannot go through them.
+- [ ] Run `/civ debug vehicles` and walk on the deck of each ship into the bridge, a funnel and a turret. Expected: each stops you, and there is no invisible wall beside it.
+- [ ] Jump on the roof of a cabin. Expected: you stand on the roof. When the ship moves, you move with it.
+- [ ] Steer a cruiser and get out. Expected: you stand on the deck beside the bridge, not in it.
+- [ ] Right-click the deck of a moving ship and walk into its bridge. Expected: you stop, or go along the wall.
+- [ ] Land an aircraft on a carrier. Expected: its wheels touch the visible deck.
+- [ ] Fire a steered missile and do not move the mouse. Expected: the view starts along the nose and does not shake.
+- [ ] Move the mouse far to one side, and then back a little. Expected: the aim stops at its limit and comes back immediately.
+- [ ] Let the missile hit. Expected: you look in the same direction as before the launch.
+
 ## Vehicle overhaul part 6c: carrier (2026-12-28)
 
 Use `/civ debug everything` and then `/civ army build civilizations:<unit>`. You need an `aircraft_carrier` and at least three aircraft, for example two `fighter` and one `bomber`.

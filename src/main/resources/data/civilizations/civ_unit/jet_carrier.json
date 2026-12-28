@@ -94,7 +94,7 @@
 		},
 		"icon": "sailing_warship",
 		"deck": {
-			"height": 6.0,
+			"height": 2,
 			"width": 14,
 			"catapult": 24,
 			"cable": 24,

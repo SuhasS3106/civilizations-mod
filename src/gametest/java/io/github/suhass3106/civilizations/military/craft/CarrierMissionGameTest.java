@@ -48,7 +48,7 @@ public final class CarrierMissionGameTest {
 		state.military.crafts.add(ship);
 
 		Craft fighter = new Craft(state.military.newId(), "Fighter", "civilizations:fighter", own.id,
-			CraftMotion.at(new Vec3d(at.x, at.y + 5.5, at.z), 0));
+			CraftMotion.at(new Vec3d(at.x, at.y + 2, at.z), 0));
 		state.military.crafts.add(fighter);
 		Hangar.of(state, CivilizationsMod.MILITARY.catalog(), ship).store(fighter);
 

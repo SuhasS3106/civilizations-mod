@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.military.craft;
 
 import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
+import io.github.suhass3106.civilizations.sim.military.craft.HullBoxes;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.Optional;
 import java.util.function.BiConsumer;
@@ -73,8 +74,9 @@ public class DeckAnchor extends Entity {
 	}
 
 	public static DeckSpot walk(DeckSpot spot, CraftBody body, float playerYaw, Input keys) {
-		return spot.walk(playerYaw, body.getYRot(), keys.forward(), keys.backward(), keys.left(), keys.right(),
+		DeckSpot next = spot.walk(playerYaw, body.getYRot(), keys.forward(), keys.backward(), keys.left(), keys.right(),
 			body.length(), body.shape().width());
+		return HullBoxes.walked(body.shape(), spot, next);
 	}
 
 	@Override

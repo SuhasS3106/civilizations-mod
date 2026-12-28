@@ -63,8 +63,8 @@ final class MissileHud {
 		int centre = width / 2;
 		int middle = height / 2;
 		drawCross(graphics, centre, middle);
-		float dy = Mth.wrapDegrees(MissileSeat.wantedYaw() - missile.getYRot());
-		float dp = MissileSeat.wantedPitch() - missile.getXRot();
+		float dy = Mth.wrapDegrees(MissileSeat.wantedYaw() - missile.noseYaw());
+		float dp = MissileSeat.wantedPitch() - missile.nosePitch();
 		int aimX = Math.clamp(centre + Math.round(dy * PIXELS_PER_DEGREE), MARGIN, width - MARGIN);
 		int aimY = Math.clamp(middle + Math.round(dp * PIXELS_PER_DEGREE), MARGIN, height - MARGIN);
 		drawCircle(graphics, aimX, aimY, AMBER);

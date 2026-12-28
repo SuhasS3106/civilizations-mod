@@ -119,6 +119,40 @@ public final class SolidCraftGameTest {
 	}
 
 	@GameTest
+	public void playerDoesNotGoThroughABridge(GameTestHelper h) {
+		CraftBody cruiser = craft(h, "cruiser", PLACE.add(0, HIGH, 0));
+		double deck = HullBoxes.top(cruiser.shape());
+		Player player = person(h, cruiser.position().add(3.8, deck, 8));
+		player.move(MoverType.SELF, new Vec3(-8, 0, 0));
+		double side = player.getX() - cruiser.getX();
+		h.assertTrue(side >= 2.375, "the player is " + side + " from the middle of the bridge");
+		h.succeed();
+	}
+
+	@GameTest
+	public void playerStandsOnTheRoofOfABridge(GameTestHelper h) {
+		CraftBody cruiser = craft(h, "cruiser", PLACE.add(0, HIGH, 0));
+		Player player = person(h, cruiser.position().add(2, 4, -2));
+		player.move(MoverType.SELF, new Vec3(0, -4, 0));
+		h.assertTrue(player.onGround(), "the player falls through the roof");
+		h.assertTrue(Math.abs(player.getY() - cruiser.getY() - 2.5) < 0.01,
+			"the player is " + (player.getY() - cruiser.getY()) + " above the water");
+		h.assertTrue(CraftCollision.standsOnACraft(player), "the server thinks that the player flies");
+		h.succeed();
+	}
+
+	@GameTest
+	public void captainGetsOutBesideTheBridge(GameTestHelper h) {
+		CraftBody cruiser = craft(h, "cruiser", PLACE.add(0, HIGH, 0));
+		Player player = person(h, cruiser.position().add(0, 6.3, 7.8));
+		Vec3 place = cruiser.getDismountLocationForPassenger(player);
+		player.setPos(place);
+		h.assertTrue(h.getLevel().noCollision(player), "the player stands in the ship at " + place);
+		h.assertTrue(CraftCollision.standsOnACraft(player), "the player is not on the deck");
+		h.succeed();
+	}
+
+	@GameTest
 	public void movingTankPushesAnAnimalAway(GameTestHelper h) {
 		CraftBody tank = craft(h, "battle_tank", PLACE.add(0, HIGH, 0));
 		Pig pig = pig(h, tank.position().add(0.5, 0, 3.5));

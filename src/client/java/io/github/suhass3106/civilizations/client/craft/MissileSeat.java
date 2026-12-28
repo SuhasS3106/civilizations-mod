@@ -8,6 +8,7 @@ import java.util.Optional;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 
 public final class MissileSeat {
@@ -19,6 +20,8 @@ public final class MissileSeat {
 	}
 
 	private static int missileId = NO_MISSILE;
+	private static int steeredId = NO_MISSILE;
+	private static Aim lookBefore;
 	private static float wantedYaw;
 	private static float wantedPitch;
 	private static float fuel = 1.0F;
@@ -39,6 +42,8 @@ public final class MissileSeat {
 
 	static void forget() {
 		missileId = NO_MISSILE;
+		steeredId = NO_MISSILE;
+		lookBefore = null;
 		fuel = 1.0F;
 		speed = 4.25F;
 		impactNoiseTicks = 0;
@@ -96,28 +101,44 @@ public final class MissileSeat {
 		return new Aim(Mth.wrapDegrees(noseYaw + dy), Math.clamp(nosePitch + dp, -89.0F, 89.0F));
 	}
 
+	private static void look(LocalPlayer player, Aim aim) {
+		player.setYRot(aim.yaw());
+		player.setXRot(aim.pitch());
+	}
+
+	private static void lookAsBefore(LocalPlayer player) {
+		if (player != null && lookBefore != null) {
+			look(player, lookBefore);
+		}
+		lookBefore = null;
+		steeredId = NO_MISSILE;
+	}
+
 	private static void tick(Minecraft client) {
 		if (impactNoiseTicks > 0) {
 			impactNoiseTicks--;
 		}
 		Optional<MissileProjectile> found = active();
 		if (found.isEmpty() || client.player == null) {
-			if (missileId != NO_MISSILE) {
-				missileId = NO_MISSILE;
-			}
+			missileId = NO_MISSILE;
+			lookAsBefore(client.player);
 			return;
 		}
 		MissileProjectile missile = found.get();
-		if (missile.getId() != missileId) {
-			missileId = missile.getId();
-			wantedYaw = missile.getYRot();
-			wantedPitch = missile.getXRot();
+		if (missile.getId() != steeredId) {
+			lookAsBefore(client.player);
+			steeredId = missile.getId();
+			lookBefore = new Aim(client.player.getYRot(), client.player.getXRot());
+			wantedYaw = missile.noseYaw();
+			wantedPitch = missile.nosePitch();
+			look(client.player, new Aim(wantedYaw, wantedPitch));
 		}
 		float dy = Mth.wrapDegrees(client.player.getYRot() - wantedYaw);
 		float dp = client.player.getXRot() - wantedPitch;
-		Aim aim = steerAim(missile.getYRot(), missile.getXRot(), wantedYaw, wantedPitch, dy, dp);
+		Aim aim = steerAim(missile.noseYaw(), missile.nosePitch(), wantedYaw, wantedPitch, dy, dp);
 		wantedYaw = aim.yaw();
 		wantedPitch = aim.pitch();
+		look(client.player, aim);
 		byte throttle = lever(client.options.keyUp.isDown(), client.options.keyDown.isDown());
 		if (ClientPlayNetworking.canSend(MissileSteer.TYPE)) {
 			ClientPlayNetworking.send(new MissileSteer(wantedYaw, wantedPitch, throttle));

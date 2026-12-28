@@ -62,7 +62,7 @@ loom.runs.named('gameTest') {
 }
 
 tasks.named('runGameTest') {
-	classpath = withoutLocalMods(classpath)
+	classpath = withoutLocalMods(classpath) + fileTree(dir: 'run/mods', include: 'lithium-*.jar')
 	if (project.hasProperty('gameTestFilter')) {
 		systemProperty 'fabric-api.gametest.filter', project.property('gameTestFilter')
 	}
