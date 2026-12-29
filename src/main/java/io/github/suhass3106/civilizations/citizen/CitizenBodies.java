@@ -191,13 +191,13 @@ public final class CitizenBodies {
 			if (record.isEmpty() || record.get().dead) {
 				releaseNearWork(civ, body.villageId(), body.citizenId());
 				poof(level, body);
-				body.discard();
+				body.leaveWorld();
 				continue;
 			}
 			if (!selected.contains(key(body.villageId(), body.citizenId()))
 					|| outOfPlace(civ, level, body, record.get())) {
 				releaseNearWork(civ, body.villageId(), body.citizenId());
-				body.discard();
+				body.leaveWorld();
 				continue;
 			}
 			storeTrade(civ, level, body, record.get());

@@ -18,12 +18,14 @@ public final class SleepInBedGoal extends Goal {
 	private static final double SPEED = 0.6;
 	private static final double REACH_SQUARED = 4.0;
 	private static final double HOMELESS_RADIUS = 8.0;
+	private static final int BED_CHECK_TICKS = 100;
 	private final CitizenEntity body;
 	private Optional<BlockPos> bed = Optional.empty();
+	private long nextBedCheck;
 
 	public SleepInBedGoal(CitizenEntity body) {
 		this.body = body;
-		setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+		setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP, Flag.LOOK));
 	}
 
 	@Override
@@ -38,13 +40,24 @@ public final class SleepInBedGoal extends Goal {
 
 	@Override
 	public void start() {
+		findBed();
+	}
+
+	private void findBed() {
+		nextBedCheck = body.level().getGameTime() + BED_CHECK_TICKS;
 		bed = body.record().flatMap(record -> body.village()
 			.flatMap(village -> CitizenBeds.bed((ServerLevel) body.level(), village, record)));
 	}
 
 	@Override
 	public void tick() {
+		if (body.level().getGameTime() >= nextBedCheck) {
+			findBed();
+		}
 		bed = bed.filter(pos -> body.level().getBlockState(pos).is(BlockTags.BEDS));
+		if (body.isSleeping() && !body.getSleepingPos().equals(bed)) {
+			body.stopSleeping();
+		}
 		if (bed.isPresent()) {
 			goToBed(bed.get());
 		} else {
@@ -57,6 +70,7 @@ public final class SleepInBedGoal extends Goal {
 			return;
 		}
 		if (body.distanceToSqr(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5) <= REACH_SQUARED) {
+			body.getNavigation().stop();
 			body.startSleeping(pos);
 		} else if (body.getNavigation().isDone()) {
 			BlockPos next = FarWalk.next(body, pos);

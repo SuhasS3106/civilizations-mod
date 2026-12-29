@@ -229,6 +229,13 @@ public class CitizenEntity extends Villager {
 		return tickCount < startledUntilTick;
 	}
 
+	public void leaveWorld() {
+		if (isSleeping()) {
+			stopSleeping();
+		}
+		discard();
+	}
+
 	@Override
 	public void aiStep() {
 		updateSwingTime();
@@ -240,6 +247,9 @@ public class CitizenEntity extends Villager {
 		super.tick();
 		if (level().isClientSide()) {
 			return;
+		}
+		if (isSleeping() && activity() != CitizenSchedule.Activity.SLEEP) {
+			stopSleeping();
 		}
 		if (isBaby() && getAge() > HELD_BABY_AGE) {
 			setAge(HELD_BABY_AGE);

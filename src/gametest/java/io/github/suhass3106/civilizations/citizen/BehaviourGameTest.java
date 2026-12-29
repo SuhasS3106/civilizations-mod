@@ -9,7 +9,11 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TestCleanup;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -21,6 +25,7 @@ import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.clock.WorldClocks;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -31,15 +36,20 @@ import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 public final class BehaviourGameTest {
 	private static final double GOLEM_REMOVAL_RANGE = 64;
 	private static final double TNT_CENTRE = 0.0625;
 	private static final float TNT_POWER = 4;
+	private static final double MATTRESS_HEIGHT = 0.5625;
+	private static final double LYING_HEIGHT = 0.6875;
 	private static final int FIRST_ID = 9401;
 	private static final long DAY = 24000;
 
@@ -108,19 +118,166 @@ public final class BehaviourGameTest {
 		return Math.hypot(body.getX() - village.centre.x() - 0.5, body.getZ() - village.centre.z() - 0.5);
 	}
 
-	private static BlockState bed(String part) {
-		return BlockStrings.parse("minecraft:red_bed[facing=north,occupied=false,part=" + part + "]").orElseThrow();
+	private static BlockState bed(String part, Direction facing) {
+		return BlockStrings.parse("minecraft:red_bed[facing=" + facing.getName() + ",occupied=false,part=" + part + "]")
+			.orElseThrow();
+	}
+
+	private static BlockPos placeBed(GameTestHelper context, int x, int z, Direction facing) {
+		BlockPos head = context.absolutePos(new BlockPos(x, 1, z));
+		context.getLevel().setBlock(head.relative(facing.getOpposite()), bed("foot", facing), 3);
+		context.getLevel().setBlock(head, bed("head", facing), 3);
+		return head;
+	}
+
+	private static Building addHouse(Village village, BlockPos... beds) {
+		Set<Pos> footprint = new HashSet<>();
+		for (BlockPos bed : beds) {
+			footprint.add(new Pos(bed.getX(), bed.getY(), bed.getZ()));
+		}
+		Building house = new Building(village.newId(), Building.HOUSE, 1,
+			new Pos(beds[0].getX() - 1, beds[0].getY(), beds[0].getZ() - 1), 0, footprint, beds.length, 0);
+		village.buildings.add(house);
+		return house;
 	}
 
 	private static void addHouseWithBed(ServerLevel level, GameTestHelper context, Village village, Citizen citizen) {
-		BlockPos head = context.absolutePos(new BlockPos(12, 1, 12));
-		level.setBlock(head.relative(Direction.SOUTH), bed("foot"), 3);
-		level.setBlock(head, bed("head"), 3);
-		Set<Pos> footprint = new HashSet<>();
-		footprint.add(new Pos(head.getX(), head.getY(), head.getZ()));
-		village.buildings.add(new Building(village.newId(), Building.HOUSE, 1,
-			new Pos(head.getX() - 1, head.getY(), head.getZ() - 1), 0, footprint, 1, 0));
-		citizen.homeBuildingId = village.buildings.get(village.buildings.size() - 1).id();
+		citizen.homeBuildingId = addHouse(village, placeBed(context, 12, 12, Direction.NORTH)).id();
+	}
+
+	private static boolean occupied(GameTestHelper context, BlockPos bed) {
+		return context.getLevel().getBlockState(bed).getValue(BedBlock.OCCUPIED);
+	}
+
+	private static void assertLiesOn(GameTestHelper context, CitizenEntity body, BlockPos bed, Direction facing) {
+		context.assertTrue(body.isSleeping(), "asleep at " + body.position());
+		double aside = Math.hypot(body.getX() - bed.getX() - 0.5, body.getZ() - bed.getZ() - 0.5);
+		double height = body.getY() - bed.getY();
+		context.assertTrue(aside < 0.01, "distance from the pillow " + aside);
+		context.assertTrue(height > MATTRESS_HEIGHT - 0.01 && height < LYING_HEIGHT + 0.01, "height in the bed " + height);
+		context.assertTrue(body.getBedOrientation() == facing, "direction " + body.getBedOrientation());
+		context.assertTrue(occupied(context, bed), "the bed is occupied");
+	}
+
+	private static CitizenEntity loadedAgain(GameTestHelper context, CitizenEntity body) {
+		ServerLevel level = context.getLevel();
+		TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+		body.saveWithoutId(output);
+		body.discard();
+		CitizenEntity loaded = CivEntities.CITIZEN.create(level, EntitySpawnReason.LOAD);
+		loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), output.buildResult()));
+		level.addFreshEntity(loaded);
+		TestCleanup.onFinish(context, loaded::discard);
+		return loaded;
+	}
+
+	@GameTest(environment = "civilizations:lies_in_bed", setupTicks = 0, maxTicks = 100000)
+	public void sleepersLieOnTheirBedsAndLeaveThemInTheMorning(GameTestHelper context) {
+		MinecraftServer server = context.getLevel().getServer();
+		Map<Direction, BlockPos> beds = new EnumMap<>(Direction.class);
+		Map<Direction, CitizenEntity> bodies = new EnumMap<>(Direction.class);
+		stopMonsterSpawns(context);
+		readySequence(context)
+			.thenExecute(() -> {
+				Village village = village(context, FIRST_ID + 36, 12);
+				beds.put(Direction.NORTH, placeBed(context, 3, 3, Direction.NORTH));
+				beds.put(Direction.EAST, placeBed(context, 13, 3, Direction.EAST));
+				beds.put(Direction.SOUTH, placeBed(context, 13, 13, Direction.SOUTH));
+				beds.put(Direction.WEST, placeBed(context, 3, 13, Direction.WEST));
+				beds.forEach((facing, bed) -> {
+					Citizen citizen = citizen(village, Job.BUILDER);
+					citizen.homeBuildingId = addHouse(village, bed).id();
+					bodies.put(facing, body(context, village, citizen, 8 + facing.getStepX(), 8 + facing.getStepZ()));
+				});
+				setTimeOfDay(server, 13000);
+			})
+			.thenWaitUntil(() -> bodies.values()
+				.forEach(body -> context.assertTrue(body.isSleeping(), "waiting to sleep")))
+			.thenExecuteFor(60, () -> bodies
+				.forEach((facing, body) -> assertLiesOn(context, body, beds.get(facing), facing)))
+			.thenExecute(() -> setTimeOfDay(server, 1000))
+			.thenWaitUntil(() -> bodies.values()
+				.forEach(body -> context.assertTrue(!body.isSleeping(), "waiting to wake")))
+			.thenExecute(() -> beds.values()
+				.forEach(bed -> context.assertTrue(!occupied(context, bed), "the bed is free")))
+			.thenSucceed();
+	}
+
+	@GameTest(environment = "civilizations:hurt_sleepers", setupTicks = 0, maxTicks = 100000)
+	public void sleeperLoadedAtNightLiesOnItsBed(GameTestHelper context) {
+		AtomicReference<CitizenEntity> bodyRef = new AtomicReference<>();
+		sleeper(context, FIRST_ID + 37, bodyRef)
+			.thenExecute(() -> bodyRef.set(loadedAgain(context, bodyRef.get())))
+			.thenIdle(5)
+			.thenExecuteFor(60, () -> assertLiesOn(context, bodyRef.get(),
+				context.absolutePos(new BlockPos(12, 1, 12)), Direction.NORTH))
+			.thenSucceed();
+	}
+
+	@GameTest(environment = "civilizations:loaded_in_the_day", setupTicks = 0, maxTicks = 100000)
+	public void sleeperLoadedInTheDayGetsUp(GameTestHelper context) {
+		AtomicReference<CitizenEntity> bodyRef = new AtomicReference<>();
+		sleeper(context, FIRST_ID + 38, bodyRef)
+			.thenExecute(() -> {
+				setTimeOfDay(context.getLevel().getServer(), 6000);
+				bodyRef.set(loadedAgain(context, bodyRef.get()));
+			})
+			.thenIdle(5)
+			.thenExecuteFor(20, () -> {
+				context.assertTrue(!bodyRef.get().isSleeping(), "asleep in the day at " + bodyRef.get().position());
+				context.assertTrue(!occupied(context, context.absolutePos(new BlockPos(12, 1, 12))), "the bed is free");
+			})
+			.thenSucceed();
+	}
+
+	@GameTest(environment = "civilizations:hurt_sleepers", setupTicks = 0, maxTicks = 100000)
+	public void removedSleeperLeavesItsBedFree(GameTestHelper context) {
+		AtomicReference<CitizenEntity> bodyRef = new AtomicReference<>();
+		sleeper(context, FIRST_ID + 39, bodyRef)
+			.thenExecute(() -> {
+				bodyRef.get().leaveWorld();
+				context.assertTrue(bodyRef.get().isRemoved(), "the body is gone");
+				context.assertTrue(!occupied(context, context.absolutePos(new BlockPos(12, 1, 12))), "the bed is free");
+			})
+			.thenSucceed();
+	}
+
+	@GameTest(environment = "civilizations:hurt_sleepers", setupTicks = 0, maxTicks = 100000)
+	public void newResidentDoesNotShareABedWithASleeper(GameTestHelper context) {
+		AtomicReference<Village> villageRef = new AtomicReference<>();
+		AtomicReference<Building> houseRef = new AtomicReference<>();
+		AtomicReference<Citizen> firstRef = new AtomicReference<>();
+		List<CitizenEntity> bodies = new ArrayList<>();
+		stopMonsterSpawns(context);
+		readySequence(context)
+			.thenExecute(() -> {
+				Village village = village(context, FIRST_ID + 40, 12);
+				villageRef.set(village);
+				houseRef.set(addHouse(village, placeBed(context, 6, 12, Direction.NORTH),
+					placeBed(context, 10, 12, Direction.NORTH)));
+				firstRef.set(citizen(village, Job.BUILDER));
+				Citizen second = citizen(village, Job.BUILDER);
+				firstRef.get().homeBuildingId = houseRef.get().id();
+				second.homeBuildingId = houseRef.get().id();
+				bodies.add(body(context, village, firstRef.get(), 7, 8));
+				bodies.add(body(context, village, second, 9, 8));
+				setTimeOfDay(context.getLevel().getServer(), 13000);
+			})
+			.thenWaitUntil(() -> bodies.forEach(body -> context.assertTrue(body.isSleeping(), "waiting to sleep")))
+			.thenExecute(() -> {
+				Village village = villageRef.get();
+				village.citizens.remove(firstRef.get());
+				Citizen third = citizen(village, Job.BUILDER);
+				third.homeBuildingId = houseRef.get().id();
+				bodies.set(0, body(context, village, third, 8, 8));
+			})
+			.thenIdle(400)
+			.thenExecute(() -> {
+				bodies.forEach(body -> context.assertTrue(body.isSleeping(), "asleep again"));
+				context.assertTrue(!bodies.get(0).getSleepingPos().equals(bodies.get(1).getSleepingPos()),
+					"two citizens in one bed");
+			})
+			.thenSucceed();
 	}
 
 	@GameTest(environment = "civilizations:flees", setupTicks = 0, maxTicks = 100000, manualOnly = true)
