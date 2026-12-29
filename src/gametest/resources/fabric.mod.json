@@ -59,6 +59,7 @@
 			"io.github.suhass3106.civilizations.village.CoronationGameTest",
 			"io.github.suhass3106.civilizations.village.FlagGameTest",
 			"io.github.suhass3106.civilizations.realm.NotificationsGameTest",
+			"io.github.suhass3106.civilizations.realm.WelcomeGameTest",
 			"io.github.suhass3106.civilizations.train.TrainEntityGameTest",
 			"io.github.suhass3106.civilizations.military.ArmyLifeGameTest",
 			"io.github.suhass3106.civilizations.military.MessengerGameTest",

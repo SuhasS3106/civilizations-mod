@@ -376,6 +376,18 @@ public final class RealmPayloads {
 		}
 	}
 
+	public record Welcome(boolean nearSettlement) implements CustomPacketPayload {
+		public static final Type<Welcome> TYPE = typeOf("welcome");
+		public static final StreamCodec<RegistryFriendlyByteBuf, Welcome> CODEC = StreamCodec.of(
+			(buf, p) -> buf.writeBoolean(p.nearSettlement()),
+			buf -> new Welcome(buf.readBoolean()));
+
+		@Override
+		public Type<Welcome> type() {
+			return TYPE;
+		}
+	}
+
 	public record SelectSettlement(int villageId) implements CustomPacketPayload {
 		public static final Type<SelectSettlement> TYPE = typeOf("select_settlement");
 		public static final StreamCodec<RegistryFriendlyByteBuf, SelectSettlement> CODEC = StreamCodec.of(
@@ -566,6 +578,7 @@ public final class RealmPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(ActionResult.TYPE, ActionResult.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(BuildingToast.TYPE, BuildingToast.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(HintToast.TYPE, HintToast.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Welcome.TYPE, Welcome.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CoronationOffer.TYPE, CoronationOffer.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CoronationResult.TYPE, CoronationResult.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(CoronationConfirm.TYPE, CoronationConfirm.CODEC);

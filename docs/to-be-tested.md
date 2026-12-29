@@ -1069,6 +1069,29 @@ Use `/civ debug everything` and then `/civ army build civilizations:<unit>`. You
 - [ ] One player stands on the catapult while the other starts. Expected: the player is pushed away and does not stop the aircraft.
 - [ ] One player walks on the deck while the other steers the ship. Expected: the player moves and turns with the ship and does not shake.
 
+## Welcome message (2026-12-28)
+
+- [ ] Create a new world. Expected: when the world is visible, a welcome message is in the centre of the screen. It gives the goal, the key of the royal screen, and the text "You start near a settlement".
+- [ ] Look at the message with GUI scales 2, 3 and 4. Expected: all text and the two buttons are in the frame, and the frame is on the screen.
+- [ ] Wait ten seconds and press the key that the message shows. Expected: the message closes and the reputation screen opens with the nearest settlement and your reputation. In a second new world, do the same with the button "Open royal screen".
+- [ ] Close the message with Escape or "Close". Leave the world and open it again, then die and respawn. Expected: the message does not come again.
+- [ ] Change the key of the royal screen in Options, Controls, and create a new world. Expected: the message shows the new key.
+- [ ] Remove the key of the royal screen and create a new world. Expected: the message tells you to set a key, and the button "Open royal screen" works.
+- [ ] Create a superflat world. Expected: the message says that there is no settlement near you.
+- [ ] Open an old world in which you rule a kingdom. Expected: no message. Open an old world in which you have no kingdom. Expected: the message comes one time.
+- [ ] Two players: join a server with a second new player. Expected: each player gets the message one time.
+
+## Citizens in their beds (2026-12-28)
+
+Some guards sleep in the day and work at night. This is correct.
+
+- [ ] Run `/time set 13000` in a settlement and follow citizens into their houses. Expected: each citizen lies on the mattress with its head on the pillow. It does not slide to the side, hang over the edge or lie on the floor. Look at beds that point in different directions.
+- [ ] Look at one sleeper for one minute and walk around it. Expected: it does not move, and its head does not turn to you.
+- [ ] Look at a house with more than one bed. Expected: no two citizens lie in the same bed.
+- [ ] Leave the world while citizens sleep and open it again. Expected: they lie correctly on their beds.
+- [ ] While citizens sleep, fly away until the settlement unloads. Run `/time set 3000` and come back. Expected: the citizens stand and walk, and none of them slides around in a lying position.
+- [ ] Wait for the morning. Expected: the citizens get up beside their beds, and you can use an empty bed in the next night without the message "This bed is occupied".
+
 ## Waystone in the town square (2026-12-29)
 
 Put the files of Waystones, Balm and Shogi in `run/mods` for these tests.

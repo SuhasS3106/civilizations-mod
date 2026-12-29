@@ -67,6 +67,7 @@ import io.github.suhass3106.civilizations.realm.Notifications;
 import io.github.suhass3106.civilizations.realm.RealmRequests;
 import io.github.suhass3106.civilizations.realm.ResourceBarSync;
 import io.github.suhass3106.civilizations.realm.ViewSync;
+import io.github.suhass3106.civilizations.realm.Welcomes;
 import io.github.suhass3106.civilizations.river.RiverParticles;
 import io.github.suhass3106.civilizations.river.RiverSync;
 import io.github.suhass3106.civilizations.show.StructureShows;
@@ -152,6 +153,7 @@ public final class CivilizationsMod implements ModInitializer {
 		MemberSync.register();
 		Coronation.register();
 		Notifications.register();
+		Welcomes.register();
 		CivServer.register();
 		KingdomActivation.register();
 		GolemSpawns.register();

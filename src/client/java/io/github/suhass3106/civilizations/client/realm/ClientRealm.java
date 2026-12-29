@@ -104,9 +104,13 @@ public final class ClientRealm {
 	private void tick(Minecraft client) {
 		while (CivKeys.ROYAL.consumeClick()) {
 			if (client.gui.screen() == null && client.player != null) {
-				ClientPlayNetworking.send(new RealmOpen());
+				requestScreen();
 			}
 		}
+	}
+
+	public static void requestScreen() {
+		ClientPlayNetworking.send(new RealmOpen());
 	}
 
 	private void onDelta(RealmDelta delta, Minecraft client) {

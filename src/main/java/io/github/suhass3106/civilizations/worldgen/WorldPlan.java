@@ -49,6 +49,7 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 	public static final int SEARCH_CELLS = 6;
 
 	private static final int START_DISTANCE = 27;
+	private static final int NEAR_DISTANCE = 256;
 	private static final Logger LOGGER = LoggerFactory.getLogger(WorldPlan.class);
 	private static final int MAX_CHUNKS = 16384;
 	private static final int MAX_SETTLEMENTS = 256;
@@ -104,6 +105,12 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 			.flatMap(site -> settlement(site.key()).exits().stream()
 				.map(exit -> new BlockPos(exit.x() + exit.dx() * START_DISTANCE, 0, exit.z() + exit.dz() * START_DISTANCE))
 				.min(Comparator.comparingDouble(natural::distSqr)));
+	}
+
+	public boolean isNearASettlement(BlockPos place) {
+		return sites.nearest(place.getX(), place.getZ(), 1, site -> true)
+			.filter(site -> Math.hypot(site.x() - place.getX(), site.z() - place.getZ()) <= NEAR_DISTANCE)
+			.isPresent();
 	}
 
 	public static GroundPlan create(ServerLevel level, WorldSampler sampler) {
