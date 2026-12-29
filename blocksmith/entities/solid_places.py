@@ -1,7 +1,12 @@
 import json
 import math
+import sys
 from itertools import product
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kit"))
+
+from hand_edits import kept_solids
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE.parents[1] / "src/main/resources/data/civilizations"
@@ -87,7 +92,8 @@ def ships():
 
 
 if __name__ == "__main__":
-    places = {model: solids(model.split(":")[1], deck) for model, deck in ships()}
+    places = kept_solids({model: solids(model.split(":")[1], deck) for model, deck in ships()},
+                         json.loads(TARGET.read_text(encoding="utf-8")))
     lines = [f' "{model}": [\n' + ",\n".join(f"  {json.dumps(box)}" for box in boxes) + "\n ]"
              for model, boxes in places.items()]
     TARGET.write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8", newline="\n")

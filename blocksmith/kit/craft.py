@@ -5,6 +5,7 @@ from blocksmith.core.authoring import Entity, Texture
 from blocksmith.core.authoring.entity_geometry import cube_polygons
 from blocksmith.core.authoring.texture import TRANSPARENT
 from blocksmith.core.authoring.uv import region_size
+from hand_edits import is_hand_edited
 from materials import PALETTE, Point
 
 GROUND = 24
@@ -110,6 +111,9 @@ class Craft:
         return texture
 
     def save(self):
+        if is_hand_edited(self.entity.identifier, "model"):
+            print(f"{self.name} is edited by hand. The script did not change it.")
+            return
         texture = self.paint()
         for cube, swatch in self.pending:
             cube.uv = swatch.uv

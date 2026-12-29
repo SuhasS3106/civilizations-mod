@@ -1,6 +1,11 @@
 import json
 import math
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kit"))
+
+from hand_edits import kept_seats
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -135,13 +140,14 @@ def build_seats(unit: dict) -> dict:
 
 def main():
     by_model = {}
+    saved = json.loads(TARGET.read_text(encoding="utf-8"))
     for path in sorted(UNITS_DIR.glob("*.json")):
         unit = json.loads(path.read_text(encoding="utf-8"))
         seats = unit.get("crew", {}).get("seats", [])
         if not seats:
             continue
         model = unit.get("body", {}).get("model", unit["id"])
-        by_model[model] = build_seats(unit)
+        by_model[model] = kept_seats(model, build_seats(unit), saved)
     TARGET.write_text(json.dumps(by_model, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(f"Wrote seats for {len(by_model)} models to {TARGET}")
 

@@ -1,0 +1,125 @@
+{
+ "civilizations:aircraft_carrier": [
+  "model"
+ ],
+ "civilizations:anti_air_gun": [
+  "model"
+ ],
+ "civilizations:armoured_car": [
+  "model"
+ ],
+ "civilizations:armoured_train": [
+  "model"
+ ],
+ "civilizations:balloon": [
+  "model"
+ ],
+ "civilizations:battle_tank": [
+  "model"
+ ],
+ "civilizations:bomber": [
+  "model"
+ ],
+ "civilizations:cannon": [
+  "model"
+ ],
+ "civilizations:coast_gun": [
+  "model"
+ ],
+ "civilizations:cog": [
+  "model"
+ ],
+ "civilizations:cruiser": [
+  "model"
+ ],
+ "civilizations:destroyer": [
+  "model"
+ ],
+ "civilizations:field_gun": [
+  "model"
+ ],
+ "civilizations:fighter": [
+  "model"
+ ],
+ "civilizations:galley": [
+  "model"
+ ],
+ "civilizations:guided_missile": [
+  "model"
+ ],
+ "civilizations:gunboat": [
+  "model"
+ ],
+ "civilizations:half_track": [
+  "model"
+ ],
+ "civilizations:helicopter": [
+  "model"
+ ],
+ "civilizations:howitzer": [
+  "model"
+ ],
+ "civilizations:infantry_carrier": [
+  "model"
+ ],
+ "civilizations:ironclad": [
+  "model"
+ ],
+ "civilizations:jet_bomber": [
+  "model"
+ ],
+ "civilizations:jet_carrier": [
+  "model"
+ ],
+ "civilizations:jet_fighter": [
+  "model"
+ ],
+ "civilizations:landing_ship": [
+  "model"
+ ],
+ "civilizations:missile_crew": [
+  "model"
+ ],
+ "civilizations:missile_destroyer": [
+  "model"
+ ],
+ "civilizations:mobile_anti_air": [
+  "model"
+ ],
+ "civilizations:modern_submarine": [
+  "model"
+ ],
+ "civilizations:mortar": [
+  "model"
+ ],
+ "civilizations:ram": [
+  "model"
+ ],
+ "civilizations:rocket_artillery": [
+  "model"
+ ],
+ "civilizations:sailing_warship": [
+  "model"
+ ],
+ "civilizations:self_propelled_gun": [
+  "model"
+ ],
+ "civilizations:submarine": [
+  "model"
+ ],
+ "civilizations:supply_wagon": [
+  "model"
+ ],
+ "civilizations:tank": [
+  "model"
+ ],
+ "civilizations:transport_plane": [
+  "model"
+ ],
+ "civilizations:transport_steamer": [
+  "model"
+ ],
+ "civilizations:truck": [
+  "model"
+ ]
+}
