@@ -274,10 +274,10 @@ public final class TimeDriverGameTest {
 		CivServer civ = CivServer.get(context.getLevel().getServer());
 		context.assertValueEqual(civ.config(), SimConfig.defaults(), "sim config");
 		ReputationAmounts amounts = civ.reputationAmounts();
-		context.assertValueEqual(amounts, new ReputationAmounts(2, 5, 3, -10, -50, -30, -5), "reputation amounts");
-		context.assertValueEqual(amounts.amount(ReputationEvent.TRADE), 2, "trade");
-		context.assertValueEqual(amounts.amount(ReputationEvent.GOLEM_REPAIR), 5, "golem repair");
-		context.assertValueEqual(amounts.amount(ReputationEvent.SURFACE_MOB_KILL), 3, "surface mob kill");
+		context.assertValueEqual(amounts, new ReputationAmounts(10, 7, 10, -10, -50, -30, -5), "reputation amounts");
+		context.assertValueEqual(amounts.amount(ReputationEvent.TRADE), 10, "trade");
+		context.assertValueEqual(amounts.amount(ReputationEvent.GOLEM_REPAIR), 7, "golem repair");
+		context.assertValueEqual(amounts.amount(ReputationEvent.SURFACE_MOB_KILL), 10, "surface mob kill");
 		context.assertValueEqual(amounts.amount(ReputationEvent.HURT_VILLAGER), -10, "hurt villager");
 		context.assertValueEqual(amounts.amount(ReputationEvent.KILL_VILLAGER), -50, "kill villager");
 		context.assertValueEqual(amounts.amount(ReputationEvent.KILL_GOLEM), -30, "kill golem");

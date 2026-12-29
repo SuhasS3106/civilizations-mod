@@ -200,9 +200,9 @@ public class CivConfigModel {
 	}
 
 	public static class Reputation {
-		public int trade = 2;
-		public int golemRepair = 5;
-		public int surfaceMobKill = 3;
+		public int trade = 10;
+		public int golemRepair = 7;
+		public int surfaceMobKill = 10;
 		public int hurtVillager = -10;
 		public int killVillager = -50;
 		public int killGolem = -30;

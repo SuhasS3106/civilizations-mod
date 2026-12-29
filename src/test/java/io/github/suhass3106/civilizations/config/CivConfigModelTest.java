@@ -54,9 +54,9 @@ class CivConfigModelTest {
 			reputation.killVillager,
 			reputation.killGolem,
 			reputation.takeFromContainer);
-		assertEquals(2, amounts.amount(ReputationEvent.TRADE));
-		assertEquals(5, amounts.amount(ReputationEvent.GOLEM_REPAIR));
-		assertEquals(3, amounts.amount(ReputationEvent.SURFACE_MOB_KILL));
+		assertEquals(10, amounts.amount(ReputationEvent.TRADE));
+		assertEquals(7, amounts.amount(ReputationEvent.GOLEM_REPAIR));
+		assertEquals(10, amounts.amount(ReputationEvent.SURFACE_MOB_KILL));
 		assertEquals(-10, amounts.amount(ReputationEvent.HURT_VILLAGER));
 		assertEquals(-50, amounts.amount(ReputationEvent.KILL_VILLAGER));
 		assertEquals(-30, amounts.amount(ReputationEvent.KILL_GOLEM));
