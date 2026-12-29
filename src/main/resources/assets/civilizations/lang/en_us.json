@@ -901,6 +901,8 @@
 	"civilizations.research.help": "Help (half cost)",
 	"civilizations.research.hours": "%s hours",
 	"civilizations.research.cost": "%s %s",
+	"civilizations.research.price": "Cost",
+	"civilizations.research.stock": "The capital has %s of %s",
 	"civilizations.research.unlocks": "Unlocks",
 	"civilizations.research.missing": "Missing",
 	"civilizations.research.missing.era": "%s era",

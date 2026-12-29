@@ -684,6 +684,8 @@ You must rule a kingdom. The library has the levels 1 to 5.
 - [ ] Look at a topic that needs a higher library. Expected: the card shows the library and its level, up to level 5.
 - [ ] Open the royal screen and select the research section. Look at it at the GUI scales 2, 3 and 4. Expected: no icon or text goes out of its box, and you can scroll to all five eras.
 - [ ] Click an icon. Expected: a card shows the name, the cost, the time and each missing requirement.
+- [ ] Look at the card of an open, a locked, an active and a complete topic. Expected: an icon and a coloured bar with the state are at the top, and each cost, unlock and missing requirement has its own icon.
+- [ ] Select a topic that costs more than the capital has. Expected: the cost is red, a small bar below it shows how much the capital has, and the tooltip shows the two numbers.
 - [ ] Start a topic, add a second one to the queue, and cancel the first. Expected: the bar shows the time that is left, and the second topic starts.
 - [ ] Scroll down and wait 10 seconds. Expected: the scroll position does not change when the data changes.
 - [ ] Do the same with a player who is not a ruler. Expected: this player cannot start or cancel a topic.
