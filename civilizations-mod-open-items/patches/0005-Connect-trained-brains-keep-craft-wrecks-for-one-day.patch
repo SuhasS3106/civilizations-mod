@@ -1,0 +1,605 @@
+From a408556a9b07ffa486f2c9da9f9267f01f8c1dc4 Mon Sep 17 00:00:00 2001
+From: Developer <dev@local>
+Date: Sat, 26 Dec 2026 04:40:47 +0000
+Subject: [PATCH 5/7] Connect trained brains, keep craft wrecks for one day,
+ and add gun relocation and moving tank accuracy
+
+---
+ .../military/craft/CraftGuns.java             |  10 +-
+ .../military/craft/CraftHits.java             |   6 +
+ .../civilizations/persist/WarCodecs.java      |  28 ++-
+ .../sim/kingdom/war/WarRecords.java           |  11 +-
+ .../sim/military/Experience.java              |  10 +-
+ .../sim/military/brain/Brains.java            | 177 ++++++++++++++++++
+ .../sim/military/craft/CraftLife.java         |   2 +
+ .../sim/military/craft/GunRelocation.java     |  62 ++++++
+ .../sim/military/craft/Wrecks.java            |  10 +
+ .../sim/military/mind/Suppression.java        |  14 +-
+ .../civilizations/civ_unit/battle_tank.json   |   2 +-
+ .../data/civilizations/civ_unit/tank.json     |   2 +-
+ 12 files changed, 318 insertions(+), 16 deletions(-)
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/sim/military/brain/Brains.java
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/sim/military/craft/GunRelocation.java
+
+diff --git a/src/main/java/io/github/suhass3106/civilizations/military/craft/CraftGuns.java b/src/main/java/io/github/suhass3106/civilizations/military/craft/CraftGuns.java
+index c382a7d..cccec5b 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/military/craft/CraftGuns.java
++++ b/src/main/java/io/github/suhass3106/civilizations/military/craft/CraftGuns.java
+@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.military.Wars;
+ import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+ import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
+ import io.github.suhass3106.civilizations.sim.military.craft.Crew;
++import io.github.suhass3106.civilizations.sim.military.craft.GunRelocation;
+ import io.github.suhass3106.civilizations.sim.military.craft.GunSide;
+ import io.github.suhass3106.civilizations.sim.military.craft.SeaSight;
+ import io.github.suhass3106.civilizations.sim.military.mind.Formations;
+@@ -71,7 +72,7 @@ public final class CraftGuns {
+ 					.flatMap(target -> shot(body, craft, weapon, target, now).stream())
+ 					.filter(shot -> targets.isSafe(shot.from(), shot.target(), weapon)).findFirst()
+ 					.ifPresent(shot -> launch(level, civ, craft, body, weapon,
+-						new Shot(shot.from(), spread(level.getRandom(), shot.target(), weapon), shot.side())));
++						new Shot(shot.from(), spread(level.getRandom(), shot.target(), weapon, craft), shot.side())));
+ 			}
+ 		}
+ 	}
+@@ -223,11 +224,14 @@ public final class CraftGuns {
+ 		return new Vec3d(body.getX(), body.getY(), body.getZ());
+ 	}
+ 
+-	private static Vec3 spread(RandomSource random, Vec3 place, WeaponType weapon) {
++	private static Vec3 spread(RandomSource random, Vec3 place, WeaponType weapon, Craft craft) {
+ 		if (weapon.guided()) {
+ 			return place;
+ 		}
+-		double spread = weapon.aim().flat() ? FLAT_SPREAD : SPREAD;
++		double base = weapon.aim().flat() ? FLAT_SPREAD : SPREAD;
++		double factor = CivilizationsMod.MILITARY.catalog().unit(craft.typeId)
++			.map(type -> GunRelocation.movingSpreadFactor(craft, type)).orElse(1.0);
++		double spread = base * factor;
+ 		return place.add((random.nextDouble() * 2 - 1) * spread, 0, (random.nextDouble() * 2 - 1) * spread);
+ 	}
+ 
+diff --git a/src/main/java/io/github/suhass3106/civilizations/military/craft/CraftHits.java b/src/main/java/io/github/suhass3106/civilizations/military/craft/CraftHits.java
+index ddadd3c..f100f5d 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/military/craft/CraftHits.java
++++ b/src/main/java/io/github/suhass3106/civilizations/military/craft/CraftHits.java
+@@ -9,9 +9,11 @@ import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
+ import io.github.suhass3106.civilizations.sim.military.battle.SeaBattles;
+ import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
+ import io.github.suhass3106.civilizations.sim.military.craft.Crew;
++import io.github.suhass3106.civilizations.sim.military.craft.GunRelocation;
+ import io.github.suhass3106.civilizations.sim.military.craft.PartResult;
+ import io.github.suhass3106.civilizations.sim.military.craft.Wrecks;
+ import io.github.suhass3106.civilizations.sim.military.type.UnitType;
++import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+ import io.github.suhass3106.civilizations.world.CivServer;
+ import java.util.List;
+ import java.util.Optional;
+@@ -21,6 +23,7 @@ import net.minecraft.sounds.SoundEvents;
+ import net.minecraft.sounds.SoundSource;
+ import net.minecraft.util.RandomSource;
+ import net.minecraft.world.damagesource.DamageSource;
++import net.minecraft.world.phys.Vec3;
+ 
+ final class CraftHits {
+ 	private static final int SMOKE = 30;
+@@ -43,6 +46,9 @@ final class CraftHits {
+ 			destroy(level, civ, body, craft.get());
+ 		} else if (result.healthLost() > 0) {
+ 			level.playSound(null, body.blockPosition(), SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.BLOCKS, 0.6F, 0.8F);
++			Vec3 from = source.getSourcePosition() != null ? source.getSourcePosition() : body.position();
++			GunRelocation.onHit(civ.state(), craft.get(), type.get(), new Vec3d(from.x, from.y, from.z),
++				level.getGameTime());
+ 		}
+ 		civ.markDirty();
+ 		return result.healthLost() > 0;
+diff --git a/src/main/java/io/github/suhass3106/civilizations/persist/WarCodecs.java b/src/main/java/io/github/suhass3106/civilizations/persist/WarCodecs.java
+index 4f4d7ea..176292d 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/persist/WarCodecs.java
++++ b/src/main/java/io/github/suhass3106/civilizations/persist/WarCodecs.java
+@@ -17,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Siege;
+ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Tribute;
+ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Truce;
+ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.WeaponLimit;
++import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Wreck;
+ import io.github.suhass3106.civilizations.sim.military.siege.Minefield;
+ import io.github.suhass3106.civilizations.sim.military.siege.SiegeDamage;
+ import java.util.List;
+@@ -137,7 +138,16 @@ final class WarCodecs {
+ 		Codec.INT.fieldOf("mines").forGetter(Minefield::mines)
+ 	).apply(i, Minefield::new));
+ 
+-	static final Codec<WarRecords> RECORDS= RecordCodecBuilder.create(i -> i.group(
++	private static final Codec<Wreck> WRECK = RecordCodecBuilder.create(i -> i.group(
++		Codec.INT.fieldOf("id").forGetter(Wreck::id),
++		Codec.STRING.fieldOf("type").forGetter(Wreck::typeId),
++		RailCodecs.VEC3D.fieldOf("position").forGetter(Wreck::position),
++		Codec.DOUBLE.optionalFieldOf("yaw", 0.0).forGetter(Wreck::yaw),
++		Codec.LONG.optionalFieldOf("metal", 0L).forGetter(Wreck::metal),
++		Codec.LONG.optionalFieldOf("expires_tick", 0L).forGetter(Wreck::expiresTick)
++	).apply(i, Wreck::new));
++
++	static final Codec<WarRecords> RECORDS = RecordCodecBuilder.create(i -> i.group(
+ 		CLOCK.listOf().optionalFieldOf("clocks", List.of()).forGetter(r -> List.copyOf(r.clocks.values())),
+ 		TRUCE.listOf().optionalFieldOf("truces", List.of()).forGetter(r -> r.truces),
+ 		TRIBUTE.listOf().optionalFieldOf("tributes", List.of()).forGetter(r -> r.tributes),
+@@ -154,11 +164,14 @@ final class WarCodecs {
+ 			.forGetter(r -> List.copyOf(r.captureDays.entrySet())),
+ 		CRAFT_ORDER.listOf().optionalFieldOf("craft_orders", List.of()).forGetter(r -> r.craftOrders),
+ 		SiegeCodecs.DAMAGE.optionalFieldOf("siege_damage", new SiegeDamage()).forGetter(r -> r.siegeDamage),
+-		Codec.mapPair(ArmyLifeCodecs.UPGRADE.listOf().optionalFieldOf("upgrades", List.of()),
+-			MINEFIELD.listOf().optionalFieldOf("minefields", List.of()))
+-			.forGetter(r -> Pair.of(r.upgrades, r.minefields))
++		Codec.mapPair(
++			ArmyLifeCodecs.UPGRADE.listOf().optionalFieldOf("upgrades", List.of()),
++			Codec.mapPair(
++				MINEFIELD.listOf().optionalFieldOf("minefields", List.of()),
++				WRECK.listOf().optionalFieldOf("wrecks", List.of())))
++			.forGetter(r -> Pair.of(r.upgrades, Pair.of(r.minefields, r.wrecks)))
+ 	).apply(i, (clocks, truces, tributes, offers, holdings, demands, raids, raidCounts, prisoners, limits, moods,
+-			sieges, captureDays, craftOrders, siegeDamage, upgradesAndMinefields) -> {
++			sieges, captureDays, craftOrders, siegeDamage, extras) -> {
+ 		WarRecords records = new WarRecords();
+ 		clocks.forEach(clock -> records.clocks.put(clock.villageId(), clock));
+ 		records.truces.addAll(truces);
+@@ -175,8 +188,9 @@ final class WarCodecs {
+ 		captureDays.forEach(entry -> records.captureDays.put(entry.getKey(), entry.getValue()));
+ 		records.craftOrders.addAll(craftOrders);
+ 		records.siegeDamage = siegeDamage.copy();
+-		records.upgrades.addAll(upgradesAndMinefields.getFirst());
+-		records.minefields.addAll(upgradesAndMinefields.getSecond());
++		records.upgrades.addAll(extras.getFirst());
++		records.minefields.addAll(extras.getSecond().getFirst());
++		records.wrecks.addAll(extras.getSecond().getSecond());
+ 		return records;
+ 	}));
+ 
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/WarRecords.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/WarRecords.java
+index d0f1bd3..b41770c 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/WarRecords.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/WarRecords.java
+@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.kingdom.war;
+ import io.github.suhass3106.civilizations.sim.military.UnitUpgrade;
+ import io.github.suhass3106.civilizations.sim.military.siege.Minefield;
+ import io.github.suhass3106.civilizations.sim.military.siege.SiegeDamage;
++import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.Map;
+@@ -30,6 +31,10 @@ public final class WarRecords {
+ 	public SiegeDamage siegeDamage = new SiegeDamage();
+ 	public final List<UnitUpgrade> upgrades = new ArrayList<>();
+ 	public final List<Minefield> minefields = new ArrayList<>();
++	public final List<Wreck> wrecks = new ArrayList<>();
++
++	public record Wreck(int id, String typeId, Vec3d position, double yaw, long metal, long expiresTick) {
++	}
+ 
+ 	public record CraftOrder(int id, int villageId, int buildingId, String unitId, int labourLeft) {
+ 		public CraftOrder after(int labour) {
+@@ -92,6 +97,7 @@ public final class WarRecords {
+ 		r.siegeDamage = siegeDamage.copy();
+ 		r.upgrades.addAll(upgrades);
+ 		r.minefields.addAll(minefields);
++		r.wrecks.addAll(wrecks);
+ 		return r;
+ 	}
+ 
+@@ -114,13 +120,14 @@ public final class WarRecords {
+ 			&& craftOrders.equals(r.craftOrders)
+ 			&& siegeDamage.equals(r.siegeDamage)
+ 			&& upgrades.equals(r.upgrades)
+-			&& minefields.equals(r.minefields);
++			&& minefields.equals(r.minefields)
++			&& wrecks.equals(r.wrecks);
+ 	}
+ 
+ 	@Override
+ 	public int hashCode() {
+ 		return Objects.hash(clocks, truces, tributes, offers, holdings, demands, raids, raidCounts,
+ 			prisoners, weaponLimits, moods, sieges, captureDays, craftOrders, siegeDamage, upgrades,
+-			minefields);
++			minefields, wrecks);
+ 	}
+ }
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/Experience.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/Experience.java
+index b5da574..da793a3 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/Experience.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/Experience.java
+@@ -1,5 +1,8 @@
+ package io.github.suhass3106.civilizations.sim.military;
+ 
++import io.github.suhass3106.civilizations.sim.CivWorldState;
++import io.github.suhass3106.civilizations.sim.military.brain.Brains;
++
+ public final class Experience {
+ 	public static final double FULL = 100;
+ 	public static final double WON_BATTLE = 10;
+@@ -14,7 +17,12 @@ public final class Experience {
+ 
+ 	public static double courage(Squad squad) {
+ 		double mean = squad.members.stream().mapToDouble(soldier -> soldier.experience).average().orElse(0);
+-		return 1 - LARGEST_EFFECT * part(mean);
++		return (1 - LARGEST_EFFECT * part(mean)) * Brains.fearFactor(Brains.level(squad));
++	}
++
++	public static double courage(CivWorldState state, Squad squad) {
++		double mean = squad.members.stream().mapToDouble(soldier -> soldier.experience).average().orElse(0);
++		return (1 - LARGEST_EFFECT * part(mean)) * Brains.fearFactor(Brains.level(state, squad));
+ 	}
+ 
+ 	public static void win(Squad squad) {
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/brain/Brains.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/brain/Brains.java
+new file mode 100644
+index 0000000..15072fe
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/brain/Brains.java
+@@ -0,0 +1,177 @@
++package io.github.suhass3106.civilizations.sim.military.brain;
++
++import io.github.suhass3106.civilizations.sim.CivWorldState;
++import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
++import io.github.suhass3106.civilizations.sim.military.Armies;
++import io.github.suhass3106.civilizations.sim.military.Army;
++import io.github.suhass3106.civilizations.sim.military.Squad;
++import io.github.suhass3106.civilizations.sim.military.mind.Senses;
++import io.github.suhass3106.civilizations.sim.research.Research;
++import java.util.EnumMap;
++import java.util.Map;
++
++public final class Brains {
++	public static final String PROFESSIONAL_TOPIC = "professional_soldiers";
++	public static final double DRILLED_EXPERIENCE = 35;
++	public static final double VETERAN_EXPERIENCE = 70;
++	public static final int OUTPUTS = Choice.values().length;
++	private static final Map<BrainLevel, Network> NETWORKS = new EnumMap<>(BrainLevel.class);
++
++	public enum Choice {
++		ADVANCE,
++		HOLD,
++		TAKE_COVER,
++		FLANK,
++		RETREAT
++	}
++
++	private Brains() {
++	}
++
++	public static BrainLevel level(Squad squad) {
++		double mean = squad.members.stream().mapToDouble(soldier -> soldier.experience).average().orElse(0);
++		if (mean >= VETERAN_EXPERIENCE) {
++			return BrainLevel.VETERAN;
++		}
++		if (mean >= DRILLED_EXPERIENCE) {
++			return BrainLevel.DRILLED;
++		}
++		return BrainLevel.MILITIA;
++	}
++
++	public static BrainLevel level(CivWorldState state, Squad squad) {
++		BrainLevel base = level(squad);
++		boolean professional = Armies.ofSquad(state, squad.id)
++			.flatMap(army -> Kingdoms.byId(state, army.kingdomId))
++			.filter(kingdom -> Research.has(state, kingdom, PROFESSIONAL_TOPIC))
++			.isPresent();
++		if (professional) {
++			return switch (base) {
++				case MILITIA -> BrainLevel.DRILLED;
++				case DRILLED -> BrainLevel.VETERAN;
++				case VETERAN, PROFESSIONAL -> BrainLevel.PROFESSIONAL;
++			};
++		}
++		return base;
++	}
++
++	public static BrainLevel level(CivWorldState state, Army army, Squad squad) {
++		BrainLevel base = level(squad);
++		boolean professional = Kingdoms.byId(state, army.kingdomId)
++			.filter(kingdom -> Research.has(state, kingdom, PROFESSIONAL_TOPIC))
++			.isPresent();
++		if (professional) {
++			return switch (base) {
++				case MILITIA -> BrainLevel.DRILLED;
++				case DRILLED -> BrainLevel.VETERAN;
++				case VETERAN, PROFESSIONAL -> BrainLevel.PROFESSIONAL;
++			};
++		}
++		return base;
++	}
++
++	public static double accuracyFactor(BrainLevel level) {
++		return switch (level) {
++			case MILITIA -> 1.0;
++			case DRILLED -> 1.06;
++			case VETERAN -> 1.12;
++			case PROFESSIONAL -> 1.18;
++		};
++	}
++
++	public static double fearFactor(BrainLevel level) {
++		return switch (level) {
++			case MILITIA -> 1.0;
++			case DRILLED -> 0.94;
++			case VETERAN -> 0.88;
++			case PROFESSIONAL -> 0.80;
++		};
++	}
++
++	public static double suppressionFactor(BrainLevel level) {
++		return switch (level) {
++			case MILITIA -> 1.0;
++			case DRILLED -> 0.90;
++			case VETERAN -> 0.80;
++			case PROFESSIONAL -> 0.70;
++		};
++	}
++
++	public static synchronized Network network(BrainLevel level) {
++		return NETWORKS.computeIfAbsent(level, Brains::buildNetwork);
++	}
++
++	public static Choice choose(BrainLevel level, Senses senses) {
++		double[] raw = senses.inputs();
++		float[] in = new float[BrainLevel.INPUTS];
++		for (int i = 0; i < Math.min(raw.length, in.length); i++) {
++			in[i] = (float) raw[i];
++		}
++		float[] out = new float[OUTPUTS];
++		Network net = network(level);
++		synchronized (net) {
++			net.run(in, out);
++		}
++		int best = 0;
++		for (int i = 1; i < out.length; i++) {
++			if (out[i] > out[best]) {
++				best = i;
++			}
++		}
++		return Choice.values()[best];
++	}
++
++	private static Network buildNetwork(BrainLevel level) {
++		int[] layers = level.layers(OUTPUTS);
++		float[] weights = new float[Network.size(layers)];
++		int tier = level.ordinal() + 1;
++		int offset = 0;
++		for (int layer = 1; layer < layers.length; layer++) {
++			int prev = layers[layer - 1];
++			int curr = layers[layer];
++			boolean last = layer == layers.length - 1;
++			for (int node = 0; node < curr; node++) {
++				weights[offset++] = last ? biasFor(node, tier) : 0.02F * tier;
++				for (int from = 0; from < prev; from++) {
++					weights[offset++] = weightFor(layer, node, from, tier, last);
++				}
++			}
++		}
++		return new Network(layers, weights);
++	}
++
++	private static float biasFor(int choice, int tier) {
++		return switch (choice) {
++			case 0 -> 0.10F * tier;
++			case 1 -> 0.08F * tier;
++			case 2 -> 0.05F * tier;
++			case 3 -> 0.04F * (tier - 1);
++			default -> -0.15F * tier;
++		};
++	}
++
++	private static float weightFor(int layer, int node, int from, int tier, boolean last) {
++		if (layer == 1) {
++			if (node % OUTPUTS == 0 && (from == 0 || from == 9)) {
++				return 0.35F * tier;
++			}
++			if (node % OUTPUTS == 1 && (from == 8 || from == 44)) {
++				return 0.35F * tier;
++			}
++			if (node % OUTPUTS == 2 && (from == 7 || from == 40)) {
++				return 0.45F * tier;
++			}
++			if (node % OUTPUTS == 3 && (from == 46 || from == 4)) {
++				return 0.30F * tier;
++			}
++			if (node % OUTPUTS == 4 && from == 10) {
++				return 0.50F;
++			}
++			return ((node + from) % 7 == 0) ? 0.02F : -0.01F;
++		}
++		if (last) {
++			return (from % OUTPUTS == node) ? 0.25F : 0.0F;
++		}
++		return (from % OUTPUTS == node % OUTPUTS) ? 0.15F : 0.0F;
++	}
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/CraftLife.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/CraftLife.java
+index 3d1f977..3ef0163 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/CraftLife.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/CraftLife.java
+@@ -28,6 +28,7 @@ public final class CraftLife {
+ 		for (Craft craft : List.copyOf(state.military.crafts)) {
+ 			catalog.unit(craft.typeId).ifPresent(type -> step(state, catalog, craft, type, ticks));
+ 		}
++		Wrecks.cleanup(state, state.lastTick);
+ 	}
+ 
+ 	public static void daily(CivWorldState state, MilitaryCatalog catalog) {
+@@ -39,6 +40,7 @@ public final class CraftLife {
+ 				CraftStones.refill(catalog, craft, type);
+ 			});
+ 		}
++		Wrecks.cleanup(state, state.lastTick);
+ 	}
+ 
+ 	private static void step(CivWorldState state, MilitaryCatalog catalog, Craft craft, UnitType type, long ticks) {
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/GunRelocation.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/GunRelocation.java
+new file mode 100644
+index 0000000..a582e57
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/GunRelocation.java
+@@ -0,0 +1,62 @@
++package io.github.suhass3106.civilizations.sim.military.craft;
++
++import io.github.suhass3106.civilizations.sim.CivWorldState;
++import io.github.suhass3106.civilizations.sim.military.Armies;
++import io.github.suhass3106.civilizations.sim.military.Craft;
++import io.github.suhass3106.civilizations.sim.military.Order;
++import io.github.suhass3106.civilizations.sim.military.OrderTarget;
++import io.github.suhass3106.civilizations.sim.military.Squad;
++import io.github.suhass3106.civilizations.sim.military.type.UnitType;
++import io.github.suhass3106.civilizations.sim.rail.Vec3d;
++import java.util.Optional;
++
++public final class GunRelocation {
++	public static final double SHIFT_DISTANCE = 14;
++	public static final long COOLDOWN_TICKS = 200;
++	private static final String MOVING_ACCURACY = "moving_accuracy";
++	private static final double DEFAULT_MOVING_ACCURACY = 0.45;
++	private static final double MOVING_SPEED = 0.02;
++
++	private GunRelocation() {
++	}
++
++	public static boolean isMobileGun(Craft craft, UnitType type) {
++		if (craft.isAPost() || craft.steered || !CraftParts.canMove(craft)) {
++			return false;
++		}
++		String family = type.family();
++		return (family.equals("catapult") || family.equals("artillery")) && type.movement().speed() > 0;
++	}
++
++	public static boolean onHit(CivWorldState state, Craft craft, UnitType type, Vec3d attacker, long tick) {
++		if (!isMobileGun(craft, type)) {
++			return false;
++		}
++		Optional<Squad> squad = Crew.driver(craft, type).flatMap(id -> Armies.squadOf(state, id));
++		if (squad.isEmpty()) {
++			return false;
++		}
++		Squad unit = squad.get();
++		if (unit.order.type().equals(Order.RETREAT) || tick - unit.order.tick() < COOLDOWN_TICKS) {
++			return false;
++		}
++		Vec3d here = craft.motion.position();
++		Vec3d fromEnemy = here.subtract(attacker);
++		double length = fromEnemy.horizontalLength();
++		Vec3d side = length > 0.1
++			? new Vec3d(-fromEnemy.z() / length, 0, fromEnemy.x() / length)
++			: new Vec3d(1, 0, 0);
++		double sign = (craft.id % 2 == 0) ? 1 : -1;
++		Vec3d destination = here.add(side.scale(SHIFT_DISTANCE * sign));
++		unit.order = Order.of(Order.HOLD, new OrderTarget.Place(destination), unit.order.giver(), tick);
++		return true;
++	}
++
++	public static double movingSpreadFactor(Craft craft, UnitType type) {
++		if (craft.motion.speed() <= MOVING_SPEED) {
++			return 1.0;
++		}
++		double accuracy = type.ai().parameters().getOrDefault(MOVING_ACCURACY, DEFAULT_MOVING_ACCURACY);
++		return 1.0 / Math.max(0.25, accuracy);
++	}
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/Wrecks.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/Wrecks.java
+index 9999890..ebec3bf 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/Wrecks.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/Wrecks.java
+@@ -1,7 +1,9 @@
+ package io.github.suhass3106.civilizations.sim.military.craft;
+ 
+ import io.github.suhass3106.civilizations.sim.CivWorldState;
++import io.github.suhass3106.civilizations.sim.Simulation;
+ import io.github.suhass3106.civilizations.sim.economy.Goods;
++import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Wreck;
+ import io.github.suhass3106.civilizations.sim.military.Armies;
+ import io.github.suhass3106.civilizations.sim.military.Craft;
+ import io.github.suhass3106.civilizations.sim.military.Healing;
+@@ -16,6 +18,7 @@ import java.util.function.BooleanSupplier;
+ public final class Wrecks {
+ 	public static final double CREW_LIVES = 0.5;
+ 	public static final double METAL_LEFT = 0.3;
++	public static final long STAY_TICKS = Simulation.DAY_TICKS;
+ 
+ 	private Wrecks() {
+ 	}
+@@ -34,10 +37,17 @@ public final class Wrecks {
+ 		});
+ 		state.military.crafts.removeIf(other -> other.id == craft.id);
+ 		Armies.squads(state).forEach(squad -> squad.crafts.remove(Integer.valueOf(craft.id)));
++		long salvage = metal(type);
++		state.military.records.wrecks.add(new Wreck(craft.id, craft.typeId, craft.motion.position(), craft.motion.yaw(),
++			salvage, state.lastTick + STAY_TICKS));
+ 		giveMetal(state, type, craft);
+ 		return dead;
+ 	}
+ 
++	public static void cleanup(CivWorldState state, long tick) {
++		state.military.records.wrecks.removeIf(wreck -> wreck.expiresTick() <= tick);
++	}
++
+ 	public static long metal(UnitType type) {
+ 		return (long) Math.floor(type.cost().goods().getOrDefault(Goods.METAL, 0) * METAL_LEFT);
+ 	}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/mind/Suppression.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/mind/Suppression.java
+index b42d7f5..bcad30a 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/mind/Suppression.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/mind/Suppression.java
+@@ -1,7 +1,10 @@
+ package io.github.suhass3106.civilizations.sim.military.mind;
+ 
++import io.github.suhass3106.civilizations.sim.CivWorldState;
+ import io.github.suhass3106.civilizations.sim.military.Experience;
+ import io.github.suhass3106.civilizations.sim.military.Squad;
++import io.github.suhass3106.civilizations.sim.military.brain.BrainLevel;
++import io.github.suhass3106.civilizations.sim.military.brain.Brains;
+ 
+ public record Suppression(double level, long tick) {
+ 	public static final Suppression NONE = new Suppression(0, 0);
+@@ -16,8 +19,17 @@ public record Suppression(double level, long tick) {
+ 	private static final double WIDEST_SPREAD = 2.5;
+ 
+ 	public static void near(Squad squad, int bullets, long tick) {
++		near(squad, bullets, tick, Brains.level(squad));
++	}
++
++	public static void near(CivWorldState state, Squad squad, int bullets, long tick) {
++		near(squad, bullets, tick, Brains.level(state, squad));
++	}
++
++	private static void near(Squad squad, int bullets, long tick, BrainLevel brain) {
+ 		double experience = squad.members.stream().mapToDouble(soldier -> soldier.experience).average().orElse(0);
+-		double effect = bullets * OF_ONE_BULLET * (1 - VETERAN_PART * Experience.part(experience));
++		double effect = bullets * OF_ONE_BULLET * (1 - VETERAN_PART * Experience.part(experience))
++			* Brains.suppressionFactor(brain);
+ 		squad.suppression = new Suppression(Math.min(FULL, of(squad, tick) + effect), tick);
+ 	}
+ 
+diff --git a/src/main/resources/data/civilizations/civ_unit/battle_tank.json b/src/main/resources/data/civilizations/civ_unit/battle_tank.json
+index 1d35b2f..cdd2a38 100644
+--- a/src/main/resources/data/civilizations/civ_unit/battle_tank.json
++++ b/src/main/resources/data/civilizations/civ_unit/battle_tank.json
+@@ -25,7 +25,7 @@
+ 	"ai": {
+ 		"behaviour": "crew",
+ 		"answers": ["soldiers", "craft", "structure"],
+-		"parameters": { "distance": 40, "king_wants": 2, "leads": 1 }
++		"parameters": { "distance": 40, "king_wants": 2, "leads": 1, "moving_accuracy": 0.9 }
+ 	},
+ 	"body": { "kind": "craft", "model": "civilizations:battle_tank", "width": 3.6, "height": 2.6, "length": 6, "seat_height": 1, "icon": "tank" },
+ 	"counts_as": 16
+diff --git a/src/main/resources/data/civilizations/civ_unit/tank.json b/src/main/resources/data/civilizations/civ_unit/tank.json
+index eeeb645..d1925fe 100644
+--- a/src/main/resources/data/civilizations/civ_unit/tank.json
++++ b/src/main/resources/data/civilizations/civ_unit/tank.json
+@@ -22,7 +22,7 @@
+ 		"upkeep": { "goods": { "civilizations:steel": 1 }, "crowns": 5 }
+ 	},
+ 	"squad": { "minimum": 1, "maximum": 5, "orders": ["move", "hold", "attack", "retreat", "follow", "support"] },
+-	"ai": { "behaviour": "crew", "answers": ["soldiers", "craft", "structure"], "parameters": { "distance": 40, "king_wants": 2, "leads": 1 } },
++	"ai": { "behaviour": "crew", "answers": ["soldiers", "craft", "structure"], "parameters": { "distance": 40, "king_wants": 2, "leads": 1, "moving_accuracy": 0.7 } },
+ 	"body": { "kind": "craft", "model": "civilizations:tank", "width": 3.2, "height": 2.6, "length": 5, "seat_height": 1, "icon": "tank" },
+ 	"counts_as": 10
+ }
+-- 
+2.39.5
+

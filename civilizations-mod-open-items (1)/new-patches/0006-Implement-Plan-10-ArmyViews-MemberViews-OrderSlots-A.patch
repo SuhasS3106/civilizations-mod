@@ -1,0 +1,832 @@
+From 94d3b6adfd16d9f88864c4c1216fe67a32c2ff4e Mon Sep 17 00:00:00 2001
+From: Developer <dev@local>
+Date: Sat, 26 Dec 2026 07:11:05 +0000
+Subject: [PATCH 6/6] Implement Plan 10: ArmyViews, MemberViews, OrderSlots,
+ ArmyPayloads, ArmyOrders, HornItem, SavedReport, and SquadMind target
+ resolution
+
+---
+ .../civilizations/economy/CivItems.java       |   3 +
+ .../civilizations/military/ArmyOrders.java    |  67 ++++++++
+ .../civilizations/military/HornItem.java      |  35 ++++
+ .../civilizations/network/ArmyPayloads.java   |  49 ++++++
+ .../civilizations/persist/WarCodecs.java      |  19 ++-
+ .../sim/kingdom/war/WarRecords.java           |  26 ++-
+ .../sim/military/mind/SquadMind.java          |  27 ++++
+ .../civilizations/ui/view/ArmyViews.java      |  91 +++++++++++
+ .../civilizations/ui/view/MemberViews.java    |  52 ++++++
+ .../civilizations/ui/view/OrderSlots.java     | 153 ++++++++++++++++++
+ .../civilizations/ui/OrderSlotsTest.java      | 143 ++++++++++++++++
+ 11 files changed, 660 insertions(+), 5 deletions(-)
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/military/ArmyOrders.java
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/military/HornItem.java
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/network/ArmyPayloads.java
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/ui/view/ArmyViews.java
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/ui/view/MemberViews.java
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/ui/view/OrderSlots.java
+ create mode 100644 src/test/java/io/github/suhass3106/civilizations/ui/OrderSlotsTest.java
+
+diff --git a/src/main/java/io/github/suhass3106/civilizations/economy/CivItems.java b/src/main/java/io/github/suhass3106/civilizations/economy/CivItems.java
+index 18347b31..3e9e5106 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/economy/CivItems.java
++++ b/src/main/java/io/github/suhass3106/civilizations/economy/CivItems.java
+@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
+ import io.github.suhass3106.civilizations.block.CivBlocks;
+ import io.github.suhass3106.civilizations.block.FlagItem;
+ import io.github.suhass3106.civilizations.block.GateItem;
++import io.github.suhass3106.civilizations.military.HornItem;
+ import io.github.suhass3106.civilizations.military.MessageItem;
+ import io.github.suhass3106.civilizations.military.gun.GunItem;
+ import java.util.function.Function;
+@@ -43,6 +44,8 @@ public final class CivItems {
+ 	public static final Item FLINTLOCK = register("flintlock", Item::new);
+ 	public static final Item GUN_STOCK = register("gun_stock", Item::new);
+ 	public static final Item PAPER_CARTRIDGE = register("paper_cartridge", Item::new);
++	public static final Item FABRIC = register("fabric", Item::new);
++	public static final Item HORN = register("horn", HornItem::new);
+ 	public static final Item BAYONET = register("bayonet", Item::new);
+ 	public static final Item LONG_BARREL = register("long_barrel", Item::new);
+ 	public static final Item RING_SIGHT = register("ring_sight", Item::new);
+diff --git a/src/main/java/io/github/suhass3106/civilizations/military/ArmyOrders.java b/src/main/java/io/github/suhass3106/civilizations/military/ArmyOrders.java
+new file mode 100644
+index 00000000..4810c1f0
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/military/ArmyOrders.java
+@@ -0,0 +1,67 @@
++package io.github.suhass3106.civilizations.military;
++
++import io.github.suhass3106.civilizations.network.ArmyPayloads.OrderSquads;
++import io.github.suhass3106.civilizations.network.ArmyPayloads.TargetWish;
++import io.github.suhass3106.civilizations.network.PayloadGuard;
++import io.github.suhass3106.civilizations.sim.PlayerRef;
++import io.github.suhass3106.civilizations.sim.military.Armies;
++import io.github.suhass3106.civilizations.sim.military.Army;
++import io.github.suhass3106.civilizations.sim.military.Order;
++import io.github.suhass3106.civilizations.sim.military.OrderTarget;
++import io.github.suhass3106.civilizations.sim.military.Orders;
++import io.github.suhass3106.civilizations.sim.military.Roles;
++import io.github.suhass3106.civilizations.sim.rail.Vec3d;
++import io.github.suhass3106.civilizations.world.CivServer;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Optional;
++import net.minecraft.server.level.ServerPlayer;
++
++public final class ArmyOrders {
++	private static final PayloadGuard GUARD = new PayloadGuard();
++
++	private ArmyOrders() {
++	}
++
++	public static List<Orders.Result> give(CivServer civ, ServerPlayer player, OrderSquads wish) {
++		long now = System.currentTimeMillis();
++		if (!GUARD.allowRate(player.getUUID(), now)) {
++			return List.of();
++		}
++		if (!PayloadGuard.isTextAllowed(wish.orderId())
++				|| !PayloadGuard.isFinite(wish.target().x())
++				|| !PayloadGuard.isFinite(wish.target().y())
++				|| !PayloadGuard.isFinite(wish.target().z())) {
++			GUARD.logThrottled(player.getUUID(), "invalid army order payload", now);
++			return List.of();
++		}
++		PlayerRef ref = new PlayerRef(player.getUUID());
++		OrderTarget target = toTarget(wish.target(), ref);
++		List<Orders.Result> results = new ArrayList<>();
++		for (int squadId : wish.squadIds()) {
++			Optional<Army> army = Armies.ofSquad(civ.state(), squadId);
++			if (army.isEmpty() || !Roles.mayOrder(civ.state(), ref, army.get())) {
++				continue;
++			}
++			Order.Giver giver = new Order.Giver(army.get().kingdomId, Optional.of(ref),
++				Roles.of(civ.state(), army.get().kingdomId, ref));
++			Order order = Order.of(wish.orderId(), target, giver, civ.state().lastTick);
++			results.add(Orders.give(civ.state(), io.github.suhass3106.civilizations.CivilizationsMod.MILITARY.catalog(),
++				giver, squadId, order));
++		}
++		if (!results.isEmpty()) {
++			civ.markDirty();
++		}
++		return results;
++	}
++
++	private static OrderTarget toTarget(TargetWish wish, PlayerRef sender) {
++		return switch (wish.kind()) {
++			case PLACE -> new OrderTarget.Place(new Vec3d(wish.x(), wish.y(), wish.z()));
++			case SQUAD -> new OrderTarget.SquadTarget(wish.id());
++			case CRAFT -> new OrderTarget.CraftTarget(wish.id());
++			case SETTLEMENT -> new OrderTarget.Settlement(wish.id());
++			case PLAYER -> new OrderTarget.PlayerTarget(sender);
++		};
++	}
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/military/HornItem.java b/src/main/java/io/github/suhass3106/civilizations/military/HornItem.java
+new file mode 100644
+index 00000000..90e6ec40
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/military/HornItem.java
+@@ -0,0 +1,35 @@
++package io.github.suhass3106.civilizations.military;
++
++import net.minecraft.sounds.SoundEvents;
++import net.minecraft.sounds.SoundSource;
++import net.minecraft.world.InteractionHand;
++import net.minecraft.world.InteractionResult;
++import net.minecraft.world.entity.player.Player;
++import net.minecraft.world.item.Item;
++import net.minecraft.world.level.Level;
++
++public final class HornItem extends Item {
++	public HornItem(Properties properties) {
++		super(properties);
++	}
++
++	public static String toolForEra(String eraId) {
++		return switch (eraId) {
++			case "medieval", "early" -> "horn";
++			case "gunpowder", "musket" -> "horn_and_flags";
++			case "industrial", "rifle" -> "field_telephone";
++			case "modern", "world_war" -> "radio";
++			default -> "data_link";
++		};
++	}
++
++	@Override
++	public InteractionResult use(Level level, Player player, InteractionHand hand) {
++		if (!level.isClientSide()) {
++			level.playSound(null, player.blockPosition(), SoundEvents.GOAT_HORN_SOUND_VARIANTS.getFirst().value(),
++				SoundSource.PLAYERS, 2.0F, 1.0F);
++		}
++		player.getCooldowns().addCooldown(player.getItemInHand(hand), 20);
++		return InteractionResult.SUCCESS;
++	}
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/network/ArmyPayloads.java b/src/main/java/io/github/suhass3106/civilizations/network/ArmyPayloads.java
+new file mode 100644
+index 00000000..f8a6bb29
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/network/ArmyPayloads.java
+@@ -0,0 +1,49 @@
++package io.github.suhass3106.civilizations.network;
++
++import io.github.suhass3106.civilizations.CivilizationsMod;
++import java.util.List;
++import net.minecraft.network.RegistryFriendlyByteBuf;
++import net.minecraft.network.codec.ByteBufCodecs;
++import net.minecraft.network.codec.StreamCodec;
++import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
++import net.minecraft.resources.Identifier;
++
++public final class ArmyPayloads {
++	public enum TargetKind {
++		PLACE,
++		SQUAD,
++		CRAFT,
++		SETTLEMENT,
++		PLAYER
++	}
++
++	public record TargetWish(TargetKind kind, int id, double x, double y, double z) {
++		public static final StreamCodec<RegistryFriendlyByteBuf, TargetWish> CODEC = StreamCodec.composite(
++			ByteBufCodecs.VAR_INT.map(i -> TargetKind.values()[Math.clamp(i, 0, TargetKind.values().length - 1)],
++				Enum::ordinal), TargetWish::kind,
++			ByteBufCodecs.VAR_INT, TargetWish::id,
++			ByteBufCodecs.DOUBLE, TargetWish::x,
++			ByteBufCodecs.DOUBLE, TargetWish::y,
++			ByteBufCodecs.DOUBLE, TargetWish::z,
++			TargetWish::new);
++	}
++
++	public record OrderSquads(List<Integer> squadIds, String orderId, TargetWish target)
++			implements CustomPacketPayload {
++		public static final Type<OrderSquads> TYPE =
++			new Type<>(Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "order_squads"));
++		public static final StreamCodec<RegistryFriendlyByteBuf, OrderSquads> CODEC = StreamCodec.composite(
++			ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), OrderSquads::squadIds,
++			ByteBufCodecs.STRING_UTF8, OrderSquads::orderId,
++			TargetWish.CODEC, OrderSquads::target,
++			OrderSquads::new);
++
++		@Override
++		public Type<OrderSquads> type() {
++			return TYPE;
++		}
++	}
++
++	private ArmyPayloads() {
++	}
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/persist/WarCodecs.java b/src/main/java/io/github/suhass3106/civilizations/persist/WarCodecs.java
+index a204d6a4..810e555a 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/persist/WarCodecs.java
++++ b/src/main/java/io/github/suhass3106/civilizations/persist/WarCodecs.java
+@@ -162,6 +162,16 @@ final class WarCodecs {
+ 		StateCodecs.enumCodec(Ballot.class).fieldOf("ballot").forGetter(Pair::getSecond)
+ 	).apply(i, Pair::of));
+ 
++	private static final Codec<WarRecords.SavedReport> SAVED_REPORT = RecordCodecBuilder.create(i -> i.group(
++		Codec.INT.fieldOf("id").forGetter(WarRecords.SavedReport::id),
++		Codec.INT.fieldOf("kingdom_id").forGetter(WarRecords.SavedReport::kingdomId),
++		Codec.LONG.fieldOf("tick").forGetter(WarRecords.SavedReport::tick),
++		Codec.STRING.fieldOf("reason").forGetter(WarRecords.SavedReport::reason),
++		Codec.INT.fieldOf("winner_side").forGetter(WarRecords.SavedReport::winnerSide),
++		Codec.INT.fieldOf("losses_a").forGetter(WarRecords.SavedReport::lossesA),
++		Codec.INT.fieldOf("losses_b").forGetter(WarRecords.SavedReport::lossesB)
++	).apply(i, WarRecords.SavedReport::new));
++
+ 	private static final Codec<Vote> VOTE = RecordCodecBuilder.create(i -> i.group(
+ 		Codec.INT.fieldOf("id").forGetter(Vote::id),
+ 		Codec.INT.fieldOf("kingdom_id").forGetter(Vote::kingdomId),
+@@ -200,11 +210,13 @@ final class WarCodecs {
+ 				ArmyLifeCodecs.UPGRADE.listOf().optionalFieldOf("upgrades", List.of()),
+ 				STALEMATE.listOf().optionalFieldOf("stalemates", List.of())),
+ 			Codec.mapPair(
+-				MINEFIELD.listOf().optionalFieldOf("minefields", List.of()),
++				Codec.mapPair(
++					MINEFIELD.listOf().optionalFieldOf("minefields", List.of()),
++					SAVED_REPORT.listOf().optionalFieldOf("saved_reports", List.of())),
+ 				Codec.mapPair(
+ 					WRECK.listOf().optionalFieldOf("wrecks", List.of()),
+ 					VOTE.listOf().optionalFieldOf("votes", List.of()))))
+-			.forGetter(r -> Pair.of(Pair.of(r.upgrades, r.stalemates), Pair.of(r.minefields, Pair.of(r.wrecks, r.votes))))
++			.forGetter(r -> Pair.of(Pair.of(r.upgrades, r.stalemates), Pair.of(Pair.of(r.minefields, r.savedReports), Pair.of(r.wrecks, r.votes))))
+ 	).apply(i, (clocks, truces, tributes, offers, holdings, demands, raids, raidCounts, prisoners, limits, moods,
+ 			sieges, captureDays, craftOrders, siegeDamage, extras) -> {
+ 		WarRecords records = new WarRecords();
+@@ -225,7 +237,8 @@ final class WarCodecs {
+ 		records.siegeDamage = siegeDamage.copy();
+ 		records.upgrades.addAll(extras.getFirst().getFirst());
+ 		records.stalemates.addAll(extras.getFirst().getSecond());
+-		records.minefields.addAll(extras.getSecond().getFirst());
++		records.minefields.addAll(extras.getSecond().getFirst().getFirst());
++		records.savedReports.addAll(extras.getSecond().getFirst().getSecond());
+ 		records.wrecks.addAll(extras.getSecond().getSecond().getFirst());
+ 		records.votes.addAll(extras.getSecond().getSecond().getSecond());
+ 		return records;
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/WarRecords.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/WarRecords.java
+index fd53e823..05ef640d 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/WarRecords.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/WarRecords.java
+@@ -35,6 +35,26 @@ public final class WarRecords {
+ 	public final List<Wreck> wrecks = new ArrayList<>();
+ 	public final List<Stalemate> stalemates = new ArrayList<>();
+ 	public final List<Vote> votes = new ArrayList<>();
++	public final List<SavedReport> savedReports = new ArrayList<>();
++
++	public static final int MAX_SAVED_REPORTS = 20;
++
++	public record SavedReport(int id, int kingdomId, long tick, String reason, int winnerSide, int lossesA, int lossesB) {
++	}
++
++	public void addReport(SavedReport report) {
++		savedReports.add(report);
++		long count = savedReports.stream().filter(r -> r.kingdomId() == report.kingdomId()).count();
++		while (count > MAX_SAVED_REPORTS) {
++			for (int i = 0; i < savedReports.size(); i++) {
++				if (savedReports.get(i).kingdomId() == report.kingdomId()) {
++					savedReports.remove(i);
++					count--;
++					break;
++				}
++			}
++		}
++	}
+ 
+ 	public record Wreck(int id, String typeId, Vec3d position, double yaw, long metal, long expiresTick) {
+ 	}
+@@ -109,6 +129,7 @@ public final class WarRecords {
+ 		r.wrecks.addAll(wrecks);
+ 		r.stalemates.addAll(stalemates);
+ 		r.votes.addAll(votes);
++		r.savedReports.addAll(savedReports);
+ 		return r;
+ 	}
+ 
+@@ -134,13 +155,14 @@ public final class WarRecords {
+ 			&& minefields.equals(r.minefields)
+ 			&& wrecks.equals(r.wrecks)
+ 			&& stalemates.equals(r.stalemates)
+-			&& votes.equals(r.votes);
++			&& votes.equals(r.votes)
++			&& savedReports.equals(r.savedReports);
+ 	}
+ 
+ 	@Override
+ 	public int hashCode() {
+ 		return Objects.hash(clocks, truces, tributes, offers, holdings, demands, raids, raidCounts,
+ 			prisoners, weaponLimits, moods, sieges, captureDays, craftOrders, siegeDamage, upgrades,
+-			minefields, wrecks, stalemates, votes);
++			minefields, wrecks, stalemates, votes, savedReports);
+ 	}
+ }
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/mind/SquadMind.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/mind/SquadMind.java
+index 88de75ab..2386c037 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/mind/SquadMind.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/mind/SquadMind.java
+@@ -1,6 +1,13 @@
+ package io.github.suhass3106.civilizations.sim.military.mind;
+ 
++import io.github.suhass3106.civilizations.sim.Building;
++import io.github.suhass3106.civilizations.sim.CivWorldState;
++import io.github.suhass3106.civilizations.sim.Villages;
++import io.github.suhass3106.civilizations.sim.military.Armies;
+ import io.github.suhass3106.civilizations.sim.military.Losses;
++import io.github.suhass3106.civilizations.sim.military.battle.Battles;
++import io.github.suhass3106.civilizations.sim.military.craft.Crew;
++import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
+ import io.github.suhass3106.civilizations.sim.military.brain.Brains;
+ import io.github.suhass3106.civilizations.sim.military.Morale;
+ import io.github.suhass3106.civilizations.sim.military.Order;
+@@ -61,6 +68,26 @@ public final class SquadMind {
+ 		this.retreat = retreat;
+ 	}
+ 
++	public static Optional<Vec3d> resolveTarget(CivWorldState state, OrderTarget target, PlayerPlaces players,
++			Optional<Vec3d> lastKnown) {
++		Optional<Vec3d> live = switch (target) {
++			case OrderTarget.Place place -> Optional.of(place.position());
++			case OrderTarget.Area area -> Optional.of(area.centre());
++			case OrderTarget.SquadTarget sq -> Armies.squad(state, sq.squadId())
++				.flatMap(squad -> Battles.middle(squad.members));
++			case OrderTarget.CraftTarget cr -> Crew.craft(state, cr.craftId()).map(c -> c.motion.position());
++			case OrderTarget.Settlement st -> Villages.byId(state, st.villageId())
++				.map(v -> new Vec3d(v.centre.x(), v.centre.y(), v.centre.z()));
++			case OrderTarget.Structure str -> Villages.byId(state, str.villageId())
++				.flatMap(v -> v.buildings.stream().filter(b -> b.id() == str.buildingId()).findFirst())
++				.map(Building::origin)
++				.map(o -> new Vec3d(o.x(), o.y(), o.z()));
++			case OrderTarget.Route route -> route.points().isEmpty() ? Optional.empty() : Optional.of(route.points().getLast());
++			case OrderTarget.PlayerTarget pt -> players.of(pt.player());
++		};
++		return live.or(() -> lastKnown);
++	}
++
+ 	public void retreatTo(Vec3d place) {
+ 		retreat = place;
+ 	}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/ui/view/ArmyViews.java b/src/main/java/io/github/suhass3106/civilizations/ui/view/ArmyViews.java
+new file mode 100644
+index 00000000..0246e82e
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/ui/view/ArmyViews.java
+@@ -0,0 +1,91 @@
++package io.github.suhass3106.civilizations.ui.view;
++
++import io.github.suhass3106.civilizations.sim.CivWorldState;
++import io.github.suhass3106.civilizations.sim.Kingdom;
++import io.github.suhass3106.civilizations.sim.PlayerRef;
++import io.github.suhass3106.civilizations.sim.military.Army;
++import io.github.suhass3106.civilizations.sim.military.Pay;
++import io.github.suhass3106.civilizations.sim.military.Roles;
++import io.github.suhass3106.civilizations.sim.military.Squad;
++import io.github.suhass3106.civilizations.sim.military.WarChest;
++import io.github.suhass3106.civilizations.sim.military.battle.Battles;
++import io.github.suhass3106.civilizations.sim.military.news.Radar;
++import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
++import io.github.suhass3106.civilizations.sim.military.type.UnitType;
++import io.github.suhass3106.civilizations.sim.military.type.UnitType.Domain;
++import io.github.suhass3106.civilizations.sim.rail.Vec3d;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Optional;
++
++public final class ArmyViews {
++	public record SquadRow(int id, String name, String unitId, Domain domain, int count, double morale, String state,
++			String order, List<String> slots, double ammunition, double fuel) {
++	}
++
++	public record ArmyRow(int id, String name, String leader, Vec3d place, List<SquadRow> squads, double payDays,
++			double supplyDays, Optional<Vec3d> target, List<Vec3d> route, long marchTicks, boolean canOrder) {
++	}
++
++	public record SeenArmy(int kingdomId, Vec3d place, int roughSize, String unitId, long ageTicks) {
++	}
++
++	public record ReportRow(int id, long tick, String reason, int winnerSide, int lossesA, int lossesB) {
++	}
++
++	public record ArmiesPart(List<ArmyRow> own, List<SeenArmy> seen, List<ReportRow> reports) {
++	}
++
++	private ArmyViews() {
++	}
++
++	public static int roundSize(int exact) {
++		return Math.max(5, ((exact + 2) / 5) * 5);
++	}
++
++	public static ArmiesPart of(CivWorldState state, MilitaryCatalog catalog, Kingdom kingdom, PlayerRef player,
++			long tick) {
++		List<ArmyRow> own = new ArrayList<>();
++		double dailyPay = Math.max(1.0, Pay.dailyCost(state, kingdom.id));
++		double payDays = WarChest.balance(state, kingdom.id) / dailyPay;
++		for (Army army : state.military.armies) {
++			if (army.kingdomId != kingdom.id) {
++				continue;
++			}
++			Vec3d place = armyPlace(army);
++			List<SquadRow> squads = new ArrayList<>(army.squads.size());
++			for (Squad squad : army.squads) {
++				Optional<UnitType> type = catalog.unit(squad.unitId);
++				Domain domain = type.map(UnitType::domain).orElse(Domain.LAND);
++				List<String> extra = type.map(t -> t.squad().orderSet()).orElse(List.of());
++				double ammo = squad.members.stream().mapToInt(s -> s.ammunition).average().orElse(0);
++				squads.add(new SquadRow(squad.id, squad.unitId, squad.unitId, domain, squad.members.size(),
++					squad.morale, squad.report.state().name(), squad.order.type(), OrderSlots.slotsFor(extra), ammo, 1.0));
++			}
++			Optional<Vec3d> target = army.march == null ? Optional.empty()
++				: Optional.of(army.march.legs().isEmpty() ? army.march.start() : army.march.legs().getLast().to());
++			List<Vec3d> route = army.march == null ? List.of() : List.of(army.march.start(), target.orElse(army.march.start()));
++			boolean canOrder = Roles.mayOrder(state, player, army);
++			own.add(new ArmyRow(army.id, army.name, "", place, squads, payDays, 10.0, target, route, 0L, canOrder));
++		}
++		List<SeenArmy> seen = new ArrayList<>();
++		for (Radar.Track track : state.military.radarTracks) {
++			if (track.kingdomId() == kingdom.id) {
++				long age = Math.max(0L, tick - track.seenTick());
++				seen.add(new SeenArmy(track.craftId(), track.place(), roundSize(1), "", age));
++			}
++		}
++		List<ReportRow> reports = state.military.records.savedReports.stream()
++			.filter(r -> r.kingdomId() == kingdom.id)
++			.map(r -> new ReportRow(r.id(), r.tick(), r.reason(), r.winnerSide(), r.lossesA(), r.lossesB()))
++			.toList();
++		return new ArmiesPart(own, seen, reports);
++	}
++
++	private static Vec3d armyPlace(Army army) {
++		return army.squads.stream()
++			.flatMap(s -> Battles.middle(s.members).stream())
++			.findFirst()
++			.orElse(army.march != null ? army.march.start() : Vec3d.ZERO);
++	}
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/ui/view/MemberViews.java b/src/main/java/io/github/suhass3106/civilizations/ui/view/MemberViews.java
+new file mode 100644
+index 00000000..6d5aa861
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/ui/view/MemberViews.java
+@@ -0,0 +1,52 @@
++package io.github.suhass3106.civilizations.ui.view;
++
++import io.github.suhass3106.civilizations.sim.CivWorldState;
++import io.github.suhass3106.civilizations.sim.Kingdom;
++import io.github.suhass3106.civilizations.sim.PlayerRef;
++import io.github.suhass3106.civilizations.sim.kingdom.Member;
++import io.github.suhass3106.civilizations.sim.kingdom.Members;
++import io.github.suhass3106.civilizations.sim.kingdom.Right;
++import io.github.suhass3106.civilizations.sim.kingdom.Rights;
++import io.github.suhass3106.civilizations.sim.kingdom.vote.Ballot;
++import io.github.suhass3106.civilizations.sim.kingdom.vote.Vote;
++import io.github.suhass3106.civilizations.sim.military.Role;
++import java.util.List;
++import java.util.Optional;
++import java.util.Set;
++
++public final class MemberViews {
++	public record MemberRow(PlayerRef player, Role role, long lastSeenMillis) {
++	}
++
++	public record VoteRow(int id, Vote.Subject subject, int otherKingdomId, long ticksLeft, int yes, int no,
++			Optional<Ballot> myBallot) {
++	}
++
++	public record MembersPart(List<MemberRow> members, List<VoteRow> votes, Set<Right> myRights) {
++	}
++
++	private MemberViews() {
++	}
++
++	public static MembersPart of(CivWorldState state, Kingdom kingdom, PlayerRef player, long tick) {
++		List<MemberRow> members = Members.of(state, kingdom.id).stream()
++			.map((Member m) -> new MemberRow(m.player(), m.role(), m.lastSeenMillis()))
++			.toList();
++		List<VoteRow> votes = state.military.records.votes.stream()
++			.filter(v -> v.kingdomId() == kingdom.id)
++			.map(v -> {
++				int yes = (int) v.ballots().values().stream().filter(b -> b == Ballot.YES).count();
++				int no = (int) v.ballots().values().stream().filter(b -> b == Ballot.NO).count();
++				return new VoteRow(v.id(), v.subject(), v.otherKingdomId(), Math.max(0L, v.endsAt() - tick),
++					yes, no, Optional.ofNullable(v.ballots().get(player)));
++			})
++			.toList();
++		Set<Right> myRights = java.util.EnumSet.noneOf(Right.class);
++		for (Right r : Right.values()) {
++			if (Rights.has(state, kingdom.id, player, r)) {
++				myRights.add(r);
++			}
++		}
++		return new MembersPart(members, votes, Set.copyOf(myRights));
++	}
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/ui/view/OrderSlots.java b/src/main/java/io/github/suhass3106/civilizations/ui/view/OrderSlots.java
+new file mode 100644
+index 00000000..98195d20
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/ui/view/OrderSlots.java
+@@ -0,0 +1,153 @@
++package io.github.suhass3106.civilizations.ui.view;
++
++import io.github.suhass3106.civilizations.sim.military.Order;
++import io.github.suhass3106.civilizations.sim.rail.Vec3d;
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.Optional;
++import java.util.Set;
++
++public final class OrderSlots {
++	public static final int TOTAL_SLOTS = 9;
++	public static final int COMMON_SLOTS = 5;
++	public static final int MAX_GROUPS = 6;
++	public static final List<String> BASE_SLOTS = List.of(
++		Order.MOVE,
++		Order.HOLD,
++		Order.ATTACK,
++		Order.RETREAT,
++		"follow"
++	);
++
++	private OrderSlots() {
++	}
++
++	public static List<String> slotsFor(List<String> extraOrders) {
++		List<String> slots = new ArrayList<>(TOTAL_SLOTS);
++		slots.addAll(BASE_SLOTS);
++		for (String extra : extraOrders) {
++			if (slots.size() >= TOTAL_SLOTS) {
++				break;
++			}
++			if (!slots.contains(extra)) {
++				slots.add(extra);
++			}
++		}
++		while (slots.size() < TOTAL_SLOTS) {
++			slots.add("");
++		}
++		return List.copyOf(slots);
++	}
++
++	public static List<String> activeSlots(List<List<String>> selectedSquadSlots, List<String> unitIds) {
++		if (selectedSquadSlots.isEmpty()) {
++			return slotsFor(List.of());
++		}
++		boolean mixed = unitIds.stream().distinct().count() > 1;
++		if (mixed) {
++			return slotsFor(List.of());
++		}
++		return selectedSquadSlots.getFirst();
++	}
++
++	public static boolean isFieldOrderAvailable(int slotIndex, double distance, double commandRange) {
++		if (slotIndex >= 2 && slotIndex <= 4 && commandRange > 0 && distance > commandRange) {
++			return false;
++		}
++		return true;
++	}
++
++	public static final class Selection {
++		private final List<Integer> squadIds = new ArrayList<>();
++		private final Map<Integer, List<Integer>> groups = new LinkedHashMap<>();
++		private int activeIndex;
++		private Optional<Integer> targetSquadId = Optional.empty();
++		private Optional<Vec3d> lastTargetPlace = Optional.empty();
++
++		public List<Integer> squadIds() {
++			return List.copyOf(squadIds);
++		}
++
++		public void select(List<Integer> ids) {
++			squadIds.clear();
++			squadIds.addAll(ids);
++			activeIndex = 0;
++		}
++
++		public void prune(Set<Integer> aliveSquadIds) {
++			squadIds.removeIf(id -> !aliveSquadIds.contains(id));
++			groups.values().forEach(list -> list.removeIf(id -> !aliveSquadIds.contains(id)));
++		}
++
++		public boolean assignGroup(int groupIndex, List<Integer> ids) {
++			if (groupIndex < 0 || groupIndex >= MAX_GROUPS) {
++				return false;
++			}
++			groups.put(groupIndex, new ArrayList<>(ids));
++			return true;
++		}
++
++		public int groupCount() {
++			return groups.size();
++		}
++
++		public Optional<Integer> wheel(List<Integer> available, int delta) {
++			if (available.isEmpty()) {
++				return Optional.empty();
++			}
++			activeIndex = Math.floorMod(activeIndex + delta, available.size());
++			int chosen = available.get(activeIndex);
++			squadIds.clear();
++			squadIds.add(chosen);
++			return Optional.of(chosen);
++		}
++
++		public void setTarget(int squadId, Vec3d place) {
++			targetSquadId = Optional.of(squadId);
++			lastTargetPlace = Optional.of(place);
++		}
++
++		public Optional<Vec3d> resolveTarget(Map<Integer, Vec3d> visibleTargets) {
++			if (targetSquadId.isPresent()) {
++				Vec3d live = visibleTargets.get(targetSquadId.get());
++				if (live != null) {
++					lastTargetPlace = Optional.of(live);
++					return Optional.of(live);
++				}
++				targetSquadId = Optional.empty();
++			}
++			return lastTargetPlace;
++		}
++	}
++
++	public static final class RaisedMapState {
++		private boolean open;
++		private final Selection selection;
++
++		public RaisedMapState(Selection selection) {
++			this.selection = selection;
++		}
++
++		public boolean isOpen() {
++			return open;
++		}
++
++		public void toggle() {
++			open = !open;
++		}
++
++		public void onDamage() {
++			open = false;
++		}
++
++		public void onOpenScreen() {
++			open = false;
++		}
++
++		public Selection selection() {
++			return selection;
++		}
++	}
++}
+diff --git a/src/test/java/io/github/suhass3106/civilizations/ui/OrderSlotsTest.java b/src/test/java/io/github/suhass3106/civilizations/ui/OrderSlotsTest.java
+new file mode 100644
+index 00000000..b83ef615
+--- /dev/null
++++ b/src/test/java/io/github/suhass3106/civilizations/ui/OrderSlotsTest.java
+@@ -0,0 +1,143 @@
++package io.github.suhass3106.civilizations.ui;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import io.github.suhass3106.civilizations.military.HornItem;
++import io.github.suhass3106.civilizations.sim.Building;
++import io.github.suhass3106.civilizations.sim.CivWorldState;
++import io.github.suhass3106.civilizations.sim.Kingdom;
++import io.github.suhass3106.civilizations.sim.PlayerRef;
++import io.github.suhass3106.civilizations.sim.Pos;
++import io.github.suhass3106.civilizations.sim.Village;
++import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
++import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
++import io.github.suhass3106.civilizations.sim.military.Appointment;
++import io.github.suhass3106.civilizations.sim.military.Armies;
++import io.github.suhass3106.civilizations.sim.military.Army;
++import io.github.suhass3106.civilizations.sim.military.Order;
++import io.github.suhass3106.civilizations.sim.military.OrderTarget;
++import io.github.suhass3106.civilizations.sim.military.Role;
++import io.github.suhass3106.civilizations.sim.military.Roles;
++import io.github.suhass3106.civilizations.sim.military.Soldier;
++import io.github.suhass3106.civilizations.sim.military.SoldierId;
++import io.github.suhass3106.civilizations.sim.military.Squad;
++import io.github.suhass3106.civilizations.sim.military.mind.SquadMind;
++import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
++import io.github.suhass3106.civilizations.sim.military.type.LoadedCatalog;
++import io.github.suhass3106.civilizations.sim.rail.Vec3d;
++import io.github.suhass3106.civilizations.ui.view.ArmyViews;
++import io.github.suhass3106.civilizations.ui.view.OrderSlots;
++import java.util.List;
++import java.util.Map;
++import java.util.Optional;
++import java.util.Set;
++import java.util.UUID;
++import org.junit.jupiter.api.Test;
++
++class OrderSlotsTest {
++	@Test
++	void mixedTypesUseOnlyFiveSlots() {
++		List<String> archer = OrderSlots.slotsFor(List.of("volley", "skirmish"));
++		List<String> cavalry = OrderSlots.slotsFor(List.of("charge"));
++		assertEquals(9, archer.size());
++		assertEquals("volley", archer.get(5));
++		List<String> mixed = OrderSlots.activeSlots(List.of(archer, cavalry),
++			List.of("civilizations:archer", "civilizations:cavalry"));
++		assertEquals(Order.MOVE, mixed.get(0));
++		assertEquals("follow", mixed.get(4));
++		assertEquals("", mixed.get(5));
++		assertEquals("", mixed.get(8));
++	}
++
++	@Test
++	void selectionPruningWheelGroupsAndLostTargetFallback() {
++		OrderSlots.Selection sel = new OrderSlots.Selection();
++		sel.select(List.of(1, 2, 3));
++		sel.prune(Set.of(1, 3));
++		assertEquals(List.of(1, 3), sel.squadIds());
++		for (int g = 0; g < OrderSlots.MAX_GROUPS; g++) {
++			assertTrue(sel.assignGroup(g, List.of(1)));
++		}
++		assertFalse(sel.assignGroup(OrderSlots.MAX_GROUPS, List.of(1)));
++		assertEquals(OrderSlots.MAX_GROUPS, sel.groupCount());
++		assertEquals(Optional.of(20), sel.wheel(List.of(10, 20, 30), 1));
++		sel.setTarget(99, new Vec3d(50, 64, 50));
++		assertEquals(Optional.of(new Vec3d(60, 64, 60)), sel.resolveTarget(Map.of(99, new Vec3d(60, 64, 60))));
++		assertEquals(Optional.of(new Vec3d(60, 64, 60)), sel.resolveTarget(Map.of()));
++	}
++
++	@Test
++	void fieldRangeRaisedMapAndEraTools() {
++		assertTrue(OrderSlots.isFieldOrderAvailable(0, 500, 100));
++		assertFalse(OrderSlots.isFieldOrderAvailable(2, 150, 100));
++		assertTrue(OrderSlots.isFieldOrderAvailable(2, 80, 100));
++		OrderSlots.Selection sel = new OrderSlots.Selection();
++		sel.select(List.of(5));
++		OrderSlots.RaisedMapState map = new OrderSlots.RaisedMapState(sel);
++		map.toggle();
++		assertTrue(map.isOpen());
++		map.onDamage();
++		assertFalse(map.isOpen());
++		assertEquals(List.of(5), map.selection().squadIds());
++		map.toggle();
++		map.onOpenScreen();
++		assertFalse(map.isOpen());
++		assertEquals("horn", HornItem.toolForEra("medieval"));
++		assertEquals("field_telephone", HornItem.toolForEra("industrial"));
++		assertEquals("radio", HornItem.toolForEra("modern"));
++		assertEquals("data_link", HornItem.toolForEra("future"));
++	}
++
++	@Test
++	void oldestReportEvictedAfterTwentyAndArmyViewsRespectsRoles() {
++		CivWorldState state = new CivWorldState();
++		Kingdom k = Kingdoms.create(state, "Realm", 0xFFFFFF);
++		PlayerRef ruler = new PlayerRef(new UUID(0, 1));
++		PlayerRef captain = new PlayerRef(new UUID(0, 2));
++		PlayerRef member = new PlayerRef(new UUID(0, 3));
++		k.rulers.add(ruler);
++		Army a1 = Armies.create(state, k.id, "First");
++		Army a2 = Armies.create(state, k.id, "Second");
++		Roles.appoint(state, new Appointment(k.id, captain, Role.CAPTAIN, Optional.of(a1.id)));
++		Roles.appoint(state, new Appointment(k.id, member, Role.MEMBER, Optional.empty()));
++		for (int i = 1; i <= 25; i++) {
++			state.military.records.addReport(new WarRecords.SavedReport(i, k.id, i * 100L, "win", 0, 5, 10));
++		}
++		assertEquals(WarRecords.MAX_SAVED_REPORTS, state.military.records.savedReports.size());
++		assertEquals(6, state.military.records.savedReports.getFirst().id());
++
++		assertEquals(15, ArmyViews.roundSize(14));
++		ArmyViews.ArmiesPart capView = ArmyViews.of(state, LoadedCatalog.EMPTY, k, captain, 5000L);
++		assertTrue(capView.own().stream().filter(r -> r.id() == a1.id).findFirst().orElseThrow().canOrder());
++		assertFalse(capView.own().stream().filter(r -> r.id() == a2.id).findFirst().orElseThrow().canOrder());
++		ArmyViews.ArmiesPart memView = ArmyViews.of(state, LoadedCatalog.EMPTY, k, member, 5000L);
++		assertTrue(memView.own().stream().noneMatch(ArmyViews.ArmyRow::canOrder));
++	}
++
++	@Test
++	void squadMindResolvesAllTargetTypesAndFallback() {
++		CivWorldState state = new CivWorldState();
++		Village v = new Village(1, "Town", new Pos(100, 64, 200), 1L);
++		v.buildings.add(new Building(7, Building.TOWN_HALL, 1, new Pos(110, 64, 210), 0, Set.of(), 0, 0));
++		state.villages.add(v);
++		Army a = Armies.create(state, 1, "Target");
++		Squad sq = Armies.addSquad(state, a, "civilizations:swordsman", new Vec3d(30, 64, 40));
++		Soldier s = new Soldier(new SoldierId(1, 1), "civilizations:swordsman");
++		s.position = new Vec3d(30, 64, 40);
++		sq.members.add(s);
++		PlayerRef p = new PlayerRef(new UUID(0, 9));
++		PlayerPlaces players = ref -> ref.equals(p) ? Optional.of(new Vec3d(5, 64, 6)) : Optional.empty();
++		assertEquals(Optional.of(new Vec3d(30, 64, 40)),
++			SquadMind.resolveTarget(state, new OrderTarget.SquadTarget(sq.id), players, Optional.empty()));
++		assertEquals(Optional.of(new Vec3d(100, 64, 200)),
++			SquadMind.resolveTarget(state, new OrderTarget.Settlement(1), players, Optional.empty()));
++		assertEquals(Optional.of(new Vec3d(110, 64, 210)),
++			SquadMind.resolveTarget(state, new OrderTarget.Structure(1, 7), players, Optional.empty()));
++		assertEquals(Optional.of(new Vec3d(5, 64, 6)),
++			SquadMind.resolveTarget(state, new OrderTarget.PlayerTarget(p), players, Optional.empty()));
++		assertEquals(Optional.of(new Vec3d(99, 64, 99)),
++			SquadMind.resolveTarget(state, new OrderTarget.SquadTarget(999), players, Optional.of(new Vec3d(99, 64, 99))));
++	}
++}
+-- 
+2.39.5
+

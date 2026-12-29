@@ -1,0 +1,1121 @@
+From f280048d4a4cc9104f61d529e4c480bf8316f2d1 Mon Sep 17 00:00:00 2001
+From: Developer <dev@local>
+Date: Sat, 26 Dec 2026 04:45:55 +0000
+Subject: [PATCH 6/7] Add missing war units, trench defence, mine clearing,
+ diving submarines, carriers, telegraph poles, and air escort/strafing
+
+---
+ .../military/craft/CraftBody.java             | 22 +++++++
+ .../sim/military/air/AirFire.java             | 65 ++++++++++++++++++-
+ .../sim/military/air/CarrierDeck.java         | 65 +++++++++++++++++++
+ .../sim/military/air/Mission.java             |  3 +-
+ .../sim/military/air/Missions.java            |  4 +-
+ .../sim/military/craft/DiveMovement.java      | 40 ++++++++++++
+ .../sim/military/news/Telegraph.java          | 24 +++++++
+ .../sim/military/siege/Minefields.java        | 13 ++++
+ .../sim/military/siege/TrenchLine.java        | 55 ++++++++++++++++
+ .../assets/civilizations/lang/en_us.json      | 32 ++++++---
+ .../civ_building/rail_depot.json              | 17 +++++
+ .../civilizations/civ_building/trench.json    | 17 +++++
+ .../civ_strategy/trench_defence.json          | 20 ++++++
+ .../civ_unit/aircraft_carrier.json            | 31 +++++++++
+ .../civ_unit/anti_tank_crew.json              | 32 +++++++++
+ .../civilizations/civ_unit/armoured_car.json  | 32 +++++++++
+ .../civ_unit/armoured_train.json              | 32 +++++++++
+ .../data/civilizations/civ_unit/balloon.json  | 27 ++++++++
+ .../civilizations/civ_unit/destroyer.json     |  2 +-
+ .../data/civilizations/civ_unit/engineer.json | 32 +++++++++
+ .../civilizations/civ_unit/half_track.json    | 32 +++++++++
+ .../civilizations/civ_unit/jet_carrier.json   | 31 +++++++++
+ .../civ_unit/missile_destroyer.json           |  4 +-
+ .../civilizations/civ_unit/rocket_crew.json   | 32 +++++++++
+ .../data/civilizations/civ_unit/sniper.json   | 32 +++++++++
+ .../civ_weapon/anti_tank_rifle.json           | 23 +++++++
+ .../civ_weapon/depth_charge.json              | 13 ++++
+ 27 files changed, 714 insertions(+), 18 deletions(-)
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/sim/military/air/CarrierDeck.java
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/sim/military/craft/DiveMovement.java
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/sim/military/siege/TrenchLine.java
+ create mode 100644 src/main/resources/data/civilizations/civ_building/rail_depot.json
+ create mode 100644 src/main/resources/data/civilizations/civ_building/trench.json
+ create mode 100644 src/main/resources/data/civilizations/civ_strategy/trench_defence.json
+ create mode 100644 src/main/resources/data/civilizations/civ_unit/aircraft_carrier.json
+ create mode 100644 src/main/resources/data/civilizations/civ_unit/anti_tank_crew.json
+ create mode 100644 src/main/resources/data/civilizations/civ_unit/armoured_car.json
+ create mode 100644 src/main/resources/data/civilizations/civ_unit/armoured_train.json
+ create mode 100644 src/main/resources/data/civilizations/civ_unit/balloon.json
+ create mode 100644 src/main/resources/data/civilizations/civ_unit/engineer.json
+ create mode 100644 src/main/resources/data/civilizations/civ_unit/half_track.json
+ create mode 100644 src/main/resources/data/civilizations/civ_unit/jet_carrier.json
+ create mode 100644 src/main/resources/data/civilizations/civ_unit/rocket_crew.json
+ create mode 100644 src/main/resources/data/civilizations/civ_unit/sniper.json
+ create mode 100644 src/main/resources/data/civilizations/civ_weapon/anti_tank_rifle.json
+ create mode 100644 src/main/resources/data/civilizations/civ_weapon/depth_charge.json
+
+diff --git a/src/main/java/io/github/suhass3106/civilizations/military/craft/CraftBody.java b/src/main/java/io/github/suhass3106/civilizations/military/craft/CraftBody.java
+index 1288c22..8af9679 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/military/craft/CraftBody.java
++++ b/src/main/java/io/github/suhass3106/civilizations/military/craft/CraftBody.java
+@@ -1,6 +1,12 @@
+ package io.github.suhass3106.civilizations.military.craft;
+ 
++import io.github.suhass3106.civilizations.CivilizationsMod;
+ import io.github.suhass3106.civilizations.citizen.CivEntities;
++import io.github.suhass3106.civilizations.sim.PlayerRef;
++import io.github.suhass3106.civilizations.sim.military.craft.Crew;
++import io.github.suhass3106.civilizations.sim.military.craft.DiveMovement;
++import io.github.suhass3106.civilizations.sim.military.craft.SeaSight;
++import io.github.suhass3106.civilizations.world.CivServer;
+ import io.github.suhass3106.civilizations.sim.military.craft.CraftControl;
+ import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
+ import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+@@ -344,6 +350,22 @@ public class CraftBody extends Entity {
+ 		return getPassengers().isEmpty();
+ 	}
+ 
++	@Override
++	public boolean broadcastToPlayer(ServerPlayer player) {
++		if (craftId == null || !(level() instanceof ServerLevel serverLevel)) {
++			return true;
++		}
++		CivServer civ = CivServer.get(serverLevel.getServer());
++		var craft = Crew.craft(civ.state(), craftId);
++		if (craft.isEmpty() || !DiveMovement.isSubmerged(civ.state(), CivilizationsMod.MILITARY.catalog(), craft.get())) {
++			return true;
++		}
++		PlayerRef ref = new PlayerRef(player.getUUID());
++		var kingdom = civ.state().kingdoms.stream().filter(k -> k.rulers.contains(ref)).findFirst();
++		return kingdom.map(k -> SeaSight.sees(civ.state(), CivilizationsMod.MILITARY.catalog(), k.id, craft.get()))
++			.orElse(false);
++	}
++
+ 	@Override
+ 	public boolean shouldBeSaved() {
+ 		return false;
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/air/AirFire.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/air/AirFire.java
+index a990ffd..161a54b 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/air/AirFire.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/air/AirFire.java
+@@ -3,7 +3,12 @@ package io.github.suhass3106.civilizations.sim.military.air;
+ import io.github.suhass3106.civilizations.sim.CivWorldState;
+ import io.github.suhass3106.civilizations.sim.economy.Goods;
+ import io.github.suhass3106.civilizations.sim.military.Armies;
++import io.github.suhass3106.civilizations.sim.military.Army;
+ import io.github.suhass3106.civilizations.sim.military.Craft;
++import io.github.suhass3106.civilizations.sim.military.Losses;
++import io.github.suhass3106.civilizations.sim.military.Soldier;
++import io.github.suhass3106.civilizations.sim.military.SoldierState;
++import io.github.suhass3106.civilizations.sim.military.Squad;
+ import io.github.suhass3106.civilizations.sim.military.Wars;
+ import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+ import io.github.suhass3106.civilizations.sim.military.battle.MissileFlight;
+@@ -25,6 +30,9 @@ import java.util.function.Predicate;
+ public final class AirFire {
+ 	static final double HIT_AT_NO_DISTANCE = 0.3;
+ 	private static final int PARTS_FOR_AN_ENGINE_HIT = 4;
++	private static final String STOPS_MISSILES = "stops_missiles";
++	private static final double STOPS_WITHIN = 96;
++	private static final double STRAFE_HIT_CHANCE = 0.25;
+ 
+ 	private AirFire() {
+ 	}
+@@ -35,13 +43,17 @@ public final class AirFire {
+ 				catalog.unit(craft.typeId).stream().flatMap(type -> type.weapons().stream())
+ 					.flatMap(id -> catalog.weapon(id).stream()).filter(weapon -> weapon.aim().atAircraft())
+ 					.forEach(weapon -> fire(state, catalog, craft, weapon, tick, ticks));
++				if (craft.mission != null
++						&& (craft.mission.kind() == Mission.Kind.SUPPORT || craft.mission.kind() == Mission.Kind.STRIKE)) {
++					catalog.unit(craft.typeId).stream().flatMap(type -> type.weapons().stream())
++						.flatMap(id -> catalog.weapon(id).stream())
++						.filter(weapon -> !weapon.guided() && weapon.damage() > 0)
++						.forEach(weapon -> strafeSoldiers(state, craft, weapon, tick, ticks));
++				}
+ 			}
+ 		}
+ 	}
+ 
+-	private static final String STOPS_MISSILES = "stops_missiles";
+-	private static final double STOPS_WITHIN = 96;
+-
+ 	public static Optional<Craft> nearestEnemy(CivWorldState state, int kingdomId, Vec3d from, double reach) {
+ 		return nearestEnemy(state, kingdomId, from, reach, craft -> true);
+ 	}
+@@ -84,6 +96,53 @@ public final class AirFire {
+ 		return Math.floorMod(tick + craft.id * ticks, weapon.interval()) < ticks ? 1 : 0;
+ 	}
+ 
++	private static void strafeSoldiers(CivWorldState state, Craft craft, WeaponType weapon, long tick, long ticks) {
++		SplittableRandom dice = new SplittableRandom(tick * 53 + craft.id);
++		long shots = shots(craft, weapon, tick, ticks);
++		Vec3d from = craft.motion.position();
++		for (int shot = 0; shot < shots && take(craft, weapon, false); shot++) {
++			Optional<Soldier> target = nearestEnemySoldier(state, craft.kingdomId, from, weapon.reach());
++			if (target.isEmpty()) {
++				return;
++			}
++			take(craft, weapon, true);
++			if (dice.nextDouble() < STRAFE_HIT_CHANCE) {
++				Soldier victim = target.get();
++				double lost = weapon.damage() / Math.max(1.0, victim.combat.maxHealth());
++				victim.healthPart = Math.max(0, victim.healthPart - lost);
++				if (victim.healthPart == 0) {
++					Losses.die(state, victim);
++				}
++			}
++		}
++	}
++
++	private static Optional<Soldier> nearestEnemySoldier(CivWorldState state, int kingdomId, Vec3d from, double reach) {
++		Soldier best = null;
++		double bestDist = reach;
++		for (Army army : state.military.armies) {
++			if (!Wars.atWar(state, kingdomId, army.kingdomId)) {
++				continue;
++			}
++			for (Squad squad : army.squads) {
++				if (squad.inactive || squad.broken()) {
++					continue;
++				}
++				for (Soldier soldier : squad.members) {
++					if (soldier.state != SoldierState.READY && soldier.state != SoldierState.WOUNDED) {
++						continue;
++					}
++					double dist = soldier.position.subtract(from).horizontalLength();
++					if (dist <= bestDist) {
++						bestDist = dist;
++						best = soldier;
++					}
++				}
++			}
++		}
++		return Optional.ofNullable(best);
++	}
++
+ 	private static void fire(CivWorldState state, MilitaryCatalog catalog, Craft craft, WeaponType weapon, long tick,
+ 			long ticks) {
+ 		SplittableRandom dice = new SplittableRandom(tick * 31 + craft.id);
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/air/CarrierDeck.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/air/CarrierDeck.java
+new file mode 100644
+index 0000000..fb7f166
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/air/CarrierDeck.java
+@@ -0,0 +1,65 @@
++package io.github.suhass3106.civilizations.sim.military.air;
++
++import io.github.suhass3106.civilizations.sim.CivWorldState;
++import io.github.suhass3106.civilizations.sim.military.Craft;
++import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
++import io.github.suhass3106.civilizations.sim.military.type.UnitType;
++import io.github.suhass3106.civilizations.sim.rail.Vec3d;
++import java.util.List;
++import java.util.Optional;
++
++public final class CarrierDeck {
++	private static final String CARRIES_AIRCRAFT = "carries_aircraft";
++	private static final String CARRIES_HELICOPTERS = "carries_helicopters";
++	private static final double DECK_RADIUS = 12;
++
++	private CarrierDeck() {
++	}
++
++	public static int aircraftCapacity(UnitType shipType) {
++		return (int) Math.floor(shipType.ai().parameters().getOrDefault(CARRIES_AIRCRAFT, 0.0));
++	}
++
++	public static int helicopterCapacity(UnitType shipType) {
++		return (int) Math.floor(shipType.ai().parameters().getOrDefault(CARRIES_HELICOPTERS, 0.0));
++	}
++
++	public static boolean canHost(UnitType shipType, UnitType airType) {
++		if (airType.domain() != UnitType.Domain.AIR) {
++			return false;
++		}
++		if (airType.movement().kind().equals("hover")) {
++			return helicopterCapacity(shipType) > 0 || aircraftCapacity(shipType) > 0;
++		}
++		return aircraftCapacity(shipType) > 0;
++	}
++
++	public static List<Craft> hostedOn(CivWorldState state, MilitaryCatalog catalog, Craft carrier) {
++		Vec3d deck = carrier.motion.position();
++		return state.military.crafts.stream()
++			.filter(other -> other.id != carrier.id && other.kingdomId == carrier.kingdomId)
++			.filter(other -> catalog.unit(other.typeId).filter(t -> t.domain() == UnitType.Domain.AIR).isPresent())
++			.filter(other -> other.mission == null && other.motion.position().subtract(deck).horizontalLength() <= DECK_RADIUS)
++			.toList();
++	}
++
++	public static Optional<Craft> availableCarrier(CivWorldState state, MilitaryCatalog catalog, int kingdomId,
++			UnitType airType, Vec3d near) {
++		return state.military.crafts.stream()
++			.filter(ship -> ship.kingdomId == kingdomId && !ship.crew.isEmpty())
++			.filter(ship -> catalog.unit(ship.typeId).filter(st -> canHost(st, airType)
++				&& hostedOn(state, catalog, ship).size() < Math.max(aircraftCapacity(st), helicopterCapacity(st))).isPresent())
++			.min((a, b) -> Double.compare(
++				a.motion.position().subtract(near).horizontalLength(),
++				b.motion.position().subtract(near).horizontalLength()));
++	}
++
++	public static void moveWithCarrier(CivWorldState state, MilitaryCatalog catalog, Craft carrier) {
++		Vec3d deck = carrier.motion.position();
++		double deckY = deck.y() + catalog.unit(carrier.typeId).map(t -> t.body().height()).orElse(4.0);
++		for (Craft air : hostedOn(state, catalog, carrier)) {
++			air.motion = io.github.suhass3106.civilizations.sim.military.craft.CraftMotion.at(
++				new Vec3d(deck.x(), deckY, deck.z()), carrier.motion.yaw());
++		}
++	}
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/air/Mission.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/air/Mission.java
+index 57dd306..d3aacb2 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/air/Mission.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/air/Mission.java
+@@ -7,6 +7,7 @@ public record Mission(Kind kind, int airfieldId, int townId, Vec3d target, Manoe
+ 	public enum Kind {
+ 		PATROL,
+ 		INTERCEPT,
++		ESCORT,
+ 		STRIKE,
+ 		TRANSPORT,
+ 		SUPPORT,
+@@ -16,7 +17,7 @@ public record Mission(Kind kind, int airfieldId, int townId, Vec3d target, Manoe
+ 		LOOK;
+ 
+ 		public boolean hunts() {
+-			return this == PATROL || this == INTERCEPT;
++			return this == PATROL || this == INTERCEPT || this == ESCORT;
+ 		}
+ 
+ 		public boolean isForATown() {
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/air/Missions.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/air/Missions.java
+index 2221ef3..32eca8d 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/air/Missions.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/air/Missions.java
+@@ -171,7 +171,7 @@ public final class Missions {
+ 
+ 	static boolean canDo(MilitaryCatalog catalog, UnitType type, Kind kind) {
+ 		return switch (kind) {
+-			case PATROL, INTERCEPT -> weapon(catalog, type, true).isPresent()
++			case PATROL, INTERCEPT, ESCORT -> weapon(catalog, type, true).isPresent()
+ 				&& type.ai().answers().contains(HelpRequest.Target.AIRCRAFT);
+ 			case STRIKE -> weapon(catalog, type, false).isPresent();
+ 			case TRANSPORT, FEED -> type.ai().parameters().containsKey(CARRIES);
+@@ -258,7 +258,7 @@ public final class Missions {
+ 			* Flight.fuelToGetHome(craft.motion.position(), field.strip(), type.supply().fuelPerBlock());
+ 		boolean damaged = CraftParts.health(craft, CraftParts.body(type)) < GOES_HOME;
+ 		boolean done = switch (mission.kind()) {
+-			case PATROL, INTERCEPT -> !hasAmmunition(catalog, craft, type);
++			case PATROL, INTERCEPT, ESCORT -> !hasAmmunition(catalog, craft, type);
+ 			case PICK_UP -> mission.cargo() > 0 || !AirDrop.waits(state, craft);
+ 			case LOOK -> !Radio.reaches(state, craft.kingdomId, craft.motion.position());
+ 			case STRIKE -> !isEnemy(state, craft, mission.townId()) || !hasAmmunition(catalog, craft, type);
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/DiveMovement.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/DiveMovement.java
+new file mode 100644
+index 0000000..9098bad
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/DiveMovement.java
+@@ -0,0 +1,40 @@
++package io.github.suhass3106.civilizations.sim.military.craft;
++
++import io.github.suhass3106.civilizations.sim.CivWorldState;
++import io.github.suhass3106.civilizations.sim.military.Craft;
++import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
++import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
++import io.github.suhass3106.civilizations.sim.rail.Vec3d;
++
++public final class DiveMovement {
++	public static final double DIVE_DEPTH = 4.5;
++	public static final String DEPTH_CHARGE = "civilizations:depth_charge";
++	public static final String TORPEDO = "civilizations:torpedo";
++	private static final String HIDDEN = "hidden";
++
++	private DiveMovement() {
++	}
++
++	public static boolean isSubmarine(MilitaryCatalog catalog, Craft craft) {
++		return catalog.unit(craft.typeId)
++			.filter(type -> type.movement().waterDepth() > 0
++				&& type.ai().parameters().getOrDefault(HIDDEN, 0.0) > 0)
++			.isPresent();
++	}
++
++	public static boolean isSubmerged(CivWorldState state, MilitaryCatalog catalog, Craft craft) {
++		return isSubmarine(catalog, craft) && !craft.crew.isEmpty() && craft.seenUntil <= state.lastTick;
++	}
++
++	public static Vec3d renderPosition(CivWorldState state, MilitaryCatalog catalog, Craft craft, double waterY) {
++		Vec3d pos = craft.motion.position();
++		if (isSubmerged(state, catalog, craft)) {
++			return new Vec3d(pos.x(), waterY - DIVE_DEPTH, pos.z());
++		}
++		return new Vec3d(pos.x(), waterY, pos.z());
++	}
++
++	public static boolean canHitSubmerged(WeaponType weapon) {
++		return weapon.id().equals(DEPTH_CHARGE) || weapon.id().equals(TORPEDO);
++	}
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/news/Telegraph.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/news/Telegraph.java
+index 49c881a..ede2395 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/news/Telegraph.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/news/Telegraph.java
+@@ -2,12 +2,14 @@ package io.github.suhass3106.civilizations.sim.military.news;
+ 
+ import io.github.suhass3106.civilizations.sim.CivWorldState;
+ import io.github.suhass3106.civilizations.sim.Kingdom;
++import io.github.suhass3106.civilizations.sim.Pos;
+ import io.github.suhass3106.civilizations.sim.Village;
+ import io.github.suhass3106.civilizations.sim.Villages;
+ import io.github.suhass3106.civilizations.sim.economy.Link;
+ import io.github.suhass3106.civilizations.sim.economy.LinkState;
+ import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+ import java.util.ArrayDeque;
++import java.util.ArrayList;
+ import java.util.Deque;
+ import java.util.HashSet;
+ import java.util.List;
+@@ -16,6 +18,7 @@ import java.util.Set;
+ 
+ public final class Telegraph {
+ 	public static final String OFFICE = "civilizations:telegraph_office";
++	public static final int POLE_SPACING = 16;
+ 
+ 	public record Line(int fromVillageId, int toVillageId, boolean cut) {
+ 	}
+@@ -35,6 +38,27 @@ public final class Telegraph {
+ 			.toList();
+ 	}
+ 
++	public static List<Pos> polePositions(CivWorldState state, Line line) {
++		Optional<Village> from = Villages.byId(state, line.fromVillageId());
++		Optional<Village> to = Villages.byId(state, line.toVillageId());
++		if (from.isEmpty() || to.isEmpty()) {
++			return List.of();
++		}
++		Pos a = from.get().centre;
++		Pos b = to.get().centre;
++		double distance = Math.hypot(b.x() - a.x(), b.z() - a.z());
++		int steps = Math.max(1, (int) Math.floor(distance / POLE_SPACING));
++		List<Pos> poles = new ArrayList<>(steps);
++		for (int i = 1; i < steps; i++) {
++			double t = (double) i / steps;
++			int x = (int) Math.round(a.x() + (b.x() - a.x()) * t);
++			int y = (int) Math.round(a.y() + (b.y() - a.y()) * t);
++			int z = (int) Math.round(a.z() + (b.z() - a.z()) * t);
++			poles.add(new Pos(x, y, z));
++		}
++		return poles;
++	}
++
+ 	private static boolean isALine(CivWorldState state, Kingdom kingdom, Link link) {
+ 		return kingdom.villageIds.contains(link.fromVillageId) && kingdom.villageIds.contains(link.toVillageId)
+ 			&& hasAnOffice(state, link.fromVillageId) && hasAnOffice(state, link.toVillageId);
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/siege/Minefields.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/siege/Minefields.java
+index 189773f..929f1a3 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/siege/Minefields.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/siege/Minefields.java
+@@ -26,6 +26,7 @@ import java.util.function.BooleanSupplier;
+ 
+ public final class Minefields {
+ 	public static final double WIDTH_OF_A_PERSON = 0.6;
++	public static final double CLEAR_REACH = 12;
+ 	private static final double LONGEST_SUPPLY_WAY = 256;
+ 
+ 	public enum Result {
+@@ -58,6 +59,18 @@ public final class Minefields {
+ 		return Result.LAID;
+ 	}
+ 
++	public static boolean clear(CivWorldState state, MilitaryCatalog catalog, Army army, Squad squad, Vec3d place) {
++		if (!TrenchLine.isEngineer(catalog, squad) || squad.members.isEmpty()) {
++			return false;
++		}
++		Optional<Minefield> target = state.military.records.minefields.stream()
++			.filter(field -> Wars.atWar(state, field.kingdomId(), army.kingdomId))
++			.filter(field -> field.middle().subtract(place).horizontalLength() <= field.radius() + CLEAR_REACH)
++			.findFirst();
++		target.ifPresent(field -> takeOneMine(state, field));
++		return target.isPresent();
++	}
++
+ 	private static Optional<Village> nearestTown(CivWorldState state, Kingdom kingdom, Vec3d place) {
+ 		return state.villages.stream()
+ 			.filter(village -> kingdom.villageIds.contains(village.id) && way(village, place) <= LONGEST_SUPPLY_WAY)
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/siege/TrenchLine.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/siege/TrenchLine.java
+new file mode 100644
+index 0000000..87d86d1
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/siege/TrenchLine.java
+@@ -0,0 +1,55 @@
++package io.github.suhass3106.civilizations.sim.military.siege;
++
++import io.github.suhass3106.civilizations.sim.Building;
++import io.github.suhass3106.civilizations.sim.CivWorldState;
++import io.github.suhass3106.civilizations.sim.Village;
++import io.github.suhass3106.civilizations.sim.military.Squad;
++import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
++import io.github.suhass3106.civilizations.sim.rail.Vec3d;
++
++public final class TrenchLine {
++	public static final String TRENCH_BUILDING = "civilizations:trench";
++	public static final double TRENCH_RADIUS = 18;
++	public static final double TRENCH_DAMAGE_FACTOR = 0.55;
++	public static final double WIRE_SPEED_FACTOR = 0.4;
++	public static final double WIRE_DAMAGE = 1.0;
++
++	private TrenchLine() {
++	}
++
++	public static boolean inTrench(CivWorldState state, int kingdomId, Vec3d place) {
++		for (Village village : state.villages) {
++			boolean owned = state.kingdoms.stream()
++				.anyMatch(k -> k.id == kingdomId && k.villageIds.contains(village.id));
++			if (!owned) {
++				continue;
++			}
++			for (Building building : village.buildings) {
++				if (building.definitionId().equals(TRENCH_BUILDING)
++						&& Math.hypot(building.origin().x() - place.x(), building.origin().z() - place.z()) <= TRENCH_RADIUS) {
++					return true;
++				}
++			}
++		}
++		return false;
++	}
++
++	public static double damageFactor(CivWorldState state, int defenderKingdomId, Vec3d defenderPlace) {
++		return inTrench(state, defenderKingdomId, defenderPlace) ? TRENCH_DAMAGE_FACTOR : 1.0;
++	}
++
++	public static double wireSpeedFactor(MilitaryCatalog catalog, Squad squad, boolean inBarbedWire) {
++		if (!inBarbedWire) {
++			return 1.0;
++		}
++		return isEngineer(catalog, squad) ? 0.85 : WIRE_SPEED_FACTOR;
++	}
++
++	public static boolean isEngineer(MilitaryCatalog catalog, Squad squad) {
++		return catalog.unit(squad.unitId)
++			.filter(type -> type.ai().parameters().getOrDefault("clears_mines", 0.0) > 0
++				|| type.ai().answers().contains("mine")
++				|| type.ai().answers().contains("obstacle"))
++			.isPresent();
++	}
++}
+diff --git a/src/main/resources/assets/civilizations/lang/en_us.json b/src/main/resources/assets/civilizations/lang/en_us.json
+index 487b84c..129c012 100644
+--- a/src/main/resources/assets/civilizations/lang/en_us.json
++++ b/src/main/resources/assets/civilizations/lang/en_us.json
+@@ -241,7 +241,7 @@
+ 	"civilizations.command.builder_debug_off": "builder debug colours off",
+ 	"civilizations.command.rail_debug_on": "rail node markers on (pillar: node, short line: the way the track leaves)",
+ 	"civilizations.command.rail_debug_off": "rail node markers off",
+-	"civilizations.command.battle_started": "test battle with %s soldiers started",
++	"civilizations.command.battle_started": "Army %s attacks army %s",
+ 	"civilizations.command.battle_stopped": "test battle stopped",
+ 	"civilizations.command.battle_none": "no test battle is running",
+ 	"civilizations.command.battle_too_far": "the place of the battle is too far away and is not loaded",
+@@ -852,7 +852,7 @@
+ 	"civilizations.recruit.refused.locked": "Your kingdom must research this soldier first",
+ 	"civilizations.command.peace.term.weapon_limit": "no new soldiers for %s days",
+ 	"civilizations.recruit.refused.limited": "The last peace does not permit new soldiers at this time",
+-	"civilizations.recruit.refused.no_camp":"The settlement needs an army camp",
++	"civilizations.recruit.refused.no_camp": "The settlement needs an army camp",
+ 	"civilizations.recruit.refused.camp_full": "The army camp has no more places",
+ 	"civilizations.recruit.refused.too_many": "Your kingdom cannot have more soldiers for its number of citizens",
+ 	"civilizations.recruit.refused.no_people": "The settlement does not have sufficient free adults",
+@@ -881,8 +881,8 @@
+ 	"civilizations.command.over_an_ally": "You cannot jump on a settlement of a friend. You must have a war with its kingdom.",
+ 	"civilizations.command.no_dry_place": "There is not sufficient dry and open ground here",
+ 	"civilizations.command.no_plane": "No transport aircraft can fly there with this load",
+-	"civilizations.command.army_lands":"Army %s goes to its ships to land near %s",
+-	"civilizations.command.no_town":"There is no settlement %s",
++	"civilizations.command.army_lands": "Army %s goes to its ships to land near %s",
++	"civilizations.command.no_town": "There is no settlement %s",
+ 	"civilizations.command.no_craft": "Your kingdom has no vehicle %s",
+ 	"civilizations.command.craft_in_reserve": "%s %s is in reserve. It costs one fifth of its upkeep.",
+ 	"civilizations.command.craft_wakes": "%s %s leaves the reserve. It is ready in one day.",
+@@ -896,7 +896,7 @@
+ 	"civilizations.report.cannot.no_ship": "has no ship for the landing",
+ 	"civilizations.report.cannot.no_sailors": "has no sailors for the landing",
+ 	"civilizations.report.cannot.ships_too_small": "has ships that are too small for the landing",
+-	"civilizations.report.cannot.sea_route_blocked":"waits, a wall blocks the sea route",
++	"civilizations.report.cannot.sea_route_blocked": "waits, a wall blocks the sea route",
+ 	"civilizations.report.cannot.nether_road_blocked": "waits, the Nether road is broken",
+ 	"civilizations.report.cannot.no_way_to_enemy": "finds no way to the enemy",
+ 	"civilizations.report.cannot.unknown_unit": "has a unit type that does not exist",
+@@ -950,14 +950,14 @@
+ 	"civilizations.message.news.siege_broken": "News: the siege of %s is over. The town is free. This was %s minutes ago.",
+ 	"civilizations.message.news.siege_supply_cut": "News: %s at the siege of %s gets no food. The way from home is not safe or the store is empty. This was %s minutes ago.",
+ 	"civilizations.message.news.siege_surrender": "News: %s surrendered from hunger. This was %s minutes ago.",
+-	"civilizations.message.news.demands_goods":"News: %s demands %s %s from us. Use /civ peace to see the demand. If we do not pay in 2 days, they will raid us. This was %s minutes ago.",
++	"civilizations.message.news.demands_goods": "News: %s demands %s %s from us. Use /civ peace to see the demand. If we do not pay in 2 days, they will raid us. This was %s minutes ago.",
+ 	"civilizations.message.news.raided": "News: %s raided %s and took %s %s. This was %s minutes ago.",
+ 	"civilizations.command.peace.demand": "%s (kingdom %s) demands %s of %s. Days to answer: %s",
+ 	"civilizations.command.peace.no_demand": "That kingdom demands nothing from you",
+ 	"civilizations.command.peace.cannot_pay": "Your capital does not have these goods",
+ 	"civilizations.command.peace.paid": "You paid. They will leave you in peace for 10 days.",
+ 	"civilizations.command.peace.defied": "You refused to pay. Prepare for a raid.",
+-	"civilizations.command.peace.war":"War with %s (kingdom %s). War score: we have %s, they have %s.",
++	"civilizations.command.peace.war": "War with %s (kingdom %s). War score: we have %s, they have %s.",
+ 	"civilizations.command.peace.offer": "%s offers peace: %s",
+ 	"civilizations.command.peace.nothing": "nothing is given",
+ 	"civilizations.command.peace.we_give": "we give %s",
+@@ -975,11 +975,25 @@
+ 	"civilizations.command.peace.result.above_the_score": "Your war score is too low for this demand",
+ 	"civilizations.command.peace.result.not_possible": "The kingdom that gives cannot give this",
+ 	"civilizations.command.army_in_battle": "Army %s cannot start this battle",
+-	"civilizations.command.battle_started": "Army %s attacks army %s",
+ 	"civilizations.command.war_started": "War %s: %s against %s",
+ 	"civilizations.command.war_ended": "The war is over",
+ 	"civilizations.command.no_war": "Those kingdoms are not at war",
+ 	"civilizations.annex.refusal.low_reputation": "That kingdom does not trust you",
+ 	"civilizations.annex.refusal.too_poor": "Your capital cannot pay the price",
+-	"civilizations.annex.refusal.wrong_place": "That kingdom has no settlement to join"
++	"civilizations.annex.refusal.wrong_place": "That kingdom has no settlement to join",
++	"civilizations.unit.engineer": "Engineer",
++	"civilizations.unit.sniper": "Sniper",
++	"civilizations.unit.anti_tank_crew": "Anti-tank crew",
++	"civilizations.unit.rocket_crew": "Rocket crew",
++	"civilizations.unit.armoured_car": "Armoured car",
++	"civilizations.unit.half_track": "Half-track",
++	"civilizations.unit.armoured_train": "Armoured train",
++	"civilizations.unit.balloon": "Observation balloon",
++	"civilizations.unit.aircraft_carrier": "Aircraft carrier",
++	"civilizations.unit.jet_carrier": "Jet carrier",
++	"civilizations.weapon.anti_tank_rifle": "Anti-tank rifle",
++	"civilizations.weapon.depth_charge": "Depth charge",
++	"civilizations.building.trench": "Trench",
++	"civilizations.building.rail_depot": "Rail depot",
++	"civilizations.strategy.trench_defence": "Trench defence"
+ }
+diff --git a/src/main/resources/data/civilizations/civ_building/rail_depot.json b/src/main/resources/data/civilizations/civ_building/rail_depot.json
+new file mode 100644
+index 0000000..b9f81ea
+--- /dev/null
++++ b/src/main/resources/data/civilizations/civ_building/rail_depot.json
+@@ -0,0 +1,17 @@
++{
++  "id": "civilizations:rail_depot",
++  "category": "military",
++  "levels": [
++    {
++      "template": "civilizations:supply_depot/level_1",
++      "cost": [
++        { "type": "civilizations:coins", "amount": 80 },
++        { "type": "civilizations:goods", "good": "civilizations:steel", "amount": 40 },
++        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 40 }
++      ],
++      "requires": [],
++      "effects": { "storage": 240 }
++    }
++  ],
++  "buffer": 2
++}
+diff --git a/src/main/resources/data/civilizations/civ_building/trench.json b/src/main/resources/data/civilizations/civ_building/trench.json
+new file mode 100644
+index 0000000..5844750
+--- /dev/null
++++ b/src/main/resources/data/civilizations/civ_building/trench.json
+@@ -0,0 +1,17 @@
++{
++  "id": "civilizations:trench",
++  "category": "military",
++  "levels": [
++    {
++      "template": "civilizations:field_camp/level_1",
++      "cost": [
++        { "type": "civilizations:coins", "amount": 30 },
++        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 30 },
++        { "type": "civilizations:goods", "good": "civilizations:steel", "amount": 10 }
++      ],
++      "requires": [],
++      "effects": { "defence": 10 }
++    }
++  ],
++  "buffer": 2
++}
+diff --git a/src/main/resources/data/civilizations/civ_strategy/trench_defence.json b/src/main/resources/data/civilizations/civ_strategy/trench_defence.json
+new file mode 100644
+index 0000000..25104aa
+--- /dev/null
++++ b/src/main/resources/data/civilizations/civ_strategy/trench_defence.json
+@@ -0,0 +1,20 @@
++{
++	"id": "trench_defence",
++	"topic": "trenches",
++	"phases": [
++		{
++			"id": "hold_trenches",
++			"tasks": { "artillery": "bombard", "all": "hold" },
++			"done": [{ "kind": "enemy_suppressed", "value": 0.6 }, { "kind": "enemy_near", "value": 10 }],
++			"failed": [{ "kind": "chance_below", "value": 0.15 }],
++			"maximum_ticks": 2400
++		},
++		{
++			"id": "counterattack",
++			"tasks": { "artillery": "bombard", "all": "attack" },
++			"failed": [{ "kind": "chance_below", "value": 0.2 }],
++			"maximum_ticks": 1800
++		}
++	],
++	"appeal": { "aggressive": 0.4, "trader": 0.7, "defensive": 1.0, "stronger": -0.2 }
++}
+diff --git a/src/main/resources/data/civilizations/civ_unit/aircraft_carrier.json b/src/main/resources/data/civilizations/civ_unit/aircraft_carrier.json
+new file mode 100644
+index 0000000..dc877a7
+--- /dev/null
++++ b/src/main/resources/data/civilizations/civ_unit/aircraft_carrier.json
+@@ -0,0 +1,31 @@
++{
++	"id": "civilizations:aircraft_carrier",
++	"family": "sailing_warship",
++	"era": "machine",
++	"domain": "sea",
++	"movement": { "kind": "hull", "speed": 0.55, "turn_radius": 32, "water_depth": 6 },
++	"crew": { "seats": ["driver", "gunner", "gunner_2", "sailor", "sailor_2", "sailor_3"], "minimum": 4 },
++	"health": 20,
++	"parts": {
++		"body": { "health": 1800, "armour_threshold": 28 },
++		"weapon": { "health": 320, "armour_threshold": 20 }
++	},
++	"weapons": ["civilizations:anti_air_gun"],
++	"supply": {
++		"food_per_day": 1, "ammunition_per_day": 200, "fuel_per_block": 0.04, "fuel": "civilizations:fuel", "tank": 300
++	},
++	"cost": {
++		"goods": { "civilizations:steel": 720, "civilizations:metal": 120 },
++		"labour": 1800,
++		"made_in": "civilizations:shipyard",
++		"upkeep": { "goods": { "civilizations:steel": 3 }, "crowns": 18 }
++	},
++	"squad": { "minimum": 1, "maximum": 4, "orders": ["move", "hold", "retreat", "follow", "support"] },
++	"ai": {
++		"behaviour": "crew",
++		"answers": ["aircraft"],
++		"parameters": { "carries": 12, "carries_aircraft": 6, "best_range": 140 }
++	},
++	"body": { "kind": "long_craft", "model": "civilizations:cruiser", "width": 12, "height": 11, "length": 64, "seat_height": 2, "icon": "sailing_warship" },
++	"counts_as": 32
++}
+diff --git a/src/main/resources/data/civilizations/civ_unit/anti_tank_crew.json b/src/main/resources/data/civilizations/civ_unit/anti_tank_crew.json
+new file mode 100644
+index 0000000..fe2e236
+--- /dev/null
++++ b/src/main/resources/data/civilizations/civ_unit/anti_tank_crew.json
+@@ -0,0 +1,32 @@
++{
++	"id": "civilizations:anti_tank_crew",
++	"family": "missile_crew",
++	"era": "machine",
++	"domain": "land",
++	"movement": { "kind": "foot", "speed": 0.18 },
++	"health": 20,
++	"equipment": {
++		"mainhand": "civilizations:anti_tank_rifle",
++		"head": "minecraft:iron_helmet",
++		"chest": "minecraft:chainmail_chestplate",
++		"feet": "minecraft:leather_boots"
++	},
++	"weapons": ["civilizations:anti_tank_rifle"],
++	"supply": { "food_per_day": 1, "ammunition_per_day": 24 },
++	"cost": {
++		"goods": { "civilizations:steel": 8, "civilizations:metal": 4 },
++		"labour": 0,
++		"made_in": "civilizations:arsenal"
++	},
++	"squad": {
++		"minimum": 3,
++		"maximum": 8,
++		"orders": ["move", "hold", "attack", "retreat", "follow", "support"]
++	},
++	"ai": {
++		"behaviour": "soldier",
++		"answers": ["craft", "structure"],
++		"parameters": { "distance": 48, "king_wants": 1 }
++	},
++	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "musketeer" }
++}
+diff --git a/src/main/resources/data/civilizations/civ_unit/armoured_car.json b/src/main/resources/data/civilizations/civ_unit/armoured_car.json
+new file mode 100644
+index 0000000..ec7f5ed
+--- /dev/null
++++ b/src/main/resources/data/civilizations/civ_unit/armoured_car.json
+@@ -0,0 +1,32 @@
++{
++	"id": "civilizations:armoured_car",
++	"family": "tank",
++	"era": "machine",
++	"domain": "land",
++	"movement": { "kind": "track", "speed": 0.55, "turn_radius": 3.5 },
++	"crew": { "seats": ["driver", "gunner"], "minimum": 1 },
++	"health": 20,
++	"parts": {
++		"body": { "health": 130, "armour_threshold": 10, "armour": 6, "sides": { "rear": 3 } },
++		"engine": { "health": 60, "armour_threshold": 8 },
++		"weapon": { "health": 60, "armour_threshold": 8 }
++	},
++	"weapons": ["civilizations:machine_gun"],
++	"supply": {
++		"food_per_day": 1, "ammunition_per_day": 80, "fuel_per_block": 0.01, "fuel": "civilizations:fuel", "tank": 35
++	},
++	"cost": {
++		"goods": { "civilizations:steel": 60, "civilizations:metal": 20 },
++		"labour": 260,
++		"made_in": "civilizations:vehicle_works",
++		"upkeep": { "goods": { "civilizations:metal": 1 }, "crowns": 3 }
++	},
++	"squad": { "minimum": 1, "maximum": 6, "orders": ["move", "hold", "attack", "retreat", "follow", "patrol", "support"] },
++	"ai": {
++		"behaviour": "crew",
++		"answers": ["soldiers"],
++		"parameters": { "distance": 45, "king_wants": 2, "moving_accuracy": 0.75 }
++	},
++	"body": { "kind": "craft", "model": "civilizations:truck", "width": 2.4, "height": 2.4, "length": 4.8, "seat_height": 1, "icon": "tank" },
++	"counts_as": 5
++}
+diff --git a/src/main/resources/data/civilizations/civ_unit/armoured_train.json b/src/main/resources/data/civilizations/civ_unit/armoured_train.json
+new file mode 100644
+index 0000000..dac7738
+--- /dev/null
++++ b/src/main/resources/data/civilizations/civ_unit/armoured_train.json
+@@ -0,0 +1,32 @@
++{
++	"id": "civilizations:armoured_train",
++	"family": "tank",
++	"era": "industrial",
++	"domain": "land",
++	"movement": { "kind": "track", "speed": 0.65, "turn_radius": 8 },
++	"crew": { "seats": ["driver", "gunner", "gunner_2", "loader"], "minimum": 2 },
++	"health": 20,
++	"parts": {
++		"body": { "health": 520, "armour_threshold": 20, "armour": 14 },
++		"engine": { "health": 200, "armour_threshold": 16 },
++		"weapon": { "health": 180, "armour_threshold": 14 }
++	},
++	"weapons": ["civilizations:field_gun", "civilizations:machine_gun"],
++	"supply": {
++		"food_per_day": 1, "ammunition_per_day": 120, "fuel_per_block": 0.02, "fuel": "civilizations:coal", "tank": 100
++	},
++	"cost": {
++		"goods": { "civilizations:steel": 240, "civilizations:metal": 60 },
++		"labour": 640,
++		"made_in": "civilizations:arsenal",
++		"upkeep": { "goods": { "civilizations:steel": 2 }, "crowns": 8 }
++	},
++	"squad": { "minimum": 1, "maximum": 2, "orders": ["move", "hold", "attack", "retreat", "patrol", "support"] },
++	"ai": {
++		"behaviour": "crew",
++		"answers": ["soldiers", "craft", "structure"],
++		"parameters": { "distance": 80, "carries": 24, "rail_only": 1, "moving_accuracy": 0.8 }
++	},
++	"body": { "kind": "long_craft", "model": "civilizations:tank", "width": 3.4, "height": 3.8, "length": 18, "seat_height": 1.2, "icon": "tank" },
++	"counts_as": 18
++}
+diff --git a/src/main/resources/data/civilizations/civ_unit/balloon.json b/src/main/resources/data/civilizations/civ_unit/balloon.json
+new file mode 100644
+index 0000000..cdaec86
+--- /dev/null
++++ b/src/main/resources/data/civilizations/civ_unit/balloon.json
+@@ -0,0 +1,27 @@
++{
++	"id": "civilizations:balloon",
++	"family": "scout",
++	"era": "industrial",
++	"domain": "air",
++	"movement": { "kind": "hover", "speed": 0.15, "turn_radius": 6, "climb_rate": 0.12, "ceiling": 120 },
++	"crew": { "seats": ["driver", "spotter"], "minimum": 1 },
++	"health": 20,
++	"parts": {
++		"body": { "health": 60, "armour_threshold": 2 }
++	},
++	"weapons": [],
++	"supply": { "food_per_day": 1 },
++	"cost": {
++		"goods": { "civilizations:wood": 40, "civilizations:coal": 20 },
++		"labour": 180,
++		"made_in": "civilizations:arsenal",
++		"upkeep": { "crowns": 2 }
++	},
++	"squad": { "minimum": 1, "maximum": 2, "orders": ["move", "hold", "patrol", "retreat"] },
++	"ai": {
++		"behaviour": "crew",
++		"parameters": { "sight_range": 192, "artillery_spotter": 1 }
++	},
++	"body": { "kind": "craft", "model": "civilizations:balloon", "width": 4, "height": 6, "length": 4, "seat_height": 0.5, "icon": "scout" },
++	"counts_as": 2
++}
+diff --git a/src/main/resources/data/civilizations/civ_unit/destroyer.json b/src/main/resources/data/civilizations/civ_unit/destroyer.json
+index a47e53b..db37087 100644
+--- a/src/main/resources/data/civilizations/civ_unit/destroyer.json
++++ b/src/main/resources/data/civilizations/civ_unit/destroyer.json
+@@ -10,7 +10,7 @@
+ 		"body": { "health": 700, "armour_threshold": 18 },
+ 		"weapon": { "health": 240, "armour_threshold": 16 }
+ 	},
+-	"weapons": ["civilizations:ship_gun"],
++	"weapons": ["civilizations:ship_gun", "civilizations:depth_charge"],
+ 	"supply": {
+ 		"food_per_day": 1, "ammunition_per_day": 120, "fuel_per_block": 0.02, "fuel": "civilizations:fuel", "tank": 140
+ 	},
+diff --git a/src/main/resources/data/civilizations/civ_unit/engineer.json b/src/main/resources/data/civilizations/civ_unit/engineer.json
+new file mode 100644
+index 0000000..fa4813a
+--- /dev/null
++++ b/src/main/resources/data/civilizations/civ_unit/engineer.json
+@@ -0,0 +1,32 @@
++{
++	"id": "civilizations:engineer",
++	"family": "engineer",
++	"era": "industrial",
++	"domain": "land",
++	"movement": { "kind": "foot", "speed": 0.2 },
++	"health": 20,
++	"equipment": {
++		"mainhand": "civilizations:rifle",
++		"head": "minecraft:iron_helmet",
++		"chest": "minecraft:leather_chestplate",
++		"feet": "minecraft:leather_boots"
++	},
++	"weapons": ["civilizations:rifle", "civilizations:grenade"],
++	"supply": { "food_per_day": 1, "ammunition_per_day": 30 },
++	"cost": {
++		"goods": { "civilizations:steel": 4, "civilizations:wood": 6 },
++		"labour": 0,
++		"made_in": "civilizations:army_camp"
++	},
++	"squad": {
++		"minimum": 4,
++		"maximum": 10,
++		"orders": ["move", "hold", "attack", "retreat", "follow", "support", "besiege"]
++	},
++	"ai": {
++		"behaviour": "soldier",
++		"answers": ["obstacle", "structure"],
++		"parameters": { "clears_mines": 1, "builds_trenches": 1, "king_wants": 1 }
++	},
++	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "swordsman" }
++}
+diff --git a/src/main/resources/data/civilizations/civ_unit/half_track.json b/src/main/resources/data/civilizations/civ_unit/half_track.json
+new file mode 100644
+index 0000000..3a46b5e
+--- /dev/null
++++ b/src/main/resources/data/civilizations/civ_unit/half_track.json
+@@ -0,0 +1,32 @@
++{
++	"id": "civilizations:half_track",
++	"family": "tank",
++	"era": "machine",
++	"domain": "land",
++	"movement": { "kind": "track", "speed": 0.45, "turn_radius": 3.5 },
++	"crew": { "seats": ["driver", "gunner"], "minimum": 1 },
++	"health": 20,
++	"parts": {
++		"body": { "health": 160, "armour_threshold": 12, "armour": 7, "sides": { "rear": 4 } },
++		"engine": { "health": 70, "armour_threshold": 9 },
++		"weapon": { "health": 60, "armour_threshold": 8 }
++	},
++	"weapons": ["civilizations:machine_gun"],
++	"supply": {
++		"food_per_day": 1, "ammunition_per_day": 80, "fuel_per_block": 0.015, "fuel": "civilizations:fuel", "tank": 40
++	},
++	"cost": {
++		"goods": { "civilizations:steel": 80, "civilizations:metal": 25 },
++		"labour": 320,
++		"made_in": "civilizations:vehicle_works",
++		"upkeep": { "goods": { "civilizations:metal": 1 }, "crowns": 4 }
++	},
++	"squad": { "minimum": 1, "maximum": 5, "orders": ["move", "hold", "attack", "retreat", "follow", "support"] },
++	"ai": {
++		"behaviour": "crew",
++		"answers": ["soldiers"],
++		"parameters": { "distance": 40, "carries": 12, "king_wants": 1, "moving_accuracy": 0.7 }
++	},
++	"body": { "kind": "craft", "model": "civilizations:truck", "width": 2.6, "height": 2.5, "length": 5.6, "seat_height": 1, "icon": "tank" },
++	"counts_as": 6
++}
+diff --git a/src/main/resources/data/civilizations/civ_unit/jet_carrier.json b/src/main/resources/data/civilizations/civ_unit/jet_carrier.json
+new file mode 100644
+index 0000000..b9097c7
+--- /dev/null
++++ b/src/main/resources/data/civilizations/civ_unit/jet_carrier.json
+@@ -0,0 +1,31 @@
++{
++	"id": "civilizations:jet_carrier",
++	"family": "sailing_warship",
++	"era": "modern",
++	"domain": "sea",
++	"movement": { "kind": "hull", "speed": 0.65, "turn_radius": 34, "water_depth": 6 },
++	"crew": { "seats": ["driver", "gunner", "gunner_2", "sailor", "sailor_2", "sailor_3"], "minimum": 4 },
++	"health": 20,
++	"parts": {
++		"body": { "health": 2400, "armour_threshold": 34 },
++		"weapon": { "health": 420, "armour_threshold": 24 }
++	},
++	"weapons": ["civilizations:anti_air_gun", "civilizations:guided_missile"],
++	"supply": {
++		"food_per_day": 1, "ammunition_per_day": 240, "fuel_per_block": 0.04, "fuel": "civilizations:fuel", "tank": 400
++	},
++	"cost": {
++		"goods": { "civilizations:steel": 960, "civilizations:electronics": 40 },
++		"labour": 2400,
++		"made_in": "civilizations:shipyard",
++		"upkeep": { "goods": { "civilizations:steel": 4 }, "crowns": 24 }
++	},
++	"squad": { "minimum": 1, "maximum": 4, "orders": ["move", "hold", "retreat", "follow", "support"] },
++	"ai": {
++		"behaviour": "crew",
++		"answers": ["aircraft", "ship"],
++		"parameters": { "carries": 16, "carries_aircraft": 8, "carries_helicopters": 4, "best_range": 160 }
++	},
++	"body": { "kind": "long_craft", "model": "civilizations:cruiser", "width": 14, "height": 12, "length": 72, "seat_height": 2, "icon": "sailing_warship" },
++	"counts_as": 40
++}
+diff --git a/src/main/resources/data/civilizations/civ_unit/missile_destroyer.json b/src/main/resources/data/civilizations/civ_unit/missile_destroyer.json
+index d98b5dc..d0339ae 100644
+--- a/src/main/resources/data/civilizations/civ_unit/missile_destroyer.json
++++ b/src/main/resources/data/civilizations/civ_unit/missile_destroyer.json
+@@ -10,7 +10,7 @@
+ 		"body": { "health": 900, "armour_threshold": 20 },
+ 		"weapon": { "health": 300, "armour_threshold": 18 }
+ 	},
+-	"weapons": ["civilizations:guided_missile", "civilizations:ship_gun", "civilizations:anti_air_gun"],
++	"weapons": ["civilizations:guided_missile", "civilizations:ship_gun", "civilizations:anti_air_gun", "civilizations:depth_charge"],
+ 	"supply": {
+ 		"food_per_day": 1, "ammunition_per_day": 160, "fuel_per_block": 0.03, "fuel": "civilizations:fuel", "tank": 200
+ 	},
+@@ -25,7 +25,7 @@
+ 		"behaviour": "crew",
+ 		"answers": ["soldiers", "structure", "ship", "aircraft"],
+ 		"parameters": {
+-			"carries": 6, "best_range": 100, "finds_hidden": 96, "light_ammunition": 240, "stops_missiles": 0.6
++			"carries": 6, "carries_helicopters": 1, "best_range": 100, "finds_hidden": 96, "light_ammunition": 240, "stops_missiles": 0.6
+ 		}
+ 	},
+ 	"body": { "kind": "long_craft", "model": "civilizations:destroyer", "width": 7, "height": 8, "length": 36, "seat_height": 1.5, "icon": "sailing_warship" },
+diff --git a/src/main/resources/data/civilizations/civ_unit/rocket_crew.json b/src/main/resources/data/civilizations/civ_unit/rocket_crew.json
+new file mode 100644
+index 0000000..6f19454
+--- /dev/null
++++ b/src/main/resources/data/civilizations/civ_unit/rocket_crew.json
+@@ -0,0 +1,32 @@
++{
++	"id": "civilizations:rocket_crew",
++	"family": "missile_crew",
++	"era": "machine",
++	"domain": "land",
++	"movement": { "kind": "foot", "speed": 0.19 },
++	"health": 20,
++	"equipment": {
++		"mainhand": "civilizations:anti_tank_rifle",
++		"head": "minecraft:iron_helmet",
++		"chest": "minecraft:chainmail_chestplate",
++		"feet": "minecraft:leather_boots"
++	},
++	"weapons": ["civilizations:anti_tank_rifle", "civilizations:grenade"],
++	"supply": { "food_per_day": 1, "ammunition_per_day": 20 },
++	"cost": {
++		"goods": { "civilizations:steel": 10, "civilizations:gunpowder": 6 },
++		"labour": 0,
++		"made_in": "civilizations:arsenal"
++	},
++	"squad": {
++		"minimum": 3,
++		"maximum": 8,
++		"orders": ["move", "hold", "attack", "retreat", "follow", "support"]
++	},
++	"ai": {
++		"behaviour": "soldier",
++		"answers": ["craft", "structure"],
++		"parameters": { "distance": 40, "king_wants": 1 }
++	},
++	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "musketeer" }
++}
+diff --git a/src/main/resources/data/civilizations/civ_unit/sniper.json b/src/main/resources/data/civilizations/civ_unit/sniper.json
+new file mode 100644
+index 0000000..9e31ff3
+--- /dev/null
++++ b/src/main/resources/data/civilizations/civ_unit/sniper.json
+@@ -0,0 +1,32 @@
++{
++	"id": "civilizations:sniper",
++	"family": "archer",
++	"era": "industrial",
++	"domain": "land",
++	"movement": { "kind": "foot", "speed": 0.21 },
++	"health": 18,
++	"equipment": {
++		"mainhand": "civilizations:rifle",
++		"head": "minecraft:leather_helmet",
++		"chest": "minecraft:leather_chestplate",
++		"feet": "minecraft:leather_boots"
++	},
++	"weapons": ["civilizations:rifle"],
++	"supply": { "food_per_day": 1, "ammunition_per_day": 20 },
++	"cost": {
++		"goods": { "civilizations:steel": 5, "civilizations:wood": 4 },
++		"labour": 0,
++		"made_in": "civilizations:army_camp"
++	},
++	"squad": {
++		"minimum": 2,
++		"maximum": 6,
++		"orders": ["move", "hold", "attack", "retreat", "follow", "patrol", "support"]
++	},
++	"ai": {
++		"behaviour": "soldier",
++		"answers": ["soldiers"],
++		"parameters": { "seen_at_night": 0.5, "distance": 64 }
++	},
++	"body": { "kind": "soldier", "width": 0.6, "height": 1.95, "icon": "archer" }
++}
+diff --git a/src/main/resources/data/civilizations/civ_weapon/anti_tank_rifle.json b/src/main/resources/data/civilizations/civ_weapon/anti_tank_rifle.json
+new file mode 100644
+index 0000000..b6d4586
+--- /dev/null
++++ b/src/main/resources/data/civilizations/civ_weapon/anti_tank_rifle.json
+@@ -0,0 +1,23 @@
++{
++	"id": "civilizations:anti_tank_rifle",
++	"class": "firearm",
++	"damage": 36,
++	"interval": 40,
++	"reach": 80,
++	"hit_distances": [16, 32, 48, 64, 80],
++	"ammunition": "civilizations:heavy_ammunition",
++	"ammunition_per_shot": 1,
++	"gun": {
++		"pellets": 1,
++		"shots": 3,
++		"reload_ticks": 80,
++		"good_range": 70,
++		"speed": 9.0,
++		"gravity": 0.02,
++		"spread_aimed": 0.35,
++		"spread_hip": 4.0,
++		"recoil": 3.5,
++		"push": 0,
++		"slots": ["barrel", "sight", "stock"]
++	}
++}
+diff --git a/src/main/resources/data/civilizations/civ_weapon/depth_charge.json b/src/main/resources/data/civilizations/civ_weapon/depth_charge.json
+new file mode 100644
+index 0000000..00b5cdd
+--- /dev/null
++++ b/src/main/resources/data/civilizations/civ_weapon/depth_charge.json
+@@ -0,0 +1,13 @@
++{
++	"id": "civilizations:depth_charge",
++	"class": "cannon",
++	"zones": { "from": ["sea"], "hits": ["sea"] },
++	"damage": 220,
++	"interval": 160,
++	"reach": 40,
++	"hit_distances": [8, 16, 24, 32, 40],
++	"ammunition": "civilizations:heavy_ammunition",
++	"ammunition_per_shot": 2,
++	"blast": { "power": 2.5, "block_radius": 1, "max_blocks": 2 },
++	"aim": { "arc": "high" }
++}
+-- 
+2.39.5
+

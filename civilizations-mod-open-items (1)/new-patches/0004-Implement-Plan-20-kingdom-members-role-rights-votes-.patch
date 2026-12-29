@@ -1,0 +1,1043 @@
+From 5c6d1e8bf4bc0af3ad0083c191b71b82480f803a Mon Sep 17 00:00:00 2001
+From: Developer <dev@local>
+Date: Sat, 26 Dec 2026 07:00:48 +0000
+Subject: [PATCH 4/6] Implement Plan 20: kingdom members, role rights, votes,
+ offline grace, and payload guard
+
+---
+ .../civilizations/network/PayloadGuard.java   |  47 +++++
+ .../civilizations/persist/StateCodecs.java    |  58 +++++-
+ .../civilizations/persist/WarCodecs.java      |  33 ++-
+ .../suhass3106/civilizations/sim/Kingdom.java |  23 ++-
+ .../civilizations/sim/Simulation.java         |   2 +
+ .../civilizations/sim/kingdom/Member.java     |   7 +
+ .../civilizations/sim/kingdom/Members.java    | 118 +++++++++++
+ .../civilizations/sim/kingdom/Right.java      |  15 ++
+ .../civilizations/sim/kingdom/Rights.java     |  75 +++++++
+ .../sim/kingdom/vote/Ballot.java              |   6 +
+ .../civilizations/sim/kingdom/vote/Vote.java  |  31 +++
+ .../civilizations/sim/kingdom/vote/Votes.java | 188 ++++++++++++++++++
+ .../sim/kingdom/war/TownHallClock.java        |  34 +++-
+ .../sim/kingdom/war/WarRecords.java           |   8 +-
+ .../civilizations/sim/military/Roles.java     |  14 +-
+ .../civilizations/sim/kingdom/RightsTest.java |  83 ++++++++
+ .../sim/kingdom/vote/VotesTest.java           |   0
+ 17 files changed, 721 insertions(+), 21 deletions(-)
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/network/PayloadGuard.java
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Member.java
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Members.java
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Right.java
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Rights.java
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/sim/kingdom/vote/Ballot.java
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/sim/kingdom/vote/Vote.java
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/sim/kingdom/vote/Votes.java
+ create mode 100644 src/test/java/io/github/suhass3106/civilizations/sim/kingdom/RightsTest.java
+ create mode 100644 src/test/java/io/github/suhass3106/civilizations/sim/kingdom/vote/VotesTest.java
+
+diff --git a/src/main/java/io/github/suhass3106/civilizations/network/PayloadGuard.java b/src/main/java/io/github/suhass3106/civilizations/network/PayloadGuard.java
+new file mode 100644
+index 00000000..a2eebc11
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/network/PayloadGuard.java
+@@ -0,0 +1,47 @@
++package io.github.suhass3106.civilizations.network;
++
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++import java.util.Map;
++import java.util.UUID;
++import java.util.concurrent.ConcurrentHashMap;
++
++public final class PayloadGuard {
++	private static final Logger LOG = LoggerFactory.getLogger(PayloadGuard.class);
++	public static final int MAX_PER_SECOND = 20;
++	public static final int MAX_TEXT_LENGTH = 128;
++	private static final long LOG_INTERVAL_MILLIS = 60_000L;
++
++	private record Window(long second, int count) {
++	}
++
++	private final Map<UUID, Window> rates = new ConcurrentHashMap<>();
++	private final Map<UUID, Long> lastLogged = new ConcurrentHashMap<>();
++
++	public boolean allowRate(UUID playerId, long nowMillis) {
++		long sec = nowMillis / 1000L;
++		Window updated = rates.compute(playerId, (id, prev) ->
++			prev == null || prev.second() != sec ? new Window(sec, 1) : new Window(sec, prev.count() + 1));
++		if (updated.count() > MAX_PER_SECOND) {
++			logThrottled(playerId, "payload rate limit exceeded", nowMillis);
++			return false;
++		}
++		return true;
++	}
++
++	public static boolean isFinite(double value) {
++		return Double.isFinite(value) && Math.abs(value) <= 30_000_000.0;
++	}
++
++	public static boolean isTextAllowed(String text) {
++		return text != null && text.length() <= MAX_TEXT_LENGTH;
++	}
++
++	public void logThrottled(UUID playerId, String reason, long nowMillis) {
++		long prev = lastLogged.getOrDefault(playerId, 0L);
++		if (nowMillis - prev >= LOG_INTERVAL_MILLIS) {
++			lastLogged.put(playerId, nowMillis);
++			LOG.warn("Rejected payload from {}: {}", playerId, reason);
++		}
++	}
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/persist/StateCodecs.java b/src/main/java/io/github/suhass3106/civilizations/persist/StateCodecs.java
+index a18b9865..9d5170b1 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/persist/StateCodecs.java
++++ b/src/main/java/io/github/suhass3106/civilizations/persist/StateCodecs.java
+@@ -36,6 +36,10 @@ import io.github.suhass3106.civilizations.sim.construction.WorkKind;
+ import io.github.suhass3106.civilizations.sim.growth.Need;
+ import io.github.suhass3106.civilizations.sim.kingdom.Banner;
+ import io.github.suhass3106.civilizations.sim.kingdom.Personality;
++import io.github.suhass3106.civilizations.sim.kingdom.Right;
++import io.github.suhass3106.civilizations.sim.military.Role;
++import java.util.EnumMap;
++import java.util.EnumSet;
+ import io.github.suhass3106.civilizations.sim.military.MilitaryState;
+ import io.github.suhass3106.civilizations.sim.military.type.EraType;
+ import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
+@@ -421,10 +425,44 @@ public final class StateCodecs {
+ 		Codec.STRING.listOf().optionalFieldOf("pending_notices", List.of()).forGetter(d -> d.pendingNotices)
+ 	).apply(i, Diplomacy::new));
+ 
+-	public static final Codec<Kingdom> KINGDOM = Codec.mapPair(KINGDOM_CORE, DIPLOMACY).codec().xmap(
++	private record Membership(Map<Role, List<Right>> roleRights, Map<PlayerRef, Long> memberLastSeen,
++			Map<PlayerRef, Long> invitations, boolean rulerDecidesAlone, long offlineGraceUntil) {
++	}
++
++	private static final Codec<Pair<Role, List<Right>>> ROLE_RIGHTS_ENTRY = RecordCodecBuilder.create(i -> i.group(
++		enumCodec(Role.class).fieldOf("role").forGetter(Pair::getFirst),
++		enumCodec(Right.class).listOf().optionalFieldOf("rights", List.of()).forGetter(Pair::getSecond)
++	).apply(i, Pair::of));
++
++	private static final Codec<Pair<PlayerRef, Long>> PLAYER_LONG_ENTRY = RecordCodecBuilder.create(i -> i.group(
++		PLAYER.fieldOf("player").forGetter(Pair::getFirst),
++		Codec.LONG.fieldOf("value").forGetter(Pair::getSecond)
++	).apply(i, Pair::of));
++
++	private static final com.mojang.serialization.MapCodec<Membership> MEMBERSHIP = RecordCodecBuilder.mapCodec(i -> i.group(
++		ROLE_RIGHTS_ENTRY.listOf().optionalFieldOf("role_rights", List.of()).forGetter(m -> m.roleRights().entrySet().stream()
++			.map(e -> Pair.of(e.getKey(), e.getValue())).toList()),
++		PLAYER_LONG_ENTRY.listOf().optionalFieldOf("member_last_seen", List.of()).forGetter(m -> m.memberLastSeen().entrySet().stream()
++			.map(e -> Pair.of(e.getKey(), e.getValue())).toList()),
++		PLAYER_LONG_ENTRY.listOf().optionalFieldOf("invitations", List.of()).forGetter(m -> m.invitations().entrySet().stream()
++			.map(e -> Pair.of(e.getKey(), e.getValue())).toList()),
++		Codec.BOOL.optionalFieldOf("ruler_decides_alone", false).forGetter(Membership::rulerDecidesAlone),
++		Codec.LONG.optionalFieldOf("offline_grace_until", 0L).forGetter(Membership::offlineGraceUntil)
++	).apply(i, (rr, seen, inv, alone, grace) -> {
++		Map<Role, List<Right>> rights = new EnumMap<>(Role.class);
++		rr.forEach(p -> rights.put(p.getFirst(), p.getSecond()));
++		Map<PlayerRef, Long> seenMap = new HashMap<>();
++		seen.forEach(p -> seenMap.put(p.getFirst(), p.getSecond()));
++		Map<PlayerRef, Long> invMap = new HashMap<>();
++		inv.forEach(p -> invMap.put(p.getFirst(), p.getSecond()));
++		return new Membership(rights, seenMap, invMap, alone, grace);
++	}));
++
++	public static final Codec<Kingdom> KINGDOM = Codec.mapPair(Codec.mapPair(KINGDOM_CORE, DIPLOMACY), MEMBERSHIP).codec().xmap(
+ 		pair -> {
+-			Kingdom k = pair.getFirst();
+-			Diplomacy d = pair.getSecond();
++			Kingdom k = pair.getFirst().getFirst();
++			Diplomacy d = pair.getFirst().getSecond();
++			Membership m = pair.getSecond();
+ 			k.personality = d.personality();
+ 			k.relations.putAll(d.relations());
+ 			d.events().forEach((id, events) -> k.relationEvents.put(id, new HashMap<>(events)));
+@@ -433,10 +471,20 @@ public final class StateCodecs {
+ 			k.heldCells.addAll(d.heldCells());
+ 			k.unrestDays = d.unrestDays();
+ 			k.pendingNotices.addAll(d.pendingNotices());
++			m.roleRights().forEach((role, list) -> k.roleRights.put(role, list.isEmpty() ? EnumSet.noneOf(Right.class) : EnumSet.copyOf(list)));
++			k.memberLastSeen.putAll(m.memberLastSeen());
++			k.invitations.putAll(m.invitations());
++			k.rulerDecidesAlone = m.rulerDecidesAlone();
++			k.offlineGraceUntil = m.offlineGraceUntil();
+ 			return k;
+ 		},
+-		k -> new Pair<>(k, new Diplomacy(k.personality, k.relations, k.relationEvents, k.lastFlagDay,
+-			k.annexations, k.heldCells, k.unrestDays, k.pendingNotices)));
++		k -> {
++			Map<Role, List<Right>> rr = new EnumMap<>(Role.class);
++			k.roleRights.forEach((role, set) -> rr.put(role, List.copyOf(set)));
++			return Pair.of(Pair.of(k, new Diplomacy(k.personality, k.relations, k.relationEvents, k.lastFlagDay,
++				k.annexations, k.heldCells, k.unrestDays, k.pendingNotices)),
++				new Membership(rr, k.memberLastSeen, k.invitations, k.rulerDecidesAlone, k.offlineGraceUntil));
++		});
+ 
+ 	private static final Codec<Link.Shipment> SHIPMENT =RecordCodecBuilder.create(i -> i.group(
+ 		Codec.STRING.fieldOf("good").forGetter(Link.Shipment::good),
+diff --git a/src/main/java/io/github/suhass3106/civilizations/persist/WarCodecs.java b/src/main/java/io/github/suhass3106/civilizations/persist/WarCodecs.java
+index 64f63b94..a204d6a4 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/persist/WarCodecs.java
++++ b/src/main/java/io/github/suhass3106/civilizations/persist/WarCodecs.java
+@@ -3,6 +3,9 @@ package io.github.suhass3106.civilizations.persist;
+ import com.mojang.datafixers.util.Pair;
+ import com.mojang.serialization.Codec;
+ import com.mojang.serialization.codecs.RecordCodecBuilder;
++import io.github.suhass3106.civilizations.sim.PlayerRef;
++import io.github.suhass3106.civilizations.sim.kingdom.vote.Ballot;
++import io.github.suhass3106.civilizations.sim.kingdom.vote.Vote;
+ import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer;
+ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
+ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.CraftOrder;
+@@ -154,6 +157,27 @@ final class WarCodecs {
+ 		Codec.LONG.optionalFieldOf("expires_tick", 0L).forGetter(Wreck::expiresTick)
+ 	).apply(i, Wreck::new));
+ 
++	private static final Codec<Pair<PlayerRef, Ballot>> BALLOT_ENTRY = RecordCodecBuilder.create(i -> i.group(
++		StateCodecs.PLAYER.fieldOf("player").forGetter(Pair::getFirst),
++		StateCodecs.enumCodec(Ballot.class).fieldOf("ballot").forGetter(Pair::getSecond)
++	).apply(i, Pair::of));
++
++	private static final Codec<Vote> VOTE = RecordCodecBuilder.create(i -> i.group(
++		Codec.INT.fieldOf("id").forGetter(Vote::id),
++		Codec.INT.fieldOf("kingdom_id").forGetter(Vote::kingdomId),
++		StateCodecs.enumCodec(Vote.Subject.class).fieldOf("subject").forGetter(Vote::subject),
++		Codec.INT.optionalFieldOf("other_kingdom_id", 0).forGetter(Vote::otherKingdomId),
++		StateCodecs.PLAYER.optionalFieldOf("candidate").forGetter(Vote::candidate),
++		TERM.listOf().optionalFieldOf("terms", List.of()).forGetter(Vote::terms),
++		Codec.LONG.fieldOf("ends_at").forGetter(Vote::endsAt),
++		BALLOT_ENTRY.listOf().optionalFieldOf("ballots", List.of()).forGetter(v -> v.ballots().entrySet().stream()
++			.map(e -> Pair.of(e.getKey(), e.getValue())).toList())
++	).apply(i, (id, kingdomId, subject, otherKingdomId, candidate, terms, endsAt, ballots) -> {
++		java.util.Map<PlayerRef, Ballot> map = new java.util.LinkedHashMap<>();
++		ballots.forEach(pair -> map.put(pair.getFirst(), pair.getSecond()));
++		return new Vote(id, kingdomId, subject, otherKingdomId, candidate, terms, endsAt, map);
++	}));
++
+ 	static final Codec<WarRecords> RECORDS = RecordCodecBuilder.create(i -> i.group(
+ 		CLOCK.listOf().optionalFieldOf("clocks", List.of()).forGetter(r -> List.copyOf(r.clocks.values())),
+ 		TRUCE.listOf().optionalFieldOf("truces", List.of()).forGetter(r -> r.truces),
+@@ -177,8 +201,10 @@ final class WarCodecs {
+ 				STALEMATE.listOf().optionalFieldOf("stalemates", List.of())),
+ 			Codec.mapPair(
+ 				MINEFIELD.listOf().optionalFieldOf("minefields", List.of()),
+-				WRECK.listOf().optionalFieldOf("wrecks", List.of())))
+-			.forGetter(r -> Pair.of(Pair.of(r.upgrades, r.stalemates), Pair.of(r.minefields, r.wrecks)))
++				Codec.mapPair(
++					WRECK.listOf().optionalFieldOf("wrecks", List.of()),
++					VOTE.listOf().optionalFieldOf("votes", List.of()))))
++			.forGetter(r -> Pair.of(Pair.of(r.upgrades, r.stalemates), Pair.of(r.minefields, Pair.of(r.wrecks, r.votes))))
+ 	).apply(i, (clocks, truces, tributes, offers, holdings, demands, raids, raidCounts, prisoners, limits, moods,
+ 			sieges, captureDays, craftOrders, siegeDamage, extras) -> {
+ 		WarRecords records = new WarRecords();
+@@ -200,7 +226,8 @@ final class WarCodecs {
+ 		records.upgrades.addAll(extras.getFirst().getFirst());
+ 		records.stalemates.addAll(extras.getFirst().getSecond());
+ 		records.minefields.addAll(extras.getSecond().getFirst());
+-		records.wrecks.addAll(extras.getSecond().getSecond());
++		records.wrecks.addAll(extras.getSecond().getSecond().getFirst());
++		records.votes.addAll(extras.getSecond().getSecond().getSecond());
+ 		return records;
+ 	}));
+ 
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/Kingdom.java b/src/main/java/io/github/suhass3106/civilizations/sim/Kingdom.java
+index 6a3ca021..6ed31094 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/Kingdom.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/Kingdom.java
+@@ -2,6 +2,10 @@ package io.github.suhass3106.civilizations.sim;
+ 
+ import io.github.suhass3106.civilizations.sim.kingdom.Banner;
+ import io.github.suhass3106.civilizations.sim.kingdom.Personality;
++import io.github.suhass3106.civilizations.sim.kingdom.Right;
++import io.github.suhass3106.civilizations.sim.military.Role;
++import java.util.EnumMap;
++import java.util.EnumSet;
+ import io.github.suhass3106.civilizations.sim.military.type.EraType;
+ import java.util.ArrayList;
+ import java.util.HashMap;
+@@ -36,6 +40,11 @@ public final class Kingdom {
+ 	public final List<String> pendingNotices = new ArrayList<>();
+ 	public final Map<Integer, Integer> relations = new HashMap<>();
+ 	public final Map<Integer, Map<String, Integer>> relationEvents = new HashMap<>();
++	public final Map<Role, Set<Right>> roleRights = new EnumMap<>(Role.class);
++	public final Map<PlayerRef, Long> memberLastSeen = new HashMap<>();
++	public final Map<PlayerRef, Long> invitations = new HashMap<>();
++	public boolean rulerDecidesAlone;
++	public long offlineGraceUntil;
+ 
+ 	public Kingdom(int id) {
+ 		this.id = id;
+@@ -70,6 +79,11 @@ public final class Kingdom {
+ 		k.pendingNotices.addAll(pendingNotices);
+ 		k.relations.putAll(relations);
+ 		relationEvents.forEach((id, events) -> k.relationEvents.put(id, new HashMap<>(events)));
++		roleRights.forEach((role, rights) -> k.roleRights.put(role, rights.isEmpty() ? EnumSet.noneOf(Right.class) : EnumSet.copyOf(rights)));
++		k.memberLastSeen.putAll(memberLastSeen);
++		k.invitations.putAll(invitations);
++		k.rulerDecidesAlone = rulerDecidesAlone;
++		k.offlineGraceUntil = offlineGraceUntil;
+ 		return k;
+ 	}
+ 
+@@ -99,12 +113,17 @@ public final class Kingdom {
+ 			&& unrestDays == k.unrestDays
+ 			&& pendingNotices.equals(k.pendingNotices)
+ 			&& relations.equals(k.relations)
+-			&& relationEvents.equals(k.relationEvents);
++			&& relationEvents.equals(k.relationEvents)
++			&& roleRights.equals(k.roleRights)
++			&& memberLastSeen.equals(k.memberLastSeen)
++			&& invitations.equals(k.invitations)
++			&& rulerDecidesAlone == k.rulerDecidesAlone
++			&& offlineGraceUntil == k.offlineGraceUntil;
+ 	}
+ 
+ 	@Override
+ 	public int hashCode() {
+ 		return Objects.hash(id, rulers, governance, era, villageIds, name, colour, banner, npcKingId, capitalId,
+-			crownedDay, siteCell, reputation, lastContact, heroes, exiles, personality, relations, relationEvents, lastFlagDay, annexations, heldCells, unrestDays, pendingNotices);
++			crownedDay, siteCell, reputation, lastContact, heroes, exiles, personality, relations, relationEvents, lastFlagDay, annexations, heldCells, unrestDays, pendingNotices, roleRights, memberLastSeen, invitations, rulerDecidesAlone, offlineGraceUntil);
+ 	}
+ }
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/Simulation.java b/src/main/java/io/github/suhass3106/civilizations/sim/Simulation.java
+index 999d0404..c1b72041 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/Simulation.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/Simulation.java
+@@ -30,6 +30,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Revolt;
+ import io.github.suhass3106.civilizations.sim.kingdom.KingOrders;
+ import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
+ import io.github.suhass3106.civilizations.sim.kingdom.StationTowns;
++import io.github.suhass3106.civilizations.sim.kingdom.vote.Votes;
+ import io.github.suhass3106.civilizations.sim.military.Armies;
+ import io.github.suhass3106.civilizations.sim.military.battle.BattleRules;
+ import io.github.suhass3106.civilizations.sim.military.battle.Battles;
+@@ -239,6 +240,7 @@ public final class Simulation {
+ 			Battles.advance(state, battleRules.get(), tick / STEP_TICKS, battleWork);
+ 			Messages.advance(state, battleRules.get().catalog(), playerPlaces, tick, STEP_TICKS);
+ 			TownHallClock.advance(state, topics.get(), playerPlaces, tick, STEP_TICKS, live);
++			Votes.step(state, tick, System.currentTimeMillis());
+ 			Armies.removeDeadLinks(state);
+ 			ResearchNotices.step(state, topics.get(), STEP_TICKS);
+ 		}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Member.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Member.java
+new file mode 100644
+index 00000000..8763a557
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Member.java
+@@ -0,0 +1,7 @@
++package io.github.suhass3106.civilizations.sim.kingdom;
++
++import io.github.suhass3106.civilizations.sim.PlayerRef;
++import io.github.suhass3106.civilizations.sim.military.Role;
++
++public record Member(PlayerRef player, Role role, long lastSeenMillis) {
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Members.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Members.java
+new file mode 100644
+index 00000000..6bd4b098
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Members.java
+@@ -0,0 +1,118 @@
++package io.github.suhass3106.civilizations.sim.kingdom;
++
++import io.github.suhass3106.civilizations.sim.CivWorldState;
++import io.github.suhass3106.civilizations.sim.Kingdom;
++import io.github.suhass3106.civilizations.sim.PlayerRef;
++import io.github.suhass3106.civilizations.sim.military.Appointment;
++import io.github.suhass3106.civilizations.sim.military.Role;
++import io.github.suhass3106.civilizations.sim.military.Roles;
++import java.util.ArrayList;
++import java.util.Comparator;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.Optional;
++
++public final class Members {
++	public static final long INVITATION_TICKS = 24_000L;
++	public static final String COUNCIL = "council";
++	public static final String MONARCHY = "monarchy";
++
++	private Members() {
++	}
++
++	public static List<Member> of(CivWorldState state, int kingdomId) {
++		Optional<Kingdom> kingdom = Kingdoms.byId(state, kingdomId);
++		if (kingdom.isEmpty()) {
++			return List.of();
++		}
++		Map<PlayerRef, Member> byPlayer = new LinkedHashMap<>();
++		for (PlayerRef ruler : kingdom.get().rulers) {
++			long seen = kingdom.get().memberLastSeen.getOrDefault(ruler, 0L);
++			byPlayer.put(ruler, new Member(ruler, Role.RULER, seen));
++		}
++		for (Appointment app : state.military.appointments) {
++			if (app.kingdomId() == kingdomId && !byPlayer.containsKey(app.player())) {
++				long seen = kingdom.get().memberLastSeen.getOrDefault(app.player(), 0L);
++				byPlayer.put(app.player(), new Member(app.player(), app.role(), seen));
++			}
++		}
++		return new ArrayList<>(byPlayer.values());
++	}
++
++	public static boolean isMember(CivWorldState state, int kingdomId, PlayerRef player) {
++		return Roles.of(state, kingdomId, player) != Role.NONE;
++	}
++
++	public static boolean invite(CivWorldState state, int kingdomId, PlayerRef giver, PlayerRef target, long tick) {
++		if (!Rights.has(state, kingdomId, giver, Right.INVITE)) {
++			return false;
++		}
++		if (Roles.kingdomOf(state, target).isPresent()) {
++			return false;
++		}
++		Optional<Kingdom> kingdom = Kingdoms.byId(state, kingdomId);
++		if (kingdom.isEmpty()) {
++			return false;
++		}
++		kingdom.get().invitations.put(target, tick + INVITATION_TICKS);
++		return true;
++	}
++
++	public static boolean accept(CivWorldState state, int kingdomId, PlayerRef player, long tick, long nowMillis) {
++		if (Roles.kingdomOf(state, player).isPresent()) {
++			return false;
++		}
++		Optional<Kingdom> kingdom = Kingdoms.byId(state, kingdomId);
++		if (kingdom.isEmpty()) {
++			return false;
++		}
++		Long expires = kingdom.get().invitations.remove(player);
++		if (expires == null || tick > expires) {
++			return false;
++		}
++		Roles.appoint(state, new Appointment(kingdomId, player, Role.MEMBER, Optional.empty()));
++		kingdom.get().memberLastSeen.put(player, nowMillis);
++		if (!kingdom.get().rulerDecidesAlone && MONARCHY.equals(kingdom.get().governance)
++				&& of(state, kingdomId).size() >= 2) {
++			kingdom.get().governance = COUNCIL;
++		}
++		return true;
++	}
++
++	public static boolean leave(CivWorldState state, int kingdomId, PlayerRef player) {
++		Optional<Kingdom> kingdom = Kingdoms.byId(state, kingdomId);
++		if (kingdom.isEmpty() || !isMember(state, kingdomId, player)) {
++			return false;
++		}
++		Kingdom k = kingdom.get();
++		boolean wasRuler = k.rulers.remove(player);
++		Roles.dismiss(state, player);
++		k.memberLastSeen.remove(player);
++		if (wasRuler && k.rulers.isEmpty()) {
++			List<Member> remaining = of(state, kingdomId);
++			remaining.stream()
++				.sorted(Comparator.comparing((Member m) -> m.role(), Comparator.reverseOrder()))
++				.findFirst()
++				.ifPresent(heir -> {
++					Roles.dismiss(state, heir.player());
++					k.rulers.add(heir.player());
++				});
++		}
++		return true;
++	}
++
++	public static boolean remove(CivWorldState state, int kingdomId, PlayerRef giver, PlayerRef target) {
++		if (!Rights.has(state, kingdomId, giver, Right.ROLES) || giver.equals(target)) {
++			return false;
++		}
++		if (Roles.of(state, kingdomId, target) == Role.RULER) {
++			return false;
++		}
++		return leave(state, kingdomId, target);
++	}
++
++	public static void touchOnline(CivWorldState state, PlayerRef player, long nowMillis) {
++		Roles.kingdomOf(state, player).ifPresent(k -> k.memberLastSeen.put(player, nowMillis));
++	}
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Right.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Right.java
+new file mode 100644
+index 00000000..164738ca
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Right.java
+@@ -0,0 +1,15 @@
++package io.github.suhass3106.civilizations.sim.kingdom;
++
++public enum Right {
++	BUILD,
++	TAXES,
++	RESEARCH,
++	TRAINS,
++	RECRUIT,
++	ORDER_ALL,
++	ORDER_OWN,
++	DIPLOMACY,
++	SUPPLIES,
++	INVITE,
++	ROLES
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Rights.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Rights.java
+new file mode 100644
+index 00000000..c02c44fc
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Rights.java
+@@ -0,0 +1,75 @@
++package io.github.suhass3106.civilizations.sim.kingdom;
++
++import io.github.suhass3106.civilizations.sim.CivWorldState;
++import io.github.suhass3106.civilizations.sim.Kingdom;
++import io.github.suhass3106.civilizations.sim.PlayerRef;
++import io.github.suhass3106.civilizations.sim.military.Role;
++import io.github.suhass3106.civilizations.sim.military.Roles;
++import java.util.EnumSet;
++import java.util.Optional;
++import java.util.Set;
++
++public final class Rights {
++	private Rights() {
++	}
++
++	public static Set<Right> defaults(Role role) {
++		return switch (role) {
++			case RULER -> EnumSet.allOf(Right.class);
++			case GENERAL -> EnumSet.of(Right.ORDER_ALL, Right.RECRUIT, Right.SUPPLIES);
++			case CAPTAIN -> EnumSet.of(Right.ORDER_OWN, Right.SUPPLIES);
++			case MEMBER -> EnumSet.of(Right.BUILD);
++			case NONE -> EnumSet.noneOf(Right.class);
++		};
++	}
++
++	public static Set<Right> forRole(Kingdom kingdom, Role role) {
++		Set<Right> custom = kingdom.roleRights.get(role);
++		Set<Right> effective = custom != null ? EnumSet.copyOf(custom) : defaults(role);
++		if (role == Role.RULER) {
++			effective.add(Right.ROLES);
++			effective.add(Right.INVITE);
++		}
++		return effective;
++	}
++
++	public static boolean has(CivWorldState state, int kingdomId, PlayerRef player, Right right) {
++		Optional<Kingdom> kingdom = Kingdoms.byId(state, kingdomId);
++		if (kingdom.isEmpty()) {
++			return false;
++		}
++		Role role = Roles.of(state, kingdomId, player);
++		if (role == Role.NONE) {
++			return false;
++		}
++		if (role == Role.RULER && Members.of(state, kingdomId).size() <= 1) {
++			return true;
++		}
++		return forRole(kingdom.get(), role).contains(right);
++	}
++
++	public static boolean set(CivWorldState state, int kingdomId, PlayerRef giver, Role role, Right right,
++			boolean allowed) {
++		if (!has(state, kingdomId, giver, Right.ROLES)) {
++			return false;
++		}
++		if (role == Role.NONE) {
++			return false;
++		}
++		if (role == Role.RULER && !allowed && (right == Right.ROLES || right == Right.INVITE)) {
++			return false;
++		}
++		Optional<Kingdom> kingdom = Kingdoms.byId(state, kingdomId);
++		if (kingdom.isEmpty()) {
++			return false;
++		}
++		Set<Right> current = forRole(kingdom.get(), role);
++		if (allowed) {
++			current.add(right);
++		} else {
++			current.remove(right);
++		}
++		kingdom.get().roleRights.put(role, current);
++		return true;
++	}
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/vote/Ballot.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/vote/Ballot.java
+new file mode 100644
+index 00000000..b6045c64
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/vote/Ballot.java
+@@ -0,0 +1,6 @@
++package io.github.suhass3106.civilizations.sim.kingdom.vote;
++
++public enum Ballot {
++	YES,
++	NO
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/vote/Vote.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/vote/Vote.java
+new file mode 100644
+index 00000000..733b6207
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/vote/Vote.java
+@@ -0,0 +1,31 @@
++package io.github.suhass3106.civilizations.sim.kingdom.vote;
++
++import io.github.suhass3106.civilizations.sim.PlayerRef;
++import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.Optional;
++
++public record Vote(int id, int kingdomId, Subject subject, int otherKingdomId, Optional<PlayerRef> candidate,
++		List<PeaceOffer.Term> terms, long endsAt, Map<PlayerRef, Ballot> ballots) {
++	public enum Subject {
++		WAR,
++		PEACE,
++		RULER
++	}
++
++	public record Outcome(Vote vote, boolean passed) {
++	}
++
++	public Vote {
++		terms = List.copyOf(terms);
++		ballots = Map.copyOf(ballots);
++	}
++
++	public Vote withBallot(PlayerRef player, Ballot ballot) {
++		Map<PlayerRef, Ballot> next = new LinkedHashMap<>(ballots);
++		next.put(player, ballot);
++		return new Vote(id, kingdomId, subject, otherKingdomId, candidate, terms, endsAt, next);
++	}
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/vote/Votes.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/vote/Votes.java
+new file mode 100644
+index 00000000..d505cccc
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/vote/Votes.java
+@@ -0,0 +1,188 @@
++package io.github.suhass3106.civilizations.sim.kingdom.vote;
++
++import io.github.suhass3106.civilizations.sim.CivWorldState;
++import io.github.suhass3106.civilizations.sim.Kingdom;
++import io.github.suhass3106.civilizations.sim.PlayerRef;
++import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
++import io.github.suhass3106.civilizations.sim.kingdom.Member;
++import io.github.suhass3106.civilizations.sim.kingdom.Members;
++import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer;
++import io.github.suhass3106.civilizations.sim.military.Role;
++import io.github.suhass3106.civilizations.sim.military.Roles;
++import io.github.suhass3106.civilizations.sim.military.Wars;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Map;
++import java.util.Optional;
++import java.util.Set;
++import java.util.stream.Collectors;
++
++public final class Votes {
++	public static final long DURATION_TICKS = 24_000L;
++	public static final long ACTIVE_WINDOW_MILLIS = 3L * 24 * 3600 * 1000;
++	public static final long ABSENT_RULER_MILLIS = 7L * 24 * 3600 * 1000;
++
++	public sealed interface OpenResult {
++	}
++
++	public record Opened(Vote vote) implements OpenResult {
++	}
++
++	public record DecidedImmediately(boolean passed) implements OpenResult {
++	}
++
++	public record Refused(String reason) implements OpenResult {
++	}
++
++	private Votes() {
++	}
++
++	public static OpenResult open(CivWorldState state, int kingdomId, PlayerRef proposer, Vote.Subject subject,
++			int otherKingdomId, Optional<PlayerRef> candidate, List<PeaceOffer.Term> terms, long tick,
++			long nowMillis) {
++		Optional<Kingdom> kingdom = Kingdoms.byId(state, kingdomId);
++		if (kingdom.isEmpty() || !Members.isMember(state, kingdomId, proposer)) {
++			return new Refused("not_a_member");
++		}
++		if (subject == Vote.Subject.WAR && Wars.atWar(state, kingdomId, otherKingdomId)) {
++			return new Refused("already_at_war");
++		}
++		boolean duplicate = state.military.records.votes.stream().anyMatch(v -> v.kingdomId() == kingdomId
++			&& v.subject() == subject && v.otherKingdomId() == otherKingdomId
++			&& v.candidate().equals(candidate));
++		if (duplicate) {
++			return new Refused("duplicate_vote");
++		}
++		List<Member> members = Members.of(state, kingdomId);
++		if (members.size() <= 1 || kingdom.get().rulerDecidesAlone) {
++			if (Roles.of(state, kingdomId, proposer) != Role.RULER) {
++				return new Refused("ruler_only");
++			}
++			Vote immediate = new Vote(state.military.newId(), kingdomId, subject, otherKingdomId, candidate, terms,
++				tick, Map.of(proposer, Ballot.YES));
++			applyOutcome(state, immediate, true, tick);
++			return new DecidedImmediately(true);
++		}
++		Vote vote = new Vote(state.military.newId(), kingdomId, subject, otherKingdomId, candidate, terms,
++			tick + DURATION_TICKS, Map.of(proposer, Ballot.YES));
++		state.military.records.votes.add(vote);
++		return new Opened(vote);
++	}
++
++	public static boolean cast(CivWorldState state, int voteId, PlayerRef player, Ballot ballot) {
++		List<Vote> votes = state.military.records.votes;
++		for (int i = 0; i < votes.size(); i++) {
++			Vote vote = votes.get(i);
++			if (vote.id() != voteId) {
++				continue;
++			}
++			if (!Members.isMember(state, vote.kingdomId(), player)) {
++				return false;
++			}
++			votes.set(i, vote.withBallot(player, ballot));
++			return true;
++		}
++		return false;
++	}
++
++	public static List<Vote.Outcome> step(CivWorldState state, long tick, long nowMillis) {
++		List<Vote.Outcome> closed = new ArrayList<>();
++		List<Vote> open = List.copyOf(state.military.records.votes);
++		for (Vote vote : open) {
++			Optional<Boolean> result = evaluate(state, vote, tick, nowMillis);
++			if (result.isPresent()) {
++				state.military.records.votes.remove(vote);
++				applyOutcome(state, vote, result.get(), tick);
++				closed.add(new Vote.Outcome(vote, result.get()));
++			}
++		}
++		return closed;
++	}
++
++	public static boolean rulerAbsent(Kingdom kingdom, long nowMillis) {
++		if (kingdom.rulers.isEmpty()) {
++			return true;
++		}
++		return kingdom.rulers.stream()
++			.allMatch(r -> nowMillis - kingdom.memberLastSeen.getOrDefault(r, 0L) >= ABSENT_RULER_MILLIS);
++	}
++
++	private static Optional<Boolean> evaluate(CivWorldState state, Vote vote, long tick, long nowMillis) {
++		Optional<Kingdom> kingdom = Kingdoms.byId(state, vote.kingdomId());
++		if (kingdom.isEmpty()) {
++			return Optional.of(false);
++		}
++		List<Member> members = Members.of(state, vote.kingdomId());
++		Set<PlayerRef> eligible = members.stream().map(Member::player).collect(Collectors.toSet());
++		long activeCount = members.stream()
++			.filter(m -> m.lastSeenMillis() == 0L || nowMillis - m.lastSeenMillis() <= ACTIVE_WINDOW_MILLIS)
++			.count();
++		int quorum = (int) Math.ceil(Math.max(1, activeCount) / 2.0);
++		int yes = 0;
++		int no = 0;
++		Ballot rulerBallot = null;
++		for (Map.Entry<PlayerRef, Ballot> entry : vote.ballots().entrySet()) {
++			if (!eligible.contains(entry.getKey())) {
++				continue;
++			}
++			if (entry.getValue() == Ballot.YES) {
++				yes++;
++			} else {
++				no++;
++			}
++			if (kingdom.get().rulers.contains(entry.getKey())) {
++				rulerBallot = entry.getValue();
++			}
++		}
++		int remaining = Math.max(0, eligible.size() - (yes + no));
++		boolean expired = tick >= vote.endsAt();
++		boolean cannotPass = (yes + remaining) < quorum || (yes + remaining) < no
++			|| (yes + remaining == no && !(vote.subject() == Vote.Subject.PEACE && rulerBallot == Ballot.YES));
++		boolean guaranteedPass = (yes + no) >= quorum && yes > no + remaining;
++		if (!expired && !cannotPass && !guaranteedPass) {
++			return Optional.empty();
++		}
++		if (yes + no < quorum) {
++			return Optional.of(false);
++		}
++		if (yes > no) {
++			return Optional.of(true);
++		}
++		if (yes == no && vote.subject() == Vote.Subject.PEACE && rulerBallot == Ballot.YES) {
++			return Optional.of(true);
++		}
++		return Optional.of(false);
++	}
++
++	private static void applyOutcome(CivWorldState state, Vote vote, boolean passed, long tick) {
++		if (!passed) {
++			return;
++		}
++		if (vote.subject() == Vote.Subject.WAR) {
++			if (!Wars.atWar(state, vote.kingdomId(), vote.otherKingdomId())) {
++				Optional<Kingdom> a = Kingdoms.byId(state, vote.kingdomId());
++				Optional<Kingdom> b = Kingdoms.byId(state, vote.otherKingdomId());
++				if (a.isPresent() && b.isPresent()) {
++					Wars.declare(state, a.get(), b.get(), "vote", tick);
++				}
++			}
++		} else if (vote.subject() == Vote.Subject.RULER && vote.candidate().isPresent()) {
++			Kingdoms.byId(state, vote.kingdomId()).ifPresent(k -> {
++				PlayerRef newRuler = vote.candidate().get();
++				if (Members.isMember(state, k.id, newRuler)) {
++					for (PlayerRef old : List.copyOf(k.rulers)) {
++						if (!old.equals(newRuler)) {
++							k.rulers.remove(old);
++							Roles.appoint(state, new io.github.suhass3106.civilizations.sim.military.Appointment(
++								k.id, old, Role.MEMBER, Optional.empty()));
++						}
++					}
++					Roles.dismiss(state, newRuler);
++					if (!k.rulers.contains(newRuler)) {
++						k.rulers.add(newRuler);
++					}
++				}
++			});
++		}
++	}
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/TownHallClock.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/TownHallClock.java
+index 8b03898b..38bfb415 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/TownHallClock.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/TownHallClock.java
+@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
+ import io.github.suhass3106.civilizations.sim.Village;
+ import io.github.suhass3106.civilizations.sim.VillageKind;
+ import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
++import io.github.suhass3106.civilizations.sim.kingdom.Members;
+ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.HallClock;
+ import io.github.suhass3106.civilizations.sim.military.PlaytestSwitch;
+ import io.github.suhass3106.civilizations.sim.military.Sides;
+@@ -29,6 +30,8 @@ import java.util.TreeMap;
+ public final class TownHallClock {
+ 	public static final long HOLD_TICKS = 24_000;
+ 	public static final double RADIUS = 24;
++	public static final long OFFLINE_GRACE_TICKS = 6_000;
++	public static final double BATTLE_GRACE_RADIUS = 128;
+ 	private static final String LONE_PLAYERS_CAPTURE = "on";
+ 	private static final int CELL = 64;
+ 
+@@ -99,7 +102,7 @@ public final class TownHallClock {
+ 			return;
+ 		}
+ 		long before = clock != null && clock.holderId() == holder.get() ? clock.ticks() : 0;
+-		boolean runs = !defended && canCount(state, players, owner, holder.get(), live);
++		boolean runs = !defended && canCount(state, players, owner, village, holder.get(), tick, live);
+ 		HallClock now = new HallClock(village.id, holder.get(), before + (runs ? ticks : 0));
+ 		state.military.records.clocks.put(village.id, now);
+ 		if (runs && now.ticks() >= needed(village)) {
+@@ -115,13 +118,36 @@ public final class TownHallClock {
+ 			: enemies.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey);
+ 	}
+ 
+-	private static boolean canCount(CivWorldState state, PlayerPlaces players, Kingdom owner, int holderId,
+-			boolean live) {
++	public static boolean hasOnlineMember(CivWorldState state, PlayerPlaces players, Kingdom kingdom) {
++		return Members.of(state, kingdom.id).stream().anyMatch(m -> players.isOnline(m.player()));
++	}
++
++	private static boolean battleNear(CivWorldState state, Village village) {
++		Vec3d hall = hallPlace(village);
++		return state.military.battles.stream()
++			.anyMatch(b -> b.place.subtract(hall).horizontalLength() <= BATTLE_GRACE_RADIUS);
++	}
++
++	private static boolean canCount(CivWorldState state, PlayerPlaces players, Kingdom owner, Village village,
++			int holderId, long tick, boolean live) {
+ 		boolean npcHolder = Kingdoms.byId(state, holderId).filter(Kingdom::playerRuled).isEmpty();
+ 		if (!owner.playerRuled()) {
+ 			return live || npcHolder;
+ 		}
+-		return live && owner.rulers.stream().anyMatch(players::isOnline);
++		if (!live) {
++			return false;
++		}
++		boolean online = hasOnlineMember(state, players, owner);
++		if (online) {
++			if (battleNear(state, village)) {
++				owner.offlineGraceUntil = tick + OFFLINE_GRACE_TICKS;
++			}
++			return true;
++		}
++		if (owner.villageIds.size() <= 1) {
++			return false;
++		}
++		return tick < owner.offlineGraceUntil;
+ 	}
+ 
+ 	public static long needed(Village village) {
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/WarRecords.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/WarRecords.java
+index 4d3c921b..fd53e823 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/WarRecords.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/WarRecords.java
+@@ -1,5 +1,6 @@
+ package io.github.suhass3106.civilizations.sim.kingdom.war;
+ 
++import io.github.suhass3106.civilizations.sim.kingdom.vote.Vote;
+ import io.github.suhass3106.civilizations.sim.military.UnitUpgrade;
+ import io.github.suhass3106.civilizations.sim.military.siege.Minefield;
+ import io.github.suhass3106.civilizations.sim.military.siege.SiegeDamage;
+@@ -33,6 +34,7 @@ public final class WarRecords {
+ 	public final List<Minefield> minefields = new ArrayList<>();
+ 	public final List<Wreck> wrecks = new ArrayList<>();
+ 	public final List<Stalemate> stalemates = new ArrayList<>();
++	public final List<Vote> votes = new ArrayList<>();
+ 
+ 	public record Wreck(int id, String typeId, Vec3d position, double yaw, long metal, long expiresTick) {
+ 	}
+@@ -106,6 +108,7 @@ public final class WarRecords {
+ 		r.minefields.addAll(minefields);
+ 		r.wrecks.addAll(wrecks);
+ 		r.stalemates.addAll(stalemates);
++		r.votes.addAll(votes);
+ 		return r;
+ 	}
+ 
+@@ -130,13 +133,14 @@ public final class WarRecords {
+ 			&& upgrades.equals(r.upgrades)
+ 			&& minefields.equals(r.minefields)
+ 			&& wrecks.equals(r.wrecks)
+-			&& stalemates.equals(r.stalemates);
++			&& stalemates.equals(r.stalemates)
++			&& votes.equals(r.votes);
+ 	}
+ 
+ 	@Override
+ 	public int hashCode() {
+ 		return Objects.hash(clocks, truces, tributes, offers, holdings, demands, raids, raidCounts,
+ 			prisoners, weaponLimits, moods, sieges, captureDays, craftOrders, siegeDamage, upgrades,
+-			minefields, wrecks, stalemates);
++			minefields, wrecks, stalemates, votes);
+ 	}
+ }
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/Roles.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/Roles.java
+index e23cc003..41811468 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/Roles.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/Roles.java
+@@ -4,6 +4,8 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
+ import io.github.suhass3106.civilizations.sim.Kingdom;
+ import io.github.suhass3106.civilizations.sim.PlayerRef;
+ import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
++import io.github.suhass3106.civilizations.sim.kingdom.Right;
++import io.github.suhass3106.civilizations.sim.kingdom.Rights;
+ import java.util.Optional;
+ import java.util.Set;
+ import java.util.stream.Collectors;
+@@ -57,12 +59,14 @@ public final class Roles {
+ 	}
+ 
+ 	public static boolean mayOrder(CivWorldState state, PlayerRef player, Army army) {
+-		return switch (of(state, army.kingdomId, player)) {
+-			case RULER, GENERAL -> true;
+-			case CAPTAIN -> appointment(state, army.kingdomId, player)
++		if (Rights.has(state, army.kingdomId, player, Right.ORDER_ALL)) {
++			return true;
++		}
++		if (Rights.has(state, army.kingdomId, player, Right.ORDER_OWN)) {
++			return appointment(state, army.kingdomId, player)
+ 				.flatMap(Appointment::armyId).filter(id -> id == army.id).isPresent();
+-			case MEMBER, NONE -> false;
+-		};
++		}
++		return false;
+ 	}
+ 
+ 	private static Optional<Appointment> appointment(CivWorldState state, int kingdomId, PlayerRef player) {
+diff --git a/src/test/java/io/github/suhass3106/civilizations/sim/kingdom/RightsTest.java b/src/test/java/io/github/suhass3106/civilizations/sim/kingdom/RightsTest.java
+new file mode 100644
+index 00000000..f6f5ad32
+--- /dev/null
++++ b/src/test/java/io/github/suhass3106/civilizations/sim/kingdom/RightsTest.java
+@@ -0,0 +1,83 @@
++package io.github.suhass3106.civilizations.sim.kingdom;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import io.github.suhass3106.civilizations.sim.CivWorldState;
++import io.github.suhass3106.civilizations.sim.Kingdom;
++import io.github.suhass3106.civilizations.sim.PlayerRef;
++import io.github.suhass3106.civilizations.sim.military.Appointment;
++import io.github.suhass3106.civilizations.sim.military.Role;
++import io.github.suhass3106.civilizations.sim.military.Roles;
++import java.util.Optional;
++import java.util.UUID;
++import org.junit.jupiter.api.Test;
++
++class RightsTest {
++	private static PlayerRef player(int id, String name) {
++		return new PlayerRef(new UUID(0, id));
++	}
++
++	@Test
++	void singlePlayerHasAllRights() {
++		CivWorldState state = new CivWorldState();
++		Kingdom k = Kingdoms.create(state, "Solo", 0xFFFFFF);
++		PlayerRef ruler = player(1, "Ada");
++		k.rulers.add(ruler);
++		for (Right right : Right.values()) {
++			assertTrue(Rights.has(state, k.id, ruler, right));
++		}
++	}
++
++	@Test
++	void defaultRightsOfEachRole() {
++		assertTrue(Rights.defaults(Role.RULER).containsAll(java.util.EnumSet.allOf(Right.class)));
++		assertTrue(Rights.defaults(Role.GENERAL).contains(Right.ORDER_ALL));
++		assertTrue(Rights.defaults(Role.GENERAL).contains(Right.RECRUIT));
++		assertTrue(Rights.defaults(Role.GENERAL).contains(Right.SUPPLIES));
++		assertFalse(Rights.defaults(Role.GENERAL).contains(Right.ROLES));
++		assertTrue(Rights.defaults(Role.CAPTAIN).contains(Right.ORDER_OWN));
++		assertTrue(Rights.defaults(Role.CAPTAIN).contains(Right.SUPPLIES));
++		assertFalse(Rights.defaults(Role.CAPTAIN).contains(Right.ORDER_ALL));
++		assertEquals(java.util.Set.of(Right.BUILD), Rights.defaults(Role.MEMBER));
++	}
++
++	@Test
++	void rulerRemovesARightAndCannotLockItselfOut() {
++		CivWorldState state = new CivWorldState();
++		Kingdom k = Kingdoms.create(state, "Realm", 0xFFFFFF);
++		PlayerRef ruler = player(1, "Ada");
++		PlayerRef general = player(2, "Ben");
++		k.rulers.add(ruler);
++		Roles.appoint(state, new Appointment(k.id, general, Role.GENERAL, Optional.empty()));
++		assertTrue(Rights.has(state, k.id, general, Right.RECRUIT));
++		assertTrue(Rights.set(state, k.id, ruler, Role.GENERAL, Right.RECRUIT, false));
++		assertFalse(Rights.has(state, k.id, general, Right.RECRUIT));
++		assertFalse(Rights.set(state, k.id, ruler, Role.RULER, Right.ROLES, false));
++		assertFalse(Rights.set(state, k.id, ruler, Role.RULER, Right.INVITE, false));
++		assertTrue(Rights.has(state, k.id, ruler, Right.ROLES));
++		assertTrue(Rights.has(state, k.id, ruler, Right.INVITE));
++	}
++
++	@Test
++	void memberOfOneKingdomOnlyAndLastRulerGivesCrown() {
++		CivWorldState state = new CivWorldState();
++		Kingdom k1 = Kingdoms.create(state, "One", 0xFFFFFF);
++		Kingdom k2 = Kingdoms.create(state, "Two", 0x000000);
++		PlayerRef ruler1 = player(1, "Ada");
++		PlayerRef ruler2 = player(2, "Bea");
++		PlayerRef captain = player(3, "Cal");
++		PlayerRef general = player(4, "Dan");
++		k1.rulers.add(ruler1);
++		k2.rulers.add(ruler2);
++		assertTrue(Members.invite(state, k1.id, ruler1, captain, 100));
++		assertTrue(Members.accept(state, k1.id, captain, 200, 1000L));
++		assertEquals(Members.COUNCIL, k1.governance);
++		assertFalse(Members.invite(state, k2.id, ruler2, captain, 300));
++		Roles.appoint(state, new Appointment(k1.id, captain, Role.CAPTAIN, Optional.empty()));
++		Roles.appoint(state, new Appointment(k1.id, general, Role.GENERAL, Optional.empty()));
++		assertTrue(Members.leave(state, k1.id, ruler1));
++		assertEquals(java.util.List.of(general), k1.rulers);
++	}
++}
+diff --git a/src/test/java/io/github/suhass3106/civilizations/sim/kingdom/vote/VotesTest.java b/src/test/java/io/github/suhass3106/civilizations/sim/kingdom/vote/VotesTest.java
+new file mode 100644
+index 00000000..e69de29b
+-- 
+2.39.5
+

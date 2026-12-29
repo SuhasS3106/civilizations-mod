@@ -1,0 +1,751 @@
+From abe0a9bc16b02b5cbb1d9bf6f41e049a6861e053 Mon Sep 17 00:00:00 2001
+From: Developer <dev@local>
+Date: Sat, 26 Dec 2026 04:03:40 +0000
+Subject: [PATCH 1/7] fix(war): battle bursts, calibration, side symmetry,
+ stalemates, targets and field repair
+
+---
+ .../civilizations/command/ArmyCommands.java   |  2 +
+ .../civilizations/military/SoldierDriver.java | 22 ++++++++-
+ .../military/battle/NearBattles.java          | 19 +++++++-
+ .../civilizations/military/body/Bands.java    | 41 ++++++++++++++++-
+ .../civilizations/persist/MilitaryCodecs.java |  8 ++--
+ .../civilizations/sim/military/Battle.java    |  9 ++--
+ .../sim/military/OrderTargets.java            | 43 +++++++++++++++++
+ .../sim/military/battle/BattleReport.java     |  3 +-
+ .../sim/military/battle/Battles.java          | 15 ++++++
+ .../sim/military/battle/FarBattle.java        | 22 ++++++---
+ .../sim/military/battle/Fighter.java          |  8 +++-
+ .../sim/military/craft/Repair.java            | 44 +++++++++++++++++-
+ .../sim/military/mind/SquadMind.java          |  2 +-
+ .../civ_calibration/default.json              | 46 +++++++++++++++++--
+ .../battle/FarBattleStatisticsTest.java       | 20 ++++++++
+ .../sim/military/battle/FarBattleTest.java    | 16 ++++++-
+ .../sim/military/craft/CraftLifeTest.java     | 16 ++++++-
+ 17 files changed, 309 insertions(+), 27 deletions(-)
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/sim/military/OrderTargets.java
+
+diff --git a/src/main/java/io/github/suhass3106/civilizations/command/ArmyCommands.java b/src/main/java/io/github/suhass3106/civilizations/command/ArmyCommands.java
+index 250b3e8..b8c6597 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/command/ArmyCommands.java
++++ b/src/main/java/io/github/suhass3106/civilizations/command/ArmyCommands.java
+@@ -316,6 +316,8 @@ public final class ArmyCommands {
+ 	public static Battle startBattle(CivWorldState state, Army first, Army second, Vec3d place) {
+ 		first.squads.forEach(squad -> squad.order =
+ 			Order.of(Order.ATTACK, new OrderTarget.Place(place), squad.order.giver(), state.lastTick));
++		second.squads.forEach(squad -> squad.order =
++			Order.of(Order.ATTACK, new OrderTarget.Place(place), squad.order.giver(), state.lastTick));
+ 		return Battles.start(state, CivServer.battleRules(), first, second, place, state.lastTick / Simulation.STEP_TICKS);
+ 	}
+ 
+diff --git a/src/main/java/io/github/suhass3106/civilizations/military/SoldierDriver.java b/src/main/java/io/github/suhass3106/civilizations/military/SoldierDriver.java
+index ec4539b..bdc5bf6 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/military/SoldierDriver.java
++++ b/src/main/java/io/github/suhass3106/civilizations/military/SoldierDriver.java
+@@ -37,6 +37,7 @@ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+ import io.github.suhass3106.civilizations.world.CivServer;
+ import java.util.ArrayList;
+ import java.util.HashSet;
++import java.util.Comparator;
+ import java.util.List;
+ import java.util.Optional;
+ import java.util.OptionalInt;
+@@ -731,7 +732,26 @@ public final class SoldierDriver {
+ 			return;
+ 		}
+ 		Path back = body.getNavigation().createPath(LevelGround.block(retreat), 2);
+-		setWayBack(back != null && helps(back, retreat));
++		boolean open = back != null && helps(back, retreat);
++		if (!open) {
++			open = canReachSteadyFriend();
++		}
++		setWayBack(open);
++	}
++
++	private boolean canReachSteadyFriend() {
++		return post.squad.members.stream()
++			.filter(friend -> !friend.id.equals(post.soldier.id))
++			.filter(friend -> friend.state == SoldierState.READY || friend.state == SoldierState.WOUNDED)
++			.min(Comparator.comparingDouble(friend -> friend.position.subtract(position()).length()))
++			.map(friend -> {
++				if (friend.position.subtract(position()).horizontalLength() <= PROGRESS) {
++					return true;
++				}
++				Path toFriend = body.getNavigation().createPath(LevelGround.block(friend.position), 2);
++				return toFriend != null && helps(toFriend, friend.position);
++			})
++			.orElse(false);
+ 	}
+ 
+ 	private void setWayBack(boolean open) {
+diff --git a/src/main/java/io/github/suhass3106/civilizations/military/battle/NearBattles.java b/src/main/java/io/github/suhass3106/civilizations/military/battle/NearBattles.java
+index 366b39b..a1abf0d 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/military/battle/NearBattles.java
++++ b/src/main/java/io/github/suhass3106/civilizations/military/battle/NearBattles.java
+@@ -43,6 +43,8 @@ public final class NearBattles {
+ 		private final Set<SoldierId> front = new HashSet<>();
+ 		private boolean fought;
+ 		private long waitsSince = Long.MIN_VALUE;
++		private int lastDead = -1;
++		private double lastHealth = -1;
+ 	}
+ 
+ 	private record Seen(Vec3 position, long arrivedAt) {
+@@ -136,7 +138,8 @@ public final class NearBattles {
+ 		near.waitsSince = Long.MIN_VALUE;
+ 		if (Math.floorMod(now + battle.id, STEP_TICKS) == 0) {
+ 			civ.markDirty();
+-			Optional<BattleReport> report = Battles.settleNear(civ.state(), battle);
++			boolean quiet = isQuiet(civ, battle, near);
++			Optional<BattleReport> report = Battles.settleNear(civ.state(), battle, quiet);
+ 			if (report.isPresent()) {
+ 				BattleNews.ended(civ.state(), CivServer.battleRules().catalog(), battle, report.get(), civ.state().lastTick);
+ 				battles.remove(battle.id);
+@@ -149,6 +152,20 @@ public final class NearBattles {
+ 		}
+ 	}
+ 
++	private static boolean isQuiet(CivServer civ, Battle battle, Near near) {
++		int dead = battle.dead.size();
++		double health = 0;
++		for (int side = 0; side < 2; side++) {
++			for (Soldier soldier : Battles.soldiers(civ.state(), battle, side)) {
++				health += soldier.healthPart;
++			}
++		}
++		boolean quiet = near.lastDead == dead && Math.abs(near.lastHealth - health) < 1e-6;
++		near.lastDead = dead;
++		near.lastHealth = health;
++		return quiet;
++	}
++
+ 	private static void leave(MinecraftServer server, Battle battle, Near near, long now) {
+ 		if (near.waitsSince == Long.MIN_VALUE) {
+ 			near.waitsSince = now;
+diff --git a/src/main/java/io/github/suhass3106/civilizations/military/body/Bands.java b/src/main/java/io/github/suhass3106/civilizations/military/body/Bands.java
+index 36e14d8..ae72488 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/military/body/Bands.java
++++ b/src/main/java/io/github/suhass3106/civilizations/military/body/Bands.java
+@@ -11,6 +11,11 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
+ import io.github.suhass3106.civilizations.sim.PlayerRef;
+ import io.github.suhass3106.civilizations.sim.military.Army;
+ import io.github.suhass3106.civilizations.sim.military.Battle;
++import io.github.suhass3106.civilizations.sim.military.Craft;
++import io.github.suhass3106.civilizations.sim.military.Order;
++import io.github.suhass3106.civilizations.sim.military.OrderTarget;
++import io.github.suhass3106.civilizations.sim.military.OrderTargets;
++import io.github.suhass3106.civilizations.sim.military.craft.Crew;
+ import io.github.suhass3106.civilizations.sim.military.Roles;
+ import io.github.suhass3106.civilizations.sim.military.Sides;
+ import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
+@@ -48,6 +53,7 @@ public final class Bands {
+ 	private static final int RETREAT_CHECK_TICKS = 200;
+ 	private static final int RETREAT_ACCURACY = 2;
+ 	private static final double LONGEST_CHECK = 40;
++	private static final double FOLLOW_CRAFT_DISTANCE = 6;
+ 	private static final Set<OrderKind> ADVANCING = Set.of(OrderKind.FIGHT, OrderKind.GO);
+ 
+ 	private record Key(int battleId, int number) {
+@@ -100,7 +106,8 @@ public final class Bands {
+ 			for (int i = 0; i < band.squads.size(); i++) {
+ 				Squad squad = band.squads.get(i);
+ 				if (Math.floorMod(turn + i + 1, INTERVAL) == 0 || band.group.plan(squad).isEmpty()) {
+-					band.group.plan(squad, withoutBody(squad, bodies), ground, band.retreat, goal(band, squad), now);
++					band.group.plan(squad, withoutBody(squad, bodies), ground, band.retreat,
++						goal(civ.state(), level, band, squad), now);
+ 				}
+ 			}
+ 		});
+@@ -121,11 +128,41 @@ public final class Bands {
+ 			.flatMap(soldier -> bodies.body(soldier.id).stream()).toList();
+ 	}
+ 
+-	private static Optional<Vec3d> goal(Band band, Squad squad) {
++	private static Optional<Vec3d> goal(CivWorldState state, ServerLevel level, Band band, Squad squad) {
++		Optional<Vec3d> craftGoal = steeredCraft(state, squad);
++		if (craftGoal.isPresent()) {
++			squad.order = Order.of(Order.MOVE, new OrderTarget.Place(craftGoal.get()), squad.order.giver(),
++				state.lastTick);
++			return craftGoal;
++		}
++		Optional<Vec3d> targetGoal = OrderTargets.position(state, squad.order.target(),
++			ref -> Optional.ofNullable(level.getServer().getPlayerList().getPlayer(ref.id()))
++				.map(player -> LevelGround.vector(player.position())));
++		if (targetGoal.isPresent()) {
++			return targetGoal;
++		}
+ 		return band.battle.filter(battle -> CivilizationsMod.MILITARY.catalog().orderKind(squad.order.type())
+ 			.filter(ADVANCING::contains).isPresent()).map(battle -> battle.place);
+ 	}
+ 
++	private static Optional<Vec3d> steeredCraft(CivWorldState state, Squad squad) {
++		if (squad.crafts.isEmpty()) {
++			return Optional.empty();
++		}
++		Optional<Vec3d> centre = Battles.middle(squad.members);
++		if (centre.isEmpty()) {
++			return Optional.empty();
++		}
++		for (int craftId : squad.crafts) {
++			Optional<Craft> craft = Crew.craft(state, craftId);
++			if (craft.isPresent()
++					&& craft.get().motion.position().subtract(centre.get()).horizontalLength() > FOLLOW_CRAFT_DISTANCE) {
++				return Optional.of(craft.get().motion.position());
++			}
++		}
++		return Optional.empty();
++	}
++
+ 	private void arrange(CivWorldState state, LevelGround ground, SoldierBodies bodies, long now) {
+ 		Set<Key> used = new HashSet<>();
+ 		posts.clear();
+diff --git a/src/main/java/io/github/suhass3106/civilizations/persist/MilitaryCodecs.java b/src/main/java/io/github/suhass3106/civilizations/persist/MilitaryCodecs.java
+index 6559d75..93bf720 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/persist/MilitaryCodecs.java
++++ b/src/main/java/io/github/suhass3106/civilizations/persist/MilitaryCodecs.java
+@@ -240,12 +240,13 @@ public final class MilitaryCodecs {
+ 		Codec.INT.listOf().optionalFieldOf("reserve", List.of()).forGetter(BattleSide::reserveSquadIds)
+ 	).apply(i, BattleSide::new));
+ 
+-	private record Losses(List<SoldierId> dead, List<SoldierId> missing) {
++	private record Losses(List<SoldierId> dead, List<SoldierId> missing, long quietSteps) {
+ 	}
+ 
+ 	private static final MapCodec<Losses> LOSSES = RecordCodecBuilder.mapCodec(i -> i.group(
+ 		SOLDIER_ID.listOf().optionalFieldOf("dead", List.of()).forGetter(Losses::dead),
+-		SOLDIER_ID.listOf().optionalFieldOf("missing", List.of()).forGetter(Losses::missing)
++		SOLDIER_ID.listOf().optionalFieldOf("missing", List.of()).forGetter(Losses::missing),
++		Codec.LONG.optionalFieldOf("quiet_steps", 0L).forGetter(Losses::quietSteps)
+ 	).apply(i, Losses::new));
+ 
+ 	private static final Codec<HelpRequest> REQUEST = RecordCodecBuilder.create(i -> i.group(
+@@ -271,7 +272,7 @@ public final class MilitaryCodecs {
+ 		Limits.atLeastZero("front_width").optionalFieldOf("front_width", Reach.NO_LIMIT).forGetter(b -> b.frontWidth),
+ 		Limits.atLeastZero("gap").optionalFieldOf("gap", 0.0).forGetter(b -> b.gap),
+ 		Limits.atLeastZero("closing_speed").optionalFieldOf("closing_speed", 0.0).forGetter(b -> b.closingSpeed),
+-		LOSSES.forGetter(b -> new Losses(b.dead, b.missing)),
++		LOSSES.forGetter(b -> new Losses(b.dead, b.missing, b.quietSteps)),
+ 		Codec.LONG.optionalFieldOf("placed_step", Battle.NEVER).forGetter(b -> b.placedStep),
+ 		Codec.INT.listOf().optionalFieldOf("known_to", List.of()).forGetter(b -> List.copyOf(b.knownTo)),
+ 		REQUEST.listOf().optionalFieldOf("requests", List.of()).forGetter(b -> b.requests)
+@@ -288,6 +289,7 @@ public final class MilitaryCodecs {
+ 		b.knownTo.addAll(knownTo);
+ 		b.dead.addAll(losses.dead());
+ 		b.missing.addAll(losses.missing());
++		b.quietSteps = losses.quietSteps();
+ 		b.requests.addAll(requests);
+ 		return b;
+ 	}));
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/Battle.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/Battle.java
+index cced4eb..4061c05 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/Battle.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/Battle.java
+@@ -1,8 +1,8 @@
+ package io.github.suhass3106.civilizations.sim.military;
+ 
+ import io.github.suhass3106.civilizations.sim.military.battle.Ground;
+-import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+ import io.github.suhass3106.civilizations.sim.military.tactic.HelpRequest;
++import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.Objects;
+@@ -20,6 +20,7 @@ public final class Battle {
+ 	public boolean near;
+ 	public long doneStep;
+ 	public long placedStep;
++	public long quietSteps;
+ 	public Ground ground = Ground.OPEN;
+ 	public double frontWidth;
+ 	public double gap;
+@@ -45,6 +46,7 @@ public final class Battle {
+ 		b.near = near;
+ 		b.doneStep = doneStep;
+ 		b.placedStep = placedStep;
++		b.quietSteps = quietSteps;
+ 		b.ground = ground;
+ 		b.frontWidth = frontWidth;
+ 		b.gap = gap;
+@@ -67,6 +69,7 @@ public final class Battle {
+ 			&& near == b.near
+ 			&& doneStep == b.doneStep
+ 			&& placedStep == b.placedStep
++			&& quietSteps == b.quietSteps
+ 			&& ground == b.ground
+ 			&& frontWidth == b.frontWidth
+ 			&& gap == b.gap
+@@ -79,7 +82,7 @@ public final class Battle {
+ 
+ 	@Override
+ 	public int hashCode() {
+-		return Objects.hash(id, sides, place, startStep, seed, near, doneStep, placedStep, ground, frontWidth, gap,
+-			closingSpeed, dead, missing, knownTo, requests);
++		return Objects.hash(id, sides, place, startStep, seed, near, doneStep, placedStep, quietSteps, ground, frontWidth,
++			gap, closingSpeed, dead, missing, knownTo, requests);
+ 	}
+ }
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/OrderTargets.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/OrderTargets.java
+new file mode 100644
+index 0000000..0b06212
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/OrderTargets.java
+@@ -0,0 +1,43 @@
++package io.github.suhass3106.civilizations.sim.military;
++
++import io.github.suhass3106.civilizations.sim.CivWorldState;
++import io.github.suhass3106.civilizations.sim.PlayerRef;
++import io.github.suhass3106.civilizations.sim.Village;
++import io.github.suhass3106.civilizations.sim.Villages;
++import io.github.suhass3106.civilizations.sim.military.battle.Battles;
++import io.github.suhass3106.civilizations.sim.military.craft.Crew;
++import io.github.suhass3106.civilizations.sim.rail.Vec3d;
++import java.util.Optional;
++import java.util.function.Function;
++
++public final class OrderTargets {
++	private OrderTargets() {
++	}
++
++	public static Optional<Vec3d> position(CivWorldState state, OrderTarget target,
++			Function<PlayerRef, Optional<Vec3d>> players) {
++		return switch (target) {
++			case OrderTarget.Place place -> Optional.of(place.position());
++			case OrderTarget.Area area -> Optional.of(area.centre());
++			case OrderTarget.SquadTarget squad -> Armies.squad(state, squad.squadId())
++				.flatMap(found -> Battles.middle(found.members));
++			case OrderTarget.CraftTarget craft -> Crew.craft(state, craft.craftId())
++				.map(found -> found.motion.position());
++			case OrderTarget.Settlement settlement -> Villages.byId(state, settlement.villageId())
++				.map(OrderTargets::centre);
++			case OrderTarget.Structure structure -> Villages.byId(state, structure.villageId())
++				.flatMap(village -> village.buildings.stream()
++					.filter(building -> building.id() == structure.buildingId())
++					.findFirst()
++					.map(building -> new Vec3d(building.origin().x() + 0.5, building.origin().y(),
++						building.origin().z() + 0.5)));
++			case OrderTarget.Route route -> route.points().isEmpty() ? Optional.empty()
++				: Optional.of(route.points().getFirst());
++			case OrderTarget.PlayerTarget player -> players.apply(player.player());
++		};
++	}
++
++	private static Vec3d centre(Village village) {
++		return new Vec3d(village.centre.x() + 0.5, village.centre.y(), village.centre.z() + 0.5);
++	}
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/BattleReport.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/BattleReport.java
+index 5d16bc9..fce525c 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/BattleReport.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/BattleReport.java
+@@ -9,6 +9,7 @@ public record BattleReport(int winnerSide, List<SoldierId> dead, List<SoldierId>
+ 	public static final String PAUSED = "paused";
+ 	public static final String BEATEN = "beaten";
+ 	public static final String BOTH_BEATEN = "both_beaten";
++	public static final String STALEMATE = "stalemate";
+ 
+ 	public BattleReport {
+ 		dead = List.copyOf(dead);
+@@ -16,6 +17,6 @@ public record BattleReport(int winnerSide, List<SoldierId> dead, List<SoldierId>
+ 	}
+ 
+ 	public boolean over() {
+-		return reason.equals(BEATEN) || reason.equals(BOTH_BEATEN);
++		return reason.equals(BEATEN) || reason.equals(BOTH_BEATEN) || reason.equals(STALEMATE);
+ 	}
+ }
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/Battles.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/Battles.java
+index cde7313..4920685 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/Battles.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/Battles.java
+@@ -155,6 +155,10 @@ public final class Battles {
+ 	}
+ 
+ 	public static Optional<BattleReport> settleNear(CivWorldState state, Battle battle) {
++		return settleNear(state, battle, false);
++	}
++
++	public static Optional<BattleReport> settleNear(CivWorldState state, Battle battle, boolean quiet) {
+ 		for (BattleSide side : battle.sides) {
+ 			for (Squad squad : Line.squads(state, side)) {
+ 				if (Morale.state(squad.morale) == Morale.State.BROKEN) {
+@@ -165,6 +169,17 @@ public final class Battles {
+ 		boolean firstIsBeaten = able(state, battle, 0).isEmpty();
+ 		boolean secondIsBeaten = able(state, battle, 1).isEmpty();
+ 		if (!firstIsBeaten && !secondIsBeaten) {
++			if (quiet) {
++				battle.quietSteps++;
++				if (battle.quietSteps >= FarBattle.STALEMATE_STEPS) {
++					BattleReport report = new BattleReport(BattleReport.NOBODY, battle.dead, battle.missing,
++						(int) (battle.doneStep - battle.startStep), BattleReport.STALEMATE);
++					end(state, battle, report);
++					return Optional.of(report);
++				}
++			} else {
++				battle.quietSteps = 0;
++			}
+ 			return Optional.empty();
+ 		}
+ 		boolean both = firstIsBeaten && secondIsBeaten;
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/FarBattle.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/FarBattle.java
+index 504268f..b402ba2 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/FarBattle.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/FarBattle.java
+@@ -30,6 +30,7 @@ import java.util.stream.Stream;
+ public final class FarBattle {
+ 	public static final int STEP_TICKS = 20;
+ 	public static final int FRONT_LIMIT = 240;
++	public static final long STALEMATE_STEPS = 300;
+ 	static final double CONTACT_GAP = 0;
+ 	static final double SUPPORT_DEPTH = 8;
+ 	private static final double SEA_DEPTH = 8;
+@@ -38,7 +39,7 @@ public final class FarBattle {
+ 	private static final double SHOT_AT_CRAFT = 0.2;
+ 
+ 	private record Strike(int tick, Fighter attacker, Fighter target, double damage, boolean shieldRaised, double roll,
+-			double gapTicks) {
++			double gapTicks, boolean burst) {
+ 	}
+ 
+ 	private record CraftSearch(Zone from, boolean visits, WeaponType weapon, double damage, Line enemy,
+@@ -101,8 +102,13 @@ public final class FarBattle {
+ 		plan(lines[0], lines[1]);
+ 		plan(lines[1], lines[0]);
+ 		if (!somebodyCanHit && !closes) {
++			battle.quietSteps++;
++			if (battle.quietSteps >= STALEMATE_STEPS) {
++				return report(BattleReport.NOBODY, BattleReport.STALEMATE);
++			}
+ 			return report(BattleReport.NOBODY, BattleReport.PAUSED);
+ 		}
++		battle.quietSteps = 0;
+ 		fight();
+ 		bullets.forEach((squad, count) -> Suppression.near(squad, count, step * STEP_TICKS));
+ 		settle(lines[0], lines[1]);
+@@ -185,7 +191,7 @@ public final class FarBattle {
+ 		int tick = fighter.soldier.attackCooldown;
+ 		for (; tick < STEP_TICKS; tick += interval) {
+ 			if (fighter.dice.chance(values.contact())) {
+-				add(tick, fighter, target, damage(fighter), values);
++				add(tick, fighter, target, damage(fighter), values, false);
+ 			}
+ 		}
+ 		fighter.soldier.attackCooldown = tick - STEP_TICKS;
+@@ -371,21 +377,23 @@ public final class FarBattle {
+ 		if (!attacker.dice.chance(weapon.guided() ? 1 - target.craftType.decoys() : chance)) {
+ 			return;
+ 		}
+-		add(tick, attacker, target, damage, values);
++		boolean burst = weapon.weaponClass() == WeaponClass.FIREARM
++			|| weapon.weaponClass() == WeaponClass.MACHINE_GUN;
++		add(tick, attacker, target, damage, values, burst);
+ 		if (weapon.heavy() && !target.isCraft()) {
+ 			List<Fighter> near = enemy.targets(target.zone);
+ 			int first = near.indexOf(target);
+ 			int bodies = Math.min(near.size(), (int) Math.round(values.blastCount()));
+ 			for (int i = 1; i < bodies; i++) {
+-				add(tick, attacker, near.get((first + i) % near.size()), damage, values);
++				add(tick, attacker, near.get((first + i) % near.size()), damage, values, false);
+ 			}
+ 		}
+ 	}
+ 
+-	private void add(int tick, Fighter attacker, Fighter target, double damage, Values values) {
++	private void add(int tick, Fighter attacker, Fighter target, double damage, Values values, boolean burst) {
+ 		boolean shieldRaised = !target.isCraft() && target.soldier.combat.shield()
+ 			&& attacker.dice.chance(values.shieldShare());
+-		strikes.add(new Strike(tick, attacker, target, damage, shieldRaised, attacker.dice.roll(), values.gapTicks()));
++		strikes.add(new Strike(tick, attacker, target, damage, shieldRaised, attacker.dice.roll(), values.gapTicks(), burst));
+ 	}
+ 
+ 	private void fight() {
+@@ -398,7 +406,7 @@ public final class FarBattle {
+ 				strike.target.takeOnAPart(strike.damage, strike.tick, strike.roll);
+ 				continue;
+ 			}
+-			HitResult result = strike.target.take(new Hit(strike.damage, true, strike.tick), strike.shieldRaised);
++			HitResult result = strike.target.take(new Hit(strike.damage, true, strike.tick), strike.shieldRaised, strike.burst);
+ 			if (result.healthLost() > 0) {
+ 				strike.target.lostTicks = strike.gapTicks;
+ 			}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/Fighter.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/Fighter.java
+index 4681da0..93c9d83 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/Fighter.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/Fighter.java
+@@ -75,10 +75,16 @@ final class Fighter {
+ 	}
+ 
+ 	HitResult take(Hit hit, boolean shieldRaised) {
++		return take(hit, shieldRaised, false);
++	}
++
++	HitResult take(Hit hit, boolean shieldRaised, boolean burst) {
+ 		CombatValues combat = soldier.combat;
+ 		rest(hit.tickInStep());
+ 		boolean onTheHorse = rides() && dice.chance(HITS_ON_THE_HORSE);
+-		HitResult result = HitRules.apply(hit, onTheHorse ? CombatValues.UNARMED : combat, soldier.lastDamage,
++		Hit effective = burst && soldier.protectionTicks > HitRules.PROTECTED_ABOVE
++			? new Hit(soldier.lastDamage + hit.damage(), hit.fromTheFront(), hit.tickInStep()) : hit;
++		HitResult result = HitRules.apply(effective, onTheHorse ? CombatValues.UNARMED : combat, soldier.lastDamage,
+ 			soldier.protectionTicks, shieldRaised);
+ 		soldier.lastDamage = result.lastDamage();
+ 		soldier.protectionTicks = result.protectionTicks();
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/Repair.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/Repair.java
+index 4323581..772f27a 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/Repair.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/Repair.java
+@@ -1,14 +1,21 @@
+ package io.github.suhass3106.civilizations.sim.military.craft;
+ 
+ import io.github.suhass3106.civilizations.sim.CivWorldState;
++import io.github.suhass3106.civilizations.sim.Kingdom;
+ import io.github.suhass3106.civilizations.sim.Village;
+ import io.github.suhass3106.civilizations.sim.economy.Goods;
++import io.github.suhass3106.civilizations.sim.economy.Link;
++import io.github.suhass3106.civilizations.sim.economy.LinkState;
+ import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+ import io.github.suhass3106.civilizations.sim.military.Craft;
+ import io.github.suhass3106.civilizations.sim.military.Healing;
++import io.github.suhass3106.civilizations.sim.military.march.Supply;
+ import io.github.suhass3106.civilizations.sim.military.type.UnitType;
++import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+ import java.util.Map;
++import java.util.Objects;
+ import java.util.Optional;
++import java.util.stream.Stream;
+ 
+ public final class Repair {
+ 	public static final double FIELD_LIMIT = 0.3;
+@@ -28,7 +35,7 @@ public final class Repair {
+ 			.filter(part -> !part.equals(CraftParts.body(type)) && CraftParts.health(craft, part) < FIELD_LIMIT)
+ 			.findFirst()
+ 			.filter(part -> CraftParts.health(craft, part) > 0
+-				|| pay(CraftHome.of(state, craft), metal(type, FIELD_METAL)))
++				|| pay(supplySource(state, craft, metal(type, FIELD_METAL)), metal(type, FIELD_METAL)))
+ 			.ifPresent(part -> craft.partHealth.put(part,
+ 				Math.min(FIELD_LIMIT, CraftParts.health(craft, part) + FIELD_LIMIT * ticks / FIELD_TICKS)));
+ 	}
+@@ -41,6 +48,41 @@ public final class Repair {
+ 		}
+ 	}
+ 
++	private static Optional<Village> supplySource(CivWorldState state, Craft craft, Map<String, Integer> goods) {
++		Optional<Kingdom> kingdom = Kingdoms.byId(state, craft.kingdomId);
++		if (kingdom.isEmpty()) {
++			return Optional.empty();
++		}
++		Vec3d place = craft.motion.position();
++		return state.villages.stream()
++			.filter(village -> kingdom.get().villageIds.contains(village.id) && isNear(village, place))
++			.flatMap(village -> Stream.concat(Stream.of(village), depots(state, kingdom.get(), village)))
++			.filter(village -> CraftHome.has(village, goods))
++			.findFirst();
++	}
++
++	private static boolean isNear(Village village, Vec3d place) {
++		return Math.hypot(village.centre.x() - place.x(), village.centre.z() - place.z())
++			<= village.buildRadius + Supply.NEAR;
++	}
++
++	private static Stream<Village> depots(CivWorldState state, Kingdom kingdom, Village village) {
++		return state.links.stream()
++			.filter(link -> link.state == LinkState.WORKING)
++			.map(link -> otherEnd(link, village.id))
++			.filter(Objects::nonNull)
++			.flatMap(id -> state.villages.stream().filter(v -> v.id == id))
++			.filter(v -> kingdom.villageIds.contains(v.id)
++				&& v.buildings.stream().anyMatch(building -> building.definitionId().equals(Supply.DEPOT)));
++	}
++
++	private static Integer otherEnd(Link link, int villageId) {
++		if (link.fromVillageId == villageId) {
++			return link.toVillageId;
++		}
++		return link.toVillageId == villageId ? link.fromVillageId : null;
++	}
++
+ 	private static Optional<Village> workshop(CivWorldState state, UnitType type, Craft craft) {
+ 		return Kingdoms.byId(state, craft.kingdomId).stream()
+ 			.flatMap(kingdom -> state.villages.stream().filter(village -> kingdom.villageIds.contains(village.id)))
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/mind/SquadMind.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/mind/SquadMind.java
+index e58b79e..d13d140 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/mind/SquadMind.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/mind/SquadMind.java
+@@ -183,7 +183,7 @@ public final class SquadMind {
+ 		if (squad.strict && !squad.order.type().equals(Order.ATTACK)) {
+ 			return isNear(soldier, enemy);
+ 		}
+-		return post(squad.order).map(post -> !squad.order.type().equals(Order.HOLD)
++		return post(squad.order).or(() -> goal).map(post -> !squad.order.type().equals(Order.HOLD)
+ 			|| enemy.place().subtract(post).length() <= Math.max(LEASH, soldier.combat.reach())).orElse(true);
+ 	}
+ 
+diff --git a/src/main/resources/data/civilizations/civ_calibration/default.json b/src/main/resources/data/civilizations/civ_calibration/default.json
+index 16d4fbb..20fc539 100644
+--- a/src/main/resources/data/civilizations/civ_calibration/default.json
++++ b/src/main/resources/data/civilizations/civ_calibration/default.json
+@@ -1,4 +1,28 @@
+ {
++  "bomb": {
++    "grounds": {
++      "open": {
++        "blast_count": 5.0,
++        "closing_ticks": 200.0,
++        "contact": 1.0,
++        "gap_ticks": 10.0,
++        "hit_chance": [
++          0.85,
++          0.75,
++          0.65,
++          0.5,
++          0.35
++        ],
++        "shield_share": 0.0
++      }
++    },
++    "reaches": [
++      "front",
++      "support",
++      "rear",
++      "sea"
++    ]
++  },
+   "bow": {
+     "grounds": {
+       "forest": {
+@@ -98,17 +122,31 @@
+   },
+   "firearm": {
+     "grounds": {
++      "forest": {
++        "blast_count": 1.0,
++        "closing_ticks": 80.0,
++        "contact": 1.0,
++        "gap_ticks": 5.0,
++        "hit_chance": [
++          0.6,
++          0.42,
++          0.28,
++          0.18,
++          0.1
++        ],
++        "shield_share": 0.0
++      },
+       "open": {
+         "blast_count": 1.0,
+         "closing_ticks": 200.0,
+         "contact": 1.0,
+         "gap_ticks": 5.0,
+         "hit_chance": [
+-          0.9,
+-          0.8,
+           0.65,
+-          0.45,
+-          0.3
++          0.52,
++          0.4,
++          0.28,
++          0.18
+         ],
+         "shield_share": 0.0
+       }
+diff --git a/src/test/java/io/github/suhass3106/civilizations/sim/military/battle/FarBattleStatisticsTest.java b/src/test/java/io/github/suhass3106/civilizations/sim/military/battle/FarBattleStatisticsTest.java
+index 656f85e..38c20fc 100644
+--- a/src/test/java/io/github/suhass3106/civilizations/sim/military/battle/FarBattleStatisticsTest.java
++++ b/src/test/java/io/github/suhass3106/civilizations/sim/military/battle/FarBattleStatisticsTest.java
+@@ -32,6 +32,26 @@ class FarBattleStatisticsTest {
+ 		assertEquals(50, wins(BattleScene.ARCHER, 12, 12, Reach.NO_LIMIT), 4);
+ 	}
+ 
++	@Test
++	void equalSidesWinHalfInOneWorld() {
++		BattleScene scene = new BattleScene();
++		Kingdom arden = scene.scene.kingdom("Arden", 40);
++		Kingdom brenn = scene.scene.kingdom("Brenn", 40);
++		double wins = 0;
++		for (int i = 0; i < BATTLES; i++) {
++			Army first = scene.army(arden, BattleScene.SWORDSMAN, 10);
++			Army second = scene.army(brenn, BattleScene.SWORDSMAN, 10);
++			Battle battle = scene.battle(first, second, i * 5000L);
++			int winner = scene.finish(battle, MOST_STEPS).winnerSide();
++			wins += winner == 0 ? 1 : winner == BattleReport.NOBODY ? 0.5 : 0;
++			scene.state.military.armies.remove(first);
++			scene.state.military.armies.remove(second);
++			scene.scene.capital(arden).citizens.clear();
++			scene.scene.capital(brenn).citizens.clear();
++		}
++		assertEquals(50, 100 * wins / BATTLES, 4);
++	}
++
+ 	@Test
+ 	void oneMoreSoldierNeverHurts() {
+ 		double before = wins(BattleScene.SWORDSMAN, 5, 12, Reach.NO_LIMIT);
+diff --git a/src/test/java/io/github/suhass3106/civilizations/sim/military/battle/FarBattleTest.java b/src/test/java/io/github/suhass3106/civilizations/sim/military/battle/FarBattleTest.java
+index 2b0a484..f8c51be 100644
+--- a/src/test/java/io/github/suhass3106/civilizations/sim/military/battle/FarBattleTest.java
++++ b/src/test/java/io/github/suhass3106/civilizations/sim/military/battle/FarBattleTest.java
+@@ -118,12 +118,26 @@ class FarBattleTest {
+ 		BattleReport report = FarBattle.step(battle, scene.state, BattleScene.RULES.catalog(),
+ 			BattleScene.RULES.calibration(), 1);
+ 		assertEquals(BattleReport.PAUSED, report.reason());
+-		Battles.advance(scene.state, BattleScene.RULES, LONG);
++		Battles.advance(scene.state, BattleScene.RULES, FarBattle.STALEMATE_STEPS - 10);
+ 		assertEquals(24, BattleScene.soldiers(first).size() + BattleScene.soldiers(second).size());
+ 		scene.order(first, BattleScene.ATTACK);
+ 		scene.finish(battle, LONG);
+ 	}
+ 
++	@Test
++	void longPauseEndsInStalemate() {
++		Army first = scene.army("Arden", BattleScene.SWORDSMAN, 12);
++		Army second = scene.army("Brenn", BattleScene.SWORDSMAN, 12);
++		scene.order(first, "hold");
++		scene.order(second, "hold");
++		Battle battle = scene.battle(first, second, 0);
++		List<BattleReport> reports = Battles.advance(scene.state, BattleScene.RULES, FarBattle.STALEMATE_STEPS);
++		assertEquals(1, reports.size());
++		assertEquals(BattleReport.STALEMATE, reports.getFirst().reason());
++		assertEquals(BattleReport.NOBODY, reports.getFirst().winnerSide());
++		assertTrue(scene.state.military.battles.isEmpty());
++	}
++
+ 	@Test
+ 	void emptySideEndsInOneStep() {
+ 		Army first = scene.army("Arden", BattleScene.SWORDSMAN, 6);
+diff --git a/src/test/java/io/github/suhass3106/civilizations/sim/military/craft/CraftLifeTest.java b/src/test/java/io/github/suhass3106/civilizations/sim/military/craft/CraftLifeTest.java
+index f74cadd..8049d51 100644
+--- a/src/test/java/io/github/suhass3106/civilizations/sim/military/craft/CraftLifeTest.java
++++ b/src/test/java/io/github/suhass3106/civilizations/sim/military/craft/CraftLifeTest.java
+@@ -159,8 +159,10 @@ class CraftLifeTest {
+ 	@Test
+ 	void fieldRepairStopsAt30Percent() {
+ 		home.stockpile.add(Goods.METAL, 10);
++		Vec3d nearHome = new Vec3d(home.centre.x(), 64, home.centre.z());
++		tank.motion = CraftMotion.at(nearHome, 0);
+ 		tank.partHealth.put("engine", 0.0);
+-		board(squad(arden, 2, ArmyScene.PLACE), 2);
++		board(squad(arden, 2, nearHome), 2);
+ 		steps(60);
+ 		assertEquals(0.15, tank.partHealth.get("engine"), EXACT);
+ 		steps(200);
+@@ -168,6 +170,18 @@ class CraftLifeTest {
+ 		assertEquals(8, home.stockpile.count(Goods.METAL));
+ 	}
+ 
++	@Test
++	void fieldRepairDoesNotTakeMetalFromAFarHome() {
++		home.stockpile.add(Goods.METAL, 10);
++		Vec3d farAway = new Vec3d(home.centre.x() + 500, 64, home.centre.z());
++		tank.motion = CraftMotion.at(farAway, 0);
++		tank.partHealth.put("engine", 0.0);
++		board(squad(arden, 2, farAway), 2);
++		steps(60);
++		assertEquals(0.0, tank.partHealth.get("engine"), EXACT);
++		assertEquals(10, home.stockpile.count(Goods.METAL));
++	}
++
+ 	@Test
+ 	void fieldRepairOfABrokenPartNeedsMetalAndACrew() {
+ 		tank.partHealth.put("engine", 0.0);
+-- 
+2.39.5
+

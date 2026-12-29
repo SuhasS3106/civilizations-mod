@@ -1,0 +1,478 @@
+From eb785f7046728245bf989a4a8ed464cba6cc2fde Mon Sep 17 00:00:00 2001
+From: Developer <dev@local>
+Date: Sat, 26 Dec 2026 04:28:04 +0000
+Subject: [PATCH 3/7] Improve NPC kings: starter buildings, unloaded
+ claims/growth, naval buildings, mines, trade/alliances, siege supply cutting
+
+---
+ .../civilizations/growth/GrowthService.java   |  52 ++++++++-
+ .../civilizations/growth/KingClaims.java      |  10 +-
+ .../civilizations/sim/kingdom/Flags.java      |  28 +++++
+ .../civilizations/sim/kingdom/KingOrders.java |   3 +-
+ .../civilizations/sim/kingdom/KingTrade.java  |  34 ++++++
+ .../sim/kingdom/war/KingWar.java              | 102 +++++++++++++++++-
+ .../sim/kingdom/war/SiegeSupply.java          |  15 +++
+ .../civilizations/civ_topic/industrial.json   |   3 +-
+ .../data/civilizations/civ_topic/machine.json |   2 +-
+ .../civilizations/civ_topic/medieval.json     |   3 +-
+ 10 files changed, 241 insertions(+), 11 deletions(-)
+
+diff --git a/src/main/java/io/github/suhass3106/civilizations/growth/GrowthService.java b/src/main/java/io/github/suhass3106/civilizations/growth/GrowthService.java
+index c2045b9..813fed3 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/growth/GrowthService.java
++++ b/src/main/java/io/github/suhass3106/civilizations/growth/GrowthService.java
+@@ -9,9 +9,13 @@ import io.github.suhass3106.civilizations.sim.Building;
+ import io.github.suhass3106.civilizations.sim.Pos;
+ import io.github.suhass3106.civilizations.sim.Village;
+ import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
++import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
+ import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders;
+ import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+ import io.github.suhass3106.civilizations.sim.construction.Template;
++import io.github.suhass3106.civilizations.sim.construction.WorkItem;
++import io.github.suhass3106.civilizations.sim.construction.WorkKind;
++import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+ import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
+ import io.github.suhass3106.civilizations.sim.growth.Need;
+ import io.github.suhass3106.civilizations.sim.growth.SiteSearch;
+@@ -59,6 +63,51 @@ public final class GrowthService {
+ 		}
+ 	}
+ 
++	private static String runUnloadedNpc(CivServer civ, Village village, Need need) {
++		if (!village.constructionQueue.isEmpty()) {
++			return "busy";
++		}
++		Optional<Building> standing = GrowthNeeds.toUpgrade(village, need);
++		if (standing.isPresent()) {
++			Building current = standing.get();
++			Optional<LevelDefinition> next = civ.definitions().get(current.definitionId())
++				.flatMap(def -> def.level(current.level() + 1));
++			if (next.isEmpty() || !GrowthNeeds.affordable(village, next.get(), civ.config())) {
++				return "cannot upgrade " + current.definitionId();
++			}
++			queueUnloaded(civ, village, ConstructionJob.Type.UPGRADE, current.id(), current.definitionId(),
++				current.level() + 1, current.origin(), next.get());
++			return "upgraded " + current.definitionId();
++		}
++		Optional<BuildingDefinition> chosen = GrowthNeeds.definitionFor(village, need, usableDefinitions(civ, village));
++		if (chosen.isEmpty()) {
++			return finish(village, "no building gives " + name(need));
++		}
++		BuildingDefinition definition = chosen.get();
++		LevelDefinition levelOne = definition.levels().get(0);
++		if (!GrowthNeeds.affordable(village, levelOne, civ.config())) {
++			return "cannot afford " + definition.id();
++		}
++		Pos origin = new Pos(village.centre.x() + (village.buildings.size() % 5) * 6, village.centre.y(),
++			village.centre.z() + (village.buildings.size() / 5) * 6);
++		queueUnloaded(civ, village, ConstructionJob.Type.BUILD, village.newId(), definition.id(), 1, origin, levelOne);
++		return "ordered " + definition.id();
++	}
++
++	private static void queueUnloaded(CivServer civ, Village village, ConstructionJob.Type type, int buildingId,
++			String definitionId, int level, Pos origin, LevelDefinition def) {
++		def.cost().forEach(cost -> cost.pay(village));
++		Building target = new Building(buildingId, definitionId, level, origin, 0, Set.of(origin),
++			def.effects().beds(), def.effects().jobSlots());
++		List<WorkItem> items = List.of(new WorkItem(WorkKind.PLACE, origin, "minecraft:oak_planks", null, 40));
++		ConstructionJob job = new ConstructionJob(village.newId(), type, target, def.effects(), items);
++		village.constructionQueue.add(job);
++		village.growthJobId = job.id;
++		village.need = null;
++		village.wantedBuilding = "";
++		civ.markDirty();
++	}
++
+ 	static boolean isTurnOf(Village village, int tick) {
+ 		return Math.floorMod(tick + village.id, INTERVAL_TICKS) == 0;
+ 	}
+@@ -73,7 +122,8 @@ public final class GrowthService {
+ 			return "nothing needed";
+ 		}
+ 		if (!areaLoaded(level, village)) {
+-			return "area not loaded";
++			boolean npc = Kingdoms.of(civ.state(), village.id).filter(k -> !k.playerRuled()).isPresent();
++			return npc ? runUnloadedNpc(civ, village, need) : "area not loaded";
+ 		}
+ 		if (need == Need.WANTED_BUILDING && StarFort.isPart(village.wantedBuilding)) {
+ 			return finish(village, FortService.runNow(level, village));
+diff --git a/src/main/java/io/github/suhass3106/civilizations/growth/KingClaims.java b/src/main/java/io/github/suhass3106/civilizations/growth/KingClaims.java
+index 07f8f1a..e746382 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/growth/KingClaims.java
++++ b/src/main/java/io/github/suhass3106/civilizations/growth/KingClaims.java
+@@ -49,8 +49,8 @@ final class KingClaims {
+ 		}
+ 		Area area = new Area((capital.centre.x() >> 4) - REACH, (capital.centre.z() >> 4) - REACH, 2 * REACH + 1);
+ 		civ.deposits().in(civ, level, area).stream()
+-			.filter(deposit -> wanted.contains(deposit.kind()) && isLoaded(level, deposit))
+-			.filter(deposit -> civ.territory().holderReady(civ, level, deposit.key()))
++			.filter(deposit -> wanted.contains(deposit.kind()))
++			.filter(deposit -> !isLoaded(level, deposit) || civ.territory().holderReady(civ, level, deposit.key()))
+ 			.sorted(Comparator.comparingDouble(deposit -> centre(level, deposit).horizontalDistance(capital.centre)))
+ 			.filter(deposit -> ClaimActions.claim(level, civ, capital, DepositLand.district(deposit),
+ 				centre(level, deposit)).ok())
+@@ -68,6 +68,10 @@ final class KingClaims {
+ 	private static Pos centre(ServerLevel level, Deposit deposit) {
+ 		int x = (deposit.chunkX() << 4) + 8;
+ 		int z = (deposit.chunkZ() << 4) + 8;
+-		return new Pos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
++		int y = isLoaded(level, deposit)
++			? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z)
++			: level.getChunkSource().getGenerator().getFirstOccupiedHeight(x, z,
++				Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, level, level.getChunkSource().randomState());
++		return new Pos(x, y, z);
+ 	}
+ }
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Flags.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Flags.java
+index a663947..d264ef8 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Flags.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Flags.java
+@@ -1,9 +1,13 @@
+ package io.github.suhass3106.civilizations.sim.kingdom;
+ 
++import io.github.suhass3106.civilizations.sim.Building;
+ import io.github.suhass3106.civilizations.sim.CivWorldState;
+ import io.github.suhass3106.civilizations.sim.Citizen;
+ import io.github.suhass3106.civilizations.sim.FlagSite;
++import io.github.suhass3106.civilizations.sim.Homes;
+ import io.github.suhass3106.civilizations.sim.Job;
++import io.github.suhass3106.civilizations.sim.JobAssigner;
++import io.github.suhass3106.civilizations.sim.construction.Effects;
+ import io.github.suhass3106.civilizations.sim.Kingdom;
+ import io.github.suhass3106.civilizations.sim.NameGenerator;
+ import io.github.suhass3106.civilizations.sim.PlayerRef;
+@@ -84,6 +88,9 @@ public final class Flags {
+ 		state.villages.add(village);
+ 		settlers.forEach(village.citizens::add);
+ 		fund(village, order.perSlot());
++		if (order.player() == null) {
++			starterBuildings(village);
++		}
+ 		Kingdoms.addVillage(state, kingdom, village);
+ 		state.flags.add(new FlagSite(state.flags.size() + 1, order.pos().x(), order.pos().z(), village.id));
+ 		return new FlagResult.Planted(village.id, preview(order.pos()));
+@@ -150,6 +157,27 @@ public final class Flags {
+ 		return settlers;
+ 	}
+ 
++	private static void starterBuildings(Village village) {
++		Effects houseEffects = new Effects(3, 0, 0, 0, false, 0);
++		Effects fieldEffects = new Effects(0, 2, 12, 0, false, 0);
++		Pos firstHouse = new Pos(village.centre.x() + 4, village.centre.y(), village.centre.z());
++		Pos secondHouse = new Pos(village.centre.x() - 4, village.centre.y(), village.centre.z());
++		Pos field = new Pos(village.centre.x(), village.centre.y(), village.centre.z() + 4);
++		addBuilding(village, Building.HOUSE, firstHouse, houseEffects);
++		addBuilding(village, Building.HOUSE, secondHouse, houseEffects);
++		addBuilding(village, Building.WHEAT_FIELD, field, fieldEffects);
++		village.jobTargets.put(Job.FARMER, 2);
++		Homes.assign(village);
++		JobAssigner.assign(village);
++	}
++
++	private static void addBuilding(Village village, String definition, Pos origin, Effects effects) {
++		int id = village.newId();
++		village.buildings.add(new Building(id, definition, 1, origin, 0, Set.of(origin),
++			effects.beds(), effects.jobSlots()));
++		village.buildingEffects.put(id, effects);
++	}
++
+ 	private static void fund(Village village, int perSlot) {
+ 		village.treasury.deposit(perSlot * 10L);
+ 		village.food += perSlot * 15L;
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/KingOrders.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/KingOrders.java
+index 53298b4..2d27177 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/KingOrders.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/KingOrders.java
+@@ -54,7 +54,8 @@ public final class KingOrders {
+ 				v.wantedBuilding = wish.building();
+ 			});
+ 		} else if (order instanceof KingOrder.BuyMetal purchase) {
+-			Villages.byId(state, purchase.villageId()).ifPresent(v -> KingTrade.buy(v, purchase.amount()));
++			Villages.byId(state, purchase.villageId()).ifPresent(v ->
++				KingTrade.buyFromMarket(state, kingdom, v, purchase.amount()));
+ 		} else if (order instanceof KingOrder.Research research) {
+ 			Research.start(state, topics, kingdom.id, research.topicId());
+ 		}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/KingTrade.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/KingTrade.java
+index c4c8f3d..9d5b632 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/KingTrade.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/KingTrade.java
+@@ -1,7 +1,12 @@
+ package io.github.suhass3106.civilizations.sim.kingdom;
+ 
++import io.github.suhass3106.civilizations.sim.CivWorldState;
++import io.github.suhass3106.civilizations.sim.Kingdom;
+ import io.github.suhass3106.civilizations.sim.Village;
++import io.github.suhass3106.civilizations.sim.Villages;
+ import io.github.suhass3106.civilizations.sim.economy.Goods;
++import io.github.suhass3106.civilizations.sim.military.Wars;
++import java.util.Comparator;
+ import java.util.Optional;
+ 
+ public final class KingTrade {
+@@ -9,6 +14,7 @@ public final class KingTrade {
+ 	public static final int METAL_IN_A_DAY = 10;
+ 	public static final long ENOUGH_METAL = 200;
+ 	public static final long RESERVE = 1000;
++	private static final int TRADE_RELATION = 3;
+ 
+ 	private KingTrade() {
+ 	}
+@@ -23,4 +29,32 @@ public final class KingTrade {
+ 		long withoutRoom = village.stockpile.add(Goods.METAL, amount);
+ 		village.treasury.withdrawUpTo((amount - withoutRoom) * PRICE_OF_METAL);
+ 	}
++
++	public static void buyFromMarket(CivWorldState state, Kingdom buyer, Village capital, int amount) {
++		Optional<Kingdom> seller = state.kingdoms.stream()
++			.filter(other -> other.id != buyer.id && !Wars.atWar(state, buyer.id, other.id))
++			.filter(other -> Relations.state(buyer, other) != RelationState.HOSTILE)
++			.filter(other -> Villages.byId(state, other.capitalId)
++				.filter(v -> v.stockpile.count(Goods.METAL) >= ENOUGH_METAL + amount).isPresent())
++			.sorted(Comparator.comparingInt(k -> k.id))
++			.findFirst();
++		if (seller.isEmpty()) {
++			buy(capital, amount);
++			return;
++		}
++		Villages.byId(state, seller.get().capitalId).ifPresent(sellerCapital -> {
++			long taken = sellerCapital.stockpile.remove(Goods.METAL, amount);
++			long withoutRoom = capital.stockpile.add(Goods.METAL, taken);
++			if (withoutRoom > 0) {
++				sellerCapital.stockpile.add(Goods.METAL, withoutRoom);
++			}
++			long bought = taken - withoutRoom;
++			if (bought > 0) {
++				long paid = capital.treasury.withdrawUpTo(bought * PRICE_OF_METAL);
++				sellerCapital.treasury.deposit(paid);
++				Relations.event(buyer, seller.get().id, "trade", TRADE_RELATION);
++				Relations.event(seller.get(), buyer.id, "trade", TRADE_RELATION);
++			}
++		});
++	}
+ }
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/KingWar.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/KingWar.java
+index 2f80b26..be551de 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/KingWar.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/KingWar.java
+@@ -6,8 +6,13 @@ import io.github.suhass3106.civilizations.sim.SimConfig;
+ import io.github.suhass3106.civilizations.sim.Village;
+ import io.github.suhass3106.civilizations.sim.VillageKind;
+ import io.github.suhass3106.civilizations.sim.Villages;
++import io.github.suhass3106.civilizations.sim.economy.Goods;
+ import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+ import io.github.suhass3106.civilizations.sim.kingdom.Personality;
++import io.github.suhass3106.civilizations.sim.kingdom.RelationState;
++import io.github.suhass3106.civilizations.sim.kingdom.Relations;
++import io.github.suhass3106.civilizations.sim.military.siege.Minefields;
++import io.github.suhass3106.civilizations.sim.research.Research;
+ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Demand;
+ import io.github.suhass3106.civilizations.sim.military.Armies;
+ import io.github.suhass3106.civilizations.sim.military.Army;
+@@ -47,6 +52,14 @@ public final class KingWar {
+ 	public static final double LONGEST_MARCH = 4000;
+ 	public static final String DECLARED = "war_for_";
+ 	private static final int DAYS_OF_PAY = 5;
++	private static final String LAND_MINE = "civilizations:land_mine";
++	private static final String SIEGE_STRATEGY = "civilizations:bombard_then_attack";
++	private static final String SIEGE_TACTICS = "siege_tactics";
++	private static final int MINES_PER_FIELD = 8;
++	private static final double MINE_OFFSET = 32;
++	private static final long ALLIANCE_GIFT = 200;
++	private static final long WEAPON_PRICE = 25;
++	private static final int WEAPONS_BOUGHT = 10;
+ 
+ 	private KingWar() {
+ 	}
+@@ -61,11 +74,15 @@ public final class KingWar {
+ 				Upgrades.kingDaily(state, topics, catalog, king.id);
+ 				CraftBuilding.kingDaily(state, catalog, topics, king);
+ 				keepTheChestFull(state, king);
+-				if (state.military.wars.stream().noneMatch(war -> war.attackers.contains(king.id)
+-						|| war.defenders.contains(king.id))) {
++				boolean atWar = state.military.wars.stream().anyMatch(war -> war.attackers.contains(king.id)
++					|| war.defenders.contains(king.id));
++				if (!atWar) {
+ 					startAWar(state, catalog, players, king, day);
+ 					Raids.unpaid(state, king.id, day)
+ 						.ifPresent(demand -> takeByForce(state, players, routes, king, demand, day));
++				} else {
++					layMines(state, catalog, topics, king);
++					seekAlliesAndWeapons(state, catalog, king);
+ 				}
+ 				List.copyOf(state.military.armies).stream()
+ 					.filter(army -> army.kingdomId == king.id && isFree(state, army))
+@@ -217,12 +234,87 @@ public final class KingWar {
+ 			&& Battles.battleOf(state, army.id).isEmpty();
+ 	}
+ 
++	private static void layMines(CivWorldState state, MilitaryCatalog catalog, TopicTree topics, Kingdom king) {
++		if (catalog.weapon(LAND_MINE).isEmpty() || Recruitment.isLocked(state, topics, king.id, LAND_MINE)) {
++			return;
++		}
++		for (int villageId : king.villageIds) {
++			Villages.byId(state, villageId).filter(v -> v.kind != VillageKind.OUTPOST).ifPresent(town -> {
++				Vec3d spot = place(town).add(new Vec3d(town.buildRadius + MINE_OFFSET, 0, 0));
++				boolean alreadyMined = state.military.records.minefields.stream()
++					.anyMatch(field -> field.kingdomId() == king.id
++						&& field.middle().subtract(place(town)).horizontalLength() <= town.buildRadius + 64);
++				if (!alreadyMined) {
++					Minefields.lay(state, catalog, topics, king, LAND_MINE, spot, MINES_PER_FIELD);
++				}
++			});
++		}
++	}
++
++	private static void seekAlliesAndWeapons(CivWorldState state, MilitaryCatalog catalog, Kingdom king) {
++		boolean facesLaterEra = state.kingdoms.stream()
++			.anyMatch(enemy -> Wars.atWar(state, king.id, enemy.id) && isOfALaterEra(catalog, enemy, king));
++		if (!facesLaterEra) {
++			return;
++		}
++		Optional<Village> capital = Villages.byId(state, king.capitalId);
++		if (capital.isEmpty()) {
++			return;
++		}
++		state.kingdoms.stream()
++			.filter(other -> other.id != king.id && !Wars.atWar(state, king.id, other.id))
++			.filter(other -> Relations.state(king, other) != RelationState.HOSTILE
++				&& Relations.state(king, other) != RelationState.ALLIANCE)
++			.sorted(Comparator.comparingInt(k -> k.id))
++			.findFirst()
++			.ifPresent(prospect -> {
++				if (capital.get().treasury.balance() >= ALLIANCE_GIFT * 2) {
++					long gift = capital.get().treasury.withdrawUpTo(ALLIANCE_GIFT);
++					Villages.byId(state, prospect.capitalId).ifPresent(v -> v.treasury.deposit(gift));
++					Relations.event(king, prospect.id, "alliance_seek", 20);
++					Relations.event(prospect, king.id, "alliance_seek", 20);
++				}
++			});
++		state.kingdoms.stream()
++			.filter(seller -> seller.id != king.id && !Wars.atWar(state, king.id, seller.id))
++			.filter(seller -> Relations.state(king, seller) != RelationState.HOSTILE && isOfALaterEra(catalog, seller, king))
++			.sorted(Comparator.comparingInt(k -> k.id))
++			.findFirst()
++			.flatMap(seller -> Villages.byId(state, seller.capitalId))
++			.ifPresent(sellerCapital -> {
++				long available = sellerCapital.stockpile.count(Goods.METAL);
++				long want = Math.min(WEAPONS_BOUGHT, available / 2);
++				if (want > 0 && capital.get().treasury.balance() >= want * WEAPON_PRICE) {
++					long taken = sellerCapital.stockpile.remove(Goods.METAL, want);
++					capital.get().stockpile.add(Goods.METAL, taken);
++					long paid = capital.get().treasury.withdrawUpTo(taken * WEAPON_PRICE);
++					sellerCapital.treasury.deposit(paid);
++				}
++			});
++	}
++
++	private static Optional<Vec3d> siegeSupplyToCut(CivWorldState state, Kingdom king) {
++		return state.military.records.sieges.values().stream()
++			.filter(siege -> king.villageIds.contains(siege.villageId()))
++			.flatMap(siege -> state.military.armies.stream()
++				.filter(enemy -> enemy.kingdomId == siege.besiegerId() && !enemy.garrison)
++				.flatMap(enemy -> SiegeSupply.supplyMidpoint(state, enemy).stream()))
++			.findFirst();
++	}
++
+ 	private static void command(CivWorldState state, SimConfig config, MilitaryCatalog catalog, RoutePlanner routes,
+ 			Kingdom king, Army army) {
+ 		Optional<Vec3d> middle = Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList());
+ 		if (middle.isEmpty()) {
+ 			return;
+ 		}
++		Optional<Vec3d> cutPoint = siegeSupplyToCut(state, king);
++		if (cutPoint.isPresent()) {
++			if (cutPoint.get().subtract(middle.get()).horizontalLength() > SiegeSupply.CUT_DISTANCE * 0.5) {
++				routes.plan(state, army, middle.get(), cutPoint.get(), march -> start(state, king, army.id, march));
++			}
++			return;
++		}
+ 		Optional<Village> target = state.kingdoms.stream()
+ 			.filter(enemy -> Wars.atWar(state, king.id, enemy.id))
+ 			.flatMap(enemy -> nearestTown(state, enemy, middle.get()).stream())
+@@ -236,9 +328,13 @@ public final class KingWar {
+ 			return;
+ 		}
+ 		boolean besieges = target.filter(town -> Sieges.isAtTheRing(town, army)).isPresent();
++		boolean supplyCut = besieges && army.hungryTicks > 0 && SiegeSupply.isCut(state, army, target.get());
+ 		boolean canGoIn = isStrong && !Gates.keepOut(state, target.get().id, king.id);
+-		if (!canGoIn && enemy.filter(owner -> chance >= neededForASiege(catalog, king, owner)).isPresent()
++		if (!canGoIn && !supplyCut && enemy.filter(owner -> chance >= neededForASiege(catalog, king, owner)).isPresent()
+ 				&& (besieges || Sieges.canOutlast(state, army, target.get(), config))) {
++			if (Research.has(state, king, SIEGE_TACTICS)) {
++				army.strategyId = SIEGE_STRATEGY;
++			}
+ 			if (!besieges) {
+ 				routes.planAttack(state, army, middle.get(), Sieges.camp(target.get(), middle.get()), target.get(),
+ 					march -> start(state, king, army.id, march), landing -> land(state, catalog, king, army.id, landing));
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/SiegeSupply.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/SiegeSupply.java
+index 2220dc0..138b7b8 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/SiegeSupply.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/SiegeSupply.java
+@@ -69,6 +69,21 @@ public final class SiegeSupply {
+ 		return Math.max(1, (long) Math.ceil(Sieges.fighters(army) * config.foodPerCitizen() * meals));
+ 	}
+ 
++	static boolean isCut(CivWorldState state, Army army, Village town) {
++		Optional<Village> home = home(state, army);
++		Optional<Vec3d> camp = place(army);
++		return home.isEmpty() || camp.isEmpty() || isCut(state, army.kingdomId, home.get(), camp.get());
++	}
++
++	static Optional<Vec3d> supplyMidpoint(CivWorldState state, Army army) {
++		Optional<Village> home = home(state, army);
++		Optional<Vec3d> camp = place(army);
++		if (home.isEmpty() || camp.isEmpty()) {
++			return Optional.empty();
++		}
++		return Optional.of(place(home.get()).lerp(camp.get(), 0.5));
++	}
++
+ 	private static boolean isCut(CivWorldState state, int kingdomId, Village home, Vec3d camp) {
+ 		return Sieges.isClosed(state, home.id) || state.military.armies.stream()
+ 			.filter(army -> !army.garrison && Wars.atWar(state, army.kingdomId, kingdomId) && Sieges.fighters(army) > 0)
+diff --git a/src/main/resources/data/civilizations/civ_topic/industrial.json b/src/main/resources/data/civilizations/civ_topic/industrial.json
+index 2d9e3b4..a61e7fb 100644
+--- a/src/main/resources/data/civilizations/civ_topic/industrial.json
++++ b/src/main/resources/data/civilizations/civ_topic/industrial.json
+@@ -36,7 +36,8 @@
+       "cost": [{ "type": "civilizations:coins", "amount": 2000 }, { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 400 }],
+       "unlocks": [
+         "civilizations:ironclad", "civilizations:gunboat", "civilizations:transport_steamer", "civilizations:shipyard"
+-      ]
++      ],
++      "king_builds": ["civilizations:shipyard"]
+     },
+     {
+       "id": "balloon", "branch": "aircraft", "row": 1, "knowledge": 24, "hours": 48, "library": 5,
+diff --git a/src/main/resources/data/civilizations/civ_topic/machine.json b/src/main/resources/data/civilizations/civ_topic/machine.json
+index 1724bc4..e26b838 100644
+--- a/src/main/resources/data/civilizations/civ_topic/machine.json
++++ b/src/main/resources/data/civilizations/civ_topic/machine.json
+@@ -13,7 +13,7 @@
+         "civilizations:bunker", "civilizations:bunker_gun", "civilizations:coast_battery", "civilizations:coast_gun",
+         "civilizations:land_mine"
+       ],
+-      "king_builds": ["civilizations:bunker"]
++      "king_builds": ["civilizations:bunker", "civilizations:coast_battery"]
+     },
+     {
+       "id": "tanks", "branch": "vehicles", "row": 1, "knowledge": 33, "hours": 96, "library": 6,
+diff --git a/src/main/resources/data/civilizations/civ_topic/medieval.json b/src/main/resources/data/civilizations/civ_topic/medieval.json
+index a59d956..f7b7fde 100644
+--- a/src/main/resources/data/civilizations/civ_topic/medieval.json
++++ b/src/main/resources/data/civilizations/civ_topic/medieval.json
+@@ -33,7 +33,8 @@
+     {
+       "id": "cogs_and_galleys", "branch": "ships", "row": 2, "knowledge": 8, "hours": 18, "library": 2,
+       "cost": [{ "type": "civilizations:coins", "amount": 250 }, { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 150 }],
+-      "unlocks": ["civilizations:dock", "civilizations:cog", "civilizations:galley"]
++      "unlocks": ["civilizations:dock", "civilizations:cog", "civilizations:galley"],
++      "king_builds": ["civilizations:dock"]
+     },
+     {
+       "id": "siege_tactics", "branch": "tactics", "row": 1, "knowledge": 6, "hours": 6, "library": 1,
+-- 
+2.39.5
+

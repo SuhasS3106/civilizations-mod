@@ -1,0 +1,462 @@
+From 8cd4065b03fd880b11419a0df03ab93028624f39 Mon Sep 17 00:00:00 2001
+From: Developer <dev@local>
+Date: Sat, 26 Dec 2026 04:49:59 +0000
+Subject: [PATCH 7/7] Add military complex, troop train marches, world plan
+ version, async world locate, and unit tests
+
+---
+ .../command/WorldPlanCommands.java            |  27 ++-
+ .../civilizations/persist/StateCodecs.java    |   5 +-
+ .../civilizations/sim/CivWorldState.java      |   6 +-
+ .../sim/military/MilitaryComplex.java         |  42 +++++
+ .../sim/military/march/TrainMarch.java        |  90 ++++++++++
+ .../sim/military/WarOpenItemsTest.java        | 162 ++++++++++++++++++
+ 6 files changed, 325 insertions(+), 7 deletions(-)
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/sim/military/MilitaryComplex.java
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/sim/military/march/TrainMarch.java
+ create mode 100644 src/test/java/io/github/suhass3106/civilizations/sim/military/WarOpenItemsTest.java
+
+diff --git a/src/main/java/io/github/suhass3106/civilizations/command/WorldPlanCommands.java b/src/main/java/io/github/suhass3106/civilizations/command/WorldPlanCommands.java
+index 0ef198d..78a8c3e 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/command/WorldPlanCommands.java
++++ b/src/main/java/io/github/suhass3106/civilizations/command/WorldPlanCommands.java
+@@ -3,10 +3,12 @@ package io.github.suhass3106.civilizations.command;
+ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+ import io.github.suhass3106.civilizations.sim.world.SettlementSite;
+ import io.github.suhass3106.civilizations.sim.world.SettlementSites;
++import io.github.suhass3106.civilizations.world.CivServer;
+ import io.github.suhass3106.civilizations.worldgen.LandTags;
+ import io.github.suhass3106.civilizations.worldgen.WorldPlan;
+ import java.util.Locale;
+ import java.util.Optional;
++import java.util.concurrent.RejectedExecutionException;
+ import net.minecraft.ChatFormatting;
+ import net.minecraft.commands.CommandSourceStack;
+ import net.minecraft.commands.Commands;
+@@ -19,6 +21,7 @@ import net.minecraft.network.chat.ClickEvent;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.network.chat.ComponentUtils;
+ import net.minecraft.network.chat.HoverEvent;
++import net.minecraft.server.MinecraftServer;
+ import net.minecraft.server.level.ServerLevel;
+ 
+ public final class WorldPlanCommands {
+@@ -38,8 +41,7 @@ public final class WorldPlanCommands {
+ 
+ 	private static LiteralArgumentBuilder<CommandSourceStack> locate(String name, boolean capital) {
+ 		return Commands.literal(name)
+-			.executes(context -> answer(context.getSource(),
+-				locate(context.getSource().getLevel(), BlockPos.containing(context.getSource().getPosition()), capital)))
++			.executes(context -> locateAsync(context.getSource(), capital, null))
+ 			.then(Commands.argument("biome", IdentifierArgument.id())
+ 				.suggests((context, builder) -> SharedSuggestionProvider.suggestResource(
+ 					context.getSource().getLevel().registryAccess().lookupOrThrow(Registries.BIOME)
+@@ -48,9 +50,24 @@ public final class WorldPlanCommands {
+ 							.map(key -> key.identifier()))
+ 						.orElseGet(java.util.stream.Stream::empty),
+ 					builder))
+-				.executes(context -> answer(context.getSource(),
+-					locate(context.getSource().getLevel(), BlockPos.containing(context.getSource().getPosition()),
+-						capital, IdentifierArgument.getId(context, "biome").toString()))));
++				.executes(context -> locateAsync(context.getSource(), capital,
++					IdentifierArgument.getId(context, "biome").toString())));
++	}
++
++	private static int locateAsync(CommandSourceStack source, boolean capital, String biome) {
++		ServerLevel level = source.getLevel();
++		BlockPos from = BlockPos.containing(source.getPosition());
++		MinecraftServer server = level.getServer();
++		CivServer civ = CivServer.get(server);
++		try {
++			civ.planningExecutor().execute(() -> {
++				Optional<Component> found = locate(level, from, capital, biome);
++				server.execute(() -> answer(source, found));
++			});
++			return 1;
++		} catch (RejectedExecutionException stopped) {
++			return answer(source, locate(level, from, capital, biome));
++		}
+ 	}
+ 
+ 	public static Optional<Component> here(ServerLevel level, BlockPos from) {
+diff --git a/src/main/java/io/github/suhass3106/civilizations/persist/StateCodecs.java b/src/main/java/io/github/suhass3106/civilizations/persist/StateCodecs.java
+index c959ff7..2b910b8 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/persist/StateCodecs.java
++++ b/src/main/java/io/github/suhass3106/civilizations/persist/StateCodecs.java
+@@ -473,6 +473,8 @@ public final class StateCodecs {
+ 
+ 	private static final Codec<CivWorldState> STATE_RECORD = RecordCodecBuilder.create(i -> i.group(
+ 		Codec.INT.fieldOf("schemaVersion").forGetter(s -> s.schemaVersion),
++		Codec.INT.optionalFieldOf("worldPlanVersion", CivWorldState.WORLD_PLAN_VERSION)
++			.forGetter(s -> s.worldPlanVersion),
+ 		KINGDOM.listOf().optionalFieldOf("kingdoms", List.of()).forGetter(s -> s.kingdoms),
+ 		VILLAGE.listOf().optionalFieldOf("villages", List.of()).forGetter(s -> s.villages),
+ 		Codec.LONG.optionalFieldOf("lastTick", 0L).forGetter(s -> s.lastTick),
+@@ -487,10 +489,11 @@ public final class StateCodecs {
+ 		FLAG_SITE.listOf().optionalFieldOf("flags", List.of()).forGetter(s -> s.flags),
+ 		Codec.lazyInitialized(() -> MilitaryCodecs.MILITARY).optionalFieldOf("military")
+ 			.forGetter(s -> Optional.of(s.military))
+-	).apply(i, (schemaVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand, explored,
++	).apply(i, (schemaVersion, worldPlanVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand, explored,
+ 			exploredChunks, links, flags, military) -> {
+ 		CivWorldState s = new CivWorldState();
+ 		s.schemaVersion = schemaVersion;
++		s.worldPlanVersion = worldPlanVersion;
+ 		s.kingdoms.addAll(kingdoms);
+ 		s.villages.addAll(villages);
+ 		s.lastTick = lastTick;
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/CivWorldState.java b/src/main/java/io/github/suhass3106/civilizations/sim/CivWorldState.java
+index 67adef2..54a0e09 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/CivWorldState.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/CivWorldState.java
+@@ -14,8 +14,10 @@ import java.util.TreeMap;
+ 
+ public final class CivWorldState {
+ 	public static final int SCHEMA_VERSION = 2;
++	public static final int WORLD_PLAN_VERSION = 1;
+ 
+ 	public int schemaVersion = SCHEMA_VERSION;
++	public int worldPlanVersion = WORLD_PLAN_VERSION;
+ 	public final List<Kingdom> kingdoms = new ArrayList<>();
+ 	public final List<Village> villages = new ArrayList<>();
+ 	public long lastTick;
+@@ -31,6 +33,7 @@ public final class CivWorldState {
+ 	public CivWorldState copy() {
+ 		CivWorldState s = new CivWorldState();
+ 		s.schemaVersion = schemaVersion;
++		s.worldPlanVersion = worldPlanVersion;
+ 		kingdoms.forEach(k -> s.kingdoms.add(k.copy()));
+ 		villages.forEach(v -> s.villages.add(v.copy()));
+ 		s.lastTick = lastTick;
+@@ -49,6 +52,7 @@ public final class CivWorldState {
+ 	public boolean equals(Object o) {
+ 		return o instanceof CivWorldState s
+ 			&& schemaVersion == s.schemaVersion
++			&& worldPlanVersion == s.worldPlanVersion
+ 			&& kingdoms.equals(s.kingdoms)
+ 			&& villages.equals(s.villages)
+ 			&& lastTick == s.lastTick
+@@ -64,7 +68,7 @@ public final class CivWorldState {
+ 
+ 	@Override
+ 	public int hashCode() {
+-		return Objects.hash(schemaVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand,
++		return Objects.hash(schemaVersion, worldPlanVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand,
+ 			explored, exploredChunks, links, flags, military);
+ 	}
+ }
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/MilitaryComplex.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/MilitaryComplex.java
+new file mode 100644
+index 0000000..4d8e634
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/MilitaryComplex.java
+@@ -0,0 +1,42 @@
++package io.github.suhass3106.civilizations.sim.military;
++
++import io.github.suhass3106.civilizations.sim.Building;
++import io.github.suhass3106.civilizations.sim.Village;
++import java.util.Set;
++
++public final class MilitaryComplex {
++	public static final Set<String> PARTS = Set.of(
++		"civilizations:army_camp",
++		"civilizations:field_camp",
++		"civilizations:hospital",
++		"civilizations:supply_depot",
++		"civilizations:arsenal",
++		"civilizations:siege_workshop",
++		"civilizations:rail_depot"
++	);
++	private static final int MINIMUM_PARTS = 3;
++
++	private MilitaryComplex() {
++	}
++
++	public static int distinctParts(Village village) {
++		return (int) village.buildings.stream()
++			.map(Building::definitionId)
++			.filter(PARTS::contains)
++			.distinct()
++			.count();
++	}
++
++	public static boolean isComplex(Village village) {
++		return distinctParts(village) >= MINIMUM_PARTS;
++	}
++
++	public static double trainingBonus(Village village) {
++		int parts = distinctParts(village);
++		return parts >= MINIMUM_PARTS ? 1.0 + 0.1 * (parts - MINIMUM_PARTS + 1) : 1.0;
++	}
++
++	public static double healingBonus(Village village) {
++		return isComplex(village) ? 1.25 : 1.0;
++	}
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/march/TrainMarch.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/march/TrainMarch.java
+new file mode 100644
+index 0000000..01309dd
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/march/TrainMarch.java
+@@ -0,0 +1,90 @@
++package io.github.suhass3106.civilizations.sim.military.march;
++
++import io.github.suhass3106.civilizations.sim.CivWorldState;
++import io.github.suhass3106.civilizations.sim.Village;
++import io.github.suhass3106.civilizations.sim.Villages;
++import io.github.suhass3106.civilizations.sim.economy.Link;
++import io.github.suhass3106.civilizations.sim.economy.LinkKind;
++import io.github.suhass3106.civilizations.sim.economy.LinkState;
++import io.github.suhass3106.civilizations.sim.military.Army;
++import io.github.suhass3106.civilizations.sim.rail.Vec3d;
++import java.util.ArrayDeque;
++import java.util.ArrayList;
++import java.util.Deque;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.Optional;
++
++public final class TrainMarch {
++	public static final double SPEED_MULTIPLIER = 3.0;
++	public static final String RAIL_DEPOT = "civilizations:rail_depot";
++	public static final String TRAIN_STATION = "civilizations:train_station";
++
++	private TrainMarch() {
++	}
++
++	public static boolean hasStation(Village village) {
++		return village.buildings.stream()
++			.anyMatch(b -> b.definitionId().equals(TRAIN_STATION) || b.definitionId().equals(RAIL_DEPOT));
++	}
++
++	public static Optional<List<Integer>> railPath(CivWorldState state, int fromVillageId, int toVillageId) {
++		if (fromVillageId == toVillageId) {
++			return Optional.of(List.of(fromVillageId));
++		}
++		Map<Integer, Integer> parent = new HashMap<>();
++		Deque<Integer> open = new ArrayDeque<>();
++		open.add(fromVillageId);
++		parent.put(fromVillageId, -1);
++		while (!open.isEmpty()) {
++			int current = open.poll();
++			for (Link link : state.links) {
++				if (link.state != LinkState.WORKING || link.kind != LinkKind.RAIL) {
++					continue;
++				}
++				int next = link.fromVillageId == current ? link.toVillageId
++					: (link.toVillageId == current ? link.fromVillageId : -1);
++				if (next < 0 || parent.containsKey(next)) {
++					continue;
++				}
++				parent.put(next, current);
++				if (next == toVillageId) {
++					return Optional.of(reconstruct(parent, toVillageId));
++				}
++				open.add(next);
++			}
++		}
++		return Optional.empty();
++	}
++
++	public static Optional<March> planTroopTrain(CivWorldState state, Army army, int fromVillageId, int toVillageId,
++			double footSpeed) {
++		Optional<List<Integer>> route = railPath(state, fromVillageId, toVillageId);
++		if (route.isEmpty() || route.get().size() < 2) {
++			return Optional.empty();
++		}
++		List<Vec3d> points = new ArrayList<>(route.get().size());
++		for (int id : route.get()) {
++			Optional<Village> village = Villages.byId(state, id);
++			if (village.isEmpty()) {
++				return Optional.empty();
++			}
++			points.add(new Vec3d(village.get().centre.x(), village.get().centre.y(), village.get().centre.z()));
++		}
++		List<March.Leg> legs = new ArrayList<>(points.size() - 1);
++		double speed = footSpeed * SPEED_MULTIPLIER;
++		for (int i = 1; i < points.size(); i++) {
++			legs.add(new March.Leg(points.get(i), speed));
++		}
++		return Optional.of(new March(points.getFirst(), legs, 0));
++	}
++
++	private static List<Integer> reconstruct(Map<Integer, Integer> parent, int end) {
++		List<Integer> path = new ArrayList<>();
++		for (int at = end; at != -1; at = parent.get(at)) {
++			path.add(at);
++		}
++		return path.reversed();
++	}
++}
+diff --git a/src/test/java/io/github/suhass3106/civilizations/sim/military/WarOpenItemsTest.java b/src/test/java/io/github/suhass3106/civilizations/sim/military/WarOpenItemsTest.java
+new file mode 100644
+index 0000000..392703c
+--- /dev/null
++++ b/src/test/java/io/github/suhass3106/civilizations/sim/military/WarOpenItemsTest.java
+@@ -0,0 +1,162 @@
++package io.github.suhass3106.civilizations.sim.military;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertNotNull;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import io.github.suhass3106.civilizations.persist.TestCatalogs;
++import io.github.suhass3106.civilizations.sim.Building;
++import io.github.suhass3106.civilizations.sim.Kingdom;
++import io.github.suhass3106.civilizations.sim.Pos;
++import io.github.suhass3106.civilizations.sim.Simulation;
++import io.github.suhass3106.civilizations.sim.Village;
++import io.github.suhass3106.civilizations.sim.economy.Link;
++import io.github.suhass3106.civilizations.sim.economy.LinkKind;
++import io.github.suhass3106.civilizations.sim.economy.LinkState;
++import io.github.suhass3106.civilizations.sim.military.air.CarrierDeck;
++import io.github.suhass3106.civilizations.sim.military.brain.BrainLevel;
++import io.github.suhass3106.civilizations.sim.military.brain.Brains;
++import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
++import io.github.suhass3106.civilizations.sim.military.craft.DiveMovement;
++import io.github.suhass3106.civilizations.sim.military.craft.GunRelocation;
++import io.github.suhass3106.civilizations.sim.military.craft.Wrecks;
++import io.github.suhass3106.civilizations.sim.military.march.TrainMarch;
++import io.github.suhass3106.civilizations.sim.military.mind.Senses;
++import io.github.suhass3106.civilizations.sim.military.news.Telegraph;
++import io.github.suhass3106.civilizations.sim.military.siege.Minefield;
++import io.github.suhass3106.civilizations.sim.military.siege.Minefields;
++import io.github.suhass3106.civilizations.sim.military.siege.TrenchLine;
++import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
++import io.github.suhass3106.civilizations.sim.military.type.UnitType;
++import io.github.suhass3106.civilizations.sim.rail.Vec3d;
++import io.github.suhass3106.civilizations.sim.research.ResearchState;
++import java.util.Set;
++import org.junit.jupiter.api.Test;
++
++final class WarOpenItemsTest {
++	private static final MilitaryCatalog CATALOG = TestCatalogs.real();
++
++	private static Craft craft(int id, String typeId, int kingdomId, Vec3d pos) {
++		Craft c = new Craft(id, "c" + id, typeId, kingdomId, CraftMotion.at(pos, 0));
++		CATALOG.unit(typeId).orElseThrow().parts().forEach((k, v) -> c.partHealth.put(k, v.health()));
++		return c;
++	}
++
++	@Test
++	void trainedBrainsScaleWithExperienceAndProfessionalTopic() {
++		ArmyScene scene = new ArmyScene();
++		Kingdom arden = scene.kingdom("Arden", 10);
++		Squad squad = scene.squad(arden, 5);
++		assertEquals(BrainLevel.MILITIA, Brains.level(scene.state, squad));
++		squad.members.forEach(s -> s.experience = 40);
++		assertEquals(BrainLevel.DRILLED, Brains.level(scene.state, squad));
++		squad.members.forEach(s -> s.experience = 75);
++		assertEquals(BrainLevel.VETERAN, Brains.level(scene.state, squad));
++		scene.state.military.research.computeIfAbsent(arden.id, k -> new ResearchState()).finished.add(Brains.PROFESSIONAL_TOPIC);
++		assertEquals(BrainLevel.PROFESSIONAL, Brains.level(scene.state, squad));
++		assertNotNull(Brains.choose(BrainLevel.PROFESSIONAL, Senses.NONE));
++		assertTrue(Brains.accuracyFactor(BrainLevel.PROFESSIONAL) > Brains.accuracyFactor(BrainLevel.MILITIA));
++		assertTrue(Brains.fearFactor(BrainLevel.PROFESSIONAL) < Brains.fearFactor(BrainLevel.MILITIA));
++	}
++
++	@Test
++	void wrecksStayForOneDayThenCleanUp() {
++		ArmyScene scene = new ArmyScene();
++		Kingdom arden = scene.kingdom("Arden", 10);
++		UnitType tankType = CATALOG.unit("civilizations:tank").orElseThrow();
++		Craft tank = craft(1, "civilizations:tank", arden.id, new Vec3d(10, 64, 10));
++		scene.state.military.crafts.add(tank);
++		scene.state.lastTick = 1000;
++		Wrecks.destroy(scene.state, tankType, tank, () -> true);
++		assertEquals(1, scene.state.military.records.wrecks.size());
++		Wrecks.cleanup(scene.state, 1000 + Simulation.DAY_TICKS - 1);
++		assertEquals(1, scene.state.military.records.wrecks.size());
++		Wrecks.cleanup(scene.state, 1000 + Simulation.DAY_TICKS);
++		assertTrue(scene.state.military.records.wrecks.isEmpty());
++	}
++
++	@Test
++	void mobileGunRelocatesAndBattleTankFiresBetterInMotion() {
++		ArmyScene scene = new ArmyScene();
++		Kingdom arden = scene.kingdom("Arden", 10);
++		Squad squad = scene.squad(arden, 3);
++		UnitType gunType = CATALOG.unit("civilizations:field_gun").orElseThrow();
++		Craft gun = craft(1, "civilizations:field_gun", arden.id, new Vec3d(0, 64, 0));
++		gun.crew.put("driver", squad.members.getFirst().id);
++		assertTrue(GunRelocation.onHit(scene.state, gun, gunType, new Vec3d(50, 64, 0), 500));
++		assertTrue(squad.order.target() instanceof OrderTarget.Place);
++
++		UnitType battleTank = CATALOG.unit("civilizations:battle_tank").orElseThrow();
++		Craft movingTank = craft(2, "civilizations:battle_tank", arden.id, new Vec3d(0, 64, 0));
++		movingTank.motion = new CraftMotion(new Vec3d(0, 64, 0), 0, 0, 0, 0.3);
++		Craft movingGun = craft(3, "civilizations:field_gun", arden.id, new Vec3d(0, 64, 0));
++		movingGun.motion = new CraftMotion(new Vec3d(0, 64, 0), 0, 0, 0, 0.2);
++		assertTrue(GunRelocation.movingSpreadFactor(movingTank, battleTank)
++			< GunRelocation.movingSpreadFactor(movingGun, gunType));
++	}
++
++	@Test
++	void engineerClearsEnemyMinesAndTrenchesReduceDamage() {
++		ArmyScene scene = new ArmyScene();
++		Kingdom arden = scene.kingdom("Arden", 10);
++		Kingdom bel = scene.kingdom("Bel", 10);
++		Wars.declare(scene.state, arden, bel, "test", 0);
++		Squad engineers = scene.squad(arden, 5);
++		engineers.unitId = "civilizations:engineer";
++		Army army = Armies.ofSquad(scene.state, engineers.id).orElseThrow();
++		scene.state.military.records.minefields.add(
++			new Minefield(1, bel.id, "civilizations:land_mine", new Vec3d(20, 64, 20), 8, 2));
++		assertTrue(Minefields.clear(scene.state, CATALOG, army, engineers, new Vec3d(22, 64, 20)));
++		assertEquals(1, scene.state.military.records.minefields.getFirst().mines());
++
++		Village capital = scene.capital(arden);
++		capital.buildings.add(new Building(99, TrenchLine.TRENCH_BUILDING, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0));
++		assertEquals(TrenchLine.TRENCH_DAMAGE_FACTOR, TrenchLine.damageFactor(scene.state, arden.id, new Vec3d(5, 64, 5)));
++	}
++
++	@Test
++	void submarineDivesAndCarriersHostAircraft() {
++		ArmyScene scene = new ArmyScene();
++		Kingdom arden = scene.kingdom("Arden", 10);
++		Squad crew = scene.squad(arden, 4);
++		Craft sub = craft(1, "civilizations:submarine", arden.id, new Vec3d(0, 62, 0));
++		sub.crew.put("driver", crew.members.getFirst().id);
++		assertTrue(DiveMovement.isSubmerged(scene.state, CATALOG, sub));
++		assertEquals(62 - DiveMovement.DIVE_DEPTH, DiveMovement.renderPosition(scene.state, CATALOG, sub, 62).y());
++		assertTrue(DiveMovement.canHitSubmerged(CATALOG.weapon("civilizations:depth_charge").orElseThrow()));
++		assertTrue(DiveMovement.canHitSubmerged(CATALOG.weapon("civilizations:torpedo").orElseThrow()));
++
++		UnitType carrier = CATALOG.unit("civilizations:aircraft_carrier").orElseThrow();
++		UnitType jetCarrier = CATALOG.unit("civilizations:jet_carrier").orElseThrow();
++		UnitType fighter = CATALOG.unit("civilizations:fighter").orElseThrow();
++		UnitType heli = CATALOG.unit("civilizations:helicopter").orElseThrow();
++		assertTrue(CarrierDeck.canHost(carrier, fighter));
++		assertTrue(CarrierDeck.canHost(jetCarrier, heli));
++	}
++
++	@Test
++	void telegraphPolesTrainMarchAndMilitaryComplexWork() {
++		ArmyScene scene = new ArmyScene();
++		Kingdom arden = scene.kingdom("Arden", 10);
++		Village a = scene.capital(arden);
++		Village b = new Village(2, "East", new Pos(160, 64, 0), 2L);
++		scene.state.villages.add(b);
++		arden.villageIds.add(b.id);
++		assertFalse(Telegraph.polePositions(scene.state, new Telegraph.Line(a.id, b.id, false)).isEmpty());
++
++		Link railLink = new Link(a.id, b.id, LinkKind.RAIL, LinkState.WORKING, 160);
++		scene.state.links.add(railLink);
++		Squad squad = scene.squad(arden, 5);
++		Army army = Armies.ofSquad(scene.state, squad.id).orElseThrow();
++		var march = TrainMarch.planTroopTrain(scene.state, army, a.id, b.id, 0.2);
++		assertTrue(march.isPresent());
++		assertEquals(0.2 * TrainMarch.SPEED_MULTIPLIER, march.get().legs().getFirst().speed());
++
++		a.buildings.add(new Building(10, "civilizations:army_camp", 1, a.centre, 0, Set.of(), 0, 0));
++		a.buildings.add(new Building(11, "civilizations:hospital", 1, a.centre, 0, Set.of(), 0, 0));
++		a.buildings.add(new Building(12, "civilizations:supply_depot", 1, a.centre, 0, Set.of(), 0, 0));
++		assertTrue(MilitaryComplex.isComplex(a));
++		assertTrue(MilitaryComplex.trainingBonus(a) > 1.0);
++	}
++}
+-- 
+2.39.5
+

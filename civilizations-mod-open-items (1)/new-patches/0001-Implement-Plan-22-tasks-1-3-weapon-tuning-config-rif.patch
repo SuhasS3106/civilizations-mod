@@ -1,0 +1,1263 @@
+From e9c6d2526df88be5ebb44a2448fd35122692d328 Mon Sep 17 00:00:00 2001
+From: Developer <dev@local>
+Date: Sat, 26 Dec 2026 06:38:45 +0000
+Subject: [PATCH 1/6] Implement Plan 22 tasks 1-3 (weapon tuning config, rifle
+ balance, 3-min stalemate, 75% easy victory) and fix KingBuildingsTest
+
+---
+ .../civilizations/command/ArmyCommands.java   |   3 +-
+ .../civilizations/command/WeaponCommands.java | 107 +++++++++++
+ .../civilizations/config/WeaponTuning.java    | 174 ++++++++++++++++++
+ .../data/MilitaryDefinitions.java             |  29 ++-
+ .../military/battle/NearBattles.java          |   2 +-
+ .../civilizations/persist/MilitaryCodecs.java |   8 +-
+ .../civilizations/persist/WarCodecs.java      |  16 +-
+ .../sim/kingdom/KingBuildings.java            |   7 +
+ .../civilizations/sim/kingdom/KingTrade.java  |   7 +-
+ .../sim/kingdom/war/KingWar.java              |   2 +-
+ .../civilizations/sim/kingdom/war/Raids.java  |   3 +-
+ .../sim/kingdom/war/WarReason.java            |   2 +-
+ .../sim/kingdom/war/WarRecords.java           |  13 +-
+ .../civilizations/sim/military/Battle.java    |   6 +-
+ .../sim/military/battle/Battles.java          |  30 ++-
+ .../sim/military/battle/Encounters.java       |  12 +-
+ .../sim/military/battle/FarBattle.java        |  10 +-
+ .../sim/military/battle/Fighter.java          |   4 +
+ .../sim/military/type/LoadedCatalog.java      |  17 ++
+ .../sim/military/type/MilitaryCatalog.java    |  55 ++++++
+ .../sim/military/type/WeaponChange.java       |  70 +++++++
+ .../data/civilizations/civ_weapon/rifle.json  |  10 +-
+ .../config/WeaponTuningTest.java              |  95 ++++++++++
+ .../sim/military/battle/AllErasTest.java      |  11 ++
+ .../sim/military/battle/FarBulletsTest.java   |  47 +++++
+ 25 files changed, 712 insertions(+), 28 deletions(-)
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/command/WeaponCommands.java
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/config/WeaponTuning.java
+ create mode 100644 src/main/java/io/github/suhass3106/civilizations/sim/military/type/WeaponChange.java
+ create mode 100644 src/test/java/io/github/suhass3106/civilizations/config/WeaponTuningTest.java
+ create mode 100644 src/test/java/io/github/suhass3106/civilizations/sim/military/battle/FarBulletsTest.java
+
+diff --git a/src/main/java/io/github/suhass3106/civilizations/command/ArmyCommands.java b/src/main/java/io/github/suhass3106/civilizations/command/ArmyCommands.java
+index b8c65972..2a2d671f 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/command/ArmyCommands.java
++++ b/src/main/java/io/github/suhass3106/civilizations/command/ArmyCommands.java
+@@ -125,7 +125,8 @@ public final class ArmyCommands {
+ 		return Commands.literal("war")
+ 			.then(betweenKingdoms("declare", ArmyCommands::declare))
+ 			.then(betweenKingdoms("end", ArmyCommands::end))
+-			.then(PlanCommands.plans());
++			.then(PlanCommands.plans())
++			.then(WeaponCommands.weapon());
+ 	}
+ 
+ 	private interface PairAction {
+diff --git a/src/main/java/io/github/suhass3106/civilizations/command/WeaponCommands.java b/src/main/java/io/github/suhass3106/civilizations/command/WeaponCommands.java
+new file mode 100644
+index 00000000..fbdbbf90
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/command/WeaponCommands.java
+@@ -0,0 +1,107 @@
++package io.github.suhass3106.civilizations.command;
++
++import com.mojang.brigadier.arguments.DoubleArgumentType;
++import com.mojang.brigadier.arguments.StringArgumentType;
++import com.mojang.brigadier.builder.LiteralArgumentBuilder;
++import com.mojang.brigadier.context.CommandContext;
++import io.github.suhass3106.civilizations.CivilizationsMod;
++import io.github.suhass3106.civilizations.config.WeaponTuning;
++import io.github.suhass3106.civilizations.sim.military.type.WeaponChange;
++import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
++import java.io.IOException;
++import java.util.LinkedHashMap;
++import java.util.Map;
++import java.util.Optional;
++import net.minecraft.commands.CommandSourceStack;
++import net.minecraft.commands.Commands;
++import net.minecraft.network.chat.Component;
++import net.minecraft.server.permissions.Permissions;
++
++public final class WeaponCommands {
++	private WeaponCommands() {
++	}
++
++	public static LiteralArgumentBuilder<CommandSourceStack> weapon() {
++		return Commands.literal("weapon")
++			.requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
++			.then(Commands.argument("id", StringArgumentType.string())
++				.executes(WeaponCommands::show)
++				.then(Commands.literal("reset").executes(WeaponCommands::reset))
++				.then(Commands.argument("field", StringArgumentType.word())
++					.then(Commands.argument("value", DoubleArgumentType.doubleArg())
++						.executes(WeaponCommands::set))));
++	}
++
++	private static String normalize(String raw) {
++		return raw.contains(":") ? raw : "civilizations:" + raw;
++	}
++
++	private static int show(CommandContext<CommandSourceStack> context) {
++		String id = normalize(StringArgumentType.getString(context, "id"));
++		Optional<WeaponType> weapon = CivilizationsMod.MILITARY.catalog().weapon(id);
++		if (weapon.isEmpty()) {
++			context.getSource().sendFailure(Component.literal("Unknown weapon: " + id));
++			return 0;
++		}
++		WeaponType w = weapon.get();
++		StringBuilder info = new StringBuilder(w.id())
++			.append(" damage=").append(w.damage())
++			.append(" interval=").append(w.interval())
++			.append(" reach=").append(w.reach());
++		w.gun().ifPresent(g -> info
++			.append(" shots=").append(g.shots())
++			.append(" reload_ticks=").append(g.reloadTicks())
++			.append(" good_range=").append(g.goodRange())
++			.append(" spread_aimed=").append(g.spreadAimed()));
++		context.getSource().sendSuccess(() -> Component.literal(info.toString()), false);
++		return 1;
++	}
++
++	private static int set(CommandContext<CommandSourceStack> context) {
++		String id = normalize(StringArgumentType.getString(context, "id"));
++		String field = StringArgumentType.getString(context, "field");
++		double value = DoubleArgumentType.getDouble(context, "value");
++		if (CivilizationsMod.MILITARY.catalog().weapon(id).isEmpty()) {
++			context.getSource().sendFailure(Component.literal("Unknown weapon: " + id));
++			return 0;
++		}
++		if (!WeaponTuning.FIELDS.contains(field)) {
++			context.getSource().sendFailure(Component.literal("Unknown field: " + field));
++			return 0;
++		}
++		Map<String, WeaponChange> map = new LinkedHashMap<>(CivilizationsMod.MILITARY.tuning());
++		WeaponChange current = map.getOrDefault(id, WeaponChange.NONE);
++		Optional<WeaponChange> updated = current.withField(field, value);
++		if (updated.isEmpty()) {
++			context.getSource().sendFailure(Component.literal("Invalid value for " + field + ": " + value));
++			return 0;
++		}
++		map.put(id, updated.get());
++		try {
++			CivilizationsMod.MILITARY.updateTuning(map);
++		} catch (IOException e) {
++			context.getSource().sendFailure(Component.literal("Failed to write weapon config: " + e.getMessage()));
++			return 0;
++		}
++		context.getSource().sendSuccess(() -> Component.literal("Set " + id + " " + field + " = " + value), false);
++		return 1;
++	}
++
++	private static int reset(CommandContext<CommandSourceStack> context) {
++		String id = normalize(StringArgumentType.getString(context, "id"));
++		if (CivilizationsMod.MILITARY.catalog().weapon(id).isEmpty()) {
++			context.getSource().sendFailure(Component.literal("Unknown weapon: " + id));
++			return 0;
++		}
++		Map<String, WeaponChange> map = new LinkedHashMap<>(CivilizationsMod.MILITARY.tuning());
++		map.remove(id);
++		try {
++			CivilizationsMod.MILITARY.updateTuning(map);
++		} catch (IOException e) {
++			context.getSource().sendFailure(Component.literal("Failed to write weapon config: " + e.getMessage()));
++			return 0;
++		}
++		context.getSource().sendSuccess(() -> Component.literal("Reset " + id + " to data values"), false);
++		return 1;
++	}
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/config/WeaponTuning.java b/src/main/java/io/github/suhass3106/civilizations/config/WeaponTuning.java
+new file mode 100644
+index 00000000..ef6af28e
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/config/WeaponTuning.java
+@@ -0,0 +1,174 @@
++package io.github.suhass3106.civilizations.config;
++
++import com.google.gson.Gson;
++import com.google.gson.GsonBuilder;
++import com.google.gson.JsonElement;
++import com.google.gson.JsonObject;
++import com.google.gson.JsonParser;
++import com.google.gson.JsonSyntaxException;
++import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
++import io.github.suhass3106.civilizations.sim.military.type.WeaponChange;
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.OptionalDouble;
++import java.util.OptionalInt;
++import java.util.Set;
++import java.util.function.Consumer;
++
++public final class WeaponTuning {
++	public static final String FILE_NAME = "civilizations-weapons.json";
++	public static final Set<String> FIELDS = Set.of(
++		"damage", "interval", "reach", "shots", "reload_ticks", "good_range", "spread_aimed");
++	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
++
++	private WeaponTuning() {
++	}
++
++	public static Map<String, WeaponChange> read(Path file, Consumer<String> error) {
++		if (!Files.exists(file)) {
++			try {
++				if (file.getParent() != null) {
++					Files.createDirectories(file.getParent());
++				}
++				Files.writeString(file, "{}\n", StandardCharsets.UTF_8);
++			} catch (IOException e) {
++				error.accept("Could not create weapon config " + file + ": " + e.getMessage());
++			}
++			return Map.of();
++		}
++		String raw;
++		try {
++			raw = Files.readString(file, StandardCharsets.UTF_8);
++		} catch (IOException e) {
++			error.accept("Could not read weapon config " + file + ": " + e.getMessage());
++			return Map.of();
++		}
++		if (raw.isBlank()) {
++			return Map.of();
++		}
++		JsonElement parsed;
++		try {
++			parsed = JsonParser.parseString(raw);
++		} catch (JsonSyntaxException e) {
++			error.accept("Invalid JSON in " + file.getFileName() + ": " + e.getMessage());
++			return Map.of();
++		}
++		if (!parsed.isJsonObject()) {
++			error.accept("Line 1: weapon config root must be a JSON object");
++			return Map.of();
++		}
++		List<String> lines = raw.lines().toList();
++		Map<String, WeaponChange> result = new LinkedHashMap<>();
++		JsonObject root = parsed.getAsJsonObject();
++		for (Map.Entry<String, JsonElement> entry : root.entrySet()) {
++			String weaponId = entry.getKey();
++			int weaponLine = findLine(lines, "\"" + weaponId + "\"", 1);
++			if (!entry.getValue().isJsonObject()) {
++				error.accept("Line " + weaponLine + ": entry for " + weaponId + " must be an object");
++				continue;
++			}
++			JsonObject obj = entry.getValue().getAsJsonObject();
++			for (String key : obj.keySet()) {
++				if (!FIELDS.contains(key)) {
++					int keyLine = findLine(lines, "\"" + key + "\"", weaponLine);
++					error.accept("Line " + keyLine + ": unknown field '" + key + "' for " + weaponId);
++				}
++			}
++			OptionalDouble damage = readDouble(obj, "damage", 0.0, true, weaponId, lines, weaponLine, error);
++			OptionalInt interval = readInt(obj, "interval", 1, weaponId, lines, weaponLine, error);
++			OptionalDouble reach = readDouble(obj, "reach", 0.0, true, weaponId, lines, weaponLine, error);
++			OptionalInt shots = readInt(obj, "shots", 1, weaponId, lines, weaponLine, error);
++			OptionalInt reloadTicks = readInt(obj, "reload_ticks", 0, weaponId, lines, weaponLine, error);
++			OptionalDouble goodRange = readDouble(obj, "good_range", 0.0, true, weaponId, lines, weaponLine, error);
++			OptionalDouble spreadAimed = readDouble(obj, "spread_aimed", 0.0, false, weaponId, lines, weaponLine, error);
++			WeaponChange change = new WeaponChange(damage, interval, reach, shots, reloadTicks, goodRange, spreadAimed);
++			if (!change.isEmpty()) {
++				result.put(weaponId, change);
++			}
++		}
++		return result;
++	}
++
++	public static void validateKnown(Map<String, WeaponChange> changes, MilitaryCatalog catalog, Consumer<String> error) {
++		for (String weaponId : changes.keySet()) {
++			if (catalog.weapon(weaponId).isEmpty()) {
++				error.accept("Unknown weapon in weapon config: " + weaponId);
++			}
++		}
++	}
++
++	public static void write(Path file, Map<String, WeaponChange> changes) throws IOException {
++		JsonObject root = new JsonObject();
++		for (Map.Entry<String, WeaponChange> entry : changes.entrySet()) {
++			WeaponChange c = entry.getValue();
++			if (c.isEmpty()) {
++				continue;
++			}
++			JsonObject obj = new JsonObject();
++			c.damage().ifPresent(v -> obj.addProperty("damage", v));
++			c.interval().ifPresent(v -> obj.addProperty("interval", v));
++			c.reach().ifPresent(v -> obj.addProperty("reach", v));
++			c.shots().ifPresent(v -> obj.addProperty("shots", v));
++			c.reloadTicks().ifPresent(v -> obj.addProperty("reload_ticks", v));
++			c.goodRange().ifPresent(v -> obj.addProperty("good_range", v));
++			c.spreadAimed().ifPresent(v -> obj.addProperty("spread_aimed", v));
++			root.add(entry.getKey(), obj);
++		}
++		if (file.getParent() != null) {
++			Files.createDirectories(file.getParent());
++		}
++		Files.writeString(file, GSON.toJson(root) + "\n", StandardCharsets.UTF_8);
++	}
++
++	private static OptionalDouble readDouble(JsonObject obj, String field, double min, boolean strict,
++			String weaponId, List<String> lines, int fromLine, Consumer<String> error) {
++		if (!obj.has(field)) {
++			return OptionalDouble.empty();
++		}
++		JsonElement el = obj.get(field);
++		int line = findLine(lines, "\"" + field + "\"", fromLine);
++		if (!el.isJsonPrimitive() || !el.getAsJsonPrimitive().isNumber()) {
++			error.accept("Line " + line + ": '" + field + "' for " + weaponId + " must be a number");
++			return OptionalDouble.empty();
++		}
++		double value = el.getAsDouble();
++		if (!Double.isFinite(value) || (strict ? value <= min : value < min)) {
++			error.accept("Line " + line + ": '" + field + "' for " + weaponId + " has invalid value " + value);
++			return OptionalDouble.empty();
++		}
++		return OptionalDouble.of(value);
++	}
++
++	private static OptionalInt readInt(JsonObject obj, String field, int min,
++			String weaponId, List<String> lines, int fromLine, Consumer<String> error) {
++		if (!obj.has(field)) {
++			return OptionalInt.empty();
++		}
++		JsonElement el = obj.get(field);
++		int line = findLine(lines, "\"" + field + "\"", fromLine);
++		if (!el.isJsonPrimitive() || !el.getAsJsonPrimitive().isNumber()) {
++			error.accept("Line " + line + ": '" + field + "' for " + weaponId + " must be a whole number");
++			return OptionalInt.empty();
++		}
++		double raw = el.getAsDouble();
++		if (!Double.isFinite(raw) || raw != Math.rint(raw) || raw < min) {
++			error.accept("Line " + line + ": '" + field + "' for " + weaponId + " has invalid value " + raw);
++			return OptionalInt.empty();
++		}
++		return OptionalInt.of((int) raw);
++	}
++
++	private static int findLine(List<String> lines, String needle, int fromLine) {
++		for (int i = Math.max(0, fromLine - 1); i < lines.size(); i++) {
++			if (lines.get(i).contains(needle)) {
++				return i + 1;
++			}
++		}
++		return Math.max(1, fromLine);
++	}
++}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/data/MilitaryDefinitions.java b/src/main/java/io/github/suhass3106/civilizations/data/MilitaryDefinitions.java
+index 7efe872b..74a5a7fd 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/data/MilitaryDefinitions.java
++++ b/src/main/java/io/github/suhass3106/civilizations/data/MilitaryDefinitions.java
+@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.data;
+ 
+ import com.mojang.serialization.Codec;
+ import com.mojang.serialization.JsonOps;
++import io.github.suhass3106.civilizations.config.WeaponTuning;
+ import io.github.suhass3106.civilizations.military.WornItems;
+ import io.github.suhass3106.civilizations.persist.MilitaryTypeCodecs;
+ import io.github.suhass3106.civilizations.persist.WeaponCodecs;
+@@ -11,13 +12,18 @@ import io.github.suhass3106.civilizations.sim.military.type.LoadedCatalog;
+ import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
+ import io.github.suhass3106.civilizations.sim.military.type.OrderType;
+ import io.github.suhass3106.civilizations.sim.military.type.UnitType;
++import io.github.suhass3106.civilizations.sim.military.type.WeaponChange;
+ import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
++import java.io.IOException;
++import java.nio.file.Path;
+ import java.util.ArrayList;
+ import java.util.HashMap;
++import java.util.LinkedHashMap;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.Optional;
+ import java.util.function.Function;
++import net.fabricmc.loader.api.FabricLoader;
+ import net.minecraft.resources.FileToIdConverter;
+ import net.minecraft.resources.Identifier;
+ import net.minecraft.server.packs.resources.ResourceManager;
+@@ -31,7 +37,9 @@ public final class MilitaryDefinitions extends SimplePreparableReloadListener<Lo
+ 	public static final String ID = "military";
+ 	private static final Logger LOGGER = LoggerFactory.getLogger(MilitaryDefinitions.class);
+ 
++	private volatile LoadedCatalog base = LoadedCatalog.EMPTY;
+ 	private volatile LoadedCatalog catalog = LoadedCatalog.EMPTY;
++	private volatile Map<String, WeaponChange> tuning = Map.of();
+ 
+ 	public MilitaryCatalog catalog() {
+ 		return catalog;
+@@ -41,6 +49,21 @@ public final class MilitaryDefinitions extends SimplePreparableReloadListener<Lo
+ 		return catalog.weapon(weaponId).flatMap(WeaponType::gun);
+ 	}
+ 
++	public Map<String, WeaponChange> tuning() {
++		return tuning;
++	}
++
++	public Path tuningFile() {
++		return FabricLoader.getInstance().getConfigDir().resolve(WeaponTuning.FILE_NAME);
++	}
++
++	public void updateTuning(Map<String, WeaponChange> changes) throws IOException {
++		Map<String, WeaponChange> copy = new LinkedHashMap<>(changes);
++		WeaponTuning.write(tuningFile(), copy);
++		tuning = Map.copyOf(copy);
++		catalog = base.with(tuning);
++	}
++
+ 	@Override
+ 	protected LoadedCatalog prepare(ResourceManager resources, ProfilerFiller profiler) {
+ 		return new LoadedCatalog(
+@@ -69,7 +92,11 @@ public final class MilitaryDefinitions extends SimplePreparableReloadListener<Lo
+ 
+ 	@Override
+ 	protected void apply(LoadedCatalog loaded, ResourceManager resources, ProfilerFiller profiler) {
+-		catalog = loaded;
++		base = loaded;
++		Map<String, WeaponChange> changes = WeaponTuning.read(tuningFile(), LOGGER::warn);
++		WeaponTuning.validateKnown(changes, loaded, LOGGER::warn);
++		tuning = Map.copyOf(changes);
++		catalog = loaded.with(tuning);
+ 		LOGGER.info("Loaded {} military units", loaded.units().size());
+ 	}
+ }
+diff --git a/src/main/java/io/github/suhass3106/civilizations/military/battle/NearBattles.java b/src/main/java/io/github/suhass3106/civilizations/military/battle/NearBattles.java
+index a1abf0d2..0dd2391a 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/military/battle/NearBattles.java
++++ b/src/main/java/io/github/suhass3106/civilizations/military/battle/NearBattles.java
+@@ -139,7 +139,7 @@ public final class NearBattles {
+ 		if (Math.floorMod(now + battle.id, STEP_TICKS) == 0) {
+ 			civ.markDirty();
+ 			boolean quiet = isQuiet(civ, battle, near);
+-			Optional<BattleReport> report = Battles.settleNear(civ.state(), battle, quiet);
++			Optional<BattleReport> report = Battles.settleNear(civ.state(), battle, quiet, civ.state().lastTick);
+ 			if (report.isPresent()) {
+ 				BattleNews.ended(civ.state(), CivServer.battleRules().catalog(), battle, report.get(), civ.state().lastTick);
+ 				battles.remove(battle.id);
+diff --git a/src/main/java/io/github/suhass3106/civilizations/persist/MilitaryCodecs.java b/src/main/java/io/github/suhass3106/civilizations/persist/MilitaryCodecs.java
+index c9e60139..9002653b 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/persist/MilitaryCodecs.java
++++ b/src/main/java/io/github/suhass3106/civilizations/persist/MilitaryCodecs.java
+@@ -242,13 +242,14 @@ public final class MilitaryCodecs {
+ 		Codec.INT.listOf().optionalFieldOf("reserve", List.of()).forGetter(BattleSide::reserveSquadIds)
+ 	).apply(i, BattleSide::new));
+ 
+-	private record Losses(List<SoldierId> dead, List<SoldierId> missing, long quietSteps) {
++	private record Losses(List<SoldierId> dead, List<SoldierId> missing, long quietSteps, long lastHurtTick) {
+ 	}
+ 
+ 	private static final MapCodec<Losses> LOSSES = RecordCodecBuilder.mapCodec(i -> i.group(
+ 		SOLDIER_ID.listOf().optionalFieldOf("dead", List.of()).forGetter(Losses::dead),
+ 		SOLDIER_ID.listOf().optionalFieldOf("missing", List.of()).forGetter(Losses::missing),
+-		Codec.LONG.optionalFieldOf("quiet_steps", 0L).forGetter(Losses::quietSteps)
++		Codec.LONG.optionalFieldOf("quiet_steps", 0L).forGetter(Losses::quietSteps),
++		Codec.LONG.optionalFieldOf("last_hurt_tick", Battle.NEVER).forGetter(Losses::lastHurtTick)
+ 	).apply(i, Losses::new));
+ 
+ 	private static final Codec<HelpRequest> REQUEST = RecordCodecBuilder.create(i -> i.group(
+@@ -274,7 +275,7 @@ public final class MilitaryCodecs {
+ 		Limits.atLeastZero("front_width").optionalFieldOf("front_width", Reach.NO_LIMIT).forGetter(b -> b.frontWidth),
+ 		Limits.atLeastZero("gap").optionalFieldOf("gap", 0.0).forGetter(b -> b.gap),
+ 		Limits.atLeastZero("closing_speed").optionalFieldOf("closing_speed", 0.0).forGetter(b -> b.closingSpeed),
+-		LOSSES.forGetter(b -> new Losses(b.dead, b.missing, b.quietSteps)),
++		LOSSES.forGetter(b -> new Losses(b.dead, b.missing, b.quietSteps, b.lastHurtTick)),
+ 		Codec.LONG.optionalFieldOf("placed_step", Battle.NEVER).forGetter(b -> b.placedStep),
+ 		Codec.INT.listOf().optionalFieldOf("known_to", List.of()).forGetter(b -> List.copyOf(b.knownTo)),
+ 		REQUEST.listOf().optionalFieldOf("requests", List.of()).forGetter(b -> b.requests)
+@@ -292,6 +293,7 @@ public final class MilitaryCodecs {
+ 		b.dead.addAll(losses.dead());
+ 		b.missing.addAll(losses.missing());
+ 		b.quietSteps = losses.quietSteps();
++		b.lastHurtTick = losses.lastHurtTick() == Battle.NEVER ? startStep * 20L : losses.lastHurtTick();
+ 		b.requests.addAll(requests);
+ 		return b;
+ 	}));
+diff --git a/src/main/java/io/github/suhass3106/civilizations/persist/WarCodecs.java b/src/main/java/io/github/suhass3106/civilizations/persist/WarCodecs.java
+index 176292de..64f63b94 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/persist/WarCodecs.java
++++ b/src/main/java/io/github/suhass3106/civilizations/persist/WarCodecs.java
+@@ -17,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Siege;
+ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Tribute;
+ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Truce;
+ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.WeaponLimit;
++import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Stalemate;
+ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Wreck;
+ import io.github.suhass3106.civilizations.sim.military.siege.Minefield;
+ import io.github.suhass3106.civilizations.sim.military.siege.SiegeDamage;
+@@ -138,6 +139,12 @@ final class WarCodecs {
+ 		Codec.INT.fieldOf("mines").forGetter(Minefield::mines)
+ 	).apply(i, Minefield::new));
+ 
++	private static final Codec<Stalemate> STALEMATE = RecordCodecBuilder.create(i -> i.group(
++		Codec.INT.fieldOf("first").forGetter(Stalemate::firstArmyId),
++		Codec.INT.fieldOf("second").forGetter(Stalemate::secondArmyId),
++		Codec.LONG.fieldOf("until").forGetter(Stalemate::untilTick)
++	).apply(i, Stalemate::new));
++
+ 	private static final Codec<Wreck> WRECK = RecordCodecBuilder.create(i -> i.group(
+ 		Codec.INT.fieldOf("id").forGetter(Wreck::id),
+ 		Codec.STRING.fieldOf("type").forGetter(Wreck::typeId),
+@@ -165,11 +172,13 @@ final class WarCodecs {
+ 		CRAFT_ORDER.listOf().optionalFieldOf("craft_orders", List.of()).forGetter(r -> r.craftOrders),
+ 		SiegeCodecs.DAMAGE.optionalFieldOf("siege_damage", new SiegeDamage()).forGetter(r -> r.siegeDamage),
+ 		Codec.mapPair(
+-			ArmyLifeCodecs.UPGRADE.listOf().optionalFieldOf("upgrades", List.of()),
++			Codec.mapPair(
++				ArmyLifeCodecs.UPGRADE.listOf().optionalFieldOf("upgrades", List.of()),
++				STALEMATE.listOf().optionalFieldOf("stalemates", List.of())),
+ 			Codec.mapPair(
+ 				MINEFIELD.listOf().optionalFieldOf("minefields", List.of()),
+ 				WRECK.listOf().optionalFieldOf("wrecks", List.of())))
+-			.forGetter(r -> Pair.of(r.upgrades, Pair.of(r.minefields, r.wrecks)))
++			.forGetter(r -> Pair.of(Pair.of(r.upgrades, r.stalemates), Pair.of(r.minefields, r.wrecks)))
+ 	).apply(i, (clocks, truces, tributes, offers, holdings, demands, raids, raidCounts, prisoners, limits, moods,
+ 			sieges, captureDays, craftOrders, siegeDamage, extras) -> {
+ 		WarRecords records = new WarRecords();
+@@ -188,7 +197,8 @@ final class WarCodecs {
+ 		captureDays.forEach(entry -> records.captureDays.put(entry.getKey(), entry.getValue()));
+ 		records.craftOrders.addAll(craftOrders);
+ 		records.siegeDamage = siegeDamage.copy();
+-		records.upgrades.addAll(extras.getFirst());
++		records.upgrades.addAll(extras.getFirst().getFirst());
++		records.stalemates.addAll(extras.getFirst().getSecond());
+ 		records.minefields.addAll(extras.getSecond().getFirst());
+ 		records.wrecks.addAll(extras.getSecond().getSecond());
+ 		return records;
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/KingBuildings.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/KingBuildings.java
+index ce5eafcc..d32a0ea2 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/KingBuildings.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/KingBuildings.java
+@@ -24,6 +24,12 @@ import java.util.Set;
+ import java.util.stream.Stream;
+ 
+ public final class KingBuildings {
++	private static final Set<String> NAVAL_BUILDINGS = Set.of("civilizations:dock", "civilizations:shipyard", "civilizations:coast_battery");
++
++	private static boolean isNavalBuilding(String building) {
++		return NAVAL_BUILDINGS.contains(building);
++	}
++
+ 	private KingBuildings() {
+ 	}
+ 
+@@ -57,6 +63,7 @@ public final class KingBuildings {
+ 		topics.all().stream().filter(topic -> finished.contains(topic.id()))
+ 			.flatMap(topic -> Stream.concat(topic.kingBuilds().stream(), answers(state, kingdom, topic)))
+ 			.filter(building -> !wanted.contains(building) && !has(capital, building))
++			.filter(building -> !isNavalBuilding(building) || has(capital, "civilizations:army_camp"))
+ 			.forEach(wanted::add);
+ 		wanted.removeIf(building -> builds(capital, building));
+ 		return wanted;
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/KingTrade.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/KingTrade.java
+index 9d5b632b..d81edfe9 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/KingTrade.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/KingTrade.java
+@@ -34,6 +34,7 @@ public final class KingTrade {
+ 		Optional<Kingdom> seller = state.kingdoms.stream()
+ 			.filter(other -> other.id != buyer.id && !Wars.atWar(state, buyer.id, other.id))
+ 			.filter(other -> Relations.state(buyer, other) != RelationState.HOSTILE)
++			.filter(other -> buyer.personality != Personality.AGGRESSIVE || Relations.state(buyer, other) == RelationState.ALLIANCE || Relations.state(buyer, other) == RelationState.TRADE)
+ 			.filter(other -> Villages.byId(state, other.capitalId)
+ 				.filter(v -> v.stockpile.count(Goods.METAL) >= ENOUGH_METAL + amount).isPresent())
+ 			.sorted(Comparator.comparingInt(k -> k.id))
+@@ -52,8 +53,10 @@ public final class KingTrade {
+ 			if (bought > 0) {
+ 				long paid = capital.treasury.withdrawUpTo(bought * PRICE_OF_METAL);
+ 				sellerCapital.treasury.deposit(paid);
+-				Relations.event(buyer, seller.get().id, "trade", TRADE_RELATION);
+-				Relations.event(seller.get(), buyer.id, "trade", TRADE_RELATION);
++				if (buyer.personality != Personality.AGGRESSIVE && seller.get().personality != Personality.AGGRESSIVE) {
++					Relations.event(buyer, seller.get().id, "trade", TRADE_RELATION);
++					Relations.event(seller.get(), buyer.id, "trade", TRADE_RELATION);
++				}
+ 			}
+ 		});
+ 	}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/KingWar.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/KingWar.java
+index be551de7..d9717014 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/KingWar.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/KingWar.java
+@@ -143,7 +143,7 @@ public final class KingWar {
+ 
+ 	private static void act(CivWorldState state, Kingdom king, Kingdom enemy, WarReason reason, double chance,
+ 			long day) {
+-		if (!reason.startsWithADemand()) {
++		if (!reason.startsWithADemand() || (reason == WarReason.WEAKNESS && !enemy.playerRuled() && chance >= WarReason.EASY_VICTORY)) {
+ 			declare(state, king, enemy, reason);
+ 		} else if (!Raids.isBusy(state, king.id)) {
+ 			Raids.demand(state, king, enemy, WarReason.wantedGood(state, king, enemy), chance, day);
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/Raids.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/Raids.java
+index d9f2d916..5ac68874 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/Raids.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/Raids.java
+@@ -28,6 +28,7 @@ public final class Raids {
+ 	public static final int RAIDS_BEFORE_A_WAR = 2;
+ 	public static final long DEMANDED = 64;
+ 	public static final double LOOT_PART = 0.2;
++	public static final double PAY_CHANCE = 0.8;
+ 	public static final int ANGER = -10;
+ 	public static final String RAID = "raid";
+ 	private static final String DEMANDS = "demands_goods";
+@@ -55,7 +56,7 @@ public final class Raids {
+ 		state.military.records.demands.add(demand);
+ 		if (enemy.playerRuled()) {
+ 			tell(state, enemy, DEMANDS, List.of(king.name, Long.toString(DEMANDED), shortName(good)));
+-		} else if (chance >= WarReason.EASY_VICTORY) {
++		} else if (chance >= PAY_CHANCE) {
+ 			pay(state, demand, day);
+ 		}
+ 	}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/WarReason.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/WarReason.java
+index 763a5626..1d14c240 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/WarReason.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/WarReason.java
+@@ -28,7 +28,7 @@ public enum WarReason {
+ 
+ 	public static final double LAND_DISTANCE = 1500;
+ 	public static final int REVENGE_AT = -20;
+-	public static final double EASY_VICTORY = 0.8;
++	public static final double EASY_VICTORY = 0.75;
+ 	public static final double LOW_APPROVAL = 40;
+ 	public static final long LITTLE = 20;
+ 	public static final long MUCH = 200;
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/WarRecords.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/WarRecords.java
+index b41770c4..4d3c921b 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/WarRecords.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/WarRecords.java
+@@ -32,10 +32,17 @@ public final class WarRecords {
+ 	public final List<UnitUpgrade> upgrades = new ArrayList<>();
+ 	public final List<Minefield> minefields = new ArrayList<>();
+ 	public final List<Wreck> wrecks = new ArrayList<>();
++	public final List<Stalemate> stalemates = new ArrayList<>();
+ 
+ 	public record Wreck(int id, String typeId, Vec3d position, double yaw, long metal, long expiresTick) {
+ 	}
+ 
++	public record Stalemate(int firstArmyId, int secondArmyId, long untilTick) {
++		public boolean matches(int a, int b) {
++			return firstArmyId == a && secondArmyId == b || firstArmyId == b && secondArmyId == a;
++		}
++	}
++
+ 	public record CraftOrder(int id, int villageId, int buildingId, String unitId, int labourLeft) {
+ 		public CraftOrder after(int labour) {
+ 			return new CraftOrder(id, villageId, buildingId, unitId, labourLeft - labour);
+@@ -98,6 +105,7 @@ public final class WarRecords {
+ 		r.upgrades.addAll(upgrades);
+ 		r.minefields.addAll(minefields);
+ 		r.wrecks.addAll(wrecks);
++		r.stalemates.addAll(stalemates);
+ 		return r;
+ 	}
+ 
+@@ -121,13 +129,14 @@ public final class WarRecords {
+ 			&& siegeDamage.equals(r.siegeDamage)
+ 			&& upgrades.equals(r.upgrades)
+ 			&& minefields.equals(r.minefields)
+-			&& wrecks.equals(r.wrecks);
++			&& wrecks.equals(r.wrecks)
++			&& stalemates.equals(r.stalemates);
+ 	}
+ 
+ 	@Override
+ 	public int hashCode() {
+ 		return Objects.hash(clocks, truces, tributes, offers, holdings, demands, raids, raidCounts,
+ 			prisoners, weaponLimits, moods, sieges, captureDays, craftOrders, siegeDamage, upgrades,
+-			minefields, wrecks);
++			minefields, wrecks, stalemates);
+ 	}
+ }
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/Battle.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/Battle.java
+index 4061c057..a591e3d4 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/Battle.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/Battle.java
+@@ -21,6 +21,7 @@ public final class Battle {
+ 	public long doneStep;
+ 	public long placedStep;
+ 	public long quietSteps;
++	public long lastHurtTick;
+ 	public Ground ground = Ground.OPEN;
+ 	public double frontWidth;
+ 	public double gap;
+@@ -38,6 +39,7 @@ public final class Battle {
+ 		this.startStep = startStep;
+ 		this.doneStep = startStep;
+ 		this.placedStep = startStep;
++		this.lastHurtTick = startStep * 20L;
+ 		this.seed = seed;
+ 	}
+ 
+@@ -47,6 +49,7 @@ public final class Battle {
+ 		b.doneStep = doneStep;
+ 		b.placedStep = placedStep;
+ 		b.quietSteps = quietSteps;
++		b.lastHurtTick = lastHurtTick;
+ 		b.ground = ground;
+ 		b.frontWidth = frontWidth;
+ 		b.gap = gap;
+@@ -70,6 +73,7 @@ public final class Battle {
+ 			&& doneStep == b.doneStep
+ 			&& placedStep == b.placedStep
+ 			&& quietSteps == b.quietSteps
++			&& lastHurtTick == b.lastHurtTick
+ 			&& ground == b.ground
+ 			&& frontWidth == b.frontWidth
+ 			&& gap == b.gap
+@@ -82,7 +86,7 @@ public final class Battle {
+ 
+ 	@Override
+ 	public int hashCode() {
+-		return Objects.hash(id, sides, place, startStep, seed, near, doneStep, placedStep, quietSteps, ground, frontWidth,
++		return Objects.hash(id, sides, place, startStep, seed, near, doneStep, placedStep, quietSteps, lastHurtTick, ground, frontWidth,
+ 			gap, closingSpeed, dead, missing, knownTo, requests);
+ 	}
+ }
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/Battles.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/Battles.java
+index 4920685c..7fc0af98 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/Battles.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/Battles.java
+@@ -2,7 +2,11 @@ package io.github.suhass3106.civilizations.sim.military.battle;
+ 
+ import io.github.suhass3106.civilizations.sim.CivWorldState;
+ import io.github.suhass3106.civilizations.sim.kingdom.war.Prisoners;
++import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
+ import io.github.suhass3106.civilizations.sim.kingdom.war.WarScore;
++import io.github.suhass3106.civilizations.sim.military.Fatigue;
++import io.github.suhass3106.civilizations.sim.military.Order;
++import io.github.suhass3106.civilizations.sim.military.OrderTarget;
+ import io.github.suhass3106.civilizations.sim.military.Armies;
+ import io.github.suhass3106.civilizations.sim.military.Army;
+ import io.github.suhass3106.civilizations.sim.military.Battle;
+@@ -159,6 +163,10 @@ public final class Battles {
+ 	}
+ 
+ 	public static Optional<BattleReport> settleNear(CivWorldState state, Battle battle, boolean quiet) {
++		return settleNear(state, battle, quiet, battle.doneStep * FarBattle.STEP_TICKS);
++	}
++
++	public static Optional<BattleReport> settleNear(CivWorldState state, Battle battle, boolean quiet, long tick) {
+ 		for (BattleSide side : battle.sides) {
+ 			for (Squad squad : Line.squads(state, side)) {
+ 				if (Morale.state(squad.morale) == Morale.State.BROKEN) {
+@@ -171,7 +179,8 @@ public final class Battles {
+ 		if (!firstIsBeaten && !secondIsBeaten) {
+ 			if (quiet) {
+ 				battle.quietSteps++;
+-				if (battle.quietSteps >= FarBattle.STALEMATE_STEPS) {
++				long lastHurt = battle.lastHurtTick == Battle.NEVER ? battle.startStep * FarBattle.STEP_TICKS : battle.lastHurtTick;
++				if (battle.quietSteps >= FarBattle.STALEMATE_STEPS || tick - lastHurt >= FarBattle.STALEMATE_TICKS) {
+ 					BattleReport report = new BattleReport(BattleReport.NOBODY, battle.dead, battle.missing,
+ 						(int) (battle.doneStep - battle.startStep), BattleReport.STALEMATE);
+ 					end(state, battle, report);
+@@ -179,6 +188,7 @@ public final class Battles {
+ 				}
+ 			} else {
+ 				battle.quietSteps = 0;
++				battle.lastHurtTick = tick;
+ 			}
+ 			return Optional.empty();
+ 		}
+@@ -241,6 +251,24 @@ public final class Battles {
+ 					.filter(army -> army.march != null).forEach(Marches::stop);
+ 			}
+ 		}
++		if (report.reason().equals(BattleReport.STALEMATE)) {
++			long tick = Math.max(state.lastTick, battle.doneStep * FarBattle.STEP_TICKS);
++			long until = tick + Fatigue.DAY;
++			for (int a : battle.sides.get(0).armyIds()) {
++				for (int b : battle.sides.get(1).armyIds()) {
++					state.military.records.stalemates.removeIf(st -> st.matches(a, b));
++					state.military.records.stalemates.add(new WarRecords.Stalemate(a, b, until));
++				}
++			}
++			for (BattleSide side : battle.sides) {
++				for (Squad squad : Line.squads(state, side)) {
++					if (squad.order.type().equals(Order.ATTACK)) {
++						Vec3d pos = squad.members.isEmpty() ? battle.place : squad.members.getFirst().position;
++						squad.order = Order.of(Order.HOLD, new OrderTarget.Place(pos), squad.order.giver(), tick);
++					}
++				}
++			}
++		}
+ 		if (report.winnerSide() == BattleReport.NOBODY) {
+ 			return;
+ 		}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/Encounters.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/Encounters.java
+index 2cf845e4..e70d2e71 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/Encounters.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/Encounters.java
+@@ -90,7 +90,7 @@ public final class Encounters {
+ 		for (Army army : List.copyOf(state.military.armies)) {
+ 			Entry self = byId.get(army.id);
+ 			if (self != null && Battles.battleOf(state, army.id).isEmpty()) {
+-				nearestEnemy(state, self, fightGrid, meetSpan)
++				nearestEnemy(state, self, fightGrid, meetSpan, step * FarBattle.STEP_TICKS)
+ 					.ifPresent(enemy -> meet(state, rules, army, enemy, step));
+ 			}
+ 		}
+@@ -164,7 +164,7 @@ public final class Encounters {
+ 		return Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList());
+ 	}
+ 
+-	private static Optional<Army> nearestEnemy(CivWorldState state, Entry self, Map<Long, List<Entry>> grid, int span) {
++	private static Optional<Army> nearestEnemy(CivWorldState state, Entry self, Map<Long, List<Entry>> grid, int span, long tick) {
+ 		Vec3d place = self.middle();
+ 		int cx = Math.floorDiv((int) Math.floor(place.x()), CELL);
+ 		int cz = Math.floorDiv((int) Math.floor(place.z()), CELL);
+@@ -183,6 +183,9 @@ public final class Encounters {
+ 					if (Sides.relation(state, self.army().kingdomId, other.army().kingdomId) != Relation.ENEMY) {
+ 						continue;
+ 					}
++					if (inStalemateCooldown(state, self.army().id, other.army().id, tick)) {
++						continue;
++					}
+ 					double dist = other.middle().subtract(place).horizontalLength();
+ 					if (dist <= MEET * Math.min(self.seen(), other.seen())
+ 							&& (best == null || dist < bestDist
+@@ -196,6 +199,11 @@ public final class Encounters {
+ 		return Optional.ofNullable(best);
+ 	}
+ 
++	private static boolean inStalemateCooldown(CivWorldState state, int a, int b, long tick) {
++		state.military.records.stalemates.removeIf(st -> st.untilTick() <= tick);
++		return state.military.records.stalemates.stream().anyMatch(st -> st.matches(a, b) && st.untilTick() > tick);
++	}
++
+ 	private static void meet(CivWorldState state, BattleRules rules, Army army, Army enemy, long step) {
+ 		Vec3d place = middle(army).orElseThrow().add(middle(enemy).orElseThrow()).scale(0.5);
+ 		long tick = step * FarBattle.STEP_TICKS;
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/FarBattle.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/FarBattle.java
+index b402ba29..92a95917 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/FarBattle.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/FarBattle.java
+@@ -30,7 +30,8 @@ import java.util.stream.Stream;
+ public final class FarBattle {
+ 	public static final int STEP_TICKS = 20;
+ 	public static final int FRONT_LIMIT = 240;
+-	public static final long STALEMATE_STEPS = 300;
++	public static final long STALEMATE_STEPS = 180;
++	public static final long STALEMATE_TICKS = 3_600;
+ 	static final double CONTACT_GAP = 0;
+ 	static final double SUPPORT_DEPTH = 8;
+ 	private static final double SEA_DEPTH = 8;
+@@ -103,12 +104,15 @@ public final class FarBattle {
+ 		plan(lines[1], lines[0]);
+ 		if (!somebodyCanHit && !closes) {
+ 			battle.quietSteps++;
+-			if (battle.quietSteps >= STALEMATE_STEPS) {
++			long tickNow = step * STEP_TICKS;
++			long lastHurt = battle.lastHurtTick == Battle.NEVER ? battle.startStep * STEP_TICKS : battle.lastHurtTick;
++			if (battle.quietSteps >= STALEMATE_STEPS || tickNow - lastHurt >= STALEMATE_TICKS) {
+ 				return report(BattleReport.NOBODY, BattleReport.STALEMATE);
+ 			}
+ 			return report(BattleReport.NOBODY, BattleReport.PAUSED);
+ 		}
+ 		battle.quietSteps = 0;
++		battle.lastHurtTick = step * STEP_TICKS;
+ 		fight();
+ 		bullets.forEach((squad, count) -> Suppression.near(squad, count, step * STEP_TICKS));
+ 		settle(lines[0], lines[1]);
+@@ -406,7 +410,7 @@ public final class FarBattle {
+ 				strike.target.takeOnAPart(strike.damage, strike.tick, strike.roll);
+ 				continue;
+ 			}
+-			HitResult result = strike.target.take(new Hit(strike.damage, true, strike.tick), strike.shieldRaised, strike.burst);
++			HitResult result = strike.burst ? strike.target.takeBullet(strike.damage, strike.tick, strike.shieldRaised) : strike.target.take(new Hit(strike.damage, true, strike.tick), strike.shieldRaised, false);
+ 			if (result.healthLost() > 0) {
+ 				strike.target.lostTicks = strike.gapTicks;
+ 			}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/Fighter.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/Fighter.java
+index 93c9d83f..e2980f13 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/Fighter.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/battle/Fighter.java
+@@ -74,6 +74,10 @@ final class Fighter {
+ 		return diedAt >= tick;
+ 	}
+ 
++	HitResult takeBullet(double damage, int tick, boolean shieldRaised) {
++		return take(new Hit(damage, true, tick), shieldRaised, true);
++	}
++
+ 	HitResult take(Hit hit, boolean shieldRaised) {
+ 		return take(hit, shieldRaised, false);
+ 	}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/type/LoadedCatalog.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/type/LoadedCatalog.java
+index 6c9fe058..fbab32ed 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/type/LoadedCatalog.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/type/LoadedCatalog.java
+@@ -100,4 +100,21 @@ public final class LoadedCatalog implements MilitaryCatalog {
+ 	public Collection<UnitType> units() {
+ 		return units.values();
+ 	}
++
++	@Override
++	public Collection<WeaponType> weapons() {
++		return weapons.values();
++	}
++
++	@Override
++	public LoadedCatalog with(Map<String, WeaponChange> changes) {
++		if (changes == null || changes.isEmpty()) {
++			return this;
++		}
++		List<WeaponType> updated = weapons.values().stream().map(w -> {
++			WeaponChange change = changes.get(w.id());
++			return change == null ? w : change.applyTo(w);
++		}).toList();
++		return new LoadedCatalog(units.values(), updated, orders.values(), eras.values(), ignored -> { }, equipment);
++	}
+ }
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/type/MilitaryCatalog.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/type/MilitaryCatalog.java
+index f5f0e504..2e53a8e0 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/type/MilitaryCatalog.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/type/MilitaryCatalog.java
+@@ -2,6 +2,8 @@ package io.github.suhass3106.civilizations.sim.military.type;
+ 
+ import io.github.suhass3106.civilizations.sim.military.CombatValues;
+ import java.util.Collection;
++import java.util.List;
++import java.util.Map;
+ import java.util.Optional;
+ 
+ public interface MilitaryCatalog {
+@@ -15,6 +17,59 @@ public interface MilitaryCatalog {
+ 
+ 	Collection<UnitType> units();
+ 
++	default Collection<WeaponType> weapons() {
++		return List.of();
++	}
++
++	default MilitaryCatalog with(Map<String, WeaponChange> changes) {
++		if (changes == null || changes.isEmpty()) {
++			return this;
++		}
++		MilitaryCatalog base = this;
++		return new MilitaryCatalog() {
++			@Override
++			public Optional<UnitType> unit(String id) {
++				return base.unit(id);
++			}
++
++			@Override
++			public Optional<WeaponType> weapon(String id) {
++				return base.weapon(id).map(w -> {
++					WeaponChange change = changes.get(id);
++					return change == null ? w : change.applyTo(w);
++				});
++			}
++
++			@Override
++			public Optional<OrderType> order(String id) {
++				return base.order(id);
++			}
++
++			@Override
++			public EraType era(String id) {
++				return base.era(id);
++			}
++
++			@Override
++			public Collection<UnitType> units() {
++				return base.units();
++			}
++
++			@Override
++			public Collection<WeaponType> weapons() {
++				return base.weapons().stream().map(w -> {
++					WeaponChange change = changes.get(w.id());
++					return change == null ? w : change.applyTo(w);
++				}).toList();
++			}
++
++			@Override
++			public Worn worn(String unitId) {
++				return base.worn(unitId);
++			}
++		};
++	}
++
+ 	default Worn worn(String unitId) {
+ 		return Worn.NOTHING;
+ 	}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/type/WeaponChange.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/type/WeaponChange.java
+new file mode 100644
+index 00000000..6a4bd258
+--- /dev/null
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/type/WeaponChange.java
+@@ -0,0 +1,70 @@
++package io.github.suhass3106.civilizations.sim.military.type;
++
++import io.github.suhass3106.civilizations.sim.military.gun.GunStats;
++import java.util.List;
++import java.util.Optional;
++import java.util.OptionalDouble;
++import java.util.OptionalInt;
++
++public record WeaponChange(OptionalDouble damage, OptionalInt interval, OptionalDouble reach, OptionalInt shots,
++		OptionalInt reloadTicks, OptionalDouble goodRange, OptionalDouble spreadAimed) {
++	public static final WeaponChange NONE = new WeaponChange(OptionalDouble.empty(), OptionalInt.empty(),
++		OptionalDouble.empty(), OptionalInt.empty(), OptionalInt.empty(), OptionalDouble.empty(),
++		OptionalDouble.empty());
++
++	public boolean isEmpty() {
++		return damage.isEmpty() && interval.isEmpty() && reach.isEmpty() && shots.isEmpty()
++			&& reloadTicks.isEmpty() && goodRange.isEmpty() && spreadAimed.isEmpty();
++	}
++
++	public WeaponType applyTo(WeaponType weapon) {
++		if (isEmpty()) {
++			return weapon;
++		}
++		double newDamage = damage.orElse(weapon.damage());
++		int newInterval = interval.orElse(weapon.interval());
++		double newReach = reach.orElse(weapon.reach());
++		List<Double> newHits = weapon.hitDistances();
++		if (reach.isPresent() && weapon.reach() > 0) {
++			double scale = newReach / weapon.reach();
++			newHits = weapon.hitDistances().stream().map(d -> d * scale).toList();
++		}
++		Optional<GunStats> newGun = weapon.gun().map(g -> new GunStats(
++			g.id(), damage.orElse(g.damage()), g.pellets(), shots.orElse(g.shots()),
++			reloadTicks.orElse(g.reloadTicks()), interval.orElse(g.fireIntervalTicks()),
++			goodRange.orElse(g.goodRange()), g.speed(), g.gravity(), spreadAimed.orElse(g.spreadAimed()),
++			g.spreadHip(), g.recoil(), g.push(), g.ammunition(), g.slots(), g.handling()));
++		return new WeaponType(weapon.id(), weapon.weaponClass(), newDamage, newInterval, newReach, newHits,
++			newGun, weapon.blast(), weapon.ammunition(), weapon.ammunitionPerShot(), weapon.aim(), weapon.zones());
++	}
++
++	public Optional<WeaponChange> withField(String field, double value) {
++		if (!Double.isFinite(value)) {
++			return Optional.empty();
++		}
++		return switch (field) {
++			case "damage" -> value > 0
++				? Optional.of(new WeaponChange(OptionalDouble.of(value), interval, reach, shots, reloadTicks, goodRange, spreadAimed))
++				: Optional.empty();
++			case "interval" -> value >= 1
++				? Optional.of(new WeaponChange(damage, OptionalInt.of((int) Math.round(value)), reach, shots, reloadTicks, goodRange, spreadAimed))
++				: Optional.empty();
++			case "reach" -> value > 0
++				? Optional.of(new WeaponChange(damage, interval, OptionalDouble.of(value), shots, reloadTicks, goodRange, spreadAimed))
++				: Optional.empty();
++			case "shots" -> value >= 1
++				? Optional.of(new WeaponChange(damage, interval, reach, OptionalInt.of((int) Math.round(value)), reloadTicks, goodRange, spreadAimed))
++				: Optional.empty();
++			case "reload_ticks" -> value >= 0
++				? Optional.of(new WeaponChange(damage, interval, reach, shots, OptionalInt.of((int) Math.round(value)), goodRange, spreadAimed))
++				: Optional.empty();
++			case "good_range" -> value > 0
++				? Optional.of(new WeaponChange(damage, interval, reach, shots, reloadTicks, OptionalDouble.of(value), spreadAimed))
++				: Optional.empty();
++			case "spread_aimed" -> value >= 0
++				? Optional.of(new WeaponChange(damage, interval, reach, shots, reloadTicks, goodRange, OptionalDouble.of(value)))
++				: Optional.empty();
++			default -> Optional.empty();
++		};
++	}
++}
+diff --git a/src/main/resources/data/civilizations/civ_weapon/rifle.json b/src/main/resources/data/civilizations/civ_weapon/rifle.json
+index b62b6198..f0754cce 100644
+--- a/src/main/resources/data/civilizations/civ_weapon/rifle.json
++++ b/src/main/resources/data/civilizations/civ_weapon/rifle.json
+@@ -1,17 +1,17 @@
+ {
+ 	"id": "civilizations:rifle",
+ 	"class": "firearm",
+-	"damage": 12,
+-	"interval": 16,
+-	"reach": 100,
+-	"hit_distances": [20, 40, 60, 80, 100],
++	"damage": 8,
++	"interval": 20,
++	"reach": 80,
++	"hit_distances": [16, 32, 48, 64, 80],
+ 	"ammunition": "civilizations:paper_cartridge",
+ 	"ammunition_per_shot": 1,
+ 	"gun": {
+ 		"pellets": 1,
+ 		"shots": 5,
+ 		"reload_ticks": 60,
+-		"good_range": 100,
++		"good_range": 80,
+ 		"speed": 8.0,
+ 		"gravity": 0.03,
+ 		"spread_aimed": 0.3,
+diff --git a/src/test/java/io/github/suhass3106/civilizations/config/WeaponTuningTest.java b/src/test/java/io/github/suhass3106/civilizations/config/WeaponTuningTest.java
+new file mode 100644
+index 00000000..3b402f33
+--- /dev/null
++++ b/src/test/java/io/github/suhass3106/civilizations/config/WeaponTuningTest.java
+@@ -0,0 +1,95 @@
++package io.github.suhass3106.civilizations.config;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import io.github.suhass3106.civilizations.sim.military.gun.GunStats;
++import io.github.suhass3106.civilizations.sim.military.type.Aim;
++import io.github.suhass3106.civilizations.sim.military.type.LoadedCatalog;
++import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
++import io.github.suhass3106.civilizations.sim.military.type.WeaponChange;
++import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
++import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Map;
++import java.util.Optional;
++import java.util.OptionalDouble;
++import java.util.OptionalInt;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.api.io.TempDir;
++
++class WeaponTuningTest {
++	private static WeaponType sampleSmg() {
++		GunStats gun = new GunStats("civilizations:submachine_gun", 5.0, 1, 30, 40, 3, 36.0, 8.0, 0.03,
++			1.5, 4.0, 1.0, 0.0, "civilizations:cartridge", List.of(), GunStats.Handling.USUAL);
++		return new WeaponType("civilizations:submachine_gun", WeaponClass.FIREARM, 5.0, 3, 48.0,
++			List.of(24.0, 48.0), Optional.of(gun), Optional.empty(), "civilizations:cartridge", 1,
++			Aim.USUAL, Optional.empty());
++	}
++
++	@Test
++	void missingFieldKeepsTheValue() {
++		WeaponChange change = new WeaponChange(OptionalDouble.of(2.5), OptionalInt.empty(), OptionalDouble.empty(),
++			OptionalInt.empty(), OptionalInt.empty(), OptionalDouble.empty(), OptionalDouble.empty());
++		WeaponType applied = change.applyTo(sampleSmg());
++		assertEquals(2.5, applied.damage(), 1e-6);
++		assertEquals(3, applied.interval());
++		assertEquals(48.0, applied.reach(), 1e-6);
++		assertEquals(30, applied.gun().orElseThrow().shots());
++	}
++
++	@Test
++	void hitDistancesFollowTheReach() {
++		WeaponChange change = new WeaponChange(OptionalDouble.empty(), OptionalInt.empty(), OptionalDouble.of(32.0),
++			OptionalInt.empty(), OptionalInt.empty(), OptionalDouble.empty(), OptionalDouble.empty());
++		WeaponType applied = change.applyTo(sampleSmg());
++		assertEquals(32.0, applied.reach(), 1e-6);
++		assertEquals(List.of(16.0, 32.0), applied.hitDistances());
++	}
++
++	@Test
++	void wrongNumberKeepsTheDataValueAndReportsTheLine(@TempDir Path dir) throws Exception {
++		Path file = dir.resolve("weapons.json");
++		Files.writeString(file, "{\n  \"civilizations:submachine_gun\": {\n    \"damage\": -4,\n    \"reach\": 32\n  }\n}\n",
++			StandardCharsets.UTF_8);
++		List<String> errors = new ArrayList<>();
++		Map<String, WeaponChange> changes = WeaponTuning.read(file, errors::add);
++		assertTrue(errors.stream().anyMatch(e -> e.contains("Line 3")));
++		WeaponType applied = changes.get("civilizations:submachine_gun").applyTo(sampleSmg());
++		assertEquals(5.0, applied.damage(), 1e-6);
++		assertEquals(32.0, applied.reach(), 1e-6);
++	}
++
++	@Test
++	void unknownWeaponIsReported() {
++		MilitaryCatalog catalog = new LoadedCatalog(List.of(), List.of(sampleSmg()), List.of(), List.of(), e -> { });
++		List<String> errors = new ArrayList<>();
++		WeaponTuning.validateKnown(Map.of("civilizations:does_not_exist", WeaponChange.NONE), catalog, errors::add);
++		assertFalse(errors.isEmpty());
++	}
++
++	@Test
++	void emptyFileChangesNothing(@TempDir Path dir) {
++		Path file = dir.resolve("missing-weapons.json");
++		List<String> errors = new ArrayList<>();
++		Map<String, WeaponChange> changes = WeaponTuning.read(file, errors::add);
++		assertTrue(errors.isEmpty());
++		assertTrue(changes.isEmpty());
++		assertTrue(Files.exists(file));
++	}
++
++	@Test
++	void soldiersUseTheNewDamageAfterAReload() {
++		MilitaryCatalog base = new LoadedCatalog(List.of(), List.of(sampleSmg()), List.of(), List.of(), e -> { });
++		MilitaryCatalog tuned = base.with(Map.of("civilizations:submachine_gun",
++			new WeaponChange(OptionalDouble.of(2.5), OptionalInt.empty(), OptionalDouble.empty(),
++				OptionalInt.empty(), OptionalInt.empty(), OptionalDouble.empty(), OptionalDouble.empty())));
++		assertEquals(2.5, tuned.weapon("civilizations:submachine_gun").orElseThrow().damage(), 1e-6);
++		assertEquals(2.5, tuned.weapon("civilizations:submachine_gun").orElseThrow().gun().orElseThrow().damage(), 1e-6);
++	}
++}
+diff --git a/src/test/java/io/github/suhass3106/civilizations/sim/military/battle/AllErasTest.java b/src/test/java/io/github/suhass3106/civilizations/sim/military/battle/AllErasTest.java
+index 14889edf..d8f332bb 100644
+--- a/src/test/java/io/github/suhass3106/civilizations/sim/military/battle/AllErasTest.java
++++ b/src/test/java/io/github/suhass3106/civilizations/sim/military/battle/AllErasTest.java
+@@ -73,6 +73,17 @@ class AllErasTest {
+ 		assertTrue(wins < 50, "the modern army wins " + wins);
+ 	}
+ 
++	@Test
++	void riflemenDoNotCrushLaterInfantry() {
++		double vsAssault = 100.0 - winsOfTheLater(SOLDIERS.get(2), EQUAL, SOLDIERS.get(3), EQUAL);
++		double vsMech = 100.0 - winsOfTheLater(SOLDIERS.get(2), EQUAL, SOLDIERS.get(4), EQUAL);
++		double vsMusket = winsOfTheLater(SOLDIERS.get(1), EQUAL, SOLDIERS.get(2), EQUAL);
++		System.out.println("Riflemen vs assault=" + vsAssault + "% mech=" + vsMech + "% musket=" + vsMusket + "%");
++		assertTrue(vsAssault <= 45.0, "riflemen win too much vs assault: " + vsAssault);
++		assertTrue(vsMech <= 35.0, "riflemen win too much vs mech: " + vsMech);
++		assertTrue(vsMusket >= 70.0, "riflemen win too little vs musket: " + vsMusket);
++	}
++
+ 	@Test
+ 	void battleOf240StaysInTheLimits() {
+ 		BattleScene scene = new BattleScene();
+diff --git a/src/test/java/io/github/suhass3106/civilizations/sim/military/battle/FarBulletsTest.java b/src/test/java/io/github/suhass3106/civilizations/sim/military/battle/FarBulletsTest.java
+new file mode 100644
+index 00000000..ac1fc040
+--- /dev/null
++++ b/src/test/java/io/github/suhass3106/civilizations/sim/military/battle/FarBulletsTest.java
+@@ -0,0 +1,47 @@
++package io.github.suhass3106.civilizations.sim.military.battle;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++
++import io.github.suhass3106.civilizations.sim.military.CombatValues;
++import io.github.suhass3106.civilizations.sim.military.Order;
++import io.github.suhass3106.civilizations.sim.military.OrderTarget;
++import io.github.suhass3106.civilizations.sim.military.Soldier;
++import io.github.suhass3106.civilizations.sim.military.SoldierId;
++import io.github.suhass3106.civilizations.sim.military.Squad;
++import io.github.suhass3106.civilizations.sim.rail.Vec3d;
++import java.util.Optional;
++import org.junit.jupiter.api.Test;
++
++class FarBulletsTest {
++	private static Fighter fighter() {
++		Squad squad = new Squad(1, "civilizations:soldier", Order.of(Order.HOLD, new OrderTarget.Place(Vec3d.ZERO), Order.Giver.NOBODY, 0L));
++		Soldier soldier = new Soldier(new SoldierId(1, 1), "civilizations:soldier");
++		soldier.combat = new CombatValues(20.0, 4.0, 20, 2.0, "", 0.0, 0.0, 0.0, 0, 0, false);
++		return Fighter.soldier(squad, soldier, new Dice(1L, 0L, 0L), Optional.empty());
++	}
++
++	@Test
++	void threeBulletsInBurstTakeFullDamage() {
++		Fighter f = fighter();
++		f.takeBullet(3.5, 0, false);
++		f.takeBullet(3.5, 3, false);
++		f.takeBullet(3.5, 6, false);
++		assertEquals(9.5, f.soldier.healthPart * 20.0, 1e-6);
++	}
++
++	@Test
++	void twoEqualMeleeBlowsCountOnce() {
++		Fighter f = fighter();
++		f.take(new Hit(3.5, true, 0), false);
++		f.take(new Hit(3.5, true, 3), false);
++		assertEquals(16.5, f.soldier.healthPart * 20.0, 1e-6);
++	}
++
++	@Test
++	void bulletAfterProtectionStartsNewTotal() {
++		Fighter f = fighter();
++		f.takeBullet(3.5, 0, false);
++		f.takeBullet(3.5, 12, false);
++		assertEquals(13.0, f.soldier.healthPart * 20.0, 1e-6);
++	}
++}
+-- 
+2.39.5
+

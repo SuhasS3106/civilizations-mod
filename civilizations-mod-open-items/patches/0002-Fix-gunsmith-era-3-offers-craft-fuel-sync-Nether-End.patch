@@ -1,0 +1,839 @@
+From fa3d3d4e60d92338619c0572942a15479906e15a Mon Sep 17 00:00:00 2001
+From: Developer <dev@local>
+Date: Sat, 26 Dec 2026 04:14:43 +0000
+Subject: [PATCH 2/7] Fix gunsmith era 3 offers, craft fuel sync, Nether/End
+ capture, cut-off reports, Nether roads, and gates
+
+---
+ .../client/craft/CraftPrediction.java         |  8 +++--
+ .../military/craft/CraftBodies.java           |  6 ++++
+ .../military/craft/CraftBody.java             | 24 ++++++++++++-
+ .../military/portal/NetherRoads.java          | 34 +++++++++++++++++++
+ .../civilizations/persist/GunsmithCodecs.java |  3 +-
+ .../civilizations/persist/MilitaryCodecs.java |  6 ++--
+ .../civilizations/persist/PortalCodecs.java   |  8 +++--
+ .../civilizations/persist/StateCodecs.java    |  9 +++--
+ .../suhass3106/civilizations/sim/Village.java |  5 ++-
+ .../civilizations/sim/kingdom/Founding.java   | 26 ++++++++++++++
+ .../sim/kingdom/war/TownHallClock.java        |  2 +-
+ .../civilizations/sim/military/Army.java      |  5 ++-
+ .../sim/military/MilitaryState.java           |  5 ++-
+ .../sim/military/craft/MovementProfile.java   |  5 +++
+ .../sim/military/gun/Gunsmith.java            | 19 +++++++----
+ .../sim/military/gun/GunsmithOffer.java       |  8 ++++-
+ .../sim/military/march/Marches.java           | 12 ++++++-
+ .../sim/military/news/KnownVillages.java      | 30 ++++++++++++++--
+ .../sim/military/news/PlayerPlaces.java       |  4 +++
+ .../sim/military/portal/PortalLinks.java      | 10 +++++-
+ .../sim/military/siege/Gates.java             | 10 ++++++
+ .../civilizations/world/CivServer.java        | 22 +++++++++---
+ .../assets/civilizations/lang/en_us.json      |  2 +-
+ .../data/civilizations/civ_gunsmith/shop.json |  3 ++
+ .../sim/military/news/KnownVillagesTest.java  | 14 ++++++++
+ .../sim/military/siege/GatesTest.java         |  8 +++++
+ 26 files changed, 255 insertions(+), 33 deletions(-)
+
+diff --git a/src/client/java/io/github/suhass3106/civilizations/client/craft/CraftPrediction.java b/src/client/java/io/github/suhass3106/civilizations/client/craft/CraftPrediction.java
+index 11dfd3e..6cae433 100644
+--- a/src/client/java/io/github/suhass3106/civilizations/client/craft/CraftPrediction.java
++++ b/src/client/java/io/github/suhass3106/civilizations/client/craft/CraftPrediction.java
+@@ -84,7 +84,7 @@ public final class CraftPrediction {
+ 		motion = body.movement().step(motion, control, profile, ground);
+ 		body.moveTo(motion);
+ 		ClientPlayNetworking.send(new CraftMove(craft, motion));
+-		player.sendOverlayMessage(message(kind, control, profile, ground));
++		player.sendOverlayMessage(message(body, kind, control, profile, ground));
+ 	}
+ 
+ 	public static boolean fire(Minecraft client) {
+@@ -96,7 +96,8 @@ public final class CraftPrediction {
+ 		return drives;
+ 	}
+ 
+-	private static Component message(CraftKind kind, CraftControl control, MovementProfile profile, MotionGround ground) {
++	private static Component message(CraftBody body, CraftKind kind, CraftControl control, MovementProfile profile,
++			MotionGround ground) {
+ 		String speed = String.format(Locale.ROOT, "%.0f", Math.abs(motion.speed()) * TICKS_PER_SECOND);
+ 		return switch (kind) {
+ 			case TRACK -> Component.translatable("civilizations.craft.tank", speed);
+@@ -107,7 +108,8 @@ public final class CraftPrediction {
+ 			case WING -> WingMovement.waitsForLand(motion, control, profile, ground)
+ 				? Component.translatable("civilizations.craft.waiting")
+ 				: Component.translatable("civilizations.craft.aircraft", Math.round(input.power() * 100), speed,
+-					Math.round(motion.position().y() - ground.height(motion.position().x(), motion.position().z())));
++					Math.round(motion.position().y() - ground.height(motion.position().x(), motion.position().z())),
++					Math.round(body.fuelPercent() * 100));
+ 		};
+ 	}
+ 
+diff --git a/src/main/java/io/github/suhass3106/civilizations/military/craft/CraftBodies.java b/src/main/java/io/github/suhass3106/civilizations/military/craft/CraftBodies.java
+index 462ffd8..33ba5d6 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/military/craft/CraftBodies.java
++++ b/src/main/java/io/github/suhass3106/civilizations/military/craft/CraftBodies.java
+@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
+ import io.github.suhass3106.civilizations.military.Attackers;
+ import io.github.suhass3106.civilizations.sim.CivWorldState;
+ import io.github.suhass3106.civilizations.sim.military.Craft;
++import io.github.suhass3106.civilizations.sim.military.craft.CraftFuel;
+ import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+ import io.github.suhass3106.civilizations.sim.military.craft.CraftShape;
+ import io.github.suhass3106.civilizations.sim.military.craft.Crew;
+@@ -109,6 +110,11 @@ public final class CraftBodies {
+ 	}
+ 
+ 	private void follow(ServerLevel level, CivServer civ, Craft craft, CraftBody body) {
++		CivilizationsMod.MILITARY.catalog().unit(craft.typeId).ifPresent(type -> {
++			double capacity = type.supply().tank();
++			double percent = capacity > 0 ? Math.clamp(craft.fuel / capacity, 0, 1) : 1;
++			body.setFuel((float) CraftFuel.speedFactor(type, craft), (float) percent);
++		});
+ 		craft.steered = body.driver().isPresent();
+ 		if (craft.steered) {
+ 			craft.motion = body.motion();
+diff --git a/src/main/java/io/github/suhass3106/civilizations/military/craft/CraftBody.java b/src/main/java/io/github/suhass3106/civilizations/military/craft/CraftBody.java
+index b2a16b6..1288c22 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/military/craft/CraftBody.java
++++ b/src/main/java/io/github/suhass3106/civilizations/military/craft/CraftBody.java
+@@ -51,6 +51,10 @@ public class CraftBody extends Entity {
+ 		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.FLOAT);
+ 	private static final EntityDataAccessor<Float> ROLL =
+ 		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.FLOAT);
++	private static final EntityDataAccessor<Float> SPEED_FACTOR =
++		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.FLOAT);
++	private static final EntityDataAccessor<Float> FUEL_PERCENT =
++		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.FLOAT);
+ 	private static final double STANDS_STILL = 0.05;
+ 	private static final double ON_GROUND = 0.1;
+ 	private static final double DEEPEST_IN_GROUND = 2;
+@@ -112,6 +116,8 @@ public class CraftBody extends Entity {
+ 		builder.define(SHAPE, SampleCraft.TANK.shape());
+ 		builder.define(SPEED, 0F);
+ 		builder.define(ROLL, 0F);
++		builder.define(SPEED_FACTOR, 1F);
++		builder.define(FUEL_PERCENT, 1F);
+ 	}
+ 
+ 	@Override
+@@ -139,7 +145,23 @@ public class CraftBody extends Entity {
+ 	}
+ 
+ 	public MovementProfile profile() {
+-		return shape().profile();
++		float factor = speedFactor();
++		return factor < 1F ? shape().profile().scaled(factor) : shape().profile();
++	}
++
++	public float speedFactor() {
++		return entityData.get(SPEED_FACTOR);
++	}
++
++	public float fuelPercent() {
++		return entityData.get(FUEL_PERCENT);
++	}
++
++	public void setFuel(float speedFactor, float fuelPercent) {
++		if (!level().isClientSide()) {
++			entityData.set(SPEED_FACTOR, Math.clamp(speedFactor, 0F, 1F));
++			entityData.set(FUEL_PERCENT, Math.clamp(fuelPercent, 0F, 1F));
++		}
+ 	}
+ 
+ 	public Movement movement() {
+diff --git a/src/main/java/io/github/suhass3106/civilizations/military/portal/NetherRoads.java b/src/main/java/io/github/suhass3106/civilizations/military/portal/NetherRoads.java
+index 0f90b66..f180ce5 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/military/portal/NetherRoads.java
++++ b/src/main/java/io/github/suhass3106/civilizations/military/portal/NetherRoads.java
+@@ -84,6 +84,7 @@ public final class NetherRoads {
+ 				changed |= update(nether, link, i, parts.get(i), check);
+ 			}
+ 		}
++		changed |= clearRetired(nether, civ.state().military.retiredPortalLinks);
+ 		if (changed) {
+ 			civ.markDirty();
+ 		}
+@@ -160,6 +161,39 @@ public final class NetherRoads {
+ 		return blocks;
+ 	}
+ 
++	private boolean clearRetired(ServerLevel nether, List<PortalLink> retired) {
++		boolean changed = false;
++		for (PortalLink link : List.copyOf(retired)) {
++			List<RoadPart> parts = link.road().parts();
++			for (int index : List.copyOf(link.laid)) {
++				if (index < 0 || index >= parts.size()) {
++					link.laid.remove(index);
++					changed = true;
++					continue;
++				}
++				RoadPart part = parts.get(index);
++				if (!isLoaded(nether, part, link.size)) {
++					continue;
++				}
++				Map<BlockPos, BlockState> blocks = looks.computeIfAbsent(new Look(part.shape(), part.rotation(), link.size),
++					this::blocks);
++				BlockPos corner = Positions.toBlockPos(part.corner());
++				blocks.forEach((pos, state) -> {
++					if (!state.isAir() && nether.getBlockState(corner.offset(pos)).is(state.getBlock())) {
++						nether.setBlock(corner.offset(pos), Blocks.AIR.defaultBlockState(), WITHOUT_UPDATES);
++					}
++				});
++				link.laid.remove(index);
++				changed = true;
++			}
++			if (link.laid.isEmpty()) {
++				retired.remove(link);
++				changed = true;
++			}
++		}
++		return changed;
++	}
++
+ 	private static void lay(ServerLevel nether, BlockPos corner, Map<BlockPos, BlockState> blocks) {
+ 		blocks.forEach((pos, state) -> nether.setBlock(corner.offset(pos), state, WITHOUT_UPDATES));
+ 	}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/persist/GunsmithCodecs.java b/src/main/java/io/github/suhass3106/civilizations/persist/GunsmithCodecs.java
+index 99b38db..106f199 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/persist/GunsmithCodecs.java
++++ b/src/main/java/io/github/suhass3106/civilizations/persist/GunsmithCodecs.java
+@@ -25,7 +25,8 @@ public final class GunsmithCodecs {
+ 		Codec.intRange(1, 5).fieldOf("level").forGetter(GunsmithOffer::level),
+ 		Codec.intRange(1, 64).optionalFieldOf("uses", 4).forGetter(GunsmithOffer::uses),
+ 		Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("attachments", Map.of())
+-			.forGetter(GunsmithOffer::attachments)
++			.forGetter(GunsmithOffer::attachments),
++		Codec.STRING.optionalFieldOf("topic", "").forGetter(GunsmithOffer::topic)
+ 	).apply(i, GunsmithOffer::new));
+ 
+ 	private static final Codec<Masterwork> MASTERWORK = RecordCodecBuilder.create(i -> i.group(
+diff --git a/src/main/java/io/github/suhass3106/civilizations/persist/MilitaryCodecs.java b/src/main/java/io/github/suhass3106/civilizations/persist/MilitaryCodecs.java
+index 93bf720..c9e6013 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/persist/MilitaryCodecs.java
++++ b/src/main/java/io/github/suhass3106/civilizations/persist/MilitaryCodecs.java
+@@ -173,11 +173,12 @@ public final class MilitaryCodecs {
+ 		Limits.atLeastZero("supply_days").optionalFieldOf("supply_days", 1.0).forGetter(a -> a.supplyDays),
+ 		Codec.BOOL.optionalFieldOf("garrison", false).forGetter(a -> a.garrison),
+ 		Codec.LONG.optionalFieldOf("hungry_ticks", 0L).forGetter(a -> a.hungryTicks),
++		Codec.LONG.optionalFieldOf("nether_wait_ticks", 0L).forGetter(a -> a.netherWaitTicks),
+ 		ArmyLifeCodecs.march(PLACE).optionalFieldOf("march").forGetter(a -> Optional.ofNullable(a.march)),
+ 		ArmyLifeCodecs.tactic(PLACE).optionalFieldOf("tactic").forGetter(a -> Optional.ofNullable(a.tactic)),
+ 		ArmyLifeCodecs.landing(PLACE).optionalFieldOf("landing").forGetter(a -> Optional.ofNullable(a.landing))
+-	).apply(i, (id, kingdom, name, home, general, squads, strategy, supplyDays, garrison, hungryTicks, march,
+-			tactic, landing) -> {
++	).apply(i, (id, kingdom, name, home, general, squads, strategy, supplyDays, garrison, hungryTicks,
++			netherWaitTicks, march, tactic, landing) -> {
+ 		Army a = new Army(id, kingdom, name);
+ 		a.homeVillageId = home.orElse(null);
+ 		a.general = general.orElse(null);
+@@ -186,6 +187,7 @@ public final class MilitaryCodecs {
+ 		a.garrison = garrison;
+ 		a.supplyDays = supplyDays;
+ 		a.hungryTicks = hungryTicks;
++		a.netherWaitTicks = netherWaitTicks;
+ 		a.march = march.orElse(null);
+ 		a.tactic = tactic.orElse(null);
+ 		a.landing = landing.orElse(null);
+diff --git a/src/main/java/io/github/suhass3106/civilizations/persist/PortalCodecs.java b/src/main/java/io/github/suhass3106/civilizations/persist/PortalCodecs.java
+index 54b63db..a52ca76 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/persist/PortalCodecs.java
++++ b/src/main/java/io/github/suhass3106/civilizations/persist/PortalCodecs.java
+@@ -10,15 +10,16 @@ import java.util.List;
+ import java.util.Map;
+ 
+ final class PortalCodecs {
+-	record Saved(List<PortalLink> links, Map<Integer, Pos> ruined) {
+-		static final Saved NONE = new Saved(List.of(), Map.of());
++	record Saved(List<PortalLink> links, List<PortalLink> retired, Map<Integer, Pos> ruined) {
++		static final Saved NONE = new Saved(List.of(), List.of(), Map.of());
+ 
+ 		static Saved of(MilitaryState military) {
+-			return new Saved(military.portalLinks, military.ruinedPortals);
++			return new Saved(military.portalLinks, military.retiredPortalLinks, military.ruinedPortals);
+ 		}
+ 
+ 		void restore(MilitaryState military) {
+ 			military.portalLinks.addAll(links);
++			military.retiredPortalLinks.addAll(retired);
+ 			military.ruinedPortals.putAll(ruined);
+ 		}
+ 	}
+@@ -50,6 +51,7 @@ final class PortalCodecs {
+ 
+ 	static final Codec<Saved> SAVED = RecordCodecBuilder.create(i -> i.group(
+ 		LINK.listOf().optionalFieldOf("links", List.of()).forGetter(Saved::links),
++		LINK.listOf().optionalFieldOf("retired_links", List.of()).forGetter(Saved::retired),
+ 		Codec.unboundedMap(ArmyLifeCodecs.NUMBER, StateCodecs.POS).optionalFieldOf("ruined", Map.of())
+ 			.forGetter(Saved::ruined)
+ 	).apply(i, Saved::new));
+diff --git a/src/main/java/io/github/suhass3106/civilizations/persist/StateCodecs.java b/src/main/java/io/github/suhass3106/civilizations/persist/StateCodecs.java
+index 14db37d..c959ff7 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/persist/StateCodecs.java
++++ b/src/main/java/io/github/suhass3106/civilizations/persist/StateCodecs.java
+@@ -243,11 +243,12 @@ public final class StateCodecs {
+ 
+ 	private record VillageExtras(VillageKind kind, Optional<Integer> parentId, Optional<String> districtKey,
+ 			Optional<ResourceLands.Resource> resource, long energy, StationTowns.Stage stage, int goodsMoved,
+-			int idleDays, int growthPoints, Map<UUID, Pos> golems, String wantedBuilding, List<Integer> poweredBuildings) {
++			int idleDays, int growthPoints, Map<UUID, Pos> golems, String wantedBuilding, List<Integer> poweredBuildings,
++			boolean walled) {
+ 		static VillageExtras of(Village v) {
+ 			return new VillageExtras(v.kind, Optional.ofNullable(v.parentId), Optional.ofNullable(v.districtKey),
+ 				Optional.ofNullable(v.resource), v.energy, v.stage, v.goodsMovedThisWeek, v.idleDays, v.growthPoints,
+-				v.golems, v.wantedBuilding, List.copyOf(v.poweredBuildings));
++				v.golems, v.wantedBuilding, List.copyOf(v.poweredBuildings), v.walled);
+ 		}
+ 	}
+ 
+@@ -263,7 +264,8 @@ public final class StateCodecs {
+ 		Codec.INT.optionalFieldOf("growth_points", 0).forGetter(VillageExtras::growthPoints),
+ 		Codec.unboundedMap(UUID_TEXT, POS).optionalFieldOf("golems", Map.of()).forGetter(VillageExtras::golems),
+ 		Codec.STRING.optionalFieldOf("wanted_building", "").forGetter(VillageExtras::wantedBuilding),
+-		Codec.INT.listOf().optionalFieldOf("powered_buildings", List.of()).forGetter(VillageExtras::poweredBuildings)
++		Codec.INT.listOf().optionalFieldOf("powered_buildings", List.of()).forGetter(VillageExtras::poweredBuildings),
++		Codec.BOOL.optionalFieldOf("walled", false).forGetter(VillageExtras::walled)
+ 	).apply(i, VillageExtras::new));
+ 
+ 	private static final MapCodec<VillageCore> VILLAGE_CORE = RecordCodecBuilder.mapCodec(i -> i.group(
+@@ -328,6 +330,7 @@ public final class StateCodecs {
+ 		v.wantedBuilding = core.link().wantedBuilding();
+ 		v.golems.putAll(core.link().golems());
+ 		v.poweredBuildings.addAll(core.link().poweredBuildings());
++		v.walled = core.link().walled();
+ 		v.guaranteedProfessions.addAll(core.guaranteedProfessions());
+ 		v.missingSince.putAll(core.missingSince());
+ 		v.golemDeathDays.addAll(core.golemDeathDays());
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/Village.java b/src/main/java/io/github/suhass3106/civilizations/sim/Village.java
+index 383d086..530d987 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/Village.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/Village.java
+@@ -64,6 +64,7 @@ public final class Village {
+ 	public final List<Long> golemDeathDays = new ArrayList<>();
+ 	public final Map<UUID, Pos> golems = new TreeMap<>();
+ 	public final Set<Integer> poweredBuildings = new TreeSet<>();
++	public boolean walled;
+ 
+ 	public Village(int id, String name, Pos centre, long seed) {
+ 		this.id = id;
+@@ -128,6 +129,7 @@ public final class Village {
+ 		v.golemDeathDays.addAll(golemDeathDays);
+ 		v.golems.putAll(golems);
+ 		v.poweredBuildings.addAll(poweredBuildings);
++		v.walled = walled;
+ 		return v;
+ 	}
+ 
+@@ -172,7 +174,8 @@ public final class Village {
+ 			&& missingSince.equals(v.missingSince)
+ 			&& golemDeathDays.equals(v.golemDeathDays)
+ 			&& golems.equals(v.golems)
+-			&& poweredBuildings.equals(v.poweredBuildings);
++			&& poweredBuildings.equals(v.poweredBuildings)
++			&& walled == v.walled;
+ 	}
+ 
+ 	@Override
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Founding.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Founding.java
+index e2defaf..dca0423 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Founding.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/Founding.java
+@@ -17,8 +17,12 @@ import io.github.suhass3106.civilizations.sim.Village;
+ import io.github.suhass3106.civilizations.sim.construction.Effects;
+ import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+ import io.github.suhass3106.civilizations.sim.economy.Goods;
++import io.github.suhass3106.civilizations.sim.Pos;
++import io.github.suhass3106.civilizations.sim.military.siege.Gate;
++import io.github.suhass3106.civilizations.sim.military.siege.Gates;
+ import io.github.suhass3106.civilizations.sim.world.SettlementPlan;
+ import io.github.suhass3106.civilizations.sim.world.SettlementPlan.Plot;
++import io.github.suhass3106.civilizations.sim.world.SettlementPlan.WallPart;
+ import io.github.suhass3106.civilizations.sim.world.SettlementSite;
+ import io.github.suhass3106.civilizations.sim.world.SiteKey;
+ import io.github.suhass3106.civilizations.sim.world.TemplateShapes;
+@@ -56,6 +60,7 @@ public final class Founding {
+ 				Village village = settle(Kingdoms.nextVillageId(state), plan, shapes, levels, config);
+ 				state.villages.add(village);
+ 				Kingdoms.addVillage(state, kingdom, village);
++				placeGates(state, village, plan, shapes);
+ 				if (plan.site().capital()) {
+ 					kingdom.npcKingId = village.citizens.stream()
+ 						.filter(c -> c.livingAdult() && c.job == Job.IDLE).findFirst().map(c -> c.id).orElse(null);
+@@ -89,9 +94,30 @@ public final class Founding {
+ 		village.food = FOOD_DAYS * DailyStep.foodConsumption(village, config);
+ 		village.approval.set(APPROVAL);
+ 		village.autoGrowth = true;
++		village.walled = !plan.wall().isEmpty();
+ 		return village;
+ 	}
+ 
++	private static void placeGates(CivWorldState state, Village village, SettlementPlan plan, TemplateShapes shapes) {
++		for (WallPart part : plan.wall()) {
++			if (!part.templateId().contains("gate")) {
++				continue;
++			}
++			var footprint = shapes.get(part.templateId(), part.rotation()).at(part.origin()).footprint();
++			int minX = footprint.stream().mapToInt(Pos::x).min().orElse(part.origin().x());
++			int maxX = footprint.stream().mapToInt(Pos::x).max().orElse(part.origin().x());
++			int minZ = footprint.stream().mapToInt(Pos::z).min().orElse(part.origin().z());
++			int maxZ = footprint.stream().mapToInt(Pos::z).max().orElse(part.origin().z());
++			boolean alongX = part.rotation() % 2 == 0;
++			int width = Math.clamp(alongX ? maxX - minX + 1 : maxZ - minZ + 1, 1, Gate.LARGEST_SIDE);
++			int height = Math.clamp(4, 1, Gate.LARGEST_SIDE);
++			int midX = (minX + maxX) / 2;
++			int midZ = (minZ + maxZ) / 2;
++			Pos corner = alongX ? new Pos(minX, part.origin().y(), midZ) : new Pos(midX, part.origin().y(), minZ);
++			Gates.place(state, village.id, corner, alongX, width, height);
++		}
++	}
++
+ 	private static void populate(Village village, String variant, SimConfig config) {
+ 		int people = village.buildings.stream().mapToInt(Building::beds).sum();
+ 		long adults = people - Math.round(CHILDREN * people);
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/TownHallClock.java b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/TownHallClock.java
+index b9f142b..b3f342e 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/TownHallClock.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/kingdom/war/TownHallClock.java
+@@ -88,7 +88,7 @@ public final class TownHallClock {
+ 		if (!owner.playerRuled()) {
+ 			return live || npcHolder;
+ 		}
+-		return live && owner.rulers.stream().anyMatch(ruler -> players.of(ruler).isPresent());
++		return live && owner.rulers.stream().anyMatch(players::isOnline);
+ 	}
+ 
+ 	public static long needed(Village village) {
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/Army.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/Army.java
+index 5905110..819c299 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/Army.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/Army.java
+@@ -20,6 +20,7 @@ public final class Army {
+ 	public double supplyDays = 1;
+ 	public boolean garrison;
+ 	public long hungryTicks;
++	public long netherWaitTicks;
+ 	public March march;
+ 	public Tactic tactic;
+ 	public Landing landing;
+@@ -49,6 +50,7 @@ public final class Army {
+ 		a.supplyDays = supplyDays;
+ 		a.garrison = garrison;
+ 		a.hungryTicks = hungryTicks;
++		a.netherWaitTicks = netherWaitTicks;
+ 		a.march = march;
+ 		a.tactic = tactic;
+ 		a.landing = landing;
+@@ -70,6 +72,7 @@ public final class Army {
+ 			&& supplyDays == a.supplyDays
+ 			&& garrison == a.garrison
+ 			&& hungryTicks == a.hungryTicks
++			&& netherWaitTicks == a.netherWaitTicks
+ 			&& Objects.equals(march, a.march)
+ 			&& Objects.equals(tactic, a.tactic)
+ 			&& Objects.equals(landing, a.landing);
+@@ -78,6 +81,6 @@ public final class Army {
+ 	@Override
+ 	public int hashCode() {
+ 		return Objects.hash(id, kingdomId, name, homeVillageId, general, squads, strategyId, supplyDays, garrison,
+-			hungryTicks, march, tactic, landing);
++			hungryTicks, netherWaitTicks, march, tactic, landing);
+ 	}
+ }
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/MilitaryState.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/MilitaryState.java
+index f4e1217..4696db1 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/MilitaryState.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/MilitaryState.java
+@@ -35,6 +35,7 @@ public final class MilitaryState {
+ 	public final List<Message> messages = new ArrayList<>();
+ 	public final Map<Integer, Report> reports = new TreeMap<>();
+ 	public final List<PortalLink> portalLinks = new ArrayList<>();
++	public final List<PortalLink> retiredPortalLinks = new ArrayList<>();
+ 	public final Map<Integer, Pos> ruinedPortals = new TreeMap<>();
+ 	public final List<Radar.Track> radarTracks = new ArrayList<>();
+ 	public WarRecords records = new WarRecords();
+@@ -61,6 +62,7 @@ public final class MilitaryState {
+ 		m.messages.addAll(messages);
+ 		m.reports.putAll(reports);
+ 		portalLinks.forEach(link -> m.portalLinks.add(link.copy()));
++		retiredPortalLinks.forEach(link -> m.retiredPortalLinks.add(link.copy()));
+ 		m.ruinedPortals.putAll(ruinedPortals);
+ 		m.radarTracks.addAll(radarTracks);
+ 		m.records = records.copy();
+@@ -86,6 +88,7 @@ public final class MilitaryState {
+ 			&& messages.equals(m.messages)
+ 			&& reports.equals(m.reports)
+ 			&& portalLinks.equals(m.portalLinks)
++			&& retiredPortalLinks.equals(m.retiredPortalLinks)
+ 			&& ruinedPortals.equals(m.ruinedPortals)
+ 			&& radarTracks.equals(m.radarTracks)
+ 			&& records.equals(m.records);
+@@ -94,7 +97,7 @@ public final class MilitaryState {
+ 	@Override
+ 	public int hashCode() {
+ 		return Objects.hash(lastId, armies, crafts, battles, wars, appointments, switches, research, captured,
+-			alarms, gunsmiths, chests, training, messages, reports, portalLinks, ruinedPortals,
++			alarms, gunsmiths, chests, training, messages, reports, portalLinks, retiredPortalLinks, ruinedPortals,
+ 			radarTracks, records);
+ 	}
+ }
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/MovementProfile.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/MovementProfile.java
+index 7ee7d86..ab6a1d1 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/MovementProfile.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/craft/MovementProfile.java
+@@ -2,4 +2,9 @@ package io.github.suhass3106.civilizations.sim.military.craft;
+ 
+ public record MovementProfile(String kind, double minSpeed, double maxSpeed, double acceleration, double turnDegrees,
+ 		double maxSlope, int waterDepth) {
++	public MovementProfile scaled(double factor) {
++		double clamped = Math.clamp(factor, 0, 1);
++		return new MovementProfile(kind, minSpeed * clamped, maxSpeed * clamped, acceleration * clamped,
++			turnDegrees, maxSlope, waterDepth);
++	}
+ }
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/gun/Gunsmith.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/gun/Gunsmith.java
+index fd7749a..c4aaa99 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/gun/Gunsmith.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/gun/Gunsmith.java
+@@ -27,8 +27,12 @@ public final class Gunsmith {
+ 	}
+ 
+ 	public static List<GunsmithOffer> offers(CivWorldState state, GunsmithShop shop, SoldierId id) {
+-		return hasTopic(state, shop, id.villageId()) && worker(state, id).isPresent()
+-			? shop.offers(level(state, shop, id)) : List.of();
++		if (!hasTopic(state, shop.topic(), id.villageId()) || worker(state, id).isEmpty()) {
++			return List.of();
++		}
++		return shop.offers(level(state, shop, id)).stream()
++			.filter(offer -> hasTopic(state, offer.topic(), id.villageId()))
++			.toList();
+ 	}
+ 
+ 	public static long stock(Village village, GunsmithShop shop, GunsmithOffer offer) {
+@@ -54,7 +58,7 @@ public final class Gunsmith {
+ 	}
+ 
+ 	public static void daily(CivWorldState state, GunsmithShop shop, Village village, long day) {
+-		if (!hasTopic(state, shop, village.id)) {
++		if (!hasTopic(state, shop.topic(), village.id)) {
+ 			return;
+ 		}
+ 		List<SoldierId> workers = village.citizens.stream()
+@@ -72,7 +76,7 @@ public final class Gunsmith {
+ 
+ 	private static void makeGun(CivWorldState state, GunsmithShop shop, Village village, SoldierId id) {
+ 		List<GunsmithOffer> guns = shop.offers(level(state, shop, id)).stream()
+-			.filter(offer -> offer.kind() == Kind.GUN).toList();
++			.filter(offer -> offer.kind() == Kind.GUN && hasTopic(state, offer.topic(), village.id)).toList();
+ 		long inStock = guns.stream().mapToLong(gun -> village.stockpile.count(gun.item())).sum();
+ 		if (inStock >= shop.mostGuns() || possibleGuns(village, shop) == 0) {
+ 			return;
+@@ -119,10 +123,13 @@ public final class Gunsmith {
+ 			village.stockpile.count(Goods.WOOD) / Math.max(1, shop.wood()));
+ 	}
+ 
+-	private static boolean hasTopic(CivWorldState state, GunsmithShop shop, int villageId) {
++	private static boolean hasTopic(CivWorldState state, String topic, int villageId) {
++		if (topic.isEmpty()) {
++			return true;
++		}
+ 		return Kingdoms.of(state, villageId)
+ 			.map(kingdom -> state.military.research.get(kingdom.id))
+-			.filter(research -> research.finished.contains(shop.topic()))
++			.filter(research -> research.finished.contains(topic))
+ 			.isPresent();
+ 	}
+ 
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/gun/GunsmithOffer.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/gun/GunsmithOffer.java
+index 7b1ac55..210ab63 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/gun/GunsmithOffer.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/gun/GunsmithOffer.java
+@@ -3,7 +3,7 @@ package io.github.suhass3106.civilizations.sim.military.gun;
+ import java.util.Map;
+ 
+ public record GunsmithOffer(Kind kind, String item, int count, int price, int level, int uses,
+-		Map<String, String> attachments) {
++		Map<String, String> attachments, String topic) {
+ 	public enum Kind {
+ 		GOODS,
+ 		GUN,
+@@ -12,6 +12,12 @@ public record GunsmithOffer(Kind kind, String item, int count, int price, int le
+ 
+ 	public GunsmithOffer {
+ 		attachments = Map.copyOf(attachments);
++		topic = topic == null ? "" : topic;
++	}
++
++	public GunsmithOffer(Kind kind, String item, int count, int price, int level, int uses,
++			Map<String, String> attachments) {
++		this(kind, item, count, price, level, uses, attachments, "");
+ 	}
+ 
+ 	public GunBuild build() {
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/march/Marches.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/march/Marches.java
+index 1b00dce..39dad9a 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/march/Marches.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/march/Marches.java
+@@ -1,6 +1,7 @@
+ package io.github.suhass3106.civilizations.sim.military.march;
+ 
+ import io.github.suhass3106.civilizations.sim.CivWorldState;
++import io.github.suhass3106.civilizations.sim.Simulation;
+ import io.github.suhass3106.civilizations.sim.military.Armies;
+ import io.github.suhass3106.civilizations.sim.military.Army;
+ import io.github.suhass3106.civilizations.sim.military.Craft;
+@@ -116,7 +117,16 @@ public final class Marches {
+ 				army.squads.forEach(squad -> lead(squad, army.march, squad.order.giver(), squad.order.tick()));
+ 			}
+ 			if (blocked) {
+-				army.squads.forEach(squad -> squad.report = SquadReport.cannot(NetherJourney.BLOCKED));
++				army.netherWaitTicks += ticks;
++				if (!inTheNether(army) && army.netherWaitTicks >= Simulation.DAY_TICKS && army.march != null) {
++					army.netherWaitTicks = 0;
++					army.march = March.straight(army.march.overworldPlace(), army.march.end(), 1);
++					army.squads.forEach(squad -> lead(squad, army.march, squad.order.giver(), squad.order.tick()));
++				} else {
++					army.squads.forEach(squad -> squad.report = SquadReport.cannot(NetherJourney.BLOCKED));
++				}
++			} else {
++				army.netherWaitTicks = 0;
+ 			}
+ 		}
+ 	}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/news/KnownVillages.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/news/KnownVillages.java
+index bc3ff3a..0ffacd3 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/news/KnownVillages.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/news/KnownVillages.java
+@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
+ import io.github.suhass3106.civilizations.sim.Kingdom;
+ import io.github.suhass3106.civilizations.sim.Village;
+ import io.github.suhass3106.civilizations.sim.Villages;
++import io.github.suhass3106.civilizations.sim.construction.Stockpile;
+ import io.github.suhass3106.civilizations.sim.kingdom.war.Sieges;
+ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+ import java.util.HashMap;
+@@ -21,9 +22,34 @@ public final class KnownVillages {
+ 
+ 	public void update(CivWorldState state) {
+ 		Set<Integer> cutOff = cutOff(state);
++		lastNews.keySet().stream().filter(id -> !cutOff.contains(id)).forEach(state.military.reports::remove);
+ 		lastNews.keySet().retainAll(cutOff);
+-		cutOff.stream().filter(id -> !lastNews.containsKey(id)).forEach(id -> Villages.byId(state, id)
+-			.ifPresent(village -> lastNews.put(id, new LastNews(village.copy(), state.lastTick))));
++		for (int id : cutOff) {
++			Villages.byId(state, id).ifPresent(village -> sync(state, village));
++		}
++	}
++
++	private void sync(CivWorldState state, Village village) {
++		Report saved = state.military.reports.get(village.id);
++		LastNews current = lastNews.get(village.id);
++		if (current == null) {
++			if (saved != null) {
++				lastNews.put(village.id, new LastNews(withReport(village, saved), saved.tick()));
++			} else {
++				Report initial = Report.of(village, state.lastTick);
++				state.military.reports.put(village.id, initial);
++				lastNews.put(village.id, new LastNews(village.copy(), state.lastTick));
++			}
++		} else if (saved != null && saved.tick() > current.tick()) {
++			lastNews.put(village.id, new LastNews(withReport(current.village(), saved), saved.tick()));
++		}
++	}
++
++	private static Village withReport(Village base, Report report) {
++		Village copy = base.copy();
++		copy.food = report.food();
++		copy.stockpile = Stockpile.restore(copy.stockpile.capacity(), report.goods());
++		return copy;
+ 	}
+ 
+ 	private static Set<Integer> cutOff(CivWorldState state) {
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/news/PlayerPlaces.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/news/PlayerPlaces.java
+index 6ca8d98..5b4cc3e 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/news/PlayerPlaces.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/news/PlayerPlaces.java
+@@ -8,4 +8,8 @@ public interface PlayerPlaces {
+ 	PlayerPlaces NOBODY = player -> Optional.empty();
+ 
+ 	Optional<Vec3d> of(PlayerRef player);
++
++	default boolean isOnline(PlayerRef player) {
++		return of(player).isPresent();
++	}
+ }
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/portal/PortalLinks.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/portal/PortalLinks.java
+index 42626bc..c1532c1 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/portal/PortalLinks.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/portal/PortalLinks.java
+@@ -39,16 +39,24 @@ public final class PortalLinks {
+ 
+ 	public static void daily(CivWorldState state, Optional<RoadSize> size) {
+ 		if (size.isEmpty()) {
++			retireAll(state, state.military.portalLinks);
+ 			state.military.portalLinks.clear();
+ 			return;
+ 		}
+ 		state.military.ruinedPortals.keySet().removeIf(id -> Villages.byId(state, id).isEmpty());
+-		state.military.portalLinks.removeIf(link -> !link.size.equals(size.get()) || !isValid(state, link));
++		List<PortalLink> removed = state.military.portalLinks.stream()
++			.filter(link -> !link.size.equals(size.get()) || !isValid(state, link)).toList();
++		retireAll(state, removed);
++		state.military.portalLinks.removeAll(removed);
+ 		state.kingdoms.stream().filter(kingdom -> Research.has(state, kingdom, MESSENGERS))
+ 			.forEach(kingdom -> plan(state, kingdom, size.get()));
+ 		state.military.portalLinks.forEach(link -> build(state, link));
+ 	}
+ 
++	private static void retireAll(CivWorldState state, List<PortalLink> removed) {
++		removed.stream().filter(link -> !link.laid.isEmpty()).forEach(state.military.retiredPortalLinks::add);
++	}
++
+ 	private static boolean isValid(CivWorldState state, PortalLink link) {
+ 		return hasPortal(state, link, link.firstVillageId, link.firstPortal)
+ 			&& hasPortal(state, link, link.secondVillageId, link.secondPortal);
+diff --git a/src/main/java/io/github/suhass3106/civilizations/sim/military/siege/Gates.java b/src/main/java/io/github/suhass3106/civilizations/sim/military/siege/Gates.java
+index b5959a4..6972acb 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/sim/military/siege/Gates.java
++++ b/src/main/java/io/github/suhass3106/civilizations/sim/military/siege/Gates.java
+@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.military.siege;
+ import io.github.suhass3106.civilizations.sim.CivWorldState;
+ import io.github.suhass3106.civilizations.sim.Kingdom;
+ import io.github.suhass3106.civilizations.sim.Pos;
++import io.github.suhass3106.civilizations.sim.Villages;
+ import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+ import io.github.suhass3106.civilizations.sim.military.Sides;
+ import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
+@@ -52,7 +53,16 @@ public final class Gates {
+ 		return gate.open() || gate.broken() || isFriend(state, gate, kingdomId);
+ 	}
+ 
++	public static boolean hasWall(CivWorldState state, int villageId) {
++		return Villages.byId(state, villageId).filter(village -> village.walled
++			|| village.buildings.stream().anyMatch(building ->
++				building.definitionId().contains("wall") || building.definitionId().contains("star_fort"))).isPresent();
++	}
++
+ 	public static boolean keepOut(CivWorldState state, int villageId, int kingdomId) {
++		if (!hasWall(state, villageId)) {
++			return false;
++		}
+ 		List<Gate> gates = of(state, villageId);
+ 		return !gates.isEmpty() && gates.stream().noneMatch(gate -> letsIn(state, gate, kingdomId));
+ 	}
+diff --git a/src/main/java/io/github/suhass3106/civilizations/world/CivServer.java b/src/main/java/io/github/suhass3106/civilizations/world/CivServer.java
+index 98a18ef..9f8edcd 100644
+--- a/src/main/java/io/github/suhass3106/civilizations/world/CivServer.java
++++ b/src/main/java/io/github/suhass3106/civilizations/world/CivServer.java
+@@ -31,7 +31,9 @@ import io.github.suhass3106.civilizations.sim.military.Armies;
+ import io.github.suhass3106.civilizations.sim.military.CombatValues;
+ import io.github.suhass3106.civilizations.sim.military.UnknownTypes;
+ import io.github.suhass3106.civilizations.sim.military.battle.BattleRules;
++import io.github.suhass3106.civilizations.sim.PlayerRef;
+ import io.github.suhass3106.civilizations.sim.military.news.KnownVillages;
++import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
+ import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
+ import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+ import io.github.suhass3106.civilizations.sim.SimClock;
+@@ -143,10 +145,22 @@ public final class CivServer {
+ 		this.simulation.setNetherRoadSize(netherRoads::size);
+ 		this.simulation.setRoutePlanner(new LandRoutes(server));
+ 		this.simulation.setEnergySources(CivilizationsMod.ENERGY::sources);
+-		this.simulation.setPlayerPlaces(player -> Optional.ofNullable(server.getPlayerList())
+-			.flatMap(list -> Optional.ofNullable(list.getPlayer(player.id())))
+-			.filter(online -> online.level() == server.overworld())
+-			.map(online -> new Vec3d(online.getX(), online.getY(), online.getZ())));
++		this.simulation.setPlayerPlaces(new PlayerPlaces() {
++			@Override
++			public Optional<Vec3d> of(PlayerRef player) {
++				return Optional.ofNullable(server.getPlayerList())
++					.flatMap(list -> Optional.ofNullable(list.getPlayer(player.id())))
++					.filter(online -> online.level() == server.overworld())
++					.map(online -> new Vec3d(online.getX(), online.getY(), online.getZ()));
++			}
++
++			@Override
++			public boolean isOnline(PlayerRef player) {
++				return Optional.ofNullable(server.getPlayerList())
++					.map(list -> list.getPlayer(player.id()) != null)
++					.orElse(false);
++			}
++		});
+ 	}
+ 
+ 	public static void register() {
+diff --git a/src/main/resources/assets/civilizations/lang/en_us.json b/src/main/resources/assets/civilizations/lang/en_us.json
+index 398e8c1..487b84c 100644
+--- a/src/main/resources/assets/civilizations/lang/en_us.json
++++ b/src/main/resources/assets/civilizations/lang/en_us.json
+@@ -250,7 +250,7 @@
+ 	"civilizations.command.craft_placed.ship": "Test ship placed. Right click it to steer",
+ 	"civilizations.command.craft_needs_water": "a ship of this length needs water that is %s blocks deep below its full length",
+ 	"civilizations.craft.tank": "%s blocks each second",
+-	"civilizations.craft.aircraft": "Power %s%% · %s blocks each second · %s blocks above the ground",
++	"civilizations.craft.aircraft": "Power %s%% · %s blocks each second · %s blocks above the ground · Fuel %s%%",
+ 	"civilizations.craft.ship": "Engine: %s · %s blocks each second",
+ 	"civilizations.craft.waiting": "Waiting for the world",
+ 	"civilizations.craft.engine.0": "back",
+diff --git a/src/main/resources/data/civilizations/civ_gunsmith/shop.json b/src/main/resources/data/civilizations/civ_gunsmith/shop.json
+index 4040660..ac23e13 100644
+--- a/src/main/resources/data/civilizations/civ_gunsmith/shop.json
++++ b/src/main/resources/data/civilizations/civ_gunsmith/shop.json
+@@ -25,6 +25,9 @@
+ 		{ "kind": "gun", "item": "civilizations:pistol", "price": 14, "level": 1 },
+ 		{ "kind": "gun", "item": "civilizations:musket", "price": 20, "level": 1 },
+ 		{ "kind": "gun", "item": "civilizations:blunderbuss", "price": 18, "level": 2 },
++		{ "kind": "gun", "item": "civilizations:revolver", "price": 26, "level": 2, "topic": "riflemen" },
++		{ "kind": "gun", "item": "civilizations:rifle", "price": 32, "level": 2, "topic": "riflemen" },
++		{ "kind": "gun", "item": "civilizations:machine_gun", "price": 48, "level": 3, "topic": "machine_guns" },
+ 		{ "kind": "goods", "item": "civilizations:bayonet", "price": 8, "level": 2, "uses": 2 },
+ 		{ "kind": "goods", "item": "civilizations:heavy_stock", "price": 10, "level": 3, "uses": 2 },
+ 		{ "kind": "goods", "item": "civilizations:ring_sight", "price": 14, "level": 4, "uses": 2 },
+diff --git a/src/test/java/io/github/suhass3106/civilizations/sim/military/news/KnownVillagesTest.java b/src/test/java/io/github/suhass3106/civilizations/sim/military/news/KnownVillagesTest.java
+index 8ee7cbb..b2a60ba 100644
+--- a/src/test/java/io/github/suhass3106/civilizations/sim/military/news/KnownVillagesTest.java
++++ b/src/test/java/io/github/suhass3106/civilizations/sim/military/news/KnownVillagesTest.java
+@@ -73,4 +73,18 @@ class KnownVillagesTest {
+ 		known.update(state);
+ 		assertSame(town, known.known(town, FAR));
+ 	}
++
++	@Test
++	void reportSurvivesRestartAndUpdatesOnNewMessage() {
++		besiege();
++		KnownVillages afterRestart = new KnownVillages();
++		afterRestart.update(state);
++		assertEquals(500, afterRestart.known(town, FAR).food);
++		assertEquals(3000, afterRestart.ticksWithoutNews(town, FAR, 4000).orElseThrow());
++		town.food = 120;
++		state.military.reports.put(town.id, Report.of(town, 3500));
++		afterRestart.update(state);
++		assertEquals(120, afterRestart.known(town, FAR).food);
++		assertEquals(500, afterRestart.ticksWithoutNews(town, FAR, 4000).orElseThrow());
++	}
+ }
+diff --git a/src/test/java/io/github/suhass3106/civilizations/sim/military/siege/GatesTest.java b/src/test/java/io/github/suhass3106/civilizations/sim/military/siege/GatesTest.java
+index ac37d72..e54262f 100644
+--- a/src/test/java/io/github/suhass3106/civilizations/sim/military/siege/GatesTest.java
++++ b/src/test/java/io/github/suhass3106/civilizations/sim/military/siege/GatesTest.java
+@@ -44,6 +44,7 @@ class GatesTest {
+ 	void war() {
+ 		Wars.declare(state, arden, brenn, "test", 0);
+ 		town.buildRadius = 64;
++		town.walled = true;
+ 	}
+ 
+ 	private Gate now() {
+@@ -109,6 +110,13 @@ class GatesTest {
+ 		assertTrue(distanceToTheMiddle(marchToTheTown()) < 5);
+ 	}
+ 
++	@Test
++	void closedGateWithoutAWallDoesNotKeepAnArmyOut() {
++		town.walled = false;
++		assertFalse(Gates.keepOut(state, town.id, arden.id));
++		assertTrue(distanceToTheMiddle(marchToTheTown()) < 5);
++	}
++
+ 	@Test
+ 	void citizensRepairTheGate() {
+ 		Gates.damage(state, gate.id(), 5);
+-- 
+2.39.5
+
