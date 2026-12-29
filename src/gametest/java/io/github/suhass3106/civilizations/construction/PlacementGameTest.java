@@ -189,14 +189,14 @@ public final class PlacementGameTest {
 		try {
 			Village village = fixture.rule(player, 9105, 200);
 			fixture.roadEast(2, 13, 0);
-			context.assertValueEqual(SeatLocator.seat(fixture.civ, village), village.centre, "seat before the town hall");
+			context.assertValueEqual(SeatLocator.seat(context.getLevel(), village), village.centre, "seat before the town hall");
 			BlockPos origin = fixture.at(5, 0, -10).atY(fixture.floorY);
 			Either<String, Integer> confirmation = PlacementService.confirm(player, TOWN_HALL, 1, origin, 0, false);
 			context.assertTrue(confirmation.right().isPresent(), "order accepted: " + confirmation.left().orElse(""));
 			int jobId = village.constructionQueue.get(0).id;
 			fixture.civ.simulation().finishJob(village, jobId);
 			Pos expected = new Pos(origin.getX() + 5, origin.getY() + 1, origin.getZ() + 4);
-			context.assertValueEqual(SeatLocator.seat(fixture.civ, village), expected, "seat after the town hall");
+			context.assertValueEqual(SeatLocator.seat(context.getLevel(), village), expected, "seat after the town hall");
 		} finally {
 			fixture.forget();
 		}

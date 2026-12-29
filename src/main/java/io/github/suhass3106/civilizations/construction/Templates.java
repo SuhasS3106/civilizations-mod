@@ -19,7 +19,12 @@ public final class Templates {
 
 	public Optional<Template> get(String id, int rotation) {
 		return cache.computeIfAbsent(new Key(id, Math.floorMod(rotation, 4)),
-			key -> TemplateLoader.load(server.getStructureManager(), key.id(), key.rotation()));
+			key -> TemplateLoader.load(server.getStructureManager(), key.id(), key.rotation())
+				.map(template -> withInstalledMods(template, key.rotation())));
+	}
+
+	private static Template withInstalledMods(Template template, int rotation) {
+		return SquareWaystone.isAvailable() ? SquareWaystone.inCentre(template, rotation) : template;
 	}
 
 	public void clear() {

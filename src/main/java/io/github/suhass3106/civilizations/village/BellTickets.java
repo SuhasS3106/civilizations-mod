@@ -1,5 +1,7 @@
 package io.github.suhass3106.civilizations.village;
 
+import io.github.suhass3106.civilizations.construction.SquareConversion;
+import io.github.suhass3106.civilizations.construction.TownBell;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
@@ -28,13 +30,14 @@ public final class BellTickets {
 			ServerLevel overworld = server.overworld();
 			CivServer civ = CivServer.get(server);
 			for (Village village : civ.state().villages) {
+				SquareConversion.convert(overworld, village);
 				occupy(overworld, village);
 			}
 		});
 	}
 
 	public static boolean occupy(ServerLevel level, Village village) {
-		BlockPos bell = Positions.toBlockPos(village.centre);
+		BlockPos bell = Positions.toBlockPos(TownBell.at(level, village));
 		if (!level.isLoaded(bell) || !level.getBlockState(bell).is(Blocks.BELL)) {
 			return false;
 		}

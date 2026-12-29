@@ -54,7 +54,7 @@ public final class LecternGameTest {
 		Pos lectern = Positions.toPos(context.absolutePos(LECTERN));
 		Village village = new Village(HALL_VILLAGE, "Hall village", lectern.offset(40, 0, 0), 1L);
 		village.buildings.add(hallAt(new Pos(0, 0, 0)));
-		Pos ledger = SeatLocator.seat(civ(context), village);
+		Pos ledger = SeatLocator.seat(context.getLevel(), village);
 		village.buildings.set(0, hallAt(lectern.offset(-ledger.x(), -ledger.y(), -ledger.z())));
 		Kingdom kingdom = new Kingdom(KINGDOM);
 		kingdom.rulers.add(new PlayerRef(ruler.getUUID()));

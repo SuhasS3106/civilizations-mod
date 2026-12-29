@@ -1066,3 +1066,16 @@ Use `/civ debug everything` and then `/civ army build civilizations:<unit>`. You
 - [ ] One player steers the carrier in a curve, and the other starts and lands. Expected: the aircraft gets the speed of the ship and does not slide on the deck.
 - [ ] One player stands on the catapult while the other starts. Expected: the player is pushed away and does not stop the aircraft.
 - [ ] One player walks on the deck while the other steers the ship. Expected: the player moves and turns with the ship and does not shake.
+
+## Waystone in the town square (2026-12-29)
+
+Put the files of Waystones, Balm and Shogi in `run/mods` for these tests.
+
+- [ ] Create a new world and go to a village and to a capital. Expected: a waystone stands in the centre of each square, with its front to the entrance. The bell is two blocks behind it on its stone block.
+- [ ] Activate the two waystones and travel between them. Expected: you arrive beside the waystone on free ground, not in a block.
+- [ ] As a ruler of a town with no town hall, use the bell. Expected: deposit and withdraw work. Use the waystone. Expected: only the screen of Waystones opens.
+- [ ] Use the bell of a settlement where you can be crowned. Expected: the crown offer opens.
+- [ ] Activate a waystone, and then upgrade the square and the town hall while you watch. Expected: the waystone stays during all the work, and it is still active for you after it.
+- [ ] Look at the squares of all five levels. Expected: the waystone and the bell look good below the roof. Tell the agent if the bell is in the way.
+- [ ] Open an old world that you made without Waystones. Expected: some seconds after you come near a settlement, its square has a waystone.
+- [ ] Remove the three files and open that world again. Expected: the bell goes back to the centre.

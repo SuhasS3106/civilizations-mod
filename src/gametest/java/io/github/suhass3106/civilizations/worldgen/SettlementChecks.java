@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.worldgen;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.construction.BlockStrings;
+import io.github.suhass3106.civilizations.construction.SquareWaystone;
 import io.github.suhass3106.civilizations.construction.WorldRoads;
 import io.github.suhass3106.civilizations.rail.NoiseTerrainProbe;
 import io.github.suhass3106.civilizations.sim.Building;
@@ -61,6 +62,7 @@ final class SettlementChecks {
 		WorldgenCheck.register("noVanillaVillage", SettlementChecks::noVanillaVillage);
 		WorldgenCheck.register("railProbeSeesThePad", SettlementChecks::railProbeSeesThePad);
 		onSettlements("settlementMatchesItsPlan", SettlementChecks::matchesItsPlan);
+		onSettlements("squareCentreFollowsTheInstalledMods", SettlementChecks::squareCentre);
 		onSettlements("noNaturalTreeInAPlot", SettlementChecks::noNaturalTree);
 		onSettlements("streetsFormOneNetwork", SettlementChecks::oneNetwork);
 		onSettlements("houseFitsBesideAStreet", SettlementChecks::houseFits);
@@ -131,6 +133,22 @@ final class SettlementChecks {
 					problems.accept(found + " and not " + wanted + " at " + pos + " beside " + beside(level, at));
 				}
 			});
+		}
+	}
+
+	private static void squareCentre(ServerLevel level, WorldPlan world, SettlementPlan plan, Problems problems) {
+		BlockPos centre = Positions.toBlockPos(plan.bell());
+		boolean withWaystone = SquareWaystone.isAvailable();
+		BlockPos bell = withWaystone ? centre.north(2) : centre;
+		if (!level.getBlockState(bell).is(Blocks.BELL)) {
+			problems.accept("no bell at " + bell.toShortString() + " but " + level.getBlockState(bell));
+		}
+		for (BlockPos half : List.of(centre, centre.below())) {
+			BlockState found = level.getBlockState(half);
+			boolean isWaystone = SquareWaystone.isWaystone(BlockStrings.of(found)) && level.getBlockEntity(half) != null;
+			if (isWaystone != withWaystone) {
+				problems.accept(found + " at " + half.toShortString() + ", with Waystones: " + withWaystone);
+			}
 		}
 	}
 

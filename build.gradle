@@ -55,6 +55,9 @@ fabricApi {
 def localMods = file('run/mods').toPath()
 def withoutLocalMods = { FileCollection files -> files.filter { !it.toPath().startsWith(localMods) } }
 
+def waystonesMods = project.hasProperty('withWaystones')
+	? fileTree(dir: 'run/mods', includes: ['waystones-*.jar', 'balm-*.jar', 'shogi-*.jar']) : files()
+
 def gameTestRun = "build/run/gameTest${project.findProperty('gameTestPart') ?: ''}"
 
 loom.runs.named('gameTest') {
@@ -62,7 +65,7 @@ loom.runs.named('gameTest') {
 }
 
 tasks.named('runGameTest') {
-	classpath = withoutLocalMods(classpath) + fileTree(dir: 'run/mods', include: 'lithium-*.jar')
+	classpath = withoutLocalMods(classpath) + fileTree(dir: 'run/mods', include: 'lithium-*.jar') + waystonesMods
 	if (project.hasProperty('gameTestFilter')) {
 		systemProperty 'fabric-api.gametest.filter', project.property('gameTestFilter')
 	}
@@ -116,7 +119,7 @@ tasks.register('bakeStandIns', JavaExec) {
 
 tasks.named('runWorldgenCheck') {
 	dependsOn 'bakeStandIns'
-	classpath = withoutLocalMods(classpath)
+	classpath = withoutLocalMods(classpath) + waystonesMods
 	doFirst {
 		def runDirectory = layout.buildDirectory.dir("run/worldgenCheck/${checkSeed}").get().asFile
 		def world = new File(runDirectory, 'world')

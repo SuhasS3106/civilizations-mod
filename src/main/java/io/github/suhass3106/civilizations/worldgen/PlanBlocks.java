@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.worldgen;
 
+import io.github.suhass3106.civilizations.construction.SquareWaystone;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlan;
@@ -40,7 +41,8 @@ public final class PlanBlocks {
 		plan.lamps().forEach(lamp -> result.lamp(lamp, plan.site().capital()));
 		parts(plan, shapes).forEach(part -> part.template().blocks().forEach((pos, block) ->
 			result.put(pos.offset(part.origin().x(), part.origin().y(), part.origin().z()), block)));
-		if (!result.blocks.getOrDefault(plan.bell(), "").startsWith("minecraft:bell")) {
+		String centre = result.blocks.getOrDefault(plan.bell(), "");
+		if (!centre.startsWith("minecraft:bell") && !SquareWaystone.isWaystone(centre)) {
 			result.put(plan.bell(), BELL);
 		}
 		return result.blocks;

@@ -1,12 +1,14 @@
 package io.github.suhass3106.civilizations.show;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.construction.TownBell;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.show.Activity;
 import io.github.suhass3106.civilizations.sim.show.BuildingShow;
 import io.github.suhass3106.civilizations.sim.show.TownShow;
 import io.github.suhass3106.civilizations.sim.show.WorkHours;
+import io.github.suhass3106.civilizations.world.Positions;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -88,7 +90,9 @@ final class StructureEvents {
 					strike(building, layout, SOLEMN_STROKES, SOLEMN_PAUSE);
 				}
 			}
-			case "town_square" -> when(alarmStarts, () -> strike(building, layout, ALARM_STROKES, 1));
+			case "town_square" -> when(alarmStarts, () -> TownBell.at(level, building)
+				.ifPresentOrElse(bell -> strike(Positions.toBlockPos(bell), ALARM_STROKES, 1),
+					() -> strike(building, layout, ALARM_STROKES, 1)));
 			case "army_camp", "field_camp", "outpost" ->
 				when(alarmStarts, () -> play(level, building, StructureSound.ALARM_HORN, 1));
 			case "hospital" -> when(more > 0, () -> bells(building, layout)
@@ -143,8 +147,13 @@ final class StructureEvents {
 	}
 
 	private static void strike(Building building, ShowLayout layout, int strokes, int pause) {
-		bells(building, layout).stream().limit(1).filter(bell -> STROKES.stream().noneMatch(s -> s.bell.equals(bell)))
-			.forEach(bell -> STROKES.add(new Strokes(bell, strokes, pause)));
+		bells(building, layout).stream().limit(1).forEach(bell -> strike(bell, strokes, pause));
+	}
+
+	private static void strike(BlockPos bell, int strokes, int pause) {
+		if (STROKES.stream().noneMatch(s -> s.bell.equals(bell))) {
+			STROKES.add(new Strokes(bell, strokes, pause));
+		}
 	}
 
 	private static void ring(ServerLevel level, BlockPos bell, StructureSound sound) {

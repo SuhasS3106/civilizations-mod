@@ -40,7 +40,7 @@ public final class SeatInteraction {
 		}
 		CivServer civ = CivServer.get(serverLevel.getServer());
 		Optional<Village> seat = Villages.allRuledBy(civ.state(), new PlayerRef(player.getUUID()))
-			.filter(village -> SeatLocator.seat(civ, village).equals(Positions.toPos(hit.getBlockPos())))
+			.filter(village -> SeatLocator.seat(serverLevel, village).equals(Positions.toPos(hit.getBlockPos())))
 			.findFirst();
 		if (seat.isEmpty()) {
 			return Coronation.offer(serverPlayer, hit.getBlockPos()) ? InteractionResult.SUCCESS : InteractionResult.PASS;

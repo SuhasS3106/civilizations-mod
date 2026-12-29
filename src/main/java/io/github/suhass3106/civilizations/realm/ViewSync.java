@@ -323,7 +323,7 @@ public final class ViewSync {
 		ViewPart.KingdomsPart kingdomsPart = RealmViews.kingdoms(civ.state(), ref, knownKingdoms, civ.kingdomSettings());
 		String theme = CivilizationsMod.MILITARY.catalog().era(ownKingdom == null ? EraType.START : ownKingdom.era).theme();
 		return RealmViews.build(civ.state(), village, theme, civ.config(), civ.definitionsFor(village),
-			seatIsBell(civ, village), citizens, map, day, RailLines.of(civ.state(), village.id, civ.railSettings()),
+			SeatLocator.isBell(civ, village), citizens, map, day, RailLines.of(civ.state(), village.id, civ.railSettings()),
 			territory.part(), kingdomsPart, settlements(civ, viewer, village, reach, territory.sight(), overworld),
 			territory.sight(), lands(civ, overworld, player, village, territory.lands()),
 			ResearchViews.research(civ.state(), ownKingdom, CivilizationsMod.TOPICS.tree()),
@@ -355,9 +355,5 @@ public final class ViewSync {
 		return Claims.payer(civ.state(), village)
 			.map(parent -> ResourcesViews.lands(civ.state(), parent, known, hereKey))
 			.orElse(List.of());
-	}
-
-	private static boolean seatIsBell(CivServer civ, Village village) {
-		return SeatLocator.seat(civ, village).equals(village.centre);
 	}
 }

@@ -1,18 +1,19 @@
 package io.github.suhass3106.civilizations.village;
 
 import com.mojang.datafixers.util.Either;
+import io.github.suhass3106.civilizations.construction.TownBell;
 import io.github.suhass3106.civilizations.network.PayloadGuard;
 import io.github.suhass3106.civilizations.network.RealmPayloads.CoronationConfirm;
 import io.github.suhass3106.civilizations.network.RealmPayloads.CoronationOffer;
 import io.github.suhass3106.civilizations.network.RealmPayloads.CoronationResult;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
-import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.Positions;
 import java.util.Optional;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -40,7 +41,7 @@ public final class Coronation {
 		}
 		CivServer civ = CivServer.get(player.level().getServer());
 		Optional<Village> village = civ.state().villages.stream()
-			.filter(v -> v.centre.equals(new Pos(bell.getX(), bell.getY(), bell.getZ())))
+			.filter(v -> TownBell.at(player.level(), v).equals(Positions.toPos(bell)))
 			.findFirst();
 		if (village.isEmpty() || !canCrown(civ, player, village.get())) {
 			return false;
