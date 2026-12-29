@@ -69,7 +69,7 @@ public class CraftPart extends Entity {
 		}
 	}
 
-	private Optional<CraftBody> craft() {
+	public Optional<CraftBody> craft() {
 		return level().getEntity(entityData.get(CRAFT)) instanceof CraftBody body && !body.isRemoved()
 			? Optional.of(body)
 			: Optional.empty();

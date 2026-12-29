@@ -2,7 +2,13 @@ package io.github.suhass3106.civilizations.military.craft;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.citizen.CivEntities;
+import io.github.suhass3106.civilizations.military.gun.Bullets;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
+import io.github.suhass3106.civilizations.sim.military.craft.PartHealth;
+import io.github.suhass3106.civilizations.sim.military.craft.PlaceHistory;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.craft.DiveMovement;
@@ -32,10 +38,12 @@ import io.github.suhass3106.civilizations.sim.military.craft.RotorCheck;
 import io.github.suhass3106.civilizations.sim.military.craft.SampleCraft;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -87,6 +95,13 @@ public class CraftBody extends Entity {
 		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<String> SEAT_IDS =
 		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.STRING);
+	private static final EntityDataAccessor<Float> BODY_HEALTH =
+		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> ENGINE_HEALTH =
+		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> WEAPON_HEALTH =
+		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.FLOAT);
+	private static final float NO_SUCH_PART = -1;
 	private static final float ROTATION_SHARE = 0.5F;
 	private static final double FLAME_CHANGE = 0.25;
 	private static final double STANDS_STILL = 0.05;
@@ -112,6 +127,7 @@ public class CraftBody extends Entity {
 	public final AnimationState attackAnimationState = new AnimationState();
 	private final InterpolationHandler interpolation = new InterpolationHandler(this);
 	private final List<CraftPart> parts = new ArrayList<>();
+	private final PlaceHistory places = new PlaceHistory();
 	private final CraftMoves moves = new CraftMoves();
 	private final Suspension suspension = new Suspension();
 	private final MoveAllowance allowance = new MoveAllowance(Util.getMillis());
@@ -176,6 +192,40 @@ public class CraftBody extends Entity {
 		builder.define(ROTATION, new Quaternionf());
 		builder.define(BOOSTS, false);
 		builder.define(SEAT_IDS, "");
+		builder.define(BODY_HEALTH, NO_SUCH_PART);
+		builder.define(ENGINE_HEALTH, NO_SUCH_PART);
+		builder.define(WEAPON_HEALTH, NO_SUCH_PART);
+	}
+
+	void showHealth(UnitType type, Craft craft) {
+		entityData.set(BODY_HEALTH, health(type, craft, CraftParts.body(type)));
+		entityData.set(ENGINE_HEALTH, health(type, craft, CraftParts.ENGINE));
+		entityData.set(WEAPON_HEALTH, health(type, craft, CraftParts.WEAPON));
+	}
+
+	private static float health(UnitType type, Craft craft, String part) {
+		return type.parts().containsKey(part) ? (float) CraftParts.health(craft, part) : NO_SUCH_PART;
+	}
+
+	public PartHealth partHealth() {
+		return new PartHealth(entityData.get(BODY_HEALTH), entityData.get(ENGINE_HEALTH), entityData.get(WEAPON_HEALTH));
+	}
+
+	public boolean hurtByBullet(ServerLevel level, ServerPlayer shooter, Vec3 way, double damage) {
+		return CraftHits.bullet(level, this, shooter, way, damage);
+	}
+
+	public Optional<Vec3> hitSeenBy(ServerPlayer shooter, Vec3 from, Vec3 to) {
+		if (shooter.getRootVehicle() == this || CraftCollision.standsOn(this, shooter)
+				|| shooter.getVehicle() instanceof DeckAnchor deck && deck.craft().filter(ship -> ship == this).isPresent()) {
+			return Optional.empty();
+		}
+		Vec3 shift = places.isEmpty() ? Vec3.ZERO
+			: Bullets.toWorld(places.before(PlaceHistory.ticksBehind(shooter.connection.latency()))).subtract(position());
+		return Stream.concat(Stream.of(getBoundingBox()), parts.stream().map(Entity::getBoundingBox))
+			.map(box -> box.move(shift))
+			.flatMap(box -> box.contains(from) ? Stream.of(from) : box.clip(from, to).stream())
+			.min(Comparator.comparingDouble(from::distanceToSqr));
 	}
 
 	@Override
@@ -506,6 +556,7 @@ public class CraftBody extends Entity {
 			animate();
 			return;
 		}
+		places.add(new Vec3d(getX(), getY(), getZ()));
 		Optional<ServerPlayer> driver = driver();
 		sneakTicks = driver.filter(player -> player.getLastClientInput().shift()).isPresent() ? sneakTicks + 1 : 0;
 		if (driver.isEmpty()) {

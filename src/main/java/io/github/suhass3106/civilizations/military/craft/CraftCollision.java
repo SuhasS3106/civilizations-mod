@@ -104,6 +104,11 @@ public final class CraftCollision {
 			HullBoxes.standsOn(body.shape(), placement(body), feet(entity), entity.getBbWidth() / 2 + 1));
 	}
 
+	static boolean standsOn(CraftBody body, Entity entity) {
+		return HullBoxes.isSolid(body.shape())
+			&& HullBoxes.standsOn(body.shape(), placement(body), feet(entity), entity.getBbWidth() / 2);
+	}
+
 	static void carry(CraftBody body, CraftMotion before) {
 		CraftMotion after = placement(body);
 		if (before == null || before.equals(after) || !HullBoxes.isSolid(body.shape())

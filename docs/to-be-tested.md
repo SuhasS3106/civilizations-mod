@@ -1104,3 +1104,14 @@ Put the files of Waystones, Balm and Shogi in `run/mods` for these tests.
 - [ ] Look at the squares of all five levels. Expected: the waystone and the bell look good below the roof. Tell the agent if the bell is in the way.
 - [ ] Open an old world that you made without Waystones. Expected: some seconds after you come near a settlement, its square has a waystone.
 - [ ] Remove the three files and open that world again. Expected: the bell goes back to the centre.
+
+## Health of vehicles and bullets (2026-12-29)
+
+- [ ] Look at a truck, a tank, a plane and a ship. Expected: a bar with the name and the health is above each one. It goes away one second after you look away.
+- [ ] Shoot a truck with a rifle. Expected: a white marker, a sound, and the bar goes down with each bullet. The truck is destroyed after approximately 9 hits, and the marker is red.
+- [ ] Shoot a battle tank from the front and from behind. Expected: each bullet does a little damage, and more from behind.
+- [ ] Hold the machine gun on a vehicle. Expected: each bullet counts.
+- [ ] Sit in a vehicle. Expected: its health is at the bottom left and does not cover the fuel, the throttle or the chat.
+- [ ] Break the engine with shells. Expected: the text "Engine" is red.
+- [ ] Shoot a vehicle of your own kingdom. Expected: no damage and no marker.
+- [ ] Two players: one drives or flies fast, and the other shoots at the place where the vehicle is on the screen, with the usual lead for the flight of the bullet. Expected: the bullets hit. Do this also with a ping of 100 ms.

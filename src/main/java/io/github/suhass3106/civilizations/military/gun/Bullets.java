@@ -2,6 +2,8 @@ package io.github.suhass3106.civilizations.military.gun;
 
 import io.github.suhass3106.civilizations.military.BodySides;
 import io.github.suhass3106.civilizations.military.body.SoldierBody;
+import io.github.suhass3106.civilizations.military.craft.CraftBody;
+import io.github.suhass3106.civilizations.military.craft.CraftPart;
 import io.github.suhass3106.civilizations.sim.military.mind.Suppression;
 import io.github.suhass3106.civilizations.sim.military.gun.Ballistics;
 import io.github.suhass3106.civilizations.sim.military.gun.Bullet;
@@ -14,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.ArrayDeque;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -23,6 +26,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.function.BooleanSupplier;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -232,7 +236,7 @@ public final class Bullets {
 		double travelled = flight.bullet().travelled()
 			+ body.getLocation().distanceTo(toWorld(flight.bullet().position()));
 		boolean hurt = recordAHit(flight.bullet().id(), target,
-			() -> hurt(target, shooter, Ballistics.damageAt(flight.gun(), travelled)));
+			() -> hurt(target, shooter, flight.bullet(), Ballistics.damageAt(flight.gun(), travelled)));
 		push(target, flight.bullet(), flight.gun());
 		if (!hurt) {
 			return;
@@ -277,16 +281,40 @@ public final class Bullets {
 	}
 
 	private EntityHitResult bodyBetween(Entity shooter, Vec3 from, Vec3 to, Set<Integer> alreadyHit) {
-		return ProjectileUtil.getEntityHitResult(level, shooter, from, to, new AABB(from, to).inflate(1),
+		boolean isAPlayer = shooter instanceof ServerPlayer;
+		EntityHitResult usual = ProjectileUtil.getEntityHitResult(level, shooter, from, to, new AABB(from, to).inflate(1),
 			entity -> entity.canBeHitByProjectile() && !alreadyHit.contains(entity.getId())
-				&& !ridesWith(shooter, entity), 0);
+				&& !ridesWith(shooter, entity) && !(isAPlayer && craftOf(entity).isPresent()), 0);
+		if (!(shooter instanceof ServerPlayer player)) {
+			return usual;
+		}
+		return Stream.concat(Stream.ofNullable(usual), craftsBetween(player, from, to, alreadyHit))
+			.min(Comparator.comparingDouble(hit -> from.distanceToSqr(hit.getLocation()))).orElse(null);
+	}
+
+	private Stream<EntityHitResult> craftsBetween(ServerPlayer shooter, Vec3 from, Vec3 to, Set<Integer> alreadyHit) {
+		return CivServer.get(level.getServer()).craftBodies().in(level).stream()
+			.filter(body -> !alreadyHit.contains(body.getId()))
+			.flatMap(body -> body.hitSeenBy(shooter, from, to).map(place -> new EntityHitResult(body, place)).stream());
+	}
+
+	private static Optional<CraftBody> craftOf(Entity entity) {
+		Optional<CraftBody> body = switch (entity) {
+			case CraftBody craft -> Optional.of(craft);
+			case CraftPart part -> part.craft();
+			default -> Optional.empty();
+		};
+		return body.filter(craft -> craft.craftId().isPresent());
 	}
 
 	private static boolean ridesWith(Entity shooter, Entity entity) {
 		return shooter != null && (shooter == entity || shooter.isPassengerOfSameVehicle(entity));
 	}
 
-	private boolean hurt(Entity target, Entity shooter, double damage) {
+	private boolean hurt(Entity target, Entity shooter, Bullet bullet, double damage) {
+		if (target instanceof CraftBody craft && shooter instanceof ServerPlayer player) {
+			return craft.hurtByBullet(level, player, toWorld(bullet.velocity()), damage);
+		}
 		double total = totals.add(target.getId(), damage, level.getGameTime());
 		return target.hurtServer(level, CivDamage.bullet(level, shooter), (float) total);
 	}

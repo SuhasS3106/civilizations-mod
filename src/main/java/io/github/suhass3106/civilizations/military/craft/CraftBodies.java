@@ -38,6 +38,7 @@ public final class CraftBodies {
 	private final VehicleDriving vehicles = new VehicleDriving();
 
 	public static void register() {
+		HitReports.register();
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			CivServer civ = CivServer.get(server);
 			civ.craftBodies().tick(server, civ);
@@ -56,6 +57,10 @@ public final class CraftBodies {
 
 	public Optional<CraftBody> body(int craftId) {
 		return Optional.ofNullable(bodies.get(craftId)).filter(body -> !body.isRemoved());
+	}
+
+	public List<CraftBody> in(ServerLevel level) {
+		return bodies.values().stream().filter(body -> !body.isRemoved() && body.level() == level).toList();
 	}
 
 	public CraftGuns guns() {
@@ -165,6 +170,7 @@ public final class CraftBodies {
 			double capacity = type.supply().tank();
 			double percent = capacity > 0 ? Math.clamp(craft.fuel / capacity, 0, 1) : 1;
 			body.setFuel((float) CraftFuel.speedFactor(type, craft), (float) percent);
+			body.showHealth(type, craft);
 		});
 		craft.playerSeats = body.seats().humanSeats();
 		if (DroneControl.tick(level, civ, craft, body)) {

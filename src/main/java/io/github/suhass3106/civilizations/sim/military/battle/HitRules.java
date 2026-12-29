@@ -24,7 +24,7 @@ public final class HitRules {
 		return new HitResult(afterArmour(damage, target), blocked, false, damage, PROTECTION_TICKS);
 	}
 
-	static double afterArmour(double damage, CombatValues target) {
+	public static double afterArmour(double damage, CombatValues target) {
 		double armour = Math.clamp(target.armour() - damage / (2 + target.toughness() / 4),
 			target.armour() * LEAST_ARMOUR_PART, FULL);
 		double protection = Math.clamp(target.protection(), 0, FULL);

@@ -121,7 +121,21 @@ public final class CraftPayloads {
 		return new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, name));
 	}
 
+	public record CraftHit(int craft, boolean isDestroyed) implements CustomPacketPayload {
+		public static final Type<CraftHit> TYPE = typeOf("craft_hit");
+		public static final StreamCodec<RegistryFriendlyByteBuf, CraftHit> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, CraftHit::craft,
+			ByteBufCodecs.BOOL, CraftHit::isDestroyed,
+			CraftHit::new);
+
+		@Override
+		public Type<CraftHit> type() {
+			return TYPE;
+		}
+	}
+
 	static void register() {
+		PayloadTypeRegistry.clientboundPlay().register(CraftHit.TYPE, CraftHit.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(CraftMove.TYPE, CraftMove.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(CraftLeave.TYPE, CraftLeave.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(CraftFire.TYPE, CraftFire.CODEC);

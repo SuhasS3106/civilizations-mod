@@ -109,6 +109,7 @@
 			"io.github.suhass3106.civilizations.military.siege.GateGameTest",
 			"io.github.suhass3106.civilizations.construction.DockGameTest",
 			"io.github.suhass3106.civilizations.military.gun.BulletsGameTest",
+			"io.github.suhass3106.civilizations.military.gun.BulletsOnCraftGameTest",
 			"io.github.suhass3106.civilizations.military.gun.MusketGameTest",
 			"io.github.suhass3106.civilizations.military.gun.GunPartsGameTest",
 			"io.github.suhass3106.civilizations.military.gun.GunTableGameTest",
