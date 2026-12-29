@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en" data-concept="2">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Civilizations: from the first stone to the last rotor</title>
+<meta name="description" content="Scroll to build a town hall, a cannon, an armoured train, a tank and a helicopter. Civilizations is a Fabric mod for Minecraft 26.2.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75..125,400..900&family=Familjen+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root{--patina:#5fb79c;--deep:#0c3a34;--pink:#f6cdbd;--lamp:#ffd257;--out:cubic-bezier(.23,1,.32,1);--gut:clamp(20px,4.5vw,72px)}
+*{box-sizing:border-box;margin:0}
+html{scrollbar-color:var(--deep) var(--patina)}
+body{font:500 19px/1.5 "Familjen Grotesk",sans-serif;color:var(--deep);background:var(--patina)}
+::selection{background:var(--deep);color:var(--lamp)}
+:focus-visible{outline:3px solid var(--deep);outline-offset:3px}
+a{color:inherit;text-underline-offset:.2em}
+h1,h2{font-family:Anybody,sans-serif;font-stretch:125%;font-weight:850;line-height:.95;letter-spacing:-.035em;text-wrap:balance}
+.bar{position:fixed;z-index:9;inset:0 0 auto auto;padding:18px var(--gut)}
+.pill{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;background:var(--deep);color:#fff;border-radius:999px;font-weight:700;text-decoration:none;transition:transform 160ms var(--out),background 160ms,color 160ms}
+.pill:active{transform:scale(.97)}
+@media(hover:hover){.pill:hover{background:var(--lamp);color:var(--deep)}}
+.works{position:relative;height:1250vh}
+.pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--patina);transition:background .7s ease}
+.pin[data-era="1"]{background:#f2b48d}
+.pin[data-era="2"]{background:#b7c4cb}
+.pin[data-era="3"]{background:#d3c86c}
+.pin[data-era="4"]{background:#94b9ee}
+.word{position:absolute;left:var(--gut);right:var(--gut);top:11vh;font-size:clamp(38px,10.6vw,176px);white-space:nowrap;transition:opacity .35s,transform .6s var(--out),filter .35s;opacity:0;transform:translateX(5vw);filter:blur(6px)}
+.word.on{opacity:1;transform:none;filter:none}
+.site{position:absolute;left:50%;bottom:-3vh;width:min(98vh,96vw);transform:translateX(-36%)}
+.site img{display:block;width:100%;position:absolute;inset:auto 0 0;visibility:hidden}
+.site img:first-child{position:relative}
+.site img.on{visibility:visible}
+.count{position:absolute;right:var(--gut);bottom:32px;text-align:right;font-variant-numeric:tabular-nums}
+.count b{display:block;font:850 clamp(30px,4vw,60px)/1 Anybody,sans-serif;font-stretch:110%;letter-spacing:-.03em}
+.step{position:absolute;left:var(--gut);bottom:12vh;width:min(400px,calc(100vw - 2*var(--gut)));opacity:0;filter:blur(5px);transform:translateY(14px);transition:opacity .3s,filter .3s,transform .45s var(--out);pointer-events:none}
+.step.on{opacity:1;filter:none;transform:none;pointer-events:auto}
+.step h2{font-size:clamp(28px,3vw,44px);margin-bottom:14px}
+.view{height:100svh;background:var(--deep);position:relative}
+.view img{width:100%;height:100%;object-fit:cover;display:block}
+.people{background:var(--pink);padding:clamp(80px,12vh,140px) var(--gut) 0;overflow:hidden}
+.people h2,.arms h2,.town h2,.get h2{font-size:clamp(36px,6.4vw,104px)}
+.people .lead,.arms .lead{margin-top:22px;max-width:54ch}
+.ranks{display:grid;grid-template-columns:repeat(5,1fr);margin-top:3vh}
+.ranks figure{margin:0;text-align:center;font-weight:700;font-size:22px;line-height:1.2}
+.ranks figcaption{padding:0 6px 34px}
+.ranks img{display:block;width:150%;margin:0 -25% -4%;transition:transform .5s var(--out)}
+@media(hover:hover){.ranks figure:hover img{transform:translateY(-10px)}}
+.arms{background:var(--lamp);padding:clamp(80px,12vh,140px) var(--gut)}
+.arms ul{list-style:none;padding:0;margin-top:6vh;display:grid;grid-template-columns:repeat(12,1fr);gap:10px 28px;align-items:end}
+.arms li{grid-column:span 3}
+.arms li.big{grid-column:span 6}
+.arms li img{width:100%;display:block;transition:transform .5s var(--out)}
+@media(hover:hover){.arms li:hover img{transform:translateY(-6px) rotate(-1.5deg)}}
+.arms li b{font-size:24px;letter-spacing:-.02em}
+.arms li.big b{font-size:34px}
+.arms .extras{margin-top:7vh;font-size:clamp(24px,2.9vw,42px);line-height:1.2;font-weight:700;letter-spacing:-.025em;max-width:32ch;text-wrap:pretty}
+.yard{background:#b7c4cb;padding:clamp(80px,12vh,140px) var(--gut)}
+.yard h2{font-size:clamp(36px,6.4vw,104px)}
+.yard .lead{margin-top:22px;max-width:56ch}
+.yard .line{display:grid;grid-template-columns:repeat(4,1fr);gap:26px 24px;margin-top:5vh}
+.yard figure{margin:0;font-weight:700;font-size:22px;text-align:center}
+.yard img{width:100%;display:block;transition:transform .5s var(--out)}
+@media(hover:hover){.yard figure:hover img{transform:translateY(-8px)}}
+.town{padding:clamp(80px,12vh,140px) var(--gut)}
+.street{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:4vh;align-items:end}
+.street img{width:100%;display:block;transition:transform .5s var(--out)}
+@media(hover:hover){.street article:hover img{transform:translateY(-8px)}}
+.street h3{font-size:26px;line-height:1.15;letter-spacing:-.02em}
+.street p{margin-top:6px}
+.crown{background:#a8262b;color:#fff;padding:clamp(80px,14vh,160px) var(--gut)}
+.crown p{font:700 clamp(28px,4.3vw,66px)/1.12 "Familjen Grotesk",sans-serif;letter-spacing:-.03em;max-width:24ch;text-wrap:pretty}
+.crown p+p{margin-top:.7em;margin-left:auto}
+.get{background:var(--deep);color:#e6f5ef;padding:clamp(80px,12vh,140px) var(--gut) 110px}
+.get ::selection{background:var(--lamp);color:var(--deep)}
+.get :focus-visible{outline-color:var(--lamp)}
+.get .lead{margin:22px 0 0;max-width:56ch}
+.state{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 48px;margin:44px 0 90px}
+.state h3{font-size:28px;letter-spacing:-.02em;color:var(--lamp)}
+.state p{margin-top:8px}
+.get table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.get td{padding:20px 16px 20px 0;border-top:1px solid #ffffff3a}
+.get td:first-child{font-size:clamp(20px,2.4vw,32px);font-weight:700}
+.get td:last-child{text-align:right;padding-right:0}
+.get .pill{background:var(--lamp);color:var(--deep);margin:36px 0}
+.get .pill:hover{background:#fff}
+.foot{display:flex;flex-wrap:wrap;gap:10px 40px;font-size:15px;color:#b6d8cd;margin-top:30px}
+@media(max-width:800px){.word{top:12vh}.site{width:108vw;bottom:35vh;transform:translateX(-50%)}.step{bottom:88px}.step p{font-size:17px}.count{bottom:auto;top:19vh}.count b{font-size:22px}.ranks{grid-template-columns:repeat(2,1fr)}.ranks figure:last-child{grid-column:1/-1}.ranks figure:last-child img{width:75%;margin:0 auto -2%}.arms li,.arms li.big{grid-column:span 6}.arms li.big{grid-column:1/-1}.street,.yard .line{grid-template-columns:1fr 1fr}.yard figure{font-size:18px}.state{grid-template-columns:1fr}.get td:nth-child(2){display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bar"><a class="pill" href="#get">Download</a></div>
+<main id="top">
+<section class="works" id="works">
+  <div class="pin" data-era="0" data-shot="2">
+    <h1 class="word on">Civilizations</h1><h2 class="word">Gunpowder</h2><h2 class="word">Industrial</h2><h2 class="word">Machine</h2><h2 class="word">Modern</h2>
+    <div class="site" id="site" role="img" aria-label="A town hall, a cannon, an armoured rail car, a tank and a helicopter, each put together as you scroll"></div>
+    <div class="step on" data-at="0"><h2>You rule. They build.</h2><p>A Minecraft mod where one village grows into a war machine. Scroll, and raise its town hall first.</p></div>
+    <div class="step" data-at=".09"><h2>Every block by hand</h2><p>Citizens clear the plot, put up scaffolding and lay each block. More builders finish sooner.</p></div>
+    <div class="step" data-at=".2"><h2>Then someone finds powder</h2><p>Research opens the next era. Out come muskets, mortars and cannons, and your old stone wall looks thin.</p></div>
+    <div class="step" data-at=".4"><h2>The railway goes to war</h2><p>The line you laid for grain now carries gun turrets. Soldiers dig trenches on both sides of it.</p></div>
+    <div class="step" data-at=".6"><h2>Tanks need fuel. Find some.</h2><p>Drill for oil or make fuel from coal. Then drive the tank yourself, or give it a crew and an order.</p></div>
+    <div class="step" data-at=".8"><h2>Now it flies</h2><p>Helicopters, jets, drones and missiles. Same kingdom, same citizens, a very different war.</p></div>
+    <div class="count"><b id="n">378</b><span id="of"></span></div>
+  </div>
+</section>
+<section class="people">
+  <h2>One citizen, five uniforms</h2><p class="lead">Soldiers come from your own town. They draw wages, eat your bread and keep their experience when their unit moves up an era.</p>
+  <div class="ranks" data-shot="13"><figure><img src="img/u_sword.webp" alt="" loading="lazy"><figcaption>Swordsman</figcaption></figure><figure><img src="img/u_musketeer.webp" alt="" loading="lazy"><figcaption>Musketeer</figcaption></figure><figure><img src="img/u_rifleman.webp" alt="" loading="lazy"><figcaption>Rifleman</figcaption></figure><figure><img src="img/u_assaulter.webp" alt="" loading="lazy"><figcaption>Assault infantry</figcaption></figure><figure><img src="img/u_missileer.webp" alt="" loading="lazy"><figcaption>Missile crew</figcaption></figure></div>
+</section>
+<div class="view" data-shot="14"><img src="img/era_2.webp" alt="Musket lines and cannons outside a walled town" loading="lazy"></div>
+<section class="arms">
+  <h2>Guns you put together</h2><p class="lead">Craft the barrel, lock and stock, then click them into place at a gun table.</p>
+  <ul data-shot="15"><li class="big"><img src="img/gun_musket.webp" alt="" loading="lazy"><b>Musket</b></li><li class="big"><img src="img/gun_blunderbuss.webp" alt="" loading="lazy"><b>Blunderbuss</b></li><li><img src="img/gun_pistol.webp" alt="" loading="lazy"><b>Pistol</b></li><li><img src="img/gun_revolver.webp" alt="" loading="lazy"><b>Revolver</b></li><li><img src="img/gun_rifle.webp" alt="" loading="lazy"><b>Rifle</b></li><li><img src="img/gun_machine_gun.webp" alt="" loading="lazy"><b>Machine gun</b></li><li><img src="img/gun_submachine_gun.webp" alt="" loading="lazy"><b>Submachine gun</b></li><li><img src="img/gun_sniper_rifle.webp" alt="" loading="lazy"><b>Sniper rifle</b></li><li><img src="img/gun_rocket_launcher.webp" alt="" loading="lazy"><b>Rocket launcher</b></li><li><img src="img/gun_assault_rifle.webp" alt="" loading="lazy"><b>Assault rifle</b></li></ul>
+  <p class="extras">Enchant one with Ricochet and shoot around corners. Use Ender Round and arrive where the bullet does.</p>
+</section>
+<section class="yard" data-shot="23">
+  <h2>A tank starts as a coal mine</h2><p class="lead">Ore, coal and oil go in one end of your kingdom. Armour, aircraft and warships come out of the other. Citizens build and staff every step.</p>
+  <div class="line"><figure><img src="img/b_coal_mine_1.webp" alt="" loading="lazy"><figcaption>Coal mine</figcaption></figure><figure><img src="img/b_steelworks_1.webp" alt="" loading="lazy"><figcaption>Steelworks</figcaption></figure><figure><img src="img/b_oil_well_1.webp" alt="" loading="lazy"><figcaption>Oil well</figcaption></figure><figure><img src="img/b_fuel_works_1.webp" alt="" loading="lazy"><figcaption>Fuel works</figcaption></figure><figure><img src="img/b_vehicle_works_1.webp" alt="" loading="lazy"><figcaption>Vehicle works</figcaption></figure><figure><img src="img/b_aircraft_works_1.webp" alt="" loading="lazy"><figcaption>Aircraft works</figcaption></figure><figure><img src="img/b_shipyard_1.webp" alt="" loading="lazy"><figcaption>Shipyard</figcaption></figure><figure><img src="img/b_electronics_factory_1.webp" alt="" loading="lazy"><figcaption>Electronics factory</figcaption></figure></div>
+</section>
+<div class="view" data-shot="17"><img src="img/fly.webp" alt="A fighter aircraft banking over a kingdom" loading="lazy"></div>
+<section class="town">
+  <h2>Feed it, fund it, move it</h2>
+  <div class="street"><article data-shot="6"><img src="img/station_5.webp" alt="Level 5 train station" loading="lazy"><h3>Train station</h3><p>Plan a line and get a price before you pay.</p></article><article><img src="img/warehouse_4.webp" alt="Level 4 warehouse" loading="lazy"><h3>Warehouse</h3><p>Holds the food, wood and ore an army burns through.</p></article><article><img src="img/house_e.webp" alt="Timber house" loading="lazy"><h3>Houses</h3><p>More beds bring more citizens, and more recruits.</p></article><article data-shot="8"><img src="img/lumber_camp.webp" alt="Lumber camp" loading="lazy"><h3>Camps</h3><p>Claim land far from home. Then defend it.</p></article></div>
+</section>
+<section class="crown"><p>Other kings raid when they are hungry, and march when they think you are weak.</p><p>Win, and take their land, gold or prisoners. Lose your people's trust, and they take your crown.</p></section>
+<section class="get" id="get">
+  <h2>Where it stands</h2>
+  <div class="state"><div><h3>Play it now</h3><p>Winning a crown, citizens and jobs, block-by-block building, taxes, outposts and railways.</p></div><div><h3>In testing</h3><p>Armies and battles, NPC kings at war, muskets, pistols, the gun table and research.</p></div><div><h3>Planned</h3><p>Everything from the Industrial era on: trenches, tanks, aircraft, helicopters and warships.</p></div></div>
+  <h2>Download 0.1.0</h2>
+  <p class="lead">An early build. It needs Fabric Loader 0.20.1 and Java 25. Put all three jars in your mods folder, and back up worlds you care about.</p>
+  <a class="pill" href="files/civilizations-0.1.0-all.zip" download>Download all three as a zip</a>
+  <table><tr><td><a href="files/civilizations-0.1.0.jar" download>Civilizations 0.1.0</a></td><td>The mod</td><td>2.2 MB</td></tr><tr><td><a href="files/fabric-api-0.161.1+26.2.jar" download>Fabric API 0.161.1</a></td><td>Required</td><td>2.6 MB</td></tr><tr><td><a href="files/owo-lib-0.13.1+26.2.jar" download>owo-lib 0.13.1</a></td><td>Required</td><td>2.3 MB</td></tr></table>
+  <div class="foot"><span>Made by <a href="https://suhasshivakumar.com">Suhas Shivakumar</a></span><a href="https://github.com/SuhasS3106/civilizations-mod">Source on GitHub</a><span>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</span></div>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const site = $('site'), works = $('works'), pin = works.querySelector('.pin'), words = [...document.querySelectorAll('.word')], steps = [...document.querySelectorAll('.step')];
+const total = 2068, floor = 378;
+const sets = [Array.from({ length: 17 }, (_, i) => `build_${String(i).padStart(2, '0')}`), ...['cannon', 'guncar', 'tank', 'helicopter'].map(k => Array.from({ length: 9 }, (_, i) => `p_${k}_${i}`))];
+site.innerHTML = sets.flat().map(f => `<img alt="" src="img/${f}.webp">`).join('');
+const shots = [...site.children], first = sets.map((_, i) => sets.slice(0, i).flat().length);
+let shown = -1, queued = false;
+const draw = () => {
+  queued = false;
+  const p = Math.min(.9999, Math.max(0, -works.getBoundingClientRect().top / (works.offsetHeight - innerHeight)));
+  const era = Math.floor(p * 5), work = Math.min(1, (p * 5 - era) / .68), frame = first[era] + Math.round(work * (sets[era].length - 1));
+  if (frame !== shown) { shots.forEach((s, i) => s.classList.toggle('on', i === frame)); shown = frame; }
+  if (pin.dataset.era !== String(era)) { pin.dataset.era = era; words.forEach((w, i) => w.classList.toggle('on', i === era)); }
+  $('n').textContent = era ? `${era + 1} of 5` : Math.round(floor + work * (total - floor)).toLocaleString('en');
+  $('of').textContent = era ? 'eras' : 'of 2,068 blocks placed';
+  let at = 0;
+  steps.forEach((s, i) => { if (p >= +s.dataset.at) at = i; });
+  steps.forEach((s, i) => s.classList.toggle('on', i === at));
+};
+addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(draw); } }, { passive: true });
+addEventListener('resize', draw);
+draw();
+</script>
+<script src="lib/switch.js"></script>
+</body>
+</html>

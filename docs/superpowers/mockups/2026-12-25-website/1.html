@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en" data-concept="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Civilizations: a Minecraft mod that runs from spearmen to jets</title>
+<meta name="description" content="A Fabric mod for Minecraft 26.2. Earn a village's crown, build it into a kingdom, and lead its armies through five eras of war.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#cfe5f8;--pale:#eef6fc;--ink:#0f2438;--soft:#45596c;--red:#b4232a;--line:#b9d2e6;--out:cubic-bezier(.23,1,.32,1);--gut:clamp(20px,5vw,80px)}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scrollbar-color:var(--red) var(--pale)}
+body{font:400 18px/1.55 "Bricolage Grotesque",sans-serif;color:var(--ink);background:var(--pale)}
+::selection{background:var(--red);color:#fff}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit;text-underline-offset:.2em}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+h1,h2,h3{font-weight:700;letter-spacing:-.03em;line-height:1.02;text-wrap:balance}
+h2{font-size:clamp(34px,4.6vw,68px)}
+p{max-width:58ch;text-wrap:pretty}
+.btn{display:inline-flex;align-items:center;min-height:52px;padding:0 26px;border-radius:8px;background:var(--red);color:#fff;font-weight:600;text-decoration:none;transition:transform 160ms var(--out),background 160ms}
+.btn:active{transform:scale(.97)}
+.btn.two{background:#fff;color:var(--ink)}
+@media(hover:hover){.btn:hover{background:#8f181e}.btn.two:hover{background:var(--sky)}}
+header{position:absolute;z-index:5;inset:0 0 auto;display:flex;align-items:center;gap:32px;padding:22px var(--gut);font-weight:600;color:#fff}
+header a{text-decoration:none;padding:10px 0}
+header a:hover{text-decoration:underline}
+header .brand{margin-right:auto;font-size:22px;letter-spacing:-.02em}
+.hero{position:relative;height:100svh;min-height:600px;background:#3b4a86;overflow:hidden;color:#fff}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 80%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#0f2438b0 0,#0f243866 32%,transparent 56%)}
+.hero .words{position:relative;z-index:2;padding:clamp(96px,14vh,150px) var(--gut) 0;animation:rise .8s var(--out)}
+.hero h1{font-size:clamp(46px,8.2vw,128px);line-height:.92}
+.hero p{margin-top:22px;font-size:clamp(19px,1.7vw,25px);line-height:1.4;max-width:34ch}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+@keyframes rise{from{transform:translateY(18px);filter:blur(4px)}}
+section{padding:clamp(80px,12vh,140px) var(--gut)}
+.eras{padding:0;height:560vh;background:var(--ink);color:#fff;position:relative}
+.pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.era{position:absolute;inset:0;opacity:0;transition:opacity .55s ease;visibility:hidden}
+.era.on{opacity:1;visibility:visible}
+.era img{width:100%;height:100%;object-fit:cover;object-position:50% 100%;transform:scale(1.05);transition:transform 1.6s var(--out)}
+.era.on img{transform:none}
+.era div{position:absolute;inset:auto 0 0;padding:130px var(--gut) clamp(76px,9vh,100px);background:linear-gradient(transparent,#0f2438c9 48%,#0f2438ee);display:grid;grid-template-columns:7fr 5fr;gap:12px 60px;align-items:end}
+.era h2{font-size:clamp(48px,6.6vw,104px);line-height:.9}
+.era p{font-size:20px;color:#e3eef7}
+.era .has{color:#ffd9a8;margin-top:8px;font-size:17px}
+.jump{position:absolute;z-index:3;top:28px;left:var(--gut);right:var(--gut);display:flex;gap:4px}
+.jump a{flex:1;padding:12px 0;border-top:3px solid #ffffff66;text-decoration:none;font-weight:600;font-size:16px;text-shadow:0 1px 8px #0f2438;transition:border-color .3s}
+.jump a[aria-current=true]{border-color:#fff}
+.jump a:hover{border-color:#ffd9a8}
+.army{display:grid;grid-template-columns:5fr 7fr;gap:clamp(28px,5vw,80px);align-items:center;min-height:100svh}
+.army p{margin-top:20px;color:var(--soft)}
+.army img{border-radius:14px;width:100%;aspect-ratio:5/4;object-fit:cover}
+.plans{list-style:none;padding:0;margin-top:26px;display:flex;flex-wrap:wrap;gap:4px 22px;font-weight:700;font-size:21px;letter-spacing:-.02em}
+.guns{background:#fff}
+.guns .top{display:grid;grid-template-columns:7fr 5fr;gap:24px 60px;align-items:end}
+.guns .top p{color:var(--soft)}
+.rack{list-style:none;padding:0;margin-top:44px;display:grid;grid-template-columns:repeat(4,1fr);gap:34px 36px}
+.rack img{width:100%;aspect-ratio:5/2;object-fit:contain;transition:transform .4s var(--out)}
+@media(hover:hover){.rack li:hover img{transform:translateY(-5px) scale(1.04)}}
+.rack h3{font-size:21px;line-height:1.2;margin-top:10px}
+.rack p{font-size:16px;color:var(--soft);font-variant-numeric:tabular-nums}
+.rack .table{background:var(--sky);border-radius:14px;padding:22px 24px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.drive{background:var(--ink);color:#fff}
+.drive .top{display:grid;grid-template-columns:7fr 5fr;gap:24px 60px;align-items:end}
+.drive .top p{color:#d3e1ec}
+.views{display:grid;grid-template-columns:7fr 5fr;gap:14px;margin-top:44px}
+.views figure{margin:0;overflow:hidden;border-radius:14px;position:relative}
+.views figure:first-child{grid-row:span 2}
+.views img{width:100%;height:100%;object-fit:cover;min-height:240px;transition:transform .6s var(--out)}
+@media(hover:hover){.views figure:hover img{transform:scale(1.025)}}
+.town{min-height:100svh}
+.town .top{display:grid;grid-template-columns:7fr 5fr;gap:24px 60px;align-items:end}
+.town .top p{color:var(--soft)}
+.line{display:grid;grid-template-columns:repeat(5,1fr);align-items:end;margin-top:30px}
+.line img{width:142%;max-width:none;margin-left:-21%;transition:transform .5s var(--out)}
+@media(hover:hover){.line figure:hover img{transform:translateY(-8px)}}
+.line figcaption{text-align:center;font-weight:600;margin-top:-6px}
+.works{background:#fff}
+.works .top{display:grid;grid-template-columns:7fr 5fr;gap:24px 60px;align-items:end}
+.works .top p{color:var(--soft)}
+.yard{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 28px;margin-top:36px}
+.yard figure{margin:0}
+.yard img{width:100%;transition:transform .5s var(--out)}
+@media(hover:hover){.yard figure:hover img{transform:translateY(-8px)}}
+.yard figcaption{font-weight:600;text-align:center;font-size:19px}
+.rule{display:grid;grid-template-columns:1fr 1fr;gap:0 clamp(32px,6vw,100px);align-items:start;background:var(--sky)}
+.rule h2{position:sticky;top:60px}
+.rule dl>div{padding:26px 0;border-top:1px solid #8fb4d2}
+.rule dt{font-size:26px;font-weight:700;letter-spacing:-.02em}
+.rule dd{margin:6px 0 0;color:#34495c;max-width:52ch}
+.get{background:var(--red);color:#fff}
+.get .cols{display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,6vw,100px);align-items:start}
+.get p{margin-top:20px;color:#ffe3e1}
+.get ::selection{background:#fff;color:var(--red)}
+.get :focus-visible{outline-color:#fff}
+.now{border-collapse:collapse;width:100%;margin-top:32px}
+.now th{text-align:left;vertical-align:top;font-size:22px;letter-spacing:-.02em;padding:20px 24px 20px 0;width:34%}
+.now td{padding:20px 0;color:#ffe9e7}
+.now tr{border-top:1px solid #ffffff55}
+.files{list-style:none;padding:0;margin-top:34px}
+.files a{display:grid;grid-template-columns:1fr auto;gap:0 24px;padding:14px 0;border-top:1px solid #ffffff55;text-decoration:none}
+.files b{font-size:20px;letter-spacing:-.02em}
+.files span{font-variant-numeric:tabular-nums}
+.files a:hover b{text-decoration:underline}
+.steps{padding-left:1.2em;margin-top:24px}
+.steps li{padding:4px 0}
+footer{padding:36px var(--gut) 90px;display:flex;flex-wrap:wrap;gap:12px 40px;justify-content:space-between;background:var(--ink);color:#c9d9e7;font-size:15px}
+@media(max-width:900px){header a:not(.brand):not(.keep){display:none}.army,.rule,.get .cols,.guns .top,.drive .top,.town .top,.works .top,.era div,.views{grid-template-columns:1fr}.rule h2{position:static;margin-bottom:32px}.hero img{inset:auto 0 -24%;height:124%}.rack{grid-template-columns:1fr 1fr;gap:28px 20px}.rack .table{grid-column:1/-1}.line{grid-template-columns:repeat(2,1fr);gap:24px 0}.line img{width:110%;margin-left:-5%}.line figure:last-child{grid-column:1/-1}.yard{grid-template-columns:1fr 1fr;gap:20px 12px}.jump{top:16px}.jump a{font-size:0;padding:14px 0}.era p{font-size:18px}.hero::after{background:linear-gradient(#0f24389e,#0f243866 40%,transparent 58%)}.now th{width:38%;font-size:19px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="#top">Civilizations</a><a href="#eras">Eras</a><a href="#guns">Guns</a><a href="#drive">Vehicles</a><a href="#town">Town</a><a class="keep" href="#get">Download</a></header>
+<main id="top">
+<div class="hero" data-shot="22">
+  <picture><source media="(max-width:900px)" srcset="img/hero_m.webp"><img src="img/hero.webp" alt="Helicopters, tanks and infantry attacking a walled Minecraft town at dusk"></picture>
+  <div class="words"><h1>Civilizations</h1><p>A Minecraft mod where you earn one village's crown, then lead it from spears to helicopters.</p><div class="row"><a class="btn" href="#get">Download the mod</a><a class="btn two" href="#eras">See the five eras</a></div></div>
+</div>
+<section class="eras" id="eras">
+  <div class="pin">
+    <nav class="jump" aria-label="Eras"><a href="#eras">Medieval</a><a href="#eras">Gunpowder</a><a href="#eras">Industrial</a><a href="#eras">Machine</a><a href="#eras">Modern</a></nav>
+    <article class="era on" data-shot="13"><picture><source media="(max-width:900px)" srcset="img/era_1_m.webp"><img src="img/era_1.webp" alt="Spearmen, swordsmen and archers in front of a stone wall"></picture><div><h2>Medieval</h2><div style="all:unset"><p>Shield walls go in front, archers behind. Catapults work on the gate.</p><p class="has">Spearmen, swordsmen, archers, cavalry, catapults, galleys</p></div></div></article>
+    <article class="era" data-shot="14"><picture><source media="(max-width:900px)" srcset="img/era_2_m.webp"><img src="img/era_2.webp" alt="Lines of musketeers and cannons firing on a walled town" loading="lazy"></picture><div><h2>Gunpowder</h2><div style="all:unset"><p>Lines of muskets disappear into their own smoke. Tall walls stop being enough.</p><p class="has">Musketeers, grenadiers, cannons, mortars, star forts, sailing warships</p></div></div></article>
+    <article class="era" data-shot="20"><picture><source media="(max-width:900px)" srcset="img/era_3_m.webp"><img src="img/era_3.webp" alt="Riflemen crossing between trenches beside an armoured train" loading="lazy"></picture><div><h2>Industrial</h2><div style="all:unset"><p>Your railway goes to war. Machine guns pin squads down, so everyone digs in.</p><p class="has">Riflemen, machine guns, field guns, armoured trains, balloons, ironclads</p></div></div></article>
+    <article class="era" data-shot="21"><picture><source media="(max-width:900px)" srcset="img/era_4_m.webp"><img src="img/era_4.webp" alt="Tanks and infantry advancing under fighter aircraft" loading="lazy"></picture><div><h2>Machine</h2><div style="all:unset"><p>Tanks break the line while fighters and bombers go over it. All of it runs on fuel.</p><p class="has">Tanks, fighters, bombers, paratroopers, bunkers, submarines, carriers</p></div></div></article>
+    <article class="era" data-shot="22"><picture><source media="(max-width:900px)" srcset="img/hero_war_m.webp"><img src="img/era_5.webp" alt="Attack helicopters over battle tanks" loading="lazy"></picture><div><h2>Modern</h2><div style="all:unset"><p>Helicopters hunt armour and jets own the sky. Radar decides who sees whom first.</p><p class="has">Battle tanks, helicopters, jets, drones, guided missiles, missile destroyers</p></div></div></article>
+  </div>
+</section>
+<section class="army">
+  <div><h2>Command the army, not each soldier</h2><p>Pick a strategy and the squads carry it out in formation. Each soldier is a citizen of your kingdom, with a wage, a morale and a home to go back to.</p><p>Battles near you are fought with real Minecraft hits, by up to 240 soldiers. Far away, the war goes on without you.</p><ul class="plans"><li>Hold the line</li><li>Charge</li><li>Flank</li><li>Feigned retreat</li><li>Ambush</li><li>Harass</li><li>Siege</li></ul></div>
+  <div data-shot="13"><img src="img/army.webp" alt="Rows of spearmen and archers drawn up outside a wall" loading="lazy"></div>
+</section>
+<section class="guns" id="guns">
+  <div class="top"><h2>Eleven guns, from flintlock to guided missile</h2><p>Bullets fly, drop over distance and break windows. You and your soldiers use the same guns.</p></div>
+  <ul class="rack">
+    <li><img src="img/gun_pistol.webp" alt="" loading="lazy"><h3>Pistol</h3><p>8 damage, 24 blocks</p></li>
+    <li><img src="img/gun_musket.webp" alt="" loading="lazy"><h3>Musket</h3><p>14 damage, 60 blocks</p></li>
+    <li><img src="img/gun_blunderbuss.webp" alt="" loading="lazy"><h3>Blunderbuss</h3><p>8 pellets, 12 blocks</p></li>
+    <li><img src="img/gun_rifle.webp" alt="" loading="lazy"><h3>Rifle</h3><p>12 damage, 100 blocks</p></li>
+    <li><img src="img/gun_revolver.webp" alt="" loading="lazy"><h3>Revolver</h3><p>7 damage, 40 blocks</p></li>
+    <li><img src="img/gun_machine_gun.webp" alt="" loading="lazy"><h3>Machine gun</h3><p>50 rounds, 80 blocks</p></li>
+    <li><img src="img/gun_submachine_gun.webp" alt="" loading="lazy"><h3>Submachine gun</h3><p>30 rounds, 32 blocks</p></li>
+    <li><img src="img/gun_sniper_rifle.webp" alt="" loading="lazy"><h3>Sniper rifle</h3><p>18 damage, 160 blocks</p></li>
+    <li><img src="img/gun_rocket_launcher.webp" alt="" loading="lazy"><h3>Rocket launcher</h3><p>Blast, 80 blocks</p></li>
+    <li><img src="img/gun_assault_rifle.webp" alt="" loading="lazy"><h3>Assault rifle</h3><p>30 rounds, 80 blocks</p></li>
+    <li><img src="img/gun_guided_missile.webp" alt="" loading="lazy"><h3>Guided missile</h3><p>Blast, 160 blocks</p></li>
+    <li class="table" data-shot="15"><h3>Build them at the gun table</h3><p>Fit barrels, sights and stocks, then add enchantments like Ricochet, Hellfire and Ender Round.</p></li>
+  </ul>
+</section>
+<section class="drive" id="drive">
+  <div class="top"><h2>Or take the controls yourself</h2><p>Climb into any craft your kingdom owns. You drive, fly or steer, and the crew handles the rest. Get out and they carry on with their orders.</p></div>
+  <div class="views"><figure data-shot="16"><img src="img/drive.webp" alt="View from behind a tank firing at a town wall" loading="lazy"></figure><figure data-shot="17"><img src="img/fly.webp" alt="A propeller fighter banking over a town" loading="lazy"></figure><figure data-shot="18"><img src="img/sea.webp" alt="A destroyer, an ironclad and a sailing warship at sea" loading="lazy"></figure></div>
+</section>
+<section class="town" id="town">
+  <div class="top"><h2>It all starts with a town hall</h2><p>Citizens build everything block by block, farm the food that feeds the army, and lay the railway. A level 3 hall takes 2,068 blocks. Better buildings give your kingdom the knowledge to reach the next era.</p></div>
+  <div class="line" data-shot="9"><figure><img src="img/hall_1.webp" alt="Town hall level 1" loading="lazy"><figcaption>Level 1</figcaption></figure><figure><img src="img/hall_2.webp" alt="Town hall level 2" loading="lazy"><figcaption>Level 2</figcaption></figure><figure><img src="img/hall_3.webp" alt="Town hall level 3" loading="lazy"><figcaption>Level 3</figcaption></figure><figure><img src="img/hall_4.webp" alt="Town hall level 4" loading="lazy"><figcaption>Level 4</figcaption></figure><figure><img src="img/hall_5.webp" alt="Town hall level 5" loading="lazy"><figcaption>Level 5</figcaption></figure></div>
+</section>
+<section class="works">
+  <div class="top"><h2>Then it builds the machines</h2><p>A tank needs steel, fuel and a crew. Each one comes out of a building your citizens put up and staff.</p></div>
+  <div class="yard" data-shot="23"><figure><img src="img/b_gunsmith_shop_1.webp" alt="" loading="lazy"><figcaption>Gunsmith</figcaption></figure><figure><img src="img/b_gunpowder_factory_1.webp" alt="" loading="lazy"><figcaption>Gunpowder factory</figcaption></figure><figure><img src="img/b_steelworks_1.webp" alt="" loading="lazy"><figcaption>Steelworks</figcaption></figure><figure><img src="img/b_vehicle_works_1.webp" alt="" loading="lazy"><figcaption>Vehicle works</figcaption></figure><figure><img src="img/b_aircraft_works_1.webp" alt="" loading="lazy"><figcaption>Aircraft works</figcaption></figure><figure><img src="img/b_shipyard_1.webp" alt="" loading="lazy"><figcaption>Shipyard</figcaption></figure><figure><img src="img/b_radar_station_1.webp" alt="" loading="lazy"><figcaption>Radar station</figcaption></figure><figure><img src="img/b_missile_site_1.webp" alt="" loading="lazy"><figcaption>Missile site</figcaption></figure></div>
+</section>
+<section class="rule">
+  <h2>Other kings want what you have</h2>
+  <dl>
+    <div><dt>They need a reason</dt><dd>A hungry king asks for your food first. Refuse, and he sends raiders. Some come for land, some for revenge.</dd></div>
+    <div><dt>Armies need supply</dt><dd>Soldiers carry food for one day. Cut the road behind them and they slow down, lose heart and go home.</dd></div>
+    <div><dt>Captured towns remember</dt><dd>Take a town and you still have to win it over. Rule it badly and it rebels.</dd></div>
+    <div><dt>Your own people can end it</dt><dd>Five days of unrest below 15 approval and they take the crown back. You leave as an exile.</dd></div>
+  </dl>
+</section>
+<section class="get" id="get">
+  <div class="cols"><div><h2>What you can play today</h2><table class="now"><tr><th>In 0.1.0</th><td>Winning a crown, citizens and jobs, block-by-block building, taxes, outposts, railways</td></tr><tr><th>In testing</th><td>Armies and battles, NPC kings at war, muskets, pistols, the gun table, research</td></tr><tr><th>Planned</th><td>Everything from the Industrial era on: tanks, aircraft, helicopters, warships and the works that build them</td></tr></table></div>
+  <div><h2>Download 0.1.0</h2><p>An early build for Minecraft 26.2 on Fabric. Back up any world you care about.</p><div class="row"><a class="btn two" href="files/civilizations-0.1.0-all.zip" download>Get all three jars as a zip</a></div><ul class="files"><li><a href="files/civilizations-0.1.0.jar" download><b>Civilizations 0.1.0</b><span>2.2 MB</span></a></li><li><a href="files/fabric-api-0.161.1+26.2.jar" download><b>Fabric API 0.161.1</b><span>2.6 MB</span></a></li><li><a href="files/owo-lib-0.13.1+26.2.jar" download><b>owo-lib 0.13.1</b><span>2.3 MB</span></a></li></ul><ol class="steps"><li>Install Fabric Loader 0.20.1 or newer.</li><li>Put all three jars in your mods folder.</li><li>Start the game with Java 25.</li></ol></div></div>
+</section>
+</main>
+<footer><span>Made by <a href="https://suhasshivakumar.com">Suhas Shivakumar</a></span><a href="https://github.com/SuhasS3106/civilizations-mod">Source on GitHub</a><span>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</span></footer>
+<script>
+const eras = document.getElementById('eras'), scenes = [...eras.querySelectorAll('.era')], links = [...eras.querySelectorAll('.jump a')];
+let shown = -1;
+const show = () => {
+  const room = eras.offsetHeight - innerHeight, p = Math.min(.999, Math.max(0, -eras.getBoundingClientRect().top / room)), i = Math.floor(p * scenes.length);
+  if (i === shown) return;
+  shown = i;
+  scenes.forEach((s, k) => s.classList.toggle('on', k === i));
+  links.forEach((l, k) => l.setAttribute('aria-current', k === i));
+};
+links.forEach((l, k) => l.addEventListener('click', e => { e.preventDefault(); scrollTo({ top: eras.offsetTop + (eras.offsetHeight - innerHeight) * (k + .5) / scenes.length }); }));
+addEventListener('scroll', show, { passive: true });
+addEventListener('resize', show);
+show();
+</script>
+<script src="lib/switch.js"></script>
+</body>
+</html>

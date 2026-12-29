@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-concept="4">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Civilizations: build a town, then take it to war</title>
+<meta name="description" content="A Minecraft mod where citizens build your kingdom and fight for it, from spears to helicopters. Watch both happen on this page.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#12233a;--gold:#ffc83d;--gut:clamp(20px,5vw,84px);--out:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box;margin:0}
+html{scrollbar-color:#12233a #a8d4f2}
+body{font:500 20px/1.5 Gabarito,sans-serif;color:var(--ink);background:#a8d4f2}
+::selection{background:var(--gold);color:var(--ink)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:6px}
+a{color:inherit}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+main{position:relative}
+.look{min-height:100svh;display:flex;align-items:center;padding:90px var(--gut)}
+.look+.look{min-height:150svh}
+.look:first-child{align-items:flex-start}
+.look:not(:first-child,.night) .say{background:#fff;padding:32px 34px 36px;border-radius:22px}
+.say{width:min(480px,100%)}
+h1{font-size:clamp(64px,9.4vw,152px);line-height:.84;letter-spacing:-.045em;font-weight:900;margin-left:-.04em}
+h2{font-size:clamp(40px,4.8vw,72px);line-height:.95;letter-spacing:-.035em;font-weight:850;text-wrap:balance}
+.say p{margin-top:20px;text-wrap:pretty}
+.say .big{font-size:clamp(21px,1.9vw,27px);line-height:1.35}
+.night{color:#fff}
+.night :focus-visible{outline-color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;margin-top:28px;padding:0 28px;border-radius:14px;background:var(--gold);color:var(--ink);font-weight:800;font-size:20px;text-decoration:none;transition:transform 160ms var(--out),background 160ms}
+.btn:active{transform:scale(.97)}
+@media(hover:hover){.btn:hover{background:#ffdb7d}}
+.orders{position:fixed;z-index:5;right:16px;bottom:16px;display:flex;align-items:center;gap:20px;padding:10px 10px 10px 20px;border-radius:18px;background:var(--ink);color:#fff;font-variant-numeric:tabular-nums}
+.orders div:first-child{min-width:170px;line-height:1.2}
+.orders b{display:block;font-size:17px}
+.orders small{font-size:15px;color:#b6c7dc}
+.crew{display:flex;align-items:center;gap:6px}
+.crew[hidden]{display:none}
+#war button{width:auto;padding:0 16px;font-size:18px;white-space:nowrap}
+.orders{transition:transform .3s var(--out),visibility .3s}
+.orders.away{transform:translateY(160px);visibility:hidden}
+#fire{background:var(--gold);color:var(--ink)}
+.state{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 48px;margin-top:56px}
+.state dt{font-size:30px;font-weight:800;letter-spacing:-.02em;color:var(--gold)}
+.state dd{margin:6px 0 0;text-wrap:pretty}
+.crew span{min-width:104px;text-align:center;font-size:17px}
+.crew button{width:44px;height:44px;border:0;border-radius:11px;background:#2b4160;color:#fff;font:800 24px/1 Gabarito,sans-serif;cursor:pointer;transition:transform 120ms var(--out),background 120ms}
+.crew button:active{transform:scale(.94)}
+.crew button:focus-visible{outline-color:var(--gold)}
+@media(hover:hover){.crew button:hover{background:var(--gold);color:var(--ink)}}
+.shots{position:relative;background:var(--ink);color:#fff;padding:clamp(70px,11vh,120px) var(--gut)}
+.shots .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:40px}
+.shots figure{grid-column:span 3;overflow:hidden;border-radius:14px;aspect-ratio:16/10;margin:0}
+.shots figure:first-of-type{grid-column:1/-1;aspect-ratio:21/9}
+.shots img{display:block;width:100%;height:100%;object-fit:cover}
+.files{list-style:none;padding:0;margin-top:26px}
+.files a{display:flex;justify-content:space-between;gap:20px;padding:13px 0;text-decoration:none;font-weight:700;border-top:1px solid #ffffff40}
+.files a:hover{color:var(--gold)}
+.files span{font-weight:500;color:#c5d3ea}
+.say .fine{font-size:15px;color:#c5d3ea}
+@media(max-width:800px){.state{grid-template-columns:1fr}body{font-size:18px}h1{font-size:clamp(48px,17vw,100px)}.look:not(:first-child,.night) .say{padding:22px}.look{align-items:flex-start;padding-top:64px}.look+.look{min-height:130svh}.orders{left:12px;right:12px;bottom:66px;justify-content:space-between;gap:8px;padding-left:14px}.orders div:first-child{min-width:0}.crew span{min-width:86px}.shots figure{grid-column:1/-1}.look:last-child{padding-bottom:180px;min-height:100svh}.look:last-child .say{background:#16233fd9;margin:0 -10px;padding:10px;border-radius:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas aria-hidden="true"></canvas>
+<main>
+<section class="look" data-look><div class="say"><h1>Civilizations</h1><p class="big">A Minecraft mod where you rule one small town and take it from spears to helicopters.</p><a class="btn" href="#get">Download the mod</a></div></section>
+<section class="look" data-look><div class="say"><h2>First, they build</h2><p class="big">Your citizens put up everything by hand, from the mod's own building plans. Add builders and the hall goes up faster.</p></div></section>
+<section class="look" data-look><div class="say"><h2>Then people move in</h2><p class="big">They farm, trade, run trains to the next town and have opinions about your taxes.</p><p>They also fill your army. Every soldier is someone from your town.</p></div></section>
+<section class="look" data-look><div class="say"><h2>Someone wants your land</h2><p class="big">Medieval armies meet at the wall. Spears in front, archers behind, catapults at the back.</p><p>You have the horn. Try the orders in the corner.</p></div></section>
+<section class="look" data-look><div class="say"><h2>You find gunpowder</h2><p class="big">Muskets fire in lines and hide the field in smoke. Cannons make your wall look thin.</p></div></section>
+<section class="look" data-look><div class="say"><h2>Your trains grow guns</h2><p class="big">Industry brings rifles, trenches, field guns and an armoured train on the track you laid for grain.</p></div></section>
+<section class="look" data-look><div class="say"><h2>The tanks arrive</h2><p class="big">So do fighters and bombers. Drive one yourself, or leave it to its crew and give the orders.</p></div></section>
+<section class="look" data-look><div class="say"><h2>Now you own the sky</h2><p class="big">Helicopters, jets and guided missiles, all from the same small town.</p></div></section>
+<section class="shots"><h2>Up close</h2><div class="grid"><figure data-shot="22"><img src="img/hero_war.webp" alt="Helicopters and tanks attacking a walled town at dusk" loading="lazy"></figure><figure data-shot="16"><img src="img/drive.webp" alt="View from behind a tank" loading="lazy"></figure><figure data-shot="18"><img src="img/sea.webp" alt="Warships from three eras at sea" loading="lazy"></figure><figure data-shot="14"><img src="img/muskets.webp" alt="A line of musketeers firing" loading="lazy"></figure><figure data-shot="17"><img src="img/fly.webp" alt="A fighter over the town" loading="lazy"></figure></div>
+<dl class="state"><div><dt>Play it now</dt><dd>Winning a crown, citizens and jobs, block-by-block building, taxes, outposts and railways.</dd></div><div><dt>In testing</dt><dd>Armies and battles, NPC kings at war, muskets, pistols, the gun table and research.</dd></div><div><dt>Planned</dt><dd>Everything from the Industrial era on: trenches, tanks, aircraft, helicopters and warships.</dd></div></dl></section>
+<section class="look night" data-look id="get"><div class="say"><h2>Start with one town</h2><p>Version 0.1.0 has the town and the trains. The armies come in later versions. It is an early build for Minecraft 26.2. Install Fabric Loader 0.20.1, put all three jars in your mods folder, and play on Java 25.</p><a class="btn" href="files/civilizations-0.1.0-all.zip" download>Get all three jars</a><ul class="files"><li><a href="files/civilizations-0.1.0.jar" download>Civilizations 0.1.0 <span>2.2 MB</span></a></li><li><a href="files/fabric-api-0.161.1+26.2.jar" download>Fabric API 0.161.1 <span>2.6 MB</span></a></li><li><a href="files/owo-lib-0.13.1+26.2.jar" download>owo-lib 0.13.1 <span>2.3 MB</span></a></li></ul><p class="fine">Made by <a href="https://suhasshivakumar.com">Suhas Shivakumar</a>. <a href="https://github.com/SuhasS3106/civilizations-mod">Source on GitHub</a>. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p></div></section>
+</main>
+<aside class="orders" aria-label="Orders"><div><b id="job">Town hall</b><small id="done"></small></div><div class="crew" id="build"><button id="less" aria-label="Fewer builders">−</button><span><b id="crew" style="display:inline">6</b> builders</span><button id="more" aria-label="More builders">+</button></div><div class="crew" id="war" hidden><button id="charge">Charge</button><button id="fire">Fire</button></div></aside>
+<script src="lib/4.js"></script>
+<script src="lib/switch.js"></script>
+</body>
+</html>

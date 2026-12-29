@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en" data-concept="3">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Civilizations: explore the realm, era by era</title>
+<meta name="description" content="Drag the map, clear the fog and find out what Civilizations adds to Minecraft 26.2.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Handjet:wght@400..800&family=Onest:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1c2430;--soft:#525d6b;--panel:#fff;--blue:#1f5fd0;--fog:#dfe6ea;--out:cubic-bezier(.23,1,.32,1);--drawer:cubic-bezier(.32,.72,0,1)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font:400 16px/1.55 Onest,sans-serif;color:var(--ink);background:var(--fog)}
+::selection{background:var(--blue);color:#fff}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+h1,h2,.pin b,.places button{font-family:Handjet,sans-serif;font-weight:700;letter-spacing:0}
+#map{position:fixed;inset:0;cursor:grab;touch-action:none;user-select:none}
+#map.held{cursor:grabbing}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#pins{position:absolute;left:0;top:0;will-change:transform}
+.pin{all:unset;position:absolute;width:250px;margin:-190px 0 0 -125px;cursor:pointer;text-align:center;transition:opacity .5s}
+.pin img{width:100%;display:block;pointer-events:none;filter:drop-shadow(0 10px 8px #17301a66);transition:transform 250ms var(--out)}
+.pin b{display:inline-block;margin-top:-10px;padding:2px 12px 4px;font-size:25px;line-height:1.1;background:var(--ink);color:#fff;border-radius:4px;transition:background 160ms}
+.pin:focus-visible b{outline:3px solid #fff}
+.pin.dim{opacity:.0}
+.pin[aria-current=true] b{background:var(--blue)}
+.pin:active img{transform:scale(.97)}
+@media(hover:hover){.pin:hover img{transform:translateY(-6px)}.pin:hover b{background:var(--blue)}}
+#pins.big .pin.capital{width:380px;margin:-300px 0 0 -190px}
+.panel{position:fixed;z-index:5;right:16px;top:16px;bottom:16px;width:min(440px,calc(100vw - 32px));background:var(--panel);border-radius:16px;box-shadow:0 14px 40px #17301a40;overflow:auto;scrollbar-width:thin}
+.panel article{display:none;padding:28px 30px 32px}
+.panel article.on{display:block;animation:in 260ms var(--out)}
+@keyframes in{from{opacity:0;transform:translateX(12px)}}
+.panel h1{font-size:64px;line-height:.85}
+.panel h2{font-size:46px;line-height:.95}
+.panel p{margin-top:14px;color:var(--soft);text-wrap:pretty}
+.panel p.big{font-size:19px;line-height:1.45;color:var(--ink)}
+.shot{margin:22px 0 4px;border-radius:10px;overflow:hidden;background:#dbe9f6}
+.shot img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.shot.fit img{object-fit:contain;padding:8px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin-top:22px;border:0;border-radius:10px;background:var(--blue);color:#fff;font:600 16px Onest,sans-serif;text-decoration:none;cursor:pointer;transition:transform 160ms var(--out),background 160ms}
+.btn:active{transform:scale(.97)}
+.btn.alt{background:#e8eef7;color:var(--ink);margin-top:10px}
+@media(hover:hover){.btn:hover{background:#174aa5}.btn.alt:hover{background:#d5e0f0}}
+.shot.gun img{aspect-ratio:5/2}
+.roster{list-style:none;padding:0;margin:20px -8px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.roster li{text-align:center;font-weight:600;font-size:14px;line-height:1.25;transition:opacity 200ms,filter 200ms,transform 260ms var(--out)}
+.roster li{@starting-style{opacity:0;filter:blur(3px);transform:translateY(6px)}}
+.roster img{width:100%;aspect-ratio:5/4;object-fit:contain;display:block}
+.eras{position:fixed;z-index:6;bottom:16px;left:calc((100vw - 206px)/2);transform:translateX(-50%);display:grid;grid-template-columns:repeat(5,1fr);padding:6px;border-radius:14px;background:var(--ink);--at:0}
+.eras i{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/5);border-radius:9px;background:#fff;transform:translateX(calc(var(--at)*100%));transition:transform 260ms cubic-bezier(.77,0,.175,1)}
+.eras button{position:relative;border:0;background:none;color:#cfd7e0;font:700 23px/1 Handjet,sans-serif;padding:0 14px;min-height:42px;border-radius:9px;cursor:pointer;transition:color 200ms,transform 160ms var(--out)}
+.eras button[aria-pressed=true]{color:var(--ink)}
+.eras button:active{transform:scale(.97)}
+@media(hover:hover){.eras button:not([aria-pressed=true]):hover{color:#fff}}
+.unit{position:absolute;left:0;top:0;width:104px;margin:-66px 0 0 -52px;pointer-events:none;will-change:transform;transition:opacity 220ms ease,filter 220ms ease}
+.unit.air{width:150px;margin:-190px 0 0 -75px}
+.unit img{width:100%;display:block;filter:drop-shadow(0 7px 4px #17301a55)}
+.unit.air img{filter:drop-shadow(0 74px 5px #17301a40)}
+.unit.off{opacity:0;filter:blur(4px)}
+.unit{@starting-style{opacity:0;filter:blur(4px)}}
+.files{list-style:none;padding:0;margin-top:20px}
+.files a{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-top:1px solid #dde3ea;color:var(--ink);font-weight:600;text-decoration:none}
+.files a:hover{color:var(--blue)}
+.files span{font-weight:400;color:var(--soft);font-variant-numeric:tabular-nums}
+ol{padding-left:1.3em;margin-top:14px;color:var(--soft)}
+.fine{font-size:13px}
+.fine a{color:var(--blue)}
+.places{position:fixed;z-index:6;left:16px;top:16px;max-height:calc(100svh - 84px);overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:2px;padding:8px;background:var(--ink);border-radius:14px}
+.places button{border:0;background:none;color:#cfd7e0;font-size:24px;line-height:1;padding:7px 14px;min-height:40px;flex:none;text-align:left;border-radius:8px;cursor:pointer;transition:background 140ms,color 140ms}
+.places button:active{transform:scale(.97)}
+.places button[aria-current=true]{background:#fff;color:var(--ink)}
+@media(hover:hover){.places button:not([aria-current=true]):hover{background:#ffffff1f;color:#fff}}
+@media(max-width:800px){
+.panel{top:auto;left:0;right:0;bottom:0;width:100%;height:52svh;border-radius:18px 18px 0 0;padding-bottom:64px}
+.panel article{padding:22px 20px}.panel h1{font-size:52px}
+.places{left:0;right:0;top:0;flex-direction:row;overflow-x:auto;border-radius:0;scrollbar-width:none}.places button{flex:none;min-height:44px}.places{max-height:none}.eras{left:8px;right:8px;top:64px;bottom:auto;transform:none}.eras button{padding:0 2px;font-size:19px;min-height:44px}.unit{width:80px;margin:-50px 0 0 -40px}
+.pin{width:180px;margin:-140px 0 0 -90px}#pins.big .pin.capital{width:250px;margin:-200px 0 0 -125px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="places" aria-label="Places on the map" id="places"></nav>
+<div id="map" data-shot="4"><canvas id="c" aria-hidden="true"></canvas><div id="pins" class="big"></div></div>
+<div class="eras" role="group" aria-label="Era" id="eras"><i></i></div>
+<main class="panel" id="panel" tabindex="-1">
+<article data-place="Capital" data-x="0" data-y="0" data-img="hall_5"><h1>Civilizations</h1><p class="big">A Minecraft mod where you win a village's crown and lead it from spears to helicopters.</p><div class="shot" data-shot="22"><img src="img/hero_war.webp" alt="Helicopters and tanks attacking a walled town"></div><p>This is a realm map, like the one in the game. Drag to clear the fog, or pick a place. Change the era below and watch the traffic change.</p><a class="btn" href="#download">Download the mod</a></article>
+<article data-place="Village" data-x="-820" data-y="-360" data-img="house_e"><h2>Earn a village's crown</h2><p class="big">Nobody hands you a kingdom.</p><div class="shot" data-shot="12"><img src="img/town_square.webp" alt="A settlement's town square"></div><p>Trade with the village, mend its golems and keep monsters off its streets. Or stop a raid, and be crowned the same day.</p><p>If approval stays below 15 for five days, they take the crown back.</p></article>
+<article data-place="Builders" data-x="-560" data-y="330" data-img="build_09"><h2>Builders lay every block</h2><p class="big">You choose the building and the site. Citizens do the labour.</p><div class="shot fit" data-shot="2"><img src="img/build_07.webp" alt="A half-built town hall"></div><p>They clear and level the plot, put up scaffolding, and take it down when the roof is closed.</p></article>
+<article data-place="Railway" data-x="540" data-y="400" data-img="station_5"><h2>Lines between settlements</h2><p class="big">Plan a route and read the price before you pay.</p><div class="shot" data-shot="6"><img src="img/town_station.webp" alt="A station by the wall"></div><p>Crews lay the track, then trains carry goods on it. In a war, they carry soldiers and gun cars.</p></article>
+<article data-place="Outpost" data-x="-300" data-y="-660" data-img="b_oil_well_1"><h2>Claim far-off land</h2><p class="big">Wood and ore first. Oil later.</p><div class="shot fit" data-shot="8"><img src="img/lumber_camp.webp" alt="A lumber camp"></div><p>An outpost claims the land, then sets up its own bunkhouse and camp to send goods home. No oil means no tanks, so choose your land early.</p></article>
+<article data-place="Library" data-x="-1060" data-y="130" data-img="b_library_1"><h2>Research the next era</h2><p class="big">Knowledge comes from what you build.</p><div class="shot fit" data-shot="23"><img src="img/b_laboratory_1.webp" alt="A laboratory"></div><p>Libraries, universities and laboratories add to it. Finish the research and your kingdom moves up an era, with new units, guns and buildings.</p></article>
+<article data-place="Army" data-x="10" data-y="640" data-img="b_army_camp_2"><h2>Raise an army</h2><p class="big">Soldiers are citizens. Pay them, feed them and bring them home.</p><ul class="roster" id="roster" data-shot="13"></ul><p>Squads hold the line, charge, flank, harass, set an ambush or fake a retreat. You choose the plan and they carry it out.</p></article>
+<article data-place="Gunsmith" data-x="430" data-y="-380" data-img="b_gunsmith_shop_1"><h2>Build your own gun</h2><p class="big">Eleven guns, from a flintlock pistol to a guided missile launcher.</p><div class="shot fit gun" data-shot="15"><img src="img/gun_musket.webp" alt="A musket"></div><p>Craft the parts and join them at a gun table. Add a bayonet, a ring sight or a longer barrel.</p><p>Then enchant it. Ricochet bounces shots off walls, and Ender Round takes you to where the bullet lands.</p></article>
+<article data-place="Front line" data-x="960" data-y="20" data-img="b_wall_tower_1"><h2>Fight the battle</h2><p class="big">Up to 240 soldiers with bodies, hits and morale.</p><div class="shot" data-shot="14"><img src="img/era_1.webp" alt="A battle outside a walled town" id="battle"></div><p>Stand in the line yourself, or give orders from the back. Battles far from you go on without you.</p><p>Cut the supply road and the other army slows down, loses heart and goes home.</p></article>
+<article data-place="Airfield" data-x="980" data-y="-560" data-img="b_airfield_1"><h2>Fly it yourself</h2><p class="big">Fighters, bombers, helicopters and jets.</p><div class="shot" data-shot="17"><img src="img/fly.webp" alt="A fighter over a town"></div><p>Take the controls and the crew handles the rest. Climb out and they carry on with their orders.</p></article>
+<article data-place="Harbour" data-x="1110" data-y="560" data-img="b_dock_1"><h2>Take the war to sea</h2><p class="big">Galleys, warships, ironclads, submarines and destroyers.</p><div class="shot" data-shot="18"><img src="img/sea.webp" alt="Warships from three eras"></div><p>Build ships at your own shipyard, move an army across the water, and shell a coast before you land.</p></article>
+<article data-place="Rival king" data-x="330" data-y="-790" data-img="hall_4"><h2>Other kings want what you have</h2><p class="big">A hungry king asks first. Then he raids.</p><div class="shot" data-shot="19"><img src="img/era_2.webp" alt="An army outside a town"></div><p>Some want land, some want revenge, and some just think you look weak. Beat them and take land, gold or a promise of peace.</p><p>A captured town still has to be won over. Rule it badly and it rebels.</p></article>
+<article data-place="Download" data-x="-1000" data-y="620" data-img="warehouse_4"><h2>Download 0.1.0</h2><p class="big">An early build for Minecraft 26.2 on Fabric.</p><p>It has the town, the railways and the outposts. Armies, muskets and rival kings are in testing. Everything from the Industrial era on is planned.</p><a class="btn" href="files/civilizations-0.1.0-all.zip" download>Get all three jars (7.1 MB)</a><ul class="files"><li><a href="files/civilizations-0.1.0.jar" download>Civilizations 0.1.0 <span>2.2 MB</span></a></li><li><a href="files/fabric-api-0.161.1+26.2.jar" download>Fabric API 0.161.1 <span>2.6 MB</span></a></li><li><a href="files/owo-lib-0.13.1+26.2.jar" download>owo-lib 0.13.1 <span>2.3 MB</span></a></li></ul><ol><li>Install Fabric Loader 0.20.1 or newer.</li><li>Put all three jars in your mods folder.</li><li>Start the game with Java 25.</li></ol><p class="fine">Back up worlds you care about. Made by <a href="https://suhasshivakumar.com">Suhas Shivakumar</a>. <a href="https://github.com/SuhasS3106/civilizations-mod">Source on GitHub</a>. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p></article>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const map = $('map'), canvas = $('c'), ctx = canvas.getContext('2d'), pins = $('pins'), CELL = 8, SPAN = 420;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const articles = [...document.querySelectorAll('article')];
+const places = articles.map(a => ({ el: a, name: a.dataset.place, x: +a.dataset.x, y: +a.dataset.y, img: a.dataset.img }));
+const slug = p => p.name.toLowerCase().replace(' ', '-');
+const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
+const land = document.createElement('canvas'); land.width = land.height = SPAN;
+const lc = land.getContext('2d'), px = lc.createImageData(SPAN, SPAN), half = SPAN / 2;
+const height = (x, y) => noise(x / 34 + 9, y / 34) * .62 + noise(x / 13, y / 13 + 5) * .26 + noise(x / 5, y / 5) * .12;
+const near = (x, y) => Math.min(...places.map(p => Math.hypot(x - p.x / CELL, y - p.y / CELL)));
+const distToLine = (x, y, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - a.x - dx * t, y - a.y - dy * t); };
+for (let j = 0; j < SPAN; j++) for (let i = 0; i < SPAN; i++) {
+  const x = i - half, y = j - half, h = height(x, y), d = near(x, y), river = Math.abs(x - 38 - Math.sin(y / 17) * 13 - Math.sin(y / 6) * 3);
+  let c = [120, 178, 82];
+  if (h > .6 && d > 15) c = [150, 152, 150];
+  else if (h > .52 && d > 11) c = [66, 122, 58];
+  else if (h < .3 && d > 14) c = [70, 128, 214];
+  else if (h < .33 && d > 14) c = [222, 208, 150];
+  if (river < 3.4) c = [70, 128, 214]; else if (river < 4.6) c = [222, 208, 150];
+  if (x > 128 + noise(y / 9, 3) * 12) c = x > 131 + noise(y / 9, 3) * 12 ? [58, 112, 198] : [222, 208, 150];
+  for (const p of places.slice(1)) { const r = distToLine(x + Math.sin(y / 9) * 2, y + Math.sin(x / 11) * 2, { x: 0, y: 0 }, { x: p.x / CELL, y: p.y / CELL }); if (r < .9) c = p.name === 'Railway' ? ((i + j) % 2 ? [74, 66, 62] : [178, 172, 164]) : [206, 186, 142]; }
+  const slope = (height(x, y) - height(x, y - 1)) * 420, grain = (hash(i, j) - .5) * 12, k = (j * SPAN + i) * 4;
+  for (let q = 0; q < 3; q++) px.data[k + q] = c[q] + slope + grain;
+  px.data[k + 3] = 255;
+}
+lc.putImageData(px, 0, 0);
+const fog = document.createElement('canvas'); fog.width = fog.height = SPAN;
+const fc = fog.getContext('2d');
+for (let j = 0; j < SPAN; j++) for (let i = 0; i < SPAN; i++) { const s = 214 + noise(i / 18, j / 18) * 30 + (hash(i, j) > .5 ? 3 : 0); fc.fillStyle = `rgb(${s - 8},${s},${s + 4})`; fc.fillRect(i, j, 1, 1); }
+fc.globalCompositeOperation = 'destination-out';
+const reveal = (wx, wy, r) => { const cx = Math.round(wx / CELL + half), cy = Math.round(wy / CELL + half); for (let y = -r - 3; y <= r + 3; y++) for (let x = -r - 3; x <= r + 3; x++) { const d = Math.hypot(x, y) + hash(cx + x, cy + y) * 4; if (d < r) fc.fillRect(cx + x, cy + y, 1, 1); } };
+$('places').innerHTML = places.map((p, i) => `<button data-i="${i}">${p.name}</button>`).join('');
+pins.innerHTML = places.map((p, i) => `<button class="pin dim ${i ? '' : 'capital'}" data-i="${i}" style="left:${p.x}px;top:${p.y}px"><img alt="" src="img/${p.img}.webp"><b>${p.name}</b></button>`).join('');
+const routes = [];
+let W, H, dpr, cam = { x: 0, y: 0 }, goal = null, vel = { x: 0, y: 0 }, drag = null, moved = 0, running = false;
+const wide = () => innerWidth > 800;
+const offset = () => wide() ? { x: -140, y: 60 } : { x: 0, y: -innerHeight * .19 };
+const limit = v => { cam.x = Math.max(-1160, Math.min(1180, cam.x)); cam.y = Math.max(-880, Math.min(780, cam.y)); };
+const paint = () => {
+  const o = offset(), ox = W / 2 + o.x - cam.x, oy = H / 2 + o.y - cam.y, size = SPAN * CELL;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#dfe6ea'; ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(land, ox - size / 2, oy - size / 2, size, size); ctx.drawImage(fog, ox - size / 2, oy - size / 2, size, size);
+  pins.style.transform = `translate3d(${ox}px,${oy}px,0)`;
+};
+const wake = () => { if (!running) { running = true; requestAnimationFrame(tick); } };
+const tick = () => {
+  if (goal) { const dx = goal.x - cam.x, dy = goal.y - cam.y; cam.x += dx * .11; cam.y += dy * .11; if (Math.hypot(dx, dy) < .5) { cam = { ...goal }; goal = null; } }
+  else if (!drag) { cam.x += vel.x; cam.y += vel.y; vel.x *= .94; vel.y *= .94; }
+  limit(); reveal(cam.x, cam.y, wide() ? 34 : 22);
+  places.forEach((p, i) => { if (!p.seen && Math.hypot(p.x - cam.x, p.y - cam.y) < 330) { p.seen = true; pins.querySelector(`.pin[data-i="${i}"]`).classList.remove('dim'); if (i && still === false) routes.push(p); refill(); } });
+  paint();
+  if (goal || drag || Math.hypot(vel.x, vel.y) > .1) requestAnimationFrame(tick); else running = false;
+};
+const ERAS = [
+  { name: 'Medieval', road: ['spear', 'horse', 'catapult'], air: [], sea: 'warship', roster: [['spear', 'Spearmen'], ['sword', 'Swordsmen'], ['archer', 'Archers'], ['horse', 'Cavalry'], ['catapult', 'Catapult']], pins: { 'Front line': 'b_wall_tower_1' } },
+  { name: 'Gunpowder', road: ['musketeer', 'cannon', 'musketeer'], air: [], sea: 'warship', roster: [['musketeer', 'Musketeers'], ['horse', 'Cavalry'], ['cannon', 'Cannon'], ['warship', 'Sailing warship']], pins: { 'Front line': 'b_star_fort_corner_1' } },
+  { name: 'Industrial', road: ['rifleman', 'guncar', 'fieldgun'], air: ['balloon'], sea: 'ironclad', roster: [['rifleman', 'Riflemen'], ['fieldgun', 'Field gun'], ['guncar', 'Armoured train'], ['balloon', 'Balloon'], ['ironclad', 'Ironclad']], pins: { 'Front line': 'b_trench_straight_1', Airfield: 'b_balloon_site_1' } },
+  { name: 'Machine', road: ['tank', 'assaulter', 'tank'], air: ['fighter', 'bomber'], sea: 'destroyer', roster: [['assaulter', 'Assault infantry'], ['tank', 'Tank'], ['fighter', 'Fighter'], ['bomber', 'Bomber'], ['destroyer', 'Destroyer']], pins: { 'Front line': 'b_bunker_1', Harbour: 'b_shipyard_1' } },
+  { name: 'Modern', road: ['battletank', 'missiletruck', 'trooper'], air: ['helicopter', 'jet'], sea: 'destroyer', roster: [['trooper', 'Infantry'], ['missileer', 'Missile crew'], ['battletank', 'Battle tank'], ['helicopter', 'Helicopter'], ['jet', 'Jet'], ['missiletruck', 'Missile truck']], pins: { 'Front line': 'b_missile_site_1', Airfield: 'b_jet_airfield_1', Harbour: 'b_shipyard_1' } }
+];
+let era = 0;
+const crews = new Set();
+const travel = (name, stops, speed, air) => {
+  const el = document.createElement('div');
+  el.className = 'unit' + (air ? ' air' : '');
+  el.innerHTML = `<img alt="" src="img/u_${name}.webp">`;
+  pins.prepend(el); crews.add(el);
+  const frames = [], legs = stops.map((p, k) => Math.hypot(stops[(k + 1) % stops.length].x - p.x, stops[(k + 1) % stops.length].y - p.y)), all = legs.reduce((a, b) => a + b);
+  let gone = 0;
+  stops.forEach((p, k) => { const n = stops[(k + 1) % stops.length], flip = n.x > p.x ? -1 : 1; frames.push({ offset: gone / all, transform: `translate(${p.x}px,${p.y}px) scaleX(${flip})` }); gone += legs[k]; frames.push({ offset: Math.min(1, gone / all), transform: `translate(${n.x}px,${n.y}px) scaleX(${flip})` }); });
+  const run = el.animate(frames, { duration: all / speed * 1000, iterations: Infinity });
+  run.currentTime = Math.random() * all / speed * 1000;
+  if (still) run.pause();
+};
+const ring = (r, squash = .6, n = 14, turn = 1) => Array.from({ length: n }, (_, k) => ({ x: Math.sin(turn * k / n * 6.283) * r, y: 40 + Math.cos(turn * k / n * 6.283) * r * squash }));
+const refill = () => {
+  crews.forEach(el => { el.classList.add('off'); setTimeout(() => el.remove(), 240); });
+  crews.clear();
+  const e = ERAS[era];
+  travel(e.road[0], ring(265, .62), 26); travel(e.road[1], ring(300, .66, 14, -1), 32);
+  routes.forEach((p, k) => { if (p.name === 'Harbour') travel(e.sea, [{ x: p.x + 90, y: p.y - 190 }, { x: p.x + 130, y: p.y + 170 }], 16); else travel(e.road[k % 3], [{ x: p.x * .3, y: p.y * .3 }, { x: p.x * .8, y: p.y * .8 }], 34); });
+  e.air.forEach((n, k) => travel(n, n === 'balloon' ? [{ x: -190, y: -60 }, { x: -120, y: -90 }] : ring(330 + k * 60, .5, 20, k ? -1 : 1), n === 'balloon' ? 6 : n === 'jet' ? 190 : 95, true));
+};
+const setEra = n => {
+  era = n;
+  $('eras').style.setProperty('--at', n);
+  $('eras').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === n));
+  places.forEach((p, k) => { const img = pins.querySelector(`.pin[data-i="${k}"] img`), src = `img/${ERAS[n].pins[p.name] || p.img}.webp`; if (img.getAttribute('src') !== src) img.src = src; });
+  $('battle').src = `img/era_${n + 1}.webp`;
+  $('roster').innerHTML = ERAS[n].roster.map(([u, label]) => `<li><img alt="" src="img/u_${u}.webp">${label}</li>`).join('');
+  refill();
+};
+$('eras').insertAdjacentHTML('beforeend', ERAS.map((e, k) => `<button data-era="${k}">${e.name}</button>`).join(''));
+$('eras').addEventListener('click', e => { const b = e.target.closest('[data-era]'); if (b) setEra(+b.dataset.era); });
+const visit = (i, push = true) => {
+  const p = places[i];
+  articles.forEach((a, k) => a.classList.toggle('on', k === i));
+  document.querySelectorAll('[data-i]').forEach(b => b.setAttribute('aria-current', +b.dataset.i === i));
+  $('panel').scrollTop = 0; vel = { x: 0, y: 0 };
+  if (still) { cam = { x: p.x, y: p.y }; goal = null; } else goal = { x: p.x, y: p.y };
+  if (push) history.replaceState(null, '', '#' + slug(p));
+  const tab = document.querySelector(`.places [data-i="${i}"]`); tab.scrollIntoView({ block: 'nearest', inline: 'center' });
+  wake();
+};
+const fit = () => { W = canvas.width = innerWidth; H = canvas.height = innerHeight; wake(); };
+document.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b && moved < 6) visit(+b.dataset.i); if (e.target.closest('a[href="#download"]')) { e.preventDefault(); visit(places.length - 1); } });
+map.addEventListener('pointerdown', e => { if (drag) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; moved = 0; goal = null; vel = { x: 0, y: 0 }; wake(); });
+addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const dx = drag.x - e.clientX, dy = drag.y - e.clientY; moved += Math.hypot(dx, dy); if (moved > 6) map.classList.add('held'); cam.x += dx; cam.y += dy; vel = { x: vel.x * .5 + dx * .5, y: vel.y * .5 + dy * .5 }; drag.x = e.clientX; drag.y = e.clientY; });
+const drop = e => { if (drag && e.pointerId === drag.id) { drag = null; map.classList.remove('held'); wake(); } };
+addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+map.addEventListener('wheel', e => { goal = null; cam.x += e.deltaX; cam.y += e.deltaY; wake(); }, { passive: true });
+addEventListener('resize', fit);
+setEra(3); reveal(0, 0, 44); fit();
+visit(Math.max(0, places.findIndex(p => '#' + slug(p) === location.hash)), false);
+</script>
+<script src="lib/switch.js"></script>
+</body>
+</html>
