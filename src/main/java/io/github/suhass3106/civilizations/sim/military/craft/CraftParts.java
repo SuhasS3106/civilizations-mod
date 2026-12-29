@@ -51,6 +51,14 @@ public final class CraftParts {
 		return lose(craft, type, part, HitRules.afterArmour(damage * share, armourOf(target)));
 	}
 
+	public static PartResult ram(Craft craft, UnitType type, double share) {
+		String part = body(type);
+		if (!type.parts().containsKey(part) || share <= 0 || health(craft, part) <= 0) {
+			return PartResult.NOTHING;
+		}
+		return lose(craft, type, part, share * type.parts().get(part).health());
+	}
+
 	public static String sideHit(double yaw, Vec3d way) {
 		Vec3d ahead = new DeckSpot(1, 0).world(Vec3d.ZERO, yaw, 0);
 		return way.length() > 0 && way.normalize().dot(ahead) > FROM_BEHIND ? REAR : FRONT;

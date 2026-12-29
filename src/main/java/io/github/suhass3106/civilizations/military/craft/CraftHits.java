@@ -67,6 +67,14 @@ final class CraftHits {
 		return settle(level, new Struck(civ, body, craft.get(), type.get()), result, shooter, shooter.position());
 	}
 
+	static void ram(ServerLevel level, CraftBody body, CraftBody other, double share) {
+		CivServer civ = CivServer.get(level.getServer());
+		Optional<Craft> craft = body.craftId().flatMap(id -> Crew.craft(civ.state(), id));
+		Optional<UnitType> type = craft.flatMap(c -> CivilizationsMod.MILITARY.catalog().unit(c.typeId));
+		type.ifPresent(unit -> settle(level, new Struck(civ, body, craft.get(), unit),
+			CraftParts.ram(craft.get(), unit, share), other, other.position()));
+	}
+
 	private static boolean settle(ServerLevel level, Struck struck, PartResult result, Entity attacker, Vec3 from) {
 		if (result.healthLost() <= 0) {
 			return false;

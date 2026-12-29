@@ -10,6 +10,9 @@ import io.github.suhass3106.civilizations.sim.military.craft.FlightDeck;
 import io.github.suhass3106.civilizations.sim.military.craft.HullBoxes;
 import io.github.suhass3106.civilizations.sim.military.craft.HullPush;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
+import io.github.suhass3106.civilizations.sim.military.craft.PilotMovement.Flight;
+import io.github.suhass3106.civilizations.sim.military.craft.Ramming;
+import io.github.suhass3106.civilizations.sim.military.craft.Ramming.Mover;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.ArrayList;
@@ -37,6 +40,7 @@ public final class CraftCollision {
 	private static final double LONGEST_CARRY = 4;
 	private static final double STANDS_STILL = 0.02;
 	private static final double HIGHEST_STEP = 1;
+	private static final double SAME_DEPTH = 1.0E-6;
 	private static final Map<Level, Set<CraftBody>> SOLID = Collections.synchronizedMap(new WeakHashMap<>());
 
 	private CraftCollision() {
@@ -171,6 +175,26 @@ public final class CraftCollision {
 
 	private static Vec3d feet(Entity entity) {
 		return new Vec3d(entity.getX(), entity.getY(), entity.getZ());
+	}
+
+	static List<CraftBody> others(CraftBody body) {
+		return near(body.level(), area(body)).filter(other -> other != body).toList();
+	}
+
+	public static Flight stopped(CraftBody body, Flight before, Flight after) {
+		boolean isBlocked = HullBoxes.isSolid(body.shape()) && others(body).stream()
+			.anyMatch(other -> goesDeeper(body, before.motion(), after.motion(), other));
+		return isBlocked ? before.stopped() : after;
+	}
+
+	private static boolean goesDeeper(CraftBody body, CraftMotion before, CraftMotion after, CraftBody other) {
+		CraftMotion place = other.motion();
+		if (Ramming.standsOnTheDeck(new Mover(body.shape(), after, Vec3d.ZERO),
+				new Mover(other.shape(), place, Vec3d.ZERO))) {
+			return false;
+		}
+		double depth = HullPush.apart(body.shape(), before, other.shape(), place).length();
+		return depth > 0 && HullPush.apart(body.shape(), after, other.shape(), place).length() > depth + SAME_DEPTH;
 	}
 
 	public static CraftMotion apart(CraftBody body, CraftMotion before, CraftMotion now) {

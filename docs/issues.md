@@ -1,10 +1,14 @@
 # Issues
 
+## Game tests (2026-12-29)
+
+- **Two reputation tests always fail.** `golemRepairCountsOnceForOneClick` gets 7 and not 5, and `surfaceKillNearBellGivesReputation` gets 10 and not 3. They also fail on commit `cb619857`, alone and in a full run. The cause is not known. Next step: compare the values that the tests expect with the reputation values of the configuration.
+
 ## Vehicle overhaul part 6 (2026-12-28)
 
 - **The carriers have no visible catapult rail and no visible cable.** Closed on 2026-12-28: the larger models show both ([ADR 0114](adr/0114-large-carriers-with-real-aircraft.md)).
 - **A dock does not examine the water for a full carrier.** `DockFront.soundings` examines 23 blocks in front of the dock, but a jet carrier needs 40 blocks and a length of 120 blocks. Next step: examine the water for the largest ship that the dock can make, or refuse the ship.
-- **Aircraft go through each other on the deck.** Vehicles that fly do not collide with other vehicles. Next step: stop an aircraft that rolls into a parked aircraft.
+- **Aircraft go through each other on the deck.** Closed on 2026-12-29 for aircraft with a player as the pilot ([ADR 0119](adr/0119-collisions-damage-vehicles.md)). Aircraft of the computer still go through each other.
 - **A drone that starts below a roof flies through the roof when it returns.** `DroneFlight.back` goes straight down to the start place and does not check blocks. Next step: stop above the roof and give the steering back to the player.
 - **`/civ debug eye` leaves its armour stand in the world.** The command is only for tests. Next step: remove the armour stand at the end of the view.
 

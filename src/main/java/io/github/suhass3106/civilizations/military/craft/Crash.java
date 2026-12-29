@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.military.craft;
 
 import io.github.suhass3106.civilizations.military.siege.Blasts;
 import io.github.suhass3106.civilizations.sim.military.Craft;
+import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.type.Blast;
 import io.github.suhass3106.civilizations.world.CivServer;
 import net.minecraft.server.level.ServerLevel;
@@ -24,6 +25,12 @@ public final class Crash {
 			CraftHits.smoke(level, body);
 			body.discard();
 		}
+	}
+
+	static void withAPilot(ServerLevel level, CraftBody body, double speed) {
+		CivServer civ = CivServer.get(level.getServer());
+		body.craftId().flatMap(id -> Crew.craft(civ.state(), id))
+			.ifPresentOrElse(craft -> into(level, civ, body, craft, speed), () -> into(level, body, speed));
 	}
 
 	static void into(ServerLevel level, CivServer civ, CraftBody body, Craft craft, double speed) {

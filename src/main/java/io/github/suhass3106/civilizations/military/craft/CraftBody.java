@@ -31,15 +31,19 @@ import io.github.suhass3106.civilizations.sim.military.craft.MoveAllowance;
 import io.github.suhass3106.civilizations.sim.military.craft.Movement;
 import io.github.suhass3106.civilizations.sim.military.craft.MovementProfile;
 import io.github.suhass3106.civilizations.sim.military.craft.PilotCheck;
+import io.github.suhass3106.civilizations.sim.military.craft.PilotCrash;
 import io.github.suhass3106.civilizations.sim.military.craft.PilotLimits;
 import io.github.suhass3106.civilizations.sim.military.craft.PilotMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.RailMovement;
+import io.github.suhass3106.civilizations.sim.military.craft.Ramming.Mover;
 import io.github.suhass3106.civilizations.sim.military.craft.RotorCheck;
 import io.github.suhass3106.civilizations.sim.military.craft.SampleCraft;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -113,6 +117,8 @@ public class CraftBody extends Entity {
 	private static final double SHORE_REACH = 3;
 	private static final double SHORE_DEPTH = 1;
 	private static final int SMOKE_TICKS = 4;
+	private static final int TICKS_TO_PART = 10;
+	private static final double FASTEST_HIT = 1.5;
 	private static final double SMOKE_SPREAD = 0.3;
 	private static final double SMOKE_HEIGHT = 0.8;
 	private static final double SMOKE_RISE = 0.06;
@@ -128,6 +134,7 @@ public class CraftBody extends Entity {
 	private final InterpolationHandler interpolation = new InterpolationHandler(this);
 	private final List<CraftPart> parts = new ArrayList<>();
 	private final PlaceHistory places = new PlaceHistory();
+	private final Map<Integer, Long> touched = new HashMap<>();
 	private final CraftMoves moves = new CraftMoves();
 	private final Suspension suspension = new Suspension();
 	private final MoveAllowance allowance = new MoveAllowance(Util.getMillis());
@@ -487,11 +494,37 @@ public class CraftBody extends Entity {
 			&& isPossible(next, boosts)
 			&& !goesIntoTheGround(next);
 		if (possible) {
+			CraftMotion before = motion;
+			Vec3d lastWay = drift;
 			drift = next.position().subtract(motion.position());
 			moveTo(next);
 			showBoost(boosts);
+			if (kind().hasAPilot() && driver().isPresent() && level() instanceof ServerLevel server) {
+				crash(server, PilotCrash.impact(kind(), before, lastWay, next, ground()));
+			}
 		}
 		return possible;
+	}
+
+	private void crash(ServerLevel server, double impact) {
+		Rams.check(server, this);
+		if (!isRemoved()) {
+			Crash.withAPilot(server, this, impact);
+		}
+	}
+
+	Mover mover() {
+		Vec3d velocity = places.velocityBeforeNow();
+		double fastest = Math.max(shape().speed(), shape().handling().boostSpeed()) * FASTEST_HIT;
+		return new Mover(shape(), motion,
+			velocity.length() > fastest ? velocity.normalize().scale(fastest) : velocity);
+	}
+
+	boolean startsToTouch(CraftBody other) {
+		long now = level().getGameTime();
+		touched.values().removeIf(tick -> now - tick > TICKS_TO_PART);
+		other.touched.put(getId(), now);
+		return touched.put(other.getId(), now) == null;
 	}
 
 	private boolean isPossible(CraftMotion next, boolean boosts) {
@@ -568,6 +601,7 @@ public class CraftBody extends Entity {
 			rollOut();
 		}
 		Crush.under((ServerLevel) level(), this);
+		Rams.check((ServerLevel) level(), this);
 	}
 
 	double flyEmpty() {

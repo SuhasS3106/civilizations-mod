@@ -1115,3 +1115,16 @@ Put the files of Waystones, Balm and Shogi in `run/mods` for these tests.
 - [ ] Break the engine with shells. Expected: the text "Engine" is red.
 - [ ] Shoot a vehicle of your own kingdom. Expected: no damage and no marker.
 - [ ] Two players: one drives or flies fast, and the other shoots at the place where the vehicle is on the screen, with the usual lead for the flight of the bullet. Expected: the bullets hit. Do this also with a ping of 100 ms.
+
+## Collisions of vehicles (2026-12-29)
+
+- [ ] Drive a battle tank at full speed into a parked truck. Expected: the truck loses more than half of its health, and the tank loses a little. Push on. Expected: no more damage.
+- [ ] Touch the truck slowly. Expected: no damage.
+- [ ] Drive a truck at full speed into a parked truck. Expected: the two lose approximately the same.
+- [ ] Fly a fighter into a hill and into a high wall. Expected: it explodes, and you are on the ground near the place.
+- [ ] Land a fighter and a helicopter as usual, on land and on a carrier. Expected: no damage and no explosion. Tell the agent if a usual landing explodes.
+- [ ] Dive a fighter into flat ground. Expected: it explodes.
+- [ ] Roll a fighter slowly into a parked aircraft. Expected: it stops, and S moves it back.
+- [ ] Fly a fighter into a tank. Expected: the fighter is destroyed, and the tank loses health.
+- [ ] Start from a carrier and roll between its parked aircraft. Expected: the deck and the island do not damage the aircraft.
+- [ ] Two players: drive two tanks into each other at full speed. Expected: the two lose health one time.

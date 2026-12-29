@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.military.craft;
 
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.List;
 
 public final class HullPush {
 	private static final double FASTEST = 0.3;
@@ -14,22 +15,31 @@ public final class HullPush {
 			return Vec3d.ZERO;
 		}
 		Vec3d way = now.position().subtract(otherNow.position());
-		Vec3d ahead = Heading.forward(now.yaw(), 0);
-		Vec3d otherAhead = Heading.forward(otherNow.yaw(), 0);
 		Vec3d shortest = Vec3d.ZERO;
 		double least = Double.MAX_VALUE;
-		for (Vec3d axis : new Vec3d[]{ahead, side(ahead), otherAhead, side(otherAhead)}) {
-			double distance = way.dot(axis);
-			double overlap = reach(shape, ahead, axis) + reach(other, otherAhead, axis) - Math.abs(distance);
+		for (Vec3d axis : axes(now, otherNow)) {
+			double overlap = overlap(shape, now, other, otherNow, axis);
 			if (overlap <= 0) {
 				return Vec3d.ZERO;
 			}
 			if (overlap < least) {
 				least = overlap;
-				shortest = axis.scale(distance < 0 ? -overlap : overlap);
+				shortest = axis.scale(way.dot(axis) < 0 ? -overlap : overlap);
 			}
 		}
 		return shortest;
+	}
+
+	static List<Vec3d> axes(CraftMotion now, CraftMotion otherNow) {
+		Vec3d ahead = Heading.forward(now.yaw(), 0);
+		Vec3d otherAhead = Heading.forward(otherNow.yaw(), 0);
+		return List.of(ahead, side(ahead), otherAhead, side(otherAhead));
+	}
+
+	static double overlap(CraftShape shape, CraftMotion now, CraftShape other, CraftMotion otherNow, Vec3d axis) {
+		double distance = now.position().subtract(otherNow.position()).dot(axis);
+		return reach(shape, Heading.forward(now.yaw(), 0), axis) + reach(other, Heading.forward(otherNow.yaw(), 0), axis)
+			- Math.abs(distance);
 	}
 
 	public static Vec3d on(CraftShape shape, CraftMotion now, CraftShape other, CraftMotion otherNow) {
@@ -61,8 +71,8 @@ public final class HullPush {
 		return new CraftMotion(place, now.yaw(), now.pitch(), now.roll(), isStopped ? now.speed() * SPEED_LEFT : now.speed());
 	}
 
-	private static double mass(CraftShape shape) {
-		return shape.length() * shape.width() * shape.height() * (1 + shape.weight().ordinal() / 2.0);
+	static double mass(CraftShape shape) {
+		return shape.length() * HullBoxes.width(shape) * shape.height() * (1 + shape.weight().ordinal() / 2.0);
 	}
 
 	private static Vec3d side(Vec3d ahead) {

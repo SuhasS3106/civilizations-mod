@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 public final class PlaceHistory {
 	public static final int LONGEST = 10;
 	private static final int DRAWN_BEHIND = 3;
+	private static final int SPEED_TICKS = 5;
 	private static final int MILLIS_IN_A_TICK = 50;
 
 	private final Vec3d[] places = new Vec3d[LONGEST + 1];
@@ -21,6 +22,11 @@ public final class PlaceHistory {
 
 	public boolean isEmpty() {
 		return added == 0;
+	}
+
+	public Vec3d velocityBeforeNow() {
+		int ticks = Math.min(SPEED_TICKS, added - 2);
+		return ticks <= 0 ? Vec3d.ZERO : before(1).subtract(before(1 + ticks)).scale(1.0 / ticks);
 	}
 
 	public Vec3d before(int ticks) {

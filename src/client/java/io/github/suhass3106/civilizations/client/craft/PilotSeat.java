@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.client.craft;
 
 import io.github.suhass3106.civilizations.client.input.CivKeys;
 import io.github.suhass3106.civilizations.military.craft.CraftBody;
+import io.github.suhass3106.civilizations.military.craft.CraftCollision;
 import io.github.suhass3106.civilizations.military.craft.CraftRotation;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftLeave;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftMove;
@@ -73,6 +74,7 @@ public final class PilotSeat {
 		Input keys = player.input.keyPresses;
 		PilotLimits limits = body.pilotLimits();
 		MotionGround ground = body.ground();
+		Flight before = flight;
 		if (hovers()) {
 			flight = RotorMovement.step(flight, attitude, axis(keys.jump(), keys.shift()), limits, ground);
 		} else {
@@ -82,6 +84,7 @@ public final class PilotSeat {
 			flight = PilotMovement.step(flight, attitude, levers, limits, ground);
 			body.showTheThrottle(throttle);
 		}
+		flight = CraftCollision.stopped(body, before, flight);
 		situation = situation(ground);
 		waits = !hovers() && !situation.grounded() && PilotMovement.waitsForLand(flight, ground);
 		CraftMotion motion = flight.motion();

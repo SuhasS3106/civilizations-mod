@@ -92,6 +92,7 @@
 			"io.github.suhass3106.civilizations.military.craft.RemoteViewGameTest",
 			"io.github.suhass3106.civilizations.military.craft.DroneGameTest",
 			"io.github.suhass3106.civilizations.military.craft.CrashGameTest",
+			"io.github.suhass3106.civilizations.military.craft.RammingGameTest",
 			"io.github.suhass3106.civilizations.military.craft.SolidCraftGameTest",
 			"io.github.suhass3106.civilizations.military.craft.WreckDisplayGameTest",
 			"io.github.suhass3106.civilizations.military.craft.SubmarineDiveGameTest",
