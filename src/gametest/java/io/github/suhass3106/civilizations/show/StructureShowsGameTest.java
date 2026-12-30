@@ -16,20 +16,14 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.CraftOrder;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
 import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TestCleanup;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -136,24 +130,6 @@ public class StructureShowsGameTest {
 		return site.blocks(stable).entrySet().stream().filter(entry -> entry.getValue().contains("spruce_trapdoor"))
 			.filter(entry -> site.level.getBlockState(Positions.toBlockPos(entry.getKey()))
 				.getValue(BlockStateProperties.OPEN)).count();
-	}
-
-	@GameTest
-	public void eachStructureSoundUsesASoundOfTheGame(GameTestHelper context) {
-		JsonObject sounds = JsonParser.parseReader(new InputStreamReader(
-			StructureSound.class.getResourceAsStream("/assets/civilizations/sounds.json"), StandardCharsets.UTF_8))
-			.getAsJsonObject();
-		for (StructureSound sound : StructureSound.values()) {
-			JsonObject entry = sounds.getAsJsonObject(sound.event().location().getPath());
-			context.assertTrue(entry != null && entry.has("subtitle"), sound + " has an entry and a subtitle");
-			entry.getAsJsonArray("sounds").forEach(one -> {
-				String name = one.getAsJsonObject().get("name").getAsString();
-				context.assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(Identifier.parse(name)), name + " exists");
-			});
-		}
-		context.assertValueEqual((int) sounds.keySet().stream().filter(name -> name.startsWith("structure.")).count(),
-			StructureSound.values().length, "sounds");
-		context.succeed();
 	}
 
 	private static List<WorkItem> upgrade(ShowSite site, Building building) {

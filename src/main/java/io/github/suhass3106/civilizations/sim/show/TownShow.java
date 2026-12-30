@@ -50,6 +50,8 @@ public final class TownShow {
 	private static final double AT_THE_PORTAL = 24;
 	private static final long RADIO_TICKS = 100;
 	private static final double TOWN_CAMP_RATIO = 0.5;
+	private static final Set<String> WATCHES_FOR_THE_ENEMY = Set.of("anti_air_post", "coast_battery", "missile_site",
+		"radar_station");
 
 	private final CivWorldState state;
 	private final MilitaryCatalog catalog;
@@ -103,7 +105,7 @@ public final class TownShow {
 		if (stage != Stage.WHOLE) {
 			return BuildingShow.damaged(stage);
 		}
-		return BuildingShow.of(alarm, pace(building), pose(building));
+		return BuildingShow.of(alarm && !WATCHES_FOR_THE_ENEMY.contains(name(building)), pace(building), pose(building));
 	}
 
 	private int pace(Building building) {

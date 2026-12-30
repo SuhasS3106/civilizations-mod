@@ -19,6 +19,8 @@ Each item has steps, an expected result and the commit SHA.
 - [ ] Start an alarm. Expected: the town bell and the horn sound, the market is quiet, and work stops.
 - [ ] Look at a star fort corner before and during an alarm. Expected: the two fire bowls burn only in the alarm.
 - [ ] Stand in the middle of a large town at noon with subtitles on. Expected: you can hear each building near you, no sound is too loud, and the subtitles are correct.
+- [ ] Stand on the ground at a radar station, an oil well and a power station that works. Expected: you hear each one, and it goes quiet at approximately 24 blocks.
+- [ ] Start an alarm while an enemy aircraft is near an anti-air post. Expected: you hear the siren from far away, and the siren and the search light do not stop.
 - [ ] Set `structureAnimation` to off, then `structureSound`. Expected: the parts stop, then the sounds stop.
 - [ ] Install Entity Culling and stand so that a wall hides the anchor of a radar dish, but not the dish. Expected: the dish stays. If it goes away, put `civilizations:moving_part` on the exempt list of that mod and write it in the instructions.
 - [ ] Look at the frame rate in a town with a train station of level 5 and in a town without it. Expected: no large difference.

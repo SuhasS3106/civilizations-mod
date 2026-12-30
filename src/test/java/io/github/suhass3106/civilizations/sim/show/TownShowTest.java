@@ -26,9 +26,11 @@ import io.github.suhass3106.civilizations.sim.military.Alarm;
 import io.github.suhass3106.civilizations.sim.military.ArmyScene;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
+import io.github.suhass3106.civilizations.sim.military.news.Radar;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureHealth;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
+import io.github.suhass3106.civilizations.sim.military.type.UnitType.Domain;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.research.ResearchState;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands;
@@ -116,6 +118,27 @@ class TownShowTest {
 		Building refinery = workingRefinery(4);
 		Alarm.raise(state, town.id);
 		assertEquals(new BuildingShow(Activity.ALARM, 0, 0), show(refinery, NOON));
+	}
+
+	@Test
+	void airDefencesWorkInAnAlarm() {
+		Building post = build("anti_air_post", Effects.NONE);
+		Building radar = build("radar_station", Effects.NONE);
+		Alarm.raise(state, town.id);
+		assertFalse(show(post, NOON).works());
+		Vec3d near = new Vec3d(town.centre.x() + 100, 100, town.centre.z());
+		state.military.radarTracks.add(new Radar.Track(kingdom.id, 1, near, Domain.AIR, 0));
+		assertTrue(show(post, NOON).works());
+		assertTrue(show(radar, NIGHT).works());
+	}
+
+	@Test
+	void coastBatteryWorksInAnAlarm() {
+		Building battery = build("coast_battery", Effects.NONE);
+		Alarm.raise(state, town.id);
+		Vec3d near = new Vec3d(town.centre.x() + 100, 64, town.centre.z());
+		state.military.radarTracks.add(new Radar.Track(kingdom.id, 1, near, Domain.SEA, 0));
+		assertTrue(show(battery, NOON).works());
 	}
 
 	@Test

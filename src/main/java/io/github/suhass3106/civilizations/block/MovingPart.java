@@ -12,7 +12,7 @@ import java.util.Locale;
 import net.minecraft.util.StringRepresentable;
 
 public enum MovingPart implements StringRepresentable {
-	RADAR_DISH(PartMove.radar(12, 0), MovingPart.FAR, Voice.always(StructureSound.RADAR_MOTOR, 80, 0.25F, 0.6F)),
+	RADAR_DISH(PartMove.radar(12, 0), MovingPart.FAR, Voice.always(StructureSound.RADAR_MOTOR, 80, 0.5F, 0.6F)),
 	WATER_WHEEL(PartMove.turns(Axis.X, 10), MovingPart.FAR, Voice.always(StructureSound.WATER_WHEEL, 50, 0.6F, 0.8F)),
 
 	CLOCK_HOUR_HAND(PartMove.hourHand(Axis.Z), MovingPart.FAR),
@@ -102,7 +102,7 @@ public enum MovingPart implements StringRepresentable {
 	FLARE_NOISE(Voice.atWork(StructureSound.FLARE, 40, 0.8F, 0.6F)),
 	TURBINE_NOISE(Voice.atWork(StructureSound.TURBINE, 80, 1F, 0.7F)),
 	RELAY_NOISE(Voice.atWork(StructureSound.RELAYS, 24, 0.3F, 1.6F)),
-	PAGE_NOISE(Voice.atWork(StructureSound.PAGES, 110, 0.5F, 0.9F)),
+	PAGE_NOISE(Voice.atWork(StructureSound.PAGES, 110, 1F, 0.9F)),
 	BUBBLE_NOISE(Voice.atWork(StructureSound.BUBBLES, 60, 0.7F, 1.2F)),
 	WARD_NOISE(Voice.atWork(StructureSound.WATER, 100, 0.2F, 1.4F)),
 	HORSE_NOISE(Voice.inPose(1, StructureSound.HORSES, 240, 0.4F, 1F)),

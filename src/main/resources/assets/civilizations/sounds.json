@@ -248,8 +248,34 @@
 		"subtitle": "subtitles.civilizations.structure.town_bell",
 		"sounds": [
 			{
-				"name": "minecraft:block.bell.use",
-				"type": "event"
+				"name": "minecraft:block/bell/bell_use01",
+				"attenuation_distance": 96,
+				"pitch": 0.93
+			},
+			{
+				"name": "minecraft:block/bell/bell_use01",
+				"attenuation_distance": 96,
+				"pitch": 0.95
+			},
+			{
+				"name": "minecraft:block/bell/bell_use01",
+				"attenuation_distance": 96,
+				"pitch": 0.97
+			},
+			{
+				"name": "minecraft:block/bell/bell_use02",
+				"attenuation_distance": 96,
+				"pitch": 0.93
+			},
+			{
+				"name": "minecraft:block/bell/bell_use02",
+				"attenuation_distance": 96,
+				"pitch": 0.95
+			},
+			{
+				"name": "minecraft:block/bell/bell_use02",
+				"attenuation_distance": 96,
+				"pitch": 0.97
 			}
 		]
 	},
@@ -257,8 +283,8 @@
 		"subtitle": "subtitles.civilizations.structure.alarm_horn",
 		"sounds": [
 			{
-				"name": "minecraft:item.goat_horn.sound.0",
-				"type": "event"
+				"name": "minecraft:item/goat_horn/call0",
+				"attenuation_distance": 96
 			}
 		]
 	},
@@ -266,8 +292,20 @@
 		"subtitle": "subtitles.civilizations.structure.air_siren",
 		"sounds": [
 			{
-				"name": "minecraft:event.raid.horn",
-				"type": "event"
+				"name": "minecraft:event/raid/raidhorn_01",
+				"attenuation_distance": 96
+			},
+			{
+				"name": "minecraft:event/raid/raidhorn_02",
+				"attenuation_distance": 96
+			},
+			{
+				"name": "minecraft:event/raid/raidhorn_03",
+				"attenuation_distance": 96
+			},
+			{
+				"name": "minecraft:event/raid/raidhorn_04",
+				"attenuation_distance": 96
 			}
 		]
 	},
@@ -275,8 +313,8 @@
 		"subtitle": "subtitles.civilizations.structure.ship_horn",
 		"sounds": [
 			{
-				"name": "minecraft:item.goat_horn.sound.7",
-				"type": "event"
+				"name": "minecraft:item/goat_horn/call7",
+				"attenuation_distance": 96
 			}
 		]
 	},
@@ -284,12 +322,12 @@
 		"subtitle": "subtitles.civilizations.structure.missile_launch",
 		"sounds": [
 			{
-				"name": "minecraft:entity.firework_rocket.launch",
-				"type": "event"
+				"name": "minecraft:fireworks/launch1",
+				"attenuation_distance": 96
 			},
 			{
-				"name": "minecraft:entity.firework_rocket.large_blast_far",
-				"type": "event"
+				"name": "minecraft:fireworks/largeblast_far1",
+				"attenuation_distance": 96
 			}
 		]
 	},
@@ -297,8 +335,8 @@
 		"subtitle": "subtitles.civilizations.structure.portal_guard",
 		"sounds": [
 			{
-				"name": "minecraft:block.beacon.deactivate",
-				"type": "event"
+				"name": "minecraft:block/beacon/deactivate",
+				"attenuation_distance": 96
 			}
 		]
 	},
@@ -306,10 +344,34 @@
 		"subtitle": "subtitles.civilizations.structure.small_bell",
 		"sounds": [
 			{
-				"name": "minecraft:block.bell.use",
-				"type": "event",
-				"volume": 0.4,
-				"pitch": 1.4
+				"name": "minecraft:block/bell/bell_use01",
+				"attenuation_distance": 24,
+				"pitch": 1.302
+			},
+			{
+				"name": "minecraft:block/bell/bell_use01",
+				"attenuation_distance": 24,
+				"pitch": 1.33
+			},
+			{
+				"name": "minecraft:block/bell/bell_use01",
+				"attenuation_distance": 24,
+				"pitch": 1.358
+			},
+			{
+				"name": "minecraft:block/bell/bell_use02",
+				"attenuation_distance": 24,
+				"pitch": 1.302
+			},
+			{
+				"name": "minecraft:block/bell/bell_use02",
+				"attenuation_distance": 24,
+				"pitch": 1.33
+			},
+			{
+				"name": "minecraft:block/bell/bell_use02",
+				"attenuation_distance": 24,
+				"pitch": 1.358
 			}
 		]
 	},
@@ -317,8 +379,8 @@
 		"subtitle": "subtitles.civilizations.structure.platform_bell",
 		"sounds": [
 			{
-				"name": "minecraft:block.note_block.bell",
-				"type": "event"
+				"name": "minecraft:note/bell",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -326,8 +388,8 @@
 		"subtitle": "subtitles.civilizations.structure.signal_lever",
 		"sounds": [
 			{
-				"name": "minecraft:block.lever.click",
-				"type": "event"
+				"name": "minecraft:random/click",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -335,8 +397,8 @@
 		"subtitle": "subtitles.civilizations.structure.topic_chime",
 		"sounds": [
 			{
-				"name": "minecraft:block.amethyst_block.chime",
-				"type": "event"
+				"name": "minecraft:block/amethyst/shimmer",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -344,14 +406,46 @@
 		"subtitle": "subtitles.civilizations.structure.gate_open",
 		"sounds": [
 			{
-				"name": "minecraft:block.wooden_door.open",
-				"type": "event",
-				"pitch": 0.6
+				"name": "minecraft:block/wooden_door/open1",
+				"attenuation_distance": 24,
+				"volume": 0.9,
+				"pitch": 0.6,
+				"weight": 4
 			},
 			{
-				"name": "minecraft:block.chain.place",
-				"type": "event",
-				"pitch": 0.6
+				"name": "minecraft:block/wooden_door/open2",
+				"attenuation_distance": 24,
+				"volume": 0.9,
+				"pitch": 0.6,
+				"weight": 4
+			},
+			{
+				"name": "minecraft:block/chain/break1",
+				"attenuation_distance": 24,
+				"volume": 0.5,
+				"pitch": 0.6,
+				"weight": 2
+			},
+			{
+				"name": "minecraft:block/chain/break2",
+				"attenuation_distance": 24,
+				"volume": 0.5,
+				"pitch": 0.6,
+				"weight": 2
+			},
+			{
+				"name": "minecraft:block/chain/break3",
+				"attenuation_distance": 24,
+				"volume": 0.5,
+				"pitch": 0.6,
+				"weight": 2
+			},
+			{
+				"name": "minecraft:block/chain/break4",
+				"attenuation_distance": 24,
+				"volume": 0.5,
+				"pitch": 0.6,
+				"weight": 2
 			}
 		]
 	},
@@ -359,14 +453,61 @@
 		"subtitle": "subtitles.civilizations.structure.gate_close",
 		"sounds": [
 			{
-				"name": "minecraft:block.wooden_door.close",
-				"type": "event",
-				"pitch": 0.6
+				"name": "minecraft:block/wooden_door/close1",
+				"attenuation_distance": 24,
+				"volume": 0.9,
+				"pitch": 0.6,
+				"weight": 6
 			},
 			{
-				"name": "minecraft:block.chain.fall",
-				"type": "event",
-				"pitch": 0.6
+				"name": "minecraft:block/wooden_door/close2",
+				"attenuation_distance": 24,
+				"volume": 0.9,
+				"pitch": 0.6,
+				"weight": 6
+			},
+			{
+				"name": "minecraft:block/wooden_door/close3",
+				"attenuation_distance": 24,
+				"volume": 0.9,
+				"pitch": 0.6,
+				"weight": 6
+			},
+			{
+				"name": "minecraft:block/chain/step1",
+				"attenuation_distance": 24,
+				"pitch": 0.6,
+				"weight": 3
+			},
+			{
+				"name": "minecraft:block/chain/step2",
+				"attenuation_distance": 24,
+				"pitch": 0.6,
+				"weight": 3
+			},
+			{
+				"name": "minecraft:block/chain/step3",
+				"attenuation_distance": 24,
+				"pitch": 0.6,
+				"weight": 3
+			},
+			{
+				"name": "minecraft:block/chain/step4",
+				"attenuation_distance": 24,
+				"pitch": 0.6,
+				"weight": 3
+			},
+			{
+				"name": "minecraft:block/chain/step5",
+				"attenuation_distance": 24,
+				"pitch": 0.6,
+				"weight": 3
+			},
+			{
+				"name": "minecraft:block/chain/step6",
+				"attenuation_distance": 24,
+				"pitch": 0.6,
+				"weight": 3
 			}
 		]
 	},
@@ -374,12 +515,34 @@
 		"subtitle": "subtitles.civilizations.structure.market_voices",
 		"sounds": [
 			{
-				"name": "minecraft:entity.villager.ambient",
-				"type": "event"
+				"name": "minecraft:mob/villager/idle1",
+				"attenuation_distance": 24,
+				"weight": 3
 			},
 			{
-				"name": "minecraft:entity.villager.trade",
-				"type": "event"
+				"name": "minecraft:mob/villager/idle2",
+				"attenuation_distance": 24,
+				"weight": 3
+			},
+			{
+				"name": "minecraft:mob/villager/idle3",
+				"attenuation_distance": 24,
+				"weight": 3
+			},
+			{
+				"name": "minecraft:mob/villager/haggle1",
+				"attenuation_distance": 24,
+				"weight": 3
+			},
+			{
+				"name": "minecraft:mob/villager/haggle2",
+				"attenuation_distance": 24,
+				"weight": 3
+			},
+			{
+				"name": "minecraft:mob/villager/haggle3",
+				"attenuation_distance": 24,
+				"weight": 3
 			}
 		]
 	},
@@ -387,8 +550,16 @@
 		"subtitle": "subtitles.civilizations.structure.platform_voices",
 		"sounds": [
 			{
-				"name": "minecraft:entity.villager.ambient",
-				"type": "event"
+				"name": "minecraft:mob/villager/idle1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:mob/villager/idle2",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:mob/villager/idle3",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -396,8 +567,8 @@
 		"subtitle": "subtitles.civilizations.structure.water",
 		"sounds": [
 			{
-				"name": "minecraft:block.water.ambient",
-				"type": "event"
+				"name": "minecraft:liquid/water",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -405,8 +576,8 @@
 		"subtitle": "subtitles.civilizations.structure.water_wheel",
 		"sounds": [
 			{
-				"name": "minecraft:block.water.ambient",
-				"type": "event"
+				"name": "minecraft:liquid/water",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -414,8 +585,19 @@
 		"subtitle": "subtitles.civilizations.structure.millstone",
 		"sounds": [
 			{
-				"name": "minecraft:block.grindstone.use",
-				"type": "event"
+				"name": "minecraft:block/grindstone/grindstone1",
+				"attenuation_distance": 24,
+				"volume": 0.5
+			},
+			{
+				"name": "minecraft:block/grindstone/grindstone2",
+				"attenuation_distance": 24,
+				"volume": 0.5
+			},
+			{
+				"name": "minecraft:block/grindstone/grindstone3",
+				"attenuation_distance": 24,
+				"volume": 0.5
 			}
 		]
 	},
@@ -423,8 +605,24 @@
 		"subtitle": "subtitles.civilizations.structure.forge",
 		"sounds": [
 			{
-				"name": "minecraft:block.blastfurnace.fire_crackle",
-				"type": "event"
+				"name": "minecraft:block/blastfurnace/blastfurnace1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:block/blastfurnace/blastfurnace2",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:block/blastfurnace/blastfurnace3",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:block/blastfurnace/blastfurnace4",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:block/blastfurnace/blastfurnace5",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -432,8 +630,8 @@
 		"subtitle": "subtitles.civilizations.structure.steel_roar",
 		"sounds": [
 			{
-				"name": "minecraft:block.fire.ambient",
-				"type": "event"
+				"name": "minecraft:fire/fire",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -441,8 +639,8 @@
 		"subtitle": "subtitles.civilizations.structure.steel_pour",
 		"sounds": [
 			{
-				"name": "minecraft:block.lava.extinguish",
-				"type": "event"
+				"name": "minecraft:random/fizz",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -450,8 +648,19 @@
 		"subtitle": "subtitles.civilizations.structure.grindstone",
 		"sounds": [
 			{
-				"name": "minecraft:block.grindstone.use",
-				"type": "event"
+				"name": "minecraft:block/grindstone/grindstone1",
+				"attenuation_distance": 24,
+				"volume": 0.5
+			},
+			{
+				"name": "minecraft:block/grindstone/grindstone2",
+				"attenuation_distance": 24,
+				"volume": 0.5
+			},
+			{
+				"name": "minecraft:block/grindstone/grindstone3",
+				"attenuation_distance": 24,
+				"volume": 0.5
 			}
 		]
 	},
@@ -459,8 +668,9 @@
 		"subtitle": "subtitles.civilizations.structure.hammer",
 		"sounds": [
 			{
-				"name": "minecraft:block.anvil.place",
-				"type": "event"
+				"name": "minecraft:random/anvil_land",
+				"attenuation_distance": 24,
+				"volume": 0.5
 			}
 		]
 	},
@@ -468,8 +678,9 @@
 		"subtitle": "subtitles.civilizations.structure.rivets",
 		"sounds": [
 			{
-				"name": "minecraft:block.anvil.place",
-				"type": "event"
+				"name": "minecraft:random/anvil_land",
+				"attenuation_distance": 24,
+				"volume": 0.5
 			}
 		]
 	},
@@ -477,8 +688,22 @@
 		"subtitle": "subtitles.civilizations.structure.saw",
 		"sounds": [
 			{
-				"name": "minecraft:ui.stonecutter.take_result",
-				"type": "event"
+				"name": "minecraft:ui/stonecutter/cut1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:ui/stonecutter/cut1",
+				"attenuation_distance": 24,
+				"pitch": 0.92
+			},
+			{
+				"name": "minecraft:ui/stonecutter/cut2",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:ui/stonecutter/cut2",
+				"attenuation_distance": 24,
+				"pitch": 0.92
 			}
 		]
 	},
@@ -486,12 +711,54 @@
 		"subtitle": "subtitles.civilizations.structure.pickaxe",
 		"sounds": [
 			{
-				"name": "minecraft:block.stone.hit",
-				"type": "event"
+				"name": "minecraft:step/stone1",
+				"attenuation_distance": 24,
+				"weight": 4
 			},
 			{
-				"name": "minecraft:block.stone.break",
-				"type": "event"
+				"name": "minecraft:step/stone2",
+				"attenuation_distance": 24,
+				"weight": 4
+			},
+			{
+				"name": "minecraft:step/stone3",
+				"attenuation_distance": 24,
+				"weight": 4
+			},
+			{
+				"name": "minecraft:step/stone4",
+				"attenuation_distance": 24,
+				"weight": 4
+			},
+			{
+				"name": "minecraft:step/stone5",
+				"attenuation_distance": 24,
+				"weight": 4
+			},
+			{
+				"name": "minecraft:step/stone6",
+				"attenuation_distance": 24,
+				"weight": 4
+			},
+			{
+				"name": "minecraft:dig/stone1",
+				"attenuation_distance": 24,
+				"weight": 6
+			},
+			{
+				"name": "minecraft:dig/stone2",
+				"attenuation_distance": 24,
+				"weight": 6
+			},
+			{
+				"name": "minecraft:dig/stone3",
+				"attenuation_distance": 24,
+				"weight": 6
+			},
+			{
+				"name": "minecraft:dig/stone4",
+				"attenuation_distance": 24,
+				"weight": 6
 			}
 		]
 	},
@@ -499,8 +766,28 @@
 		"subtitle": "subtitles.civilizations.structure.chain",
 		"sounds": [
 			{
-				"name": "minecraft:block.chain.step",
-				"type": "event"
+				"name": "minecraft:block/chain/step1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:block/chain/step2",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:block/chain/step3",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:block/chain/step4",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:block/chain/step5",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:block/chain/step6",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -508,12 +795,54 @@
 		"subtitle": "subtitles.civilizations.structure.rope",
 		"sounds": [
 			{
-				"name": "minecraft:block.wood.step",
-				"type": "event"
+				"name": "minecraft:step/wood1",
+				"attenuation_distance": 24,
+				"weight": 4
 			},
 			{
-				"name": "minecraft:block.wool.step",
-				"type": "event"
+				"name": "minecraft:step/wood2",
+				"attenuation_distance": 24,
+				"weight": 4
+			},
+			{
+				"name": "minecraft:step/wood3",
+				"attenuation_distance": 24,
+				"weight": 4
+			},
+			{
+				"name": "minecraft:step/wood4",
+				"attenuation_distance": 24,
+				"weight": 4
+			},
+			{
+				"name": "minecraft:step/wood5",
+				"attenuation_distance": 24,
+				"weight": 4
+			},
+			{
+				"name": "minecraft:step/wood6",
+				"attenuation_distance": 24,
+				"weight": 4
+			},
+			{
+				"name": "minecraft:step/cloth1",
+				"attenuation_distance": 24,
+				"weight": 6
+			},
+			{
+				"name": "minecraft:step/cloth2",
+				"attenuation_distance": 24,
+				"weight": 6
+			},
+			{
+				"name": "minecraft:step/cloth3",
+				"attenuation_distance": 24,
+				"weight": 6
+			},
+			{
+				"name": "minecraft:step/cloth4",
+				"attenuation_distance": 24,
+				"weight": 6
 			}
 		]
 	},
@@ -521,8 +850,8 @@
 		"subtitle": "subtitles.civilizations.structure.pump_stroke",
 		"sounds": [
 			{
-				"name": "minecraft:block.piston.extend",
-				"type": "event"
+				"name": "minecraft:tile/piston/out",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -530,8 +859,8 @@
 		"subtitle": "subtitles.civilizations.structure.gas_hiss",
 		"sounds": [
 			{
-				"name": "minecraft:block.fire.extinguish",
-				"type": "event"
+				"name": "minecraft:random/fizz",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -539,8 +868,8 @@
 		"subtitle": "subtitles.civilizations.structure.flare",
 		"sounds": [
 			{
-				"name": "minecraft:block.fire.ambient",
-				"type": "event"
+				"name": "minecraft:fire/fire",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -548,8 +877,9 @@
 		"subtitle": "subtitles.civilizations.structure.turbine",
 		"sounds": [
 			{
-				"name": "minecraft:block.beacon.ambient",
-				"type": "event"
+				"name": "minecraft:block/beacon/ambient",
+				"attenuation_distance": 24,
+				"volume": 0.9
 			}
 		]
 	},
@@ -557,8 +887,8 @@
 		"subtitle": "subtitles.civilizations.structure.relays",
 		"sounds": [
 			{
-				"name": "minecraft:block.comparator.click",
-				"type": "event"
+				"name": "minecraft:random/click",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -566,8 +896,16 @@
 		"subtitle": "subtitles.civilizations.structure.pages",
 		"sounds": [
 			{
-				"name": "minecraft:item.book.page_turn",
-				"type": "event"
+				"name": "minecraft:item/book/open_flip1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:item/book/open_flip2",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:item/book/open_flip3",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -575,8 +913,29 @@
 		"subtitle": "subtitles.civilizations.structure.bubbles",
 		"sounds": [
 			{
-				"name": "minecraft:block.bubble_column.upwards_ambient",
-				"type": "event"
+				"name": "minecraft:block/bubble_column/upwards_ambient1",
+				"attenuation_distance": 24,
+				"volume": 0.6
+			},
+			{
+				"name": "minecraft:block/bubble_column/upwards_ambient2",
+				"attenuation_distance": 24,
+				"volume": 0.6
+			},
+			{
+				"name": "minecraft:block/bubble_column/upwards_ambient3",
+				"attenuation_distance": 24,
+				"volume": 0.6
+			},
+			{
+				"name": "minecraft:block/bubble_column/upwards_ambient4",
+				"attenuation_distance": 24,
+				"volume": 0.6
+			},
+			{
+				"name": "minecraft:block/bubble_column/upwards_ambient5",
+				"attenuation_distance": 24,
+				"volume": 0.6
 			}
 		]
 	},
@@ -584,8 +943,16 @@
 		"subtitle": "subtitles.civilizations.structure.horses",
 		"sounds": [
 			{
-				"name": "minecraft:entity.horse.ambient",
-				"type": "event"
+				"name": "minecraft:mob/horse/idle1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:mob/horse/idle2",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:mob/horse/idle3",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -593,8 +960,24 @@
 		"subtitle": "subtitles.civilizations.structure.training",
 		"sounds": [
 			{
-				"name": "minecraft:item.shield.block",
-				"type": "event"
+				"name": "minecraft:item/shield/block1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:item/shield/block2",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:item/shield/block3",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:item/shield/block4",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:item/shield/block5",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -602,8 +985,8 @@
 		"subtitle": "subtitles.civilizations.structure.morse",
 		"sounds": [
 			{
-				"name": "minecraft:block.note_block.bit",
-				"type": "event"
+				"name": "minecraft:note/bit",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -611,8 +994,8 @@
 		"subtitle": "subtitles.civilizations.structure.radio_tones",
 		"sounds": [
 			{
-				"name": "minecraft:block.note_block.bit",
-				"type": "event"
+				"name": "minecraft:note/bit",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -620,8 +1003,9 @@
 		"subtitle": "subtitles.civilizations.structure.radar_motor",
 		"sounds": [
 			{
-				"name": "minecraft:block.beacon.ambient",
-				"type": "event"
+				"name": "minecraft:block/beacon/ambient",
+				"attenuation_distance": 24,
+				"volume": 0.9
 			}
 		]
 	},
@@ -629,8 +1013,8 @@
 		"subtitle": "subtitles.civilizations.structure.radar_ping",
 		"sounds": [
 			{
-				"name": "minecraft:block.note_block.pling",
-				"type": "event"
+				"name": "minecraft:note/pling",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -638,8 +1022,34 @@
 		"subtitle": "subtitles.civilizations.structure.winch",
 		"sounds": [
 			{
-				"name": "minecraft:block.chain.hit",
-				"type": "event"
+				"name": "minecraft:block/chain/step1",
+				"attenuation_distance": 24,
+				"volume": 0.8
+			},
+			{
+				"name": "minecraft:block/chain/step2",
+				"attenuation_distance": 24,
+				"volume": 0.8
+			},
+			{
+				"name": "minecraft:block/chain/step3",
+				"attenuation_distance": 24,
+				"volume": 0.8
+			},
+			{
+				"name": "minecraft:block/chain/step4",
+				"attenuation_distance": 24,
+				"volume": 0.8
+			},
+			{
+				"name": "minecraft:block/chain/step5",
+				"attenuation_distance": 24,
+				"volume": 0.8
+			},
+			{
+				"name": "minecraft:block/chain/step6",
+				"attenuation_distance": 24,
+				"volume": 0.8
 			}
 		]
 	},
@@ -647,8 +1057,10 @@
 		"subtitle": "subtitles.civilizations.structure.clock_tick",
 		"sounds": [
 			{
-				"name": "minecraft:block.wooden_button.click_on",
-				"type": "event"
+				"name": "minecraft:random/wood_click",
+				"attenuation_distance": 24,
+				"volume": 0.3,
+				"pitch": 0.6
 			}
 		]
 	},
@@ -656,8 +1068,20 @@
 		"subtitle": "subtitles.civilizations.structure.crystal",
 		"sounds": [
 			{
-				"name": "minecraft:block.amethyst_block.resonate",
-				"type": "event"
+				"name": "minecraft:block/amethyst/resonate1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:block/amethyst/resonate2",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:block/amethyst/resonate3",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "minecraft:block/amethyst/resonate4",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -665,8 +1089,8 @@
 		"subtitle": "subtitles.civilizations.structure.portal_wave",
 		"sounds": [
 			{
-				"name": "minecraft:block.portal.ambient",
-				"type": "event"
+				"name": "minecraft:portal/portal",
+				"attenuation_distance": 24
 			}
 		]
 	},
@@ -674,8 +1098,24 @@
 		"subtitle": "subtitles.civilizations.structure.hall_doors",
 		"sounds": [
 			{
-				"name": "minecraft:block.iron_door.open",
-				"type": "event"
+				"name": "minecraft:block/iron_door/open1",
+				"attenuation_distance": 24,
+				"volume": 0.9
+			},
+			{
+				"name": "minecraft:block/iron_door/open2",
+				"attenuation_distance": 24,
+				"volume": 0.9
+			},
+			{
+				"name": "minecraft:block/iron_door/open3",
+				"attenuation_distance": 24,
+				"volume": 0.9
+			},
+			{
+				"name": "minecraft:block/iron_door/open4",
+				"attenuation_distance": 24,
+				"volume": 0.9
 			}
 		]
 	},
@@ -683,8 +1123,24 @@
 		"subtitle": "subtitles.civilizations.structure.missile_lock",
 		"sounds": [
 			{
-				"name": "minecraft:block.iron_trapdoor.close",
-				"type": "event"
+				"name": "minecraft:block/iron_trapdoor/close1",
+				"attenuation_distance": 24,
+				"volume": 0.9
+			},
+			{
+				"name": "minecraft:block/iron_trapdoor/close2",
+				"attenuation_distance": 24,
+				"volume": 0.9
+			},
+			{
+				"name": "minecraft:block/iron_trapdoor/close3",
+				"attenuation_distance": 24,
+				"volume": 0.9
+			},
+			{
+				"name": "minecraft:block/iron_trapdoor/close4",
+				"attenuation_distance": 24,
+				"volume": 0.9
 			}
 		]
 	},
@@ -692,8 +1148,8 @@
 		"subtitle": "subtitles.civilizations.structure.hydraulics",
 		"sounds": [
 			{
-				"name": "minecraft:block.piston.contract",
-				"type": "event"
+				"name": "minecraft:tile/piston/in",
+				"attenuation_distance": 24
 			}
 		]
 	},

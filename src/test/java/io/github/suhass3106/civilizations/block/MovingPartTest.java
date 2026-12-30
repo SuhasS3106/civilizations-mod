@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.suhass3106.civilizations.construction.PartShape;
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.Test;
 class MovingPartTest {
 	private static final int SOLID_FACES = 6;
 	private static final double EXACT = 1e-9;
+	private static final double QUIETEST_FILE = 0.2;
 	private static final long FIRST_TICK = 40000;
 	private static final long NOON = 6000;
 
@@ -153,6 +155,22 @@ class MovingPartTest {
 			String subtitle = sounds.getAsJsonObject(sound.event().location().getPath()).get("subtitle").getAsString();
 			assertTrue(texts.has(subtitle), subtitle);
 		}
+	}
+
+	@Test
+	void eachSoundFileIsLoudAndCarriesToTheRangeOfItsSound() {
+		JsonObject sounds = read("/assets/civilizations/sounds.json");
+		for (StructureSound sound : StructureSound.values()) {
+			for (JsonElement one : sounds.getAsJsonObject(sound.event().location().getPath()).getAsJsonArray("sounds")) {
+				JsonObject file = one.getAsJsonObject();
+				assertFalse(file.has("type"), sound + " names a file, because an event brings its own range");
+				assertEquals(sound.range(), file.get("attenuation_distance").getAsFloat(), sound + " carries to its range");
+				double volume = file.has("volume") ? file.get("volume").getAsDouble() : 1;
+				assertTrue(volume >= QUIETEST_FILE && volume <= 1, sound + " has the volume " + volume);
+			}
+		}
+		assertEquals(StructureSound.values().length,
+			sounds.keySet().stream().filter(name -> name.startsWith("structure.")).count());
 	}
 
 	private static JsonObject read(String file) {

@@ -13,7 +13,7 @@ The design of the living structures gives a motion and a sound to 61 structures.
 - The server makes one `BuildingShow` for each building: activity, pace and pose. `TownShow` is the only place that reads the simulation for this.
 - A factory works only if it made goods in the last economy step and its staff is at work. A workshop works only if it has an order. A library works only while research runs.
 - Damage stops all parts, also the constant ones. When the building is broken or a ruin, the client does not draw the parts.
-- An alarm stops the work.
+- An alarm stops the work. Changed on 2026-12-30: it does not stop the anti-air post, the coast battery, the missile site and the radar station. These structures watch for the enemy, and an attack is their work.
 - A redstone lamp follows the work only in the radar station, the laboratory, the electronics factory, the power station and the missile site.
 - The missile site has no launch order in the game. Its cause is: a missile is loaded, the crew is there, and an enemy aircraft is in contact. A rail goes up for this cause only. A launch is a decrease of the number of missiles.
 
@@ -27,7 +27,8 @@ The design of the living structures gives a motion and a sound to 61 structures.
 
 ### Sound
 
-- `sounds.json` gives a mod name to each sound, and each name points to a vanilla sound. A recording replaces a sound without a change in the code.
+- `sounds.json` gives a mod name to each sound, and each name points to the files of a vanilla sound. A recording replaces a sound without a change in the code.
+- Changed on 2026-12-30: a name points to files, not to a vanilla event. An event brings its own range and volume. Because of this, the siren had 1% of its volume, and the radar motor stopped after 7 blocks. Each file now has the range of its sound: 24 blocks, or 96 blocks for the sounds of the whole town. A test checks this.
 - A loop is a stroke that repeats after a fixed number of ticks. It is not a looping sound instance. A stroke stops by itself when the building stops, and no sound stays after a chunk goes away.
 - The client plays the sounds of the parts. It plays the nearest six. Two equal sounds in 12 blocks become one.
 - The server plays events: bells, horns, chimes and launches.
