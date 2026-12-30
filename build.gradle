@@ -335,6 +335,22 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+def websiteMods = configurations.detachedConfiguration(
+	dependencies.create("net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"),
+	dependencies.create("io.wispforest:owo-lib:${project.owo_version}"))
+websiteMods.transitive = false
+
+def websiteZip = tasks.register('websiteZip', Zip) {
+	from tasks.named('jar'), websiteMods
+	archiveFileName = "civilizations-${project.version}-all.zip"
+	destinationDirectory = layout.buildDirectory.dir('website')
+}
+
+tasks.register('websiteFiles', Sync) {
+	from tasks.named('jar'), websiteMods, websiteZip
+	into 'website/public/files'
+}
+
 processResources {
 	def version = project.version
 	inputs.property "version", version
