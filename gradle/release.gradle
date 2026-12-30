@@ -1,0 +1,54 @@
+def versionPattern = /\d+\.\d+\.\d+(-(alpha|beta|rc)\.\d+)?/
+def pagesWithTheVersion = ['website/public/index.html', 'website/public/tutorial.html']
+
+def sections = {
+	file('CHANGELOG.md').getText('UTF-8').replace('\r\n', '\n').split(/(?m)^## /).drop(1).collectEntries { section ->
+		def lines = section.split('\n', 2)
+		[lines[0].trim().split(' ')[0], lines.length > 1 ? lines[1].trim() : '']
+	}
+}
+
+def rewrite = { String path, Closure<String> change ->
+	def target = file(path)
+	def before = target.getText('UTF-8')
+	def after = change(before)
+	if (after != before) {
+		target.write(after, 'UTF-8')
+	}
+}
+
+tasks.register('prepareRelease') {
+	doLast {
+		def next = project.findProperty('to')
+		if (!(next ==~ versionPattern)) {
+			throw new GradleException('Give the version, for example "-Pto=0.2.0" or "-Pto=0.2.0-beta.1"')
+		}
+		def notes = sections()
+		if (notes.containsKey(next)) {
+			throw new GradleException("CHANGELOG.md already has the version ${next}")
+		}
+		if (!notes['Unreleased']) {
+			throw new GradleException('CHANGELOG.md has no text below "## Unreleased"')
+		}
+		def current = project.version.toString()
+		rewrite('gradle.properties') { it.replaceFirst(/(?m)^version=\S+/, "version=${next}") }
+		rewrite('CHANGELOG.md') {
+			it.replaceFirst(/(?m)^## Unreleased[ \t]*(\r?\n)/, "## Unreleased\$1\$1## ${next} (${java.time.LocalDate.now()})\$1")
+		}
+		def shown = "(?<![\\d.])${java.util.regex.Pattern.quote(current)}(?!\\d|\\.\\d)"
+		pagesWithTheVersion.each { page -> rewrite(page) { it.replaceAll(shown, next) } }
+		println "Version ${next} is ready. Commit it, then push the tag v${next}."
+	}
+}
+
+tasks.register('releaseNotes') {
+	doLast {
+		def notes = sections()[project.version.toString()]
+		if (!notes) {
+			throw new GradleException("CHANGELOG.md has no text for the version ${project.version}")
+		}
+		def output = layout.buildDirectory.file('release-notes.md').get().asFile
+		output.parentFile.mkdirs()
+		output.write(notes + '\n', 'UTF-8')
+	}
+}

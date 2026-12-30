@@ -3,6 +3,8 @@ plugins {
 	id 'checkstyle'
 }
 
+apply from: 'gradle/release.gradle'
+
 base {
 	archivesName = 'civilizations'
 }

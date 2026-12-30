@@ -17,21 +17,33 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 25
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
       - name: Build the mod and collect the downloads
         run: bash ./gradlew websiteFiles --console=plain "-Dorg.gradle.java.home=$JAVA_HOME"
+
+      - name: Use the released mod when this version is released
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(sed -n 's/^version=//p' gradle.properties | tr -d '\r')"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release download "$tag" --dir website/public/files --clobber
+            echo "The site offers the released $tag"
+          else
+            echo "$tag is not released: the site offers this build"
+          fi
 
       - name: Check that each download link has a file
         working-directory: website/public

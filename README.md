@@ -40,6 +40,10 @@ On Linux or macOS:
 
 The build runs Checkstyle and the unit tests. The built jar is written to `build/libs/`. Run `./gradlew runGameTest` to run the in-game tests.
 
+## Versions
+
+The changes in each version are in [CHANGELOG.md](CHANGELOG.md). The steps to make a release are in [docs/releasing.md](docs/releasing.md).
+
 ## Run a test server
 
 The folder `test-server/` holds the setup for a local Fabric server. See [test-server/README.md](test-server/README.md) for the steps. The first run downloads the vanilla server and stops at the EULA.

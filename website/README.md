@@ -24,6 +24,8 @@ Then publish from this folder:
 npx wrangler deploy
 ```
 
-When the version of the mod, Fabric API or owo-lib changes, change the links in `public/index.html` too. The workflow fails if a link has no file.
+When the current version has a GitHub release, the workflow offers the jar of that release. See `docs/releasing.md`.
+
+`prepareRelease` changes the version of the mod in the pages. When the version of Fabric API or owo-lib changes, change the links in `public/index.html` yourself. The workflow fails if a link has no file.
 
 The first publish also makes the subdomain, from `routes` in `wrangler.jsonc`.
