@@ -239,11 +239,11 @@ public final class StateCodecs {
 			Treasury treasury, Stockpile stockpile, List<Citizen> citizens, Map<Job, Integer> jobTargets,
 			List<Building> buildings, List<ConstructionJob> constructionQueue, List<WorkItem> backlog,
 			List<Pos> scaffolding, Map<Integer, Effects> buildingEffects, List<String> chronicle,
-			List<DayAccount> ledger) {
+			List<DayAccount> ledger, List<Integer> unstocked) {
 		static VillageHoldings of(Village v) {
 			return new VillageHoldings(v.approval, v.treasury, v.stockpile, v.citizens,
 				v.jobTargets, v.buildings, v.constructionQueue, v.backlog, List.copyOf(v.scaffolding),
-				v.buildingEffects, List.copyOf(v.chronicle), List.copyOf(v.ledger));
+				v.buildingEffects, List.copyOf(v.chronicle), List.copyOf(v.ledger), List.copyOf(v.unstocked));
 		}
 	}
 
@@ -316,7 +316,8 @@ public final class StateCodecs {
 		entries(Codec.INT, DefinitionCodecs.EFFECTS).optionalFieldOf("buildingEffects", Map.of())
 			.forGetter(VillageHoldings::buildingEffects),
 		Codec.STRING.listOf().optionalFieldOf("chronicle", List.of()).forGetter(VillageHoldings::chronicle),
-		DAY_ACCOUNT.listOf().optionalFieldOf("ledger", List.of()).forGetter(VillageHoldings::ledger)
+		DAY_ACCOUNT.listOf().optionalFieldOf("ledger", List.of()).forGetter(VillageHoldings::ledger),
+		Codec.INT.listOf().optionalFieldOf("unstocked", List.of()).forGetter(VillageHoldings::unstocked)
 	).apply(i, VillageHoldings::new));
 
 	private static Village assemble(VillageCore core, VillageHoldings holdings) {
@@ -360,6 +361,7 @@ public final class StateCodecs {
 		v.buildingEffects.putAll(new TreeMap<>(holdings.buildingEffects()));
 		holdings.chronicle().forEach(v::log);
 		holdings.ledger().forEach(v::recordDay);
+		v.unstocked.addAll(holdings.unstocked());
 		return v;
 	}
 

@@ -341,6 +341,7 @@ class SimulationTest {
 		assertEquals(0, v.constructionQueue.get(0).nextIndex());
 		assertEquals(10, v.backlog.size());
 		assertEquals(1, v.buildings.size());
+		assertEquals(java.util.Set.of(v.buildings.getFirst().id()), v.unstocked);
 		assertFalse(sim.finishJob(v, 999));
 	}
 

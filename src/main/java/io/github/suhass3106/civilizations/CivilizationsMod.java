@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.command.RailPlanDebug;
 import io.github.suhass3106.civilizations.command.DebugOverlay;
 import io.github.suhass3106.civilizations.command.ResourceLandDebug;
 import io.github.suhass3106.civilizations.config.CivConfig;
+import io.github.suhass3106.civilizations.construction.ContainerLoot;
 import io.github.suhass3106.civilizations.construction.WorldExecutor;
 import io.github.suhass3106.civilizations.data.BuildingDefinitions;
 import io.github.suhass3106.civilizations.data.BrainFiles;
@@ -162,6 +163,7 @@ public final class CivilizationsMod implements ModInitializer {
 		TrainBodies.register();
 		TrainRiders.register();
 		WorldExecutor.register();
+		ContainerLoot.register();
 		ReputationListeners.register();
 		io.github.suhass3106.civilizations.construction.BrokenBlocks.register();
 		BorderTitles.register();

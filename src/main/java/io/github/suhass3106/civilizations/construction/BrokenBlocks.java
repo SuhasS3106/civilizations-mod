@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -42,8 +43,16 @@ public final class BrokenBlocks {
 	}
 
 	public static void register() {
-		PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> SmashedContainers.clear());
+		PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
 			if (world instanceof ServerLevel level && player instanceof ServerPlayer serverPlayer) {
+				SmashedContainers.remember(level, serverPlayer, pos, state);
+			}
+			return true;
+		});
+		PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
+			if (world instanceof ServerLevel level && player instanceof ServerPlayer serverPlayer
+					&& !SmashedContainers.charge(level, serverPlayer, pos)) {
 				broken(level, serverPlayer, pos, state);
 			}
 		});

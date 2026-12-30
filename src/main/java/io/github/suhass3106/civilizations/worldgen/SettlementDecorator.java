@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.worldgen;
 
 import io.github.suhass3106.civilizations.construction.BlockStrings;
+import io.github.suhass3106.civilizations.construction.ContainerLoot;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlan;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlan.Plant;
@@ -37,6 +38,8 @@ public final class SettlementDecorator {
 			Map<Pos, String> blocks = PlanBlocks.blocks(plan, world.shapes(), chunk.getPos());
 			clear(level, chunk.getPos(), plan, world);
 			blocks.forEach((pos, block) -> level.setBlock(Positions.toBlockPos(pos), state(block), UPDATE));
+			PlanBlocks.parts(plan, world.shapes())
+				.forEach(part -> ContainerLoot.generate(level, chunk.getPos(), part.template(), part.origin()));
 		}
 	}
 

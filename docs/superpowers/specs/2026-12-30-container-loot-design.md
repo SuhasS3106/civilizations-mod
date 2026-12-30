@@ -1,6 +1,6 @@
 # Loot in the containers of a town: design
 
-Date: 2026-12-30. Status: written for the approval of the author. The author approved the rules and the approach in chat.
+Date: 2026-12-30. Status: approved by the author in chat, and built. The decisions are in [ADR 0120](../../adr/0120-loot-in-containers-and-the-price-of-a-broken-one.md).
 
 ## Purpose
 
@@ -63,7 +63,7 @@ These rules also apply:
 | Break an empty container of a building | 1, with a daily limit | No change |
 | Break a container that is not part of a building | 1, with a daily limit | No change |
 
-- One stack is one slot that has items. The size of the stack is not important. 32 bread in one slot is one stack.
+- Equal items count together as one stack, up to the usual size of a stack. 32 bread are one stack, in one slot or in some slots. Minecraft divides loot between slots at random, thus a count of the slots gives a price that is too high.
 - The price for each stack uses the option `takeFromContainer`. If an owner of a server changes that option, both prices change.
 - The price for the stacks replaces the price of the broken block. The player does not pay both.
 - A container is part of a building if the template of the building has a chest or a barrel at that position.
@@ -92,11 +92,11 @@ Each building has a loot list for each level. The chest and the barrel use the s
 | Siege workshop, shipyard, dock | Planks, rope items such as string and leads, iron ingots, fish at the dock | A compass, a spyglass |
 | Stable | Wheat, apples, leather, leads | A saddle, horse armour |
 | Coal mine, lumber camp, mining camp | Coal, logs, raw iron, torches | An iron pickaxe or axe |
-| Refinery, steelworks, vehicle works, aircraft works | Iron ingots, copper ingots, redstone, coal | A block of iron. At the aircraft works also fabric or a parachute |
+| Refinery, steelworks, vehicle works, aircraft works | Iron ingots, copper ingots, redstone, coal | A block of iron. At the aircraft works also a phantom membrane |
 | Fuel works, oil well | Coal, buckets, glass bottles | A blaze rod |
 | Electronics factory, radio mast, radar station, telegraph office | Redstone, copper ingots, paper, quartz | A comparator, a clock |
 | Train station, rail depot, supply depot | Rails, coal, bread, paper | A minecart, a few crowns |
-| Airfields, helicopter pad, balloon site | Fabric, leather, iron ingots | A parachute |
+| Airfields, helicopter pad, balloon site | Fabric, leather, iron ingots | A phantom membrane. The parachute of the mod is not an item |
 | Guns, forts, trenches, bunker, missile site, anti-aircraft post, wall tower | Paper cartridges, gunpowder, bread | Iron ingots |
 | Portal building, portal guard | Obsidian, bread, gold nuggets | An ender pearl |
 
@@ -120,7 +120,7 @@ The era has no separate rule. The buildings of a later era exist only after the 
 
 ## Instructions for the builder
 
-- Put the lists in `data/civilizations/loot_table/containers/<building>/level_<n>.json`.
+- Put the lists in `data/civilizations/loot_table/containers/<building>/level_<n>.json`. Bake them from `src/main/loot/containers.txt`.
 - World generation places the blocks in `SettlementDecorator`. Builders place them with `BlockApplier`. Both must give the loot table to the container. `RandomizableContainer` has the necessary functions.
 - `Simulation.complete` ends a job, but the last blocks can still wait in the `backlog` of the village. Do not give the loot before they are placed.
 - `sim` code does not use the world. Keep the record of the loot that is due in `sim`, and the change of the container outside it.

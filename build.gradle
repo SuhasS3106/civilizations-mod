@@ -263,6 +263,14 @@ tasks.register('bakeTemplates', JavaExec) {
 		'src/main/parts', 'src/main/resources/assets/civilizations/moving_part'
 }
 
+tasks.register('bakeLoot', JavaExec) {
+	dependsOn 'testClasses'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'io.github.suhass3106.civilizations.tools.ContainerLootBaker'
+	args 'src/main/loot/containers.txt', 'src/main/templates',
+		'src/main/resources/data/civilizations/loot_table/containers'
+}
+
 tasks.register('calibrate', JavaExec) {
 	dependsOn 'testClasses'
 	classpath = sourceSets.test.runtimeClasspath

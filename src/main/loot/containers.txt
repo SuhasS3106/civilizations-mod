@@ -1,0 +1,288 @@
+building house
+stacks 1 4
+usual minecraft:bread 1 5 12
+usual minecraft:carrot 1 6 8
+usual minecraft:potato 1 6 8
+usual minecraft:apple 1 4 6
+usual minecraft:white_wool 1 3 5
+usual minecraft:candle 1 4 5
+usual minecraft:string 1 4 6
+usual minecraft:wheat_seeds 1 6 5
+usual civilizations:crown 1 3 6
+chance 12
+rare minecraft:stone_axe 1 1 3
+rare minecraft:stone_pickaxe 1 1 3
+rare minecraft:fishing_rod 1 1 2
+rare minecraft:iron_hoe 1 1 1
+rare minecraft:iron_shovel 1 1 1
+
+building town_hall
+stacks 2 4
+usual civilizations:crown 1 5 8
+usual minecraft:paper 1 8 10
+usual minecraft:book 1 3 8
+usual minecraft:map 1 1 4
+usual minecraft:candle 1 5 7
+usual minecraft:feather 1 4 5
+usual minecraft:ink_sac 1 3 5
+chance 20
+rare minecraft:gold_ingot 1 4 4
+rare minecraft:name_tag 1 1 1
+
+building town_square
+stacks 1 4
+usual minecraft:bread 1 5 10
+usual minecraft:apple 1 5 10
+usual minecraft:carrot 1 6 8
+usual minecraft:potato 1 6 8
+usual minecraft:beetroot 1 5 6
+chance 20
+rare civilizations:crown 1 5 1
+
+building warehouse
+stacks 2 5
+usual minecraft:oak_log 2 12 10
+usual minecraft:coal 2 10 10
+usual minecraft:iron_ingot 1 5 7
+usual minecraft:wheat 3 16 10
+usual minecraft:leather 1 5 6
+usual minecraft:cobblestone 4 20 6
+usual minecraft:bread 1 6 6
+usual civilizations:crown 1 3 2
+chance 5
+rare minecraft:iron_block 1 1 1
+
+building library university
+stacks 2 5
+usual minecraft:book 1 4 12
+usual minecraft:paper 2 10 12
+usual minecraft:ink_sac 1 4 7
+usual minecraft:feather 1 5 7
+usual minecraft:candle 1 4 5
+usual minecraft:writable_book 1 1 2
+chance 15
+rare minecraft:book 1 1 1 enchanted
+
+building laboratory
+stacks 2 5
+usual minecraft:glass_bottle 1 5 10
+usual minecraft:redstone 1 6 8
+usual minecraft:glowstone_dust 1 5 6
+usual minecraft:sugar 1 5 6
+usual minecraft:nether_wart 1 4 5
+usual minecraft:spider_eye 1 3 5
+usual minecraft:blaze_powder 1 2 2
+chance 20
+rare minecraft:potion 1 1 3 minecraft:healing
+rare minecraft:potion 1 1 3 minecraft:swiftness
+rare minecraft:potion 1 1 2 minecraft:fire_resistance
+
+building hospital
+stacks 2 5
+usual minecraft:glass_bottle 1 5 8
+usual minecraft:white_wool 1 4 10
+usual minecraft:paper 1 6 8
+usual minecraft:honey_bottle 1 2 5
+usual minecraft:glistering_melon_slice 1 2 3
+usual minecraft:sugar 1 4 5
+chance 25
+rare minecraft:potion 1 1 6 minecraft:healing
+rare minecraft:potion 1 1 4 minecraft:regeneration
+rare minecraft:golden_apple 1 1 1
+
+building gunsmith_shop
+stacks 1 4
+usual civilizations:gun_barrel 1 1 7
+usual civilizations:flintlock 1 1 7
+usual civilizations:gun_stock 1 2 8
+usual civilizations:paper_cartridge 4 16 12
+usual minecraft:iron_ingot 1 4 8
+usual minecraft:gunpowder 1 6 8
+usual minecraft:oak_planks 2 8 6
+chance 8
+rare civilizations:bayonet 1 1 5
+rare civilizations:heavy_stock 1 1 3
+rare civilizations:ring_sight 1 1 2
+rare civilizations:long_barrel 1 1 2
+finished 5
+gun civilizations:musket 1 1 1
+gun civilizations:pistol 1 1 1
+
+building arsenal
+stacks 2 5
+usual minecraft:gunpowder 2 12 12
+usual civilizations:paper_cartridge 4 24 12
+usual minecraft:iron_ingot 1 6 8
+usual civilizations:bayonet 1 1 3
+usual minecraft:flint 1 5 5
+chance 25
+rare civilizations:gun_barrel 1 2 1
+rare civilizations:flintlock 1 2 1
+
+building gunpowder_factory
+stacks 1 4
+usual minecraft:gunpowder 1 8 12
+usual minecraft:charcoal 1 8 9
+usual minecraft:paper 1 6 6
+usual minecraft:bone_meal 1 5 4
+chance 10
+rare minecraft:coal_block 1 1 1
+
+building army_camp field_camp bunkhouse outpost
+stacks 1 4
+usual minecraft:bread 1 5 12
+usual minecraft:cooked_beef 1 3 6
+usual minecraft:cooked_porkchop 1 3 6
+usual minecraft:arrow 2 12 10
+usual minecraft:leather 1 3 6
+usual minecraft:string 1 4 4
+chance 10
+rare minecraft:iron_sword 1 1 2
+rare minecraft:shield 1 1 2
+rare civilizations:horn 1 1 1
+
+building siege_workshop shipyard
+stacks 1 5
+usual minecraft:oak_planks 2 12 12
+usual minecraft:string 1 6 8
+usual minecraft:lead 1 2 5
+usual minecraft:iron_ingot 1 4 7
+usual minecraft:leather 1 3 5
+chance 12
+rare minecraft:compass 1 1 1
+rare minecraft:spyglass 1 1 1
+
+building dock
+stacks 1 5
+usual minecraft:cod 1 6 12
+usual minecraft:salmon 1 4 9
+usual minecraft:string 1 6 8
+usual minecraft:oak_planks 2 10 7
+usual minecraft:lead 1 2 4
+usual minecraft:kelp 1 6 5
+chance 15
+rare minecraft:compass 1 1 2
+rare minecraft:spyglass 1 1 1
+rare minecraft:fishing_rod 1 1 3
+
+building stable
+stacks 1 5
+usual minecraft:wheat 2 12 12
+usual minecraft:apple 1 5 9
+usual minecraft:carrot 1 6 7
+usual minecraft:leather 1 4 7
+usual minecraft:lead 1 2 6
+chance 20
+rare minecraft:saddle 1 1 3
+rare minecraft:leather_horse_armor 1 1 3
+rare minecraft:iron_horse_armor 1 1 1
+
+building coal_mine
+stacks 1 5
+usual minecraft:coal 2 12 14
+usual minecraft:torch 2 12 9
+usual minecraft:cobblestone 2 16 6
+usual minecraft:bread 1 4 6
+chance 12
+rare minecraft:iron_pickaxe 1 1 1
+
+building mining_camp
+stacks 1 5
+usual minecraft:raw_iron 1 5 9
+usual minecraft:raw_copper 1 8 9
+usual minecraft:coal 1 6 8
+usual minecraft:torch 2 12 9
+usual minecraft:bread 1 4 6
+chance 12
+rare minecraft:iron_pickaxe 1 1 1
+
+building lumber_camp
+stacks 1 5
+usual minecraft:oak_log 2 10 14
+usual minecraft:stick 2 10 7
+usual minecraft:oak_sapling 1 4 6
+usual minecraft:bread 1 4 6
+usual minecraft:torch 1 8 6
+chance 12
+rare minecraft:iron_axe 1 1 1
+
+building refinery steelworks vehicle_works
+stacks 1 5
+usual minecraft:iron_ingot 1 6 12
+usual minecraft:copper_ingot 1 6 9
+usual minecraft:redstone 1 6 6
+usual minecraft:coal 2 10 10
+usual minecraft:leather 1 3 3
+chance 8
+rare minecraft:iron_block 1 1 1
+
+building aircraft_works
+stacks 1 5
+usual minecraft:iron_ingot 1 6 10
+usual minecraft:copper_ingot 1 6 9
+usual minecraft:redstone 1 6 7
+usual civilizations:fabric 1 5 8
+usual minecraft:leather 1 4 5
+chance 12
+rare minecraft:iron_block 1 1 1
+rare minecraft:phantom_membrane 1 2 2
+
+building fuel_works oil_well
+stacks 1 5
+usual minecraft:coal 2 12 12
+usual minecraft:bucket 1 1 5
+usual minecraft:glass_bottle 1 5 8
+usual minecraft:iron_ingot 1 4 6
+usual minecraft:charcoal 1 6 6
+chance 10
+rare minecraft:blaze_rod 1 1 1
+
+building electronics_factory radio_mast radar_station telegraph_office
+stacks 1 5
+usual minecraft:redstone 1 8 12
+usual minecraft:copper_ingot 1 6 10
+usual minecraft:paper 1 8 8
+usual minecraft:quartz 1 5 6
+usual minecraft:gold_nugget 1 6 5
+chance 15
+rare minecraft:comparator 1 1 1
+rare minecraft:clock 1 1 1
+
+building train_station rail_depot supply_depot
+stacks 1 4
+usual minecraft:rail 2 12 10
+usual minecraft:coal 2 10 10
+usual minecraft:bread 1 5 10
+usual minecraft:paper 1 6 7
+usual minecraft:leather 1 3 4
+chance 12
+rare minecraft:minecart 1 1 1
+rare civilizations:crown 1 5 2
+
+building airfield jet_airfield helicopter_pad balloon_site
+stacks 1 5
+usual civilizations:fabric 1 5 11
+usual minecraft:leather 1 4 8
+usual minecraft:iron_ingot 1 4 8
+usual minecraft:string 1 6 7
+usual minecraft:bread 1 4 6
+chance 15
+rare minecraft:phantom_membrane 1 2 1
+
+building cannon_post coast_battery anti_air_post missile_site bunker trench_straight trench_corner star_fort_wall star_fort_corner wall_tower
+stacks 1 4
+usual civilizations:paper_cartridge 2 12 12
+usual minecraft:gunpowder 1 6 10
+usual minecraft:bread 1 4 10
+usual minecraft:torch 1 6 6
+chance 10
+rare minecraft:iron_ingot 1 4 1
+
+building portal_building portal_guard
+stacks 1 4
+usual minecraft:obsidian 1 3 8
+usual minecraft:bread 1 5 10
+usual minecraft:gold_nugget 1 8 9
+usual minecraft:torch 1 8 6
+chance 10
+rare minecraft:ender_pearl 1 1 1

@@ -2,6 +2,16 @@
 
 Each item has steps, an expected result and the commit SHA.
 
+## Loot in the containers of a town (2026-12-30)
+
+- [ ] Make a new world and go to a town. Open the chests and barrels of some houses, the town hall and the warehouse. Expected: different items in each one, and they agree with the building.
+- [ ] Take something and close the container. Expected: the reputation decreases by 5.
+- [ ] Break a full chest of a house. Expected: the reputation decreases by 5 for each type of item that falls out.
+- [ ] Break your own chest in the town. Expected: the reputation decreases by 1, not more.
+- [ ] Build a gunsmith, then upgrade it. Expected: gun parts and cartridges after each level. If a container still has items, its contents do not change.
+- [ ] Load an old world. Expected: the containers of the old buildings do not change.
+- [ ] Decide if the quantity of the loot is correct. Change it in `src/main/loot/containers.txt`.
+
 ## Living structures (branch `worktree-agent-a31006d282fc9c318`, commit `0f086c4f` and later)
 
 - [ ] Open a world from before this change and go to a town with a gunpowder factory or a radar station. Expected: after some seconds the wheel or the dish turns. No old block stays in it, and there is no hole.

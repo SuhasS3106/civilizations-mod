@@ -12,7 +12,9 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Members;
 import io.github.suhass3106.civilizations.sim.military.Armies;
+import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.Sides;
+import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import io.github.suhass3106.civilizations.sim.reputation.ReputationEvent;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
@@ -56,6 +58,11 @@ public final class ReputationListeners {
 
 	public static void record(ServerLevel level, ServerPlayer player, BlockPos where, ReputationEvent event,
 			Optional<Village> knownVillage) {
+		record(level, player, where, event, knownVillage, 1);
+	}
+
+	public static void record(ServerLevel level, ServerPlayer player, BlockPos where, ReputationEvent event,
+			Optional<Village> knownVillage, int times) {
 		if (level.dimension() != Level.OVERWORLD) {
 			return;
 		}
@@ -82,12 +89,19 @@ public final class ReputationListeners {
 			}
 			return;
 		}
+		if (event == ReputationEvent.TAKE_FROM_CONTAINER && isEnemy(state, ref, target)) {
+			return;
+		}
 		Standing before = Standing.of(target.reputation.getOrDefault(ref, 0), civ.kingdomSettings());
 		long day = state.lastTick / Simulation.DAY_TICKS;
-		Reputation.apply(target, ref, civ.reputationAmounts().amount(event), day);
+		Reputation.apply(target, ref, civ.reputationAmounts().amount(event) * times, day);
 		Standing after = Standing.of(target.reputation.getOrDefault(ref, 0), civ.kingdomSettings());
 		notifyStanding(player, target, before, after);
 		civ.markDirty();
+	}
+
+	private static boolean isEnemy(CivWorldState state, PlayerRef player, Kingdom owner) {
+		return Roles.kingdomOf(state, player).filter(own -> Wars.atWar(state, own.id, owner.id)).isPresent();
 	}
 
 	public static void notifyStanding(ServerPlayer player, Kingdom kingdom, Standing before, Standing after) {

@@ -57,6 +57,7 @@ The folder `test-server/` holds the setup for a local Fabric server. See [test-s
 | `src/gametest/` | In-game tests that run on a Minecraft server |
 | `src/test/java` | Unit tests |
 | `src/main/templates/` | Template sources for buildings. Run `./gradlew bakeTemplates` to bake them |
+| `src/main/loot/containers.txt` | Loot of the chests and barrels of each building. Run `./gradlew bakeLoot` to bake it |
 | `blocksmith/` | Entity and animation models for trains and wagons |
 | `docs/` | Design notes, decision records, plans and the current state of the mod |
 

@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.worldgen;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.construction.BlockStrings;
+import io.github.suhass3106.civilizations.construction.ContainerLoot;
 import io.github.suhass3106.civilizations.construction.SquareWaystone;
 import io.github.suhass3106.civilizations.construction.WorldRoads;
 import io.github.suhass3106.civilizations.rail.NoiseTerrainProbe;
@@ -34,6 +35,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.StructureTags;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -62,6 +64,7 @@ final class SettlementChecks {
 		WorldgenCheck.register("noVanillaVillage", SettlementChecks::noVanillaVillage);
 		WorldgenCheck.register("railProbeSeesThePad", SettlementChecks::railProbeSeesThePad);
 		onSettlements("settlementMatchesItsPlan", SettlementChecks::matchesItsPlan);
+		onSettlements("settlementContainersHaveLoot", SettlementChecks::containersHaveLoot);
 		onSettlements("squareCentreFollowsTheInstalledMods", SettlementChecks::squareCentre);
 		onSettlements("noNaturalTreeInAPlot", SettlementChecks::noNaturalTree);
 		onSettlements("streetsFormOneNetwork", SettlementChecks::oneNetwork);
@@ -133,6 +136,26 @@ final class SettlementChecks {
 					problems.accept(found + " and not " + wanted + " at " + pos + " beside " + beside(level, at));
 				}
 			});
+		}
+	}
+
+	private static void containersHaveLoot(ServerLevel level, WorldPlan world, SettlementPlan plan, Problems problems) {
+		int found = 0;
+		for (PlanBlocks.Part part : PlanBlocks.parts(plan, world.shapes())) {
+			Pos origin = part.origin();
+			for (Pos place : ContainerLoot.places(part.template().blocks()).toList()) {
+				BlockPos at = Positions.toBlockPos(place.offset(origin.x(), origin.y(), origin.z()));
+				boolean hasLoot = level.getBlockEntity(at) instanceof RandomizableContainer container
+					&& ContainerLoot.table(part.template().id()).orElseThrow().equals(container.getLootTable())
+					&& !container.isEmpty();
+				if (!hasLoot) {
+					problems.accept("no loot of " + part.template().id() + " at " + at.toShortString());
+				}
+				found++;
+			}
+		}
+		if (found == 0) {
+			problems.accept("no containers in the settlement");
 		}
 	}
 

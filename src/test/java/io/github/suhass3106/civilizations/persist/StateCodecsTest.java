@@ -170,6 +170,20 @@ class StateCodecsTest {
 	}
 
 	@Test
+	void buildingsThatWaitForLootRoundTripAndAnOldTownHasNone() {
+		Village town = new Village(4, "Port", new Pos(500, 64, 0), 9L);
+		JsonElement old = StateCodecs.VILLAGE.encodeStart(JsonOps.INSTANCE, town).getOrThrow();
+		old.getAsJsonObject().remove("unstocked");
+		assertTrue(StateCodecs.VILLAGE.parse(JsonOps.INSTANCE, old).getOrThrow().unstocked.isEmpty());
+		town.unstocked.add(7);
+		DynamicOps<Object> ops = (DynamicOps<Object>) (DynamicOps<?>) JsonOps.INSTANCE;
+		Village loaded = roundTrip(StateCodecs.VILLAGE, ops, town);
+		assertEquals(town.unstocked, loaded.unstocked);
+		assertTrue(town.sameContent(loaded));
+		assertTrue(town.sameContent(town.copy()));
+	}
+
+	@Test
 	void pathsRoundTripAndAnOldTownHasNone() {
 		Village town = new Village(4, "Port", new Pos(500, 64, 0), 9L);
 		JsonElement old = StateCodecs.VILLAGE.encodeStart(JsonOps.INSTANCE, town).getOrThrow();

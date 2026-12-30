@@ -124,7 +124,7 @@ public final class WorldExecutor {
 		return sharedBudget - removed;
 	}
 
-	private static boolean isLoaded(ServerLevel level, Pos pos) {
+	static boolean isLoaded(ServerLevel level, Pos pos) {
 		return level.getChunkSource().getChunkNow(pos.x() >> 4, pos.z() >> 4) != null;
 	}
 

@@ -11,5 +11,6 @@ This is the first public version. It needs Minecraft 26.2 with Fabric Loader, Fa
 - Raise armies, give them a strategy, and fight the other kingdoms for their towns.
 - Drive tanks and ships, and fly planes and helicopters.
 - Plan railways between towns.
+- Find loot in the chests and barrels of a town. It fits the building, so a gunsmith has gun parts. Theft costs reputation, and breaking a full chest costs more.
 
 The later eras have been tested the least. Back up your world before you add the mod.

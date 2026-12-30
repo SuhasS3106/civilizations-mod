@@ -317,7 +317,9 @@ public final class Simulation {
 		if (job.type != ConstructionJob.Type.DEMOLISH) {
 			village.buildings.add(job.target);
 			village.buildingEffects.put(id, job.effects);
+			village.unstocked.add(id);
 		} else {
+			village.unstocked.remove(id);
 			village.citizens.stream()
 				.filter(c -> Integer.valueOf(id).equals(c.homeBuildingId))
 				.forEach(c -> c.homeBuildingId = null);
