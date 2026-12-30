@@ -114,11 +114,12 @@ section{padding:clamp(80px,12vh,140px) var(--gut)}
 .look dd{margin:4px 0 0;color:var(--soft)}
 footer{padding:36px var(--gut);display:flex;flex-wrap:wrap;gap:12px 40px;justify-content:space-between;background:var(--ink);color:#c9d9e7;font-size:15px}
 @media(max-width:900px){header a:not(.brand):not(.keep){display:none}header{gap:20px}.army,.rule,.look,.get .cols,.era div,.views{grid-template-columns:1fr}.rule h2{position:static;margin-bottom:32px}.hero img{inset:auto 0 -24%;height:124%}.rack{grid-template-columns:1fr 1fr;gap:28px 20px}.rack .table{grid-column:auto;align-self:start;padding-left:0;border:0}.line{grid-template-columns:repeat(2,1fr);gap:24px 0}.line img{width:110%;margin-left:-5%}.line figure:last-child{grid-column:1/-1}.yard{grid-template-columns:1fr 1fr;gap:20px 12px}.jump{top:16px}.jump a{font-size:0;padding:14px 0}.era p{font-size:18px}.hero::after{background:linear-gradient(#0f24389e,#0f243866 40%,transparent 58%)}.now th{width:38%}}
+@media(max-width:480px){header{gap:14px;font-size:15px}header .brand{font-size:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<header><a class="brand" href="#top">Civilizations</a><a href="#eras">Eras</a><a href="#guns">Guns</a><a href="#drive">Vehicles</a><a href="#town">Town</a><a class="keep" href="/tutorial">Tutorial</a><a class="keep" href="#get">Download</a></header>
+<header><a class="brand" href="#top">Civilizations</a><a href="#eras">Eras</a><a href="#guns">Guns</a><a href="#drive">Vehicles</a><a href="#town">Town</a><a class="keep" href="/tutorial">Tutorial</a><a class="keep" href="/changelog">Changelog</a><a class="keep" href="#get">Download</a></header>
 <main id="top">
 <div class="hero" data-shot="1">
   <picture><source media="(max-width:900px)" srcset="img/hero_m.webp"><img src="img/hero.webp" alt="Helicopters, tanks and infantry attacking a walled Minecraft town at dusk"></picture>
@@ -188,7 +189,7 @@ footer{padding:36px var(--gut);display:flex;flex-wrap:wrap;gap:12px 40px;justify
   </dl>
 </section>
 </main>
-<footer><span>Made by <a href="https://suhasshivakumar.com">Suhas Shivakumar</a></span><a href="https://github.com/SuhasS3106/civilizations-mod">Source on GitHub</a><span>Pictures are renders of the mod's buildings, not game screenshots.</span><span>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</span></footer>
+<footer><span>Made by <a href="https://suhasshivakumar.com">Suhas Shivakumar</a></span><a href="/changelog">Changelog</a><a href="https://github.com/SuhasS3106/civilizations-mod">Source on GitHub</a><span>Pictures are renders of the mod's buildings, not game screenshots.</span><span>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</span></footer>
 <script>
 const eras = document.getElementById('eras'), scenes = [...eras.querySelectorAll('.era')], links = [...eras.querySelectorAll('.jump a')];
 let shown = -1;
