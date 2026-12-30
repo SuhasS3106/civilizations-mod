@@ -30,6 +30,7 @@ import io.github.suhass3106.civilizations.sim.research.ResearchState;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.OptionalInt;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class ZonesTest {
@@ -252,6 +253,7 @@ class ZonesTest {
 	}
 
 	@Test
+	@Tag("speed")
 	void costOf240SoldiersAnd20Craft() {
 		double best = Double.MAX_VALUE;
 		for (int run = 0; run < 3; run++) {

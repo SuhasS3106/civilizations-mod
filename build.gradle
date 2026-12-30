@@ -372,7 +372,11 @@ java {
 }
 
 test {
-	useJUnitPlatform()
+	useJUnitPlatform {
+		if (project.hasProperty('withoutSpeedTests')) {
+			excludeTags 'speed'
+		}
+	}
 }
 
 checkstyle {

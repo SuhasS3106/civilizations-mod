@@ -19,7 +19,11 @@ For a test version, add `-alpha.1`, `-beta.1` or `-rc.1`. Players see each versi
 ## Make a release
 
 1. Write the changes below "Unreleased" in `CHANGELOG.md`.
-2. Run the in-game tests. The release workflow does not run them.
+2. Run the tests. The release workflow does not run the in-game tests, or the unit tests with the tag `speed`, because the computers of GitHub are too slow for their limits.
+
+   ```powershell
+   ./gradlew check
+   ```
 
    ```powershell
    ./gradlew runGameTest
@@ -48,7 +52,7 @@ For a test version, add `-alpha.1`, `-beta.1` or `-rc.1`. Players see each versi
 The workflow `.github/workflows/release.yml` then does these steps:
 
 - It stops if the tag and `gradle.properties` do not have the same version, or if the changelog has no text for the version.
-- It runs Checkstyle and the unit tests, and builds the mod.
+- It runs Checkstyle and the unit tests without the speed tests, and builds the mod.
 - It makes a GitHub release with the jar and the zip.
 - It publishes the version on Modrinth, when Modrinth is set up.
 - It updates the website.

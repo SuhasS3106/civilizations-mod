@@ -54,7 +54,7 @@ jobs:
         run: bash ./gradlew releaseNotes --console=plain "-Dorg.gradle.java.home=$JAVA_HOME"
 
       - name: Test and build
-        run: bash ./gradlew check websiteFiles --console=plain "-Dorg.gradle.java.home=$JAVA_HOME"
+        run: bash ./gradlew check websiteFiles -PwithoutSpeedTests --console=plain "-Dorg.gradle.java.home=$JAVA_HOME"
 
       - name: Publish on GitHub
         if: env.IS_RELEASE == 'true'

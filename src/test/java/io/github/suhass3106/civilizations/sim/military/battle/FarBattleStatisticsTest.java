@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class FarBattleStatisticsTest {
@@ -72,6 +73,7 @@ class FarBattleStatisticsTest {
 	}
 
 	@Test
+	@Tag("speed")
 	void farStepCost() {
 		double best = Double.MAX_VALUE;
 		for (int run = 0; run < 3; run++) {

@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.military.battle.arena.ArenaSetup.S
 import io.github.suhass3106.civilizations.sim.military.mind.ActionKind;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class ArenaTest {
@@ -206,6 +207,7 @@ class ArenaTest {
 	}
 
 	@Test
+	@Tag("speed")
 	void twelveAgainstTwelveTakesLessThanFiveMilliseconds() {
 		int battles = 200;
 		for (int seed = 0; seed < battles; seed++) {

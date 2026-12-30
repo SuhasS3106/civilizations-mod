@@ -25,6 +25,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class EncountersTest {
@@ -173,24 +174,7 @@ class EncountersTest {
 	void armiesAreFoundByCell() {
 		ArmyScene bigScene = new ArmyScene();
 		CivWorldState big = bigScene.state;
-		BattleScene bigBattles = new BattleScene(bigScene);
-		List<Kingdom> kingdoms = new ArrayList<>();
-		for (int i = 0; i < 40; i++) {
-			kingdoms.add(bigScene.kingdom("K" + i, 60));
-		}
-		for (int i = 0; i + 1 < kingdoms.size(); i += 2) {
-			Wars.declare(big, kingdoms.get(i), kingdoms.get(i + 1), "test", 0);
-		}
-		List<Army> all = new ArrayList<>();
-		for (int i = 0; i < 200; i++) {
-			Kingdom owner = kingdoms.get(i % 40);
-			int group = i / 2;
-			double x = (group % 20) * 500.0 + (i % 2 == 0 ? 0.0 : 20.0);
-			double z = (group / 20) * 500.0;
-			Army army = bigBattles.army(owner, BattleScene.SWORDSMAN, 4);
-			put(army, new Vec3d(x, 64, z));
-			all.add(army);
-		}
+		List<Army> all = pairsOfArmies(bigScene);
 		Set<Long> expectedPairs = new HashSet<>();
 		Set<Integer> matched = new HashSet<>();
 		for (Army first : all) {
@@ -226,6 +210,14 @@ class EncountersTest {
 			actualPairs.add(((long) Math.min(a, b) << 32) | (Math.max(a, b) & 0xffffffffL));
 		});
 		assertEquals(expectedPairs, actualPairs);
+	}
+
+	@Test
+	@Tag("speed")
+	void searchForArmiesTakesLessThanHalfAMillisecond() {
+		ArmyScene bigScene = new ArmyScene();
+		CivWorldState big = bigScene.state;
+		List<Army> all = pairsOfArmies(bigScene);
 		for (int i = 0; i < 200; i++) {
 			put(all.get(i), new Vec3d((i % 20) * 500.0, 64, (i / 20) * 500.0));
 		}
@@ -239,5 +231,28 @@ class EncountersTest {
 		}
 		double avgMs = (System.nanoTime() - start) / 1_000_000.0 / runs;
 		assertTrue(avgMs < 0.5, "Encounters.step took " + avgMs + " ms per search");
+	}
+
+	private static List<Army> pairsOfArmies(ArmyScene bigScene) {
+		CivWorldState big = bigScene.state;
+		BattleScene bigBattles = new BattleScene(bigScene);
+		List<Kingdom> kingdoms = new ArrayList<>();
+		for (int i = 0; i < 40; i++) {
+			kingdoms.add(bigScene.kingdom("K" + i, 60));
+		}
+		for (int i = 0; i + 1 < kingdoms.size(); i += 2) {
+			Wars.declare(big, kingdoms.get(i), kingdoms.get(i + 1), "test", 0);
+		}
+		List<Army> all = new ArrayList<>();
+		for (int i = 0; i < 200; i++) {
+			Kingdom owner = kingdoms.get(i % 40);
+			int group = i / 2;
+			double x = (group % 20) * 500.0 + (i % 2 == 0 ? 0.0 : 20.0);
+			double z = (group / 20) * 500.0;
+			Army army = bigBattles.army(owner, BattleScene.SWORDSMAN, 4);
+			put(army, new Vec3d(x, 64, z));
+			all.add(army);
+		}
+		return all;
 	}
 }

@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class AllErasTest {
@@ -85,6 +86,7 @@ class AllErasTest {
 	}
 
 	@Test
+	@Tag("speed")
 	void battleOf240StaysInTheLimits() {
 		BattleScene scene = new BattleScene();
 		Battle battle = battle(scene, SOLDIERS.get(4), 120, SOLDIERS.get(4), 120, 0);
