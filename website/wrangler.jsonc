@@ -1,0 +1,6 @@
+{
+	"name": "civilizations-site",
+	"compatibility_date": "2026-12-01",
+	"assets": { "directory": "./public", "not_found_handling": "404-page" },
+	"routes": [{ "pattern": "civilizations.suhasshivakumar.com", "custom_domain": true }]
+}

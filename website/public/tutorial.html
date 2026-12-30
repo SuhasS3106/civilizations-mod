@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorial: Civilizations, a Minecraft mod</title>
+<meta name="description" content="How to install Civilizations, become king, build a town, research new eras and run an army.">
+<link rel="canonical" href="https://civilizations.suhasshivakumar.com/tutorial">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tutorial.css">
+</head>
+<body>
+<header class="bar"><a class="brand" href="/">Civilizations</a><a href="/tutorial" aria-current="page">Tutorial</a><a href="/#get">Download</a></header>
+<main>
+<div class="intro"><h1>Tutorial</h1><p>Written for version 0.1.0 with the default keys and settings.</p></div>
+<div class="book">
+<nav class="toc" aria-label="Chapters"><ol>
+<li><a href="#install">Install</a></li>
+<li><a href="#crown">Becoming king</a></li>
+<li><a href="#town">Building a town</a></li>
+<li><a href="#people">Approval</a></li>
+<li><a href="#land">Outposts</a></li>
+<li><a href="#rail">Railways</a></li>
+<li><a href="#eras">Research and eras</a></li>
+<li><a href="#army">Armies</a></li>
+<li><a href="#guns">Guns</a></li>
+<li><a href="#drive">Vehicles</a></li>
+<li><a href="#keys">Keys</a></li>
+</ol></nav>
+<div>
+
+<section class="chapter" id="install">
+<h2>Install</h2>
+<ol>
+<li>Run the <a href="https://fabricmc.net/use/installer/">Fabric installer</a> and pick Minecraft 26.2 with loader 0.20.1 or newer.</li>
+<li><a href="/#get">Download the zip</a> and unpack it. It holds Civilizations and the two mods it needs, Fabric API and owo-lib.</li>
+<li>Put all three jars in the <code>mods</code> folder of your Minecraft folder. On Windows that is <code>%APPDATA%\.minecraft\mods</code>.</li>
+<li>Start the Fabric profile and make a new world. In an old world, settlements only show up in land you haven't generated yet.</li>
+<li>Turn on <b>Allow Commands</b> when you make the world. Army orders are commands, so you can't use an army without it.</li>
+</ol>
+<h3>Shaders</h3>
+<p>Shader used: <a href="https://modrinth.com/shader/solas-shader">Solas Shader</a> V3.9. To install it, add <a href="https://modrinth.com/mod/iris">Iris</a> and <a href="https://modrinth.com/mod/sodium">Sodium</a> to your mods folder, put the Solas zip in <code>shaderpacks</code>, then choose it in Options, Video Settings, Shader Packs.</p>
+</section>
+
+<section class="chapter" id="crown">
+<h2>Becoming king</h2>
+<p>Every settlement belongs to a kingdom, and you have a separate reputation with each one. You need 100 to be crowned.</p>
+<figure class="slot" data-shot="11"></figure>
+<ol>
+<li>Walk to a settlement. Press <kbd>J</kbd> to see the nearest one and your reputation there.</li>
+<li>Get to 100 reputation. The quickest way is ten trades.</li>
+<li>Right click the bell in the town square and choose <b>Be crowned</b>. You start with 100 crowns, which is the kingdom's money.</li>
+</ol>
+<div class="scroll"><table>
+<thead><tr><th>What you do</th><th>Reputation</th></tr></thead>
+<tbody>
+<tr><td>Save the town from a raid</td><td class="num">+100</td></tr>
+<tr><td>Trade with a villager</td><td class="num">+10</td></tr>
+<tr><td>Kill a monster near the settlement</td><td class="num">+10</td></tr>
+<tr><td>Repair an iron golem</td><td class="num">+7</td></tr>
+<tr><td>Break a block of the town</td><td class="num">−1</td></tr>
+<tr><td>Take something from a town chest</td><td class="num">−5</td></tr>
+<tr><td>Hurt a villager</td><td class="num">−10</td></tr>
+<tr><td>Kill an iron golem</td><td class="num">−30</td></tr>
+<tr><td>Kill a villager</td><td class="num">−50</td></tr>
+</tbody></table></div>
+<p>You can only rule one kingdom at a time.</p>
+<figure class="slot" data-shot="12"></figure>
+</section>
+
+<section class="chapter" id="town">
+<h2>Building a town</h2>
+<p>Once you are king, <kbd>J</kbd> opens the royal screen, where you run the town.</p>
+<ol>
+<li>In Citizens, set the builder target to 2 or more.</li>
+<li>Buildings cost crowns and wood. Right click the bell to deposit goods, or to swap emeralds for crowns (5 each).</li>
+<li>If the town has no town hall, order one in Build. It costs 50 crowns and 30 wood.</li>
+<li>Aim to position it, next to a street. <kbd>R</kbd> rotates, <kbd>Enter</kbd> confirms and <kbd>Backspace</kbd> cancels.</li>
+<li>Add houses and wheat fields. A small house has 3 beds and costs 20 crowns and 15 wood. A field feeds up to 6 people and costs 10 crowns and 5 wood.</li>
+<li>With two houses you can upgrade the town hall, which lets you build further out.</li>
+</ol>
+<figure class="slot" data-shot="13"></figure>
+<p>Later on the town orders houses and fields by itself. You can turn this off in Build.</p>
+<figure class="slot" data-shot="14"></figure>
+</section>
+
+<section class="chapter" id="people">
+<h2>Approval</h2>
+<p>Approval depends on food, beds, jobs, taxes, services and recent events. The Approval page shows how each one is doing.</p>
+<div class="scroll"><table>
+<thead><tr><th>Approval</th><th>What happens</th></tr></thead>
+<tbody>
+<tr><td class="num">Below 40</td><td>A quarter of the workers go on strike</td></tr>
+<tr><td class="num">Below 20</td><td>People start to leave</td></tr>
+<tr><td class="num">Below 15 for five days</td><td>They revolt, and you lose the crown</td></tr>
+</tbody></table></div>
+<p>If it is dropping, check food first. Each citizen eats 2 food a day. After that, check beds, then the tax rate in Treasury.</p>
+<figure class="slot" data-shot="15"></figure>
+</section>
+
+<section class="chapter" id="land">
+<h2>Outposts</h2>
+<p>You get wood and ore from camps. A camp inside your town only works at half speed, so it is better to claim a forest or a rocky hill and put it there.</p>
+<ol>
+<li>Find a forest or rocky land within 3,000 blocks of your settlement. The realm map marks the ones you have explored.</li>
+<li>Stand on it, open Resources and press <b>Claim</b>. It costs 120 crowns and 60 wood and needs four builders.</li>
+<li>Stay nearby until the camp is finished, because building stops when the area unloads. After that it sends goods home on its own.</li>
+</ol>
+<figure class="render"><img src="img/outpost.webp" width="1000" height="929" alt="A small wooden outpost" loading="lazy"><figcaption>An outpost. It orders its own bunkhouse and camp.</figcaption></figure>
+<p>Forests get a lumber camp and rocky land gets a mining camp. Build a refinery in town to turn the ore into metal.</p>
+<figure class="slot" data-shot="16"></figure>
+</section>
+
+<section class="chapter" id="rail">
+<h2>Railways</h2>
+<p>A line connects two towns in your kingdom, so you need a second town first.</p>
+<h3>Starting a second town</h3>
+<p>Craft a settlement flag with 16 of the item in every slot (64 if you are not a king yet).</p>
+<div class="grid" role="img" aria-label="Flag recipe. Top row: iron ingot, bread, iron ingot. Middle row: bread, gold ingot, bread. Bottom row: three logs."><span>Iron</span><span>Bread</span><span>Iron</span><span>Bread</span><span>Gold</span><span>Bread</span><span>Log</span><span>Log</span><span>Log</span></div>
+<p>Plant it on flat, open ground at least 400 blocks from any other settlement. One of your towns needs 10 adults, who move there.</p>
+<h3>Building the line</h3>
+<ol>
+<li>Build a train station in both towns (160 crowns and 60 wood each). Each town needs a town hall first.</li>
+<li>In Railways, choose <b>New line</b> and pick the two towns. Planning is free and gives you a price.</li>
+<li>Press <b>Build</b>. Builders lay the track, including any bridges and tunnels.</li>
+<li>Buy a train. The locomotive is 200 crowns and each wagon or coach is 50.</li>
+</ol>
+<figure class="slot" data-shot="17"></figure>
+</section>
+
+<section class="chapter" id="eras">
+<h2>Research and eras</h2>
+<p>Build a library, then open Research. Topics cost crowns and goods, and most need a minimum knowledge. You get knowledge from buildings. Upgrades and new types of building add the most, and duplicates add less.</p>
+<p>To move to the next era, research its topic. You need these buildings first:</p>
+<div class="scroll"><table>
+<thead><tr><th>Era</th><th>Topic</th><th>Knowledge</th><th>Buildings</th></tr></thead>
+<tbody>
+<tr><td>Gunpowder</td><td>Powder</td><td class="num">12</td><td>Library 3, army camp 2, refinery 2, gunpowder factory</td></tr>
+<tr><td>Industrial</td><td>Steam and steel</td><td class="num">20</td><td>Library 4, arsenal, train station, coal mine, steelworks</td></tr>
+<tr><td>Machine</td><td>Engines and fuel</td><td class="num">30</td><td>University 3, vehicle works, power station</td></tr>
+<tr><td>Modern</td><td>Electronics</td><td class="num">40</td><td>Laboratory 2, aircraft works, radio mast, three power stations</td></tr>
+</tbody></table></div>
+<figure class="slot" data-shot="18"></figure>
+</section>
+
+<section class="chapter" id="army">
+<h2>Armies</h2>
+<p>You control armies with commands, so you need <b>Allow Commands</b>, or operator on a server.</p>
+<ol>
+<li>Build an army camp (120 crowns and 80 wood). It holds 20 soldiers.</li>
+<li>Research Spearmen.</li>
+<li>Recruit near your town. Training takes about two days.</li>
+</ol>
+<pre><code>/civ army recruit civilizations:spearman 10</code></pre>
+<p>The recruits form an army named after their town. Use <code>list</code> to get its number. <code>march</code> sends it to where you are standing.</p>
+<pre><code>/civ army list
+/civ army march 1
+/civ army strategy 1 hold_the_line
+/civ army stop 1</code></pre>
+<p>To declare war you need the numbers of both kingdoms. Put yours first.</p>
+<pre><code>/civ kingdom list
+/civ war declare 1 4</code></pre>
+<p>When an army can see an enemy, the War Plans page suggests strategies and shows the chance of each one working. Soldiers eat every day, so keep food in storage.</p>
+<figure class="slot" data-shot="19"></figure>
+</section>
+
+<section class="chapter" id="guns">
+<h2>Guns</h2>
+<p>You need to research Musketeers (Gunpowder era) before the gun table works.</p>
+<ol>
+<li>Craft a gun table: three iron ingots above a crafting table with planks on both sides.</li>
+<li>Craft the parts. A musket takes two gun barrels, a flintlock and a gun stock.</li>
+<li>Put the parts in the table and press <b>Assemble</b>. Attachments go on in the Workbench page.</li>
+<li>Craft paper cartridges from paper, gunpowder and an iron nugget. You get four.</li>
+</ol>
+<div class="scroll"><table>
+<thead><tr><th>Part</th><th>Recipe</th></tr></thead>
+<tbody>
+<tr><td>Gun barrel</td><td>Three iron ingots in a row</td></tr>
+<tr><td>Flintlock</td><td>Flint, iron ingot and redstone</td></tr>
+<tr><td>Gun stock</td><td>Three planks in an L shape</td></tr>
+</tbody></table></div>
+<p>Left click to fire, hold right click to aim, <kbd>R</kbd> to reload. Bullets drop, so aim a bit high at long range. You have to crouch to fire the machine gun.</p>
+<figure class="slot" data-shot="10"></figure>
+</section>
+
+<section class="chapter" id="drive">
+<h2>Vehicles</h2>
+<p>Tanks are made at a vehicle works, ships at a dock or shipyard, and aircraft at an aircraft works. You need the building, the research and the materials, then you order one with a command:</p>
+<pre><code>/civ army build civilizations:tank</code></pre>
+<p>Right click a vehicle to get in. It has to belong to your kingdom.</p>
+<div class="scroll"><table>
+<thead><tr><th>Vehicle</th><th>Controls</th></tr></thead>
+<tbody>
+<tr><td>Tanks and cars</td><td><kbd>W</kbd> <kbd>S</kbd> drive, <kbd>A</kbd> <kbd>D</kbd> turn, mouse aims, mouse buttons fire</td></tr>
+<tr><td>Ships</td><td>Tap <kbd>W</kbd> or <kbd>S</kbd> to change engine speed, <kbd>A</kbd> <kbd>D</kbd> steer</td></tr>
+<tr><td>Planes and jets</td><td><kbd>W</kbd> <kbd>S</kbd> throttle, mouse rolls and pitches, <kbd>A</kbd> <kbd>D</kbd> rudder, <kbd>Space</kbd> brake, <kbd>Shift</kbd> booster on jets</td></tr>
+<tr><td>Helicopters</td><td><kbd>Space</kbd> up, <kbd>Shift</kbd> down, <kbd>W</kbd> <kbd>S</kbd> ahead and back, mouse tilts</td></tr>
+</tbody></table></div>
+<h3>Taking off</h3>
+<ol>
+<li>Line up with the runway and hold <kbd>W</kbd> until the throttle is full.</li>
+<li>Steer with <kbd>A</kbd> and <kbd>D</kbd>. On the ground the mouse only moves the camera.</li>
+<li>When it says <b>Pull up</b>, move the mouse up.</li>
+</ol>
+<p>Hold <kbd>G</kbd> to get out. Crashing can kill you.</p>
+<figure class="slot" data-shot="20"></figure>
+</section>
+
+<section class="chapter" id="keys">
+<h2>Keys</h2>
+<p>You can change these in Options, Controls, under Civilizations.</p>
+<div class="scroll"><table>
+<thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><kbd>J</kbd></td><td>Open the royal screen</td></tr>
+<tr><td><kbd>R</kbd></td><td>Turn a building while placing it, or reload a gun</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>Confirm the building</td></tr>
+<tr><td><kbd>Backspace</kbd></td><td>Cancel the building</td></tr>
+<tr><td><kbd>K</kbd></td><td>Show or hide squad information</td></tr>
+<tr><td><kbd>B</kbd></td><td>Move to the next seat in a vehicle</td></tr>
+<tr><td><kbd>Ctrl</kbd> + <kbd>1</kbd> to <kbd>9</kbd></td><td>Move to that seat</td></tr>
+<tr><td><kbd>Y</kbd> / <kbd>N</kbd></td><td>Accept or refuse a player who wants your seat</td></tr>
+<tr><td><kbd>V</kbd></td><td>Change the view in an aircraft</td></tr>
+<tr><td><kbd>Left Alt</kbd></td><td>Hold to look around in an aircraft</td></tr>
+<tr><td><kbd>G</kbd></td><td>Hold to leave an aircraft</td></tr>
+</tbody></table></div>
+</section>
+
+</div>
+</div>
+</main>
+<footer><span>Made by <a href="https://suhasshivakumar.com">Suhas Shivakumar</a></span><a href="https://github.com/SuhasS3106/civilizations-mod">Source on GitHub</a><span>Shaders: <a href="https://modrinth.com/shader/solas-shader">Solas Shader</a> by Septonious</span><span>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</span></footer>
+<script>
+const links = [...document.querySelectorAll('.toc a')];
+const chapters = links.map(link => document.querySelector(link.hash));
+const mark = () => {
+	const passed = chapters.filter(chapter => chapter.getBoundingClientRect().top < innerHeight * .35).length;
+	links.forEach((link, i) => link.setAttribute('aria-current', i === Math.max(0, passed - 1)));
+};
+addEventListener('scroll', mark, { passive: true });
+mark();
+</script>
+<script src="shots.js"></script>
+</body>
+</html>

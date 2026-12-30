@@ -6,6 +6,12 @@
 			"runtimeExecutable": "python",
 			"runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", ".superpowers/mockups/ui"],
 			"port": 8765
+		},
+		{
+			"name": "website",
+			"runtimeExecutable": "npx",
+			"runtimeArgs": ["--yes", "wrangler", "dev", "--cwd", "website", "--port", "8791"],
+			"port": 8791
 		}
 	]
 }
