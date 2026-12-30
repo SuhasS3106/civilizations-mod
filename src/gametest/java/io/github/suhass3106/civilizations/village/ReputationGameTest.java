@@ -112,7 +112,7 @@ public final class ReputationGameTest {
 		inVillage(context, player -> {
 			Zombie zombie = context.spawnWithNoFreeWill(EntityTypes.ZOMBIE, surfaceMob(context));
 			killAsPlayer(context, player, zombie);
-			assertReputation(context, player, 3);
+			assertReputation(context, player, amount(context, ReputationEvent.SURFACE_MOB_KILL));
 		});
 	}
 
@@ -141,7 +141,7 @@ public final class ReputationGameTest {
 			golem.setHealth(golem.getMaxHealth() - 20.0f);
 			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_INGOT));
 			player.interactOn(golem, InteractionHand.MAIN_HAND, Vec3.ZERO);
-			assertReputation(context, player, 5);
+			assertReputation(context, player, amount(context, ReputationEvent.GOLEM_REPAIR));
 		});
 	}
 
