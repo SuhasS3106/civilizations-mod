@@ -5,6 +5,10 @@
 - **Two reputation tests always fail.** `golemRepairCountsOnceForOneClick` gets 7 and not 5, and `surfaceKillNearBellGivesReputation` gets 10 and not 3. They also fail on commit `cb619857`, alone and in a full run. The cause is not known. Next step: compare the values that the tests expect with the reputation values of the configuration.
 - **One test of the remote view fails in some runs.** `entitiesNearTheEyeAreTracked` waits 25 ticks for a far chunk, and on a slow run the entity is not in the level yet (`inLevel=false`). It failed in 1 of 3 runs of commit `c2f5e4ec`, and also in some later runs. Next step: wait until the chunk is loaded, not for a number of ticks.
 
+## Old worlds (2026-12-31)
+
+- **The game forgets which hints a player saw.** `HintsSeen` registers its saved value only when the class is used for the first time, after the data of the player loads. The log says "Found unknown attachment type civilizations:hints_seen", also before 2026-12-31, and the value is lost. Thus, the welcome text and the hints can come again after each start. Next step: register the value in the start of the mod, and add a test that loads it.
+
 ## Vehicle overhaul part 6 (2026-12-28)
 
 - **The carriers have no visible catapult rail and no visible cable.** Closed on 2026-12-28: the larger models show both ([ADR 0114](adr/0114-large-carriers-with-real-aircraft.md)).
