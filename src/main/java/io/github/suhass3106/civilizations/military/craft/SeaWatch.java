@@ -8,11 +8,11 @@ import io.github.suhass3106.civilizations.sim.military.march.MarchCosts;
 import io.github.suhass3106.civilizations.sim.military.march.SeaLookout;
 import io.github.suhass3106.civilizations.sim.military.march.SeaMarch;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.world.Background;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.worldgen.WorldPlan;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
@@ -54,9 +54,9 @@ public final class SeaWatch {
 
 	private static void search(ServerLevel level, MarchCosts costs, March march, int depth, Vec3d home, Set<Cell> blocked,
 			Consumer<Optional<March>> then) {
-		WorldPlan.of(level).ifPresent(plan -> CompletableFuture
-			.supplyAsync(() -> SeaMarch.aroundOrLand(plan.sampler(), costs, march, depth, home, blocked),
-				Util.backgroundExecutor())
-			.thenAcceptAsync(then, level.getServer()));
+		WorldPlan.of(level).ifPresentOrElse(
+			plan -> Background.compute("The sea route search", Util.backgroundExecutor(), level.getServer(),
+				() -> SeaMarch.aroundOrLand(plan.sampler(), costs, march, depth, home, blocked), then, Optional.empty()),
+			() -> then.accept(Optional.empty()));
 	}
 }

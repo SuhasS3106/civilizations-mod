@@ -19,7 +19,6 @@ import io.github.suhass3106.civilizations.sim.military.tactic.LandingSearch;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.worldgen.WorldPlan;
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.server.MinecraftServer;
@@ -56,9 +55,8 @@ public record LandRoutes(MinecraftServer server) implements RoutePlanner {
 			then.accept(Optional.empty());
 			return;
 		}
-		CompletableFuture
-			.supplyAsync(() -> search.get().find(plan.get().sampler()), Util.backgroundExecutor())
-			.thenAcceptAsync(then, server);
+		Background.compute("The landing search", Util.backgroundExecutor(), server,
+			() -> search.get().find(plan.get().sampler()), then, Optional.empty());
 	}
 
 	public void find(CivWorldState state, Army army, Vec3d from, Vec3d to, Consumer<Optional<March>> then) {
@@ -79,8 +77,7 @@ public record LandRoutes(MinecraftServer server) implements RoutePlanner {
 			(start, end) -> MarchRoute.find(plan.get().sampler(), costs, start, end));
 		Supplier<Optional<March>> bySea = () -> fleet instanceof Voyages.Ready ready
 			? SeaMarch.find(plan.get().sampler(), costs, from, ready.place(), ready.depth(), to) : Optional.empty();
-		CompletableFuture
-			.supplyAsync(() -> onlyBySea ? bySea.get() : byLand.get().or(bySea), Util.backgroundExecutor())
-			.thenAcceptAsync(then, server);
+		Background.compute("The route search", Util.backgroundExecutor(), server,
+			() -> onlyBySea ? bySea.get() : byLand.get().or(bySea), then, Optional.empty());
 	}
 }
