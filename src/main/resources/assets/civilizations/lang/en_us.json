@@ -288,6 +288,7 @@
 	"civilizations.rail.wide_bridge_closes": "Trains use the old tracks during the work. A line with a bridge closes until the wide bridge is ready.",
 	"civilizations.rail.tracks_offered": "The prices of more tracks for the line %s are in the Rail panel",
 	"civilizations.rail.curve_in_the_way": "A tight curve of the line %s leaves no room for more tracks",
+	"civilizations.rail.line_in_the_way": "No room for more tracks beside the line %s: a different line is in the way",
 	"civilizations.rail.building_in_the_way": "No room for more tracks beside the line %s: a building is in the way (%s)",
 	"civilizations.message.train_too_many_cars": "A train can have at most %s cars",
 	"civilizations.message.train_bought": "Train #%s bought",

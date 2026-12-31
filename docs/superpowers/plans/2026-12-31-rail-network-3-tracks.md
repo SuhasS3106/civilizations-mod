@@ -133,6 +133,10 @@
 - [ ] Test: the bed, the opening of a tunnel and the deck have the correct width for 1 to 5 tracks. No block is in the clearance of a train on any track.
 - [ ] Commit: `feat(rail): wide beds, tunnels and bridges`
 
+**Decisions:**
+- Between two tracks of a wide bridge is a strip of brick. The girders are only on the outer sides.
+- Each track decides by its own ground if it has a tunnel, a bridge or a bank.
+
 ### Task 6: Straight and level bridges
 
 **Files:** `sim/rail/plan/BridgeRuns`, `RailSplineFitter`, `LineSurvey`. Tests: `BridgeRunsTest`, a test with random land.
@@ -161,6 +165,12 @@
 - [ ] Test: the old bridge stays, and one train at a time goes over it (*Keep the bridge*). *Wide bridge* closes the line.
 - [ ] Commit: `feat(rail): a line gets more tracks`
 
+**Decisions:**
+- The price of a number of tracks is the sum of the work of its tracks. One more track on a bridge costs 4/7 of a bridge block.
+- A new line is planned for 2 tracks when that is possible, so that it can grow later.
+- An upgrade keeps the line open if the line has no bridge. If not, the line closes until the wide bridge is ready.
+- *Keep the bridge* comes with Task 9, because it uses the same part: a place where all tracks are one track.
+
 ### Task 8: Old lines are obstacles
 
 **Files:** new `sim/rail/plan/LineCrossings`, `RailSplineFitter`, `sim/rail/train/RailTraffic`. Tests: `LineCrossingsTest`, storm with crossings.
@@ -171,9 +181,26 @@
 - [ ] Test: two trains are never on one crossing.
 - [ ] Commit: `feat(rail): a new line crosses an old line safely`
 
+**Decisions:**
+- The network keeps the crossings (`RailNetwork.crossings`), not the line, because a crossing belongs to two lines. All tracks of a crossing are one section.
+- The planner makes a choice for each place where the new line meets an old line: flat, above or below. It takes the cheapest permitted line. Above and below need 9 blocks between the two tracks.
+- A flat crossing needs an angle of at least 45°, the same height, and an old line on the ground.
+- Crossings are marked when the order is paid. A crossing keeps its number when the line gets a track, thus a train on it keeps its hold.
+- Two lines can be planned at the same time. The second one is checked again when its plan is ready. If it is not safe, it is planned again.
+- An old line closes no route cell. A cell with an old line costs 48 more.
+- A train takes a crossing only if all sections up to its own length behind the crossing are free. Thus it never stops on a crossing.
+
 ### Task 9: Passing places
 
-**Files:** new `sim/rail/plan/PassingPlaces`, `RailEdge.passingPlaces`, `RailTraffic`, `Timetable`. Tests: `PassingPlacesTest`, storm.
+**Files:** new `sim/rail/Joint`, `sim/rail/Lane`, `sim/rail/plan/PassingPlaces`, `RailEdge.joints`, `LineQuote.joints`, `RailTraffic`. Tests: `PassingPlacesTest`, `JointTest`, storm.
+
+**Decisions:**
+- One part does two tasks. A `Joint` is a part of a line where all tracks are one track. A single line with passing places has 2 tracks that are joined almost everywhere. A line that keeps its narrow bridge has tracks that are joined on the bridge.
+- A joint is held like a flat crossing (`RailNetwork.crossings`). Thus the rules for trains, signals and saves stay the same.
+- A train takes a joint only if it can go on to the next place to wait. A train leaves a station only if it can come to its first place to wait. Thus two trains never stand nose to nose.
+- Each direction has its own side of a passing place. A train that is longer than the place does not wait there. It goes through its side.
+- The quote holds the joints that the line gets. *Wide bridge* has no joint and closes the line. *Keep the bridge* leaves the line open.
+- A line with passing places gets a second track only while no train is on it.
 
 - [ ] Test: a line of 2,400 blocks gets two places. No place is on a bridge, in a tunnel, or on a slope of more than 3 %.
 - [ ] Test: two trains that go toward each other on a single line pass each other at the place. A train that is too long stays on the main track.

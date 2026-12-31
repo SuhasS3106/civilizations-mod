@@ -16,7 +16,7 @@ class TracksBesideTest {
 	private static final TracksBeside.Buildings NO_BUILDINGS = (x, z) -> Optional.empty();
 
 	private static TracksBeside survey(RailSpline first, TracksBeside.Buildings buildings) {
-		return TracksBeside.of(first, 1, List.of(), 5, FakeTerrain.flat(), buildings);
+		return TracksBeside.of(first, 1, List.of(), 5, FakeTerrain.flat(), buildings, LineCrossings.NONE);
 	}
 
 	@Test

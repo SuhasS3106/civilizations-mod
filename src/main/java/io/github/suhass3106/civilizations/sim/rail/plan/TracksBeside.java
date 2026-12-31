@@ -12,6 +12,7 @@ import java.util.Optional;
 
 public record TracksBeside(List<TrackWork> work, Optional<String> obstacle) {
 	public static final String TIGHT_CURVE = "a tight curve";
+	public static final String OTHER_LINE = "a different line";
 	private static final double CURVE_STEP = 4;
 	private static final double CURVE_SLACK = 2;
 	private static final double LAND_STEP = 1;
@@ -21,10 +22,12 @@ public record TracksBeside(List<TrackWork> work, Optional<String> obstacle) {
 	}
 
 	public static TracksBeside of(RailSpline first, int side, List<BridgeSpan> bridges, int mostTracks,
-		TerrainProbe probe, Buildings buildings) {
+		TerrainProbe probe, Buildings buildings, LineCrossings lines) {
 		List<TrackWork> work = new ArrayList<>(List.of(TrackWork.of(first, RailEdge.FIRST_TRACK, side, bridges, probe)));
 		for (int track = 1; track < mostTracks; track++) {
-			Optional<String> obstacle = obstacle(first, first.beside(track * side * RailEdge.TRACK_GAP), buildings);
+			RailSpline beside = first.beside(track * side * RailEdge.TRACK_GAP);
+			Optional<String> obstacle = lines.areCrossedSafely(beside, List.of(0.0)) ? obstacle(first, beside, buildings)
+				: Optional.of(OTHER_LINE);
 			if (obstacle.isPresent()) {
 				return new TracksBeside(List.copyOf(work), obstacle);
 			}

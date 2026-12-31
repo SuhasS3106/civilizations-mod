@@ -18,6 +18,7 @@ public final class RailNetwork {
 	public final List<RailEdge> retiredThroats = new ArrayList<>();
 	public final List<TrainState> trains = new ArrayList<>();
 	public final Map<Section, Integer> sectionHolder = new TreeMap<>();
+	public final List<FlatCrossing> crossings = new ArrayList<>();
 	public int nextId = 1;
 
 	public record Curve(RailEdge edge, int lane) {
@@ -108,6 +109,27 @@ public final class RailNetwork {
 		return edges.stream().filter(e -> e.id == id).findFirst();
 	}
 
+	public List<FlatCrossing> crossingsOn(int edgeId) {
+		return crossings.stream().filter(crossing -> crossing.isOn(edgeId)).toList();
+	}
+
+	public void setCrossings(int edgeId, List<FlatCrossing> now) {
+		List<FlatCrossing> before = crossingsOn(edgeId);
+		crossings.removeAll(before);
+		for (FlatCrossing crossing : now) {
+			int id = before.stream().filter(crossing::isAtThePlaceOf).mapToInt(FlatCrossing::id).findFirst()
+				.orElseGet(this::newId);
+			crossings.add(crossing.withId(id));
+		}
+		before.stream().filter(old -> crossings.stream().noneMatch(crossing -> crossing.id() == old.id()))
+			.forEach(gone -> sectionHolder.remove(gone.section()));
+	}
+
+	public void removeLine(RailEdge line) {
+		edges.remove(line);
+		setCrossings(line.id, List.of());
+	}
+
 	public void replaceNode(RailNode node) {
 		for (int i = 0; i < nodes.size(); i++) {
 			if (nodes.get(i).id() == node.id()) {
@@ -126,6 +148,7 @@ public final class RailNetwork {
 		retiredThroats.forEach(e -> n.retiredThroats.add(e.copy()));
 		trains.forEach(t -> n.trains.add(t.copy()));
 		n.sectionHolder.putAll(sectionHolder);
+		n.crossings.addAll(crossings);
 		n.nextId = nextId;
 		return n;
 	}
@@ -139,11 +162,12 @@ public final class RailNetwork {
 			&& retiredThroats.equals(n.retiredThroats)
 			&& trains.equals(n.trains)
 			&& sectionHolder.equals(n.sectionHolder)
+			&& crossings.equals(n.crossings)
 			&& nextId == n.nextId;
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(nodes, edges, reservedByNode, retiredThroats, trains, sectionHolder, nextId);
+		return Objects.hash(nodes, edges, reservedByNode, retiredThroats, trains, sectionHolder, crossings, nextId);
 	}
 }

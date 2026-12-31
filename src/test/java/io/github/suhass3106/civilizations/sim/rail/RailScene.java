@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.rail;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.rail.plan.LineCrossings;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainDispatch;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
@@ -84,6 +85,11 @@ public final class RailScene {
 
 	public RailEdge line(int from, int to) {
 		return line(from, CardinalDir.EAST, to, CardinalDir.WEST);
+	}
+
+	public void markCrossings() {
+		network.edges.stream().filter(line -> line.kind == EdgeKind.MAIN)
+			.forEach(line -> network.setCrossings(line.id, LineCrossings.of(network, line.id).flat(line)));
 	}
 
 	public TrainState train(int village, RailEdge line) {

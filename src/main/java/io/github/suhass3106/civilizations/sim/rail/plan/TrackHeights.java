@@ -96,7 +96,8 @@ final class TrackHeights {
 			distances[k] = s[k < starts.length ? starts[k] : last] - s[k == 0 ? 1 : starts[k - 1] + 1];
 		}
 		return BridgeRuns.levels(y[1], runs.stream().mapToDouble(LockedRun::flatY).toArray(),
-			runs.stream().mapToDouble(LockedRun::lowestY).toArray(), distances, y[last], this::mostClimbBetweenLevels);
+			runs.stream().mapToDouble(LockedRun::lowestY).toArray(),
+			runs.stream().mapToDouble(LockedRun::highestY).toArray(), distances, y[last], this::mostClimbBetweenLevels);
 	}
 
 	private double mostClimbBetweenLevels(double distance) {

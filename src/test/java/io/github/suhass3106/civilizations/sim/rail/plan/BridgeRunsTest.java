@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.rail.build.RailColumns;
 import io.github.suhass3106.civilizations.sim.rail.plan.BridgeRuns.LockedRun;
 import io.github.suhass3106.civilizations.sim.rail.plan.BridgeRuns.Stretch;
 import io.github.suhass3106.civilizations.sim.rail.plan.TrackLine.Knot;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -32,7 +33,7 @@ class BridgeRunsTest {
 
 	private static LineBrief brief(TerrainProbe probe, Set<Long> closed, int tracks) {
 		return new LineBrief(new JunctionSpec(WEST_END, CardinalDir.EAST), new JunctionSpec(EAST_END, CardinalDir.WEST),
-			probe, closed, 16, tracks, 1);
+			probe, closed, 16, tracks, 1, LineCrossings.NONE);
 	}
 
 	private static List<Stretch> stretches(TerrainProbe probe) {
@@ -48,7 +49,7 @@ class BridgeRunsTest {
 
 	private static LockedRun run(int cross, double startS, double endS) {
 		return new LockedRun(CardinalDir.EAST, cross, new Vec3d(startS, 64, cross + 0.5),
-			new Vec3d(endS, 64, cross + 0.5), startS, endS, 64);
+			new Vec3d(endS, 64, cross + 0.5), startS, endS, 64, Double.POSITIVE_INFINITY);
 	}
 
 	@Test
@@ -127,7 +128,9 @@ class BridgeRunsTest {
 	}
 
 	private static Optional<double[]> levels(double from, double[] wanted, double[] distances, double to) {
-		return BridgeRuns.levels(from, wanted, new double[wanted.length], distances, to, distance -> distance / 10);
+		double[] highest = new double[wanted.length];
+		Arrays.fill(highest, Double.POSITIVE_INFINITY);
+		return BridgeRuns.levels(from, wanted, new double[wanted.length], highest, distances, to, distance -> distance / 10);
 	}
 
 	@Test

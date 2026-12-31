@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.rail.train;
 
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
+import io.github.suhass3106.civilizations.sim.rail.FlatCrossing;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork.Curve;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public final class CraftSections {
 	private static final double TOUCH = 1.5;
@@ -44,7 +46,7 @@ public final class CraftSections {
 	public static Red update(RailNetwork network, int craftId, Place place) {
 		int key = key(craftId);
 		List<Curve> curves = network.openCurves();
-		Set<Section> kept = below(curves, place);
+		Set<Section> kept = below(network, curves, place);
 		kept.forEach(section -> network.sectionHolder.putIfAbsent(section, key));
 		Red red = new Red(look(network, curves, key, place, 1, kept), look(network, curves, key, place, -1, kept));
 		network.sectionHolder.entrySet().removeIf(held -> held.getValue() == key && !kept.contains(held.getKey()));
@@ -79,11 +81,11 @@ public final class CraftSections {
 		return nearest;
 	}
 
-	private static Set<Section> below(List<Curve> curves, Place place) {
+	private static Set<Section> below(RailNetwork network, List<Curve> curves, Place place) {
 		Set<Section> sections = new HashSet<>();
 		for (double from = -place.length / 2; from < place.length / 2 + STEP; from += STEP) {
 			double at = Math.min(from, place.length / 2);
-			entries(curves, place.middle.add(place.ahead.scale(at)), place.ahead)
+			entries(network, curves, place.middle.add(place.ahead.scale(at)), place.ahead)
 				.forEach(entry -> sections.add(entry.section));
 		}
 		return sections;
@@ -104,7 +106,7 @@ public final class CraftSections {
 			RailTrack.Walk walk = rails.walk(at, way, STEP, 0);
 			at = walk.place();
 			way = walk.way();
-			for (Entry entry : entries(curves, at, way)) {
+			for (Entry entry : entries(network, curves, at, way)) {
 				if (kept.contains(entry.section)) {
 					continue;
 				}
@@ -130,13 +132,19 @@ public final class CraftSections {
 		return network.mayTake(entry.section, key) && network.trains.stream().noneMatch(train -> train.route.contains(toward));
 	}
 
-	private static List<Entry> entries(List<Curve> curves, Vec3d at, Vec3d way) {
-		return curves.stream().filter(curve -> touches(curve.spline(), at)).map(curve -> entry(curve, at, way)).toList();
+	private static List<Entry> entries(RailNetwork network, List<Curve> curves, Vec3d at, Vec3d way) {
+		return curves.stream().filter(curve -> touches(curve.spline(), at))
+			.flatMap(curve -> entries(network, curve, at, way)).toList();
 	}
 
-	private static Entry entry(Curve curve, Vec3d at, Vec3d way) {
+	private static Stream<Entry> entries(RailNetwork network, Curve curve, Vec3d at, Vec3d way) {
 		double along = curve.spline().distanceNear(at);
-		return new Entry(curve, Section.at(curve.edge(), curve.lane(), along), along, way);
+		int edgeId = curve.edge().id;
+		Stream<Section> crossings = network.crossingsOn(edgeId).stream()
+			.filter(crossing -> crossing.range(edgeId, curve.lane()).filter(range -> range.contains(along)).isPresent())
+			.map(FlatCrossing::section);
+		return Stream.concat(Stream.of(Section.at(curve.edge(), curve.lane(), along)), crossings)
+			.map(section -> new Entry(curve, section, along, way));
 	}
 
 	private static boolean touches(RailSpline track, Vec3d at) {

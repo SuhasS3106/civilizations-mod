@@ -28,6 +28,7 @@ public final class RouteSearch {
 	private static final double SLOPE_WEIGHT = 2;
 	private static final double EARTHWORK_WEIGHT = 1.5;
 	private static final double RIVER_COST = 64;
+	private static final double OTHER_LINE_COST = 48;
 	private static final double NO_LEVEL_BRIDGE_COST = 1000;
 	private static final double TURN_COST = 8;
 	private static final int MAX_TURN_STEPS = 1;
@@ -183,6 +184,7 @@ public final class RouteSearch {
 	private static final class Search {
 		private final TerrainProbe probe;
 		private final Set<Long> closed;
+		private final LineCrossings lines;
 		private final SearchLimits limits;
 		private final NodeBudget budget;
 		private final int[] startCell;
@@ -211,6 +213,7 @@ public final class RouteSearch {
 			this.exactEnd = exactEnd;
 			this.probe = brief.probe();
 			this.closed = brief.closed();
+			this.lines = brief.lines();
 			this.straightAfterTurn = Math.max(LEAST_STRAIGHT_AFTER_TURN,
 				(int) Math.ceil((2 * brief.cutFromACorner() + LINE_SHIFT) / CELL) - 1);
 			this.tracksToLookAt = DoubleStream.of(0, 0.5, 1)
@@ -320,7 +323,8 @@ public final class RouteSearch {
 			Cell b = cell(to.cx, to.cz);
 			double rise = Math.abs(b.groundY - a.groundY);
 			double grade = rise / distance;
-			double cost = distance + TURN_COST * turnSteps;
+			double cost = distance + TURN_COST * turnSteps
+				+ (lines.areIn(new ChunkKey(to.cx, to.cz)) ? OTHER_LINE_COST : 0);
 			if (grade > MAX_GRADE) {
 				cost += distance * SLOPE_WEIGHT * MAX_GRADE + (rise - MAX_GRADE * distance) * EARTHWORK_WEIGHT;
 			} else if (grade > FREE_GRADE) {

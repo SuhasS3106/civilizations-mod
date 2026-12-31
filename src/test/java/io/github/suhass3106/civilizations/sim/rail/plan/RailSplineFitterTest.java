@@ -27,11 +27,12 @@ class RailSplineFitterTest {
 
 	private static FitOutcome attempt(CardinalDir startOut, Vec3d end, CardinalDir endOut, List<Waypoint> path,
 		TerrainProbe probe) {
-		return RailSplineFitter.attempt(Briefs.single(START, startOut, end, endOut, probe, Set.of()), path);
+		return RailSplineFitter.attempt(Briefs.single(START, startOut, end, endOut, probe, Set.of()), path,
+			Briefs::work);
 	}
 
 	private static FitOutcome attemptOnTheRoute(LineBrief brief) {
-		return RailSplineFitter.attempt(brief, ((Found) RouteSearch.find(brief, LIMITS)).path());
+		return RailSplineFitter.attempt(brief, ((Found) RouteSearch.find(brief, LIMITS)).path(), Briefs::work);
 	}
 
 	private static Optional<FitResult> fitOver(TerrainProbe probe) {
@@ -186,7 +187,7 @@ class RailSplineFitterTest {
 		SearchResult route = RouteSearch.find(Briefs.eastward(START, END, riverAcross(200, 206)), LIMITS);
 		LineBrief closedAtTheRiver = Briefs.single(START, CardinalDir.EAST, END, CardinalDir.WEST, riverAcross(200, 206),
 			Set.of(ChunkKey.ofBlock(202, 0).packed()));
-		FitOutcome.Unfit unfit = unfit(RailSplineFitter.attempt(closedAtTheRiver, ((Found) route).path()));
+		FitOutcome.Unfit unfit = unfit(RailSplineFitter.attempt(closedAtTheRiver, ((Found) route).path(), Briefs::work));
 		assertEquals(FailureKind.NO_BRIDGE, unfit.kind());
 		assertEquals(RailSplineFitter.NO_LEVEL_BRIDGE, unfit.reason());
 	}

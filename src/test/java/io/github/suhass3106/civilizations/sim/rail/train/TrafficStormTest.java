@@ -83,6 +83,7 @@ class TrafficStormTest {
 				addLine(scene, lines, from, to, random);
 			}
 		}
+		scene.markCrossings();
 		for (int i = 0; i < 2 * stations; i++) {
 			RailEdge line = lines.get(random.nextInt(lines.size()));
 			int home = scene.network.villageOf(line.fromNode);

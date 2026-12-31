@@ -17,7 +17,7 @@ public final class LineSurvey {
 	private LineSurvey() {
 	}
 
-	private record Line(LineBrief brief, SearchLimits limits, NodeBudget budget) {
+	private record Line(LineBrief brief, SearchLimits limits, NodeBudget budget, ToDoubleFunction<FitResult> cost) {
 		FitOutcome attempt(int runOut) {
 			return fit(RouteSearch.find(brief, limits, runOut, budget));
 		}
@@ -30,7 +30,7 @@ public final class LineSurvey {
 			return switch (result) {
 				case SearchResult.NotFound notFound -> new FitOutcome.Unfit(FailureKind.OTHER, notFound.reason(),
 					List.of());
-				case SearchResult.Found found -> RailSplineFitter.attempt(brief, found.path());
+				case SearchResult.Found found -> RailSplineFitter.attempt(brief, found.path(), cost);
 			};
 		}
 	}
@@ -51,7 +51,7 @@ public final class LineSurvey {
 	}
 
 	public static Survey explain(LineBrief brief, SearchLimits limits, ToDoubleFunction<FitResult> cost) {
-		Line line = new Line(brief, limits, new NodeBudget((long) BUDGET_FACTOR * limits.maxNodes()));
+		Line line = new Line(brief, limits, new NodeBudget((long) BUDGET_FACTOR * limits.maxNodes()), cost);
 		FitOutcome.Unfit failure = null;
 		for (int runOut = RouteSearch.runOut(brief); runOut >= 1; runOut--) {
 			switch (line.attempt(runOut)) {

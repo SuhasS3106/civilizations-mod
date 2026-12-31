@@ -9,7 +9,7 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Question | Owner | Do not write |
 |---|---|---|
 | How far is it on the ground? | `sim/rail/Vec3d` `horizontalDistance`, `sim/Pos` `horizontalDistance` | `Math.sqrt` or `Math.hypot` of two differences |
-| What is this vector without its height? What is to the right of a direction? | `sim/rail/Vec3d` `flat`, `cross` with `Vec3d.UP` | `new Vec3d(way.x(), 0, way.z())`, `new Vec3d(-ahead.z(), 0, ahead.x())` |
+| What is this vector without its height? What is to the right of a direction? | `sim/rail/Vec3d` `flat`, `cross` (with the direction up) | `new Vec3d(way.x(), 0, way.z())`, `new Vec3d(-ahead.z(), 0, ahead.x())` |
 | How far is a place from a settlement? | `sim/Village` `distanceTo` | A distance to `centre.x()` and `centre.z()` |
 | How far is one cell of a search from a different cell? | `sim/world/GridCell` `distance` | A private `distance` in a record `Cell` |
 | Is this place in this rectangle? Which rectangle is around these blocks? | `sim/world/Area` `contains`, `covering`, `grown` | A private record `Box` |
@@ -32,6 +32,8 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | How many tracks does a station permit? How many can this line have? | `sim/rail/Gate` `tracksAtLevel`, `sim/rail/RailOrders` `mostTracks` | A table of station levels |
 | How much work is one track of a line? | `sim/rail/plan/TrackWork` `of`, `sum` | A loop that counts earthwork or bridge blocks |
 | Is there room for more tracks beside a line, and what is in the way? | `sim/rail/plan/TracksBeside` `of` | A look at the footprints of buildings |
+| Where does a new line meet an old line? Is each crossing safe? Which blocks belong to the old line? | `sim/rail/plan/LineCrossings` `of`, `areCrossedSafely`, `flat`, `toKeep` | A comparison of two curves with a distance |
+| Which flat crossings does a line have? How do I remove a line? | `sim/rail/RailNetwork` `crossingsOn`, `setCrossings`, `removeLine` | A loop over `crossings`, `edges.remove` |
 | Which tracks of a line can a train use now? How much of a track is built? | `sim/rail/RailEdge` `openLanes`, `isBeingLaid`, `builtShare` | A comparison with `builtDistance` or `laying` |
 | On which curves can a train go now? | `sim/rail/RailNetwork` `openCurves` | A loop over `edges` with `segments` |
 | Is a block in the bed of a track, or how far outside is it? | `sim/rail/build/RailColumns` `of` | A comparison of an offset with the half width |

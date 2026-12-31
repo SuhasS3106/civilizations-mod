@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.function.ToDoubleFunction;
 import java.util.stream.DoubleStream;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -27,6 +28,7 @@ public final class RailSplineFitter {
 	public static final String CURVE_TOO_TIGHT = "curve too tight";
 	public static final String CROSSES_OCEAN = "curve crosses ocean";
 	public static final String NO_LEVEL_BRIDGE = "no place for a straight and level bridge";
+	public static final String NO_WAY_ACROSS_A_LINE = "no safe way across a different line";
 
 	private static final double[] WIDENINGS = {2, 1};
 	private static final double[] GRADE_SCALES = {1.0, 0.85, 0.7, 0.55, 0.4};
@@ -42,12 +44,12 @@ public final class RailSplineFitter {
 	private RailSplineFitter() {
 	}
 
-	public static FitOutcome attempt(LineBrief brief, List<Waypoint> path) {
+	public static FitOutcome attempt(LineBrief brief, List<Waypoint> path, ToDoubleFunction<FitResult> cost) {
 		FitOutcome first = null;
 		for (int bankHeight : new int[] {RailColumns.BANK_HEIGHT, RailColumns.HIGHEST_BANK}) {
 			for (double widening : WIDENINGS) {
 				for (TrackPlan plan : TrackLegs.through(brief, path, widening)) {
-					FitOutcome outcome = fit(brief, plan, bankHeight);
+					FitOutcome outcome = cheapest(brief, plan, bankHeight, cost);
 					if (outcome instanceof FitOutcome.Fitted) {
 						return outcome;
 					}
@@ -62,9 +64,28 @@ public final class RailSplineFitter {
 		return rise / MAX_GRADE + MAX_GRADE / MAX_GRADE_CHANGE_PER_BLOCK + 2 * LEAD_OUT;
 	}
 
-	private static FitOutcome fit(LineBrief brief, TrackPlan plan, int bankHeight) {
-		List<LockedRun> runs = List.of();
+	private static FitOutcome cheapest(LineBrief brief, TrackPlan plan, int bankHeight, ToDoubleFunction<FitResult> cost) {
+		List<FitOutcome> outcomes = CrossingRuns.choices(plan, brief).stream()
+			.map(crossings -> fit(brief, plan, bankHeight, crossings)).toList();
+		return outcomes.stream().flatMap(outcome -> outcome instanceof FitOutcome.Fitted fitted ? Stream.of(fitted) : Stream.empty())
+			.min(Comparator.comparingDouble(fitted -> cost.applyAsDouble(fitted.fit()))).map(FitOutcome.class::cast)
+			.or(() -> outcomes.stream().findFirst()).orElseGet(() -> noWayAcross(plan, brief));
+	}
+
+	private static FitOutcome noWayAcross(TrackPlan plan, LineBrief brief) {
+		return new FitOutcome.Unfit(FailureKind.CROSSES_LINE, NO_WAY_ACROSS_A_LINE,
+			TrackLine.of(plan, knots(plan, List.of(), brief)).segments());
+	}
+
+	private static FitOutcome fit(LineBrief brief, TrackPlan plan, int bankHeight, List<LockedRun> crossings) {
+		List<LockedRun> runs = BridgeRuns.joined(crossings);
+		if (!BridgeRuns.areApart(runs)) {
+			return noWayAcross(plan, brief);
+		}
 		Optional<TrackLine> line = climb(plan, runs, brief);
+		if (line.isEmpty() && !crossings.isEmpty()) {
+			return noWayAcross(plan, brief);
+		}
 		if (line.isEmpty()) {
 			return new FitOutcome.Unfit(FailureKind.TOO_STEEP, tooSteep(brief, plan.length()),
 				TrackLine.of(plan, knots(plan, runs, brief)).segments());
@@ -83,7 +104,7 @@ public final class RailSplineFitter {
 				break;
 			}
 			runs = BridgeRuns.joined(Stream.concat(known.stream(), found.stream()).toList());
-			line = climb(plan, runs, brief);
+			line = BridgeRuns.areApart(runs) ? climb(plan, runs, brief) : Optional.empty();
 		}
 		return new FitOutcome.Unfit(FailureKind.NO_BRIDGE, NO_LEVEL_BRIDGE, line.map(TrackLine::segments).orElse(List.of()));
 	}
@@ -95,6 +116,9 @@ public final class RailSplineFitter {
 		}
 		if (!RoadCrossings.allAllowed(spline, brief.probe())) {
 			return new FitOutcome.Unfit(FailureKind.CROSSES_ROAD, RoadCrossings.BAD_HEIGHT, line.segments());
+		}
+		if (!brief.lines().areCrossedSafely(spline, brief.tracksToTheRight())) {
+			return new FitOutcome.Unfit(FailureKind.CROSSES_LINE, NO_WAY_ACROSS_A_LINE, line.segments());
 		}
 		return new FitOutcome.Fitted(measure(line.segments(), runs, brief));
 	}
@@ -196,7 +220,7 @@ public final class RailSplineFitter {
 
 	private static FitResult measure(List<CubicBezier3D> segments, List<LockedRun> runs, LineBrief brief) {
 		RailSpline spline = new RailSpline(segments);
-		List<BridgeSpan> spans = runs.stream().map(run -> span(run, spline, brief))
+		List<BridgeSpan> spans = runs.stream().filter(LockedRun::isBridge).map(run -> span(run, spline, brief))
 			.sorted(Comparator.comparingDouble(BridgeSpan::sStart)).toList();
 		List<TrackWork> work = IntStream.range(RailEdge.FIRST_TRACK, brief.tracks())
 			.mapToObj(track -> TrackWork.of(spline, track, brief.side(), spans, brief.probe())).toList();

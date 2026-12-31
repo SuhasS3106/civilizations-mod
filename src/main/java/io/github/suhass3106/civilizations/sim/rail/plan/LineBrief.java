@@ -2,18 +2,23 @@ package io.github.suhass3106.civilizations.sim.rail.plan;
 
 import io.github.suhass3106.civilizations.sim.rail.JunctionSpec;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.IntStream;
 
 public record LineBrief(JunctionSpec from, JunctionSpec to, TerrainProbe probe, Set<Long> closed,
-	int cantileverMinLength, int tracks, int side) {
+	int cantileverMinLength, int tracks, int side, LineCrossings lines) {
 	public static final double MIN_RADIUS = 24;
 	public static final double MIN_RADIUS_SIDE_BY_SIDE = 48;
 	private static final double CURVE_SLACK = 1;
 
 	LineBrief withTracks(int number) {
-		return new LineBrief(from, to, probe, closed, cantileverMinLength, number, side);
+		return new LineBrief(from, to, probe, closed, cantileverMinLength, number, side, lines);
+	}
+
+	public boolean isStillSafe(FitResult fit, LineCrossings linesNow) {
+		return linesNow.areCrossedSafely(new RailSpline(fit.segments()), withTracks(fit.work().size()).tracksToTheRight());
 	}
 
 	public double minRadius() {

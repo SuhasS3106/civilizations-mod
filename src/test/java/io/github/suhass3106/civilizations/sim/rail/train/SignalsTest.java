@@ -27,13 +27,13 @@ class SignalsTest {
 	private final RailEdge line = scene.line(a, scene.station(1000, 400, 2));
 
 	private Signal signal(int index, boolean reversed) {
-		return Signals.of(line).stream()
-			.filter(signal -> signal.section().index() == index && signal.reversed() == reversed).findFirst().orElseThrow();
+		return Signals.of(scene.network, line).stream()
+			.filter(signal -> signal.section().index() == index && signal.way().reversed() == reversed).findFirst().orElseThrow();
 	}
 
 	@Test
 	void aSignalIsAtEachSection() {
-		assertEquals(2 * Section.count(line), Signals.of(line).size());
+		assertEquals(2 * Section.count(line), Signals.of(scene.network, line).size());
 		assertEquals(CardinalDir.WEST, signal(0, false).facing());
 		assertEquals(CardinalDir.EAST, signal(0, true).facing());
 		assertTrue(signal(0, false).lamp().z() > line.spline().sampleAt(2).z());
@@ -42,7 +42,7 @@ class SignalsTest {
 
 	@Test
 	void aSignalDoesNotTouchATrain() {
-		for (Signal signal : Signals.of(line)) {
+		for (Signal signal : Signals.of(scene.network, line)) {
 			double nearest = Double.MAX_VALUE;
 			for (double s = 0; s < line.length(); s += 0.25) {
 				nearest = Math.min(nearest, line.spline().sampleAt(s).horizontalDistance(signal.lamp().middle()));
@@ -55,7 +55,7 @@ class SignalsTest {
 	@ValueSource(ints = {2, 3, 4, 5})
 	void theSignalsOfALineWithMoreTracksStandBesideTheOuterTracks(int tracks) {
 		RailEdge wide = scene.wideLine(scene.station(0, 3000, 1), scene.station(1000, 3400, 1), tracks);
-		List<Signal> signals = Signals.of(wide);
+		List<Signal> signals = Signals.of(scene.network, wide);
 		assertEquals(2 * ((tracks + 1) / 2) * Section.count(wide), signals.size());
 		assertEquals(signals.size(), signals.stream().map(signal -> signal.lamp().column()).distinct().count());
 		for (Signal signal : signals) {
@@ -63,7 +63,7 @@ class SignalsTest {
 				double along = track.distanceNear(signal.lamp().middle());
 				Vec3d away = signal.lamp().middle().subtract(track.sampleAt(along));
 				boolean isOnTheRight = away.dot(track.right(along)) > 0;
-				assertEquals(!signal.reversed(), isOnTheRight, signal.toString());
+				assertEquals(!signal.way().reversed(), isOnTheRight, signal.toString());
 				assertTrue(track.sampleAt(along).horizontalDistance(signal.lamp().middle()) - HALF_A_BLOCK_ACROSS
 					> CarKind.HALF_WIDTH, signal.toString());
 			}
@@ -72,7 +72,7 @@ class SignalsTest {
 
 	@Test
 	void aHeldSectionIsRed() {
-		assertTrue(Signals.of(line).stream().noneMatch(signal -> Signals.isRed(scene.network, signal)));
+		assertTrue(Signals.of(scene.network, line).stream().noneMatch(signal -> Signals.isRed(scene.network, signal)));
 		TrainState train = scene.train(a, line);
 		for (int tick = 0; tick < 20_000 && train.distance < 400; tick++) {
 			Trains.advance(scene.state, tick, tick + 1, SimConfig.defaults(), RailSettings.defaults());
@@ -94,7 +94,7 @@ class SignalsTest {
 	@Test
 	void aClosedLineIsRedAndAStationTrackHasNoSignal() {
 		line.status = EdgeStatus.ABANDONED;
-		assertTrue(Signals.of(line).stream().allMatch(signal -> Signals.isRed(scene.network, signal)));
-		assertEquals(List.of(), Signals.of(scene.network.edges.getFirst()));
+		assertTrue(Signals.of(scene.network, line).stream().allMatch(signal -> Signals.isRed(scene.network, signal)));
+		assertEquals(List.of(), Signals.of(scene.network, scene.network.edges.getFirst()));
 	}
 }

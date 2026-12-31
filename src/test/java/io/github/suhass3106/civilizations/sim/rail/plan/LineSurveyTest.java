@@ -35,7 +35,7 @@ class LineSurveyTest {
 
 	private static FitOutcome firstTry(LineBrief brief) {
 		SearchResult found = RouteSearch.find(brief, LIMITS);
-		return RailSplineFitter.attempt(brief, ((SearchResult.Found) found).path());
+		return RailSplineFitter.attempt(brief, ((SearchResult.Found) found).path(), Briefs::work);
 	}
 
 	@Test

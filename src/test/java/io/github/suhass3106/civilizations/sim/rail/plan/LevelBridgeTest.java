@@ -25,7 +25,7 @@ class LevelBridgeTest {
 	private static final int DRY_ASIDE = 20;
 	private static final SearchLimits LIMITS = new SearchLimits(200000, 4096);
 
-	private static JunctionSpec station(TerrainProbe land, int x, int z, CardinalDir outward) {
+	static JunctionSpec station(TerrainProbe land, int x, int z, CardinalDir outward) {
 		int dryX = IntStream.iterate(x, next -> next + 8).filter(next -> isDryInFront(land, next, z, outward)).findFirst()
 			.orElseThrow();
 		return new JunctionSpec(new Vec3d(dryX + 0.5, land.groundY(dryX, z), z + 0.5), outward);
@@ -53,7 +53,8 @@ class LevelBridgeTest {
 		int across = random.nextInt(distance) - distance / 2;
 		JunctionSpec from = station(land, 0, 0, CardinalDir.EAST);
 		JunctionSpec to = station(land, distance, across, CardinalDir.values()[random.nextInt(4)]);
-		return new LineBrief(from, to, land, Set.of(), 16, 1 + (int) (seed % 5), random.nextBoolean() ? 1 : -1);
+		return new LineBrief(from, to, land, Set.of(), 16, 1 + (int) (seed % 5), random.nextBoolean() ? 1 : -1,
+			LineCrossings.NONE);
 	}
 
 	private static void assertEachBridgeIsStraightAndLevel(String line, LineBrief brief, FitResult fit) {

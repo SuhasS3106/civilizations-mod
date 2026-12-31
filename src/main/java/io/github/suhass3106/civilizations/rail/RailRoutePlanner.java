@@ -19,6 +19,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitOutcome;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitResult;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineBrief;
+import io.github.suhass3106.civilizations.sim.rail.plan.LineCrossings;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineSurvey;
 import io.github.suhass3106.civilizations.sim.rail.plan.SearchLimits;
 import io.github.suhass3106.civilizations.sim.rail.plan.TracksBeside;
@@ -106,10 +107,15 @@ public final class RailRoutePlanner {
 			Math.min(LAND_FOR_LATER, Gate.tracksWithRoom(state.rail, edge.get())));
 		LineBrief brief = new LineBrief(Gate.place(from.get(), edge.get().fromPlace),
 			Gate.place(to.get(), edge.get().toPlace), probe, closed, settings.cantileverMinLength(), tracks,
-			edge.get().side);
+			edge.get().side, LineCrossings.of(state.rail, edgeId));
 		TracksBeside.Buildings buildings = buildings(state);
-		inTheBackground(server, civ, () -> compute(brief, settings, buildings),
-			outcome -> finish(server, civ, edgeId, outcome));
+		inTheBackground(server, civ, () -> compute(brief, settings, buildings), outcome -> {
+			if (outcome.fit == null || brief.isStillSafe(outcome.fit, LineCrossings.of(state.rail, edgeId))) {
+				finish(server, civ, edgeId, outcome);
+			} else {
+				submit(server, civ, edgeId);
+			}
+		});
 	}
 
 	private static <T> void inTheBackground(MinecraftServer server, CivServer civ, Supplier<T> work, Consumer<T> done) {
@@ -140,7 +146,8 @@ public final class RailRoutePlanner {
 		int side = edge.side;
 		NoiseTerrainProbe probe = new NoiseTerrainProbe(server.overworld());
 		TracksBeside.Buildings buildings = buildings(civ.state());
-		inTheBackground(server, civ, () -> TracksBeside.of(first, side, bridges, most, probe, buildings),
+		LineCrossings lines = LineCrossings.of(civ.state().rail, edge.id);
+		inTheBackground(server, civ, () -> TracksBeside.of(first, side, bridges, most, probe, buildings, lines),
 			beside -> offerTracks(server, civ, edge.id, beside));
 	}
 
@@ -161,11 +168,13 @@ public final class RailRoutePlanner {
 
 	private static void tellAboutObstacle(MinecraftServer server, CivWorldState state, RailEdge edge,
 			Optional<String> obstacle) {
-		obstacle.ifPresent(what -> Notifications.tellRulers(server, state, edge.ownerVillageId,
-			what.equals(TracksBeside.TIGHT_CURVE)
-				? Component.translatable("civilizations.rail.curve_in_the_way", RailOrders.lineName(state, edge))
-				: Component.translatable("civilizations.rail.building_in_the_way", RailOrders.lineName(state, edge),
-					Component.translatable("civilizations.building." + Ids.path(what)))));
+		String line = RailOrders.lineName(state, edge);
+		obstacle.ifPresent(what -> Notifications.tellRulers(server, state, edge.ownerVillageId, switch (what) {
+			case TracksBeside.TIGHT_CURVE -> Component.translatable("civilizations.rail.curve_in_the_way", line);
+			case TracksBeside.OTHER_LINE -> Component.translatable("civilizations.rail.line_in_the_way", line);
+			default -> Component.translatable("civilizations.rail.building_in_the_way", line,
+				Component.translatable("civilizations.building." + Ids.path(what)));
+		}));
 	}
 
 	private static Outcome compute(LineBrief brief, RailSettings settings, TracksBeside.Buildings buildings) {
@@ -183,7 +192,7 @@ public final class RailRoutePlanner {
 
 	private static Outcome withRoomBeside(FitResult fit, LineBrief brief, TracksBeside.Buildings buildings) {
 		TracksBeside beside = TracksBeside.of(new RailSpline(fit.segments()), brief.side(), fit.bridges(),
-			brief.tracks(), brief.probe(), buildings);
+			brief.tracks(), brief.probe(), buildings, brief.lines());
 		return new Outcome(fit.withWork(beside.work()), null, beside.obstacle());
 	}
 

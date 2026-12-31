@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.rail.build.ChunkIndex;
 import io.github.suhass3106.civilizations.sim.rail.build.RailProgress;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitResult;
+import io.github.suhass3106.civilizations.sim.rail.plan.LineCrossings;
 import io.github.suhass3106.civilizations.sim.rail.plan.TrackWork;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -200,6 +201,7 @@ public final class RailOrders {
 		edge.cost = price;
 		edge.quotes = List.of();
 		startWork(edge, tracks);
+		markCrossings(state, edge);
 		RailProgress.assign(owner.get(), edge, settings);
 		owner.get().log("Line " + lineName(state, edge) + " paid: " + price + " crowns");
 		return new Confirmed(price);
@@ -231,8 +233,12 @@ public final class RailOrders {
 	private static void dropQuotes(CivWorldState state, RailEdge edge) {
 		edge.quotes = List.of();
 		if (edge.status == EdgeStatus.QUOTED) {
-			state.rail.edges.remove(edge);
+			state.rail.removeLine(edge);
 		}
+	}
+
+	private static void markCrossings(CivWorldState state, RailEdge edge) {
+		state.rail.setCrossings(edge.id, LineCrossings.of(state.rail, edge.id).flat(edge));
 	}
 
 	private static List<LineQuote> quotes(List<TrackWork> work, int built, int most, RailSettings settings, long now) {
@@ -286,6 +292,7 @@ public final class RailOrders {
 		edge.builtDistance = edge.length();
 		ChunkIndex.reindex(edge);
 		ChunkIndex.markStamped(edge);
+		markCrossings(state, edge);
 		Villages.byId(state, edge.ownerVillageId).ifPresent(v -> {
 			new CoinsCost(refund).giveBack(v);
 			v.log("The line " + lineName(state, edge) + " keeps its old tracks");
@@ -310,7 +317,7 @@ public final class RailOrders {
 				new CoinsCost(refund).giveBack(v);
 				v.log(refund > 0 ? "Line cancelled: " + refund + " crowns came back" : "Line cancelled");
 			});
-			state.rail.edges.remove(edge);
+			state.rail.removeLine(edge);
 			RailProgress.release(state);
 			return refund;
 		}
@@ -323,6 +330,7 @@ public final class RailOrders {
 		edge.status = EdgeStatus.ABANDONED;
 		edge.builtDistance = edge.length();
 		edge.blockedAt = null;
+		markCrossings(state, edge);
 		RailProgress.release(state);
 		return 0;
 	}

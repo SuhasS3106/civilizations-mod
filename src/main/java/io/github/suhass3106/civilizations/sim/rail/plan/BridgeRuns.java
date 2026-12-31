@@ -5,17 +5,20 @@ import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.rail.build.RailColumns;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.DoubleUnaryOperator;
+import java.util.stream.IntStream;
 
 public final class BridgeRuns {
 	public static final int MARGIN = BridgeSpan.HALF_WIDTH + 1;
 	public static final double MIN_STRETCH = 4;
 	public static final double JOIN_GAP = 2;
 	public static final double MERGE_DISTANCE = 32;
+	private static final double LEAST_GAP = 1;
 	private static final double COVER_SLACK = 1.5;
 	private static final int MAX_WALK = 512;
 
@@ -26,26 +29,37 @@ public final class BridgeRuns {
 	}
 
 	record LockedRun(CardinalDir axis, int crossCoord, Vec3d start, Vec3d end, double startS, double endS,
-		double lowestY) {
+		double lowestY, double highestY) {
+		boolean isBridge() {
+			return axis != null;
+		}
+
 		double flatY() {
 			return start.y();
 		}
 
 		boolean covers(Stretch stretch) {
-			return startS - COVER_SLACK <= stretch.startS() && stretch.endS() <= endS + COVER_SLACK;
+			return isBridge() && startS - COVER_SLACK <= stretch.startS() && stretch.endS() <= endS + COVER_SLACK;
 		}
 
 		private boolean isJustBefore(LockedRun next) {
-			return axis == next.axis && crossCoord == next.crossCoord && next.startS - endS <= MERGE_DISTANCE;
+			return axis == next.axis && crossCoord == next.crossCoord
+				&& next.startS - endS <= (isBridge() ? MERGE_DISTANCE : LEAST_GAP);
 		}
 
 		private LockedRun joinedWith(LockedRun next) {
 			double lowest = Math.max(lowestY, next.lowestY);
-			double y = Math.max(lowest, endS - startS >= next.endS - next.startS ? flatY() : next.flatY());
+			double highest = Math.min(highestY, next.highestY);
+			double wanted = endS - startS >= next.endS - next.startS ? flatY() : next.flatY();
+			double y = Math.max(lowest, Math.min(highest, wanted));
 			Vec3d last = next.endS > endS ? next.end : end;
 			return new LockedRun(axis, crossCoord, new Vec3d(start.x(), y, start.z()), new Vec3d(last.x(), y, last.z()),
-				startS, Math.max(endS, next.endS), lowest);
+				startS, Math.max(endS, next.endS), lowest, highest);
 		}
+	}
+
+	static boolean areApart(List<LockedRun> runs) {
+		return IntStream.range(1, runs.size()).allMatch(k -> runs.get(k).startS() - runs.get(k - 1).endS() >= LEAST_GAP);
 	}
 
 	static List<Stretch> stretches(TrackLine line, LineBrief brief, int bankHeight) {
@@ -97,6 +111,10 @@ public final class BridgeRuns {
 			return dir.dx() != 0 ? new Vec3d(along + 0.5, y, cross + 0.5) : new Vec3d(cross + 0.5, y, along + 0.5);
 		}
 
+		int along(Vec3d place) {
+			return (int) Math.floor(dir.dx() != 0 ? place.x() : place.z());
+		}
+
 		boolean isBridge(int along, double y) {
 			return depth(at(along, y), dir.rotate(1).vector(), brief) > bankHeight;
 		}
@@ -127,14 +145,28 @@ public final class BridgeRuns {
 		double middleS = (stretch.startS() + stretch.endS()) / 2;
 		TrackPlan.Piece piece = line.plan().pieceAt(middleS);
 		Vec3d middle = line.at(middleS);
-		return piece.axis().flatMap(dir -> align(middle, piece, line.plan().length(),
-			new Axis(dir, (int) Math.floor(dir.dx() != 0 ? middle.z() : middle.x()), brief, bankHeight)));
+		return axis(piece, middle, brief, bankHeight)
+			.flatMap(axis -> align(middle, piece, line.plan().length(), axis));
+	}
+
+	private static Optional<Axis> axis(TrackPlan.Piece piece, Vec3d middle, LineBrief brief, int bankHeight) {
+		return piece.axis().map(dir ->
+			new Axis(dir, (int) Math.floor(dir.dx() != 0 ? middle.z() : middle.x()), brief, bankHeight));
+	}
+
+	static Optional<LockedRun> over(TrackPlan plan, double startS, double endS, LineBrief brief, double lowestY) {
+		TrackPlan.Piece piece = plan.pieceAt((startS + endS) / 2);
+		Vec3d start = piece.at(startS);
+		Vec3d end = piece.at(endS);
+		return axis(piece, start, brief, RailColumns.BANK_HEIGHT).flatMap(axis -> {
+			int one = axis.along(start);
+			int other = axis.along(end);
+			return run(piece, plan.length(), axis, Math.min(one, other), Math.max(one, other), lowestY, lowestY);
+		});
 	}
 
 	private static Optional<LockedRun> align(Vec3d middle, TrackPlan.Piece piece, double length, Axis axis) {
-		CardinalDir dir = axis.dir();
-		boolean alongX = dir.dx() != 0;
-		int from = (int) Math.floor(alongX ? middle.x() : middle.z());
+		int from = axis.along(middle);
 		int lo = from;
 		while (from - lo < MAX_WALK && axis.isBridge(lo - 1, middle.y())) {
 			lo--;
@@ -143,9 +175,14 @@ public final class BridgeRuns {
 		while (hi - from < MAX_WALK && axis.isBridge(hi + 1, middle.y())) {
 			hi++;
 		}
-		double lowestY = axis.highestGround(lo, hi);
-		lo -= MARGIN;
-		hi += MARGIN;
+		return run(piece, length, axis, lo, hi, axis.highestGround(lo, hi), middle.y());
+	}
+
+	private static Optional<LockedRun> run(TrackPlan.Piece piece, double length, Axis axis, int from, int to,
+		double lowestY, double wantedY) {
+		CardinalDir dir = axis.dir();
+		int lo = from - MARGIN;
+		int hi = to + MARGIN;
 		for (int a = lo; a <= hi; a++) {
 			if (axis.isClosed(a)) {
 				return Optional.empty();
@@ -160,9 +197,9 @@ public final class BridgeRuns {
 			|| endS > Math.min(piece.endS(), length - RailSplineFitter.LEAD_OUT)) {
 			return Optional.empty();
 		}
-		double y = Math.max(lowestY, Math.round(middle.y()));
+		double y = Math.max(lowestY, Math.round(wantedY));
 		return Optional.of(new LockedRun(dir, axis.cross(), start.add(Vec3d.UP.scale(y)), end.add(Vec3d.UP.scale(y)),
-			startS, endS, lowestY));
+			startS, endS, lowestY, Double.POSITIVE_INFINITY));
 	}
 
 	static List<LockedRun> joined(List<LockedRun> runs) {
@@ -177,8 +214,8 @@ public final class BridgeRuns {
 		return result;
 	}
 
-	static Optional<double[]> levels(double from, double[] wanted, double[] lowest, double[] distances, double to,
-		DoubleUnaryOperator mostClimb) {
+	static Optional<double[]> levels(double from, double[] wanted, double[] lowest, double[] highest,
+		double[] distances, double to, DoubleUnaryOperator mostClimb) {
 		int n = wanted.length;
 		double[] low = new double[n];
 		double[] high = new double[n];
@@ -187,7 +224,7 @@ public final class BridgeRuns {
 		for (int k = n - 1; k >= 0; k--) {
 			double climb = mostClimb.applyAsDouble(distances[k + 1]);
 			low[k] = Math.max(lowest[k], Math.ceil(lowAfter - climb));
-			high[k] = Math.floor(highAfter + climb);
+			high[k] = Math.min(highest[k], Math.floor(highAfter + climb));
 			if (low[k] > high[k]) {
 				return Optional.empty();
 			}

@@ -17,7 +17,7 @@ class TrackLegsTest {
 
 	private static LineBrief brief(Vec3d end, CardinalDir endOut, int tracks) {
 		return new LineBrief(new JunctionSpec(START, CardinalDir.EAST), new JunctionSpec(end, endOut), FakeTerrain.flat(),
-			Set.of(), 16, tracks, 1);
+			Set.of(), 16, tracks, 1, LineCrossings.NONE);
 	}
 
 	private static List<TrackPlan> plans(LineBrief brief) {

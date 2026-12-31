@@ -46,7 +46,7 @@ public final class SignalLights {
 	public static void showLoaded(ServerLevel level, RailNetwork network) {
 		for (RailEdge line : network.edges) {
 			if (line.status == EdgeStatus.ACTIVE || line.status == EdgeStatus.ABANDONED) {
-				Signals.of(line).stream().filter(signal -> LoadedLand.isLoaded(level, signal.lamp()))
+				Signals.of(network, line).stream().filter(signal -> LoadedLand.isLoaded(level, signal.lamp()))
 					.forEach(signal -> show(level, signal, Signals.isRed(network, signal) ? Look.RED : Look.GREEN));
 			}
 		}

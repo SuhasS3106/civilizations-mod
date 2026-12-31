@@ -39,7 +39,7 @@ public final class SignalLightsGameTest {
 		line.builtDistance = line.length();
 		network.edges.add(line);
 		level.setChunkForced(CHUNK_X, chunkZ, true);
-		List<BlockPos> lamps = Signals.of(line).stream().map(signal -> Positions.toBlockPos(signal.lamp())).toList();
+		List<BlockPos> lamps = Signals.of(network, line).stream().map(signal -> Positions.toBlockPos(signal.lamp())).toList();
 		TestCleanup.onFinish(h, () -> {
 			network.releaseAll(UNKNOWN_TRAIN);
 			network.edges.remove(line);

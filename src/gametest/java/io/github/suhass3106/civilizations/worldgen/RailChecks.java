@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitOutcome;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitResult;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineBrief;
+import io.github.suhass3106.civilizations.sim.rail.plan.LineCrossings;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineSurvey;
 import io.github.suhass3106.civilizations.sim.rail.plan.SearchLimits;
 import io.github.suhass3106.civilizations.sim.rail.plan.TerrainProbe;
@@ -79,7 +80,7 @@ final class RailChecks {
 				z + (int) (distance * Math.sin(angle)), random);
 			if (from.isPresent() && to.isPresent()) {
 				return new LineBrief(from.get(), to.get(), land, Set.of(), settings.cantileverMinLength(), tracks,
-					random.nextBoolean() ? 1 : -1);
+					random.nextBoolean() ? 1 : -1, LineCrossings.NONE);
 			}
 		}
 	}

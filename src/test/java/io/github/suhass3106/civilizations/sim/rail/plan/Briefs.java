@@ -14,7 +14,7 @@ final class Briefs {
 	static LineBrief single(Vec3d start, CardinalDir startOut, Vec3d end, CardinalDir endOut, TerrainProbe probe,
 		Set<Long> closed) {
 		return new LineBrief(new JunctionSpec(start, startOut), new JunctionSpec(end, endOut), probe, closed,
-			CANTILEVER_MIN_LENGTH, 1, 1);
+			CANTILEVER_MIN_LENGTH, 1, 1, LineCrossings.NONE);
 	}
 
 	static LineBrief eastward(Vec3d start, Vec3d end, TerrainProbe probe) {

@@ -20,6 +20,7 @@ import io.github.suhass3106.civilizations.sim.rail.build.RailProgress;
 import io.github.suhass3106.civilizations.sim.rail.build.RailTerrain;
 import io.github.suhass3106.civilizations.sim.rail.build.RailVoxelizer;
 import io.github.suhass3106.civilizations.sim.rail.build.VoxelResult;
+import io.github.suhass3106.civilizations.sim.rail.plan.LineCrossings;
 import io.github.suhass3106.civilizations.sim.world.IntPair;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.LoadedLand;
@@ -124,7 +125,7 @@ public final class RailConstructionService {
 				continue;
 			}
 			VoxelResult result = RailVoxelizer.stamp(edge, span.chunk(), from, to, terrain, civ.railSettings(),
-				keptArea(civ.state(), edge));
+				keptArea(civ.state(), edge, span.chunk()));
 			if (result.blockedAt().isPresent()) {
 				block(server, civ, edge, result.blockedAt().get(), terrain);
 				return true;
@@ -158,10 +159,10 @@ public final class RailConstructionService {
 					|| civ.railWorkQueue().has(edge.id, entry)) {
 				continue;
 			}
-			Predicate<Pos> station = keptArea(civ.state(), edge);
+			Predicate<Pos> kept = keptArea(civ.state(), edge, span.chunk());
 			List<WorkItem> items = RailVoxelizer.bedOnly(edge, span.chunk(), span.sMin() - LEAD_IN, span.sMax(), terrain)
 				.stream()
-				.filter(item -> !station.test(item.pos()))
+				.filter(item -> !kept.test(item.pos()))
 				.toList();
 			civ.railWorkQueue().add(new Bucket(edge.id, entry, span.sMax(), span.chunk(), new ArrayDeque<>(items), true));
 		}
@@ -170,10 +171,13 @@ public final class RailConstructionService {
 	private static boolean recheck(CivServer civ, ServerLevel level, RailTerrain terrain, RailEdge edge,
 			Set<ChunkKey> loadedNow, boolean resume) {
 		Pos at = edge.blockedAt;
-		if (at == null || keptArea(civ.state(), edge).test(at)) {
+		if (at == null) {
 			return unblock(civ, edge);
 		}
 		ChunkKey chunk = ChunkKey.ofBlock(at.x(), at.z());
+		if (keptArea(civ.state(), edge, chunk).test(at)) {
+			return unblock(civ, edge);
+		}
 		if (!(resume || loadedNow.contains(chunk)) || !loaded(level, chunk)) {
 			return false;
 		}
@@ -182,8 +186,9 @@ public final class RailConstructionService {
 		return clear && unblock(civ, edge);
 	}
 
-	static Predicate<Pos> keptArea(CivWorldState state, RailEdge edge) {
-		return edge.kind == EdgeKind.THROAT ? stationArea(state, edge) : throatsAtEnds(state, edge);
+	static Predicate<Pos> keptArea(CivWorldState state, RailEdge edge, ChunkKey chunk) {
+		return edge.kind == EdgeKind.THROAT ? stationArea(state, edge)
+			: throatsAtEnds(state, edge).or(LineCrossings.toKeep(state.rail, edge, chunk)::keep);
 	}
 
 	private static Predicate<Pos> throatsAtEnds(CivWorldState state, RailEdge edge) {

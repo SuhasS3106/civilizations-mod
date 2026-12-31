@@ -5,5 +5,6 @@ public enum FailureKind {
 	CURVE_TOO_TIGHT,
 	CROSSES_ROAD,
 	NO_BRIDGE,
+	CROSSES_LINE,
 	OTHER
 }

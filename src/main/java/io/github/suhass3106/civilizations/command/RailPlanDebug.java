@@ -5,12 +5,14 @@ import io.github.suhass3106.civilizations.rail.RailClosedCells;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.Gate;
 import io.github.suhass3106.civilizations.sim.rail.JunctionSpec;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitOutcome;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineBrief;
+import io.github.suhass3106.civilizations.sim.rail.plan.LineCrossings;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineSurvey;
 import io.github.suhass3106.civilizations.sim.rail.plan.PlanTrace;
 import io.github.suhass3106.civilizations.sim.rail.plan.RailSplineFitter;
@@ -81,9 +83,11 @@ public final class RailPlanDebug {
 		Optional<Gate.Places> places = Gate.choose(civ.state().rail, fromId, toId);
 		JunctionSpec start = Gate.place(from.get(), places.map(Gate.Places::from).orElse(Gate.MIDDLE));
 		JunctionSpec end = Gate.place(to.get(), places.map(Gate.Places::to).orElse(Gate.MIDDLE));
+		LineBrief brief = new LineBrief(start, end, probe, closed, settings.cantileverMinLength(), 1, 1,
+			LineCrossings.of(civ.state().rail, RailEdge.NONE));
 		try {
 			civ.planningExecutor().execute(() -> {
-				Result result = compute(probe, start, end, closed, settings);
+				Result result = compute(brief, settings);
 				Background.answer("The rail plan", server, () -> show(server, viewer, fromId, toId, result));
 			});
 		} catch (RejectedExecutionException stopped) {
@@ -92,9 +96,7 @@ public final class RailPlanDebug {
 		return Component.translatable("civilizations.rail.debug_planning", fromId, toId);
 	}
 
-	private static Result compute(TerrainProbe probe, JunctionSpec from, JunctionSpec to, Set<Long> closed,
-		RailSettings settings) {
-		LineBrief brief = new LineBrief(from, to, probe, closed, settings.cantileverMinLength(), 1, 1);
+	private static Result compute(LineBrief brief, RailSettings settings) {
 		SearchLimits limits = new SearchLimits(settings.maxSearchNodes(), settings.maxRouteLength());
 		SearchResult search = RouteSearch.find(brief, limits);
 		if (search instanceof SearchResult.NotFound notFound) {
@@ -114,7 +116,7 @@ public final class RailPlanDebug {
 			case FitOutcome.Unfit unfit -> unfit.tried();
 		};
 		Optional<PlanTrace> trace = curve.isEmpty() ? Optional.empty() : Optional.of(PlanTrace.of(curve));
-		double rise = Math.abs(to.position().y() - from.position().y());
+		double rise = Math.abs(brief.to().position().y() - brief.from().position().y());
 		String summary = verdict + "\nroute search: " + cells.size() + " cells, " + Math.round(RouteSearch.length(cells))
 			+ " blocks\nclimb " + Math.round(rise) + " blocks, needs " + Math.round(RailSplineFitter.trackToClimb(rise))
 			+ " blocks of track" + trace.map(RailPlanDebug::describe).orElse("\nno curve was tried");

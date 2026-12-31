@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.rail.ChunkSpan;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.FlatCrossing;
 import io.github.suhass3106.civilizations.sim.rail.Gate;
 import io.github.suhass3106.civilizations.sim.rail.LineQuote;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
@@ -269,7 +270,25 @@ public final class RailCodecs {
 		Codec.INT.fieldOf("train").forGetter(Hold::train)
 	).apply(i, Hold::new)).listOf();
 
-	public static final Codec<RailNetwork> NETWORK = RecordCodecBuilder.create(i -> i.group(
+	private static final Codec<Map.Entry<Integer, FlatCrossing.Range>> LANE_AT_A_CROSSING = RecordCodecBuilder.create(i ->
+		i.group(
+			Codec.INT.fieldOf("lane").forGetter(Map.Entry::getKey),
+			Codec.DOUBLE.fieldOf("start").forGetter(lane -> lane.getValue().start()),
+			Codec.DOUBLE.fieldOf("end").forGetter(lane -> lane.getValue().end())
+		).apply(i, (lane, start, end) -> Map.entry(lane, new FlatCrossing.Range(start, end))));
+
+	private static final Codec<FlatCrossing.Arm> ARM = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("edge").forGetter(FlatCrossing.Arm::edgeId),
+		LANE_AT_A_CROSSING.listOf().fieldOf("lanes").forGetter(arm -> List.copyOf(arm.lanes().entrySet()))
+	).apply(i, (edge, lanes) -> new FlatCrossing.Arm(edge, new TreeMap<>(Map.ofEntries(lanes.toArray(Map.Entry[]::new))))));
+
+	private static final Codec<FlatCrossing> CROSSING = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("id").forGetter(FlatCrossing::id),
+		ARM.fieldOf("one").forGetter(FlatCrossing::one),
+		ARM.fieldOf("other").forGetter(FlatCrossing::other)
+	).apply(i, FlatCrossing::new));
+
+	public static final Codec<RailNetwork> NETWORK =RecordCodecBuilder.create(i -> i.group(
 		NODE.listOf().optionalFieldOf("nodes", List.of()).forGetter(n -> n.nodes),
 		EDGE.listOf().optionalFieldOf("edges", List.of()).forGetter(n -> n.edges),
 		RESERVATIONS.optionalFieldOf("reserved", Map.of()).forGetter(n -> n.reservedByNode),
@@ -277,8 +296,9 @@ public final class RailCodecs {
 		SAVED_TRAIN.listOf().optionalFieldOf("trains", List.of())
 			.forGetter(n -> n.trains.stream().map(train -> new SavedTrain(train, Optional.empty())).toList()),
 		HOLDERS.optionalFieldOf("holders", List.of()).forGetter(Hold::of),
+		CROSSING.listOf().optionalFieldOf("crossings", List.of()).forGetter(n -> n.crossings),
 		Codec.INT.optionalFieldOf("nextId", 1).forGetter(n -> n.nextId)
-	).apply(i, (nodes, edges, reserved, retired, trains, holders, nextId) -> {
+	).apply(i, (nodes, edges, reserved, retired, trains, holders, crossings, nextId) -> {
 		RailNetwork n = new RailNetwork();
 		n.nodes.addAll(nodes);
 		n.edges.addAll(edges);
@@ -286,6 +306,7 @@ public final class RailCodecs {
 		n.retiredThroats.addAll(retired);
 		trains.forEach(train -> n.trains.add(train.in(n)));
 		holders.forEach(hold -> hold.addTo(n));
+		n.crossings.addAll(crossings);
 		n.nextId = nextId;
 		return n;
 	}));
