@@ -26,6 +26,8 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 
@@ -114,8 +116,9 @@ final class TerritoryChecks {
 	private static void noForeignForest(CheckContext context) {
 		WorldPlan world = WorldPlan.of(context.level()).orElseThrow();
 		Map<ChunkKey, Holder> held = heldLand(world);
-		Set<ResourceLand> lands = new HashSet<>();
-		held.keySet().forEach(chunk -> world.lands().at(chunk.x(), chunk.z()).ifPresent(lands::add));
+		Set<ResourceLand> lands = areaChunks()
+			.flatMap(chunk -> world.lands().at(chunk.x(), chunk.z()).stream())
+			.collect(Collectors.toSet());
 		Map<String, String> foreign = new TreeMap<>();
 		int surrounded = 0;
 		for (ResourceLand land : lands) {
@@ -146,13 +149,14 @@ final class TerritoryChecks {
 	private static Map<ChunkKey, Holder> heldLand(WorldPlan world) {
 		Territory territory = new Territory(world, new CivWorldState());
 		Map<ChunkKey, Holder> held = new HashMap<>();
-		for (int x = FIRST_CHUNK; x <= LAST_CHUNK; x++) {
-			for (int z = FIRST_CHUNK; z <= LAST_CHUNK; z++) {
-				ChunkKey chunk = new ChunkKey(x, z);
-				territory.holderAt(x, z).ifPresent(holder -> held.put(chunk, holder));
-			}
-		}
+		areaChunks().forEach(chunk ->
+			territory.holderAt(chunk.x(), chunk.z()).ifPresent(holder -> held.put(chunk, holder)));
 		return held;
+	}
+
+	private static Stream<ChunkKey> areaChunks() {
+		return IntStream.rangeClosed(FIRST_CHUNK, LAST_CHUNK).boxed()
+			.flatMap(x -> IntStream.rangeClosed(FIRST_CHUNK, LAST_CHUNK).mapToObj(z -> new ChunkKey(x, z)));
 	}
 
 	private static boolean isAtTheEdge(ChunkKey chunk) {
