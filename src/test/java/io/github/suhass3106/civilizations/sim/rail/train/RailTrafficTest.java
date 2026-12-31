@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailScene;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.RouteChain;
+import io.github.suhass3106.civilizations.sim.rail.Section;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -95,6 +96,69 @@ class RailTrafficTest {
 			}
 		}
 		assertTrue(trips > 5, "only " + trips + " trips");
+	}
+
+	@Test
+	void trainsPassEachOtherOnALineWithTwoTracks() {
+		int a = scene.station(0, 0, 2);
+		int b = scene.station(3000, 0, 2);
+		RailEdge line = scene.wideLine(a, b, 2);
+		TrainState first = scene.train(a, line);
+		run(() -> village(first) == b);
+		TrainState second = scene.train(a, line);
+		int passes = 0;
+		for (int i = 0; i < LONG_ENOUGH; i++) {
+			step();
+			if (moves(first) && moves(second)) {
+				assertDoNotTouch(first, second);
+				passes += directions(line).size() > 1 ? 1 : 0;
+			}
+			assertKeepToTheRight(line);
+		}
+		assertTrue(passes > 100, "the trains met in " + passes + " ticks");
+	}
+
+	private void assertKeepToTheRight(RailEdge line) {
+		for (TrainState train : scene.network.trains) {
+			for (DirectedEdge part : train.route) {
+				if (part.edgeId() == line.id) {
+					assertEquals(part.reversed() ? 0 : 1, part.lane(), "tick " + tick + ": " + train.route);
+				}
+			}
+		}
+	}
+
+	@Test
+	void aTrainTakesTheOtherTrackOnlyWhenItsOwnIsClosed() {
+		int a = scene.station(0, 0, 2);
+		RailEdge line = scene.wideLine(a, scene.station(3000, 0, 2), 2);
+		TrainState train = scene.train(a, line);
+		scene.network.sectionHolder.put(Section.of(line, 1).get(5), CraftSections.key(1));
+		run(() -> moves(train));
+		assertTrue(train.route.contains(new DirectedEdge(line.id, false, 0)), train.route.toString());
+	}
+
+	@Test
+	void aTrainWaitsForItsOwnTrackWhileAnotherTrainIsAtItsStart() {
+		int a = scene.station(0, 0, 2);
+		RailEdge line = scene.wideLine(a, scene.station(3000, 0, 2), 2);
+		TrainState first = scene.train(a, line);
+		TrainState second = scene.train(a, line);
+		assertTrue(TrainDispatch.tryDepart(scene.network, first));
+		assertFalse(TrainDispatch.tryDepart(scene.network, second));
+	}
+
+	@Test
+	void theMiddleTrackIsForBothDirections() {
+		int a = scene.station(0, 0, 3);
+		int b = scene.station(3000, 0, 3);
+		RailEdge line = scene.wideLine(a, b, 3);
+		TrainState first = scene.train(a, line);
+		TrainState second = scene.train(a, line);
+		assertTrue(TrainDispatch.tryDepart(scene.network, first));
+		TrainDispatch.tryDepart(scene.network, second);
+		run(() -> !second.route.isEmpty());
+		assertTrue(second.route.contains(new DirectedEdge(line.id, false, 1)), second.route.toString());
 	}
 
 	private void assertDoNotTouch(TrainState first, TrainState second) {
@@ -219,6 +283,16 @@ class RailTrafficTest {
 		TrainState first = scene.train(a, scene.line(a, b));
 		scene.train(b, scene.line(b, c));
 		assertTrue(TrainDispatch.setStops(scene.network, first, List.of(a, c)).isPresent());
+	}
+
+	@Test
+	void stopsThatTheTrainCannotComeToAreRefused() {
+		int a = scene.station(0, 0, 1);
+		TrainState train = scene.train(a, scene.line(a, scene.station(1000, 0, 1)));
+		int c = scene.station(3000, 0, 1);
+		int d = scene.station(4000, 0, 1);
+		scene.line(c, d);
+		assertTrue(TrainDispatch.setStops(scene.network, train, List.of(c, d)).isPresent());
 	}
 
 	@Test

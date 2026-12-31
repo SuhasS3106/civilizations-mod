@@ -71,8 +71,9 @@ public final class RailNetwork {
 		return holders(edgeId).findAny().isPresent();
 	}
 
-	public boolean isHeldByACraft(int edgeId) {
-		return holders(edgeId).anyMatch(holder -> holder < TrainState.NONE);
+	public boolean isHeldByACraft(int edgeId, int lane) {
+		return sectionHolder.entrySet().stream().anyMatch(held -> held.getKey().edgeId() == edgeId
+			&& held.getKey().lane() == lane && held.getValue() < TrainState.NONE);
 	}
 
 	public boolean isHeldBy(int edgeId, int trainId) {

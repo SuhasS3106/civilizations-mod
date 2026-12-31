@@ -1161,3 +1161,10 @@ Put the files of Waystones, Balm and Shogi in `run/mods` for these tests.
 - [ ] Fly a fighter into a tank. Expected: the fighter is destroyed, and the tank loses health.
 - [ ] Start from a carrier and roll between its parked aircraft. Expected: the deck and the island do not damage the aircraft.
 - [ ] Two players: drive two tanks into each other at full speed. Expected: the two lose health one time.
+
+## Rail network, part 3: more tracks (2026-12-31)
+
+- [ ] Build a train station of level 4 and one of level 5. Look at the tracks and the platforms. Expected: there is more space between the tracks, and the two stations still look good. The platform behind the tracks (level 4) and the platform in the middle (level 5) are narrower than before. Approve the two models, or tell the agent what to change.
+- [ ] Stand between two trains in a level 5 station. Expected: the trains do not touch each other or a platform.
+- [ ] Build two lines from the same side of one station. Expected: each line has its own track at the station, with a gap between the two. The rails go in a smooth curve to each platform.
+- [ ] Open the stops screen of a train and select stops that no line connects to the train. Expected: a red message, and the stops do not change.

@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
+import io.github.suhass3106.civilizations.sim.rail.Gate;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailScene;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import java.util.ArrayList;
@@ -71,14 +73,14 @@ class TrafficStormTest {
 		for (int i = 0; i < stations; i++) {
 			int station = scene.station(i * 700, random.nextInt(600), 1 + random.nextInt(3));
 			if (i > 0) {
-				lines.add(scene.line(1 + random.nextInt(i), side(random), station, side(random)));
+				addLine(scene, lines, 1 + random.nextInt(i), station, random);
 			}
 		}
 		for (int i = random.nextInt(3); i > 0; i--) {
 			int from = 1 + random.nextInt(stations);
 			int to = 1 + random.nextInt(stations);
 			if (from != to) {
-				lines.add(scene.line(from, side(random), to, side(random)));
+				addLine(scene, lines, from, to, random);
 			}
 		}
 		for (int i = 0; i < 2 * stations; i++) {
@@ -91,6 +93,13 @@ class TrafficStormTest {
 		}
 		assertTrue(!scene.network.trains.isEmpty(), "a network without trains");
 		return scene;
+	}
+
+	private static void addLine(RailScene scene, List<RailEdge> lines, int from, int to, Random random) {
+		RailNode start = scene.gate(from, side(random));
+		RailNode end = scene.gate(to, side(random));
+		Gate.choose(scene.network, start.id(), end.id()).ifPresent(places -> lines.add(scene.line(start, end, places,
+			1 + random.nextInt(Gate.room(scene.network, start.id(), end.id(), places)))));
 	}
 
 	private static void giveStops(RailScene scene, TrainState train, Random random, int stations) {

@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailPaths.Leg;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.RouteChain;
 import io.github.suhass3106.civilizations.sim.rail.Section;
+import io.github.suhass3106.civilizations.sim.rail.train.RailTraffic.Clearance;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -163,6 +164,9 @@ public final class TrainDispatch {
 		}
 		int at = train.route.isEmpty() ? network.villageOf(train.atNode) : Service.NOWHERE;
 		Service service = Service.from(at, stops);
+		if (!RailTraffic.canComeTo(network, train, service.nextStop())) {
+			return Optional.of("No line goes from the train to its next stop");
+		}
 		if (RailTraffic.everyoneArrives(network) && !RailTraffic.hasRoom(network, train, service)) {
 			return Optional.of("The stations on this way do not have sufficient tracks for all trains");
 		}
@@ -173,8 +177,8 @@ public final class TrainDispatch {
 
 	public static boolean tryDepart(RailNetwork network, TrainState train) {
 		Optional<Leg> leg = RailTraffic.nextLeg(network, train);
-		Optional<RailEdge> track = leg.flatMap(next -> RailTraffic.clearance(network, train, next));
-		if (track.isEmpty() || !face(network, train, leg.get())) {
+		Optional<Clearance> clear = leg.flatMap(next -> RailTraffic.clearance(network, train, next));
+		if (clear.isEmpty() || !face(network, train, leg.get(), clear.get().lane())) {
 			return false;
 		}
 		Section inTheGate = Section.way(network.edge(train.platformEdgeId).orElseThrow(), train.exitPlace);
@@ -187,7 +191,7 @@ public final class TrainDispatch {
 		train.velocity = 0;
 		train.phase = TrainPhase.DEPARTING;
 		train.phaseTicks = 0;
-		append(network, train, leg.get(), track.get());
+		append(network, train, leg.get(), clear.get());
 		return true;
 	}
 
@@ -196,35 +200,36 @@ public final class TrainDispatch {
 		RailTraffic.nextLeg(network, train)
 			.filter(leg -> startNode(network, leg) != arrival && train.route.getLast().reversed())
 			.ifPresent(leg -> RailTraffic.clearance(network, train, leg)
-				.ifPresent(track -> append(network, train, leg, track)));
+				.ifPresent(clear -> append(network, train, leg, clear)));
 	}
 
-	private static void append(RailNetwork network, TrainState train, Leg leg, RailEdge track) {
+	private static void append(RailNetwork network, TrainState train, Leg leg, Clearance clear) {
 		train.turn = RailTraffic.nextTurn(network);
-		network.sectionHolder.put(RailTraffic.entry(network, leg), train.id);
-		RailRules.hold(network, track, train.id);
-		aimAt(network, train, leg);
-		train.route.add(new DirectedEdge(leg.edgeId(), leg.reversed(), RailEdge.FIRST_TRACK));
+		network.sectionHolder.put(RailTraffic.entry(network, leg, clear.lane()), train.id);
+		RailRules.hold(network, clear.track(), train.id);
+		aimAt(network, train, leg, clear.lane());
+		train.route.add(new DirectedEdge(leg.edgeId(), leg.reversed(), clear.lane()));
 		RailEdge line = network.edge(leg.edgeId()).orElseThrow();
-		train.route.addAll(arrivalParts(network, track, Gate.placeAt(line, RailEdge.FIRST_TRACK, track.fromNode)));
+		train.route.addAll(
+			arrivalParts(network, clear.track(), Gate.placeAt(line, clear.lane(), clear.track().fromNode)));
 		RailTraffic.nextLeg(network, train).filter(next -> train.route.getLast().reversed())
-			.ifPresent(next -> aimAt(network, train, next));
+			.ifPresent(next -> aimAt(network, train, next, RailTraffic.bestLane(network, next)));
 	}
 
-	private static void aimAt(RailNetwork network, TrainState train, Leg leg) {
+	private static void aimAt(RailNetwork network, TrainState train, Leg leg, int lane) {
 		network.edge(train.route.getLast().edgeId()).filter(throat -> throat.fromNode == startNode(network, leg))
 			.ifPresent(throat -> train.route.set(train.route.size() - 1,
-				train.route.getLast().onLane(exitPlace(network, leg))));
+				train.route.getLast().onLane(exitPlace(network, leg, lane))));
 	}
 
-	private static int exitPlace(RailNetwork network, Leg leg) {
-		return network.edge(leg.edgeId())
-			.map(line -> Gate.placeAt(line, RailEdge.FIRST_TRACK, leg.startNode(line))).orElseThrow();
+	private static int exitPlace(RailNetwork network, Leg leg, int lane) {
+		return network.edge(leg.edgeId()).map(line -> Gate.placeAt(line, lane, leg.startNode(line))).orElseThrow();
 	}
 
 	public static void faceNextLine(RailNetwork network, TrainState train) {
 		if (train.route.isEmpty()) {
-			RailTraffic.nextLeg(network, train).ifPresent(leg -> face(network, train, leg));
+			RailTraffic.nextLeg(network, train)
+				.ifPresent(leg -> face(network, train, leg, RailTraffic.bestLane(network, leg)));
 		}
 	}
 
@@ -232,9 +237,9 @@ public final class TrainDispatch {
 		return network.edge(leg.edgeId()).map(leg::startNode).orElseThrow();
 	}
 
-	private static boolean face(RailNetwork network, TrainState train, Leg leg) {
+	private static boolean face(RailNetwork network, TrainState train, Leg leg, int lane) {
 		int exit = startNode(network, leg);
-		train.exitPlace = exitPlace(network, leg);
+		train.exitPlace = exitPlace(network, leg, lane);
 		if (train.atNode == exit) {
 			return true;
 		}

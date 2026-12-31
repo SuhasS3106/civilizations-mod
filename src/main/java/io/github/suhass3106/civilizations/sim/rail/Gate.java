@@ -54,11 +54,18 @@ public final class Gate {
 	public record Places(int from, int to, int side) {
 	}
 
+	public static int room(RailNetwork network, int fromNode, int toNode, Places places) {
+		return room(freePlaces(network, fromNode), freePlaces(network, toNode), places);
+	}
+
+	private static int room(List<Integer> freeAtStart, List<Integer> freeAtEnd, Places places) {
+		return Math.min(room(freeAtStart, places.from, places.side), room(freeAtEnd, places.to, -places.side));
+	}
+
 	public static Optional<Places> choose(RailNetwork network, int fromNode, int toNode) {
 		List<Integer> freeAtStart = freePlaces(network, fromNode);
 		List<Integer> freeAtEnd = freePlaces(network, toNode);
-		ToIntFunction<Places> room = places -> Math.min(room(freeAtStart, places.from, places.side),
-			room(freeAtEnd, places.to, -places.side));
+		ToIntFunction<Places> room = places -> room(freeAtStart, freeAtEnd, places);
 		return Stream.of(1, -1)
 			.flatMap(side -> freeAtStart.stream()
 				.flatMap(from -> freeAtEnd.stream().map(to -> new Places(from, to, side))))

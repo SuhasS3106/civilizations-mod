@@ -10,10 +10,14 @@ import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailScene;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.Section;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.train.Signals.Signal;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class SignalsTest {
 	private static final double HALF_A_BLOCK_ACROSS = Math.sqrt(0.5);
@@ -44,6 +48,25 @@ class SignalsTest {
 				nearest = Math.min(nearest, line.spline().sampleAt(s).horizontalDistance(signal.lamp().middle()));
 			}
 			assertTrue(nearest - HALF_A_BLOCK_ACROSS > CarKind.HALF_WIDTH, signal + " is " + nearest + " from the track");
+		}
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = {2, 3, 4, 5})
+	void theSignalsOfALineWithMoreTracksStandBesideTheOuterTracks(int tracks) {
+		RailEdge wide = scene.wideLine(scene.station(0, 3000, 1), scene.station(1000, 3400, 1), tracks);
+		List<Signal> signals = Signals.of(wide);
+		assertEquals(2 * ((tracks + 1) / 2) * Section.count(wide), signals.size());
+		assertEquals(signals.size(), signals.stream().map(signal -> signal.lamp().column()).distinct().count());
+		for (Signal signal : signals) {
+			for (RailSpline track : wide.curves()) {
+				double along = track.distanceNear(signal.lamp().middle());
+				Vec3d away = signal.lamp().middle().subtract(track.sampleAt(along));
+				boolean isOnTheRight = away.dot(track.right(along)) > 0;
+				assertEquals(!signal.reversed(), isOnTheRight, signal.toString());
+				assertTrue(track.sampleAt(along).horizontalDistance(signal.lamp().middle()) - HALF_A_BLOCK_ACROSS
+					> CarKind.HALF_WIDTH, signal.toString());
+			}
 		}
 	}
 

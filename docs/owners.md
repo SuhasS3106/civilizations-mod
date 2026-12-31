@@ -26,6 +26,8 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Where is a place at the gate of a station? Which places are free, and which of them does a new line get? Do two ways meet in front of a station? | `sim/rail/Gate` `position`, `place`, `placeAt`, `layPlaces`, `freePlaces`, `choose`, `crosses` | An offset from the position of a node |
 | Can a train take this section or this way in front of a station? | `sim/rail/RailNetwork` `mayTake` | A comparison of a holder with the number of a train |
 | Which curves does an edge have? | `sim/rail/RailEdge` `lanes`, `curves` | A loop over `segments`, or over the number of tracks |
+| Which tracks are for a direction? Which is the best one? | `sim/rail/RailEdge` `lanesToKeepRight` | A comparison of a track number with the middle |
+| How many tracks can a line have at its two gates? | `sim/rail/Gate` `room` | A count of free places |
 | On which curves can a train go now? | `sim/rail/RailNetwork` `openCurves` | A loop over `edges` with `segments` |
 | Is a block in the bed of a track, or how far outside is it? | `sim/rail/build/RailColumns` `of` | A comparison of an offset with the half width |
 | How far does a train go before it stands? | `sim/rail/train/TrainMotion` `brakingDistance` | `v * v / (2 * deceleration)` |

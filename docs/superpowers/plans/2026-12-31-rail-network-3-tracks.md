@@ -72,7 +72,10 @@
 
 **Decisions:**
 - The places have the numbers -2 to 2, and 0 is the middle. A missing number in an old save is then correct for a line and for a throat. This replaces the numbers 0 to 4 in this plan.
-- Each place has a curve to each station track. The gate itself is the crossover, so there are no crossovers in front of it. The radius is 16.7 blocks for the largest change (16 blocks sideways in the 40 blocks of the gate). A gate must not move, so a radius of 48 is not possible there.
+- Each place has a curve to each station track. The gate itself is the crossover, so there are no crossovers in front of it. The radius is 14.4 blocks for the largest change (18.5 blocks sideways in the 40 blocks of the gate, from an outer place to the opposite outer track of level 5). A gate must not move, so a radius of 48 is not possible there.
+- A new line gets its places from `Gate.choose`: first the places with room for two tracks at the two gates, then the places that are far from the used places, then the places with the most room. The first line of a gate gets -2 and 2. A gate with five used places refuses a line. A failed or abandoned line gives its place free, but its bed at the station stays.
+- The planner and the plan command start and end at the place, not at the node.
+- The land that a station reserves (rows 6 to 31 of level 5) already holds the beds of all five places. It does not change.
 - `RailEdge.spline(place)` of a throat finds its direction from its own curve. `StationRail` gives it no side.
 - A way in front of a station (`Section.way`) is held like a section: the code that holds, releases and saves sections does all the work. A train takes the way before it leaves its platform. `RailNetwork.mayTake` refuses a way that crosses a way of a different train. This replaces the rule in `RailTraffic.clearance`.
 - The nose of a docked train stands on the curve, because a locomotive is 17 blocks long. A docked train does not hold the way. Else, one docked train would close the station.
@@ -98,6 +101,11 @@
 - [ ] Render the two models with headless Blender, two perspective views, no top view. Add them to `docs/to-be-tested.md` for the approval of the author.
 - [ ] Commit: `feat(rail): trains side by side in a station do not touch`
 
+**Decisions:**
+- The size, the roof, the hall, the entrance and the gate of the two models do not change. Thus an old station and an old line stay correct.
+- Level 5 has its tracks in the rows 8, 12, 21, 25 and 29 (before: 8, 11, 23, 26 and 29). The middle platform is 6 blocks wide (before: 9). The outer tracks do not move, so the curves at the gate stay as wide as before.
+- Level 4 has its tracks in the rows 6, 10 and 14 (before: 8, 11 and 14). The platform behind the tracks is 5 blocks wide (before: 7). A move to the other side makes the curve to the gate too tight.
+
 ### Task 4: Trains on more tracks
 
 **Files:** `sim/rail/RailPaths`, `sim/rail/train/RailTraffic`, `Timetable`, `TrainDispatch`, `TrainSections`, `Signals`, `CraftSections`, `sim/rail/RailTrack`. Tests: `RailTrafficTest`, `TrafficStormTest`, `SignalsTest`.
@@ -108,6 +116,12 @@
 - [ ] Test: the storm has lines with 1 to 5 tracks, and each train arrives again and again.
 - [ ] Test: signals stand beside the outer tracks, not between the tracks.
 - [ ] Commit: `feat(rail): trains keep to the right on a line with more tracks`
+
+**Decisions:**
+- `RailEdge.lanesToKeepRight(reversed)` gives the tracks of a direction, the outer one first. `Signals` and `RailTraffic` use it.
+- A track is closed for trains while a craft (the armoured train of a player) holds a section of it. Then a train uses each open track.
+- A lamp of an inner track stands beside the outer track too, one block farther out for each track. Thus no post is between two tracks.
+- A list of stops is refused if no line goes from the train to its next stop. The storm test found trains that waited forever because of such a list.
 
 ### Task 5: The wide bed, tunnel and bridge
 

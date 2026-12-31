@@ -29,16 +29,21 @@ public final class Signals {
 		if (line.kind != EdgeKind.MAIN || line.segments.isEmpty()) {
 			return List.of();
 		}
-		return Section.of(line).stream().flatMap(section -> Stream.of(
-			signal(line, section, false, section.start(line) + AFTER_THE_CUT),
-			signal(line, section, true, section.end(line) - AFTER_THE_CUT))).toList();
+		return Stream.of(false, true).flatMap(reversed -> signals(line, reversed)).toList();
 	}
 
-	private static Signal signal(RailEdge line, Section section, boolean reversed, double distance) {
+	private static Stream<Signal> signals(RailEdge line, boolean reversed) {
+		List<Integer> lanes = line.lanesToKeepRight(reversed);
+		return lanes.stream().flatMap(lane -> Section.of(line, lane).stream()
+			.map(section -> signal(line, section, reversed, BESIDE + lanes.indexOf(lane) * (RailEdge.TRACK_GAP + 1))));
+	}
+
+	private static Signal signal(RailEdge line, Section section, boolean reversed, double beside) {
 		RailSpline way = line.spline(section.lane());
+		double distance = reversed ? section.end(line) - AFTER_THE_CUT : section.start(line) + AFTER_THE_CUT;
 		Vec3d track = way.sampleAt(distance);
 		Vec3d ahead = way.tangentAt(distance).scale(reversed ? -1 : 1);
-		Vec3d foot = track.add(way.right(distance).scale(reversed ? -BESIDE : BESIDE));
+		Vec3d foot = track.add(way.right(distance).scale(reversed ? -beside : beside));
 		int lampY = (int) Math.ceil(RailColumns.bedTop(track.y())) + LAMP_HEIGHT;
 		return new Signal(section, reversed, distance, Pos.containing(new Vec3d(foot.x(), lampY, foot.z())),
 			CardinalDir.nearest(ahead).opposite());

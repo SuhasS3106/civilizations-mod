@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.sim.rail.train.Timetable.Stand;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
 public final class RailTraffic {
@@ -38,9 +39,16 @@ public final class RailTraffic {
 	}
 
 	public static Optional<Leg> nextLeg(RailNetwork network, TrainState train) {
+		return way(network, train, train.service.nextStop()).flatMap(path -> path.legs().stream().findFirst());
+	}
+
+	private static Optional<RailPaths.Path> way(RailNetwork network, TrainState train, int village) {
 		return track(network, train).flatMap(near -> network.node(near.fromNode))
-			.flatMap(node -> RailPaths.from(network, node, train.service.nextStop()))
-			.flatMap(path -> path.legs().stream().findFirst());
+			.flatMap(node -> RailPaths.from(network, node, village));
+	}
+
+	static boolean canComeTo(RailNetwork network, TrainState train, int village) {
+		return way(network, train, village).isPresent();
 	}
 
 	public static boolean hasNoWay(RailNetwork network, TrainState train) {
@@ -48,12 +56,28 @@ public final class RailTraffic {
 			&& nextLeg(network, train).isEmpty();
 	}
 
-	public static Optional<RailEdge> clearance(RailNetwork network, TrainState train, Leg leg) {
-		if (comesToward(network, train, leg) || network.isHeldByACraft(leg.edgeId())
-			|| network.sectionHolder.containsKey(entry(network, leg)) || letsAnotherGoFirst(network, train, leg)) {
-			return Optional.empty();
-		}
-		return trackAtTheEnd(network, train, leg);
+	record Clearance(int lane, RailEdge track) {
+	}
+
+	static Optional<Clearance> clearance(RailNetwork network, TrainState train, Leg leg) {
+		return openLanes(network, leg).stream().filter(lane -> isClear(network, train, leg, lane)).findFirst()
+			.flatMap(lane -> trackAtTheEnd(network, train, leg).map(track -> new Clearance(lane, track)));
+	}
+
+	static int bestLane(RailNetwork network, Leg leg) {
+		return openLanes(network, leg).stream().findFirst().orElse(RailEdge.FIRST_TRACK);
+	}
+
+	private static List<Integer> openLanes(RailNetwork network, Leg leg) {
+		RailEdge line = network.edge(leg.edgeId()).orElseThrow();
+		Predicate<Integer> isOpen = lane -> !network.isHeldByACraft(line.id, lane);
+		List<Integer> right = line.lanesToKeepRight(leg.reversed()).stream().filter(isOpen).toList();
+		return right.isEmpty() ? line.lanes().stream().filter(isOpen).toList() : right;
+	}
+
+	private static boolean isClear(RailNetwork network, TrainState train, Leg leg, int lane) {
+		return !comesToward(network, train, leg, lane) && !network.sectionHolder.containsKey(entry(network, leg, lane))
+			&& !letsAnotherGoFirst(network, train, leg, lane);
 	}
 
 	private static Optional<RailEdge> trackAtTheEnd(RailNetwork network, TrainState train, Leg leg) {
@@ -74,29 +98,30 @@ public final class RailTraffic {
 	private static boolean aTrainWaitsTooLong(RailNetwork network) {
 		return network.trains.stream().anyMatch(train -> train.phase == TrainPhase.DOCKED
 			&& train.phaseTicks > LONGEST_WAIT
-			&& nextLeg(network, train).filter(leg -> !network.isHeldByACraft(leg.edgeId())).isPresent());
+			&& nextLeg(network, train).filter(leg -> !openLanes(network, leg).isEmpty()).isPresent());
 	}
 
 	public static int nextTurn(RailNetwork network) {
 		return 1 + network.trains.stream().mapToInt(train -> train.turn).max().orElse(0);
 	}
 
-	public static Section entry(RailNetwork network, Leg leg) {
-		List<Section> sections = Section.of(network.edge(leg.edgeId()).orElseThrow(), RailEdge.FIRST_TRACK);
+	static Section entry(RailNetwork network, Leg leg, int lane) {
+		List<Section> sections = Section.of(network.edge(leg.edgeId()).orElseThrow(), lane);
 		return leg.reversed() ? sections.getLast() : sections.getFirst();
 	}
 
-	private static boolean comesToward(RailNetwork network, TrainState train, Leg leg) {
-		DirectedEdge toward = new DirectedEdge(leg.edgeId(), !leg.reversed(), RailEdge.FIRST_TRACK);
+	private static boolean comesToward(RailNetwork network, TrainState train, Leg leg, int lane) {
+		DirectedEdge toward = new DirectedEdge(leg.edgeId(), !leg.reversed(), lane);
 		return network.trains.stream().anyMatch(other -> other.id != train.id && other.route.contains(toward));
 	}
 
-	private static boolean letsAnotherGoFirst(RailNetwork network, TrainState train, Leg leg) {
+	private static boolean letsAnotherGoFirst(RailNetwork network, TrainState train, Leg leg, int lane) {
 		return network.trains.stream()
 			.filter(other -> other.id != train.id && other.phase == TrainPhase.DOCKED)
 			.filter(other -> train.phase != TrainPhase.DOCKED || other.phaseTicks > train.phaseTicks)
 			.anyMatch(other -> nextLeg(network, other)
 				.filter(its -> its.edgeId() == leg.edgeId() && its.reversed() != leg.reversed())
+				.filter(its -> openLanes(network, its).contains(lane))
 				.flatMap(its -> trackAtTheEnd(network, other, its))
 				.isPresent());
 	}

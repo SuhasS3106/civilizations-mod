@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.rail;
 
 import io.github.suhass3106.civilizations.sim.Pos;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -64,6 +65,11 @@ public final class RailEdge {
 
 	public List<Integer> lanes() {
 		return kind == EdgeKind.THROAT ? places : IntStream.range(FIRST_TRACK, tracks).boxed().toList();
+	}
+
+	public List<Integer> lanesToKeepRight(boolean reversed) {
+		Comparator<Integer> fromTheRight = Comparator.comparingInt(lane -> (reversed ? 1 : -1) * side * lane);
+		return lanes().stream().sorted(fromTheRight).limit((tracks + 1) / 2).toList();
 	}
 
 	public List<RailSpline> curves() {
