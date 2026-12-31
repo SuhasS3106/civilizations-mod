@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.RouteChain;
+import io.github.suhass3106.civilizations.sim.rail.Section;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -139,14 +140,14 @@ public final class TrainDispatch {
 
 	public static boolean tryDepart(RailNetwork network, TrainState train) {
 		Optional<RailEdge> main = network.edge(train.mainEdgeId);
-		if (main.isEmpty() || main.get().status != EdgeStatus.ACTIVE || network.edgeHolder.containsKey(main.get().id)) {
+		if (main.isEmpty() || main.get().status != EdgeStatus.ACTIVE || network.isHeld(main.get().id)) {
 			return false;
 		}
 		Optional<RailEdge> destination = RailRules.freePlatform(network, otherNode(main.get(), train.atNode));
 		if (destination.isEmpty()) {
 			return false;
 		}
-		network.edgeHolder.put(main.get().id, train.id);
+		network.hold(main.get(), train.id);
 		RailRules.hold(network, destination.get(), train.id);
 		List<DirectedEdge> route = new ArrayList<>(dockedParts(network, train));
 		route.add(new DirectedEdge(main.get().id, train.atNode != main.get().fromNode));
@@ -176,10 +177,16 @@ public final class TrainDispatch {
 	public static void release(RailNetwork network, TrainState train, RouteChain chain) {
 		double rear = train.distance - train.length();
 		for (int part = 0; part < train.route.size() - 1; part++) {
-			if (rear >= chain.startOf(part + 1)) {
-				network.edgeHolder.remove(train.route.get(part).edgeId(), train.id);
-			}
+			DirectedEdge directed = train.route.get(part);
+			double start = chain.startOf(part);
+			network.edge(directed.edgeId()).ifPresent(edge -> Section.of(edge).stream()
+				.filter(section -> rear >= start + endAlong(edge, section, directed.reversed()))
+				.forEach(section -> network.release(section, train.id)));
 		}
+	}
+
+	private static double endAlong(RailEdge edge, Section section, boolean reversed) {
+		return reversed ? edge.length() - section.start(edge) : section.end(edge);
 	}
 
 	public static List<CarKind> parseCars(String spec) {

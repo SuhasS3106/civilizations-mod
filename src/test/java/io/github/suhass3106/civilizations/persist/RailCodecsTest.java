@@ -46,6 +46,19 @@ class RailCodecsTest {
 	}
 
 	@Test
+	void anOldHolderHoldsAllSectionsOfItsLine() {
+		RailNetwork n = new RailNetwork();
+		RailEdge edge = new RailEdge(n.newId(), EdgeKind.MAIN, 1, 2,
+			List.of(CubicBezier3D.line(new Vec3d(0, 64, 0), new Vec3d(600, 64, 0))));
+		n.edges.add(edge);
+		var json = RailCodecs.NETWORK.encodeStart(JsonOps.INSTANCE, n).getOrThrow().getAsJsonObject();
+		json.add("holders", JsonParser.parseString("[{\"edge\":" + edge.id + ",\"train\":9},{\"edge\":77,\"train\":9}]"));
+		n.hold(edge, 9);
+		assertEquals(3, n.sectionHolder.size());
+		assertEquals(n, RailCodecs.NETWORK.parse(JsonOps.INSTANCE, json).getOrThrow());
+	}
+
+	@Test
 	void abandonedStatusRoundTrips() {
 		RailNetwork n = new RailNetwork();
 		RailEdge edge = new RailEdge(n.newId(), EdgeKind.MAIN, 1, 2,

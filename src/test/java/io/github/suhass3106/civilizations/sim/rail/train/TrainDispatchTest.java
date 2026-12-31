@@ -17,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.RouteChain;
+import io.github.suhass3106.civilizations.sim.rail.Section;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -74,9 +75,9 @@ class TrainDispatchTest {
 		TrainState first = state.rail.train(buy(state)).orElseThrow();
 		TrainState second = state.rail.train(buy(state)).orElseThrow();
 		assertTrue(TrainDispatch.tryDepart(state.rail, first));
-		Map<Integer, Integer> before = new TreeMap<>(state.rail.edgeHolder);
+		Map<Section, Integer> before = new TreeMap<>(state.rail.sectionHolder);
 		assertFalse(TrainDispatch.tryDepart(state.rail, second));
-		assertEquals(before, state.rail.edgeHolder);
+		assertEquals(before, state.rail.sectionHolder);
 		assertEquals(TrainPhase.DOCKED, second.phase);
 	}
 
@@ -86,7 +87,7 @@ class TrainDispatchTest {
 		TrainState train = state.rail.train(buy(state)).orElseThrow();
 		assertTrue(TrainDispatch.tryDepart(state.rail, train));
 		assertEquals(3, train.route.size());
-		train.route.forEach(part -> assertEquals(train.id, state.rail.edgeHolder.get(part.edgeId())));
+		train.route.forEach(part -> assertTrue(state.rail.isHeldBy(part.edgeId(), train.id)));
 		assertFalse(train.route.get(1).reversed());
 		assertTrue(train.route.get(0).reversed());
 	}
@@ -100,13 +101,13 @@ class TrainDispatchTest {
 		int origin = train.route.get(0).edgeId();
 		train.distance = chain.startOf(1) + train.length() - 0.5;
 		TrainDispatch.release(state.rail, train, chain);
-		assertTrue(state.rail.edgeHolder.containsKey(origin));
+		assertTrue(state.rail.isHeld(origin));
 		train.distance = chain.startOf(1) + train.length();
 		TrainDispatch.release(state.rail, train, chain);
-		assertFalse(state.rail.edgeHolder.containsKey(origin));
+		assertFalse(state.rail.isHeld(origin));
 		train.distance = chain.length();
 		TrainDispatch.release(state.rail, train, chain);
-		assertTrue(state.rail.edgeHolder.containsKey(train.route.get(2).edgeId()));
+		assertTrue(state.rail.isHeld(train.route.get(2).edgeId()));
 	}
 
 	@Test

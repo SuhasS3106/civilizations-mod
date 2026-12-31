@@ -54,10 +54,10 @@ class CentredDockTest {
 		RailEdge near = near(state, main(state).fromNode);
 		RailEdge far = RailRules.farThroat(state.rail, near).orElseThrow();
 		assertTrue(RailRules.freePlatform(state.rail, near.fromNode).isPresent());
-		state.rail.edgeHolder.put(far.id, 99);
+		state.rail.hold(far, 99);
 		assertTrue(RailRules.freePlatform(state.rail, near.fromNode).isEmpty());
-		state.rail.edgeHolder.remove(far.id);
-		state.rail.edgeHolder.put(near.id, 99);
+		state.rail.releaseEdge(far.id, 99);
+		state.rail.hold(near, 99);
 		assertTrue(RailRules.freePlatform(state.rail, near.fromNode).isEmpty());
 	}
 
@@ -76,8 +76,8 @@ class CentredDockTest {
 		TrainState train = docked(state);
 		RailEdge near = state.rail.edge(train.platformEdgeId).orElseThrow();
 		RailEdge far = RailRules.farThroat(state.rail, near).orElseThrow();
-		assertEquals(train.id, state.rail.edgeHolder.get(near.id));
-		assertEquals(train.id, state.rail.edgeHolder.get(far.id));
+		assertTrue(state.rail.isHeldBy(near.id, train.id));
+		assertTrue(state.rail.isHeldBy(far.id, train.id));
 	}
 
 	@Test
@@ -108,7 +108,7 @@ class CentredDockTest {
 		assertFalse(train.route.get(3).reversed());
 		assertTrue(train.route.get(4).reversed());
 		assertEquals(far.length() + train.dockOffset(), train.distance, EPSILON);
-		train.route.forEach(part -> assertEquals(train.id, state.rail.edgeHolder.get(part.edgeId())));
+		train.route.forEach(part -> assertTrue(state.rail.isHeldBy(part.edgeId(), train.id)));
 	}
 
 	@Test
@@ -154,9 +154,9 @@ class CentredDockTest {
 		RailEdge near = state.rail.edge(train.platformEdgeId).orElseThrow();
 		assertEquals(train.atNode, near.fromNode);
 		RailEdge far = RailRules.farThroat(state.rail, near).orElseThrow();
-		assertEquals(train.id, state.rail.edgeHolder.get(near.id));
-		assertEquals(train.id, state.rail.edgeHolder.get(far.id));
-		assertEquals(2, state.rail.edgeHolder.size());
+		assertTrue(state.rail.isHeldBy(near.id, train.id));
+		assertTrue(state.rail.isHeldBy(far.id, train.id));
+		assertEquals(2, state.rail.sectionHolder.size());
 	}
 
 	@Test
@@ -173,7 +173,7 @@ class CentredDockTest {
 			}
 		}
 		assertEquals(4, changes);
-		assertTrue(state.rail.edgeHolder.size() <= 5);
+		assertTrue(state.rail.sectionHolder.size() <= 5);
 	}
 
 	@Test
@@ -216,6 +216,6 @@ class CentredDockTest {
 		}
 		assertEquals(TrainPhase.DOCKED, train.phase);
 		assertEquals(home, train.atNode);
-		assertEquals(2, state.rail.edgeHolder.size());
+		assertEquals(2, state.rail.sectionHolder.size());
 	}
 }

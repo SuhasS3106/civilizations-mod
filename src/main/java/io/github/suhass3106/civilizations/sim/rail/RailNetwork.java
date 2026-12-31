@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 
 public final class RailNetwork {
 	public final List<RailNode> nodes = new ArrayList<>();
@@ -16,8 +17,40 @@ public final class RailNetwork {
 	public final Map<Integer, Set<Pos>> reservedByNode = new TreeMap<>();
 	public final List<RailEdge> retiredThroats = new ArrayList<>();
 	public final List<TrainState> trains = new ArrayList<>();
-	public final Map<Integer, Integer> edgeHolder = new TreeMap<>();
+	public final Map<Section, Integer> sectionHolder = new TreeMap<>();
 	public int nextId = 1;
+
+	public void hold(RailEdge edge, int trainId) {
+		Section.of(edge).forEach(section -> sectionHolder.put(section, trainId));
+	}
+
+	public void holdIfFree(RailEdge edge, int trainId) {
+		Section.of(edge).forEach(section -> sectionHolder.putIfAbsent(section, trainId));
+	}
+
+	public void release(Section section, int trainId) {
+		sectionHolder.remove(section, trainId);
+	}
+
+	public void releaseEdge(int edgeId, int trainId) {
+		sectionHolder.entrySet().removeIf(held -> held.getKey().edgeId() == edgeId && held.getValue() == trainId);
+	}
+
+	public boolean isHeld(int edgeId) {
+		return holders(edgeId).findAny().isPresent();
+	}
+
+	public boolean isHeldBy(int edgeId, int trainId) {
+		return holders(edgeId).anyMatch(holder -> holder == trainId);
+	}
+
+	public boolean isFreeFor(int edgeId, int trainId) {
+		return holders(edgeId).allMatch(holder -> holder == trainId);
+	}
+
+	private Stream<Integer> holders(int edgeId) {
+		return sectionHolder.entrySet().stream().filter(held -> held.getKey().edgeId() == edgeId).map(Map.Entry::getValue);
+	}
 
 	public Optional<TrainState> train(int id) {
 		return trains.stream().filter(t -> t.id == id).findFirst();
@@ -56,7 +89,7 @@ public final class RailNetwork {
 		reservedByNode.forEach((id, cells) -> n.reservedByNode.put(id, Set.copyOf(cells)));
 		retiredThroats.forEach(e -> n.retiredThroats.add(e.copy()));
 		trains.forEach(t -> n.trains.add(t.copy()));
-		n.edgeHolder.putAll(edgeHolder);
+		n.sectionHolder.putAll(sectionHolder);
 		n.nextId = nextId;
 		return n;
 	}
@@ -69,12 +102,12 @@ public final class RailNetwork {
 			&& reservedByNode.equals(n.reservedByNode)
 			&& retiredThroats.equals(n.retiredThroats)
 			&& trains.equals(n.trains)
-			&& edgeHolder.equals(n.edgeHolder)
+			&& sectionHolder.equals(n.sectionHolder)
 			&& nextId == n.nextId;
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(nodes, edges, reservedByNode, retiredThroats, trains, edgeHolder, nextId);
+		return Objects.hash(nodes, edges, reservedByNode, retiredThroats, trains, sectionHolder, nextId);
 	}
 }

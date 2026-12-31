@@ -17,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.rail.LineQuote;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
+import io.github.suhass3106.civilizations.sim.rail.Section;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
@@ -196,19 +197,24 @@ public final class RailCodecs {
 		return t;
 	}));
 
-	private record Hold(int edge, int train) {
+	private record Hold(int edge, Optional<Integer> section, int train) {
+		private static List<Hold> of(RailNetwork network) {
+			return network.sectionHolder.entrySet().stream()
+				.map(held -> new Hold(held.getKey().edgeId(), Optional.of(held.getKey().index()), held.getValue()))
+				.toList();
+		}
+
+		private void addTo(RailNetwork network) {
+			section.ifPresentOrElse(index -> network.sectionHolder.put(new Section(edge, index), train),
+				() -> network.edge(edge).ifPresent(line -> network.hold(line, train)));
+		}
 	}
 
-	private static final Codec<Map<Integer, Integer>> HOLDERS = RecordCodecBuilder.<Hold>create(i -> i.group(
+	private static final Codec<List<Hold>> HOLDERS = RecordCodecBuilder.<Hold>create(i -> i.group(
 		Codec.INT.fieldOf("edge").forGetter(Hold::edge),
+		Codec.INT.optionalFieldOf("section").forGetter(Hold::section),
 		Codec.INT.fieldOf("train").forGetter(Hold::train)
-	).apply(i, Hold::new)).listOf().xmap(
-		list -> {
-			Map<Integer, Integer> map = new TreeMap<>();
-			list.forEach(h -> map.put(h.edge(), h.train()));
-			return map;
-		},
-		map -> map.entrySet().stream().map(e -> new Hold(e.getKey(), e.getValue())).toList());
+	).apply(i, Hold::new)).listOf();
 
 	public static final Codec<RailNetwork> NETWORK = RecordCodecBuilder.create(i -> i.group(
 		NODE.listOf().optionalFieldOf("nodes", List.of()).forGetter(n -> n.nodes),
@@ -216,7 +222,7 @@ public final class RailCodecs {
 		RESERVATIONS.optionalFieldOf("reserved", Map.of()).forGetter(n -> n.reservedByNode),
 		EDGE.listOf().optionalFieldOf("retiredThroats", List.of()).forGetter(n -> n.retiredThroats),
 		TRAIN.listOf().optionalFieldOf("trains", List.of()).forGetter(n -> n.trains),
-		HOLDERS.optionalFieldOf("holders", Map.of()).forGetter(n -> n.edgeHolder),
+		HOLDERS.optionalFieldOf("holders", List.of()).forGetter(Hold::of),
 		Codec.INT.optionalFieldOf("nextId", 1).forGetter(n -> n.nextId)
 	).apply(i, (nodes, edges, reserved, retired, trains, holders, nextId) -> {
 		RailNetwork n = new RailNetwork();
@@ -225,7 +231,7 @@ public final class RailCodecs {
 		n.reservedByNode.putAll(reserved);
 		n.retiredThroats.addAll(retired);
 		n.trains.addAll(trains);
-		n.edgeHolder.putAll(holders);
+		holders.forEach(hold -> hold.addTo(n));
 		n.nextId = nextId;
 		return n;
 	}));

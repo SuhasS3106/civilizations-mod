@@ -56,7 +56,7 @@ public class RailNetworkTest {
 		train.maxDistance = 80;
 		train.platformEdgeId = 4;
 		n.trains.add(train);
-		n.edgeHolder.put(3, train.id);
+		n.hold(n.edges.getFirst(), train.id);
 		return n;
 	}
 

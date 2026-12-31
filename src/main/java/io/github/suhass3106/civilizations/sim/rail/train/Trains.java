@@ -99,12 +99,12 @@ public final class Trains {
 		RailEdge originNear = origins.get(origins.size() - 1);
 		double originsLength = origins.stream().mapToDouble(RailEdge::length).sum();
 		train.route.subList(mainIndex + 1, train.route.size())
-			.forEach(part -> network.edgeHolder.remove(part.edgeId(), train.id));
+			.forEach(part -> network.releaseEdge(part.edgeId(), train.id));
 		boolean ownPlatform = RailRules.isFreeFor(network, originNear, train.id);
 		RailEdge platform = ownPlatform ? originNear
 			: RailRules.freePlatform(network, originNear.fromNode).orElse(originNear);
-		origins.forEach(e -> network.edgeHolder.remove(e.id, train.id));
-		network.edgeHolder.put(main.id, train.id);
+		origins.forEach(e -> network.releaseEdge(e.id, train.id));
+		network.hold(main, train.id);
 		RailRules.holdIfAbsent(network, platform, train.id);
 		List<DirectedEdge> route = new ArrayList<>();
 		route.add(new DirectedEdge(main.id, !train.route.get(mainIndex).reversed()));
@@ -191,13 +191,13 @@ public final class Trains {
 		DirectedEdge last = train.route.get(train.route.size() - 1);
 		int nearId = nearPlatformId(network, train);
 		for (DirectedEdge part : train.route) {
-			network.edgeHolder.remove(part.edgeId(), train.id);
+			network.releaseEdge(part.edgeId(), train.id);
 		}
 		network.edge(nearId).ifPresent(near -> {
 			RailRules.hold(network, near, train.id);
 			train.atNode = near.fromNode;
 		});
-		network.edgeHolder.put(last.edgeId(), train.id);
+		network.edge(last.edgeId()).ifPresent(edge -> network.hold(edge, train.id));
 		train.platformEdgeId = nearId;
 		train.route = new ArrayList<>();
 		train.distance = 0;

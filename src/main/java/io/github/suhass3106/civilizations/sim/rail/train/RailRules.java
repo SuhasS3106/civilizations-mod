@@ -45,28 +45,22 @@ public final class RailRules {
 	}
 
 	public static boolean isFree(RailNetwork network, RailEdge near) {
-		return !network.edgeHolder.containsKey(near.id)
-			&& farThroat(network, near).map(far -> !network.edgeHolder.containsKey(far.id)).orElse(true);
+		return !network.isHeld(near.id) && farThroat(network, near).map(far -> !network.isHeld(far.id)).orElse(true);
 	}
 
 	public static boolean isFreeFor(RailNetwork network, RailEdge near, int trainId) {
-		return heldByNoneOr(network, near.id, trainId)
-			&& farThroat(network, near).map(far -> heldByNoneOr(network, far.id, trainId)).orElse(true);
-	}
-
-	private static boolean heldByNoneOr(RailNetwork network, int edgeId, int trainId) {
-		Integer holder = network.edgeHolder.get(edgeId);
-		return holder == null || holder == trainId;
+		return network.isFreeFor(near.id, trainId)
+			&& farThroat(network, near).map(far -> network.isFreeFor(far.id, trainId)).orElse(true);
 	}
 
 	public static void holdIfAbsent(RailNetwork network, RailEdge near, int trainId) {
-		network.edgeHolder.putIfAbsent(near.id, trainId);
-		farThroat(network, near).ifPresent(far -> network.edgeHolder.putIfAbsent(far.id, trainId));
+		network.holdIfFree(near, trainId);
+		farThroat(network, near).ifPresent(far -> network.holdIfFree(far, trainId));
 	}
 
 	public static void hold(RailNetwork network, RailEdge near, int trainId) {
-		network.edgeHolder.put(near.id, trainId);
-		farThroat(network, near).ifPresent(far -> network.edgeHolder.put(far.id, trainId));
+		network.hold(near, trainId);
+		farThroat(network, near).ifPresent(far -> network.hold(far, trainId));
 	}
 
 	public static double platformLength(RailEdge throat) {
@@ -87,7 +81,7 @@ public final class RailRules {
 	public static boolean stationBusy(RailNetwork network, int villageId, int buildingId) {
 		return network.edges.stream()
 			.filter(e -> e.kind == EdgeKind.THROAT && e.stationVillageId == villageId && e.stationBuildingId == buildingId)
-			.anyMatch(e -> network.edgeHolder.containsKey(e.id)
+			.anyMatch(e -> network.isHeld(e.id)
 				|| network.trains.stream().anyMatch(t -> t.platformEdgeId == e.id));
 	}
 }
