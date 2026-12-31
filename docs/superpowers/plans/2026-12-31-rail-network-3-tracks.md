@@ -70,6 +70,14 @@
 - `Gate.crosses(placeA, trackA, placeB, trackB)`: the two curves meet in front of the station.
 - The lane of a `THROAT` edge is the gate place. Only the curves of used places are built and drawn.
 
+**Decisions:**
+- Task 1 made the curves (`e185ab7c`). The lane in `DirectedEdge` and `Section` comes in this task, because `TrainDispatch.append` and `dockedParts` learn the place here. Each caller gives its lane. There is no short constructor.
+- The two throats of a platform stay one reserved track, whatever the gate place is. Thus `Section` of a `THROAT` always has lane 0. Only `DirectedEdge` has the place.
+- The coaches of a docked train are in the middle of the platform. Only the locomotive is on the S-curve in front of it. `dockedParts` takes the place from the preferred lane of `RailTraffic.nextLeg`. Without a next leg it is `Gate.MIDDLE`.
+- `RailEdge.spline(lane)` of a `THROAT` starts at `Gate.position(node, lane)`. The edge does not know its node, so `StationRail` gives the edge its side (`outward`), and the curve moves its first point sideways.
+- `TrainDispatch.chain` uses `edge.spline(part.lane())`.
+- Two trains in front of one gate: `Gate.crosses` compares the order of the places with the order of the station tracks. The rule is a part of `RailTraffic.clearance` and of `TrainSections.take`, for all trains whose body or way is on a throat of that node.
+
 - [ ] Test: each place gives a curve to each platform track with a radius of at least 24.
 - [ ] Test: two lines at one gate never use the same place. A train that crosses the way of a different train in front of the gate waits.
 - [ ] Test: a new line starts at the outer place (0 or 4), so that it can grow to 5 tracks. An old line stays at place 2.
