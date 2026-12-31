@@ -5,6 +5,8 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 public record Pos(int x, int y, int z) {
 	public static Pos containing(Vec3d place) {
@@ -36,6 +38,12 @@ public record Pos(int x, int y, int z) {
 	public List<Pos> neighbours6() {
 		return List.of(
 			offset(1, 0, 0), offset(-1, 0, 0), offset(0, 1, 0), offset(0, -1, 0), offset(0, 0, 1), offset(0, 0, -1));
+	}
+
+	public Stream<Pos> circle(int distance, int directions) {
+		return IntStream.range(0, directions).mapToDouble(direction -> 2 * Math.PI * direction / directions)
+			.mapToObj(angle -> offset((int) Math.round(distance * Math.cos(angle)), 0,
+				(int) Math.round(distance * Math.sin(angle))));
 	}
 
 	public double horizontalDistance(Pos other) {

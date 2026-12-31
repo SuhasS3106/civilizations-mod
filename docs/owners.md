@@ -26,17 +26,21 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Which towns does a kingdom have? | `sim/kingdom/war/Occupation` `towns` | A filter on the kind of settlement |
 | Who holds land, as a key? | `sim/kingdom/Realm` | `"k:"` or `"c:"` |
 | Which places spread land? | `sim/kingdom/Seats` | A loop over the towns and the claims |
-| Who owns this chunk or this resource land? | `sim/kingdom/LandMap` | A second rule for the borders |
+| Who owns this chunk or this resource land? | `sim/kingdom/Territory` `at`, `holder`. The rule is in `sim/kingdom/LandMap` | A second rule for the borders, a search for the nearest town |
+| Who owns this place in the running game? | `world/TerritoryService` `at`, `holderAt` | A new `Territory` on the server thread |
 | Who has the longest border around a piece of land? | `sim/kingdom/LongestBorder` | A private count and comparison |
 | Which chunks are beside this chunk? Where is its middle? | `sim/rail/ChunkKey` `sides`, `moved`, `centreBlockX`, `centreBlockZ` | A private `DIRS`, `(x << 4) + 8` |
 | How far does a place reach? | `sim/world/Reaches` | A second cache of `Reach.from` |
 | How do I keep the last results of a slow calculation in `sim`? | `sim/world/RecentMap` | A `LinkedHashMap` with `removeEldestEntry` |
+| Which blocks are on a circle around a block? | `sim/Pos` `circle` | `Math.cos` and `Math.sin` on the numbers of a `Pos` |
 | What is the land key of a town? | `sim/Village` `landKey` | A look at `siteKey` to name the land of a town |
 | What is the text of a cell? | `sim/kingdom/Founding` `cellText` | `cellX() + ":" + cellZ()` |
 | Which capital does the text of a cell name? | `sim/kingdom/Founding` `capitalKey` | A `split(":")` on the text of a cell |
-| Which town owns this chunk? | `sim/kingdom/LandMap`, through `Territory` | A search for the nearest town |
 | What is different between two maps of the land? | `sim/kingdom/LandChange` | A comparison of two `Territory` objects |
 | How much land does a flag take, and from whom? | `sim/kingdom/LandTaken` | A count of the chunks around a flag |
+| Which land key is this text? | `sim/world/DistrictKey` `isPlanted`, `isResource`, `isDeposit`, `isClaimable` | `startsWith("v:")` |
+| Can this player plant a flag here? Is this place too close to a town or a flag? | `sim/kingdom/Flags` `refusal`, `tooClose` | A comparison with `MIN_DISTANCE` |
+| Which number does the next settlement or kingdom get? | `sim/kingdom/Kingdoms` `nextVillageId`, `freeVillageId`, `freeKingdomId` | The largest number plus 1 |
 | Where can a computer king plant a flag? | `sim/kingdom/FlagSpots` | A fixed distance from the capital |
 | What do the daily steps know about the land? | `sim/kingdom/LandNews` | A call to `Territory` from a daily step |
 | Does this settlement have this building? How many citizens live in it? | `sim/Village` `hasBuilding`, `livingCitizens` | A filter on `buildings` or `citizens` |
@@ -61,6 +65,7 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Which block state is in this text? | `construction/BlockStrings` `parse`, `known` | A call of `BlockStateParser` |
 | What is the type of a packet? | `network/CivPayloads` `typeOf` | `new CustomPacketPayload.Type` |
 | Which `CivServer` has this command? | `command/CivCommands` `civ` | `CivServer.get(context.getSource().getServer())` |
+| Which part of the map do I show while a new part is not ready? | `world/ShownRegion` | An empty map during the calculation |
 | What is the identifier of a thing of this mod? Where is the texture of an entity? | `CivIds` `of`, `text`, `entityTexture` | A private `id` or `identifier` |
 | Which craft does this part or this deck place belong to? | `military/craft/CraftAttachment` `craft` | A second synchronised number of the craft |
 | What does a request of a player answer? | `realm/BuildActions` `done`, `fail` | `new ActionResult` |

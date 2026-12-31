@@ -50,13 +50,10 @@ public final class PortalGuards {
 	public static Optional<Pos> exit(CivWorldState state, Pos wanted, Optional<PlayerRef> player, int searchDistance,
 			Predicate<Pos> permitted) {
 		for (int distance = 0; distance <= LARGEST_MOVE; distance += STEP) {
-			for (int direction = 0; direction < DIRECTIONS; direction++) {
-				double angle = 2 * Math.PI * direction / DIRECTIONS;
-				Pos place = wanted.offset((int) Math.round(distance * Math.cos(angle)), 0,
-					(int) Math.round(distance * Math.sin(angle)));
-				if (permitted.test(place) && guarding(state, place, player, RADIUS + searchDistance).isEmpty()) {
-					return Optional.of(place);
-				}
+			Optional<Pos> free = wanted.circle(distance, DIRECTIONS).filter(place -> permitted.test(place)
+				&& guarding(state, place, player, RADIUS + searchDistance).isEmpty()).findFirst();
+			if (free.isPresent()) {
+				return free;
 			}
 		}
 		return Optional.empty();

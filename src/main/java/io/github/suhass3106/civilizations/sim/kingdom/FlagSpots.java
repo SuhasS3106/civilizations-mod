@@ -28,18 +28,16 @@ public record FlagSpots(Territory land, int villageId, List<Pos> places) {
 	public Optional<Pos> best(int kingdomId, Pos capital) {
 		Realm realm = Realm.of(kingdomId);
 		return DISTANCES.stream()
-			.flatMap(distance -> IntStream.range(0, DIRECTIONS).mapToObj(direction -> at(capital, distance, direction)))
+			.flatMap(distance -> capital.circle(distance, DIRECTIONS))
+			.map(this::onGround)
 			.filter(pos -> !Flags.tooClose(places, pos) && isGoodGround(pos) && isFreeFor(realm, pos))
 			.flatMap(pos -> candidate(realm, pos).stream())
 			.reduce(Candidate::better)
 			.map(Candidate::pos);
 	}
 
-	private Pos at(Pos capital, int distance, int direction) {
-		double angle = 2 * Math.PI * direction / DIRECTIONS;
-		int x = capital.x() + (int) Math.round(distance * Math.cos(angle));
-		int z = capital.z() + (int) Math.round(distance * Math.sin(angle));
-		return new Pos(x, land.plan().sampler().naturalY(x, z) + 1, z);
+	private Pos onGround(Pos place) {
+		return new Pos(place.x(), land.plan().sampler().naturalY(place.x(), place.z()) + 1, place.z());
 	}
 
 	private boolean isGoodGround(Pos pos) {

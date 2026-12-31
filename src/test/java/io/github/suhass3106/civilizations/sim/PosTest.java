@@ -16,6 +16,13 @@ class PosTest {
 	}
 
 	@Test
+	void theCircleStartsInTheEastAndGoesToTheSouth() {
+		Pos centre = new Pos(100, 64, -20);
+		assertEquals(List.of(new Pos(110, 64, -20), new Pos(100, 64, -10), new Pos(90, 64, -20), new Pos(100, 64, -30)),
+			centre.circle(10, 4).toList());
+	}
+
+	@Test
 	void blocksAboveEachOtherAreOneColumn() {
 		assertEquals(Set.of(new Pos(1, 0, 2), new Pos(3, 0, 2)),
 			Pos.columns(List.of(new Pos(1, 64, 2), new Pos(1, 70, 2), new Pos(3, -5, 2))));
