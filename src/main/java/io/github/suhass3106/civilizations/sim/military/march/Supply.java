@@ -94,11 +94,15 @@ public final class Supply {
 		if (place.isEmpty() || kingdom.isEmpty()) {
 			return Optional.empty();
 		}
-		return state.villages.stream()
-			.filter(village -> kingdom.get().villageIds.contains(village.id) && isNear(village, place.get()))
-			.flatMap(village -> Stream.concat(Stream.of(village), depots(state, kingdom.get(), village)))
+		return stores(state, kingdom.get(), place.get())
 			.filter(village -> village.food > 0)
 			.findFirst();
+	}
+
+	public static Stream<Village> stores(CivWorldState state, Kingdom kingdom, Vec3d place) {
+		return state.villages.stream()
+			.filter(village -> kingdom.villageIds.contains(village.id) && isNear(village, place))
+			.flatMap(village -> Stream.concat(Stream.of(village), depots(state, kingdom, village)));
 	}
 
 	private static boolean isNear(Village village, Vec3d place) {
@@ -110,7 +114,7 @@ public final class Supply {
 			.filter(link -> link.state == LinkState.WORKING)
 			.map(link -> otherEnd(link, village.id))
 			.filter(Objects::nonNull)
-			.flatMap(id -> state.villages.stream().filter(v -> v.id == id))
+			.flatMap(id -> Villages.byId(state, id).stream())
 			.filter(v -> kingdom.villageIds.contains(v.id)
 				&& v.buildings.stream().anyMatch(building -> building.definitionId().equals(DEPOT)));
 	}

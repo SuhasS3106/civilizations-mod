@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.kingdom.war;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Time;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Mood;
 import io.github.suhass3106.civilizations.sim.military.War;
 import java.util.List;
@@ -55,7 +56,7 @@ public final class WarMood {
 	}
 
 	private static void tell(CivWorldState state, SimConfig config, Mood mood) {
-		state.kingdoms.stream().filter(kingdom -> kingdom.id == mood.kingdomId()).findFirst().ifPresent(kingdom ->
+		Kingdoms.byId(state, mood.kingdomId()).ifPresent(kingdom ->
 			Occupation.towns(state, kingdom).forEach(town ->
 				town.approval.addEvent(mood.event(), mood.amount(), config)));
 	}

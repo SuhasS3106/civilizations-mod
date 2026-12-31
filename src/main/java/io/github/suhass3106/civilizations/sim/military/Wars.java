@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.military;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Time;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.RelationState;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
@@ -47,6 +48,10 @@ public final class Wars {
 
 	public static boolean atWar(CivWorldState state, int a, int b) {
 		return between(state, a, b).isPresent();
+	}
+
+	public static boolean isAtWarWithOwner(CivWorldState state, int kingdomId, int villageId) {
+		return Kingdoms.of(state, villageId).filter(owner -> atWar(state, kingdomId, owner.id)).isPresent();
 	}
 
 	public static void end(CivWorldState state, int warId) {

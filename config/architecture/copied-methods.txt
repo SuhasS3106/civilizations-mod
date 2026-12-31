@@ -36,7 +36,6 @@ realm/BuildActions#fail = realm/MemberActions#fail
 realm/TerrainForecast#path = sim/kingdom/war/Raids#shortName
 realm/WorldForecast#cellAt = world/KingdomActivation#cell
 sim/PublicServices#living = sim/kingdom/StationTowns#living
-sim/Villages#byId = sim/rail/train/TrainPassengers#village
 sim/construction/ConstructionOrders#columns = sim/construction/ConstructionPlanner#columns = sim/placement/PlacementValidator#columns = sim/world/FortWork#columns
 sim/growth/OutpostNeeds#has = sim/kingdom/KingBuildings#has = ui/view/Hints#hasOwn
 sim/kingdom/KingSupply#towns = sim/kingdom/war/Occupation#towns
@@ -52,7 +51,6 @@ sim/military/battle/arena/ArenaFighter#distanceFrom = sim/military/brain/Look#di
 sim/military/craft/EmptyFlight#isReady = sim/military/craft/PilotMovement#isReady
 sim/military/craft/MotionCheck#isFinite = sim/military/craft/PilotCheck#isFinite = sim/military/craft/RotorCheck#isFinite
 sim/military/craft/PilotMovement#isOnGround = sim/military/craft/WingMovement#onGround
-sim/military/craft/Repair#otherEnd = sim/military/march/Supply#otherEnd
 sim/military/craft/SeaRoute#distance = sim/military/craft/VehiclePath#distance
 sim/military/march/SeaMarch#place = sim/military/portal/Passage#place = sim/military/tactic/LandingSearch#place
 sim/military/march/SeaMarch#pos = sim/military/tactic/LandingSearch#pos

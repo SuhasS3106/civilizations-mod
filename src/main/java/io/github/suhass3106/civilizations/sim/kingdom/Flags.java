@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.kingdom;
 
 import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.Citizens;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.FlagSite;
@@ -82,11 +83,12 @@ public final class Flags {
 		village.buildRadius = SimConfig.defaults().initialBuildRadius();
 		village.autoGrowth = true;
 		village.jobTargets.put(Job.BUILDER, SETTLERS / 2);
-		List<Citizen> settlers = source.isPresent()
-			? takeAdults(source.get(), village, SETTLERS)
-			: newSettlers(village, order.seed());
+		if (source.isPresent()) {
+			sendAdults(source.get(), village, SETTLERS);
+		} else {
+			newSettlers(village, order.seed()).forEach(village.citizens::add);
+		}
 		state.villages.add(village);
-		settlers.forEach(village.citizens::add);
 		fund(village, order.perSlot());
 		if (order.player() == null) {
 			starterBuildings(village);
@@ -126,20 +128,9 @@ public final class Flags {
 			.min(Comparator.comparingDouble(v -> v.centre.horizontalDistance(order.pos())));
 	}
 
-	private static List<Citizen> takeAdults(Village source, Village target, int count) {
-		List<Citizen> taken = new ArrayList<>();
-		for (Citizen c : new ArrayList<>(source.citizens)) {
-			if (taken.size() == count) {
-				break;
-			}
-			if (c.civilianAdult()) {
-				source.citizens.remove(c);
-				Citizen moved = c.movedTo(target);
-				moved.job = Job.IDLE;
-				taken.add(moved);
-			}
-		}
-		return taken;
+	private static void sendAdults(Village source, Village target, int count) {
+		source.citizens.stream().filter(Citizen::civilianAdult).limit(count).toList()
+			.forEach(citizen -> Citizens.move(citizen, source, target).job = Job.IDLE);
 	}
 
 	private static List<Citizen> newSettlers(Village village, long seed) {

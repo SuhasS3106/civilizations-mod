@@ -209,8 +209,7 @@ public final class GateKeeper {
 
 	private static boolean isEnemy(CivWorldState state, Gate gate, Entity one) {
 		OptionalInt kingdom = Attackers.kingdom(state, one);
-		return kingdom.isPresent() && Kingdoms.of(state, gate.villageId())
-			.filter(owner -> Wars.atWar(state, owner.id, kingdom.getAsInt())).isPresent();
+		return kingdom.isPresent() && Wars.isAtWarWithOwner(state, kingdom.getAsInt(), gate.villageId());
 	}
 
 	private static boolean isSomebodyIn(ServerLevel level, Gate gate) {

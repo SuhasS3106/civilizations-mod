@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Staffing;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
@@ -129,7 +130,7 @@ public final class Trains {
 
 	private static Optional<Village> stationVillage(CivWorldState state, int edgeId) {
 		return state.rail.edge(edgeId)
-			.flatMap(e -> TrainPassengers.village(state, e.stationVillageId));
+			.flatMap(e -> Villages.byId(state, e.stationVillageId));
 	}
 
 	private static double stationRatio(CivWorldState state, TrainState train) {
@@ -137,7 +138,7 @@ public final class Trains {
 			return 1.0;
 		}
 		return state.rail.edge(train.route.get(0).edgeId())
-			.flatMap(edge -> TrainPassengers.village(state, edge.stationVillageId)
+			.flatMap(edge -> Villages.byId(state, edge.stationVillageId)
 				.map(village -> Staffing.ratio(village, edge.stationBuildingId)))
 			.orElse(1.0);
 	}
@@ -157,10 +158,10 @@ public final class Trains {
 		if (destination.isPresent()) {
 			return TrainCargo.unload(destination.get(), train) + TrainPassengers.alight(destination.get(), train);
 		}
-		Optional<Village> trainHome = TrainPassengers.village(state, train.villageId);
+		Optional<Village> trainHome = Villages.byId(state, train.villageId);
 		int unloaded = trainHome.map(home -> TrainCargo.unload(home, train)).orElse(0);
 		for (Passenger passenger : List.copyOf(train.passengers)) {
-			Village home = TrainPassengers.village(state, passenger.originVillageId()).orElse(null);
+			Village home = Villages.byId(state, passenger.originVillageId()).orElse(null);
 			if (home != null) {
 				TrainState single = new TrainState(train.id, train.villageId, train.mainEdgeId, train.atNode, train.cars);
 				single.passengers.add(passenger);

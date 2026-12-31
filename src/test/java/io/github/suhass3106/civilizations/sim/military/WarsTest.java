@@ -43,6 +43,16 @@ class WarsTest {
 	}
 
 	@Test
+	void onlyASettlementOfTheEnemyIsAtWarWithUs() {
+		int town = scene.capital(brenn).id;
+		assertFalse(Wars.isAtWarWithOwner(scene.state, arden.id, town));
+		declare(arden, brenn);
+		assertTrue(Wars.isAtWarWithOwner(scene.state, arden.id, town));
+		assertFalse(Wars.isAtWarWithOwner(scene.state, brenn.id, town));
+		assertFalse(Wars.isAtWarWithOwner(scene.state, arden.id, 9999));
+	}
+
+	@Test
 	void alliesOfTheDefenderJoin() {
 		relate(brenn, corvo, 80);
 		War war = declare(arden, brenn);

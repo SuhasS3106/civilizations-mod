@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.kingdom;
 
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.Citizens;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.PublicServices;
@@ -89,7 +90,7 @@ public final class StationTowns {
 			.sorted(Comparator.comparingInt(c -> c.id))
 			.limit(Math.min(MOVE_IN_PER_DAY, beds))
 			.toList()
-			.forEach(c -> Claims.moveCitizen(c, parent.get(), outpost));
+			.forEach(c -> Citizens.move(c, parent.get(), outpost));
 	}
 
 	private static void leaveToParent(CivWorldState state, Village outpost) {
@@ -100,7 +101,7 @@ public final class StationTowns {
 		outpost.citizens.stream()
 			.filter(Citizen::livingAdult)
 			.min(Comparator.comparingInt(c -> c.id))
-			.ifPresent(c -> Claims.moveCitizen(c, outpost, parent.get()));
+			.ifPresent(c -> Citizens.move(c, outpost, parent.get()));
 	}
 
 	private static void becomeTown(CivWorldState state, Village outpost) {

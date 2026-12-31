@@ -3,20 +3,15 @@ package io.github.suhass3106.civilizations.sim.military.craft;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
-import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
-import io.github.suhass3106.civilizations.sim.economy.Link;
-import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Healing;
 import io.github.suhass3106.civilizations.sim.military.march.Supply;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
-import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Stream;
 
 public final class Repair {
 	public static final double FIELD_LIMIT = 0.3;
@@ -73,33 +68,9 @@ public final class Repair {
 		if (kingdom.isEmpty()) {
 			return Optional.empty();
 		}
-		Vec3d place = craft.motion.position();
-		return state.villages.stream()
-			.filter(village -> kingdom.get().villageIds.contains(village.id) && isNear(village, place))
-			.flatMap(village -> Stream.concat(Stream.of(village), depots(state, kingdom.get(), village)))
+		return Supply.stores(state, kingdom.get(), craft.motion.position())
 			.filter(village -> CraftHome.has(village, goods))
 			.findFirst();
-	}
-
-	private static boolean isNear(Village village, Vec3d place) {
-		return Villages.isInside(village, place.x(), place.z(), Supply.NEAR);
-	}
-
-	private static Stream<Village> depots(CivWorldState state, Kingdom kingdom, Village village) {
-		return state.links.stream()
-			.filter(link -> link.state == LinkState.WORKING)
-			.map(link -> otherEnd(link, village.id))
-			.filter(Objects::nonNull)
-			.flatMap(id -> state.villages.stream().filter(v -> v.id == id))
-			.filter(v -> kingdom.villageIds.contains(v.id)
-				&& v.buildings.stream().anyMatch(building -> building.definitionId().equals(Supply.DEPOT)));
-	}
-
-	private static Integer otherEnd(Link link, int villageId) {
-		if (link.fromVillageId == villageId) {
-			return link.toVillageId;
-		}
-		return link.toVillageId == villageId ? link.fromVillageId : null;
 	}
 
 	private static Optional<Village> workshop(CivWorldState state, UnitType type, Craft craft) {

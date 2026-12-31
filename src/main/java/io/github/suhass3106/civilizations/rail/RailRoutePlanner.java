@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.rail;
 import com.mojang.logging.LogUtils;
 import io.github.suhass3106.civilizations.realm.Notifications;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
@@ -125,7 +126,7 @@ public final class RailRoutePlanner {
 			RailOrders.planned(state, edgeId, outcome.fit, civ.railSettings(), state.lastTick);
 		}
 		civ.markDirty();
-		state.villages.stream().filter(v -> v.id == villageId).findFirst()
+		Villages.byId(state, villageId)
 			.ifPresent(v -> Notifications.tellRulers(server, state, villageId, Component.literal(v.chronicle.getLast())));
 	}
 }

@@ -227,7 +227,7 @@ public final class Missions {
 		}
 		boolean own = target.flatMap(town -> Kingdoms.of(state, town.id))
 			.filter(owner -> owner.id == craft.kingdomId).isPresent();
-		if (kind == Kind.STRIKE ? target.filter(town -> isEnemy(state, craft, town.id)).isEmpty()
+		if (kind == Kind.STRIKE ? target.filter(town -> Wars.isAtWarWithOwner(state, craft.kingdomId, town.id)).isEmpty()
 				: kind == Kind.TRANSPORT && !own) {
 			return Result.NO_WAR;
 		}
@@ -263,10 +263,6 @@ public final class Missions {
 	private static boolean hasAmmunition(MilitaryCatalog catalog, Craft craft, UnitType type) {
 		return type.weapons().stream().flatMap(id -> catalog.weapon(id).stream()).anyMatch(weapon ->
 			(weapon.heavy() ? craft.heavyAmmunition : craft.lightAmmunition) >= weapon.ammunitionPerShot());
-	}
-
-	private static boolean isEnemy(CivWorldState state, Craft craft, int townId) {
-		return Kingdoms.of(state, townId).filter(owner -> Wars.atWar(state, craft.kingdomId, owner.id)).isPresent();
 	}
 
 	private static Optional<Village> nearestVillage(CivWorldState state, Vec3d place) {
@@ -374,7 +370,7 @@ public final class Missions {
 			case PICK_UP -> mission.cargo() > 0 || !AirDrop.waits(state, craft);
 			case LOOK -> TetherFlight.isTethered(type) ? TetherFlight.comesDown(state, craft)
 				: !Radio.reaches(state, craft.kingdomId, craft.motion.position());
-			case STRIKE -> !isEnemy(state, craft, mission.townId()) || !hasAmmunition(catalog, craft, type);
+			case STRIKE -> !Wars.isAtWarWithOwner(state, craft.kingdomId, mission.townId()) || !hasAmmunition(catalog, craft, type);
 			case TRANSPORT, FEED -> mission.cargo() == 0;
 			case DROP -> mission.drop().squads().isEmpty();
 			case SUPPORT -> !hasAmmunition(catalog, craft, type) || battle(state, craft).isEmpty();
@@ -534,7 +530,7 @@ public final class Missions {
 			AirDrop.release(state, craft);
 		} else if (craft.mission.kind().comesDown()) {
 			AirDrop.board(state, craft);
-		} else if (craft.mission.kind() == Kind.STRIKE && isEnemy(state, craft, craft.mission.townId())) {
+		} else if (craft.mission.kind() == Kind.STRIKE && Wars.isAtWarWithOwner(state, craft.kingdomId, craft.mission.townId())) {
 			bomb(catalog, craft, type).ifPresent(bomb -> {
 				craft.heavyAmmunition -= bomb.ammunitionPerShot();
 				town.flatMap(village -> Bombardment.nearest(state, village, craft.mission.target()))

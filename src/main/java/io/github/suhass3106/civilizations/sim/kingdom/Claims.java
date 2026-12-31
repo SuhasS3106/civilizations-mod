@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.kingdom;
 
 import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.Citizens;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
@@ -107,7 +108,7 @@ public final class Claims {
 		outpost.jobTargets.put(Job.BUILDER, OUTPOST_BUILDERS);
 		state.villages.add(outpost);
 		Kingdoms.of(state, parent.id).ifPresent(kingdom -> Kingdoms.addVillage(state, kingdom, outpost));
-		builders.forEach(c -> moveCitizen(c, parent, outpost));
+		builders.forEach(c -> Citizens.move(c, parent, outpost));
 		outpost.log("claim started on day " + day);
 		return new Started(id);
 	}
@@ -179,7 +180,7 @@ public final class Claims {
 	private static void cancel(CivWorldState state, Village outpost, Kingdom kingdom) {
 		Optional<Village> parent = outpost.parentId == null ? Optional.empty() : Villages.byId(state, outpost.parentId);
 		parent.ifPresent(p -> refund(p, outpost));
-		parent.ifPresent(p -> List.copyOf(outpost.citizens).forEach(c -> moveCitizen(c, outpost, p)));
+		parent.ifPresent(p -> List.copyOf(outpost.citizens).forEach(c -> Citizens.move(c, outpost, p)));
 		kingdom.villageIds.remove(Integer.valueOf(outpost.id));
 		Kingdoms.removeVillage(state, outpost);
 	}
@@ -198,10 +199,5 @@ public final class Claims {
 			.flatMap(Optional::stream)
 			.filter(v -> v.kind == VillageKind.SETTLEMENT)
 			.min(Comparator.comparingDouble(v -> v.centre.horizontalDistance(outpost.centre)));
-	}
-
-	static void moveCitizen(Citizen citizen, Village from, Village to) {
-		from.citizens.remove(citizen);
-		to.citizens.add(citizen.movedTo(to));
 	}
 }

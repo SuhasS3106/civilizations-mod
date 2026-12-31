@@ -1,7 +1,6 @@
 package io.github.suhass3106.civilizations.sim.rail.train;
 
 import io.github.suhass3106.civilizations.sim.Citizen;
-import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.DailyStep;
 import io.github.suhass3106.civilizations.sim.Homes;
 import io.github.suhass3106.civilizations.sim.Job;
@@ -10,7 +9,6 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 
 public final class TrainPassengers {
 	private static final List<Job> JOBS = List.of(Job.BUILDER, Job.FARMER, Job.TRADER);
@@ -45,13 +43,8 @@ public final class TrainPassengers {
 	public static int alight(Village destination, TrainState train) {
 		int count = train.passengers.size();
 		for (Passenger passenger : train.passengers) {
-			Citizen old = passenger.citizen();
-			Citizen arrived = new Citizen(destination.newId(), old.name, old.child, old.nitwit);
-			arrived.variant = old.variant;
-			arrived.profession = old.profession;
-			arrived.tradeData = old.tradeData;
+			Citizen arrived = passenger.citizen().movedTo(destination);
 			arrived.job = Job.IDLE;
-			arrived.homeBuildingId = null;
 			destination.citizens.add(arrived);
 		}
 		train.passengers.clear();
@@ -60,9 +53,5 @@ public final class TrainPassengers {
 			JobAssigner.assign(destination);
 		}
 		return count;
-	}
-
-	public static Optional<Village> village(CivWorldState state, int id) {
-		return state.villages.stream().filter(v -> v.id == id).findFirst();
 	}
 }

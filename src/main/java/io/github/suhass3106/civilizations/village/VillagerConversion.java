@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.NameGenerator;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TickSlot;
@@ -41,7 +42,7 @@ public final class VillagerConversion {
 	}
 
 	private static void markTurned(CivServer civ, CitizenEntity body) {
-		civ.state().villages.stream().filter(v -> v.id == body.villageId()).findFirst().ifPresent(village ->
+		Villages.byId(civ.state(), body.villageId()).ifPresent(village ->
 			village.citizens.stream().filter(c -> c.id == body.citizenId()).findFirst().ifPresent(citizen -> {
 				citizen.dead = true;
 				village.log(citizen.name + " was turned");

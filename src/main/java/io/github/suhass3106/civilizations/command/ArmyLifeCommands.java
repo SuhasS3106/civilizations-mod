@@ -13,7 +13,6 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
-import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Right;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
@@ -193,8 +192,7 @@ final class ArmyLifeCommands {
 		Vec3d place = position(context.getSource());
 		return onArmy(context, army -> {
 			Optional<Village> town = civ.state().villages.stream()
-				.filter(village -> Kingdoms.of(civ.state(), village.id)
-					.filter(owner -> Wars.atWar(civ.state(), army.kingdomId, owner.id)).isPresent())
+				.filter(village -> Wars.isAtWarWithOwner(civ.state(), army.kingdomId, village.id))
 				.min(Comparator.comparingDouble(village -> distance(village, place)));
 			if (town.isEmpty()) {
 				return fail(context, "civilizations.command.no_enemy_town");

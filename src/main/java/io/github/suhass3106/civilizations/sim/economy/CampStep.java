@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.economy;
 
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
+import io.github.suhass3106.civilizations.sim.Citizens;
 import io.github.suhass3106.civilizations.sim.DailyStep;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -78,11 +79,9 @@ public final class CampStep {
 				.limit(Math.min(open, beds))
 				.toList();
 			for (Citizen c : idle) {
-				parent.citizens.remove(c);
-				Citizen moved = c.movedTo(outpost);
+				Citizen moved = Citizens.move(c, parent, outpost);
 				moved.jobOverride = Job.CAMP_WORKER;
 				moved.workplaceOverride = building.id();
-				outpost.citizens.add(moved);
 			}
 		}
 	}
