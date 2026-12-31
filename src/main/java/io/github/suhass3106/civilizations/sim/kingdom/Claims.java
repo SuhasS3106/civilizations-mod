@@ -186,7 +186,7 @@ public final class Claims {
 
 	private static void refund(Village parent, Village outpost) {
 		parent.treasury.deposit(OUTPOST_COINS);
-		parent.stockpile.add(Goods.WOOD, OUTPOST_WOOD);
+		parent.stockpile.giveBack(Goods.WOOD, OUTPOST_WOOD);
 		outpost.constructionQueue.stream().flatMap(job -> job.paid().stream()).forEach(cost -> cost.giveBack(parent));
 		outpost.log("claim lost, refunded to the parent");
 	}

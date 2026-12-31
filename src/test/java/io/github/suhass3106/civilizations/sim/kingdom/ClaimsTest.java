@@ -104,6 +104,21 @@ class ClaimsTest {
 	}
 
 	@Test
+	void cancelledClaimGivesTheWoodBackToAFullStockpile() {
+		CivWorldState state = new CivWorldState();
+		Kingdom first = Kingdoms.create(state, "Ash", 1);
+		Kingdom second = Kingdoms.create(state, "Birch", 2);
+		state.claimedLands.put(LAND, first.id);
+		Village parent = settlement(state, second, 1, new Pos(0, 64, 0));
+		parent.stockpile.add(Goods.METAL, parent.stockpile.capacity());
+		Village outpost = outpost(state, second, parent, 2, LAND);
+
+		Claims.finish(state, outpost);
+
+		assertEquals(Claims.OUTPOST_WOOD, parent.stockpile.count(Goods.WOOD));
+	}
+
+	@Test
 	void settleClaimsOnlyOutpostsWithABuilding() {
 		CivWorldState state = new CivWorldState();
 		Kingdom kingdom = Kingdoms.create(state, "Ash", 1);
