@@ -45,6 +45,25 @@ public final class RailSpline {
 		return nearestNonZeroTangent(at.segment * SAMPLES_PER_SEGMENT + (int) Math.round(at.t * SAMPLES_PER_SEGMENT));
 	}
 
+	public double distanceNear(Vec3d place) {
+		double best = 0;
+		double nearest = Double.MAX_VALUE;
+		Vec3d from = segments.getFirst().p0();
+		for (int k = 1; k < cumulative.length; k++) {
+			Vec3d to = pointAtSample(k);
+			Vec3d chord = to.subtract(from);
+			double square = chord.dot(chord);
+			double share = square == 0 ? 0 : Math.clamp(place.subtract(from).dot(chord) / square, 0, 1);
+			double away = from.lerp(to, share).subtract(place).length();
+			if (away < nearest) {
+				nearest = away;
+				best = cumulative[k - 1] + share * (cumulative[k] - cumulative[k - 1]);
+			}
+			from = to;
+		}
+		return best;
+	}
+
 	public record Location(int segment, double t) {
 	}
 

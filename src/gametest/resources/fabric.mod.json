@@ -18,6 +18,7 @@
 			"io.github.suhass3106.civilizations.village.FlagPreviewGameTest",
 			"io.github.suhass3106.civilizations.rail.StationRailGameTest",
 			"io.github.suhass3106.civilizations.rail.SignalLightsGameTest",
+			"io.github.suhass3106.civilizations.rail.ArmouredTrainGameTest",
 			"io.github.suhass3106.civilizations.rail.RailRoutePlannerGameTest",
 			"io.github.suhass3106.civilizations.rail.WorldRailTerrainGameTest",
 			"io.github.suhass3106.civilizations.rail.RailConstructionGameTest",

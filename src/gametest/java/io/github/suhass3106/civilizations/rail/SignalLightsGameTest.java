@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public final class SignalLightsGameTest {
 	private static final int CHUNK_X = (TrainLine.FAR_X >> 4) + 200;
-	private static final int UNKNOWN_TRAIN = -5_000;
+	private static final int UNKNOWN_TRAIN = 5_000_000;
 
 	@GameTest(maxTicks = 200)
 	public void aSignalShowsIfItsSectionIsFree(GameTestHelper h) {

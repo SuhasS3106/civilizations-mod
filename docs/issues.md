@@ -422,7 +422,6 @@ Status on 2026-12-24, branch `war/3`.
 - **A `/civ` command can show the truth about a cut-off settlement.** Only the realm screen and the resource bar use the last report. Next step: examine the commands that a player without operator rights can use.
 - **Citizens and soldiers walk through vehicles.** Only players, animals, monsters and items collide with a vehicle. Next step: let `CitizenNodeEvaluator` and the soldiers walk around a parked vehicle, and then make vehicles solid for them.
 - **The bridge of a ship is not solid.** Closed on 2026-12-28: `HighParts` has boxes for the high parts of each ship ([ADR 0113](adr/0113-high-parts-of-ships-and-lithium.md)).
-- **The armoured train goes through the trains of the towns.** `RailMovement` does not know the trains of `TrainDispatch`, and the dispatcher does not know the armoured train. Next step: reserve the edge of the armoured train in `edgeHolder`.
 - **Game tests can depend on the group that ran before.** The groups run in a random order, and all use one world clock. The guard scenes failed when the group before them left the night. `TestClock.dayShift` corrects this for the guard scenes. Next step: examine the other groups that need the day.
 
 ## Plan 7 Task 1: shift-click crafting of flags

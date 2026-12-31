@@ -17,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.Glide;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.rail.train.CraftSections;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.HashMap;
 import java.util.List;
@@ -36,6 +37,7 @@ public final class CraftBodies {
 	private final Map<Integer, CraftBody> bodies = new HashMap<>();
 	private final CraftGuns guns = new CraftGuns();
 	private final VehicleDriving vehicles = new VehicleDriving();
+	private final RailCrafts onRails = new RailCrafts();
 
 	public static void register() {
 		HitReports.register();
@@ -63,15 +65,21 @@ public final class CraftBodies {
 		return bodies.values().stream().filter(body -> !body.isRemoved() && body.level() == level).toList();
 	}
 
+	public List<CraftSections.Place> onRails() {
+		return onRails.places();
+	}
+
 	public CraftGuns guns() {
 		return guns;
 	}
 
 	public void tick(MinecraftServer server, CivServer civ) {
 		ServerLevel level = server.overworld();
-		if (level.getGameTime() % INTERVAL == 0) {
+		boolean isTimeForAll = level.getGameTime() % INTERVAL == 0;
+		if (isTimeForAll) {
 			update(civ, level);
 		}
+		onRails.tick(civ, bodies, isTimeForAll);
 		for (Map.Entry<Integer, CraftBody> entry : List.copyOf(bodies.entrySet())) {
 			Crew.craft(civ.state(), entry.getKey()).filter(craft -> !entry.getValue().isRemoved()).ifPresent(craft -> {
 				follow(level, civ, craft, entry.getValue());

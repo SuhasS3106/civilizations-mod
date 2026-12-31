@@ -13,7 +13,10 @@ import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
 import io.github.suhass3106.civilizations.sim.military.craft.PilotMovement.Flight;
 import io.github.suhass3106.civilizations.sim.military.craft.Ramming;
 import io.github.suhass3106.civilizations.sim.military.craft.Ramming.Mover;
+import io.github.suhass3106.civilizations.sim.military.craft.TrainHit;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
+import io.github.suhass3106.civilizations.train.TrainEntity;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.ArrayList;
@@ -190,11 +193,33 @@ public final class CraftCollision {
 				new Mover(other.shape(), place, Vec3d.ZERO))) {
 			return false;
 		}
-		double depth = HullPush.apart(body.shape(), before, other.shape(), place).length();
-		return depth > 0 && HullPush.apart(body.shape(), after, other.shape(), place).length() > depth + SAME_DEPTH;
+		return goesDeeper(body, before, after, other.shape(), place);
+	}
+
+	private static boolean goesDeeper(CraftBody body, CraftMotion before, CraftMotion after, CraftShape other,
+			CraftMotion place) {
+		double depth = HullPush.apart(body.shape(), before, other, place).length();
+		return depth > 0 && HullPush.apart(body.shape(), after, other, place).length() > depth + SAME_DEPTH;
+	}
+
+	static List<TrainEntity> trains(CraftBody body) {
+		return body.level().getEntitiesOfClass(TrainEntity.class, area(body).inflate(CarKind.LOCOMOTIVE.length()),
+			car -> !car.isRemoved());
+	}
+
+	static CraftMotion placement(TrainEntity car) {
+		return CraftMotion.at(Vectors.of(car.position()), car.getYRot());
+	}
+
+	private static boolean goesIntoATrain(CraftBody body, CraftMotion before, CraftMotion after) {
+		return trains(body).stream()
+			.anyMatch(car -> goesDeeper(body, before, after, TrainHit.shape(car.kind()), placement(car)));
 	}
 
 	public static CraftMotion apart(CraftBody body, CraftMotion before, CraftMotion now) {
+		if (body.kind() == CraftKind.RAIL && goesIntoATrain(body, before, now)) {
+			return CraftMotion.at(before.position(), before.yaw());
+		}
 		boolean givesWay = body.kind() == CraftKind.TRACK || body.kind() == CraftKind.HULL;
 		if (!givesWay || !HullBoxes.isSolid(body.shape())) {
 			return now;

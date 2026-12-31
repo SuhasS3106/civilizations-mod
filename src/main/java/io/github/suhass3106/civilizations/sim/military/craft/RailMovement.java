@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.military.craft;
 
 import io.github.suhass3106.civilizations.sim.rail.RailTrack;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.rail.train.CraftSections;
 import java.util.Optional;
 
 public final class RailMovement implements Movement {
@@ -43,6 +44,11 @@ public final class RailMovement implements Movement {
 	public Optional<CraftMotion> settle(CraftMotion wanted, RailTrack rails, double reach) {
 		return rails.nearest(wanted.position(), reach).map(rail -> onTheWheels(rails, rail.place(),
 			CraftMotion.at(rail.place(), along(rail.way(), Heading.forward(wanted.yaw(), 0))), 0, 180, 0));
+	}
+
+	public static CraftSections.Place place(CraftMotion now, CraftShape shape) {
+		return new CraftSections.Place(now.position(), Heading.forward(now.yaw(), now.pitch()), shape.length(),
+			now.speed(), shape.profile().wayToStop(now.speed()));
 	}
 
 	public static CraftControl steer(CraftMotion now, Vec3d wanted, MovementProfile profile) {

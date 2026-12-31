@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.rail.RouteChain;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.CarPose;
+import io.github.suhass3106.civilizations.sim.rail.train.CraftSections;
 import io.github.suhass3106.civilizations.sim.rail.train.Lookahead;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainDispatch;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
@@ -111,7 +112,8 @@ public final class TrainBodies {
 		riders.tick(server, civ);
 		riders.placeAnchors(level, network);
 		for (TrainState train : network.trains) {
-			train.maxDistance = riders.ridden(train.id) ? limit(level, network, train, civ) : Double.POSITIVE_INFINITY;
+			train.maxDistance = Math.min(CraftSections.limit(network, train, civ.craftBodies().onRails()),
+				riders.ridden(train.id) ? limit(level, network, train, civ) : Double.POSITIVE_INFINITY);
 		}
 		for (Car car : Set.copyOf(entities.keySet())) {
 			if (!live.contains(car)) {

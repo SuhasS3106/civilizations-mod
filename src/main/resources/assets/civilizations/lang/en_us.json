@@ -347,6 +347,7 @@
 	"civilizations.command.craft_placed.ship": "Test ship placed. Right click it to steer",
 	"civilizations.command.craft_needs_water": "a ship of this length needs water that is %s blocks deep below its full length",
 	"civilizations.craft.tank": "%s blocks each second",
+	"civilizations.craft.red_signal": "Red signal: the brake is on. To continue, stop, let go of the key and press it again",
 	"civilizations.pilot.keys": "Hold %s: leave · %s: change the view · Hold %s: look around",
 	"civilizations.pilot.rotor_keys": "%s: up · %s: down · %s: ahead · %s: back · Mouse: tilt",
 	"civilizations.pilot.leave_parked": "%s: leave",

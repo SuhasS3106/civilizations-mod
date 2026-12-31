@@ -38,6 +38,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.Ramming.Mover;
 import io.github.suhass3106.civilizations.sim.military.craft.RotorCheck;
 import io.github.suhass3106.civilizations.sim.military.craft.SampleCraft;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.rail.train.CraftSections.Red;
 import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -105,6 +106,10 @@ public class CraftBody extends Entity {
 		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> WEAPON_HEALTH =
 		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Boolean> RED_AHEAD =
+		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Boolean> RED_BEHIND =
+		SynchedEntityData.defineId(CraftBody.class, EntityDataSerializers.BOOLEAN);
 	private static final float NO_SUCH_PART = -1;
 	private static final float ROTATION_SHARE = 0.5F;
 	private static final double FLAME_CHANGE = 0.25;
@@ -202,6 +207,17 @@ public class CraftBody extends Entity {
 		builder.define(BODY_HEALTH, NO_SUCH_PART);
 		builder.define(ENGINE_HEALTH, NO_SUCH_PART);
 		builder.define(WEAPON_HEALTH, NO_SUCH_PART);
+		builder.define(RED_AHEAD, false);
+		builder.define(RED_BEHIND, false);
+	}
+
+	void showSignals(Red red) {
+		entityData.set(RED_AHEAD, red.ahead());
+		entityData.set(RED_BEHIND, red.behind());
+	}
+
+	public Red signals() {
+		return new Red(entityData.get(RED_AHEAD), entityData.get(RED_BEHIND));
 	}
 
 	void showHealth(UnitType type, Craft craft) {
@@ -529,9 +545,13 @@ public class CraftBody extends Entity {
 	}
 
 	boolean startsToTouch(CraftBody other) {
+		other.touched.put(getId(), level().getGameTime());
+		return startsToTouch((Entity) other);
+	}
+
+	boolean startsToTouch(Entity other) {
 		long now = level().getGameTime();
 		touched.values().removeIf(tick -> now - tick > TICKS_TO_PART);
-		other.touched.put(getId(), now);
 		return touched.put(other.getId(), now) == null;
 	}
 

@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.craft.Glide;
 import io.github.suhass3106.civilizations.sim.military.craft.RailMovement;
+import io.github.suhass3106.civilizations.sim.military.craft.SignalBrake;
 import io.github.suhass3106.civilizations.sim.military.craft.VehicleDriver;
 import io.github.suhass3106.civilizations.sim.military.type.Kinds;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
@@ -94,8 +95,9 @@ final class VehicleDriving {
 		boolean canDrive = craft.crew.containsKey(Crew.DRIVER) && CraftParts.canMove(craft);
 		CraftControl control = canDrive ? RailMovement.steer(now, craft.motion.position(), body.profile())
 			: new CraftControl(0, 0, now.yaw(), 0, true);
-		body.moveTo(body.movement().step(now, control, body.profile(), body.ground()));
-		if (body.motion().speed() == 0) {
+		CraftControl obeyed = SignalBrake.obey(control, now, body.signals());
+		body.moveTo(body.movement().step(now, obeyed, body.profile(), body.ground()));
+		if (body.motion().speed() == 0 && obeyed.equals(control)) {
 			craft.motion = body.motion();
 		}
 	}

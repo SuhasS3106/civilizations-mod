@@ -44,8 +44,8 @@ public final class RailTraffic {
 	}
 
 	public static Optional<RailEdge> clearance(RailNetwork network, TrainState train, Leg leg) {
-		if (comesToward(network, train, leg) || network.sectionHolder.containsKey(entry(network, leg))
-			|| letsAnotherGoFirst(network, train, leg)) {
+		if (comesToward(network, train, leg) || network.isHeldByACraft(leg.edgeId())
+			|| network.sectionHolder.containsKey(entry(network, leg)) || letsAnotherGoFirst(network, train, leg)) {
 			return Optional.empty();
 		}
 		return trackAtTheEnd(network, train, leg);
@@ -68,7 +68,8 @@ public final class RailTraffic {
 
 	private static boolean aTrainWaitsTooLong(RailNetwork network) {
 		return network.trains.stream().anyMatch(train -> train.phase == TrainPhase.DOCKED
-			&& train.phaseTicks > LONGEST_WAIT && nextLeg(network, train).isPresent());
+			&& train.phaseTicks > LONGEST_WAIT
+			&& nextLeg(network, train).filter(leg -> !network.isHeldByACraft(leg.edgeId())).isPresent());
 	}
 
 	public static int nextTurn(RailNetwork network) {

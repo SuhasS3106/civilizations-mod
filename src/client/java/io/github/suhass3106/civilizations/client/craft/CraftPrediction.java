@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.DeckSpot;
 import io.github.suhass3106.civilizations.sim.military.craft.Lever;
 import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
 import io.github.suhass3106.civilizations.sim.military.craft.MovementProfile;
+import io.github.suhass3106.civilizations.sim.military.craft.SignalBrake;
 import io.github.suhass3106.civilizations.sim.military.craft.TetherMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.Trigger;
 import java.util.Locale;
@@ -32,6 +33,7 @@ public final class CraftPrediction {
 	private static int craft = NO_CRAFT;
 	private static CraftMotion motion;
 	private static CraftInput input = new CraftInput();
+	private static SignalBrake signalBrake = new SignalBrake();
 	private static DeckAnchor deck;
 	private static DeckSpot deckSpot;
 
@@ -95,6 +97,7 @@ public final class CraftPrediction {
 			craft = body.getId();
 			motion = body.motion();
 			input = new CraftInput();
+			signalBrake = new SignalBrake();
 		}
 		LocalPlayer player = Minecraft.getInstance().player;
 		CraftKind kind = body.kind();
@@ -104,7 +107,8 @@ public final class CraftPrediction {
 		}
 		MovementProfile profile = body.profile();
 		MotionGround ground = body.ground();
-		CraftControl control = RemoteCamera.isOn() ? input.withoutHands(body) : input.read(body, player);
+		CraftControl control = signalBrake.control(
+			RemoteCamera.isOn() ? input.withoutHands(body) : input.read(body, player), motion, body.signals());
 		motion = CraftCollision.apart(body, motion, body.movement().step(motion, control, profile, ground));
 		body.moveTo(motion);
 		ClientPlayNetworking.send(new CraftMove(craft, motion, false));
@@ -150,7 +154,8 @@ public final class CraftPrediction {
 	private static Component message(CraftKind kind, MotionGround ground) {
 		String speed = String.format(Locale.ROOT, "%.0f", Math.abs(motion.speed()) * Time.SECOND);
 		return switch (kind) {
-			case TRACK, RAIL -> Component.translatable("civilizations.craft.tank", speed);
+			case TRACK, RAIL -> Component.translatable(
+				signalBrake.holds() ? "civilizations.craft.red_signal" : "civilizations.craft.tank", speed);
 			case HULL -> Component.translatable("civilizations.craft.ship",
 				Component.translatable("civilizations.craft.engine." + Lever.nearestStep(input.power())), speed);
 			case TETHER -> Component.translatable("civilizations.craft.balloon",
