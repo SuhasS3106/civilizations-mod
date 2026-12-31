@@ -823,7 +823,16 @@ Not run yet. The Minecraft side of several criteria is open in `docs/to-be-done.
 - [ ] 4. Earn the crown and rule all settlements of the faction. Expected: every settlement of the faction is under your rule.
 - [ ] 5. Open the map. Expected: the borders of other kingdoms show.
 - [ ] 6. Claim resource land, collect ore, move it home, refine it into metal. Expected: the metal appears in the home settlement.
-- [ ] 8. Plant a flag and start a new settlement. Expected: the flag preview shows, the settlers walk to the spot, and a new settlement starts there. Known gap: the preview, the settler walk and the automatic town hall are not built yet (see `docs/to-be-done.md`, Plan 7 Task 2).
+- [ ] 8. Plant a flag and start a new settlement. Expected: the flag preview shows, the settlers walk to the spot, and a new settlement starts there. Known gap: the settler walk is not built yet (see `docs/to-be-done.md`, Plan 7 Task 2).
+
+## Borders (2026-12-31), in a new world
+
+- [ ] Open the realm map near the start. Expected: each kingdom is one piece, or each piece has a town. No patch of a far kingdom is in it.
+- [ ] Look at a forest inside a kingdom. Expected: it has the colour of this kingdom. Wood still needs an outpost.
+- [ ] Hold a flag and walk toward another kingdom. Expected: the text shows how many chunks the flag takes, and from whom.
+- [ ] Plant the flag there. Expected: the border moves in some seconds, and the map does not become empty. A message tells who is angry.
+- [ ] Capture a town. Expected: its land and its forests change colour.
+- [ ] Wait until a computer king plants a flag. Expected: it is on good ground and not in the sea.
 
 ## Multiplayer rules and wired features (2026-12-26)
 

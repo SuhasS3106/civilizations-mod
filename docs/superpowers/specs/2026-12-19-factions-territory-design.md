@@ -89,10 +89,10 @@ The world plan is a set of pure functions of the seed and the biomes. It needs n
 
 ### 4.4 First owner of a resource land
 
-- In each world, some resource land next to a kingdom belongs to that kingdom from the start.
-- The setting `npcOwnsResourceLand` controls the rest. The world stores the setting at creation.
-  - On (default in single player): NPC kingdoms own approximately half of the rest (default). The remainder is unclaimed.
-  - Off (default on a dedicated server): all of the rest is unclaimed.
+- A resource land that touches the land of a town belongs to the town with the longest common border (ADR 0124).
+- A resource land that touches no land of a town is unclaimed.
+- A claim is stronger than this rule.
+- The owner still needs an outpost to get goods from the land.
 
 ### 4.5 Start position
 

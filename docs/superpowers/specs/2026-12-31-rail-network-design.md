@@ -1,6 +1,6 @@
 # Rail network, borders and the military complex
 
-Status: proposal, 2026-12-31. The author did not approve it yet.
+Status: approved by the author, 2026-12-31. Step 1 (borders) is built.
 
 The author answered 62 questions on the [decision page](../mockups/2026-12-31-rail-decisions/index.html). Section 16 has all the answers. The mark **[Call]** shows a decision that the author did not make. The author can change each of them.
 

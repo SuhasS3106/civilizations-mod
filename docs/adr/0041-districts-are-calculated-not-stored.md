@@ -1,5 +1,7 @@
 # 0041 Districts are calculated, not stored
 
+ADR 0124 replaces points 3 and 4 of the decision. `FirstOwners` does not exist now.
+
 ## Context
 
 Each kingdom controls settlement districts around its towns and resource districts in nearby forests, jungles and rocky land. A world has thousands of chunks before players explore them, and kingdoms can be inactive until a player comes near. Saving every chunk or district border in `state.dat` would grow the save file with the size of the explored map and would need migration whenever terrain or sites change.

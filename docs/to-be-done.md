@@ -85,11 +85,12 @@ This file lists the work that plan 6 still needs. Items marked **author** need a
 - [ ] **author** Settlement structures for flag villages, if they must be different from the usual town hall.
 - [x] **code** Plan 7 Task 2: right-click planting, the place rule, the flag block and its return (`FlagPlanting`, `FlagGround`, ADR 0064).
 - [x] **code** Plan 7 Task 2: a new flag settlement orders its first street and its town hall (`FlagTownService`). Automatic growth starts when the town hall exists.
-- [ ] **code** Plan 7 Task 2: the flag preview screen, `Settlers` bodies that walk to the flag (now they appear at the flag), and the reputation loss (-30) in each kingdom that loses land.
-- [ ] **code** Plan 7 Task 2: `Territory` reads the flag sites. Now a flag settlement owns no land on the map.
-- [ ] **code** NPC kings plant a flag without a terrain check. The position is always 401 blocks east of the capital.
-- [ ] **code** Plan 7 Task 2: `Flags.preview` uses `Territory` for the real chunks and the lost land (Ruling 76).
-- [ ] **code** Plan 7 Task 3: `Relations.Borders` uses `Territory` for common borders and contested land (Ruling 77). Raise the land-taken event (-40) from the flag planting.
+- [ ] **code** Plan 7 Task 2: `Settlers` bodies that walk to the flag (now they appear at the flag).
+- [x] **code** Plan 7 Task 2: the flag preview above the hotbar (`FlagPreviews`), and the reputation loss (-30) in each kingdom that loses land (`LandTaken`).
+- [x] **code** Plan 7 Task 2: `Territory` reads the flag sites (`Seats`, ADR 0124).
+- [x] **code** NPC kings look for good ground and free land before they plant a flag (`FlagSpots`).
+- [x] **code** Plan 7 Task 2: the preview uses `Territory` for the real chunks and the lost land (Ruling 76).
+- [x] **code** Plan 7 Task 3: `Relations.Borders` uses `Territory` for common borders and contested land (Ruling 77). The flag planting raises the land-taken event (-40).
 - [ ] **code** Plan 7 Task 4: NPC king rules 2 to 4 (targets, first public service, free resource land with road links) and the staggered daily ticks (Ruling 78).
 - [x] **code** Plan 7 Task 4: the worldgen check `kingdomSurvivesAYear` (5 kingdoms, 365 days).
 - [ ] **code** Plan 7 Task 6 Minecraft side: the exile state (guards attack, civilians ignore, one day for a citizen the exile hurt), the exile fine at 4 times the price, the game tests `guardsAttackAnExile`, `civiliansIgnoreAnExile`, `inventoryStays` (Ruling 80).
