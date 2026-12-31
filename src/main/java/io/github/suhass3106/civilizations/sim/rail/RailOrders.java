@@ -68,7 +68,7 @@ public final class RailOrders {
 		if (fromVillageId == toVillageId) {
 			return new Refused("A line needs two different villages");
 		}
-		if (linked(state, fromVillageId, toVillageId)) {
+		if (hasDirectLine(state, fromVillageId, toVillageId)) {
 			return new Refused("These villages already have a line");
 		}
 		List<RailNode> from = stationNodes(state, fromVillageId);
@@ -93,7 +93,7 @@ public final class RailOrders {
 	private record NodePair(int from, int to, int busy, double distance) {
 	}
 
-	public static boolean linked(CivWorldState state, int villageA, int villageB) {
+	private static boolean hasDirectLine(CivWorldState state, int villageA, int villageB) {
 		return state.rail.edges.stream()
 			.filter(e -> e.kind == EdgeKind.MAIN && !e.status.isDead())
 			.anyMatch(e -> {

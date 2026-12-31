@@ -13,6 +13,8 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | How far is one cell of a search from a different cell? | `sim/world/GridCell` `distance` | A private `distance` in a record `Cell` |
 | Is this place in this rectangle? Which rectangle is around these blocks? | `sim/world/Area` `contains`, `covering`, `grown` | A private record `Box` |
 | How long is the route of a line? | `sim/rail/plan/RouteSearch` `length` | A loop that adds distances |
+| Which lines go from one settlement to another? | `sim/rail/RailPaths` `find`, `onward`, `reachable` | A search over `Link` or `RailEdge` |
+| Which train holds a line or a part of a line? | `sim/rail/RailNetwork` `hold`, `holdIfFree`, `isHeld`, `isHeldBy`, `isFreeFor`, `releaseEdge` | A read of `sectionHolder` |
 | How much does a line cost? | `sim/rail/LineQuote` `total` | A sum of the four parts |
 | In which direction is it? | `sim/rail/Vec3d` `yawTo` | `Math.atan2` of two differences |
 | Which block, which column, which middle of a block? | `sim/Pos` `containing`, `column`, `columns`, `middle` | `Math.floor` three times, `+ 0.5` |

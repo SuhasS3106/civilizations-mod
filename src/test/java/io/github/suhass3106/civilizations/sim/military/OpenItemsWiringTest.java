@@ -24,11 +24,13 @@ import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
 import io.github.suhass3106.civilizations.sim.military.craft.MovementProfile;
 import io.github.suhass3106.civilizations.sim.military.craft.WingMovement;
 import io.github.suhass3106.civilizations.sim.military.march.March;
+import io.github.suhass3106.civilizations.sim.military.march.Marches;
 import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
 import io.github.suhass3106.civilizations.sim.military.march.TrainMarch;
 import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
+import io.github.suhass3106.civilizations.sim.rail.RailScene;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
-import java.util.Optional;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -56,20 +58,23 @@ class OpenItemsWiringTest {
 	}
 
 	@Test
-	void routePlannerUsesTroopTrainWhenRailLinksTwoStations() {
-		CivWorldState state = new CivWorldState();
-		Village a = new Village(1, "A", new Pos(0, 64, 0), 1L);
-		a.buildings.add(new Building(1, TrainMarch.TRAIN_STATION, 1, new Pos(0, 64, 0), 0, Set.of(), 0, 0));
-		Village b = new Village(2, "B", new Pos(400, 64, 0), 1L);
-		b.buildings.add(new Building(2, TrainMarch.RAIL_DEPOT, 1, new Pos(400, 64, 0), 0, Set.of(), 0, 0));
-		state.villages.add(a);
-		state.villages.add(b);
-		Link rail = new Link(1, 2, LinkKind.RAIL, LinkState.WORKING, 300);
-		rail.state = LinkState.WORKING;
-		state.links.add(rail);
+	void aTroopTrainGoesOverTheLinesThroughEachStation() {
+		RailScene rail = new RailScene();
+		int first = rail.station(0, 0, 1);
+		int middle = rail.station(1000, 0, 1);
+		int last = rail.station(2000, 0, 1);
+		CivWorldState state = rail.state;
+		state.villages.forEach(town -> town.buildings.add(
+			new Building(1, TrainMarch.TRAIN_STATION, 1, town.centre, 0, Set.of(), 0, 0)));
 		Army army = Armies.create(state, 1, "Rail Corps");
-		Optional<March> march = RoutePlanner.troopTrain(state, army, new Vec3d(0, 64, 0), new Vec3d(400, 64, 0));
-		assertTrue(march.isPresent());
+		Vec3d from = new Vec3d(0, 64, 0);
+		Vec3d to = new Vec3d(2000, 64, 0);
+		rail.line(first, middle);
+		assertTrue(RoutePlanner.troopTrain(state, army, from, to).isEmpty());
+		rail.line(middle, last);
+		March march = RoutePlanner.troopTrain(state, army, from, to).orElseThrow();
+		assertEquals(List.of(new Vec3d(1000, 64, 0), to), march.legs().stream().map(March.Leg::to).toList());
+		assertEquals(Marches.WALKING_SPEED * TrainMarch.SPEED_MULTIPLIER, march.legs().getFirst().speed());
 	}
 
 	@Test

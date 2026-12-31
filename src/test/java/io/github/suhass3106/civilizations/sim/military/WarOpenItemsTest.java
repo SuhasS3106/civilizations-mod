@@ -10,9 +10,6 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
-import io.github.suhass3106.civilizations.sim.economy.Link;
-import io.github.suhass3106.civilizations.sim.economy.LinkKind;
-import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.sim.military.air.CarrierDeck;
 import io.github.suhass3106.civilizations.sim.military.brain.BrainLevel;
 import io.github.suhass3106.civilizations.sim.military.brain.Brains;
@@ -20,7 +17,6 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.DiveMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.GunRelocation;
 import io.github.suhass3106.civilizations.sim.military.craft.Wrecks;
-import io.github.suhass3106.civilizations.sim.military.march.TrainMarch;
 import io.github.suhass3106.civilizations.sim.military.news.Telegraph;
 import io.github.suhass3106.civilizations.sim.military.siege.Minefield;
 import io.github.suhass3106.civilizations.sim.military.siege.Minefields;
@@ -133,7 +129,7 @@ final class WarOpenItemsTest {
 	}
 
 	@Test
-	void telegraphPolesTrainMarchAndMilitaryComplexWork() {
+	void telegraphPolesAndMilitaryComplexWork() {
 		ArmyScene scene = new ArmyScene();
 		Kingdom arden = scene.kingdom("Arden", 10);
 		Village a = scene.capital(arden);
@@ -141,14 +137,6 @@ final class WarOpenItemsTest {
 		scene.state.villages.add(b);
 		arden.villageIds.add(b.id);
 		assertFalse(Telegraph.polePositions(scene.state, new Telegraph.Line(a.id, b.id, false)).isEmpty());
-
-		Link railLink = new Link(a.id, b.id, LinkKind.RAIL, LinkState.WORKING, 160);
-		scene.state.links.add(railLink);
-		Squad squad = scene.squad(arden, 5);
-		Army army = Armies.ofSquad(scene.state, squad.id).orElseThrow();
-		var march = TrainMarch.planTroopTrain(scene.state, army, a.id, b.id, 0.2);
-		assertTrue(march.isPresent());
-		assertEquals(0.2 * TrainMarch.SPEED_MULTIPLIER, march.get().legs().getFirst().speed());
 
 		a.buildings.add(new Building(10, "civilizations:army_camp", 1, a.centre, 0, Set.of(), 0, 0));
 		a.buildings.add(new Building(11, "civilizations:hospital", 1, a.centre, 0, Set.of(), 0, 0));

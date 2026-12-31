@@ -1,0 +1,73 @@
+package io.github.suhass3106.civilizations.sim.rail;
+
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainDispatch;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
+import java.util.List;
+
+public final class RailScene {
+	public static final double TRACK = 70;
+	private static final int BUILDING = 1;
+
+	public final CivWorldState state = new CivWorldState();
+	public final RailNetwork network = state.rail;
+
+	public int station(int x, int z, int tracks) {
+		int village = state.villages.size() + 1;
+		Village town = new Village(village, "Town " + village, new Pos(x, 64, z), village);
+		town.treasury.deposit(100_000);
+		state.villages.add(town);
+		for (CardinalDir side : List.of(CardinalDir.WEST, CardinalDir.EAST)) {
+			Vec3d gate = new Vec3d(x + side.dx() * TRACK, 64, z);
+			RailNode node = new RailNode(network.newId(), gate, side, village, BUILDING);
+			network.nodes.add(node);
+			for (int track = 0; track < tracks; track++) {
+				addThroat(node, new Vec3d(x, 64, z + track * 4), track);
+			}
+		}
+		return village;
+	}
+
+	private void addThroat(RailNode node, Vec3d middle, int track) {
+		Vec3d port = middle.add(node.outward().vector().scale(TRACK / 3));
+		RailEdge throat = new RailEdge(network.newId(), EdgeKind.THROAT, node.id(), node.id(),
+			List.of(CubicBezier3D.line(node.position(), port), CubicBezier3D.line(port, middle)));
+		throat.status = EdgeStatus.ACTIVE;
+		throat.builtDistance = throat.length();
+		throat.stationVillageId = node.villageId();
+		throat.stationBuildingId = BUILDING;
+		throat.stationLevel = 1;
+		throat.platformTrack = track;
+		network.edges.add(throat);
+	}
+
+	public RailNode gate(int village, CardinalDir side) {
+		return network.nodes.stream().filter(n -> n.villageId() == village && n.outward() == side).findFirst()
+			.orElseThrow();
+	}
+
+	public RailEdge line(int from, CardinalDir fromSide, int to, CardinalDir toSide) {
+		RailNode start = gate(from, fromSide);
+		RailNode end = gate(to, toSide);
+		RailEdge line = new RailEdge(network.newId(), EdgeKind.MAIN, start.id(), end.id(),
+			List.of(CubicBezier3D.line(start.position(), end.position())));
+		line.ownerVillageId = from;
+		line.status = EdgeStatus.ACTIVE;
+		line.builtDistance = line.length();
+		network.edges.add(line);
+		return line;
+	}
+
+	public RailEdge line(int from, int to) {
+		return line(from, CardinalDir.EAST, to, CardinalDir.WEST);
+	}
+
+	public TrainState train(int village, RailEdge line) {
+		TrainDispatch.PurchaseResult result =
+			TrainDispatch.buy(state, village, line.id, List.of(CarKind.LOCOMOTIVE, CarKind.WAGON));
+		return network.train(((TrainDispatch.Bought) result).trainId()).orElseThrow();
+	}
+}
