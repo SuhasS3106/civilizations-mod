@@ -4,7 +4,6 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
-import io.github.suhass3106.civilizations.sim.rail.LineQuote;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
@@ -76,9 +75,7 @@ public final class RailLines {
 		if (edge.status != EdgeStatus.QUOTED || edge.quote == null) {
 			return Optional.empty();
 		}
-		LineQuote q = edge.quote;
-		return Optional.of(new ViewPart.QuoteRow(q.track(), q.earthwork(), q.bridges(), q.cantilevers(),
-			Math.max(0, q.expiresAt() - state.lastTick)));
+		return Optional.of(new ViewPart.QuoteRow(edge.quote, Math.max(0, edge.quote.expiresAt() - state.lastTick)));
 	}
 
 	private static String name(int nodeId, CivWorldState state, Map<Integer, String> names) {

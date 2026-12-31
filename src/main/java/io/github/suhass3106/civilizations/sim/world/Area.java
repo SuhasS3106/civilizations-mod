@@ -1,10 +1,26 @@
 package io.github.suhass3106.civilizations.sim.world;
 
+import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
+import java.util.Set;
 
-record Area(int minX, int minZ, int maxX, int maxZ) {
-	static Area between(int x1, int z1, int x2, int z2) {
+public record Area(int minX, int minZ, int maxX, int maxZ) {
+	public static Area between(int x1, int z1, int x2, int z2) {
 		return new Area(Math.min(x1, x2), Math.min(z1, z2), Math.max(x1, x2), Math.max(z1, z2));
+	}
+
+	public static Area covering(Set<Pos> blocks) {
+		int minX = Integer.MAX_VALUE;
+		int maxX = Integer.MIN_VALUE;
+		int minZ = Integer.MAX_VALUE;
+		int maxZ = Integer.MIN_VALUE;
+		for (Pos block : blocks) {
+			minX = Math.min(minX, block.x());
+			maxX = Math.max(maxX, block.x());
+			minZ = Math.min(minZ, block.z());
+			maxZ = Math.max(maxZ, block.z());
+		}
+		return new Area(minX, minZ, maxX, maxZ);
 	}
 
 	static Area square(int half) {
@@ -34,7 +50,7 @@ record Area(int minX, int minZ, int maxX, int maxZ) {
 		return new Area(minX + dx, minZ + dz, maxX + dx, maxZ + dz);
 	}
 
-	Area grown(int by) {
+	public Area grown(int by) {
 		return new Area(minX - by, minZ - by, maxX + by, maxZ + by);
 	}
 
@@ -46,7 +62,7 @@ record Area(int minX, int minZ, int maxX, int maxZ) {
 		return minX <= other.minX && maxX >= other.maxX && minZ <= other.minZ && maxZ >= other.maxZ;
 	}
 
-	boolean contains(int x, int z) {
+	public boolean contains(int x, int z) {
 		return x >= minX && x <= maxX && z >= minZ && z <= maxZ;
 	}
 

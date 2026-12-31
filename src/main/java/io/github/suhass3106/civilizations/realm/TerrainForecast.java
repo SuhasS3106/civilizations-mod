@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.realm;
 
+import io.github.suhass3106.civilizations.sim.Ids;
 import io.github.suhass3106.civilizations.sim.world.GroundPad;
 import io.github.suhass3106.civilizations.sim.world.Land;
 import io.github.suhass3106.civilizations.sim.world.WorldSampler;
@@ -70,15 +71,11 @@ public final class TerrainForecast {
 	}
 
 	private byte cell(int x, int z, List<GroundPad> pads, int y, int shade) {
-		String biome = path(sampler.biome(x, z));
+		String biome = Ids.path(sampler.biome(x, z));
 		boolean levelled = pads.stream().anyMatch(pad -> pad.distance(x, z) <= 0);
 		Kind kind = levelled ? settled(biome) : natural(sampler.land(x, z), biome, y);
 		boolean flat = levelled || kind == Kind.WATER || kind == Kind.DEEP_WATER;
 		return MapTerrain.pack(kind, flat ? MapTerrain.SHADE_FLAT : shade, variant(kind, biome));
-	}
-
-	private static String path(String biome) {
-		return biome.substring(biome.indexOf(':') + 1);
 	}
 
 	private static Kind settled(String biome) {

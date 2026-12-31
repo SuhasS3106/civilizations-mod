@@ -10,8 +10,8 @@ import java.util.stream.Collectors;
 public record SettlementPlan(SettlementSite site, Pos bell, Street square, List<Street> streets, List<Plot> plots,
 		List<WallPart> wall, List<Plant> plants, List<Exit> exits, List<Pos> lamps) {
 	public record Street(int minX, int minZ, int maxX, int maxZ, boolean main) {
-		boolean contains(int x, int z) {
-			return x >= minX && x <= maxX && z >= minZ && z <= maxZ;
+		Area area() {
+			return new Area(minX, minZ, maxX, maxZ);
 		}
 	}
 
@@ -79,10 +79,10 @@ public record SettlementPlan(SettlementSite site, Pos bell, Street square, List<
 			}
 		}
 		List<Plant> filteredPlants = plants.stream()
-			.filter(p -> addedOrExtended.stream().noneMatch(s -> s.contains(p.pos().x(), p.pos().z())))
+			.filter(p -> addedOrExtended.stream().noneMatch(s -> s.area().contains(p.pos().x(), p.pos().z())))
 			.toList();
 		List<Pos> filteredLamps = lamps.stream()
-			.filter(l -> addedOrExtended.stream().noneMatch(s -> s.contains(l.x(), l.z())))
+			.filter(l -> addedOrExtended.stream().noneMatch(s -> s.area().contains(l.x(), l.z())))
 			.toList();
 		return new SettlementPlan(site, bell, square, updatedStreets, plots, wall, filteredPlants, exits, filteredLamps);
 	}

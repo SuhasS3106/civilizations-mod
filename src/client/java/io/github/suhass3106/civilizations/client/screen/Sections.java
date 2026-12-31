@@ -3,6 +3,8 @@ package io.github.suhass3106.civilizations.client.screen;
 import io.github.suhass3106.civilizations.client.theme.Theme;
 import io.github.suhass3106.civilizations.economy.CivItems;
 import io.github.suhass3106.civilizations.sim.DayAccount;
+import io.github.suhass3106.civilizations.sim.Ids;
+import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.ui.view.Meters;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.ItemComponent;
@@ -19,6 +21,7 @@ import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
@@ -191,7 +194,7 @@ public final class Sections {
 	}
 
 	public static Item buildingItem(String definitionId) {
-		return switch (shortId(definitionId)) {
+		return switch (Ids.path(definitionId)) {
 			case "house" -> Items.OAK_DOOR;
 			case "bunkhouse" -> Items.BED.red();
 			case "lumber_camp" -> Items.IRON_AXE;
@@ -260,8 +263,16 @@ public final class Sections {
 		return button;
 	}
 
-	public static String shortId(String definitionId) {
-		return BuildingNames.shortId(definitionId);
+	public static String linkToken(LinkState state) {
+		return switch (state) {
+			case WORKING -> "positive";
+			case BROKEN -> "negative";
+			case NO_ROUTE -> "ink_muted";
+		};
+	}
+
+	public static String key(Enum<?> value) {
+		return value.name().toLowerCase(Locale.ROOT);
 	}
 
 	public static Component buildingName(String definitionId) {

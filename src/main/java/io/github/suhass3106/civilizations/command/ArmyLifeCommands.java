@@ -162,11 +162,7 @@ final class ArmyLifeCommands {
 	private static Optional<Village> nearestOwn(CivWorldState state, Kingdom kingdom, Vec3d place) {
 		return state.villages.stream()
 			.filter(village -> kingdom.villageIds.contains(village.id))
-			.min(Comparator.comparingDouble(village -> distance(village, place)));
-	}
-
-	private static double distance(Village village, Vec3d place) {
-		return Math.hypot(village.centre.x() - place.x(), village.centre.z() - place.z());
+			.min(Comparator.comparingDouble(village -> village.distanceTo(place)));
 	}
 
 	private static int onArmy(CommandContext<CommandSourceStack> context, Function<Army, Integer> action) {
@@ -189,7 +185,7 @@ final class ArmyLifeCommands {
 		return onArmy(context, army -> {
 			Optional<Village> town = civ.state().villages.stream()
 				.filter(village -> Wars.isAtWarWithOwner(civ.state(), army.kingdomId, village.id))
-				.min(Comparator.comparingDouble(village -> distance(village, place)));
+				.min(Comparator.comparingDouble(village -> village.distanceTo(place)));
 			if (town.isEmpty()) {
 				return fail(context, "civilizations.command.no_enemy_town");
 			}

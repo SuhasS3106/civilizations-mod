@@ -61,10 +61,6 @@ public final class RailVoxelizer {
 		return anchors;
 	}
 
-	public static String layer(String block, int layers) {
-		return block + "[layers=" + layers + "]";
-	}
-
 	public static VoxelResult stamp(RailEdge edge, ChunkKey chunk, double s0, double s1, RailTerrain terrain,
 			RailSettings settings) {
 		return stamp(edge, chunk, s0, s1, terrain, settings, pos -> false);
@@ -119,9 +115,9 @@ public final class RailVoxelizer {
 	private static Map<Pos, String> bed(Column column) {
 		Bed b = new Bed(column);
 		Map<Pos, String> blocks = new LinkedHashMap<>();
-		blocks.put(new Pos(column.x(), b.layerY - 1, column.z()), layer(b.material, 16));
+		blocks.put(new Pos(column.x(), b.layerY - 1, column.z()), BlockNames.layers(b.material, 16));
 		if (b.layers > 0) {
-			blocks.put(new Pos(column.x(), b.layerY, column.z()), layer(b.material, b.layers));
+			blocks.put(new Pos(column.x(), b.layerY, column.z()), BlockNames.layers(b.material, b.layers));
 		}
 		return blocks;
 	}
@@ -320,7 +316,7 @@ public final class RailVoxelizer {
 				clear(new Pos(x, y, z));
 			}
 			if (layers > 0 && surfaceBlock < ground) {
-				place(Stage.DECO, new Pos(x, surfaceBlock, z), layer(GRASS, layers));
+				place(Stage.DECO, new Pos(x, surfaceBlock, z), BlockNames.layers(GRASS, layers));
 			}
 		}
 
@@ -333,7 +329,7 @@ public final class RailVoxelizer {
 			place(Stage.FILL, new Pos(x, surfaceBlock - 1, z), DIRT);
 			int layers = layersOf(surface);
 			if (layers > 0) {
-				place(Stage.DECO, new Pos(x, surfaceBlock, z), layer(GRASS, layers));
+				place(Stage.DECO, new Pos(x, surfaceBlock, z), BlockNames.layers(GRASS, layers));
 			}
 		}
 
@@ -420,7 +416,7 @@ public final class RailVoxelizer {
 
 		private boolean solidLining(String block) {
 			return block.equals(BRICKS) || block.equals(LOG) || block.equals(STONE) || block.equals(DIRT) || block.equals(GLOWSTONE)
-				|| block.equals(layer(BRICK_LAYER, 16)) || block.equals(layer(BALLAST, 16));
+				|| block.equals(BlockNames.layers(BRICK_LAYER, 16)) || block.equals(BlockNames.layers(BALLAST, 16));
 		}
 
 		private boolean touchesFluid(Pos pos) {

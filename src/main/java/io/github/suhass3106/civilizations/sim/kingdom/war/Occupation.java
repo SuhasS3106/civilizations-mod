@@ -146,8 +146,7 @@ public final class Occupation {
 		return state.military.armies.stream().filter(army -> army.kingdomId == holder.id)
 			.flatMap(army -> army.squads.stream().flatMap(squad -> squad.members.stream())
 				.filter(soldier -> army.garrison && Objects.equals(army.homeVillageId, village.id)
-					|| Math.hypot(soldier.position.x() - village.centre.x(),
-						soldier.position.z() - village.centre.z()) <= reach))
+					|| village.distanceTo(soldier.position) <= reach))
 			.count();
 	}
 }

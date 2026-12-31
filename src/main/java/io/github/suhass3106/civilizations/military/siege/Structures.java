@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.construction.BlockStrings;
 import io.github.suhass3106.civilizations.construction.BuildingModels;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Ids;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.Cost;
@@ -111,13 +112,8 @@ public final class Structures {
 
 	private static Optional<Structure> wall(CivServer civ, Village village, int number, WallPart part) {
 		return civ.templates().get(part.templateId(), part.rotation())
-			.map(template -> new Structure(StructureId.wall(village.id, number), withoutLevel(part.templateId()), template,
+			.map(template -> new Structure(StructureId.wall(village.id, number), Ids.folder(part.templateId()), template,
 				part.origin(), StructureHealth.WALL_STRENGTH, WallPrices.of(part.templateId())));
-	}
-
-	private static String withoutLevel(String templateId) {
-		int slash = templateId.indexOf('/');
-		return slash < 0 ? templateId : templateId.substring(0, slash);
 	}
 
 	private static List<WallPart> walls(ServerLevel level, Village village) {

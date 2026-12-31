@@ -32,8 +32,8 @@ record Breach(Vec3d place, Optional<Gate> gate, Optional<StructureId> building) 
 	private static Optional<Village> enemyTowns(CivWorldState state, int attackerId, Vec3d place) {
 		return state.villages.stream()
 			.filter(town -> Kingdoms.of(state, town.id).filter(owner -> Wars.atWar(state, owner.id, attackerId)).isPresent())
-			.min(Comparator.comparingDouble((Village town) -> Math.hypot(town.centre.x() - place.x(),
-				town.centre.z() - place.z())).thenComparingInt(town -> town.id));
+			.min(Comparator.comparingDouble((Village town) -> town.distanceTo(place))
+				.thenComparingInt(town -> town.id));
 	}
 
 	private static Breach of(Village town, Building building) {

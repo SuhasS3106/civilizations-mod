@@ -1294,7 +1294,13 @@ A scan compared all methods with a body of 60 or more characters. It ignores the
 - With a limit of 25 characters, it is 106 groups and 178 methods.
 - The largest groups: `typeOf` in 8 packet files; the middle of an army in 5 methods and in 9 more places without a method; `columns` in 4 files; `yaw` between two points in 4; the length of a path in 3; the draw code of the gun scope and the binoculars in 2.
 
-**After the plan of 2026-12-31**, the check of the build finds 21 groups. It found 67 when it started. The 21 have an equal form, but most of them have no common meaning (`get`, `total`, `id`). `config/architecture/copied-methods.txt` contains them.
+**After the plan of 2026-12-31**, the check of the build found 21 groups. It found 67 when it started. An examination of each of the 21 showed that 15 were real copies. They now have one owner each. The 6 that stay only look equal:
+
+- Four groups are one short line that uses a list or a map of its own class: `get` of two registries, `of` of `GunPlaces` and `HighParts`, `register` of the craft and the shots, and `register` of two packets.
+- One group gives three angles to a different method, and the results are different things: `CraftRotation.of` and `Attitude.of`.
+- One group is the name of an enum value as a key, in 6 enums. An enum cannot have a common base class.
+
+`config/architecture/copied-methods.txt` contains the 6. The check compares full methods. It does not find a copy that is a part of a longer method.
 
 This confirms the first idea of this document: **the copies are small.** No large class exists two times. A copy detector with a limit of 60 tokens finds only a few of them. The forbidden calls of 15.2 find more.
 

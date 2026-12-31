@@ -34,10 +34,4 @@ class GalleryLayoutTest {
 			new Item("b/level_1", 1, 1)));
 		assertEquals(List.of("a/level_1", "b/level_1", "b/level_2"), slots.stream().map(Slot::id).toList());
 	}
-
-	@Test
-	void folderIsThePartBeforeTheSlash() {
-		assertEquals("train_station", GalleryLayout.folder("train_station/level_5"));
-		assertEquals("gate", GalleryLayout.folder("gate"));
-	}
 }

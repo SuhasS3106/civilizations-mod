@@ -1,6 +1,6 @@
 package io.github.suhass3106.civilizations.client.craft;
 
-import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.CivIds;
 import io.github.suhass3106.civilizations.generated.AircraftCarrierModel;
 import io.github.suhass3106.civilizations.generated.AntiAirGunModel;
 import io.github.suhass3106.civilizations.generated.ArmouredCarModel;
@@ -128,33 +128,29 @@ record CraftLook(String name, Supplier<LayerDefinition> body, Optional<Keys> key
 	}
 
 	static String standIn(CraftKind kind) {
-		return id(switch (kind) {
+		return CivIds.text(switch (kind) {
 			case TRACK -> "tank";
 			case RAIL -> "armoured_train";
 			case WING -> "fighter";
 			case HOVER -> "helicopter";
 			case TETHER -> "balloon";
 			case HULL -> "galley";
-		}).toString();
+		});
 	}
 
 	static void register() {
 		ALL.forEach(look -> ModelLayerRegistry.registerModelLayer(look.layer(), look.body()::get));
 	}
 
-	private static Identifier id(String path) {
-		return Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, path);
-	}
-
 	String model() {
-		return id(name).toString();
+		return CivIds.text(name);
 	}
 
 	ModelLayerLocation layer() {
-		return new ModelLayerLocation(id(name), "main");
+		return new ModelLayerLocation(CivIds.of(name), "main");
 	}
 
 	Identifier texture() {
-		return id("textures/entity/" + name + ".png");
+		return CivIds.entityTexture(name);
 	}
 }

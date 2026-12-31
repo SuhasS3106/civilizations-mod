@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.military.battle.HitRules;
 import io.github.suhass3106.civilizations.sim.military.battle.arena.ArenaSetup.Start;
 import io.github.suhass3106.civilizations.sim.military.brain.Look;
 import io.github.suhass3106.civilizations.sim.military.mind.ActionKind;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
@@ -256,7 +257,7 @@ public final class Arena {
 	}
 
 	private void goHome(ArenaFighter fighter) {
-		if (fighter.distanceFrom(fighter.homeX, fighter.homeZ) > AT_HOME) {
+		if (Vec3d.horizontalDistance(fighter.x, fighter.z, fighter.homeX, fighter.homeZ) > AT_HOME) {
 			fighter.walk(fighter.homeX - fighter.x, fighter.homeZ - fighter.z, SLOW, ground, all);
 		} else {
 			fighter.idleTicks++;

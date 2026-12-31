@@ -73,12 +73,8 @@ public final class Minefields {
 
 	private static Optional<Village> nearestTown(CivWorldState state, Kingdom kingdom, Vec3d place) {
 		return state.villages.stream()
-			.filter(village -> kingdom.villageIds.contains(village.id) && way(village, place) <= LONGEST_SUPPLY_WAY)
-			.min(Comparator.comparingDouble(village -> way(village, place)));
-	}
-
-	private static double way(Village village, Vec3d place) {
-		return Math.hypot(village.centre.x() - place.x(), village.centre.z() - place.z());
+			.filter(village -> kingdom.villageIds.contains(village.id) && village.distanceTo(place) <= LONGEST_SUPPLY_WAY)
+			.min(Comparator.comparingDouble(village -> village.distanceTo(place)));
 	}
 
 	public static Optional<Minefield> explode(CivWorldState state, int kingdomId, double width, Vec3d from, Vec3d to,

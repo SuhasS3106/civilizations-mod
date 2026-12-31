@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.client.hud.Amounts;
 import io.github.suhass3106.civilizations.client.screen.Sections;
 import io.github.suhass3106.civilizations.client.theme.Theme;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ClaimLand;
+import io.github.suhass3106.civilizations.sim.Ids;
 import io.github.suhass3106.civilizations.sim.economy.CampStep;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.economy.LinkState;
@@ -26,7 +27,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import io.github.suhass3106.civilizations.network.RealmPayloads.TakePowder;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -110,7 +110,7 @@ public final class ResourcesSection {
 	}
 
 	private static FlowLayout good(Theme theme, String good, long amount, long perDay, long onTheWay) {
-		String key = good.substring(good.indexOf(':') + 1);
+		String key = Ids.path(good);
 		FlowLayout words = Sections.column(2);
 		words.child(title(theme, GoodLabels.name(good), Component.literal(Amounts.full(amount)), AMOUNT_WIDTH));
 		Component rate = perDay == 0 ? Component.translatable("civilizations.resources.no_change")
@@ -273,18 +273,18 @@ public final class ResourcesSection {
 
 	private static FlowLayout link(Theme theme, ViewPart.LinkRow link, Map<Integer, String> names) {
 		FlowLayout column = Sections.column(1);
-		column.child(Sections.cell(theme, token(link.state()), Component.translatable(
+		column.child(Sections.cell(theme, Sections.linkToken(link.state()), Component.translatable(
 			"civilizations.resources.link_line", names.getOrDefault(link.from(), "?"),
 			names.getOrDefault(link.to(), "?"), Component.translatable("civilizations.link.kind."
-				+ link.kind().name().toLowerCase(Locale.ROOT)),
-			Component.translatable("civilizations.link.state." + link.state().name().toLowerCase(Locale.ROOT)),
+				+ Sections.key(link.kind())),
+			Component.translatable("civilizations.link.state." + Sections.key(link.state())),
 			link.length()), Sections.ROW_WIDTH));
 		if (link.state() == LinkState.BROKEN) {
 			column.child(Sections.text(theme, "ink_muted", "civilizations.link.broken_reason"));
 		}
 		if (link.wire() != Telegraph.Wire.NONE) {
 			column.child(Sections.text(theme, link.wire() == Telegraph.Wire.CUT ? "negative" : "positive",
-				"civilizations.link.wire." + link.wire().name().toLowerCase(Locale.ROOT)));
+				"civilizations.link.wire." + Sections.key(link.wire())));
 		}
 		return column;
 	}
@@ -314,19 +314,11 @@ public final class ResourcesSection {
 	}
 
 	private static Component stage(Stage stage) {
-		return Component.translatable("civilizations.stage." + stage.name().toLowerCase(Locale.ROOT));
+		return Component.translatable("civilizations.stage." + Sections.key(stage));
 	}
 
 	private static Component resource(Resource resource) {
 		return resource == null ? Component.empty()
-			: Component.translatable("civilizations.resource." + resource.name().toLowerCase(Locale.ROOT));
-	}
-
-	private static String token(LinkState state) {
-		return switch (state) {
-			case WORKING -> "positive";
-			case BROKEN -> "negative";
-			case NO_ROUTE -> "ink_muted";
-		};
+			: Component.translatable("civilizations.resource." + Sections.key(resource));
 	}
 }

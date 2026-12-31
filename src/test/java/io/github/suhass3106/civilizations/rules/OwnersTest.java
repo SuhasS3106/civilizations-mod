@@ -21,7 +21,7 @@ class OwnersTest {
 		lines.stream().filter(line -> line.startsWith("| ") && line.contains("`")).forEach(line -> {
 			String[] owner = {""};
 			CODE.matcher(line.split("\\|")[2]).results().map(match -> match.group(1)).forEach(name -> {
-				if (name.contains("/")) {
+				if (name.contains("/") || Character.isUpperCase(name.charAt(0))) {
 					owner[0] = name;
 					found.add(name);
 				} else {
@@ -49,5 +49,10 @@ class OwnersTest {
 			"| Question | Owner | Do not write |",
 			"| Which `column`? | `sim/Pos` `column`, `sim/Time` | `24000` |",
 			"A line with `code`.")));
+	}
+
+	@Test
+	void anOwnerCanBeInTheFirstPackage() {
+		assertEquals(List.of("CivIds", "CivIds#of"), owners(List.of("| Which ID? | `CivIds` `of` | A private `id` |")));
 	}
 }

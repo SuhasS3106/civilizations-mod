@@ -110,7 +110,7 @@ public final class RailPlanDebug {
 		};
 		Optional<PlanTrace> trace = curve.isEmpty() ? Optional.empty() : Optional.of(PlanTrace.of(curve));
 		double rise = Math.abs(to.position().y() - from.position().y());
-		String summary = verdict + "\nroute search: " + cells.size() + " cells, " + Math.round(cellLength(cells))
+		String summary = verdict + "\nroute search: " + cells.size() + " cells, " + Math.round(RouteSearch.length(cells))
 			+ " blocks\nclimb " + Math.round(rise) + " blocks, needs " + Math.round(RailSplineFitter.trackToClimb(rise))
 			+ " blocks of track" + trace.map(RailPlanDebug::describe).orElse("\nno curve was tried");
 		return new Result(summary, cells, trace);
@@ -129,14 +129,6 @@ public final class RailPlanDebug {
 
 	private static String format(Vec3d at) {
 		return String.format(Locale.ROOT, "%d %d %d", Math.round(at.x()), Math.round(at.y()), Math.round(at.z()));
-	}
-
-	private static double cellLength(List<Waypoint> cells) {
-		double total = 0;
-		for (int i = 1; i < cells.size(); i++) {
-			total += Math.hypot(cells.get(i).x() - cells.get(i - 1).x(), cells.get(i).z() - cells.get(i - 1).z());
-		}
-		return total;
 	}
 
 	private static void show(MinecraftServer server, UUID viewer, int fromId, int toId, Result result) {

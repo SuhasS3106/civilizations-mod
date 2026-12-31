@@ -1,7 +1,8 @@
 package io.github.suhass3106.civilizations.client.map;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.CivIds;
+import io.github.suhass3106.civilizations.sim.Ids;
 import io.github.suhass3106.civilizations.sim.Job;
 import java.io.IOException;
 import java.io.InputStream;
@@ -31,11 +32,11 @@ public final class MapSpriteRegistry {
 	private static final String[] DIR_SUFFIXES = {"n", "e", "s", "w"};
 
 	private static final Sprite CONSTRUCTION_OVERLAY = new Sprite(
-		id("textures/gui/map/buildings/construction_overlay.png"), null, DEFAULT_BUILDING_SIZE, DEFAULT_BUILDING_SIZE);
+		CivIds.of("textures/gui/map/buildings/construction_overlay.png"), null, DEFAULT_BUILDING_SIZE, DEFAULT_BUILDING_SIZE);
 	private static final Sprite TREE_OAK = new Sprite(
-		id("textures/gui/map/trees/oak.png"), null, TREE_WIDTH, TREE_HEIGHT);
+		CivIds.of("textures/gui/map/trees/oak.png"), null, TREE_WIDTH, TREE_HEIGHT);
 	private static final Sprite TREE_PINE = new Sprite(
-		id("textures/gui/map/trees/pine.png"), null, TREE_WIDTH, TREE_HEIGHT);
+		CivIds.of("textures/gui/map/trees/pine.png"), null, TREE_WIDTH, TREE_HEIGHT);
 
 	private static final Map<String, Sprite> BUILDING_CACHE = new HashMap<>();
 	private static final Map<Identifier, Sprite> LOADED_TEXTURES = new HashMap<>();
@@ -49,7 +50,7 @@ public final class MapSpriteRegistry {
 	}
 
 	public static Sprite building(String definitionId, int rotation) {
-		String key = shortId(definitionId);
+		String key = Ids.path(definitionId);
 		String dir = DIR_SUFFIXES[rotation & 3];
 		return BUILDING_CACHE.computeIfAbsent(key + ":" + dir, ignored -> resolveBuilding(key, dir));
 	}
@@ -75,10 +76,10 @@ public final class MapSpriteRegistry {
 	}
 
 	public static Sprite citizen(Job job) {
-		Identifier texture = id("textures/gui/map/citizens/" + job.name().toLowerCase(Locale.ROOT) + ".png");
+		Identifier texture = CivIds.of("textures/gui/map/citizens/" + job.name().toLowerCase(Locale.ROOT) + ".png");
 		Minecraft mc = Minecraft.getInstance();
 		if (mc != null && mc.getResourceManager() != null && mc.getResourceManager().getResource(texture).isEmpty()) {
-			texture = id("textures/gui/map/citizens/idle.png");
+			texture = CivIds.of("textures/gui/map/citizens/idle.png");
 		}
 		return new Sprite(texture, null, CITIZEN_SIZE, CITIZEN_SIZE);
 	}
@@ -98,16 +99,16 @@ public final class MapSpriteRegistry {
 	private static Sprite resolveBuilding(String key, String dir) {
 		ResourceManager resources = Minecraft.getInstance().getResourceManager();
 		if (!key.isEmpty()) {
-			Identifier directional = id("textures/gui/map/buildings/" + key + "_" + dir + ".png");
+			Identifier directional = CivIds.of("textures/gui/map/buildings/" + key + "_" + dir + ".png");
 			if (resources.getResource(directional).isPresent()) {
 				return loadOrCached(directional, key + "_" + dir);
 			}
-			Identifier base = id("textures/gui/map/buildings/" + key + ".png");
+			Identifier base = CivIds.of("textures/gui/map/buildings/" + key + ".png");
 			if (resources.getResource(base).isPresent()) {
 				return loadOrCached(base, key);
 			}
 		}
-		Identifier fallback = id("textures/gui/map/buildings/fallback.png");
+		Identifier fallback = CivIds.of("textures/gui/map/buildings/fallback.png");
 		return loadOrCached(fallback, "fallback");
 	}
 
@@ -130,7 +131,7 @@ public final class MapSpriteRegistry {
 					mask.setPixel(px, py, (argb >>> 24) > 0 ? 0xFFFFFFFF : 0);
 				}
 			}
-			Identifier maskId = id("dynamic/map_mask/" + maskKey);
+			Identifier maskId = CivIds.of("dynamic/map_mask/" + maskKey);
 			DynamicTexture maskTex = new DynamicTexture(() -> "civilizations_map_mask_" + maskKey, mask);
 			Minecraft.getInstance().getTextureManager().register(maskId, maskTex);
 			REGISTERED_MASKS.add(maskId);
@@ -138,17 +139,5 @@ public final class MapSpriteRegistry {
 		} catch (IOException e) {
 			return new Sprite(textureId, textureId, DEFAULT_BUILDING_SIZE, DEFAULT_BUILDING_SIZE);
 		}
-	}
-
-	private static String shortId(String definitionId) {
-		if (definitionId == null) {
-			return "";
-		}
-		int colon = definitionId.indexOf(':');
-		return colon < 0 ? definitionId : definitionId.substring(colon + 1);
-	}
-
-	private static Identifier id(String path) {
-		return Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, path);
 	}
 }

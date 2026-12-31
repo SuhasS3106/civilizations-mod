@@ -1,6 +1,6 @@
 package io.github.suhass3106.civilizations.client.craft;
 
-import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.CivIds;
 import io.github.suhass3106.civilizations.generated.BombModel;
 import io.github.suhass3106.civilizations.generated.MissileModel;
 import io.github.suhass3106.civilizations.generated.ParcelModel;
@@ -26,11 +26,7 @@ record ShotLook(String name, Supplier<LayerDefinition> body, boolean pointsAhead
 		new ShotLook("parcel", ParcelModel::createBodyLayer, false, List.of(StoneProjectile.PARCEL)));
 
 	private static List<String> weapons(String... names) {
-		return List.of(names).stream().map(name -> identifier(name).toString()).toList();
-	}
-
-	private static Identifier identifier(String path) {
-		return Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, path);
+		return List.of(names).stream().map(CivIds::text).toList();
 	}
 
 	static Optional<ShotLook> of(String load) {
@@ -42,14 +38,14 @@ record ShotLook(String name, Supplier<LayerDefinition> body, boolean pointsAhead
 	}
 
 	ModelLayerLocation layer() {
-		return new ModelLayerLocation(identifier(name), "shot");
+		return new ModelLayerLocation(CivIds.of(name), "shot");
 	}
 
 	String model() {
-		return identifier(name).toString();
+		return CivIds.text(name);
 	}
 
 	Identifier texture() {
-		return identifier("textures/entity/" + name + ".png");
+		return CivIds.entityTexture(name);
 	}
 }

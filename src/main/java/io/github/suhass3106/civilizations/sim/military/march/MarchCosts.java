@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.economy.Link;
 import io.github.suhass3106.civilizations.sim.economy.LinkKind;
 import io.github.suhass3106.civilizations.sim.economy.LinkState;
+import io.github.suhass3106.civilizations.sim.world.GridCell;
 import io.github.suhass3106.civilizations.sim.world.Land;
 import java.util.HashSet;
 import java.util.Set;
@@ -16,7 +17,7 @@ public record MarchCosts(Set<Cell> roads) {
 	public static final double FORD = 0.25;
 	public static final double NO_WAY = 0;
 
-	public record Cell(int x, int z) {
+	public record Cell(int x, int z) implements GridCell {
 		public static final int SIZE = 16;
 
 		public static Cell of(int blockX, int blockZ) {

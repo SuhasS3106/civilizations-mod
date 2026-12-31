@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.ui;
 
+import io.github.suhass3106.civilizations.sim.Ids;
 import java.util.Locale;
 import net.minecraft.network.chat.Component;
 
@@ -7,13 +8,8 @@ public final class ReadableIds {
 	private ReadableIds() {
 	}
 
-	public static String shortId(String id) {
-		int colon = id.indexOf(':');
-		return colon < 0 ? id : id.substring(colon + 1);
-	}
-
 	public static String of(String id) {
-		String words = shortId(id).replace('_', ' ').trim();
+		String words = Ids.path(id).replace('_', ' ').trim();
 		if (words.isEmpty()) {
 			return words;
 		}

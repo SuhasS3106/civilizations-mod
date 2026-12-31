@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.military.battle.HitResult;
 import io.github.suhass3106.civilizations.sim.military.battle.HitRules;
 import io.github.suhass3106.civilizations.sim.military.mind.ActionKind;
 import io.github.suhass3106.civilizations.sim.military.mind.TargetScore;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
 
 public final class ArenaFighter {
@@ -129,11 +130,7 @@ public final class ArenaFighter {
 	}
 
 	public double distance(ArenaFighter other) {
-		return distanceFrom(other.x, other.z);
-	}
-
-	public double distanceFrom(double atX, double atZ) {
-		return Math.hypot(atX - x, atZ - z);
+		return Vec3d.horizontalDistance(x, z, other.x, other.z);
 	}
 
 	void lookAt(double atX, double atZ) {

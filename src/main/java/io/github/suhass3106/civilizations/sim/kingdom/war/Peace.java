@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.kingdom.war;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Ids;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -202,7 +203,7 @@ public final class Peace {
 			return tribute;
 		}
 		String amount = Long.toString(tribute.amount());
-		String good = Raids.shortName(tribute.good());
+		String good = Ids.path(tribute.good());
 		tell(state, tribute.giver(), tribute.receiver(), PAYMENT_OWED, amount, good, Integer.toString(DAYS_TO_PAY));
 		tell(state, tribute.receiver(), tribute.giver(), PAYMENT_MISSED, amount, good, Integer.toString(DAYS_TO_PAY));
 		return tribute.missedOn(day);

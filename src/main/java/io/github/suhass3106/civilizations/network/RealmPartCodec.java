@@ -20,6 +20,7 @@ import io.github.suhass3106.civilizations.sim.military.tactic.Appeal;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Domain;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.LineQuote;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
@@ -751,10 +752,11 @@ public final class RealmPartCodec {
 	private static void writeQuote(FriendlyByteBuf buf, Optional<ViewPart.QuoteRow> quote) {
 		buf.writeBoolean(quote.isPresent());
 		quote.ifPresent(q -> {
-			buf.writeVarLong(q.track());
-			buf.writeVarLong(q.earthwork());
-			buf.writeVarLong(q.bridges());
-			buf.writeVarLong(q.cantilevers());
+			buf.writeVarLong(q.costs().track());
+			buf.writeVarLong(q.costs().earthwork());
+			buf.writeVarLong(q.costs().bridges());
+			buf.writeVarLong(q.costs().cantilevers());
+			buf.writeVarLong(q.costs().quotedAt());
 			buf.writeVarLong(q.expiresInTicks());
 		});
 	}
@@ -763,8 +765,9 @@ public final class RealmPartCodec {
 		if (!buf.readBoolean()) {
 			return Optional.empty();
 		}
-		return Optional.of(new ViewPart.QuoteRow(buf.readVarLong(), buf.readVarLong(), buf.readVarLong(),
-			buf.readVarLong(), buf.readVarLong()));
+		LineQuote costs = new LineQuote(buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), buf.readVarLong(),
+			buf.readVarLong());
+		return Optional.of(new ViewPart.QuoteRow(costs, buf.readVarLong()));
 	}
 
 	private static void writeAmounts(FriendlyByteBuf buf, Map<String, Long> amounts) {

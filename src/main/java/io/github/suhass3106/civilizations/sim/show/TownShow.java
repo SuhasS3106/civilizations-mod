@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.show;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Ids;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -162,7 +163,7 @@ public final class TownShow {
 	}
 
 	private static String name(Building building) {
-		return building.definitionId().substring(building.definitionId().indexOf(':') + 1);
+		return Ids.path(building.definitionId());
 	}
 
 	private static int fullIf(boolean works) {

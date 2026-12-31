@@ -4,11 +4,11 @@ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 
 public record Strip(Vec3d start, Vec3d end) {
 	public double length() {
-		return Math.hypot(end.x() - start.x(), end.z() - start.z());
+		return start.horizontalDistance(end);
 	}
 
 	public double yaw() {
-		return Math.toDegrees(Math.atan2(start.x() - end.x(), end.z() - start.z()));
+		return start.yawTo(end);
 	}
 
 	private boolean isAPad() {

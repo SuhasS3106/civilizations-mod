@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.kingdom.war;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Ids;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
@@ -55,7 +56,7 @@ public final class Raids {
 		Demand demand = new Demand(king.id, enemy.id, good, DEMANDED, day + DAYS_TO_ANSWER);
 		state.military.records.demands.add(demand);
 		if (enemy.playerRuled()) {
-			tell(state, enemy, DEMANDS, List.of(king.name, Long.toString(DEMANDED), shortName(good)));
+			tell(state, enemy, DEMANDS, List.of(king.name, Long.toString(DEMANDED), Ids.path(good)));
 		} else if (chance >= PAY_CHANCE) {
 			pay(state, demand, day);
 		}
@@ -159,7 +160,7 @@ public final class Raids {
 		Kingdoms.byId(state, raid.to()).ifPresent(victim -> {
 			Relations.event(victim, raid.from(), RAID, ANGER);
 			tell(state, victim, RAIDED, List.of(Kingdoms.byId(state, raid.from()).map(k -> k.name).orElse(""),
-				town.name, Long.toString(loot), shortName(raid.good())));
+				town.name, Long.toString(loot), Ids.path(raid.good())));
 		});
 		return loot;
 	}
@@ -192,10 +193,6 @@ public final class Raids {
 
 	private static Optional<Village> capital(CivWorldState state, int kingdomId) {
 		return Kingdoms.byId(state, kingdomId).flatMap(kingdom -> Villages.byId(state, kingdom.capitalId));
-	}
-
-	static String shortName(String good) {
-		return good.substring(good.indexOf(':') + 1);
 	}
 
 	private static void tell(CivWorldState state, Kingdom kingdom, String event, List<String> words) {

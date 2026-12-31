@@ -16,11 +16,6 @@ class BuildingNamesTest {
 	}
 
 	@Test
-	void shortIdKeepsTheLastPart() {
-		assertEquals("mining_camp", BuildingNames.shortId("civilizations:mining_camp"));
-	}
-
-	@Test
 	void keyUsesTheShortId() {
 		assertEquals("civilizations.building.refinery", BuildingNames.key("civilizations:refinery"));
 	}

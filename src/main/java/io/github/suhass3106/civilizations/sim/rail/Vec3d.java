@@ -36,6 +36,10 @@ public record Vec3d(double x, double y, double z) {
 		return subtract(other).horizontalLength();
 	}
 
+	public static double horizontalDistance(double fromX, double fromZ, double toX, double toZ) {
+		return Math.hypot(toX - fromX, toZ - fromZ);
+	}
+
 	public double yawTo(Vec3d to) {
 		return Math.toDegrees(Math.atan2(x - to.x, to.z - z));
 	}

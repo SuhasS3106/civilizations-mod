@@ -92,7 +92,7 @@ public final class MarchRoute {
 	}
 
 	private double estimate(Cell cell) {
-		return Math.hypot(cell.x() - to.x(), cell.z() - to.z()) / MarchCosts.ROAD;
+		return cell.distance(to) / MarchCosts.ROAD;
 	}
 
 	private double speed(Cell cell) {

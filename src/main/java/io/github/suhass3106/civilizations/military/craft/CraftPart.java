@@ -12,18 +12,12 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
-public class CraftPart extends Entity {
-	private static final int NO_CRAFT = -1;
-	private static final EntityDataAccessor<Integer> CRAFT =
-		SynchedEntityData.defineId(CraftPart.class, EntityDataSerializers.INT);
+public class CraftPart extends CraftAttachment {
 	private static final EntityDataAccessor<Integer> INDEX =
 		SynchedEntityData.defineId(CraftPart.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Float> WIDTH =
@@ -33,23 +27,20 @@ public class CraftPart extends Entity {
 	private static final float USUAL_WIDTH = 7;
 	private static final float USUAL_HEIGHT = 3;
 
-	private final InterpolationHandler neverInterpolated = new InterpolationHandler(this);
-
 	public CraftPart(EntityType<? extends CraftPart> type, Level level) {
 		super(type, level);
-		noPhysics = true;
 	}
 
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
-		builder.define(CRAFT, NO_CRAFT);
+		super.defineSynchedData(builder);
 		builder.define(INDEX, 0);
 		builder.define(WIDTH, USUAL_WIDTH);
 		builder.define(HEIGHT, USUAL_HEIGHT);
 	}
 
 	void bind(CraftBody body, int index) {
-		entityData.set(CRAFT, body.getId());
+		attachTo(body);
 		entityData.set(INDEX, index);
 		entityData.set(WIDTH, (float) body.shape().partWidth());
 		entityData.set(HEIGHT, (float) body.shape().partHeight());
@@ -67,12 +58,6 @@ public class CraftPart extends Entity {
 		if (WIDTH.equals(accessor) || HEIGHT.equals(accessor)) {
 			refreshDimensions();
 		}
-	}
-
-	public Optional<CraftBody> craft() {
-		return level().getEntity(entityData.get(CRAFT)) instanceof CraftBody body && !body.isRemoved()
-			? Optional.of(body)
-			: Optional.empty();
 	}
 
 	void follow(CraftBody body) {
@@ -99,16 +84,6 @@ public class CraftPart extends Entity {
 	}
 
 	@Override
-	public InterpolationHandler getInterpolation() {
-		return neverInterpolated;
-	}
-
-	@Override
-	public boolean shouldBeSaved() {
-		return false;
-	}
-
-	@Override
 	public boolean isPickable() {
 		return !isRemoved();
 	}
@@ -125,13 +100,5 @@ public class CraftPart extends Entity {
 
 	boolean isPartOf(Entity body) {
 		return craft().filter(craft -> craft == body).isPresent();
-	}
-
-	@Override
-	protected void readAdditionalSaveData(ValueInput input) {
-	}
-
-	@Override
-	protected void addAdditionalSaveData(ValueOutput output) {
 	}
 }

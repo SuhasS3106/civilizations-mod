@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.economy;
 
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.world.Area;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -39,8 +40,7 @@ public final class RoadRoute {
 	}
 
 	public static Optional<List<Pos>> find(Pos from, Pos to, Terrain terrain) {
-		Box box = new Box(Math.min(from.x(), to.x()) - MARGIN, Math.min(from.z(), to.z()) - MARGIN,
-			Math.max(from.x(), to.x()) + MARGIN, Math.max(from.z(), to.z()) + MARGIN);
+		Area box = Area.between(from.x(), from.z(), to.x(), to.z()).grown(MARGIN);
 		Map<Long, Integer> cost = new HashMap<>();
 		Map<Long, Pos> at = new HashMap<>();
 		Map<Long, Long> parent = new HashMap<>();
@@ -105,11 +105,5 @@ public final class RoadRoute {
 
 	private static long key(int x, int z) {
 		return ((long) x << 32) ^ (z & 0xffffffffL);
-	}
-
-	private record Box(int minX, int minZ, int maxX, int maxZ) {
-		boolean contains(int x, int z) {
-			return x >= minX && x <= maxX && z >= minZ && z <= maxZ;
-		}
 	}
 }

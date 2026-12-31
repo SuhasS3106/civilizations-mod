@@ -20,6 +20,7 @@ import io.github.suhass3106.civilizations.sim.military.tactic.Appeal;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType.Domain;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.LineQuote;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
@@ -129,10 +130,7 @@ public sealed interface ViewPart {
 			int maxTrains, Optional<QuoteRow> quote) {
 	}
 
-	record QuoteRow(long track, long earthwork, long bridges, long cantilevers, long expiresInTicks) {
-		public long total() {
-			return track + earthwork + bridges + cantilevers;
-		}
+	record QuoteRow(LineQuote costs, long expiresInTicks) {
 	}
 
 	record StationRow(int villageId, String name, int x, int z) {

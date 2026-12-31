@@ -18,7 +18,6 @@ import io.github.suhass3106.civilizations.client.map.TerritoryLayer;
 import io.github.suhass3106.civilizations.client.realm.ClientRealm;
 import io.github.suhass3106.civilizations.client.theme.Theme;
 import io.github.suhass3106.civilizations.sim.Pos;
-import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.sim.military.news.Telegraph;
 import io.github.suhass3106.civilizations.ui.view.ForecastTile;
 import io.github.suhass3106.civilizations.ui.view.MapWindow;
@@ -632,7 +631,7 @@ public final class MapComponent extends BaseUIComponent {
 
 	private void drawLinks(OwoUIGraphics graphics, MapProjection proj) {
 		for (ViewPart.LinkRow link : links) {
-			drawLine(graphics, proj, link.fromAt(), link.toAt(), theme.colour(linkToken(link.state())));
+			drawLine(graphics, proj, link.fromAt(), link.toAt(), theme.colour(Sections.linkToken(link.state())));
 			if (link.wire() != Telegraph.Wire.NONE) {
 				drawWire(graphics, proj, link);
 			}
@@ -663,14 +662,6 @@ public final class MapComponent extends BaseUIComponent {
 				graphics.fill(px, top, px + 1, top + 1, wire);
 			}
 		}
-	}
-
-	private static String linkToken(LinkState state) {
-		return switch (state) {
-			case WORKING -> "positive";
-			case BROKEN -> "negative";
-			case NO_ROUTE -> "ink_muted";
-		};
 	}
 
 	private static void drawLine(OwoUIGraphics graphics, MapProjection proj, Pos from, Pos to, int colour) {

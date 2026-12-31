@@ -9,6 +9,11 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Question | Owner | Do not write |
 |---|---|---|
 | How far is it on the ground? | `sim/rail/Vec3d` `horizontalDistance`, `sim/Pos` `horizontalDistance` | `Math.sqrt` or `Math.hypot` of two differences |
+| How far is a place from a settlement? | `sim/Village` `distanceTo` | A distance to `centre.x()` and `centre.z()` |
+| How far is one cell of a search from a different cell? | `sim/world/GridCell` `distance` | A private `distance` in a record `Cell` |
+| Is this place in this rectangle? Which rectangle is around these blocks? | `sim/world/Area` `contains`, `covering`, `grown` | A private record `Box` |
+| How long is the route of a line? | `sim/rail/plan/RouteSearch` `length` | A loop that adds distances |
+| How much does a line cost? | `sim/rail/LineQuote` `total` | A sum of the four parts |
 | In which direction is it? | `sim/rail/Vec3d` `yawTo` | `Math.atan2` of two differences |
 | Which block, which column, which middle of a block? | `sim/Pos` `containing`, `column`, `columns`, `middle` | `Math.floor` three times, `+ 0.5` |
 | Which cell of a grid is it? | `sim/world/Grid` | A private `cellKey` |
@@ -26,6 +31,9 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Can this settlement pay? Pay it. Give it back. | `sim/construction/Cost` `canPayAll`, `payAll`, `giveBackAll` | `withdraw` without a look at the balance |
 | Which effects does a building have? | `sim/construction/BuildingEffects` | A saved copy of the numbers |
 | Which block is in this text? | `sim/construction/BlockNames` `id` | `indexOf('[')` |
+| What is the text of a block with layers? | `sim/construction/BlockNames` `layers` | `"[layers="` |
+| What is an ID without its namespace? | `sim/Ids` `path` | `indexOf(':')` |
+| What is the name of a template without its level? | `sim/Ids` `folder` | `indexOf('/')` |
 
 ## The server
 
@@ -38,6 +46,8 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Which block state is in this text? | `construction/BlockStrings` `parse`, `known` | A call of `BlockStateParser` |
 | What is the type of a packet? | `network/CivPayloads` `typeOf` | `new CustomPacketPayload.Type` |
 | Which `CivServer` has this command? | `command/CivCommands` `civ` | `CivServer.get(context.getSource().getServer())` |
+| What is the identifier of a thing of this mod? Where is the texture of an entity? | `CivIds` `of`, `text`, `entityTexture` | A private `id` or `identifier` |
+| Which craft does this part or this deck place belong to? | `military/craft/CraftAttachment` `craft` | A second synchronised number of the craft |
 | What does a request of a player answer? | `realm/BuildActions` `done`, `fail` | `new ActionResult` |
 
 ## The client
@@ -46,4 +56,6 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 |---|---|---|
 | Which colours does a craft or a gun show on the screen? | `client/hud/HudColours` | The number of a colour |
 | How do I draw a scope or a cross? | `client/hud/ScopeOverlay`, `client/hud/HudCross` | `fill` four times |
+| Which part of a translation key belongs to this enum value? | `client/screen/Sections` `key` | A private `word`, `name` or `key` |
+| Which colour shows the condition of a link? | `client/screen/Sections` `linkToken` | A second `switch` on `LinkState` |
 | Does the player type text now? | `client/screen/TextFocus` | A look at the focus handler |

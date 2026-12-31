@@ -96,7 +96,7 @@ public final class RouteSearch {
 		return new Found(out.wrap(path));
 	}
 
-	private static double length(List<Waypoint> path) {
+	public static double length(List<Waypoint> path) {
 		double total = 0;
 		for (int i = 1; i < path.size(); i++) {
 			total += Math.hypot(path.get(i).x() - path.get(i - 1).x(), path.get(i).z() - path.get(i - 1).z());

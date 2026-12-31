@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.military.craft;
 
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.world.GridCell;
 import io.github.suhass3106.civilizations.sim.world.Land;
 import io.github.suhass3106.civilizations.sim.world.WorldSampler;
 import java.util.ArrayList;
@@ -22,7 +23,7 @@ public final class SeaRoute {
 	private static final int MARGIN = 64;
 	private static final int QUARTER = GRID / 4;
 
-	public record Cell(int x, int z) {
+	public record Cell(int x, int z) implements GridCell {
 		public static Cell of(Pos pos) {
 			return new Cell(Math.floorDiv(pos.x(), GRID), Math.floorDiv(pos.z(), GRID));
 		}
@@ -37,10 +38,6 @@ public final class SeaRoute {
 
 		private Cell offset(int dx, int dz) {
 			return new Cell(x + dx, z + dz);
-		}
-
-		private double distance(Cell other) {
-			return Math.hypot(x - other.x, z - other.z);
 		}
 	}
 

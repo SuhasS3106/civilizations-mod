@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -86,6 +87,12 @@ class VillagesTest {
 		assertTrue(Villages.hasBuildingAt(s, 857, 7));
 		assertFalse(Villages.hasBuildingAt(s, 856, 7));
 		assertFalse(Villages.hasBuildingAt(s, 1000, 8));
+	}
+
+	@Test
+	void theDistanceToAVillageIgnoresTheHeight() {
+		Village town = new Village(1, "Town", new Pos(10, 64, 0), 1L);
+		assertEquals(5, town.distanceTo(new Vec3d(13, 0, -4)));
 	}
 
 	@Test

@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.show;
 
 import io.github.suhass3106.civilizations.construction.BlockStrings;
 import io.github.suhass3106.civilizations.construction.MovingParts;
+import io.github.suhass3106.civilizations.sim.Ids;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.construction.BlockNames;
 import io.github.suhass3106.civilizations.sim.construction.Template;
@@ -19,7 +20,7 @@ record ShowLayout(String building, Map<Pos, String> fires, Map<Pos, BlockState> 
 	private static final String BELL = "minecraft:bell";
 
 	static ShowLayout of(String definitionId, Template template) {
-		String building = definitionId.substring(definitionId.indexOf(':') + 1);
+		String building = Ids.path(definitionId);
 		Map<Pos, String> fires = new HashMap<>();
 		Map<Pos, BlockState> anchors = new HashMap<>();
 		template.blocks().forEach((pos, block) -> {

@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.construction.Stockpile;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -82,6 +83,10 @@ public final class Village {
 		while (ledger.size() > LEDGER_DAYS) {
 			ledger.removeFirst();
 		}
+	}
+
+	public double distanceTo(Vec3d place) {
+		return Vec3d.horizontalDistance(centre.x(), centre.z(), place.x(), place.z());
 	}
 
 	public boolean hasBuilding(String definitionId) {

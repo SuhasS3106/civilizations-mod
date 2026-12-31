@@ -39,11 +39,11 @@ public interface RoutePlanner {
 	static Optional<March> troopTrain(CivWorldState state, Army army, Vec3d from, Vec3d to) {
 		Optional<Village> start = state.villages.stream()
 			.filter(v -> TrainMarch.hasStation(v)
-				&& Math.hypot(v.centre.x() - from.x(), v.centre.z() - from.z()) <= Math.max(64, v.buildRadius))
+				&& v.distanceTo(from) <= Math.max(64, v.buildRadius))
 			.findFirst();
 		Optional<Village> end = state.villages.stream()
 			.filter(v -> TrainMarch.hasStation(v)
-				&& Math.hypot(v.centre.x() - to.x(), v.centre.z() - to.z()) <= Math.max(64, v.buildRadius))
+				&& v.distanceTo(to) <= Math.max(64, v.buildRadius))
 			.findFirst();
 		if (start.isEmpty() || end.isEmpty() || start.get().id == end.get().id) {
 			return Optional.empty();

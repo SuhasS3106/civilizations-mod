@@ -14,16 +14,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
-public class DeckAnchor extends Entity {
-	private static final int NO_CRAFT = -1;
-	private static final EntityDataAccessor<Integer> CRAFT =
-		SynchedEntityData.defineId(DeckAnchor.class, EntityDataSerializers.INT);
+public class DeckAnchor extends CraftAttachment {
 	private static final EntityDataAccessor<Float> ALONG =
 		SynchedEntityData.defineId(DeckAnchor.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> ACROSS =
@@ -31,22 +25,19 @@ public class DeckAnchor extends Entity {
 
 	public static BiConsumer<DeckAnchor, CraftBody> clientTick = (anchor, body) -> anchor.stand(body, anchor.spot());
 
-	private final InterpolationHandler neverInterpolated = new InterpolationHandler(this);
-
 	public DeckAnchor(EntityType<? extends DeckAnchor> type, Level level) {
 		super(type, level);
-		noPhysics = true;
 	}
 
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
-		builder.define(CRAFT, NO_CRAFT);
+		super.defineSynchedData(builder);
 		builder.define(ALONG, 0F);
 		builder.define(ACROSS, 0F);
 	}
 
 	void bind(CraftBody body, DeckSpot spot) {
-		entityData.set(CRAFT, body.getId());
+		attachTo(body);
 		show(spot);
 		stand(body, spot);
 	}
@@ -58,12 +49,6 @@ public class DeckAnchor extends Entity {
 
 	public DeckSpot spot() {
 		return new DeckSpot(entityData.get(ALONG), entityData.get(ACROSS));
-	}
-
-	public Optional<CraftBody> craft() {
-		return level().getEntity(entityData.get(CRAFT)) instanceof CraftBody body && !body.isRemoved()
-			? Optional.of(body)
-			: Optional.empty();
 	}
 
 	public void stand(CraftBody body, DeckSpot spot) {
@@ -106,16 +91,6 @@ public class DeckAnchor extends Entity {
 	}
 
 	@Override
-	public InterpolationHandler getInterpolation() {
-		return neverInterpolated;
-	}
-
-	@Override
-	public boolean shouldBeSaved() {
-		return false;
-	}
-
-	@Override
 	public boolean isPickable() {
 		return false;
 	}
@@ -123,13 +98,5 @@ public class DeckAnchor extends Entity {
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
 		return false;
-	}
-
-	@Override
-	protected void readAdditionalSaveData(ValueInput input) {
-	}
-
-	@Override
-	protected void addAdditionalSaveData(ValueOutput output) {
 	}
 }

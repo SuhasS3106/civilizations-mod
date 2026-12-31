@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.client.screen.section;
 
 import io.github.suhass3106.civilizations.network.CivPayloads.Price;
+import io.github.suhass3106.civilizations.sim.Ids;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.ui.ReadableIds;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
@@ -65,7 +66,7 @@ public final class GoodLabels {
 		if (item != Items.AIR) {
 			return Component.translatable(item.getDescriptionId());
 		}
-		return Component.translatableWithFallback("civilizations.good." + ReadableIds.shortId(good), readable(good));
+		return Component.translatableWithFallback("civilizations.good." + Ids.path(good), readable(good));
 	}
 
 	public static String readable(String good) {

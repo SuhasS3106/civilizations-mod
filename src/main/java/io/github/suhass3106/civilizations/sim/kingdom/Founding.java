@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.DailyStep;
 import io.github.suhass3106.civilizations.sim.Homes;
+import io.github.suhass3106.civilizations.sim.Ids;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.JobAssigner;
 import io.github.suhass3106.civilizations.sim.Kingdom;
@@ -155,7 +156,7 @@ public final class Founding {
 	}
 
 	private static String variant(String biome) {
-		String name = biome.substring(biome.indexOf(':') + 1);
+		String name = Ids.path(biome);
 		if (name.startsWith("snowy")) {
 			return "minecraft:snow";
 		}

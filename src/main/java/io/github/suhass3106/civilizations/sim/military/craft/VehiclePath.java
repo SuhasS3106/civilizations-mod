@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.military.craft;
 
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.world.GridCell;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -24,7 +25,7 @@ public final class VehiclePath {
 		}
 	}
 
-	private record Cell(int x, int z) {
+	private record Cell(int x, int z) implements GridCell {
 		private static Cell of(Vec3d place) {
 			return new Cell((int) Math.floor(place.x() / CELL), (int) Math.floor(place.z() / CELL));
 		}
@@ -35,10 +36,6 @@ public final class VehiclePath {
 
 		private double middleZ() {
 			return (z + 0.5) * CELL;
-		}
-
-		private double distance(Cell other) {
-			return Math.hypot(x - other.x, z - other.z);
 		}
 	}
 

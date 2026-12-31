@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.ui.view;
 
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.LineQuote;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,7 +50,7 @@ public final class RailForms {
 	public record QuotePart(String key, long crowns) {
 	}
 
-	public static List<QuotePart> quoteParts(ViewPart.QuoteRow quote) {
+	public static List<QuotePart> quoteParts(LineQuote quote) {
 		List<QuotePart> parts = new ArrayList<>();
 		addPart(parts, "track", quote.track());
 		addPart(parts, "earthwork", quote.earthwork());

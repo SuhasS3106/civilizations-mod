@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.LineQuote;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import java.util.List;
 import java.util.Optional;
@@ -45,7 +46,7 @@ class RailFormsTest {
 	void quotePartsSkipZeros() {
 		assertEquals(List.of(new RailForms.QuotePart("civilizations.rail.part.track", 1648),
 				new RailForms.QuotePart("civilizations.rail.part.earthwork", 860)),
-			RailForms.quoteParts(new ViewPart.QuoteRow(1648, 860, 0, 0, 1)));
+			RailForms.quoteParts(new LineQuote(1648, 860, 0, 0, 1)));
 	}
 
 	@Test

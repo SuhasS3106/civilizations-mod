@@ -27,10 +27,6 @@ public class LayerBlock extends Block {
 		registerDefaultState(stateDefinition.any().setValue(LAYERS, MAX_LAYERS));
 	}
 
-	public static String state(String blockId, int layers) {
-		return blockId + "[layers=" + layers + "]";
-	}
-
 	@Override
 	protected MapCodec<LayerBlock> codec() {
 		return CODEC;

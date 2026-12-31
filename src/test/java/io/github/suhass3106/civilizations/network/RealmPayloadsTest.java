@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.LineQuote;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -84,7 +85,7 @@ class RealmPayloadsTest {
 					List.of(CarKind.LOCOMOTIVE, CarKind.WAGON), java.util.Map.of("minecraft:wheat", 32L))),
 					1, 2, 40.5, 3, Optional.empty()),
 					new ViewPart.LineRow(5, "Beta", "Gamma", EdgeStatus.QUOTED, 0, 412, 2960, List.of(), 2, 3, 0, 0,
-						Optional.of(new ViewPart.QuoteRow(1648, 860, 452, 0, 12000)))),
+						Optional.of(new ViewPart.QuoteRow(new LineQuote(1648, 860, 452, 7, 36000), 12000)))),
 				List.of(new ViewPart.StationRow(1, "Alpha", 10, -20)),
 				new ViewPart.RailTerms(2, 4096, 256, 8)));
 	}

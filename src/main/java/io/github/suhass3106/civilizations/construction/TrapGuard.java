@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.SiteClaims;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
+import io.github.suhass3106.civilizations.sim.world.Area;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.ArrayDeque;
@@ -41,19 +42,13 @@ public final class TrapGuard {
 	private static final double SPEED = 0.6;
 	private static final Map<Village, Map<Pos, Long>> DEFERRED = new WeakHashMap<>();
 
-	private record Box(int minX, int maxX, int minZ, int maxZ) {
-		boolean contains(int x, int z) {
-			return x >= minX && x <= maxX && z >= minZ && z <= maxZ;
-		}
-	}
-
 	private TrapGuard() {
 	}
 
 	public static Outcome checkHead(ServerLevel level, CivServer civ, Village village) {
 		WorkItem head = village.backlog.get(0);
 		Map<Pos, Long> deferred = DEFERRED.computeIfAbsent(village, v -> new HashMap<>());
-		Optional<Box> box = boxFor(village, head.pos());
+		Optional<Area> box = boxFor(village, head.pos());
 		List<CitizenEntity> trapped = box.map(b -> trapped(level, civ, village, head, b)).orElse(List.of());
 		if (trapped.isEmpty()) {
 			deferred.remove(head.pos());
@@ -80,7 +75,7 @@ public final class TrapGuard {
 	}
 
 	public static boolean askToLeave(ServerLevel level, CivServer civ, Village village, WorkItem item) {
-		Optional<Box> box = boxFor(village, item.pos());
+		Optional<Area> box = boxFor(village, item.pos());
 		List<CitizenEntity> trapped = box.map(b -> trapped(level, civ, village, item, b)).orElse(List.of());
 		trapped.forEach(body -> sendOut(level, civ, village, body, box.get()));
 		return !trapped.isEmpty();
@@ -96,7 +91,7 @@ public final class TrapGuard {
 		return boxFor(village, Positions.toPos(body.blockPosition())).map(box -> exit(level, body, box));
 	}
 
-	private static void sendOut(ServerLevel level, CivServer civ, Village village, CitizenEntity body, Box box) {
+	private static void sendOut(ServerLevel level, CivServer civ, Village village, CitizenEntity body, Area box) {
 		SiteClaims claims = civ.siteClaims().get(village.id);
 		if (claims != null) {
 			claims.release(body.citizenId());
@@ -105,12 +100,12 @@ public final class TrapGuard {
 		body.sendTo(exit(level, body, box));
 	}
 
-	private static BlockPos exit(ServerLevel level, CitizenEntity body, Box box) {
+	private static BlockPos exit(ServerLevel level, CitizenEntity body, Area box) {
 		return SpawnSpots.near(level, outside(body, box), body.getType());
 	}
 
 	private static List<CitizenEntity> trapped(ServerLevel level, CivServer civ, Village village, WorkItem item,
-			Box box) {
+			Area box) {
 		if (!blocks(level, item)) {
 			return List.of();
 		}
@@ -136,7 +131,7 @@ public final class TrapGuard {
 		return passable(level, feet, level.getBlockState(feet)) ? feet : feet.above();
 	}
 
-	private static boolean sealedIn(ServerLevel level, BlockPos start, BlockPos solid, Box box) {
+	private static boolean sealedIn(ServerLevel level, BlockPos start, BlockPos solid, Area box) {
 		Set<BlockPos> seen = new HashSet<>();
 		ArrayDeque<BlockPos> open = new ArrayDeque<>();
 		seen.add(start);
@@ -168,29 +163,15 @@ public final class TrapGuard {
 			|| state.is(BlockTags.CLIMBABLE);
 	}
 
-	private static Optional<Box> boxFor(Village village, Pos pos) {
+	private static Optional<Area> boxFor(Village village, Pos pos) {
 		return Stream.concat(village.buildings.stream(), village.constructionQueue.stream().map(job -> job.target))
 			.filter(building -> !building.footprint().isEmpty())
-			.map(building -> bounds(building.footprint()))
+			.map(building -> Area.covering(building.footprint()).grown(MARGIN))
 			.filter(box -> box.contains(pos.x(), pos.z()))
 			.findFirst();
 	}
 
-	private static Box bounds(Set<Pos> footprint) {
-		int minX = Integer.MAX_VALUE;
-		int maxX = Integer.MIN_VALUE;
-		int minZ = Integer.MAX_VALUE;
-		int maxZ = Integer.MIN_VALUE;
-		for (Pos p : footprint) {
-			minX = Math.min(minX, p.x());
-			maxX = Math.max(maxX, p.x());
-			minZ = Math.min(minZ, p.z());
-			maxZ = Math.max(maxZ, p.z());
-		}
-		return new Box(minX - MARGIN, maxX + MARGIN, minZ - MARGIN, maxZ + MARGIN);
-	}
-
-	private static void leave(ServerLevel level, CitizenEntity body, Box box, boolean teleport) {
+	private static void leave(ServerLevel level, CitizenEntity body, Area box, boolean teleport) {
 		BlockPos exit = SpawnSpots.near(level, outside(body, box), body.getType());
 		if (!teleport && body.getNavigation().isInProgress()) {
 			return;
@@ -205,7 +186,7 @@ public final class TrapGuard {
 		body.teleportTo(exit.getX() + 0.5, exit.getY(), exit.getZ() + 0.5);
 	}
 
-	private static BlockPos outside(CitizenEntity body, Box box) {
+	private static BlockPos outside(CitizenEntity body, Area box) {
 		int x = body.getBlockX();
 		int z = body.getBlockZ();
 		int toWest = x - box.minX();

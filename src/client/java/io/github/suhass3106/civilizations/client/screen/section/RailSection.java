@@ -195,9 +195,9 @@ public final class RailSection {
 		FlowLayout box = Sections.column(1);
 		box.padding(Insets.left(20));
 		box.child(Sections.text(theme, "ink", "civilizations.rail.quote_detail", Math.round(line.length()),
-			quote.total()));
+			quote.costs().total()));
 		MutableComponent parts = Component.empty();
-		for (RailForms.QuotePart part : RailForms.quoteParts(quote)) {
+		for (RailForms.QuotePart part : RailForms.quoteParts(quote.costs())) {
 			if (!parts.getSiblings().isEmpty()) {
 				parts.append(" · ");
 			}

@@ -76,8 +76,6 @@ public final class LayerBlockGameTest {
 				CivBlocks.GRASS_LAYER}) {
 			h.assertTrue(block.defaultBlockState().is(CivBlocks.RAIL_BED), block + " is in rail_bed");
 		}
-		h.assertValueEqual(LayerBlock.state("civilizations:ballast_layer", 7),
-			"civilizations:ballast_layer[layers=7]", "state text");
 		h.succeed();
 	}
 }

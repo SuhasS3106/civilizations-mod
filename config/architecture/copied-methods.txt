@@ -1,21 +1,6 @@
-block/LayerBlock#state = sim/rail/build/RailVoxelizer#layer
-client/craft/CraftLook#id = client/craft/ShotLook#identifier = client/map/MapSpriteRegistry#id = client/military/Clothes#identifier
 client/craft/CraftLook#register = client/craft/ShotLook#register
-client/craft/ShotLook#texture = client/military/Clothes#texture
-client/screen/MapComponent#linkToken = client/screen/section/ResourcesSection#token
-client/screen/section/AirSection#word = client/screen/section/CitizensSection#name = client/screen/section/MembersSection#key
-command/ArmyLifeCommands#distance = sim/military/siege/Minefields#way
-command/GalleryLayout#folder = military/siege/Structures#withoutLevel
-command/RailPlanDebug#cellLength = sim/rail/plan/RouteSearch#length
-construction/TrapGuard#contains = sim/economy/RoadRoute#contains = sim/world/Area#contains = sim/world/SettlementPlan#contains
 data/BuildingDefinitions#get = sim/military/type/Kinds#get
-military/craft/CraftPart#craft = military/craft/DeckAnchor#craft
 military/craft/CraftRotation#of = sim/military/craft/Attitude#of
 military/craft/GunPlaces#of = sim/military/craft/HighParts#of
 network/SquadSeen#register = network/TiredStage#register
-realm/TerrainForecast#path = sim/kingdom/war/Raids#shortName
 sim/kingdom/war/WarDifficulty#id = sim/military/PlaytestSwitch#id = sim/military/craft/SampleCraft#id = sim/military/craft/Weight#id = sim/military/gun/GunNumber#key = sim/military/gun/GunPower#key
-sim/military/air/Strip#length = sim/rail/plan/BridgeRuns#length
-sim/military/battle/arena/ArenaFighter#distanceFrom = sim/military/brain/Look#distance
-sim/military/craft/SeaRoute#distance = sim/military/craft/VehiclePath#distance
-sim/rail/LineQuote#total = ui/view/ViewPart#total

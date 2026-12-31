@@ -1,6 +1,6 @@
 package io.github.suhass3106.civilizations.client.military;
 
-import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.CivIds;
 import io.github.suhass3106.civilizations.generated.BattledressModel;
 import io.github.suhass3106.civilizations.generated.CombatGearModel;
 import io.github.suhass3106.civilizations.generated.FieldTunicModel;
@@ -36,19 +36,15 @@ record Clothes(String name, Supplier<LayerDefinition> mesh, boolean hidesArmour)
 		return mesh.get().apply(MeshTransformer.scaling(VILLAGER_SCALE));
 	}
 
-	private static Identifier identifier(String path) {
-		return Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, path);
-	}
-
 	String id() {
-		return identifier(name).toString();
+		return CivIds.text(name);
 	}
 
 	ModelLayerLocation layer() {
-		return new ModelLayerLocation(identifier(name), "clothes");
+		return new ModelLayerLocation(CivIds.of(name), "clothes");
 	}
 
 	Identifier texture() {
-		return identifier("textures/entity/" + name + ".png");
+		return CivIds.entityTexture(name);
 	}
 }

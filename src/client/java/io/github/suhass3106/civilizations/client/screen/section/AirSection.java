@@ -27,7 +27,6 @@ import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import io.wispforest.owo.ui.util.UISounds;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.network.chat.Component;
@@ -161,7 +160,7 @@ public final class AirSection {
 			FlowLayout card = choice(width, row.craftId() == chosenPlane, () -> chosenPlane = row.craftId());
 			card.child(Sections.cell(theme, "ink", ReadableIds.unit(row.typeId()), width - 6));
 			card.child(Sections.cell(theme, stateToken(row.state()), Component.translatable(
-				"civilizations.air.state." + word(row.state())), width - 6));
+				"civilizations.air.state." + Sections.key(row.state())), width - 6));
 			card.child(Sections.cell(theme, "ink_muted",
 				Component.translatable("civilizations.air.supply", row.fuelPercent(), row.ammunition()), width - 6));
 			list.child(card);
@@ -190,7 +189,7 @@ public final class AirSection {
 	}
 
 	private ButtonComponent button(Order order) {
-		ButtonComponent button = Sections.button(Component.translatable("civilizations.air.order." + word(order)),
+		ButtonComponent button = Sections.button(Component.translatable("civilizations.air.order." + Sections.key(order)),
 			(MAP_WIDTH - BUTTON_GAP) / 2, BUTTON_HEIGHT, () -> send(order));
 		explain(button, refusal(plane().map(PlaneRow::state), order, target != null));
 		return button;
@@ -244,9 +243,5 @@ public final class AirSection {
 			case FLIES, RETURNS -> "ink";
 			case REPAIRS, NO_FUEL -> "negative";
 		};
-	}
-
-	private static String word(Enum<?> value) {
-		return value.name().toLowerCase(Locale.ROOT);
 	}
 }

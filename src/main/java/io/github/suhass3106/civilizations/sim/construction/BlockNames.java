@@ -8,4 +8,8 @@ public final class BlockNames {
 		int properties = block.indexOf('[');
 		return properties < 0 ? block : block.substring(0, properties);
 	}
+
+	public static String layers(String block, int layers) {
+		return block + "[layers=" + layers + "]";
+	}
 }

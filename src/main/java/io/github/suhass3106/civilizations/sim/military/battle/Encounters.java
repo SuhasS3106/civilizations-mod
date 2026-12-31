@@ -138,9 +138,7 @@ public final class Encounters {
 		int index = 0;
 		for (var squad : army.squads) {
 			for (Soldier soldier : squad.members) {
-				double away = Math.hypot(soldier.position.x() - village.centre.x(),
-					soldier.position.z() - village.centre.z());
-				if (away > Math.max(village.buildRadius, ALARM)) {
+				if (village.distanceTo(soldier.position) > Math.max(village.buildRadius, ALARM)) {
 					soldier.position = new Vec3d(village.centre.x() + index % ROW * SPACE, village.centre.y(),
 						village.centre.z() + index / ROW * SPACE);
 				}

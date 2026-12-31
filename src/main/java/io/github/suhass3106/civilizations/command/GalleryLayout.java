@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.command;
 
+import io.github.suhass3106.civilizations.sim.Ids;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -18,7 +19,7 @@ public final class GalleryLayout {
 
 	public static List<Slot> arrange(List<Item> items) {
 		List<Item> sorted = items.stream()
-			.sorted(Comparator.comparing((Item item) -> folder(item.id())).thenComparing(Item::id))
+			.sorted(Comparator.comparing((Item item) -> Ids.folder(item.id())).thenComparing(Item::id))
 			.toList();
 		List<Slot> slots = new ArrayList<>();
 		String row = null;
@@ -26,7 +27,7 @@ public final class GalleryLayout {
 		int z = 0;
 		int rowDepth = 0;
 		for (Item item : sorted) {
-			String folder = folder(item.id());
+			String folder = Ids.folder(item.id());
 			if (row != null && !row.equals(folder)) {
 				z += rowDepth + GAP;
 				x = 0;
@@ -38,10 +39,5 @@ public final class GalleryLayout {
 			rowDepth = Math.max(rowDepth, item.depth());
 		}
 		return slots;
-	}
-
-	public static String folder(String id) {
-		int slash = id.indexOf('/');
-		return slash < 0 ? id : id.substring(0, slash);
 	}
 }

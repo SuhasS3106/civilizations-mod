@@ -29,7 +29,7 @@ public final class BridgeRuns {
 	public record LockedRun(CardinalDir axis, int crossCoord, Vec3d start, Vec3d end, double startS, double endS,
 		double flatY) {
 		public double length() {
-			return Math.hypot(end.x() - start.x(), end.z() - start.z());
+			return start.horizontalDistance(end);
 		}
 	}
 

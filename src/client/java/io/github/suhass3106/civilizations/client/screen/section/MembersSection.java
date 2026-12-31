@@ -27,7 +27,6 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import java.util.List;
-import java.util.Locale;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -105,7 +104,7 @@ public final class MembersSection {
 		for (Page each : Page.values()) {
 			Component label = each == Page.VOTES
 				? Component.translatable(TEXT + "page.votes", sheet.votes().size())
-				: Component.translatable(TEXT + "page." + key(each));
+				: Component.translatable(TEXT + "page." + Sections.key(each));
 			ButtonComponent button = Sections.button(label, PAGE_BUTTON, BAR, () -> {
 				page = each;
 				disarm();
@@ -115,10 +114,6 @@ public final class MembersSection {
 			bar.child(button);
 		}
 		return bar;
-	}
-
-	private static String key(Enum<?> value) {
-		return value.name().toLowerCase(Locale.ROOT);
 	}
 
 	private static void send(CustomPacketPayload payload) {
@@ -184,7 +179,7 @@ public final class MembersSection {
 	}
 
 	private static Component role(Role role) {
-		return Component.translatable("civilizations.role." + key(role));
+		return Component.translatable("civilizations.role." + Sections.key(role));
 	}
 
 	private static Component seen(MemberRow row) {
@@ -231,11 +226,11 @@ public final class MembersSection {
 	}
 
 	public static Component subject(VoteRow vote) {
-		return Component.translatable(VOTE + "subject." + key(vote.subject()), vote.about());
+		return Component.translatable(VOTE + "subject." + Sections.key(vote.subject()), vote.about());
 	}
 
 	private ButtonComponent ballot(VoteRow vote, Ballot ballot) {
-		ButtonComponent button = Sections.button(Component.translatable(VOTE + key(ballot)), BALLOT_WIDTH, BUTTON,
+		ButtonComponent button = Sections.button(Component.translatable(VOTE + Sections.key(ballot)), BALLOT_WIDTH, BUTTON,
 			() -> send(new CastVote(vote.id(), ballot)));
 		button.active(vote.mine().filter(mine -> mine == ballot).isEmpty());
 		return button;
@@ -243,7 +238,7 @@ public final class MembersSection {
 
 	private FlowLayout foreign(int index, ForeignRow kingdom) {
 		Vote.Subject subject = kingdom.atWar() ? Vote.Subject.PEACE : Vote.Subject.WAR;
-		return proposal(index, kingdom.name(), VOTE + "propose." + key(subject),
+		return proposal(index, kingdom.name(), VOTE + "propose." + Sections.key(subject),
 			ProposeVote.about(subject, kingdom.kingdomId()));
 	}
 
@@ -264,7 +259,7 @@ public final class MembersSection {
 		FlowLayout rows = Sections.column(1);
 		for (Right right : Right.values()) {
 			FlowLayout line = Sections.stripedRow(theme, right.ordinal(), LINE, GAP);
-			line.child(Sections.cell(theme, "ink", Component.translatable("civilizations.right." + key(right)),
+			line.child(Sections.cell(theme, "ink", Component.translatable("civilizations.right." + Sections.key(right)),
 				RIGHT_WIDTH));
 			ROLES.forEach(role -> line.child(right(role, right)));
 			rows.child(line);

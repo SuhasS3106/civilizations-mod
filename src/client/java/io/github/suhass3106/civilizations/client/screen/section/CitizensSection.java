@@ -12,7 +12,6 @@ import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Insets;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.network.chat.Component;
@@ -150,14 +149,10 @@ public final class CitizensSection {
 	}
 
 	private static Component jobName(Job job) {
-		return Component.translatable("civilizations.job." + name(job));
+		return Component.translatable("civilizations.job." + Sections.key(job));
 	}
 
 	private static Component moodName(Mood mood) {
-		return Component.translatable("civilizations.mood." + name(mood));
-	}
-
-	private static String name(Enum<?> value) {
-		return value.name().toLowerCase(Locale.ROOT);
+		return Component.translatable("civilizations.mood." + Sections.key(mood));
 	}
 }

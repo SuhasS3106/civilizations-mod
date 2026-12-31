@@ -21,6 +21,6 @@ final class TownEntry {
 	}
 
 	private static boolean isInside(Village village, Vec3d place) {
-		return Math.hypot(village.centre.x() - place.x(), village.centre.z() - place.z()) <= village.buildRadius;
+		return village.distanceTo(place) <= village.buildRadius;
 	}
 }

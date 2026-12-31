@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.military.brain;
 
 import io.github.suhass3106.civilizations.sim.military.mind.Senses;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -31,7 +32,7 @@ public record Look(double x, double z, double lookX, double lookZ) {
 	}
 
 	private double distance(double toX, double toZ) {
-		return Math.hypot(toX - x, toZ - z);
+		return Vec3d.horizontalDistance(x, z, toX, toZ);
 	}
 
 	private double forward(double toX, double toZ) {
