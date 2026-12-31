@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.ui.view.MapWindow;
 import io.github.suhass3106.civilizations.ui.view.ResourcesViews.KnownLand;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.ShownRegion;
 import io.github.suhass3106.civilizations.world.TerritoryRegion;
 import io.github.suhass3106.civilizations.world.TerritoryRegion.Area;
 import io.github.suhass3106.civilizations.world.TerritoryService;
@@ -64,7 +65,7 @@ final class TerritoryMap {
 		}
 	}
 
-	private TerritoryRegion region;
+	private final ShownRegion shown = new ShownRegion();
 	private Set<String> neighbours = Set.of();
 	private final MapSight mapSight = new MapSight();
 	private Inputs inputs;
@@ -77,14 +78,7 @@ final class TerritoryMap {
 
 	Snapshot update(CivServer civ, ServerLevel overworld, PlayerRef player, MapWindow window) {
 		TerritoryService service = civ.territory();
-		Area wanted = area(window);
-		if (region == null || (region.complete() && !region.area().equals(wanted))) {
-			TerritoryRegion next = service.region(civ, overworld, wanted);
-			if (region != null) {
-				next.fillFrom(region);
-			}
-			region = next;
-		}
+		TerritoryRegion region = shown.update(area(window), area -> service.region(civ, overworld, area));
 		Set<String> owned = KingdomKnowledge.ownedDistricts(civ.state(), player);
 		neighbours = service.neighbours(civ, overworld, owned).orElse(neighbours);
 		Set<String> known = KingdomKnowledge.knownDistricts(civ.state(), player, owned, neighbours);

@@ -1,7 +1,16 @@
 package io.github.suhass3106.civilizations.worldgen;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.kingdom.Flags;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.LandChange;
+import io.github.suhass3106.civilizations.sim.kingdom.LandMap;
+import io.github.suhass3106.civilizations.sim.kingdom.LandMap.TileKey;
 import io.github.suhass3106.civilizations.sim.kingdom.Realm;
+import io.github.suhass3106.civilizations.sim.kingdom.Seats;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory.Holder;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
@@ -35,6 +44,7 @@ final class TerritoryChecks {
 	private static final int NEW_CELL_X = 5;
 	private static final int NEW_CELL_Z = 5;
 	private static final long FIRST_LIMIT_MS = 500;
+	private static final long CHANGE_LIMIT_MS = 2_000;
 	private static final double CACHED_LIMIT_MS = 0.1;
 	private static final int KINGDOM_SAMPLE = 10;
 	private static final int MIN_MEAN_WIDTH = 1200;
@@ -48,9 +58,29 @@ final class TerritoryChecks {
 
 	static void register() {
 		WorldgenCheck.register("territoryIsFastEnough", TerritoryChecks::fastEnough);
-		WorldgenCheck.register("settlementsHoldTheirOwnGround", TerritoryChecks::ownGround);
+		WorldgenCheck.register("aNewSeatIsFastEnough", TerritoryChecks::newSeatFastEnough);
+		WorldgenCheck.register("settlementsHoldTheirOwnGround",TerritoryChecks::ownGround);
 		WorldgenCheck.register("kingdomsAreInOnePiece", TerritoryChecks::inOnePiece);
 		WorldgenCheck.register("noForeignForestInAKingdom", TerritoryChecks::noForeignForest);
+	}
+
+	private static void newSeatFastEnough(CheckContext context) {
+		WorldPlan world = WorldPlan.of(context.level()).orElseThrow();
+		CivWorldState state = new CivWorldState();
+		Territory before = new Territory(world, state);
+		SettlementSite site = world.sites().inCell(0, 0).stream().filter(SettlementSite::capital).findFirst().orElseThrow();
+		TileKey.near(ChunkKey.ofBlock(site.x(), site.z()), LandMap.TILE).forEach(before::tile);
+		Kingdom kingdom = Kingdoms.create(state, "Planter", 0x445566);
+		Village town = new Village(1, "New town", new Pos(site.x() + Flags.MIN_DISTANCE, site.surfaceY(), site.z()), 1L);
+		state.villages.add(town);
+		Kingdoms.addVillage(state, kingdom, town);
+		long start = System.nanoTime();
+		LandChange change = LandChange.of(before, Seats.of(state));
+		long time = (System.nanoTime() - start) / 1_000_000;
+		context.note("new borders after a new town: " + time + " ms for " + change.now().size() + " tiles");
+		if (time >= CHANGE_LIMIT_MS) {
+			context.fail("new borders took " + time + " ms (limit " + CHANGE_LIMIT_MS + " ms)");
+		}
 	}
 
 	private static void ownGround(CheckContext context) {

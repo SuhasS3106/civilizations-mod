@@ -8,9 +8,11 @@ import io.github.suhass3106.civilizations.sim.world.WorldPlanView;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ForkJoinPool;
 
 public final class LandMap {
@@ -28,6 +30,22 @@ public final class LandMap {
 		public static TileKey of(ResourceLand land) {
 			ChunkKey first = ChunkKey.unpack(land.firstChunk());
 			return of(first.x(), first.z());
+		}
+
+		public static Set<TileKey> near(ChunkKey chunk, int distance) {
+			TileKey first = of(chunk.x() - distance, chunk.z() - distance);
+			TileKey last = of(chunk.x() + distance, chunk.z() + distance);
+			Set<TileKey> near = new HashSet<>();
+			for (int tileX = first.x; tileX <= last.x; tileX++) {
+				for (int tileZ = first.z; tileZ <= last.z; tileZ++) {
+					near.add(new TileKey(tileX, tileZ));
+				}
+			}
+			return near;
+		}
+
+		Set<TileKey> around() {
+			return near(centre(), TILE);
 		}
 
 		ChunkKey centre() {

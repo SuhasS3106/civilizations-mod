@@ -44,6 +44,11 @@ public final class Founding {
 		return state.kingdoms.stream().filter(k -> text.equals(k.siteCell)).findFirst();
 	}
 
+	static SiteKey capitalKey(String cellText) {
+		String[] parts = cellText.split(":");
+		return new SiteKey(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), 0);
+	}
+
 	public static String cellText(SiteKey cell) {
 		return cell.cellX() + ":" + cell.cellZ();
 	}

@@ -84,6 +84,7 @@ import io.github.suhass3106.civilizations.village.SleepRules;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.GolemSpawns;
 import io.github.suhass3106.civilizations.world.KingdomActivation;
+import io.github.suhass3106.civilizations.world.TerritoryService;
 import io.github.suhass3106.civilizations.world.TimeDriver;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
@@ -166,6 +167,7 @@ public final class CivilizationsMod implements ModInitializer {
 		ContainerLoot.register();
 		ReputationListeners.register();
 		io.github.suhass3106.civilizations.construction.BrokenBlocks.register();
+		TerritoryService.register();
 		BorderTitles.register();
 		HeroWatcher.register();
 		BellTickets.register();

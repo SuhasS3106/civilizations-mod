@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.world;
 
+import io.github.suhass3106.civilizations.sim.kingdom.LandMap.TileKey;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory.District;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -7,6 +8,11 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 
 public final class TerritoryRegion {
 	public record Area(int minChunkX, int minChunkZ, int size) {
+		boolean touches(TileKey tile) {
+			TileKey first = TileKey.of(minChunkX, minChunkZ);
+			TileKey last = TileKey.of(minChunkX + size - 1, minChunkZ + size - 1);
+			return tile.x() >= first.x() && tile.x() <= last.x() && tile.z() >= first.z() && tile.z() <= last.z();
+		}
 	}
 
 	private final Area area;

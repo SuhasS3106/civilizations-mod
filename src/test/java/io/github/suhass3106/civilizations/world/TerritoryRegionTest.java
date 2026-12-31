@@ -2,7 +2,10 @@ package io.github.suhass3106.civilizations.world;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.suhass3106.civilizations.sim.kingdom.LandMap.TileKey;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory.District;
 import io.github.suhass3106.civilizations.world.TerritoryRegion.Area;
 import java.util.Optional;
@@ -45,6 +48,39 @@ class TerritoryRegionTest {
 		far.fillFrom(full(0, 0));
 		assertEquals(0, far.filled());
 		assertFalse(far.isFilled(0, 0));
+	}
+
+	@Test
+	void aNewRegionReplacesTheOldOneWhenItIsComplete() {
+		Area area = new Area(0, 0, SIZE);
+		TerritoryRegion old = full(0, 0);
+		TerritoryRegion started = new TerritoryRegion(area);
+		ShownRegion shown = new ShownRegion();
+		assertSame(old, shown.update(area, ignored -> old));
+		assertSame(old, shown.update(area, ignored -> started));
+		assertEquals(0, started.filled());
+		TerritoryRegion complete = full(0, 0);
+		assertSame(complete, shown.update(area, ignored -> complete));
+	}
+
+	@Test
+	void aMovedMapDoesNotCopyOldLand() {
+		TerritoryRegion old = full(0, 0);
+		TerritoryRegion changed = new TerritoryRegion(old.area());
+		TerritoryRegion moved = new TerritoryRegion(new Area(1, 0, SIZE));
+		ShownRegion shown = new ShownRegion();
+		shown.update(old.area(), ignored -> old);
+		assertSame(old, shown.update(moved.area(), area -> area.equals(old.area()) ? changed : moved));
+		assertEquals(0, moved.filled());
+	}
+
+	@Test
+	void aTileTouchesTheAreaThatHasItsChunks() {
+		Area area = new Area(30, -40, 64);
+		assertTrue(area.touches(new TileKey(0, -2)));
+		assertTrue(area.touches(new TileKey(2, 0)));
+		assertFalse(area.touches(new TileKey(3, 0)));
+		assertFalse(area.touches(new TileKey(0, 1)));
 	}
 
 	@Test

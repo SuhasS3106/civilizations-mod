@@ -2,19 +2,28 @@ package io.github.suhass3106.civilizations.world;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.kingdom.LandChange;
 import io.github.suhass3106.civilizations.sim.kingdom.LandMap.TileKey;
+import io.github.suhass3106.civilizations.sim.kingdom.Seats;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory.District;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory.Holder;
 import io.github.suhass3106.civilizations.sim.world.WorldPlanView;
 import io.github.suhass3106.civilizations.world.TerritoryRegion.Area;
 import io.github.suhass3106.civilizations.worldgen.WorldPlan;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Consumer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.thread.BlockableEventLoop;
 import net.minecraft.world.level.Level;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +32,7 @@ public final class TerritoryService {
 	private static final Logger LOGGER = LoggerFactory.getLogger(TerritoryService.class);
 	private static final int MAX_NEIGHBOUR_SETS = 256;
 	private static final int ROWS_PER_TASK = 8;
+	private static final int REFRESH_TICKS = 20;
 
 	private final Set<TileKey> pendingTiles = ConcurrentHashMap.newKeySet();
 	private final Cache<Area, TerritoryRegion> regions = CacheBuilder.newBuilder().weakValues().build();
@@ -33,7 +43,10 @@ public final class TerritoryService {
 	private final Set<String> readyHolders = ConcurrentHashMap.newKeySet();
 	private final Set<String> pendingHolders = ConcurrentHashMap.newKeySet();
 	private volatile WorldPlanView planView;
+	private final List<Consumer<LandChange>> listeners = new ArrayList<>();
 	private volatile Territory territory;
+	private Territory changing;
+	private Seats failed;
 
 	public static Optional<District> at(ServerLevel level, BlockPos pos) {
 		return CivServer.find(level.getServer())
@@ -59,7 +72,7 @@ public final class TerritoryService {
 		if (level.dimension() != Level.OVERWORLD) {
 			return Optional.empty();
 		}
-		return view(level).map(v -> ensureTerritory(civ, v));
+		return view(level).map(v -> ensureTerritory(civ.state(), v));
 	}
 
 	public TerritoryRegion region(CivServer civ, ServerLevel level, Area area) {
@@ -86,7 +99,9 @@ public final class TerritoryService {
 				.filter(active -> pendingNeighbours.add(key))
 				.ifPresent(active -> submit(civ, "neighbours of " + key, () -> pendingNeighbours.remove(key), () -> {
 					Set<String> found = Set.copyOf(active.neighboursOf(key));
-					neighbourCache.put(key, found);
+					if (active == territory) {
+						neighbourCache.put(key, found);
+					}
 					key.forEach(district -> resolveHolder(active, district));
 					found.forEach(district -> resolveHolder(active, district));
 				}));
@@ -108,7 +123,9 @@ public final class TerritoryService {
 	private void resolveHolder(Territory active, String districtKey) {
 		if (!readyHolders.contains(districtKey)) {
 			active.prepareHolder(districtKey);
-			readyHolders.add(districtKey);
+			if (active == territory) {
+				readyHolders.add(districtKey);
+			}
 		}
 	}
 
@@ -173,9 +190,62 @@ public final class TerritoryService {
 		return territory(civ, level).flatMap(active -> active.holder(districtKey));
 	}
 
+	public static void register() {
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			if (TickSlot.BORDER_CHANGES.isDue(server.getTickCount(), REFRESH_TICKS)) {
+				CivServer.find(server).ifPresent(civ ->
+					civ.territory().refresh(civ.state(), civ.territoryExecutor(), server));
+			}
+		});
+	}
+
+	public void onChange(Consumer<LandChange> listener) {
+		listeners.add(listener);
+	}
+
+	void refresh(CivWorldState state, Executor worker, BlockableEventLoop<?> server) {
+		Territory active = territory;
+		if (active == null || active == changing) {
+			return;
+		}
+		Seats seats = Seats.of(state);
+		if (seats.equals(active.seats()) || seats.equals(failed)) {
+			return;
+		}
+		changing = active;
+		Set<String> holders = Set.copyOf(readyHolders);
+		Background.compute("The new borders", worker, server, () -> {
+			LandChange change = LandChange.of(active, seats);
+			holders.forEach(change.after()::prepareHolder);
+			return Optional.of(change);
+		}, change -> {
+			if (territory != active) {
+				return;
+			}
+			changing = null;
+			failed = change.isPresent() ? null : seats;
+			change.ifPresent(found -> use(found, holders));
+			refresh(state, worker, server);
+		}, Optional.<LandChange>empty());
+	}
+
+	private void use(LandChange change, Set<String> holders) {
+		territory = change.after();
+		readyHolders.retainAll(holders);
+		neighbourCache.invalidateAll();
+		regions.asMap().keySet().removeIf(area -> change.now().keySet().stream().anyMatch(area::touches));
+		listeners.forEach(listener -> listener.accept(change));
+	}
+
+	Optional<Territory> current(CivWorldState state) {
+		return Optional.ofNullable(planView).map(view -> ensureTerritory(state, view));
+	}
+
 	public void setTestPlan(WorldPlanView view) {
 		this.planView = view;
 		this.territory = null;
+		this.changing = null;
+		this.failed = null;
 		this.pendingTiles.clear();
 		this.regions.invalidateAll();
 		this.neighbourCache.invalidateAll();
@@ -194,12 +264,12 @@ public final class TerritoryService {
 		return worldPlan;
 	}
 
-	private Territory ensureTerritory(CivServer civ, WorldPlanView view) {
+	private Territory ensureTerritory(CivWorldState state, WorldPlanView view) {
 		Territory existing = this.territory;
 		if (existing != null) {
 			return existing;
 		}
-		Territory created = new Territory(view, civ.state());
+		Territory created = new Territory(view, state);
 		this.territory = created;
 		return created;
 	}

@@ -49,10 +49,39 @@ public final class Territory {
 	}
 
 	public Territory(WorldPlanView plan, CivWorldState state, int maxCost) {
+		this(plan, state, new Reaches(plan.sampler(), maxCost), Seats.of(state));
+	}
+
+	private Territory(WorldPlanView plan, CivWorldState state, Reaches reaches, Seats seats) {
 		this.plan = plan;
 		this.state = state;
-		this.reaches = new Reaches(plan.sampler(), maxCost);
-		this.land = new LandMap(plan, reaches, Seats.of(state));
+		this.reaches = reaches;
+		this.land = new LandMap(plan, reaches, seats);
+	}
+
+	Territory with(Seats seats) {
+		return new Territory(plan, state, reaches, seats);
+	}
+
+	void keepTiles(Territory earlier, Set<TileKey> changed) {
+		earlier.tiles.copy().forEach((key, tile) -> {
+			if (!changed.contains(key)) {
+				tiles.get(key, unchanged -> tile);
+			}
+		});
+	}
+
+	Set<TileKey> tilesNear(Collection<String> districtKeys) {
+		Set<TileKey> near = new HashSet<>();
+		for (String key : districtKeys) {
+			if (DistrictKey.isResource(key)) {
+				districtChunks(key).forEach(chunk -> near.addAll(TileKey.near(ChunkKey.unpack(chunk), 1)));
+			} else if (!DistrictKey.isDeposit(key)) {
+				place(key).ifPresent(place -> near.addAll(TileKey.near(
+					ChunkKey.ofBlock(place.pad().centreX(), place.pad().centreZ()), reaches.radius() + LandMap.GAP)));
+			}
+		}
+		return near;
 	}
 
 	public WorldPlanView plan() {
@@ -163,8 +192,8 @@ public final class Territory {
 	}
 
 	private Optional<SettlementSite> capitalOf(String siteCell) {
-		String[] parts = siteCell.split(":");
-		return plan.sites().inCell(Integer.parseInt(parts[0]), Integer.parseInt(parts[1])).stream()
+		SiteKey capital = Founding.capitalKey(siteCell);
+		return plan.sites().inCell(capital.cellX(), capital.cellZ()).stream()
 			.filter(SettlementSite::capital)
 			.findFirst();
 	}
@@ -174,14 +203,12 @@ public final class Territory {
 	}
 
 	private Holder cellHolder(String siteCell) {
-		String[] parts = siteCell.split(":");
-		int cellX = Integer.parseInt(parts[0]);
-		int cellZ = Integer.parseInt(parts[1]);
-		Optional<Kingdom> active = Founding.founded(state, new SiteKey(cellX, cellZ, 0));
+		SiteKey capitalKey = Founding.capitalKey(siteCell);
+		Optional<Kingdom> active = Founding.founded(state, capitalKey);
 		if (active.isPresent()) {
 			return activeHolder(active.get());
 		}
-		int colour = KingdomNames.colour(cellX, cellZ);
+		int colour = KingdomNames.colour(capitalKey.cellX(), capitalKey.cellZ());
 		String name = capitalOf(siteCell)
 			.map(capital -> KingdomNames.kingdom(state, capital.seed()))
 			.orElse("");

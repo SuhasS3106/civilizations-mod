@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.kingdom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
@@ -301,8 +302,58 @@ class LandMapTest {
 		return chunks;
 	}
 
+	@Test
+	void aPartCalculationIsEqualToAFullOne() {
+		LongStream.range(0, 60).forEach(seed -> {
+			WorldPlanView plan = noisyPlan(seed);
+			CivWorldState state = noisyState(seed, plan);
+			Territory before = new Territory(plan, state);
+			List<TileKey> area = new ArrayList<>(TileKey.near(new ChunkKey(48, 48), 112));
+			area.parallelStream().forEach(before::tile);
+			change(state, plan, seed);
+			Territory after = LandChange.of(before, Seats.of(state)).after();
+			Territory full = new Territory(plan, state);
+			area.forEach(tile -> assertEquals(full.tile(tile), after.tile(tile), "seed " + seed + " " + tile));
+		});
+	}
+
+	private static void change(CivWorldState state, WorldPlanView plan, long seed) {
+		SplittableRandom random = new SplittableRandom(~seed);
+		Kingdom second = state.kingdoms.get(1);
+		switch ((int) (seed % 6)) {
+			case 0 -> plant(state, second, random.nextInt(96), random.nextInt(96));
+			case 1 -> Kingdoms.addVillage(state, second, state.villages.getFirst());
+			case 2 -> state.villages.removeFirst();
+			case 3 -> state.claimedLands.clear();
+			case 4 -> second.siteCell = "1:0";
+			default -> plan.lands().at(random.nextInt(96), random.nextInt(96))
+				.ifPresent(land -> state.claimedLands.put(land.key(), state.kingdoms.getFirst().id));
+		}
+	}
+
+	@Test
+	void onlyLandNearAChangeIsCalculatedAgain() {
+		WorldPlanView plan = meadow();
+		town(red, 0, 0);
+		Territory before = new Territory(plan, state);
+		LandTile far = before.tile(new TileKey(6, 0));
+		town(blue, 20, 0);
+		LandChange change = LandChange.of(before, Seats.of(state));
+		assertSame(far, change.after().tile(new TileKey(6, 0)));
+		assertFalse(change.now().containsKey(new TileKey(6, 0)));
+		assertTrue(change.now().containsKey(TileKey.of(20, 0)));
+	}
+
 	private static LandMap noisyWorld(long seed) {
-		WorldPlanView plan = new FakePlan(seed, new FakeSampler().land((x, z) -> patch(seed, x, z)));
+		WorldPlanView plan = noisyPlan(seed);
+		return new LandMap(plan, new Reaches(plan.sampler(), Reach.DEFAULT_MAX_COST), Seats.of(noisyState(seed, plan)));
+	}
+
+	private static WorldPlanView noisyPlan(long seed) {
+		return new FakePlan(seed, new FakeSampler().land((x, z) -> patch(seed, x, z)));
+	}
+
+	private static CivWorldState noisyState(long seed, WorldPlanView plan) {
 		CivWorldState state = new CivWorldState();
 		Kingdom first = Kingdoms.create(state, "First", 0x111111);
 		first.siteCell = "0:0";
@@ -313,7 +364,7 @@ class LandMapTest {
 		}
 		plan.lands().at(random.nextInt(96), random.nextInt(96))
 			.ifPresent(land -> state.claimedLands.put(land.key(), second.id));
-		return new LandMap(plan, new Reaches(plan.sampler(), Reach.DEFAULT_MAX_COST), Seats.of(state));
+		return state;
 	}
 
 	private static Land patch(long seed, int x, int z) {

@@ -8,11 +8,16 @@ import io.github.suhass3106.civilizations.sim.world.Reach.ReachSite;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlanner;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.sim.world.SiteKey;
+import io.github.suhass3106.civilizations.sim.world.WorldPlanView;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Stream;
 
 public record Seats(Map<String, Realm> founded, Map<String, Realm> cells, List<Seat> planted,
 		Map<String, Realm> claims) {
@@ -41,6 +46,29 @@ public record Seats(Map<String, Realm> founded, Map<String, Realm> cells, List<S
 		state.claimedLands.forEach((key, id) ->
 			Kingdoms.byId(state, id).ifPresent(kingdom -> claims.put(key, Realm.of(kingdom.id))));
 		return new Seats(Map.copyOf(founded), Map.copyOf(cells), List.copyOf(planted), Map.copyOf(claims));
+	}
+
+	Set<String> changedKeys(Seats later, WorldPlanView plan) {
+		Set<String> changed = new HashSet<>();
+		Stream.of(this, later).flatMap(seats -> seats.planted.stream())
+			.filter(seat -> !planted.contains(seat) || !later.planted.contains(seat))
+			.map(Seat::key)
+			.forEach(changed::add);
+		Stream.of(this, later).flatMap(seats -> seats.claims.keySet().stream())
+			.filter(key -> !Objects.equals(claims.get(key), later.claims.get(key)))
+			.forEach(changed::add);
+		Stream<String> inCells = Stream.of(this, later).flatMap(seats -> seats.cells.keySet().stream())
+			.filter(cell -> !Objects.equals(cells.get(cell), later.cells.get(cell)))
+			.flatMap(cell -> sitesOf(cell, plan));
+		Stream.concat(inCells, Stream.of(this, later).flatMap(seats -> seats.founded.keySet().stream()))
+			.filter(key -> !realmOf(key).equals(later.realmOf(key)))
+			.forEach(changed::add);
+		return changed;
+	}
+
+	private static Stream<String> sitesOf(String cell, WorldPlanView plan) {
+		SiteKey capital = Founding.capitalKey(cell);
+		return plan.sites().inCell(capital.cellX(), capital.cellZ()).stream().map(site -> site.key().text());
 	}
 
 	public Realm realmOf(SettlementSite site) {

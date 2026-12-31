@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
-import net.minecraft.util.thread.BlockableEventLoop;
 import org.junit.jupiter.api.Test;
 
 class BackgroundTest {
@@ -75,45 +74,5 @@ class BackgroundTest {
 		}, "none");
 		assertDoesNotThrow(server::tick);
 		assertEquals(List.of("road"), answers);
-	}
-
-	private static final class TestServer extends BlockableEventLoop<Runnable> {
-		private boolean stopped;
-
-		private TestServer() {
-			super("test server", true);
-		}
-
-		private void tick() {
-			runAllTasks();
-		}
-
-		@Override
-		public Runnable wrapRunnable(Runnable task) {
-			return task;
-		}
-
-		@Override
-		protected boolean shouldRun(Runnable task) {
-			return true;
-		}
-
-		@Override
-		protected Thread getRunningThread() {
-			return Thread.currentThread();
-		}
-
-		@Override
-		public boolean scheduleExecutables() {
-			return !stopped;
-		}
-
-		@Override
-		public void executeIfPossible(Runnable task) {
-			if (stopped) {
-				throw new RejectedExecutionException("Server already shutting down");
-			}
-			super.executeIfPossible(task);
-		}
 	}
 }
