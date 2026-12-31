@@ -6,6 +6,8 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.Gate;
+import io.github.suhass3106.civilizations.sim.rail.JunctionSpec;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
@@ -85,9 +87,11 @@ public final class RailRoutePlanner {
 		Set<Long> closed = RailClosedCells.of(state, from.get().id(), to.get().id());
 		NoiseTerrainProbe probe = new NoiseTerrainProbe(server.overworld());
 		RailSettings settings = civ.railSettings();
+		JunctionSpec start = Gate.place(from.get(), edge.get().fromPlace);
+		JunctionSpec end = Gate.place(to.get(), edge.get().toPlace);
 		try {
 			civ.planningExecutor().execute(() -> {
-				Outcome outcome = compute(probe, from.get(), to.get(), closed, settings);
+				Outcome outcome = compute(probe, start, end, closed, settings);
 				Background.answer("The rail planner", server, () -> finish(server, civ, edgeId, outcome));
 			});
 		} catch (RejectedExecutionException stopped) {
@@ -95,7 +99,7 @@ public final class RailRoutePlanner {
 		}
 	}
 
-	private static Outcome compute(TerrainProbe probe, RailNode from, RailNode to, Set<Long> closed,
+	private static Outcome compute(TerrainProbe probe, JunctionSpec from, JunctionSpec to, Set<Long> closed,
 		RailSettings settings) {
 		try {
 			SearchLimits limits = new SearchLimits(settings.maxSearchNodes(), settings.maxRouteLength());

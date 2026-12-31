@@ -56,8 +56,15 @@ public final class RailOrders {
 		if (existing.stream().anyMatch(e -> !e.status.isDead())) {
 			return new Refused("These nodes already have a line");
 		}
+		Optional<Gate.Places> places = Gate.choose(network, fromNode, toNode);
+		if (places.isEmpty()) {
+			return new Refused("The gate of a station is full");
+		}
 		network.edges.removeAll(existing.stream().filter(e -> e.status == EdgeStatus.FAILED).toList());
 		RailEdge edge = new RailEdge(network.newId(), EdgeKind.MAIN, fromNode, toNode, List.of());
+		edge.fromPlace = places.get().from();
+		edge.toPlace = places.get().to();
+		edge.side = places.get().side();
 		edge.ownerVillageId = villageId;
 		network.edges.add(edge);
 		return new Ordered(edge.id);

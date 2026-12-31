@@ -21,7 +21,7 @@ public final class ChunkIndex {
 	private ChunkIndex() {
 	}
 
-	public static List<ChunkSpan> build(RailSpline spline) {
+	public static List<ChunkSpan> build(RailSpline spline, double band) {
 		double length = spline.length();
 		List<ChunkSpan> done = new ArrayList<>();
 		Map<ChunkKey, Double> openSince = new LinkedHashMap<>();
@@ -29,7 +29,7 @@ public final class ChunkIndex {
 		int steps = (int) Math.ceil(length / STEP);
 		for (int k = 0; k <= steps; k++) {
 			double s = Math.min(length, k * STEP);
-			Set<ChunkKey> touched = touched(spline, s);
+			Set<ChunkKey> touched = touched(spline, s, band);
 			Iterator<Map.Entry<ChunkKey, Double>> open = openSince.entrySet().iterator();
 			while (open.hasNext()) {
 				Map.Entry<ChunkKey, Double> entry = open.next();
@@ -52,16 +52,16 @@ public final class ChunkIndex {
 
 	public static void reindex(RailEdge edge) {
 		edge.chunkIndex.clear();
-		edge.chunkIndex.addAll(build(edge.spline()));
+		edge.chunkIndex.addAll(build(edge.spline(), BAND + edge.reach()));
 		edge.stampedTo.keySet().removeIf(entry -> entry >= edge.chunkIndex.size());
 		edge.stampedTo.replaceAll((entry, s) -> Math.min(s, edge.chunkIndex.get(entry).sMax()));
 	}
 
-	private static Set<ChunkKey> touched(RailSpline spline, double s) {
+	private static Set<ChunkKey> touched(RailSpline spline, double s, double band) {
 		Vec3d centre = spline.sampleAt(s);
 		Vec3d right = spline.right(s);
 		Set<ChunkKey> chunks = new HashSet<>();
-		for (double o = -BAND; o <= BAND; o += STEP) {
+		for (double o = -band; o <= band; o += STEP) {
 			Vec3d p = centre.add(right.scale(o));
 			chunks.add(ChunkKey.ofBlock((int) Math.floor(p.x()), (int) Math.floor(p.z())));
 		}

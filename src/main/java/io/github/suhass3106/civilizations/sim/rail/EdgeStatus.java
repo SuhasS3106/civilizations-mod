@@ -9,6 +9,10 @@ public enum EdgeStatus {
 	FAILED,
 	QUOTED;
 
+	public boolean isLaid() {
+		return this != PLANNING && this != QUOTED && this != FAILED;
+	}
+
 	public boolean isDead() {
 		return this == FAILED || this == ABANDONED;
 	}

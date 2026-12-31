@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
+import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.netty.buffer.Unpooled;
 import java.util.HashMap;
@@ -35,6 +36,25 @@ class RailSyncTest {
 		RailSyncPayload.write(buf, payload);
 		assertEquals(payload, RailSyncPayload.read(buf));
 		assertEquals(0, buf.readableBytes());
+	}
+
+	@Test
+	void theClientGetsTheCurveOfEachTrackAndOfEachPlace() {
+		RailNetwork network = new RailNetwork();
+		RailEdge line = edge(3);
+		RailEdge throat = new RailEdge(4, EdgeKind.THROAT, 1, 1, line.segments);
+		network.edges.addAll(List.of(line, throat));
+		Map<Integer, EdgeView> sent = new HashMap<>();
+		RailSync.delta(sent, network);
+		line.tracks = 3;
+		line.side = -1;
+		throat.places = List.of(-2, 0);
+		FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+		RailSyncPayload.write(buf, RailSync.delta(sent, network));
+		List<RailEdge> received = RailSyncPayload.read(buf).edges().stream().map(EdgeView::edge).toList();
+		assertEquals(List.of(line.curves().stream().map(RailSpline::segments).toList(),
+			throat.curves().stream().map(RailSpline::segments).toList()),
+			received.stream().map(edge -> edge.curves().stream().map(RailSpline::segments).toList()).toList());
 	}
 
 	@Test

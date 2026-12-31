@@ -1,37 +1,36 @@
 package io.github.suhass3106.civilizations.client.rail;
 
-import io.github.suhass3106.civilizations.network.EdgeView;
 import io.github.suhass3106.civilizations.network.RailSyncPayload;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailTrack;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
 
 public final class ClientRail {
-	private final Map<Integer, EdgeView> edges = new HashMap<>();
+	private final RailNetwork network = new RailNetwork();
 	private long version;
 
 	public void apply(RailSyncPayload payload) {
 		if (payload.full()) {
-			edges.clear();
+			network.edges.clear();
 		}
-		payload.edges().forEach(e -> edges.put(e.id(), e));
-		payload.removed().forEach(edges::remove);
+		network.edges.removeIf(edge -> payload.removed().contains(edge.id)
+			|| payload.edges().stream().anyMatch(view -> view.id() == edge.id));
+		payload.edges().forEach(view -> network.edges.add(view.edge()));
 		version++;
 	}
 
 	public void clear() {
-		edges.clear();
+		network.edges.clear();
 		version++;
 	}
 
-	public Collection<EdgeView> edges() {
-		return edges.values();
+	public List<RailEdge> edges() {
+		return network.edges;
 	}
 
 	public RailTrack track() {
-		return new RailTrack(edges.values().stream().filter(edge -> edge.kind().carriesTrains(edge.status()))
-			.map(EdgeView::segments).toList());
+		return RailTrack.of(network);
 	}
 
 	public long version() {

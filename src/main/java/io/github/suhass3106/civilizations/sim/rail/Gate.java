@@ -1,18 +1,31 @@
 package io.github.suhass3106.civilizations.sim.rail;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 public final class Gate {
 	public static final int MIDDLE = 0;
 	public static final int OUTERMOST = 2;
+	private static final int ROOM_TO_GROW = 2;
+	private static final int ALL_FREE = 2 * OUTERMOST + 1;
 
 	private Gate() {
 	}
 
 	public static Vec3d position(RailNode node, int place) {
 		return node.position().add(right(node.outward()).scale(place * RailEdge.TRACK_GAP));
+	}
+
+	public static JunctionSpec place(RailNode node, int place) {
+		return new JunctionSpec(position(node, place), node.outward());
 	}
 
 	public static int placeAtStart(RailEdge line, int lane) {
@@ -27,16 +40,53 @@ public final class Gate {
 		return line.fromNode == nodeId ? placeAtStart(line, lane) : placeAtEnd(line, lane);
 	}
 
-	public static List<Integer> usedPlaces(RailNetwork network, int nodeId) {
-		return network.edges.stream()
-			.filter(line -> line.kind == EdgeKind.MAIN && line.status != EdgeStatus.ABANDONED)
-			.flatMap(line -> IntStream.range(0, line.tracks).boxed().flatMap(lane -> places(line, lane, nodeId)))
-			.distinct().sorted().toList();
+	private static Set<Integer> places(RailNetwork network, int nodeId, Predicate<RailEdge> counts) {
+		return network.edges.stream().filter(line -> line.kind == EdgeKind.MAIN).filter(counts)
+			.flatMap(line -> line.lanes().stream().flatMap(lane -> places(line, lane, nodeId)))
+			.collect(Collectors.toCollection(TreeSet::new));
 	}
 
 	public static List<Integer> freePlaces(RailNetwork network, int nodeId) {
-		List<Integer> used = usedPlaces(network, nodeId);
+		Set<Integer> used = places(network, nodeId, line -> !line.status.isDead());
 		return IntStream.rangeClosed(-OUTERMOST, OUTERMOST).boxed().filter(place -> !used.contains(place)).toList();
+	}
+
+	public record Places(int from, int to, int side) {
+	}
+
+	public static Optional<Places> choose(RailNetwork network, int fromNode, int toNode) {
+		List<Integer> freeAtStart = freePlaces(network, fromNode);
+		List<Integer> freeAtEnd = freePlaces(network, toNode);
+		ToIntFunction<Places> room = places -> Math.min(room(freeAtStart, places.from, places.side),
+			room(freeAtEnd, places.to, -places.side));
+		return Stream.of(1, -1)
+			.flatMap(side -> freeAtStart.stream()
+				.flatMap(from -> freeAtEnd.stream().map(to -> new Places(from, to, side))))
+			.max(Comparator.<Places>comparingInt(places -> Math.min(room.applyAsInt(places), ROOM_TO_GROW))
+				.thenComparingInt(places -> spacing(freeAtStart, places.from) + spacing(freeAtEnd, places.to))
+				.thenComparingInt(room));
+	}
+
+	private static int room(List<Integer> free, int place, int direction) {
+		return (int) IntStream.iterate(place, free::contains, next -> next + direction).count();
+	}
+
+	private static int spacing(List<Integer> free, int place) {
+		return IntStream.rangeClosed(-OUTERMOST, OUTERMOST).filter(used -> !free.contains(used))
+			.map(used -> Math.abs(used - place)).min().orElse(ALL_FREE);
+	}
+
+	public static List<RailEdge> layPlaces(RailNetwork network) {
+		return network.edges.stream().filter(edge -> edge.kind == EdgeKind.THROAT)
+			.filter(throat -> addPlaces(throat, places(network, throat.fromNode, line -> line.status.isLaid())))
+			.toList();
+	}
+
+	private static boolean addPlaces(RailEdge throat, Set<Integer> places) {
+		boolean isNew = !throat.places.containsAll(places);
+		places.addAll(throat.places);
+		throat.places = List.copyOf(places);
+		return isNew;
 	}
 
 	private static Stream<Integer> places(RailEdge line, int lane, int nodeId) {

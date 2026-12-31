@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.Gate;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
@@ -127,6 +128,11 @@ public final class RailRoutePlannerGameTest {
 				RailEdge edge = edge(h, line);
 				h.assertValueEqual(edge.status, EdgeStatus.QUOTED, "status");
 				h.assertTrue(!edge.segments.isEmpty(), "segments");
+				h.assertValueEqual(edge.fromPlace, -Gate.OUTERMOST, "the place at the first gate");
+				h.assertValueEqual(edge.segments.getFirst().p0(),
+					Gate.position(civ(h).state().rail.node(edge.fromNode).orElseThrow(), edge.fromPlace), "the start");
+				h.assertValueEqual(edge.segments.getLast().p3(),
+					Gate.position(civ(h).state().rail.node(edge.toNode).orElseThrow(), edge.toPlace), "the end");
 				h.assertTrue(edge.quote != null && edge.quote.total() == edge.cost, "quote");
 				h.assertValueEqual(balance(h, line.villageA), COINS, "the village did not pay");
 				h.succeed();

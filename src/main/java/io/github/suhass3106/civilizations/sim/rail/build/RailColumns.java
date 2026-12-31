@@ -3,6 +3,8 @@ package io.github.suhass3106.civilizations.sim.rail.build;
 import io.github.suhass3106.civilizations.sim.rail.BridgeSpan;
 import io.github.suhass3106.civilizations.sim.rail.BridgeStyle;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
+import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
@@ -47,12 +49,8 @@ public final class RailColumns {
 		return LINING_REACH;
 	}
 
-	public static List<Column> of(RailSpline spline, ChunkKey chunk, double s0, double s1, RailTerrain terrain) {
-		return of(spline, List.of(), chunk, s0, s1, terrain);
-	}
-
-	public static List<Column> of(RailSpline spline, List<BridgeSpan> spans, ChunkKey chunk, double s0, double s1,
-			RailTerrain terrain) {
+	public static List<Column> of(RailEdge edge, ChunkKey chunk, double s0, double s1, RailTerrain terrain) {
+		RailSpline spline = edge.spline();
 		double from = Math.max(0, s0 - ChunkIndex.BAND);
 		double to = Math.min(spline.length(), s1 + ChunkIndex.BAND);
 		int count = (int) Math.ceil((to - from) / SAMPLE_STEP) + 1;
@@ -67,14 +65,27 @@ public final class RailColumns {
 			for (int dz = 0; dz < 16; dz++) {
 				int x = chunk.x() * 16 + dx;
 				int z = chunk.z() * 16 + dz;
-				column(spline, spans, ss, points, x, z, s0, s1, terrain, columns);
+				column(edge, ss, points, x, z, s0, s1, terrain, columns);
 			}
 		}
 		columns.sort(Comparator.comparingDouble(Column::s).thenComparingInt(Column::x).thenComparingInt(Column::z));
 		return columns;
 	}
 
-	private static void column(RailSpline spline, List<BridgeSpan> spans, double[] ss, Vec3d[] points, int x, int z,
+	private static double across(Vec3d centre, Vec3d right, double x, double z) {
+		return (x - centre.x()) * right.x() + (z - centre.z()) * right.z();
+	}
+
+	private static double acrossTrack(RailEdge edge, int lane, double acrossFirstTrack, Vec3d at) {
+		if (edge.kind == EdgeKind.MAIN || lane == RailEdge.FIRST_TRACK) {
+			return acrossFirstTrack - lane * edge.side * RailEdge.TRACK_GAP;
+		}
+		RailSpline track = edge.spline(lane);
+		double s = track.distanceNear(at);
+		return across(track.sampleAt(s), track.right(s), at.x(), at.z());
+	}
+
+	private static void column(RailEdge edge, double[] ss, Vec3d[] points, int x, int z,
 			double s0, double s1, RailTerrain terrain, List<Column> out) {
 		double cx = x + 0.5;
 		double cz = z + 0.5;
@@ -94,16 +105,18 @@ public final class RailColumns {
 			return;
 		}
 		Vec3d centre = points[best];
-		Vec3d right = spline.right(s);
-		double offset = (cx - centre.x()) * right.x() + (cz - centre.z()) * right.z();
+		double acrossFirstTrack = across(centre, edge.spline().right(s), cx, cz);
+		Vec3d at = new Vec3d(cx, centre.y(), cz);
+		double outside = edge.lanes().stream()
+			.mapToDouble(lane -> Math.abs(acrossTrack(edge, lane, acrossFirstTrack, at))).min().orElseThrow() - HALF_WIDTH;
 		int centreX = (int) Math.floor(centre.x());
 		int centreZ = (int) Math.floor(centre.z());
 		double gap = terrain.groundY(centreX, centreZ) - centre.y();
 		ColumnCase kind = kind(gap, terrain.water(centreX, centreZ));
-		boolean wide = spans.stream().anyMatch(b -> b.style() == BridgeStyle.CANTILEVER && b.contains(s))
-			&& Math.abs(offset) <= BridgeSpan.HALF_WIDTH + 0.5;
-		if (wide || Math.abs(offset) <= HALF_WIDTH + reach(kind, gap)) {
-			out.add(new Column(x, z, s, offset, centre.y(), kind));
+		boolean wide = edge.bridges.stream().anyMatch(b -> b.style() == BridgeStyle.CANTILEVER && b.contains(s))
+			&& outside <= BridgeSpan.HALF_WIDTH + 0.5 - HALF_WIDTH;
+		if (wide || outside <= reach(kind, gap)) {
+			out.add(new Column(x, z, s, outside, centre.y(), kind));
 		}
 	}
 }

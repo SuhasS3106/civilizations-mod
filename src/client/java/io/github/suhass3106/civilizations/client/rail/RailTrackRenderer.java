@@ -4,8 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.military.craft.LevelGround;
-import io.github.suhass3106.civilizations.network.EdgeView;
 import io.github.suhass3106.civilizations.network.RailSyncPayload;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.HashMap;
@@ -33,12 +33,11 @@ public final class RailTrackRenderer {
 	private static final RenderType TRACK = RenderTypes.entityCutoutCull(
 		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "textures/block/rail_track.png"));
 	private static final ClientRail RAIL = new ClientRail();
-	private static final Map<Integer, RailSpline> SPLINES = new HashMap<>();
 	private static final Map<Key, Mesh> MESHES = new HashMap<>();
 	private static final Map<Key, Vec3d> CENTRES = new HashMap<>();
 	private static long seenVersion = -1;
 
-	private record Key(int edgeId, int window, long bucket) {
+	private record Key(int edgeId, int lane, int window, long bucket) {
 	}
 
 	private record Mesh(RailTrackMesh.Built built, Vec3d origin, AABB bounds, List<BlockPos> sampleBlocks) {
@@ -68,23 +67,25 @@ public final class RailTrackRenderer {
 			return;
 		}
 		seenVersion = RAIL.version();
-		Map<Integer, EdgeView> views = new HashMap<>();
-		RAIL.edges().forEach(e -> views.put(e.id(), e));
-		SPLINES.keySet().removeIf(id -> !views.containsKey(id));
-		views.values().forEach(e -> SPLINES.put(e.id(), new RailSpline(e.segments())));
-		MESHES.keySet().removeIf(k -> isOld(views, k));
-		CENTRES.keySet().removeIf(k -> isOld(views, k));
+		Map<Integer, RailEdge> edges = new HashMap<>();
+		RAIL.edges().forEach(edge -> edges.put(edge.id, edge));
+		MESHES.keySet().removeIf(k -> isOld(edges, k));
+		CENTRES.keySet().removeIf(k -> isOld(edges, k));
 	}
 
-	private static boolean isOld(Map<Integer, EdgeView> views, Key key) {
-		EdgeView edge = views.get(key.edgeId());
-		return edge == null || !key(edge, key.window()).equals(key);
+	private static boolean isOld(Map<Integer, RailEdge> edges, Key key) {
+		RailEdge edge = edges.get(key.edgeId());
+		return edge == null || !edge.lanes().contains(key.lane()) || !key(edge, key.lane(), key.window()).equals(key);
 	}
 
-	private static Key key(EdgeView edge, int window) {
-		boolean full = (window + 1) * RailTrackMesh.WINDOW <= edge.builtDistance();
-		long bucket = full ? -1 : (long) Math.floor(edge.builtDistance() / 16);
-		return new Key(edge.id(), window, bucket);
+	private static Key key(RailEdge edge, int lane, int window) {
+		double built = built(edge, lane);
+		boolean full = (window + 1) * RailTrackMesh.WINDOW <= built;
+		return new Key(edge.id, lane, window, full ? -1 : (long) Math.floor(built / 16));
+	}
+
+	private static double built(RailEdge edge, int lane) {
+		return edge.spline(lane).length() * Math.min(1, edge.builtDistance / edge.length());
 	}
 
 	private static void collect(LevelRenderContext context) {
@@ -96,27 +97,33 @@ public final class RailTrackRenderer {
 		Vec3 camera = context.levelState().cameraRenderState.pos;
 		Frustum frustum = context.levelState().cameraRenderState.cullFrustum;
 		double reach = minecraft.options.getEffectiveRenderDistance() * 16.0 + RailTrackMesh.WINDOW;
-		for (EdgeView edge : RAIL.edges()) {
-			RailSpline spline = SPLINES.get(edge.id());
-			double built = Math.min(edge.builtDistance(), spline.length());
-			int windows = (int) Math.ceil(built / RailTrackMesh.WINDOW);
-			for (int window = 0; window < windows; window++) {
-				double from = window * RailTrackMesh.WINDOW;
-				double to = Math.min(from + RailTrackMesh.WINDOW, built);
-				Key key = key(edge, window);
-				Vec3d centre = CENTRES.computeIfAbsent(key, k -> spline.sampleAt((from + to) / 2));
-				double dx = centre.x() - camera.x;
-				double dz = centre.z() - camera.z;
-				if (dx * dx + dz * dz > reach * reach) {
-					continue;
-				}
-				Mesh mesh = MESHES.computeIfAbsent(key, k -> Mesh.create(spline, from, to, centre));
-				if (mesh.built().slices().isEmpty() || frustum != null && !frustum.isVisible(mesh.bounds())) {
-					continue;
-				}
-				int[] lights = sliceLights(minecraft.level, mesh.sampleBlocks());
-				draw(context, camera, mesh, lights);
+		for (RailEdge edge : RAIL.edges()) {
+			for (int lane : edge.lanes()) {
+				collect(context, minecraft.level, edge, lane, camera, frustum, reach);
 			}
+		}
+	}
+
+	private static void collect(LevelRenderContext context, ClientLevel level, RailEdge edge, int lane, Vec3 camera,
+			Frustum frustum, double reach) {
+		RailSpline spline = edge.spline(lane);
+		double built = built(edge, lane);
+		int windows = (int) Math.ceil(built / RailTrackMesh.WINDOW);
+		for (int window = 0; window < windows; window++) {
+			double from = window * RailTrackMesh.WINDOW;
+			double to = Math.min(from + RailTrackMesh.WINDOW, built);
+			Key key = key(edge, lane, window);
+			Vec3d centre = CENTRES.computeIfAbsent(key, k -> spline.sampleAt((from + to) / 2));
+			double dx = centre.x() - camera.x;
+			double dz = centre.z() - camera.z;
+			if (dx * dx + dz * dz > reach * reach) {
+				continue;
+			}
+			Mesh mesh = MESHES.computeIfAbsent(key, k -> Mesh.create(spline, from, to, centre));
+			if (mesh.built().slices().isEmpty() || frustum != null && !frustum.isVisible(mesh.bounds())) {
+				continue;
+			}
+			draw(context, camera, mesh, sliceLights(level, mesh.sampleBlocks()));
 		}
 	}
 

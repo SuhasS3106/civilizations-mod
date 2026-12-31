@@ -51,7 +51,9 @@ public final class RailSync {
 		return sent.status() != current.status()
 			|| Math.floor(sent.builtDistance() / STEP) != Math.floor(current.builtDistance() / STEP)
 			|| finished(sent) != finished(current)
-			|| !sent.segments().equals(current.segments());
+			|| !sent.segments().equals(current.segments())
+			|| sent.tracks() != current.tracks()
+			|| !sent.places().equals(current.places());
 	}
 
 	private static boolean finished(EdgeView view) {

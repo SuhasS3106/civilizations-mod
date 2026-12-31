@@ -56,6 +56,49 @@ class RailVoxelizerTest {
 		assertEquals(Optional.empty(), result.blockedAt());
 	}
 
+	private static Set<Pos> allBeds(RailEdge edge) {
+		ChunkIndex.reindex(edge);
+		return edge.chunkIndex.stream()
+			.flatMap(span -> RailVoxelizer.stamp(edge, span.chunk(), span.sMin() - 1, span.sMax(),
+				FakeRailTerrain.flat(64), SETTINGS).items().stream())
+			.filter(item -> item.targetBlock().startsWith(RailVoxelizer.BALLAST)).map(WorkItem::pos)
+			.collect(Collectors.toSet());
+	}
+
+	@Test
+	void theBedIsFourBlocksWiderForEachTrack() {
+		for (int side : List.of(1, -1)) {
+			for (int tracks = 1; tracks <= 5; tracks++) {
+				RailEdge line = alongX(64);
+				line.tracks = tracks;
+				line.side = side;
+				Set<Integer> across = allBeds(line).stream().filter(at -> at.x() == 5).map(Pos::z)
+					.collect(Collectors.toSet());
+				assertEquals(4 * tracks + 1, across.size(), side + " " + tracks);
+				assertTrue(across.contains(8 + side * (4 * tracks - 2)), side + " " + tracks);
+			}
+		}
+	}
+
+	@Test
+	void aThroatHasABedBelowTheCurveOfEachPlace() {
+		RailEdge throat = new RailEdge(1, EdgeKind.THROAT, 1, 1, List.of(
+			new CubicBezier3D(new Vec3d(40, 64, 8.5), new Vec3d(20, 64, 8.5), new Vec3d(20, 64, 0.5), new Vec3d(0, 64, 0.5)),
+			CubicBezier3D.line(new Vec3d(0, 64, 0.5), new Vec3d(-30, 64, 0.5))));
+		throat.places = List.of(-2, 0, 2);
+		Set<Pos> beds = allBeds(throat);
+		for (int place : throat.places) {
+			RailSpline way = throat.spline(place);
+			for (double s = 1; s < way.length(); s += 1) {
+				for (double across : List.of(-1.5, 0.0, 1.5)) {
+					Vec3d at = way.sampleAt(s).add(way.right(s).scale(across));
+					Pos below = new Pos((int) Math.floor(at.x()), 63, (int) Math.floor(at.z()));
+					assertTrue(beds.contains(below), "place " + place + " has no bed at " + below);
+				}
+			}
+		}
+	}
+
 	@Test
 	void integerBedTopUsesAFullLayer() {
 		Map<Pos, String> placed = placed(stamp(alongX(64.0), FakeRailTerrain.flat(64)).items());

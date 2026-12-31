@@ -9,6 +9,8 @@ import io.github.suhass3106.civilizations.sim.rail.BridgeStyle;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
+import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
@@ -23,6 +25,17 @@ class RailColumnsTest {
 		return new RailSpline(List.of(CubicBezier3D.line(new Vec3d(-40, y, 8), new Vec3d(60, y, 8))));
 	}
 
+	private static List<Column> columns(RailSpline spline, ChunkKey chunk, double s0, double s1, RailTerrain terrain) {
+		return columns(spline, List.of(), chunk, s0, s1, terrain);
+	}
+
+	private static List<Column> columns(RailSpline spline, List<BridgeSpan> bridges, ChunkKey chunk, double s0,
+			double s1, RailTerrain terrain) {
+		RailEdge line = new RailEdge(1, EdgeKind.MAIN, 1, 2, spline.segments());
+		line.bridges = bridges;
+		return RailColumns.of(line, chunk, s0, s1, terrain);
+	}
+
 	private static Set<ColumnCase> kinds(List<Column> columns) {
 		return columns.stream().map(Column::kind).collect(Collectors.toSet());
 	}
@@ -35,19 +48,19 @@ class RailColumnsTest {
 
 	@Test
 	void flatGroundIsAtGrade() {
-		List<Column> columns = RailColumns.of(alongX(64.3), ORIGIN, 0, 200, FakeRailTerrain.flat(64));
+		List<Column> columns = columns(alongX(64.3), ORIGIN, 0, 200, FakeRailTerrain.flat(64));
 		assertEquals(Set.of(ColumnCase.AT_GRADE), kinds(columns));
 	}
 
 	@Test
 	void sevenAboveIsATunnel() {
-		List<Column> columns = RailColumns.of(alongX(64), ORIGIN, 0, 200, FakeRailTerrain.flat(71));
+		List<Column> columns = columns(alongX(64), ORIGIN, 0, 200, FakeRailTerrain.flat(71));
 		assertEquals(Set.of(ColumnCase.TUNNEL), kinds(columns));
 	}
 
 	@Test
 	void fiveBelowIsABridge() {
-		List<Column> columns = RailColumns.of(alongX(64), ORIGIN, 0, 200, FakeRailTerrain.flat(59));
+		List<Column> columns = columns(alongX(64), ORIGIN, 0, 200, FakeRailTerrain.flat(59));
 		assertEquals(Set.of(ColumnCase.BRIDGE), kinds(columns));
 	}
 
@@ -58,7 +71,7 @@ class RailColumnsTest {
 			terrain.setWater(x, 7);
 			terrain.setWater(x, 8);
 		}
-		List<Column> columns = RailColumns.of(alongX(64), ORIGIN, 0, 200, terrain);
+		List<Column> columns = columns(alongX(64), ORIGIN, 0, 200, terrain);
 		assertEquals(Set.of(ColumnCase.BRIDGE), kinds(columns));
 	}
 
@@ -67,7 +80,7 @@ class RailColumnsTest {
 		RailSpline spline = new RailSpline(List.of(CubicBezier3D.line(new Vec3d(-20, 64, -20), new Vec3d(40, 64, 40))));
 		double s0 = 20;
 		double s1 = 50;
-		List<Column> columns = RailColumns.of(spline, ORIGIN, s0, s1, FakeRailTerrain.flat(64));
+		List<Column> columns = columns(spline, ORIGIN, s0, s1, FakeRailTerrain.flat(64));
 		Set<Long> found = columns.stream().map(c -> key(c.x(), c.z())).collect(Collectors.toSet());
 		double inv = 1 / Math.sqrt(2);
 		for (int x = 0; x < 16; x++) {
@@ -85,7 +98,7 @@ class RailColumnsTest {
 
 	@Test
 	void columnsOutsideTheWindowAreSkipped() {
-		List<Column> columns = RailColumns.of(alongX(64.3), ORIGIN, 45, 50, FakeRailTerrain.flat(64));
+		List<Column> columns = columns(alongX(64.3), ORIGIN, 45, 50, FakeRailTerrain.flat(64));
 		assertFalse(columns.isEmpty());
 		assertTrue(columns.stream().allMatch(c -> c.s() > 45 && c.s() <= 50));
 		assertTrue(columns.stream().allMatch(c -> c.x() >= 4 && c.x() <= 10));
@@ -93,17 +106,16 @@ class RailColumnsTest {
 
 	@Test
 	void cuttingWidensWithDepth() {
-		List<Column> columns = RailColumns.of(alongX(64), ORIGIN, 0, 200, FakeRailTerrain.flat(68));
+		List<Column> columns = columns(alongX(64), ORIGIN, 0, 200, FakeRailTerrain.flat(68));
 		assertEquals(Set.of(ColumnCase.CUTTING), kinds(columns));
-		double widest = columns.stream().mapToDouble(c -> Math.abs(c.offset())).max().orElseThrow();
+		double widest = columns.stream().mapToDouble(Column::outside).max().orElseThrow();
 		double depth = 4;
-		double limit = RailColumns.HALF_WIDTH + depth;
-		assertTrue(widest > limit - 1 && widest <= limit + 1e-9, "widest " + widest);
+		assertTrue(widest > depth - 1 && widest <= depth + 1e-9, "widest " + widest);
 	}
 
 	@Test
 	void columnsAreSortedByS() {
-		List<Column> columns = RailColumns.of(alongX(64.3), ORIGIN, 0, 200, FakeRailTerrain.flat(64));
+		List<Column> columns = columns(alongX(64.3), ORIGIN, 0, 200, FakeRailTerrain.flat(64));
 		for (int i = 1; i < columns.size(); i++) {
 			assertTrue(columns.get(i - 1).s() <= columns.get(i).s());
 		}
@@ -119,14 +131,14 @@ class RailColumnsTest {
 	@Test
 	void cantileverSpanWidensTheColumns() {
 		BridgeSpan span = new BridgeSpan(0, 200, CardinalDir.EAST, 8, BridgeStyle.CANTILEVER);
-		List<Column> columns = RailColumns.of(CENTRED, List.of(span), ORIGIN, 0, 200, FakeRailTerrain.flat(64));
+		List<Column> columns = columns(CENTRED, List.of(span), ORIGIN, 0, 200, FakeRailTerrain.flat(64));
 		assertTrue(hasColumnAt(columns, 5));
 		assertTrue(hasColumnAt(columns, 11));
 	}
 
 	@Test
 	void withoutASpanTheWidthIsUnchanged() {
-		List<Column> columns = RailColumns.of(CENTRED, ORIGIN, 0, 200, FakeRailTerrain.flat(64));
+		List<Column> columns = columns(CENTRED, ORIGIN, 0, 200, FakeRailTerrain.flat(64));
 		assertFalse(hasColumnAt(columns, 4));
 		assertFalse(hasColumnAt(columns, 12));
 	}

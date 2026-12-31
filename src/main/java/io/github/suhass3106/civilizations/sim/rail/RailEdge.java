@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.stream.IntStream;
 
 public final class RailEdge {
 	public static final int NONE = -1;
@@ -35,6 +36,7 @@ public final class RailEdge {
 	public int side = 1;
 	public int fromPlace = Gate.MIDDLE;
 	public int toPlace = Gate.MIDDLE;
+	public List<Integer> places = List.of(Gate.MIDDLE);
 	private final Map<Integer, RailSpline> splines = new TreeMap<>();
 
 	public RailEdge(int id, EdgeKind kind, int fromNode, int toNode, List<CubicBezier3D> segments) {
@@ -58,6 +60,18 @@ public final class RailEdge {
 		RailSpline centre = spline();
 		return kind == EdgeKind.THROAT ? splines.computeIfAbsent(lane, place -> throatFrom(centre, place))
 			: splines.computeIfAbsent(lane * side, across -> centre.beside(across * TRACK_GAP));
+	}
+
+	public List<Integer> lanes() {
+		return kind == EdgeKind.THROAT ? places : IntStream.range(FIRST_TRACK, tracks).boxed().toList();
+	}
+
+	public List<RailSpline> curves() {
+		return lanes().stream().map(this::spline).toList();
+	}
+
+	public double reach() {
+		return lanes().stream().mapToDouble(lane -> Math.abs(lane) * TRACK_GAP).max().orElse(0);
 	}
 
 	private RailSpline throatFrom(RailSpline centre, int place) {
@@ -92,6 +106,7 @@ public final class RailEdge {
 		e.side = side;
 		e.fromPlace = fromPlace;
 		e.toPlace = toPlace;
+		e.places = places;
 		e.splines.putAll(splines);
 		return e;
 	}
@@ -120,6 +135,7 @@ public final class RailEdge {
 			&& side == e.side
 			&& fromPlace == e.fromPlace
 			&& toPlace == e.toPlace
+			&& places.equals(e.places)
 			&& bridges.equals(e.bridges)
 			&& Objects.equals(quote, e.quote);
 	}
@@ -128,6 +144,6 @@ public final class RailEdge {
 	public int hashCode() {
 		return Objects.hash(id, kind, fromNode, toNode, ownerVillageId, segments, status, builtDistance, chunkIndex,
 			stampedTo, blockedAt, stationVillageId, stationBuildingId, stationLevel, platformTrack, passing, cost, bridges,
-			quote, tracks, side, fromPlace, toPlace);
+			quote, tracks, side, fromPlace, toPlace, places);
 	}
 }

@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.Gate;
 import io.github.suhass3106.civilizations.sim.rail.JunctionSpec;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
@@ -56,7 +57,17 @@ public final class StationRail {
 				changed |= ensureThroats(civ, network, village.id, station);
 			}
 		}
-		return releaseDemolished(civ, network) | changed;
+		changed |= releaseDemolished(civ, network);
+		return layPlaces(network) | changed;
+	}
+
+	private static boolean layPlaces(RailNetwork network) {
+		List<RailEdge> grown = Gate.layPlaces(network);
+		for (RailEdge throat : grown) {
+			throat.stampedTo.clear();
+			ChunkIndex.reindex(throat);
+		}
+		return !grown.isEmpty();
 	}
 
 	public static List<RailEdge> throatEdges(RailNetwork network, int villageId, int buildingId) {

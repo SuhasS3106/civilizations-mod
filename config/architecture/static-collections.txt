@@ -12,7 +12,6 @@ client/map/MapSpriteRegistry#LOADED_TEXTURES
 client/map/MapSpriteRegistry#REGISTERED_MASKS
 client/rail/RailTrackRenderer#CENTRES
 client/rail/RailTrackRenderer#MESHES
-client/rail/RailTrackRenderer#SPLINES
 client/river/ClientRivers#TILES
 client/screen/section/BuildSection#ARMED
 client/show/PartMesh#MESHES

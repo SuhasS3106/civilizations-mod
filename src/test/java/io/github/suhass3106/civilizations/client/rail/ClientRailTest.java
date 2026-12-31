@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 class ClientRailTest {
 	private static EdgeView view(int id) {
-		return new EdgeView(id, EdgeKind.MAIN, EdgeStatus.BUILDING, List.of(), 0);
+		return new EdgeView(id, EdgeKind.MAIN, EdgeStatus.BUILDING, List.of(), 0, 1, 1, List.of(0));
 	}
 
 	@Test
@@ -22,7 +22,7 @@ class ClientRailTest {
 		rail.apply(new RailSyncPayload(true, List.of(view(3)), List.of()));
 		assertEquals(1, rail.edges().size());
 		rail.apply(new RailSyncPayload(false, List.of(view(4)), List.of(3)));
-		assertEquals(4, rail.edges().iterator().next().id());
+		assertEquals(4, rail.edges().getFirst().id);
 		assertEquals(3, rail.version());
 	}
 

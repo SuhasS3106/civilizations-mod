@@ -77,6 +77,23 @@ class RailOrdersTest {
 	}
 
 	@Test
+	void aNewLineHasItsOwnPlacesAtTheTwoGates() {
+		RailEdge edge = state.rail.edge(order()).orElseThrow();
+		assertEquals(List.of(-2, 2, 1), List.of(edge.fromPlace, edge.toPlace, edge.side));
+	}
+
+	@Test
+	void aGateWithFiveLinesTakesNoOther() {
+		for (int place = -Gate.OUTERMOST; place <= Gate.OUTERMOST; place++) {
+			RailEdge line = new RailEdge(state.rail.newId(), EdgeKind.MAIN, nodeA, nodeFar, List.of());
+			line.fromPlace = place;
+			line.status = EdgeStatus.ACTIVE;
+			state.rail.edges.add(line);
+		}
+		assertInstanceOf(Refused.class, RailOrders.order(state, 1, nodeA, nodeB));
+	}
+
+	@Test
 	void orderChargesNothing() {
 		order();
 		assertEquals(1000, village(1).treasury.balance());

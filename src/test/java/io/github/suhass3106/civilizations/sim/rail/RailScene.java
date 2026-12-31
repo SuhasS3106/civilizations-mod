@@ -66,6 +66,7 @@ public final class RailScene {
 		line.status = EdgeStatus.ACTIVE;
 		line.builtDistance = line.length();
 		network.edges.add(line);
+		Gate.layPlaces(network);
 		return line;
 	}
 

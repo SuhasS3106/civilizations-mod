@@ -3,6 +3,8 @@ package io.github.suhass3106.civilizations.command;
 import io.github.suhass3106.civilizations.rail.NoiseTerrainProbe;
 import io.github.suhass3106.civilizations.rail.RailClosedCells;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
+import io.github.suhass3106.civilizations.sim.rail.Gate;
+import io.github.suhass3106.civilizations.sim.rail.JunctionSpec;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
@@ -75,9 +77,12 @@ public final class RailPlanDebug {
 		TerrainProbe probe = new NoiseTerrainProbe(server.overworld());
 		RailSettings settings = civ.railSettings();
 		UUID viewer = player.getUUID();
+		Optional<Gate.Places> places = Gate.choose(civ.state().rail, fromId, toId);
+		JunctionSpec start = Gate.place(from.get(), places.map(Gate.Places::from).orElse(Gate.MIDDLE));
+		JunctionSpec end = Gate.place(to.get(), places.map(Gate.Places::to).orElse(Gate.MIDDLE));
 		try {
 			civ.planningExecutor().execute(() -> {
-				Result result = compute(probe, from.get(), to.get(), closed, settings);
+				Result result = compute(probe, start, end, closed, settings);
 				Background.answer("The rail plan", server, () -> show(server, viewer, fromId, toId, result));
 			});
 		} catch (RejectedExecutionException stopped) {
@@ -86,7 +91,7 @@ public final class RailPlanDebug {
 		return Component.translatable("civilizations.rail.debug_planning", fromId, toId);
 	}
 
-	private static Result compute(TerrainProbe probe, RailNode from, RailNode to, Set<Long> closed,
+	private static Result compute(TerrainProbe probe, JunctionSpec from, JunctionSpec to, Set<Long> closed,
 		RailSettings settings) {
 		SearchResult search = RouteSearch.find(probe, from.position(), from.outward(), to.position(), to.outward(),
 			closed, new SearchLimits(settings.maxSearchNodes(), settings.maxRouteLength()));

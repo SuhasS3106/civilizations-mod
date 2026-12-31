@@ -135,8 +135,10 @@ public final class RailCodecs {
 		Codec.INT.optionalFieldOf("tracks", 1).forGetter(e -> e.tracks),
 		Codec.INT.optionalFieldOf("side", 1).forGetter(e -> e.side),
 		Codec.INT.optionalFieldOf("fromPlace", Gate.MIDDLE).forGetter(e -> e.fromPlace),
-		Codec.INT.optionalFieldOf("toPlace", Gate.MIDDLE).forGetter(e -> e.toPlace)
-	).apply(i, (e, bridges, quote, passing, tracks, side, fromPlace, toPlace) -> {
+		Codec.INT.optionalFieldOf("toPlace", Gate.MIDDLE).forGetter(e -> e.toPlace),
+		Codec.INT.listOf().optionalFieldOf("places", List.of(Gate.MIDDLE)).forGetter(e -> e.places)
+	).apply(i, (e, bridges, quote, passing, tracks, side, fromPlace, toPlace, places) -> {
+		e.places = List.copyOf(places);
 		e.fromPlace = fromPlace;
 		e.toPlace = toPlace;
 		e.tracks = tracks;

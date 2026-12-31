@@ -4,7 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class GateTest {
@@ -84,6 +87,51 @@ class GateTest {
 		assertEquals(List.of(-2, -1, 0), Gate.freePlaces(network, 2));
 		network.edges.getFirst().status = EdgeStatus.ABANDONED;
 		assertEquals(List.of(-2, -1, 0, 1, 2), Gate.freePlaces(network, 1));
+	}
+
+	private static Gate.Places chosen(RailNetwork network, int from, int to) {
+		Gate.Places places = Gate.choose(network, from, to).orElseThrow();
+		network.edges.add(line(network.newId(), from, to, places.from(), places.to(), 1, places.side()));
+		return places;
+	}
+
+	@Test
+	void aNewLineStartsAtAnOuterPlaceAndLeavesRoomForMoreTracks() {
+		RailNetwork network = new RailNetwork();
+		assertEquals(new Gate.Places(-2, 2, 1), chosen(network, 1, 2));
+		assertEquals(new Gate.Places(2, -2, -1), chosen(network, 1, 3));
+		assertEquals(0, chosen(network, 1, 4).from());
+	}
+
+	@Test
+	void eachLineOfAGateHasItsOwnPlaceUntilTheGateIsFull() {
+		RailNetwork network = new RailNetwork();
+		Set<Integer> used = new HashSet<>();
+		for (int other = 2; other <= 6; other++) {
+			assertTrue(used.add(chosen(network, 1, other).from()));
+		}
+		assertEquals(Optional.empty(), Gate.choose(network, 1, 7));
+		network.edges.getFirst().status = EdgeStatus.FAILED;
+		assertTrue(Gate.choose(network, 1, 7).isPresent());
+	}
+
+	@Test
+	void aThroatGetsAndKeepsTheCurvesOfTheLinesThatAreLaid() {
+		RailNetwork network = new RailNetwork();
+		network.nodes.add(node(1, CardinalDir.EAST));
+		RailEdge throat = new RailEdge(3, EdgeKind.THROAT, 1, 1,
+			List.of(CubicBezier3D.line(new Vec3d(100, 64, 200), new Vec3d(60, 64, 200))));
+		RailEdge line = line(9, 1, 2, -2, 2, 2, 1);
+		network.edges.addAll(List.of(throat, line));
+		line.status = EdgeStatus.QUOTED;
+		assertEquals(List.of(), Gate.layPlaces(network));
+		line.status = EdgeStatus.BUILDING;
+		assertEquals(List.of(throat), Gate.layPlaces(network));
+		assertEquals(List.of(-2, -1, 0), throat.lanes());
+		assertEquals(List.of(), Gate.layPlaces(network));
+		network.edges.remove(line);
+		assertEquals(List.of(), Gate.layPlaces(network));
+		assertEquals(3, throat.curves().size());
 	}
 
 	@Test

@@ -9,7 +9,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 public final class RailNetwork {
@@ -29,13 +28,7 @@ public final class RailNetwork {
 
 	public List<Curve> openCurves() {
 		return edges.stream().filter(edge -> !edge.segments.isEmpty() && edge.kind.carriesTrains(edge.status))
-			.flatMap(edge -> curves(edge).stream()).toList();
-	}
-
-	public List<Curve> curves(RailEdge edge) {
-		List<Integer> lanes = edge.kind == EdgeKind.THROAT ? Gate.usedPlaces(this, edge.fromNode)
-			: IntStream.range(0, edge.tracks).boxed().toList();
-		return (lanes.isEmpty() ? List.of(Gate.MIDDLE) : lanes).stream().map(lane -> new Curve(edge, lane)).toList();
+			.flatMap(edge -> edge.lanes().stream().map(lane -> new Curve(edge, lane))).toList();
 	}
 
 	public void hold(RailEdge edge, int trainId) {

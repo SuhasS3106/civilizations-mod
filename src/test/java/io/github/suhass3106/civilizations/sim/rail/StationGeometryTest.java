@@ -121,6 +121,22 @@ class StationGeometryTest {
 	}
 
 	@Test
+	void theReservedLandHoldsTheBedOfEachPlaceOfTheGate() {
+		List<WorldPort> ports = levelFive();
+		for (JunctionSpec gate : StationGeometry.junctions(ports)) {
+			Set<Pos> reserved = StationGeometry.reservedColumns(ports, gate);
+			RailNode node = new RailNode(1, gate.position(), gate.outward(), 1, 1);
+			for (int place = -Gate.OUTERMOST; place <= Gate.OUTERMOST; place++) {
+				for (double side : List.of(-3.5, 3.5)) {
+					Vec3d at = Gate.position(node, place);
+					assertTrue(reserved.contains(new Pos((int) Math.floor(at.x()), 0, (int) Math.floor(at.z() + side))),
+						gate.outward() + " " + place);
+				}
+			}
+		}
+	}
+
+	@Test
 	void reservedColumnsCoverTheGap() {
 		List<WorldPort> ports = levelFive();
 		JunctionSpec node = east(StationGeometry.junctions(ports));

@@ -41,7 +41,7 @@ public final class RailVoxelizer {
 	public static final int GLOW_PHASE = 2;
 	public static final int GLOW_HEIGHT = 2;
 	public static final int LANTERN_EVERY = 10;
-	private static final double WALL_REACH = 3.5;
+	private static final double WALL_WIDTH = 1;
 	private static final int WALKWAY = 2;
 	private static final int MAX_FLOOR_RISE = 64;
 	private static final double SNAP = 1e-6;
@@ -69,7 +69,7 @@ public final class RailVoxelizer {
 	public static VoxelResult stamp(RailEdge edge, ChunkKey chunk, double s0, double s1, RailTerrain terrain,
 			RailSettings settings, Predicate<Pos> kept) {
 		Plan plan = new Plan(terrain, lanternAnchors(edge.spline()), edge.bridges, kept);
-		for (Column column : RailColumns.of(edge.spline(), edge.bridges, chunk, s0, s1, terrain)) {
+		for (Column column : RailColumns.of(edge, chunk, s0, s1, terrain)) {
 			plan.column(column, settings.maxPierHeight());
 			if (plan.blockedAt != null) {
 				return new VoxelResult(List.of(), Optional.of(plan.blockedAt));
@@ -107,9 +107,7 @@ public final class RailVoxelizer {
 
 	private static List<Column> centreColumns(RailEdge edge, ChunkKey chunk, double s0, double s1,
 			RailTerrain terrain) {
-		return RailColumns.of(edge.spline(), edge.bridges, chunk, s0, s1, terrain).stream()
-			.filter(c -> Math.abs(c.offset()) <= RailColumns.HALF_WIDTH)
-			.toList();
+		return RailColumns.of(edge, chunk, s0, s1, terrain).stream().filter(Column::isInTheBed).toList();
 	}
 
 	private static Map<Pos, String> bed(Column column) {
@@ -180,7 +178,7 @@ public final class RailVoxelizer {
 			int x = column.x();
 			int z = column.z();
 			int ground = terrain.groundY(x, z);
-			double away = Math.abs(column.offset());
+			double outside = column.outside();
 			Optional<BridgeSpan> span = spans.stream()
 				.filter(s -> s.style() == BridgeStyle.CANTILEVER && s.contains(column.s())
 					&& CantileverBridge.inCore(s, column.s()))
@@ -189,28 +187,30 @@ public final class RailVoxelizer {
 				cantilever(column, span.get(), b, ground, sliceIndex, maxPierHeight);
 				return;
 			}
-			if (away <= RailColumns.HALF_WIDTH) {
+			if (column.isInTheBed()) {
 				centre(column, b, ground, sliceIndex, maxPierHeight, true);
-			} else if (away <= WALL_REACH && column.kind() == ColumnCase.TUNNEL) {
+				return;
+			}
+			if (outside <= WALL_WIDTH && column.kind() == ColumnCase.TUNNEL) {
 				tunnelWall(x, z, b, sliceIndex);
-			} else if (away <= WALL_REACH && column.kind() == ColumnCase.BRIDGE) {
+			} else if (outside <= WALL_WIDTH && column.kind() == ColumnCase.BRIDGE) {
 				bridgeWall(x, z, b, sliceIndex);
 				pier(x, z, b, ground, sliceIndex, maxPierHeight);
-			} else if (away <= WALL_REACH) {
+			} else if (outside <= WALL_WIDTH) {
 				lineSides(x, z, b);
 			}
-			if (column.kind() == ColumnCase.CUTTING && away > RailColumns.HALF_WIDTH) {
-				cuttingSlope(x, z, b.top + away - RailColumns.HALF_WIDTH, ground);
+			if (column.kind() == ColumnCase.CUTTING) {
+				cuttingSlope(x, z, b.top + outside, ground);
 			}
-			if (column.kind() == ColumnCase.EMBANKMENT && away > RailColumns.HALF_WIDTH) {
-				embankmentSlope(x, z, b.top - (away - RailColumns.HALF_WIDTH), ground);
+			if (column.kind() == ColumnCase.EMBANKMENT) {
+				embankmentSlope(x, z, b.top - outside, ground);
 			}
 		}
 
 		private void cantilever(Column column, BridgeSpan span, Bed b, int ground, int sliceIndex, int maxPierHeight) {
 			int x = column.x();
 			int z = column.z();
-			if (Math.abs(column.offset()) <= RailColumns.HALF_WIDTH) {
+			if (column.isInTheBed()) {
 				centre(column, b, ground, sliceIndex, maxPierHeight, false);
 			}
 			int w = (span.axis().dx() != 0 ? z : x) - span.crossCoord();

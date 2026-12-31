@@ -21,7 +21,7 @@ class ChunkIndexTest {
 
 	@Test
 	void straightEdgeAlongXCoversThreeRowsOfChunks() {
-		List<ChunkSpan> spans = ChunkIndex.build(line(0, 8, 100, 8));
+		List<ChunkSpan> spans = ChunkIndex.build(line(0, 8, 100, 8), ChunkIndex.BAND);
 		Set<ChunkKey> chunks = spans.stream().map(ChunkSpan::chunk).collect(Collectors.toSet());
 		Set<ChunkKey> expected = new HashSet<>();
 		for (int x = 0; x <= 6; x++) {
@@ -36,14 +36,14 @@ class ChunkIndexTest {
 	@Test
 	void entriesCoverTheWholeLength() {
 		RailSpline spline = line(3, 5, 90, 70);
-		List<ChunkSpan> spans = ChunkIndex.build(spline);
+		List<ChunkSpan> spans = ChunkIndex.build(spline, ChunkIndex.BAND);
 		assertEquals(0, spans.stream().mapToDouble(ChunkSpan::sMin).min().orElseThrow(), 1e-9);
 		assertEquals(spline.length(), spans.stream().mapToDouble(ChunkSpan::sMax).max().orElseThrow(), 1e-9);
 	}
 
 	@Test
 	void listIsSortedBySMin() {
-		List<ChunkSpan> spans = ChunkIndex.build(line(3, 5, 90, 70));
+		List<ChunkSpan> spans = ChunkIndex.build(line(3, 5, 90, 70), ChunkIndex.BAND);
 		for (int i = 1; i < spans.size(); i++) {
 			assertTrue(spans.get(i - 1).sMin() <= spans.get(i).sMin());
 		}
@@ -56,7 +56,7 @@ class ChunkIndexTest {
 			CubicBezier3D.line(new Vec3d(8, 64, 100), new Vec3d(-60, 64, 100)),
 			CubicBezier3D.line(new Vec3d(-60, 64, 100), new Vec3d(-60, 64, 8)),
 			CubicBezier3D.line(new Vec3d(-60, 64, 8), new Vec3d(8, 64, 8))));
-		List<ChunkSpan> origin = ChunkIndex.build(spline).stream()
+		List<ChunkSpan> origin = ChunkIndex.build(spline, ChunkIndex.BAND).stream()
 			.filter(s -> s.chunk().equals(new ChunkKey(0, 0)))
 			.toList();
 		assertEquals(2, origin.size());

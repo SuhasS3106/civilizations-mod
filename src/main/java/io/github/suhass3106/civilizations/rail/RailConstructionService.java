@@ -189,7 +189,8 @@ public final class RailConstructionService {
 		List<Vec3d> samples = state.rail.edges.stream()
 			.filter(e -> e.kind == EdgeKind.THROAT && !e.segments.isEmpty())
 			.filter(e -> e.fromNode == edge.fromNode || e.fromNode == edge.toNode)
-			.flatMap(e -> samples(e.spline()).stream())
+			.flatMap(e -> e.curves().stream())
+			.flatMap(curve -> samples(curve).stream())
 			.toList();
 		return pos -> samples.stream().anyMatch(s -> Math.hypot(pos.x() + 0.5 - s.x(), pos.z() + 0.5 - s.z())
 			<= THROAT_REACH);
