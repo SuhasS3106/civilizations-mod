@@ -343,6 +343,7 @@ dependencies {
 	testImplementation platform("org.junit:junit-bom:${project.junit_version}")
 	testImplementation 'org.junit.jupiter:junit-jupiter'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	testImplementation "com.tngtech.archunit:archunit:${project.archunit_version}"
 }
 
 def websiteMods = configurations.detachedConfiguration(
@@ -380,6 +381,13 @@ java {
 }
 
 test {
+	dependsOn tasks.named('clientClasses')
+	inputs.dir 'src/main/java'
+	inputs.dir 'src/client/java'
+	inputs.dir 'config/architecture'
+	if (System.getenv('CI')) {
+		systemProperty 'archunit.freeze.store.default.allowStoreUpdate', 'false'
+	}
 	useJUnitPlatform {
 		if (project.hasProperty('withoutSpeedTests')) {
 			excludeTags 'speed'
