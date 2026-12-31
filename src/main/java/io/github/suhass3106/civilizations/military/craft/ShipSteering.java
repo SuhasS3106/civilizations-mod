@@ -29,7 +29,7 @@ final class ShipSteering {
 		}
 		double reach = SeaBattles.reach(CivilizationsMod.MILITARY.catalog(), ship);
 		Optional<Vec3d> enemy = SeaBattles.enemyOf(state, CivilizationsMod.MILITARY.catalog(), ship).map(shownPlace)
-			.filter(place -> place.subtract(body.motion().position()).horizontalLength() <= reach);
+			.filter(place -> place.horizontalDistance(body.motion().position()) <= reach);
 		enemy.ifPresent(place -> {
 			CraftView own = new CraftView(body.motion().position(), body.motion().yaw(),
 				guns.isSideLoaded(ship, GunSide.LEFT, now), guns.isSideLoaded(ship, GunSide.RIGHT, now));

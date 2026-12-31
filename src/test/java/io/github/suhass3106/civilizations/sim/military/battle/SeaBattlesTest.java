@@ -234,7 +234,7 @@ class SeaBattlesTest {
 		for (int i = 0; i < HOUR && submarine.heavyAmmunition == 100; i++) {
 			sail(1);
 		}
-		double distance = submarine.motion.position().subtract(enemy.motion.position()).horizontalLength();
+		double distance = submarine.motion.position().horizontalDistance(enemy.motion.position());
 		assertTrue(submarine.heavyAmmunition < 100 && distance > 48, "distance " + distance);
 		assertTrue(SeaSight.sees(state, RULES.catalog(), brenn.id,
 			submarine));
@@ -247,7 +247,7 @@ class SeaBattlesTest {
 		Craft submarine = ship(army, arden, SUBMARINE, 100);
 		sail(120);
 		assertTrue(destroyer.motion.position().x() > 100);
-		assertTrue(destroyer.motion.position().subtract(submarine.motion.position()).horizontalLength() < 60);
+		assertTrue(destroyer.motion.position().horizontalDistance(submarine.motion.position()) < 60);
 	}
 
 	@Test

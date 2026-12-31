@@ -222,7 +222,7 @@ public final class Landings {
 		if (army.march != null || Battles.battleOf(state, army.id).isPresent()) {
 			return;
 		}
-		if (place(army).filter(place -> distance(place, army.landing.walk().start()) > AT_HOME).isEmpty()) {
+		if (place(army).filter(place -> place.horizontalDistance(army.landing.walk().start()) > AT_HOME).isEmpty()) {
 			army.landing = null;
 		} else if ((tick - army.landing.sinceTick()) % ASK_FOR_A_ROUTE < ticks) {
 			askForTheWayBack(state, routes, army);
@@ -239,9 +239,5 @@ public final class Landings {
 
 	private static Optional<Vec3d> place(Army army) {
 		return Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList());
-	}
-
-	private static double distance(Vec3d first, Vec3d second) {
-		return first.subtract(second).horizontalLength();
 	}
 }

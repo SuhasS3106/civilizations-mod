@@ -61,19 +61,15 @@ public final class Messages {
 	static Optional<Village> villageAt(CivWorldState state, Kingdom kingdom, Vec3d place) {
 		return state.villages.stream()
 			.filter(village -> kingdom.villageIds.contains(village.id) && isAt(village, place))
-			.min(Comparator.comparingDouble(village -> distance(village, place)));
+			.min(Comparator.comparingDouble(village -> NewsRoute.middle(village).horizontalDistance(place)));
 	}
 
 	static boolean isAt(Village village, Vec3d place) {
-		return distance(village, place) <= reach(village);
+		return NewsRoute.middle(village).horizontalDistance(place) <= reach(village);
 	}
 
 	private static double reach(Village village) {
 		return village.buildRadius + NEAR_VILLAGE;
-	}
-
-	private static double distance(Village village, Vec3d place) {
-		return NewsRoute.middle(village).subtract(place).horizontalLength();
 	}
 
 	private static Optional<SoldierId> carrier(CivWorldState state, Village village) {
@@ -146,7 +142,7 @@ public final class Messages {
 			villageAt(state, kingdom, aimed.march().end()).ifPresent(to -> telegram(state, to));
 		}
 		boolean arrived = speed <= 0 || moved.march().arrived() || onAWire || !moved.march().inTheNether()
-			&& readers(state, players, kingdom).anyMatch(reader -> reader.subtract(moved.place()).horizontalLength() <= SEEN);
+			&& readers(state, players, kingdom).anyMatch(reader -> reader.horizontalDistance(moved.place()) <= SEEN);
 		if (!arrived) {
 			return Optional.of(moved);
 		}
@@ -188,9 +184,9 @@ public final class Messages {
 		Vec3d now = message.place();
 		Optional<Vec3d> target = readers(state, players, kingdom)
 			.filter(reader -> villageAt(state, kingdom, reader).isPresent())
-			.min(Comparator.comparingDouble(reader -> reader.subtract(now).horizontalLength()))
+			.min(Comparator.comparingDouble(reader -> reader.horizontalDistance(now)))
 			.or(() -> capital(state, kingdom));
-		return target.filter(place -> place.subtract(message.march().end()).horizontalLength() > SEEN)
+		return target.filter(place -> place.horizontalDistance(message.march().end()) > SEEN)
 			.map(place -> message.on(route(state, kingdom, now, place)))
 			.orElse(message);
 	}

@@ -78,7 +78,7 @@ public final class Formations {
 
 	private static boolean isFree(Vec3d place, List<Vec3d> taken, SquadGround ground) {
 		return ground.canStand(place)
-			&& taken.stream().noneMatch(other -> other.subtract(place).horizontalLength() < OWN_ROOM);
+			&& taken.stream().noneMatch(other -> other.horizontalDistance(place) < OWN_ROOM);
 	}
 
 	private static Vec3d onGround(Vec3d place, SquadGround ground) {

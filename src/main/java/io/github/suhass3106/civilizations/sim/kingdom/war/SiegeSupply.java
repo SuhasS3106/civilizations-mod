@@ -65,7 +65,7 @@ public final class SiegeSupply {
 	}
 
 	private static long foodForADay(Army army, Village home, Vec3d camp, SimConfig config) {
-		double meals = place(home).subtract(camp).horizontalLength() / DISTANCE_THAT_COSTS_ONE_MEAL;
+		double meals = place(home).horizontalDistance(camp) / DISTANCE_THAT_COSTS_ONE_MEAL;
 		return Math.max(1, (long) Math.ceil(Sieges.fighters(army) * config.foodPerCitizen() * meals));
 	}
 
@@ -96,7 +96,7 @@ public final class SiegeSupply {
 		Vec3d walked = place.subtract(from);
 		double square = way.x() * way.x() + way.z() * way.z();
 		double share = square == 0 ? 0 : Math.clamp((walked.x() * way.x() + walked.z() * way.z()) / square, 0, 1);
-		return place.subtract(from.lerp(to, share)).horizontalLength();
+		return place.horizontalDistance(from.lerp(to, share));
 	}
 
 	private static Optional<Village> home(CivWorldState state, Army army) {

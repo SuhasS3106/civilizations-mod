@@ -132,7 +132,7 @@ public final class AirFire {
 					if (soldier.state != SoldierState.READY && soldier.state != SoldierState.WOUNDED) {
 						continue;
 					}
-					double dist = soldier.position.subtract(from).horizontalLength();
+					double dist = soldier.position.horizontalDistance(from);
 					if (dist <= bestDist) {
 						bestDist = dist;
 						best = soldier;

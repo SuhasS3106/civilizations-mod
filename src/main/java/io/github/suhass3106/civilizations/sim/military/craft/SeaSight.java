@@ -19,7 +19,7 @@ public final class SeaSight {
 	public static boolean sees(CivWorldState state, MilitaryCatalog catalog, int kingdomId, Craft craft) {
 		return craft.kingdomId == kingdomId || parameter(catalog, craft, HIDDEN) <= 0 || craft.seenUntil > state.lastTick
 			|| state.military.crafts.stream().anyMatch(finder -> finder.kingdomId == kingdomId && !finder.crew.isEmpty()
-				&& finder.motion.position().subtract(craft.motion.position()).horizontalLength()
+				&& finder.motion.position().horizontalDistance(craft.motion.position())
 					<= parameter(catalog, finder, FINDS_HIDDEN));
 	}
 

@@ -131,7 +131,7 @@ public final class Encounters {
 				}
 				for (Entry entry : entries) {
 					if (Sides.relation(state, ownerId, entry.army().kingdomId) == Relation.ENEMY
-							&& entry.middle().subtract(centre).horizontalLength() <= ALARM * entry.seen()) {
+							&& entry.middle().horizontalDistance(centre) <= ALARM * entry.seen()) {
 						return true;
 					}
 				}
@@ -186,7 +186,7 @@ public final class Encounters {
 					if (inStalemateCooldown(state, self.army().id, other.army().id, tick)) {
 						continue;
 					}
-					double dist = other.middle().subtract(place).horizontalLength();
+					double dist = other.middle().horizontalDistance(place);
 					if (dist <= MEET * Math.min(self.seen(), other.seen())
 							&& (best == null || dist < bestDist
 								|| (Double.compare(dist, bestDist) == 0 && other.army().id < best.id))) {

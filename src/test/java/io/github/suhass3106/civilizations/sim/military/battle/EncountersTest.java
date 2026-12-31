@@ -185,10 +185,10 @@ class EncountersTest {
 			Optional<Army> nearest = all.stream()
 				.filter(other -> other.id != first.id && !matched.contains(other.id))
 				.filter(other -> Wars.atWar(big, first.kingdomId, other.kingdomId))
-				.filter(other -> p1.subtract(other.squads.getFirst().members.getFirst().position).horizontalLength()
+				.filter(other -> p1.horizontalDistance(other.squads.getFirst().members.getFirst().position)
 					<= Encounters.MEET)
 				.min(Comparator.comparingDouble(other ->
-					p1.subtract(other.squads.getFirst().members.getFirst().position).horizontalLength()));
+					p1.horizontalDistance(other.squads.getFirst().members.getFirst().position)));
 			if (nearest.isPresent()) {
 				int a = Math.min(first.id, nearest.get().id);
 				int b = Math.max(first.id, nearest.get().id);

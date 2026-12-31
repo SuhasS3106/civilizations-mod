@@ -179,7 +179,7 @@ class AirDropTest {
 		stepUntil(this::falls);
 		stepUntil(() -> army.squads.stream().allMatch(squad -> squad.fall == null));
 		assertTrue(soldiers().stream()
-			.allMatch(soldier -> soldier.position.subtract(TARGET).horizontalLength() <= AirDrop.MEETING + 6));
+			.allMatch(soldier -> soldier.position.horizontalDistance(TARGET) <= AirDrop.MEETING + 6));
 		assertTrue(army.squads.stream().allMatch(squad -> squad.order.type().equals(Order.HOLD)));
 		assertFalse(army.isInTheAir());
 	}
@@ -253,11 +253,11 @@ class AirDropTest {
 		List<Soldier> alive = soldiers().stream().filter(soldier -> soldier.state != SoldierState.DEAD).toList();
 		assertTrue(alive.size() >= 15, "left " + alive.size());
 		assertTrue(alive.stream()
-			.allMatch(soldier -> soldier.position.subtract(TARGET).horizontalLength() <= AirDrop.RADIUS));
+			.allMatch(soldier -> soldier.position.horizontalDistance(TARGET) <= AirDrop.RADIUS));
 		long left = state.military.armies.stream().filter(other -> other.kingdomId == enemy.id)
 			.flatMap(other -> other.squads.stream()).flatMap(squad -> squad.members.stream())
 			.filter(soldier -> soldier.state != SoldierState.DEAD)
-			.filter(soldier -> soldier.position.subtract(TARGET).horizontalLength() <= BRIDGE).count();
+			.filter(soldier -> soldier.position.horizontalDistance(TARGET) <= BRIDGE).count();
 		assertEquals(0, left);
 	}
 

@@ -50,7 +50,7 @@ class MarchRouteTest {
 		double time = 0;
 		Vec3d from = march.start();
 		for (March.Leg leg : march.legs()) {
-			time += leg.to().subtract(from).horizontalLength() / leg.speed();
+			time += leg.to().horizontalDistance(from) / leg.speed();
 			from = leg.to();
 		}
 		return time;

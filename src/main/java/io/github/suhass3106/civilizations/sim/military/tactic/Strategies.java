@@ -194,8 +194,8 @@ public final class Strategies {
 	}
 
 	private static boolean hasArrived(Vec3d target, Part part, Squad squad, long tick) {
-		boolean near = BattlefieldView.place(squad).subtract(target).horizontalLength() <= AT_PLACE;
-		return near || tick - part.sinceTick() >= part.start().subtract(target).horizontalLength() / SLOWEST_WALK;
+		boolean near = BattlefieldView.place(squad).horizontalDistance(target) <= AT_PLACE;
+		return near || tick - part.sinceTick() >= part.start().horizontalDistance(target) / SLOWEST_WALK;
 	}
 
 	private static Vec3d target(String action, Part part, Squad squad, BattlefieldView view) {
@@ -231,6 +231,6 @@ public final class Strategies {
 			return true;
 		}
 		return !(now.target() instanceof OrderTarget.Place old && wanted.target() instanceof OrderTarget.Place place
-			&& old.position().subtract(place.position()).horizontalLength() < NEW_TARGET);
+			&& old.position().horizontalDistance(place.position()) < NEW_TARGET);
 	}
 }

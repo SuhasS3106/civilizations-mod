@@ -232,7 +232,7 @@ class NetherJourneyTest {
 		}
 		assertNull(army.march);
 		assertFalse(wagon.stowed);
-		assertTrue(wagon.motion.position().subtract(NewsRoute.middle(town)).horizontalLength() < 20);
+		assertTrue(wagon.motion.position().horizontalDistance(NewsRoute.middle(town)) < 20);
 	}
 
 	@Test
@@ -256,7 +256,7 @@ class NetherJourneyTest {
 		}
 		assertNull(army.march);
 		army.squads.getFirst().members.forEach(soldier ->
-			assertTrue(soldier.position.subtract(NewsRoute.middle(town)).horizontalLength() < 10));
+			assertTrue(soldier.position.horizontalDistance(NewsRoute.middle(town)) < 10));
 	}
 
 	@Test
@@ -300,7 +300,7 @@ class NetherJourneyTest {
 		}
 		assertNull(army.march);
 		Vec3d exit = new Vec3d(link.secondPortal.x() + 0.5, link.secondPortal.y(), link.secondPortal.z() + 0.5);
-		assertTrue(army.squads.getFirst().members.getFirst().position.subtract(exit).horizontalLength() < 3);
+		assertTrue(army.squads.getFirst().members.getFirst().position.horizontalDistance(exit) < 3);
 	}
 
 	@Test

@@ -49,11 +49,9 @@ sim/kingdom/war/TownHallClock#cellKey = sim/military/battle/Encounters#cellKey
 sim/kingdom/war/TownHallClock#pack = sim/military/battle/Encounters#pack
 sim/kingdom/war/WarDifficulty#id = sim/military/PlaytestSwitch#id = sim/military/craft/SampleCraft#id = sim/military/craft/Weight#id = sim/military/gun/GunNumber#key = sim/military/gun/GunPower#key
 sim/military/OrderTargets#centre = sim/military/air/Missions#middle
-sim/military/air/Flight#flat = sim/military/air/HoverFlight#flat
 sim/military/air/Flight#yaw = sim/military/air/HoverFlight#yaw = sim/military/mind/Formations#yaw
 sim/military/air/Strip#length = sim/rail/plan/BridgeRuns#length
 sim/military/battle/SeaBattles#carries = sim/military/craft/Voyages#belongsTo
-sim/military/battle/ShoreFire#distance = sim/military/mind/SoldierSenses#flat = sim/military/tactic/Landings#distance = sim/military/tactic/ShoreThreats#distance
 sim/military/battle/arena/ArenaFighter#distanceFrom = sim/military/brain/Look#distance
 sim/military/craft/EmptyFlight#isReady = sim/military/craft/PilotMovement#isReady
 sim/military/craft/MotionCheck#isFinite = sim/military/craft/PilotCheck#isFinite = sim/military/craft/RotorCheck#isFinite

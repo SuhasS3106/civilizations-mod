@@ -112,7 +112,7 @@ public final class Sieges {
 
 	public static boolean isAtTheRing(Village village, Army army) {
 		return Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList())
-			.filter(middle -> TownHallClock.hallPlace(village).subtract(middle).horizontalLength()
+			.filter(middle -> TownHallClock.hallPlace(village).horizontalDistance(middle)
 				<= village.buildRadius + RING).isPresent();
 	}
 

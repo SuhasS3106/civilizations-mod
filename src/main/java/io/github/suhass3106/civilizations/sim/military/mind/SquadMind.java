@@ -196,7 +196,7 @@ public final class SquadMind {
 		List<Soldier> holding = new ArrayList<>();
 		for (int i = 0; i < squad.members.size(); i++) {
 			Soldier soldier = squad.members.get(i);
-			if (soldier.position.subtract(retreat).horizontalLength() > AT_POST && (together || i % 2 == half)) {
+			if (soldier.position.horizontalDistance(retreat) > AT_POST && (together || i % 2 == half)) {
 				back.add(soldier.id);
 				claims.release(soldier.id);
 			} else {
@@ -385,7 +385,7 @@ public final class SquadMind {
 		boolean stopped = Suppression.stops(squad, tick);
 		for (Soldier soldier : onDuty(squad)) {
 			Vec3d cover = covers.get(soldier.id);
-			boolean goesToCover = cover != null && cover.subtract(soldier.position).horizontalLength() > IN_COVER;
+			boolean goesToCover = cover != null && cover.horizontalDistance(soldier.position) > IN_COVER;
 			boolean canFight = claims.of(soldier.id).stream().mapToObj(enemies::get).flatMap(Optional::stream)
 				.anyMatch(enemy -> isNear(soldier, enemy));
 			if (goesToCover || stopped && !canFight) {
@@ -419,7 +419,7 @@ public final class SquadMind {
 			return new SquadReport(SquadReport.State.FIGHTING, "");
 		}
 		boolean moves = squad.members.stream().anyMatch(member -> places.containsKey(member.id)
-			&& places.get(member.id).subtract(member.position).horizontalLength() > AT_POST);
+			&& places.get(member.id).horizontalDistance(member.position) > AT_POST);
 		return moves ? new SquadReport(SquadReport.State.MOVING, "") : SquadReport.IN_POSITION;
 	}
 }

@@ -42,7 +42,7 @@ record Breach(Vec3d place, Optional<Gate> gate, Optional<StructureId> building) 
 	}
 
 	private double away(Vec3d from) {
-		return place.subtract(from).horizontalLength();
+		return place.horizontalDistance(from);
 	}
 
 	void work(CivWorldState state, MilitaryCatalog catalog, Squad helper, long tick) {

@@ -35,7 +35,7 @@ public final class CraftFuel {
 	static void burn(UnitType type, Craft craft, long ticks) {
 		Vec3d place = craft.motion.position();
 		if (craft.burnedAt != null && type.supply().usesFuel()) {
-			double way = Math.min(place.subtract(craft.burnedAt).horizontalLength(),
+			double way = Math.min(place.horizontalDistance(craft.burnedAt),
 				type.movement().speed() * ticks * LONGEST_WAY);
 			double paid = way + craft.boostedWay * (BOOSTER_USE - 1);
 			craft.fuel = Math.max(0, craft.fuel - paid * type.supply().fuelPerBlock());

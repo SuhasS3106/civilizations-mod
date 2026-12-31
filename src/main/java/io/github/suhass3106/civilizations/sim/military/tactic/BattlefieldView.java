@@ -81,7 +81,7 @@ public record BattlefieldView(List<Squad> friends, List<Squad> enemies, Optional
 
 	public Optional<Squad> nearest(Vec3d place) {
 		return enemies.stream()
-			.min(Comparator.comparingDouble(enemy -> place(enemy).subtract(place).horizontalLength()));
+			.min(Comparator.comparingDouble(enemy -> place(enemy).horizontalDistance(place)));
 	}
 
 	public Optional<Squad> weakest() {
@@ -109,6 +109,6 @@ public record BattlefieldView(List<Squad> friends, List<Squad> enemies, Optional
 			return battle.get().gap;
 		}
 		Vec3d own = place(squad);
-		return nearest(own).map(enemy -> place(enemy).subtract(own).horizontalLength()).orElse(Double.MAX_VALUE);
+		return nearest(own).map(enemy -> place(enemy).horizontalDistance(own)).orElse(Double.MAX_VALUE);
 	}
 }

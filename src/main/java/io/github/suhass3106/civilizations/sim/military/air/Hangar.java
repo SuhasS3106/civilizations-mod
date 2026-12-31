@@ -171,7 +171,7 @@ public final class Hangar {
 		Vec3d place = aircraft.motion.position();
 		DeckSpot local = DeckSpot.at(place, ship.motion.position(), ship.motion.yaw());
 		return deck.contains(local, shipType.body().length())
-			|| place.subtract(ship.motion.position()).horizontalLength() <= LEGACY_RADIUS;
+			|| place.horizontalDistance(ship.motion.position()) <= LEGACY_RADIUS;
 	}
 
 	private void placeOnDeckOrStow(Craft aircraft) {

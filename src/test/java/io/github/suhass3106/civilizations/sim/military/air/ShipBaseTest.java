@@ -73,7 +73,7 @@ class ShipBaseTest {
 			scene.step();
 		}
 		assertNull(fighter.mission);
-		assertTrue(fighter.motion.position().subtract(newPos).horizontalLength() < 40,
+		assertTrue(fighter.motion.position().horizontalDistance(newPos) < 40,
 			"Expected fighter back at moved ship, got " + fighter.motion.position());
 	}
 

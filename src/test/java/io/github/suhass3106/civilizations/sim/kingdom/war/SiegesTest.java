@@ -139,8 +139,7 @@ class SiegesTest {
 		army(brenn, 12, TownHallClock.hallPlace(scene.capital(brenn)));
 		scene.capital(brenn).food = 0;
 		kingsDecide();
-		double distance = TownHallClock.hallPlace(scene.capital(brenn)).subtract(attackers.march.end())
-			.horizontalLength();
+		double distance = TownHallClock.hallPlace(scene.capital(brenn)).horizontalDistance(attackers.march.end());
 		assertEquals(scene.capital(brenn).buildRadius + Sieges.CAMP_DISTANCE, distance, 1);
 	}
 

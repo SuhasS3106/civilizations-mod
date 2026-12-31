@@ -22,7 +22,7 @@ class SeaFightTest {
 	private CraftMotion motion = CraftMotion.at(new Vec3d(0, 63, 0), 0);
 
 	private double distance() {
-		return ENEMY.position().subtract(motion.position()).horizontalLength();
+		return ENEMY.position().horizontalDistance(motion.position());
 	}
 
 	private Optional<GunSide> side() {

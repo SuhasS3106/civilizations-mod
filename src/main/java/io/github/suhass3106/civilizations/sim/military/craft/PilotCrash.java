@@ -24,7 +24,7 @@ public final class PilotCrash {
 
 	private static boolean isStoppedByAWall(CraftMotion before, Vec3d lastWay, CraftMotion after, MotionGround ground) {
 		Vec3d ahead = before.position().add(lastWay);
-		double way = after.position().subtract(before.position()).horizontalLength();
+		double way = after.position().horizontalDistance(before.position());
 		return way < lastWay.horizontalLength() / 2
 			&& ground.ready((int) Math.floor(ahead.x() / CHUNK), (int) Math.floor(ahead.z() / CHUNK))
 			&& ground.height(ahead.x(), ahead.z()) - after.position().y() > RotorMovement.HIGHEST_STEP / 2;

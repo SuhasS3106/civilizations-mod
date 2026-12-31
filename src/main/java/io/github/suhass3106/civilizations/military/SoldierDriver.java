@@ -689,7 +689,7 @@ public final class SoldierDriver {
 	private void walk(Trip wanted, Set<BlockPos> ends, int accuracy, double fullSpeed) {
 		double speed = fullSpeed * Suppression.speed(post.squad, now);
 		wantsToMove = true;
-		if (body instanceof SoldierBody rider && wanted.aim.subtract(position()).horizontalLength() > RIDE_FROM) {
+		if (body instanceof SoldierBody rider && wanted.aim.horizontalDistance(position()) > RIDE_FROM) {
 			rider.takeTheHorse();
 		}
 		boolean goes = trip != null && trip.isFor(wanted) && !body.getNavigation().isDone();
@@ -794,7 +794,7 @@ public final class SoldierDriver {
 		}
 		backChecked = now;
 		Vec3d retreat = plan.retreat();
-		if (retreat.subtract(position()).horizontalLength() <= PROGRESS) {
+		if (retreat.horizontalDistance(position()) <= PROGRESS) {
 			setWayBack(true);
 			return;
 		}
@@ -812,7 +812,7 @@ public final class SoldierDriver {
 			.filter(friend -> friend.state == SoldierState.READY || friend.state == SoldierState.WOUNDED)
 			.min(Comparator.comparingDouble(friend -> friend.position.subtract(position()).length()))
 			.map(friend -> {
-				if (friend.position.subtract(position()).horizontalLength() <= PROGRESS) {
+				if (friend.position.horizontalDistance(position()) <= PROGRESS) {
 					return true;
 				}
 				Path toFriend = body.getNavigation().createPath(LevelGround.block(friend.position), 2);

@@ -30,7 +30,7 @@ public final class Radar {
 
 	public record Circle(Vec3d centre, double radius) {
 		boolean contains(Vec3d place) {
-			return place.subtract(centre).horizontalLength() <= radius;
+			return place.horizontalDistance(centre) <= radius;
 		}
 	}
 
@@ -122,7 +122,7 @@ public final class Radar {
 
 	public static Optional<Vec3d> nearestEnemyAircraft(CivWorldState state, int kingdomId, Vec3d from) {
 		return tracks(state, kingdomId).filter(track -> track.domain() == Domain.AIR && isAnEnemy(state, kingdomId, track))
-			.min(Comparator.comparingDouble((Track track) -> track.place().subtract(from).horizontalLength())
+			.min(Comparator.comparingDouble((Track track) -> track.place().horizontalDistance(from))
 				.thenComparingInt(Track::craftId)).map(Track::place);
 	}
 

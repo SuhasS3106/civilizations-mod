@@ -50,7 +50,7 @@ final class VehicleDriving {
 		Optional<Vec3d> ordered = orderTarget(state, craft);
 		Vec3d wanted = ordered.orElse(craft.motion.position());
 		if (!isVehicle || ordered.isEmpty()
-				&& wanted.subtract(body.motion().position()).horizontalLength() > Glide.LONGEST) {
+				&& wanted.horizontalDistance(body.motion().position()) > Glide.LONGEST) {
 			drivers.remove(craft.id);
 			return false;
 		}

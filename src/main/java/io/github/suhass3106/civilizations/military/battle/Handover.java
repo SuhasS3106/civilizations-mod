@@ -64,7 +64,7 @@ public final class Handover {
 		List<Soldier> first = Battles.able(state, battle, 0);
 		List<Soldier> second = Battles.able(state, battle, 1);
 		double nearest = first.stream().flatMapToDouble(one -> second.stream()
-			.mapToDouble(other -> one.position.subtract(other.position).horizontalLength())).min().orElse(0);
+			.mapToDouble(other -> one.position.horizontalDistance(other.position))).min().orElse(0);
 		return Math.clamp(nearest - TOUCHING, 0, LARGEST_GAP);
 	}
 

@@ -68,7 +68,7 @@ public final class Battles {
 		Optional<Vec3d> first = middle(soldiers(state, battle, 0));
 		Optional<Vec3d> second = middle(soldiers(state, battle, 1));
 		return first.isPresent() && second.isPresent()
-			&& first.get().subtract(second.get()).horizontalLength() >= APART;
+			&& first.get().horizontalDistance(second.get()) >= APART;
 	}
 
 	public static Optional<Vec3d> middle(List<Soldier> soldiers) {

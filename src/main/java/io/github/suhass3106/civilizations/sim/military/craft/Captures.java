@@ -65,7 +65,7 @@ public final class Captures {
 			.filter(army -> army.kingdomId == kingdomId && !army.garrison)
 			.flatMap(army -> soldiersNear(army, craft))
 			.sorted(Comparator.comparingDouble(soldier ->
-				craft.motion.position().subtract(soldier.position).horizontalLength()))
+				craft.motion.position().horizontalDistance(soldier.position)))
 			.takeWhile(soldier -> craft.crew.size() < needed)
 			.forEach(soldier -> Crew.board(state, catalog, craft.id, soldier.id));
 	}

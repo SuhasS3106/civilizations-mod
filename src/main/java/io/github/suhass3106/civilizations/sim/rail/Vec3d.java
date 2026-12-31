@@ -32,6 +32,10 @@ public record Vec3d(double x, double y, double z) {
 		return Math.sqrt(x * x + z * z);
 	}
 
+	public double horizontalDistance(Vec3d other) {
+		return subtract(other).horizontalLength();
+	}
+
 	public Vec3d normalize() {
 		double length = length();
 		return length == 0 ? ZERO : scale(1 / length);

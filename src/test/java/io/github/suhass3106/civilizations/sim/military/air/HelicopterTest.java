@@ -155,7 +155,7 @@ class HelicopterTest {
 		army(RIFLEMAN, army);
 		AirDrop.Ground free = LandingGround.of(scene.state, scene.own.id, FLAT);
 		assertTrue(free.dry(army.x(), army.z()).isEmpty());
-		assertTrue(HoverMovement.landing(free, army, TYPE).orElseThrow().subtract(army).horizontalLength() >= 4);
+		assertTrue(HoverMovement.landing(free, army, TYPE).orElseThrow().horizontalDistance(army) >= 4);
 	}
 
 	@Test

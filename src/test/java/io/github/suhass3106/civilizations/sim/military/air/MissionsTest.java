@@ -147,7 +147,7 @@ class MissionsTest {
 		boolean cameDown = false;
 		for (int i = 0; i < LONGEST && !cameDown; i++) {
 			step();
-			double way = bomber.motion.position().subtract(field.strip().start()).horizontalLength();
+			double way = bomber.motion.position().horizontalDistance(field.strip().start());
 			cameDown = bomber.mission.manoeuvre() == Manoeuvre.APPROACH && way < 150;
 		}
 		assertTrue(cameDown);

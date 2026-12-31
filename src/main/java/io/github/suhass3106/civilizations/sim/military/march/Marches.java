@@ -182,13 +182,13 @@ public final class Marches {
 		}
 		Vec3d place = leader.get().position;
 		Optional<March.Gate> gate = army.march.nextGate();
-		if (gate.filter(g -> g.before().subtract(place).horizontalLength() <= REACHED).isPresent()) {
+		if (gate.filter(g -> g.before().horizontalDistance(place) <= REACHED).isPresent()) {
 			NetherJourney journey = NetherJourney.to(state, army.march, army.march.at(gate.get().distance()));
 			army.march = journey.march();
 			return journey.blocked();
 		}
 		double ahead = ahead(army.march);
-		if (army.march.place(ahead).subtract(place).horizontalLength() <= REACHED) {
+		if (army.march.place(ahead).horizontalDistance(place) <= REACHED) {
 			army.march = army.march.at(ahead);
 		}
 		return false;

@@ -265,8 +265,8 @@ public final class TownShow {
 	private Optional<Vec3d> nearest(Building building, List<Domain> domains, double reach) {
 		Vec3d from = Bearing.middle(building);
 		return contacts().stream().filter(contact -> domains.contains(contact.domain())).map(Radar.Contact::place)
-			.filter(place -> place.subtract(from).horizontalLength() <= reach)
-			.min(Comparator.comparingDouble(place -> place.subtract(from).horizontalLength()));
+			.filter(place -> place.horizontalDistance(from) <= reach)
+			.min(Comparator.comparingDouble(place -> place.horizontalDistance(from)));
 	}
 
 	private Optional<Craft> post(Building building) {
@@ -304,7 +304,7 @@ public final class TownShow {
 			.filter(army -> army.march != null && !army.march.gates().isEmpty())
 			.flatMap(army -> army.squads.stream())
 			.mapToInt(squad -> squad.members.stream().limit(1)
-				.anyMatch(soldier -> soldier.position.subtract(middle).horizontalLength() <= AT_THE_PORTAL) ? 1 : 0).sum();
+				.anyMatch(soldier -> soldier.position.horizontalDistance(middle) <= AT_THE_PORTAL) ? 1 : 0).sum();
 	}
 
 	private int station(Building building) {

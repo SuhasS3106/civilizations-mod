@@ -33,7 +33,7 @@ public record KnownBattlefield(double own, double enemy, double shooters, boolea
 		List<Squad> visible = state.military.armies.stream()
 			.filter(other -> Wars.atWar(state, army.kingdomId, other.kingdomId))
 			.filter(other -> eye.isPresent() && place(other)
-				.filter(place -> place.subtract(eye.get()).horizontalLength() <= ShoreThreats.SIGHT).isPresent())
+				.filter(place -> place.horizontalDistance(eye.get()) <= ShoreThreats.SIGHT).isPresent())
 			.flatMap(other -> other.squads.stream()).toList();
 		return of(state, catalog, army.kingdomId, army.squads, visible);
 	}

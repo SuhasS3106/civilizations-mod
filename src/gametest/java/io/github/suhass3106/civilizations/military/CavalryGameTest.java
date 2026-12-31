@@ -74,7 +74,7 @@ public final class CavalryGameTest {
 		}).thenWaitUntil(() -> {
 			context.assertTrue(enemies.get().squads.stream().flatMap(squad -> squad.members.stream())
 				.anyMatch(soldier -> soldier.healthPart < 1 || soldier.horseHealthPart < 1), "an enemy has a wound");
-			context.assertTrue(BattleField.soldier(riders.get(), 0).position.subtract(start.get()).horizontalLength() > 2,
+			context.assertTrue(BattleField.soldier(riders.get(), 0).position.horizontalDistance(start.get()) > 2,
 				"the first knight moved");
 		}).thenSucceed();
 	}

@@ -211,7 +211,7 @@ final class Line {
 
 	private boolean isAtTheBattle(Craft craft, UnitType type) {
 		return type.domain() != UnitType.Domain.SEA
-			|| craft.motion.position().subtract(battle.place).horizontalLength() <= type.weapons().stream()
+			|| craft.motion.position().horizontalDistance(battle.place) <= type.weapons().stream()
 				.flatMap(id -> catalog.weapon(id).stream()).mapToDouble(WeaponType::reach).max().orElse(0);
 	}
 

@@ -84,7 +84,7 @@ public final class CraftLife {
 			return;
 		}
 		Vec3d before = craft.motion.position();
-		double way = driver.get().subtract(before).horizontalLength();
+		double way = driver.get().horizontalDistance(before);
 		double yaw = way > SMALLEST_MOVE ? Formations.yaw(before, driver.get()) : craft.motion.yaw();
 		double behind = type.movement().kind().equals(Kinds.TOWED) && !craft.stowed ? type.body().length() / 2 + ROPE : 0;
 		if (behind == 0) {

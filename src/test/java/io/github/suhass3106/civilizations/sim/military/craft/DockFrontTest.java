@@ -50,7 +50,7 @@ class DockFrontTest {
 	@Test
 	void theSecondShipDoesNotTouchTheFirst() {
 		DockFront front = DockFront.of(footprint(0), 0);
-		assertTrue(front.berth(0, 0).position().subtract(front.berth(1, 0).position()).horizontalLength() > 7);
+		assertTrue(front.berth(0, 0).position().horizontalDistance(front.berth(1, 0).position()) > 7);
 	}
 
 	@Test

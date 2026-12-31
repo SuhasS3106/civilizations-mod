@@ -65,7 +65,7 @@ public final class Minefields {
 		}
 		Optional<Minefield> target = state.military.records.minefields.stream()
 			.filter(field -> Wars.atWar(state, field.kingdomId(), army.kingdomId))
-			.filter(field -> field.middle().subtract(place).horizontalLength() <= field.radius() + CLEAR_REACH)
+			.filter(field -> field.middle().horizontalDistance(place) <= field.radius() + CLEAR_REACH)
 			.findFirst();
 		target.ifPresent(field -> takeOneMine(state, field));
 		return target.isPresent();
@@ -83,7 +83,7 @@ public final class Minefields {
 
 	public static Optional<Minefield> explode(CivWorldState state, int kingdomId, double width, Vec3d from, Vec3d to,
 			double roll) {
-		double blocks = to.subtract(from).horizontalLength();
+		double blocks = to.horizontalDistance(from);
 		Optional<Minefield> field = state.military.records.minefields.stream()
 			.filter(mined -> mined.contains(to) && Wars.atWar(state, mined.kingdomId(), kingdomId))
 			.findFirst()

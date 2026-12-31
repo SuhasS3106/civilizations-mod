@@ -45,6 +45,6 @@ public final class BodyPlaces {
 	public static Vec3d awayFrom(Vec3d place, Vec3d outwards, Collection<Vec3d> players, double distance,
 			Predicate<Vec3d> active) {
 		return entrance(place, outwards, candidate -> players.stream()
-			.allMatch(player -> player.subtract(candidate).horizontalLength() >= distance), active);
+			.allMatch(player -> player.horizontalDistance(candidate) >= distance), active);
 	}
 }

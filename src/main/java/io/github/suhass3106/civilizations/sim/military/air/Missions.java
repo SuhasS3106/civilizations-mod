@@ -272,8 +272,8 @@ public final class Missions {
 	private static Optional<Village> nearestVillage(CivWorldState state, Vec3d place) {
 		return state.villages.stream()
 			.min((a, b) -> Double.compare(
-				middle(a).subtract(place).horizontalLength(),
-				middle(b).subtract(place).horizontalLength()));
+				middle(a).horizontalDistance(place),
+				middle(b).horizontalDistance(place)));
 	}
 
 	static Vec3d middle(Village village) {
@@ -426,7 +426,7 @@ public final class Missions {
 		}
 		Vec3d goal = out ? mission.target() : base.approach();
 		Vec3d level = new Vec3d(goal.x(), Math.max(goal.y(), base.start().y()) + cruiseHeight(type), goal.z());
-		double way = level.subtract(at).horizontalLength();
+		double way = level.horizontalDistance(at);
 		double step = type.movement().speed() * CraftParts.speedFactor(craft) * ticks;
 		if (out) {
 			boolean near = way <= Flight.ATTACK_FROM;
@@ -459,7 +459,7 @@ public final class Missions {
 		Vec3d at = craft.motion.position();
 		Strip strip = base.strip();
 		double step = (hovers(type) ? type.movement().speed() : type.movement().minimumSpeed()) * ticks;
-		double way = strip.start().subtract(at).horizontalLength();
+		double way = strip.start().horizontalDistance(at);
 		boolean isOverTheRunway = strip.along(at) > 0;
 		if (way <= step || isOverTheRunway) {
 			finish(state, catalog, craft, base);
@@ -580,6 +580,6 @@ public final class Missions {
 	}
 
 	private static boolean isNear(Craft craft, AirBase base) {
-		return craft.motion.position().subtract(base.strip().start()).horizontalLength() <= SEES;
+		return craft.motion.position().horizontalDistance(base.strip().start()) <= SEES;
 	}
 }

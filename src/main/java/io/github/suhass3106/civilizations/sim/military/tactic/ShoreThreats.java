@@ -22,7 +22,7 @@ public record ShoreThreats(List<Battery> batteries, List<Defender> soldiers) {
 
 	public record Battery(Vec3d place, double reach) {
 		private boolean covers(Vec3d other) {
-			return distance(place, other) <= reach;
+			return place.horizontalDistance(other) <= reach;
 		}
 	}
 
@@ -48,7 +48,7 @@ public record ShoreThreats(List<Battery> batteries, List<Defender> soldiers) {
 			.flatMap(army -> army.squads.stream()).filter(squad -> !squad.inactive && !squad.broken())
 			.flatMap(squad -> squad.members.stream()).filter(soldier -> soldier.state == SoldierState.READY)
 			.map(soldier -> new Defender(soldier.position, VictoryChance.value(catalog, soldier)))
-			.filter(soldier -> eyes.stream().anyMatch(eye -> distance(eye, soldier.place()) <= SIGHT)).toList();
+			.filter(soldier -> eyes.stream().anyMatch(eye -> eye.horizontalDistance(soldier.place()) <= SIGHT)).toList();
 		return new ShoreThreats(batteries, soldiers);
 	}
 
@@ -62,10 +62,6 @@ public record ShoreThreats(List<Battery> batteries, List<Defender> soldiers) {
 			.mapToDouble(WeaponType::reach).max().orElse(0);
 	}
 
-	private static double distance(Vec3d first, Vec3d second) {
-		return first.subtract(second).horizontalLength();
-	}
-
 	public double score(Vec3d ship, Vec3d shore, double strength) {
 		boolean covered = batteries.stream().anyMatch(battery -> battery.covers(ship) || battery.covers(shore));
 		double defenders = Math.min(1, defenders(shore) / Math.max(1, strength));
@@ -77,7 +73,7 @@ public record ShoreThreats(List<Battery> batteries, List<Defender> soldiers) {
 	}
 
 	public double defenders(Vec3d shore) {
-		return soldiers.stream().filter(soldier -> distance(soldier.place(), shore) <= NEAR_THE_SHORE)
+		return soldiers.stream().filter(soldier -> soldier.place().horizontalDistance(shore) <= NEAR_THE_SHORE)
 			.mapToDouble(Defender::value).sum();
 	}
 }

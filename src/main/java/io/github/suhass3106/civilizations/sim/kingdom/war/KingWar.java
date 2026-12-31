@@ -241,7 +241,7 @@ public final class KingWar {
 	private static boolean isAt(Army army, Village town) {
 		return Optional.ofNullable(army.march).map(March::end)
 			.or(() -> Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList()))
-			.filter(place -> distance(town, place) <= Sieges.RING).isPresent();
+			.filter(place -> place(town).horizontalDistance(place) <= Sieges.RING).isPresent();
 	}
 
 	private static boolean jumps(CivWorldState state, MilitaryCatalog catalog, RoutePlanner routes, Army army,
@@ -265,7 +265,7 @@ public final class KingWar {
 				Vec3d spot = place(town).add(new Vec3d(town.buildRadius + MINE_OFFSET, 0, 0));
 				boolean alreadyMined = state.military.records.minefields.stream()
 					.anyMatch(field -> field.kingdomId() == king.id
-						&& field.middle().subtract(place(town)).horizontalLength() <= town.buildRadius + 64);
+						&& field.middle().horizontalDistance(place(town)) <= town.buildRadius + 64);
 				if (!alreadyMined) {
 					Minefields.lay(state, catalog, topics, king, LAND_MINE, spot, MINES_PER_FIELD);
 				}
@@ -290,7 +290,7 @@ public final class KingWar {
 		}
 		Optional<Vec3d> cutPoint = siegeSupplyToCut(state, king);
 		if (cutPoint.isPresent()) {
-			if (cutPoint.get().subtract(middle.get()).horizontalLength() > SiegeSupply.CUT_DISTANCE * 0.5) {
+			if (cutPoint.get().horizontalDistance(middle.get()) > SiegeSupply.CUT_DISTANCE * 0.5) {
 				routes.plan(state, army, middle.get(), cutPoint.get(), march -> start(state, king, army.id, march));
 			}
 			return;
@@ -298,12 +298,12 @@ public final class KingWar {
 		Optional<Village> target = state.kingdoms.stream()
 			.filter(enemy -> Wars.atWar(state, king.id, enemy.id))
 			.flatMap(enemy -> nearestTown(state, enemy, middle.get()).stream())
-			.min(Comparator.comparingDouble(town -> distance(town, middle.get())));
+			.min(Comparator.comparingDouble(town -> place(town).horizontalDistance(middle.get())));
 		double chance = target.map(town ->
 			VictoryChance.of(strengthAt(state, catalog, army, town), VictoryChance.defence(state, catalog, town))).orElse(0.0);
 		Optional<Kingdom> enemy = target.flatMap(town -> Kingdoms.of(state, town.id));
 		boolean isStrong = enemy.filter(owner -> chance >= needed(state, catalog, king, owner)).isPresent();
-		if (isStrong && distance(target.get(), middle.get()) > TownHallClock.RADIUS
+		if (isStrong && place(target.get()).horizontalDistance(middle.get()) > TownHallClock.RADIUS
 				&& jumps(state, catalog, routes, army, target.get())) {
 			return;
 		}
@@ -322,7 +322,7 @@ public final class KingWar {
 			return;
 		}
 		target.filter(town -> canGoIn).or(() -> home(state, king, army)).ifPresent(town -> {
-			if (distance(town, middle.get()) <= TownHallClock.RADIUS) {
+			if (place(town).horizontalDistance(middle.get()) <= TownHallClock.RADIUS) {
 				return;
 			}
 			if (canGoIn) {
@@ -352,17 +352,13 @@ public final class KingWar {
 		boolean ownsHome = army.homeVillageId != null && king.villageIds.contains(army.homeVillageId);
 		return Villages.byId(state, ownsHome ? army.homeVillageId : king.capitalId)
 			.filter(town -> Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList())
-				.filter(middle -> distance(town, middle) > town.buildRadius).isPresent());
+				.filter(middle -> place(town).horizontalDistance(middle) > town.buildRadius).isPresent());
 	}
 
 	private static Optional<Village> nearestTown(CivWorldState state, Kingdom kingdom, Vec3d from) {
 		return kingdom.villageIds.stream().flatMap(id -> Villages.byId(state, id).stream())
-			.filter(village -> village.kind != VillageKind.OUTPOST && distance(village, from) <= LONGEST_MARCH)
-			.min(Comparator.comparingDouble(village -> distance(village, from)));
-	}
-
-	private static double distance(Village village, Vec3d from) {
-		return place(village).subtract(from).horizontalLength();
+			.filter(village -> village.kind != VillageKind.OUTPOST && place(village).horizontalDistance(from) <= LONGEST_MARCH)
+			.min(Comparator.comparingDouble(village -> place(village).horizontalDistance(from)));
 	}
 
 	private static Vec3d place(Village village) {

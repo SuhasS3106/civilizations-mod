@@ -74,7 +74,7 @@ public record LandingSearch(int villageId, Vec3d target, Vec3d from, Vec3d deck,
 		int tries = 0;
 		for (Candidate candidate : candidates) {
 			Vec3d shore = place(candidate.beach.shore());
-			if (found.stream().anyMatch(beach -> beach.shore().subtract(shore).horizontalLength() < APART)) {
+			if (found.stream().anyMatch(beach -> beach.shore().horizontalDistance(shore) < APART)) {
 				continue;
 			}
 			if (found.size() == Landing.MOST_BEACHES || tries++ == MOST_TRIES) {
@@ -93,7 +93,7 @@ public record LandingSearch(int villageId, Vec3d target, Vec3d from, Vec3d deck,
 	}
 
 	private double score(Vec3d ship, Vec3d shore) {
-		double away = shore.subtract(target).horizontalLength() / NEAR_THE_TARGET;
+		double away = shore.horizontalDistance(target) / NEAR_THE_TARGET;
 		return threats.score(ship, shore, strength) - OF_THE_DISTANCE * away;
 	}
 

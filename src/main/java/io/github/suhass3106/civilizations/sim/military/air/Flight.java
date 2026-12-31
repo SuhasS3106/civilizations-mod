@@ -34,14 +34,14 @@ public final class Flight {
 	public static Manoeuvre next(Manoeuvre now, CraftMotion motion, Vec3d target, Strip strip, MotionGround ground) {
 		Vec3d at = motion.position();
 		double height = height(at, ground);
-		double distance = flat(at, target);
+		double distance = at.horizontalDistance(target);
 		return switch (now) {
 			case TAKE_OFF -> height > OFF_THE_GROUND ? Manoeuvre.CLIMB : now;
 			case CLIMB -> height >= CRUISE_HEIGHT * 0.9 ? Manoeuvre.CRUISE : now;
 			case CRUISE -> distance < ATTACK_FROM ? Manoeuvre.ATTACK_RUN : now;
 			case ATTACK_RUN -> distance < ATTACK_TO || height < LOWEST_HEIGHT ? Manoeuvre.TURN_AWAY : now;
 			case TURN_AWAY -> distance > AWAY ? Manoeuvre.CRUISE : now;
-			case RETURN -> flat(at, strip.point(-LINE_UP, 0)) < NEAR_THE_LINE ? Manoeuvre.APPROACH : now;
+			case RETURN -> at.horizontalDistance(strip.point(-LINE_UP, 0)) < NEAR_THE_LINE ? Manoeuvre.APPROACH : now;
 			case APPROACH -> approach(at, strip);
 			case WAIT, LAND -> now;
 		};
@@ -76,7 +76,7 @@ public final class Flight {
 	}
 
 	public static double fuelToGetHome(Vec3d at, Strip strip, double fuelPerBlock) {
-		return (flat(at, strip.point(-LINE_UP, 0)) + LINE_UP + strip.length()) * fuelPerBlock;
+		return (at.horizontalDistance(strip.point(-LINE_UP, 0)) + LINE_UP + strip.length()) * fuelPerBlock;
 	}
 
 	static Vec3d lineUp(Strip strip) {
@@ -133,10 +133,6 @@ public final class Flight {
 	}
 
 	private static double pitch(Vec3d from, Vec3d to) {
-		return Math.clamp(Math.toDegrees(Math.atan2(from.y() - to.y(), flat(from, to))), -DIVE_ANGLE, DIVE_ANGLE);
-	}
-
-	private static double flat(Vec3d a, Vec3d b) {
-		return Math.hypot(a.x() - b.x(), a.z() - b.z());
+		return Math.clamp(Math.toDegrees(Math.atan2(from.y() - to.y(), from.horizontalDistance(to))), -DIVE_ANGLE, DIVE_ANGLE);
 	}
 }

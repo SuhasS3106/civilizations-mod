@@ -80,11 +80,11 @@ public final class SeatWorkGameTest {
 		Order order = Order.of(Order.MOVE, new OrderTarget.Place(goal), null, 0);
 		Setup setup = spawnCrewCraft(h, BATTLE_TANK, at, 0, order);
 		boardAndSwitchToGunner(h, setup);
-		double before = goal.subtract(setup.body().motion().position()).horizontalLength();
+		double before = goal.horizontalDistance(setup.body().motion().position());
 		for (int i = 0; i < STEPS; i++) {
 			setup.civ().craftBodies().tick(h.getLevel().getServer(), setup.civ());
 		}
-		double after = goal.subtract(setup.body().motion().position()).horizontalLength();
+		double after = goal.horizontalDistance(setup.body().motion().position());
 		h.assertTrue(after < before - 0.5, "vehicle moved toward order target: before=" + before + " after=" + after + " speed=" + setup.body().motion().speed() + " crew=" + setup.craft().crew);
 		h.succeed();
 	}

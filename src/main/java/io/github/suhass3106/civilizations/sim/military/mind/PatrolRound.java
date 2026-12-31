@@ -46,7 +46,7 @@ public final class PatrolRound {
 
 	private Step next(Step step, Soldier soldier, List<Vec3d> points, long tick) {
 		Vec3d point = points.get(Math.floorMod(step.index, points.size()));
-		if (point.subtract(soldier.position).horizontalLength() <= ARRIVED) {
+		if (point.horizontalDistance(soldier.position) <= ARRIVED) {
 			if (step.arrivedTick == WALKING) {
 				return new Step(step.index, tick);
 			}

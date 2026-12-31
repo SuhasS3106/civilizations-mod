@@ -226,7 +226,7 @@ public final class Bands {
 	}
 
 	private static boolean canWalkTo(SoldierBody body, Vec3d place) {
-		if (LevelGround.vector(body.position()).subtract(place).horizontalLength() > LONGEST_CHECK) {
+		if (LevelGround.vector(body.position()).horizontalDistance(place) > LONGEST_CHECK) {
 			return true;
 		}
 		Path path = body.getNavigation().createPath(LevelGround.block(place), RETREAT_ACCURACY);
@@ -268,7 +268,7 @@ public final class Bands {
 
 	public void blockChanged(BlockPos pos, long tick) {
 		for (Band band : bands.values()) {
-			if (new Vec3d(pos.getX(), pos.getY(), pos.getZ()).subtract(band.retreat).horizontalLength() <= BLOCK_DISTANCE) {
+			if (new Vec3d(pos.getX(), pos.getY(), pos.getZ()).horizontalDistance(band.retreat) <= BLOCK_DISTANCE) {
 				band.group.blockChanged(pos, tick);
 			}
 		}

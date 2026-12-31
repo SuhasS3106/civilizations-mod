@@ -65,7 +65,7 @@ public final class SquadSight {
 
 	private static boolean sees(MilitaryCatalog catalog, Craft craft, Vec3d place) {
 		double factor = catalog.unit(craft.typeId).map(UnitType::sightFactor).orElse(1.0);
-		return factor > 1 && craft.motion.position().subtract(place).horizontalLength()
+		return factor > 1 && craft.motion.position().horizontalDistance(place)
 			<= SCOUT_DISTANCE * Math.max(1, factor / SCOUT_FACTOR);
 	}
 
@@ -83,6 +83,6 @@ public final class SquadSight {
 			.filter(squad -> catalog.unit(squad.unitId).map(UnitType::sightFactor).orElse(1.0) > 1)
 			.flatMap(squad -> squad.members.stream())
 			.filter(SquadSight::stands)
-			.anyMatch(scout -> scout.position.subtract(place).horizontalLength() <= SCOUT_DISTANCE);
+			.anyMatch(scout -> scout.position.horizontalDistance(place) <= SCOUT_DISTANCE);
 	}
 }

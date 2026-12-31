@@ -331,9 +331,9 @@ public final class HandoverGameTest {
 				Soldier soldier = BattleField.soldier(fight[0].first, 0);
 				soldier.position = recorded[0];
 				Vec3d at = LevelGround.vector(player[0].position());
-				double before = recorded[0].subtract(at).horizontalLength();
+				double before = recorded[0].horizontalDistance(at);
 				fight[0].near();
-				context.assertTrue(soldier.position.subtract(at).horizontalLength() > before + CHUNK / 2.0,
+				context.assertTrue(soldier.position.horizontalDistance(at) > before + CHUNK / 2.0,
 					"the body appears farther from the player");
 			})
 			.thenSucceed();

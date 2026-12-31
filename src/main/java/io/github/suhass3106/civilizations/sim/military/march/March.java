@@ -34,7 +34,7 @@ public record March(Vec3d start, List<Leg> legs, double done) {
 		}
 
 		private double length(Vec3d from) {
-			return isPortal() ? 0 : to.subtract(from).horizontalLength();
+			return isPortal() ? 0 : to.horizontalDistance(from);
 		}
 	}
 

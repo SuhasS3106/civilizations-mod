@@ -142,7 +142,7 @@ class LandingTest {
 	}
 
 	private static double distance(Vec3d first, Vec3d second) {
-		return first.subtract(second).horizontalLength();
+		return first.horizontalDistance(second);
 	}
 
 	private static List<Soldier> soldiers(Army army) {

@@ -179,7 +179,7 @@ public final class RuleMind implements SoldierMind {
 
 	private static Optional<SoldierAction> goToPlace(SoldierView view, SquadPlan plan) {
 		return Optional.ofNullable(plan.places().get(view.id()))
-			.filter(place -> place.subtract(view.position()).horizontalLength() > AT_PLACE)
+			.filter(place -> place.horizontalDistance(view.position()) > AT_PLACE)
 			.map(place -> patrols(view, plan) ? new SoldierAction.Patrol(place) : new SoldierAction.GoToPlace(place));
 	}
 

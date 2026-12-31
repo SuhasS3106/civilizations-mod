@@ -131,6 +131,6 @@ public final class Crew {
 	}
 
 	static boolean isNear(Craft craft, Soldier soldier, double distance) {
-		return craft.motion.position().subtract(soldier.position).horizontalLength() <= distance;
+		return craft.motion.position().horizontalDistance(soldier.position) <= distance;
 	}
 }

@@ -57,12 +57,12 @@ public final class SeaBattles {
 	public static Optional<Craft> enemyOf(CivWorldState state, MilitaryCatalog catalog, Craft craft) {
 		double reach = reach(catalog, craft);
 		return state.military.crafts.stream()
-			.filter(other -> Wars.atWar(state, craft.kingdomId, other.kingdomId) && distance(craft, other) <= reach)
+			.filter(other -> Wars.atWar(state, craft.kingdomId, other.kingdomId) && craft.motion.position().horizontalDistance(other.motion.position()) <= reach)
 			.filter(other -> isShip(catalog, other) ? !other.crew.isEmpty()
 				: isShip(catalog, craft) && other.isAPost() && Posts.isManned(state, other))
 			.filter(other -> SeaSight.sees(state, catalog, craft.kingdomId, other))
 			.min(Comparator.comparing((Craft other) -> !isArmed(state, catalog, other))
-				.thenComparingDouble(other -> distance(craft, other)).thenComparingInt(other -> other.id));
+				.thenComparingDouble(other -> craft.motion.position().horizontalDistance(other.motion.position())).thenComparingInt(other -> other.id));
 	}
 
 	public static boolean isFighting(CivWorldState state, MilitaryCatalog catalog, Army army) {
@@ -83,7 +83,7 @@ public final class SeaBattles {
 	public static void sink(CivWorldState state, MilitaryCatalog catalog, Craft ship, Optional<Vec3d> nearestCoast,
 			DoubleSupplier roll) {
 		UnitType type = catalog.unit(ship.typeId).orElseThrow();
-		double coastDist = nearestCoast.map(c -> c.subtract(ship.motion.position()).horizontalLength())
+		double coastDist = nearestCoast.map(c -> c.horizontalDistance(ship.motion.position()))
 			.orElse(Double.POSITIVE_INFINITY);
 		if (Voyages.isShip(type)) {
 			state.military.armies.stream().filter(Army::isAboard).filter(army -> carries(army, ship)).findFirst()
@@ -97,7 +97,7 @@ public final class SeaBattles {
 		List<Craft> fleet = Voyages.ships(state, catalog, army);
 		int place = fleet.indexOf(ship);
 		List<Craft> rescuers = fleet.stream()
-			.filter(other -> other.id != ship.id && distance(ship, other) <= RESCUE_RANGE)
+			.filter(other -> other.id != ship.id && ship.motion.position().horizontalDistance(other.motion.position()) <= RESCUE_RANGE)
 			.toList();
 		int freeSeats = rescuers.stream()
 			.mapToInt(other -> catalog.unit(other.typeId)
@@ -179,13 +179,9 @@ public final class SeaBattles {
 		return !gun.guided() || !craft.isAPost() || Radar.isAContact(state, craft.kingdomId, enemy.id);
 	}
 
-	private static double distance(Craft from, Craft to) {
-		return to.motion.position().subtract(from.motion.position()).horizontalLength();
-	}
-
 	private static void fire(CivWorldState state, BattleRules rules, Craft craft, Craft enemy, long step) {
 		UnitType target = rules.catalog().unit(enemy.typeId).orElseThrow();
-		double distance = distance(craft, enemy);
+		double distance = craft.motion.position().horizontalDistance(enemy.motion.position());
 		Dice dice = Dice.ofCraft(SEED + state.lastTick, step, craft.id);
 		for (WeaponType gun : guns(rules.catalog(), craft)
 				.filter(gun -> distance <= gun.reach() && mayFollow(state, craft, gun, enemy)).toList()) {

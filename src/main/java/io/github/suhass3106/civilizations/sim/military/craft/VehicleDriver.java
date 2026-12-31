@@ -45,7 +45,7 @@ public final class VehicleDriver {
 	public CraftControl steer(CraftMotion now, Vec3d wanted, Optional<Vec3d> danger, List<Other> others,
 			MovementProfile profile, MotionGround ground) {
 		sinceSearch++;
-		if (distance(now, wanted) <= ARRIVED) {
+		if (now.position().horizontalDistance(wanted) <= ARRIVED) {
 			route.clear();
 			goal = null;
 			stillTicks = 0;
@@ -53,7 +53,7 @@ public final class VehicleDriver {
 			return danger.map(place -> turnTo(now, place, profile)).orElseGet(() -> CraftControl.idle(now));
 		}
 		Optional<Other> inTheWay = others.stream().filter(other -> isAhead(now, other, profile)).findFirst();
-		boolean isNewGoal = goal == null || goal.subtract(wanted).horizontalLength() > NEW_GOAL;
+		boolean isNewGoal = goal == null || goal.horizontalDistance(wanted) > NEW_GOAL;
 		if ((isNewGoal || inTheWay.isPresent() || route.isEmpty()) && sinceSearch >= TICKS_BETWEEN_SEARCHES) {
 			search(now, wanted, inTheWay.map(Other::place).stream().toList(), ground);
 		}
@@ -64,7 +64,7 @@ public final class VehicleDriver {
 		if (inTheWay.isPresent() && !complete) {
 			return giveWay(now, inTheWay.get());
 		}
-		while (!route.isEmpty() && distance(now, route.peekFirst()) < AT_POINT) {
+		while (!route.isEmpty() && now.position().horizontalDistance(route.peekFirst()) < AT_POINT) {
 			route.removeFirst();
 		}
 		if (route.isEmpty()) {
@@ -108,8 +108,8 @@ public final class VehicleDriver {
 		}
 		double angle = angle(now, route.peekFirst());
 		double power = Math.abs(angle) > WIDEST_TURN_WITH_POWER ? 0
-			: Math.clamp(distance(now, route.peekLast()) / SLOW_DOWN, LEAST_POWER, 1.0);
-		boolean mustBrake = power == 0 || distance(now, route.peekLast()) <= profile.wayToStop(now.speed());
+			: Math.clamp(now.position().horizontalDistance(route.peekLast()) / SLOW_DOWN, LEAST_POWER, 1.0);
+		boolean mustBrake = power == 0 || now.position().horizontalDistance(route.peekLast()) <= profile.wayToStop(now.speed());
 		return new CraftControl(power, angle / profile.turnDegrees(), now.yaw(), 0, mustBrake);
 	}
 
@@ -118,15 +118,11 @@ public final class VehicleDriver {
 	}
 
 	private boolean isAhead(CraftMotion now, Other other, MovementProfile profile) {
-		return distance(now, other.place()) < (length + other.length()) / 2 + ROOM_BETWEEN + profile.wayToStop(now.speed())
+		return now.position().horizontalDistance(other.place()) < (length + other.length()) / 2 + ROOM_BETWEEN + profile.wayToStop(now.speed())
 			&& Math.abs(angle(now, other.place())) < AHEAD;
 	}
 
 	private static double angle(CraftMotion now, Vec3d place) {
 		return Heading.wrap(Formations.yaw(now.position(), place) - now.yaw());
-	}
-
-	private static double distance(CraftMotion now, Vec3d place) {
-		return place.subtract(now.position()).horizontalLength();
 	}
 }

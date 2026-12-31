@@ -45,7 +45,7 @@ public record Airfield(Village village, Building building, Strip strip, List<Vec
 		return Kingdoms.byId(state, craft.kingdomId).stream().flatMap(kingdom -> kingdom.villageIds.stream())
 			.flatMap(id -> Villages.byId(state, id).stream()).flatMap(Airfield::in).filter(field -> field.holds(type))
 			.min(Comparator.comparingDouble(field ->
-				field.strip.start().subtract(craft.motion.position()).horizontalLength()));
+				field.strip.start().horizontalDistance(craft.motion.position())));
 	}
 
 	boolean holds(UnitType type) {

@@ -63,8 +63,8 @@ public final class ShoreFire {
 			.flatMap(army -> army.squads.stream())
 			.flatMap(squad -> squad.members.stream().filter(soldier -> soldier.state == SoldierState.READY)
 				.map(soldier -> new Defender(squad, soldier)))
-			.filter(defender -> distance(defender.soldier.position, shore) <= radius
-				&& distance(defender.soldier.position, ship.motion.position()) <= gun.reach())
+			.filter(defender -> defender.soldier.position.horizontalDistance(shore) <= radius
+				&& defender.soldier.position.horizontalDistance(ship.motion.position()) <= gun.reach())
 			.toList();
 	}
 
@@ -73,7 +73,7 @@ public final class ShoreFire {
 		int first = dice.index(defenders.size());
 		Suppression.near(defenders.get(first).squad, BULLETS_OF_A_SHELL, tick);
 		Calibration.Values values = rules.calibration().of(gun.weaponClass(), Ground.OPEN);
-		double away = distance(defenders.get(first).soldier.position, ship.motion.position());
+		double away = defenders.get(first).soldier.position.horizontalDistance(ship.motion.position());
 		if (!dice.chance(values.hitChanceAt(away, gun.hitDistances()))) {
 			return;
 		}
@@ -93,9 +93,5 @@ public final class ShoreFire {
 		if (fighter.diedAt != Fighter.ALIVE) {
 			Losses.die(state, soldier);
 		}
-	}
-
-	private static double distance(Vec3d first, Vec3d second) {
-		return first.subtract(second).horizontalLength();
 	}
 }

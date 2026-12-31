@@ -122,7 +122,7 @@ public final class Mines {
 	private Optional<Vec3d> moved(Object who, Vec3d place, Map<Object, Vec3d> now) {
 		now.put(who, place);
 		return Optional.ofNullable(places.get(who))
-			.filter(from -> !from.equals(place) && place.subtract(from).horizontalLength() <= LONGEST_STEP);
+			.filter(from -> !from.equals(place) && place.horizontalDistance(from) <= LONGEST_STEP);
 	}
 
 	private static void showExplosion(ServerLevel level, Vec3d place) {

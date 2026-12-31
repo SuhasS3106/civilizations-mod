@@ -45,7 +45,7 @@ class BodyPlacesTest {
 	void bodyIsNotNearerThanTheDistanceToAPlayer() {
 		Vec3d player = new Vec3d(90, 70, 200);
 		Vec3d place = BodyPlaces.awayFrom(CENTRE, EAST, List.of(player), 64, p -> true);
-		assertTrue(player.subtract(place).horizontalLength() >= 64);
+		assertTrue(player.horizontalDistance(place) >= 64);
 		assertEquals(CENTRE, BodyPlaces.awayFrom(CENTRE, EAST, List.of(), 64, p -> true));
 	}
 }

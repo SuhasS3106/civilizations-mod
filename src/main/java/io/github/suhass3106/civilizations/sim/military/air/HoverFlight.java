@@ -25,7 +25,7 @@ final class HoverFlight {
 	static Manoeuvre next(Mission mission, CraftMotion motion, Strip pad, MotionGround ground) {
 		Vec3d at = motion.position();
 		double height = at.y() - ground.height(at.x(), at.z());
-		double distance = flat(at, mission.target());
+		double distance = at.horizontalDistance(mission.target());
 		double near = mission.kind().fights() ? STAND_OFF : OVER_THE_PLACE;
 		Manoeuvre now = mission.manoeuvre();
 		return switch (now) {
@@ -34,7 +34,7 @@ final class HoverFlight {
 			case CRUISE -> distance <= near ? Manoeuvre.ATTACK_RUN : now;
 			case ATTACK_RUN -> distance > 2 * near ? Manoeuvre.CRUISE : now;
 			case TURN_AWAY -> Manoeuvre.CRUISE;
-			case RETURN -> flat(at, pad.start()) <= OVER_THE_PLACE ? Manoeuvre.APPROACH : now;
+			case RETURN -> at.horizontalDistance(pad.start()) <= OVER_THE_PLACE ? Manoeuvre.APPROACH : now;
 			case APPROACH -> Manoeuvre.LAND;
 			case WAIT, LAND -> now;
 		};
@@ -58,18 +58,18 @@ final class HoverFlight {
 	}
 
 	private static CraftControl stay(CraftMotion motion, Vec3d target, MotionGround ground) {
-		double yaw = flat(motion.position(), target) < 1 ? motion.yaw() : yaw(motion.position(), target);
+		double yaw = motion.position().horizontalDistance(target) < 1 ? motion.yaw() : yaw(motion.position(), target);
 		return new CraftControl(0, 0, yaw, pitch(motion, 0, ground), true);
 	}
 
 	private static CraftControl go(CraftMotion motion, Vec3d target, MotionGround ground) {
 		Vec3d at = motion.position();
-		double power = Math.clamp(flat(at, target) / SLOW_FROM, SLOWEST, 1.0);
+		double power = Math.clamp(at.horizontalDistance(target) / SLOW_FROM, SLOWEST, 1.0);
 		return new CraftControl(power, 0, yaw(at, target), pitch(motion, LOOK_AHEAD, ground), false);
 	}
 
 	private static CraftControl sink(Vec3d at, Vec3d place) {
-		double way = flat(at, place);
+		double way = at.horizontalDistance(place);
 		return new CraftControl(way < 0.5 ? 0 : Math.min(SLOWEST, way / SLOW_FROM), 0, yaw(at, place), SINK, way < 0.5);
 	}
 
@@ -91,9 +91,5 @@ final class HoverFlight {
 
 	private static double yaw(Vec3d from, Vec3d to) {
 		return Math.toDegrees(Math.atan2(from.x() - to.x(), to.z() - from.z()));
-	}
-
-	private static double flat(Vec3d a, Vec3d b) {
-		return Math.hypot(a.x() - b.x(), a.z() - b.z());
 	}
 }

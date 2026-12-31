@@ -184,7 +184,7 @@ public final class AirDrop {
 
 	private static boolean isOverAnAlly(CivWorldState state, int kingdomId, Vec3d target) {
 		return state.villages.stream()
-			.filter(village -> Missions.middle(village).subtract(target).horizontalLength() <= village.buildRadius)
+			.filter(village -> Missions.middle(village).horizontalDistance(target) <= village.buildRadius)
 			.flatMap(village -> Kingdoms.of(state, village.id).stream())
 			.anyMatch(owner -> owner.id != kingdomId && !Wars.atWar(state, kingdomId, owner.id));
 	}
@@ -223,7 +223,7 @@ public final class AirDrop {
 	private static boolean isAtTheAirfield(CivWorldState state, MilitaryCatalog catalog, Craft craft,
 			Optional<Vec3d> army) {
 		return army.isPresent() && catalog.unit(craft.typeId).flatMap(type -> Airfield.homeOf(state, craft, type))
-			.filter(field -> field.strip().start().subtract(army.get()).horizontalLength() <= AT_THE_AIRFIELD).isPresent();
+			.filter(field -> field.strip().start().horizontalDistance(army.get()) <= AT_THE_AIRFIELD).isPresent();
 	}
 
 	private static List<Soldier> soldiers(Army army) {
@@ -252,7 +252,7 @@ public final class AirDrop {
 		catalog.unit(craft.typeId).flatMap(type -> Airfield.homeOf(state, craft, type)).ifPresent(field -> {
 			long eaten = Armies.byId(state, mission.drop().armyId())
 				.filter(army -> placeOfTheArmy(state, mission)
-					.filter(place -> place.subtract(mission.target()).horizontalLength() <= FED).isPresent())
+					.filter(place -> place.horizontalDistance(mission.target()) <= FED).isPresent())
 				.map(army -> Supply.feed(field.village(), army, catalog, mission.cargo())).orElse(0L);
 			field.village().food += mission.cargo() - eaten;
 		});
@@ -350,6 +350,6 @@ public final class AirDrop {
 	}
 
 	private static double way(Vec3d from, Vec3d to) {
-		return to.subtract(from).horizontalLength();
+		return to.horizontalDistance(from);
 	}
 }

@@ -59,7 +59,7 @@ public final class NearBattles {
 			return false;
 		}
 		if (level.players().stream().anyMatch(player -> !player.isSpectator()
-				&& LevelGround.vector(player.position()).subtract(battle.place).horizontalLength() <= CLOSE_PLAYER)) {
+				&& LevelGround.vector(player.position()).horizontalDistance(battle.place) <= CLOSE_PLAYER)) {
 			return true;
 		}
 		int reach = RADIUS + MARGIN;

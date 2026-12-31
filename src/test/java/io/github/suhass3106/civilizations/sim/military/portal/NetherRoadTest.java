@@ -57,7 +57,7 @@ class NetherRoadTest {
 	}
 
 	private static void assertCovered(Set<Pos> columns, Vec3d from, Vec3d to) {
-		int steps = (int) to.subtract(from).horizontalLength();
+		int steps = (int) to.horizontalDistance(from);
 		for (int i = 0; i <= steps; i++) {
 			Vec3d place = from.lerp(to, (double) i / steps);
 			for (int side = -3; side <= 3; side++) {

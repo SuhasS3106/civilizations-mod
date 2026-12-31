@@ -52,7 +52,7 @@ public final class HoverMovement implements Movement {
 		for (double x = -SEARCH; x <= SEARCH; x += SEARCH_STEP) {
 			for (double z = -SEARCH; z <= SEARCH; z += SEARCH_STEP) {
 				double away = Math.hypot(x, z);
-				if (best != null && away >= best.subtract(near).horizontalLength()) {
+				if (best != null && away >= best.horizontalDistance(near)) {
 					continue;
 				}
 				Vec3d middle = new Vec3d(near.x() + x, near.y(), near.z() + z);

@@ -29,7 +29,7 @@ public final class SoldierSenses {
 			SquadGround ground, boolean looksForCover, boolean targetSeen, double underFire, IntPredicate aimsAtMe) {
 		Vec3d place = self.position;
 		List<Enemy> nearest = foes.stream()
-			.sorted(Comparator.comparingDouble((Enemy foe) -> flat(foe.place(), place))).toList();
+			.sorted(Comparator.comparingDouble((Enemy foe) -> foe.place().horizontalDistance(place))).toList();
 		Enemy target = nearest.stream().filter(foe -> claim.isPresent() && foe.id() == claim.getAsInt()).findFirst()
 			.orElse(nearest.getFirst());
 		Look look = Look.at(place.x(), place.z(), target.place().x(), target.place().z());
@@ -62,10 +62,6 @@ public final class SoldierSenses {
 		}
 		Vec3d post = plan.places().getOrDefault(self.id, self.position);
 		return look.hold(squad.strict, post.x(), post.z());
-	}
-
-	private static double flat(Vec3d a, Vec3d b) {
-		return a.subtract(b).horizontalLength();
 	}
 
 	static Optional<Vec3d> cover(SquadGround ground, Vec3d place, Vec3d danger) {

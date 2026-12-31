@@ -49,7 +49,7 @@ class VehicleDriverTest {
 		}
 
 		private boolean hasArrived() {
-			return motion.position().subtract(goal).horizontalLength() <= VehicleDriver.ARRIVED + 0.5;
+			return motion.position().horizontalDistance(goal) <= VehicleDriver.ARRIVED + 0.5;
 		}
 	}
 
@@ -103,7 +103,7 @@ class VehicleDriverTest {
 		for (int i = 0; i < 2400; i++) {
 			first.step(BRIDGE, List.of(second.seen()));
 			second.step(BRIDGE, List.of(first.seen()));
-			double apart = first.motion.position().subtract(second.motion.position()).horizontalLength();
+			double apart = first.motion.position().horizontalDistance(second.motion.position());
 			assertTrue(apart > WIDTH - 0.5, "the tanks touch at step " + i);
 		}
 		assertTrue(first.hasArrived(), "first at " + first.motion);

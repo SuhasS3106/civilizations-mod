@@ -88,7 +88,7 @@ public final class KingAir {
 		Vec3d place = patrol.motion.position();
 		return patrol.mission.manoeuvre().goesOut()
 			&& Villages.byId(state, patrol.mission.townId()).map(Missions::middle)
-				.filter(town -> town.subtract(place).horizontalLength() <= Missions.SEES).isPresent()
+				.filter(town -> town.horizontalDistance(place) <= Missions.SEES).isPresent()
 			&& AirFire.nearestEnemy(state, patrol.kingdomId, place, Missions.SEES).isEmpty();
 	}
 
@@ -137,7 +137,7 @@ public final class KingAir {
 		return origin.flatMap(from -> state.villages.stream()
 			.filter(village -> Kingdoms.of(state, village.id)
 				.filter(owner -> Wars.atWar(state, craft.kingdomId, owner.id)).isPresent())
-			.min(Comparator.comparingDouble((Village village) -> Missions.middle(village).subtract(from).horizontalLength())
+			.min(Comparator.comparingDouble((Village village) -> Missions.middle(village).horizontalDistance(from))
 				.thenComparingInt(village -> village.id)));
 	}
 }

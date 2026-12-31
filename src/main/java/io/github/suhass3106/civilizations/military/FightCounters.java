@@ -71,7 +71,7 @@ public final class FightCounters {
 	private boolean sample(Track track, Sample sample) {
 		samples++;
 		Vec3d last = track.way.isEmpty() ? sample.position() : track.way.getLast();
-		teleports += !sample.forced() && last.subtract(sample.position()).horizontalLength() > TELEPORT ? 1 : 0;
+		teleports += !sample.forced() && last.horizontalDistance(sample.position()) > TELEPORT ? 1 : 0;
 		track.way.add(sample.position());
 		if (track.way.size() > MOVE_WINDOW) {
 			track.way.removeFirst();

@@ -356,7 +356,7 @@ class SquadMindTest {
 		List<Soldier> free = squad.members.stream().filter(s -> !plan.claims().containsKey(s.id)).toList();
 		assertEquals(3, free.size());
 		for (Soldier soldier : free) {
-			assertEquals(6, plan.places().get(soldier.id).subtract(enemy).horizontalLength(), 0.01);
+			assertEquals(6, plan.places().get(soldier.id).horizontalDistance(enemy), 0.01);
 		}
 		assertEquals(3, free.stream().map(soldier -> plan.places().get(soldier.id)).distinct().count());
 	}

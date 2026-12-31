@@ -121,7 +121,7 @@ public final class NetherRoadGameTest {
 	}
 
 	private static void assertFree(Scene scene, Vec3d from, Vec3d to) {
-		int steps = (int) to.subtract(from).horizontalLength();
+		int steps = (int) to.horizontalDistance(from);
 		LevelGround ground = new LevelGround(scene.nether);
 		for (int i = 0; i <= steps; i++) {
 			Vec3d place = from.lerp(to, (double) i / steps);

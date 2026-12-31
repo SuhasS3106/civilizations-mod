@@ -38,7 +38,7 @@ public final class NewsRoute {
 
 	private static boolean isAt(CivWorldState state, int villageId, Vec3d place) {
 		return state.villages.stream().anyMatch(village -> village.id == villageId
-			&& middle(village).subtract(place).horizontalLength() <= Math.max(SAME_PLACE, village.buildRadius));
+			&& middle(village).horizontalDistance(place) <= Math.max(SAME_PLACE, village.buildRadius));
 	}
 
 	private static double speed(Link link) {

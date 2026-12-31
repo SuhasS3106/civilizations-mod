@@ -44,7 +44,7 @@ class DeckGearTest {
 			ticks++;
 		}
 		assertEquals(0.0, plane.speed(), 1e-6);
-		double travelled = plane.position().subtract(start).horizontalLength();
+		double travelled = plane.position().horizontalDistance(start);
 		assertTrue(travelled <= DeckGear.STOP_DISTANCE, "Expected <= 16 blocks, got " + travelled);
 	}
 

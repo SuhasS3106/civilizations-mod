@@ -102,7 +102,7 @@ public final class BrainGameTest {
 			})
 			.thenExecuteFor(200, () -> fight[0].soldiers().stream().filter(soldier -> posts.containsKey(soldier.id))
 				.forEach(soldier -> {
-					double away = soldier.position.subtract(posts.get(soldier.id)).horizontalLength();
+					double away = soldier.position.horizontalDistance(posts.get(soldier.id));
 					context.assertTrue(away <= FARTHEST_FROM_POST, "a soldier is " + away + " blocks from the post");
 				}))
 			.thenSucceed();

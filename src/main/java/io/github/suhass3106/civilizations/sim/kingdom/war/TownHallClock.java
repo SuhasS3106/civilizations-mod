@@ -125,7 +125,7 @@ public final class TownHallClock {
 	private static boolean battleNear(CivWorldState state, Village village) {
 		Vec3d hall = hallPlace(village);
 		return state.military.battles.stream()
-			.anyMatch(b -> b.place.subtract(hall).horizontalLength() <= BATTLE_GRACE_RADIUS);
+			.anyMatch(b -> b.place.horizontalDistance(hall) <= BATTLE_GRACE_RADIUS);
 	}
 
 	private static boolean canCount(CivWorldState state, PlayerPlaces players, Kingdom owner, Village village,
@@ -164,7 +164,7 @@ public final class TownHallClock {
 	}
 
 	static boolean isAtTheHall(Village village, Vec3d place) {
-		return hallPlace(village).subtract(place).horizontalLength() <= RADIUS;
+		return hallPlace(village).horizontalDistance(place) <= RADIUS;
 	}
 
 	private static boolean countSoldiers(CivWorldState state, Village village, Kingdom owner,
@@ -180,7 +180,7 @@ public final class TownHallClock {
 					continue;
 				}
 				for (Fighter fighter : bucket) {
-					if (hall.subtract(fighter.position()).horizontalLength() <= RADIUS) {
+					if (hall.horizontalDistance(fighter.position()) <= RADIUS) {
 						counts.merge(fighter.kingdomId(), 1, Integer::sum);
 					}
 				}

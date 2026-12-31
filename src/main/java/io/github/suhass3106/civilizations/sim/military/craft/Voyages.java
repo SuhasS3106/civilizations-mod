@@ -60,7 +60,7 @@ public final class Voyages {
 		for (Craft ship : near) {
 			UnitType type = catalog.unit(ship.typeId).orElseThrow();
 			long free = sailors.computeIfAbsent(ship.typeId, id -> sailors(army, id));
-			boolean sailsAlong = manned.isEmpty() || distance(ship, manned.getFirst().motion.position()) <= FLEET;
+			boolean sailsAlong = manned.isEmpty() || ship.motion.position().horizontalDistance(manned.getFirst().motion.position()) <= FLEET;
 			if (room < load && sailsAlong && free >= type.crew().minimum()) {
 				sailors.put(ship.typeId, free - Math.min(free, type.crew().seats().size()));
 				manned.add(ship);
@@ -117,13 +117,9 @@ public final class Voyages {
 				&& !craft.steered)
 			.filter(craft -> catalog.unit(craft.typeId).filter(Voyages::isShip).isPresent())
 			.filter(craft -> craft.crew.isEmpty() || belongsTo(army, craft))
-			.filter(craft -> distance(craft, place) <= SHIP_IS_NEAR)
-			.sorted(Comparator.comparingDouble((Craft craft) -> distance(craft, place)).thenComparingInt(craft -> craft.id))
+			.filter(craft -> craft.motion.position().horizontalDistance(place) <= SHIP_IS_NEAR)
+			.sorted(Comparator.comparingDouble((Craft craft) -> craft.motion.position().horizontalDistance(place)).thenComparingInt(craft -> craft.id))
 			.toList();
-	}
-
-	private static double distance(Craft craft, Vec3d place) {
-		return craft.motion.position().subtract(place).horizontalLength();
 	}
 
 	private static long sailors(Army army, String unitId) {

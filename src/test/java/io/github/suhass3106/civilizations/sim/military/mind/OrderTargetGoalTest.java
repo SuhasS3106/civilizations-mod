@@ -72,7 +72,7 @@ class OrderTargetGoalTest {
 			player -> player.equals(PLAYER) ? Optional.of(PLAYER_PLACE) : Optional.empty()));
 		SquadPlan plan = mind.plan(squad, new KnownEnemies(), OPEN, 0);
 		Vec3d wanted = plan.places().get(squad.members.getFirst().id);
-		assertTrue(wanted.subtract(place).horizontalLength() <= NEAR, target + " gives " + wanted);
+		assertTrue(wanted.horizontalDistance(place) <= NEAR, target + " gives " + wanted);
 		assertEquals(SquadReport.State.MOVING, squad.report.state());
 	}
 

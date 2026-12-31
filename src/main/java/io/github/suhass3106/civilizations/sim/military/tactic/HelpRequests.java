@@ -123,16 +123,16 @@ public final class HelpRequests {
 
 	public static Optional<Battle> battleNear(CivWorldState state, int kingdomId, Vec3d place, double distance) {
 		return state.military.battles.stream()
-			.filter(battle -> battle.place.subtract(place).horizontalLength() <= distance)
+			.filter(battle -> battle.place.horizontalDistance(place) <= distance)
 			.filter(battle -> Helpers.isOn(state, battle, 0, kingdomId) || Helpers.isOn(state, battle, 1, kingdomId))
-			.min(Comparator.comparingDouble((Battle battle) -> battle.place.subtract(place).horizontalLength())
+			.min(Comparator.comparingDouble((Battle battle) -> battle.place.horizontalDistance(place))
 				.thenComparingInt(battle -> battle.id));
 	}
 
 	public record Targets(List<Placed> squads) {
 		public record Placed(Squad squad, Target kind, Vec3d place) {
 			private double away(HelpRequest request) {
-				return place.subtract(request.place()).horizontalLength();
+				return place.horizontalDistance(request.place());
 			}
 		}
 
@@ -301,15 +301,15 @@ public final class HelpRequests {
 			return nearest(from, enemies);
 		}
 		Squad best = null;
-		double bestDistSq = Double.POSITIVE_INFINITY;
+		double shortest = Double.POSITIVE_INFINITY;
 		for (Squad enemy : crafts) {
 			if (canHurt(squad, enemy) || !isNotAnswered(enemy, ownCounts)) {
 				continue;
 			}
-			double distSq = distSq(from, place(enemy));
-			if (best == null || distSq < bestDistSq || (distSq == bestDistSq && enemy.id < best.id)) {
+			double distance = from.horizontalDistance(place(enemy));
+			if (best == null || distance < shortest || (distance == shortest && enemy.id < best.id)) {
 				best = enemy;
-				bestDistSq = distSq;
+				shortest = distance;
 			}
 		}
 		return Optional.ofNullable(best);
@@ -317,26 +317,20 @@ public final class HelpRequests {
 
 	private Optional<Squad> nearest(Vec3d from, List<Squad> list) {
 		Squad best = null;
-		double bestDistSq = Double.POSITIVE_INFINITY;
+		double shortest = Double.POSITIVE_INFINITY;
 		for (Squad enemy : list) {
-			double distSq = distSq(from, place(enemy));
-			if (best == null || distSq < bestDistSq || (distSq == bestDistSq && enemy.id < best.id)) {
+			double distance = from.horizontalDistance(place(enemy));
+			if (best == null || distance < shortest || (distance == shortest && enemy.id < best.id)) {
 				best = enemy;
-				bestDistSq = distSq;
+				shortest = distance;
 			}
 		}
 		return Optional.ofNullable(best);
 	}
 
-	private static double distSq(Vec3d a, Vec3d b) {
-		double dx = b.x() - a.x();
-		double dz = b.z() - a.z();
-		return dx * dx + dz * dz;
-	}
-
 	private Comparator<Squad> nearestTo(Squad squad) {
 		Vec3d place = place(squad);
-		return Comparator.comparingDouble((Squad enemy) -> place(enemy).subtract(place).horizontalLength())
+		return Comparator.comparingDouble((Squad enemy) -> place(enemy).horizontalDistance(place))
 			.thenComparingInt(enemy -> enemy.id);
 	}
 
@@ -438,6 +432,6 @@ public final class HelpRequests {
 		return friends.stream().filter(squad -> isAlive(squad) && squad.crafts.isEmpty())
 			.flatMap(squad -> squad.members.stream())
 			.anyMatch(friend -> enemies.stream().anyMatch(enemy -> Battles.middle(enemy.members)
-				.filter(place -> place.subtract(friend.position).horizontalLength() <= FRIENDS_AWAY).isPresent()));
+				.filter(place -> place.horizontalDistance(friend.position) <= FRIENDS_AWAY).isPresent()));
 	}
 }

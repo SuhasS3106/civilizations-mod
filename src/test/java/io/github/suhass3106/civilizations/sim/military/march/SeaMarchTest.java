@@ -121,7 +121,7 @@ class SeaMarchTest {
 		assertNull(army.march);
 		assertTrue(cog.motion.position().x() > 700, "the ship stays at " + cog.motion.position());
 		assertTrue(army.squads.stream().flatMap(squad -> squad.members.stream())
-			.allMatch(soldier -> soldier.position.subtract(TARGET).horizontalLength() < 20));
+			.allMatch(soldier -> soldier.position.horizontalDistance(TARGET) < 20));
 	}
 
 	private Craft sailUntilAtSea() {
@@ -231,7 +231,7 @@ class SeaMarchTest {
 			last = march.legs().get(i).way() == Way.LAND ? last : i;
 		}
 		for (Leg leg : march.legs().subList(0, last + 1)) {
-			landing += leg.to().subtract(from).horizontalLength();
+			landing += leg.to().horizontalDistance(from);
 			from = leg.to();
 		}
 		March landed = march.at(landing + 2);

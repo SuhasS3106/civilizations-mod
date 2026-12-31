@@ -20,7 +20,7 @@ public final class OrderTargets {
 		return Battles.middle(squad.members).flatMap(centre -> squad.crafts.stream()
 			.flatMap(id -> Crew.craft(state, id).stream())
 			.map(craft -> craft.motion.position())
-			.filter(place -> place.subtract(centre).horizontalLength() > FOLLOW_CRAFT_DISTANCE)
+			.filter(place -> place.horizontalDistance(centre) > FOLLOW_CRAFT_DISTANCE)
 			.findFirst());
 	}
 

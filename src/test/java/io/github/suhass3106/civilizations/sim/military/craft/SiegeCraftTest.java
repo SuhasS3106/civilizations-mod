@@ -106,7 +106,7 @@ class SiegeCraftTest {
 		Vec3d far = only().motion.position().add(new Vec3d(20, 0, 0));
 		only().crew.values().forEach(id -> Armies.soldier(scene.state, id).orElseThrow().position = far);
 		CraftLife.step(scene.state, CATALOG, SECOND);
-		assertEquals(3.5, far.subtract(only().motion.position()).horizontalLength(), 1e-9);
+		assertEquals(3.5, far.horizontalDistance(only().motion.position()), 1e-9);
 	}
 
 	@Test
