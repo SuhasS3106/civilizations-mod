@@ -153,6 +153,7 @@ public final class CivServer {
 		this.netherRoads = new NetherRoads(server);
 		this.simulation.setNetherRoadSize(netherRoads::size);
 		this.simulation.setRoutePlanner(new LandRoutes(server));
+		this.simulation.setLandNews(territory::news);
 		this.simulation.setEnergySources(CivilizationsMod.ENERGY::sources);
 		this.simulation.setPlayerPlaces(new PlayerPlaces() {
 			@Override

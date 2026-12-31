@@ -19,14 +19,19 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public record Seats(Map<String, Realm> founded, Map<String, Realm> cells, List<Seat> planted,
 		Map<String, Realm> claims) {
 	public record Seat(String key, GroundPad pad, Realm realm) {
 		public static Seat planned(CivWorldState state, Pos place, Optional<Integer> kingdomId) {
-			return new Seat(DistrictKey.planted(Kingdoms.freeVillageId(state)), padAt(place),
+			return planned(Kingdoms.freeVillageId(state), place,
 				Realm.of(kingdomId.orElseGet(() -> Kingdoms.freeKingdomId(state))));
+		}
+
+		static Seat planned(int villageId, Pos place, Realm realm) {
+			return new Seat(DistrictKey.planted(villageId), padAt(place), realm);
 		}
 
 		public ReachSite place() {
@@ -71,6 +76,13 @@ public record Seats(Map<String, Realm> founded, Map<String, Realm> cells, List<S
 			.filter(key -> !realmOf(key).equals(later.realmOf(key)))
 			.forEach(changed::add);
 		return changed;
+	}
+
+	Set<String> keysOfKingdoms(WorldPlanView plan) {
+		return Stream.of(founded.keySet().stream(), planted.stream().map(Seat::key), claims.keySet().stream(),
+				cells.keySet().stream().flatMap(cell -> sitesOf(cell, plan)))
+			.flatMap(keys -> keys)
+			.collect(Collectors.toSet());
 	}
 
 	private static Stream<String> sitesOf(String cell, WorldPlanView plan) {

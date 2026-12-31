@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.sim.world.SiteKey;
 import io.github.suhass3106.civilizations.sim.world.WorldPlanView;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
@@ -82,6 +83,19 @@ public final class Territory {
 			}
 		}
 		return near;
+	}
+
+	Relations.Borders borders() {
+		Set<TileKey> near = tilesNear(seats().keysOfKingdoms(plan));
+		Set<TileKey> all = new HashSet<>(near);
+		near.parallelStream().map(this::tile).flatMap(LandTile::homesOfLands).toList().forEach(all::add);
+		Map<Long, Integer> common = new HashMap<>();
+		Map<Long, Integer> contested = new HashMap<>();
+		all.parallelStream().map(this::tile).toList().forEach(tile -> {
+			tile.commonChunks().forEach((pair, count) -> common.merge(pair, count, Integer::sum));
+			tile.contestedLands().forEach((pair, count) -> contested.merge(pair, count, Integer::sum));
+		});
+		return new Relations.Borders(Map.copyOf(common), Map.copyOf(contested));
 	}
 
 	public WorldPlanView plan() {

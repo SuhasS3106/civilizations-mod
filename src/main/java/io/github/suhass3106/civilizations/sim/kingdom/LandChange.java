@@ -44,8 +44,7 @@ public record LandChange(Territory before, Territory after, Map<TileKey, LandTil
 
 	private Set<TileKey> homesOfTheLands() {
 		return now.values().stream()
-			.flatMap(tile -> tile.landByChunk().values().stream())
-			.map(TileKey::of)
+			.flatMap(LandTile::homesOfLands)
 			.filter(key -> !now.containsKey(key))
 			.collect(Collectors.toSet());
 	}

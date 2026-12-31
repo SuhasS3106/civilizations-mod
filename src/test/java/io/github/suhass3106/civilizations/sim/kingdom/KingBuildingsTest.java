@@ -108,7 +108,8 @@ class KingBuildingsTest {
 		Village capital = scene.scene.capital(arden);
 		capital.need = Need.SOLDIERS;
 		arden.rulers.add(new PlayerRef(new UUID(1, 2)));
-		KingOrders.daily(scene.state, 1, GrowingWorld.CONFIG, KingdomSettings.defaults(), ResearchScene.TREE);
+		KingOrders.daily(scene.state, 1, GrowingWorld.CONFIG, KingdomSettings.defaults(), ResearchScene.TREE,
+			LandNews.NONE);
 		assertEquals(null, capital.need);
 	}
 

@@ -14,6 +14,13 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.KingAi;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
+import io.github.suhass3106.civilizations.sim.kingdom.LandChange;
+import io.github.suhass3106.civilizations.sim.kingdom.LandNews;
+import io.github.suhass3106.civilizations.sim.kingdom.LandReport;
+import io.github.suhass3106.civilizations.sim.kingdom.RelationState;
+import io.github.suhass3106.civilizations.sim.kingdom.Relations;
+import io.github.suhass3106.civilizations.sim.kingdom.Seats;
+import io.github.suhass3106.civilizations.sim.kingdom.Territory;
 import io.github.suhass3106.civilizations.sim.military.battle.BattleRules;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.research.Knowledge;
@@ -24,6 +31,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 final class KingdomChecks {
@@ -77,8 +86,16 @@ final class KingdomChecks {
 		Simulation simulation = simulation();
 		Map<String, String> firstFailures = new TreeMap<>();
 		state.villages.forEach(village -> context.note(line(village, 0, config)));
+		AtomicReference<LandNews> news = new AtomicReference<>(LandNews.NONE);
+		simulation.setLandNews(news::get);
+		Territory land = new Territory(WorldPlan.of(context.level()).orElseThrow(), state);
+		long landTime = 0;
 		for (int day = 1; day <= DAYS; day++) {
 			simulation.advance(state, day * Time.DAY);
+			long start = System.nanoTime();
+			land = LandChange.of(land, Seats.of(state)).after();
+			news.set(LandReport.of(state, land, day).get());
+			landTime = Math.max(landTime, System.nanoTime() - start);
 			for (Village village : state.villages) {
 				noteFirst(firstFailures, village, day);
 				if (day % REPORT_DAYS == 0 || day == DAYS) {
@@ -86,10 +103,20 @@ final class KingdomChecks {
 				}
 			}
 		}
+		context.note("the longest report of the land took " + landTime / 1_000_000 + " ms, "
+			+ state.flags.size() + " flags, relations: " + relations(state) + ", borders: " + news.get().borders());
 		firstFailures.forEach((what, when) -> context.note("first " + what + ": " + when));
 		state.kingdoms.forEach(kingdom -> context.note("topics of kingdom " + kingdom.id + " (" + kingdom.personality
 			+ ", knowledge " + (int) Knowledge.of(state, kingdom) + "): " + Research.finished(state, kingdom.id)));
 		judge(context, state);
+	}
+
+	private static Map<RelationState, Long> relations(CivWorldState state) {
+		return state.kingdoms.stream()
+			.flatMap(first -> state.kingdoms.stream()
+				.filter(second -> second.id > first.id)
+				.map(second -> Relations.state(first, second)))
+			.collect(Collectors.groupingBy(Function.identity(), TreeMap::new, Collectors.counting()));
 	}
 
 	private static void noteFirst(Map<String, String> firstFailures, Village village, int day) {

@@ -2,15 +2,18 @@ package io.github.suhass3106.civilizations.world;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.LandChange;
+import io.github.suhass3106.civilizations.sim.kingdom.LandNews;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
 import io.github.suhass3106.civilizations.sim.world.FakePlan;
 import io.github.suhass3106.civilizations.sim.world.FakeSampler;
@@ -106,6 +109,22 @@ class TerritoryRefreshTest {
 		assertEquals(1, changes.size());
 		assertSame(before, changes.getFirst().before());
 		assertSame(land(), changes.getFirst().after());
+	}
+
+	@Test
+	void theReportIsWrittenOneTimeEachDay() {
+		service.writeReport(state, work::add, server);
+		service.writeReport(state, work::add, server);
+		assertEquals(1, work.size());
+		assertSame(LandNews.NONE, service.news());
+		runAll();
+		LandNews first = service.news();
+		assertNotSame(LandNews.NONE, first);
+		state.lastTick += Time.DAY;
+		service.writeReport(state, work::add, server);
+		assertSame(first, service.news());
+		runAll();
+		assertNotSame(first, service.news());
 	}
 
 	@Test

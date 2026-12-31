@@ -27,6 +27,7 @@ import io.github.suhass3106.civilizations.sim.economy.TownWork;
 import io.github.suhass3106.civilizations.sim.economy.WaterSupply;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.LandNews;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
 import io.github.suhass3106.civilizations.sim.kingdom.Revolt;
 import io.github.suhass3106.civilizations.sim.kingdom.KingOrders;
@@ -80,7 +81,8 @@ public final class Simulation {
 	private double labourMultiplier = 1.0;
 	private PlayerPlaces playerPlaces = PlayerPlaces.NOBODY;
 	private RoutePlanner routePlanner = RoutePlanner.STRAIGHT;
-	private Supplier<Optional<RoadSize>> netherRoadSize = Optional::empty;
+	private Supplier<LandNews> landNews = () -> LandNews.NONE;
+	private Supplier<Optional<RoadSize>> netherRoadSize= Optional::empty;
 	private Supplier<EnergySources> energySources = () -> EnergySources.WOOD_ONLY;
 
 	public Simulation(SimConfig config) {
@@ -121,6 +123,10 @@ public final class Simulation {
 
 	public void setRoutePlanner(RoutePlanner planner) {
 		routePlanner = planner;
+	}
+
+	public void setLandNews(Supplier<LandNews> news) {
+		landNews = news;
 	}
 
 	public void setNetherRoadSize(Supplier<Optional<RoadSize>> size) {
@@ -185,7 +191,7 @@ public final class Simulation {
 				Claims.followParents(state);
 				Claims.settle(state);
 				OutpostLinks.refresh(state);
-				Relations.daily(state, Relations.Borders.none());
+				Relations.daily(state, landNews.get().borders());
 				Peace.daily(state, day);
 				KingPeace.daily(state, battleRules.get().catalog(), day);
 				WarMood.daily(state, config, day);
@@ -193,7 +199,7 @@ public final class Simulation {
 				PortalLinks.daily(state, netherRoadSize.get());
 				Sieges.daily(state, topics.get(), config, tick);
 				SiegeSupply.daily(state, config, tick);
-				KingOrders.daily(state, day, config, kingdomSettings, topics.get());
+				KingOrders.daily(state, day, config, kingdomSettings, topics.get(), landNews.get());
 				for (Kingdom k : sortedKingdoms) {
 					Revolt.daily(state, k);
 				}

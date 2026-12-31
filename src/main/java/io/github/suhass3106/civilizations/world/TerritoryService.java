@@ -3,8 +3,11 @@ package io.github.suhass3106.civilizations.world;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.kingdom.LandChange;
 import io.github.suhass3106.civilizations.sim.kingdom.LandMap.TileKey;
+import io.github.suhass3106.civilizations.sim.kingdom.LandNews;
+import io.github.suhass3106.civilizations.sim.kingdom.LandReport;
 import io.github.suhass3106.civilizations.sim.kingdom.LandTaken;
 import io.github.suhass3106.civilizations.sim.kingdom.Seats;
 import io.github.suhass3106.civilizations.sim.kingdom.Seats.Seat;
@@ -22,8 +25,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.thread.BlockableEventLoop;
 import net.minecraft.world.level.Level;
@@ -49,6 +54,8 @@ public final class TerritoryService {
 	private volatile Territory territory;
 	private Territory changing;
 	private Seats failed;
+	private volatile LandNews news = LandNews.NONE;
+	private Optional<Long> reportDay = Optional.empty();
 
 	public static Optional<District> at(ServerLevel level, BlockPos pos) {
 		return CivServer.find(level.getServer())
@@ -195,10 +202,35 @@ public final class TerritoryService {
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (TickSlot.BORDER_CHANGES.isDue(server.getTickCount(), REFRESH_TICKS)) {
-				CivServer.find(server).ifPresent(civ ->
-					civ.territory().refresh(civ.state(), civ.territoryExecutor(), server));
+				CivServer.find(server).ifPresent(civ -> civ.territory().follow(civ, server));
 			}
 		});
+	}
+
+	private void follow(CivServer civ, MinecraftServer server) {
+		territory(civ, server.overworld()).ifPresent(active -> {
+			refresh(civ.state(), civ.territoryExecutor(), server);
+			writeReport(civ.state(), civ.territoryExecutor(), server);
+		});
+	}
+
+	public LandNews news() {
+		return news;
+	}
+
+	void writeReport(CivWorldState state, Executor worker, BlockableEventLoop<?> server) {
+		Territory active = territory;
+		long day = Time.day(state.lastTick);
+		if (active == null || reportDay.equals(Optional.of(day))) {
+			return;
+		}
+		reportDay = Optional.of(day);
+		Supplier<LandReport> report = LandReport.of(state, active, day);
+		Background.compute("The report of the land", worker, server, () -> Optional.of(report.get()), found -> {
+			if (found.isPresent() && reportDay.equals(Optional.of(day))) {
+				news = found.get();
+			}
+		}, Optional.<LandReport>empty());
 	}
 
 	public void onChange(Consumer<LandChange> listener) {
@@ -253,6 +285,8 @@ public final class TerritoryService {
 		this.territory = null;
 		this.changing = null;
 		this.failed = null;
+		this.news = LandNews.NONE;
+		this.reportDay = Optional.empty();
 		this.pendingTiles.clear();
 		this.regions.invalidateAll();
 		this.neighbourCache.invalidateAll();

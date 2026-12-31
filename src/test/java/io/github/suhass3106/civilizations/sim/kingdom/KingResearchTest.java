@@ -28,7 +28,8 @@ class KingResearchTest {
 	}
 
 	private void day(long day) {
-		KingOrders.daily(scene.state, day, SimConfig.defaults(), KingdomSettings.defaults(), ResearchScene.TREE);
+		KingOrders.daily(scene.state, day, SimConfig.defaults(), KingdomSettings.defaults(), ResearchScene.TREE,
+			LandNews.NONE);
 	}
 
 	@Test

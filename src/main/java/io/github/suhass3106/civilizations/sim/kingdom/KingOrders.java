@@ -22,25 +22,20 @@ public final class KingOrders {
 	}
 
 	public static void daily(CivWorldState state, long day, SimConfig config, KingdomSettings settings) {
-		daily(state, day, config, settings, TopicTree.EMPTY);
+		daily(state, day, config, settings, TopicTree.EMPTY, LandNews.NONE);
 	}
 
 	public static void daily(CivWorldState state, long day, SimConfig config, KingdomSettings settings,
-			TopicTree topics) {
+			TopicTree topics, LandNews news) {
 		state.villages.stream().filter(v -> v.need != null && v.need.fromTheKing).forEach(v -> v.need = null);
 		state.kingdoms.stream()
 			.sorted(Comparator.comparingInt(k -> k.id))
 			.filter(k -> !k.playerRuled())
 			.forEach(k -> {
 				KingSupply.daily(state, k);
-				Optional<Pos> spot = Villages.byId(state, k.capitalId).map(KingOrders::flagSpot);
-				KingAi.decide(state, k, new KingView(spot, config, topics), day)
+				KingAi.decide(state, k, new KingView(news.flagSpot(k.id), config, topics), day)
 					.forEach(order -> apply(state, k, order, day, settings, topics));
 			});
-	}
-
-	private static Pos flagSpot(Village capital) {
-		return new Pos(capital.centre.x() + Flags.MIN_DISTANCE + 1, capital.centre.y(), capital.centre.z());
 	}
 
 	private static void apply(CivWorldState state, Kingdom kingdom, KingOrder order, long day,

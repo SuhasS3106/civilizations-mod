@@ -101,6 +101,15 @@ final class GrowingWorld {
 	private final Set<Integer> notLoaded = new HashSet<>();
 	final Set<String> refused = new HashSet<>();
 
+	GrowingWorld() {
+		simulation.setLandNews(() -> new LandReport(Relations.Borders.none(), state.kingdoms.stream()
+			.collect(Collectors.toMap(kingdom -> kingdom.id, this::flagSpot))));
+	}
+
+	private Pos flagSpot(Kingdom kingdom) {
+		return capital(kingdom).centre.offset(Flags.MIN_DISTANCE + 1, 0, 0);
+	}
+
 	Kingdom kingdom(int cell, int x, long seed) {
 		List<SettlementPlan> settlements = IntStream.range(0, 3).mapToObj(index -> SettlementPlanner.plan(
 			new SettlementSite(new SiteKey(cell, 0, index), index == 0, x, VILLAGE_DISTANCE * index, Y,
