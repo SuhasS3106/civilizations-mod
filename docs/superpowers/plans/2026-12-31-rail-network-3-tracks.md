@@ -1,0 +1,163 @@
+# Rail network, step 3: lines with more tracks
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. The author wants native work: no agents. Do not stop between tasks.
+
+**Goal:** A line has 1 to 5 tracks, wide level bridges and tunnels, passing places, junctions and safe crossings, and each track has its own place at the gate of a station.
+
+**Architecture:** `RailEdge` stays the line. It gets a number of tracks and a side. A **lane** is one curve of an edge: a track of a line, or the curve from one gate place to one platform. `RailEdge.spline(lane)` is the only owner of these curves. `DirectedEdge` and `Section` get a lane, so the traffic rules of step 2 work for each track without a new rule.
+
+**Tech Stack:** Java 25, Fabric, Minecraft 26.2, JUnit, Fabric game tests.
+
+**Spec:** `docs/superpowers/specs/2026-12-31-rail-network-design.md`, sections 5, 6 and 15.2.
+
+## Global Constraints
+
+- `sim` imports no Minecraft class. No comments in code. Documents are in Simplified Technical English.
+- Before each new helper: look in `docs/owners.md`, then search the code for the calls that the helper makes. Never add a line to a list in `config/architecture/`.
+- An old save must load. An old line has 1 track, starts at gate place 2 (the middle) at both ends, and does not move.
+- Tracks are 4 blocks apart. The bed is `4 * (tracks - 1) + 5` blocks wide. A bridge is `7 + 4 * (tracks - 1)` blocks wide.
+- Curve radius: at least 48 blocks on each track with 2 or more tracks, at least 24 with one track.
+- Most tracks of a line: the smaller of its two stations: 1, 1, 2, 3, 5 for levels 1 to 5.
+- Track 1 does not move in an upgrade. All new tracks go to the same side.
+- A bridge is straight and level, for 1 to 5 tracks.
+- Passing place: after approximately each 800 blocks, for a train of up to 160 blocks, slope at most 3 %, radius at least 48, not on a bridge or in a tunnel, up to 200 blocks from the best place.
+- Junction: slope at most 3 %, not on a bridge or in a tunnel.
+- Flat crossing: the same height, an angle of 45° or more. One train at a time.
+
+## Review Focus
+
+- An old save with a train on the way: the train continues, and its sections stay held.
+- A line at a gate where a different line already uses the places that the upgrade needs: the quote says so.
+- An upgrade while a train is on track 1: the train continues.
+- A player cancels an upgrade: the line stays open with its old number of tracks.
+- A chest or a house in the way of the second track only: the upgrade is blocked, and the old track stays open.
+
+## Facts about the present code
+
+- One node for each side of a station, 40 blocks in front of it (`StationGeometry.THROAT_LENGTH`). `StationRail.ensureThroats` makes one `THROAT` edge for each port. Its segments are an S-curve from the node and a straight line to the middle of the platform. `RailRules.platformLength` uses the last segment.
+- `RailEdge.spline()` keeps one `RailSpline`. `RailColumns.of` finds the nearest sample of the centre curve for each block column. `Column.offset` is the sideways distance, positive to the right (`ChunkIndex.right`).
+- `RailVoxelizer.Plan.column` compares `abs(offset)` with `RailColumns.HALF_WIDTH` (2.5) and `WALL_REACH` (3.5). `CantileverBridge.pieces` gets the sideways place `w` from `BridgeSpan.crossCoord`.
+- `BridgeSpan` with the style `CANTILEVER` is straight on an axis. Other bridges can be curved now.
+- `RailRoutePlanner.compute` calls `LineSurvey.survey` with closed chunks (`RailClosedCells`). `RailOrders.cost` gives the price. The planner does not know the old lines.
+- `RailEdge.stampedTo` says for each chunk how far the bed is built. `RailConstructionService` builds in chunks.
+- `RailCodecs`: a group has at most 16 fields, thus the `EDGE_CORE` part.
+- `RailTraffic.clearance` reads `comesToward`, the first section, and a free track at the end. `RailTraffic.entry` gives the first section of a leg.
+
+---
+
+### Task 1: The curve of a lane
+
+**Files:** `sim/rail/RailSpline`, `sim/rail/RailEdge`, `sim/rail/Section`, `sim/rail/DirectedEdge`, `persist/RailCodecs`. Tests: `RailSplineTest`, `LaneTest`, `RailCodecsTest`.
+
+**Interfaces:**
+- `RailSpline.beside(double right)`: the curve that is `right` blocks to the right, at the same height.
+- `RailEdge.tracks` (1), `RailEdge.side` (+1 = right), `RailEdge.TRACK_GAP` = 4, `RailEdge.spline(int lane)`, `RailEdge.length(int lane)`, `RailEdge.bed()` returns `Bed(left, right)`: the sideways limits of the bed.
+- `DirectedEdge(edgeId, reversed, lane)`, `Section(edgeId, lane, index)`. In a save, a missing lane is 0.
+
+- [ ] Test: two lanes stay 4 blocks apart (difference less than 0.05) in a curve with a radius of 48, for 5 lanes. Two car shapes on adjacent lanes never touch.
+- [ ] Test: lane 0 is the centre curve, with `tracks` 1 and with `tracks` 5.
+- [ ] Test: an old save loads with lane 0. A save and a load keep tracks, side and lanes.
+- [ ] Commit: `feat(rail): a line can have more than one curve`
+
+### Task 2: Gates with 5 places
+
+**Files:** new `sim/rail/Gate`, `sim/rail/StationGeometry`, `rail/StationRail`, `sim/rail/RailEdge` (`fromPlace`, `toPlace`), `sim/rail/train/RailTraffic`, `sim/rail/train/TrainDispatch`. Tests: `GateTest`, `RailTrafficTest`, `StationRailGameTest`.
+
+**Interfaces:**
+- `Gate.PLACES` = 5, `Gate.MIDDLE` = 2, `Gate.position(RailNode, int place)`: places are numbered to the right, seen in the direction `outward`.
+- `Gate.placeAtStart(RailEdge, int lane)` = `fromPlace + side * lane`; `Gate.placeAtEnd(RailEdge, int lane)` = `toPlace - side * lane`.
+- `Gate.freePlaces(RailNetwork, int nodeId)`: the places that no line uses.
+- `Gate.crosses(placeA, trackA, placeB, trackB)`: the two curves meet in front of the station.
+- The lane of a `THROAT` edge is the gate place. Only the curves of used places are built and drawn.
+
+- [ ] Test: each place gives a curve to each platform track with a radius of at least 24.
+- [ ] Test: two lines at one gate never use the same place. A train that crosses the way of a different train in front of the gate waits.
+- [ ] Test: a new line starts at the outer place (0 or 4), so that it can grow to 5 tracks. An old line stays at place 2.
+- [ ] Commit: `feat(rail): a gate has a place for each track`
+
+### Task 3: Station tracks 4 blocks apart
+
+**Files:** the templates of the train station, levels 4 and 5, and their builder. Tests: the template tests, `TrackPortsTest`.
+
+- [ ] Find how the templates are made (`docs/` and `src/main` tools). Change the distance in the source of the model, not in the output.
+- [ ] Test: each pair of adjacent station tracks is at least 4 blocks apart, for each level.
+- [ ] Render the two models with headless Blender, two perspective views, no top view. Add them to `docs/to-be-tested.md` for the approval of the author.
+- [ ] Commit: `feat(rail): trains side by side in a station do not touch`
+
+### Task 4: Trains on more tracks
+
+**Files:** `sim/rail/RailPaths`, `sim/rail/train/RailTraffic`, `Timetable`, `TrainDispatch`, `TrainSections`, `Signals`, `CraftSections`, `sim/rail/RailTrack`. Tests: `RailTrafficTest`, `TrafficStormTest`, `SignalsTest`.
+
+**Interfaces:** `RailTraffic.lanes(RailEdge, boolean reversed)`: the lanes for this direction, the best one first. With 2 or more tracks, trains keep to the right. The other lanes come after them, and a train uses them only if its own lanes are closed. With an odd number, the middle track is for both directions.
+
+- [ ] Test: two trains go toward each other on a double line at the same time.
+- [ ] Test: the storm has lines with 1 to 5 tracks, and each train arrives again and again.
+- [ ] Test: signals stand beside the outer tracks, not between the tracks.
+- [ ] Commit: `feat(rail): trains keep to the right on a line with more tracks`
+
+### Task 5: The wide bed, tunnel and bridge
+
+**Files:** `sim/rail/build/RailColumns`, `RailVoxelizer`, `CantileverBridge`, `BridgePier`, `ChunkIndex`, `sim/rail/BridgeSpan`, the track renderer. Tests: `RailVoxelizerTest`, `CantileverBridgeTest`.
+
+**Interfaces:** `Column.outside`: the distance from the bed, 0 on the bed. It replaces each comparison with `HALF_WIDTH`. `BridgeSpan.width`.
+
+- [ ] Test: with one track, each block of the old output stays the same (compare the full result of a line with cutting, bank, bridge and tunnel).
+- [ ] Test: the bed, the opening of a tunnel and the deck have the correct width for 1 to 5 tracks. No block is in the clearance of a train on any track.
+- [ ] Commit: `feat(rail): wide beds, tunnels and bridges`
+
+### Task 6: Straight and level bridges
+
+**Files:** `sim/rail/plan/BridgeRuns`, `RailSplineFitter`, `LineSurvey`. Tests: `BridgeRunsTest`, a test with random land.
+
+- [ ] Test: on 200 random lands, each bridge is straight and level, for 1 to 5 tracks. The track is straight and level before the first pier.
+- [ ] If no such bridge is possible at one place, `LineSurvey` tries a via point at a different place.
+- [ ] Lines with 2 or more tracks use a radius of at least 48 blocks.
+- [ ] Commit: `feat(rail): each bridge is straight and level`
+
+### Task 7: Price, order and upgrade
+
+**Files:** `sim/rail/RailOrders`, `LineQuote`, `rail/RailRoutePlanner`, `rail/RailConstructionService`, `sim/rail/build/RailProgress`, `network/RealmPayloads`. Tests: `RailOrdersTest`, `RailProgressTest`, a game test.
+
+**Interfaces:** `RailOrders.mostTracks(state, edge)`; `RailEdge.quotes`: the price for each permitted number of tracks; `RailEdge.widening`: the wanted number of tracks and the built distance, empty without an upgrade; `OrderLine(from, to)` and `LineAction(edgeId, verb, tracks)`.
+
+- [ ] Test: the prices increase with the number of tracks. The upgrade costs the difference of the work.
+- [ ] Test: track 1 is in the same place before and after. Trains use the old tracks during the work.
+- [ ] Test: the old bridge stays, and one train at a time goes over it (*Keep the bridge*). *Wide bridge* closes the line.
+- [ ] Commit: `feat(rail): a line gets more tracks`
+
+### Task 8: Old lines are obstacles
+
+**Files:** new `sim/rail/plan/LineCrossings`, `RailSplineFitter`, `sim/rail/train/RailTraffic`. Tests: `LineCrossingsTest`, storm with crossings.
+
+**Interfaces:** `LineCrossings.of(network, spline)`: each place where a curve meets an old line, with height difference and angle. `RailEdge.crossings`: the flat crossings of a line. A crossing is held like a section: `Section(crossingId, 0, 0)`.
+
+- [ ] Test: a new line never goes through an old line without a bridge, a tunnel or a flat crossing.
+- [ ] Test: two trains are never on one crossing.
+- [ ] Commit: `feat(rail): a new line crosses an old line safely`
+
+### Task 9: Passing places
+
+**Files:** new `sim/rail/plan/PassingPlaces`, `RailEdge.passingPlaces`, `RailTraffic`, `Timetable`. Tests: `PassingPlacesTest`, storm.
+
+- [ ] Test: a line of 2,400 blocks gets two places. No place is on a bridge, in a tunnel, or on a slope of more than 3 %.
+- [ ] Test: two trains that go toward each other on a single line pass each other at the place. A train that is too long stays on the main track.
+- [ ] Commit: `feat(rail): trains pass each other on a single line`
+
+### Task 10: Junctions
+
+**Files:** `sim/rail/RailNode` (a node on a line: line and distance), new `sim/rail/plan/JunctionPlaces`, `RailPaths`, `RouteChain`, `RailTraffic`. Tests: `JunctionPlacesTest`, `RailPathsTest`, storm.
+
+- [ ] Test: the cheapest permitted place is selected. A train goes from A over the junction to C.
+- [ ] Test: the old line keeps its owner, its trains and its history.
+- [ ] Commit: `feat(rail): a line can start on a different line`
+
+### Task 11: Screen and commands
+
+- [ ] The order card shows the price of each number of tracks and the wider bridge. The line card shows the tracks, the next station upgrade that gives a track, and the upgrade button.
+- [ ] Commit: `feat(rail): the player selects the number of tracks`
+
+### Task 12: Records
+
+- [ ] ADR 0126 (lanes, tracks and gates; replaces the single node of ADR 0027), ADR 0127 (passing places, junctions and crossings), `docs/owners.md`, `docs/to-be-tested.md`.
+- [ ] Run `check`, all game tests and the world checks.
+- [ ] Commit: `docs(rail): decision records, owners and the test list of step 3`
