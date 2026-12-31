@@ -47,6 +47,7 @@ import io.github.suhass3106.civilizations.sim.WorldTimeFollower;
 import io.github.suhass3106.civilizations.network.EdgeView;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
+import io.github.suhass3106.civilizations.sim.construction.BuildingEffects;
 import io.github.suhass3106.civilizations.sim.research.Research;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.HashMap;
@@ -184,10 +185,10 @@ public final class CivServer {
 			if (civ != null) {
 				civ.templates.clear();
 				civ.netherRoads.clear();
-				civ.replaceUnknownTypes();
-		if (RailMaintenance.migrateIfNeeded(civ.state())) {
-			civ.markDirty();
-		}
+				civ.followTheData();
+				if (RailMaintenance.migrateIfNeeded(civ.state())) {
+					civ.markDirty();
+				}
 			}
 		});
 	}
@@ -211,7 +212,14 @@ public final class CivServer {
 			defaultNpcOwns);
 		CivServer civ = new CivServer(server, data, CivilizationsMod.CONFIG);
 		INSTANCES.put(server, civ);
-		civ.replaceUnknownTypes();
+		civ.followTheData();
+	}
+
+	private void followTheData() {
+		replaceUnknownTypes();
+		if (BuildingEffects.refresh(state(), definitions()::get, config)) {
+			markDirty();
+		}
 	}
 
 	public static BattleRules battleRules() {

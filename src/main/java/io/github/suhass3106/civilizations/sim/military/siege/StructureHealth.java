@@ -105,6 +105,17 @@ public final class StructureHealth {
 		}
 	}
 
+	public static boolean replaceEffects(CivWorldState state, Village village, int buildingId, Effects effects) {
+		StructureId id = StructureId.building(village.id, buildingId);
+		StructureDamage damage = structures(state).get(id);
+		if (damage == null || damage.stopped().isEmpty()) {
+			return !effects.equals(village.buildingEffects.put(buildingId, effects));
+		}
+		village.buildingEffects.put(buildingId, effects.withoutWork());
+		structures(state).put(id, damage.withStopped(Optional.of(effects)));
+		return !damage.stopped().get().equals(effects);
+	}
+
 	private static StructureDamage stopWork(CivWorldState state, StructureDamage damage) {
 		if (damage.id().part() != Part.BUILDING || damage.stopped().isPresent()) {
 			return damage;

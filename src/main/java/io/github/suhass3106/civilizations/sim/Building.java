@@ -36,6 +36,10 @@ public record Building(
 		this(id, definitionId, level, origin, rotation, footprint, beds, jobSlots, UNKNOWN_MODEL);
 	}
 
+	public Building withPlaces(int newBeds, int newJobSlots) {
+		return new Building(id, definitionId, level, origin, rotation, footprint, newBeds, newJobSlots, model);
+	}
+
 	public boolean hasKnownModel() {
 		return !model.equals(UNKNOWN_MODEL);
 	}

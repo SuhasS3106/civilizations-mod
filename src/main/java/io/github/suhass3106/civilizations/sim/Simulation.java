@@ -341,7 +341,7 @@ public final class Simulation {
 		applyEffects(village, config, 0);
 	}
 
-	private static void applyEffects(Village village, SimConfig config, long keptCapacity) {
+	public static void applyEffects(Village village, SimConfig config, long keptCapacity) {
 		refreshRadius(village, config);
 		long storage = village.buildingEffects.values().stream().mapToLong(Effects::storage).sum();
 		village.stockpile.setCapacity(Math.max(keptCapacity, config.stockpileBaseCapacity() + storage));
