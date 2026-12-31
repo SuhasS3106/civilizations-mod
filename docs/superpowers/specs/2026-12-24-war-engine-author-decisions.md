@@ -187,11 +187,11 @@ The rule "no attack in the first 10 days of a player king" stays. It is also val
 
 | | Settlement flag | Military complex |
 |---|---|---|
-| Land | Claims land | Must be on land of the kingdom. Claims nothing. |
+| Land | Claims land | Claims land in the same way, and can be on foreign land. Corrected on 2026-12-31: see the [rail network design](2026-12-31-rail-network-design.md), section 12. |
 | Centre | Town hall | Flag. No town hall. |
 | People | Citizens | Soldiers and workers. No civilians. |
 | Layout | Automatic | The player places the buildings: army camp, airfield, vehicle works |
-| Capture | One day at the town hall | Defeat the defenders, then hold the flag for 10 minutes |
+| Capture | One day at the town hall | Defeat the defenders, then hold the flag for one full day (changed on 2026-12-31) |
 
 The [larger settlements design](2026-12-24-larger-settlements-design.md) leaves airfields for a later design. The military complex is that design for airfields. A factory such as the vehicle works can use an industry lot of a capital or a place in a complex (first value). A dock needs a coast and its own rules.
 

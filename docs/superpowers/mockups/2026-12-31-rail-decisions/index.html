@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rail network decisions</title>
+<meta name="claude:search" content="A decision form for the rail network, shared railways, borders and military complexes of a Minecraft mod. A person reads each question, compares what each option does with its good and bad sides, picks one or writes another answer, and adds notes. A railway diagram at the top links to the questions. Also known as a questionnaire, design survey or options page.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#13161b);--ink:light-dark(#15181d,#eef0f3);--soft:light-dark(#4d5560,#aab2bd);--line:light-dark(#d5d9df,#363c46);--blue:light-dark(#0b4fae,#7db4ff);--red:light-dark(#c8202f,#ff7a80);--band:light-dark(#ffcf1a,#3a3000);--bandink:light-dark(#15181d,#fff3c2);--pick:light-dark(#e6effc,#1b2a42);--field:light-dark(#ffffff,#1b1f26)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:150px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Overpass,"Segoe UI",sans-serif;overflow-x:clip}
+.in{max-width:900px;margin:auto;padding-inline:max(16px,4vw)}
+header{background:var(--band);color:var(--bandink);padding-block:36px 28px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 12px;font-weight:800}
+header p{margin:0;max-width:62ch}
+.map{overflow-x:auto;border-bottom:1px solid var(--line);padding-block:20px}
+.map svg{display:block;width:100%;min-width:700px;max-width:1000px;margin:auto;height:auto}
+.map text{font:600 15px Overpass,sans-serif;fill:var(--ink)}
+.map a text{fill:var(--blue);text-decoration:underline}
+.track{fill:none;stroke-width:6;stroke-linecap:round}
+.bar{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding-block:10px}
+#count{font-weight:800}
+#status{color:var(--soft);font-size:15px;margin-right:auto}
+button{font:600 16px Overpass,sans-serif;min-height:44px;padding:4px 16px;border-radius:6px;border:2px solid var(--blue);background:none;color:var(--blue);cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+h2{font-size:30px;line-height:1.1;margin:56px 0 8px;font-weight:800}
+.lead{margin:0 0 20px;color:var(--soft);max-width:66ch}
+.facts{margin:32px 0 0;padding-left:20px}.facts li{margin-bottom:8px;max-width:70ch}
+fieldset{border:0;border-top:2px solid var(--ink);margin:0 0 44px;padding:16px 0 0}
+legend{float:left;width:100%;padding:0;font-size:22px;font-weight:800;line-height:1.25}
+legend+*{clear:both}
+.why{margin:6px 0 14px;max-width:68ch}
+.work{color:var(--soft);font-size:15px}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;border:1px solid var(--line);border-radius:6px;margin-bottom:10px;cursor:pointer;min-height:44px}
+.opt:has(input:checked){background:var(--pick);border-color:var(--blue)}
+.opt input{flex:none;width:20px;height:20px;margin:3px 0 0;accent-color:var(--blue)}
+.opt b{font-weight:800}
+.opt .d{display:block;font-size:16px;line-height:1.5;margin-top:3px;max-width:70ch}
+.opt .d+.d{color:var(--soft)}
+.opt i{font-style:normal;font-weight:600;color:var(--ink)}
+.rec{color:var(--red);font-size:15px;font-weight:600;white-space:nowrap}
+textarea{display:block;width:100%;font:16px/1.45 Overpass,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:9px 11px;resize:vertical;margin-top:4px}
+.txt{display:block;font-size:15px;color:var(--soft);margin-top:10px}
+footer{padding-block:12px 64px}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>Rail network decisions</h1>
+<p>Nothing is chosen for you. A red “suggested” mark is only my opinion, and a question you leave empty stays open. Your answers save as you go. When you finish, tell me in the chat.</p>
+</div></header>
+<div class="map"><svg viewBox="0 0 1000 330" role="img" aria-label="A railway from station A through station B to station C, with a branch to a mine, a bridge crossing and a military complex. Each part links to its question.">
+<path class="track" stroke="var(--red)" stroke-dasharray="2 12" d="M600 300C640 230 660 110 720 30"/>
+<path class="track" stroke="var(--blue)" d="M90 165H910M90 180H400"/>
+<path class="track" stroke="var(--blue)" d="M430 165C450 140 460 130 480 130H540C560 130 570 140 590 165M430 165C450 190 460 200 480 200H540C560 200 570 190 590 165"/>
+<path class="track" stroke="var(--blue)" d="M230 180C290 185 280 270 340 270"/>
+<path class="track" stroke="var(--blue)" d="M760 165C810 165 800 270 850 270"/>
+<path d="M640 146H700M640 184H700" stroke="var(--ink)" stroke-width="4"/>
+<g fill="var(--bg)" stroke="var(--ink)" stroke-width="5"><circle cx="90" cy="172" r="15"/><circle cx="910" cy="165" r="15"/><rect x="484" y="104" width="52" height="17"/><rect x="484" y="209" width="52" height="17"/><rect x="340" y="254" width="32" height="32"/><rect x="850" y="250" width="40" height="40"/></g>
+<text x="78" y="140">A</text><text x="903" y="135">C</text><text x="504" y="94">B</text>
+<a href="#q1"><text x="180" y="146">Two-way line</text></a>
+<a href="#q9"><text x="446" y="258">Through track in B</text></a>
+<a href="#q4"><text x="150" y="236">Junction</text></a>
+<a href="#q14"><text x="300" y="312">Mine or camp</text></a>
+<a href="#q5"><text x="716" y="122">Bridge crossing</text></a>
+<a href="#q21"><text x="786" y="316">Military complex</text></a>
+<a href="#q3"><text x="250" y="40">Going from A to C through B</text></a>
+<path d="M350 52V66H904V112M350 66H92V112" fill="none" stroke="var(--line)" stroke-width="2"/>
+</svg></div>
+<div class="bar"><div class="in"><span id="count"></span><span id="status" role="status"></span><button type="button" id="next">Next open question</button><button type="button" id="copy">Copy answers</button></div></div>
+<main class="in">
+<h2>What the game does now</h2>
+<ul class="facts">
+<li>Each line is one track with one moving train, and each train shuttles between two stations.</li>
+<li>Trains never pass through a station. The centre tracks at levels 4 and 5 have no platform, but the game stops trains there as if they did.</li>
+<li>Lines can never cross on purpose. By accident they can, if two are planned at the same time.</li>
+<li>Camps and mines cannot build a station, and the rail depot’s tracks connect to nothing.</li>
+<li>The military complex was never built. The rule that it must stand on your own land was written by Claude in the notes, not by you.</li>
+<li>Borders have holes and stray patches because of how forests and mountains get their owner. A planted flag does not change any border yet.</li>
+</ul>
+<p class="lead">This comes from reading the code, not from a test in the game.</p>
+<div id="qs"></div>
+</main>
+<footer class="in"><h2>Your answers as text</h2><label class="txt" for="out">If saving fails, copy this and paste it into the chat.</label><textarea id="out" rows="12" readonly></textarea></footer>
+<script>
+{
+const G=[
+["Track","How lines are built, joined and crossed.",[
+[1,"How do you get a two-way line?","A two-way line has two tracks side by side. Trains going out use one and trains coming back use the other, so they never wait for each other between stations.","Large",[
+"*Choose single or double when you order, and upgrade later|The order screen shows both prices. You could build a cheap single track to a new mine, then press “add second track” when it gets busy.|You spend money only where there is traffic.|Two ways to get the same thing, so it is the most work to build.",
+"Every line starts single, and you can only upgrade it|You always order one track. When the line is finished, you can pay for a second one beside it.|A simple order screen, and new lines are always cheap.|A main line you know will be busy gets built in two steps, with builders coming back later.",
+"Every new line is double|Each order builds both tracks at once. Your old single lines stay single unless you upgrade them.|You never have to think about traffic.|A line to a tiny camp costs far more than it needs, and takes more land.",
+"No double track at all|All lines stay single. Trains going opposite ways wait for each other at stations or passing places.|The least work, and the cheapest network.|A long busy line is always slow."]],
+[2,"Where can trains pass each other on a single track?","Imagine a long single track from A to B. A train leaves A while another wants to leave B. One of them must wait somewhere.","Medium",[
+"*Only at stations|The train at B waits at its platform until the train from A arrives. If that takes too long, you buy a second track.|Simple to build and to understand.|On a very long line, a train can wait for a long time.",
+"The game adds short passing places on long lines|Every so often, the line gets a short piece of second track. One train pulls aside there while the other goes past.|Several trains can use one long single track.|Each long line costs more, and the planner needs flat, straight places for them."]],
+[3,"You order A to C, but A–B–C already exists. What happens?","The track from A to B and from B to C is already there. A train could simply go through B.","Medium",[
+"*Build nothing and say “already connected through B”|The screen says a train can already reach C through B, so you only need to buy a train. A smaller button still offers a direct line at full price.|Your network grows as one system, and you do not waste money by mistake.|B gets busier, so you may need to upgrade its station.",
+"Show both prices and ask each time|The screen compares “through B: free, longer trip” with “direct: full price, shorter trip”, and you pick.|You always see the trade-off.|One more step for every order, even when the answer is obvious.",
+"Always build a direct line|A new track is built from A to C and goes around B, as now.|The shortest trip, and B stays quiet.|You pay for track you did not need, and the land fills with lines."]],
+[4,"Can a new line branch off the middle of an existing line?","A mine sits beside the A–B line, halfway along. Without a junction, you must build all the way from A or from B to reach it.","Large",[
+"*Yes, and the game finds the cheapest place to join|You choose the mine and the network. The game tests several places along the line, shows the cheapest on the map with its price, and builds a track switch there.|Saves the most track of all these ideas.|The hardest part to build. More trains also share the main line.",
+"Yes, and you pick the place on the map|You click a point on the A–B line. The game shows the price, or says the place is too steep or too curved.|You decide how the network looks.|You can pick an expensive place, and must try again when a place does not work.",
+"No, lines join only at stations|The mine’s line must start at A or B, even if the A–B track passes right beside the mine.|Much simpler, with fewer places where trains can block each other.|You pay for long pieces of track that run beside each other."]],
+[5,"What if a new line must cross an old one?","Today a line can never cross another. One long line can cut your land in two, so nothing can be built to the other side.","Medium",[
+"*Bridge or tunnel only|The new line climbs over the old one or goes below it. The price shows the extra cost.|Trains never wait at a crossing, and it looks good.|Needs space for the slope, so some places stay impossible.",
+"Also allow flat crossings with signals|On flat land the two tracks can cross at the same height. A signal stops one train while the other goes over.|Cheap, and needs no slope.|Busy crossings slow both lines, and more things can block the network.",
+"Never cross|The planner goes around the end of the old line, or tells you that no route exists. The accidental crossings get fixed.|The least work.|Old lines keep blocking land, and this gets worse as the network grows."]],
+[6,"What does the second track cost?","A single track costs coins for each block, plus extra for digging, filling and bridges.","Small",[
+"*The real extra work|The game counts only what the second track adds. On flat land that is mostly track. In mountains it also includes more digging.|Fair, and usually cheaper than a second separate line, because the ground is shared.|You cannot guess the price before you see it.",
+"Half the price of the first track|If the line cost 1,000 coins, the second track costs 500.|Very easy to understand.|Too cheap in mountains and with long bridges.",
+"The same price as the first track|If the line cost 1,000 coins, the second track costs 1,000.|Double track feels like a real achievement.|Players may build a separate line instead, which looks worse."]]
+]],
+["Multi-track lines and bridges","Every bridge in the game is built for one track. The large steel bridge is 7 blocks wide, and one track bed takes 5.",[
+[58,"How many tracks can one line have?","More tracks carry more trains, but need wider stations, bridges and cuttings.","Large",[
+"*Up to 2|One track for each direction. This is what most busy real railways have.|Enough for almost every line, and all bridges need only one new width.|A fast train can still get stuck behind a slow one between stations.",
+"Up to 4|Two tracks for fast trains and two for slow ones, for example between your capital and a large town.|Your main line can look and work like a real city railway.|Much wider bridges and tunnels to design, and stations need more tracks to use it.",
+"As many as you pay for|You can keep adding tracks: 3, 5, 8 and more.|No limit on what you can build.|The game must make bridges of any width, so they will look plainer. Large stations have only 5 tracks."]],
+[59,"How does a line with 2 or more tracks cross a river or valley?","","Large",[
+"*One wide bridge that carries all tracks|You see one large bridge with trains passing each other on it. I design wider versions of the simple and the steel bridge, and you approve them.|Looks best, and the tracks share the same supports.|New bridge designs, so more work before you can use it.",
+"A separate bridge for each track, side by side|Two bridges like today’s stand next to each other with a gap between them.|Uses the bridges that already exist, and one can stay open if the other is damaged.|Costs more, needs more space, and the tracks must spread apart before the river.",
+"The line goes down to one track on the bridge|The two tracks join before the bridge and split again after it. Signals let one train over at a time.|By far the cheapest, and old bridges still work.|Every bridge becomes a place where trains wait."]],
+[60,"You add a second track to a line that already has a bridge. What happens?","","Large",[
+"*A second bridge is built beside the old one|Builders put up a new bridge next to it. Trains use the old one the whole time.|The line never closes.|Two narrow bridges look less impressive than one wide one, and the ground beside must be free.",
+"The old bridge is replaced by a wide one|The line closes, builders take the old bridge down and build a wide one in its place.|The result looks as if it was always double.|No trains until it is finished, and you pay for a bridge twice.",
+"You choose for each upgrade|The screen shows both: “second bridge, line stays open” and “wide bridge, line closes”, with the price of each.|You can make your main line beautiful and keep others cheap.|Both ways must be built, so it is the most work.",
+"You can choose a wide bridge from the start|A new single line can get a bridge with empty space for a second track. The upgrade later only lays track.|Clever planning pays off.|Costs more now, and old bridges still need one of the other answers."]],
+[61,"Can two different lines share one bridge?","Two lines from different towns both need to cross the same river, close to each other.","Large",[
+"*Yes, if the bridge has enough tracks|When you plan the second line, the game offers a place on the first bridge, or offers to widen it, if that is cheaper than a new bridge.|Saves a lot of money on wide rivers, and gives you impressive main crossings.|If that bridge is destroyed, both lines stop.",
+"Only if the lines join before the bridge|The second line joins the first at a junction, uses its track over the bridge, and leaves again after it.|Uses the junction idea, with no special bridge rules.|Trains from both lines wait for each other. It needs junctions.",
+"No, each line has its own bridge|Every line that crosses the river builds its own bridge.|Simple, and lines never affect each other.|Several bridges can stand close together, and you pay for each one."]],
+[62,"Do tunnels and cuttings follow the same choice as bridges?","A cutting is an open channel dug through a hill.","Medium",[
+"*Yes, one wide opening for all tracks|A double line goes through one wide tunnel or channel, with both trains side by side.|The whole line looks the same from end to end.|A wider hole in the mountain, with more to dig at once.",
+"No, each track has its own tunnel|Two narrow tunnels run next to each other through the hill.|Adding a second track later does not touch the first tunnel.|More digging in total, and the tracks must spread apart before the hill."]]
+]],
+["Trains","Routes, stations and signals.",[
+[7,"How do you tell a train where to go?","Today a train belongs to one line and only goes back and forth between its two ends.","Large",[
+"*Give it a list of stops|You pick stations in order, such as A, C, D. The train finds the way, passes through B without stopping, and starts again at the end of the list.|You control what each train does, and one train can serve many places.|You must plan the stops yourself. Old trains keep their two stops.",
+"The game decides all routes|You only buy trains. Each one goes where goods or passengers are waiting.|No planning at all.|You cannot make sure a certain town gets a train, and it can be hard to see why a train goes somewhere.",
+"Keep two stops for each train|You pick a start and an end. They can be far apart, and the train passes through every station between them.|Very easy to set up.|Serving five towns needs several trains, or people and goods must change trains."]],
+[8,"Can trains pass through stations at levels 1 to 3?","These small stations have a platform beside every track, so a passing train must use a platform track.","Small",[
+"*Yes, slowly, when a track is free|A passing train slows down and rolls through without stopping. If another train stands there, it waits outside.|Any station can be part of a long route.|A level 1 station has one track, so one parked train blocks the route.",
+"No, every train must stop there|Each train stops at the platform for a moment, even if it has nothing to do there.|Easy to understand, and small towns see more trains.|A route through five small towns is very slow.",
+"No, long routes need level 4 or higher|If B has a small station, the game does not count A–B–C as one route. It tells you to upgrade B.|Upgrading a station opens up your network, which is a big reward.|Early in the game you cannot connect more than two towns in a row."]],
+[9,"What is the centre track at levels 4 and 5 for?","The track without a platform. Today trains stop there as if it had one.","Medium",[
+"*Passing only, at full speed|Trains that do not stop at this station use it to go straight through. They can wait there for a red signal, but never load.|This is what you described, and fast trains are never held up by loading.|Places to stop go from 3 to 2 at level 4, and from 5 to 4 at level 5.",
+"Passing, but trains can stop there when all platforms are full|It is normally for passing. When every platform is taken, a train can load there anyway.|The station never loses a stopping place.|A loading train can block the fast ones, and passengers have no platform.",
+"Keep it as a normal stopping track|Nothing changes. Passing trains use any free track.|No work, and the most stopping places.|Passengers step onto bare track, and fast trains wait behind loading ones."]],
+[10,"Should level 3 get a centre track too?","You expected one there. In the current structure, level 3 has two tracks with one shared platform between them.","Medium",[
+"*No, leave level 3 as it is|Level 3 has two places to stop, and other trains use a free one to get past. Level 4 is the first with a real through track.|No new structure, and level 4 feels like a big step.|You pay for one more upgrade before fast trains can pass.",
+"Yes, rebuild level 3 with a through track|I design a new level 3 with a track in the middle and platforms outside. You approve it before it goes in the game.|Matches your idea, and networks work well sooner.|Stations already at level 3 in your worlds need a conversion, and the station gets wider."]],
+[11,"How do signals work?","A signal keeps a train from entering a piece of track where another train is. With signals, several trains can follow each other on one line.","Large",[
+"*Automatic, with signal posts you can see|The game puts signal posts along the line. They turn red behind a train and green when the track is free.|You can see why a train waits, and it looks like a real railway.|I need to design the posts, and old lines need them added.",
+"Automatic and invisible|Trains keep a safe distance and slow down by themselves, with nothing beside the track.|The same traffic with less work.|A stopped train can look like a bug, because you cannot see the reason.",
+"You place the signals yourself|You craft signals and put them beside the track, as in some other train mods.|The most control for players who enjoy it.|One wrong signal can stop the whole network, and computer kings would still need automatic ones."]],
+[12,"How does the armoured train fit in?","The armoured train is a weapon you drive yourself. Today it goes straight through other trains.","Medium",[
+"*It uses the same signals|Other trains stop for it. At a red signal, your armoured train brakes by itself.|No crashes and no trains inside each other.|In a battle, a slow goods train ahead can hold you up.",
+"A player can ignore a red signal and crash|You can drive on past a red signal. If you hit a train, both are damaged or destroyed.|Exciting, and you can ram an enemy train.|Train crashes must be built from nothing, and one player can wreck a network.",
+"Leave it as it is|It keeps passing through other trains as if they were not there.|No work.|Looks broken, more so when there are more trains."]]
+]],
+["Railways between kingdoms","Building a line to an ally: who agrees, who pays and who uses it. If you choose “Nobody” in the first question, skip the rest of this part and the next one.",[
+[13,"Who can build a railway together?","Today a line can only join two stations in one kingdom. Alliances form by themselves when the relation between two kingdoms is high enough.","Large",[
+"*Allies only|You can offer a line only to a kingdom that shows as your ally.|A railway becomes a real reward for a good relation, and you do not open your land to strangers.|Early in the game you may have no allies.",
+"Allies and trade partners|Kingdoms that only trade with you can also share a line. Trade needs a lower relation than an alliance.|More partners, and a railway can be how a friendship starts.|A trade partner does not join your wars, so the line is less safe.",
+"Any two kingdoms that are not at war|You can offer a line to anyone, even a kingdom that dislikes you.|The most freedom, mainly for multiplayer deals.|Easy to misuse, for example to look for a way into someone’s land.",
+"Nobody. Lines stay inside one kingdom|Railways stop at your border. Trade with others works as it does now.|Saves a lot of work, and you can skip two parts of this page.|No international trains."]],
+[38,"Can you build one with a computer kingdom?","","Large",[
+"*Yes, and its king can accept or refuse|The king looks at your relation, his share of the price and what his towns gain. He says yes, no, or asks for a better share.|Works in single player, and makes kings feel alive.|The king’s choice needs careful rules, or he agrees to bad deals.",
+"Yes, but you pay for everything|An allied king always says yes, and never pays.|Simple, and it always works.|There is no real negotiation, and it is expensive.",
+"No, only with other players|The offer button shows only for kingdoms ruled by a player.|Much less work.|Single player gets nothing from all of this."]],
+[39,"How do you agree on a line?","","Medium",[
+"*You send a proposal|It shows both stations, the route on a map, the price and each side’s share. The other ruler can accept, refuse, or change it and send it back.|Both sides know what they agree to before anyone pays.|Needs a new screen, and a player who is offline answers late.",
+"Each side builds to the border and the tracks join|You build your half to a point on the border. Your partner builds from the other side. The line opens when both halves meet.|Feels like a real joint project, and each side pays its own part.|If one side never builds, the other has a track to nowhere.",
+"An ally does not need to agree|You order a line to any station of an ally, and your builders walk in and build it.|Fast, with no waiting.|Someone can build close to your town without asking."]],
+[40,"Which stations can you connect?","","Small",[
+"*You pick one of yours and suggest one of theirs|You suggest “my capital to your port town”. Your partner can accept, or choose another station of theirs.|Each ruler decides where foreign trains arrive.|A change means the route and price are planned again.",
+"Any station of either kingdom|You choose both ends. Your partner can only say yes or no to the whole offer.|Fewer steps.|If they dislike the station, you must guess again.",
+"Only capitals|A shared line always joins the two capitals. Other towns connect through your own network.|Grand, simple, and only one line for each pair of kingdoms.|Capitals can be far apart, so it is expensive.",
+"Only the two stations nearest the border|The game chooses the two closest stations for you.|Short and cheap, and foreign trains do not arrive in your capital.|The best trade towns may be somewhere else."]],
+[41,"How is the price shared?","","Medium",[
+"*The proposal sets the shares|It starts at half each. You could offer to pay 70% to convince a poor ally, and they can answer with 60%.|Any deal is possible, so rich kingdoms can help small ones.|Takes a little discussion.",
+"Each side pays for the track on its own land|If 300 blocks are on your land and 100 on theirs, you pay for the 300.|Feels natural, and matches who has the track.|The larger kingdom, or the one with mountains, pays far more.",
+"The one who asks pays everything|You want the line, so you pay for all of it.|No discussion about money, and partners say yes more easily.|Everyone waits for the other one to ask.",
+"Always half each|A line of 2,000 coins costs each side 1,000.|Clear, and needs no choice.|Impossible with a poor ally."]],
+[42,"When does the money get paid?","This decides what happens if one side runs out of money or changes its mind.","Medium",[
+"*Both pay before work starts|Both shares are locked away when the deal is made. Work uses that money, and what is left goes back.|A line never stops halfway because someone is broke.|You need the full amount on day one.",
+"Both pay while it is built|Coins leave both treasuries as the track grows. If one side cannot pay, work stops until it can, or the other side pays the rest.|You can start a large project with little money.|You can end up with half a railway and an angry partner."]],
+[43,"What if the route goes through a third kingdom?","You and your ally are not neighbours. Another kingdom lies between you.","Medium",[
+"*That kingdom must agree too|It gets the same proposal and can say yes, say no, or ask for a payment.|Fair, and the kingdom in the middle becomes important.|Three rulers must agree, so some lines never happen.",
+"The route must go around it|The planner treats that land as closed.|Only two sides to a deal.|Long detours, and sometimes no route at all.",
+"It is allowed, but it hurts the relation|Your builders go through anyway. The kingdom likes you less and can use it as a reason for war.|A bold choice with a price, and more reasons for conflict.|A strong player can push tracks through small kingdoms."]],
+[44,"Who owns a shared line?","This decides who can close it, upgrade it or lose it.","Medium",[
+"*Each kingdom owns the track on its own land|Your part ends at the border. If the border moves, the track on that land changes owner too.|Always clear, also when a war starts.|A second track for the whole line needs both owners to agree.",
+"Both own all of it, by what they paid|If you paid 70%, you own 70% of the whole line, and decisions need both of you.|Fair to the one who paid more.|Hard to split when you become enemies.",
+"The one who proposed it|The whole track is yours, even inside your ally’s land. They only get to use it.|One owner makes all the decisions.|Your ally has a foreign railway in their own land, which few partners will like."]],
+[45,"Whose trains can use it, and how far?","","Large",[
+"*Both kingdoms’ trains, as far as each owner allows|You open only the border town, or a few stations, or all of them. You can change it later.|You stay in control of your own network.|One more setting to manage for each partner.",
+"Both, on both whole networks|As soon as the line opens, their trains can go to every station you have, and yours to theirs.|One large network, and the most trade.|Foreign trains can fill your busy stations.",
+"Both, but only between the two connected stations|A train goes over the border, stops at the first station, and turns back. Goods and people change to a local train.|Easy to control.|Slower, and the two stations get crowded."]],
+[46,"What can cross the border by train?","","Medium",[
+"*Goods and passengers. Soldiers need permission|Trade works by itself. If an ally wants to move an army through, you get a question first.|An ally cannot fill your capital with soldiers by surprise.|In a hurry, you must wait for a yes.",
+"Everything, soldiers too|Allied armies can ride into your stations at any time.|Help arrives fast when you are attacked.|A false friend can bring an army inside your walls before attacking.",
+"Goods only|Only cargo crosses. People and soldiers get off at the border.|The simplest and safest.|No international passengers, and the line does not help in a war."]],
+[47,"Who gets the money that trains earn?","","Medium",[
+"*The owner of each train, with no toll|If your train carries goods to your ally’s town, you get the earnings. The same goes for theirs.|Easy to understand, and both sides want to run trains.|A kingdom with many trains earns more from the same line.",
+"The owner of the train, who pays a toll for foreign track|You pay a small fee for each trip on their track. The track’s owner sets the price.|Owning track earns money, so a good location is worth something.|High tolls can start arguments, and there is more to manage.",
+"Both, by what each paid for the line|If you paid 70% of the line, you get 70% of everything earned on it.|Like shares in a company: paying more now earns more later.|The one who buys the trains can feel cheated."]],
+[48,"Who repairs a shared line?","","Small",[
+"*Each kingdom repairs the track on its own land|Your builders fix your part, and theirs fix the other part.|Clear, and no foreign builders in your land.|If they do nothing, the whole line stays closed.",
+"Both, by what each paid|Either side can start a repair. The cost comes from both treasuries in the agreed shares.|The line opens again quickly.|You can be charged for a repair that you did not order.",
+"Whoever wants to use it|Anyone can pay to fix any part of the line.|The one who needs it most can act.|The other side can always wait for you to pay."]]
+]],
+["Railways in war","What happens to lines, trains and stations when the peace ends. Today, capturing a town does nothing special to its railway.",[
+[49,"The two partners go to war with each other. What happens to the line?","","Medium",[
+"*It closes at the border at once|No train crosses. Your half still works inside your own land. The track stays, so it can open again after the war.|Simple and safe, and nobody loses what they built.|No chance for a surprise attack by train.",
+"It stays open until someone cuts it|Trains can still cross. You must block or destroy the track to stop them.|Tense, and cutting the line becomes the first move of a war.|Trade trains between enemies look strange, and an offline player can be surprised.",
+"The track at the border is removed|A gap appears at the border. After the war, both must pay to build that part again.|War has a cost you can see.|Players may dislike the game removing what they paid for."]],
+[50,"What happens to trains on the enemy’s side when war starts?","","Medium",[
+"*They have one day to get home, then the enemy can take them|Your trains turn around. Any that are still in enemy land after one Minecraft day can be captured with their cargo.|A tense race, but a fair chance to save them.|A train far away may not make it.",
+"The enemy takes them at once|All your trains in enemy land change owner the moment war is declared.|A big moment, and a reason to plan the start of a war.|Whoever attacks first can simply collect trains.",
+"They always get home|Your trains drive back safely, and nobody can touch them.|No frustration.|Trains do not matter when a war starts."]],
+[51,"The alliance ends, but there is no war. What happens?","The relation goes up and down by itself, so an alliance can end without anyone choosing it.","Small",[
+"*The line stays open for some days, then closes|You get a message such as “the alliance with X has ended, the line closes in 3 days”. If you become allies again in that time, nothing happens.|A small drop in the relation does not stop your trade.|You must react to the warning.",
+"It closes at once|The moment the alliance ends, trains stop at the border.|One clear rule: no alliance, no trains.|The line can open and close again and again if the relation is close to the limit.",
+"It stays open until one ruler cancels it|The line works in peace, whatever the relation is, until someone presses cancel or a war starts.|Stable and predictable.|You can share a railway with a kingdom that hates you."]],
+[52,"Does anyone get money back when a shared line closes?","","Small",[
+"*No, each side keeps its part of the track|You keep the track on your land, and can use it for your own trains.|Simple, and choosing a good partner matters.|If you paid for most of it, you lose the most.",
+"The one who cancels or attacks pays the other|If your ally attacks you, coins go from their treasury to yours to cover your share.|Betrayal has a price.|A poor attacker cannot pay, and it can be unclear who really started it."]],
+[53,"Can an enemy army use your railway?","","Large",[
+"*Only between stations it has captured|If an enemy takes two of your stations and the track between them, its soldiers can ride there.|Stations become real targets, and attacks follow the railway.|With only one captured station, the track gives them nothing.",
+"Yes, any track it stands on|An enemy can put a train on any piece of your track and ride towards your capital.|Very dramatic, and you must guard your lines.|A good railway makes you easier to attack, so players may avoid building one.",
+"Never|Only you and your allies can run trains on your track. Enemies walk.|Your railway is always an advantage to you.|Enemies have no reason to capture it, only to break it."]],
+[54,"An enemy captures a town with a station. Who gets the track?","","Medium",[
+"*The winner gets the station and the track on the land it won|The line now ends at the new border. Your trains stop at your last station.|Follows the border, so it is always clear.|Both sides have a dead end until there is peace.",
+"The winner gets the whole line to the next station|Taking one town also gives them the track all the way to your next one, even across your land.|A bigger prize, and an easy way forward for the attacker.|You lose track on land that is still yours.",
+"The winner gets only the station|The building changes owner, but all the track stays yours.|You lose as little as possible.|A station without track is useless, and your track ends inside enemy land."]],
+[55,"Can track and bridges be destroyed in a war?","","Large",[
+"*Yes, and trains stop before the gap|Bombs, shells and soldiers can break the line. Trains stop safely before the hole. Your builders repair it when no enemy is near.|Bridges become important, and raids on supply lines make sense.|You need soldiers along your lines, and trains stop until the repair is done.",
+"Yes, but repairs wait until peace|A broken bridge stays broken until the war ends.|One good raid can decide a war.|A long war can kill your whole network, which is hard on the defender.",
+"Only bridges and stations|Normal track cannot be broken. Bridges and stations can.|A few clear places to attack and defend.|It looks odd when a bomb hits track and nothing happens.",
+"No|Weapons do not damage the railway at all.|You never lose what you built.|Railways play no part in a war, except to move things."]],
+[56,"An ally is at war and you are not. Can its army use your railway?","Today, if a kingdom is attacked, its allies join that war by themselves. This question is about the other cases, such as when your ally is the attacker.","Medium",[
+"*Only if you allow it, and it gives the enemy a reason to attack you|Your ally asks. If you say yes, its army rides through, and the enemy can declare war on you for it.|A real decision, with a risk.|You can be pulled into a war that is not yours.",
+"Yes, always|An ally’s army can use your trains without asking.|Fast and simple.|You help in every war your ally starts, even ones you do not like.",
+"No, you must join the war first|Your railway stays closed to armies until you are also at war with that enemy.|Being neutral is clear and safe.|You cannot help quietly."]],
+[57,"Someone else captures your partner’s town. What happens to the shared line?","Your line ends at your ally’s town. A third kingdom takes that town.","Small",[
+"*It closes until you and the new owner make a deal|Trains stop at the border. You can send the new owner a proposal, as for a new line, but without the building cost.|You never open your land to someone you did not choose.|Your trade stops, even if you have nothing against the winner.",
+"It stays open if the new owner is not your enemy|Trains keep running, now with the new kingdom. The line closes only if you are at war with them.|Trade survives a change of ruler.|You get a new partner that you did not choose.",
+"You can take over your partner’s part|You get the option to claim the rest of the line, as the partner who also paid for it.|You can save what you paid for.|You own track in someone else’s new land, which can start another war."]]
+]],
+["Camps, mines and cargo","Connecting the places that make your goods.",[
+[14,"How do camps and mines connect?","An outpost holds a lumber camp, ore mine or coal mine. It cannot build a station today, because a station needs a town hall.","Medium",[
+"*Allow the small station there, up to level 2|You order the normal small station at the outpost. Goods from all camps in that outpost go to it.|Uses the structures that exist, so it is ready soonest.|A passenger station beside a mine looks a little odd, and it takes much of the outpost’s space.",
+"Make a new small loading stop|A new, small structure: one track, a loading platform and a crane or chute, with no passenger building.|Looks right beside a mine, is cheap, and fits in a small space.|I must design it and you must approve it.",
+"Give each camp its own track and loading place|The coal mine, ore mine and lumber camp each get their own track inside, where wagons are filled directly.|The best look, with trains rolling into the mine.|Every camp must be redesigned, and an outpost with two camps needs two tracks."]],
+[15,"Who decides what trains carry?","Today a train carries spare food and only the items you order by hand.","Medium",[
+"*Automatic, and your own orders come first|A train brings ore to the town with the refinery and returns with food for the miners. If you order 500 wood to a town, that goes first.|Works without your help, but you can step in.|The game’s choice will sometimes not be the one you would make.",
+"Only what you order|Trains stay empty until you say what goes where.|Full control, with no surprises.|With ten towns and mines, you spend a lot of time on orders.",
+"Only automatic|The game moves everything. There is no order screen.|Nothing to manage.|You cannot send goods to a town that you want to build up quickly."]],
+[16,"When a train serves an outpost, what happens to its road link?","Today goods go home by road in one load of at most 128, and less on a long road. You do not see the carts.","Small",[
+"*The road stops and rail carries everything|Goods wait at the station until the train comes.|You see your goods move, and the railway really matters.|If the train is too small or too slow, goods pile up and the mine stops.",
+"The road carries what the train leaves behind|The train takes what it can. The road load takes some of the rest.|A small train is less likely to stop the mine.|The road hides the fact that your railway is too small.",
+"Both always work|The road load continues, and trains add more on top.|The most goods.|A railway is only a bonus, so it feels less important."]],
+[17,"Should outposts with a station grow into towns now?","The original design says a busy station at a mine slowly becomes a town. The game notes when a house is due, but never builds it.","Medium",[
+"*Later, as its own task|Outposts get trains now, but stay outposts. I write the town growth down as the next task.|This work stays about rail, and finishes sooner.|You wait longer for mining towns.",
+"Yes, include it here|After a while, houses appear near a busy station, families move in, and the outpost gets a name and a town hall.|Your railways create new places, which was the original idea.|A lot more to build and test in the same step."]],
+[18,"Should computer kingdoms build railways?","The original design says they do not in part 1.","Large",[
+"*Later, as its own task|Computer kingdoms keep using roads for now. They can still accept a shared line from you, if you choose that.|Players get a working network first, and kings then use the same finished system.|For now, you see railways only where players build.",
+"Yes, include it here|Kings connect their own towns when they have the money. You see their trains when you travel.|A much more alive world, with enemy lines to attack.|Kings must choose good routes by themselves, and many trains at once can slow the game.",
+"Never|Only players build railways.|Railways stay a special advantage for you.|Kings stay weaker, and the world has no trains except those of players."]],
+[19,"Should troops, news and water use the real railway?","The code for all three exists, but nothing ever switches it on, so your railway never helps them.","Large",[
+"*Yes, and troops ride a real train|Soldiers walk to the station, get on a train, and get off near the front. News reaches you faster, and water reaches dry towns.|Armies move fast, and you can attack an enemy troop train.|The most work: boarding, seats and attacks on a moving train.",
+"Yes, but troops only travel faster|An army with a station at both ends arrives sooner, but you see no troop train. News and water work as above.|Most of the benefit for much less work.|Nothing to see, and no troop train to attack.",
+"News and water only|Messages and water use the railway. Armies keep walking.|Small and safe to build.|Railways do not help you in a war.",
+"No|Leave all three switched off, and decide later.|No work now.|Your railway carries only goods and passengers."]]
+]],
+["Military complex","A separate place for large military buildings, because they do not fit in a town.",[
+[20,"What does the rail depot become?","The rail depot has two full tracks and looks like a station, but it only adds storage space.","Medium",[
+"*The station of a complex, for troops, vehicles and goods|You connect a line to it like any station. Army trains and supply trains stop there, but passenger trains do not.|The building finally does what it looks like.|The depot must learn almost everything that a station can do.",
+"A normal station that anyone can use|It works like a town station, for passengers too.|No special rules to remember.|Civilians get off inside your military base.",
+"Leave it as storage|A complex builds a normal train station instead. The depot’s tracks stay for decoration.|The least work.|Two tracks that lead nowhere, and a town station in a base."]],
+[21,"Where can you place a complex?","A settlement flag can already stand in empty land, your own land or another kingdom’s land.","Large",[
+"*Anywhere, as with a settlement flag|You could plant a base inside a rival’s kingdom to push your border forward and start a conflict.|This matches what you told me: expansion that redraws borders and starts wars.|Needs clear rules for the other side, so that it is not unfair.",
+"Your own land and empty land|You can build a base in the wild to grow your kingdom, but never inside someone else’s.|You still expand, and nobody finds an enemy base in the middle of their land.|It does not start wars directly, which was part of your idea.",
+"Only your own land|The base just gives you space for large buildings.|The simplest, with no arguments about land.|No expansion at all. This is the rule from the old notes that you objected to."]],
+[22,"What land does a complex take?","By design, a settlement flag takes the land it reaches most easily, but not another town’s buildings or resource land. In the game it takes no land yet, because that part was never finished.","Medium",[
+"*It takes land and redraws borders, as a settlement flag does|The base pushes the border out in all directions until distance, rivers or other towns stop it.|Real expansion, with one rule for both kinds of flag.|One base can take a large piece of a kingdom.",
+"It takes only its own building area|The border changes only where the base stands: a patch with the size of the base.|Small and easy to predict, and less painful for the other kingdom.|You get a small island in their land, and not much expansion.",
+"It takes its area first, and more land if it survives|On day one you own only the base. Each day it stands, the border grows, up to the full size.|The other kingdom has time to react, and holding the base matters.|More complicated, and the borders move every day."]],
+[23,"You place one in another kingdom’s land. What does that kingdom do?","Today, planting a flag there does not even lower the relation.","Medium",[
+"*It demands that you leave, and then has a reason for war|You get a message with a time limit. If you remove the base, there is no war. If you stay, the king can attack with a good reason.|A clear warning, and a chance to back down or call their bluff.|You can use the waiting time to prepare your defence.",
+"It gets a reason for war at once|No warning. The king can declare war the same day, or wait for a good moment.|Quick, and you never know when the attack comes.|It can feel unfair if you did not see the border.",
+"War starts at once|Placing the base is a declaration of war.|Very clear: you know what you are doing.|No space for threats or deals, and one mistake starts a war.",
+"The relation falls, but it gives no reason for war|They like you much less, which can end trade and alliances.|Safe for peaceful players.|You can take land and pay almost nothing for it."]],
+[24,"Can computer kingdoms do this to you?","","Large",[
+"*Yes, but only aggressive kings|A king with an aggressive personality can plant a base in your land when he feels strong enough.|A real threat that you can expect, if you know his personality.|Kings need new rules to choose a place and defend it.",
+"Yes, every king|Any king who wants land can do it, also friendly traders.|The borders of the whole world keep moving.|You may spend a lot of your time removing bases.",
+"No, only players|Kings answer your bases, but never build their own.|Much less work, and peaceful for you.|Only you can expand like this, so it can get too easy."]],
+[25,"What happens when an enemy captures a complex?","For settlements, you said the land goes to the attacker.","Medium",[
+"*The attacker gets the complex and its land|The buildings, the vehicles left behind and the land now belong to the winner.|The same rule as for settlements, and a great prize.|Losing a base with an airfield hurts a lot.",
+"It is destroyed and the land goes back|The base is removed, and the kingdom that owned the land before gets it back.|Good for defenders who only want their land back.|All those large buildings are lost for everyone.",
+"The attacker chooses|After the capture, a screen asks: keep it or destroy it.|Fits both an invader and a defender.|One more decision to build, also for computer kings."]],
+[26,"How long must an attacker hold the flag?","This starts when the defenders are beaten. For comparison, capturing a town hall takes one full Minecraft day, which is 20 minutes.","Small",[
+"*10 minutes|The attacker must stay near the flag for half a Minecraft day.|The defender has time to send help, and it fits in one battle.|Too short if the defender is offline or far away.",
+"5 minutes|Just enough to clear the last soldiers.|Fast raids work, so battles stay quick.|Help almost never arrives in time.",
+"One full day|20 minutes, the same as for a town hall.|One rule for everything, and the best chance for defenders.|Attackers wait for a long time in an empty base."]],
+[27,"How large is a complex?","The number is the distance from the flag to the edge. The jet airfield alone is 144 by 64 blocks.","Medium",[
+"*112 blocks|About 224 blocks across. It holds a jet airfield, a vehicle factory and several smaller buildings.|Large enough for a serious base, and still possible to place.|Not everything fits, so you choose what each base is for.",
+"144 blocks|About 288 blocks across. It holds both airfields, factories and barracks.|One base can do almost everything.|Hard to find that much good land, and a very large area to defend.",
+"Starts at 96 blocks and grows with an upgrade|About 192 blocks across at first. You pay later to make it larger.|Cheap to start, with something to work towards.|A jet airfield fits only if you place it well, and growth can be blocked by what is around it."]],
+[28,"How close can it be to a settlement?","A settlement flag must be 400 blocks from every settlement.","Small",[
+"*Right beside your own, but 400 blocks from others|The base can stand next to your capital, as long as the two building areas do not overlap.|Solves your space problem, and protects other players from a base at their gate.|Your capital and base together make one large target.",
+"400 blocks from every settlement|The same as for a settlement flag, also for your own towns.|One simple rule, and bases spread out across the map.|Your large military buildings are always far from your capital.",
+"Right beside any settlement|You could put a base just outside an enemy town.|The most aggressive choice, good for sieges.|Very annoying for the one who lives there."]],
+[29,"Who lives there?","","Small",[
+"*Only soldiers and workers|They sleep in barracks and get food from your towns. There are no houses, children or taxes.|A clear difference between a base and a town.|Without supply by road or rail, the base goes hungry.",
+"Families too|Houses can be built, and the families of soldiers and workers live there.|Feels more alive, and it could feed itself with fields.|Houses take the space you wanted for military buildings, and it becomes almost a second town."]],
+[30,"Who chooses where its buildings go?","","Medium",[
+"*You place each one|You pick a building and choose its exact place on the ground.|You decide where the runway points and where the guns stand.|More work for you. Computer kings still need automatic placing.",
+"The game plans it, and you can change it|You choose the buildings. The game suggests a full layout, and you can move parts before work starts.|Fast, and nothing overlaps.|Good automatic layouts with very large buildings are hard to make."]],
+[31,"How do you get the flag?","","Small",[
+"*Craft it, with its own recipe|You make a military flag at a crafting table with expensive materials such as metal, carry it to the place and plant it.|Works like the settlement flag, and the trip itself is an adventure.|You can lose the item if you die on the way.",
+"Pay from the treasury in the royal screen|You go to the place, open the royal screen and press a button. Coins and goods leave your treasury.|Nothing to carry or lose, and the kingdom pays.|Different from the settlement flag, so there are two ways to learn."]]
+]],
+["Borders","Why kingdoms look broken into pieces, and what a new flag may do to them.",[
+[35,"Who owns resource land inside a kingdom?","Each kingdom starts with at most 2 resource lands. Any other forest or mountain inside it belongs to nobody, or to the nearest capital, which can be a different kingdom. This makes the holes and stray patches.","Medium",[
+"*The kingdom around it|A forest inside your kingdom shows in your colour from the start. You still need an outpost to get wood from it.|No more holes or strange patches on the map.|Less free land to claim, so fewer early races for resources.",
+"Nobody, until someone claims it|The forest stays uncoloured until a kingdom builds an outpost there. No patch starts with a far kingdom.|Keeps the race for resources, and removes the strangest patches.|Kingdoms still have holes in them, and a rival can claim one inside your land.",
+"Leave it as it is|Some forests are free, and some belong to a kingdom that is not even next to them.|No work.|The problem you reported stays."]],
+[36,"What about empty land between settlements of the same kingdom?","Each settlement reaches about 400 blocks at most, and less across rivers and other biomes. Two towns of one kingdom can have a strip of nobody’s land between them.","Medium",[
+"*Fill small gaps|If a narrow strip lies between two of your towns, it becomes yours. Oceans and wide empty areas still separate them.|Your kingdom looks like one country.|I must choose what “small” means, and test it on several worlds.",
+"Leave the gaps|Each town keeps only the land it reaches. Two towns far apart look like two islands of the same colour.|Simple, and it leaves free land for new flags.|Kingdoms can still look broken up, also after the other fix."]],
+[37,"What if a new flag or complex would cut a kingdom into pieces?","You want new flags to redraw borders, but a base in the middle of a kingdom could leave small scraps on the other side.","Medium",[
+"*Allow it, but no scraps|If the cut-off part has a town in it, it stays with its old kingdom. An empty scrap goes to the kingdom that surrounds it.|You can really split an enemy, and the map stays clean.|A well-placed base can win extra land for free.",
+"Allow any cut|The land is divided exactly where the borders fall, scraps included.|The simplest rule, and the most honest result.|Small patches of old colours stay on the map, which looks like the problem you reported.",
+"Never cut a kingdom in two|The base gets less land, so that a strip always connects both sides of the old kingdom.|Kingdoms always stay in one piece.|Bases near the centre of a kingdom get strange shapes, and expansion is weaker."]]
+]],
+["Doing the work","Order and risk.",[
+[32,"What do we build first?","A complex cannot take land until the borders are fixed, so borders come first in most of these.","",[
+"*Borders, rail network, camps and mines, shared railways, then the complex|You first get clean borders, then real routes and double track, then trains to your mines, then lines to allies. The military base comes last, with its rail depot ready to use.|Each step is ready for the next, and you can play after every step.|You wait the longest for space for large military buildings.",
+"Borders, rail network, the complex, then shared railways|After the main network, you get the military base. Camps and mines come with the network, and lines to allies come last.|Your space problem is solved sooner, and the base can still have a railway.|Shared railways wait.",
+"Borders, the complex, then all rail work|The base and its wars come right after the borders. It has no trains at first.|The fastest way to space for airfields and factories.|The rail depot must be changed again later, and trains stay as they are for longer.",
+"Rail and the complex at the same time|Two pieces of work go on side by side, in separate copies of the project.|Both arrive sooner.|Both can change the same border and station code, so there are more conflicts and more bugs."]],
+[33,"Must your current worlds keep working?","","Medium",[
+"*Yes, old lines and trains continue|You open your old world, and all tracks, stations and trains are still there. Old trains keep their two stops until you change them.|You lose nothing that you built.|Extra work and tests to convert old saves.",
+"No, a new world is fine|After the update, you start a new world. Railways in old worlds can break.|Less work, and cleaner code.|You lose your current world, or must keep playing it with the old version."]],
+[34,"When do we merge the code-health work?","That is a separate clean-up of the code. It changes 13 of the same rail files, and it is not in the main version yet.","Small",[
+"*Before the rail work|We finish and test the clean-up first. The rail work then starts from the clean code.|No fighting between two versions of the same files.|The rail work starts a little later.",
+"After the rail work|Rail starts now, and the clean-up waits.|You see new rail features sooner.|The clean-up may have to be done again for all the changed files."]]
+]]
+];
+const Q=G.flatMap(g=>g[2]),KEY="civ-rail-decisions-2026-12-31",$=i=>document.getElementById(i);
+let st={pick:{},other:{},notes:{},at:0},ref=null,timer=0;
+const read=o=>{for(const k of["pick","other","notes"])st[k]={...(o[k]||{})};st.at=o.at||0};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)read(s)}catch(e){}
+const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x)n.textContent=x;return n};
+const done=n=>st.pick[n]!==undefined&&(st.pick[n]!=="Other"||!!(st.other[n]||"").trim());
+const text=()=>Q.map(([n,t])=>{const p=st.pick[n];return "["+n+"] "+t+"\n   "+(done(n)?(p==="Other"?"Other: "+st.other[n].trim():p):p==="Other"?"Other, not written yet":"OPEN")+((st.notes[n]||"").trim()?"\n   Note: "+st.notes[n].trim():"")}).join("\n\n");
+const paint=()=>{const c=Q.filter(q=>done(q[0])).length;$("count").textContent=c+" of "+Q.length+" answered";$("next").disabled=c===Q.length;$("out").value=text()};
+const say=t=>$("status").textContent=t;
+const push=async()=>{if(!ref)return;try{await ref.set({pick:st.pick,other:st.other,notes:st.notes,at:st.at,text:text()});say("Saved")}catch(e){say("Not saved online. Use Copy answers.")}};
+const changed=()=>{st.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}paint();clearTimeout(timer);say(ref?"Saving…":"Saved in this browser");timer=setTimeout(push,700)};
+const area=(id,label,box,n)=>{const l=el("label","txt",label),a=el("textarea");a.id=id;a.rows=2;a.dataset.box=box;a.dataset.n=n;a.oninput=()=>{st[box][n]=a.value;if(box==="other"&&a.value&&st.pick[n]!=="Other"){st.pick[n]="Other";sync()}changed()};l.append(a);return l};
+const sync=()=>{document.querySelectorAll("#qs input").forEach(i=>i.checked=st.pick[i.dataset.n]===i.value);document.querySelectorAll("#qs textarea").forEach(a=>{if(a!==document.activeElement)a.value=st[a.dataset.box][a.dataset.n]||""})};
+const line=(name,t)=>{const s=el("span","d");if(name)s.append(el("i","",name+" "));s.append(t);return s};
+for(const [name,lead,qs] of G){
+$("qs").append(el("h2","",name),el("p","lead",lead));
+for(const [n,title,why,work,opts] of qs){
+const f=el("fieldset");f.id="q"+n;f.append(el("legend","",title));
+const w=el("p","why",why?why+" ":"");if(work)w.append(el("span","work","Work: "+work.toLowerCase()+"."));f.append(w);
+[...opts,"Other|Write your own answer below. You can also mix two options."].forEach((o,k)=>{const rec=o[0]==="*",[a,what,good,bad]=o.replace(/^\*/,"").split("|"),l=el("label","opt"),i=el("input"),s=el("span");i.type="radio";i.name="n"+n;i.id="q"+n+"o"+k;i.value=a;i.dataset.n=n;i.onchange=()=>{st.pick[n]=a;changed()};s.append(el("b","",a));if(rec)s.append(" ",el("span","rec","suggested"));s.append(line("",what));if(good)s.append(line("Good:",good));if(bad)s.append(line("Bad:",bad));l.append(i,s);f.append(l)});
+f.append(area("other"+n,"Other answer","other",n),area("note"+n,"Notes (optional)","notes",n));
+$("qs").append(f)}}
+$("next").onclick=()=>{const q=Q.find(q=>!done(q[0]));if(q){$("q"+q[0]).scrollIntoView();$("q"+q[0]+"o0").focus({preventScroll:true})}};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(text());say("Copied")}catch(e){$("out").focus();$("out").select();say("Press Ctrl+C to copy")}};
+sync();paint();
+(async()=>{
+const db=await window.claude?.use?.("db");
+if(!db){say("Saves in this browser only. Use Copy answers.");return}
+const r=db.doc("answers/main");
+try{const s=await r.get();if(s.exists){const d=s.data();if((d.at||0)>st.at){read(d);sync();paint()}}ref=r;if(st.at)push();else say("Ready")}catch(e){say("Not saved online. Use Copy answers.")}
+})();
+}
+</script>
+</body>
+</html>
