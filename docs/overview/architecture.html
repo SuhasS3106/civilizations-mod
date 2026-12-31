@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Civilizations mod architecture</title>
+<meta name="claude:search" content="A colorful, interactive guide to the software architecture of the Civilizations Minecraft mod. Click the blocks of a castle to see what each part of the code owns, follow one action through the order desk, mark design decisions, and search the table of code owners. Also holds a code audit with eight bugs, the order of work, design laws and future problems. Blocky castle picture with bright color bands.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+25&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#16213a,#f4f1e6);--soft:light-dark(#3c4763,#c3c9da);--sky:light-dark(#8fd3f7,#10264a);--paper:light-dark(#ffffff,#121a2e);--gold:light-dark(#ffd23f,#4b3a05);--coral:light-dark(#ff8f7d,#5a211b);--mint:light-dark(#8be0c4,#0e4238);--blue:light-dark(#b9ccff,#1d2f66);--card:light-dark(#ffffff,#1d2742);--line:light-dark(#16213a2e,#f4f1e62e);--hot:light-dark(#d42a2a,#ff8a7a);--dark:#16213a}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Rubik,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:400;font-family:"Jersey 25",Rubik,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(46px,6vw,68px)}
+h2{font-size:clamp(36px,4.6vw,50px);max-width:22em}
+h3{font-size:28px}
+p{margin:0;max-width:68ch}
+ul,ol{margin:0;padding-left:1.2em}
+li+li{margin-top:6px}
+code{font:0.9em/1.4 Consolas,Menlo,monospace;overflow-wrap:anywhere}
+a{color:inherit}
+button,summary,input{font:inherit;color:inherit}
+button,summary{cursor:pointer}
+:focus-visible{outline:4px solid var(--hot);outline-offset:2px}
+.band{padding-block:clamp(36px,5vw,68px)}
+.in{width:min(1240px,100% - 32px);margin-inline:auto;display:grid;gap:24px}
+.lead{font-size:18px}
+nav{background:var(--dark);color:#fff;z-index:5}
+nav div{display:flex;gap:4px;overflow-x:auto;width:min(1240px,100% - 16px);margin-inline:auto}
+nav a{flex:none;padding:12px;text-decoration:none;font-weight:500}
+nav a:hover{background:#ffffff26}
+@media(min-width:900px){nav{position:sticky;top:0}}
+
+.hero{background:var(--sky);padding-block:32px 0;position:relative;overflow:hidden}
+.hero .in{grid-template:"words castle" auto "panel castle" 1fr/minmax(0,5fr) minmax(0,7fr);gap:20px 40px;position:relative}
+.words{grid-area:words;display:grid;gap:14px;align-content:start}
+.panel{grid-area:panel;background:var(--card);border-radius:6px;padding:20px;display:grid;gap:10px;align-content:start;align-self:start;margin-bottom:28px}
+.castle{grid-area:castle;align-self:end;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3.4fr) minmax(0,1fr);gap:8px;align-items:end;padding-top:92px;position:relative}
+.keep{display:grid;gap:22px;justify-items:center}
+.block{--c:#fff;position:relative;border:0;border-radius:0;background:var(--c);color:var(--dark);padding:12px 8px;font-weight:700;line-height:1.2;box-shadow:inset 0 4px #ffffff66,inset 0 -6px #16213a33,inset 4px 0 #ffffff33,inset -4px 0 #16213a1f}
+.block small{display:block;font-weight:400;font-size:13px;margin-top:3px}
+.block:hover{filter:brightness(1.08)}
+.block[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:-4px;z-index:1}
+.cren::before{content:"";position:absolute;left:0;right:0;top:-14px;height:15px;background:repeating-linear-gradient(90deg,var(--c) 0 20px,#0000 20px 36px)}
+.flag::after{content:"";position:absolute;left:50%;top:-74px;width:52px;height:60px;background:linear-gradient(var(--ink),var(--ink)) 0 0/5px 100% no-repeat,linear-gradient(#e33b3b,#e33b3b) 5px 0/42px 26px no-repeat}
+.clock{width:46%;min-height:96px}
+.ministers{width:70%;min-height:66px}
+.desk{width:86%;min-height:66px}
+.wall{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;--c:light-dark(#16213a,#7383ab);background:var(--c);padding:4px;position:relative}
+.wall .block{min-height:58px}
+.tower{min-height:330px}
+.sun{position:absolute;right:5%;top:22px;width:74px;height:74px;background:light-dark(#fff3a6,#e9edf7);box-shadow:0 0 0 14px light-dark(#fff3a655,#e9edf71f)}
+.cloud{position:absolute;width:150px;height:26px;background:light-dark(#fff,#24407a);box-shadow:32px -22px 0 -2px light-dark(#fff,#24407a)}
+.ground{background:linear-gradient(#5fb548 0 18px,#8a5a35 18px)}
+.ground .in{gap:0;padding-top:18px}
+.stratum{width:100%;text-align:left;padding:16px 20px 20px;display:flex;flex-wrap:wrap;gap:2px 20px;align-items:baseline}
+.stratum small{margin:0;font-size:15px}
+.stone{background:#a9b0ba}
+.bed{background:#5d6470}
+.bed .block{color:#fff}
+.data{background:#8a5a35;padding-block:10px}
+
+.pick{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.card{background:var(--card);border-radius:6px;padding:20px;display:grid;gap:10px;align-content:start}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:8px 16px;border:2px solid var(--ink);border-radius:6px;background:none;font-weight:500}
+.btn[aria-pressed=true],.btn.main{background:var(--ink);color:var(--paper)}
+.path{list-style:none;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.path li{margin:0;background:var(--card);padding:18px 16px;border-radius:6px;display:grid;gap:6px;align-content:start}
+.path li.off{background:none;outline:2px dashed var(--ink);outline-offset:-2px}
+.path .say{font-size:15px}
+.result{background:var(--dark);color:#fff;padding:18px 20px;border-radius:6px;font-size:18px;max-width:none}
+
+.knot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:36px;align-items:center}
+.dots{display:grid;grid-template-columns:repeat(40,1fr);gap:3px}
+.dots i{aspect-ratio:1;background:var(--ink)}
+.dots i.free{background:light-dark(#fff,#ffd23f)}
+.big{font:400 clamp(60px,8vw,96px)/1 "Jersey 25",Rubik,sans-serif}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 7.5em;gap:14px;align-items:center}
+.bar span:nth-child(2){background:var(--line);height:26px;position:relative;display:block}
+.bar i{display:block;height:100%;background:light-dark(#2f6fed,#7ea6ff)}
+.bar.over i{background:var(--hot)}
+.bar u{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink)}
+.bar b{font-variant-numeric:tabular-nums}
+.steps{list-style:none;padding:0;counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:14px 32px}
+.steps li{margin:0;counter-increment:s;display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:start}
+.steps li::before{content:counter(s);background:var(--dark);color:#fff;font:400 32px/52px "Jersey 25",Rubik,sans-serif;text-align:center;box-shadow:inset 0 4px #ffffff40}
+.laws{columns:2 340px;column-gap:40px}
+.laws h3{margin:0 0 8px}
+.laws section{break-inside:avoid;margin-bottom:24px}
+details{background:var(--card);border-radius:6px}
+summary{padding:14px 18px;font-weight:700;min-height:48px}
+summary span{font-weight:400;color:var(--soft)}
+details>div{padding:4px 18px 20px;display:grid;gap:14px}
+.stackd{display:grid;gap:10px}
+input{width:min(100%,420px);min-height:44px;font-size:16px;padding:8px 14px;border:2px solid var(--ink);border-radius:6px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--line)}
+thead th{border-bottom:3px solid var(--ink)}
+.sky{background:var(--sky)}.gold{background:var(--gold)}.coral{background:var(--coral)}.mint{background:var(--mint)}.blue{background:var(--blue)}
+footer{background:var(--dark);color:#fff}
+@media(max-width:860px){.cloud,.sun{display:none}.hero .in{grid-template:"words" auto "castle" auto "panel" auto/minmax(0,1fr)}.panel{margin-bottom:24px}.knot,.path{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.castle{grid-template-columns:1fr 1fr}.keep{grid-column:1/-1;grid-row:1}.tower{min-height:0}.tower.cren{margin-top:10px}.wall{grid-template-columns:repeat(3,minmax(0,1fr))}.block{font-size:14px;padding-inline:4px}.bar{grid-template-columns:minmax(0,1fr) auto}.bar span:nth-child(2){grid-column:1/-1;grid-row:2}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:700}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="hero">
+  <div class="cloud" style="left:36%;top:52px"></div>
+  <div class="cloud" style="left:72%;top:128px"></div>
+  <div class="sun"></div>
+  <div class="in">
+    <div class="words">
+      <h1>One owner for every rule</h1>
+      <p class="lead">This is the design for the full Civilizations mod. Each rule and each mechanism exists in one place, and the build fails when someone writes a second copy.</p>
+      <p>Do not rewrite the mod. Fix eight bugs, add automatic checks, then move one owner at a time. This is a proposal: nothing in it is approved, built or measured yet.</p>
+    </div>
+    <section class="panel" id="panel" aria-live="polite"></section>
+    <div class="castle">
+      <button class="block tower cren" data-p="server" style="--c:#ffb35c">Server adapters<small>The bridge to Minecraft</small></button>
+      <div class="keep">
+        <button class="block cren flag clock" data-p="clock" style="--c:#ffe27a">Clock and views<small>What runs when</small></button>
+        <button class="block cren ministers" data-p="ministers" style="--c:#ffa9c6">Ministers<small>What computer kings decide</small></button>
+        <button class="block cren desk" data-p="desk" style="--c:#ff8b78">Order desk<small>The one gate for each action</small></button>
+        <div class="wall cren" id="wall"></div>
+      </div>
+      <button class="block tower cren" data-p="client" style="--c:#8ee0d2">Client<small>Screens, HUD, sound, keys</small></button>
+    </div>
+  </div>
+</header>
+<div class="ground"><div class="in"><button class="block stratum" data-p="data" style="--c:#c98d5a">Data and content<small>Buildings, units, goods and eras are files, not code</small></button></div></div>
+<div class="stone"><div class="in"><button class="block stratum" data-p="engines" style="--c:#c3c9d1">Engines<small>Ground, routes, motion and the path of a shot, each built once</small></button></div></div>
+<div class="bed"><div class="in"><button class="block stratum" data-p="kernel" style="--c:#5d6470">Kernel<small>Ids, places, time, results and happenings</small></button></div></div>
+
+<nav aria-label="Sections"><div>
+  <a href="#decide">Decisions</a><a href="#path">One path</a><a href="#bugs">Bugs</a><a href="#knot">The knot</a><a href="#order">Order of work</a><a href="#laws">Laws</a><a href="#owners">Owners</a><a href="#parts">Parts</a><a href="#add">Add things</a><a href="#future">Future</a><a href="#reference">Reference</a>
+</div></nav>
+
+<main>
+<section class="band gold" id="decide"><div class="in">
+  <h2>Five choices need your answer</h2>
+  <p>Two of them replace a decision that you already recorded. Mark your answers, then copy them into the chat. This browser remembers them.</p>
+  <div class="pick" id="decisions"></div>
+  <div class="row"><button class="btn main" id="copy">Copy my answers</button><output id="copied"></output></div>
+</div></section>
+
+<section class="band mint" id="path"><div class="in">
+  <h2>Every action goes through the same gate</h2>
+  <p>Choose who acts, and if they only look or really do it. The path does not change. That is why a king cannot cheat and a price on a screen is never wrong.</p>
+  <div class="row" id="who" role="group" aria-label="Who acts"></div>
+  <div class="row" id="mode" role="group" aria-label="Look or do"></div>
+  <ol class="path" id="steps"></ol>
+  <p class="result" id="result" aria-live="polite"></p>
+</div></section>
+
+<section class="band coral" id="bugs"><div class="in">
+  <h2>Eight bugs that no document reported</h2>
+  <p>The audit found them by reading the code at commit <code>c2f5e4ec</code>. None was reproduced in the game.</p>
+  <div class="pick" id="buglist"></div>
+</div></section>
+
+<section class="band blue" id="knot"><div class="in">
+  <div class="knot">
+    <div class="stackd">
+      <h2>The core is one big knot</h2>
+      <p class="big">587 of 600</p>
+      <p>classes in the core depend on each other in one circle. It covers 29 of the 31 packages. Only the 13 bright squares are outside it.</p>
+      <p>The cause: 157 classes take the full state of the world as an argument. Moving a few classes out does not make the circle smaller. Smaller arguments do.</p>
+    </div>
+    <div class="dots" id="dots" role="img" aria-label="600 squares, of which 587 are in one circle of dependencies and 13 are free"></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>The copies are many, but they are small</h2>
+  <p>No large class exists twice. The same short answer is written again and again. The bars count the private versions of each answer.</p>
+  <div class="bars" id="copies"></div>
+  <p>A scan also found 69 methods that could be deleted because an equal one exists in a different file. With very short methods included, it is 178.</p>
+  <div class="pick" id="more"></div>
+</div></section>
+
+<section class="band gold" id="order"><div class="in">
+  <h2>Move one owner at a time</h2>
+  <p>Each move is one change: make the owner, move all users to it, delete the copies, forbid the old call. Read the present code again before each move.</p>
+  <ol class="steps" id="moves"></ol>
+</div></section>
+
+<section class="band" id="laws"><div class="in">
+  <h2>Fifteen laws hold it together</h2>
+  <div class="laws" id="lawlist"></div>
+</div></section>
+
+<section class="band sky" id="owners"><div class="in">
+  <h2>Before you write a helper, find its owner here</h2>
+  <p>If no row exists, add one in the same change.</p>
+  <label for="find">Search the owners</label>
+  <input id="find" type="search" placeholder="distance, refund, enemy, sound">
+  <div class="card"><table class="stack"><thead><tr><th>Question</th><th>Owner</th><th>How to ask</th><th>In the code now</th></tr></thead><tbody id="ownerrows"></tbody></table><p id="none" hidden>No owner has this word. Try a shorter one.</p></div>
+</div></section>
+
+<section class="band mint" id="parts"><div class="in">
+  <h2>What each part owns, and its rules</h2>
+  <p>The 12 domains have a strict order. A domain can use only the ones before it. When it needs a fact from a later one, the caller gives the fact, the later domain reports it, or the question moves.</p>
+  <div class="stackd" id="partlist"></div>
+</div></section>
+
+<section class="band" id="add"><div class="in">
+  <h2>Most new things need no Java</h2>
+  <p>If a feature needs more than its row says, the engine has a gap. Repair the engine first.</p>
+  <table class="stack"><thead><tr><th>To add</th><th>You write</th><th>You do not write</th></tr></thead><tbody id="addrows"></tbody></table>
+</div></section>
+
+<section class="band coral" id="clean"><div class="in">
+  <h2>The build keeps it clean, not good intentions</h2>
+  <div class="pick" id="clean-cards"></div>
+</div></section>
+
+<section class="band" id="speed"><div class="in">
+  <h2>Two speed limits are broken, and a third is at its edge</h2>
+  <p>Each bar is a measurement from the reports as a share of its limit. The upright line is the limit. The audit measured nothing itself.</p>
+  <div class="bars" id="limits"></div>
+  <p>One start tick of 27.9 seconds has no known cause. Measure it with the profiler, and do not guess.</p>
+</div></section>
+
+<section class="band blue" id="future"><div class="in">
+  <h2>Problems that will come, and the answer</h2>
+  <div class="pick" id="futurelist"></div>
+</div></section>
+
+<section class="band" id="reference"><div class="in">
+  <h2>Reference</h2>
+  <div class="stackd" id="ref"></div>
+</div></section>
+</main>
+
+<footer class="band"><div class="in">
+  <p>Written on 2026-12-31. The source is <code>docs/superpowers/specs/2026-12-31-architecture-design.md</code>. The Java samples of the interfaces are only in that file.</p>
+  <p>Not checked in the audit: world generation, mixins, speed, and what remains after a kingdom ends. The client was scanned for copies, but its screens and renderers were not read in full.</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const f=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/~(.+?)~/g,'<code>$1</code>');
+const list=a=>'<ul>'+a.map(x=>`<li>${f(x)}</li>`).join('')+'</ul>';
+const rows=a=>a.map(r=>'<tr>'+r.map(c=>`<td>${f(c)}</td>`).join('')+'</tr>').join('');
+const table=(h,a)=>`<table class="stack"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows(a)}</tbody></table>`;
+
+const parts={
+realm:{n:'Realm',c:'#ff9e8f',t:'Kingdoms, members, rights, relations, reputation, and who is an enemy.',r:['The war record is here and not in ~war~, because guards, doors, claims and trains all ask "is this an enemy?".','Who belongs to a kingdom and what a person can do are two different questions.','Single player is a kingdom with one member. There is no special code for it.','A player and a computer king are both a ~Ruler~. Only the ministers and the notifications know the difference.','Reputation is between a player and a kingdom. A relation is between two kingdoms. Both change only through happenings and one table of amounts.','There are 11 rights: build, taxes, research, trains, recruit, order all, order own, diplomacy, supplies, invite, roles.']},
+place:{n:'Place',c:'#a6d86b',t:'World plan, sites, territory, claims, deposits, structures and their health.',r:['Everything that the mod builds is one record type: houses, walls, gates, trenches, poles, bridges.','A new kind of structure gets health, repair, price, damage and protection with no extra code.','The ghost, the player order, town growth and far kings use one list of site rules.','The world plan comes from the seed. Cells of 1,536 blocks each have a capital and 4 to 5 villages.','The plan of a cell is saved when its first chunk is generated.','A structure keeps the hash of its template, so a changed template is seen.','Effects of a building come from its definition and never from the save.']},
+economy:{n:'Economy',c:'#ffd45c',t:'Accounts, goods, prices, recipes, energy and storage.',r:['A payment takes everything or nothing.','A refund never disappears, also when the store is full.','A factory is a recipe in data. Refinery, powder, steel and fuel are the same code.','A trade is an order. The market compares only the sellers that it gets.','A storage limit stops incoming goods. It never deletes goods that are already there.','Goods are made or used only for a reason from a closed list: harvest, recipe, meal, pay, outside trade, fire, loss.']},
+people:{n:'People',c:'#ffb1d0',t:'Settlements, citizens, homes, jobs, needs, approval and population.',r:['A citizen has one id in the full world, not one for each village.','A soldier is a citizen with a job. The army keeps the fight, and people keeps the person.','Population changes only when someone is born, arrives, leaves or dies.','An outpost, a camp and a capital are all a settlement with a kind in data.']},
+work:{n:'Work',c:'#ffb35c',t:'Work plans, stages, labour, builder claims, scaffolds and refunds.',r:['Buildings, upgrades, repairs, railways and trenches use one construction pipeline.','A builder takes work from any source. A priority decides, not a filter.','A site that a player watches waits for its builders. At most 64 blocks wait.','What comes from a template is not saved. What was read from the ground is saved.','Refunds, credit and "this block is already correct" are decided in one function.']},
+research:{n:'Research',c:'#9ec5ff',t:'Topics, knowledge and the era.',r:['The effect of a topic is in the data and not in the code.','The order "build" checks the topic, because the site rules cannot know research.']},
+rail:{n:'Rail',c:'#c9b7a4',t:'Track network, planner, bridges and trains.',r:['One owner knows who is on a section of track. Town trains and the armoured train both ask it.','The shape of the track is in the core. Train cars, riders and the client all use it.','The planner gives a quote through the order desk.']},
+craft:{n:'Craft',c:'#7fd6e8',t:'All vehicles, ships and aircraft as records, with crew, seats and fuel.',r:['Tanks, ships, aircraft, trucks, siege weapons and drones are one record type.','One seat plan serves soldiers and players.','An airfield, a helicopter pad and a carrier are the same kind of air base.','Barrels, seats, exhausts and decks are in one file for each model. Edits by hand in Blender win.']},
+travel:{n:'Travel',c:'#d3e27a',t:'Links between settlements, marches, and supply on the way.',r:['A link is a trail, road, railway, sea way or wire. It tells if it is open, how fast and how much.','A march is a list of legs: land, boat, ship, portal or train. There is one kind of march.']},
+news:{n:'News',c:'#f2c6ff',t:'Messages, reports, sight, and what a kingdom knows.',r:['It answers one question: what does this kingdom know about this thing, and how old is it?','The map, the HUD, the commander and the king read what is known. They never read the enemy record.','The server filters first. A hidden submarine is never in a packet.','A cut-off settlement shows its last report. This is one rule and not one for each screen.']},
+army:{n:'Army',c:'#ff8b78',t:'Armies, squads, soldiers, morale, and battles near and far.',r:['One battle has five zones: front, support, rear, air and sea.','Each combat rule has a near side and a far side. A rule with only one side does not compile.','Rules always make the list of permitted actions. A trained brain only selects one.','Four levels decide: the ruler each day, the commander every 5 s near or 60 s far, the squad every 10 ticks, the soldier every 5 to 20 ticks.','An army of a player without orders uses the same commander.','A garrison is an army with a home.','The second arena in C++ must give the same results as the Java arena for 1,000 fixed situations before a training starts.']},
+war:{n:'War',c:'#e8a0a0',t:'Reasons, raids, sieges, capture, occupation, peace and prisoners.',r:['Sieges, raids and peace are records with a daily step. They give orders and happenings only.','A capture has no own code to change owners.','The chance of victory uses the same army strength as the commander.']},
+kernel:{n:'Kernel',c:'#5d6470',t:'The small base that all other parts know. It has no game rules.',r:['Each action that can fail returns "done" or "refused" with a reason.','The height of the ground has one meaning: the highest solid block. A person stands one block above it.','A happening is a fact in the past and never a request. The clock calls the reactions in a fixed order.','A refusal is a key of the language file. The server never makes an English sentence.','Outside the core, listeners to a happening can only read.']},
+engines:{n:'Engines',c:'#c3c9d1',t:'The difficult mechanisms that features share.',r:['**Routes:** one search with a budget for railways, roads, marches, ships, tanks and territory. It never blocks a tick.','**Motion:** the client, the server, the computer driver and the far simulation use the same step.','**Shots:** the bullet, the bomb, the impact marker and the aim of the computer use the same path.','**Ground:** four sources give the same answers: loaded land, forecast land, a rough estimate, and test numbers.','The forecast includes the changes of the mod, so no railway is planned through a hill that a town removed.','Soldiers and citizens use the path search of Minecraft, with at most 8 searches in one tick.']},
+desk:{n:'Order desk',c:'#ff8b78',t:'The one path for each action of a player, king, command or test.',r:['It checks the right, asks the order for its rules and price, takes the payment, and then changes the record.','A ghost, a grey button with a reason, and a rail quote are all the same preview.','A long quote keeps its price for 24 hours and can be paid one time.','An order never loads land. It answers "ground not loaded".','Orders are: build, upgrade, demolish, repair, plan and confirm a line, buy a train, claim land, plant a flag, set a tax or job, start a topic, recruit, produce a craft, order an army, start a mission, declare war, offer peace, vote.']},
+ministers:{n:'Ministers',c:'#ffa9c6',t:'All decisions of the computer about a kingdom.',r:['A minister returns orders. It never changes a record.','It reads its own kingdom, and only what is known about all others.','Growth of a town of a player is also a minister, and the player can stop it.','The king selects one wish each day, by score and reason.']},
+clock:{n:'Clock and views',c:'#ffe27a',t:'The order of the simulation, and what each screen shows.',r:['The order of all steps is one visible list, not a hidden method.','A view changes nothing. It is built again only when its source changed.','Two kingdoms never decide in the same tick.','A jump of 10 days runs one day for each tick.','Work that is too long continues in the next tick.','A view contains the price, and the reason why a button is not active. The client has no copy of a rule.']},
+server:{n:'Server adapters',c:'#ffb35c',t:'The only code that connects the rules to Minecraft.',r:['**Bodies:** one engine keeps entities and records together for citizens, soldiers, crafts, trains and gates.','**Blocks:** one class changes blocks. It moves people out of the way and never deletes the content of a container.','**Loaded land:** one picture for each tick tells what is loaded, ticking or watched.','A body is never saved, and discard is not death.','Body limits: 80 for each player, 240 for a battle, 320 for the server.','World generation has one package. The server never waits for a plan.','Background work comes back through one function with one answer for a failure.','A command has no rules. It calls the order desk.','One gate checks each packet: size, rate, numbers and text length. The kingdom comes from the sender, never from the packet.','Traffic limits for each player: 5 kB each second in peace and 60 kB in a battle.']},
+client:{n:'Client',c:'#8ee0d2',t:'Screens, HUD, renderers, sound and keys.',r:['A screen section is a list of ready-made pieces. It has no colours and no rules.','One map with layers serves the realm, the army and the air section.','One key has one owner in each situation. Number keys never do two things.','An era changes the theme and never the places or the keys.','The client never decides a hit, damage, a reload or a price.','The HUD has named slots, and the layout decides who shows.','All client data clears at one place after a disconnect.','One renderer serves all crafts, and one mesh serves the soldiers far away.']},
+data:{n:'Data and content',c:'#c98d5a',t:'Buildings, units, weapons, goods, topics and eras are files.',r:['One loader reads all definitions. A problem names the file and the field.','A wrong file never removes the last correct data.','Generated files are committed, and one test checks that they are fresh.','A number that describes a type goes into its definition. Balance goes into the config. A preference goes into the client config.','The size of a structure or model comes from its template and is never in code.','Work of a person wins over a script.','No file contains a number two times. If two files need it, one is generated.']},
+saves:{n:'Records and saves',c:'#fff',t:'How things are stored, and how old worlds stay safe.',hide:1,r:['A thing has a fixed id and a set of small parts that cannot change. To change it, replace a part.','Each part has a revision number. Views, saves and caches use it to see what changed.','Save code is made automatically from the records. The build fails if a saved field goes away without a migration.','A file that the mod cannot read stops the server. The mod never writes an empty state over it.','The save is encoded in small steps before the save tick. The measured save tick was 64 to 258 ms.','Before each migration, the mod makes a copy of the old file.','Ids are never used again. A thing refers to another by id.','Unknown military ids stay as text, and the unit becomes inactive.']}
+};
+const domains=['realm','place','economy','people','work','research','rail','craft','travel','news','army','war'];
+const bold=s=>f(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const rules=a=>'<ul>'+a.map(x=>`<li>${bold(x)}</li>`).join('')+'</ul>';
+$('wall').innerHTML=domains.map(k=>`<button class="block" data-p="${k}" style="--c:${parts[k].c}">${parts[k].n}</button>`).join('');
+const blocks=[...document.querySelectorAll('[data-p]')];
+const show=k=>{const p=parts[k];blocks.forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===k));$('panel').innerHTML=`<h3>${p.n}</h3><p><b>${f(p.t)}</b></p>${rules(p.r.slice(0,3))}${p.r.length>3?`<p><a href="#p-${k}">All ${p.r.length} rules of this part</a></p>`:''}`};
+blocks.forEach(b=>b.onclick=()=>{show(b.dataset.p);const r=$('panel').getBoundingClientRect();if(r.top<0||r.top>innerHeight-160)$('panel').scrollIntoView({block:'center'})});
+show('desk');
+$('partlist').innerHTML=[...domains,'desk','ministers','clock','engines','kernel','server','client','data','saves'].map(k=>`<details id="p-${k}"><summary>${parts[k].n} <span>${f(parts[k].t)}</span></summary><div>${rules(parts[k].r)}</div></details>`).join('');
+const open=()=>{const d=/^#p-/.test(location.hash)&&$(location.hash.slice(1));if(d){d.open=true;d.scrollIntoView()}};
+addEventListener('hashchange',open);
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#p-"]');if(a){const d=$(a.getAttribute('href').slice(1));if(d)d.open=true}});
+open();
+
+const decisions=[
+['Three Gradle projects','Divide the code into ~core~, ~mod~ and ~tools~. The compiler then keeps Minecraft out of the rules. Today only a test does this.','Cost: a change to the build setup.'],
+['Things made of small parts','A thing is an id with small parts that cannot change, and its save code is made automatically. A new field no longer needs four edits by hand.','Risk: automatic save code can be slow or fail on a strange type. A test build must prove it first.'],
+['One flight model','The player and the computer fly with the same physics. The feel for the player does not change.','Replaces ADR 0104. The autopilot must learn to land with the full physics.'],
+['Save the plan of each world cell','New plan rules then change only land that nobody has seen.','Replaces the version number in ADR 0040.'],
+['One battle with zones','One battle covers land, sea and air. It replaces separate code for far battles, sea battles, air fights, posts and bombardments.','Cost: a large change to combat code that works.']];
+let picks={};try{picks=JSON.parse(localStorage.getItem('arch-picks'))||{}}catch{}
+const drawPicks=()=>{$('decisions').innerHTML=decisions.map((d,i)=>`<article class="card"><h3>${d[0]}</h3><p>${f(d[1])}</p><p>${f(d[2])}</p><div class="row">${['Approve','Change it'].map(o=>`<button class="btn" id="d${i}-${o[0]}" data-i="${i}" data-o="${o}" aria-pressed="${picks[i]===o}">${o}</button>`).join('')}</div></article>`).join('')};
+drawPicks();
+$('decisions').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const {i,o}=b.dataset;if(picks[i]===o)delete picks[i];else picks[i]=o;try{localStorage.setItem('arch-picks',JSON.stringify(picks))}catch{}drawPicks();$(b.id).focus();$('copied').textContent=''};
+$('copy').onclick=async()=>{const t=decisions.map((d,i)=>`${d[0]}: ${picks[i]||'no answer yet'}`).join('\n');try{await navigator.clipboard.writeText(t);$('copied').textContent='Copied. Paste it into the chat.'}catch{$('copied').textContent=t}};
+
+const who={'A player':'The player','A computer king':'The king','A command':'The command','A test':'The test'};
+const modes=['Look at the price','Do it'];
+let w='A player',m=modes[0];
+const flow=[['Check the right','Is this person a member, and can they do this?'],['Check rules and price','The same calculation for the preview and the order'],['Take the payment','Everything or nothing, from one account'],['Change the record','The only step that changes the game'],['Tell the others','News, sounds and the settlement log react']];
+const drawFlow=()=>{$('who').innerHTML=Object.keys(who).map(x=>`<button class="btn" aria-pressed="${x===w}">${x}</button>`).join('');$('mode').innerHTML=modes.map(x=>`<button class="btn" aria-pressed="${x===m}">${x}</button>`).join('');const look=m===modes[0];$('steps').innerHTML=flow.map((s,i)=>`<li class="${look&&i>1?'off':''}"><h3>${s[0]}</h3><span class="say">${look&&i>1?'Not reached. A preview changes nothing.':s[1]}</span></li>`).join('');$('result').textContent=look?`${who[w]} sees the price, or the exact reason why the action is not possible.`:`${who[w]} pays the price that the preview showed, and the action happens once.`};
+$('who').onclick=e=>{if(e.target.matches('button')){w=e.target.textContent;drawFlow();$('who').querySelector('[aria-pressed=true]').focus()}};
+$('mode').onclick=e=>{if(e.target.matches('button')){m=e.target.textContent;drawFlow();$('mode').querySelector('[aria-pressed=true]').focus()}};
+drawFlow();
+
+$('buglist').innerHTML=[
+['Siege news shows the present','The first report of a cut-off settlement is made when somebody opens the screen. Without an earlier messenger, a look on day 3 of a siege shows the truth of day 3 as "the last news".','sim/military/news/KnownVillages:41-45'],
+['An army stops with no message','When a background route search fails, the army stays where it is. There is no message and no log.','world/LandRoutes:59-61, 82-84 and military/craft/SeaWatch:57-60'],
+['A cancelled claim can lose wood','If the store is full, the wood of the refund is gone. This breaks ADR 0101.','sim/kingdom/Claims:189'],
+['Slow computers change far battles','A far battle stops after 10 ms of real time, or 200 ms in a jump. Under heavy load it ends at a different time. The unit tests cannot see it.','sim/military/battle/Battles:151-173 and sim/Simulation:174'],
+['Old buildings keep old numbers','New effects in a data file do not reach the finished buildings of an old world.','sim/Simulation:319 and persist/StateCodecs:316'],
+['Reputation loss leaks to the next world','The daily count stays in memory after a single-player world closes. A restart also deletes the count of the day.','construction/BrokenBlocks:40'],
+['A telegraph pole can load a chunk','The check of the land looks at two corners of four. Where four chunks meet, it can load one during a server tick.','military/news/TelegraphPoles:84'],
+['Two villages can look equal','The comparison skips the field ~factoryShare~. The effect is small, because the value is calculated again each day.','sim/Village:144']
+].map(b=>`<article class="card"><h3>${b[0]}</h3><p>${f(b[1])}</p><p><code>${b[2]}</code></p></article>`).join('');
+
+$('dots').innerHTML=Array.from({length:600},(_,i)=>`<i${i>586?' class="free"':''}></i>`).join('');
+$('copies').innerHTML=[['Distance between two places',45],['Is this land loaded?',27],['Find a route',10],['Is this an enemy?',6],['Move a citizen',4],['Find a seller',3],['Check a client movement',3],['Rules for a building site',2]].map(b=>`<div class="bar"><span>${b[0]}</span><span><i style="width:${b[1]/45*100}%"></i></span><b>${b[1]}</b></div>`).join('');
+$('more').innerHTML=[
+['Smaller structure problems',['A price check copies the full settlement, with every citizen and building.','~markDirty~ is called by hand 151 times in 71 files.','About 50 static maps and lists keep data of players, levels or bodies.','12 classes make their own packet limit, and ~CraftLeave~ has none.','~Vec3d~ is in the rail package, but 141 classes outside the railway use it.','The bench and the arena are 1,950 lines that belong in ~tools~.','~CivServer~ has 61 public methods, and 111 files ask for it.']],
+['Already good, so keep it',['The core has no Minecraft or Fabric import at all.','There are 2,822 unit tests and 788 game tests.','A save that cannot be read stops the server and stays unchanged.','A late route checks the army again before a march starts.','Hit rules, membership and permissions each have a main owner.','The core uses seeded random numbers.','Far kings follow the placement rules.']]
+].map(c=>`<article class="card" style="background:var(--mint)"><h3>${c[0]}</h3>${list(c[1])}</article>`).join('');
+
+$('moves').innerHTML=[
+['Fix the eight bugs','They are small, and a player can see some of them.'],
+['Add the automatic checks','Use the numbers of today as the baseline. Count the imports between core packages and the classes that take the full state.'],
+['Make the small owners','Distance, time, loaded land, and the middle of an army. This removes the most copies for the least work.'],
+['One ledger','All payments and refunds go through it.'],
+['One list of site rules','Then move the orders to the order desk, one by one.'],
+['Moves, endings and ids','One owner each for moving citizens, for ending kingdoms and settlements, and for ids.'],
+['Divide the full state','Each domain gets its own store, one at a time. This is the longest work, and there is no short way.'],
+['One block writer, one background helper, one server loop','The loop replaces 47 tick handlers.'],
+['One engine for entities','Move one kind after the other.'],
+['Records with parts','With automatic save code, and a save in small steps.'],
+['One structure type and one far battle','The last step, because it touches the most working code.']
+].map(s=>`<li><div><h3>${s[0]}</h3><p>${s[1]}</p></div></li>`).join('');
+
+let n=1;
+$('lawlist').innerHTML=[
+['Truth',['The saved record is the truth, and the entity only shows it. Two exceptions: a craft that a player steers, and a building site that a player watches.','The battle near a player is the truth. If the far battle disagrees, change the far one.','Ten steps give the same result as one step ten times. The core never reads the clock of the computer.','Save only facts. Calculate mood, knowledge and approval when they are needed.']],
+['World',['The mod never loads a chunk for its own work.','"Not ready yet" is an answer. No code changes it into "nobody" or "free".','One class writes blocks.']],
+['Rules',['Each action has one path, for players, kings, commands and tests.','The price that you see is the price that you pay.','Goods, crowns and people only move. The list of what can create or remove them is closed.','Kings do not cheat. They use the same orders, prices and knowledge.','Code never contains the name of a unit, weapon, building or era.']],
+['Structure',['Dependencies go in one direction.','A domain reports what happened, and a later domain reacts to it.','A feature is complete when a player can reach it in the live game and a test proves it.']]
+].map(g=>{const h=`<section><h3>${g[0]}</h3><ol start="${n}">${g[1].map(x=>`<li>${x}</li>`).join('')}</ol></section>`;n+=g[1].length;return h}).join('');
+
+const owners=[
+['Distance, area, "in the radius"','~kernel.Places~','~flat(a, b)~, ~full(a, b)~, ~within(a, b, r)~','About 45 helpers, at least 13 of them the same'],
+['Rotation and mirror','~kernel.Turn~','~apply(pos)~, ~apply(direction)~','Templates, rail, seats, decks'],
+['Day, tick, "each n ticks"','~kernel.Time~, ~clock.Cadence~','~day(tick)~, ~Cadence.every(20)~','24,000 in 9 classes, 47 tick handlers'],
+['Random numbers','~kernel.Dice~','~Dice.of(seed, id, step)~','The core is good. The server uses the level generator for hits and mines.'],
+['Ids','~kernel.Ids~','~next(IdKind)~','Three ~newId~, and "maximum + 1" for kingdoms and villages'],
+['Result of an action','~kernel.Outcome~','~Done(value)~ or ~Refused(message)~','13 sealed result types, 10 files with a result enum, and more'],
+['Text for a person','~kernel.Message~','Key and arguments','English in code, prefixes such as ~BLOCKER:~'],
+['Answer from background work','~kernel.Answer~','~Ready~, ~Pending~, ~Failed~','Empty values with two meanings'],
+['Facts that occurred','~kernel.Happening~','Sealed records','Chronicle strings, toasts, separate signals'],
+['Height, water, biome class','~ground.Ground~','~top(x, z)~, ~water(x, z)~, ~kind(x, z)~','Four interfaces, two meanings of "ground height"'],
+['Way through terrain','~route.RouteSearch~','~find(RouteProblem, budget)~','10 own searches'],
+['Is this place loaded, ticking, near a player','~mod.Nearness~','~state(chunk)~, ~playersNear(place, r)~','56 files, about 27 helpers, 5 different calls'],
+['What stands at this block','~place.StructureIndex~','~at(pos)~, ~in(area)~','Footprints, wall ring, gates and posts search separately'],
+['Who holds this land','~place.Territory~','~holder(chunk)~','Border code, claims, camps, deposits'],
+['May a structure stand here','~place.SiteRules~','~check(SitePlan, Ground)~','Two versions, and ~ConstructionOrders~ checks fewer rules'],
+['Change of a block','~mod.BlockWriter~','~write(BlockChange)~','36 calls in 19 files'],
+['Hooks into world generation','~mod.generation~','One package','Mixins in several packages'],
+['Move of a citizen','~people.Moves~','~move(citizen, from, to, reason)~','Four: ~Claims~, ~CampStep~, ~Flags~, ~TrainPassengers~'],
+['Pay, refund, transfer','~economy.Ledger~','~pay~, ~giveBack~, ~move~','~Cost.payAll~ has 4 users, others pay by hand, 5 ways to refund'],
+['Where to buy a good','~economy.Market~','~bestSeller(good, sellersInReach)~','Three searches with different rules'],
+['Items to goods in an account','~mod.Counter~','~takeFrom(player)~, ~giveTo(player)~','Ledger block, powder, loot price, gunsmith'],
+['Membership','~realm.Members~','~isMember~, ~players~, ~kingdomOf~','Mostly solved. Four classes still use ~rulers~ directly.'],
+['Permission','~realm.Rights~','~has(player, right)~','Checks in the screen, command and packet'],
+['Friend or enemy','~realm.Sides~','~relation(a, b)~','~Wars.atWar~ in 42 files, and 6 own ~isEnemy~ methods'],
+['End of a kingdom or settlement','~realm.Endings~','~end(kingdomId)~, ~remove(settlementId)~','Clean-up in capture, revolt, annexation, exile'],
+['Pool of goods of a king','~economy.Pool~','~of(kingdom)~','Capital only, link only, all settlements'],
+['What must be built, in which order','~work.WorkPlan~','~stages()~, ~itemsIn(chunk)~','Buildings, rail, Nether road, repair, ruins'],
+['Which builder does which item','~work.WorkBoard~','~claim~, ~reached~, ~release~','~SiteClaims~, ~NearWork~, two builder filters'],
+['Entity follows a record','~mod.bodies.BodyKeeper~','One adapter for each kind','Nine kinds with their own code'],
+['Limit of the number of bodies','~mod.bodies.BodyBudget~','~share(requests)~','Three limits in the config, shared out by two classes'],
+['Person on a moving thing','~mod.bodies.Carrier~','~seat~, ~deck~, ~letOff~','Train anchor, deck anchor, seats, dismount'],
+['How a craft moves','~motion.Motion~','~step(state, controls, limits, ground)~','Two models for aircraft and two for helicopters'],
+['Is a move of a client possible','~motion.MoveCheck~','~accepts(before, after, limits, ticks)~','~MotionCheck~, ~PilotCheck~, ~RotorCheck~'],
+['Path of a shot','~ballistics.Path~','~step~, ~impact~','Bullet, stone, bomb, impact marker, aim'],
+['Health lost by a hit','~army.HitRules~','~apply(hit, target)~','Solved'],
+['Damage of a blast','~mod.combat.Blasts~','~explode(blast)~','War rule, peace rule, crash, crush'],
+['Places on a model','~craft.ModelPlaces~','~of(model)~','One file and one loader for each kind'],
+['What a kingdom can see','~news.Sight~','~knows(kingdom, thing)~','Known enemies, radar, submarine sight, frozen panels'],
+['Strength of an army','~army.Strength~','~of(army)~','Number of soldiers in the war code'],
+['Blocks of a screen','~client.ui.Kit~','Builders','Equal blocks in each section'],
+['Colours, textures, fonts','~client.ui.Theme~','Tokens','The same HUD colours in 5 to 8 classes'],
+['Place of each HUD part','~client.hud.HudLayout~','~slot(HudSlot)~','Each HUD part selects its corner'],
+['Keys and their contexts','~client.input.Keys~','~Context~, ~Action~','Number keys for hotbar, horn and seats'],
+['State of a screen','~client.ui.Kept~','By name','Each section'],
+['Loop sounds','~client.sound.Voices~','~request(source, priority)~','Craft voices, building sounds']];
+const search=()=>{const q=$('find').value.trim().toLowerCase();const hit=owners.filter(r=>r.join(' ').toLowerCase().includes(q));$('ownerrows').innerHTML=rows(hit);$('none').hidden=hit.length>0};
+$('find').oninput=search;search();
+
+$('addrows').innerHTML=rows([
+['A building','One definition, one template for each level, one text','Java'],
+['A factory','The same, with a recipe','A production step'],
+['A good','One definition, one text, one icon','A constant in Java'],
+['A unit or weapon','One definition, one model with places, one text, and a calibration line for a new weapon class','A class, a renderer'],
+['A topic or strategy','One definition','Java'],
+['An era','One definition, one theme','Any change of code'],
+['A vehicle that moves in a new way','One ~Motion~ kind, one autopilot','A body, a seat, a packet, a check'],
+['An action of a player','One ~OrderKind~, one text for each refusal, one button','A permission check, a payment, a command rule, a king version'],
+['A combat rule','One ~BattleRule~ with two sides and its check','Code in the near or far resolver'],
+['A thing that people build','One ~Role~ part, one source of a work plan','A queue, a claim, health, repair'],
+['A thing with an entity','One ~BodyKind~','Spawn, discard, save, limit'],
+['News for a person','One ~Happening~, one line in the news table','A packet, a delay rule'],
+['A daily rule','One step in the list of the clock','A tick handler'],
+['A screen','One view part, one section from Kit parts','Colours, a sync rule, a price calculation']]);
+
+$('clean-cards').innerHTML=[
+['The build fails when',['a Minecraft type is in the core','an import goes against the order of the domains','a saved field changes with no migration','a text has no key, or a definition has no name','Java contains a unit, weapon, building or era name','a generated file does not agree with its source','background work has no answer for a failure','data of a world stays in a static field','a field exists only for tests','no live path uses an order or a definition']],
+['Numbers that can only decrease',['comments in the code','classes with more than 400 lines','blocks of 60 or more equal tokens in two places','classes that take the full state (157 now)']],
+['Calls that only the owner can make',['~setBlock~: ~BlockWriter~','~getChunkNow~, ~hasChunk~: ~Nearness~','~Math.sqrt~, ~distSqr~: ~Places~, motion, shots, render code','~tickCount %~, ~24000~: ~Clock~, ~Time~','~new Random~: ~Dice~','~System.nanoTime~: never in a rule of the core','~CompletableFuture~, ~Executors~: ~Background~','~addFreshEntity~: ~BodyKeeper~','~server.overworld()~: the start of the mod','~END_SERVER_TICK~: one server loop','~KeyMapping~: ~Keys~']],
+['Rules for a module',['Search the owners first.','Two users make a shared module. One does not.','Delete the old way in the same change.','Test at the interface.','No flag for a caller such as ~isRail~.','An equal line is not always an equal rule.','A rule asks only for what it needs, not for the full state.']],
+['A feature is done when',['a player can use it in the live game','a king uses it, or the document tells why not','it works near and far, and after save and load','it works with two members in a kingdom','each refusal has a text','the older way is deleted']],
+['Tests',['Core, property and contract tests run in each build.','Game tests run before a merge, each with its own world state and ids.','World checks run at night and before a release.','Near and far pairs run after a change of combat.','A person checks feel, look and two players.']]
+].map(c=>`<article class="card"><h3>${c[0]}</h3>${list(c[1])}</article>`).join('');
+
+$('limits').innerHTML=[
+['Data for a player in peace',9.25,5,'9.25 of 5 kB/s'],
+['8 players and two battles',19.8,16.7,'19.8 of 16.7 ms'],
+['Slower chunk generation, worst case',11,10,'11 of 10 %'],
+['Daily life with 118 villages',4.8,10,'4.8 of 10 ms'],
+['Step of a far battle',.09,.2,'0.09 of 0.2 ms'],
+['240 soldiers, with a script',3.6,13,'3.6 of 13 ms']
+].map(b=>`<div class="bar${b[1]>b[2]?' over':''}"><span>${b[0]}</span><span><i style="width:${b[1]/b[2]*50}%"></i><u style="left:50%"></u></span><b>${b[3]}</b></div>`).join('');
+
+$('futurelist').innerHTML=[
+['Choose the public name now','A different mod already uses the name ~civilizations~ on Modrinth. The mod id is in saves and data files, so change it before the release or never.'],
+['Minecraft 26.3','Input and world generation change. Only ~RawKeys~ and ~mod.generation~ change with them.'],
+['owo-lib is late or stops','Only the screen kit and the config adapter use it.'],
+['Old saves after the release','Saved shapes, one migration for each version, a copy of the file, and real old saves that the tests load.'],
+['New plan rules or templates','The plan of a cell is saved, and each structure knows the hash of its template.'],
+['A data pack removes a type','Its units and buildings become inactive and wait until it comes back.'],
+['Other mods','One ~compat~ package. The mod asks for blocks by tag and does not depend on the order of ticks.'],
+['Many players','One picture of loaded land, one body budget and one block budget for the full server.'],
+['Changed clients','One gate, one move check and one order desk stop impossible moves.'],
+['More rulers and votes','"The ruler" is not one person. Members and rights exist from the first day.'],
+['More dimensions','The dimension is a part of each place that can be in the Nether.'],
+['Moving a settlement','A structure has an origin. A move is a demolition and a construction by the same orders.'],
+['Land value, water wheels, sea trade','One function in the economy, one energy source, and one kind of link.'],
+['More languages','Messages have a key and arguments. No code joins English words.'],
+['Old trained brains','The brain file has a hash of its inputs. A wrong hash uses the rules.'],
+['An agent forgets a helper','The owner table, the forbidden calls and the copy detector catch the second copy.']
+].map(c=>`<article class="card"><h3>${c[0]}</h3><p>${f(c[1])}</p></article>`).join('');
+
+$('ref').innerHTML=[
+['Why this approach','Three were compared',table(['Approach','Good','Bad'],[
+['Technical layers: ~sim~, ~world~, ~network~, ~client~','Easy at the start','Two features in one layer can solve the same problem twice'],
+['Feature slices: ~rail~, ~war~, ~village~','Each feature is easy to find','Each slice makes its own queue, entity code and search'],
+['Domains with shared engines (selected)','One place for each mechanism and rule','A wrong engine hurts all features, so prove each one with its two most different users']])],
+['Limits of the project','Platform, content and code',list(['Fabric, Minecraft 26.2, Java 25, Mojang mappings.','Only Fabric API and owo-lib. Waystones is optional.','Blaze3D and vanilla render types, with no direct OpenGL.','English only, in ~en_us.json~.','Sounds are CC0. Publication pictures are not made by AI. There are no atomic, chemical or biological weapons.','Not a goal: a general engine, a full entity-component framework, Forge or NeoForge, or new game rules.'])],
+['Test builds before a start from zero','Six questions that can stop the design',table(['Question','Pass'],[
+['Can 240 soldiers with real hits run?','Soldiers below 13 ms, full tick below 30 ms (p95)'],
+['How fast can an aircraft fly over new land?','No missing chunk. The measured value is 2.0 blocks each tick.'],
+['Can the save code be automatic?','6,000 citizens and 2,000 soldiers encode in steps of less than 2 ms'],
+['Do the settlement pads keep the speed of the generator?','At most 10 percent slower'],
+['Can one body engine hold a citizen, a soldier and a ship?','One interface for all three, with a person on the deck'],
+['Can an autopilot land with the physics of the player?','20 landings of 20']])],
+['Build order from zero','Only if the mod started again',table(['Step','Build','Proof'],[
+['1','Projects, checks, kernel, save code, test pack','A wrong import and a second ~distance~ fail the build'],
+['2','Clock, ledger, realm, people, economy, kings','20 kingdoms live one year as numbers, and all goods agree'],
+['3','World plan, ground, territory, generation','Three seeds: map and world agree'],
+['4','Structures, site rules, work, block writer, bodies','A person and a king build the same house by the same order'],
+['5','Order desk, network, views, screens, HUD, keys','Each button has a price and a reason'],
+['6','Railway, trains, riders','A line with a bridge and a tunnel, near and far equal'],
+['7','Army and battles, with swords and rifles together','Near and far pairs in the limits'],
+['8','Craft, with a tank, a ship and an aircraft together','A person drives all three'],
+['9','Travel, news, sight, sieges, war, peace, votes','20 kingdoms, 200 days, each war ends'],
+['10','Army screens, horn, map layers','A full war with no command'],
+['11','Content of the five eras','An era needs no change in the core'],
+['12','Load with 8 players, balance, texts, release','All speed limits hold']])],
+['Conflicts in the old documents','Which rule wins',table(['Subject','Older','Used here'],[
+['Builders','Strict order (ADR 0008)','Builders select from open stages (ADR 0062)'],
+['Scaffolds','~docs/prompt.md~','ADR 0035'],
+['Realm map','Forecast of all land (ADR 0050)','Explored land only (ADR 0058)'],
+['Fleet at a wall','It waits (ADR 0083)','It lands (ADR 0092)'],
+['Annexation','In the specification','Removed (ADR 0101). The page ~docs/overview/index.html~ still offers it.'],
+['Carrier','Hidden planes (ADR 0101, 0112)','Real aircraft on the deck (ADR 0114)'],
+['Repair','Free each day','Paid for each missing block (ADR 0109). Gates stay free.'],
+['Vehicles and blocks','Only in a war, 12 blocks','Everywhere with an option, 40 blocks (ADR 0109)'],
+['Ground of a settlement','Radius 48 and 64','Radius 96 to 176, capital 321², village 193²'],
+['Vanilla villages','Crown at the bell','The mod generates all settlements'],
+['Level 4 of the brains','60 percent','53 percent (ADR 0103)'],
+['Kinds of factories','One step for each factory','Recipes in data'],
+['Flight model','Two models (ADR 0104)','One model, two pilots. Needs your decision.'],
+['World plan','Version number (ADR 0040)','The plan of each used cell is saved. Needs your decision.'],
+['Id of a citizen','Unique in a village','Unique in the world. This changes an old decision.'],
+['Old saves','The plans disagree','They must load from the first public release'],
+['Air fights near a player','Calculated and not visible','This breaks "near is the truth". One battle with zones solves it.']])],
+['Words','One word for one thing',table(['Use','Meaning','Do not use'],[
+['Settlement','Each place where citizens live','village, town'],
+['Citizen','A person of a settlement','villager'],
+['Soldier','A citizen in an army','troop, unit'],
+['Unit type','The definition of a soldier or craft','unit'],
+['Craft','A land vehicle, ship or aircraft as a record','vehicle (in code)'],
+['Structure','Each thing that the mod builds','building (for walls and poles)'],
+['Building','A structure with staff or effects',''],
+['Record','The saved truth','data, state'],
+['Body','The entity that shows a record',''],
+['Definition','A type from a data file','type, config'],
+['Order','An action that a ruler, king or officer asks for','request, action'],
+['Wish','An order on its way from a client',''],
+['Quote','The price and result before an order occurs',''],
+['Happening','A typed fact that occurred','event'],
+['Part','A piece of a record that cannot change',''],
+['Crowns','Money','coins'],
+['Link','A connection between two settlements',''],
+['Relation','A number between two kingdoms',''],
+['Reputation','A number between a player and a kingdom','']])],
+['Where each feature lives','Every feature has a home',table(['Feature','Home'],[
+['Crowning, reputation, exile, revolt','~realm~, ~people~'],
+['Votes, roles, rights, invitations','~realm~, order desk'],
+['Jobs, staff, homes, children, traders, strikes, mood','~people~'],
+['Growth, station towns, flags, camps, military complex','~people~, ministers, order desk'],
+['Building, upgrade, demolition, repair, scaffolds, ghost','~work~, ~place~, order desk'],
+['Walls, star forts, gates, trenches, bunkers, mines','~place~, ~work~'],
+['Loot and the price of a broken container','~place~, ~mod.Counter~, ~realm~'],
+['Moving buildings and sounds of the day','Happenings, body keeper, ~Voices~'],
+['Taxes, wages, trade, energy, factories, fuel','~economy~'],
+['Forests, ore, coal, oil','~place~, ~economy~'],
+['Rivers and their current, docks','~ground~, ~mod.generation~, ~place~'],
+['Roads, railways, bridges, tunnels, trains, riders','~rail~, ~travel~, ~work~, body keeper'],
+['Research, knowledge, eras, themes','~research~, definitions, ~Theme~'],
+['Guns, attachments, enchantments, gunsmith','Definitions, ~ballistics~, ~economy.Market~, ~mod.combat~'],
+['Recruitment, pay, supply, hospitals, soldier upgrades','~army~, ~economy~, ~people~'],
+['Soldier minds, formations, morale, suppression, cover','~army~'],
+['Tanks, siege weapons, ships, submarines, carriers','~craft~, ~motion~, ~army~'],
+['Aircraft, helicopters, missions, paratroopers','~craft~, ~army~, ~motion~'],
+['Drone and guided missile','~craft~, ~Nearness~, ~motion~'],
+['Seats, seat requests, binoculars','~craft.SeatPlan~, ~Keys~'],
+['Engine sounds, flames, impact marker, gunner view','Client, ~ModelPlaces~, ~ballistics~'],
+['Messengers, telegraph, radio, radar, frozen panels','~news~, ~travel~'],
+['Sieges, capture, occupation, raids, peace, prisoners','~war~'],
+['Help requests, battle plans, landings','~army~, definitions'],
+['Nether roads, portals, portal guard','~travel~, ~place~, ~mod.combat~'],
+['Sleep, fatigue, alarm','~people~, ~army~, ~clock~'],
+['Army map, horn, raised map, reports','Client map, order bar, views'],
+['Waystone in the square','~mod.compat~'],
+['Welcome message, hints, toasts','Happenings, client'],
+['Vehicle editor, structure export','~tools~, content pipeline'],
+['Release, version, changelog','~docs/releasing.md~, not a part of this design']])]
+].map(r=>`<details><summary>${r[0]} <span>${r[1]}</span></summary><div>${r[2]}</div></details>`).join('');
+}
+</script>
+</body>
+</html>
