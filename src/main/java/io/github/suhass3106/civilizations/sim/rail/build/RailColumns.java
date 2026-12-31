@@ -49,6 +49,10 @@ public final class RailColumns {
 		return LINING_REACH;
 	}
 
+	static int blocksFromTheTrack(double outside) {
+		return (int) Math.round(outside + HALF_WIDTH);
+	}
+
 	public static List<Column> of(RailEdge edge, ChunkKey chunk, double s0, double s1, RailTerrain terrain) {
 		RailSpline spline = edge.spline();
 		double from = Math.max(0, s0 - ChunkIndex.BAND);
@@ -76,13 +80,19 @@ public final class RailColumns {
 		return (x - centre.x()) * right.x() + (z - centre.z()) * right.z();
 	}
 
-	private static double acrossTrack(RailEdge edge, int lane, double acrossFirstTrack, Vec3d at) {
+	private record Beside(Vec3d track, double across) {
+		static Beside of(Vec3d track, Vec3d right, Vec3d at) {
+			return new Beside(track, Math.abs(RailColumns.across(track, right, at.x(), at.z())));
+		}
+	}
+
+	private static Beside beside(RailEdge edge, int lane, Vec3d firstTrack, Vec3d right, Vec3d at) {
 		if (edge.kind == EdgeKind.MAIN || lane == RailEdge.FIRST_TRACK) {
-			return acrossFirstTrack - lane * edge.side * RailEdge.TRACK_GAP;
+			return Beside.of(firstTrack.add(right.scale(lane * edge.side * RailEdge.TRACK_GAP)), right, at);
 		}
 		RailSpline track = edge.spline(lane);
 		double s = track.distanceNear(at);
-		return across(track.sampleAt(s), track.right(s), at.x(), at.z());
+		return Beside.of(track.sampleAt(s), track.right(s), at);
 	}
 
 	private static void column(RailEdge edge, double[] ss, Vec3d[] points, int x, int z,
@@ -105,16 +115,17 @@ public final class RailColumns {
 			return;
 		}
 		Vec3d centre = points[best];
-		double acrossFirstTrack = across(centre, edge.spline().right(s), cx, cz);
+		Vec3d right = edge.spline().right(s);
 		Vec3d at = new Vec3d(cx, centre.y(), cz);
-		double outside = edge.lanes().stream()
-			.mapToDouble(lane -> Math.abs(acrossTrack(edge, lane, acrossFirstTrack, at))).min().orElseThrow() - HALF_WIDTH;
-		int centreX = (int) Math.floor(centre.x());
-		int centreZ = (int) Math.floor(centre.z());
+		Beside nearest = edge.lanes().stream().map(lane -> beside(edge, lane, centre, right, at))
+			.min(Comparator.comparingDouble(Beside::across)).orElseThrow();
+		double outside = nearest.across() - HALF_WIDTH;
+		int centreX = (int) Math.floor(nearest.track().x());
+		int centreZ = (int) Math.floor(nearest.track().z());
 		double gap = terrain.groundY(centreX, centreZ) - centre.y();
 		ColumnCase kind = kind(gap, terrain.water(centreX, centreZ));
 		boolean wide = edge.bridges.stream().anyMatch(b -> b.style() == BridgeStyle.CANTILEVER && b.contains(s))
-			&& outside <= BridgeSpan.HALF_WIDTH + 0.5 - HALF_WIDTH;
+			&& blocksFromTheTrack(outside) <= BridgeSpan.HALF_WIDTH;
 		if (wide || outside <= reach(kind, gap)) {
 			out.add(new Column(x, z, s, outside, centre.y(), kind));
 		}

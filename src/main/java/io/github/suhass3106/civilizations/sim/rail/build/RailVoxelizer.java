@@ -52,11 +52,13 @@ public final class RailVoxelizer {
 	private record ColumnPos(int x, int z) {
 	}
 
-	private static Set<ColumnPos> lanternAnchors(RailSpline spline) {
+	private static Set<ColumnPos> lanternAnchors(RailEdge edge) {
 		Set<ColumnPos> anchors = new HashSet<>();
-		for (double s = LANTERN_EVERY; s < spline.length(); s += LANTERN_EVERY) {
-			Vec3d p = spline.sampleAt(s);
-			anchors.add(new ColumnPos((int) Math.floor(p.x() + SNAP), (int) Math.floor(p.z() + SNAP)));
+		for (RailSpline track : edge.curves()) {
+			for (double s = LANTERN_EVERY; s < track.length(); s += LANTERN_EVERY) {
+				Vec3d p = track.sampleAt(s);
+				anchors.add(new ColumnPos((int) Math.floor(p.x() + SNAP), (int) Math.floor(p.z() + SNAP)));
+			}
 		}
 		return anchors;
 	}
@@ -68,7 +70,7 @@ public final class RailVoxelizer {
 
 	public static VoxelResult stamp(RailEdge edge, ChunkKey chunk, double s0, double s1, RailTerrain terrain,
 			RailSettings settings, Predicate<Pos> kept) {
-		Plan plan = new Plan(terrain, lanternAnchors(edge.spline()), edge.bridges, kept);
+		Plan plan = new Plan(terrain, lanternAnchors(edge), edge.bridges, kept);
 		for (Column column : RailColumns.of(edge, chunk, s0, s1, terrain)) {
 			plan.column(column, settings.maxPierHeight());
 			if (plan.blockedAt != null) {
@@ -213,8 +215,8 @@ public final class RailVoxelizer {
 			if (column.isInTheBed()) {
 				centre(column, b, ground, sliceIndex, maxPierHeight, false);
 			}
-			int w = (span.axis().dx() != 0 ? z : x) - span.crossCoord();
-			if (Math.abs(w) == WALKWAY) {
+			int fromTrack = RailColumns.blocksFromTheTrack(column.outside());
+			if (fromTrack == WALKWAY) {
 				for (int y = b.clearFrom; y < b.clearFrom + CLEARANCE; y++) {
 					clear(new Pos(x, y, z));
 				}
@@ -224,8 +226,8 @@ public final class RailVoxelizer {
 			while (floor - ground < MAX_FLOOR_RISE && terrain.fluid(terrain.blockAt(new Pos(x, floor, z)))) {
 				floor++;
 			}
-			for (CantileverBridge.Piece p : CantileverBridge.pieces(span, column.s(), w, deckY, b.clearFrom, ground,
-					floor, maxPierHeight)) {
+			for (CantileverBridge.Piece p : CantileverBridge.pieces(span, column.s(), fromTrack, deckY, b.clearFrom,
+					ground, floor, maxPierHeight)) {
 				Pos pos = new Pos(x, p.y(), z);
 				switch (p.role()) {
 					case STRUCTURE -> place(p.y() < deckY ? Stage.FILL : Stage.BED, pos, p.block());

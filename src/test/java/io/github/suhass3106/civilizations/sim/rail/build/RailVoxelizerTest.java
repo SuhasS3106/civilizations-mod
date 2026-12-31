@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.rail.build;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.Pos;
@@ -19,6 +20,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +29,8 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class RailVoxelizerTest {
 	private static final ChunkKey ORIGIN = new ChunkKey(0, 0);
@@ -78,6 +82,87 @@ class RailVoxelizerTest {
 				assertTrue(across.contains(8 + side * (4 * tracks - 2)), side + " " + tracks);
 			}
 		}
+	}
+
+	private static RailEdge wide(double y, int tracks) {
+		RailEdge line = alongX(y);
+		line.tracks = tracks;
+		return line;
+	}
+
+	private static Map<Pos, String> after(RailEdge line, FakeRailTerrain terrain) {
+		Map<Pos, String> blocks = new HashMap<>();
+		for (int chunkZ = 0; chunkZ <= 1; chunkZ++) {
+			RailVoxelizer.stamp(line, new ChunkKey(0, chunkZ), 0, 200, terrain, SETTINGS).items()
+				.forEach(item -> blocks.put(item.pos(), item.targetBlock()));
+		}
+		return blocks;
+	}
+
+	private static void assertTrainsHaveRoom(RailEdge line, FakeRailTerrain terrain) {
+		Map<Pos, String> blocks = after(line, terrain);
+		int bed = (int) line.spline().sampleAt(0).y();
+		for (int z = 7; z <= 9 + 4 * (line.tracks - 1); z++) {
+			for (int x = 0; x < 16; x++) {
+				for (int y = bed; y < bed + RailVoxelizer.CLEARANCE - 1; y++) {
+					Pos at = new Pos(x, y, z);
+					assertEquals(FakeRailTerrain.AIR, blocks.getOrDefault(at, terrain.blockAt(at)), line.tracks + " " + at);
+				}
+			}
+		}
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = {1, 2, 3, 4, 5})
+	void nothingIsInTheWayOfATrainOnAnyTrack(int tracks) {
+		for (int ground : List.of(60, 63, 64, 67, 80)) {
+			assertTrainsHaveRoom(wide(64, tracks), FakeRailTerrain.flat(ground));
+		}
+		RailEdge bridge = wide(70, tracks);
+		bridge.bridges = cantileverEdge().bridges;
+		assertTrainsHaveRoom(bridge, FakeRailTerrain.flat(60));
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = {1, 2, 3, 4, 5})
+	void aTunnelIsOneOpeningBelowOneRoof(int tracks) {
+		Map<Pos, String> blocks = after(wide(64, tracks), FakeRailTerrain.flat(80));
+		int farWall = 11 + 4 * (tracks - 1);
+		for (int z = 5; z <= farWall; z++) {
+			assertEquals(RailVoxelizer.BRICKS, blocks.get(new Pos(5, 70, z)), "roof " + z);
+		}
+		assertTrue(blocks.containsKey(new Pos(5, 66, 5)));
+		assertTrue(blocks.containsKey(new Pos(5, 66, farWall)));
+		assertFalse(blocks.containsKey(new Pos(5, 66, farWall + 1)));
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = {1, 2, 3, 4, 5})
+	void aWideBridgeHasItsGirdersOutsideTheOuterTracks(int tracks) {
+		RailEdge bridge = wide(70, tracks);
+		bridge.bridges = cantileverEdge().bridges;
+		Map<Pos, String> blocks = after(bridge, FakeRailTerrain.flat(60));
+		int farGirder = 11 + 4 * (tracks - 1);
+		for (int x = 0; x < 16; x++) {
+			for (int z = 5; z <= farGirder; z++) {
+				assertTrue(blocks.containsKey(new Pos(x, 69, z)), "deck " + x + " " + z);
+			}
+			assertEquals(blocks.get(new Pos(x, 70, 5)), blocks.get(new Pos(x, 70, farGirder)));
+			assertNotNull(blocks.get(new Pos(x, 70, farGirder)), "girder " + x);
+			assertFalse(blocks.containsKey(new Pos(x, 70, farGirder + 1)));
+		}
+		for (int z = 5; z <= farGirder; z++) {
+			assertEquals(RailVoxelizer.BRICKS, blocks.get(new Pos(0, 60, z)), "pier " + z);
+		}
+	}
+
+	@Test
+	void eachTrackStandsOnItsOwnGround() {
+		FakeRailTerrain slope = new FakeRailTerrain((x, z) -> z < 13 ? 64 : 58);
+		Map<Pos, String> blocks = after(wide(64, 3), slope);
+		assertTrue(blocks.containsKey(new Pos(8, 60, 16)), "no pier below the outer track");
+		FakeRailTerrain hill = new FakeRailTerrain((x, z) -> z < 13 ? 64 : 80);
+		assertEquals(RailVoxelizer.BRICKS, after(wide(64, 3), hill).get(new Pos(5, 70, 16)), "no roof on the outer track");
 	}
 
 	@Test

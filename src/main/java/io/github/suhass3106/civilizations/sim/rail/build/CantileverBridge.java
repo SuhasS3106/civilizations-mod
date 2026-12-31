@@ -53,9 +53,9 @@ public final class CantileverBridge {
 		return result;
 	}
 
-	public static List<Piece> pieces(BridgeSpan span, double s, int w, int deckY, int clearFrom, int ground, int floor,
-			int maxPierHeight) {
-		if (!inCore(span, s) || Math.abs(w) > BridgeSpan.HALF_WIDTH) {
+	public static List<Piece> pieces(BridgeSpan span, double s, int fromTrack, int deckY, int clearFrom, int ground,
+			int floor, int maxPierHeight) {
+		if (!inCore(span, s) || fromTrack > BridgeSpan.HALF_WIDTH) {
 			return List.of();
 		}
 		int u = u(span, s);
@@ -76,7 +76,7 @@ public final class CantileverBridge {
 		boolean post = (u - MARGIN) % POST_EVERY == 0 || (u - MARGIN) % 2 == 0 && h >= 5;
 
 		TreeMap<Integer, Piece> pieces = new TreeMap<>();
-		if (Math.abs(w) >= 2) {
+		if (fromTrack >= 2) {
 			pieces.put(deckY, new Piece(deckY, RailVoxelizer.BRICKS, Role.STRUCTURE));
 		}
 		if (supports.contains(u)) {
@@ -88,13 +88,13 @@ public final class CantileverBridge {
 			fill(pieces, deckY - 1, deckY - depth);
 			arch(pieces, span, u, supports, deckY, ground, maxPierHeight);
 		}
-		if (Math.abs(w) == BridgeSpan.HALF_WIDTH) {
+		if (fromTrack == BridgeSpan.HALF_WIDTH) {
 			truss(pieces, deckY, h, post);
 		}
 		int beam = clearFrom + RailVoxelizer.CLEARANCE;
-		if (post && deckY + h >= beam && Math.abs(w) < BridgeSpan.HALF_WIDTH) {
+		if (post && deckY + h >= beam && fromTrack < BridgeSpan.HALF_WIDTH) {
 			pieces.put(beam, new Piece(beam, RailVoxelizer.BRICKS, Role.DECORATION));
-			if (w == 0) {
+			if (fromTrack == 0) {
 				pieces.put(beam - 1, new Piece(beam - 1, RailVoxelizer.HANGING_LANTERN, Role.HANGING));
 			}
 		}
