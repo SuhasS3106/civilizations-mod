@@ -21,6 +21,8 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Is an armoured train on this line? | `sim/rail/RailNetwork` `isHeldByACraft` | A comparison of a holder with 0 |
 | Which free track of a station can a train use? | `sim/rail/train/RailRules` `freePlatform`, `freeTrackToPass` | A filter on the tracks of a node |
 | How far along a line is this place? | `sim/rail/RailSpline` `distanceNear` | A loop with `sampleAt` |
+| Which way is right on a line? Where is a second track? | `sim/rail/RailSpline` `right`, `beside` | An offset from `sampleAt` for a track |
+| Where is track number n of a line? How wide is the bed? | `sim/rail/RailEdge` `spline`, `bed` | A multiplication with 4 |
 | How far does a train go before it stands? | `sim/rail/train/TrainMotion` `brakingDistance` | `v * v / (2 * deceleration)` |
 | Where are the signals of a line, and which are red? | `sim/rail/train/Signals` `of`, `isRed` | A read of `sectionHolder` in a block or in a screen |
 | Which of the four directions is nearest to this one? | `sim/rail/CardinalDir` `nearest` | A loop over `CardinalDir.values()` with `dot` |

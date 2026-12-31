@@ -1,9 +1,11 @@
 package io.github.suhass3106.civilizations.sim.rail;
 
 import java.util.List;
+import java.util.stream.IntStream;
 
 public final class RailSpline {
 	public static final int SAMPLES_PER_SEGMENT = 32;
+	private static final int PIECES_BESIDE = 4;
 	private static final Vec3d FALLBACK_TANGENT = new Vec3d(1, 0, 0);
 
 	private final List<CubicBezier3D> segments;
@@ -43,6 +45,37 @@ public final class RailSpline {
 			return derivative.normalize();
 		}
 		return nearestNonZeroTangent(at.segment * SAMPLES_PER_SEGMENT + (int) Math.round(at.t * SAMPLES_PER_SEGMENT));
+	}
+
+	public Vec3d right(double s) {
+		return right(tangentAt(s));
+	}
+
+	private static Vec3d right(Vec3d tangent) {
+		Vec3d flat = new Vec3d(tangent.x(), 0, tangent.z()).normalize();
+		return flat.length() == 0 ? new Vec3d(0, 0, 1) : flat.cross(Vec3d.UP);
+	}
+
+	public RailSpline beside(double right) {
+		return new RailSpline(segments.stream().flatMap(segment -> IntStream.range(0, PIECES_BESIDE)
+			.mapToObj(piece -> beside(piece(segment, piece), right))).toList());
+	}
+
+	private static CubicBezier3D piece(CubicBezier3D segment, int piece) {
+		CubicBezier3D rest = piece == 0 ? segment : segment.after((double) piece / PIECES_BESIDE);
+		return rest.splitAt(1.0 / (PIECES_BESIDE - piece));
+	}
+
+	private static CubicBezier3D beside(CubicBezier3D piece, double right) {
+		Vec3d start = piece.p0().add(right(piece.derivative(0)).scale(right));
+		Vec3d end = piece.p3().add(right(piece.derivative(1)).scale(right));
+		double share = start.horizontalDistance(end) / piece.p0().horizontalDistance(piece.p3());
+		return new CubicBezier3D(start, start.add(stretched(piece.p1().subtract(piece.p0()), share)),
+			end.add(stretched(piece.p2().subtract(piece.p3()), share)), end);
+	}
+
+	private static Vec3d stretched(Vec3d handle, double share) {
+		return new Vec3d(handle.x() * share, handle.y(), handle.z() * share);
 	}
 
 	public double distanceNear(Vec3d place) {

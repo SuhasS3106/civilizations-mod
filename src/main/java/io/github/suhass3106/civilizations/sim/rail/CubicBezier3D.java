@@ -22,6 +22,11 @@ public record CubicBezier3D(Vec3d p0, Vec3d p1, Vec3d p2, Vec3d p3) {
 		return new CubicBezier3D(p0, p01, p012, p012.lerp(p123, t));
 	}
 
+	public CubicBezier3D after(double t) {
+		CubicBezier3D end = new CubicBezier3D(p3, p2, p1, p0).splitAt(1 - t);
+		return new CubicBezier3D(end.p3, end.p2, end.p1, end.p0);
+	}
+
 	public Vec3d derivative(double t) {
 		double u = 1 - t;
 		return p1.subtract(p0).scale(3 * u * u)

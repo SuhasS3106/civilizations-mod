@@ -94,7 +94,7 @@ public final class RailColumns {
 			return;
 		}
 		Vec3d centre = points[best];
-		Vec3d right = ChunkIndex.right(spline, s);
+		Vec3d right = spline.right(s);
 		double offset = (cx - centre.x()) * right.x() + (cz - centre.z()) * right.z();
 		int centreX = (int) Math.floor(centre.x());
 		int centreZ = (int) Math.floor(centre.z());

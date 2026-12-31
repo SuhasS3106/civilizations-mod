@@ -130,8 +130,12 @@ public final class RailCodecs {
 		EDGE_CORE.forGetter(e -> e),
 		BRIDGE_SPAN.listOf().optionalFieldOf("bridges", List.of()).forGetter(e -> e.bridges),
 		QUOTE.optionalFieldOf("quote").forGetter(e -> Optional.ofNullable(e.quote)),
-		Codec.BOOL.optionalFieldOf("passing", false).forGetter(e -> e.passing)
-	).apply(i, (e, bridges, quote, passing) -> {
+		Codec.BOOL.optionalFieldOf("passing", false).forGetter(e -> e.passing),
+		Codec.INT.optionalFieldOf("tracks", 1).forGetter(e -> e.tracks),
+		Codec.INT.optionalFieldOf("side", 1).forGetter(e -> e.side)
+	).apply(i, (e, bridges, quote, passing, tracks, side) -> {
+		e.tracks = tracks;
+		e.side = side;
 		e.passing = passing;
 		e.bridges = List.copyOf(bridges);
 		e.quote = quote.orElse(null);

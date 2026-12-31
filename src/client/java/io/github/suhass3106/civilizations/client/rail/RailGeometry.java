@@ -3,7 +3,6 @@ package io.github.suhass3106.civilizations.client.rail;
 import io.github.suhass3106.civilizations.client.rail.Quad.Part;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
-import io.github.suhass3106.civilizations.sim.rail.build.ChunkIndex;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,7 +23,7 @@ public final class RailGeometry {
 
 	private record Frame(Vec3d centre, Vec3d along, Vec3d right) {
 		static Frame at(RailSpline spline, double s) {
-			Vec3d right = ChunkIndex.right(spline, s);
+			Vec3d right = spline.right(s);
 			return new Frame(spline.sampleAt(s), right.cross(Vec3d.UP).scale(-1), right);
 		}
 

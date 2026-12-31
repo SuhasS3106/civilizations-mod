@@ -114,6 +114,21 @@ class RailCodecsTest {
 		RailEdge missing = RailCodecs.EDGE.parse(JsonOps.INSTANCE,
 			JsonParser.parseString("{\"id\":1,\"kind\":\"main\",\"fromNode\":1,\"toNode\":2}")).getOrThrow();
 		assertEquals(0, missing.cost);
+		assertEquals(1, missing.tracks);
+		assertEquals(1, missing.side);
+	}
+
+	@Test
+	void theTracksOfALineRoundTrip() {
+		RailNetwork n = new RailNetwork();
+		RailEdge edge = new RailEdge(n.newId(), EdgeKind.MAIN, 1, 2,
+			List.of(CubicBezier3D.line(new Vec3d(0, 64, 0), new Vec3d(20, 64, 0))));
+		edge.tracks = 3;
+		edge.side = -1;
+		n.edges.add(edge);
+		RailEdge read = roundTrip(NbtOps.INSTANCE, n).edges.getFirst();
+		assertEquals(3, read.tracks);
+		assertEquals(-1, read.side);
 	}
 
 	@Test

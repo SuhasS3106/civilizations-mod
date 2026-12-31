@@ -9,6 +9,8 @@ import java.util.TreeMap;
 
 public final class RailEdge {
 	public static final int NONE = -1;
+	public static final double TRACK_GAP = 4;
+	public static final double HALF_BED = 2.5;
 
 	public final int id;
 	public final EdgeKind kind;
@@ -29,7 +31,10 @@ public final class RailEdge {
 	public long cost;
 	public List<BridgeSpan> bridges = List.of();
 	public LineQuote quote;
+	public int tracks = 1;
+	public int side = 1;
 	private RailSpline spline;
+	private final Map<Integer, RailSpline> lanes = new TreeMap<>();
 
 	public RailEdge(int id, EdgeKind kind, int fromNode, int toNode, List<CubicBezier3D> segments) {
 		this.id = id;
@@ -42,6 +47,19 @@ public final class RailEdge {
 	public void setSegments(List<CubicBezier3D> newSegments) {
 		segments = List.copyOf(newSegments);
 		spline = null;
+		lanes.clear();
+	}
+
+	public RailSpline spline(int lane) {
+		return lane == 0 ? spline() : lanes.computeIfAbsent(lane * side, across -> spline().beside(across * TRACK_GAP));
+	}
+
+	public Bed bed() {
+		double others = (tracks - 1) * TRACK_GAP;
+		return side > 0 ? new Bed(-HALF_BED, HALF_BED + others) : new Bed(-HALF_BED - others, HALF_BED);
+	}
+
+	public record Bed(double left, double right) {
 	}
 
 	public RailSpline spline() {
@@ -71,6 +89,8 @@ public final class RailEdge {
 		e.cost = cost;
 		e.bridges = bridges;
 		e.quote = quote;
+		e.tracks = tracks;
+		e.side = side;
 		e.spline = spline;
 		return e;
 	}
@@ -95,6 +115,8 @@ public final class RailEdge {
 			&& platformTrack == e.platformTrack
 			&& passing == e.passing
 			&& cost == e.cost
+			&& tracks == e.tracks
+			&& side == e.side
 			&& bridges.equals(e.bridges)
 			&& Objects.equals(quote, e.quote);
 	}
@@ -103,6 +125,6 @@ public final class RailEdge {
 	public int hashCode() {
 		return Objects.hash(id, kind, fromNode, toNode, ownerVillageId, segments, status, builtDistance, chunkIndex,
 			stampedTo, blockedAt, stationVillageId, stationBuildingId, stationLevel, platformTrack, passing, cost, bridges,
-			quote);
+			quote, tracks, side);
 	}
 }

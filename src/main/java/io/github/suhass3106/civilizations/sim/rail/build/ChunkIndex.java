@@ -57,18 +57,9 @@ public final class ChunkIndex {
 		edge.stampedTo.replaceAll((entry, s) -> Math.min(s, edge.chunkIndex.get(entry).sMax()));
 	}
 
-	public static Vec3d right(RailSpline spline, double s) {
-		Vec3d tangent = spline.tangentAt(s);
-		Vec3d flat = new Vec3d(tangent.x(), 0, tangent.z()).normalize();
-		if (flat.length() == 0) {
-			return new Vec3d(0, 0, 1);
-		}
-		return flat.cross(Vec3d.UP);
-	}
-
 	private static Set<ChunkKey> touched(RailSpline spline, double s) {
 		Vec3d centre = spline.sampleAt(s);
-		Vec3d right = right(spline, s);
+		Vec3d right = spline.right(s);
 		Set<ChunkKey> chunks = new HashSet<>();
 		for (double o = -BAND; o <= BAND; o += STEP) {
 			Vec3d p = centre.add(right.scale(o));
