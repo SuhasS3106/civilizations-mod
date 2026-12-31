@@ -33,8 +33,8 @@ final class TrackLegs {
 	}
 
 	static List<TrackPlan> through(LineBrief brief, List<Waypoint> path, double widening) {
-		Leg first = new Leg(flat(brief.from().position()), headingOut(brief.from()));
-		Leg last = new Leg(flat(brief.to().position()), headingIn(brief.to()));
+		Leg first = new Leg(brief.from().position().flat(), headingOut(brief.from()));
+		Leg last = new Leg(brief.to().position().flat(), headingIn(brief.to()));
 		List<Leg> legs = new ArrayList<>(List.of(first));
 		for (int i = 1; i < path.size(); i++) {
 			Vec3d from = centre(path.get(i - 1));
@@ -61,7 +61,7 @@ final class TrackLegs {
 			return List.of(first);
 		}
 		double turn = Math.min(Math.PI / 4, SHIFT_SLACK * Math.acos(Math.max(0, 1 - Math.abs(aside) / (2 * radius))));
-		Vec3d middle = first.at(first.direction().dot(between) * place).add(right(first.direction()).scale(aside / 2));
+		Vec3d middle = first.at(first.direction().dot(between) * place).add(first.direction().cross(Vec3d.UP).scale(aside / 2));
 		return List.of(first, new Leg(middle, first.heading + Math.signum(aside) * turn), last);
 	}
 
@@ -69,7 +69,7 @@ final class TrackLegs {
 		int bends = legs.size() - 1;
 		Vec3d[] corners = new Vec3d[bends + 2];
 		corners[0] = legs.getFirst().through;
-		corners[bends + 1] = flat(brief.to().position());
+		corners[bends + 1] = brief.to().position().flat();
 		double[] turns = new double[bends];
 		double[] least = new double[bends];
 		for (int k = 0; k < bends; k++) {
@@ -134,14 +134,6 @@ final class TrackLegs {
 
 	private static Vec3d centre(Waypoint cell) {
 		return new Vec3d(cell.x() + 0.5, 0, cell.z() + 0.5);
-	}
-
-	private static Vec3d flat(Vec3d position) {
-		return new Vec3d(position.x(), 0, position.z());
-	}
-
-	private static Vec3d right(Vec3d direction) {
-		return new Vec3d(-direction.z(), 0, direction.x());
 	}
 
 	private static double cross(Vec3d a, Vec3d b) {

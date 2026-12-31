@@ -76,6 +76,22 @@ class RailProgressTest {
 	}
 
 	@Test
+	void twoNewTracksTakeTwiceTheWorkAndThenAreOpen() {
+		edge.status = EdgeStatus.ACTIVE;
+		edge.tracks = 3;
+		edge.laying = 2;
+		RailProgress.assign(village, edge, SETTINGS);
+		RailProgress.step(state, village, 1.0, SETTINGS);
+		assertEquals(1.0 / SETTINGS.labourPerBlock(), edge.builtDistance, 1e-9);
+		assertEquals(List.of(0), edge.openLanes());
+		for (int i = 0; i < 1000; i++) {
+			RailProgress.step(state, village, 1.0, SETTINGS);
+		}
+		assertEquals(List.of(0, 1, 2), edge.openLanes());
+		assertEquals(EdgeStatus.ACTIVE, edge.status);
+	}
+
+	@Test
 	void assignmentIsClearedWhenTheEdgeIsActive() {
 		RailProgress.assign(village, edge, SETTINGS);
 		edge.status = EdgeStatus.ACTIVE;

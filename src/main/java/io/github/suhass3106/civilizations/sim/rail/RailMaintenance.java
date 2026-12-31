@@ -39,7 +39,7 @@ public final class RailMaintenance {
 			changed = true;
 		}
 		for (RailEdge edge : state.rail.edges) {
-			if (edge.builtDistance <= 0 && edge.status == EdgeStatus.ACTIVE) {
+			if (edge.builtDistance <= 0 && edge.status == EdgeStatus.ACTIVE && edge.laying == 0) {
 				edge.builtDistance = edge.length();
 				changed = true;
 			}

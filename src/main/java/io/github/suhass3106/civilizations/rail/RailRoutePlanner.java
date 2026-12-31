@@ -2,8 +2,12 @@ package io.github.suhass3106.civilizations.rail;
 
 import com.mojang.logging.LogUtils;
 import io.github.suhass3106.civilizations.realm.Notifications;
+import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Ids;
+import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.rail.BridgeSpan;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.Gate;
@@ -11,18 +15,25 @@ import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitOutcome;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitResult;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineBrief;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineSurvey;
 import io.github.suhass3106.civilizations.sim.rail.plan.SearchLimits;
+import io.github.suhass3106.civilizations.sim.rail.plan.TracksBeside;
+import io.github.suhass3106.civilizations.sim.world.IntPair;
 import io.github.suhass3106.civilizations.world.Background;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TickSlot;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.network.chat.Component;
@@ -36,7 +47,12 @@ public final class RailRoutePlanner {
 	private RailRoutePlanner() {
 	}
 
-	private record Outcome(FitResult fit, String failure) {
+	private static final int LAND_FOR_LATER = 2;
+
+	private record Outcome(FitResult fit, String failure, Optional<String> obstacle) {
+		static Outcome failed(String why) {
+			return new Outcome(null, why, Optional.empty());
+		}
 	}
 
 	public static void register() {
@@ -80,37 +96,95 @@ public final class RailRoutePlanner {
 		Optional<RailNode> from = state.rail.node(edge.get().fromNode);
 		Optional<RailNode> to = state.rail.node(edge.get().toNode);
 		if (from.isEmpty() || to.isEmpty()) {
-			finish(server, civ, edgeId, new Outcome(null, "A node of the line is gone"));
+			finish(server, civ, edgeId, Outcome.failed("A node of the line is gone"));
 			return;
 		}
 		Set<Long> closed = RailClosedCells.of(state, from.get().id(), to.get().id());
 		NoiseTerrainProbe probe = new NoiseTerrainProbe(server.overworld());
 		RailSettings settings = civ.railSettings();
+		int tracks = Math.max(RailOrders.mostTracks(state, edge.get()),
+			Math.min(LAND_FOR_LATER, Gate.tracksWithRoom(state.rail, edge.get())));
 		LineBrief brief = new LineBrief(Gate.place(from.get(), edge.get().fromPlace),
-			Gate.place(to.get(), edge.get().toPlace), probe, closed, settings.cantileverMinLength(), edge.get().tracks,
+			Gate.place(to.get(), edge.get().toPlace), probe, closed, settings.cantileverMinLength(), tracks,
 			edge.get().side);
+		TracksBeside.Buildings buildings = buildings(state);
+		inTheBackground(server, civ, () -> compute(brief, settings, buildings),
+			outcome -> finish(server, civ, edgeId, outcome));
+	}
+
+	private static <T> void inTheBackground(MinecraftServer server, CivServer civ, Supplier<T> work, Consumer<T> done) {
 		try {
 			civ.planningExecutor().execute(() -> {
-				Outcome outcome = compute(brief, settings);
-				Background.answer("The rail planner", server, () -> finish(server, civ, edgeId, outcome));
+				T result = work.get();
+				Background.answer("The rail planner", server, () -> done.accept(result));
 			});
 		} catch (RejectedExecutionException stopped) {
 			LOGGER.debug("The rail planner is stopped");
 		}
 	}
 
-	private static Outcome compute(LineBrief brief, RailSettings settings) {
+	private static TracksBeside.Buildings buildings(CivWorldState state) {
+		Map<Long, String> names = new HashMap<>();
+		for (Village village : state.villages) {
+			for (Building building : village.buildings) {
+				building.footprint().forEach(at -> names.put(IntPair.key(at.x(), at.z()), building.definitionId()));
+			}
+		}
+		return (x, z) -> Optional.ofNullable(names.get(IntPair.key(x, z)));
+	}
+
+	public static void surveyTracks(MinecraftServer server, CivServer civ, RailEdge edge) {
+		int most = RailOrders.mostTracks(civ.state(), edge);
+		RailSpline first = edge.spline();
+		List<BridgeSpan> bridges = edge.bridges;
+		int side = edge.side;
+		NoiseTerrainProbe probe = new NoiseTerrainProbe(server.overworld());
+		TracksBeside.Buildings buildings = buildings(civ.state());
+		inTheBackground(server, civ, () -> TracksBeside.of(first, side, bridges, most, probe, buildings),
+			beside -> offerTracks(server, civ, edge.id, beside));
+	}
+
+	private static void offerTracks(MinecraftServer server, CivServer civ, int edgeId, TracksBeside beside) {
+		CivWorldState state = civ.state();
+		Optional<RailEdge> edge = state.rail.edge(edgeId);
+		if (civ.planningStopped().get() || edge.isEmpty()) {
+			return;
+		}
+		boolean isOffered = RailOrders.offerTracks(state, edgeId, beside.work(), civ.railSettings(), state.lastTick);
+		civ.markDirty();
+		tellAboutObstacle(server, state, edge.get(), beside.obstacle());
+		if (isOffered) {
+			Notifications.tellRulers(server, state, edge.get().ownerVillageId,
+				Component.translatable("civilizations.rail.tracks_offered", RailOrders.lineName(state, edge.get())));
+		}
+	}
+
+	private static void tellAboutObstacle(MinecraftServer server, CivWorldState state, RailEdge edge,
+			Optional<String> obstacle) {
+		obstacle.ifPresent(what -> Notifications.tellRulers(server, state, edge.ownerVillageId,
+			what.equals(TracksBeside.TIGHT_CURVE)
+				? Component.translatable("civilizations.rail.curve_in_the_way", RailOrders.lineName(state, edge))
+				: Component.translatable("civilizations.rail.building_in_the_way", RailOrders.lineName(state, edge),
+					Component.translatable("civilizations.building." + Ids.path(what)))));
+	}
+
+	private static Outcome compute(LineBrief brief, RailSettings settings, TracksBeside.Buildings buildings) {
 		try {
 			SearchLimits limits = new SearchLimits(settings.maxSearchNodes(), settings.maxRouteLength());
-			FitOutcome fitted = LineSurvey.survey(brief, limits, fit -> RailOrders.cost(fit, settings));
-			return switch (fitted) {
-				case FitOutcome.Fitted f -> new Outcome(f.fit(), null);
-				case FitOutcome.Unfit u -> new Outcome(null, u.reason());
+			return switch (LineSurvey.widest(brief, limits, fit -> RailOrders.cost(fit.total(), settings))) {
+				case FitOutcome.Fitted f -> withRoomBeside(f.fit(), brief, buildings);
+				case FitOutcome.Unfit u -> Outcome.failed(u.reason());
 			};
 		} catch (RuntimeException broken) {
 			LOGGER.warn("The rail planner failed", broken);
-			return new Outcome(null, "planner error");
+			return Outcome.failed("planner error");
 		}
+	}
+
+	private static Outcome withRoomBeside(FitResult fit, LineBrief brief, TracksBeside.Buildings buildings) {
+		TracksBeside beside = TracksBeside.of(new RailSpline(fit.segments()), brief.side(), fit.bridges(),
+			brief.tracks(), brief.probe(), buildings);
+		return new Outcome(fit.withWork(beside.work()), null, beside.obstacle());
 	}
 
 	private static void finish(MinecraftServer server, CivServer civ, int edgeId, Outcome outcome) {
@@ -131,5 +205,6 @@ public final class RailRoutePlanner {
 		civ.markDirty();
 		Villages.byId(state, villageId)
 			.ifPresent(v -> Notifications.tellRulers(server, state, villageId, Component.literal(v.chronicle.getLast())));
+		tellAboutObstacle(server, state, edge.get(), outcome.obstacle);
 	}
 }

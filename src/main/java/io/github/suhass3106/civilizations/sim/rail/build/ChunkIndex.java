@@ -57,6 +57,12 @@ public final class ChunkIndex {
 		edge.stampedTo.replaceAll((entry, s) -> Math.min(s, edge.chunkIndex.get(entry).sMax()));
 	}
 
+	public static void markStamped(RailEdge edge) {
+		for (int entry = 0; entry < edge.chunkIndex.size(); entry++) {
+			edge.stampedTo.put(entry, edge.chunkIndex.get(entry).sMax());
+		}
+	}
+
 	private static Set<ChunkKey> touched(RailSpline spline, double s, double band) {
 		Vec3d centre = spline.sampleAt(s);
 		Vec3d right = spline.right(s);

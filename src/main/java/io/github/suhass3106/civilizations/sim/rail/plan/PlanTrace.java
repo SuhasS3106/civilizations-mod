@@ -32,7 +32,7 @@ public record PlanTrace(List<Point> points, double length) {
 			Vec3d next = spline.sampleAt(s + STEP);
 			Vec3d[] around = around(spline, s);
 			points.add(new Point(here, StationGeometry.radius(around[0], around[1], around[2]),
-				StationGeometry.radius(flat(around[0]), flat(around[1]), flat(around[2])), steep(here, next)));
+				StationGeometry.radius(around[0].flat(), around[1].flat(), around[2].flat()), steep(here, next)));
 		}
 		return new PlanTrace(List.copyOf(points), spline.length());
 	}
@@ -53,10 +53,6 @@ public record PlanTrace(List<Point> points, double length) {
 		double from = Math.max(0, Math.min(s, spline.length() - 2 * RADIUS_STEP));
 		return new Vec3d[] {spline.sampleAt(from), spline.sampleAt(from + RADIUS_STEP),
 			spline.sampleAt(from + 2 * RADIUS_STEP)};
-	}
-
-	private static Vec3d flat(Vec3d p) {
-		return new Vec3d(p.x(), 0, p.z());
 	}
 
 	private static boolean steep(Vec3d here, Vec3d next) {

@@ -22,6 +22,7 @@ final class Briefs {
 	}
 
 	static double work(FitResult fit) {
-		return fit.length() + fit.earthwork() + fit.bridgeLength() + fit.cantileverLength();
+		TrackWork work = fit.total();
+		return work.length() + work.earthwork() + work.bridgeLength() + work.cantileverLength();
 	}
 }

@@ -72,7 +72,7 @@ public final class RailTraffic {
 		RailEdge line = network.edge(leg.edgeId()).orElseThrow();
 		Predicate<Integer> isOpen = lane -> !network.isHeldByACraft(line.id, lane);
 		List<Integer> right = line.lanesToKeepRight(leg.reversed()).stream().filter(isOpen).toList();
-		return right.isEmpty() ? line.lanes().stream().filter(isOpen).toList() : right;
+		return right.isEmpty() ? line.openLanes().stream().filter(isOpen).toList() : right;
 	}
 
 	private static boolean isClear(RailNetwork network, TrainState train, Leg leg, int lane) {

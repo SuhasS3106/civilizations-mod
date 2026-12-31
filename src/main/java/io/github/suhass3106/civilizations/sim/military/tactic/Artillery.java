@@ -42,7 +42,7 @@ public final class Artillery {
 		Vec3d protectors = Armies.middle(front).orElse(own);
 		Vec3d enemy = view.nearest(protectors).map(BattlefieldView::place).orElse(own);
 		Vec3d apart = protectors.subtract(enemy);
-		Vec3d back = new Vec3d(apart.x(), 0, apart.z()).normalize();
+		Vec3d back = apart.flat().normalize();
 		double away = Math.max(distance(view.catalog(), squad), apart.horizontalLength() + BEHIND_THE_FRONT);
 		Vec3d place = enemy.add(back.scale(away));
 		return new Vec3d(place.x(), own.y(), place.z());

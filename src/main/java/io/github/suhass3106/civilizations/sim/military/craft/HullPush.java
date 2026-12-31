@@ -33,7 +33,7 @@ public final class HullPush {
 	static List<Vec3d> axes(CraftMotion now, CraftMotion otherNow) {
 		Vec3d ahead = Heading.forward(now.yaw(), 0);
 		Vec3d otherAhead = Heading.forward(otherNow.yaw(), 0);
-		return List.of(ahead, side(ahead), otherAhead, side(otherAhead));
+		return List.of(ahead, ahead.cross(Vec3d.UP), otherAhead, otherAhead.cross(Vec3d.UP));
 	}
 
 	static double overlap(CraftShape shape, CraftMotion now, CraftShape other, CraftMotion otherNow, Vec3d axis) {
@@ -75,13 +75,9 @@ public final class HullPush {
 		return shape.length() * HullBoxes.width(shape) * shape.height() * (1 + shape.weight().ordinal() / 2.0);
 	}
 
-	private static Vec3d side(Vec3d ahead) {
-		return new Vec3d(-ahead.z(), 0, ahead.x());
-	}
-
 	private static double reach(CraftShape shape, Vec3d ahead, Vec3d axis) {
 		return shape.length() / 2.0 * Math.abs(ahead.dot(axis))
-			+ HullBoxes.width(shape) / 2 * Math.abs(side(ahead).dot(axis));
+			+ HullBoxes.width(shape) / 2 * Math.abs(ahead.cross(Vec3d.UP).dot(axis));
 	}
 
 	private static boolean isAtTheSameHeight(CraftShape shape, CraftMotion now, CraftShape other, CraftMotion otherNow) {

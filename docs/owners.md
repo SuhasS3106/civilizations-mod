@@ -9,6 +9,7 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Question | Owner | Do not write |
 |---|---|---|
 | How far is it on the ground? | `sim/rail/Vec3d` `horizontalDistance`, `sim/Pos` `horizontalDistance` | `Math.sqrt` or `Math.hypot` of two differences |
+| What is this vector without its height? What is to the right of a direction? | `sim/rail/Vec3d` `flat`, `cross` with `Vec3d.UP` | `new Vec3d(way.x(), 0, way.z())`, `new Vec3d(-ahead.z(), 0, ahead.x())` |
 | How far is a place from a settlement? | `sim/Village` `distanceTo` | A distance to `centre.x()` and `centre.z()` |
 | How far is one cell of a search from a different cell? | `sim/world/GridCell` `distance` | A private `distance` in a record `Cell` |
 | Is this place in this rectangle? Which rectangle is around these blocks? | `sim/world/Area` `contains`, `covering`, `grown` | A private record `Box` |
@@ -27,7 +28,11 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Can a train take this section or this way in front of a station? | `sim/rail/RailNetwork` `mayTake` | A comparison of a holder with the number of a train |
 | Which curves does an edge have? | `sim/rail/RailEdge` `lanes`, `curves` | A loop over `segments`, or over the number of tracks |
 | Which tracks are for a direction? Which is the best one? | `sim/rail/RailEdge` `lanesToKeepRight` | A comparison of a track number with the middle |
-| How many tracks can a line have at its two gates? | `sim/rail/Gate` `room` | A count of free places |
+| How many tracks can a line have at its two gates? | `sim/rail/Gate` `room`, `tracksWithRoom` | A count of free places |
+| How many tracks does a station permit? How many can this line have? | `sim/rail/Gate` `tracksAtLevel`, `sim/rail/RailOrders` `mostTracks` | A table of station levels |
+| How much work is one track of a line? | `sim/rail/plan/TrackWork` `of`, `sum` | A loop that counts earthwork or bridge blocks |
+| Is there room for more tracks beside a line, and what is in the way? | `sim/rail/plan/TracksBeside` `of` | A look at the footprints of buildings |
+| Which tracks of a line can a train use now? How much of a track is built? | `sim/rail/RailEdge` `openLanes`, `isBeingLaid`, `builtShare` | A comparison with `builtDistance` or `laying` |
 | On which curves can a train go now? | `sim/rail/RailNetwork` `openCurves` | A loop over `edges` with `segments` |
 | Is a block in the bed of a track, or how far outside is it? | `sim/rail/build/RailColumns` `of` | A comparison of an offset with the half width |
 | How far does a train go before it stands? | `sim/rail/train/TrainMotion` `brakingDistance` | `v * v / (2 * deceleration)` |
@@ -67,7 +72,7 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Which number does the next settlement or kingdom get? | `sim/kingdom/Kingdoms` `nextVillageId`, `freeVillageId`, `freeKingdomId` | The largest number plus 1 |
 | Where can a computer king plant a flag? | `sim/kingdom/FlagSpots` | A fixed distance from the capital |
 | What do the daily steps know about the land? | `sim/kingdom/LandNews` | A call to `Territory` from a daily step |
-| Does this settlement have this building? How many citizens live in it? | `sim/Village` `hasBuilding`, `livingCitizens` | A filter on `buildings` or `citizens` |
+| Does this settlement have this building? Which building has this number? How many citizens live in it? | `sim/Village` `hasBuilding`, `building`, `livingCitizens` | A filter on `buildings` or `citizens` |
 | How does a citizen move to a different settlement? | `sim/Citizens` `move` | `remove` and `add` on two lists |
 | Are we at war with the owner of this settlement? | `sim/military/Wars` `isAtWarWithOwner` | A private `isEnemy` |
 | Which stores can an army or a craft use here? | `sim/military/march/Supply` `stores` | A search through the links |

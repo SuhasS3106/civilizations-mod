@@ -79,7 +79,7 @@ public final class BuildActions {
 
 	public static ActionResult upgrade(ServerLevel level, Village village, int buildingId) {
 		CivServer civ = CivServer.get(level.getServer());
-		Optional<Building> found = building(village, buildingId);
+		Optional<Building> found = village.building(buildingId);
 		if (found.isEmpty()) {
 			return fail("civilizations.command.no_such_building", String.valueOf(buildingId));
 		}
@@ -119,7 +119,7 @@ public final class BuildActions {
 
 	public static ActionResult demolish(ServerLevel level, Village village, int buildingId) {
 		CivServer civ = CivServer.get(level.getServer());
-		Optional<Building> found = building(village, buildingId);
+		Optional<Building> found = village.building(buildingId);
 		if (found.isEmpty()) {
 			return fail("civilizations.command.no_such_building", String.valueOf(buildingId));
 		}
@@ -131,10 +131,6 @@ public final class BuildActions {
 		ConstructionOrders.Result result = ConstructionOrders.demolish(village, building,
 			BuildingModels.blocks(level, building), civ.config(), civ.state().rail);
 		return ordered(civ, result, "civilizations.command.demolish_ordered", building.id());
-	}
-
-	private static Optional<Building> building(Village village, int id) {
-		return village.buildings.stream().filter(b -> b.id() == id).findFirst();
 	}
 
 	private static Optional<Pos> upgradeOrigin(CivServer civ, BuildingDefinition definition, Building building,

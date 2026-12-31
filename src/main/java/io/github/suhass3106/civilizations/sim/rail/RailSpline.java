@@ -56,7 +56,7 @@ public final class RailSpline {
 	}
 
 	private static Vec3d right(Vec3d tangent) {
-		Vec3d flat = new Vec3d(tangent.x(), 0, tangent.z()).normalize();
+		Vec3d flat = tangent.flat().normalize();
 		return flat.length() == 0 ? new Vec3d(0, 0, 1) : flat.cross(Vec3d.UP);
 	}
 

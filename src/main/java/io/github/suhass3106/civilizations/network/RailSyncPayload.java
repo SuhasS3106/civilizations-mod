@@ -33,6 +33,7 @@ public record RailSyncPayload(boolean full, List<EdgeView> edges, List<Integer> 
 			buf.writeEnum(edge.status());
 			buf.writeDouble(edge.builtDistance());
 			buf.writeVarInt(edge.tracks());
+			buf.writeVarInt(edge.laying());
 			buf.writeVarInt(edge.side());
 			buf.writeCollection(edge.places(), FriendlyByteBuf::writeVarInt);
 			buf.writeVarInt(edge.segments().size());
@@ -58,6 +59,7 @@ public record RailSyncPayload(boolean full, List<EdgeView> edges, List<Integer> 
 			EdgeStatus status = buf.readEnum(EdgeStatus.class);
 			double built = buf.readDouble();
 			int tracks = buf.readVarInt();
+			int laying = buf.readVarInt();
 			int side = buf.readVarInt();
 			List<Integer> places = List.copyOf(buf.readList(FriendlyByteBuf::readVarInt));
 			int segmentCount = buf.readVarInt();
@@ -65,7 +67,8 @@ public record RailSyncPayload(boolean full, List<EdgeView> edges, List<Integer> 
 			for (int k = 0; k < segmentCount; k++) {
 				segments.add(new CubicBezier3D(point(buf), point(buf), point(buf), point(buf)));
 			}
-			edges.add(new EdgeView(id, kind, status, List.copyOf(segments), built, tracks, side, places));
+			edges.add(new EdgeView(id, kind, status, List.copyOf(segments), built, tracks, laying, side,
+				places));
 		}
 		int removedCount = buf.readVarInt();
 		List<Integer> removed = new ArrayList<>(removedCount);

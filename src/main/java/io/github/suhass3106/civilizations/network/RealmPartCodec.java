@@ -727,7 +727,10 @@ public final class RealmPartCodec {
 		buf.writeVarInt(r.toVillageId());
 		buf.writeDouble(r.longestTrain());
 		buf.writeBoolean(r.hasRoom());
-		writeQuote(buf, r.quote());
+		buf.writeVarInt(r.tracks());
+		buf.writeVarInt(r.laying());
+		buf.writeBoolean(r.canGrow());
+		writeList(buf, r.quotes(), RealmPartCodec::writeQuote);
 	}
 
 	private static void writeTrain(FriendlyByteBuf buf, ViewPart.TrainRow t) {
@@ -762,28 +765,24 @@ public final class RealmPartCodec {
 	private static ViewPart.LineRow readLine(FriendlyByteBuf buf) {
 		return new ViewPart.LineRow(buf.readVarInt(), buf.readUtf(), buf.readUtf(), buf.readEnum(EdgeStatus.class),
 			buf.readDouble(), buf.readDouble(), buf.readVarLong(), readList(buf, RealmPartCodec::readTrain),
-			buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readBoolean(), readQuote(buf));
+			buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readBoolean(), buf.readVarInt(),
+			buf.readVarInt(), buf.readBoolean(), readList(buf, RealmPartCodec::readQuote));
 	}
 
-	private static void writeQuote(FriendlyByteBuf buf, Optional<ViewPart.QuoteRow> quote) {
-		buf.writeBoolean(quote.isPresent());
-		quote.ifPresent(q -> {
-			buf.writeVarLong(q.costs().track());
-			buf.writeVarLong(q.costs().earthwork());
-			buf.writeVarLong(q.costs().bridges());
-			buf.writeVarLong(q.costs().cantilevers());
-			buf.writeVarLong(q.costs().quotedAt());
-			buf.writeVarLong(q.expiresInTicks());
-		});
+	private static void writeQuote(FriendlyByteBuf buf, ViewPart.QuoteRow quote) {
+		buf.writeVarInt(quote.costs().tracks());
+		buf.writeVarLong(quote.costs().track());
+		buf.writeVarLong(quote.costs().earthwork());
+		buf.writeVarLong(quote.costs().bridges());
+		buf.writeVarLong(quote.costs().cantilevers());
+		buf.writeVarLong(quote.costs().quotedAt());
+		buf.writeVarLong(quote.expiresInTicks());
 	}
 
-	private static Optional<ViewPart.QuoteRow> readQuote(FriendlyByteBuf buf) {
-		if (!buf.readBoolean()) {
-			return Optional.empty();
-		}
-		LineQuote costs = new LineQuote(buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), buf.readVarLong(),
-			buf.readVarLong());
-		return Optional.of(new ViewPart.QuoteRow(costs, buf.readVarLong()));
+	private static ViewPart.QuoteRow readQuote(FriendlyByteBuf buf) {
+		LineQuote costs = new LineQuote(buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readVarLong(),
+			buf.readVarLong(), buf.readVarLong());
+		return new ViewPart.QuoteRow(costs, buf.readVarLong());
 	}
 
 	private static void writeAmounts(FriendlyByteBuf buf, Map<String, Long> amounts) {

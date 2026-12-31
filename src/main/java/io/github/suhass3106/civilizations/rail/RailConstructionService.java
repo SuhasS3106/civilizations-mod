@@ -72,12 +72,12 @@ public final class RailConstructionService {
 				ChunkIndex.reindex(edge);
 				changed = true;
 			}
-			if (edge.status == EdgeStatus.BUILDING || edge.status == EdgeStatus.ACTIVE
+			if (edge.waitsForAClearPlace()) {
+				changed |= recheck(civ, level, terrain, edge, loadedNow, resumes.contains(edge.id));
+			} else if (edge.status == EdgeStatus.BUILDING || edge.status == EdgeStatus.ACTIVE
 					|| edge.status == EdgeStatus.ABANDONED) {
 				changed |= stamp(server, civ, level, terrain, edge);
 				repair(civ, level, terrain, edge, loadedNow);
-			} else if (edge.status == EdgeStatus.BLOCKED) {
-				changed |= recheck(civ, level, terrain, edge, loadedNow, resumes.contains(edge.id));
 			}
 			if (edge.kind == EdgeKind.THROAT && edge.status == EdgeStatus.BUILDING && finished(edge)) {
 				edge.status = EdgeStatus.ACTIVE;
@@ -135,7 +135,8 @@ public final class RailConstructionService {
 	}
 
 	private static void block(MinecraftServer server, CivServer civ, RailEdge edge, Pos at, RailTerrain terrain) {
-		edge.status = EdgeStatus.BLOCKED;
+		boolean trainsKeepTheOldTracks = edge.status == EdgeStatus.ACTIVE && edge.laying > 0;
+		edge.status = trainsKeepTheOldTracks ? EdgeStatus.ACTIVE : EdgeStatus.BLOCKED;
 		edge.blockedAt = at;
 		civ.railWorkQueue().removeEdge(edge.id);
 		int villageId = ownerId(edge);
@@ -217,7 +218,7 @@ public final class RailConstructionService {
 
 	private static boolean unblock(CivServer civ, RailEdge edge) {
 		edge.blockedAt = null;
-		edge.status = EdgeStatus.BUILDING;
+		edge.status = edge.status == EdgeStatus.BLOCKED ? EdgeStatus.BUILDING : edge.status;
 		if (edge.kind == EdgeKind.MAIN) {
 			Villages.byId(civ.state(), edge.ownerVillageId)
 				.ifPresent(v -> RailProgress.assign(v, edge, civ.railSettings()));

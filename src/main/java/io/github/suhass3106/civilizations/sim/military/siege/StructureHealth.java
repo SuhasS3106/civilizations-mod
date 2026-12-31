@@ -152,7 +152,7 @@ public final class StructureHealth {
 
 	private static Optional<Building> building(CivWorldState state, StructureId id) {
 		return Villages.byId(state, id.villageId()).filter(village -> id.part() == Part.BUILDING)
-			.flatMap(village -> village.buildings.stream().filter(b -> b.id() == id.number()).findFirst());
+			.flatMap(village -> village.building(id.number()));
 	}
 
 	private static Map<StructureId, StructureDamage> structures(CivWorldState state) {

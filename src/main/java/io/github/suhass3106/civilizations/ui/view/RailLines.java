@@ -91,14 +91,13 @@ public final class RailLines {
 		return new ViewPart.LineRow(edge.id, name(edge.fromNode, state, names), name(edge.toNode, state, names),
 			edge.status, edge.builtDistance, length, edge.cost, trains, state.rail.villageOf(edge.fromNode),
 			state.rail.villageOf(edge.toNode), open ? TrainDispatch.longestTrain(state.rail, edge) : 0,
-			open && RailTraffic.hasRoom(state.rail, edge), quote(state, edge));
+			open && RailTraffic.hasRoom(state.rail, edge), edge.tracks, edge.laying,
+			RailOrders.canGrow(edge) && RailOrders.mostTracks(state, edge) > edge.tracks, quotes(state, edge));
 	}
 
-	private static Optional<ViewPart.QuoteRow> quote(CivWorldState state, RailEdge edge) {
-		if (edge.status != EdgeStatus.QUOTED || edge.quote == null) {
-			return Optional.empty();
-		}
-		return Optional.of(new ViewPart.QuoteRow(edge.quote, Math.max(0, edge.quote.expiresAt() - state.lastTick)));
+	private static List<ViewPart.QuoteRow> quotes(CivWorldState state, RailEdge edge) {
+		return edge.quotes.stream()
+			.map(quote -> new ViewPart.QuoteRow(quote, Math.max(0, quote.expiresAt() - state.lastTick))).toList();
 	}
 
 	private static String name(int nodeId, CivWorldState state, Map<Integer, String> names) {

@@ -133,7 +133,7 @@ public final class RailRoutePlannerGameTest {
 					Gate.position(civ(h).state().rail.node(edge.fromNode).orElseThrow(), edge.fromPlace), "the start");
 				h.assertValueEqual(edge.segments.getLast().p3(),
 					Gate.position(civ(h).state().rail.node(edge.toNode).orElseThrow(), edge.toPlace), "the end");
-				h.assertTrue(edge.quote != null && edge.quote.total() == edge.cost, "quote");
+				h.assertTrue(!edge.quotes.isEmpty() && edge.quotes.getFirst().total() == edge.cost, "quote");
 				h.assertValueEqual(balance(h, line.villageA), COINS, "the village did not pay");
 				h.succeed();
 			} finally {
@@ -160,7 +160,7 @@ public final class RailRoutePlannerGameTest {
 		h.runAfterDelay(5, () -> {
 			try {
 				assertQuoted(h, line.edgeId, "the line");
-				Optional<ActionResult> result = RailRequests.lineAction(player, new LineAction(line.edgeId, LineVerb.BUILD));
+				Optional<ActionResult> result = RailRequests.lineAction(player, new LineAction(line.edgeId, LineVerb.BUILD, 1));
 				h.assertTrue(result.isPresent() && result.get().ok(), "build accepted");
 				h.assertValueEqual(edge(h, line).status, EdgeStatus.BUILDING, "status");
 				h.assertValueEqual(balance(h, line.villageA), COINS - edge(h, line).cost, "the village paid");
@@ -180,7 +180,7 @@ public final class RailRoutePlannerGameTest {
 		civ(h).state().kingdoms.stream().filter(k -> k.id == line.villageA).findFirst().orElseThrow()
 			.rulers.add(new PlayerRef(player.getUUID()));
 		try {
-			Optional<ActionResult> result = RailRequests.lineAction(player, new LineAction(987_654, LineVerb.BUILD));
+			Optional<ActionResult> result = RailRequests.lineAction(player, new LineAction(987_654, LineVerb.BUILD, 1));
 			h.assertTrue(result.isPresent() && !result.get().ok(), "build refused");
 			h.assertValueEqual(result.get().messageKey(), "civilizations.message.line_not_quoted", "message");
 			h.assertValueEqual(balance(h, line.villageA), COINS, "no payment");

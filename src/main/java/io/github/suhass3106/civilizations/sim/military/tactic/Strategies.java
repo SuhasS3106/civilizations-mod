@@ -201,7 +201,7 @@ public final class Strategies {
 	private static Vec3d target(String action, Part part, Squad squad, BattlefieldView view) {
 		Vec3d enemy = view.middleOfTheEnemy();
 		Vec3d apart = part.start().subtract(enemy);
-		Vec3d away = new Vec3d(apart.x(), 0, apart.z()).normalize();
+		Vec3d away = apart.flat().normalize();
 		return switch (action) {
 			case StrategyStep.ATTACK -> view.nearest(BattlefieldView.place(squad)).map(BattlefieldView::place).orElse(enemy);
 			case StrategyStep.CHARGE -> view.weakest().map(BattlefieldView::place).orElse(enemy);

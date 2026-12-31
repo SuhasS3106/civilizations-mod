@@ -241,7 +241,7 @@ public final class Bands {
 			return start;
 		}
 		Vec3d way = start.subtract(band.battle.get().place);
-		Vec3d away = new Vec3d(way.x(), 0, way.z()).normalize();
+		Vec3d away = way.flat().normalize();
 		for (double distance : RETREATS) {
 			Vec3d wanted = start.add(away.scale(distance));
 			Vec3d place = new Vec3d(wanted.x(), ground.height(wanted), wanted.z());

@@ -1,7 +1,6 @@
 package io.github.suhass3106.civilizations.persist;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
@@ -155,7 +154,15 @@ class RailCodecsTest {
 		RailEdge loaded = RailCodecs.EDGE.parse(JsonOps.INSTANCE,
 			JsonParser.parseString("{\"id\":1,\"kind\":\"main\",\"fromNode\":1,\"toNode\":2}")).getOrThrow();
 		assertTrue(loaded.bridges.isEmpty());
-		assertNull(loaded.quote);
+		assertTrue(loaded.quotes.isEmpty());
+	}
+
+	@Test
+	void theOneQuoteOfAnOldWorldIsForOneTrack() {
+		RailEdge loaded = RailCodecs.EDGE.parse(JsonOps.INSTANCE, JsonParser.parseString(
+			"{\"id\":1,\"kind\":\"main\",\"fromNode\":1,\"toNode\":2,\"quote\":{\"track\":200,\"earthwork\":30,"
+				+ "\"bridges\":40,\"cantilevers\":5,\"quotedAt\":5000}}")).getOrThrow();
+		assertEquals(List.of(new LineQuote(1, 200, 30, 40, 5, 5000)), loaded.quotes);
 	}
 
 	@Test
@@ -164,7 +171,9 @@ class RailCodecsTest {
 		RailEdge edge = new RailEdge(n.newId(), EdgeKind.MAIN, 1, 2,
 			List.of(CubicBezier3D.line(new Vec3d(0, 64, 0), new Vec3d(200, 64, 0))));
 		edge.status = EdgeStatus.QUOTED;
-		edge.quote = new LineQuote(200, 30, 40, 5, 5000);
+		edge.quotes = List.of(new LineQuote(1, 200, 30, 40, 5, 5000), new LineQuote(2, 400, 60, 63, 9, 5000));
+		edge.tracks = 3;
+		edge.laying = 2;
 		n.edges.add(edge);
 		assertEquals(n, roundTrip(JsonOps.INSTANCE, n));
 		assertEquals(n, roundTrip(NbtOps.INSTANCE, n));

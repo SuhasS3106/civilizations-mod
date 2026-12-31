@@ -25,7 +25,7 @@ public final class RailProgress {
 
 	public static void assignMissing(CivWorldState state, RailSettings settings) {
 		for (RailEdge edge : state.rail.edges) {
-			if (edge.status == EdgeStatus.BUILDING) {
+			if (edge.isUnderWork()) {
 				Villages.byId(state, edge.ownerVillageId)
 					.filter(village -> village.citizens.stream().noneMatch(c -> isBuilderOf(c, edge)))
 					.ifPresent(village -> assign(village, edge, settings));
@@ -44,15 +44,18 @@ public final class RailProgress {
 				continue;
 			}
 			Optional<RailEdge> found = state.rail.edge(citizen.railEdgeId)
-				.filter(e -> e.status == EdgeStatus.BUILDING);
+				.filter(RailEdge::isUnderWork);
 			if (found.isEmpty()) {
 				continue;
 			}
 			RailEdge edge = found.get();
 			double length = edge.length();
-			edge.builtDistance = Math.min(length, edge.builtDistance + labourPerBuilder / settings.labourPerBlock());
+			int newTracks = edge.laying > 0 ? edge.laying : edge.tracks;
+			edge.builtDistance = Math.min(length,
+				edge.builtDistance + labourPerBuilder / (settings.labourPerBlock() * newTracks));
 			if (edge.builtDistance >= length) {
 				edge.status = EdgeStatus.ACTIVE;
+				edge.laying = 0;
 			}
 		}
 	}
@@ -64,7 +67,7 @@ public final class RailProgress {
 					continue;
 				}
 				boolean building = state.rail.edge(citizen.railEdgeId)
-					.filter(e -> e.status == EdgeStatus.BUILDING)
+					.filter(RailEdge::isUnderWork)
 					.isPresent();
 				if (!building) {
 					citizen.railEdgeId = null;

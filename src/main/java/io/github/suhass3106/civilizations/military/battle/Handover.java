@@ -73,7 +73,7 @@ public final class Handover {
 		Vec3d first = Armies.middle(Battles.soldiers(state, battle, 0)).orElse(battle.place);
 		Vec3d second = Armies.middle(Battles.soldiers(state, battle, 1)).orElse(battle.place);
 		Vec3d way = first.subtract(second);
-		Vec3d flat = new Vec3d(way.x(), 0, way.z());
+		Vec3d flat = way.flat();
 		double angle = Math.floorMod(battle.seed, 360) * Math.PI / 180;
 		Vec3d axis = flat.length() < SMALLEST_AXIS ? new Vec3d(Math.cos(angle), 0, Math.sin(angle)) : flat.normalize();
 		return axis.scale(side == 0 ? 1 : -1);

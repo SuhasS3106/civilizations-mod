@@ -85,7 +85,7 @@ public final class RailTrackRenderer {
 	}
 
 	private static double built(RailEdge edge, int lane) {
-		return edge.spline(lane).length() * Math.min(1, edge.builtDistance / edge.length());
+		return edge.spline(lane).length() * edge.builtShare(lane);
 	}
 
 	private static void collect(LevelRenderContext context) {

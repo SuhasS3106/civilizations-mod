@@ -98,6 +98,10 @@ public final class Village {
 		return Vec3d.horizontalDistance(centre.x(), centre.z(), place.x(), place.z());
 	}
 
+	public Optional<Building> building(int id) {
+		return buildings.stream().filter(building -> building.id() == id).findFirst();
+	}
+
 	public boolean hasBuilding(String definitionId) {
 		return buildings.stream().anyMatch(building -> building.definitionId().equals(definitionId));
 	}

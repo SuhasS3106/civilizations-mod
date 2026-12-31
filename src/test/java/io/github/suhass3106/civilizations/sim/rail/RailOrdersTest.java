@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
@@ -14,7 +15,10 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders.Ordered;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders.Refused;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitResult;
+import io.github.suhass3106.civilizations.sim.rail.plan.TrackWork;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,7 +40,106 @@ class RailOrdersTest {
 
 	private static FitResult fit(double length, double earthwork, double bridge) {
 		CubicBezier3D line = CubicBezier3D.line(new Vec3d(0, 64, 0), new Vec3d(length, 64, 0));
-		return new FitResult(List.of(line), earthwork, bridge);
+		return new FitResult(List.of(line), List.of(new TrackWork(length, earthwork, bridge, 0)), List.of());
+	}
+
+	private void station(int villageId, int stationId, int level) {
+		village(villageId).buildings.add(new Building(stationId, "civilizations:train_station", level,
+			new Pos(0, 64, 0), 0, Set.of(), 0, 0));
+	}
+
+	private RailEdge openLineBetweenStationsOfLevel(int level) {
+		station(1, 10, level);
+		station(2, 11, level);
+		int id = order();
+		RailOrders.planned(state, id, fit(100, 0, 0), SETTINGS, NOW);
+		RailOrders.confirm(state, id, 1, SETTINGS, NOW);
+		RailEdge edge = state.rail.edge(id).orElseThrow();
+		edge.status = EdgeStatus.ACTIVE;
+		edge.builtDistance = edge.length();
+		return edge;
+	}
+
+	private static List<TrackWork> tracks(int number) {
+		return Collections.nCopies(number, new TrackWork(100, 0, 0, 0));
+	}
+
+	private void offer(RailEdge edge, int tracks) {
+		assertTrue(RailOrders.offerTracks(state, edge.id, tracks(tracks), SETTINGS, NOW));
+	}
+
+	@Test
+	void aNewLineHasAPriceForEachNumberOfTracksOfTheSmallerStation() {
+		station(1, 10, 5);
+		station(2, 11, 4);
+		int id = order();
+		RailOrders.planned(state, id, fit(100, 0, 0).withWork(tracks(5)), SETTINGS, NOW);
+		List<LineQuote> quotes = state.rail.edge(id).orElseThrow().quotes;
+		assertEquals(List.of(1, 2, 3), quotes.stream().map(LineQuote::tracks).toList());
+		assertEquals(List.of(200L, 400L, 600L), quotes.stream().map(LineQuote::total).toList());
+	}
+
+	@Test
+	void aLineIsBuiltWithTheChosenNumberOfTracks() {
+		station(1, 10, 4);
+		station(2, 11, 4);
+		int id = order();
+		RailOrders.planned(state, id, fit(100, 0, 0).withWork(tracks(3)), SETTINGS, NOW);
+		assertEquals(new RailOrders.Confirmed(400), RailOrders.confirm(state, id, 2, SETTINGS, NOW));
+		RailEdge edge = state.rail.edge(id).orElseThrow();
+		assertEquals(List.of(2, 0), List.of(edge.tracks, edge.laying));
+		assertEquals(EdgeStatus.BUILDING, edge.status);
+	}
+
+	@Test
+	void anUpgradeCostsOnlyTheNewTracksAndTrainsKeepTheOldOne() {
+		RailEdge edge = openLineBetweenStationsOfLevel(4);
+		List<CubicBezier3D> before = edge.segments;
+		offer(edge, 3);
+		assertEquals(List.of(2, 3), edge.quotes.stream().map(LineQuote::tracks).toList());
+		assertEquals(new RailOrders.Confirmed(400), RailOrders.confirm(state, edge.id, 3, SETTINGS, NOW));
+		assertEquals(EdgeStatus.ACTIVE, edge.status);
+		assertEquals(List.of(0), edge.openLanes());
+		assertEquals(List.of(0), edge.lanesToKeepRight(false));
+		assertEquals(before, edge.segments);
+		assertTrue(edge.isUnderWork());
+	}
+
+	@Test
+	void aLineWithABridgeClosesForTheWideBridge() {
+		RailEdge edge = openLineBetweenStationsOfLevel(3);
+		edge.bridges = List.of(span(10, 40));
+		offer(edge, 2);
+		RailOrders.confirm(state, edge.id, 2, SETTINGS, NOW);
+		assertEquals(EdgeStatus.BUILDING, edge.status);
+	}
+
+	@Test
+	void anUpgradeThatStopsBeforeTheFirstTrackGivesTheCrownsBack() {
+		RailEdge edge = openLineBetweenStationsOfLevel(3);
+		offer(edge, 2);
+		long before = village(1).treasury.balance();
+		RailOrders.confirm(state, edge.id, 2, SETTINGS, NOW);
+		assertEquals(200, RailOrders.cancel(state, edge.id));
+		assertEquals(before, village(1).treasury.balance());
+		assertEquals(EdgeStatus.ACTIVE, edge.status);
+		assertEquals(List.of(1, 0), List.of(edge.tracks, edge.laying));
+		assertEquals(edge.length(), edge.builtDistance);
+	}
+
+	@Test
+	void smallStationsOfferNoMoreTracks() {
+		RailEdge edge = openLineBetweenStationsOfLevel(2);
+		assertFalse(RailOrders.offerTracks(state, edge.id, tracks(5), SETTINGS, NOW));
+	}
+
+	@Test
+	void anExpiredOfferOfTracksLeavesTheOpenLine() {
+		RailEdge edge = openLineBetweenStationsOfLevel(3);
+		offer(edge, 2);
+		RailOrders.expireQuotes(state, NOW + Time.DAY);
+		assertEquals(EdgeStatus.ACTIVE, state.rail.edge(edge.id).orElseThrow().status);
+		assertEquals(new RailOrders.NotQuoted(), RailOrders.confirm(state, edge.id, 2, SETTINGS, NOW));
 	}
 
 	@BeforeEach
@@ -149,7 +252,7 @@ class RailOrdersTest {
 		RailEdge edge = state.rail.edge(id).orElseThrow();
 		assertEquals(EdgeStatus.QUOTED, edge.status);
 		assertFalse(edge.segments.isEmpty());
-		assertEquals(new LineQuote(200, 30, 40, 0, NOW), edge.quote);
+		assertEquals(List.of(new LineQuote(1, 200, 30, 40, 0, NOW)), edge.quotes);
 		assertEquals(270, edge.cost);
 		assertEquals(1000, village(1).treasury.balance());
 		assertTrue(village(1).chronicle.getLast().contains("270"));
@@ -159,7 +262,7 @@ class RailOrdersTest {
 	void confirmPaysAndStartsBuilding() {
 		int id = order();
 		RailOrders.planned(state, id, fit(100, 30, 10), SETTINGS, NOW);
-		assertEquals(new RailOrders.Confirmed(270), RailOrders.confirm(state, id, SETTINGS, NOW));
+		assertEquals(new RailOrders.Confirmed(270), RailOrders.confirm(state, id, 1, SETTINGS, NOW));
 		assertEquals(EdgeStatus.BUILDING, state.rail.edge(id).orElseThrow().status);
 		assertEquals(1000 - 270, village(1).treasury.balance());
 	}
@@ -168,8 +271,8 @@ class RailOrdersTest {
 	void confirmTwicePaysOnce() {
 		int id = order();
 		RailOrders.planned(state, id, fit(100, 30, 10), SETTINGS, NOW);
-		RailOrders.confirm(state, id, SETTINGS, NOW);
-		assertEquals(new RailOrders.NotQuoted(), RailOrders.confirm(state, id, SETTINGS, NOW));
+		RailOrders.confirm(state, id, 1, SETTINGS, NOW);
+		assertEquals(new RailOrders.NotQuoted(), RailOrders.confirm(state, id, 1, SETTINGS, NOW));
 		assertEquals(1000 - 270, village(1).treasury.balance());
 	}
 
@@ -177,7 +280,7 @@ class RailOrdersTest {
 	void cannotPayKeepsTheQuote() {
 		int id = order();
 		RailOrders.planned(state, id, fit(1000, 0, 0), SETTINGS, NOW);
-		assertEquals(new RailOrders.CannotPay(2000, 1000), RailOrders.confirm(state, id, SETTINGS, NOW));
+		assertEquals(new RailOrders.CannotPay(2000, 1000), RailOrders.confirm(state, id, 1, SETTINGS, NOW));
 		assertEquals(EdgeStatus.QUOTED, state.rail.edge(id).orElseThrow().status);
 		assertEquals(1000, village(1).treasury.balance());
 	}
@@ -187,7 +290,7 @@ class RailOrdersTest {
 		int id = order();
 		RailOrders.planned(state, id, fit(100, 30, 10), SETTINGS, NOW);
 		assertEquals(new RailOrders.NotQuoted(),
-			RailOrders.confirm(state, id, SETTINGS, NOW + Time.DAY));
+			RailOrders.confirm(state, id, 1, SETTINGS, NOW + Time.DAY));
 		assertEquals(EdgeStatus.QUOTED, state.rail.edge(id).orElseThrow().status);
 		assertEquals(1000, village(1).treasury.balance());
 	}
@@ -197,13 +300,13 @@ class RailOrdersTest {
 		int id = order();
 		RailOrders.planned(state, id, fit(100, 30, 10), SETTINGS, NOW);
 		assertEquals(new RailOrders.Confirmed(270),
-			RailOrders.confirm(state, id, SETTINGS, NOW + Time.DAY - 1));
+			RailOrders.confirm(state, id, 1, SETTINGS, NOW + Time.DAY - 1));
 	}
 
 	@Test
 	void confirmWhilePlanningIsNotQuoted() {
 		int id = order();
-		assertEquals(new RailOrders.NotQuoted(), RailOrders.confirm(state, id, SETTINGS, NOW));
+		assertEquals(new RailOrders.NotQuoted(), RailOrders.confirm(state, id, 1, SETTINGS, NOW));
 	}
 
 	@Test
@@ -229,7 +332,7 @@ class RailOrdersTest {
 	void expiryIgnoresBuildingLines() {
 		int id = order();
 		RailOrders.planned(state, id, fit(100, 0, 0), SETTINGS, NOW);
-		RailOrders.confirm(state, id, SETTINGS, NOW);
+		RailOrders.confirm(state, id, 1, SETTINGS, NOW);
 		assertTrue(RailOrders.expireQuotes(state, NOW + 10 * Time.DAY).isEmpty());
 	}
 
@@ -268,7 +371,7 @@ class RailOrdersTest {
 	void cancelBeforeTheFirstTrackGivesAllCrownsBack() {
 		int id = order();
 		RailOrders.planned(state, id, fit(100, 0, 0), SETTINGS, NOW);
-		RailOrders.confirm(state, id, SETTINGS, NOW);
+		RailOrders.confirm(state, id, 1, SETTINGS, NOW);
 		assertEquals(800, village(1).treasury.balance());
 		assertEquals(200, RailOrders.cancel(state, id));
 		assertEquals(1000, village(1).treasury.balance());
@@ -280,7 +383,7 @@ class RailOrdersTest {
 	void cancelAfterBuildingLeavesDeadTrack() {
 		int id = order();
 		RailOrders.planned(state, id, fit(100, 0, 0), SETTINGS, NOW);
-		RailOrders.confirm(state, id, SETTINGS, NOW);
+		RailOrders.confirm(state, id, 1, SETTINGS, NOW);
 		RailEdge edge = state.rail.edge(id).orElseThrow();
 		edge.builtDistance = 40;
 		long before = village(1).treasury.balance();
@@ -298,7 +401,7 @@ class RailOrdersTest {
 	private RailEdge buildingEdgeWithSpans(double built, BridgeSpan... spans) {
 		int id = order();
 		RailOrders.planned(state, id, fit(200, 0, 0), SETTINGS, NOW);
-		RailOrders.confirm(state, id, SETTINGS, NOW);
+		RailOrders.confirm(state, id, 1, SETTINGS, NOW);
 		RailEdge edge = state.rail.edge(id).orElseThrow();
 		edge.bridges = List.of(spans);
 		edge.builtDistance = built;
@@ -325,9 +428,7 @@ class RailOrdersTest {
 
 	@Test
 	void costFormulaAddsCantileverBlocks() {
-		FitResult base = fit(100, 30, 10);
-		FitResult withCantilever = new FitResult(base.segments(), 30, 10, 20, List.of());
-		assertEquals(2 * 100 + 30 + 4 * 10 + 4 * 20, RailOrders.cost(withCantilever, SETTINGS));
+		assertEquals(2 * 100 + 30 + 4 * 10 + 4 * 20, RailOrders.cost(new TrackWork(100, 30, 10, 20), SETTINGS));
 	}
 
 	@Test
@@ -335,20 +436,20 @@ class RailOrdersTest {
 		int id = order();
 		List<BridgeSpan> spans = List.of(span(10, 40));
 		FitResult base = fit(100, 0, 0);
-		RailOrders.planned(state, id, new FitResult(base.segments(), 0, 0, 0, spans), SETTINGS, NOW);
+		RailOrders.planned(state, id, new FitResult(base.segments(), base.work(), spans), SETTINGS, NOW);
 		assertEquals(spans, state.rail.edge(id).orElseThrow().bridges);
 	}
 
 	@Test
 	void costFormula() {
-		assertEquals(2 * 100 + 30 + 4 * 10, RailOrders.cost(fit(100, 30, 10), SETTINGS));
+		assertEquals(2 * 100 + 30 + 4 * 10, RailOrders.cost(fit(100, 30, 10).total(), SETTINGS));
 	}
 
 	@Test
 	void cancelledLineCanBeOrderedAgainAndTheDeadTrackStays() {
 		int id = order();
 		RailOrders.planned(state, id, fit(100, 0, 0), SETTINGS, NOW);
-		RailOrders.confirm(state, id, SETTINGS, NOW);
+		RailOrders.confirm(state, id, 1, SETTINGS, NOW);
 		state.rail.edge(id).orElseThrow().builtDistance = 40;
 		RailOrders.cancel(state, id);
 		assertInstanceOf(Ordered.class, RailOrders.orderBetween(state, 1, 1, 2));

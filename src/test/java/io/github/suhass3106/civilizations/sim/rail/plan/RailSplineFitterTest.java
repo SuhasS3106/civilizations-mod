@@ -197,14 +197,14 @@ class RailSplineFitterTest {
 		assertEquals(1, fit.bridges().size());
 		BridgeSpan span = fit.bridges().getFirst();
 		assertEquals(BridgeStyle.CANTILEVER, span.style());
-		assertEquals(span.length(), fit.cantileverLength(), 1e-9);
+		assertEquals(span.length(), fit.total().cantileverLength(), 1e-9);
 	}
 
 	@Test
 	void noRiverGivesNoSpans() {
 		FitResult fit = fitTo(END, FakeTerrain.flat());
 		assertTrue(fit.bridges().isEmpty());
-		assertEquals(0, fit.cantileverLength(), 1e-9);
+		assertEquals(0, fit.total().cantileverLength(), 1e-9);
 	}
 
 	@Test

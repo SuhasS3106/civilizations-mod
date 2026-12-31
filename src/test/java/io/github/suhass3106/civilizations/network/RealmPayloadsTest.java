@@ -84,9 +84,9 @@ class RealmPayloadsTest {
 					TrainPhase.CRUISING, 12, java.util.Map.of("minecraft:oak_log", 5L), 2,
 					List.of(CarKind.LOCOMOTIVE, CarKind.WAGON), java.util.Map.of("minecraft:wheat", 32L),
 					List.of(new ViewPart.StopRow(1, "Alpha")), List.of(), Optional.empty())),
-					1, 2, 40.5, true, Optional.empty()),
+					1, 2, 40.5, true, 3, 1, false, List.of()),
 					new ViewPart.LineRow(5, "Beta", "Gamma", EdgeStatus.QUOTED, 0, 412, 2960, List.of(), 2, 3, 0, false,
-						Optional.of(new ViewPart.QuoteRow(new LineQuote(1648, 860, 452, 7, 36000), 12000)))),
+						1, 0, true, List.of(new ViewPart.QuoteRow(new LineQuote(2, 1648, 860, 452, 7, 36000), 12000)))),
 				List.of(new ViewPart.StationRow(1, "Alpha", 10, -20)),
 				new ViewPart.RailTerms(2, 4096, 256, 8), List.of(new ViewPart.TrainRow(10, TrainPhase.DOCKED, 0,
 					java.util.Map.of(), 0, List.of(CarKind.LOCOMOTIVE), java.util.Map.of(), List.of(),
@@ -97,7 +97,7 @@ class RealmPayloadsTest {
 	void lineActionRoundTripsEachVerb() {
 		for (RealmPayloads.LineVerb verb : RealmPayloads.LineVerb.values()) {
 			RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
-			RealmPayloads.LineAction action = new RealmPayloads.LineAction(17, verb);
+			RealmPayloads.LineAction action = new RealmPayloads.LineAction(17, verb, 3);
 			RealmPayloads.LineAction.CODEC.encode(buf, action);
 			assertEquals(action, RealmPayloads.LineAction.CODEC.decode(buf));
 			assertEquals(0, buf.readableBytes());

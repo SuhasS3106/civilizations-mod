@@ -250,17 +250,19 @@ public final class RealmPayloads {
 	public enum LineVerb {
 		RESUME,
 		CANCEL,
-		BUILD
+		BUILD,
+		ASK_FOR_TRACKS
 	}
 
-	public record LineAction(int edgeId, LineVerb verb) implements CustomPacketPayload {
+	public record LineAction(int edgeId, LineVerb verb, int tracks) implements CustomPacketPayload {
 		public static final Type<LineAction> TYPE = CivPayloads.typeOf("line_action");
 		public static final StreamCodec<RegistryFriendlyByteBuf, LineAction> CODEC = StreamCodec.of(
 			(buf, p) -> {
 				buf.writeVarInt(p.edgeId());
 				buf.writeEnum(p.verb());
+				buf.writeVarInt(p.tracks());
 			},
-			buf -> new LineAction(buf.readVarInt(), buf.readEnum(LineVerb.class)));
+			buf -> new LineAction(buf.readVarInt(), buf.readEnum(LineVerb.class), buf.readVarInt()));
 
 		@Override
 		public Type<LineAction> type() {

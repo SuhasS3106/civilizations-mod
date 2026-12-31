@@ -78,7 +78,7 @@ public final class SquadMind {
 			case OrderTarget.Settlement st -> Villages.byId(state, st.villageId())
 				.map(v -> new Vec3d(v.centre.x(), v.centre.y(), v.centre.z()));
 			case OrderTarget.Structure str -> Villages.byId(state, str.villageId())
-				.flatMap(v -> v.buildings.stream().filter(b -> b.id() == str.buildingId()).findFirst())
+				.flatMap(v -> v.building(str.buildingId()))
 				.map(Building::origin)
 				.map(o -> new Vec3d(o.x(), o.y(), o.z()));
 			case OrderTarget.Route route -> route.points().isEmpty() ? Optional.empty() : Optional.of(route.points().getLast());

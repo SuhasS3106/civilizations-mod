@@ -1,0 +1,50 @@
+package io.github.suhass3106.civilizations.sim.rail.plan;
+
+import io.github.suhass3106.civilizations.sim.rail.BridgeSpan;
+import io.github.suhass3106.civilizations.sim.rail.BridgeStyle;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.RailSpline;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.rail.build.ColumnCase;
+import io.github.suhass3106.civilizations.sim.rail.build.RailColumns;
+import java.util.List;
+
+public record TrackWork(double length, double earthwork, double bridgeLength, double cantileverLength) {
+	public static final TrackWork NONE = new TrackWork(0, 0, 0, 0);
+	private static final double EARTHWORK_MIN = 1;
+	private static final double SHARE_OF_A_WIDER_BRIDGE = RailEdge.TRACK_GAP / (2 * BridgeSpan.HALF_WIDTH + 1);
+
+	public TrackWork plus(TrackWork other) {
+		return new TrackWork(length + other.length, earthwork + other.earthwork, bridgeLength + other.bridgeLength,
+			cantileverLength + other.cantileverLength);
+	}
+
+	public static TrackWork sum(List<TrackWork> tracks) {
+		return tracks.stream().reduce(NONE, TrackWork::plus);
+	}
+
+	static TrackWork of(RailSpline first, int track, int side, List<BridgeSpan> spans, TerrainProbe probe) {
+		boolean isFirst = track == RailEdge.FIRST_TRACK;
+		RailSpline spline = isFirst ? first : first.beside(track * side * RailEdge.TRACK_GAP);
+		double share = isFirst ? 1 : SHARE_OF_A_WIDER_BRIDGE;
+		double earthwork = 0;
+		double bridge = 0;
+		for (double s = 0; s <= spline.length(); s += 1) {
+			Vec3d p = spline.sampleAt(s);
+			int x = (int) Math.floor(p.x());
+			int z = (int) Math.floor(p.z());
+			double gap = probe.groundY(x, z) - p.y();
+			if (Math.abs(gap) > EARTHWORK_MIN) {
+				earthwork += Math.abs(gap);
+			}
+			double at = s * first.length() / spline.length();
+			boolean isOnASpan = spans.stream().anyMatch(span -> span.contains(at));
+			if (RailColumns.kind(gap, probe.river(x, z), RailColumns.bankHeight(isOnASpan)) == ColumnCase.BRIDGE) {
+				bridge += share;
+			}
+		}
+		double cantilever = spans.stream().filter(span -> span.style() == BridgeStyle.CANTILEVER)
+			.mapToDouble(BridgeSpan::length).sum();
+		return new TrackWork(spline.length(), earthwork, bridge, cantilever * share);
+	}
+}

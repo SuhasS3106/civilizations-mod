@@ -18,7 +18,8 @@ class RailFormsTest {
 	private static final ViewPart.StationRow FAR = new ViewPart.StationRow(3, "Far", 1000, 0);
 
 	private static ViewPart.LineRow line(int from, int to, EdgeStatus status) {
-		return new ViewPart.LineRow(7, "", "", status, 0, 0, 0, List.of(), from, to, 45, true, Optional.empty());
+		return new ViewPart.LineRow(7, "", "", status, 0, 0, 0, List.of(), from, to, 45, true, 1, 0, false,
+			List.of());
 	}
 
 	private static ViewPart.LinesPart part(ViewPart.LineRow... lines) {
@@ -54,7 +55,7 @@ class RailFormsTest {
 	void quotePartsSkipZeros() {
 		assertEquals(List.of(new RailForms.QuotePart("civilizations.rail.part.track", 1648),
 				new RailForms.QuotePart("civilizations.rail.part.earthwork", 860)),
-			RailForms.quoteParts(new LineQuote(1648, 860, 0, 0, 1)));
+			RailForms.quoteParts(new LineQuote(1, 1648, 860, 0, 0, 1)));
 	}
 
 	@Test

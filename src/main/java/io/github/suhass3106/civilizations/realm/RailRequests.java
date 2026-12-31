@@ -26,6 +26,7 @@ import java.util.Optional;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class RailRequests {
@@ -80,13 +81,22 @@ public final class RailRequests {
 			return switch (request.verb()) {
 				case CANCEL -> cancel(civ, edge.get());
 				case RESUME -> resume(civ, edge.get());
-				case BUILD -> build(civ, edge.get());
+				case BUILD -> build(civ, edge.get(), request.tracks());
+				case ASK_FOR_TRACKS -> askForTracks(player.level().getServer(), civ, edge.get());
 			};
 		});
 	}
 
+	private static ActionResult askForTracks(MinecraftServer server, CivServer civ, RailEdge edge) {
+		if (!RailOrders.canGrow(edge) || RailOrders.mostTracks(civ.state(), edge) <= edge.tracks) {
+			return BuildActions.fail("civilizations.message.line_cannot_grow");
+		}
+		RailRoutePlanner.surveyTracks(server, civ, edge);
+		return BuildActions.done("civilizations.message.line_survey");
+	}
+
 	private static ActionResult cancel(CivServer civ, RailEdge edge) {
-		if (edge.status == EdgeStatus.ACTIVE) {
+		if (!RailOrders.canCancel(edge)) {
 			return BuildActions.fail("civilizations.message.line_open");
 		}
 		long refund = RailOrders.cancel(civ.state(), edge.id);
@@ -103,8 +113,8 @@ public final class RailRequests {
 		return BuildActions.done("civilizations.message.line_resumed");
 	}
 
-	private static ActionResult build(CivServer civ, RailEdge edge) {
-		return switch (RailOrders.confirm(civ.state(), edge.id, civ.railSettings(), civ.state().lastTick)) {
+	private static ActionResult build(CivServer civ, RailEdge edge, int tracks) {
+		return switch (RailOrders.confirm(civ.state(), edge.id, tracks, civ.railSettings(), civ.state().lastTick)) {
 			case RailOrders.Confirmed confirmed ->
 				new ActionResult(true, "civilizations.message.line_building", List.of(String.valueOf(confirmed.cost())));
 			case RailOrders.CannotPay cannot -> BuildActions.fail("civilizations.message.line_cannot_pay",

@@ -35,6 +35,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 
 public final class RailCodecs {
 	private static final Comparator<Pos> POS_ORDER =
@@ -120,6 +121,7 @@ public final class RailCodecs {
 	}));
 
 	private static final Codec<LineQuote> QUOTE = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.optionalFieldOf("tracks", 1).forGetter(LineQuote::tracks),
 		Codec.LONG.fieldOf("track").forGetter(LineQuote::track),
 		Codec.LONG.fieldOf("earthwork").forGetter(LineQuote::earthwork),
 		Codec.LONG.fieldOf("bridges").forGetter(LineQuote::bridges),
@@ -130,22 +132,25 @@ public final class RailCodecs {
 	public static final Codec<RailEdge> EDGE = RecordCodecBuilder.create(i -> i.group(
 		EDGE_CORE.forGetter(e -> e),
 		BRIDGE_SPAN.listOf().optionalFieldOf("bridges", List.of()).forGetter(e -> e.bridges),
-		QUOTE.optionalFieldOf("quote").forGetter(e -> Optional.ofNullable(e.quote)),
+		QUOTE.optionalFieldOf("quote").forGetter(e -> Optional.empty()),
+		QUOTE.listOf().optionalFieldOf("quotes", List.of()).forGetter(e -> e.quotes),
 		Codec.BOOL.optionalFieldOf("passing", false).forGetter(e -> e.passing),
 		Codec.INT.optionalFieldOf("tracks", 1).forGetter(e -> e.tracks),
+		Codec.INT.optionalFieldOf("laying", 0).forGetter(e -> e.laying),
 		Codec.INT.optionalFieldOf("side", 1).forGetter(e -> e.side),
 		Codec.INT.optionalFieldOf("fromPlace", Gate.MIDDLE).forGetter(e -> e.fromPlace),
 		Codec.INT.optionalFieldOf("toPlace", Gate.MIDDLE).forGetter(e -> e.toPlace),
 		Codec.INT.listOf().optionalFieldOf("places", List.of(Gate.MIDDLE)).forGetter(e -> e.places)
-	).apply(i, (e, bridges, quote, passing, tracks, side, fromPlace, toPlace, places) -> {
+	).apply(i, (e, bridges, oldQuote, quotes, passing, tracks, laying, side, fromPlace, toPlace, places) -> {
 		e.places = List.copyOf(places);
 		e.fromPlace = fromPlace;
 		e.toPlace = toPlace;
 		e.tracks = tracks;
+		e.laying = laying;
 		e.side = side;
 		e.passing = passing;
 		e.bridges = List.copyOf(bridges);
-		e.quote = quote.orElse(null);
+		e.quotes = Stream.concat(oldQuote.stream(), quotes.stream()).toList();
 		return e;
 	}));
 

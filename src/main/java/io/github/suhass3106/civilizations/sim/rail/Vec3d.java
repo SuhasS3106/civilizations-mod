@@ -28,6 +28,10 @@ public record Vec3d(double x, double y, double z) {
 		return Math.sqrt(dot(this));
 	}
 
+	public Vec3d flat() {
+		return new Vec3d(x, 0, z);
+	}
+
 	public double horizontalLength() {
 		return Math.sqrt(x * x + z * z);
 	}

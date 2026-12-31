@@ -23,7 +23,7 @@ public final class CitizenBeds {
 		if (citizen.homeBuildingId == null) {
 			return Optional.empty();
 		}
-		return village.buildings.stream().filter(b -> b.id() == citizen.homeBuildingId).findFirst();
+		return village.building(citizen.homeBuildingId);
 	}
 
 	public static int searchRadius(Building building) {

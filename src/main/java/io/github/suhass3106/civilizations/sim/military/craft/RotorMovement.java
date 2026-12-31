@@ -20,7 +20,7 @@ public final class RotorMovement {
 		Vec3d velocity = now.path().scale(now.speed());
 		double wantedClimb = isPowered(limits) ? Math.clamp(lift, -1, 1) * FASTEST_LIFT : -SINKS_WITHOUT_POWER;
 		double climb = Heading.approach(velocity.y(), wantedClimb, PUSH_PER_TICK);
-		Vec3d flat = towards(new Vec3d(velocity.x(), 0, velocity.z()), grounded ? Vec3d.ZERO : wanted(next, limits),
+		Vec3d flat = towards(velocity.flat(),grounded ? Vec3d.ZERO : wanted(next, limits),
 			grounded ? SKID_BRAKES : PUSH_PER_TICK);
 		double height = now.position().y() + climb;
 		if (isBlocked(now.position().add(flat), height, ground)) {
@@ -39,7 +39,7 @@ public final class RotorMovement {
 	}
 
 	private static Vec3d wanted(Attitude attitude, PilotLimits limits) {
-		Vec3d tilt = new Vec3d(attitude.up().x(), 0, attitude.up().z());
+		Vec3d tilt = attitude.up().flat();
 		double share = Math.min(1, tilt.length() / FULL_SPEED_TILT);
 		return tilt.normalize().scale(share * limits.maxSpeed());
 	}

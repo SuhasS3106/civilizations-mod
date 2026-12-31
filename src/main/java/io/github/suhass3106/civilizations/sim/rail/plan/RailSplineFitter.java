@@ -3,9 +3,9 @@ package io.github.suhass3106.civilizations.sim.rail.plan;
 import io.github.suhass3106.civilizations.sim.rail.BridgeSpan;
 import io.github.suhass3106.civilizations.sim.rail.BridgeStyle;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
-import io.github.suhass3106.civilizations.sim.rail.build.ColumnCase;
 import io.github.suhass3106.civilizations.sim.rail.build.RailColumns;
 import io.github.suhass3106.civilizations.sim.rail.plan.BridgeRuns.LockedRun;
 import io.github.suhass3106.civilizations.sim.rail.plan.BridgeRuns.Stretch;
@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.stream.DoubleStream;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 public final class RailSplineFitter {
@@ -32,7 +33,6 @@ public final class RailSplineFitter {
 	private static final double OCEAN_STEP = 2;
 	private static final int GRADE_CHANGE_WINDOW = 8;
 	private static final double EPSILON = 1e-6;
-	private static final double EARTHWORK_MIN = 1;
 	private static final int BRIDGE_ROUNDS = 4;
 	private static final double KNOT_STEP = 16;
 	private static final double KNOT_TURN = Math.PI / 8;
@@ -196,28 +196,11 @@ public final class RailSplineFitter {
 
 	private static FitResult measure(List<CubicBezier3D> segments, List<LockedRun> runs, LineBrief brief) {
 		RailSpline spline = new RailSpline(segments);
-		TerrainProbe probe = brief.probe();
 		List<BridgeSpan> spans = runs.stream().map(run -> span(run, spline, brief))
 			.sorted(Comparator.comparingDouble(BridgeSpan::sStart)).toList();
-		double cantilever = spans.stream().filter(span -> span.style() == BridgeStyle.CANTILEVER)
-			.mapToDouble(BridgeSpan::length).sum();
-		double earthwork = 0;
-		double bridge = 0;
-		for (double s = 0; s <= spline.length(); s += 1) {
-			Vec3d p = spline.sampleAt(s);
-			int x = (int) Math.floor(p.x());
-			int z = (int) Math.floor(p.z());
-			double gap = probe.groundY(x, z) - p.y();
-			if (Math.abs(gap) > EARTHWORK_MIN) {
-				earthwork += Math.abs(gap);
-			}
-			double at = s;
-			boolean isOnASpan = spans.stream().anyMatch(span -> span.contains(at));
-			if (RailColumns.kind(gap, probe.river(x, z), RailColumns.bankHeight(isOnASpan)) == ColumnCase.BRIDGE) {
-				bridge += 1;
-			}
-		}
-		return new FitResult(segments, earthwork, bridge, cantilever, spans);
+		List<TrackWork> work = IntStream.range(RailEdge.FIRST_TRACK, brief.tracks())
+			.mapToObj(track -> TrackWork.of(spline, track, brief.side(), spans, brief.probe())).toList();
+		return new FitResult(segments, work, spans);
 	}
 
 	private static BridgeSpan span(LockedRun run, RailSpline spline, LineBrief brief) {

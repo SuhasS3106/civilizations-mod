@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.stream.IntStream;
 
@@ -32,8 +33,9 @@ public final class RailEdge {
 	public boolean passing;
 	public long cost;
 	public List<BridgeSpan> bridges = List.of();
-	public LineQuote quote;
+	public List<LineQuote> quotes = List.of();
 	public int tracks = 1;
+	public int laying;
 	public int side = 1;
 	public int fromPlace = Gate.MIDDLE;
 	public int toPlace = Gate.MIDDLE;
@@ -67,9 +69,38 @@ public final class RailEdge {
 		return kind == EdgeKind.THROAT ? places : IntStream.range(FIRST_TRACK, tracks).boxed().toList();
 	}
 
+	public List<Integer> openLanes() {
+		return lanes().stream().filter(lane -> !isBeingLaid(lane)).toList();
+	}
+
+	public boolean isBeingLaid(int lane) {
+		return laying > 0 && lane >= tracks - laying;
+	}
+
+	public double builtShare(int lane) {
+		return laying > 0 && !isBeingLaid(lane) ? 1 : Math.min(1, builtDistance / length());
+	}
+
+	public boolean isUnderWork() {
+		return status == EdgeStatus.BUILDING || status == EdgeStatus.ACTIVE && laying > 0 && blockedAt == null;
+	}
+
+	public boolean waitsForAClearPlace() {
+		return status == EdgeStatus.BLOCKED || status == EdgeStatus.ACTIVE && blockedAt != null;
+	}
+
+	public Optional<LineQuote> quote(int wantedTracks, long now) {
+		return quotes.stream().filter(offer -> offer.tracks() == wantedTracks && now < offer.expiresAt()).findFirst();
+	}
+
+	public boolean hasExpiredQuotes(long now) {
+		return quotes.stream().anyMatch(offer -> now >= offer.expiresAt());
+	}
+
 	public List<Integer> lanesToKeepRight(boolean reversed) {
 		Comparator<Integer> fromTheRight = Comparator.comparingInt(lane -> (reversed ? 1 : -1) * side * lane);
-		return lanes().stream().sorted(fromTheRight).limit((tracks + 1) / 2).toList();
+		List<Integer> open = openLanes();
+		return open.stream().sorted(fromTheRight).limit((open.size() + 1) / 2).toList();
 	}
 
 	public List<RailSpline> curves() {
@@ -107,8 +138,9 @@ public final class RailEdge {
 		e.passing = passing;
 		e.cost = cost;
 		e.bridges = bridges;
-		e.quote = quote;
+		e.quotes = quotes;
 		e.tracks = tracks;
+		e.laying = laying;
 		e.side = side;
 		e.fromPlace = fromPlace;
 		e.toPlace = toPlace;
@@ -138,18 +170,19 @@ public final class RailEdge {
 			&& passing == e.passing
 			&& cost == e.cost
 			&& tracks == e.tracks
+			&& laying == e.laying
 			&& side == e.side
 			&& fromPlace == e.fromPlace
 			&& toPlace == e.toPlace
 			&& places.equals(e.places)
 			&& bridges.equals(e.bridges)
-			&& Objects.equals(quote, e.quote);
+			&& quotes.equals(e.quotes);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, kind, fromNode, toNode, ownerVillageId, segments, status, builtDistance, chunkIndex,
 			stampedTo, blockedAt, stationVillageId, stationBuildingId, stationLevel, platformTrack, passing, cost, bridges,
-			quote, tracks, side, fromPlace, toPlace, places);
+			quotes, tracks, laying, side, fromPlace, toPlace, places);
 	}
 }

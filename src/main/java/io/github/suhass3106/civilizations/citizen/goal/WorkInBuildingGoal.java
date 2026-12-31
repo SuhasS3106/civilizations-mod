@@ -101,6 +101,6 @@ public final class WorkInBuildingGoal extends Goal {
 			return Optional.empty();
 		}
 		Integer workplaceId = citizen.get().workplaceId;
-		return body.village().flatMap(v -> v.buildings.stream().filter(b -> b.id() == workplaceId).findFirst());
+		return body.village().flatMap(v -> v.building(workplaceId));
 	}
 }

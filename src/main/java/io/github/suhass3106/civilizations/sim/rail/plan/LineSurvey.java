@@ -42,6 +42,14 @@ public final class LineSurvey {
 		return explain(brief, limits, cost).outcome();
 	}
 
+	public static FitOutcome widest(LineBrief brief, SearchLimits limits, ToDoubleFunction<FitResult> cost) {
+		FitOutcome outcome = survey(brief, limits, cost);
+		for (int tracks = brief.tracks() - 1; tracks >= 1 && outcome instanceof FitOutcome.Unfit; tracks--) {
+			outcome = survey(brief.withTracks(tracks), limits, cost);
+		}
+		return outcome;
+	}
+
 	public static Survey explain(LineBrief brief, SearchLimits limits, ToDoubleFunction<FitResult> cost) {
 		Line line = new Line(brief, limits, new NodeBudget((long) BUDGET_FACTOR * limits.maxNodes()));
 		FitOutcome.Unfit failure = null;

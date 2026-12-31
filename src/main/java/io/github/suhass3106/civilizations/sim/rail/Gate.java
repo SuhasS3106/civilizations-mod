@@ -51,6 +51,23 @@ public final class Gate {
 		return IntStream.rangeClosed(-OUTERMOST, OUTERMOST).boxed().filter(place -> !used.contains(place)).toList();
 	}
 
+	public static int tracksAtLevel(int stationLevel) {
+		return switch (stationLevel) {
+			case 0, 1, 2 -> 1;
+			case 3 -> 2;
+			case 4 -> 3;
+			default -> 2 * OUTERMOST + 1;
+		};
+	}
+
+	public static int tracksWithRoom(RailNetwork network, RailEdge line) {
+		List<Integer> freeAtStart = freePlaces(network, line.fromNode);
+		List<Integer> freeAtEnd = freePlaces(network, line.toNode);
+		return (int) IntStream.iterate(RailEdge.FIRST_TRACK, lane -> lane < line.tracks
+			|| freeAtStart.contains(placeAtStart(line, lane)) && freeAtEnd.contains(placeAtEnd(line, lane)),
+			lane -> lane + 1).count();
+	}
+
 	public record Places(int from, int to, int side) {
 	}
 

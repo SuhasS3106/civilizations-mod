@@ -72,7 +72,7 @@ public final class RuleMind implements SoldierMind {
 	}
 
 	private static Vec3d flat(Vec3d way) {
-		return new Vec3d(way.x(), 0, way.z()).normalize();
+		return way.flat().normalize();
 	}
 
 	private static Optional<SoldierAction> strike(SoldierView view) {

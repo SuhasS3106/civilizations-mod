@@ -101,11 +101,11 @@ public final class RailPlanDebug {
 			return new Result("route search failed: " + notFound.reason(), List.of(), Optional.empty());
 		}
 		List<Waypoint> cells = ((SearchResult.Found) search).path();
-		LineSurvey.Survey survey = LineSurvey.explain(brief, limits, fit -> RailOrders.cost(fit, settings));
+		LineSurvey.Survey survey = LineSurvey.explain(brief, limits, fit -> RailOrders.cost(fit.total(), settings));
 		FitOutcome outcome = survey.outcome();
 		String verdict = switch (outcome) {
 			case FitOutcome.Fitted fitted -> "the curve fits (" + survey.how() + "), "
-				+ Math.round(fitted.fit().length()) + " blocks, " + RailOrders.cost(fitted.fit(), settings)
+				+ Math.round(fitted.fit().length()) + " blocks, " + RailOrders.cost(fitted.fit().total(), settings)
 				+ " crowns";
 			case FitOutcome.Unfit unfit -> "failed: " + unfit.reason() + " (" + survey.how() + ")";
 		};

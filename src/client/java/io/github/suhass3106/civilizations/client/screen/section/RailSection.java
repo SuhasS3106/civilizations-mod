@@ -177,7 +177,9 @@ public final class RailSection {
 	private static void lineButtons(ViewPart.LineRow line, FlowLayout top, Runnable refresh) {
 		switch (line.status()) {
 			case ACTIVE -> {
-				ButtonComponent buy = Sections.button(Component.translatable("civilizations.rail.new_train"), 112, 18,
+				boolean hasOtherButton = line.canGrow() || line.laying() > 0;
+				int width = hasOtherButton ? 54 : 112;
+				ButtonComponent buy = Sections.button(Component.translatable("civilizations.rail.new_train"), width, 18,
 					() -> {
 						composing = composing == line.edgeId() ? NONE : line.edgeId();
 						wagons = 1;
@@ -189,24 +191,39 @@ public final class RailSection {
 					buy.tooltip(Component.translatable("civilizations.rail.line_full"));
 				}
 				top.child(buy);
+				if (line.laying() > 0) {
+					top.child(cancelButton(line, 54, refresh));
+				} else if (line.canGrow()) {
+					top.child(tracksButton(line));
+				}
 			}
 			case FAILED -> top.child(Sections.button(Component.translatable("civilizations.rail.try_again"), 112, 18,
 				() -> ClientPlayNetworking.send(new OrderLine(line.fromVillageId(), line.toVillageId()))));
 			case BLOCKED -> {
 				top.child(Sections.button(Component.translatable("civilizations.rail.resume"), 54, 18,
-					() -> ClientPlayNetworking.send(new LineAction(line.edgeId(), LineVerb.RESUME))));
+					() -> ClientPlayNetworking.send(new LineAction(line.edgeId(), LineVerb.RESUME, line.tracks()))));
 				top.child(cancelButton(line, 54, refresh));
 			}
 			case PLANNING, BUILDING -> top.child(cancelButton(line, 112, refresh));
-			case QUOTED -> {
-				top.child(Sections.button(Component.translatable("civilizations.rail.build_quote"), 70, 18,
-					() -> ClientPlayNetworking.send(new LineAction(line.edgeId(), LineVerb.BUILD))));
-				top.child(Sections.button(Component.translatable("civilizations.rail.discard"), 40, 18,
-					() -> ClientPlayNetworking.send(new LineAction(line.edgeId(), LineVerb.CANCEL))));
-			}
+			case QUOTED -> top.child(discardButton(line, 112));
 			case ABANDONED -> {
 			}
 		}
+	}
+
+	private static ButtonComponent tracksButton(ViewPart.LineRow line) {
+		if (!line.quotes().isEmpty()) {
+			return discardButton(line, 54);
+		}
+		ButtonComponent ask = Sections.button(Component.translatable("civilizations.rail.more_tracks"), 54, 18,
+			() -> ClientPlayNetworking.send(new LineAction(line.edgeId(), LineVerb.ASK_FOR_TRACKS, line.tracks())));
+		ask.tooltip(Component.translatable("civilizations.rail.more_tracks_tooltip"));
+		return ask;
+	}
+
+	private static ButtonComponent discardButton(ViewPart.LineRow line, int width) {
+		return Sections.button(Component.translatable("civilizations.rail.discard"), width, 18,
+			() -> ClientPlayNetworking.send(new LineAction(line.edgeId(), LineVerb.CANCEL, line.tracks())));
 	}
 
 	private static ButtonComponent cancelButton(ViewPart.LineRow line, int width, Runnable refresh) {
@@ -215,7 +232,7 @@ public final class RailSection {
 			confirm ? "civilizations.rail.cancel_confirm" : "civilizations.rail.cancel"), width, 18, () -> {
 				if (confirm) {
 					armed = NONE;
-					ClientPlayNetworking.send(new LineAction(line.edgeId(), LineVerb.CANCEL));
+					ClientPlayNetworking.send(new LineAction(line.edgeId(), LineVerb.CANCEL, line.tracks()));
 				} else {
 					armed = line.edgeId();
 				}
@@ -225,11 +242,27 @@ public final class RailSection {
 		return cancel;
 	}
 
+	private static FlowLayout quotesDetail(Theme theme, ViewPart.LineRow line) {
+		FlowLayout box = Sections.column(3);
+		box.padding(Insets.left(20));
+		line.quotes().forEach(quote -> box.child(quoteDetail(theme, line, quote)));
+		box.child(Sections.text(theme, "ink_muted", "civilizations.rail.quote_expires",
+			RailForms.hoursLeft(line.quotes().getFirst().expiresInTicks())));
+		if (line.status() == EdgeStatus.ACTIVE) {
+			box.child(Sections.cell(theme, "ink_muted", Component.translatable("civilizations.rail.wide_bridge_closes"),
+				INNER - 20));
+		}
+		return box;
+	}
+
 	private static FlowLayout quoteDetail(Theme theme, ViewPart.LineRow line, ViewPart.QuoteRow quote) {
 		FlowLayout box = Sections.column(1);
-		box.padding(Insets.left(20));
-		box.child(Sections.text(theme, "ink", "civilizations.rail.quote_detail", Math.round(line.length()),
-			quote.costs().total()));
+		FlowLayout offer = Sections.fixedRow(INNER - 20, 18, 6);
+		offer.child(Sections.button(Component.translatable("civilizations.rail.build_quote"), 40, 18,
+			() -> ClientPlayNetworking.send(new LineAction(line.edgeId(), LineVerb.BUILD, quote.costs().tracks()))));
+		offer.child(Sections.text(theme, "ink", "civilizations.rail.quote_detail", quote.costs().tracks(),
+			Math.round(line.length()), quote.costs().total()));
+		box.child(offer);
 		MutableComponent parts = Component.empty();
 		for (RailForms.QuotePart part : RailForms.quoteParts(quote.costs())) {
 			if (!parts.getSiblings().isEmpty()) {
@@ -238,14 +271,12 @@ public final class RailSection {
 			parts.append(Component.translatable(part.key(), part.crowns()));
 		}
 		box.child(Sections.text(theme, "ink_muted", parts));
-		box.child(Sections.text(theme, "ink_muted", "civilizations.rail.quote_expires",
-			RailForms.hoursLeft(quote.expiresInTicks())));
 		return box;
 	}
 
 	private static FlowLayout detail(Theme theme, ViewPart.LineRow line) {
-		if (line.status() == EdgeStatus.QUOTED && line.quote().isPresent()) {
-			return quoteDetail(theme, line, line.quote().get());
+		if (!line.quotes().isEmpty()) {
+			return quotesDetail(theme, line);
 		}
 		FlowLayout row = Sections.fixedRow(INNER, 11, 6);
 		row.padding(Insets.left(20));
@@ -257,8 +288,14 @@ public final class RailSection {
 				row.child(Sections.text(theme, "ink_muted", "civilizations.rail.built", built,
 					Math.round(line.length()), line.cost()));
 			}
-			case ACTIVE -> row.child(Sections.text(theme, "ink_muted", "civilizations.rail.open_detail",
-				line.trains().size(), Math.round(line.length()), line.cost()));
+			case ACTIVE -> {
+				row.child(Sections.text(theme, "ink_muted", "civilizations.rail.open_detail", line.trains().size(),
+					Math.round(line.length()), line.tracks() - line.laying()));
+				if (line.laying() > 0) {
+					row.child(Sections.text(theme, "accent", "civilizations.rail.laying", line.laying(),
+						Meters.percent((long) line.builtDistance(), (long) Math.max(1, line.length()))));
+				}
+			}
 			case PLANNING -> row.child(Sections.text(theme, "ink_muted", "civilizations.rail.planning_detail"));
 			case FAILED -> row.child(Sections.text(theme, "negative", "civilizations.rail.failed_detail"));
 			case ABANDONED, QUOTED -> {

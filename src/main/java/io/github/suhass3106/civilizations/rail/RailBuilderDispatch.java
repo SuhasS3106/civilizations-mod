@@ -8,7 +8,6 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.NearWork;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
-import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.ArrayList;
@@ -29,7 +28,7 @@ public final class RailBuilderDispatch {
 	public static void tick(ServerLevel level, CivServer civ, BiConsumer<Bucket, WorkItem> apply,
 			Consumer<Bucket> completed) {
 		List<RailEdge> edges = civ.state().rail.edges.stream()
-			.filter(e -> e.kind == EdgeKind.MAIN && e.status == EdgeStatus.BUILDING)
+			.filter(e -> e.kind == EdgeKind.MAIN && e.isUnderWork())
 			.sorted(Comparator.comparingInt(e -> e.id))
 			.toList();
 		Set<Integer> buildingIds = new HashSet<>();
