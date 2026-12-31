@@ -79,7 +79,6 @@ public final class Reach {
 
 	public static Optional<String> owner(long chunk, Map<String, Map<Long, Integer>> reaches) {
 		String bestKey = null;
-		SiteKey bestSite = null;
 		int bestCost = Integer.MAX_VALUE;
 		for (Map.Entry<String, Map<Long, Integer>> entry : reaches.entrySet()) {
 			Integer cost = entry.getValue().get(chunk);
@@ -87,14 +86,22 @@ public final class Reach {
 				continue;
 			}
 			String key = entry.getKey();
-			SiteKey parsed = SiteKey.parse(key);
-			if (cost < bestCost || (cost == bestCost && (bestSite == null || SITE_ORDER.compare(parsed, bestSite) < 0))) {
+			if (cost < bestCost || (cost == bestCost && (bestKey == null || compareAge(key, bestKey) < 0))) {
 				bestCost = cost;
 				bestKey = key;
-				bestSite = parsed;
 			}
 		}
 		return Optional.ofNullable(bestKey);
+	}
+
+	private static int compareAge(String first, String second) {
+		boolean planted = DistrictKey.isPlanted(first);
+		if (planted != DistrictKey.isPlanted(second)) {
+			return planted ? 1 : -1;
+		}
+		return planted
+			? Integer.compare(DistrictKey.plantedVillage(first), DistrictKey.plantedVillage(second))
+			: SITE_ORDER.compare(SiteKey.parse(first), SiteKey.parse(second));
 	}
 
 	private static Land landAt(int cx, int cz, long packed, WorldSampler sampler, Map<Long, Land> cache) {

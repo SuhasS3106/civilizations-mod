@@ -44,7 +44,7 @@ public final class Founding {
 		return state.kingdoms.stream().filter(k -> text.equals(k.siteCell)).findFirst();
 	}
 
-	private static String cellText(SiteKey cell) {
+	public static String cellText(SiteKey cell) {
 		return cell.cellX() + ":" + cell.cellZ();
 	}
 

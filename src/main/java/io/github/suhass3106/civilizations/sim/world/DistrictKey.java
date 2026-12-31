@@ -21,6 +21,18 @@ public final class DistrictKey {
 		return "r:" + tileX + ":" + tileZ + ":" + index;
 	}
 
+	public static String planted(int villageId) {
+		return "v:" + villageId;
+	}
+
+	public static boolean isPlanted(String key) {
+		return key != null && key.startsWith("v:");
+	}
+
+	public static int plantedVillage(String key) {
+		return Integer.parseInt(key.substring(2));
+	}
+
 	public static boolean isResource(String key) {
 		return key != null && key.startsWith("r:");
 	}

@@ -8,42 +8,36 @@ import io.github.suhass3106.civilizations.sim.world.DepositLand;
 import io.github.suhass3106.civilizations.sim.world.DistrictKey;
 import io.github.suhass3106.civilizations.sim.world.Reach;
 import io.github.suhass3106.civilizations.sim.world.Reach.ReachSite;
+import io.github.suhass3106.civilizations.sim.world.Reaches;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.sim.world.SiteKey;
 import io.github.suhass3106.civilizations.sim.world.WorldPlanView;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class Territory {
-	private static final int MAX_CACHED_SITES = 512;
 	private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
 	public record District(String key, Resource resource) {
 	}
 
 	public record Holder(String siteCell, Integer kingdomId, String name, int colour) {
+		public Realm realm() {
+			return kingdomId != null ? Realm.of(kingdomId) : Realm.ofCell(siteCell);
+		}
 	}
 
 	private final WorldPlanView plan;
 	private final CivWorldState state;
-	private final int maxCost;
 	private final int siteSearchRadius;
+	private final Reaches reaches;
 	private final Map<String, Optional<District>> landBelowDeposits = new ConcurrentHashMap<>();
-	private final Map<String, Map<Long, Integer>> reachCache = Collections.synchronizedMap(
-		new LinkedHashMap<>(64, 0.75f, true) {
-			@Override
-			protected boolean removeEldestEntry(Map.Entry<String, Map<Long, Integer>> eldest) {
-				return size() > MAX_CACHED_SITES;
-			}
-		});
 
 	public Territory(WorldPlanView plan, CivWorldState state) {
 		this(plan, state, Reach.DEFAULT_MAX_COST);
@@ -52,8 +46,8 @@ public final class Territory {
 	public Territory(WorldPlanView plan, CivWorldState state, int maxCost) {
 		this.plan = plan;
 		this.state = state;
-		this.maxCost = maxCost;
 		this.siteSearchRadius = (maxCost / Reach.STEP_COST + 2) * 16;
+		this.reaches = new Reaches(plan.sampler(), maxCost);
 	}
 
 	public WorldPlanView plan() {
@@ -61,10 +55,14 @@ public final class Territory {
 	}
 
 	public Set<String> neighboursOf(Collection<String> ownedDistrictKeys) {
+		return neighboursOf(ownedDistrictKeys, Seats.of(state));
+	}
+
+	public Set<String> neighboursOf(Collection<String> ownedDistrictKeys, Seats seats) {
 		Set<String> neighbours = new HashSet<>();
 		Set<Long> boundaryChunks = new HashSet<>();
 		for (String key : ownedDistrictKeys) {
-			for (long packed : districtChunks(key)) {
+			for (long packed : districtChunks(key, seats)) {
 				ChunkKey chunk = ChunkKey.unpack(packed);
 				for (int[] dir : DIRS) {
 					boundaryChunks.add(new ChunkKey(chunk.x() + dir[0], chunk.z() + dir[1]).packed());
@@ -82,7 +80,14 @@ public final class Territory {
 		return neighbours;
 	}
 
-	private Collection<Long> districtChunks(String key) {
+	private Collection<Long> districtChunks(String key, Seats seats) {
+		if (DistrictKey.isPlanted(key)) {
+			return seats.planted().stream()
+				.filter(seat -> seat.key().equals(key))
+				.findFirst()
+				.map(seat -> (Collection<Long>) reaches.of(new ReachSite(seat.key(), seat.pad())).keySet())
+				.orElse(Set.of());
+		}
 		if (DistrictKey.isResource(key)) {
 			return plan.lands().byKey(key).map(land -> (Collection<Long>) land.chunks()).orElse(Set.of());
 		}
@@ -105,11 +110,11 @@ public final class Territory {
 		}
 		int blockX = (chunkX << 4) + 8;
 		int blockZ = (chunkZ << 4) + 8;
-		Map<String, Map<Long, Integer>> reaches = new HashMap<>();
+		Map<String, Map<Long, Integer>> near = new HashMap<>();
 		for (SettlementSite site : plan.sites().near(blockX, blockZ, siteSearchRadius)) {
-			reaches.put(site.key().text(), reachOf(site));
+			near.put(site.key().text(), reachOf(site));
 		}
-		return Reach.owner(new ChunkKey(chunkX, chunkZ).packed(), reaches)
+		return Reach.owner(new ChunkKey(chunkX, chunkZ).packed(), near)
 			.map(key -> new District(key, null));
 	}
 
@@ -124,15 +129,17 @@ public final class Territory {
 				: plan.firstOwners().siteCell(districtKey).map(this::cellHolder);
 		}
 		for (Village village : state.villages) {
-			if (districtKey.equals(village.siteKey)) {
+			if (village.landKey().filter(districtKey::equals).isPresent()) {
 				Optional<Kingdom> kingdom = Kingdoms.of(state, village.id);
 				if (kingdom.isPresent()) {
 					return Optional.of(activeHolder(kingdom.get()));
 				}
 			}
 		}
-		SiteKey key = SiteKey.parse(districtKey);
-		return Optional.of(cellHolder(key.cellX() + ":" + key.cellZ()));
+		if (DistrictKey.isPlanted(districtKey)) {
+			return Optional.empty();
+		}
+		return Optional.of(cellHolder(Founding.cellText(SiteKey.parse(districtKey))));
 	}
 
 	private Optional<District> below(String depositKey) {
@@ -145,9 +152,8 @@ public final class Territory {
 			below(districtKey).ifPresent(land -> prepareHolder(land.key()));
 		} else if (DistrictKey.isResource(districtKey)) {
 			plan.firstOwners().siteCell(districtKey).ifPresent(this::capitalOf);
-		} else {
-			SiteKey key = SiteKey.parse(districtKey);
-			capitalOf(key.cellX() + ":" + key.cellZ());
+		} else if (!DistrictKey.isPlanted(districtKey)) {
+			capitalOf(Founding.cellText(SiteKey.parse(districtKey)));
 		}
 	}
 
@@ -182,19 +188,6 @@ public final class Territory {
 	}
 
 	private Map<Long, Integer> reachOf(SettlementSite site) {
-		String key = site.key().text();
-		Map<Long, Integer> cached = reachCache.get(key);
-		if (cached != null) {
-			return cached;
-		}
-		Map<Long, Integer> computed = Reach.from(ReachSite.of(site), plan.sampler(), maxCost);
-		synchronized (reachCache) {
-			Map<Long, Integer> raced = reachCache.get(key);
-			if (raced != null) {
-				return raced;
-			}
-			reachCache.put(key, computed);
-			return computed;
-		}
+		return reaches.of(ReachSite.of(site));
 	}
 }

@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.world;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
+import io.github.suhass3106.civilizations.sim.kingdom.Seats;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory.District;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory.Holder;
@@ -92,12 +93,15 @@ public final class TerritoryService {
 		if (known == null) {
 			territory(civ, level)
 				.filter(active -> pendingNeighbours.add(key))
-				.ifPresent(active -> submit(civ, "neighbours of " + key, () -> pendingNeighbours.remove(key), () -> {
-					Set<String> found = Set.copyOf(active.neighboursOf(key));
-					neighbourCache.put(key, found);
-					key.forEach(district -> resolveHolder(active, district));
-					found.forEach(district -> resolveHolder(active, district));
-				}));
+				.ifPresent(active -> {
+					Seats seats = Seats.of(civ.state());
+					submit(civ, "neighbours of " + key, () -> pendingNeighbours.remove(key), () -> {
+						Set<String> found = Set.copyOf(active.neighboursOf(key, seats));
+						neighbourCache.put(key, found);
+						key.forEach(district -> resolveHolder(active, district));
+						found.forEach(district -> resolveHolder(active, district));
+					});
+				});
 		}
 		return Optional.ofNullable(known);
 	}

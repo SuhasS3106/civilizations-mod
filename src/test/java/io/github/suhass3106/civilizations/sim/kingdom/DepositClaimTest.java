@@ -18,62 +18,22 @@ import io.github.suhass3106.civilizations.sim.kingdom.Territory.Holder;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Occupation;
 import io.github.suhass3106.civilizations.sim.research.ResearchScene;
 import io.github.suhass3106.civilizations.sim.world.DepositLand;
-import io.github.suhass3106.civilizations.sim.world.Deposits;
 import io.github.suhass3106.civilizations.sim.world.Deposits.Deposit;
 import io.github.suhass3106.civilizations.sim.world.Deposits.Kind;
-import io.github.suhass3106.civilizations.sim.world.FirstOwners;
+import io.github.suhass3106.civilizations.sim.world.FakePlan;
+import io.github.suhass3106.civilizations.sim.world.FakeSampler;
 import io.github.suhass3106.civilizations.sim.world.Land;
-import io.github.suhass3106.civilizations.sim.world.ResourceLands;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
-import io.github.suhass3106.civilizations.sim.world.SettlementSites;
 import io.github.suhass3106.civilizations.sim.world.WorldPlanView;
-import io.github.suhass3106.civilizations.sim.world.WorldSampler;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class DepositClaimTest {
-	private record Forest() implements WorldSampler {
-		@Override
-		public Land land(int x, int z) {
-			return Land.FOREST;
-		}
-
-		@Override
-		public String biome(int x, int z) {
-			return "minecraft:forest";
-		}
-
-		@Override
-		public int naturalY(int x, int z) {
-			return 70;
-		}
-
-		@Override
-		public int roughY(int x, int z) {
-			return 70;
-		}
-
-		@Override
-		public int seaLevel() {
-			return 63;
-		}
-	}
-
-	private record Plan(SettlementSites sites, ResourceLands lands, Deposits deposits, FirstOwners firstOwners,
-			WorldSampler sampler) implements WorldPlanView {
-		static Plan ofForest() {
-			WorldSampler sampler = new Forest();
-			SettlementSites sites = new SettlementSites(7L, sampler);
-			ResourceLands lands = new ResourceLands(7L, sampler, sites);
-			return new Plan(sites, lands, new Deposits(7L, sampler, sites),
-				new FirstOwners(7L, sites, lands, false, KingdomSettings.defaults()), sampler);
-		}
-	}
-
 	private final ClaimScene scene = new ClaimScene();
-	private final Plan plan = Plan.ofForest();
+	private final WorldPlanView plan = new FakePlan(7L,
+		new FakeSampler().land((x, z) -> Land.FOREST).biome((x, z) -> "minecraft:forest"));
 	private final Territory territory = new Territory(plan, scene.state);
 	private final Deposit coal = coal();
 	private final District forest = territory.at(coal.chunkX(), coal.chunkZ()).orElseThrow();

@@ -3,11 +3,11 @@ package io.github.suhass3106.civilizations.sim.world;
 import java.util.function.IntBinaryOperator;
 
 public final class FakeSampler implements WorldSampler {
-	interface LandAt {
+	public interface LandAt {
 		Land at(int x, int z);
 	}
 
-	interface BiomeAt {
+	public interface BiomeAt {
 		String at(int x, int z);
 	}
 
@@ -16,12 +16,12 @@ public final class FakeSampler implements WorldSampler {
 	private IntBinaryOperator height = (x, z) -> 70;
 	private IntBinaryOperator rough = (x, z) -> height.applyAsInt(x, z);
 
-	FakeSampler land(LandAt value) {
+	public FakeSampler land(LandAt value) {
 		land = value;
 		return this;
 	}
 
-	FakeSampler biome(BiomeAt value) {
+	public FakeSampler biome(BiomeAt value) {
 		biome = value;
 		return this;
 	}

@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.ExploredChunks;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Member;
@@ -47,8 +48,7 @@ public final class KingdomKnowledge {
 		Set<String> keys = new HashSet<>();
 		for (int villageId : owned.get().villageIds) {
 			Villages.byId(state, villageId)
-				.map(v -> v.siteKey)
-				.filter(key -> key != null && !key.isEmpty())
+				.flatMap(Village::landKey)
 				.ifPresent(keys::add);
 		}
 		for (Map.Entry<String, Integer> entry : state.claimedLands.entrySet()) {
@@ -85,7 +85,7 @@ public final class KingdomKnowledge {
 			met.addAll(knownKingdomIds(state, member.player(), Set.of()));
 			Set<String> explored = state.explored.getOrDefault(member.player(), Set.of());
 			state.villages.stream()
-				.filter(village -> village.siteKey != null && explored.contains(village.siteKey))
+				.filter(village -> village.landKey().filter(explored::contains).isPresent())
 				.forEach(village -> Kingdoms.of(state, village.id).ifPresent(kingdom -> met.add(kingdom.id)));
 			explored.stream().map(state.claimedLands::get).filter(Objects::nonNull).forEach(met::add);
 		}

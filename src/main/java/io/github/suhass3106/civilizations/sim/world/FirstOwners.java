@@ -5,11 +5,9 @@ import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.world.Reach.ReachSite;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.ResourceLand;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -19,7 +17,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class FirstOwners {
 	private static final int MAX_NPC_DISTANCE = 4000;
 	private static final int MAX_REACH_CHUNKS = Reach.DEFAULT_MAX_COST / Reach.STEP_COST + 2;
-	private static final int MAX_CACHED_REACHES = 512;
 	private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
 	private record BorderWin(String cell, int length) {
@@ -35,13 +32,7 @@ public final class FirstOwners {
 	private final KingdomSettings settings;
 	private final Map<String, Optional<String>> cache = new ConcurrentHashMap<>();
 	private final Map<String, Optional<BorderWin>> borderCache = new ConcurrentHashMap<>();
-	private final Map<String, Map<Long, Integer>> reachCache = Collections.synchronizedMap(
-		new LinkedHashMap<>(64, 0.75f, true) {
-			@Override
-			protected boolean removeEldestEntry(Map.Entry<String, Map<Long, Integer>> eldest) {
-				return size() > MAX_CACHED_REACHES;
-			}
-		});
+	private final Reaches reaches;
 
 	public FirstOwners(long worldSeed, SettlementSites sites, ResourceLands lands, boolean npcOwnsResourceLand,
 			KingdomSettings settings) {
@@ -50,6 +41,7 @@ public final class FirstOwners {
 		this.lands = lands;
 		this.npcOwnsResourceLand = npcOwnsResourceLand;
 		this.settings = settings;
+		this.reaches = new Reaches(lands.sampler(), Reach.DEFAULT_MAX_COST);
 	}
 
 	public Optional<String> siteCell(String resourceKey) {
@@ -102,7 +94,7 @@ public final class FirstOwners {
 		}
 		Set<Long> cellReachChunks = new HashSet<>();
 		for (SettlementSite site : cellSites) {
-			cellReachChunks.addAll(reachOf(site).keySet());
+			cellReachChunks.addAll(reaches.of(ReachSite.of(site)).keySet());
 		}
 		Map<String, ResourceLand> candidates = new HashMap<>();
 		for (long packed : cellReachChunks) {
@@ -152,9 +144,9 @@ public final class FirstOwners {
 		int centerBlockX = ((minCx + maxCx) >> 1) * 16 + 8;
 		int centerBlockZ = ((minCz + maxCz) >> 1) * 16 + 8;
 		int halfSpanBlocks = Math.max(maxCx - minCx, maxCz - minCz) * 8 + MAX_REACH_CHUNKS * 16 + 32;
-		Map<String, Map<Long, Integer>> reaches = new HashMap<>();
+		Map<String, Map<Long, Integer>> near = new HashMap<>();
 		for (SettlementSite site : sites.near(centerBlockX, centerBlockZ, halfSpanBlocks)) {
-			reaches.put(site.key().text(), reachOf(site));
+			near.put(site.key().text(), reaches.of(ReachSite.of(site)));
 		}
 		Map<String, Integer> counts = new HashMap<>();
 		for (long packed : land.chunks()) {
@@ -166,7 +158,7 @@ public final class FirstOwners {
 				if (land.chunks().contains(np) || lands.at(nx, nz).isPresent()) {
 					continue;
 				}
-				Reach.owner(np, reaches).ifPresent(siteKey -> {
+				Reach.owner(np, near).ifPresent(siteKey -> {
 					SiteKey parsed = SiteKey.parse(siteKey);
 					String cell = parsed.cellX() + ":" + parsed.cellZ();
 					counts.merge(cell, 1, Integer::sum);
@@ -186,24 +178,6 @@ public final class FirstOwners {
 		Optional<BorderWin> result = bestCell == null ? Optional.empty() : Optional.of(new BorderWin(bestCell, bestLen));
 		borderCache.putIfAbsent(land.key(), result);
 		return result;
-	}
-
-	private Map<Long, Integer> reachOf(SettlementSite site) {
-		String key = site.key().text();
-		Map<Long, Integer> cached = reachCache.get(key);
-		if (cached != null) {
-			return cached;
-		}
-		Map<Long, Integer> computed = Reach.from(ReachSite.of(site), lands.sampler(),
-			Reach.DEFAULT_MAX_COST);
-		synchronized (reachCache) {
-			Map<Long, Integer> raced = reachCache.get(key);
-			if (raced != null) {
-				return raced;
-			}
-			reachCache.put(key, computed);
-			return computed;
-		}
 	}
 
 	private static int compareCells(String a, String b) {

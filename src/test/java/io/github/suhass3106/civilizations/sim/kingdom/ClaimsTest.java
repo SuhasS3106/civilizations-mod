@@ -16,13 +16,10 @@ import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.GoodsCost;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
-import io.github.suhass3106.civilizations.sim.world.Deposits;
-import io.github.suhass3106.civilizations.sim.world.FirstOwners;
+import io.github.suhass3106.civilizations.sim.world.FakePlan;
+import io.github.suhass3106.civilizations.sim.world.FakeSampler;
 import io.github.suhass3106.civilizations.sim.world.Land;
-import io.github.suhass3106.civilizations.sim.world.ResourceLands;
-import io.github.suhass3106.civilizations.sim.world.SettlementSites;
 import io.github.suhass3106.civilizations.sim.world.WorldPlanView;
-import io.github.suhass3106.civilizations.sim.world.WorldSampler;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -168,66 +165,14 @@ class ClaimsTest {
 
 	@Test
 	void startChargesParentAndCancelDoesNotDuplicateResources() {
-		WorldSampler sampler = new WorldSampler() {
-			@Override
-			public Land land(int x, int z) {
-				int cx = Math.floorDiv(x, 16);
-				int cz = Math.floorDiv(z, 16);
-				if (cx >= 76 && cx < 84 && cz >= 76 && cz < 84) {
-					return Land.ROCKY;
-				}
-				return Land.OTHER;
+		WorldPlanView plan = new FakePlan(1L, new FakeSampler().land((x, z) -> {
+			int cx = Math.floorDiv(x, 16);
+			int cz = Math.floorDiv(z, 16);
+			if (cx >= 76 && cx < 84 && cz >= 76 && cz < 84) {
+				return Land.ROCKY;
 			}
-
-			@Override
-			public String biome(int x, int z) {
-				return "minecraft:plains";
-			}
-
-			@Override
-			public int naturalY(int x, int z) {
-				return 70;
-			}
-
-			@Override
-			public int roughY(int x, int z) {
-				return 70;
-			}
-
-			@Override
-			public int seaLevel() {
-				return 63;
-			}
-		};
-		SettlementSites sites = new SettlementSites(1L, sampler);
-		ResourceLands lands = new ResourceLands(1L, sampler, sites);
-		FirstOwners owners = new FirstOwners(1L, sites, lands, false, KingdomSettings.defaults());
-		WorldPlanView plan = new WorldPlanView() {
-			@Override
-			public SettlementSites sites() {
-				return sites;
-			}
-
-			@Override
-			public ResourceLands lands() {
-				return lands;
-			}
-
-			@Override
-			public Deposits deposits() {
-				return new Deposits(1L, sampler, sites);
-			}
-
-			@Override
-			public FirstOwners firstOwners() {
-				return owners;
-			}
-
-			@Override
-			public WorldSampler sampler() {
-				return sampler;
-			}
-		};
+			return Land.OTHER;
+		}));
 		CivWorldState state = new CivWorldState();
 		Territory territory = new Territory(plan, state);
 		Kingdom first = Kingdoms.create(state, "Ash", 1);

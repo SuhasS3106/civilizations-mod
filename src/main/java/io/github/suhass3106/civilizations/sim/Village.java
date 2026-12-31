@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.world.DistrictKey;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -16,6 +17,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -83,6 +85,13 @@ public final class Village {
 		while (ledger.size() > LEDGER_DAYS) {
 			ledger.removeFirst();
 		}
+	}
+
+	public Optional<String> landKey() {
+		if (siteKey != null) {
+			return Optional.of(siteKey);
+		}
+		return kind == VillageKind.SETTLEMENT ? Optional.of(DistrictKey.planted(id)) : Optional.empty();
 	}
 
 	public double distanceTo(Vec3d place) {

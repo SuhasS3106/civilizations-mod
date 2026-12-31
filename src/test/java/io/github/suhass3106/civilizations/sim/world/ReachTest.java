@@ -103,6 +103,15 @@ class ReachTest {
 	}
 
 	@Test
+	void anOldSeatWinsATie() {
+		long chunk = new ChunkKey(0, 0).packed();
+		Map<Long, Integer> reach = Map.of(chunk, 40);
+		assertEquals(Optional.of("s:0:0:0"), Reach.owner(chunk, Map.of("v:7", reach, "s:0:0:0", reach)));
+		assertEquals(Optional.of("v:3"), Reach.owner(chunk, Map.of("v:12", reach, "v:3", reach)));
+		assertEquals(Optional.of("v:12"), Reach.owner(chunk, Map.of("v:12", reach, "v:3", Map.of(chunk, 41))));
+	}
+
+	@Test
 	void farLandIsWilderness() {
 		FakeSampler sampler = new FakeSampler();
 		Map<String, Map<Long, Integer>> reaches = Map.of(

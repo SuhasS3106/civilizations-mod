@@ -24,6 +24,11 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Which settlement has this number? | `sim/Villages` `byId` | A filter on `state.villages` |
 | Which kingdom has this number? Which kingdom owns this settlement? | `sim/kingdom/Kingdoms` `byId`, `of` | A filter on `state.kingdoms` |
 | Which towns does a kingdom have? | `sim/kingdom/war/Occupation` `towns` | A filter on the kind of settlement |
+| Who holds land, as a key? | `sim/kingdom/Realm` | `"k:"` or `"c:"` |
+| Which places spread land? | `sim/kingdom/Seats` | A loop over the towns and the claims |
+| How far does a place reach? | `sim/world/Reaches` | A second cache of `Reach.from` |
+| What is the land key of a town? | `sim/Village` `landKey` | A look at `siteKey` to name the land of a town |
+| What is the text of a cell? | `sim/kingdom/Founding` `cellText` | `cellX() + ":" + cellZ()` |
 | Does this settlement have this building? How many citizens live in it? | `sim/Village` `hasBuilding`, `livingCitizens` | A filter on `buildings` or `citizens` |
 | How does a citizen move to a different settlement? | `sim/Citizens` `move` | `remove` and `add` on two lists |
 | Are we at war with the owner of this settlement? | `sim/military/Wars` `isAtWarWithOwner` | A private `isEnemy` |

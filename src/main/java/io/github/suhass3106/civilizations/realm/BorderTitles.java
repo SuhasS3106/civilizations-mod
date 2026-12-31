@@ -102,7 +102,7 @@ public final class BorderTitles {
 			Optional<Territory.Holder> holder = civ.territory().holder(civ, overworld, district.get().key());
 			if (holder.isPresent()) {
 				Territory.Holder h = holder.get();
-				holderKey = h.kingdomId() != null ? "k:" + h.kingdomId() : "c:" + h.siteCell();
+				holderKey = h.realm().key();
 				label = h.name();
 			}
 		}

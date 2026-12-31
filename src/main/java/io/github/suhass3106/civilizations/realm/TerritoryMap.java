@@ -161,8 +161,7 @@ final class TerritoryMap {
 	}
 
 	private static int slotOf(Territory.Holder holder, Map<String, Integer> slots, List<ViewPart.HolderRow> holders) {
-		String key = holder.kingdomId() != null ? "k:" + holder.kingdomId() : "c:" + holder.siteCell();
-		return slots.computeIfAbsent(key, ignored -> {
+		return slots.computeIfAbsent(holder.realm().key(), ignored -> {
 			if (holders.size() >= MAX_HOLDERS) {
 				return (int) NO_HOLDER;
 			}
