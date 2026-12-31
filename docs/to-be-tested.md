@@ -2,6 +2,18 @@
 
 Each item has steps, an expected result and the commit SHA.
 
+## Rail network, step 2: trains (branch `rail-network`, 2026-12-31)
+
+- [ ] Build lines A to B and B to C. The station of B has level 3 or more. Buy a train on the line A to B. Open Railways, press Change below the train, remove B, add C, and press Set stops. Expected: the train goes from A to C. It goes through B on the centre track and does not stop. (`94010d68`, `a8520184`)
+- [ ] Put a second train on the line A to B. Expected: one train stands at a platform of B while the other train passes. (`94010d68`)
+- [ ] Put two trains on a line of more than 600 blocks. Expected: the second train follows the first one before the first one arrives. (`c29c1a18`)
+- [ ] Walk along a line. Expected: a signal is beside the track approximately each 256 blocks. It is red while a train is in the section after it, and green when the section is free. (`d8012c67`)
+- [ ] Look at the signal post. **Approve the model or say what to change.** (`d8012c67`)
+- [ ] In the list of stops, add the same station two times in a row. Expected: a red text, and you cannot press Set stops. (`a8520184`)
+- [ ] Break the only line of a train by a block that you place on it, until the line is Blocked. Expected: the train is in the list "Trains without a line", with the name of the station that it cannot reach. (`a8520184`)
+- [ ] Drive an armoured train toward a red signal. Expected: it brakes by itself, and a text tells you what to do. Let go of the key and press it again. Expected: it continues. (`88bf82ea`)
+- [ ] Hit a town train at full speed with an armoured train. Expected: the two stop, the armoured train loses health, and the town train loses goods. (`88bf82ea`)
+
 ## Loot in the containers of a town (2026-12-30)
 
 - [ ] Make a new world and go to a town. Open the chests and barrels of some houses, the town hall and the warehouse. Expected: different items in each one, and they agree with the building.

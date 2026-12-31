@@ -24,7 +24,9 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | How far does a train go before it stands? | `sim/rail/train/TrainMotion` `brakingDistance` | `v * v / (2 * deceleration)` |
 | Where are the signals of a line, and which are red? | `sim/rail/train/Signals` `of`, `isRed` | A read of `sectionHolder` in a block or in a screen |
 | Which of the four directions is nearest to this one? | `sim/rail/CardinalDir` `nearest` | A loop over `CardinalDir.values()` with `dot` |
-| What are the stops of a train? | `sim/rail/train/Service` `nextStop`, `previousStop`, `refusal` | The two ends of a line |
+| What are the stops of a train? | `sim/rail/train/Service` `nextStop`, `previousStop`, `refusal`, `listProblem` | The two ends of a line |
+| Does a train have no way to its next stop? | `sim/rail/train/RailTraffic` `hasNoWay` | A route search in a screen |
+| Must an armoured train brake for a red signal? | `sim/military/craft/SignalBrake` `obey`, `control` | A look at the red signal in a driver or in the client |
 | Which train holds a line or a part of a line? | `sim/rail/RailNetwork` `hold`, `holdIfFree`, `isHeld`, `isHeldBy`, `isFreeFor`, `releaseEdge` | A read of `sectionHolder` |
 | How much does a line cost? | `sim/rail/LineQuote` `total` | A sum of the four parts |
 | In which direction is it? | `sim/rail/Vec3d` `yawTo` | `Math.atan2` of two differences |

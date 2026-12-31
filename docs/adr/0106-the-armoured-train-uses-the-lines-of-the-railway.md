@@ -18,5 +18,5 @@ The armoured train moved as a tank. It turned on the spot and did not need rails
 ## Consequences
 
 - The computer moves the train to the place on its line that is nearest to its goal. It does not look for a route through switches.
-- The armoured train and the trains of the towns do not know about each other. They can go through each other. This is in [issues](../issues.md).
+- The armoured train and the trains of the towns did not know about each other. [ADR 0125](0125-sections-stops-and-the-order-of-trains.md) closed this point: they use the same sections, and they can hit each other.
 - A train in an old save that is away from the rails stays where it is.

@@ -1,5 +1,7 @@
 # 0029 Edge reservation and the line train limit
 
+[ADR 0125](0125-sections-stops-and-the-order-of-trains.md) replaces this decision.
+
 ## Context
 
 A line is a single track between two stations. A station has 1 to 5 platform tracks. More than one train can use a line. Two trains that drive toward each other on a single track can never pass. A train that arrives at a station with no free platform blocks the line. The mod has no signals and no passing places.
