@@ -7,6 +7,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.util.thread.BlockableEventLoop;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,12 +27,16 @@ public final class Background {
 		});
 	}
 
-	public static <T> void compute(String what, Executor worker, Executor answers, Supplier<T> work,
+	public static <T> void compute(String what, Executor worker, BlockableEventLoop<?> server, Supplier<T> work,
 			Consumer<T> then, T afterFailure) {
 		submit(what, worker, () -> {
 			T result = result(what, work, afterFailure);
-			submit(what, answers, () -> then.accept(result));
+			answer(what, server, () -> then.accept(result));
 		});
+	}
+
+	public static void answer(String what, BlockableEventLoop<?> server, Runnable task) {
+		submit(what, server::executeIfPossible, task);
 	}
 
 	private static <T> T result(String what, Supplier<T> work, T afterFailure) {

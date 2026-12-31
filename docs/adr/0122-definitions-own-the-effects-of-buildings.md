@@ -12,6 +12,8 @@ A finished building kept a copy of its effects, beds and job places in the save.
 - `BuildingEffects.refresh` puts the numbers of the data files into all finished buildings. It runs at the start of a world and after `/reload`.
 - The save keeps its copy. The copy is used only when the definition or the level is not in the data files.
 - A damaged building stays stopped. It gets the new numbers after the repair.
+- An upgrade ends the damage of a building. A refresh does not stop it again.
+- The capacity of the stockpile changes only by the difference of the storage numbers. Thus, a flag settlement keeps its first capacity.
 - A smaller stockpile does not remove goods. The capacity stays at the quantity of the goods.
 
 ## Consequences

@@ -29,7 +29,7 @@ Each question has one owner. `docs/owners.md` is the list.
 6. **Equal code is not always an equal rule.** Two numbers that are 32 today can have different reasons. Keep them separate, and give them names that show the reason.
 7. **No flag for a caller.** If a shared method needs `isRail`, it does two tasks. Divide it.
 
-`./gradlew check` fails on a new copy, on a basic call outside its owner, on a new `24000` and on a new static collection. The lists in `config/architecture/` contain the old cases. Delete lines from them. **Never add a line to make a build pass.** If a new line is really correct, ask the user, and write the reason in an ADR. To make the lists shorter, use the `/remove-copies` skill.
+`./gradlew check` fails on a new copy, on a basic call outside its owner, on a new `24000` and on a new static collection. The lists in `config/architecture/` contain the old cases. Delete lines from them, or make a line shorter when one of its copies is gone. If you rename or move a method, a field or a class that a line names, change the name in that line. **Never add a line to make a build pass.** If a new line is really correct, ask the user, and write the reason in an ADR. To make the lists shorter, use the `/remove-copies` skill.
 
 ## When the Gradle project is set up
 

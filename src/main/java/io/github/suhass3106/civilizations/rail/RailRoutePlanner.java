@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.rail.plan.FitResult;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineSurvey;
 import io.github.suhass3106.civilizations.sim.rail.plan.SearchLimits;
 import io.github.suhass3106.civilizations.sim.rail.plan.TerrainProbe;
+import io.github.suhass3106.civilizations.world.Background;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.List;
@@ -87,7 +88,7 @@ public final class RailRoutePlanner {
 		try {
 			civ.planningExecutor().execute(() -> {
 				Outcome outcome = compute(probe, from.get(), to.get(), closed, settings);
-				server.execute(() -> finish(server, civ, edgeId, outcome));
+				Background.answer("The rail planner", server, () -> finish(server, civ, edgeId, outcome));
 			});
 		} catch (RejectedExecutionException stopped) {
 			LOGGER.debug("The rail planner is stopped");

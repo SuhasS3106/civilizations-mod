@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.military.news.Messages;
 import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
 import io.github.suhass3106.civilizations.sim.military.news.Radar;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
+import io.github.suhass3106.civilizations.sim.construction.BuildingEffects;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.economy.CampStep;
 import io.github.suhass3106.civilizations.sim.economy.LinkStep;
@@ -342,7 +343,7 @@ public final class Simulation {
 
 	public static void applyEffects(Village village, SimConfig config, long keptCapacity) {
 		refreshRadius(village, config);
-		long storage = village.buildingEffects.values().stream().mapToLong(Effects::storage).sum();
-		village.stockpile.setCapacity(Math.max(keptCapacity, config.stockpileBaseCapacity() + storage));
+		village.stockpile.setCapacity(
+			Math.max(keptCapacity, config.stockpileBaseCapacity() + BuildingEffects.storage(village)));
 	}
 }

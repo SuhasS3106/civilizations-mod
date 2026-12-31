@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.rules;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -60,6 +61,19 @@ class RulesSelfTest {
 	void aNewLineFailsTheBaseline() {
 		String message = failure(List.of("a"), List.of("a", "b"));
 		assertTrue(message.contains("Use the owner.") && message.contains("\nb"), message);
+	}
+
+	@Test
+	void aGroupWithFewerCopiesIsNotANewCopy() {
+		String message = failure(List.of("A#x = B#x = C#x"), List.of("A#x = B#x"));
+		assertFalse(message.contains("Use the owner."), message);
+		assertTrue(message.contains("Make these lines") && message.contains("\nA#x = B#x = C#x -> A#x = B#x"), message);
+	}
+
+	@Test
+	void aGroupWithADifferentCopyIsNew() {
+		String message = failure(List.of("A#x = B#x"), List.of("A#x = C#x"));
+		assertTrue(message.contains("Use the owner.") && message.contains("\nA#x = C#x"), message);
 	}
 
 	@Test

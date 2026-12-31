@@ -33,7 +33,7 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 |---|---|---|
 | Is this land loaded? | `world/LoadedLand` | `hasChunk`, `hasChunkAt` |
 | Is the land around a settlement loaded? | `construction/WorldRoads` `isScanAreaLoaded` | A second margin |
-| How do I do work on a different thread? | `world/Background` `compute`, `pool` | `new Thread`, `Executors`, `CompletableFuture` |
+| How do I do work on a different thread? | `world/Background` `compute`, `answer`, `pool` | `new Thread`, `Executors`, `CompletableFuture`, `server.execute` |
 | How do I change between `Vec3` and `Vec3d`? | `world/Vectors` `of` | A private `toSim` or `toWorld` |
 | Which block state is in this text? | `construction/BlockStrings` `parse`, `known` | A call of `BlockStateParser` |
 | What is the type of a packet? | `network/CivPayloads` `typeOf` | `new CustomPacketPayload.Type` |

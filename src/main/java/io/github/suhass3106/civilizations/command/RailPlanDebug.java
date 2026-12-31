@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.rail.plan.SearchLimits;
 import io.github.suhass3106.civilizations.sim.rail.plan.SearchResult;
 import io.github.suhass3106.civilizations.sim.rail.plan.TerrainProbe;
 import io.github.suhass3106.civilizations.sim.rail.plan.Waypoint;
+import io.github.suhass3106.civilizations.world.Background;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.List;
 import java.util.Locale;
@@ -77,7 +78,7 @@ public final class RailPlanDebug {
 		try {
 			civ.planningExecutor().execute(() -> {
 				Result result = compute(probe, from.get(), to.get(), closed, settings);
-				server.execute(() -> show(server, viewer, fromId, toId, result));
+				Background.answer("The rail plan", server, () -> show(server, viewer, fromId, toId, result));
 			});
 		} catch (RejectedExecutionException stopped) {
 			return Component.translatable("civilizations.rail.planner_stopped");

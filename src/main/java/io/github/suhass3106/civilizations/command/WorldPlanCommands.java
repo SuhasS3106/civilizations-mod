@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.sim.world.SettlementSites;
+import io.github.suhass3106.civilizations.world.Background;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.worldgen.LandTags;
 import io.github.suhass3106.civilizations.worldgen.WorldPlan;
@@ -62,7 +63,7 @@ public final class WorldPlanCommands {
 		try {
 			civ.planningExecutor().execute(() -> {
 				Optional<Component> found = locate(level, from, capital, biome);
-				server.execute(() -> answer(source, found));
+				Background.answer("The search for a place", server, () -> answer(source, found));
 			});
 			return 1;
 		} catch (RejectedExecutionException stopped) {

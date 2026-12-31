@@ -118,7 +118,7 @@ public final class KingdomActivation {
 		try {
 			civ.planningExecutor().execute(() -> {
 				List<SettlementPlan> plans = plans(world, cell);
-				server.execute(() -> finish(server, civ, world, cell, plans));
+				Background.answer("The start of a kingdom", server, () -> finish(server, civ, world, cell, plans));
 			});
 		} catch (RejectedExecutionException stopped) {
 			working = false;

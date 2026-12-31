@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.sim.kingdom.Flags;
 import io.github.suhass3106.civilizations.sim.military.ArmyScene;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureHealth;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
@@ -91,6 +92,30 @@ class BuildingEffectsTest {
 		StructureHealth.daily(state);
 		StructureHealth.finish(state, state.military.records.siegeDamage.structures.get(field));
 		assertEquals(20, effects().foodPerDay());
+	}
+
+	@Test
+	void anUpgradeOfADamagedBuildingKeepsWorking() {
+		StructureHealth.damage(state, field, 1_000);
+		town.buildings.set(0, town.buildings.getFirst().withPlaces(NEW.beds(), NEW.jobSlots()));
+		town.buildingEffects.put(FIELD, NEW);
+		BuildingEffects.refresh(state, data(NEW), CONFIG);
+		assertEquals(NEW, effects());
+		assertFalse(state.military.records.siegeDamage.structures.containsKey(field));
+	}
+
+	@Test
+	void aChangeOfTheFoodKeepsTheFirstStoreOfAFlagSettlement() {
+		town.stockpile.setCapacity(Flags.FIRST_CAPACITY);
+		assertTrue(BuildingEffects.refresh(state, data(NEW), CONFIG));
+		assertEquals(Flags.FIRST_CAPACITY, town.stockpile.capacity());
+	}
+
+	@Test
+	void aLargerStoreIsAddedToTheCapacity() {
+		town.stockpile.setCapacity(Flags.FIRST_CAPACITY);
+		assertTrue(BuildingEffects.refresh(state, data(new Effects(0, 2, 12, 0, false, 100)), CONFIG));
+		assertEquals(Flags.FIRST_CAPACITY + 100, town.stockpile.capacity());
 	}
 
 	@Test

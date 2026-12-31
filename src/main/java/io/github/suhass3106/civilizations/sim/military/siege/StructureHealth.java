@@ -108,6 +108,11 @@ public final class StructureHealth {
 	public static boolean replaceEffects(CivWorldState state, Village village, int buildingId, Effects effects) {
 		StructureId id = StructureId.building(village.id, buildingId);
 		StructureDamage damage = structures(state).get(id);
+		if (damage != null && isReplaced(state, damage)) {
+			structures(state).remove(id);
+			village.buildingEffects.put(buildingId, effects);
+			return true;
+		}
 		if (damage == null || damage.stopped().isEmpty()) {
 			return !effects.equals(village.buildingEffects.put(buildingId, effects));
 		}

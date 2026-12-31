@@ -18,13 +18,19 @@ public final class BuildingEffects {
 			SimConfig config) {
 		boolean changed = false;
 		for (Village village : state.villages) {
+			long storageBefore = storage(village);
 			if (refresh(state, village, definitions)) {
-				Simulation.applyEffects(village, config, village.stockpile.total());
+				long capacity = village.stockpile.capacity() + storage(village) - storageBefore;
+				Simulation.applyEffects(village, config, Math.max(village.stockpile.total(), capacity));
 				Homes.assign(village);
 				changed = true;
 			}
 		}
 		return changed;
+	}
+
+	public static long storage(Village village) {
+		return village.buildingEffects.values().stream().mapToLong(Effects::storage).sum();
 	}
 
 	private static boolean refresh(CivWorldState state, Village village,

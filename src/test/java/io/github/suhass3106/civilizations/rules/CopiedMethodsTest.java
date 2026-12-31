@@ -19,7 +19,7 @@ class CopiedMethodsTest {
 			.collect(Collectors.groupingBy(Method::shape)).values().stream()
 			.filter(group -> group.stream().map(Method::owner).distinct().count() > 1)
 			.map(group -> group.stream().map(method -> method.owner() + "#" + method.name()).distinct().sorted()
-				.collect(Collectors.joining(" = ")))
+				.collect(Collectors.joining(Baseline.MEMBERS)))
 			.sorted()
 			.toList();
 	}
