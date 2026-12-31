@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
+import io.github.suhass3106.civilizations.sim.rail.Gate;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.RouteChain;
@@ -102,8 +103,8 @@ class CentredDockTest {
 		RailEdge far = RailRules.farThroat(state.rail, near).orElseThrow();
 		assertTrue(TrainDispatch.tryDepart(state.rail, train));
 		assertEquals(5, train.route.size());
-		assertEquals(new DirectedEdge(far.id, false), train.route.get(0));
-		assertEquals(new DirectedEdge(near.id, true), train.route.get(1));
+		assertEquals(new DirectedEdge(far.id, false, Gate.MIDDLE), train.route.get(0));
+		assertEquals(new DirectedEdge(near.id, true, Gate.MIDDLE), train.route.get(1));
 		assertEquals(main(state).id, train.route.get(2).edgeId());
 		assertFalse(train.route.get(3).reversed());
 		assertTrue(train.route.get(4).reversed());

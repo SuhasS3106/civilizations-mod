@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.rail.RouteChain;
 import io.github.suhass3106.civilizations.sim.rail.Section;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 public final class TrainSections {
 	private record Piece(Section section, double start, double end) {
@@ -68,17 +69,16 @@ public final class TrainSections {
 		for (int part = 0; part < train.route.size(); part++) {
 			DirectedEdge directed = train.route.get(part);
 			double start = chain.startOf(part);
-			network.edge(directed.edgeId()).ifPresent(edge -> pieces.addAll(pieces(edge, directed.reversed(), start)));
+			network.edge(directed.edgeId()).ifPresent(edge -> pieces.addAll(pieces(edge, directed, start)));
 		}
 		return pieces;
 	}
 
-	private static List<Piece> pieces(RailEdge edge, boolean reversed, double start) {
-		List<Piece> pieces = Section.of(edge).stream()
-			.map(section -> reversed
-				? new Piece(section, start + edge.length() - section.end(edge), start + edge.length() - section.start(edge))
-				: new Piece(section, start + section.start(edge), start + section.end(edge)))
-			.toList();
-		return reversed ? pieces.reversed() : pieces;
+	private static List<Piece> pieces(RailEdge edge, DirectedEdge way, double start) {
+		List<Section> sections = Section.of(edge, way.lane());
+		List<Section> inOrder = way.reversed() ? sections.reversed() : sections;
+		double each = edge.spline(way.lane()).length() / sections.size();
+		return IntStream.range(0, sections.size())
+			.mapToObj(i -> new Piece(inOrder.get(i), start + each * i, start + each * (i + 1))).toList();
 	}
 }

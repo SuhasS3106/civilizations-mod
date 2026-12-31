@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 public final class RailNetwork {
@@ -19,6 +20,23 @@ public final class RailNetwork {
 	public final List<TrainState> trains = new ArrayList<>();
 	public final Map<Section, Integer> sectionHolder = new TreeMap<>();
 	public int nextId = 1;
+
+	public record Curve(RailEdge edge, int lane) {
+		public RailSpline spline() {
+			return edge.spline(lane);
+		}
+	}
+
+	public List<Curve> openCurves() {
+		return edges.stream().filter(edge -> !edge.segments.isEmpty() && edge.kind.carriesTrains(edge.status))
+			.flatMap(edge -> curves(edge).stream()).toList();
+	}
+
+	public List<Curve> curves(RailEdge edge) {
+		List<Integer> lanes = edge.kind == EdgeKind.THROAT ? Gate.usedPlaces(this, edge.fromNode)
+			: IntStream.range(0, edge.tracks).boxed().toList();
+		return (lanes.isEmpty() ? List.of(Gate.MIDDLE) : lanes).stream().map(lane -> new Curve(edge, lane)).toList();
+	}
 
 	public void hold(RailEdge edge, int trainId) {
 		Section.of(edge).forEach(section -> sectionHolder.put(section, trainId));

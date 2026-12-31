@@ -44,7 +44,7 @@ public class RailNetworkTest {
 		retired.platformTrack = 0;
 		n.retiredThroats.add(retired);
 		TrainState train = new TrainState(n.newId(), 3, new Service(List.of(3, 5), 1), 1, List.of(CarKind.LOCOMOTIVE, CarKind.WAGON, CarKind.COACH));
-		train.route = new ArrayList<>(List.of(new DirectedEdge(4, true), new DirectedEdge(3, false)));
+		train.route = new ArrayList<>(List.of(new DirectedEdge(4, true, -1), new DirectedEdge(3, false, 1)));
 		train.distance = 12.25;
 		train.velocity = 0.5;
 		train.phase = TrainPhase.CRUISING;
@@ -57,8 +57,10 @@ public class RailNetworkTest {
 		train.maxDistance = 80;
 		train.platformEdgeId = 4;
 		train.turn = 6;
+		train.exitPlace = 2;
 		n.trains.add(train);
 		n.hold(n.edges.getFirst(), train.id);
+		n.sectionHolder.put(new Section(3, 1, 2), train.id);
 		return n;
 	}
 

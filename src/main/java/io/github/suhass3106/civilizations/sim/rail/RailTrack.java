@@ -21,9 +21,7 @@ public record RailTrack(List<List<CubicBezier3D>> lines) {
 	}
 
 	public static RailTrack of(RailNetwork network) {
-		return new RailTrack(network.edges.stream()
-			.filter(edge -> !edge.segments.isEmpty() && edge.kind.carriesTrains(edge.status))
-			.map(edge -> edge.segments).toList());
+		return new RailTrack(network.openCurves().stream().map(curve -> curve.spline().segments()).toList());
 	}
 
 	public Optional<Spot> nearest(Vec3d at, double reach) {

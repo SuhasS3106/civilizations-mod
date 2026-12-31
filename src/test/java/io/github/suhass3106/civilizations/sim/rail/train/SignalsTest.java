@@ -54,7 +54,7 @@ class SignalsTest {
 		for (int tick = 0; tick < 20_000 && train.distance < 400; tick++) {
 			Trains.advance(scene.state, tick, tick + 1, SimConfig.defaults(), RailSettings.defaults());
 		}
-		int below = Section.at(line, train.distance - scene.network.edge(train.route.getFirst().edgeId())
+		int below = Section.at(line, 0, train.distance - scene.network.edge(train.route.getFirst().edgeId())
 			.filter(first -> first != line).map(RailEdge::length).orElse(0.0)).index();
 		assertTrue(Signals.isRed(scene.network, signal(below, false)));
 		assertTrue(Signals.isRed(scene.network, signal(below, true)));

@@ -71,6 +71,10 @@
 - The lane of a `THROAT` edge is the gate place. Only the curves of used places are built and drawn.
 
 **Decisions:**
+- The places have the numbers -2 to 2, and 0 is the middle. A missing number in an old save is then correct for a line and for a throat. This replaces the numbers 0 to 4 in this plan.
+- Each place has a curve to each station track. The gate itself is the crossover, so there are no crossovers in front of it. The radius is 16.7 blocks for the largest change (16 blocks sideways in the 40 blocks of the gate). A gate must not move, so a radius of 48 is not possible there.
+- `RailEdge.spline(place)` of a throat finds its direction from its own curve. `StationRail` gives it no side.
+- `TrainState.exitPlace` keeps the place that a docked train faces. `RailNetwork.curves` gives the used curves of an edge.
 - Task 1 made the curves (`e185ab7c`). The lane in `DirectedEdge` and `Section` comes in this task, because `TrainDispatch.append` and `dockedParts` learn the place here. Each caller gives its lane. There is no short constructor.
 - The two throats of a platform stay one reserved track, whatever the gate place is. Thus `Section` of a `THROAT` always has lane 0. Only `DirectedEdge` has the place.
 - The coaches of a docked train are in the middle of the platform. Only the locomotive is on the S-curve in front of it. `dockedParts` takes the place from the preferred lane of `RailTraffic.nextLeg`. Without a next leg it is `Gate.MIDDLE`.

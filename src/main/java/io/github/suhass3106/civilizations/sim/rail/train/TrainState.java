@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.rail.train;
 
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
+import io.github.suhass3106.civilizations.sim.rail.Gate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,7 @@ public final class TrainState {
 	public int platformEdgeId = NONE;
 	public int driverNotch = NONE;
 	public int turn;
+	public int exitPlace = Gate.MIDDLE;
 
 	public TrainState(int id, int villageId, Service service, int atNode, List<CarKind> cars) {
 		this.id = id;
@@ -72,6 +74,7 @@ public final class TrainState {
 		t.maxDistance = maxDistance;
 		t.platformEdgeId = platformEdgeId;
 		t.turn = turn;
+		t.exitPlace = exitPlace;
 		return t;
 	}
 
@@ -82,12 +85,12 @@ public final class TrainState {
 			&& route.equals(t.route) && distance == t.distance && velocity == t.velocity && phase == t.phase
 			&& phaseTicks == t.phaseTicks && cars.equals(t.cars) && cargo.equals(t.cargo) && food == t.food
 			&& passengers.equals(t.passengers) && orders.equals(t.orders) && maxDistance == t.maxDistance
-			&& platformEdgeId == t.platformEdgeId && turn == t.turn;
+			&& platformEdgeId == t.platformEdgeId && turn == t.turn && exitPlace == t.exitPlace;
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, villageId, service, atNode, route, distance, velocity, phase, phaseTicks, cars,
-			cargo, food, passengers, orders, maxDistance, platformEdgeId, turn);
+			cargo, food, passengers, orders, maxDistance, platformEdgeId, turn, exitPlace);
 	}
 }

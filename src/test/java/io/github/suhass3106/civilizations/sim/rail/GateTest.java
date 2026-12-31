@@ -31,10 +31,10 @@ class GateTest {
 
 	@Test
 	void placesAreNumberedToTheRight() {
-		assertEquals(new Vec3d(100, 64, 204), Gate.position(node(1, CardinalDir.EAST), 3));
-		assertEquals(new Vec3d(100, 64, 196), Gate.position(node(1, CardinalDir.WEST), 3));
-		assertEquals(new Vec3d(108, 64, 200), Gate.position(node(1, CardinalDir.NORTH), 4));
-		assertEquals(new Vec3d(92, 64, 200), Gate.position(node(1, CardinalDir.SOUTH), 4));
+		assertEquals(new Vec3d(100, 64, 204), Gate.position(node(1, CardinalDir.EAST), 1));
+		assertEquals(new Vec3d(100, 64, 196), Gate.position(node(1, CardinalDir.WEST), 1));
+		assertEquals(new Vec3d(108, 64, 200), Gate.position(node(1, CardinalDir.NORTH), 2));
+		assertEquals(new Vec3d(92, 64, 200), Gate.position(node(1, CardinalDir.SOUTH), 2));
 	}
 
 	@Test
@@ -42,15 +42,35 @@ class GateTest {
 		RailNode start = new RailNode(1, new Vec3d(0, 64, 0), CardinalDir.EAST, 1, 1);
 		RailNode end = new RailNode(2, new Vec3d(500, 64, 0), CardinalDir.WEST, 2, 1);
 		RailEdge line = new RailEdge(3, EdgeKind.MAIN, 1, 2,
-			List.of(CubicBezier3D.line(Gate.position(start, 0), Gate.position(end, 4))));
-		line.fromPlace = 0;
-		line.toPlace = 4;
+			List.of(CubicBezier3D.line(Gate.position(start, -2), Gate.position(end, 2))));
+		line.fromPlace = -2;
+		line.toPlace = 2;
 		line.tracks = 5;
 		for (int lane = 0; lane < 5; lane++) {
 			RailSpline track = line.spline(lane);
-			assertEquals(0, Gate.position(start, Gate.placeAtStart(line, lane)).subtract(track.sampleAt(0)).length(), 1e-6);
-			assertEquals(0, Gate.position(end, Gate.placeAtEnd(line, lane)).subtract(track.sampleAt(track.length())).length(),
+			assertEquals(0, Gate.position(start, Gate.placeAt(line, lane, 1)).subtract(track.sampleAt(0)).length(), 1e-6);
+			assertEquals(0, Gate.position(end, Gate.placeAt(line, lane, 2)).subtract(track.sampleAt(track.length())).length(),
 				1e-6);
+		}
+	}
+
+	@Test
+	void eachPlaceHasACurveToEachPlatform() {
+		for (CardinalDir outward : CardinalDir.values()) {
+			RailNode node = node(1, outward);
+			Vec3d out = outward.vector();
+			Vec3d port = node.position().subtract(out.scale(40)).add(out.cross(Vec3d.UP).scale(8));
+			RailEdge throat = new RailEdge(3, EdgeKind.THROAT, 1, RailEdge.NONE, StationGeometry.throatSegments(
+				new WorldPort(port, outward, 0, false),
+				new WorldPort(port.subtract(out.scale(60)), outward.opposite(), 0, false),
+				new JunctionSpec(node.position(), outward)));
+			for (int place = -Gate.OUTERMOST; place <= Gate.OUTERMOST; place++) {
+				RailSpline way = throat.spline(place);
+				assertEquals(0, Gate.position(node, place).subtract(way.sampleAt(0)).length(), 1e-6);
+				assertEquals(0, throat.spline().sampleAt(throat.length()).subtract(way.sampleAt(way.length())).length(), 1e-6);
+				assertEquals(-1, way.tangentAt(0).dot(out), 1e-6);
+				assertTrue(StationGeometry.minRadius(way, 0.5) >= 16, outward + " " + place);
+			}
 		}
 	}
 
@@ -58,20 +78,20 @@ class GateTest {
 	void aLineKeepsThePlacesOfAllItsTracks() {
 		RailNetwork network = new RailNetwork();
 		network.nodes.add(node(1, CardinalDir.EAST));
-		assertEquals(List.of(0, 1, 2, 3, 4), Gate.freePlaces(network, 1));
-		network.edges.add(line(9, 1, 2, 0, 4, 2, 1));
-		assertEquals(List.of(2, 3, 4), Gate.freePlaces(network, 1));
-		assertEquals(List.of(0, 1, 2), Gate.freePlaces(network, 2));
+		assertEquals(List.of(-2, -1, 0, 1, 2), Gate.freePlaces(network, 1));
+		network.edges.add(line(9, 1, 2, -2, 2, 2, 1));
+		assertEquals(List.of(0, 1, 2), Gate.freePlaces(network, 1));
+		assertEquals(List.of(-2, -1, 0), Gate.freePlaces(network, 2));
 		network.edges.getFirst().status = EdgeStatus.ABANDONED;
-		assertEquals(List.of(0, 1, 2, 3, 4), Gate.freePlaces(network, 1));
+		assertEquals(List.of(-2, -1, 0, 1, 2), Gate.freePlaces(network, 1));
 	}
 
 	@Test
 	void twoWaysCrossWhenTheirOrderChanges() {
-		assertFalse(Gate.crosses(CardinalDir.EAST, 0, 0, 1, 1));
-		assertTrue(Gate.crosses(CardinalDir.EAST, 0, 1, 1, 0));
-		assertTrue(Gate.crosses(CardinalDir.WEST, 0, 0, 1, 1));
-		assertTrue(Gate.crosses(CardinalDir.EAST, 2, 0, 2, 1));
-		assertTrue(Gate.crosses(CardinalDir.EAST, 0, 1, 1, 1));
+		assertFalse(Gate.crosses(CardinalDir.EAST, -2, 0, -1, 1));
+		assertTrue(Gate.crosses(CardinalDir.EAST, -2, 1, -1, 0));
+		assertTrue(Gate.crosses(CardinalDir.WEST, -2, 0, -1, 1));
+		assertTrue(Gate.crosses(CardinalDir.EAST, 0, 0, 0, 1));
+		assertTrue(Gate.crosses(CardinalDir.EAST, -2, 1, -1, 1));
 	}
 }

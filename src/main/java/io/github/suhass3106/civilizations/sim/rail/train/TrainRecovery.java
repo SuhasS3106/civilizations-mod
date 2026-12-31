@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.rail.train;
 
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
+import io.github.suhass3106.civilizations.sim.rail.Gate;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RouteChain;
@@ -58,7 +59,8 @@ final class TrainRecovery {
 	private static void goBack(RailNetwork network, TrainState train, int part, double start) {
 		DirectedEdge way = train.route.get(part);
 		RailEdge line = network.edge(way.edgeId()).orElseThrow();
-		Optional<RailEdge> found = trackToGoBack(network, train, way.reversed() ? line.toNode : line.fromNode);
+		int node = way.reversed() ? line.toNode : line.fromNode;
+		Optional<RailEdge> found = trackToGoBack(network, train, node);
 		if (found.isEmpty()) {
 			train.velocity = 0;
 			return;
@@ -68,10 +70,10 @@ final class TrainRecovery {
 		double rear = front - train.length();
 		network.releaseAll(train.id);
 		RailRules.holdIfAbsent(network, track, train.id);
-		train.route = new ArrayList<>(List.of(new DirectedEdge(line.id, !way.reversed())));
-		train.route.addAll(TrainDispatch.arrivalParts(network, track));
+		train.route = new ArrayList<>(List.of(new DirectedEdge(line.id, !way.reversed(), way.lane())));
+		train.route.addAll(TrainDispatch.arrivalParts(network, track, Gate.placeAt(line, way.lane(), node)));
 		RouteChain chain = TrainDispatch.chain(network, train.route).orElseThrow();
-		train.distance = Math.clamp(line.length() - rear, 0, chain.length());
+		train.distance = Math.clamp(line.spline(way.lane()).length() - rear, 0, chain.length());
 		train.velocity = 0;
 		train.phase = TrainPhase.ACCELERATING;
 		TrainSections.holdBody(network, train, chain);

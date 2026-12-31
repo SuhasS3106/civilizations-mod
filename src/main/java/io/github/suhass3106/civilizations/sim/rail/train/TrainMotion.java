@@ -15,7 +15,7 @@ public final class TrainMotion {
 
 	public static void tick(TrainState train, Way way, RailSettings settings, boolean driven) {
 		double top = Math.min(way.speedAt(train.distance + train.velocity, train.distance - train.length(),
-			settings.deceleration()), driven && train.driverNotch >= 0
+			train.velocity, settings), driven && train.driverNotch >= 0
 				? settings.maxSpeed() * train.driverNotch / MAX_NOTCH
 				: settings.maxSpeed());
 		double limit = Math.min(way.signal(), train.maxDistance);

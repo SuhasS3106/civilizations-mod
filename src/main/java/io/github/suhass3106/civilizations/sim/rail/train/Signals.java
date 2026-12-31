@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
+import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.Section;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.build.RailColumns;
@@ -34,10 +35,10 @@ public final class Signals {
 	}
 
 	private static Signal signal(RailEdge line, Section section, boolean reversed, double distance) {
-		Vec3d track = line.spline().sampleAt(distance);
-		Vec3d ahead = line.spline().tangentAt(distance).scale(reversed ? -1 : 1);
-		Vec3d right = new Vec3d(-ahead.z(), 0, ahead.x()).normalize();
-		Vec3d foot = track.add(right.scale(BESIDE));
+		RailSpline way = line.spline(section.lane());
+		Vec3d track = way.sampleAt(distance);
+		Vec3d ahead = way.tangentAt(distance).scale(reversed ? -1 : 1);
+		Vec3d foot = track.add(way.right(distance).scale(reversed ? -BESIDE : BESIDE));
 		int lampY = (int) Math.ceil(RailColumns.bedTop(track.y())) + LAMP_HEIGHT;
 		return new Signal(section, reversed, distance, Pos.containing(new Vec3d(foot.x(), lampY, foot.z())),
 			CardinalDir.nearest(ahead).opposite());
@@ -51,13 +52,14 @@ public final class Signals {
 	}
 
 	private static boolean comesTo(RailNetwork network, TrainState train, Signal signal) {
-		int part = train.route.indexOf(new DirectedEdge(signal.section.edgeId(), signal.reversed));
+		int part = train.route.indexOf(
+			new DirectedEdge(signal.section.edgeId(), signal.reversed, signal.section.lane()));
 		return part >= 0 && TrainDispatch.chain(network, train.route)
 			.filter(chain -> train.distance < chain.startOf(part) + alongTheWay(network, signal)).isPresent();
 	}
 
 	private static double alongTheWay(RailNetwork network, Signal signal) {
-		double length = network.edge(signal.section.edgeId()).orElseThrow().length();
+		double length = network.edge(signal.section.edgeId()).orElseThrow().spline(signal.section.lane()).length();
 		return signal.reversed ? length - signal.distance : signal.distance;
 	}
 }

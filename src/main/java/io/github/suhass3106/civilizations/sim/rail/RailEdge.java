@@ -9,6 +9,7 @@ import java.util.TreeMap;
 
 public final class RailEdge {
 	public static final int NONE = -1;
+	public static final int FIRST_TRACK = 0;
 	public static final double TRACK_GAP = 4;
 	public static final double HALF_BED = 2.5;
 
@@ -53,7 +54,19 @@ public final class RailEdge {
 	}
 
 	public RailSpline spline(int lane) {
-		return lane == 0 ? spline() : lanes.computeIfAbsent(lane * side, across -> spline().beside(across * TRACK_GAP));
+		if (lane == FIRST_TRACK) {
+			return spline();
+		}
+		return kind == EdgeKind.THROAT ? lanes.computeIfAbsent(lane, this::throatFrom)
+			: lanes.computeIfAbsent(lane * side, across -> spline().beside(across * TRACK_GAP));
+	}
+
+	private RailSpline throatFrom(int place) {
+		Vec3d across = spline().right(0).scale(-place * TRACK_GAP);
+		CubicBezier3D way = segments.getFirst();
+		List<CubicBezier3D> moved = new ArrayList<>(segments);
+		moved.set(0, new CubicBezier3D(way.p0().add(across), way.p1().add(across), way.p2(), way.p3()));
+		return new RailSpline(moved);
 	}
 
 	public Bed bed() {

@@ -3,6 +3,8 @@ package io.github.suhass3106.civilizations.sim.rail.train;
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
+import io.github.suhass3106.civilizations.sim.rail.RailNetwork.Curve;
+import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.RailTrack;
 import io.github.suhass3106.civilizations.sim.rail.RouteChain;
 import io.github.suhass3106.civilizations.sim.rail.Section;
@@ -30,7 +32,7 @@ public final class CraftSections {
 		public static final Red NONE = new Red(false, false);
 	}
 
-	private record Entry(RailEdge edge, Section section, Vec3d way) {
+	private record Entry(Curve curve, Section section, Vec3d way) {
 	}
 
 	private CraftSections() {
@@ -42,9 +44,10 @@ public final class CraftSections {
 
 	public static Red update(RailNetwork network, int craftId, Place place) {
 		int key = key(craftId);
-		Set<Section> kept = below(network, place);
+		List<Curve> curves = network.openCurves();
+		Set<Section> kept = below(curves, place);
 		kept.forEach(section -> network.sectionHolder.putIfAbsent(section, key));
-		Red red = new Red(look(network, key, place, 1, kept), look(network, key, place, -1, kept));
+		Red red = new Red(look(network, curves, key, place, 1, kept), look(network, curves, key, place, -1, kept));
 		network.sectionHolder.entrySet().removeIf(held -> held.getValue() == key && !kept.contains(held.getKey()));
 		return red;
 	}
@@ -64,10 +67,11 @@ public final class CraftSections {
 	private static double inFront(RailNetwork network, TrainState train, RouteChain chain, Place place) {
 		double nearest = Double.POSITIVE_INFINITY;
 		for (int part = 0; part < train.route.size(); part++) {
-			RailEdge edge = network.edge(train.route.get(part).edgeId()).orElseThrow();
-			if (touches(edge, place.middle)) {
-				double along = edge.spline().distanceNear(place.middle);
-				double middle = chain.startOf(part) + (chain.reversed(part) ? edge.length() - along : along);
+			DirectedEdge way = train.route.get(part);
+			RailSpline track = network.edge(way.edgeId()).orElseThrow().spline(way.lane());
+			if (touches(track, place.middle)) {
+				double along = track.distanceNear(place.middle);
+				double middle = chain.startOf(part) + (chain.reversed(part) ? track.length() - along : along);
 				if (middle > train.distance) {
 					nearest = Math.min(nearest, Math.max(train.distance, middle - place.length / 2 - BUFFER));
 				}
@@ -76,17 +80,18 @@ public final class CraftSections {
 		return nearest;
 	}
 
-	private static Set<Section> below(RailNetwork network, Place place) {
+	private static Set<Section> below(List<Curve> curves, Place place) {
 		Set<Section> sections = new HashSet<>();
 		for (double from = -place.length / 2; from < place.length / 2 + STEP; from += STEP) {
 			double at = Math.min(from, place.length / 2);
-			entries(network, place.middle.add(place.ahead.scale(at)), place.ahead)
+			entries(curves, place.middle.add(place.ahead.scale(at)), place.ahead)
 				.forEach(entry -> sections.add(entry.section));
 		}
 		return sections;
 	}
 
-	private static boolean look(RailNetwork network, int key, Place place, int side, Set<Section> kept) {
+	private static boolean look(RailNetwork network, List<Curve> curves, int key, Place place, int side,
+			Set<Section> kept) {
 		boolean moves = place.speed * side > 0;
 		double reach = moves ? place.wayToStop + SIGNAL_MARGIN : SEEN_WHILE_STANDING;
 		RailTrack rails = RailTrack.of(network);
@@ -100,7 +105,7 @@ public final class CraftSections {
 			RailTrack.Walk walk = rails.walk(at, way, STEP, 0);
 			at = walk.place();
 			way = walk.way();
-			for (Entry entry : entries(network, at, way)) {
+			for (Entry entry : entries(curves, at, way)) {
 				if (kept.contains(entry.section)) {
 					continue;
 				}
@@ -121,18 +126,19 @@ public final class CraftSections {
 
 	private static boolean isFree(RailNetwork network, int key, Entry entry) {
 		int holder = network.sectionHolder.getOrDefault(entry.section, key);
-		Vec3d alongTheEdge = entry.edge.spline().tangentAt(entry.section.start(entry.edge));
-		DirectedEdge toward = new DirectedEdge(entry.edge.id, alongTheEdge.dot(entry.way) > 0);
+		RailEdge edge = entry.curve.edge();
+		Vec3d alongTheEdge = entry.curve.spline().tangentAt(entry.section.start(edge));
+		DirectedEdge toward = new DirectedEdge(edge.id, alongTheEdge.dot(entry.way) > 0, entry.curve.lane());
 		return holder == key && network.trains.stream().noneMatch(train -> train.route.contains(toward));
 	}
 
-	private static List<Entry> entries(RailNetwork network, Vec3d at, Vec3d way) {
-		return network.edges.stream()
-			.filter(edge -> !edge.segments.isEmpty() && edge.kind.carriesTrains(edge.status) && touches(edge, at))
-			.map(edge -> new Entry(edge, Section.at(edge, edge.spline().distanceNear(at)), way)).toList();
+	private static List<Entry> entries(List<Curve> curves, Vec3d at, Vec3d way) {
+		return curves.stream().filter(curve -> touches(curve.spline(), at))
+			.map(curve -> new Entry(curve, Section.at(curve.edge(), curve.lane(), curve.spline().distanceNear(at)), way))
+			.toList();
 	}
 
-	private static boolean touches(RailEdge edge, Vec3d at) {
-		return new RailTrack(List.of(edge.segments)).nearest(at, TOUCH).isPresent();
+	private static boolean touches(RailSpline track, Vec3d at) {
+		return new RailTrack(List.of(track.segments())).nearest(at, TOUCH).isPresent();
 	}
 }

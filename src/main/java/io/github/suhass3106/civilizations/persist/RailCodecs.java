@@ -165,7 +165,8 @@ public final class RailCodecs {
 
 	public static final Codec<DirectedEdge> DIRECTED = RecordCodecBuilder.create(i -> i.group(
 		Codec.INT.fieldOf("edge").forGetter(DirectedEdge::edgeId),
-		Codec.BOOL.optionalFieldOf("reversed", false).forGetter(DirectedEdge::reversed)
+		Codec.BOOL.optionalFieldOf("reversed", false).forGetter(DirectedEdge::reversed),
+		Codec.INT.optionalFieldOf("lane", RailEdge.FIRST_TRACK).forGetter(DirectedEdge::lane)
 	).apply(i, DirectedEdge::new));
 
 	public static final Codec<Passenger> PASSENGER = RecordCodecBuilder.create(i -> i.group(
@@ -218,8 +219,10 @@ public final class RailCodecs {
 
 	public static final Codec<TrainState> TRAIN = RecordCodecBuilder.create(i -> i.group(
 		TRAIN_CORE.forGetter(t -> t),
-		Codec.INT.optionalFieldOf("turn", 0).forGetter(t -> t.turn)
-	).apply(i, (t, turn) -> {
+		Codec.INT.optionalFieldOf("turn", 0).forGetter(t -> t.turn),
+		Codec.INT.optionalFieldOf("exitPlace", Gate.MIDDLE).forGetter(t -> t.exitPlace)
+	).apply(i, (t, turn, exitPlace) -> {
+		t.exitPlace = exitPlace;
 		t.turn = turn;
 		return t;
 	}));
@@ -238,21 +241,23 @@ public final class RailCodecs {
 		Codec.pair(TRAIN, Codec.INT.optionalFieldOf("mainEdge").codec())
 			.xmap(saved -> new SavedTrain(saved.getFirst(), saved.getSecond()), saved -> Pair.of(saved.train, saved.oldLine));
 
-	private record Hold(int edge, Optional<Integer> section, int train) {
+	private record Hold(int edge, int lane, Optional<Integer> section, int train) {
 		private static List<Hold> of(RailNetwork network) {
 			return network.sectionHolder.entrySet().stream()
-				.map(held -> new Hold(held.getKey().edgeId(), Optional.of(held.getKey().index()), held.getValue()))
+				.map(held -> new Hold(held.getKey().edgeId(), held.getKey().lane(), Optional.of(held.getKey().index()),
+					held.getValue()))
 				.toList();
 		}
 
 		private void addTo(RailNetwork network) {
-			section.ifPresentOrElse(index -> network.sectionHolder.put(new Section(edge, index), train),
+			section.ifPresentOrElse(index -> network.sectionHolder.put(new Section(edge, lane, index), train),
 				() -> network.edge(edge).ifPresent(line -> network.hold(line, train)));
 		}
 	}
 
 	private static final Codec<List<Hold>> HOLDERS = RecordCodecBuilder.<Hold>create(i -> i.group(
 		Codec.INT.fieldOf("edge").forGetter(Hold::edge),
+		Codec.INT.optionalFieldOf("lane", RailEdge.FIRST_TRACK).forGetter(Hold::lane),
 		Codec.INT.optionalFieldOf("section").forGetter(Hold::section),
 		Codec.INT.fieldOf("train").forGetter(Hold::train)
 	).apply(i, Hold::new)).listOf();

@@ -50,11 +50,19 @@ public final class RailScene {
 	}
 
 	public RailEdge line(int from, CardinalDir fromSide, int to, CardinalDir toSide) {
-		RailNode start = gate(from, fromSide);
-		RailNode end = gate(to, toSide);
+		return line(gate(from, fromSide), Gate.MIDDLE, gate(to, toSide), Gate.MIDDLE);
+	}
+
+	public RailEdge line(int from, int fromPlace, int to, int toPlace) {
+		return line(gate(from, CardinalDir.EAST), fromPlace, gate(to, CardinalDir.WEST), toPlace);
+	}
+
+	private RailEdge line(RailNode start, int fromPlace, RailNode end, int toPlace) {
 		RailEdge line = new RailEdge(network.newId(), EdgeKind.MAIN, start.id(), end.id(),
-			List.of(CubicBezier3D.line(start.position(), end.position())));
-		line.ownerVillageId = from;
+			List.of(CubicBezier3D.line(Gate.position(start, fromPlace), Gate.position(end, toPlace))));
+		line.fromPlace = fromPlace;
+		line.toPlace = toPlace;
+		line.ownerVillageId = start.villageId();
 		line.status = EdgeStatus.ACTIVE;
 		line.builtDistance = line.length();
 		network.edges.add(line);

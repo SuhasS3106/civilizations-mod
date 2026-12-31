@@ -2,16 +2,17 @@ package io.github.suhass3106.civilizations.sim.rail;
 
 import java.util.List;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 public final class Gate {
-	public static final int PLACES = 5;
-	public static final int MIDDLE = 2;
+	public static final int MIDDLE = 0;
+	public static final int OUTERMOST = 2;
 
 	private Gate() {
 	}
 
 	public static Vec3d position(RailNode node, int place) {
-		return node.position().add(right(node.outward()).scale((place - MIDDLE) * RailEdge.TRACK_GAP));
+		return node.position().add(right(node.outward()).scale(place * RailEdge.TRACK_GAP));
 	}
 
 	public static int placeAtStart(RailEdge line, int lane) {
@@ -22,17 +23,25 @@ public final class Gate {
 		return line.toPlace - line.side * lane;
 	}
 
-	public static List<Integer> freePlaces(RailNetwork network, int nodeId) {
-		List<Integer> used = network.edges.stream()
-			.filter(line -> line.kind == EdgeKind.MAIN && line.status != EdgeStatus.ABANDONED)
-			.flatMap(line -> IntStream.range(0, line.tracks).boxed().flatMapToInt(lane -> places(line, lane, nodeId)).boxed())
-			.toList();
-		return IntStream.range(0, PLACES).boxed().filter(place -> !used.contains(place)).toList();
+	public static int placeAt(RailEdge line, int lane, int nodeId) {
+		return line.fromNode == nodeId ? placeAtStart(line, lane) : placeAtEnd(line, lane);
 	}
 
-	private static IntStream places(RailEdge line, int lane, int nodeId) {
-		return IntStream.concat(line.fromNode == nodeId ? IntStream.of(placeAtStart(line, lane)) : IntStream.empty(),
-			line.toNode == nodeId ? IntStream.of(placeAtEnd(line, lane)) : IntStream.empty());
+	public static List<Integer> usedPlaces(RailNetwork network, int nodeId) {
+		return network.edges.stream()
+			.filter(line -> line.kind == EdgeKind.MAIN && line.status != EdgeStatus.ABANDONED)
+			.flatMap(line -> IntStream.range(0, line.tracks).boxed().flatMap(lane -> places(line, lane, nodeId)))
+			.distinct().sorted().toList();
+	}
+
+	public static List<Integer> freePlaces(RailNetwork network, int nodeId) {
+		List<Integer> used = usedPlaces(network, nodeId);
+		return IntStream.rangeClosed(-OUTERMOST, OUTERMOST).boxed().filter(place -> !used.contains(place)).toList();
+	}
+
+	private static Stream<Integer> places(RailEdge line, int lane, int nodeId) {
+		return Stream.concat(line.fromNode == nodeId ? Stream.of(placeAtStart(line, lane)) : Stream.empty(),
+			line.toNode == nodeId ? Stream.of(placeAtEnd(line, lane)) : Stream.empty());
 	}
 
 	public static boolean crosses(CardinalDir outward, int place, int track, int otherPlace, int otherTrack) {

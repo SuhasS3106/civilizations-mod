@@ -82,12 +82,12 @@ public final class RailTraffic {
 	}
 
 	public static Section entry(RailNetwork network, Leg leg) {
-		List<Section> sections = Section.of(network.edge(leg.edgeId()).orElseThrow());
+		List<Section> sections = Section.of(network.edge(leg.edgeId()).orElseThrow(), RailEdge.FIRST_TRACK);
 		return leg.reversed() ? sections.getLast() : sections.getFirst();
 	}
 
 	private static boolean comesToward(RailNetwork network, TrainState train, Leg leg) {
-		DirectedEdge toward = new DirectedEdge(leg.edgeId(), !leg.reversed());
+		DirectedEdge toward = new DirectedEdge(leg.edgeId(), !leg.reversed(), RailEdge.FIRST_TRACK);
 		return network.trains.stream().anyMatch(other -> other.id != train.id && other.route.contains(toward));
 	}
 

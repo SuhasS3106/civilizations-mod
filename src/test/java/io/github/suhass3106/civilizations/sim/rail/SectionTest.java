@@ -16,22 +16,34 @@ class SectionTest {
 	void aLineOf600BlocksHasThreeEqualSections() {
 		RailEdge line = edge(EdgeKind.MAIN, 600);
 		List<Section> sections = Section.of(line);
-		assertEquals(List.of(new Section(7, 0), new Section(7, 1), new Section(7, 2)), sections);
+		assertEquals(List.of(new Section(7, 0, 0), new Section(7, 0, 1), new Section(7, 0, 2)), sections);
 		assertEquals(200, sections.get(1).start(line), 1e-6);
 		assertEquals(400, sections.get(1).end(line), 1e-6);
 	}
 
 	@Test
-	void aThroatIsOneSection() {
-		assertEquals(List.of(new Section(7, 0)), Section.of(edge(EdgeKind.THROAT, 600)));
+	void aThroatIsOneSectionForEachPlaceOfTheGate() {
+		RailEdge throat = edge(EdgeKind.THROAT, 600);
+		assertEquals(List.of(new Section(7, 0, 0)), Section.of(throat));
+		assertEquals(List.of(new Section(7, 0, 0)), Section.of(throat, -2));
+		assertEquals(new Section(7, 0, 0), Section.at(throat, 2, 300));
+	}
+
+	@Test
+	void eachTrackHasItsOwnSections() {
+		RailEdge line = edge(EdgeKind.MAIN, 600);
+		line.tracks = 2;
+		assertEquals(6, Section.of(line).size());
+		assertEquals(List.of(new Section(7, 1, 0), new Section(7, 1, 1), new Section(7, 1, 2)), Section.of(line, 1));
+		assertEquals(new Section(7, 1, 1), Section.at(line, 1, 300));
 	}
 
 	@Test
 	void theEndOfALineIsInTheLastSection() {
 		RailEdge line = edge(EdgeKind.MAIN, 600);
-		assertEquals(new Section(7, 0), Section.at(line, 0));
-		assertEquals(new Section(7, 1), Section.at(line, 200.001));
-		assertEquals(new Section(7, 2), Section.at(line, line.length()));
+		assertEquals(new Section(7, 0, 0), Section.at(line, 0, 0));
+		assertEquals(new Section(7, 0, 1), Section.at(line, 0, 200.001));
+		assertEquals(new Section(7, 0, 2), Section.at(line, 0, line.length()));
 	}
 
 	@Test
@@ -40,9 +52,9 @@ class SectionTest {
 		RailEdge line = edge(EdgeKind.MAIN, 600);
 		network.edges.add(line);
 		network.hold(line, 5);
-		network.release(new Section(7, 0), 6);
+		network.release(new Section(7, 0, 0), 6);
 		assertEquals(3, network.sectionHolder.size());
-		network.release(new Section(7, 0), 5);
+		network.release(new Section(7, 0, 0), 5);
 		assertEquals(2, network.sectionHolder.size());
 		assertTrue(network.isHeld(7));
 		network.releaseEdge(7, 5);

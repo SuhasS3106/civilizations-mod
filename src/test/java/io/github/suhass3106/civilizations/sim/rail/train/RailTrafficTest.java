@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailScene;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import io.github.suhass3106.civilizations.sim.rail.RouteChain;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -60,6 +61,28 @@ class RailTrafficTest {
 		run(() -> train.phase == TrainPhase.DOCKED);
 		assertEquals(c, village(train));
 		assertEquals(a, train.service.nextStop());
+	}
+
+	@Test
+	void aTrainTakesThePlacesOfItsLineAtTheGates() {
+		int a = scene.station(0, 0, 3);
+		int b = scene.station(1000, 0, 3);
+		int c = scene.station(2000, 0, 3);
+		RailEdge first = scene.line(a, -2, b, 2);
+		RailEdge second = scene.line(b, -1, c, 1);
+		TrainState train = scene.train(a, first);
+		stops(train, a, c);
+		run(() -> train.route.stream().anyMatch(part -> part.edgeId() == second.id));
+		assertEquals(List.of(2, -1, 0, 1, 0), train.route.stream().map(DirectedEdge::lane).toList());
+		assertHasNoJump(TrainDispatch.chain(scene.network, train.route).orElseThrow());
+		run(() -> village(train) == c && train.phase == TrainPhase.DOCKED);
+	}
+
+	private static void assertHasNoJump(RouteChain chain) {
+		for (double s = 0; s < chain.length(); s += 0.5) {
+			double step = chain.sampleAt(s + 0.5).subtract(chain.sampleAt(s)).length();
+			assertTrue(step < 0.51, "a jump of " + step + " at " + s);
+		}
 	}
 
 	private double slowestSpeedInB(boolean centreTrack) {
@@ -207,7 +230,7 @@ class RailTrafficTest {
 		scene.network.edges.removeIf(edge -> edge.id == track);
 		step();
 		for (TrainState train : List.of(first, second)) {
-			assertEquals(new DirectedEdge(line.id, true), train.route.getFirst());
+			assertEquals(new DirectedEdge(line.id, true, 0), train.route.getFirst());
 		}
 		run(() -> first.phase == TrainPhase.DOCKED);
 		run(() -> village(first) == b || village(second) == b);
