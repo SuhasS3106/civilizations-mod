@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.kingdom;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.world.DistrictKey;
 import io.github.suhass3106.civilizations.sim.world.GroundPad;
@@ -16,12 +17,18 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
 public record Seats(Map<String, Realm> founded, Map<String, Realm> cells, List<Seat> planted,
 		Map<String, Realm> claims) {
 	public record Seat(String key, GroundPad pad, Realm realm) {
+		public static Seat planned(CivWorldState state, Pos place, Optional<Integer> kingdomId) {
+			return new Seat(DistrictKey.planted(Kingdoms.freeVillageId(state)), padAt(place),
+				Realm.of(kingdomId.orElseGet(() -> Kingdoms.freeKingdomId(state))));
+		}
+
 		public ReachSite place() {
 			return new ReachSite(key, pad);
 		}
@@ -38,7 +45,7 @@ public record Seats(Map<String, Realm> founded, Map<String, Realm> cells, List<S
 		state.villages.stream().sorted(Comparator.comparingInt(village -> village.id)).forEach(village ->
 			Kingdoms.of(state, village.id).ifPresent(kingdom -> village.landKey().ifPresent(key -> {
 				if (DistrictKey.isPlanted(key)) {
-					planted.add(new Seat(key, padOf(village), Realm.of(kingdom.id)));
+					planted.add(new Seat(key, padAt(village.centre),Realm.of(kingdom.id)));
 				} else {
 					founded.putIfAbsent(key, Realm.of(kingdom.id));
 				}
@@ -91,8 +98,16 @@ public record Seats(Map<String, Realm> founded, Map<String, Realm> cells, List<S
 		return cells.getOrDefault(cell, Realm.ofCell(cell));
 	}
 
-	private static GroundPad padOf(Village village) {
+	Seats with(Seat seat) {
+		return new Seats(founded, cells, Stream.concat(planted.stream(), Stream.of(seat)).toList(), claims);
+	}
+
+	boolean hasPlanted(String seatKey) {
+		return planted.stream().anyMatch(seat -> seat.key().equals(seatKey));
+	}
+
+	private static GroundPad padAt(Pos centre) {
 		int half = SettlementPlanner.HALF_VILLAGE;
-		return new GroundPad(village.centre.x(), village.centre.z(), half, half, village.centre.y());
+		return new GroundPad(centre.x(), centre.z(), half, half, centre.y());
 	}
 }

@@ -7,6 +7,8 @@ import java.util.Comparator;
 import java.util.List;
 
 public final class Reputation {
+	public static final int LAND_TAKEN_POINTS = -30;
+
 	private Reputation() {
 	}
 

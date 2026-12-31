@@ -140,16 +140,6 @@ class FlagsTest {
 			Flags.plant(state, order(new Pos(400, 64, 0), mine.id, town.id, 16)));
 	}
 
-	@Test
-	void previewMatchesTheResult() {
-		CivWorldState state = new CivWorldState();
-		Village town = town(state, 10);
-		ruledBy(state, town, PLAYER);
-		FlagResult.Planted planted = assertInstanceOf(FlagResult.Planted.class,
-			Flags.plant(state, order(new Pos(400, 64, 0), null, town.id, 16)));
-		assertEquals(Flags.preview(new Pos(400, 64, 0)), planted.preview());
-	}
-
 	private static FlagRefusal refusal(CivWorldState state, Flags.PlantOrder order) {
 		return assertInstanceOf(FlagResult.Refused.class, Flags.plant(state, order)).reason();
 	}

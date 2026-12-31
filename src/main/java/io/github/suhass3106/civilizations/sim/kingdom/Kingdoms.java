@@ -27,7 +27,7 @@ public final class Kingdoms {
 	}
 
 	public static Kingdom create(CivWorldState state, String name, int colour) {
-		state.lastKingdomId = Math.max(state.lastKingdomId, state.kingdoms.stream().mapToInt(k -> k.id).max().orElse(0)) + 1;
+		state.lastKingdomId = freeKingdomId(state);
 		Kingdom kingdom = new Kingdom(state.lastKingdomId);
 		kingdom.name = name;
 		kingdom.colour = colour;
@@ -37,8 +37,16 @@ public final class Kingdoms {
 	}
 
 	public static int nextVillageId(CivWorldState state) {
-		state.lastVillageId = Math.max(state.lastVillageId, state.villages.stream().mapToInt(v -> v.id).max().orElse(0)) + 1;
+		state.lastVillageId = freeVillageId(state);
 		return state.lastVillageId;
+	}
+
+	static int freeVillageId(CivWorldState state) {
+		return Math.max(state.lastVillageId, state.villages.stream().mapToInt(v -> v.id).max().orElse(0)) + 1;
+	}
+
+	static int freeKingdomId(CivWorldState state) {
+		return Math.max(state.lastKingdomId, state.kingdoms.stream().mapToInt(k -> k.id).max().orElse(0)) + 1;
 	}
 
 	public static void removeVillage(CivWorldState state, Village village) {

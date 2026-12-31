@@ -20,9 +20,7 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -31,7 +29,6 @@ public final class Flags {
 	public static final int SETTLERS = 5;
 	public static final int KING_SOURCE_MIN_ADULTS = 10;
 	public static final long FIRST_CAPACITY = 512;
-	private static final int PREVIEW_RADIUS_CHUNKS = 2;
 
 	public record PlantOrder(PlayerRef player, Integer flagKingdomId, Pos pos, Integer sourceVillageId,
 			int perSlot, long seed) {
@@ -40,37 +37,30 @@ public final class Flags {
 	private Flags() {
 	}
 
-	public static FlagPreview preview(Pos pos) {
-		Set<Long> chunks = new HashSet<>();
-		int cx = Math.floorDiv(pos.x(), 16);
-		int cz = Math.floorDiv(pos.z(), 16);
-		for (int dx = -PREVIEW_RADIUS_CHUNKS; dx <= PREVIEW_RADIUS_CHUNKS; dx++) {
-			for (int dz = -PREVIEW_RADIUS_CHUNKS; dz <= PREVIEW_RADIUS_CHUNKS; dz++) {
-				chunks.add(((long) (cx + dx) << 32) | ((cz + dz) & 0xffffffffL));
-			}
+	public static Optional<FlagRefusal> refusal(CivWorldState state, PlantOrder order) {
+		if (order.flagKingdomId() != null && Kingdoms.byId(state, order.flagKingdomId())
+				.filter(bound -> order.player() == null || bound.rulers.contains(order.player())).isEmpty()) {
+			return Optional.of(FlagRefusal.NOT_THE_RULER);
 		}
-		return new FlagPreview(chunks, Map.of());
+		if (tooClose(places(state), order.pos())) {
+			return Optional.of(FlagRefusal.TOO_CLOSE);
+		}
+		return planter(state, order).filter(kingdom -> source(state, kingdom, order).isEmpty())
+			.map(kingdom -> FlagRefusal.NOT_ENOUGH_SETTLERS);
+	}
+
+	public static Optional<Kingdom> planter(CivWorldState state, PlantOrder order) {
+		return order.flagKingdomId() == null
+			? Kingdoms.ruledBy(state, order.player()) : Kingdoms.byId(state, order.flagKingdomId());
 	}
 
 	public static FlagResult plant(CivWorldState state, PlantOrder order) {
-		Optional<Kingdom> bound = order.flagKingdomId() == null
-			? Optional.empty()
-			: Kingdoms.byId(state, order.flagKingdomId());
-		if (order.flagKingdomId() != null && (bound.isEmpty()
-				|| order.player() != null && !bound.get().rulers.contains(order.player()))) {
-			return new FlagResult.Refused(FlagRefusal.NOT_THE_RULER);
+		Optional<FlagRefusal> refusal = refusal(state, order);
+		if (refusal.isPresent()) {
+			return new FlagResult.Refused(refusal.get());
 		}
-		if (tooClose(state, order.pos())) {
-			return new FlagResult.Refused(FlagRefusal.TOO_CLOSE);
-		}
-		Optional<Kingdom> ruled = bound.isPresent() ? bound : Kingdoms.ruledBy(state, order.player());
-		Optional<Village> source = Optional.empty();
-		if (ruled.isPresent()) {
-			source = source(state, ruled.get(), order);
-			if (source.isEmpty()) {
-				return new FlagResult.Refused(FlagRefusal.NOT_ENOUGH_SETTLERS);
-			}
-		}
+		Optional<Kingdom> ruled = planter(state, order);
+		Optional<Village> source = ruled.flatMap(kingdom -> source(state, kingdom, order));
 		Kingdom kingdom = ruled.orElseGet(() -> {
 			Kingdom created = Kingdoms.create(state, "Kingdom " + (state.kingdoms.size() + 1),
 				freeColour(state));
@@ -94,8 +84,9 @@ public final class Flags {
 			starterBuildings(village);
 		}
 		Kingdoms.addVillage(state, kingdom, village);
-		state.flags.add(new FlagSite(state.flags.size() + 1, order.pos().x(), order.pos().z(), village.id));
-		return new FlagResult.Planted(village.id, preview(order.pos()));
+		state.flags.add(new FlagSite(state.flags.size() + 1, order.pos().x(), order.pos().z(), village.id,
+			Optional.ofNullable(order.player()), false));
+		return new FlagResult.Planted(village.id);
 	}
 
 	private static int freeColour(CivWorldState state) {
@@ -106,10 +97,14 @@ public final class Flags {
 			.orElse(palette.get(state.kingdoms.size() % palette.size()));
 	}
 
-	private static boolean tooClose(CivWorldState state, Pos pos) {
+	public static List<Pos> places(CivWorldState state) {
 		List<Pos> places = new ArrayList<>();
 		state.villages.forEach(v -> places.add(v.centre));
-		state.flags.forEach(f -> places.add(new Pos(f.x(), pos.y(), f.z())));
+		state.flags.forEach(f -> places.add(new Pos(f.x(), 0, f.z())));
+		return places;
+	}
+
+	static boolean tooClose(List<Pos> places, Pos pos) {
 		long limit = (long) MIN_DISTANCE * MIN_DISTANCE;
 		return places.stream().anyMatch(p -> {
 			long dx = p.x() - pos.x();

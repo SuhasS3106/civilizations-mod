@@ -5,7 +5,9 @@ import com.google.common.cache.CacheBuilder;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.kingdom.LandChange;
 import io.github.suhass3106.civilizations.sim.kingdom.LandMap.TileKey;
+import io.github.suhass3106.civilizations.sim.kingdom.LandTaken;
 import io.github.suhass3106.civilizations.sim.kingdom.Seats;
+import io.github.suhass3106.civilizations.sim.kingdom.Seats.Seat;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory.District;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory.Holder;
@@ -235,6 +237,11 @@ public final class TerritoryService {
 		neighbourCache.invalidateAll();
 		regions.asMap().keySet().removeIf(area -> change.now().keySet().stream().anyMatch(area::touches));
 		listeners.forEach(listener -> listener.accept(change));
+	}
+
+	public void planFlag(CivServer civ, ServerLevel level, Seat seat, Consumer<Optional<LandTaken>> then) {
+		territory(civ, level).ifPresent(active -> Background.compute("The land of a flag", civ.territoryExecutor(),
+			level.getServer(), () -> Optional.of(LandTaken.planned(active, seat)), then, Optional.empty()));
 	}
 
 	Optional<Territory> current(CivWorldState state) {

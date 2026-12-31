@@ -523,7 +523,9 @@ public final class StateCodecs {
 		Codec.INT.fieldOf("id").forGetter(FlagSite::id),
 		Codec.INT.fieldOf("x").forGetter(FlagSite::x),
 		Codec.INT.fieldOf("z").forGetter(FlagSite::z),
-		Codec.INT.fieldOf("village").forGetter(FlagSite::villageId)
+		Codec.INT.fieldOf("village").forGetter(FlagSite::villageId),
+		PLAYER.optionalFieldOf("planter").forGetter(FlagSite::planter),
+		Codec.BOOL.optionalFieldOf("settled", true).forGetter(FlagSite::settled)
 	).apply(i, FlagSite::new));
 
 	private static final Codec<ExploredChunks> EXPLORED_CHUNKS = RecordCodecBuilder.<ExploredChunks>create(i -> i.group(

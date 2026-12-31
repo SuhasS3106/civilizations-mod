@@ -122,7 +122,8 @@ class StateCodecsTest {
 		kingdom.relations.put(9, 35);
 		kingdom.relationEvents.put(9, Map.of("land_taken", -12));
 		state.kingdoms.add(kingdom);
-		state.flags.add(new io.github.suhass3106.civilizations.sim.FlagSite(1, 400, -20, 3));
+		state.flags.add(new io.github.suhass3106.civilizations.sim.FlagSite(1, 400, -20, 3,
+			java.util.Optional.of(ruler), false));
 		state.villages.add(village);
 		state.lastTick = 12345L;
 		state.rail = io.github.suhass3106.civilizations.sim.rail.RailNetworkTest.sample();

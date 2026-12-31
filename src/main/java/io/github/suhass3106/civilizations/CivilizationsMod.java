@@ -76,6 +76,7 @@ import io.github.suhass3106.civilizations.show.StructureSound;
 import io.github.suhass3106.civilizations.village.BellTickets;
 import io.github.suhass3106.civilizations.village.Coronation;
 import io.github.suhass3106.civilizations.village.FlagPlanting;
+import io.github.suhass3106.civilizations.village.FlagPreviews;
 import io.github.suhass3106.civilizations.village.HeroWatcher;
 import io.github.suhass3106.civilizations.village.VillagerConversion;
 import io.github.suhass3106.civilizations.village.ReputationListeners;
@@ -172,6 +173,7 @@ public final class CivilizationsMod implements ModInitializer {
 		HeroWatcher.register();
 		BellTickets.register();
 		FlagPlanting.register();
+		FlagPreviews.register();
 		GrowthService.register();
 		OutpostService.register();
 		FlagTownService.register();

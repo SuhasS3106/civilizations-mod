@@ -7,18 +7,24 @@ import io.github.suhass3106.civilizations.sim.FlagSite;
 import io.github.suhass3106.civilizations.sim.JobAssigner;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.FlagGround;
 import io.github.suhass3106.civilizations.sim.kingdom.FlagRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.FlagResult;
 import io.github.suhass3106.civilizations.sim.kingdom.Flags;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.LandChange;
+import io.github.suhass3106.civilizations.sim.kingdom.LandTaken;
+import io.github.suhass3106.civilizations.sim.world.DistrictKey;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.LoadedLand;
 import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.List;
 import java.util.Optional;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -41,6 +47,8 @@ public final class FlagPlanting {
 	}
 
 	public static void register() {
+		ServerLifecycleEvents.SERVER_STARTED.register(server ->
+			CivServer.get(server).territory().onChange(change -> settle(server, change)));
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (TickSlot.FLAG_RESTORE.isDue(server.getTickCount(), RESTORE_INTERVAL_TICKS)) {
 				restore(server);
@@ -73,15 +81,39 @@ public final class FlagPlanting {
 		if (badPlace.isPresent()) {
 			return new FlagResult.Refused(badPlace.get());
 		}
-		CivServer civ = CivServer.get(level.getServer());
+		return Flags.plant(CivServer.get(level.getServer()).state(), order(player, Positions.toPos(spot), flag));
+	}
+
+	static Flags.PlantOrder order(ServerPlayer player, Pos spot, ItemStack flag) {
+		CivServer civ = CivServer.get(player.level().getServer());
 		Integer kingdomId = flag.get(FlagItem.FLAG_KINGDOM);
 		int perSlot = kingdomId == null
 			? civ.kingdomSettings().flagPerSlotKingless() : civ.kingdomSettings().flagPerSlotKing();
-		return Flags.plant(civ.state(), new Flags.PlantOrder(new PlayerRef(player.getUUID()), kingdomId,
-			Positions.toPos(spot), null, perSlot, level.getRandom().nextLong()));
+		return new Flags.PlantOrder(new PlayerRef(player.getUUID()), kingdomId, spot, null, perSlot,
+			player.level().getRandom().nextLong());
 	}
 
-	private static Optional<FlagRefusal> badPlace(ServerLevel level, Pos spot) {
+	private static void settle(MinecraftServer server, LandChange change) {
+		CivServer civ = CivServer.get(server);
+		for (LandTaken land : LandTaken.settle(civ.state(), change, Time.day(civ.state().lastTick))) {
+			civ.markDirty();
+			int villageId = DistrictKey.plantedVillage(land.seatKey());
+			civ.state().flags.stream()
+				.filter(flag -> flag.villageId() == villageId)
+				.flatMap(flag -> flag.planter().stream())
+				.flatMap(planter -> Optional.ofNullable(server.getPlayerList().getPlayer(planter.id())).stream())
+				.forEach(player -> tell(player, civ, villageId, land));
+		}
+	}
+
+	private static void tell(ServerPlayer player, CivServer civ, int villageId, LandTaken land) {
+		Villages.byId(civ.state(), villageId).ifPresent(village -> player.sendSystemMessage(
+			Component.translatable("civilizations.flag.land", village.name, land.chunks())));
+		land.lostByKingdom().forEach((id, chunks) -> Kingdoms.byId(civ.state(), id).ifPresent(loser ->
+			player.sendSystemMessage(Component.translatable("civilizations.flag.land_taken", loser.name, chunks))));
+	}
+
+	static Optional<FlagRefusal> badPlace(ServerLevel level, Pos spot) {
 		if (level.dimension() != Level.OVERWORLD) {
 			return Optional.of(FlagRefusal.NOT_IN_OVERWORLD);
 		}
