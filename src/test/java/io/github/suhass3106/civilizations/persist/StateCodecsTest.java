@@ -184,6 +184,18 @@ class StateCodecsTest {
 	}
 
 	@Test
+	void theFactoryShareIsSavedAndAnOldTownWorksWithNoLoss() {
+		Village town = new Village(4, "Port", new Pos(500, 64, 0), 9L);
+		town.factoryShare = 0.5;
+		JsonElement saved = StateCodecs.VILLAGE.encodeStart(JsonOps.INSTANCE, town).getOrThrow();
+		assertEquals(0.5, StateCodecs.VILLAGE.parse(JsonOps.INSTANCE, saved).getOrThrow().factoryShare);
+		saved.getAsJsonObject().remove("factory_share");
+		Village old = StateCodecs.VILLAGE.parse(JsonOps.INSTANCE, saved).getOrThrow();
+		assertEquals(1, old.factoryShare);
+		assertFalse(town.sameContent(old));
+	}
+
+	@Test
 	void pathsRoundTripAndAnOldTownHasNone() {
 		Village town = new Village(4, "Port", new Pos(500, 64, 0), 9L);
 		JsonElement old = StateCodecs.VILLAGE.encodeStart(JsonOps.INSTANCE, town).getOrThrow();

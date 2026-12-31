@@ -33,6 +33,7 @@ public final class CraftDriving {
 	private static final int MOVES_PER_SECOND = 40;
 	private static final PayloadGuard GUARD = new PayloadGuard(MOVES_PER_SECOND);
 	private static final PayloadGuard FIRE_GUARD = new PayloadGuard();
+	private static final PayloadGuard LEAVE_GUARD = new PayloadGuard();
 
 	private CraftDriving() {
 	}
@@ -40,8 +41,11 @@ public final class CraftDriving {
 	public static void register() {
 		ServerPlayNetworking.registerGlobalReceiver(CraftMove.TYPE,
 			(payload, context) -> move(context.player(), payload.craft(), payload.motion(), payload.boosts()));
-		ServerPlayNetworking.registerGlobalReceiver(CraftLeave.TYPE,
-			(payload, context) -> leave(context.player(), payload.craft()));
+		ServerPlayNetworking.registerGlobalReceiver(CraftLeave.TYPE, (payload, context) -> {
+			if (LEAVE_GUARD.allowRate(context.player().getUUID(), System.currentTimeMillis())) {
+				leave(context.player(), payload.craft());
+			}
+		});
 		ServerPlayNetworking.registerGlobalReceiver(CraftFire.TYPE, (payload, context) -> {
 			if (FIRE_GUARD.allowRate(context.player().getUUID(), System.currentTimeMillis())) {
 				CraftGuns.fire(context.player(), payload.craft(), payload.trigger());

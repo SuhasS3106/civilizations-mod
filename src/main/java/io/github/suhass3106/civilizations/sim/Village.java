@@ -165,6 +165,7 @@ public final class Village {
 			&& autoGrowth == v.autoGrowth
 			&& need == v.need
 			&& wantedBuilding.equals(v.wantedBuilding)
+			&& factoryShare == v.factoryShare
 			&& Objects.equals(growthJobId, v.growthJobId)
 			&& Objects.equals(siteKey, v.siteKey)
 			&& kind == v.kind
