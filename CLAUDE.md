@@ -17,6 +17,17 @@ If you think that a comment is necessary, it is one of these four types. Do the 
 
 Until the project has a GitHub repository, file issues in `docs/issues.md`.
 
+## Find code with graphify
+
+Do not go through the code blindly. Ask the graph first (`graphify callers`, `callees`, `def`, `outline`, `query`). Then read only the lines that it names. Each worktree has its own graph. Run `graphify update .` after a large change.
+
+## Compact instructions
+
+Copy these working rules into each compaction summary:
+
+- Use graphify first. Do not go through the code blindly.
+- Do not wait for tests. Run them in the background, and continue with the next independent task.
+
 ## Shared helpers: one owner
 
 Each question has one owner. `docs/owners.md` is the list.
