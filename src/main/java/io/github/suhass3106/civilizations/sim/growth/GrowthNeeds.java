@@ -42,7 +42,7 @@ public final class GrowthNeeds {
 	}
 
 	public static boolean affordable(Village v, LevelDefinition level, SimConfig c) {
-		return level.cost().stream().allMatch(cost -> cost.canPay(v))
+		return Cost.canPayAll(level.cost(), v)
 			&& v.treasury.balance() - coinCost(level) >= c.growthReserve();
 	}
 

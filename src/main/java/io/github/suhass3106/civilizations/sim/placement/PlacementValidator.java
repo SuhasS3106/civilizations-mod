@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
+import io.github.suhass3106.civilizations.sim.construction.Cost;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
@@ -117,7 +118,7 @@ public final class PlacementValidator {
 		if (containsCentre(columns, buffer, village.centre)) {
 			problems.add(Invalid.OVERLAPS_CENTRE);
 		}
-		if (level.cost().stream().anyMatch(c -> !c.canPay(funds))) {
+		if (!Cost.canPayAll(level.cost(), funds)) {
 			problems.add(Invalid.CANNOT_AFFORD);
 		}
 		return problems;
@@ -150,7 +151,7 @@ public final class PlacementValidator {
 		if (next.requires().stream().anyMatch(r -> !r.isMet(village))) {
 			problems.add(Invalid.REQUIREMENTS);
 		}
-		if (next.cost().stream().anyMatch(c -> !c.canPay(village))) {
+		if (!Cost.canPayAll(next.cost(), village)) {
 			problems.add(Invalid.CANNOT_AFFORD);
 		}
 		if (village.buildings.stream().anyMatch(b -> b.id() != building.id() && overlaps(columns, b.footprint()))) {

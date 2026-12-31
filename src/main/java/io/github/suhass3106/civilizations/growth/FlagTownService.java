@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders;
+import io.github.suhass3106.civilizations.sim.construction.Cost;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.growth.SiteSearch;
@@ -64,7 +65,7 @@ public final class FlagTownService {
 		if (hall.isEmpty()) {
 			return false;
 		}
-		if (hall.get().levels().getFirst().cost().stream().anyMatch(cost -> !cost.canPay(village))) {
+		if (!Cost.canPayAll(hall.get().levels().getFirst().cost(), village)) {
 			return postpone(civ, village, CANNOT_PAY);
 		}
 		WorldTerrain terrain = new WorldTerrain(level);

@@ -20,10 +20,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public final class Claims {
 	public static final long OUTPOST_COINS = 120;
 	public static final long OUTPOST_WOOD = 60;
+	public static final List<Cost> OUTPOST_COST =
+		List.of(new CoinsCost(OUTPOST_COINS), new GoodsCost(Goods.WOOD, OUTPOST_WOOD));
 	public static final int OUTPOST_BUILDERS = 4;
 	public static final int MAX_DISTANCE = 3000;
 	public static final int OUTPOST_BUILD_RADIUS = 32;
@@ -42,9 +45,8 @@ public final class Claims {
 
 	public static List<Cost> withOutpost(List<Cost> costs) {
 		Map<String, Long> total = new LinkedHashMap<>();
-		total.put(Goods.COINS, OUTPOST_COINS);
-		total.put(Goods.WOOD, OUTPOST_WOOD);
-		costs.forEach(cost -> total.merge(cost.good(), cost.amount(), Long::sum));
+		Stream.concat(OUTPOST_COST.stream(), costs.stream())
+			.forEach(cost -> total.merge(cost.good(), cost.amount(), Long::sum));
 		return total.entrySet().stream()
 			.<Cost>map(entry -> entry.getKey().equals(Goods.COINS)
 				? new CoinsCost(entry.getValue()) : new GoodsCost(entry.getKey(), entry.getValue()))
@@ -73,7 +75,7 @@ public final class Claims {
 		if (centre.horizontalDistance(parent.centre) > MAX_DISTANCE) {
 			return Optional.of(ClaimRefusal.TOO_FAR);
 		}
-		if (parent.treasury.balance() < OUTPOST_COINS || parent.stockpile.count(Goods.WOOD) < OUTPOST_WOOD) {
+		if (!Cost.canPayAll(OUTPOST_COST, parent)) {
 			return Optional.of(ClaimRefusal.CANNOT_PAY);
 		}
 		return buildersToSend(parent).size() < OUTPOST_BUILDERS
@@ -94,9 +96,10 @@ public final class Claims {
 		if (refusal.isPresent()) {
 			return new Refused(refusal.get());
 		}
+		if (!Cost.payAll(OUTPOST_COST, parent)) {
+			return new Refused(ClaimRefusal.CANNOT_PAY);
+		}
 		List<Citizen> builders = buildersToSend(parent);
-		parent.treasury.withdraw(OUTPOST_COINS);
-		parent.stockpile.remove(Goods.WOOD, OUTPOST_WOOD);
 		int id = Kingdoms.nextVillageId(state);
 		Village outpost = new Village(id, "Outpost " + id, centre, parent.seed + id);
 		outpost.kind = VillageKind.OUTPOST;
@@ -186,9 +189,8 @@ public final class Claims {
 	}
 
 	private static void refund(Village parent, Village outpost) {
-		parent.treasury.deposit(OUTPOST_COINS);
-		parent.stockpile.giveBack(Goods.WOOD, OUTPOST_WOOD);
-		outpost.constructionQueue.stream().flatMap(job -> job.paid().stream()).forEach(cost -> cost.giveBack(parent));
+		Cost.giveBackAll(OUTPOST_COST, parent);
+		outpost.constructionQueue.forEach(job -> Cost.giveBackAll(job.paid(), parent));
 		outpost.log("claim lost, refunded to the parent");
 	}
 

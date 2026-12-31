@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -56,6 +57,30 @@ class CostTest {
 		Village v = village();
 		org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> new CoinsCost(1).pay(v));
 		assertEquals(0, v.treasury.balance());
+	}
+
+	@Test
+	void twoCostsOfOneGoodArePaidTogetherOrNotAtAll() {
+		Village v = village();
+		List<Cost> costs = List.of(new GoodsCost(Goods.WOOD, 30), new GoodsCost(Goods.WOOD, 30));
+		v.stockpile.add(Goods.WOOD, 50);
+		assertFalse(Cost.canPayAll(costs, v));
+		assertFalse(Cost.payAll(costs, v));
+		assertEquals(50, v.stockpile.count(Goods.WOOD));
+		v.stockpile.add(Goods.WOOD, 10);
+		assertTrue(Cost.canPayAll(costs, v));
+		assertTrue(Cost.payAll(costs, v));
+		assertEquals(0, v.stockpile.count(Goods.WOOD));
+	}
+
+	@Test
+	void aFullStockpileGetsAllGoodsBack() {
+		Village v = village();
+		v.stockpile.setCapacity(10);
+		v.stockpile.add(Goods.WOOD, 10);
+		Cost.giveBackAll(List.of(new GoodsCost(Goods.WOOD, 60), new CoinsCost(5)), v);
+		assertEquals(70, v.stockpile.count(Goods.WOOD));
+		assertEquals(5, v.treasury.balance());
 	}
 
 	@Test

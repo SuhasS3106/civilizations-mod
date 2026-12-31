@@ -7,12 +7,17 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
+import io.github.suhass3106.civilizations.sim.construction.Cost;
 import io.github.suhass3106.civilizations.sim.research.Research;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 
 public final class KingOrders {
+	private static final long COINS_FOR_A_SLOT = 10;
+
 	private KingOrders() {
 	}
 
@@ -74,9 +79,12 @@ public final class KingOrders {
 			KingdomSettings settings) {
 		int perSlot = settings.flagPerSlotKing();
 		Flags.PlantOrder order = new Flags.PlantOrder(null, kingdom.id, flag.pos(), flag.sourceVillageId(), perSlot, day);
-		if (Flags.plant(state, order) instanceof FlagResult.Planted) {
-			Villages.byId(state, flag.sourceVillageId()).ifPresent(v -> v.treasury.withdraw(perSlot * 10L));
-			kingdom.lastFlagDay = day;
-		}
+		List<Cost> price = List.of(new CoinsCost(perSlot * COINS_FOR_A_SLOT));
+		Villages.byId(state, flag.sourceVillageId()).filter(payer -> Cost.canPayAll(price, payer)).ifPresent(payer -> {
+			if (Flags.plant(state, order) instanceof FlagResult.Planted) {
+				Cost.payAll(price, payer);
+				kingdom.lastFlagDay = day;
+			}
+		});
 	}
 }

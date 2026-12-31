@@ -97,9 +97,9 @@ public final class GrowthService {
 			if (!GrowthNeeds.affordable(village, next.get(), civ.config())) {
 				return "cannot upgrade " + current.definitionId();
 			}
-			queueUnloaded(civ, village, ConstructionJob.Type.UPGRADE, current.id(), current.definitionId(),
-				current.level() + 1, place.get(), next.get());
-			return "upgraded " + current.definitionId();
+			return queueUnloaded(civ, village, ConstructionJob.Type.UPGRADE, current.id(), current.definitionId(),
+				current.level() + 1, place.get(), next.get())
+				? "upgraded " + current.definitionId() : "cannot upgrade " + current.definitionId();
 		}
 		Optional<BuildingDefinition> chosen = GrowthNeeds.definitionFor(village, need, usableDefinitions(civ, village));
 		if (chosen.isEmpty()) {
@@ -120,8 +120,8 @@ public final class GrowthService {
 		if (site.isEmpty()) {
 			return noPlace(civ, village, definition.id(), "no site for " + definition.id());
 		}
-		queueUnloaded(civ, village, ConstructionJob.Type.BUILD, village.newId(), definition.id(), 1, site.get(), levelOne);
-		return "ordered " + definition.id();
+		return queueUnloaded(civ, village, ConstructionJob.Type.BUILD, village.newId(), definition.id(), 1, site.get(),
+			levelOne) ? "ordered " + definition.id() : "cannot afford " + definition.id();
 	}
 
 	private static Optional<SiteSearch.Site> upgradePlace(CivServer civ, Village village, Building building,
@@ -145,9 +145,11 @@ public final class GrowthService {
 			: WorldPlan.of(level).map(plan -> FarGround.of(plan.settlement(SiteKey.parse(village.siteKey))));
 	}
 
-	private static void queueUnloaded(CivServer civ, Village village, ConstructionJob.Type type, int buildingId,
+	private static boolean queueUnloaded(CivServer civ, Village village, ConstructionJob.Type type, int buildingId,
 			String definitionId, int level, SiteSearch.Site site, LevelDefinition def) {
-		def.cost().forEach(cost -> cost.pay(village));
+		if (!Cost.payAll(def.cost(), village)) {
+			return false;
+		}
 		ConstructionJob job = farJob(civ, village, type, buildingId, definitionId, level, site.origin(), site.rotation(),
 			def, def.cost());
 		village.constructionQueue.add(job);
@@ -155,6 +157,7 @@ public final class GrowthService {
 		village.need = null;
 		village.wantedBuilding = "";
 		civ.markDirty();
+		return true;
 	}
 
 	static ConstructionJob farJob(CivServer civ, Village village, ConstructionJob.Type type, int buildingId,

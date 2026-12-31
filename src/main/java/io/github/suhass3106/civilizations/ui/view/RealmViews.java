@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.BuildingCountRequirement;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
+import io.github.suhass3106.civilizations.sim.construction.Cost;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.JobStage;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
@@ -25,7 +26,6 @@ import io.github.suhass3106.civilizations.sim.construction.Requirement;
 import io.github.suhass3106.civilizations.sim.construction.ResearchRequirement;
 import io.github.suhass3106.civilizations.sim.economy.EnergySources;
 import io.github.suhass3106.civilizations.sim.economy.Power;
-import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
@@ -209,7 +209,7 @@ public final class RealmViews {
 	}
 
 	private static boolean affordable(Village village, LevelDefinition level) {
-		return level.cost().stream().allMatch(c -> c.canPay(village));
+		return Cost.canPayAll(level.cost(), village);
 	}
 
 	private static List<ViewPart.RequirementRow> requirements(Village village, LevelDefinition level) {

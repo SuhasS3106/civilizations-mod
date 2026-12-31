@@ -60,8 +60,13 @@ public final class KingTrade {
 	}
 
 	static void buy(Village village, int amount) {
-		long withoutRoom = village.stockpile.add(Goods.METAL, amount);
-		village.treasury.withdrawUpTo((amount - withoutRoom) * PRICE_OF_METAL);
+		long payable = payable(village, amount, PRICE_OF_METAL);
+		long withoutRoom = village.stockpile.add(Goods.METAL, payable);
+		village.treasury.withdrawUpTo((payable - withoutRoom) * PRICE_OF_METAL);
+	}
+
+	private static long payable(Village buyer, long amount, long unitPrice) {
+		return Math.min(amount, buyer.treasury.balance() / unitPrice);
 	}
 
 	public static void buyFromMarket(CivWorldState state, Kingdom buyer, Village capital, int amount) {
@@ -78,7 +83,7 @@ public final class KingTrade {
 			return;
 		}
 		Villages.byId(state, seller.get().capitalId).ifPresent(sellerCapital -> {
-			long taken = sellerCapital.stockpile.remove(Goods.METAL, amount);
+			long taken = sellerCapital.stockpile.remove(Goods.METAL, payable(capital, amount, PRICE_OF_METAL));
 			long withoutRoom = capital.stockpile.add(Goods.METAL, taken);
 			if (withoutRoom > 0) {
 				sellerCapital.stockpile.add(Goods.METAL, withoutRoom);
@@ -117,8 +122,7 @@ public final class KingTrade {
 		if (sellerCapital.isEmpty()) {
 			return 0;
 		}
-		long affordable = Math.min(amount, capital.treasury.balance() / unitPrice);
-		long taken = sellerCapital.get().stockpile.remove(good, affordable);
+		long taken = sellerCapital.get().stockpile.remove(good, payable(capital, amount, unitPrice));
 		long withoutRoom = capital.stockpile.add(good, taken);
 		if (withoutRoom > 0) {
 			sellerCapital.get().stockpile.add(good, withoutRoom);

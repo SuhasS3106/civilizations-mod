@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders;
+import io.github.suhass3106.civilizations.sim.construction.Cost;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.growth.OutpostNeeds;
 import io.github.suhass3106.civilizations.sim.growth.SiteSearch;
@@ -54,7 +55,7 @@ public final class OutpostService {
 	}
 
 	private static boolean canPay(Village payer, BuildingDefinition definition) {
-		return definition.levels().getFirst().cost().stream().allMatch(cost -> cost.canPay(payer));
+		return Cost.canPayAll(definition.levels().getFirst().cost(), payer);
 	}
 
 	private static boolean order(ServerLevel level, CivServer civ, Village outpost, Village payer,

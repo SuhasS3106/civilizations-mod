@@ -222,7 +222,7 @@ public final class ConstructionOrders {
 		Village probe = village.copy();
 		Village fundsProbe = funds == village ? probe : funds.copy();
 		return probe.treasury.withdraw(config.demolitionCoins() * overlapped.size())
-			&& level.cost().stream().allMatch(c -> c.canPay(fundsProbe));
+			&& Cost.canPayAll(level.cost(), fundsProbe);
 	}
 
 	private static Set<Pos> otherFootprints(Village village, List<Building> excluded) {
