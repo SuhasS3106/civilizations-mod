@@ -16,6 +16,8 @@ public final class RailColumns {
 	public static final double LINING_REACH = 1.0;
 	public static final int TUNNEL_GAP = 6;
 	public static final int BRIDGE_GAP = 4;
+	public static final int BANK_HEIGHT = 8;
+	public static final int HIGHEST_BANK = 16;
 	private static final double SAMPLE_STEP = 0.25;
 	private static final double SNAP = 1e-6;
 
@@ -26,8 +28,12 @@ public final class RailColumns {
 		return Math.floor(16 * trackY + SNAP) / 16;
 	}
 
-	public static ColumnCase kind(double gap, boolean water) {
-		if (water || gap < -BRIDGE_GAP) {
+	public static int bankHeight(boolean isOnASpan) {
+		return isOnASpan ? BRIDGE_GAP : HIGHEST_BANK;
+	}
+
+	public static ColumnCase kind(double gap, boolean water, int bankHeight) {
+		if (water || gap < -bankHeight) {
 			return ColumnCase.BRIDGE;
 		}
 		if (gap > TUNNEL_GAP) {
@@ -44,7 +50,7 @@ public final class RailColumns {
 
 	public static double reach(ColumnCase kind, double gap) {
 		if (kind == ColumnCase.CUTTING || kind == ColumnCase.EMBANKMENT) {
-			return Math.max(LINING_REACH, Math.abs(gap));
+			return Math.clamp(Math.abs(gap), LINING_REACH, BANK_HEIGHT);
 		}
 		return LINING_REACH;
 	}
@@ -123,7 +129,8 @@ public final class RailColumns {
 		int centreX = (int) Math.floor(nearest.track().x());
 		int centreZ = (int) Math.floor(nearest.track().z());
 		double gap = terrain.groundY(centreX, centreZ) - centre.y();
-		ColumnCase kind = kind(gap, terrain.water(centreX, centreZ));
+		boolean isOnASpan = edge.kind == EdgeKind.THROAT || edge.bridges.stream().anyMatch(span -> span.contains(s));
+		ColumnCase kind = kind(gap, terrain.water(centreX, centreZ), bankHeight(isOnASpan));
 		boolean wide = edge.bridges.stream().anyMatch(b -> b.style() == BridgeStyle.CANTILEVER && b.contains(s))
 			&& blocksFromTheTrack(outside) <= BridgeSpan.HALF_WIDTH;
 		if (wide || outside <= reach(kind, gap)) {

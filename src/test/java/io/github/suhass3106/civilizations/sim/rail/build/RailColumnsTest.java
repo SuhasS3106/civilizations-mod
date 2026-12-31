@@ -59,9 +59,17 @@ class RailColumnsTest {
 	}
 
 	@Test
-	void fiveBelowIsABridge() {
-		List<Column> columns = columns(alongX(64), ORIGIN, 0, 200, FakeRailTerrain.flat(59));
-		assertEquals(Set.of(ColumnCase.BRIDGE), kinds(columns));
+	void aHighDryPlaceIsABankAndAVeryHighOneIsABridge() {
+		assertEquals(Set.of(ColumnCase.EMBANKMENT),
+			kinds(columns(alongX(64), ORIGIN, 0, 200, FakeRailTerrain.flat(50))));
+		assertEquals(Set.of(ColumnCase.BRIDGE), kinds(columns(alongX(64), ORIGIN, 0, 200, FakeRailTerrain.flat(46))));
+	}
+
+	@Test
+	void fiveBelowIsABridgeOnASpan() {
+		BridgeSpan span = new BridgeSpan(0, 100, CardinalDir.EAST, 8, BridgeStyle.SIMPLE);
+		assertEquals(Set.of(ColumnCase.BRIDGE),
+			kinds(columns(alongX(64), List.of(span), ORIGIN, 0, 200, FakeRailTerrain.flat(59))));
 	}
 
 	@Test

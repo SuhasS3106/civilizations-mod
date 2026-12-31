@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.rail.build.RailColumns;
-import io.github.suhass3106.civilizations.sim.rail.plan.RailSplineFitter;
+import io.github.suhass3106.civilizations.sim.rail.plan.LineBrief;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -16,7 +16,7 @@ class CarSizeTest {
 		for (CarKind kind : CarKind.values()) {
 			double a = kind.length() / 2;
 			double w = kind.halfWheelbase();
-			double thrown = Math.max(w * w, a * a - w * w) / (2 * RailSplineFitter.MIN_RADIUS);
+			double thrown = Math.max(w * w, a * a - w * w) / (2 * LineBrief.MIN_RADIUS);
 			assertTrue(CarKind.HALF_WIDTH + thrown <= TUNNEL_LIMIT, kind + " sweeps " + (CarKind.HALF_WIDTH + thrown));
 		}
 	}

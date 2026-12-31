@@ -53,6 +53,7 @@ public final class WorldgenCheck implements ModInitializer {
 			ForecastChecks.register();
 			HeightChecks.register();
 			RiverChecks.register();
+			RailChecks.register();
 			registerBench(LivingCheck.NAME, LivingCheck::start);
 			registerBench(TickBenchCheck.NAME, TickBenchCheck::start);
 			registerNamedBench(VehicleFireCheck.NAME, VehicleFireCheck::start);

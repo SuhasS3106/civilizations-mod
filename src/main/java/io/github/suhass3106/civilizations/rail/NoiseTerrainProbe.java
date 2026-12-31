@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.QuartPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.Mth;
@@ -18,7 +19,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 
 public final class NoiseTerrainProbe implements TerrainProbe {
-	private record Column(int groundY, boolean ocean, boolean river) {
+	private record Water(boolean isOcean, boolean isRiver) {
 	}
 
 	private final ChunkGenerator generator;
@@ -26,7 +27,8 @@ public final class NoiseTerrainProbe implements TerrainProbe {
 	private final BiomeSource biomeSource;
 	private final Climate.Sampler sampler;
 	private final LevelHeightAccessor heights;
-	private final Map<Long, Column> columns = new HashMap<>();
+	private final Map<Long, Integer> grounds = new HashMap<>();
+	private final Map<Long, Water> waters = new HashMap<>();
 
 	public NoiseTerrainProbe(ServerLevel level) {
 		this.generator = level.getChunkSource().getGenerator();
@@ -38,17 +40,18 @@ public final class NoiseTerrainProbe implements TerrainProbe {
 
 	@Override
 	public int groundY(int x, int z) {
-		return column(x, z).groundY;
+		return grounds.computeIfAbsent(ChunkPos.pack(x, z), key -> shapedY(x, z,
+			generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heights, randomState)));
 	}
 
 	@Override
 	public boolean ocean(int x, int z) {
-		return column(x, z).ocean;
+		return water(x, z).isOcean;
 	}
 
 	@Override
 	public boolean river(int x, int z) {
-		return column(x, z).river;
+		return water(x, z).isRiver;
 	}
 
 	@Override
@@ -60,11 +63,12 @@ public final class NoiseTerrainProbe implements TerrainProbe {
 			.findFirst();
 	}
 
-	private Column column(int x, int z) {
-		return columns.computeIfAbsent((x & 0xFFFFFFFFL) | ((long) z << 32), key -> {
-			int y = generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heights, randomState);
-			var biome = biomeSource.getNoiseBiome(x >> 2, y >> 2, z >> 2, sampler);
-			return new Column(shapedY(x, z, y), biome.is(BiomeTags.IS_OCEAN), biome.is(BiomeTags.IS_RIVER));
+	private Water water(int x, int z) {
+		int quartX = QuartPos.fromBlock(x);
+		int quartZ = QuartPos.fromBlock(z);
+		return waters.computeIfAbsent(ChunkPos.pack(quartX, quartZ), key -> {
+			var biome = biomeSource.getNoiseBiome(quartX, QuartPos.fromBlock(generator.getSeaLevel()), quartZ, sampler);
+			return new Water(biome.is(BiomeTags.IS_OCEAN), biome.is(BiomeTags.IS_RIVER));
 		});
 	}
 

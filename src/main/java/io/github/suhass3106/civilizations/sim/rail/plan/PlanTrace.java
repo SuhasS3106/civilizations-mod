@@ -16,11 +16,11 @@ public record PlanTrace(List<Point> points, double length) {
 
 	public record Point(Vec3d at, double radius, double mapRadius, boolean steep) {
 		public boolean tight() {
-			return radius < RailSplineFitter.MIN_RADIUS;
+			return radius < LineBrief.MIN_RADIUS;
 		}
 
 		public boolean tightOnTheMap() {
-			return mapRadius < RailSplineFitter.MIN_RADIUS;
+			return mapRadius < LineBrief.MIN_RADIUS;
 		}
 	}
 

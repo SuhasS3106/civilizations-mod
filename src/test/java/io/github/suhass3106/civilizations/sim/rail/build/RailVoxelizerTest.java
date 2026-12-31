@@ -227,9 +227,9 @@ class RailVoxelizerTest {
 
 	@Test
 	void bridgeHasAPierEvery12Blocks() {
-		Map<Pos, String> placed = placed(stamp(alongX(64.0), FakeRailTerrain.flat(54)).items());
+		Map<Pos, String> placed = placed(stamp(alongX(64.0), FakeRailTerrain.flat(44)).items());
 		List<Integer> pierXs = placed.entrySet().stream()
-			.filter(e -> e.getKey().y() == 54 && BridgePier.PIER_BLOCKS.contains(e.getValue()))
+			.filter(e -> e.getKey().y() == 44&& BridgePier.PIER_BLOCKS.contains(e.getValue()))
 			.map(e -> e.getKey().x())
 			.distinct()
 			.sorted()
@@ -245,14 +245,14 @@ class RailVoxelizerTest {
 
 	@Test
 	void pierCoversTheFullDeckWidth() {
-		Map<Pos, String> placed = placed(stamp(alongX(64.0), FakeRailTerrain.flat(54)).items());
+		Map<Pos, String> placed = placed(stamp(alongX(64.0), FakeRailTerrain.flat(44)).items());
 		int pierX = placed.keySet().stream()
-			.filter(p -> p.y() == 54 && Math.floorMod(p.x() + 40, BridgePier.EVERY) == 0)
+			.filter(p -> p.y() == 44&& Math.floorMod(p.x() + 40, BridgePier.EVERY) == 0)
 			.mapToInt(Pos::x)
 			.findFirst()
 			.orElseThrow();
 		long width = placed.entrySet().stream()
-			.filter(e -> e.getKey().x() == pierX && e.getKey().y() == 54
+			.filter(e -> e.getKey().x() == pierX && e.getKey().y() == 44
 				&& BridgePier.PIER_BLOCKS.contains(e.getValue()))
 			.count();
 		assertEquals(7, width);

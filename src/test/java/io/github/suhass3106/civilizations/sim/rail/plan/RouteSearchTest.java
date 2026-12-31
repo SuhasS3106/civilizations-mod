@@ -20,7 +20,15 @@ class RouteSearchTest {
 	private static final Vec3d END = new Vec3d(400.5, 64, 0.5);
 
 	private static SearchResult find(TerrainProbe probe, Set<Long> closed, SearchLimits limits) {
-		return RouteSearch.find(probe, START, CardinalDir.EAST, END, CardinalDir.WEST, closed, limits);
+		return RouteSearch.find(eastward(probe, closed), limits);
+	}
+
+	private static LineBrief eastward(TerrainProbe probe, Set<Long> closed) {
+		return Briefs.single(START, CardinalDir.EAST, END, CardinalDir.WEST, probe, closed);
+	}
+
+	private static SearchResult findVia(TerrainProbe probe, int viaX, int viaZ) {
+		return RouteSearch.findVia(eastward(probe, Set.of()), viaX, viaZ, LIMITS, 1, unlimited());
 	}
 
 	private static List<Waypoint> path(SearchResult result) {
@@ -78,19 +86,19 @@ class RouteSearchTest {
 	}
 
 	@Test
-	void diagonalOnlyCrossingIsStillFound() {
+	void aRiverThatCanOnlyBeCrossedDiagonallyGivesNoRoute() {
 		FakeTerrain probe = FakeTerrain.withRiver((x, z) -> x >= 192 && x < 208);
 		Set<Long> closed = allClosedBut((cx, cz) -> cz == 0 && (cx <= 10 || cx >= 23)
 			|| cx == 11 && cz == 1 || cx == 12 && cz == 2 || cx == 13 && cz == 3
 			|| cz == 3 && cx >= 14 && cx <= 20 || cx == 21 && cz == 2 || cx == 22 && cz == 1);
-		List<Waypoint> path = path(find(probe, closed, LIMITS));
-		assertTrue(path.stream().anyMatch(w -> w.x() >> 4 == 12 && w.z() >> 4 == 2));
+		assertInstanceOf(Found.class, find(FakeTerrain.flat(), closed, LIMITS));
+		assertEquals(new NotFound(RouteSearch.NO_ROUTE), find(probe, closed, LIMITS));
 	}
 
 	@Test
 	void turnsAreAtLeastThreeCellsApart() {
-		SearchResult result = RouteSearch.find(FakeTerrain.flat(), START, CardinalDir.EAST,
-			new Vec3d(400.5, 64, 32.5), CardinalDir.WEST, Set.of(), LIMITS);
+		SearchResult result = RouteSearch.find(
+			Briefs.eastward(START, new Vec3d(400.5, 64, 32.5), FakeTerrain.flat()), LIMITS);
 		List<Waypoint> path = path(result);
 		int lastTurn = -10;
 		for (int i = 2; i < path.size(); i++) {
@@ -155,15 +163,14 @@ class RouteSearchTest {
 
 	@Test
 	void runOutOfOneGivesTheSamePathAsToday() {
-		SearchResult runOut = RouteSearch.find(FakeTerrain.flat(), START, CardinalDir.EAST, END, CardinalDir.WEST,
-			Set.of(), LIMITS, 1, unlimited());
+		SearchResult runOut = RouteSearch.find(eastward(FakeTerrain.flat(), Set.of()), LIMITS, 1, unlimited());
 		assertEquals(find(FakeTerrain.flat(), Set.of(), LIMITS), runOut);
 	}
 
 	@Test
 	void runOutOfThreeGoesStraightForThreeCells() {
-		List<Waypoint> path = path(RouteSearch.find(FakeTerrain.flat(), START, CardinalDir.EAST,
-			new Vec3d(0.5, 64, 400.5), CardinalDir.NORTH, Set.of(), LIMITS, 3, unlimited()));
+		List<Waypoint> path = path(RouteSearch.find(Briefs.single(START, CardinalDir.EAST, new Vec3d(0.5, 64, 400.5),
+			CardinalDir.NORTH, FakeTerrain.flat(), Set.of()), LIMITS, 3, unlimited()));
 		for (int i = 0; i < 3; i++) {
 			assertEquals(i + 1, path.get(i).x() >> 4);
 			assertEquals(0, path.get(i).z() >> 4);
@@ -177,22 +184,20 @@ class RouteSearchTest {
 	@Test
 	void closedRunOutCellFailsTheTry() {
 		Set<Long> closed = Set.of(new ChunkKey(2, 0).packed());
-		assertInstanceOf(NotFound.class, RouteSearch.find(FakeTerrain.flat(), START, CardinalDir.EAST, END,
-			CardinalDir.WEST, closed, LIMITS, 3, unlimited()));
+		assertInstanceOf(NotFound.class,
+			RouteSearch.find(eastward(FakeTerrain.flat(), closed), LIMITS, 3, unlimited()));
 	}
 
 	@Test
 	void viaPathPassesTheViaCellOnce() {
-		List<Waypoint> path = path(RouteSearch.findVia(FakeTerrain.flat(), START, CardinalDir.EAST, 200, 160, END,
-			CardinalDir.WEST, Set.of(), LIMITS, 1, unlimited()));
+		List<Waypoint> path = path(findVia(FakeTerrain.flat(), 200, 160));
 		assertEquals(1, path.stream().filter(w -> w.x() >> 4 == 12 && w.z() >> 4 == 10).count());
 		assertTrue(length(path) > 400);
 	}
 
 	@Test
 	void viaPathHasNoSharpTurnAtTheVia() {
-		List<Waypoint> path = path(RouteSearch.findVia(FakeTerrain.flat(), START, CardinalDir.EAST, 200, 160, END,
-			CardinalDir.WEST, Set.of(), LIMITS, 1, unlimited()));
+		List<Waypoint> path = path(findVia(FakeTerrain.flat(), 200, 160));
 		for (int i = 1; i < path.size() - 1; i++) {
 			double ax = path.get(i).x() - path.get(i - 1).x();
 			double az = path.get(i).z() - path.get(i - 1).z();
@@ -212,8 +217,7 @@ class RouteSearchTest {
 		}
 		int checked = 0;
 		for (int[] via : vias) {
-			SearchResult result = RouteSearch.findVia(FakeTerrain.flat(), START, CardinalDir.EAST, via[0], via[1], END,
-				CardinalDir.WEST, Set.of(), LIMITS, 1, unlimited());
+			SearchResult result = findVia(FakeTerrain.flat(), via[0], via[1]);
 			if (!(result instanceof Found found)) {
 				continue;
 			}
@@ -233,21 +237,20 @@ class RouteSearchTest {
 	@Test
 	void closedLastRunOutCellFailsTheTry() {
 		Set<Long> closed = Set.of(new ChunkKey(3, 0).packed());
-		assertInstanceOf(NotFound.class, RouteSearch.find(FakeTerrain.flat(), START, CardinalDir.EAST, END,
-			CardinalDir.WEST, closed, LIMITS, 3, unlimited()));
+		assertInstanceOf(NotFound.class,
+			RouteSearch.find(eastward(FakeTerrain.flat(), closed), LIMITS, 3, unlimited()));
 	}
 
 	@Test
 	void viaInOceanIsNotFound() {
 		FakeTerrain probe = FakeTerrain.withOcean((x, z) -> x >= 192 && x < 208 && z >= 160 && z < 176);
-		assertInstanceOf(NotFound.class, RouteSearch.findVia(probe, START, CardinalDir.EAST, 200, 160, END,
-			CardinalDir.WEST, Set.of(), LIMITS, 1, unlimited()));
+		assertInstanceOf(NotFound.class, findVia(probe, 200, 160));
 	}
 
 	@Test
 	void emptyBudgetFailsWithTheBudgetReason() {
-		assertEquals(new NotFound(RouteSearch.OUT_OF_BUDGET), RouteSearch.find(FakeTerrain.flat(), START,
-			CardinalDir.EAST, END, CardinalDir.WEST, Set.of(), LIMITS, 1, new NodeBudget(10)));
+		assertEquals(new NotFound(RouteSearch.OUT_OF_BUDGET), 
+			RouteSearch.find(eastward(FakeTerrain.flat(), Set.of()), LIMITS, 1, new NodeBudget(10)));
 	}
 
 	@Test

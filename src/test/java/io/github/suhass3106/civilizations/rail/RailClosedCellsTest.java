@@ -10,9 +10,11 @@ import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.JunctionSpec;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.rail.plan.LineBrief;
 import io.github.suhass3106.civilizations.sim.rail.plan.RouteSearch;
 import io.github.suhass3106.civilizations.sim.rail.plan.SearchLimits;
 import io.github.suhass3106.civilizations.sim.rail.plan.SearchResult;
@@ -54,8 +56,12 @@ class RailClosedCellsTest {
 		Set<Long> closedFromA = RailClosedCells.of(state, a.id(), c.id());
 		assertFalse(closedFromA.contains(ChunkKey.ofBlock(24, 24).packed()));
 		assertTrue(closedFromA.contains(ChunkKey.ofBlock(104, 8).packed()));
-		assertInstanceOf(SearchResult.Found.class, RouteSearch.find(
-			FLAT_LAND, a.position(), a.outward(), c.position(), c.outward(), closedFromA, new SearchLimits(5000, 1000)));
+		assertInstanceOf(SearchResult.Found.class, find(FLAT_LAND, a, c, closedFromA));
+	}
+
+	private static SearchResult find(TerrainProbe probe, RailNode from, RailNode to, Set<Long> closed) {
+		return RouteSearch.find(new LineBrief(new JunctionSpec(from.position(), from.outward()),
+			new JunctionSpec(to.position(), to.outward()), probe, closed, 16, 1, 1), new SearchLimits(5000, 1000));
 	}
 
 	@Test
@@ -88,8 +94,6 @@ class RailClosedCellsTest {
 			}
 		};
 		Set<Long> closed = RailClosedCells.of(state, north.id(), south.id());
-		SearchResult result = RouteSearch.find(
-			bridged, north.position(), north.outward(), south.position(), south.outward(), closed, new SearchLimits(5000, 1000));
-		assertInstanceOf(SearchResult.NotFound.class, result);
+		assertInstanceOf(SearchResult.NotFound.class, find(bridged, north, south, closed));
 	}
 }

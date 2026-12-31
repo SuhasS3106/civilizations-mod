@@ -41,7 +41,7 @@ class SameBlocksTest {
 		List<CubicBezier3D> curved = List.of(
 			CubicBezier3D.line(new Vec3d(-80, 64, 8.5), new Vec3d(40, 64, 8.5)),
 			new CubicBezier3D(new Vec3d(40, 64, 8.5), new Vec3d(70, 64, 8.5), new Vec3d(80, 65, 20), new Vec3d(80, 66, 60)));
-		assertEquals("-736175648 -280158124", blocks(curved, List.of()) + " " + blocks(curved,
+		assertEquals("1437826972 -1371058703", blocks(curved, List.of()) + " " + blocks(curved,
 			List.of(new BridgeSpan(20, 100, CardinalDir.EAST, 8, BridgeStyle.CANTILEVER))));
 	}
 }

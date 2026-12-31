@@ -5,11 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.OptionalInt;
-import java.util.Set;
 import java.util.function.IntUnaryOperator;
 import org.junit.jupiter.api.Test;
 
@@ -41,8 +39,7 @@ class RoadCrossingsTest {
 	}
 
 	private static FitOutcome survey(IntUnaryOperator heightAtZ) {
-		return LineSurvey.survey(new RoadAcross(heightAtZ), START, CardinalDir.EAST, END, CardinalDir.WEST, Set.of(),
-			LIMITS, 16);
+		return LineSurvey.survey(Briefs.eastward(START, END, new RoadAcross(heightAtZ)), LIMITS, Briefs::work);
 	}
 
 	@Test

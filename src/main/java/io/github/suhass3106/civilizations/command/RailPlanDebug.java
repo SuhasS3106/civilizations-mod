@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitOutcome;
+import io.github.suhass3106.civilizations.sim.rail.plan.LineBrief;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineSurvey;
 import io.github.suhass3106.civilizations.sim.rail.plan.PlanTrace;
 import io.github.suhass3106.civilizations.sim.rail.plan.RailSplineFitter;
@@ -93,15 +94,14 @@ public final class RailPlanDebug {
 
 	private static Result compute(TerrainProbe probe, JunctionSpec from, JunctionSpec to, Set<Long> closed,
 		RailSettings settings) {
-		SearchResult search = RouteSearch.find(probe, from.position(), from.outward(), to.position(), to.outward(),
-			closed, new SearchLimits(settings.maxSearchNodes(), settings.maxRouteLength()));
+		LineBrief brief = new LineBrief(from, to, probe, closed, settings.cantileverMinLength(), 1, 1);
+		SearchLimits limits = new SearchLimits(settings.maxSearchNodes(), settings.maxRouteLength());
+		SearchResult search = RouteSearch.find(brief, limits);
 		if (search instanceof SearchResult.NotFound notFound) {
 			return new Result("route search failed: " + notFound.reason(), List.of(), Optional.empty());
 		}
 		List<Waypoint> cells = ((SearchResult.Found) search).path();
-		LineSurvey.Survey survey = LineSurvey.explain(probe, from.position(), from.outward(), to.position(),
-			to.outward(), closed, new SearchLimits(settings.maxSearchNodes(), settings.maxRouteLength()),
-			settings.cantileverMinLength(), fit -> RailOrders.cost(fit, settings));
+		LineSurvey.Survey survey = LineSurvey.explain(brief, limits, fit -> RailOrders.cost(fit, settings));
 		FitOutcome outcome = survey.outcome();
 		String verdict = switch (outcome) {
 			case FitOutcome.Fitted fitted -> "the curve fits (" + survey.how() + "), "
@@ -127,7 +127,7 @@ public final class RailPlanDebug {
 		return trace.sharpest().filter(PlanTrace.Point::tight)
 			.map(p -> text + "\nsharpest spot at " + format(p.at()) + ": radius " + Math.round(p.radius())
 				+ ", radius on the map " + Math.round(Math.min(p.mapRadius(), 9999)) + " (needs "
-				+ Math.round(RailSplineFitter.MIN_RADIUS) + ")"
+				+ Math.round(LineBrief.MIN_RADIUS) + ")"
 				+ (p.tightOnTheMap() ? ", a sharp bend" : ", a sharp hilltop or dip, not a bend"))
 			.orElse(text);
 	}

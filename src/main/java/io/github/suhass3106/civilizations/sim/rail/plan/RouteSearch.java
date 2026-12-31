@@ -1,17 +1,19 @@
 package io.github.suhass3106.civilizations.sim.rail.plan;
 
-import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
+import io.github.suhass3106.civilizations.sim.rail.JunctionSpec;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.plan.SearchResult.Found;
 import io.github.suhass3106.civilizations.sim.rail.plan.SearchResult.NotFound;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
+import java.util.stream.DoubleStream;
 
 public final class RouteSearch {
 	public static final int CELL = 16;
@@ -26,11 +28,12 @@ public final class RouteSearch {
 	private static final double SLOPE_WEIGHT = 2;
 	private static final double EARTHWORK_WEIGHT = 1.5;
 	private static final double RIVER_COST = 64;
-	private static final double DIAGONAL_RIVER_COST = 48;
-	private static final double RIVER_TURN_COST = 16;
+	private static final double NO_LEVEL_BRIDGE_COST = 1000;
 	private static final double TURN_COST = 8;
 	private static final int MAX_TURN_STEPS = 1;
-	private static final int STRAIGHT_AFTER_TURN = 2;
+	private static final int LEAST_STRAIGHT_AFTER_TURN = 2;
+	private static final double LINE_SHIFT = 12;
+	private static final double[] WATER_SAMPLES = {0, 0.5, 1};
 	private static final int MIN_MARGIN_CELLS = 16;
 
 	private RouteSearch() {
@@ -42,6 +45,9 @@ public final class RouteSearch {
 	private record State(int cx, int cz, int heading, int straightToGo) {
 	}
 
+	private record Step(int cx, int cz, int heading) {
+	}
+
 	private record Entry(State state, double cost, double estimate, double length, boolean finished)
 		implements Comparable<Entry> {
 		@Override
@@ -50,40 +56,40 @@ public final class RouteSearch {
 		}
 	}
 
-	public static SearchResult find(TerrainProbe probe, Vec3d start, CardinalDir startOut, Vec3d end,
-		CardinalDir endOut, Set<Long> closedCells, SearchLimits limits) {
-		return find(probe, start, startOut, end, endOut, closedCells, limits, 1, new NodeBudget(Long.MAX_VALUE));
+	static int runOut(LineBrief brief) {
+		return (int) Math.ceil((RailSplineFitter.LEAD_OUT + CELL + brief.cutFromACorner()) / CELL);
 	}
 
-	public static SearchResult find(TerrainProbe probe, Vec3d start, CardinalDir startOut, Vec3d end,
-		CardinalDir endOut, Set<Long> closedCells, SearchLimits limits, int runOutCells, NodeBudget budget) {
-		RunOut out = new RunOut(probe, closedCells, start, startOut, end, endOut, runOutCells);
+	public static SearchResult find(LineBrief brief, SearchLimits limits) {
+		return find(brief, limits, 1, new NodeBudget(Long.MAX_VALUE));
+	}
+
+	public static SearchResult find(LineBrief brief, SearchLimits limits, int runOutCells, NodeBudget budget) {
+		RunOut out = new RunOut(brief, runOutCells);
 		if (!out.clear()) {
 			return new NotFound(NO_ROUTE);
 		}
-		Search search = new Search(probe, closedCells, limits, budget, out.startCell(), out.endCell(),
-			startOut.ordinal() * 2, endOut.opposite().ordinal() * 2);
+		Search search = new Search(brief, limits, budget, out.startCell(), out.endCell(), headingFrom(brief),
+			headingTo(brief), 0, false);
 		SearchResult result = search.run();
 		return result instanceof Found found ? new Found(out.wrap(found.path())) : result;
 	}
 
-	public static SearchResult findVia(TerrainProbe probe, Vec3d start, CardinalDir startOut, int viaX, int viaZ,
-		Vec3d end, CardinalDir endOut, Set<Long> closedCells, SearchLimits limits, int runOutCells,
+	public static SearchResult findVia(LineBrief brief, int viaX, int viaZ, SearchLimits limits, int runOutCells,
 		NodeBudget budget) {
-		RunOut out = new RunOut(probe, closedCells, start, startOut, end, endOut, runOutCells);
+		RunOut out = new RunOut(brief, runOutCells);
 		int[] via = {viaX >> 4, viaZ >> 4};
 		int viaHeading = headingOf(out.endCell()[0] - via[0], out.endCell()[1] - via[1]);
-		Search first = new Search(probe, closedCells, limits, budget, out.startCell(), via, startOut.ordinal() * 2,
-			viaHeading, 0, true);
-		if (!out.clear() || blocked(probe, closedCells, via)) {
+		Search first = new Search(brief, limits, budget, out.startCell(), via, headingFrom(brief), viaHeading, 0, true);
+		if (!out.clear() || blocked(brief, via)) {
 			return new NotFound(NO_ROUTE);
 		}
 		SearchResult toVia = first.run();
 		if (!(toVia instanceof Found firstLeg)) {
 			return toVia;
 		}
-		Search second = new Search(probe, closedCells, limits, budget, via, out.endCell(), viaHeading,
-			endOut.opposite().ordinal() * 2, first.arrival.straightToGo(), false);
+		Search second = new Search(brief, limits, budget, via, out.endCell(), viaHeading, headingTo(brief),
+			first.arrival.straightToGo(), false);
 		SearchResult fromVia = second.run();
 		if (!(fromVia instanceof Found secondLeg)) {
 			return fromVia;
@@ -109,49 +115,51 @@ public final class RouteSearch {
 		return Math.floorMod((int) Math.round(clockwiseFromNorth / (Math.PI / 4)), 8);
 	}
 
-	private static boolean blocked(TerrainProbe probe, Set<Long> closed, int[] cell) {
-		return closed.contains(new ChunkKey(cell[0], cell[1]).packed())
-			|| probe.ocean(centre(cell[0]), centre(cell[1]));
+	private static int headingFrom(LineBrief brief) {
+		return brief.from().outward().ordinal() * 2;
 	}
 
-	private static int[] cellOf(Vec3d node, CardinalDir out, int cells) {
-		int x = (int) Math.floor(node.x() + out.dx() * CELL * cells);
-		int z = (int) Math.floor(node.z() + out.dz() * CELL * cells);
-		return new int[] {x >> 4, z >> 4};
+	private static int headingTo(LineBrief brief) {
+		return brief.to().outward().opposite().ordinal() * 2;
 	}
 
-	private record RunOut(TerrainProbe probe, Set<Long> closed, Vec3d start, CardinalDir startOut, Vec3d end,
-		CardinalDir endOut, int cells) {
+	private static boolean blocked(LineBrief brief, int[] cell) {
+		return brief.closed().contains(new ChunkKey(cell[0], cell[1]).packed())
+			|| brief.probe().ocean(centre(cell[0]), centre(cell[1]));
+	}
+
+	private static int[] cellOf(JunctionSpec end, int cells) {
+		Vec3d at = end.position().add(end.outward().vector().scale(CELL * cells));
+		return new int[] {(int) Math.floor(at.x()) >> 4, (int) Math.floor(at.z()) >> 4};
+	}
+
+	private record RunOut(LineBrief brief, int cells) {
 		int[] startCell() {
-			return cellOf(start, startOut, cells);
+			return cellOf(brief.from(), cells);
 		}
 
 		int[] endCell() {
-			return cellOf(end, endOut, cells);
+			return cellOf(brief.to(), cells);
 		}
 
 		boolean clear() {
 			int last = cells > 1 ? cells : 0;
 			for (int k = 1; k <= last; k++) {
-				if (blocked(cellOf(start, startOut, k)) || blocked(cellOf(end, endOut, k))) {
+				if (blocked(brief, cellOf(brief.from(), k)) || blocked(brief, cellOf(brief.to(), k))) {
 					return false;
 				}
 			}
 			return true;
 		}
 
-		private boolean blocked(int[] cell) {
-			return RouteSearch.blocked(probe, closed, cell);
-		}
-
 		List<Waypoint> wrap(List<Waypoint> path) {
 			List<Waypoint> result = new ArrayList<>();
 			for (int k = 1; k < cells; k++) {
-				result.add(waypoint(cellOf(start, startOut, k)));
+				result.add(waypoint(cellOf(brief.from(), k)));
 			}
 			result.addAll(path);
 			for (int k = cells - 1; k >= 1; k--) {
-				result.add(waypoint(cellOf(end, endOut, k)));
+				result.add(waypoint(cellOf(brief.to(), k)));
 			}
 			return result;
 		}
@@ -159,7 +167,7 @@ public final class RouteSearch {
 		private Waypoint waypoint(int[] cell) {
 			int x = centre(cell[0]);
 			int z = centre(cell[1]);
-			return new Waypoint(x, z, probe.groundY(x, z), probe.river(x, z));
+			return new Waypoint(x, z, brief.probe().groundY(x, z), brief.probe().river(x, z));
 		}
 	}
 
@@ -186,24 +194,29 @@ public final class RouteSearch {
 		private final int minZ;
 		private final int maxZ;
 		private final Map<Long, Cell> cells = new HashMap<>();
+		private final Map<Step, Boolean> wetSteps = new HashMap<>();
 		private final Map<State, Double> best = new HashMap<>();
 		private final Map<State, State> parent = new HashMap<>();
 		private final int startStraight;
+		private final int straightAfterTurn;
+		private final int straightAtWater;
+		private final double[] tracksToLookAt;
 		private final boolean exactEnd;
 		private boolean truncated;
 		private State arrival;
 
-		Search(TerrainProbe probe, Set<Long> closed, SearchLimits limits, NodeBudget budget, int[] startCell,
-			int[] endCell, int startHeading, int endHeading) {
-			this(probe, closed, limits, budget, startCell, endCell, startHeading, endHeading, 0, false);
-		}
-
-		Search(TerrainProbe probe, Set<Long> closed, SearchLimits limits, NodeBudget budget, int[] startCell,
-			int[] endCell, int startHeading, int endHeading, int startStraight, boolean exactEnd) {
+		Search(LineBrief brief, SearchLimits limits, NodeBudget budget, int[] startCell, int[] endCell,
+			int startHeading, int endHeading, int startStraight, boolean exactEnd) {
 			this.startStraight = startStraight;
 			this.exactEnd = exactEnd;
-			this.probe = probe;
-			this.closed = closed;
+			this.probe = brief.probe();
+			this.closed = brief.closed();
+			this.straightAfterTurn = Math.max(LEAST_STRAIGHT_AFTER_TURN,
+				(int) Math.ceil((2 * brief.cutFromACorner() + LINE_SHIFT) / CELL) - 1);
+			this.tracksToLookAt = DoubleStream.of(0, 0.5, 1)
+				.map(share -> share * brief.side() * brief.widthBetweenOuterTracks()).distinct().toArray();
+			this.straightAtWater = (int) Math.ceil((brief.cutFromACorner() + BridgeRuns.MARGIN
+				+ brief.widthBetweenOuterTracks() + CELL / 2.0) / CELL);
 			this.limits = limits;
 			this.budget = budget;
 			this.startCell = startCell;
@@ -257,18 +270,22 @@ public final class RouteSearch {
 			int allowed = allowedTurn(from);
 			for (int step = -allowed; step <= allowed; step++) {
 				int heading = Math.floorMod(from.heading + step, 8);
-				State to = new State(from.cx + DX[heading], from.cz + DZ[heading], heading,
-					step != 0 ? STRAIGHT_AFTER_TURN : Math.max(0, from.straightToGo - 1));
-				if (!passable(to.cx, to.cz) || !cornersClear(from, heading)) {
+				int cx = from.cx + DX[heading];
+				int cz = from.cz + DZ[heading];
+				if (!passable(cx, cz) || !cornersClear(from, heading)) {
 					continue;
 				}
+				boolean overWater = wetSteps.computeIfAbsent(new Step(from.cx, from.cz, heading),
+					key -> isOverWater(from.cx, from.cz, cx, cz));
+				int straight = step != 0 ? straightAfterTurn : Math.max(0, from.straightToGo - 1);
+				State to = new State(cx, cz, heading, overWater ? Math.max(straight, straightAtWater) : straight);
 				double distance = CELL * Math.sqrt(DX[heading] * DX[heading] + DZ[heading] * DZ[heading]);
 				double length = entry.length + distance;
 				if (length > limits.maxLength()) {
 					truncated = true;
 					continue;
 				}
-				double cost = entry.cost + stepCost(from, to, distance, Math.abs(step));
+				double cost = entry.cost + stepCost(from, to, distance, Math.abs(step), overWater);
 				if (cost < best.getOrDefault(to, Double.MAX_VALUE)) {
 					best.put(to, cost);
 					parent.put(to, from);
@@ -288,7 +305,17 @@ public final class RouteSearch {
 			return state.straightToGo > 0 ? 0 : MAX_TURN_STEPS;
 		}
 
-		private double stepCost(State from, State to, double distance, int turnSteps) {
+		private boolean isOverWater(int fromX, int fromZ, int toX, int toZ) {
+			Vec3d from = new Vec3d(centre(fromX), 0, centre(fromZ));
+			Vec3d to = new Vec3d(centre(toX), 0, centre(toZ));
+			Vec3d right = to.subtract(from).normalize().cross(Vec3d.UP);
+			return Arrays.stream(tracksToLookAt).anyMatch(across -> Arrays.stream(WATER_SAMPLES).anyMatch(share -> {
+				Vec3d at = from.lerp(to, share).add(right.scale(across));
+				return probe.river((int) Math.floor(at.x()), (int) Math.floor(at.z()));
+			}));
+		}
+
+		private double stepCost(State from, State to, double distance, int turnSteps, boolean overWater) {
 			Cell a = cell(from.cx, from.cz);
 			Cell b = cell(to.cx, to.cz);
 			double rise = Math.abs(b.groundY - a.groundY);
@@ -299,14 +326,9 @@ public final class RouteSearch {
 			} else if (grade > FREE_GRADE) {
 				cost += distance * SLOPE_WEIGHT * grade;
 			}
-			if (b.river) {
-				cost += RIVER_COST;
-				if (to.heading % 2 == 1) {
-					cost += DIAGONAL_RIVER_COST;
-				}
-			}
-			if (a.river || b.river) {
-				cost += RIVER_TURN_COST * turnSteps;
+			if (overWater) {
+				boolean isTurning = turnSteps > 0 || from.straightToGo > straightAfterTurn + 1 - straightAtWater;
+				cost += RIVER_COST + (to.heading % 2 == 1 || isTurning ? NO_LEVEL_BRIDGE_COST : 0);
 			}
 			return cost;
 		}

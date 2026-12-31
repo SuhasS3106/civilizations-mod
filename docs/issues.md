@@ -292,10 +292,17 @@ Status on 2026-12-17, branch `rail-arch-detours`.
 
 - **Fixed: most detours failed.** The fitter set the track height from the ground under each point. On a detour the ground goes up and down, so the grade changed too fast, and the fitter said "too steep" even for track that was long enough. The fitter now tries an even climb from A to B when the ground heights fail. Steep lines also try arches (turn out, straight, turn back) before the grid via routes. On flat test ramps (6 rises × 4 lengths), 24 of 24 lines fit, in 165 ms or less each.
 - **Still open: the arches are long.** The shortest arch that fits is often about 2 times longer than the climb needs. For a climb of 24 blocks it is up to 2.8 times (713 blocks where 252 are enough). The shorter arches fail in the fitter. Real terrain was not measured.
+- **2026-12-31: the arches are gone, and the detours are still long.** The planner now lays straight legs with circular curves ([plan](superpowers/plans/2026-12-31-rail-network-3-tracks.md), Task 6). For a climb of 24 blocks between stations 120 blocks apart, the shortest detour is 629 blocks where 252 are enough. For a climb of 40 blocks it is 873 blocks where 359 are enough. Next step: let the planner move the corners of a detour toward the straight line while the grade stays correct.
+
+## Some lines with many tracks find no place for a bridge
+
+Status on 2026-12-31, branch `rail-network`.
+
+- **On 200 random test lands, 38 lines are refused.** The most frequent reason is "no place for a straight and level bridge", for lines with 2 to 5 tracks. The test lands have more rivers than the real world. The world check `railLinesFitTheLand` measures the real world.
 
 ## Tight curves in the middle of a route
 
-Status on 2026-12-17, branch `rail-quote-and-lengthening`.
+Status on 2026-12-17, branch `rail-quote-and-lengthening`. Closed on 2026-12-31: the curves of a line are circular and have the correct radius from the start (`TrackLegs`). The two station pairs below now fit (`LineSurveyTest`).
 
 - **Some "curve too tight" failures are not at a station.** A probe on flat test terrain gave 2 failures in 7 station pairs: two stations that both face north, 100 blocks apart, and two stations that both face east, 80 blocks apart on each axis. Only 19 of the 36 tight points were within 48 blocks of a station. The others are in the U-turn of the route. The longer station run-out (route lengthening plan) does not fix them. Possible fix: let the route search make wider turns (more straight cells after a turn) when a fit fails as "curve too tight", or make the fitter keep the turn waypoints of the grid path.
 

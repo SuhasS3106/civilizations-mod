@@ -142,6 +142,14 @@
 - [ ] Lines with 2 or more tracks use a radius of at least 48 blocks.
 - [ ] Commit: `feat(rail): each bridge is straight and level`
 
+**Decisions:**
+- A line is a list of straight legs with circular curves between them (`TrackLegs`, `TrackPlan`). The old free curve is gone. The radius is thus correct from the start, and only the heights (`TrackHeights`) need a search.
+- A bridge is only on a leg to the north, east, south or west, and not in the first 16 blocks in front of a station.
+- Water always gets a bridge. A dry low place gets a bank. The planner first tries banks up to 8 blocks high, then up to 16 blocks. A deeper place gets a bridge. This replaces the small dry bridges of the past.
+- The foot of a bank goes at most 8 blocks out from the bed, because the list of chunks of a line knows only 12 blocks beside it. Below that, the side is steep.
+- The search for a route gives each step across water a high cost if the step is diagonal or near a curve. A river that has only a diagonal crossing gives no route.
+- `LineBrief` holds the two ends, the land, the closed chunks, the number of tracks and the side. All parts of the planner take it.
+
 ### Task 7: Price, order and upgrade
 
 **Files:** `sim/rail/RailOrders`, `LineQuote`, `rail/RailRoutePlanner`, `rail/RailConstructionService`, `sim/rail/build/RailProgress`, `network/RealmPayloads`. Tests: `RailOrdersTest`, `RailProgressTest`, a game test.

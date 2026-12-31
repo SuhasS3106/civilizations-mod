@@ -7,16 +7,15 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.Gate;
-import io.github.suhass3106.civilizations.sim.rail.JunctionSpec;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitOutcome;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitResult;
+import io.github.suhass3106.civilizations.sim.rail.plan.LineBrief;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineSurvey;
 import io.github.suhass3106.civilizations.sim.rail.plan.SearchLimits;
-import io.github.suhass3106.civilizations.sim.rail.plan.TerrainProbe;
 import io.github.suhass3106.civilizations.world.Background;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TickSlot;
@@ -87,11 +86,12 @@ public final class RailRoutePlanner {
 		Set<Long> closed = RailClosedCells.of(state, from.get().id(), to.get().id());
 		NoiseTerrainProbe probe = new NoiseTerrainProbe(server.overworld());
 		RailSettings settings = civ.railSettings();
-		JunctionSpec start = Gate.place(from.get(), edge.get().fromPlace);
-		JunctionSpec end = Gate.place(to.get(), edge.get().toPlace);
+		LineBrief brief = new LineBrief(Gate.place(from.get(), edge.get().fromPlace),
+			Gate.place(to.get(), edge.get().toPlace), probe, closed, settings.cantileverMinLength(), edge.get().tracks,
+			edge.get().side);
 		try {
 			civ.planningExecutor().execute(() -> {
-				Outcome outcome = compute(probe, start, end, closed, settings);
+				Outcome outcome = compute(brief, settings);
 				Background.answer("The rail planner", server, () -> finish(server, civ, edgeId, outcome));
 			});
 		} catch (RejectedExecutionException stopped) {
@@ -99,12 +99,10 @@ public final class RailRoutePlanner {
 		}
 	}
 
-	private static Outcome compute(TerrainProbe probe, JunctionSpec from, JunctionSpec to, Set<Long> closed,
-		RailSettings settings) {
+	private static Outcome compute(LineBrief brief, RailSettings settings) {
 		try {
 			SearchLimits limits = new SearchLimits(settings.maxSearchNodes(), settings.maxRouteLength());
-			FitOutcome fitted = LineSurvey.survey(probe, from.position(), from.outward(), to.position(),
-				to.outward(), closed, limits, settings.cantileverMinLength(), fit -> RailOrders.cost(fit, settings));
+			FitOutcome fitted = LineSurvey.survey(brief, limits, fit -> RailOrders.cost(fit, settings));
 			return switch (fitted) {
 				case FitOutcome.Fitted f -> new Outcome(f.fit(), null);
 				case FitOutcome.Unfit u -> new Outcome(null, u.reason());
