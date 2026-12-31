@@ -11,7 +11,6 @@ public final class RailEdge {
 	public static final int NONE = -1;
 	public static final int FIRST_TRACK = 0;
 	public static final double TRACK_GAP = 4;
-	public static final double HALF_BED = 2.5;
 
 	public final int id;
 	public final EdgeKind kind;
@@ -36,8 +35,7 @@ public final class RailEdge {
 	public int side = 1;
 	public int fromPlace = Gate.MIDDLE;
 	public int toPlace = Gate.MIDDLE;
-	private RailSpline spline;
-	private final Map<Integer, RailSpline> lanes = new TreeMap<>();
+	private final Map<Integer, RailSpline> splines = new TreeMap<>();
 
 	public RailEdge(int id, EdgeKind kind, int fromNode, int toNode, List<CubicBezier3D> segments) {
 		this.id = id;
@@ -49,39 +47,25 @@ public final class RailEdge {
 
 	public void setSegments(List<CubicBezier3D> newSegments) {
 		segments = List.copyOf(newSegments);
-		spline = null;
-		lanes.clear();
+		splines.clear();
+	}
+
+	public RailSpline spline() {
+		return splines.computeIfAbsent(FIRST_TRACK, centre -> new RailSpline(segments));
 	}
 
 	public RailSpline spline(int lane) {
-		if (lane == FIRST_TRACK) {
-			return spline();
-		}
-		return kind == EdgeKind.THROAT ? lanes.computeIfAbsent(lane, this::throatFrom)
-			: lanes.computeIfAbsent(lane * side, across -> spline().beside(across * TRACK_GAP));
+		RailSpline centre = spline();
+		return kind == EdgeKind.THROAT ? splines.computeIfAbsent(lane, place -> throatFrom(centre, place))
+			: splines.computeIfAbsent(lane * side, across -> centre.beside(across * TRACK_GAP));
 	}
 
-	private RailSpline throatFrom(int place) {
-		Vec3d across = spline().right(0).scale(-place * TRACK_GAP);
+	private RailSpline throatFrom(RailSpline centre, int place) {
+		Vec3d across = centre.right(0).scale(-place * TRACK_GAP);
 		CubicBezier3D way = segments.getFirst();
 		List<CubicBezier3D> moved = new ArrayList<>(segments);
 		moved.set(0, new CubicBezier3D(way.p0().add(across), way.p1().add(across), way.p2(), way.p3()));
 		return new RailSpline(moved);
-	}
-
-	public Bed bed() {
-		double others = (tracks - 1) * TRACK_GAP;
-		return side > 0 ? new Bed(-HALF_BED, HALF_BED + others) : new Bed(-HALF_BED - others, HALF_BED);
-	}
-
-	public record Bed(double left, double right) {
-	}
-
-	public RailSpline spline() {
-		if (spline == null) {
-			spline = new RailSpline(segments);
-		}
-		return spline;
 	}
 
 	public double length() {
@@ -108,7 +92,7 @@ public final class RailEdge {
 		e.side = side;
 		e.fromPlace = fromPlace;
 		e.toPlace = toPlace;
-		e.spline = spline;
+		e.splines.putAll(splines);
 		return e;
 	}
 

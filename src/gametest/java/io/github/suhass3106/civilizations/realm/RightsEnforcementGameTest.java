@@ -171,9 +171,6 @@ public final class RightsEnforcementGameTest {
 			Optional<ActionResult> refused = RailRequests.orderLine(s.member, new OrderLine(s.kingdomId, s.kingdomId));
 			context.assertTrue(refused.isPresent() && !refused.get().ok(), "member without TRAINS refused");
 			context.assertTrue("civilizations.message.no_right".equals(refused.get().messageKey()), "tells why");
-			Optional<ActionResult> stops = RailRequests.setTrainStops(s.member, new SetTrainStops(1, List.of(1, 2)));
-			context.assertTrue("civilizations.message.no_right".equals(stops.orElseThrow().messageKey()),
-				"a member without TRAINS sets no stops");
 			Rights.set(s.civ.state(), s.kingdom.id, s.rulerRef, Role.MEMBER, Right.TRAINS, true);
 			context.runAfterDelay(3, () -> {
 				try {
@@ -189,6 +186,19 @@ public final class RightsEnforcementGameTest {
 		} catch (RuntimeException e) {
 			cleanup(context, s);
 			throw e;
+		}
+	}
+
+	@GameTest
+	public void aMemberWithoutTheTrainsRightSetsNoStops(GameTestHelper context) {
+		Setup s = setup(context);
+		try {
+			Optional<ActionResult> stops = RailRequests.setTrainStops(s.member, new SetTrainStops(1, List.of(1, 2)));
+			context.assertTrue(stops.isPresent() && "civilizations.message.no_right".equals(stops.get().messageKey()),
+				"a member without TRAINS sets no stops");
+			context.succeed();
+		} finally {
+			cleanup(context, s);
 		}
 	}
 

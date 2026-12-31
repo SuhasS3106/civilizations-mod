@@ -1,7 +1,6 @@
 package io.github.suhass3106.civilizations.sim.rail;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -57,16 +56,5 @@ class LaneTest {
 		assertEquals(4, line.spline(1).sampleAt(0).z(), 1e-6);
 		line.side = -1;
 		assertEquals(-4, line.spline(1).sampleAt(0).z(), 1e-6);
-	}
-
-	@Test
-	void theBedGetsFourBlocksForEachTrack() {
-		RailEdge line = curvedLine();
-		assertEquals(new RailEdge.Bed(-2.5, 18.5), line.bed());
-		line.side = -1;
-		assertEquals(new RailEdge.Bed(-18.5, 2.5), line.bed());
-		line.tracks = 1;
-		assertEquals(new RailEdge.Bed(-2.5, 2.5), line.bed());
-		assertTrue(line.bed().right() - line.bed().left() == 5);
 	}
 }
