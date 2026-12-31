@@ -76,6 +76,17 @@ class TrackPortsTest {
 		}
 	}
 
+	@ParameterizedTest
+	@CsvSource({"1,1", "2,1", "3,2", "4,3", "5,5"})
+	void trainsSideBySideInAStationDoNotTouch(int level, int tracks) {
+		List<Integer> rows = new TestShapes().get("civilizations:train_station/level_" + level, 0).trackPorts().stream()
+			.filter(port -> port.outward() == EAST).map(port -> port.localPos().z()).sorted().toList();
+		assertEquals(tracks, rows.size());
+		for (int i = 1; i < rows.size(); i++) {
+			assertTrue(rows.get(i) - rows.get(i - 1) >= RailEdge.TRACK_GAP, rows.toString());
+		}
+	}
+
 	@Test
 	void twoTracksGetTwoIndices() {
 		Map<Pos, String> blocks = new HashMap<>();

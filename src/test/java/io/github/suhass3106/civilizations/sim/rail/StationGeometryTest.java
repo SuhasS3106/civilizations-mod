@@ -11,7 +11,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class StationGeometryTest {
-	private static final int[] LEVEL_5_ROWS = {8, 11, 23, 26, 29};
+	private static final int[] LEVEL_5_ROWS = {8, 12, 21, 25, 29};
 
 	private static List<TrackPort> levelFiveLocalPorts() {
 		List<TrackPort> ports = new ArrayList<>();
