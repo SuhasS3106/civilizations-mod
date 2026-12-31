@@ -15,6 +15,7 @@
 			"io.github.suhass3106.civilizations.world.LoadedLandGameTest",
 			"io.github.suhass3106.civilizations.block.LayerBlockGameTest",
 			"io.github.suhass3106.civilizations.village.CrownedAdvancementGameTest",
+			"io.github.suhass3106.civilizations.village.FlagPreviewGameTest",
 			"io.github.suhass3106.civilizations.rail.StationRailGameTest",
 			"io.github.suhass3106.civilizations.rail.RailRoutePlannerGameTest",
 			"io.github.suhass3106.civilizations.rail.WorldRailTerrainGameTest",

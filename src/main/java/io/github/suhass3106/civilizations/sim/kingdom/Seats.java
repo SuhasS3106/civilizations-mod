@@ -50,7 +50,7 @@ public record Seats(Map<String, Realm> founded, Map<String, Realm> cells, List<S
 		state.villages.stream().sorted(Comparator.comparingInt(village -> village.id)).forEach(village ->
 			Kingdoms.of(state, village.id).ifPresent(kingdom -> village.landKey().ifPresent(key -> {
 				if (DistrictKey.isPlanted(key)) {
-					planted.add(new Seat(key, padAt(village.centre),Realm.of(kingdom.id)));
+					planted.add(new Seat(key, padAt(village.centre), Realm.of(kingdom.id)));
 				} else {
 					founded.putIfAbsent(key, Realm.of(kingdom.id));
 				}

@@ -1,7 +1,6 @@
 package io.github.suhass3106.civilizations.village;
 
 import io.github.suhass3106.civilizations.economy.CivItems;
-import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.kingdom.FlagRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.Flags;
@@ -48,7 +47,7 @@ public final class FlagPreviews {
 
 	private final Map<UUID, Preview> previews = new HashMap<>();
 
-	private FlagPreviews() {
+	FlagPreviews() {
 	}
 
 	public static void register() {
@@ -80,20 +79,23 @@ public final class FlagPreviews {
 			player.sendOverlayMessage(Component.translatable(refusal.get().textKey()));
 			return;
 		}
-		preview(civ, player, spot, Flags.planter(civ.state(), order).map(kingdom -> kingdom.id)).land
+		landFor(civ, player, spot, Flags.planter(civ.state(), order).map(kingdom -> kingdom.id))
 			.ifPresent(land -> player.sendOverlayMessage(text(civ, land)));
 	}
 
-	private Preview preview(CivServer civ, ServerPlayer player, Pos spot, Optional<Integer> kingdomId) {
-		Question question = new Question(ChunkKey.ofBlock(spot.x(), spot.z()),
-			civ.territory().territory(civ, player.level()).orElseThrow(), kingdomId);
+	Optional<LandTaken> landFor(CivServer civ, ServerPlayer player, Pos spot, Optional<Integer> kingdomId) {
+		return civ.territory().territory(civ, player.level()).flatMap(land ->
+			preview(civ, player, spot, new Question(ChunkKey.ofBlock(spot.x(), spot.z()), land, kingdomId)).land);
+	}
+
+	private Preview preview(CivServer civ, ServerPlayer player, Pos spot, Question question) {
 		Preview known = previews.get(player.getUUID());
 		if (known != null && (!known.answered || known.question.equals(question))) {
 			return known;
 		}
 		Preview started = new Preview(question);
 		previews.put(player.getUUID(), started);
-		civ.territory().planFlag(civ, player.level(), Seat.planned(civ.state(), spot, kingdomId), started::answer);
+		civ.territory().planFlag(civ, player.level(), Seat.planned(civ.state(), spot, question.kingdomId), started::answer);
 		return started;
 	}
 
@@ -104,7 +106,7 @@ public final class FlagPreviews {
 		}
 		String losers = lost.keySet().stream()
 			.flatMap(id -> Kingdoms.byId(civ.state(), id).stream())
-			.map((Kingdom loser) -> loser.name)
+			.map(loser -> loser.name)
 			.collect(Collectors.joining(", "));
 		return Component.translatable("civilizations.flag.preview_taken", land.chunks(),
 			lost.values().stream().mapToInt(Integer::intValue).sum(), losers);

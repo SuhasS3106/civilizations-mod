@@ -82,7 +82,7 @@ public final class Simulation {
 	private PlayerPlaces playerPlaces = PlayerPlaces.NOBODY;
 	private RoutePlanner routePlanner = RoutePlanner.STRAIGHT;
 	private Supplier<LandNews> landNews = () -> LandNews.NONE;
-	private Supplier<Optional<RoadSize>> netherRoadSize= Optional::empty;
+	private Supplier<Optional<RoadSize>> netherRoadSize = Optional::empty;
 	private Supplier<EnergySources> energySources = () -> EnergySources.WOOD_ONLY;
 
 	public Simulation(SimConfig config) {
