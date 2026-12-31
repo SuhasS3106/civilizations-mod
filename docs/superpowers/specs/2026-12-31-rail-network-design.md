@@ -457,8 +457,8 @@ The land of each chunk comes from these steps, in this order:
 
 1. **Seats.** Land spreads from each seat, with the present costs for distance, rivers and changes of biome. The seat with the lowest cost gets the chunk. When the costs are equal, the older seat gets it.
 2. **Gaps.** A free chunk becomes land of a kingdom if land of this kingdom is on two opposite sides, each at most 8 chunks away. Ocean stays free. **[Call]** for the 8 chunks
-3. **Scraps.** A piece of a kingdom that touches no seat and no outpost of this kingdom is a scrap. It goes to the kingdom with the longest border around it. If most of the border is free land, it becomes free. A piece with a town stays with its kingdom.
-4. **Resource lands.** A resource land belongs to the kingdom with the longest border around it. If no kingdom touches it, nobody owns it. An outpost is still necessary to get its goods. A claim with an outpost is stronger than this rule.
+3. **Resource lands.** A resource land belongs to the kingdom with the longest border around it. If no kingdom touches it, nobody owns it. An outpost is still necessary to get its goods. A claim with an outpost is stronger than this rule.
+4. **Scraps.** A piece of a kingdom, with its resource lands, that has no seat and no outpost of this kingdom is a scrap. It goes to the kingdom with the longest border around it. If most of the border is free land, it becomes free. A piece with a town stays with its kingdom. This step is the last one, because forests and mountains cut most of the scraps.
 
 A capital thus gets no free resource lands far away. The rule of the 50 % chance goes away.
 
