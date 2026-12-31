@@ -1,22 +1,31 @@
 package io.github.suhass3106.civilizations.worldgen;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.kingdom.Realm;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
+import io.github.suhass3106.civilizations.sim.kingdom.Territory.Holder;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.world.Land;
 import io.github.suhass3106.civilizations.sim.world.Reach;
 import io.github.suhass3106.civilizations.sim.world.Reach.ReachSite;
+import io.github.suhass3106.civilizations.sim.world.Reaches;
+import io.github.suhass3106.civilizations.sim.world.ResourceLands.ResourceLand;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.sim.world.SettlementSites;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TerritoryService;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Queue;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 
@@ -29,6 +38,8 @@ final class TerritoryChecks {
 	private static final int MIN_MEAN_WIDTH = 1200;
 	private static final int MAX_MEAN_WIDTH = 1800;
 	private static final int OWN_GROUND_CELLS = 2;
+	private static final int FIRST_CHUNK = -OWN_GROUND_CELLS * SettlementSites.CELL >> 4;
+	private static final int LAST_CHUNK = ((OWN_GROUND_CELLS + 1) * SettlementSites.CELL >> 4) - 1;
 
 	private TerritoryChecks() {
 	}
@@ -36,6 +47,8 @@ final class TerritoryChecks {
 	static void register() {
 		WorldgenCheck.register("territoryIsFastEnough", TerritoryChecks::fastEnough);
 		WorldgenCheck.register("settlementsHoldTheirOwnGround", TerritoryChecks::ownGround);
+		WorldgenCheck.register("kingdomsAreInOnePiece", TerritoryChecks::inOnePiece);
+		WorldgenCheck.register("noForeignForestInAKingdom", TerritoryChecks::noForeignForest);
 	}
 
 	private static void ownGround(CheckContext context) {
@@ -64,6 +77,111 @@ final class TerritoryChecks {
 		if (hurt > 0) {
 			context.fail(hurt + " settlements have chunks of a different district");
 		}
+	}
+
+	private static void inOnePiece(CheckContext context) {
+		WorldPlan world = WorldPlan.of(context.level()).orElseThrow();
+		Map<ChunkKey, Holder> held = heldLand(world);
+		Set<ChunkKey> joined = new HashSet<>();
+		Queue<ChunkKey> open = new ArrayDeque<>();
+		held.keySet().stream()
+			.filter(chunk -> isAtTheEdge(chunk) || isTown(world, chunk))
+			.forEach(chunk -> {
+				joined.add(chunk);
+				open.add(chunk);
+			});
+		while (!open.isEmpty()) {
+			ChunkKey chunk = open.remove();
+			for (ChunkKey side : chunk.sides()) {
+				if (held.containsKey(side) && sameRealm(held.get(chunk), held.get(side)) && joined.add(side)) {
+					open.add(side);
+				}
+			}
+		}
+		Map<String, Integer> cutOff = new TreeMap<>();
+		held.forEach((chunk, holder) -> {
+			if (!joined.contains(chunk)) {
+				cutOff.merge(holder.realm().key(), 1, Integer::sum);
+			}
+		});
+		context.note(shares(world, held));
+		context.note("chunks that are cut off, for each realm: " + cutOff);
+		if (!cutOff.isEmpty()) {
+			context.fail(cutOff.size() + " realms have land that is cut off from their towns");
+		}
+	}
+
+	private static void noForeignForest(CheckContext context) {
+		WorldPlan world = WorldPlan.of(context.level()).orElseThrow();
+		Map<ChunkKey, Holder> held = heldLand(world);
+		Set<ResourceLand> lands = new HashSet<>();
+		held.keySet().forEach(chunk -> world.lands().at(chunk.x(), chunk.z()).ifPresent(lands::add));
+		Map<String, String> foreign = new TreeMap<>();
+		int surrounded = 0;
+		for (ResourceLand land : lands) {
+			Set<ChunkKey> around = land.chunks().stream()
+				.flatMap(packed -> ChunkKey.unpack(packed).sides().stream())
+				.filter(side -> !land.chunks().contains(side.packed()))
+				.collect(Collectors.toSet());
+			Set<Realm> realms = around.stream()
+				.map(held::get)
+				.filter(Objects::nonNull)
+				.map(Holder::realm)
+				.collect(Collectors.toSet());
+			if (!held.keySet().containsAll(around) || realms.size() != 1) {
+				continue;
+			}
+			surrounded++;
+			Holder owner = held.get(ChunkKey.unpack(land.firstChunk()));
+			if (owner == null || !realms.contains(owner.realm())) {
+				foreign.put(land.key(), owner == null ? "nobody" : owner.realm().key());
+			}
+		}
+		context.note(surrounded + " of " + lands.size() + " resource lands are fully inside one realm");
+		if (!foreign.isEmpty()) {
+			context.fail("resource lands inside one realm that a different realm holds: " + foreign);
+		}
+	}
+
+	private static Map<ChunkKey, Holder> heldLand(WorldPlan world) {
+		Territory territory = new Territory(world, new CivWorldState());
+		Map<ChunkKey, Holder> held = new HashMap<>();
+		for (int x = FIRST_CHUNK; x <= LAST_CHUNK; x++) {
+			for (int z = FIRST_CHUNK; z <= LAST_CHUNK; z++) {
+				ChunkKey chunk = new ChunkKey(x, z);
+				territory.holderAt(x, z).ifPresent(holder -> held.put(chunk, holder));
+			}
+		}
+		return held;
+	}
+
+	private static boolean isAtTheEdge(ChunkKey chunk) {
+		return chunk.x() == FIRST_CHUNK || chunk.x() == LAST_CHUNK || chunk.z() == FIRST_CHUNK || chunk.z() == LAST_CHUNK;
+	}
+
+	private static boolean isTown(WorldPlan world, ChunkKey chunk) {
+		return world.sites().near(chunk.centreBlockX(), chunk.centreBlockZ(), 16).stream()
+			.anyMatch(site -> ChunkKey.ofBlock(site.x(), site.z()).equals(chunk));
+	}
+
+	private static boolean sameRealm(Holder first, Holder second) {
+		return first.realm().equals(second.realm());
+	}
+
+	private static String shares(WorldPlan world, Map<ChunkKey, Holder> held) {
+		Reaches reaches = new Reaches(world.sampler(), Reach.DEFAULT_MAX_COST);
+		Set<Long> reached = new HashSet<>();
+		int middle = (FIRST_CHUNK + LAST_CHUNK) / 2 * 16;
+		world.sites().near(middle, middle, (LAST_CHUNK - FIRST_CHUNK) * 16)
+			.forEach(site -> reached.addAll(reaches.of(ReachSite.of(site)).keySet()));
+		int size = (LAST_CHUNK - FIRST_CHUNK + 1) * (LAST_CHUNK - FIRST_CHUNK + 1);
+		long own = held.keySet().stream().filter(chunk -> reached.contains(chunk.packed())).count();
+		return "of 100 chunks: free " + percent(size - held.size(), size) + ", in reach of a town " + percent(own, size)
+			+ ", filled " + percent(held.size() - own, size);
+	}
+
+	private static long percent(long part, long all) {
+		return Math.round(100.0 * part / all);
 	}
 
 	private static void fastEnough(CheckContext context) {
