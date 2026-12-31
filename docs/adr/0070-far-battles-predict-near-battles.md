@@ -14,7 +14,7 @@ Near a player, soldiers fight with normal Minecraft hits. Far from players there
 - One step has 20 ticks. A random number comes only from the battle, the step and the soldier. Thus, a save or a large jump does not change the result.
 - All data of a battle is in the `Battle` record and in the records of the soldiers.
 - The front has a maximum of 240 soldiers for each battle and 320 for the server. The two sides share it in proportion.
-- When the battle work of one jump is above 200 ms, `Battle.doneStep` stays behind and the next ticks continue.
+- When the battle work of one jump is above the limit of [ADR 0121](0121-battle-work-has-no-clock.md), `Battle.doneStep` stays behind and the next ticks continue.
 
 ## Consequences
 

@@ -1,20 +1,14 @@
 package io.github.suhass3106.civilizations.sim.military.battle;
 
-import java.util.concurrent.TimeUnit;
-
 public final class WorkBudget {
-	private long nanosLeft;
+	private long fighterStepsLeft;
 
-	private WorkBudget(long nanos) {
-		nanosLeft = nanos;
+	private WorkBudget(long fighterSteps) {
+		fighterStepsLeft = fighterSteps;
 	}
 
-	public static WorkBudget ofMillis(long millis) {
-		return ofNanos(TimeUnit.MILLISECONDS.toNanos(millis));
-	}
-
-	static WorkBudget ofNanos(long nanos) {
-		return new WorkBudget(nanos);
+	public static WorkBudget ofFighterSteps(long fighterSteps) {
+		return new WorkBudget(fighterSteps);
 	}
 
 	public static WorkBudget unlimited() {
@@ -22,10 +16,10 @@ public final class WorkBudget {
 	}
 
 	boolean isUsed() {
-		return nanosLeft <= 0;
+		return fighterStepsLeft <= 0;
 	}
 
-	void use(long nanos) {
-		nanosLeft -= nanos;
+	void use(long fighterSteps) {
+		fighterStepsLeft -= fighterSteps;
 	}
 }

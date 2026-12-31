@@ -230,7 +230,7 @@ class ZonesTest {
 		Battles.advance(first.state, BattleScene.RULES, 12);
 		int calls = 0;
 		while (parts.doneStep < 12 && calls++ < 1000) {
-			Battles.advance(second.state, BattleScene.RULES, 12, WorkBudget.ofNanos(1));
+			Battles.advance(second.state, BattleScene.RULES, 12, WorkBudget.ofFighterSteps(1));
 		}
 		assertTrue(calls > 1, "one call did " + parts.doneStep + " steps");
 		assertEquals(whole, parts);

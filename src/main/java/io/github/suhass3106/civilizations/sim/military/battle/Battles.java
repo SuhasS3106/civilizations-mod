@@ -148,7 +148,6 @@ public final class Battles {
 			return List.of();
 		}
 		List<BattleReport> reports = new ArrayList<>();
-		long begin = System.nanoTime();
 		List<Battle> active = state.military.battles.size() == 1
 			? List.of(state.military.battles.getFirst()) : List.copyOf(state.military.battles);
 		int[] wantedCounts = new int[active.size()];
@@ -170,9 +169,7 @@ public final class Battles {
 				HelpRequests.step(state, rules.catalog(), battle, (battle.doneStep + 1) * FarBattle.STEP_TICKS);
 				BattleReport report = FarBattle.step(battle, state, rules.catalog(), rules.calibration(),
 					battle.doneStep + 1, limit);
-				long now = System.nanoTime();
-				budget.use(now - begin);
-				begin = now;
+				budget.use(Math.max(1, limit));
 				if (report.over()) {
 					end(state, battle, report);
 					BattleNews.ended(state, rules.catalog(), battle, report, battle.doneStep * FarBattle.STEP_TICKS);

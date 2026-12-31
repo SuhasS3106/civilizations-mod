@@ -67,8 +67,8 @@ public final class Simulation {
 	public static final long DAY_TICKS = 24000;
 	public static final long STEP_TICKS = 20;
 	public static final int WATCHED_BACKLOG = 64;
-	private static final long LIVE_BATTLE_MILLIS = 10;
-	private static final long JUMP_BATTLE_MILLIS = 200;
+	public static final long LIVE_BATTLE_WORK = 6_400;
+	public static final long JUMP_BATTLE_WORK = 128_000;
 
 	private final SimConfig config;
 	private final RailSettings railSettings;
@@ -172,7 +172,7 @@ public final class Simulation {
 			.toList();
 		long trainTick = state.lastTick;
 		boolean live = toTick - state.lastTick == 1;
-		WorkBudget battleWork = WorkBudget.ofMillis(live ? LIVE_BATTLE_MILLIS : JUMP_BATTLE_MILLIS);
+		WorkBudget battleWork = WorkBudget.ofFighterSteps(live ? LIVE_BATTLE_WORK : JUMP_BATTLE_WORK);
 		long tick = (state.lastTick / STEP_TICKS + 1) * STEP_TICKS;
 		for (; tick <= toTick; tick += STEP_TICKS) {
 			if (tick % DAY_TICKS == 0) {

@@ -268,7 +268,7 @@ class FarBattleTest {
 		Battle battle = scene.battle(scene.army("Arden", BattleScene.SWORDSMAN, 12),
 			scene.army("Brenn", BattleScene.SWORDSMAN, 12), 0);
 		CivWorldState whole = scene.state.copy();
-		Battles.advance(scene.state, BattleScene.RULES, 30, WorkBudget.ofMillis(0));
+		Battles.advance(scene.state, BattleScene.RULES, 30, WorkBudget.ofFighterSteps(0));
 		assertEquals(0, battle.doneStep);
 		Battles.advance(scene.state, BattleScene.RULES, 30);
 		Battles.advance(whole, BattleScene.RULES, 30);
