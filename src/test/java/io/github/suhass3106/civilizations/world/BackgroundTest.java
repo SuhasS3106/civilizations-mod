@@ -3,10 +3,12 @@ package io.github.suhass3106.civilizations.world;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
 import org.junit.jupiter.api.Test;
 
@@ -39,6 +41,16 @@ class BackgroundTest {
 		assertDoesNotThrow(() ->
 			Background.compute("The search", STOPPED, DIRECT, () -> "road", answers::add, "none"));
 		assertEquals(List.of(), answers);
+	}
+
+	@Test
+	void aThreadOfAPoolDoesNotKeepTheGameOpen() throws Exception {
+		try (ExecutorService pool = Background.pool("civilizations-test", 1, Thread.MIN_PRIORITY)) {
+			Thread worker = pool.submit(Thread::currentThread).get();
+			assertEquals("civilizations-test-1", worker.getName());
+			assertEquals(Thread.MIN_PRIORITY, worker.getPriority());
+			assertTrue(worker.isDaemon());
+		}
 	}
 
 	@Test

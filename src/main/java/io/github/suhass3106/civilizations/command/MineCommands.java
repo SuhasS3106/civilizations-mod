@@ -35,7 +35,7 @@ final class MineCommands {
 	}
 
 	private static int lay(CommandContext<CommandSourceStack> context, Kingdom kingdom) {
-		CivServer civ = CivServer.get(context.getSource().getServer());
+		CivServer civ = CivCommands.civ(context);
 		MilitaryCatalog catalog = CivilizationsMod.MILITARY.catalog();
 		String weapon = IdentifierArgument.getId(context, WEAPON).toString();
 		int mines = IntegerArgumentType.getInteger(context, MINES);

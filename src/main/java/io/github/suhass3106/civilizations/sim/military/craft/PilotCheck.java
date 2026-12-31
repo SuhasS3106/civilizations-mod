@@ -23,7 +23,7 @@ public final class PilotCheck {
 
 	public static boolean accepts(CraftMotion before, CraftMotion after, PilotLimits limits, boolean boosts,
 			boolean grounded, boolean catapult) {
-		return isFinite(after)
+		return after.isFinite()
 			&& after.speed() >= (grounded ? -PilotMovement.REVERSE_SPEED * TOLERANCE : 0)
 			&& Math.abs(after.yaw()) <= HALF_TURN
 			&& Math.abs(after.pitch()) <= QUARTER_TURN
@@ -31,11 +31,6 @@ public final class PilotCheck {
 			&& speedIsPossible(before, after, limits, boosts, catapult)
 			&& distanceIsPossible(before, after, limits, boosts, catapult)
 			&& Attitude.of(before).degreesTo(Attitude.of(after)) <= MOST_DEGREES;
-	}
-
-	private static boolean isFinite(CraftMotion motion) {
-		return Double.isFinite(motion.position().length()) && Double.isFinite(motion.yaw())
-			&& Double.isFinite(motion.pitch()) && Double.isFinite(motion.roll()) && Double.isFinite(motion.speed());
 	}
 
 	private static double fastest(CraftMotion before, PilotLimits limits, boolean boosts, boolean catapult) {

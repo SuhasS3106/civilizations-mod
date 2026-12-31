@@ -131,7 +131,7 @@ public final class RuleMind implements SoldierMind {
 	}
 
 	private static double yawTo(SoldierView view, Foe foe) {
-		return Formations.yaw(view.position(), foe.place());
+		return view.position().yawTo(foe.place());
 	}
 
 	private static Optional<SoldierAction> takeClaim(SoldierView view) {

@@ -43,7 +43,7 @@ public final class VoteCommands {
 		if (player == null) {
 			return fail(context, "civilizations.command.player_only");
 		}
-		CivWorldState state = CivServer.get(context.getSource().getServer()).state();
+		CivWorldState state = CivCommands.civ(context).state();
 		Optional<Kingdom> kingdom = Roles.kingdomOf(state, new PlayerRef(player.getUUID()));
 		if (kingdom.isEmpty()) {
 			return fail(context, "civilizations.command.no_kingdom");
@@ -71,7 +71,7 @@ public final class VoteCommands {
 		if (player == null) {
 			return fail(context, "civilizations.command.player_only");
 		}
-		CivServer civ = CivServer.get(context.getSource().getServer());
+		CivServer civ = CivCommands.civ(context);
 		int id = IntegerArgumentType.getInteger(context, "id");
 		if (!Votes.cast(civ.state(), id, new PlayerRef(player.getUUID()), ballot)) {
 			return fail(context, "civilizations.command.vote.refused");

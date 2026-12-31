@@ -20,11 +20,11 @@ import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
-import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -182,7 +182,7 @@ public final class SoldierBodies {
 			int index = 0;
 			for (Squad squad : army.squads) {
 				for (Soldier soldier : squad.members) {
-					Vec3 place = LevelGround.vector(Marches.placeInTheColumn(army.march, index));
+					Vec3 place = Vectors.of(Marches.placeInTheColumn(army.march, index));
 					index++;
 					body(soldier.id).filter(body -> body.level().dimension() == Level.NETHER)
 						.ifPresent(body -> NetherColumn.steer(body, place, soldier,
@@ -236,7 +236,7 @@ public final class SoldierBodies {
 			for (Soldier soldier : squad.members) {
 				Vec3d place = Marches.placeInTheColumn(army.march, index);
 				index++;
-				if (isAlive(soldier) && isActive(nether, place)) {
+				if (soldier.isAlive() && isActive(nether, place)) {
 					wanted.put(soldier.id, new Candidate(army, squad, soldier, nether, place));
 				}
 			}
@@ -269,17 +269,13 @@ public final class SoldierBodies {
 				for (Soldier soldier : squad.members) {
 					boolean hasPlace = battle == null || entries.containsKey(soldier.id)
 						|| civ.nearBattles().isInFront(soldier.id);
-					if (hasPlace && isAlive(soldier) && isActive(level, soldier.position)) {
+					if (hasPlace && soldier.isAlive() && isActive(level, soldier.position)) {
 						wanted.put(soldier.id, new Candidate(army, squad, soldier, level, soldier.position));
 					}
 				}
 			}
 		}
 		return wanted;
-	}
-
-	private static boolean isAlive(Soldier soldier) {
-		return soldier.state != SoldierState.DEAD && soldier.state != SoldierState.MISSING;
 	}
 
 	private static boolean isActive(ServerLevel level, Vec3d position) {
@@ -290,7 +286,7 @@ public final class SoldierBodies {
 		ServerLevel level = candidate.level;
 		CivilizationsMod.MILITARY.catalog().unit(candidate.soldier.unitId).ifPresent(unit -> {
 			boolean falls = candidate.squad.falls();
-			Vec3 place = falls ? LevelGround.vector(candidate.place)
+			Vec3 place = falls ? Vectors.of(candidate.place)
 				: freePlace(new LevelGround(level), candidate.place, taken);
 			SoldierBody body = new SoldierBody(CivEntities.SOLDIER, level);
 			body.bind(candidate.soldier.id, candidate.army.kingdomId);
@@ -333,7 +329,7 @@ public final class SoldierBodies {
 	private static Vec3 freePlace(LevelGround ground, Vec3d wanted, Set<BlockPos> taken) {
 		BlockPos own = LevelGround.block(wanted);
 		if (!taken.contains(own) && ground.canStand(own) && !ground.isOnATree(own)) {
-			return LevelGround.vector(wanted);
+			return Vectors.of(wanted);
 		}
 		for (int ring = 0; ring <= SPREAD_RINGS; ring++) {
 			for (int dx = -ring; dx <= ring; dx++) {
@@ -349,7 +345,7 @@ public final class SoldierBodies {
 				}
 			}
 		}
-		return LevelGround.vector(wanted);
+		return Vectors.of(wanted);
 	}
 
 	public void remove(Collection<SoldierId> soldiers) {

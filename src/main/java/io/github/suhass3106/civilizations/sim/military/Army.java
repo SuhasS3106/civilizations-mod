@@ -33,6 +33,10 @@ public final class Army {
 		this.name = name;
 	}
 
+	public boolean has(Craft craft) {
+		return squads.stream().anyMatch(squad -> squad.crafts.contains(craft.id));
+	}
+
 	public boolean isAboard() {
 		return march != null && march.isAboard();
 	}

@@ -1,7 +1,6 @@
 package io.github.suhass3106.civilizations.sim.military.portal;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
-import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.march.March.Leg;
@@ -32,12 +31,8 @@ public record Passage(int linkId, Vec3d entrance, List<Vec3d> road, Vec3d exit) 
 
 	private static Passage forwards(PortalLink link) {
 		NetherRoad road = link.road();
-		return new Passage(link.id, place(link.firstPortal), List.of(road.firstPlace(), road.bendPlace(), road.secondPlace()),
-			place(link.secondPortal));
-	}
-
-	private static Vec3d place(Pos portal) {
-		return new Vec3d(portal.x() + 0.5, portal.y(), portal.z() + 0.5);
+		return new Passage(link.id, link.firstPortal.middle(), List.of(road.firstPlace(), road.bendPlace(), road.secondPlace()),
+			link.secondPortal.middle());
 	}
 
 	private Passage reversed() {

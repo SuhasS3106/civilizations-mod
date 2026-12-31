@@ -20,9 +20,8 @@ public final class BlockStrings {
 		return state.isAir() ? AIR : BlockStateParser.serialize(state);
 	}
 
-	public static String id(String block) {
-		int bracket = block.indexOf('[');
-		return bracket < 0 ? block : block.substring(0, bracket);
+	public static BlockState known(String block) {
+		return parse(block).orElseThrow(() -> new IllegalStateException("unknown block " + block));
 	}
 
 	public static Optional<BlockState> parse(String block) {

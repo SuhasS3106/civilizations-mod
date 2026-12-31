@@ -61,7 +61,7 @@ public final class Flight {
 				motion.speed() < profile.minSpeed() * SAFE_SPEED ? 0 : -CLIMB_ANGLE, false);
 			case CLIMB -> new CraftControl(1, 0, motion.yaw(), -CLIMB_ANGLE, false);
 			case CRUISE -> cruise(motion, target, 1, ground);
-			case ATTACK_RUN -> new CraftControl(1, 0, yaw(at, target), pitch(at, target), false);
+			case ATTACK_RUN -> new CraftControl(1, 0, at.yawTo(target), pitch(at, target), false);
 			case TURN_AWAY -> cruise(motion, at.add(at.subtract(target)), 1, ground);
 			case RETURN -> cruise(motion, strip.point(-LINE_UP, 0), 1, ground);
 			case APPROACH -> glide(at, strip, slow, LOOK_AHEAD);
@@ -103,12 +103,12 @@ public final class Flight {
 	private static CraftControl glide(Vec3d at, Strip strip, double power, double look) {
 		double along = strip.along(at) + look;
 		Vec3d aim = strip.point(along, Math.max(0, -along * GLIDE));
-		return new CraftControl(power, 0, yaw(at, aim), pitch(at, aim), false);
+		return new CraftControl(power, 0, at.yawTo(aim), pitch(at, aim), false);
 	}
 
 	private static CraftControl cruise(CraftMotion motion, Vec3d target, double power, MotionGround ground) {
 		Vec3d at = motion.position();
-		double yaw = yaw(at, target);
+		double yaw = at.yawTo(target);
 		double wanted = highestAhead(at, motion.yaw(), ground) + CRUISE_HEIGHT;
 		double angle = Math.toDegrees(Math.atan2(at.y() - wanted, LOOK_AHEAD));
 		return new CraftControl(power, 0, yaw, Math.clamp(angle, -DIVE_ANGLE, CLIMB_ANGLE), false);
@@ -126,10 +126,6 @@ public final class Flight {
 
 	private static double height(Vec3d at, MotionGround ground) {
 		return at.y() - ground.height(at.x(), at.z());
-	}
-
-	private static double yaw(Vec3d from, Vec3d to) {
-		return Math.toDegrees(Math.atan2(from.x() - to.x(), to.z() - from.z()));
 	}
 
 	private static double pitch(Vec3d from, Vec3d to) {

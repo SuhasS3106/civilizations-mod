@@ -24,11 +24,11 @@ public final class OutpostNeeds {
 
 	public static Optional<String> nextInAFarArea(CivWorldState state, Village village) {
 		boolean waits = !village.constructionQueue.isEmpty() || !village.autoGrowth;
-		if (waits ||!Claims.holdsItsLand(state, village) || !has(village, OUTPOST)) {
+		if (waits ||!Claims.holdsItsLand(state, village) || !village.hasBuilding(OUTPOST)) {
 			return Optional.empty();
 		}
 		return Stream.of(BUNKHOUSE, campFor(village.resource))
-			.filter(definition -> !has(village, definition))
+			.filter(definition -> !village.hasBuilding(definition))
 			.findFirst();
 	}
 
@@ -43,9 +43,5 @@ public final class OutpostNeeds {
 			case COAL -> COAL_MINE;
 			case OIL -> OIL_WELL;
 		};
-	}
-
-	private static boolean has(Village village, String definition) {
-		return village.buildings.stream().anyMatch(b -> b.definitionId().equals(definition));
 	}
 }

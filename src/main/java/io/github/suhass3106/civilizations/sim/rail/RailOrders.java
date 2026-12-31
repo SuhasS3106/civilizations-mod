@@ -97,8 +97,8 @@ public final class RailOrders {
 		return state.rail.edges.stream()
 			.filter(e -> e.kind == EdgeKind.MAIN && !e.status.isDead())
 			.anyMatch(e -> {
-				int a = villageOf(state, e.fromNode);
-				int b = villageOf(state, e.toNode);
+				int a = state.rail.villageOf(e.fromNode);
+				int b = state.rail.villageOf(e.toNode);
 				return a == villageA && b == villageB || a == villageB && b == villageA;
 			});
 	}
@@ -107,10 +107,6 @@ public final class RailOrders {
 		return state.rail.nodes.stream()
 			.filter(n -> n.villageId() == villageId && n.stationBuildingId() != RailNode.NO_STATION)
 			.toList();
-	}
-
-	private static int villageOf(CivWorldState state, int nodeId) {
-		return state.rail.node(nodeId).map(RailNode::villageId).orElse(RailEdge.NONE);
 	}
 
 	private static Set<Integer> busyNodes(CivWorldState state) {

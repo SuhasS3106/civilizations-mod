@@ -18,9 +18,9 @@ import io.github.suhass3106.civilizations.sim.military.portal.NetherRoad;
 import io.github.suhass3106.civilizations.sim.military.portal.PortalLink;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
-import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TestCleanup;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -85,7 +85,7 @@ public final class NetherRoadGameTest {
 		}
 
 		private void force(boolean forced) {
-			AABB box = new AABB(LevelGround.vector(road.firstPlace()), LevelGround.vector(road.secondPlace())).inflate(16);
+			AABB box = new AABB(Vectors.of(road.firstPlace()), Vectors.of(road.secondPlace())).inflate(16);
 			for (int x = (int) box.minX >> 4; x <= (int) box.maxX >> 4; x++) {
 				for (int z = (int) box.minZ >> 4; z <= (int) box.maxZ >> 4; z++) {
 					nether.setChunkForced(x, z, forced);

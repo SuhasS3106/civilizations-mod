@@ -28,7 +28,6 @@ import io.github.suhass3106.civilizations.sim.military.mind.NetworkMind;
 import io.github.suhass3106.civilizations.sim.military.mind.RuleMind;
 import io.github.suhass3106.civilizations.sim.military.mind.Senses;
 import io.github.suhass3106.civilizations.sim.military.mind.SoldierAction;
-import io.github.suhass3106.civilizations.sim.military.mind.SoldierMind;
 import io.github.suhass3106.civilizations.sim.military.mind.SoldierSenses;
 import io.github.suhass3106.civilizations.sim.military.mind.SoldierView;
 import io.github.suhass3106.civilizations.sim.military.mind.SoldierView.Arms;
@@ -45,6 +44,7 @@ import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Comparator;
@@ -228,7 +228,7 @@ public final class SoldierDriver {
 	}
 
 	private Vec3d position() {
-		return LevelGround.vector(body.position());
+		return Vectors.of(body.position());
 	}
 
 	private boolean archer() {
@@ -352,7 +352,7 @@ public final class SoldierDriver {
 		boolean mayChoose = plan.morale() == Morale.State.STEADY && !post.squad.strict;
 		for (Enemy enemy : post.group.enemies().inSight(now)) {
 			living(enemy.id()).filter(entity -> entity.distanceTo(body) <= post.sight).ifPresent(entity -> foes.add(
-				new Foe(enemy.id(), LevelGround.vector(entity.position()), inReach(entity), enemy.kind().explodes(),
+				new Foe(enemy.id(), Vectors.of(entity.position()), inReach(entity), enemy.kind().explodes(),
 					mayChoose && post.group.claims().free(post.soldier, enemy)
 						&& mind().filter(mind -> mind.mayTry(post.soldier, enemy, now)).isPresent())));
 		}
@@ -406,11 +406,11 @@ public final class SoldierDriver {
 
 	private boolean friendInFront(LivingEntity target) {
 		Vec3d from = position();
-		Vec3d way = LevelGround.vector(target.position()).subtract(from);
+		Vec3d way = Vectors.of(target.position()).subtract(from);
 		double length = way.length();
 		AABB area = body.getBoundingBox().minmax(target.getBoundingBox());
 		return level().getEntitiesOfClass(Mob.class, area, this::isFriend).stream()
-			.map(friend -> LevelGround.vector(friend.position()).subtract(from))
+			.map(friend -> Vectors.of(friend.position()).subtract(from))
 			.anyMatch(friend -> {
 				double part = friend.dot(way) / Math.max(1, length * length);
 				return part > 0 && part < 1 && friend.subtract(way.scale(part)).length() < LINE_WIDTH;
@@ -615,7 +615,7 @@ public final class SoldierDriver {
 	private Optional<Vec3d> dryPlace() {
 		BlockPos feet = body.blockPosition();
 		return BlockPos.findClosestMatch(feet, DRY_RADIUS, DRY_RADIUS, post.ground::canStand)
-			.map(pos -> LevelGround.vector(Vec3.atBottomCenterOf(pos)));
+			.map(pos -> Vectors.of(Vec3.atBottomCenterOf(pos)));
 	}
 
 	private void goToSlot(LivingEntity enemy) {
@@ -632,7 +632,7 @@ public final class SoldierDriver {
 			body.getMoveControl().setWantedPosition(enemy.getX(), enemy.getY(), enemy.getZ(), ATTACK_SPEED);
 			return;
 		}
-		Trip wanted = new Trip(Purpose.ENEMY, enemy.getId(), LevelGround.vector(enemy.position()));
+		Trip wanted = new Trip(Purpose.ENEMY, enemy.getId(), Vectors.of(enemy.position()));
 		walk(wanted, freeSlots(enemy), 0, ATTACK_SPEED);
 	}
 
@@ -732,7 +732,7 @@ public final class SoldierDriver {
 		}
 		double distance = aim.subtract(position()).length();
 		return distance > LONGEST_SEARCH && found.getEndNode() != null
-			&& LevelGround.vector(found.getEndNode().asVec3()).subtract(aim).length() < distance - PROGRESS;
+			&& Vectors.of(found.getEndNode().asVec3()).subtract(aim).length() < distance - PROGRESS;
 	}
 
 	private Attempt attempt(Trip wanted) {

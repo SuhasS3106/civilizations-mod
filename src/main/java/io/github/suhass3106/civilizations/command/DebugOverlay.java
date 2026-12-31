@@ -1,12 +1,12 @@
 package io.github.suhass3106.civilizations.command;
 
-import io.github.suhass3106.civilizations.military.LevelGround;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -63,7 +63,7 @@ public final class DebugOverlay {
 	}
 
 	private static void show(CivServer civ, ServerPlayer player, Village village) {
-		Village shown = civ.knownVillages().known(village, Optional.of(LevelGround.vector(player.position())));
+		Village shown = civ.knownVillages().known(village, Optional.of(Vectors.of(player.position())));
 		ServerLevel level = player.level();
 		drawRing(level, player, shown);
 		drawCentre(level, player, shown.centre);

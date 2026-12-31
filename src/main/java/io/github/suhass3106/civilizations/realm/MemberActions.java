@@ -38,23 +38,19 @@ public record MemberActions(CivWorldState state, PlayerRef actor, Function<Playe
 		return new ActionResult(true, key, List.of(args));
 	}
 
-	private static ActionResult fail(String key, String... args) {
-		return new ActionResult(false, key, List.of(args));
-	}
-
 	private ActionResult inKingdom(Function<Kingdom, ActionResult> action) {
-		return Roles.kingdomOf(state, actor).map(action).orElseGet(() -> fail(TEXT + "no_kingdom"));
+		return Roles.kingdomOf(state, actor).map(action).orElseGet(() -> BuildActions.fail(TEXT + "no_kingdom"));
 	}
 
 	public ActionResult invite(PlayerRef target) {
 		return inKingdom(kingdom -> Members.invite(state, kingdom.id, actor, target, state.lastTick)
 			? done(TEXT + "invited", names.apply(target))
-			: fail(TEXT + "invite_refused", names.apply(target)));
+			: BuildActions.fail(TEXT + "invite_refused", names.apply(target)));
 	}
 
 	public ActionResult join(int kingdomId) {
 		if (!Members.accept(state, kingdomId, actor, state.lastTick, nowMillis)) {
-			return fail(TEXT + "join_refused");
+			return BuildActions.fail(TEXT + "join_refused");
 		}
 		return inKingdom(kingdom -> done(TEXT + "joined", kingdom.name));
 	}
@@ -62,12 +58,12 @@ public record MemberActions(CivWorldState state, PlayerRef actor, Function<Playe
 	public ActionResult leave() {
 		return inKingdom(kingdom -> Members.of(state, kingdom.id).size() > 1
 				&& Members.leave(state, kingdom.id, actor)
-			? done(TEXT + "left", kingdom.name) : fail(TEXT + "leave_refused"));
+			? done(TEXT + "left", kingdom.name) : BuildActions.fail(TEXT + "leave_refused"));
 	}
 
 	public ActionResult remove(PlayerRef target) {
 		return inKingdom(kingdom -> Members.remove(state, kingdom.id, actor, target)
-			? done(TEXT + "removed", names.apply(target)) : fail(TEXT + "remove_refused"));
+			? done(TEXT + "removed", names.apply(target)) : BuildActions.fail(TEXT + "remove_refused"));
 	}
 
 	public ActionResult setPosition(SetPosition request) {
@@ -75,10 +71,10 @@ public record MemberActions(CivWorldState state, PlayerRef actor, Function<Playe
 			PlayerRef target = new PlayerRef(request.player());
 			Position position = request.position();
 			if (!isGiven(position) || !Members.isMember(state, kingdom.id, target)) {
-				return fail(TEXT + "remove_refused");
+				return BuildActions.fail(TEXT + "remove_refused");
 			}
 			return Roles.refusal(state, kingdom.id, actor, target, position.armyId())
-				.map(reason -> fail("civilizations.role.refused." + reason))
+				.map(reason -> BuildActions.fail("civilizations.role.refused." + reason))
 				.orElseGet(() -> appoint(kingdom, target, position));
 		});
 	}
@@ -100,17 +96,17 @@ public record MemberActions(CivWorldState state, PlayerRef actor, Function<Playe
 	public ActionResult setRight(SetRight request) {
 		return inKingdom(kingdom -> Rights.set(state, kingdom.id, actor, request.role(), request.right(),
 				request.allowed())
-			? done("civilizations.message.done") : fail(TEXT + "right_refused"));
+			? done("civilizations.message.done") : BuildActions.fail(TEXT + "right_refused"));
 	}
 
 	public ActionResult setReserve(SetReserve request) {
 		return inKingdom(kingdom -> {
 			Optional<Craft> craft = Crew.craft(state, request.craftId()).filter(found -> found.kingdomId == kingdom.id);
 			if (craft.isEmpty()) {
-				return fail("civilizations.command.no_craft", String.valueOf(request.craftId()));
+				return BuildActions.fail("civilizations.command.no_craft", String.valueOf(request.craftId()));
 			}
 			if (!Rights.has(state, kingdom.id, actor, Right.RECRUIT)) {
-				return fail(RESERVE + "no_right");
+				return BuildActions.fail(RESERVE + "no_right");
 			}
 			return request.inReserve() ? putIntoReserve(craft.get()) : wake(craft.get());
 		});
@@ -119,7 +115,7 @@ public record MemberActions(CivWorldState state, PlayerRef actor, Function<Playe
 	private ActionResult putIntoReserve(Craft craft) {
 		Optional<String> refusal = CraftReserve.refusal(state, craft);
 		if (refusal.isPresent()) {
-			return fail(RESERVE + refusal.get());
+			return BuildActions.fail(RESERVE + refusal.get());
 		}
 		CraftReserve.put(state, craft);
 		return done("civilizations.command.craft_in_reserve", ReadableIds.of(craft.typeId), String.valueOf(craft.id));
@@ -128,7 +124,7 @@ public record MemberActions(CivWorldState state, PlayerRef actor, Function<Playe
 	private static ActionResult wake(Craft craft) {
 		return CraftReserve.wake(craft)
 			? done("civilizations.command.craft_wakes", ReadableIds.of(craft.typeId), String.valueOf(craft.id))
-			: fail(RESERVE + "not_in_reserve");
+			: BuildActions.fail(RESERVE + "not_in_reserve");
 	}
 
 	public ActionResult propose(ProposeVote request) {
@@ -138,7 +134,7 @@ public record MemberActions(CivWorldState state, PlayerRef actor, Function<Playe
 				? candidate.filter(player -> mayRule(kingdom, player)).isPresent()
 				: candidate.isEmpty() && isKnown(kingdom, request.otherKingdomId());
 			if (!possible) {
-				return fail(VOTE + "refused.not_possible");
+				return BuildActions.fail(VOTE + "refused.not_possible");
 			}
 			return answer(kingdom, request, Votes.open(state, kingdom.id, actor, request.subject(),
 				request.otherKingdomId(), candidate, List.of(), state.lastTick, nowMillis));
@@ -157,7 +153,7 @@ public record MemberActions(CivWorldState state, PlayerRef actor, Function<Playe
 
 	private ActionResult answer(Kingdom kingdom, ProposeVote request, Votes.OpenResult result) {
 		return switch (result) {
-			case Votes.Refused refused -> fail(VOTE + "refused." + refused.reason());
+			case Votes.Refused refused -> BuildActions.fail(VOTE + "refused." + refused.reason());
 			case Votes.Opened ignored -> done(VOTE + "opened");
 			case Votes.DecidedImmediately ignored -> request.subject() == Vote.Subject.PEACE
 				? peace(kingdom, request.otherKingdomId()) : done("civilizations.message.done");
@@ -170,11 +166,11 @@ public record MemberActions(CivWorldState state, PlayerRef actor, Function<Playe
 		}
 		boolean waits = state.military.records.offers.stream()
 			.anyMatch(offer -> offer.from() == kingdom.id && offer.to() == otherKingdomId);
-		return waits ? done(VOTE + "peace_offered") : fail(VOTE + "peace_refused");
+		return waits ? done(VOTE + "peace_offered") : BuildActions.fail(VOTE + "peace_refused");
 	}
 
 	public ActionResult cast(CastVote request) {
 		return inKingdom(kingdom -> Votes.cast(state, request.voteId(), actor, request.ballot())
-			? done(VOTE + "cast") : fail(VOTE + "refused.closed"));
+			? done(VOTE + "cast") : BuildActions.fail(VOTE + "refused.closed"));
 	}
 }

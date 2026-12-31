@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.military.body;
 
 import io.github.suhass3106.civilizations.military.LevelGround;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.server.level.ServerLevel;
@@ -30,7 +31,7 @@ final class NetherColumn {
 		if (attacker.isPresent()) {
 			fight(nether, body, attacker.get(), soldier);
 		} else if (body.position().distanceTo(place) > LOST
-				&& new LevelGround(nether).canStand(LevelGround.vector(place))) {
+				&& new LevelGround(nether).canStand(Vectors.of(place))) {
 			body.setPos(place);
 		} else {
 			body.walkTo(place, SPEED);

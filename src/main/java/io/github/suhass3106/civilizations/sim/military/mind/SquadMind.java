@@ -266,7 +266,7 @@ public final class SquadMind {
 	}
 
 	private Map<SoldierId, Vec3d> formation(Squad squad, Vec3d post, List<Enemy> inSight, SquadGround ground) {
-		double yaw = nearestTo(post, inSight).map(enemy -> Formations.yaw(post, enemy.place()))
+		double yaw = nearestTo(post, inSight).map(enemy -> post.yawTo(enemy.place()))
 			.orElse(layout != null && layout.point.equals(post) ? layout.yaw : 0.0);
 		String name = ground.narrow(post) ? Formations.ARC : openFormation(squad, inSight);
 		Layout wanted = new Layout(name, squad.members.size(), post, yaw);

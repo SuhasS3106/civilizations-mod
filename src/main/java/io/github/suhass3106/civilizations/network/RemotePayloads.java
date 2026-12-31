@@ -1,17 +1,15 @@
 package io.github.suhass3106.civilizations.network;
 
-import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.military.craft.RemoteView;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
 
 public final class RemotePayloads {
 	public record RemoteStart(int entity) implements CustomPacketPayload {
-		public static final Type<RemoteStart> TYPE = typeOf("remote_start");
+		public static final Type<RemoteStart> TYPE = CivPayloads.typeOf("remote_start");
 		public static final StreamCodec<RegistryFriendlyByteBuf, RemoteStart> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, RemoteStart::entity,
 			RemoteStart::new);
@@ -23,7 +21,7 @@ public final class RemotePayloads {
 	}
 
 	public record RemoteEnd(RemoteView.End why) implements CustomPacketPayload {
-		public static final Type<RemoteEnd> TYPE = typeOf("remote_end");
+		public static final Type<RemoteEnd> TYPE = CivPayloads.typeOf("remote_end");
 		private static final RemoteView.End[] ENDS = RemoteView.End.values();
 		public static final StreamCodec<RegistryFriendlyByteBuf, RemoteEnd> CODEC = StreamCodec.of(
 			(buf, payload) -> buf.writeVarInt(payload.why().ordinal()),
@@ -36,7 +34,7 @@ public final class RemotePayloads {
 	}
 
 	public record RemoteLeave() implements CustomPacketPayload {
-		public static final Type<RemoteLeave> TYPE = typeOf("remote_leave");
+		public static final Type<RemoteLeave> TYPE = CivPayloads.typeOf("remote_leave");
 		public static final StreamCodec<RegistryFriendlyByteBuf, RemoteLeave> CODEC = StreamCodec.unit(new RemoteLeave());
 
 		@Override
@@ -46,7 +44,7 @@ public final class RemotePayloads {
 	}
 
 	public record DroneReturn() implements CustomPacketPayload {
-		public static final Type<DroneReturn> TYPE = typeOf("drone_return");
+		public static final Type<DroneReturn> TYPE = CivPayloads.typeOf("drone_return");
 		public static final StreamCodec<RegistryFriendlyByteBuf, DroneReturn> CODEC = StreamCodec.unit(new DroneReturn());
 
 		@Override
@@ -56,7 +54,7 @@ public final class RemotePayloads {
 	}
 
 	public record DroneExplode() implements CustomPacketPayload {
-		public static final Type<DroneExplode> TYPE = typeOf("drone_explode");
+		public static final Type<DroneExplode> TYPE = CivPayloads.typeOf("drone_explode");
 		public static final StreamCodec<RegistryFriendlyByteBuf, DroneExplode> CODEC = StreamCodec.unit(new DroneExplode());
 
 		@Override
@@ -66,7 +64,7 @@ public final class RemotePayloads {
 	}
 
 	public record DroneState(int craft, int charge, boolean returning, int cartridges) implements CustomPacketPayload {
-		public static final Type<DroneState> TYPE = typeOf("drone_state");
+		public static final Type<DroneState> TYPE = CivPayloads.typeOf("drone_state");
 		public static final StreamCodec<RegistryFriendlyByteBuf, DroneState> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, DroneState::craft,
 			ByteBufCodecs.VAR_INT, DroneState::charge,
@@ -82,7 +80,7 @@ public final class RemotePayloads {
 
 
 	public record MissileSteer(float yaw, float pitch, byte lever) implements CustomPacketPayload {
-		public static final Type<MissileSteer> TYPE = typeOf("missile_steer");
+		public static final Type<MissileSteer> TYPE = CivPayloads.typeOf("missile_steer");
 		public static final StreamCodec<RegistryFriendlyByteBuf, MissileSteer> CODEC = StreamCodec.composite(
 			ByteBufCodecs.FLOAT, MissileSteer::yaw,
 			ByteBufCodecs.FLOAT, MissileSteer::pitch,
@@ -96,7 +94,7 @@ public final class RemotePayloads {
 	}
 
 	public record MissileState(int entity, float fuel, float speed) implements CustomPacketPayload {
-		public static final Type<MissileState> TYPE = typeOf("missile_state");
+		public static final Type<MissileState> TYPE = CivPayloads.typeOf("missile_state");
 		public static final StreamCodec<RegistryFriendlyByteBuf, MissileState> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, MissileState::entity,
 			ByteBufCodecs.FLOAT, MissileState::fuel,
@@ -110,10 +108,6 @@ public final class RemotePayloads {
 	}
 
 	private RemotePayloads() {
-	}
-
-	private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> typeOf(String name) {
-		return new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, name));
 	}
 
 	public static void register() {

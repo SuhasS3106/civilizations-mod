@@ -14,7 +14,6 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.datafixers.util.Either;
-import io.github.suhass3106.civilizations.military.LevelGround;
 import io.github.suhass3106.civilizations.rail.RailRoutePlanner;
 import io.github.suhass3106.civilizations.realm.BuildActions;
 import io.github.suhass3106.civilizations.sim.Time;
@@ -35,6 +34,7 @@ import io.github.suhass3106.civilizations.network.RealmPayloads;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -99,6 +99,10 @@ public final class CivCommands {
 		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> add(dispatcher));
 	}
 
+	static CivServer civ(CommandContext<CommandSourceStack> context) {
+		return CivServer.get(context.getSource().getServer());
+	}
+
 	public static void add(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(Commands.literal("civ")
 			.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
@@ -131,9 +135,9 @@ public final class CivCommands {
 	private static LiteralArgumentBuilder<CommandSourceStack> rail() {
 		return Commands.literal("rail")
 			.then(Commands.literal("nodes").executes(context -> reply(context.getSource(),
-				railNodes(CivServer.get(context.getSource().getServer())))))
+				railNodes(civ(context)))))
 			.then(Commands.literal("edges").executes(context -> reply(context.getSource(),
-				railEdges(CivServer.get(context.getSource().getServer())))))
+				railEdges(civ(context)))))
 			.then(Commands.literal("order")
 				.then(Commands.argument("fromNode", IntegerArgumentType.integer(1))
 					.then(Commands.argument("toNode", IntegerArgumentType.integer(1))
@@ -144,7 +148,7 @@ public final class CivCommands {
 				.executes(CivCommands::resumeLine)))
 			.then(Commands.literal("train")
 				.then(Commands.literal("list").executes(context -> reply(context.getSource(),
-					trainList(CivServer.get(context.getSource().getServer())))))
+					trainList(civ(context)))))
 				.then(Commands.literal("buy").then(Commands.argument("edge", IntegerArgumentType.integer(1))
 					.then(Commands.argument("cars", StringArgumentType.greedyString())
 						.executes(context -> onVillage(context, false, CivCommands::buyTrain)))))
@@ -190,7 +194,7 @@ public final class CivCommands {
 	}
 
 	private static int orderGoods(CommandContext<CommandSourceStack> context) {
-		CivServer civ = CivServer.get(context.getSource().getServer());
+		CivServer civ = civ(context);
 		Optional<TrainState> train = civ.state().rail.train(IntegerArgumentType.getInteger(context, "train"));
 		if (train.isEmpty()) {
 			context.getSource().sendFailure(Component.translatable("civilizations.command.no_such_train"));
@@ -213,7 +217,7 @@ public final class CivCommands {
 	}
 
 	private static int resumeLine(CommandContext<CommandSourceStack> context) {
-		CivServer civ = CivServer.get(context.getSource().getServer());
+		CivServer civ = civ(context);
 		int edgeId = IntegerArgumentType.getInteger(context, "edge");
 		Optional<Kingdom> owner = civ.state().rail.edge(edgeId).flatMap(e -> Kingdoms.of(civ.state(), e.ownerVillageId));
 		if (owner.isPresent() && !ArmyCommands.hasRight(context.getSource(), civ.state(), owner.get().id, Right.TRAINS)) {
@@ -265,7 +269,7 @@ public final class CivCommands {
 	}
 
 	private static int cancelLine(CommandContext<CommandSourceStack> context) {
-		CivServer civ = CivServer.get(context.getSource().getServer());
+		CivServer civ = civ(context);
 		int edgeId = IntegerArgumentType.getInteger(context, "edge");
 		Optional<Kingdom> owner = civ.state().rail.edge(edgeId).flatMap(e -> Kingdoms.of(civ.state(), e.ownerVillageId));
 		if (owner.isPresent() && !ArmyCommands.hasRight(context.getSource(), civ.state(), owner.get().id, Right.TRAINS)) {
@@ -326,7 +330,7 @@ public final class CivCommands {
 	private static KnownVillages.TownReport knownView(CommandContext<CommandSourceStack> context, CivServer civ,
 			Village village) {
 		Optional<Vec3d> playerPlace = context.getSource().getLevel() == context.getSource().getServer().overworld()
-			? Optional.of(LevelGround.vector(context.getSource().getPosition())) : Optional.empty();
+			? Optional.of(Vectors.of(context.getSource().getPosition())) : Optional.empty();
 		KnownVillages.TownReport view = civ.knownVillages().inspect(civ.state(), village, playerPlace);
 		view.ageTicks().ifPresent(ticks -> context.getSource().sendSuccess(
 			() -> Component.translatable("civilizations.message.no_news_from", view.village().name,
@@ -497,7 +501,7 @@ public final class CivCommands {
 	private static CompletableFuture<Suggestions> suggestBuildings(CommandContext<CommandSourceStack> context,
 			SuggestionsBuilder builder) {
 		return SharedSuggestionProvider.suggest(
-			CivServer.get(context.getSource().getServer()).definitions().all().stream().map(BuildingDefinition::id),
+			civ(context).definitions().all().stream().map(BuildingDefinition::id),
 			builder);
 	}
 
@@ -564,7 +568,7 @@ public final class CivCommands {
 
 	private static int setLabourSpeed(CommandContext<CommandSourceStack> context) {
 		double multiplier = DoubleArgumentType.getDouble(context, "multiplier");
-		CivServer.get(context.getSource().getServer()).simulation().setLabourMultiplier(multiplier);
+		civ(context).simulation().setLabourMultiplier(multiplier);
 		return reply(context.getSource(), Component.translatable("civilizations.command.build_speed", multiplier));
 	}
 
@@ -756,7 +760,7 @@ public final class CivCommands {
 	private static CompletableFuture<Suggestions> suggestVillages(CommandContext<CommandSourceStack> context,
 			SuggestionsBuilder builder) {
 		return SharedSuggestionProvider.suggest(
-			CivServer.get(context.getSource().getServer()).state().villages.stream().map(v -> String.valueOf(v.id)),
+			civ(context).state().villages.stream().map(v -> String.valueOf(v.id)),
 			builder);
 	}
 

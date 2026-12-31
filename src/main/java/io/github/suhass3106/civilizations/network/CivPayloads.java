@@ -128,7 +128,7 @@ public final class CivPayloads {
 	private CivPayloads() {
 	}
 
-	private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> typeOf(String name) {
+	static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> typeOf(String name) {
 		return new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, name));
 	}
 

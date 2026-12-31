@@ -83,12 +83,8 @@ final class PeaceCommands {
 			.executes(context -> offer(context, demand, List.of(reader.read(context))));
 	}
 
-	private static CivServer civ(CommandContext<CommandSourceStack> context) {
-		return CivServer.get(context.getSource().getServer());
-	}
-
 	private static int offer(CommandContext<CommandSourceStack> context, boolean demand, List<Term> terms) {
-		CivServer civ = civ(context);
+		CivServer civ = CivCommands.civ(context);
 		int enemy = IntegerArgumentType.getInteger(context, "kingdom");
 		return onKingdom(context, own -> {
 			if (!ArmyCommands.hasRight(context.getSource(), civ.state(), own.id, Right.DIPLOMACY)) {
@@ -112,18 +108,18 @@ final class PeaceCommands {
 		if (result != Peace.Result.ACCEPTED && result != Peace.Result.SENT) {
 			return fail(context, key);
 		}
-		civ(context).markDirty();
+		CivCommands.civ(context).markDirty();
 		return succeed(context, Component.translatable(key));
 	}
 
 	private static Optional<PeaceOffer> received(CommandContext<CommandSourceStack> context, Kingdom own) {
 		int enemy = IntegerArgumentType.getInteger(context, "kingdom");
-		return civ(context).state().military.records.offers.stream()
+		return CivCommands.civ(context).state().military.records.offers.stream()
 			.filter(offer -> offer.from() == enemy && offer.to() == own.id).findFirst();
 	}
 
 	private static int accept(CommandContext<CommandSourceStack> context) {
-		CivServer civ = civ(context);
+		CivServer civ = CivCommands.civ(context);
 		CivWorldState state = civ.state();
 		return onKingdom(context, own -> {
 			if (!ArmyCommands.hasRight(context.getSource(), state, own.id, Right.DIPLOMACY)) {
@@ -159,19 +155,19 @@ final class PeaceCommands {
 
 	private static int refuse(CommandContext<CommandSourceStack> context) {
 		return onKingdom(context, own -> {
-			if (!ArmyCommands.hasRight(context.getSource(), civ(context).state(), own.id, Right.DIPLOMACY)) {
+			if (!ArmyCommands.hasRight(context.getSource(), CivCommands.civ(context).state(), own.id, Right.DIPLOMACY)) {
 				return ArmyCommands.noRight(context, Right.DIPLOMACY);
 			}
 			return received(context, own).map(offer -> {
-			civ(context).state().military.records.offers.remove(offer);
-			civ(context).markDirty();
+			CivCommands.civ(context).state().military.records.offers.remove(offer);
+			CivCommands.civ(context).markDirty();
 			return succeed(context, Component.translatable(TEXT + "offer_refused"));
 		}).orElseGet(() -> fail(context, TEXT + "no_offer"));
 		});
 	}
 
 	private static int answerDemand(CommandContext<CommandSourceStack> context, boolean pays) {
-		CivWorldState state = civ(context).state();
+		CivWorldState state = CivCommands.civ(context).state();
 		int from = IntegerArgumentType.getInteger(context, "kingdom");
 		return onKingdom(context, own -> {
 			if (!ArmyCommands.hasRight(context.getSource(), state, own.id, Right.DIPLOMACY)) {
@@ -188,13 +184,13 @@ final class PeaceCommands {
 			if (!pays) {
 				Raids.refuse(state, demand.get(), Time.day(state.lastTick));
 			}
-			civ(context).markDirty();
+			CivCommands.civ(context).markDirty();
 			return succeed(context, Component.translatable(TEXT + (pays ? "paid" : "defied")));
 		});
 	}
 
 	private static int show(CommandContext<CommandSourceStack> context) {
-		CivWorldState state = civ(context).state();
+		CivWorldState state = CivCommands.civ(context).state();
 		return onKingdom(context, own -> {
 			int shown = 0;
 			for (Kingdom enemy : state.kingdoms) {

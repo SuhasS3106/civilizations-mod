@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.block.MovingPartBlockEntity;
 import io.github.suhass3106.civilizations.construction.BlockStrings;
 import io.github.suhass3106.civilizations.construction.MovingParts;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.construction.BlockNames;
 import io.github.suhass3106.civilizations.sim.show.BuildingShow;
 import io.github.suhass3106.civilizations.sim.show.LitRule;
 import io.github.suhass3106.civilizations.world.Positions;
@@ -67,7 +68,7 @@ final class StructureScene {
 		BooleanProperty property = now.hasProperty(BlockStateProperties.LIT) ? BlockStateProperties.LIT
 			: BlockStateProperties.OPEN;
 		if (now.hasProperty(property) && now.getValue(property) != burns
-				&& BlockStrings.id(BlockStrings.of(now)).equals(blockId)) {
+				&& BlockNames.id(BlockStrings.of(now)).equals(blockId)) {
 			level.setBlock(place, now.setValue(property, burns), SET_FLAGS);
 		}
 	}
@@ -101,6 +102,6 @@ final class StructureScene {
 	}
 
 	private static boolean hasSameId(BlockState state, String block) {
-		return BlockStrings.id(BlockStrings.of(state)).equals(BlockStrings.id(block));
+		return BlockNames.id(BlockStrings.of(state)).equals(BlockNames.id(block));
 	}
 }

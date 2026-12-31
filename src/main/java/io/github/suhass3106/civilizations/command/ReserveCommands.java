@@ -39,13 +39,9 @@ final class ReserveCommands {
 			.executes(context -> onCraft(context, craft -> wake(context, craft))));
 	}
 
-	private static CivServer civ(CommandContext<CommandSourceStack> context) {
-		return CivServer.get(context.getSource().getServer());
-	}
-
 	private static CompletableFuture<Suggestions> crafts(CommandContext<CommandSourceStack> context,
 			SuggestionsBuilder builder, boolean inReserve) {
-		civ(context).state().military.crafts.stream()
+		CivCommands.civ(context).state().military.crafts.stream()
 			.filter(craft -> craft.care.inReserve() == inReserve)
 			.filter(craft -> Integer.toString(craft.id).startsWith(builder.getRemaining()))
 			.forEach(craft -> builder.suggest(craft.id, name(craft)));
@@ -59,13 +55,13 @@ final class ReserveCommands {
 	private static int onCraft(CommandContext<CommandSourceStack> context, Function<Craft, Integer> action) {
 		int id = IntegerArgumentType.getInteger(context, CRAFT);
 		return onKingdom(context, kingdom -> {
-			Optional<Craft> own = Crew.craft(civ(context).state(), id).filter(craft -> craft.kingdomId == kingdom.id);
+			Optional<Craft> own = Crew.craft(CivCommands.civ(context).state(), id).filter(craft -> craft.kingdomId == kingdom.id);
 			return own.map(action).orElseGet(() -> fail(context, "civilizations.command.no_craft", id));
 		});
 	}
 
 	private static int put(CommandContext<CommandSourceStack> context, Craft craft) {
-		CivServer civ = civ(context);
+		CivServer civ = CivCommands.civ(context);
 		Optional<String> refusal = CraftReserve.refusal(civ.state(), craft);
 		if (refusal.isPresent()) {
 			return fail(context, "civilizations.reserve.refused." + refusal.get());
@@ -79,7 +75,7 @@ final class ReserveCommands {
 		if (!CraftReserve.wake(craft)) {
 			return fail(context, "civilizations.reserve.refused.not_in_reserve");
 		}
-		civ(context).markDirty();
+		CivCommands.civ(context).markDirty();
 		return succeed(context, Component.translatable("civilizations.command.craft_wakes", name(craft), craft.id));
 	}
 }

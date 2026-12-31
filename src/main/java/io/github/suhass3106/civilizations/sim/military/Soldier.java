@@ -23,6 +23,10 @@ public final class Soldier {
 		this.unitId = unitId;
 	}
 
+	public boolean isAlive() {
+		return state != SoldierState.DEAD && state != SoldierState.MISSING;
+	}
+
 	public Soldier copy() {
 		Soldier s = new Soldier(id, unitId);
 		s.healthPart = healthPart;

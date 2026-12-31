@@ -1,27 +1,22 @@
 package io.github.suhass3106.civilizations.client.craft;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.client.hud.ScopeOverlay;
 import io.github.suhass3106.civilizations.sim.military.craft.SeatWork;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 public final class Binoculars {
 	static final float ZOOM = 1 / 8F;
-	private static final Identifier VIEW =
-		Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "textures/gui/gun_scope.png");
-	private static final int BLACK = 0xFF000000;
 
 	private Binoculars() {
 	}
 
 	static void register() {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR,
-			Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "binoculars"), Binoculars::draw);
+			Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "binoculars"), ScopeOverlay.when(Binoculars::isShown));
 	}
 
 	public static boolean isShown(Minecraft client) {
@@ -33,21 +28,5 @@ public final class Binoculars {
 
 	public static double slower(double turn) {
 		return isShown(Minecraft.getInstance()) ? turn * ZOOM : turn;
-	}
-
-	private static void draw(GuiGraphicsExtractor graphics, DeltaTracker tracker) {
-		if (!isShown(Minecraft.getInstance())) {
-			return;
-		}
-		int width = graphics.guiWidth();
-		int height = graphics.guiHeight();
-		int size = Math.min(width, height);
-		int left = (width - size) / 2;
-		int top = (height - size) / 2;
-		graphics.blit(RenderPipelines.GUI_TEXTURED, VIEW, left, top, 0, 0, size, size, size, size);
-		graphics.fill(0, 0, width, top, BLACK);
-		graphics.fill(0, top + size, width, height, BLACK);
-		graphics.fill(0, top, left, top + size, BLACK);
-		graphics.fill(left + size, top, width, top + size, BLACK);
 	}
 }

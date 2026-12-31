@@ -2,7 +2,6 @@ package io.github.suhass3106.civilizations.worldgen;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.command.ArmyCommands;
-import io.github.suhass3106.civilizations.military.LevelGround;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
@@ -21,6 +20,7 @@ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -131,7 +131,7 @@ final class FleetPairsCheck {
 		BlockPos surface = new BlockPos(capital.x() + SEA_OFFSET, level.getSeaLevel() - 1, capital.z());
 		context.generate(surface.getX(), surface.getZ(), GENERATED_RADIUS);
 		fillTheSea(level, surface);
-		place = LevelGround.vector(Vec3.atBottomCenterOf(surface.above()));
+		place = Vectors.of(Vec3.atBottomCenterOf(surface.above()));
 		civ = CivServer.get(level.getServer());
 		kingdom = TestKingdoms.npc(civ.state(), village(FIRST_VILLAGE, surface, HOME_DISTANCE));
 		enemy = TestKingdoms.npc(civ.state(), village(FIRST_VILLAGE + 1, surface, -HOME_DISTANCE));

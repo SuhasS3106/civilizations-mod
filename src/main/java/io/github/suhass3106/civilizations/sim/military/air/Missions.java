@@ -79,7 +79,7 @@ public final class Missions {
 
 	public static Result give(CivWorldState state, MilitaryCatalog catalog, Craft craft, Kind kind, Village target,
 			long tick) {
-		return give(state, catalog, craft, kind, Optional.of(target), middle(target), tick);
+		return give(state, catalog, craft, kind, Optional.of(target), target.centre.middle(), tick);
 	}
 
 	public static Result strike(CivWorldState state, MilitaryCatalog catalog, Craft craft, Village town, Vec3d aim,
@@ -268,12 +268,8 @@ public final class Missions {
 	private static Optional<Village> nearestVillage(CivWorldState state, Vec3d place) {
 		return state.villages.stream()
 			.min((a, b) -> Double.compare(
-				middle(a).horizontalDistance(place),
-				middle(b).horizontalDistance(place)));
-	}
-
-	static Vec3d middle(Village village) {
-		return new Vec3d(village.centre.x() + 0.5, village.centre.y(), village.centre.z() + 0.5);
+				a.centre.middle().horizontalDistance(place),
+				b.centre.middle().horizontalDistance(place)));
 	}
 
 	public static void step(CivWorldState state, MilitaryCatalog catalog, long ticks) {
@@ -399,7 +395,7 @@ public final class Missions {
 	private static void hunt(CivWorldState state, Craft craft) {
 		Mission mission = craft.mission;
 		Optional<Craft> enemy = AirFire.nearestEnemy(state, craft.kingdomId, craft.motion.position(), SEES);
-		Optional<Vec3d> town = Villages.byId(state, mission.townId()).map(Missions::middle);
+		Optional<Vec3d> town = Villages.byId(state, mission.townId()).map(village -> village.centre.middle());
 		if (enemy.isEmpty() && mission.kind() == Kind.INTERCEPT && town.isPresent()) {
 			craft.mission = raider(state, craft, town.get()).map(mission::to).orElse(mission.now(Manoeuvre.RETURN));
 			return;

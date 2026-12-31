@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.Optional;
 import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
@@ -97,7 +98,7 @@ public final class MissileProjectile extends StoneProjectile {
 
 	static MissileProjectile launch(ServerLevel level, Vec3 from, Vec3 to, WeaponType weapon, CraftBody shooter,
 			Optional<Craft> target) {
-		return launch(level, new GunCrew.Shell(from, vec(to.subtract(from)).normalize(), to), weapon, shooter, target);
+		return launch(level, new GunCrew.Shell(from, Vectors.of(to.subtract(from)).normalize(), to), weapon, shooter, target);
 	}
 
 	static MissileProjectile launch(ServerLevel level, GunCrew.Shell shell, WeaponType weapon, CraftBody shooter,
@@ -110,14 +111,14 @@ public final class MissileProjectile extends StoneProjectile {
 			level.getRandom().nextDouble())).isPresent();
 		missile.load(weapon.id());
 		missile.weapon = weapon;
-		missile.aim = vec(to);
+		missile.aim = Vectors.of(to);
 		missile.targetId = target.map(craft -> craft.id).orElse(null);
 		missile.kingdomId = Attackers.kingdom(state, shooter).orElse(0);
 		missile.isFiredByAPlayer = shooter.driver().isPresent();
 		missile.flight = missile.isFiredByAPlayer
-			? MissileFlight.launchByAPlayer(vec(from), missile.aim, weapon.reach(), decoyed, shooter.motion().velocity())
+			? MissileFlight.launchByAPlayer(Vectors.of(from), missile.aim, weapon.reach(), decoyed, shooter.motion().velocity())
 				.pointed(shell.velocity())
-			: MissileFlight.launch(vec(from), missile.aim, weapon.reach(), decoyed);
+			: MissileFlight.launch(Vectors.of(from), missile.aim, weapon.reach(), decoyed);
 		missile.fly(level, from, missile.flight.speed(), weapon.blast().orElseThrow(), shooter);
 		return missile;
 	}
@@ -135,7 +136,7 @@ public final class MissileProjectile extends StoneProjectile {
 		missile.kingdomId = Attackers.kingdom(state, shooter).orElse(0);
 		missile.isFiredByAPlayer = true;
 		missile.launchOrigin = from;
-		missile.steered = SteeredFlight.launch(vec(from), dir);
+		missile.steered = SteeredFlight.launch(Vectors.of(from), dir);
 		missile.wantedWay = missile.steered.nose();
 		missile.lever = 0;
 		missile.entityData.set(STEERED, true);
@@ -198,7 +199,7 @@ public final class MissileProjectile extends StoneProjectile {
 			return;
 		}
 		Optional<Vec3d> place = targetId == null ? Optional.of(aim) : target.map(craft -> middle(civ, craft));
-		flight = flight.from(vec(position())).next(place);
+		flight = flight.from(Vectors.of(position())).next(place);
 		setDeltaMovement(flight.speed().x(), flight.speed().y(), flight.speed().z());
 		super.tick();
 		if (isRemoved()) {
@@ -246,7 +247,7 @@ public final class MissileProjectile extends StoneProjectile {
 			return;
 		}
 		Vec3 from = position();
-		SteeredFlight synced = new SteeredFlight(vec(from), steered.nose(), steered.speed(), steered.pace(),
+		SteeredFlight synced = new SteeredFlight(Vectors.of(from), steered.nose(), steered.speed(), steered.pace(),
 			steered.fuel());
 		Vec3 ahead = from.add(synced.speed().x() * 2.0, synced.speed().y() * 2.0, synced.speed().z() * 2.0);
 		updateTicket(level, new ChunkPos(Mth.floor(ahead.x) >> 4, Mth.floor(ahead.z) >> 4));
@@ -345,7 +346,7 @@ public final class MissileProjectile extends StoneProjectile {
 
 	boolean calculate(CivServer civ) {
 		Optional<Craft> target = target(civ)
-			.filter(craft -> flight.from(vec(position())).reaches(MissileFlight.straightOn(craft)));
+			.filter(craft -> flight.from(Vectors.of(position())).reaches(MissileFlight.straightOn(craft)));
 		target.ifPresent(craft -> hurt(civ, craft));
 		return target.isPresent();
 	}
@@ -426,9 +427,5 @@ public final class MissileProjectile extends StoneProjectile {
 			return;
 		}
 		explodeOrBurst(level, result);
-	}
-
-	private static Vec3d vec(Vec3 place) {
-		return new Vec3d(place.x, place.y, place.z);
 	}
 }

@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.client.craft;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.client.hud.HudColours;
 import io.github.suhass3106.civilizations.military.craft.CraftBody;
 import io.github.suhass3106.civilizations.military.craft.DeckAnchor;
 import io.github.suhass3106.civilizations.network.SeatPayloads.Kind;
@@ -24,11 +25,8 @@ final class SeatHud {
 	private static final int PANEL_PADDING = 4;
 	private static final int ABOVE_HOTBAR = 52;
 	private static final int BAR_HEIGHT = 3;
-	private static final int BG = 0x90000000;
-	private static final int BRIGHT = 0xFFFFFFFF;
 	private static final int NORMAL = 0xFFD0D0D0;
 	private static final int GREY = 0xFF888888;
-	private static final int AMBER = 0xFFFFAA00;
 
 	private static SeatList list;
 	private static int listTicks;
@@ -112,10 +110,10 @@ final class SeatHud {
 			maxWidth = Math.max(maxWidth, client.font.width(lines[i]));
 		}
 		int width = maxWidth + PANEL_PADDING * 2;
-		graphics.fill(MARGIN, top, MARGIN + width, top + height, BG);
+		graphics.fill(MARGIN, top, MARGIN + width, top + height, HudColours.DARK);
 		for (int i = 0; i < rows; i++) {
 			SeatRow row = current.rows().get(i);
-			int colour = i == current.own() ? BRIGHT : row.kind() == Kind.EMPTY ? GREY : NORMAL;
+			int colour = i == current.own() ? HudColours.WHITE : row.kind() == Kind.EMPTY ? GREY : NORMAL;
 			graphics.text(client.font, lines[i], MARGIN + PANEL_PADDING, top + PANEL_PADDING + i * ROW_HEIGHT, colour);
 		}
 	}
@@ -126,11 +124,11 @@ final class SeatHud {
 		int width = textWidth + PANEL_PADDING * 2;
 		int left = (graphics.guiWidth() - width) / 2;
 		int top = graphics.guiHeight() - ABOVE_HOTBAR;
-		graphics.fill(left, top, left + width, top + ROW_HEIGHT + BAR_HEIGHT + PANEL_PADDING * 2, BG);
-		graphics.text(client.font, text, left + PANEL_PADDING, top + PANEL_PADDING, BRIGHT);
+		graphics.fill(left, top, left + width, top + ROW_HEIGHT + BAR_HEIGHT + PANEL_PADDING * 2, HudColours.DARK);
+		graphics.text(client.font, text, left + PANEL_PADDING, top + PANEL_PADDING, HudColours.WHITE);
 		int barTop = top + PANEL_PADDING + ROW_HEIGHT;
 		int barWidth = (int) Math.round(textWidth * Math.clamp((double) remaining / SeatRequests.LASTS, 0, 1));
-		graphics.fill(left + PANEL_PADDING, barTop, left + PANEL_PADDING + barWidth, barTop + BAR_HEIGHT, AMBER);
+		graphics.fill(left + PANEL_PADDING, barTop, left + PANEL_PADDING + barWidth, barTop + BAR_HEIGHT, HudColours.AMBER);
 	}
 
 	private static String roleLabel(String role) {

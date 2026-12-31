@@ -32,7 +32,7 @@ public final class OpenWork {
 				earlier.addAll(current);
 				current.clear();
 			}
-			boolean firstOfColumn = current.add(column(work.pos()));
+			boolean firstOfColumn = current.add(work.pos().column());
 			if ((firstOfColumn || !groundWork(work)) && !waits(work.pos(), earlier)) {
 				open.add(new Item(work, stage));
 			}
@@ -61,9 +61,5 @@ public final class OpenWork {
 			}
 		}
 		return false;
-	}
-
-	private static Pos column(Pos pos) {
-		return new Pos(pos.x(), 0, pos.z());
 	}
 }

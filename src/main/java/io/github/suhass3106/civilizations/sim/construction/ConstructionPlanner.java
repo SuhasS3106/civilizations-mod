@@ -31,8 +31,8 @@ public final class ConstructionPlanner {
 
 	public static List<WorkItem> planNew(Map<Pos, String> template, Set<Pos> footprint, int buffer, int targetY,
 			Set<Pos> roads, Set<Pos> protectedArea, TerrainView terrain) {
-		Set<Pos> columns = columns(footprint);
-		Set<Pos> excluded = columns(protectedArea);
+		Set<Pos> columns = Pos.columns(footprint);
+		Set<Pos> excluded = Pos.columns(protectedArea);
 		excluded.removeAll(columns);
 		List<WorkItem> items = new ArrayList<>(clearAndLevel(columns, excluded, buffer, targetY, roads, terrain));
 		items.addAll(places(template, template.keySet(), terrain));
@@ -47,10 +47,10 @@ public final class ConstructionPlanner {
 	public static List<WorkItem> planUpgrade(Map<Pos, String> from, Map<Pos, String> to, Set<Pos> newFootprint,
 			Set<Pos> oldFootprint, int buffer, int targetY, Set<Pos> roads, Set<Pos> protectedArea,
 			TerrainView terrain) {
-		Set<Pos> oldColumns = columns(oldFootprint);
-		Set<Pos> grown = columns(newFootprint);
+		Set<Pos> oldColumns = Pos.columns(oldFootprint);
+		Set<Pos> grown = Pos.columns(newFootprint);
 		grown.removeAll(oldColumns);
-		Set<Pos> excluded = columns(protectedArea);
+		Set<Pos> excluded = Pos.columns(protectedArea);
 		excluded.removeAll(grown);
 		excluded.addAll(oldColumns);
 		List<WorkItem> items = new ArrayList<>(clearAndLevel(grown, excluded, buffer, targetY, roads, terrain));
@@ -140,12 +140,6 @@ public final class ConstructionPlanner {
 			.sorted(order)
 			.map(p -> new WorkItem(WorkKind.PLACE, p, template.get(p), LABOUR_PER_ITEM))
 			.toList();
-	}
-
-	private static Set<Pos> columns(Set<Pos> footprint) {
-		Set<Pos> columns = new HashSet<>();
-		footprint.forEach(p -> columns.add(new Pos(p.x(), 0, p.z())));
-		return columns;
 	}
 
 	private static Set<Pos> withBuffer(Set<Pos> columns, int buffer) {

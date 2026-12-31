@@ -46,7 +46,7 @@ final class CraftInput {
 		return Math.clamp(Mth.wrapDegrees(away) / fastest, -1, 1);
 	}
 
-	private static double axis(boolean more, boolean less) {
+	static double axis(boolean more, boolean less) {
 		return (more ? 1 : 0) - (less ? 1 : 0);
 	}
 }

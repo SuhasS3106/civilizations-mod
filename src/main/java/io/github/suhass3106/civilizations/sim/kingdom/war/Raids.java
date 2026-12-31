@@ -116,8 +116,8 @@ public final class Raids {
 
 	public static void daily(CivWorldState state, RoutePlanner routes) {
 		WarRecords records = state.military.records;
-		records.demands.removeIf(demand -> gone(state, demand.from()) || gone(state, demand.to()));
-		records.raidCounts.removeIf(count -> gone(state, count.from()) || gone(state, count.to()));
+		records.demands.removeIf(demand -> Peace.gone(state, demand.from()) || Peace.gone(state, demand.to()));
+		records.raidCounts.removeIf(count -> Peace.gone(state, count.from()) || Peace.gone(state, count.to()));
 		records.raids.forEach(raid -> march(state, routes, raid));
 	}
 
@@ -192,10 +192,6 @@ public final class Raids {
 
 	private static Optional<Village> capital(CivWorldState state, int kingdomId) {
 		return Kingdoms.byId(state, kingdomId).flatMap(kingdom -> Villages.byId(state, kingdom.capitalId));
-	}
-
-	private static boolean gone(CivWorldState state, int kingdomId) {
-		return Kingdoms.byId(state, kingdomId).isEmpty();
 	}
 
 	static String shortName(String good) {

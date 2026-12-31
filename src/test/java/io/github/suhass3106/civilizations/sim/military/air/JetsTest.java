@@ -2,7 +2,6 @@ package io.github.suhass3106.civilizations.sim.military.air;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.persist.TestCatalogs;
@@ -158,7 +157,7 @@ class JetsTest {
 		AirScene.build(scene.target, 30, "civilizations:test_radar", Effects.NONE.with(Works.radar(20, 1500)));
 		Craft bomber = scene.craft(scene.own, "civilizations:jet_bomber");
 		KingAir.daily(scene.state, AirScene.CATALOG, 0);
-		assertEquals(Missions.middle(scene.target), bomber.mission.target());
+		assertEquals(scene.target.centre.middle(), bomber.mission.target());
 		bomber.mission = null;
 		scene.state.military.research.computeIfAbsent(scene.own.id, id -> new ResearchState()).finished
 			.add("air_strike_first");

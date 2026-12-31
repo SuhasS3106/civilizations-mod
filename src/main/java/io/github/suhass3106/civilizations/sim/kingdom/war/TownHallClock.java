@@ -20,6 +20,8 @@ import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
+import io.github.suhass3106.civilizations.sim.world.Grid;
+import io.github.suhass3106.civilizations.sim.world.IntPair;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -69,7 +71,7 @@ public final class TownHallClock {
 				}
 				for (Soldier soldier : squad.members) {
 					if (soldier.state == SoldierState.READY || soldier.state == SoldierState.WOUNDED) {
-						long key = cellKey(soldier.position);
+						long key = Grid.keyAt(soldier.position, CELL);
 						grid.computeIfAbsent(key, ignored -> new ArrayList<>())
 							.add(new Fighter(army.kingdomId, soldier.position));
 					}
@@ -77,14 +79,6 @@ public final class TownHallClock {
 			}
 		}
 		return grid;
-	}
-
-	private static long cellKey(Vec3d place) {
-		return pack(Math.floorDiv((int) Math.floor(place.x()), CELL), Math.floorDiv((int) Math.floor(place.z()), CELL));
-	}
-
-	private static long pack(int cx, int cz) {
-		return (((long) cx) << 32) | (cz & 0xffffffffL);
 	}
 
 	private static boolean isIn(Set<Integer> attackers, Set<Integer> defenders, int kingdomId) {
@@ -176,7 +170,7 @@ public final class TownHallClock {
 		Map<Integer, Integer> counts = new HashMap<>();
 		for (int dx = -1; dx <= 1; dx++) {
 			for (int dz = -1; dz <= 1; dz++) {
-				List<Fighter> bucket = fighters.get(pack(cx + dx, cz + dz));
+				List<Fighter> bucket = fighters.get(IntPair.key(cx + dx, cz + dz));
 				if (bucket == null) {
 					continue;
 				}

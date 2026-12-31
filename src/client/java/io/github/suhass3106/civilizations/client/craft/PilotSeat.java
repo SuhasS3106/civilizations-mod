@@ -20,6 +20,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.PilotStick.Situatio
 import io.github.suhass3106.civilizations.sim.military.craft.RotorMovement;
 import io.github.suhass3106.civilizations.sim.military.craft.RotorStick;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.CameraType;
@@ -76,7 +77,7 @@ public final class PilotSeat {
 		MotionGround ground = body.ground();
 		Flight before = flight;
 		if (hovers()) {
-			flight = RotorMovement.step(flight, attitude, axis(keys.jump(), keys.shift()), limits, ground);
+			flight = RotorMovement.step(flight, attitude, CraftInput.axis(keys.jump(), keys.shift()), limits, ground);
 		} else {
 			boosts = keys.shift() && limits.canBoost();
 			throttle = boosts ? 1 : Lever.throttle(throttle, keys.forward(), keys.backward());
@@ -100,10 +101,6 @@ public final class PilotSeat {
 
 	private static boolean hovers() {
 		return craft != null && craft.kind() == CraftKind.HOVER;
-	}
-
-	private static double axis(boolean more, boolean less) {
-		return (more ? 1 : 0) - (less ? 1 : 0);
 	}
 
 	private static boolean isParked() {
@@ -184,24 +181,20 @@ public final class PilotSeat {
 
 	private static void fly(LocalPlayer player, double seconds) {
 		Input keys = player.input.keyPresses;
-		double pedal = axis(keys.right(), keys.left());
+		double pedal = CraftInput.axis(keys.right(), keys.left());
 		PilotLimits limits = craft.pilotLimits();
 		attitude = hovers()
-			? rotor.turn(attitude, pedal, axis(keys.forward(), keys.backward()), seconds, situation.grounded(),
+			? rotor.turn(attitude, pedal, CraftInput.axis(keys.forward(), keys.backward()), seconds, situation.grounded(),
 				Math.min(1, flight.speed() / craft.shape().speed()))
 			: stick.turn(attitude, pedal, seconds, situation, limits);
-		camera.slerp(CraftRotation.of(attitude), (float) share(seconds, CAMERA_SECONDS));
+		camera.slerp(CraftRotation.of(attitude), (float) PilotStick.share(seconds, CAMERA_SECONDS));
 		if (!looksAround()) {
-			lookYaw -= lookYaw * share(seconds, LOOK_BACK_SECONDS);
-			lookPitch -= lookPitch * share(seconds, LOOK_BACK_SECONDS);
+			lookYaw -= lookYaw * PilotStick.share(seconds, LOOK_BACK_SECONDS);
+			lookPitch -= lookPitch * PilotStick.share(seconds, LOOK_BACK_SECONDS);
 		}
 		player.setYRot((float) attitude.yaw());
 		player.setXRot((float) attitude.pitch());
 		player.setYHeadRot(player.getYRot());
-	}
-
-	private static double share(double seconds, double smooth) {
-		return 1 - Math.exp(-seconds / smooth);
 	}
 
 	private static View view(CameraType type, float partialTick) {
@@ -210,7 +203,7 @@ public final class PilotSeat {
 		Quaternionf rotation = base.rotateY((float) Math.toRadians(-yaw)).rotateX((float) Math.toRadians(-lookPitch));
 		Vec3 centre = centre(partialTick);
 		return type.isFirstPerson()
-			? new View(centre.add(toWorld(attitude.up().scale(EYE_ABOVE).add(attitude.nose().scale(EYE_AHEAD)))), rotation, 0)
+			? new View(centre.add(Vectors.of(attitude.up().scale(EYE_ABOVE).add(attitude.nose().scale(EYE_AHEAD)))), rotation, 0)
 			: new View(centre, rotation, ChaseView.distance(craft.length()));
 	}
 
@@ -218,12 +211,8 @@ public final class PilotSeat {
 		return craft.getPosition(partialTick).add(0, craft.shape().height(), 0);
 	}
 
-	private static Vec3 toWorld(Vec3d vector) {
-		return new Vec3(vector.x(), vector.y(), vector.z());
-	}
-
 	static Vec3 aheadOfTheNose(double blocks, float partialTick) {
-		return centre(partialTick).add(toWorld(attitude.nose().scale(blocks)));
+		return centre(partialTick).add(Vectors.of(attitude.nose().scale(blocks)));
 	}
 
 	static Quaternionf rotation(CraftBody body, float partialTick) {

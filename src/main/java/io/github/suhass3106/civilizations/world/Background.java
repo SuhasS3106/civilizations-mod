@@ -1,7 +1,10 @@
 package io.github.suhass3106.civilizations.world;
 
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
@@ -11,6 +14,16 @@ public final class Background {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Background.class);
 
 	private Background() {
+	}
+
+	static ExecutorService pool(String name, int threads, int priority) {
+		AtomicInteger counter = new AtomicInteger();
+		return Executors.newFixedThreadPool(threads, task -> {
+			Thread thread = new Thread(task, name + "-" + counter.incrementAndGet());
+			thread.setDaemon(true);
+			thread.setPriority(priority);
+			return thread;
+		});
 	}
 
 	public static <T> void compute(String what, Executor worker, Executor answers, Supplier<T> work,

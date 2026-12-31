@@ -17,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.construction.NearWork;
 import io.github.suhass3106.civilizations.sim.construction.SiteClaims;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.world.IntPair;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.LoadedLand;
 import io.github.suhass3106.civilizations.world.Positions;
@@ -59,16 +60,12 @@ public final class CitizenBodies {
 		});
 	}
 
-	private static long key(int villageId, int citizenId) {
-		return ((long) villageId << 32) | (citizenId & 0xFFFFFFFFL);
-	}
-
 	public Optional<CitizenEntity> body(int villageId, int citizenId) {
-		return Optional.ofNullable(bodies.get(key(villageId, citizenId)));
+		return Optional.ofNullable(bodies.get(IntPair.key(villageId, citizenId)));
 	}
 
 	public void registerBody(CitizenEntity body) {
-		bodies.put(key(body.villageId(), body.citizenId()), body);
+		bodies.put(IntPair.key(body.villageId(), body.citizenId()), body);
 	}
 
 	private static Optional<Citizen> record(CivServer civ, int villageId, int citizenId) {
@@ -87,7 +84,7 @@ public final class CitizenBodies {
 			return;
 		}
 		CitizenBodies registry = civ.bodies();
-		CitizenEntity known = registry.bodies.get(key(body.villageId(), body.citizenId()));
+		CitizenEntity known = registry.bodies.get(IntPair.key(body.villageId(), body.citizenId()));
 		if (known != null && known != body && !known.isRemoved()) {
 			body.discard();
 			return;
@@ -102,7 +99,7 @@ public final class CitizenBodies {
 		}
 		CivServer civ = CivServer.get(level.getServer());
 		CitizenBodies registry = civ.bodies();
-		long key = key(body.villageId(), body.citizenId());
+		long key = IntPair.key(body.villageId(), body.citizenId());
 		if (registry.bodies.get(key) != body) {
 			return;
 		}
@@ -122,7 +119,7 @@ public final class CitizenBodies {
 	}
 
 	private static void die(CivServer civ, CitizenEntity body) {
-		civ.bodies().bodies.remove(key(body.villageId(), body.citizenId()));
+		civ.bodies().bodies.remove(IntPair.key(body.villageId(), body.citizenId()));
 		releaseNearWork(civ, body.villageId(), body.citizenId());
 		record(civ, body.villageId(), body.citizenId()).ifPresent(record -> {
 			record.dead = true;
@@ -154,7 +151,7 @@ public final class CitizenBodies {
 			boolean watched = BuilderDispatch.watched(level, civ, village);
 			for (Citizen citizen : village.citizens) {
 				if (!citizen.dead && !withTheArmy.contains(new SoldierId(village.id, citizen.id))) {
-					long key = key(village.id, citizen.id);
+					long key = IntPair.key(village.id, citizen.id);
 					ServerLevel ownLevel = MessengerBodies.level(level, village.id, citizen.id);
 					if (ownLevel != level) {
 						if (MessengerBodies.place(ownLevel, village.id, citizen.id)
@@ -195,7 +192,7 @@ public final class CitizenBodies {
 				body.leaveWorld();
 				continue;
 			}
-			if (!selected.contains(key(body.villageId(), body.citizenId()))
+			if (!selected.contains(IntPair.key(body.villageId(), body.citizenId()))
 					|| outOfPlace(civ, level, body, record.get())) {
 				releaseNearWork(civ, body.villageId(), body.citizenId());
 				body.leaveWorld();
@@ -266,7 +263,7 @@ public final class CitizenBodies {
 			.toList();
 		for (Village village : villages) {
 			for (Citizen citizen : village.citizens) {
-				long key = key(village.id, citizen.id);
+				long key = IntPair.key(village.id, citizen.id);
 				if (citizen.dead || bodies.containsKey(key) || !selected.contains(key)) {
 					missingTicks.remove(key);
 					continue;

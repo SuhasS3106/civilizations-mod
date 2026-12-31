@@ -19,7 +19,6 @@ import io.github.suhass3106.civilizations.sim.military.air.Missions.Result;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Function;
@@ -55,7 +54,7 @@ public final class AirRequests {
 			return state.military.crafts.stream()
 				.filter(ship -> craft.homeShipId != null && ship.id == craft.homeShipId).findFirst()
 				.flatMap(ship -> Hangar.of(state, catalog(), ship).bringUp(craft.id))
-				.map(spot -> done("civilizations.air.on_deck"))
+				.map(spot -> BuildActions.done("civilizations.air.on_deck"))
 				.orElseGet(() -> BuildActions.fail("civilizations.air.deck_is_full"));
 		});
 	}
@@ -80,7 +79,7 @@ public final class AirRequests {
 	private static ActionResult callBack(ServerPlayer player, Craft craft) {
 		Recall recall = Missions.callBack(CivServer.get(player.level().getServer()).state(), catalog(), craft);
 		String key = "civilizations.air.recall." + recall.name().toLowerCase(Locale.ROOT);
-		return recall == Recall.COMES_BACK || recall == Recall.STAYS_AT_THE_BASE ? done(key) : BuildActions.fail(key);
+		return recall == Recall.COMES_BACK || recall == Recall.STAYS_AT_THE_BASE ? BuildActions.done(key) : BuildActions.fail(key);
 	}
 
 	private static ActionResult start(ServerPlayer player, Craft craft, AirOrder request) {
@@ -99,7 +98,7 @@ public final class AirRequests {
 		};
 		civ.markDirty();
 		return result == Result.GIVEN
-			? done("civilizations.air.given." + request.order().name().toLowerCase(Locale.ROOT))
+			? BuildActions.done("civilizations.air.given." + request.order().name().toLowerCase(Locale.ROOT))
 			: BuildActions.fail("civilizations.flight.refused." + result.name().toLowerCase(Locale.ROOT));
 	}
 
@@ -118,9 +117,5 @@ public final class AirRequests {
 
 	private static MilitaryCatalog catalog() {
 		return CivilizationsMod.MILITARY.catalog();
-	}
-
-	private static ActionResult done(String key) {
-		return new ActionResult(true, key, List.of());
 	}
 }

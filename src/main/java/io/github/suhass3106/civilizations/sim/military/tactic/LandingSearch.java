@@ -48,16 +48,16 @@ public record LandingSearch(int villageId, Vec3d target, Vec3d from, Vec3d deck,
 	}
 
 	public Optional<Landing> find(WorldSampler sampler) {
-		List<Candidate> candidates = SeaRoute.beaches(sampler, pos(target), depth, NEAR_THE_TARGET, CANDIDATES).stream()
-			.map(beach -> new Candidate(beach, score(place(beach.ship()), place(beach.shore()))))
+		List<Candidate> candidates = SeaRoute.beaches(sampler, Pos.containing(target), depth, NEAR_THE_TARGET, CANDIDATES).stream()
+			.map(beach -> new Candidate(beach, score(beach.ship().middle(), beach.shore().middle())))
 			.sorted(Comparator.comparingDouble((Candidate candidate) -> -candidate.score)
 				.thenComparingInt(candidate -> candidate.beach.shore().x())
 				.thenComparingInt(candidate -> candidate.beach.shore().z())).toList();
 		if (candidates.isEmpty()) {
 			return Optional.empty();
 		}
-		for (SeaRoute.Beach home : SeaRoute.beaches(sampler, pos(deck), depth, NEAR_THE_SHIP, HOME_BEACHES)) {
-			Optional<March> walk = MarchRoute.find(sampler, costs, from, place(home.shore()));
+		for (SeaRoute.Beach home : SeaRoute.beaches(sampler, Pos.containing(deck), depth, NEAR_THE_SHIP, HOME_BEACHES)) {
+			Optional<March> walk = MarchRoute.find(sampler, costs, from, home.shore().middle());
 			List<Beach> beaches = walk.isEmpty() ? List.of() : reachable(sampler, home.ship(), candidates);
 			if (!beaches.isEmpty()) {
 				return Optional.of(new Landing(villageId, Phase.SCOUT, tick, walk.get(),
@@ -72,7 +72,7 @@ public record LandingSearch(int villageId, Vec3d target, Vec3d from, Vec3d deck,
 		Pos from = start;
 		int tries = 0;
 		for (Candidate candidate : candidates) {
-			Vec3d shore = place(candidate.beach.shore());
+			Vec3d shore = candidate.beach.shore().middle();
 			if (found.stream().anyMatch(beach -> beach.shore().horizontalDistance(shore) < APART)) {
 				continue;
 			}
@@ -83,8 +83,8 @@ public record LandingSearch(int villageId, Vec3d target, Vec3d from, Vec3d deck,
 			Optional<List<Pos>> sea = leadsInland ? SeaRoute.find(sampler, from, candidate.beach.ship(), depth)
 				: Optional.empty();
 			if (sea.isPresent()) {
-				found.add(new Beach(place(candidate.beach.ship()), shore, candidate.score,
-					sea.get().stream().map(LandingSearch::place).toList()));
+				found.add(new Beach(candidate.beach.ship().middle(), shore, candidate.score,
+					sea.get().stream().map(Pos::middle).toList()));
 				from = candidate.beach.ship();
 			}
 		}
@@ -94,13 +94,5 @@ public record LandingSearch(int villageId, Vec3d target, Vec3d from, Vec3d deck,
 	private double score(Vec3d ship, Vec3d shore) {
 		double away = shore.horizontalDistance(target) / NEAR_THE_TARGET;
 		return threats.score(ship, shore, strength) - OF_THE_DISTANCE * away;
-	}
-
-	private static Pos pos(Vec3d place) {
-		return new Pos((int) Math.floor(place.x()), (int) Math.floor(place.y()), (int) Math.floor(place.z()));
-	}
-
-	private static Vec3d place(Pos pos) {
-		return new Vec3d(pos.x() + 0.5, pos.y(), pos.z() + 0.5);
 	}
 }

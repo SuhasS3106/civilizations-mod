@@ -13,4 +13,10 @@ class Vec3dTest {
 		assertEquals(5, HERE.horizontalDistance(THERE));
 		assertEquals(5, THERE.horizontalDistance(HERE));
 	}
+
+	@Test
+	void yawIsZeroToTheSouthAndNinetyToTheWest() {
+		assertEquals(0, HERE.yawTo(new Vec3d(0, 0, 5)));
+		assertEquals(90, HERE.yawTo(new Vec3d(-5, 0, 0)));
+	}
 }

@@ -23,6 +23,7 @@ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TestCleanup;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -85,7 +86,7 @@ final class BattleField {
 	}
 
 	Vec3d place(double x, double z) {
-		return LevelGround.vector(context.absoluteVec(new Vec3(x, 1, z)));
+		return Vectors.of(context.absoluteVec(new Vec3(x, 1, z)));
 	}
 
 	Army own(String unit, int count, double x, double z) {

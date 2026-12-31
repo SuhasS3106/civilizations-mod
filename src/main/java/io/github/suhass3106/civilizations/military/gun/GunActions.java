@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.military.gun.Bullet;
 import io.github.suhass3106.civilizations.sim.military.gun.GunPower;
 import io.github.suhass3106.civilizations.sim.military.gun.GunPowers;
 import io.github.suhass3106.civilizations.sim.military.gun.GunStats;
+import io.github.suhass3106.civilizations.world.Vectors;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
 import io.github.suhass3106.civilizations.sim.military.gun.GunStats.Handling;
@@ -244,7 +245,7 @@ public final class GunActions {
 		watchers.add(player);
 		float recoil = (float) gun.recoil();
 		for (Bullet bullet : bullets) {
-			BulletFired message = new BulletFired(Bullets.toWorld(bullet.position()), Bullets.toWorld(bullet.velocity()),
+			BulletFired message = new BulletFired(Vectors.of(bullet.position()), Vectors.of(bullet.velocity()),
 				(float) gun.gravity(), Ballistics.lifeTicks(gun), player.getId(), recoil);
 			recoil = 0;
 			watchers.stream().filter(p -> ServerPlayNetworking.canSend(p, BulletFired.TYPE))

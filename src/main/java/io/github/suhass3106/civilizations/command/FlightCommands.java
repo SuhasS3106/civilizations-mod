@@ -44,7 +44,7 @@ final class FlightCommands {
 	}
 
 	private static int give(CommandContext<CommandSourceStack> context, Kingdom kingdom, Mission.Kind kind) {
-		CivServer civ = CivServer.get(context.getSource().getServer());
+		CivServer civ = CivCommands.civ(context);
 		CivWorldState state = civ.state();
 		int craftId = IntegerArgumentType.getInteger(context, CRAFT);
 		int townId = IntegerArgumentType.getInteger(context, TOWN);

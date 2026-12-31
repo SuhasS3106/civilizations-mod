@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.client.gun;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.client.hud.HudColours;
 import io.github.suhass3106.civilizations.client.input.CivKeys;
 import io.github.suhass3106.civilizations.military.gun.GunState;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -14,9 +15,6 @@ public final class GunHud {
 	private static final int BELOW_CROSSHAIR = 14;
 	private static final int BAR_WIDTH = 40;
 	private static final int BAR_HEIGHT = 3;
-	private static final int WHITE = 0xFFFFFFFF;
-	private static final int AMBER = 0xFFFFAA00;
-	private static final int DARK = 0x90000000;
 
 	private static long seenEnd;
 	private static long seenTicks = 1;
@@ -41,7 +39,7 @@ public final class GunHud {
 			drawReload(graphics, state, left, centre, top);
 		} else if (state.loaded() == 0) {
 			graphics.centeredText(client.font, Component.translatable("civilizations.gun.empty",
-				CivKeys.RELOAD.getTranslatedKeyMessage()), centre, top, AMBER);
+				CivKeys.RELOAD.getTranslatedKeyMessage()), centre, top, HudColours.AMBER);
 		}
 	}
 
@@ -52,7 +50,7 @@ public final class GunHud {
 		}
 		int start = centre - BAR_WIDTH / 2;
 		int done = (int) (BAR_WIDTH * (seenTicks - left) / seenTicks);
-		graphics.fill(start, top, start + BAR_WIDTH, top + BAR_HEIGHT, DARK);
-		graphics.fill(start, top, start + done, top + BAR_HEIGHT, WHITE);
+		graphics.fill(start, top, start + BAR_WIDTH, top + BAR_HEIGHT, HudColours.DARK);
+		graphics.fill(start, top, start + done, top + BAR_HEIGHT, HudColours.WHITE);
 	}
 }

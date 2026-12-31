@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.military.mind.KnownEnemies.Kind;
 import io.github.suhass3106.civilizations.sim.military.mind.SquadMind;
 import io.github.suhass3106.civilizations.sim.military.mind.SquadPlan;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -105,7 +106,7 @@ public final class FightGroup {
 	}
 
 	public void see(LivingEntity entity, long tick) {
-		enemies.see(new Enemy(entity.getId(), LevelGround.vector(entity.position()), tick,
+		enemies.see(new Enemy(entity.getId(), Vectors.of(entity.position()), tick,
 			entity.getHealth() / entity.getMaxHealth(), kind(entity), danger(entity)));
 	}
 

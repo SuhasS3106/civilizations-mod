@@ -67,8 +67,8 @@ public final class RailLines {
 		double length = edge.segments.isEmpty() ? 0 : edge.length();
 		boolean open = edge.status == EdgeStatus.ACTIVE;
 		return new ViewPart.LineRow(edge.id, name(edge.fromNode, state, names), name(edge.toNode, state, names),
-			edge.status, edge.builtDistance, length, edge.cost, trains, village(state, edge.fromNode),
-			village(state, edge.toNode), open ? TrainDispatch.longestTrain(state.rail, edge) : 0,
+			edge.status, edge.builtDistance, length, edge.cost, trains, state.rail.villageOf(edge.fromNode),
+			state.rail.villageOf(edge.toNode), open ? TrainDispatch.longestTrain(state.rail, edge) : 0,
 			open ? RailRules.maxTrains(state.rail, edge) : 0, quote(state, edge));
 	}
 
@@ -81,11 +81,7 @@ public final class RailLines {
 			Math.max(0, q.expiresAt() - state.lastTick)));
 	}
 
-	private static int village(CivWorldState state, int nodeId) {
-		return state.rail.node(nodeId).map(RailNode::villageId).orElse(RailEdge.NONE);
-	}
-
 	private static String name(int nodeId, CivWorldState state, Map<Integer, String> names) {
-		return names.getOrDefault(village(state, nodeId), "");
+		return names.getOrDefault(state.rail.villageOf(nodeId), "");
 	}
 }

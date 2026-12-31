@@ -227,7 +227,7 @@ public final class Peace {
 			Stream.concat(Stream.of(other), Stream.of(words)).toList());
 	}
 
-	private static boolean gone(CivWorldState state, int kingdomId) {
+	static boolean gone(CivWorldState state, int kingdomId) {
 		return Kingdoms.byId(state, kingdomId).isEmpty();
 	}
 

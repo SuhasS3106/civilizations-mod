@@ -2,7 +2,6 @@ package io.github.suhass3106.civilizations.military.craft;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.citizen.CivEntities;
-import io.github.suhass3106.civilizations.military.gun.Bullets;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
@@ -39,6 +38,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.Ramming.Mover;
 import io.github.suhass3106.civilizations.sim.military.craft.RotorCheck;
 import io.github.suhass3106.civilizations.sim.military.craft.SampleCraft;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -228,7 +228,7 @@ public class CraftBody extends Entity {
 			return Optional.empty();
 		}
 		Vec3 shift = places.isEmpty() ? Vec3.ZERO
-			: Bullets.toWorld(places.before(PlaceHistory.ticksBehind(shooter.connection.latency()))).subtract(position());
+			: Vectors.of(places.before(PlaceHistory.ticksBehind(shooter.connection.latency()))).subtract(position());
 		return Stream.concat(Stream.of(getBoundingBox()), parts.stream().map(Entity::getBoundingBox))
 			.map(box -> box.move(shift))
 			.flatMap(box -> box.contains(from) ? Stream.of(from) : box.clip(from, to).stream())
@@ -452,6 +452,14 @@ public class CraftBody extends Entity {
 
 	public boolean isDriver(Entity entity) {
 		return entity != null && seats.driver() == entity;
+	}
+
+	public static Optional<ServerPlayer> playerBehind(Entity attacker) {
+		return switch (attacker) {
+			case ServerPlayer player -> Optional.of(player);
+			case CraftBody body -> body.driver();
+			case null, default -> Optional.empty();
+		};
 	}
 
 	public Optional<ServerPlayer> driver() {

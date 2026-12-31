@@ -26,7 +26,6 @@ import io.github.suhass3106.civilizations.ui.view.RealmView;
 import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.LabelComponent;
-import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.ScrollContainer;
 import io.wispforest.owo.ui.container.UIContainers;
@@ -309,7 +308,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		if (body == null) {
 			return;
 		}
-		if (ClientRealm.get().view().filter(view -> AirSection.isShown(view) != airShown).isPresent() && !typing()) {
+		if (ClientRealm.get().view().filter(view -> AirSection.isShown(view) != airShown).isPresent() && !TextFocus.isIn(uiAdapter)) {
 			show(current);
 			return;
 		}
@@ -337,7 +336,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	public void onMembers() {
-		if (current == Section.MEMBERS && !typing()) {
+		if (current == Section.MEMBERS && !TextFocus.isIn(uiAdapter)) {
 			refillInPlace();
 		}
 	}
@@ -374,7 +373,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		if (view.isEmpty() || body == null) {
 			return;
 		}
-		boolean typing = typing();
+		boolean typing = TextFocus.isIn(uiAdapter);
 		body.clearChildren();
 		RealmView v = view.get();
 		int contentWidth = currentBodyWidth - 16;
@@ -404,11 +403,6 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 		}
 	}
 
-	private boolean typing() {
-		return uiAdapter != null && uiAdapter.rootComponent.focusHandler() != null
-			&& uiAdapter.rootComponent.focusHandler().focused() instanceof TextBoxComponent;
-	}
-
 	private boolean affectsCurrent(ViewPart part) {
 		return switch (current) {
 			case REALM -> RealmSection.changesCards(part);
@@ -434,7 +428,7 @@ public final class RoyalScreen extends BaseOwoScreen<FlowLayout> {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (CivKeys.ROYAL.matches(event) && !typing()) {
+		if (CivKeys.ROYAL.matches(event) && !TextFocus.isIn(uiAdapter)) {
 			onClose();
 			return true;
 		}

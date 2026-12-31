@@ -43,7 +43,7 @@ public record NetworkMind(RuleMind rules, Brain brain, Around around, Optional<A
 			case ATTACK -> rules.attack(view, plan);
 			case BLOCK -> new SoldierAction.RaiseShield();
 			case DODGE -> new SoldierAction.GoToPlace(sideStep(view, foe));
-			case COVER -> around.inCover ? new SoldierAction.Watch(Formations.yaw(view.position(), foe.place()))
+			case COVER -> around.inCover ? new SoldierAction.Watch(view.position().yawTo(foe.place()))
 				: new SoldierAction.GoToPlace(around.cover.orElseThrow());
 			case BACK -> new SoldierAction.FallBack(RuleMind.stepBack(view, foe, STEP_BACK));
 			case HELP -> help(view).orElseGet(() -> rules.attack(view, plan));

@@ -58,19 +58,19 @@ final class HoverFlight {
 	}
 
 	private static CraftControl stay(CraftMotion motion, Vec3d target, MotionGround ground) {
-		double yaw = motion.position().horizontalDistance(target) < 1 ? motion.yaw() : yaw(motion.position(), target);
+		double yaw = motion.position().horizontalDistance(target) < 1 ? motion.yaw() : motion.position().yawTo(target);
 		return new CraftControl(0, 0, yaw, pitch(motion, 0, ground), true);
 	}
 
 	private static CraftControl go(CraftMotion motion, Vec3d target, MotionGround ground) {
 		Vec3d at = motion.position();
 		double power = Math.clamp(at.horizontalDistance(target) / SLOW_FROM, SLOWEST, 1.0);
-		return new CraftControl(power, 0, yaw(at, target), pitch(motion, LOOK_AHEAD, ground), false);
+		return new CraftControl(power, 0, at.yawTo(target), pitch(motion, LOOK_AHEAD, ground), false);
 	}
 
 	private static CraftControl sink(Vec3d at, Vec3d place) {
 		double way = at.horizontalDistance(place);
-		return new CraftControl(way < 0.5 ? 0 : Math.min(SLOWEST, way / SLOW_FROM), 0, yaw(at, place), SINK, way < 0.5);
+		return new CraftControl(way < 0.5 ? 0 : Math.min(SLOWEST, way / SLOW_FROM), 0, at.yawTo(place), SINK, way < 0.5);
 	}
 
 	private static double pitch(CraftMotion motion, double look, MotionGround ground) {
@@ -87,9 +87,5 @@ final class HoverFlight {
 			highest = Math.max(highest, ground.height(at.x() + x * along, at.z() + z * along));
 		}
 		return highest;
-	}
-
-	private static double yaw(Vec3d from, Vec3d to) {
-		return Math.toDegrees(Math.atan2(from.x() - to.x(), to.z() - from.z()));
 	}
 }

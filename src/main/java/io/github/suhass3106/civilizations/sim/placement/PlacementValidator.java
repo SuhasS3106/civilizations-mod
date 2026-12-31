@@ -47,7 +47,7 @@ public final class PlacementValidator {
 	}
 
 	public static List<Blocker> throatBlockers(Village own, Collection<Village> allVillages, Set<Pos> throatColumns) {
-		Set<Pos> columns = columns(throatColumns);
+		Set<Pos> columns = Pos.columns(throatColumns);
 		List<Blocker> blockers = new ArrayList<>();
 		Stream.concat(Stream.of(own), allVillages.stream().filter(v -> v.id != own.id)).forEach(v -> {
 			v.buildings.stream()
@@ -77,7 +77,7 @@ public final class PlacementValidator {
 	}
 
 	public static boolean overlapsOtherVillage(Village own, Collection<Village> all, Set<Pos> footprint, int buffer) {
-		Set<Pos> columns = columns(footprint);
+		Set<Pos> columns = Pos.columns(footprint);
 		return all.stream().filter(v -> v.id != own.id).anyMatch(v ->
 			v.buildings.stream().anyMatch(b -> overlaps(columns, b.footprint()))
 				|| v.constructionQueue.stream().anyMatch(j -> overlaps(columns, j.target.footprint()))
@@ -98,7 +98,7 @@ public final class PlacementValidator {
 	public static List<Invalid> validate(Village village, Village funds, LevelDefinition level, Set<Pos> footprint,
 			Pos entrance, Set<Pos> network, int buffer, boolean demolishConfirmed, int reach) {
 		List<Invalid> problems = new ArrayList<>();
-		Set<Pos> columns = columns(footprint);
+		Set<Pos> columns = Pos.columns(footprint);
 
 		if (footprint.stream().anyMatch(p -> p.horizontalDistance(village.centre) > reach)) {
 			problems.add(Invalid.OUTSIDE_RADIUS);
@@ -134,7 +134,7 @@ public final class PlacementValidator {
 			return List.of(Invalid.NOT_UPGRADABLE);
 		}
 		List<Invalid> problems = new ArrayList<>();
-		Set<Pos> columns = columns(newFootprint);
+		Set<Pos> columns = Pos.columns(newFootprint);
 		LevelDefinition next = definition.levels().get(building.level());
 
 		if (village.constructionQueue.stream().anyMatch(j -> j.target.id() == building.id())) {
@@ -161,7 +161,7 @@ public final class PlacementValidator {
 			problems.add(Invalid.NOT_ON_ROAD);
 		}
 		Set<Pos> grownColumns = new HashSet<>(columns);
-		grownColumns.removeAll(columns(building.footprint()));
+		grownColumns.removeAll(Pos.columns(building.footprint()));
 		if (containsCentre(grownColumns, definition.buffer(), village.centre)) {
 			problems.add(Invalid.OVERLAPS_CENTRE);
 		}
@@ -173,7 +173,7 @@ public final class PlacementValidator {
 
 	public static List<Invalid> validateThroat(Village own, Collection<Village> allVillages, RailNetwork rail,
 			Set<Pos> throatColumns) {
-		Set<Pos> columns = columns(throatColumns);
+		Set<Pos> columns = Pos.columns(throatColumns);
 		List<Invalid> problems = new ArrayList<>();
 		if (columns.isEmpty()) {
 			return problems;
@@ -194,11 +194,5 @@ public final class PlacementValidator {
 
 	private static boolean overlaps(Set<Pos> columns, Set<Pos> other) {
 		return other.stream().anyMatch(p -> columns.contains(new Pos(p.x(), 0, p.z())));
-	}
-
-	private static Set<Pos> columns(Set<Pos> footprint) {
-		Set<Pos> columns = new HashSet<>();
-		footprint.forEach(p -> columns.add(new Pos(p.x(), 0, p.z())));
-		return columns;
 	}
 }

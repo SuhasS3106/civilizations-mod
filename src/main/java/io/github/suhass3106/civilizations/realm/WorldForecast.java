@@ -52,17 +52,13 @@ public final class WorldForecast {
 
 	public List<PlannedSettlement> readySettlements(WorldPlan plan, MapWindow window) {
 		List<PlannedSettlement> found = new ArrayList<>();
-		for (int x = cellAt(window.minX()); x <= cellAt(window.minX() + window.blocks()); x++) {
-			for (int z = cellAt(window.minZ()); z <= cellAt(window.minZ() + window.blocks()); z++) {
+		for (int x = SettlementSites.cell(window.minX()); x <= SettlementSites.cell(window.minX() + window.blocks()); x++) {
+			for (int z = SettlementSites.cell(window.minZ()); z <= SettlementSites.cell(window.minZ() + window.blocks()); z++) {
 				Cell cell = new Cell(x, z);
 				cells.get(cell, () -> plan(plan, cell)).ifPresent(found::addAll);
 			}
 		}
 		return found;
-	}
-
-	private static int cellAt(int block) {
-		return Math.floorDiv(block, SettlementSites.CELL);
 	}
 
 	private static List<PlannedSettlement> plan(WorldPlan world, Cell cell) {

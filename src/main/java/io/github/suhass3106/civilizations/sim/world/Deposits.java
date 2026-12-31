@@ -55,8 +55,12 @@ public final class Deposits {
 		this.sites = sites;
 	}
 
+	public static int tile(int chunk) {
+		return Math.floorDiv(chunk, TILE_CHUNKS);
+	}
+
 	public Optional<Deposit> at(int chunkX, int chunkZ) {
-		return inTile(Math.floorDiv(chunkX, TILE_CHUNKS), Math.floorDiv(chunkZ, TILE_CHUNKS)).stream()
+		return inTile(tile(chunkX), tile(chunkZ)).stream()
 			.filter(deposit -> deposit.chunkX() == chunkX && deposit.chunkZ() == chunkZ)
 			.findFirst();
 	}

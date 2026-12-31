@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.construction;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.BlockNames;
 import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -41,7 +42,7 @@ public final class ContainerLoot {
 	}
 
 	public static boolean isStorage(String block) {
-		return STORAGE.contains(BlockStrings.id(block));
+		return STORAGE.contains(BlockNames.id(block));
 	}
 
 	public static Stream<Pos> places(Map<Pos, String> blocks) {

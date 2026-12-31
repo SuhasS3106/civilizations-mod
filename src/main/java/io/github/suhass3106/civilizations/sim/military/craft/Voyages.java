@@ -88,7 +88,7 @@ public final class Voyages {
 			army.squads.stream().filter(squad -> squad.unitId.equals(ship.get().typeId))
 				.flatMap(squad -> List.copyOf(squad.members).stream())
 				.forEach(soldier -> Crew.board(state, catalog, id, soldier.id));
-			if (!isManned(catalog, ship.get()) || !belongsTo(army, ship.get())) {
+			if (!isManned(catalog, ship.get()) || !army.has(ship.get())) {
 				return false;
 			}
 		}
@@ -97,7 +97,7 @@ public final class Voyages {
 
 	public static List<Craft> ships(CivWorldState state, MilitaryCatalog catalog, Army army) {
 		return state.military.crafts.stream()
-			.filter(craft -> !craft.crew.isEmpty() && belongsTo(army, craft)
+			.filter(craft -> !craft.crew.isEmpty() && army.has(craft)
 				&& catalog.unit(craft.typeId).filter(Voyages::isShip).isPresent())
 			.toList();
 	}
@@ -106,16 +106,12 @@ public final class Voyages {
 		return catalog.unit(ship.typeId).filter(type -> ship.crew.size() >= type.crew().minimum()).isPresent();
 	}
 
-	private static boolean belongsTo(Army army, Craft craft) {
-		return army.squads.stream().anyMatch(squad -> squad.crafts.contains(craft.id));
-	}
-
 	private static List<Craft> shipsNear(CivWorldState state, MilitaryCatalog catalog, Army army, Vec3d place) {
 		return state.military.crafts.stream()
 			.filter(craft -> craft.kingdomId == army.kingdomId && craft.care.isReady() && CraftParts.canMove(craft)
 				&& !craft.steered)
 			.filter(craft -> catalog.unit(craft.typeId).filter(Voyages::isShip).isPresent())
-			.filter(craft -> craft.crew.isEmpty() || belongsTo(army, craft))
+			.filter(craft -> craft.crew.isEmpty() || army.has(craft))
 			.filter(craft -> craft.motion.position().horizontalDistance(place) <= SHIP_IS_NEAR)
 			.sorted(Comparator.comparingDouble((Craft craft) -> craft.motion.position().horizontalDistance(place)).thenComparingInt(craft -> craft.id))
 			.toList();
@@ -130,7 +126,7 @@ public final class Voyages {
 	private static long load(CivWorldState state, MilitaryCatalog catalog, Army army) {
 		long soldiers = army.squads.stream().mapToLong(squad -> squad.members.size()).sum();
 		long crafts = state.military.crafts.stream()
-			.filter(craft -> !craft.crew.isEmpty() && belongsTo(army, craft)
+			.filter(craft -> !craft.crew.isEmpty() && army.has(craft)
 				&& catalog.unit(craft.typeId).filter(type -> !isShip(type)).isPresent())
 			.count();
 		return soldiers + crafts * ROOM_OF_A_CRAFT;

@@ -5,7 +5,6 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
 import io.github.suhass3106.civilizations.sim.world.StarFort.Part;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -40,13 +39,7 @@ public final class FortWork {
 	}
 
 	private static boolean isBlocked(Village village, PlacedTemplate part) {
-		Set<Pos> columns = columns(part.footprint());
-		return buildings(village).anyMatch(building -> columns(building.footprint()).stream().anyMatch(columns::contains));
-	}
-
-	private static Set<Pos> columns(Set<Pos> footprint) {
-		Set<Pos> columns = new HashSet<>();
-		footprint.forEach(pos -> columns.add(new Pos(pos.x(), 0, pos.z())));
-		return columns;
+		Set<Pos> columns = Pos.columns(part.footprint());
+		return buildings(village).anyMatch(building -> Pos.columns(building.footprint()).stream().anyMatch(columns::contains));
 	}
 }

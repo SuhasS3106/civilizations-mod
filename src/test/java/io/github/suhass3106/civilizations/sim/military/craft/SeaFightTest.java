@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.persist.TestCatalogs;
-import io.github.suhass3106.civilizations.sim.military.mind.Formations;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -26,7 +25,7 @@ class SeaFightTest {
 	}
 
 	private Optional<GunSide> side() {
-		return GunSide.of(motion.yaw(), Formations.yaw(motion.position(), ENEMY.position()));
+		return GunSide.of(motion.yaw(), motion.position().yawTo(ENEMY.position()));
 	}
 
 	private void sail(boolean left, boolean right, MotionGround ground, int ticks) {

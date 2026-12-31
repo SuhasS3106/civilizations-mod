@@ -60,9 +60,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.MinecraftServer;
@@ -123,9 +121,12 @@ public final class CivServer {
 	private final KingdomActivation kingdomActivation = new KingdomActivation();
 	private final TerritoryService territory = new TerritoryService();
 	private final DepositTiles deposits = new DepositTiles();
-	private final ExecutorService planningPool = newPlanningPool();
-	private final ExecutorService territoryPool = newTerritoryPool();
-	private final ExecutorService forecastPool = newForecastPool();
+	private final ExecutorService planningPool =
+		Background.pool("civilizations-rail-planner", partOfTheProcessors(2, 2, 4), Thread.NORM_PRIORITY);
+	private final ExecutorService territoryPool =
+		Background.pool("civilizations-territory", partOfTheProcessors(4, 1, 2), Thread.NORM_PRIORITY - 1);
+	private final ExecutorService forecastPool =
+		Background.pool("civilizations-forecast", partOfTheProcessors(4, 1, 3), Thread.MIN_PRIORITY);
 	private final WorldForecast forecast = new WorldForecast(forecastPool);
 	private final AtomicBoolean planningStopped = new AtomicBoolean();
 	private volatile Executor planningExecutor = planningPool;
@@ -414,36 +415,8 @@ public final class CivServer {
 		return config;
 	}
 
-	private static ExecutorService newPlanningPool() {
-		int threads = Math.clamp(Runtime.getRuntime().availableProcessors() / 2, 2, 4);
-		AtomicInteger counter = new AtomicInteger();
-		return Executors.newFixedThreadPool(threads, task -> {
-			Thread thread = new Thread(task, "civilizations-rail-planner-" + counter.incrementAndGet());
-			thread.setDaemon(true);
-			return thread;
-		});
-	}
-
-	private static ExecutorService newTerritoryPool() {
-		int threads = Math.clamp(Runtime.getRuntime().availableProcessors() / 4, 1, 2);
-		AtomicInteger counter = new AtomicInteger();
-		return Executors.newFixedThreadPool(threads, task -> {
-			Thread thread = new Thread(task, "civilizations-territory-" + counter.incrementAndGet());
-			thread.setDaemon(true);
-			thread.setPriority(Math.max(Thread.MIN_PRIORITY, Thread.NORM_PRIORITY - 1));
-			return thread;
-		});
-	}
-
-	private static ExecutorService newForecastPool() {
-		int threads = Math.clamp(Runtime.getRuntime().availableProcessors() / 4, 1, 3);
-		AtomicInteger counter = new AtomicInteger();
-		return Executors.newFixedThreadPool(threads, task -> {
-			Thread thread = new Thread(task, "civilizations-forecast-" + counter.incrementAndGet());
-			thread.setDaemon(true);
-			thread.setPriority(Thread.MIN_PRIORITY);
-			return thread;
-		});
+	private static int partOfTheProcessors(int part, int atLeast, int atMost) {
+		return Math.clamp(Runtime.getRuntime().availableProcessors() / part, atLeast, atMost);
 	}
 
 	private void stopPlanning() {

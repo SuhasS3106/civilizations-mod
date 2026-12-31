@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TestCleanup;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -285,7 +286,7 @@ public final class HandoverGameTest {
 				Handover.toNear(context.getLevel().getServer(), battle[0]);
 				arrow[0] = new SoldierArrow(context.getLevel(), fight.field.body(BattleField.soldier(fight.first, 0)),
 					new ItemStack(Items.ARROW), ItemStack.EMPTY);
-				arrow[0].setPos(LevelGround.vector(fight.field.place(8, 2)).add(0, 4, 0));
+				arrow[0].setPos(Vectors.of(fight.field.place(8, 2)).add(0, 4, 0));
 				arrow[0].setNoGravity(true);
 				context.getLevel().addFreshEntity(arrow[0]);
 			})
@@ -313,7 +314,7 @@ public final class HandoverGameTest {
 				recorded[0] = BattleField.soldier(fight[0].first, 0).position;
 				player[0] = context.makeMockServerPlayerInLevel();
 				TestCleanup.onFinish(context, () -> context.getLevel().getServer().getPlayerList().remove(player[0]));
-				player[0].snapTo(LevelGround.vector(fight[0].field.place(8, 8)));
+				player[0].snapTo(Vectors.of(fight[0].field.place(8, 8)));
 			})
 			.thenExecuteAfter(2, () -> {
 				fight[0].near();
@@ -330,7 +331,7 @@ public final class HandoverGameTest {
 				fight[0].field.state().military.battles.add(fight[0].battle);
 				Soldier soldier = BattleField.soldier(fight[0].first, 0);
 				soldier.position = recorded[0];
-				Vec3d at = LevelGround.vector(player[0].position());
+				Vec3d at = Vectors.of(player[0].position());
 				double before = recorded[0].horizontalDistance(at);
 				fight[0].near();
 				context.assertTrue(soldier.position.horizontalDistance(at) > before + CHUNK / 2.0,

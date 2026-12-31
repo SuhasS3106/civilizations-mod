@@ -1,6 +1,5 @@
 package io.github.suhass3106.civilizations.network;
 
-import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.netty.buffer.ByteBuf;
 import java.util.Optional;
@@ -9,7 +8,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.ByIdMap;
 
 public final class AirPayloads {
@@ -29,7 +27,7 @@ public final class AirPayloads {
 		Vec3d::new);
 
 	public record AirOrder(int craftId, Order order, Optional<Vec3d> target) implements CustomPacketPayload {
-		public static final Type<AirOrder> TYPE = typeOf("air_order");
+		public static final Type<AirOrder> TYPE = CivPayloads.typeOf("air_order");
 		public static final StreamCodec<RegistryFriendlyByteBuf, AirOrder> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, AirOrder::craftId,
 			ORDER, AirOrder::order,
@@ -43,7 +41,7 @@ public final class AirPayloads {
 	}
 
 	public record BringUp(int craftId) implements CustomPacketPayload {
-		public static final Type<BringUp> TYPE = typeOf("bring_up");
+		public static final Type<BringUp> TYPE = CivPayloads.typeOf("bring_up");
 		public static final StreamCodec<RegistryFriendlyByteBuf, BringUp> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, BringUp::craftId,
 			BringUp::new);
@@ -55,10 +53,6 @@ public final class AirPayloads {
 	}
 
 	private AirPayloads() {
-	}
-
-	private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> typeOf(String name) {
-		return new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, name));
 	}
 
 	static void register() {

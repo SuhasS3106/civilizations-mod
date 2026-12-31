@@ -1,6 +1,5 @@
 package io.github.suhass3106.civilizations.sim.military.craft;
 
-import io.github.suhass3106.civilizations.sim.military.mind.Formations;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.stream.DoubleStream;
 
@@ -20,7 +19,7 @@ public final class SeaFight {
 
 	public static Course course(CraftView own, CraftView enemy, double bestRange) {
 		Vec3d way = enemy.position().subtract(own.position());
-		double toTheEnemy = Formations.yaw(own.position(), enemy.position());
+		double toTheEnemy = own.position().yawTo(enemy.position());
 		double distance = way.horizontalLength();
 		if (!own.isLoaded() && distance < bestRange * SAFE) {
 			return new Course(Heading.wrap(toTheEnemy + 180), 1);

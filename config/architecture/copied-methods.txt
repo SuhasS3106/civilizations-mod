@@ -1,59 +1,21 @@
 block/LayerBlock#state = sim/rail/build/RailVoxelizer#layer
-citizen/CitizenBodies#key = rail/RailConstructionService#column
-client/craft/Binoculars#draw = client/gun/GunScope#draw
-client/craft/CraftInput#axis = client/craft/PilotSeat#axis
 client/craft/CraftLook#id = client/craft/ShotLook#identifier = client/map/MapSpriteRegistry#id = client/military/Clothes#identifier
 client/craft/CraftLook#register = client/craft/ShotLook#register
-client/craft/DroneHud#drawCross = client/craft/MissileHud#drawCross
-client/craft/PilotSeat#share = sim/military/craft/PilotStick#share
-client/craft/PilotSeat#toWorld = military/LevelGround#vector = military/craft/GunCrew#world = military/gun/Bullets#toWorld
 client/craft/ShotLook#texture = client/military/Clothes#texture
 client/screen/MapComponent#linkToken = client/screen/section/ResourcesSection#token
-client/screen/MembersScreen#typing = client/screen/RoyalScreen#typing
 client/screen/section/AirSection#word = client/screen/section/CitizensSection#name = client/screen/section/MembersSection#key
-command/ArmyLifeCommands#civ = command/PeaceCommands#civ = command/ReserveCommands#civ
 command/ArmyLifeCommands#distance = sim/military/siege/Minefields#way
 command/GalleryLayout#folder = military/siege/Structures#withoutLevel
 command/RailPlanDebug#cellLength = sim/rail/plan/RouteSearch#length
-construction/BlockStrings#id = sim/construction/WorkApplication#idOf = sim/kingdom/OutpostGround#id = sim/rail/build/RailVoxelizer#idOf
-construction/SquareConversion#parsed = worldgen/SettlementDecorator#state
 construction/TrapGuard#contains = sim/economy/RoadRoute#contains = sim/world/Area#contains = sim/world/SettlementPlan#contains
-construction/WorldPathGround#column = sim/construction/OpenWork#column = sim/construction/PathWork#column = sim/growth/SiteSearch#column
 data/BuildingDefinitions#get = sim/military/type/Kinds#get
-military/LevelGround#vector = military/craft/GunCrew#sim = military/craft/MissileProjectile#vec = military/gun/Bullets#toSim
-military/body/SoldierBodies#isAlive = sim/military/news/SquadSight#stands
-military/craft/CraftCollision#feet = military/craft/CraftGuns#place
-military/craft/CraftGuns#flies = sim/military/air/Missions#isFlying
-military/craft/CraftHits#player = military/siege/HitsInPeace#player
 military/craft/CraftPart#craft = military/craft/DeckAnchor#craft
 military/craft/CraftRotation#of = sim/military/craft/Attitude#of
-military/craft/Exhausts#place = military/craft/GunPlaces#place
 military/craft/GunPlaces#of = sim/military/craft/HighParts#of
-network/AirPayloads#typeOf = network/CivPayloads#typeOf = network/CraftPayloads#typeOf = network/GunPayloads#typeOf = network/MemberPayloads#typeOf = network/RealmPayloads#typeOf = network/RemotePayloads#typeOf = network/SeatPayloads#typeOf
 network/SquadSeen#register = network/TiredStage#register
-realm/AirRequests#done = realm/RailRequests#ok
-realm/BuildActions#fail = realm/MemberActions#fail
 realm/TerrainForecast#path = sim/kingdom/war/Raids#shortName
-realm/WorldForecast#cellAt = world/KingdomActivation#cell
-sim/PublicServices#living = sim/kingdom/StationTowns#living
-sim/construction/ConstructionOrders#columns = sim/construction/ConstructionPlanner#columns = sim/placement/PlacementValidator#columns = sim/world/FortWork#columns
-sim/growth/OutpostNeeds#has = sim/kingdom/KingBuildings#has = ui/view/Hints#hasOwn
-sim/kingdom/KingSupply#towns = sim/kingdom/war/Occupation#towns
-sim/kingdom/war/Peace#gone = sim/kingdom/war/Raids#gone
-sim/kingdom/war/TownHallClock#cellKey = sim/military/battle/Encounters#cellKey
-sim/kingdom/war/TownHallClock#pack = sim/military/battle/Encounters#pack
 sim/kingdom/war/WarDifficulty#id = sim/military/PlaytestSwitch#id = sim/military/craft/SampleCraft#id = sim/military/craft/Weight#id = sim/military/gun/GunNumber#key = sim/military/gun/GunPower#key
-sim/military/OrderTargets#centre = sim/military/air/Missions#middle
-sim/military/air/Flight#yaw = sim/military/air/HoverFlight#yaw = sim/military/mind/Formations#yaw
 sim/military/air/Strip#length = sim/rail/plan/BridgeRuns#length
-sim/military/battle/SeaBattles#carries = sim/military/craft/Voyages#belongsTo
 sim/military/battle/arena/ArenaFighter#distanceFrom = sim/military/brain/Look#distance
-sim/military/craft/EmptyFlight#isReady = sim/military/craft/PilotMovement#isReady
-sim/military/craft/MotionCheck#isFinite = sim/military/craft/PilotCheck#isFinite = sim/military/craft/RotorCheck#isFinite
-sim/military/craft/PilotMovement#isOnGround = sim/military/craft/WingMovement#onGround
 sim/military/craft/SeaRoute#distance = sim/military/craft/VehiclePath#distance
-sim/military/march/SeaMarch#place = sim/military/portal/Passage#place = sim/military/tactic/LandingSearch#place
-sim/military/march/SeaMarch#pos = sim/military/tactic/LandingSearch#pos
 sim/rail/LineQuote#total = ui/view/ViewPart#total
-sim/rail/RailOrders#villageOf = ui/view/RailLines#village
-sim/world/DepositLand#tile = world/DepositTiles#tile

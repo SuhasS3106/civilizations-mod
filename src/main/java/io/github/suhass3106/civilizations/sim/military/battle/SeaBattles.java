@@ -1,7 +1,6 @@
 package io.github.suhass3106.civilizations.sim.military.battle;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
-import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Losses;
@@ -74,7 +73,7 @@ public final class SeaBattles {
 	public static void sink(CivWorldState state, MilitaryCatalog catalog, Craft ship, BooleanSupplier survives) {
 		UnitType type = catalog.unit(ship.typeId).orElseThrow();
 		if (Voyages.isShip(type)) {
-			state.military.armies.stream().filter(Army::isAboard).filter(army -> carries(army, ship)).findFirst()
+			state.military.armies.stream().filter(Army::isAboard).filter(army -> army.has(ship)).findFirst()
 				.ifPresent(army -> losePassengers(state, catalog, army, ship, survives));
 		}
 		Wrecks.destroy(state, type, ship, survives);
@@ -86,7 +85,7 @@ public final class SeaBattles {
 		double coastDist = nearestCoast.map(c -> c.horizontalDistance(ship.motion.position()))
 			.orElse(Double.POSITIVE_INFINITY);
 		if (Voyages.isShip(type)) {
-			state.military.armies.stream().filter(Army::isAboard).filter(army -> carries(army, ship)).findFirst()
+			state.military.armies.stream().filter(Army::isAboard).filter(army -> army.has(ship)).findFirst()
 				.ifPresent(army -> sinkPassengers(state, catalog, army, ship, nearestCoast, coastDist, roll));
 		}
 		Wrecks.destroy(state, type, ship, () -> coastDist <= FAR_COAST_LIMIT && roll.getAsDouble() < (coastDist <= COAST_SWIM_RANGE ? COAST_SURVIVE_CHANCE : FAR_SURVIVE_CHANCE));
@@ -148,10 +147,6 @@ public final class SeaBattles {
 			cargo.forEach(craft -> squad.crafts.remove(Integer.valueOf(craft.id)));
 			state.military.crafts.removeAll(cargo);
 		}
-	}
-
-	private static boolean carries(Army army, Craft ship) {
-		return army.squads.stream().anyMatch(squad -> squad.crafts.contains(ship.id));
 	}
 
 	private static boolean isShip(MilitaryCatalog catalog, Craft craft) {

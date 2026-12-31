@@ -32,7 +32,7 @@ public final class PublicServices {
 		if (village.kind != VillageKind.SETTLEMENT) {
 			return list;
 		}
-		long citizens = living(village);
+		long citizens = village.livingCitizens();
 		list.add(Service.FOOD_FIELDS);
 		if (citizens >= WAREHOUSE_CITIZENS) {
 			list.add(Service.WAREHOUSE);
@@ -96,9 +96,5 @@ public final class PublicServices {
 	private static boolean hasBuilding(Village village, String definitionId, int minLevel) {
 		return village.buildings.stream()
 			.anyMatch(b -> b.definitionId().equals(definitionId) && b.level() >= minLevel);
-	}
-
-	private static long living(Village village) {
-		return village.citizens.stream().filter(c -> !c.dead).count();
 	}
 }

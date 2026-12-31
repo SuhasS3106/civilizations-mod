@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.rail.build;
 
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.construction.BlockNames;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import io.github.suhass3106.civilizations.sim.rail.BridgeSpan;
@@ -100,7 +101,7 @@ public final class RailVoxelizer {
 		for (Column column : centreColumns(edge, chunk, s0, s1, terrain)) {
 			bed(column).forEach((pos, target) -> {
 				String current = terrain.blockAt(pos);
-				if (idOf(current).equals(idOf(target))) {
+				if (BlockNames.id(current).equals(BlockNames.id(target))) {
 					items.add(new WorkItem(WorkKind.CLEAR, pos, AIR, current, 1));
 				}
 			});
@@ -127,11 +128,6 @@ public final class RailVoxelizer {
 
 	private static boolean isAir(String block) {
 		return block.equals(AIR) || block.equals("minecraft:cave_air") || block.equals("minecraft:void_air");
-	}
-
-	private static String idOf(String block) {
-		int bracket = block.indexOf('[');
-		return bracket < 0 ? block : block.substring(0, bracket);
 	}
 
 	private static int layersOf(double height) {

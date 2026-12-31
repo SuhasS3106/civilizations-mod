@@ -66,7 +66,7 @@ public final class ConstructionOrders {
 		List<Invalid> problems = new ArrayList<>(PlacementValidator.validate(village, funds, levelDefinition,
 			site.footprint(), site.entrance(), network, definition.buffer(), demolishConfirmed,
 			definition.reach(village)));
-		Set<Pos> columns = columns(site.footprint());
+		Set<Pos> columns = Pos.columns(site.footprint());
 		List<Building> overlapped = demolishConfirmed
 			? village.buildings.stream()
 				.filter(b -> b.footprint().stream().anyMatch(p -> columns.contains(new Pos(p.x(), 0, p.z()))))
@@ -233,11 +233,5 @@ public final class ConstructionOrders {
 			}
 		}
 		return footprints;
-	}
-
-	private static Set<Pos> columns(Set<Pos> footprint) {
-		Set<Pos> columns = new HashSet<>();
-		footprint.forEach(p -> columns.add(new Pos(p.x(), 0, p.z())));
-		return columns;
 	}
 }

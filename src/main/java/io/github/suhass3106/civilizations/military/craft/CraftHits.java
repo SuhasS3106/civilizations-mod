@@ -80,7 +80,7 @@ final class CraftHits {
 			return false;
 		}
 		boolean isDestroyed = result.outcome() == PartResult.Outcome.DESTROYED;
-		HitReports.add(player(attacker).orElse(null), struck.body(), isDestroyed);
+		HitReports.add(CraftBody.playerBehind(attacker).orElse(null), struck.body(), isDestroyed);
 		if (isDestroyed) {
 			destroy(level, struck.civ(), struck.body(), struck.craft());
 		} else {
@@ -102,14 +102,6 @@ final class CraftHits {
 		}
 	}
 
-	private static Optional<ServerPlayer> player(Entity attacker) {
-		return switch (attacker) {
-			case ServerPlayer player -> Optional.of(player);
-			case CraftBody body -> body.driver();
-			case null, default -> Optional.empty();
-		};
-	}
-
 	private static boolean isEnemy(CivWorldState state, Craft craft, CraftBody body, Entity attacker) {
 		if (attacker == null || attacker == body || body.hasPassenger(attacker)) {
 			return false;
@@ -118,7 +110,7 @@ final class CraftHits {
 			return true;
 		}
 		OptionalInt kingdom = Attackers.kingdom(state, attacker);
-		if (player(attacker).isPresent()) {
+		if (CraftBody.playerBehind(attacker).isPresent()) {
 			return kingdom.isEmpty() || kingdom.getAsInt() != craft.kingdomId;
 		}
 		return kingdom.isPresent()

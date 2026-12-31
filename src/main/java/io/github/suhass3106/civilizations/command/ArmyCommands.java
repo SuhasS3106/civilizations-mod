@@ -156,13 +156,13 @@ public final class ArmyCommands {
 	}
 
 	private static int showDifficulty(CommandContext<CommandSourceStack> context) {
-		CivServer civ = CivServer.get(context.getSource().getServer());
+		CivServer civ = CivCommands.civ(context);
 		return succeed(context, Component.translatable("civilizations.command.war_difficulty",
 			WarDifficulty.of(civ.state()).id()));
 	}
 
 	private static int setDifficulty(CommandContext<CommandSourceStack> context, WarDifficulty difficulty) {
-		CivServer civ = CivServer.get(context.getSource().getServer());
+		CivServer civ = CivCommands.civ(context);
 		difficulty.set(civ.state());
 		civ.markDirty();
 		return succeed(context, Component.translatable("civilizations.command.war_difficulty", difficulty.id()));
@@ -180,7 +180,7 @@ public final class ArmyCommands {
 	}
 
 	private static int onPair(CommandContext<CommandSourceStack> context, PairAction action) {
-		CivServer civ = CivServer.get(context.getSource().getServer());
+		CivServer civ = CivCommands.civ(context);
 		Optional<Kingdom> from = Kingdoms.byId(civ.state(), IntegerArgumentType.getInteger(context, "from"));
 		Optional<Kingdom> to = Kingdoms.byId(civ.state(), IntegerArgumentType.getInteger(context, "to"));
 		if (from.isEmpty() || to.isEmpty() || from.get().id == to.get().id) {
@@ -248,19 +248,19 @@ public final class ArmyCommands {
 	}
 
 	private static int showSwitch(CommandContext<CommandSourceStack> context, PlaytestSwitch playtestSwitch) {
-		String value = playtestSwitch.value(CivServer.get(context.getSource().getServer()).state());
+		String value = playtestSwitch.value(CivCommands.civ(context).state());
 		return succeed(context, Component.translatable("civilizations.command.playtest", playtestSwitch.id(), value));
 	}
 
 	private static int setSwitch(CommandContext<CommandSourceStack> context, PlaytestSwitch playtestSwitch, String choice) {
-		CivServer civ = CivServer.get(context.getSource().getServer());
+		CivServer civ = CivCommands.civ(context);
 		playtestSwitch.set(civ.state(), choice);
 		civ.markDirty();
 		return showSwitch(context, playtestSwitch);
 	}
 
 	private static int list(CommandContext<CommandSourceStack> context) {
-		CivWorldState state = CivServer.get(context.getSource().getServer()).state();
+		CivWorldState state = CivCommands.civ(context).state();
 		return onKingdom(context, kingdom -> {
 			List<Army> armies = state.military.armies.stream().filter(a -> a.kingdomId == kingdom.id && !a.garrison)
 				.toList();
@@ -285,7 +285,7 @@ public final class ArmyCommands {
 	}
 
 	private static int create(CommandContext<CommandSourceStack> context) {
-		CivServer civ = CivServer.get(context.getSource().getServer());
+		CivServer civ = CivCommands.civ(context);
 		return onKingdom(context, kingdom -> {
 			if (!hasRight(context.getSource(), civ.state(), kingdom.id, Right.RECRUIT)) {
 				return noRight(context, Right.RECRUIT);
@@ -297,7 +297,7 @@ public final class ArmyCommands {
 	}
 
 	private static int disband(CommandContext<CommandSourceStack> context) {
-		CivServer civ = CivServer.get(context.getSource().getServer());
+		CivServer civ = CivCommands.civ(context);
 		int id = IntegerArgumentType.getInteger(context, "army");
 		Optional<Army> army = Armies.byId(civ.state(), id);
 		if (army.isEmpty()) {
@@ -312,7 +312,7 @@ public final class ArmyCommands {
 	}
 
 	private static int spawn(CommandContext<CommandSourceStack> context) {
-		CivServer civ = CivServer.get(context.getSource().getServer());
+		CivServer civ = CivCommands.civ(context);
 		String unitId = IdentifierArgument.getId(context, "unit").toString();
 		Optional<UnitType> unit = CivilizationsMod.MILITARY.catalog().unit(unitId).filter(u -> !u.isCraft());
 		if (unit.isEmpty()) {
@@ -341,7 +341,7 @@ public final class ArmyCommands {
 
 	private static int skirmish(CommandContext<CommandSourceStack> context) {
 		return skirmish(context, (own, enemy) -> {
-			CivWorldState state = CivServer.get(context.getSource().getServer()).state();
+			CivWorldState state = CivCommands.civ(context).state();
 			state.military.brainsForTests.remove(own.kingdomId);
 			state.military.brainsForTests.remove(enemy.kingdomId);
 			return Component.translatable("civilizations.command.battle_started", own.id, enemy.id);
@@ -350,7 +350,7 @@ public final class ArmyCommands {
 
 	private static int skirmishOfBrains(CommandContext<CommandSourceStack> context) {
 		return skirmish(context, (own, enemy) -> {
-			CivWorldState state = CivServer.get(context.getSource().getServer()).state();
+			CivWorldState state = CivCommands.civ(context).state();
 			removeTheLastTest(state);
 			state.military.armiesOfTheLastTest.addAll(List.of(own.id, enemy.id));
 			state.military.brainsForTests.put(own.kingdomId, brain(context, BRAIN));
@@ -379,7 +379,7 @@ public final class ArmyCommands {
 	}
 
 	private static int skirmish(CommandContext<CommandSourceStack> context, BiFunction<Army, Army, Component> prepare) {
-		CivServer civ = CivServer.get(context.getSource().getServer());
+		CivServer civ = CivCommands.civ(context);
 		CivWorldState state = civ.state();
 		for (String argument : List.of("unit", "enemyUnit")) {
 			if (soldierUnit(context, argument).isEmpty()) {
@@ -412,7 +412,7 @@ public final class ArmyCommands {
 	}
 
 	private static int battle(CommandContext<CommandSourceStack> context) {
-		CivServer civ = CivServer.get(context.getSource().getServer());
+		CivServer civ = CivCommands.civ(context);
 		CivWorldState state = civ.state();
 		int first = IntegerArgumentType.getInteger(context, "army");
 		int second = IntegerArgumentType.getInteger(context, "enemy");

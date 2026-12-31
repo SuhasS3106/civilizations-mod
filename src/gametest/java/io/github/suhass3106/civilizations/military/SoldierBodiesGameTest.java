@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.TestCleanup;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.Optional;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -265,7 +266,7 @@ public final class SoldierBodiesGameTest {
 				attacker[0] = field.body(soldier);
 				enemy[0] = new SoldierBody(CivEntities.SOLDIER, field.level());
 				enemy[0].serve(field.enemy.id);
-				enemy[0].setPos(LevelGround.vector(field.place(4, 12)));
+				enemy[0].setPos(Vectors.of(field.place(4, 12)));
 				enemy[0].setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
 				enemy[0].setTarget(attacker[0]);
 				field.level().addFreshEntity(enemy[0]);

@@ -20,6 +20,7 @@ import io.github.suhass3106.civilizations.sim.rail.build.RailProgress;
 import io.github.suhass3106.civilizations.sim.rail.build.RailTerrain;
 import io.github.suhass3106.civilizations.sim.rail.build.RailVoxelizer;
 import io.github.suhass3106.civilizations.sim.rail.build.VoxelResult;
+import io.github.suhass3106.civilizations.sim.world.IntPair;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.LoadedLand;
 import java.util.ArrayDeque;
@@ -208,13 +209,9 @@ public final class RailConstructionService {
 			.flatMap(v -> v.buildings.stream())
 			.filter(b -> b.id() == edge.stationBuildingId)
 			.flatMap(b -> b.footprint().stream())
-			.map(p -> column(p.x(), p.z()))
+			.map(p -> IntPair.key(p.x(), p.z()))
 			.collect(Collectors.toSet());
-		return pos -> columns.contains(column(pos.x(), pos.z()));
-	}
-
-	private static long column(int x, int z) {
-		return ((long) x << 32) | (z & 0xFFFFFFFFL);
+		return pos -> columns.contains(IntPair.key(pos.x(), pos.z()));
 	}
 
 	private static boolean unblock(CivServer civ, RailEdge edge) {

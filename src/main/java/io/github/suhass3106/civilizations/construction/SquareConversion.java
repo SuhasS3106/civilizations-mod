@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.construction;
 import io.github.suhass3106.civilizations.construction.TownBell.Square;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.BlockNames;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -35,8 +36,8 @@ public final class SquareConversion {
 		}
 		int rotation = square.building().rotation();
 		moveBell(level, square.centre(), square.behind());
-		set(level, SquareWaystone.below(square.centre()), parsed(SquareWaystone.half(rotation, "lower")));
-		set(level, square.centre(), parsed(SquareWaystone.half(rotation, "upper")));
+		set(level, SquareWaystone.below(square.centre()), BlockStrings.known(SquareWaystone.half(rotation, "lower")));
+		set(level, square.centre(), BlockStrings.known(SquareWaystone.half(rotation, "upper")));
 		return true;
 	}
 
@@ -59,16 +60,12 @@ public final class SquareConversion {
 
 	private static boolean bellStandsAt(ServerLevel level, Square square, Pos pos) {
 		return TownBell.isBell(level, pos)
-			&& BlockStrings.id(BlockStrings.of(state(level, SquareWaystone.below(pos))))
-				.equals(BlockStrings.id(square.places().post()));
+			&& BlockNames.id(BlockStrings.of(state(level, SquareWaystone.below(pos))))
+				.equals(BlockNames.id(square.places().post()));
 	}
 
 	private static boolean isFree(ServerLevel level, Pos pos) {
 		return List.of(pos, SquareWaystone.below(pos)).stream().allMatch(each -> state(level, each).isAir());
-	}
-
-	private static BlockState parsed(String block) {
-		return BlockStrings.parse(block).orElseThrow(() -> new IllegalStateException("unknown block " + block));
 	}
 
 	private static BlockState state(ServerLevel level, Pos pos) {

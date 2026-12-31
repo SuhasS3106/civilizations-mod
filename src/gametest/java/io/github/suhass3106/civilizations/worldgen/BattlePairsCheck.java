@@ -2,7 +2,6 @@ package io.github.suhass3106.civilizations.worldgen;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.command.ArmyCommands;
-import io.github.suhass3106.civilizations.military.LevelGround;
 import io.github.suhass3106.civilizations.military.battle.Handover;
 import io.github.suhass3106.civilizations.military.bench.TickSections;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
@@ -23,6 +22,7 @@ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TestKingdoms;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -194,7 +194,7 @@ final class BattlePairsCheck {
 		BlockPos ground = new BlockPos(capital.x() + FIELD_OFFSET, capital.surfaceY(), capital.z());
 		context.generate(ground.getX(), ground.getZ(), GENERATED_RADIUS);
 		clearField(level, ground);
-		place = LevelGround.vector(Vec3.atBottomCenterOf(ground.above()));
+		place = Vectors.of(Vec3.atBottomCenterOf(ground.above()));
 		civ = CivServer.get(level.getServer());
 		kingdom = TestKingdoms.npc(civ.state(), village(FIRST_VILLAGE, ground, HOME_DISTANCE));
 		enemy = TestKingdoms.npc(civ.state(), village(FIRST_VILLAGE + 1, ground, -HOME_DISTANCE));

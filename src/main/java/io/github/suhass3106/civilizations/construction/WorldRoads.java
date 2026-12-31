@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.construction;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.BlockNames;
 import io.github.suhass3106.civilizations.sim.placement.PathPlan;
 import io.github.suhass3106.civilizations.sim.placement.RoadNetwork;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -101,7 +102,7 @@ public final class WorldRoads {
 					continue;
 				}
 				Pos surface = new Pos(x, terrain.surfaceY(x, z), z);
-				if (pathBlocks.contains(BlockStrings.id(terrain.blockAt(surface)))) {
+				if (pathBlocks.contains(BlockNames.id(terrain.blockAt(surface)))) {
 					paths.add(surface);
 				}
 			}
@@ -117,7 +118,7 @@ public final class WorldRoads {
 		if (!LoadedLand.isLoaded(level, pos)) {
 			return false;
 		}
-		String block = BlockStrings.id(terrain.blockAt(pos));
+		String block = BlockNames.id(terrain.blockAt(pos));
 		return pathBlocks.contains(block) || block.equals(PathPlan.DECK_BLOCK);
 	}
 
@@ -142,6 +143,6 @@ public final class WorldRoads {
 	private boolean isOpenPath(ServerLevel level, WorldTerrain terrain, Pos pos) {
 		return LoadedLand.isLoaded(level, pos)
 			&& terrain.blockAt(pos.offset(0, 1, 0)).equals(BlockStrings.AIR)
-			&& pathBlocks.contains(BlockStrings.id(terrain.blockAt(pos)));
+			&& pathBlocks.contains(BlockNames.id(terrain.blockAt(pos)));
 	}
 }

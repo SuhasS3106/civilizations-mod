@@ -60,10 +60,10 @@ public final class DepositTiles {
 
 	private static List<Tile> tilesOf(Area area) {
 		List<Tile> found = new ArrayList<>();
-		int lastX = tile(area.minChunkX() + area.size() - 1);
-		int lastZ = tile(area.minChunkZ() + area.size() - 1);
-		for (int x = tile(area.minChunkX()); x <= lastX; x++) {
-			for (int z = tile(area.minChunkZ()); z <= lastZ; z++) {
+		int lastX = Deposits.tile(area.minChunkX() + area.size() - 1);
+		int lastZ = Deposits.tile(area.minChunkZ() + area.size() - 1);
+		for (int x = Deposits.tile(area.minChunkX()); x <= lastX; x++) {
+			for (int z = Deposits.tile(area.minChunkZ()); z <= lastZ; z++) {
 				found.add(new Tile(x, z));
 			}
 		}
@@ -85,9 +85,5 @@ public final class DepositTiles {
 		} catch (RejectedExecutionException stopped) {
 			pending.remove(tile);
 		}
-	}
-
-	private static int tile(int chunk) {
-		return Math.floorDiv(chunk, Deposits.TILE_CHUNKS);
 	}
 }

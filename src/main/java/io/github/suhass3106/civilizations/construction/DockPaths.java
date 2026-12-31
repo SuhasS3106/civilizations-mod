@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.construction;
 
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.construction.BlockNames;
 import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
 import io.github.suhass3106.civilizations.sim.placement.EntranceSide;
 import io.github.suhass3106.civilizations.sim.placement.PathGround;
@@ -11,7 +12,6 @@ import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Inval
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.LoadedLand;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -78,7 +78,7 @@ public final class DockPaths {
 		return end.neighbours4().stream()
 			.flatMap(side -> java.util.stream.Stream.of(side, side.offset(0, 1, 0), side.offset(0, -1, 0)))
 			.filter(roads::contains)
-			.map(road -> BlockStrings.id(terrain.blockAt(road)))
+			.map(road -> BlockNames.id(terrain.blockAt(road)))
 			.filter(civ.roads()::isPathBlock)
 			.findFirst().orElse(PathPlan.DEFAULT_SURFACE);
 	}

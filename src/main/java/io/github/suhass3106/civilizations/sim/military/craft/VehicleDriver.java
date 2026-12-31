@@ -1,6 +1,5 @@
 package io.github.suhass3106.civilizations.sim.military.craft;
 
-import io.github.suhass3106.civilizations.sim.military.mind.Formations;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -123,6 +122,6 @@ public final class VehicleDriver {
 	}
 
 	private static double angle(CraftMotion now, Vec3d place) {
-		return Heading.wrap(Formations.yaw(now.position(), place) - now.yaw());
+		return Heading.wrap(now.position().yawTo(place) - now.yaw());
 	}
 }

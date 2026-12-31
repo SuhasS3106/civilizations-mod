@@ -8,7 +8,6 @@ import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
 import io.github.suhass3106.civilizations.ui.view.MemberSheet;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.LabelComponent;
-import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
@@ -91,7 +90,7 @@ public final class MembersScreen extends BaseOwoScreen<FlowLayout> {
 	public void onMembers() {
 		if (ClientMembers.sheet().isEmpty()) {
 			onClose();
-		} else if (!typing()) {
+		} else if (!TextFocus.isIn(uiAdapter)) {
 			refill();
 		}
 	}
@@ -103,11 +102,6 @@ public final class MembersScreen extends BaseOwoScreen<FlowLayout> {
 		}
 	}
 
-	private boolean typing() {
-		return uiAdapter != null && uiAdapter.rootComponent.focusHandler() != null
-			&& uiAdapter.rootComponent.focusHandler().focused() instanceof TextBoxComponent;
-	}
-
 	@Override
 	public boolean isPauseScreen() {
 		return false;
@@ -115,7 +109,7 @@ public final class MembersScreen extends BaseOwoScreen<FlowLayout> {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (CivKeys.ROYAL.matches(event) && !typing()) {
+		if (CivKeys.ROYAL.matches(event) && !TextFocus.isIn(uiAdapter)) {
 			onClose();
 			return true;
 		}

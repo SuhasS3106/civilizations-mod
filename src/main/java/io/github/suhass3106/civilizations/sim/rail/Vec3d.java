@@ -36,6 +36,10 @@ public record Vec3d(double x, double y, double z) {
 		return subtract(other).horizontalLength();
 	}
 
+	public double yawTo(Vec3d to) {
+		return Math.toDegrees(Math.atan2(x - to.x, to.z - z));
+	}
+
 	public Vec3d normalize() {
 		double length = length();
 		return length == 0 ? ZERO : scale(1 / length);

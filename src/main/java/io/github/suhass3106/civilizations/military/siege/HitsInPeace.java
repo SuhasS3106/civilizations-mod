@@ -52,7 +52,7 @@ public final class HitsInPeace {
 
 	public static void report(ServerLevel level, CivServer civ, Broken broken) {
 		Optional<Kingdom> owner = Kingdoms.of(civ.state(), broken.village().id);
-		Optional<ServerPlayer> player = player(broken.shooter());
+		Optional<ServerPlayer> player = CraftBody.playerBehind(broken.shooter());
 		if (owner.isPresent() && player.isPresent()) {
 			report(level, civ, broken, owner.get(), player.get());
 		}
@@ -83,13 +83,5 @@ public final class HitsInPeace {
 		if (player.connection != null && LAST_MESSAGE.putIfAbsent(new MessageKey(player.getUUID(), village.id), now) == null) {
 			player.sendSystemMessage(Component.translatable("civilizations.siege.hit_in_peace", village.name, reputation));
 		}
-	}
-
-	private static Optional<ServerPlayer> player(Entity shooter) {
-		return switch (shooter) {
-			case ServerPlayer player -> Optional.of(player);
-			case CraftBody body -> body.driver();
-			case null, default -> Optional.empty();
-		};
 	}
 }

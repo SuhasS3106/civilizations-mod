@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.military.gun.Bullet;
 import io.github.suhass3106.civilizations.sim.military.gun.GunNumber;
 import io.github.suhass3106.civilizations.sim.military.gun.GunStats;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -42,7 +43,7 @@ public final class SoldierGun {
 		List<Bullet> bullets = Bullets.of(level).fireForTheRecord(body, gun, way,
 			aim.distanceTo(body.getEyePosition()));
 		for (Bullet bullet : bullets) {
-			BulletFired message = new BulletFired(Bullets.toWorld(bullet.position()), Bullets.toWorld(bullet.velocity()),
+			BulletFired message = new BulletFired(Vectors.of(bullet.position()), Vectors.of(bullet.velocity()),
 				(float) gun.gravity(), Ballistics.lifeTicks(gun), body.getId(), 0);
 			PlayerLookup.tracking(body).stream().filter(player -> ServerPlayNetworking.canSend(player, BulletFired.TYPE))
 				.forEach(player -> ServerPlayNetworking.send(player, message));

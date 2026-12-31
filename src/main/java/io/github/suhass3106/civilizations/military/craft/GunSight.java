@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.siege.Lob;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -32,8 +33,8 @@ public final class GunSight {
 		}
 		return GunPlaces.main(body.shape().model()).flatMap(barrel -> {
 			boolean turns = barrel.mount() == Barrel.Mount.TURRET;
-			Barrel.Hull hull = new Barrel.Hull(GunCrew.sim(place), Attitude.of(bodyYaw, 0, 0), 0, false);
-			return barrel.eye(hull, turns ? Mth.wrapDegrees(yaw - bodyYaw) : 0, pitch).map(GunCrew::world);
+			Barrel.Hull hull = new Barrel.Hull(Vectors.of(place), Attitude.of(bodyYaw, 0, 0), 0, false);
+			return barrel.eye(hull, turns ? Mth.wrapDegrees(yaw - bodyYaw) : 0, pitch).map(Vectors::of);
 		});
 	}
 
@@ -51,7 +52,7 @@ public final class GunSight {
 		if (body.kind().hasAPilot()) {
 			Vec3 middle = body.position().add(0, body.shape().height(), 0);
 			Vec3d nose = body.gunCrew().hull().attitude().nose();
-			return seen(body, middle, GunCrew.world(nose), weapon.reach());
+			return seen(body, middle, Vectors.of(nose), weapon.reach());
 		}
 		Vec3 eye = eye(body, gunner);
 		if (weapon.heavy() && !weapon.guided() && !weapon.aim().flat()) {
@@ -75,7 +76,7 @@ public final class GunSight {
 			return Optional.of(shell.target());
 		}
 		if (!weapon.heavy()) {
-			return Optional.of(seen(body, shell.from(), GunCrew.world(shell.velocity().normalize()), weapon.reach()));
+			return Optional.of(seen(body, shell.from(), Vectors.of(shell.velocity().normalize()), weapon.reach()));
 		}
 		Vec3 at = shell.from();
 		Vec3d velocity = shell.velocity();

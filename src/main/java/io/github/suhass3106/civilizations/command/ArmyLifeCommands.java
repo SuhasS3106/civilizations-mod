@@ -89,12 +89,8 @@ final class ArmyLifeCommands {
 						.executes(ArmyLifeCommands::setShare))));
 	}
 
-	private static CivServer civ(CommandContext<CommandSourceStack> context) {
-		return CivServer.get(context.getSource().getServer());
-	}
-
 	private static int recruit(CommandContext<CommandSourceStack> context) {
-		CivServer civ = civ(context);
+		CivServer civ = CivCommands.civ(context);
 		String unit = IdentifierArgument.getId(context, "unit").toString();
 		int count = IntegerArgumentType.getInteger(context, "count");
 		return onKingdom(context, kingdom -> {
@@ -118,7 +114,7 @@ final class ArmyLifeCommands {
 	}
 
 	private static int upgrade(CommandContext<CommandSourceStack> context) {
-		CivServer civ = civ(context);
+		CivServer civ = CivCommands.civ(context);
 		int squadId = IntegerArgumentType.getInteger(context, "squad");
 		return onKingdom(context, kingdom -> {
 			if (!ArmyCommands.hasRight(context.getSource(), civ.state(), kingdom.id, Right.RECRUIT)) {
@@ -139,7 +135,7 @@ final class ArmyLifeCommands {
 	}
 
 	private static int build(CommandContext<CommandSourceStack> context) {
-		CivServer civ = civ(context);
+		CivServer civ = CivCommands.civ(context);
 		String unitId = IdentifierArgument.getId(context, "unit").toString();
 		if (civ.debugEverything()) {
 			return DebugCraftCommands.give(context, unitId);
@@ -175,7 +171,7 @@ final class ArmyLifeCommands {
 
 	private static int onArmy(CommandContext<CommandSourceStack> context, Function<Army, Integer> action) {
 		int id = IntegerArgumentType.getInteger(context, "army");
-		return Armies.byId(civ(context).state(), id).map(action)
+		return Armies.byId(CivCommands.civ(context).state(), id).map(action)
 			.orElseGet(() -> fail(context, "civilizations.command.no_army", id));
 	}
 
@@ -188,7 +184,7 @@ final class ArmyLifeCommands {
 	}
 
 	private static int land(CommandContext<CommandSourceStack> context) {
-		CivServer civ = civ(context);
+		CivServer civ = CivCommands.civ(context);
 		Vec3d place = position(context.getSource());
 		return onArmy(context, army -> {
 			Optional<Village> town = civ.state().villages.stream()
@@ -205,7 +201,7 @@ final class ArmyLifeCommands {
 
 	private static int land(CommandContext<CommandSourceStack> context, int armyId, Village town,
 			Optional<Landing> landing) {
-		CivServer civ = civ(context);
+		CivServer civ = CivCommands.civ(context);
 		Optional<String> refusal =
 			Landings.begin(civ.state(), CivilizationsMod.MILITARY.catalog(), armyId, landing);
 		civ.markDirty();
@@ -214,7 +210,7 @@ final class ArmyLifeCommands {
 	}
 
 	private static int march(CommandContext<CommandSourceStack> context, boolean onlyBySea) {
-		CivServer civ = civ(context);
+		CivServer civ = CivCommands.civ(context);
 		Vec3d target = position(context.getSource());
 		return onArmy(context, army -> {
 			Optional<Vec3d> start = Armies.middle(army);
@@ -240,7 +236,7 @@ final class ArmyLifeCommands {
 
 	private static int go(CommandContext<CommandSourceStack> context, int armyId, Optional<March> route,
 			List<Integer> ships) {
-		CivServer civ = civ(context);
+		CivServer civ = CivCommands.civ(context);
 		Optional<Army> army = Armies.byId(civ.state(), armyId);
 		if (route.isEmpty()) {
 			return fail(context, "civilizations.command." + MarchRoute.NO_LAND_ROUTE);
@@ -261,13 +257,13 @@ final class ArmyLifeCommands {
 			}
 			Marches.stop(army);
 			Strategies.clear(army);
-			civ(context).markDirty();
+			CivCommands.civ(context).markDirty();
 			return succeed(context, Component.translatable("civilizations.command.army_stopped", army.name));
 		});
 	}
 
 	private static int strategy(CommandContext<CommandSourceStack> context) {
-		CivServer civ = civ(context);
+		CivServer civ = CivCommands.civ(context);
 		String id = StringArgumentType.getString(context, "strategy");
 		Strategy strategy = CivilizationsMod.STRATEGIES.strategies().get(id);
 		if (strategy == null) {
@@ -286,7 +282,7 @@ final class ArmyLifeCommands {
 	}
 
 	private static int showChest(CommandContext<CommandSourceStack> context) {
-		CivWorldState state = civ(context).state();
+		CivWorldState state = CivCommands.civ(context).state();
 		return onKingdom(context, kingdom -> {
 			WarChest chest = WarChest.of(state, kingdom.id);
 			return succeed(context, Component.translatable("civilizations.command.war_chest", chest.balance(),
@@ -295,7 +291,7 @@ final class ArmyLifeCommands {
 	}
 
 	private static int setShare(CommandContext<CommandSourceStack> context) {
-		CivServer civ = civ(context);
+		CivServer civ = CivCommands.civ(context);
 		return onKingdom(context, kingdom -> {
 			if (!ArmyCommands.hasRight(context.getSource(), civ.state(), kingdom.id, Right.TAXES)) {
 				return ArmyCommands.noRight(context, Right.TAXES);

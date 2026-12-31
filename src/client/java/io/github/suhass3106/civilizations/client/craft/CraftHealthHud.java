@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.client.craft;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.client.hud.HudColours;
 import io.github.suhass3106.civilizations.military.craft.CraftBody;
 import io.github.suhass3106.civilizations.military.craft.CraftPart;
 import io.github.suhass3106.civilizations.military.craft.DeckAnchor;
@@ -28,11 +29,6 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 final class CraftHealthHud {
-	private static final int GREEN = 0xFF7CFC8A;
-	private static final int AMBER = 0xFFFFAA00;
-	private static final int RED = 0xFFFF5544;
-	private static final int WHITE = 0xFFFFFFFF;
-	private static final int DARK = 0x90000000;
 	private static final double SIGHT = 128;
 	private static final double ABOVE_THE_CRAFT = 0.8;
 	private static final int SHOWN_AFTER_A_LOOK = 20;
@@ -170,7 +166,7 @@ final class CraftHealthHud {
 			drawTarget(graphics, client, tracker.getGameTimeDeltaPartialTick(true));
 		}
 		if (markerTicks > 0) {
-			drawMarker(graphics, isDestroyed ? RED : WHITE);
+			drawMarker(graphics, isDestroyed ? HudColours.RED : HudColours.WHITE);
 		}
 	}
 
@@ -203,16 +199,16 @@ final class CraftHealthHud {
 	}
 
 	static int colour(float part) {
-		return part > 0.5F ? GREEN : part > 0.25F ? AMBER : RED;
+		return part > 0.5F ? HudColours.GREEN : part > 0.25F ? HudColours.AMBER : HudColours.RED;
 	}
 
 	private static void drawBars(GuiGraphicsExtractor graphics, Font font, Component name, PartHealth shown, float before,
 			int left, int top) {
 		graphics.text(font, Component.translatable("civilizations.craft_health.body", name, percent(shown.body())), left,
-			top, WHITE);
+			top, HudColours.WHITE);
 		int bar = top + TEXT_HEIGHT;
-		graphics.fill(left, bar, left + BAR_WIDTH, bar + BAR_HEIGHT, DARK);
-		graphics.fill(left, bar, left + Math.round(BAR_WIDTH * before), bar + BAR_HEIGHT, WHITE);
+		graphics.fill(left, bar, left + BAR_WIDTH, bar + BAR_HEIGHT, HudColours.DARK);
+		graphics.fill(left, bar, left + Math.round(BAR_WIDTH * before), bar + BAR_HEIGHT, HudColours.WHITE);
 		graphics.fill(left, bar, left + Math.round(BAR_WIDTH * shown.body()), bar + BAR_HEIGHT, colour(shown.body()));
 		int parts = bar + BAR_HEIGHT + 1;
 		int half = (BAR_WIDTH - PART_GAP) / 2;
@@ -225,9 +221,9 @@ final class CraftHealthHud {
 		if (part < 0) {
 			return;
 		}
-		graphics.fill(left, top, left + width, top + PART_HEIGHT, DARK);
+		graphics.fill(left, top, left + width, top + PART_HEIGHT, HudColours.DARK);
 		graphics.fill(left, top, left + Math.round(width * part), top + PART_HEIGHT, colour(part));
-		graphics.text(font, Component.translatable(key), left, top + PART_HEIGHT + 1, part > 0 ? WHITE : RED);
+		graphics.text(font, Component.translatable(key), left, top + PART_HEIGHT + 1, part > 0 ? HudColours.WHITE : HudColours.RED);
 	}
 
 	private static void drawMarker(GuiGraphicsExtractor graphics, int colour) {

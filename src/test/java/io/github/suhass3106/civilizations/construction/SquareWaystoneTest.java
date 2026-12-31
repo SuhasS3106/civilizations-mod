@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.construction.BlockNames;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionPlanner;
 import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
 import io.github.suhass3106.civilizations.sim.construction.Template;
@@ -50,7 +51,7 @@ class SquareWaystoneTest {
 
 	private static Pos bell(Template template) {
 		List<Pos> bells = template.blocks().entrySet().stream()
-			.filter(entry -> BlockStrings.id(entry.getValue()).equals("minecraft:bell")).map(Map.Entry::getKey).toList();
+			.filter(entry -> BlockNames.id(entry.getValue()).equals("minecraft:bell")).map(Map.Entry::getKey).toList();
 		assertEquals(1, bells.size(), template.id());
 		return bells.getFirst();
 	}

@@ -23,7 +23,7 @@ public final class WingMovement implements Movement {
 
 	@Override
 	public CraftMotion step(CraftMotion now, CraftControl control, MovementProfile profile, MotionGround ground) {
-		boolean grounded = onGround(now.position(), ground);
+		boolean grounded = PilotMovement.isOnGround(now.position(), ground);
 		boolean flying = !grounded && now.speed() >= profile.minSpeed();
 		boolean circling = flying && mustCircle(now, control, ground);
 		double speed = speed(now, control, profile, ground, flying);
@@ -40,7 +40,7 @@ public final class WingMovement implements Movement {
 	}
 
 	public static boolean waitsForLand(CraftMotion motion, CraftControl control, MovementProfile profile, MotionGround ground) {
-		return !onGround(motion.position(), ground) && motion.speed() >= profile.minSpeed()
+		return !PilotMovement.isOnGround(motion.position(), ground) && motion.speed() >= profile.minSpeed()
 			&& mustCircle(motion, control, ground);
 	}
 
@@ -99,10 +99,6 @@ public final class WingMovement implements Movement {
 
 	private static int chunk(double block) {
 		return (int) Math.floor(block / CHUNK);
-	}
-
-	private static boolean onGround(Vec3d at, MotionGround ground) {
-		return at.y() - ground.height(at.x(), at.z()) <= ON_GROUND;
 	}
 
 	private static Path travel(Vec3d from, Vec3d forward, double speed, boolean grounded, MovementProfile profile,

@@ -92,8 +92,4 @@ public final class Formations {
 	public static Vec3d right(double yaw) {
 		return new Vec3d(-Math.cos(Math.toRadians(yaw)), 0, -Math.sin(Math.toRadians(yaw)));
 	}
-
-	public static double yaw(Vec3d from, Vec3d to) {
-		return Math.toDegrees(Math.atan2(from.x() - to.x(), to.z() - from.z()));
-	}
 }

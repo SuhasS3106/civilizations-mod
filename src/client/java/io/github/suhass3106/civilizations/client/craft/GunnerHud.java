@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.client.craft;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.client.hud.HudColours;
 import io.github.suhass3106.civilizations.network.CraftPayloads.Load;
 import io.github.suhass3106.civilizations.sim.Time;
 import java.util.List;
@@ -13,10 +14,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
 final class GunnerHud {
-	private static final int GREEN = 0xFF7CFC8A;
-	private static final int AMBER = 0xFFFFAA00;
-	private static final int RED = 0xFFFF5544;
-	private static final int DARK = 0x90000000;
 	private static final int BAR_WIDTH = 80;
 	private static final int BAR_HEIGHT = 4;
 	private static final int BAR_BELOW_TEXT = 10;
@@ -60,11 +57,11 @@ final class GunnerHud {
 
 	private static void drawLoad(GuiGraphicsExtractor graphics, Load load, int left, int top) {
 		Component text = text(load);
-		int colour = load.shots() <= 0 ? RED : load.ticksLeft() > 0 ? AMBER : GREEN;
+		int colour = load.shots() <= 0 ? HudColours.RED : load.ticksLeft() > 0 ? HudColours.AMBER : HudColours.GREEN;
 		Minecraft client = Minecraft.getInstance();
 		graphics.text(client.font, text, left + BAR_WIDTH - client.font.width(text), top, colour);
 		int bar = top + BAR_BELOW_TEXT;
-		graphics.fill(left, bar, left + BAR_WIDTH, bar + BAR_HEIGHT, DARK);
+		graphics.fill(left, bar, left + BAR_WIDTH, bar + BAR_HEIGHT, HudColours.DARK);
 		graphics.fill(left, bar, left + (int) Math.round(BAR_WIDTH * loaded(load)), bar + BAR_HEIGHT, colour);
 	}
 
@@ -76,11 +73,11 @@ final class GunnerHud {
 		}
 		int x = (int) Math.round((onScreen.x + 1) / 2 * graphics.guiWidth());
 		int y = (int) Math.round((1 - onScreen.y) / 2 * graphics.guiHeight());
-		graphics.fill(x - MARK, y - MARK, x + MARK + 1, y - MARK + 1, AMBER);
-		graphics.fill(x - MARK, y + MARK, x + MARK + 1, y + MARK + 1, AMBER);
-		graphics.fill(x - MARK, y - MARK, x - MARK + 1, y + MARK, AMBER);
-		graphics.fill(x + MARK, y - MARK, x + MARK + 1, y + MARK, AMBER);
+		graphics.fill(x - MARK, y - MARK, x + MARK + 1, y - MARK + 1, HudColours.AMBER);
+		graphics.fill(x - MARK, y + MARK, x + MARK + 1, y + MARK + 1, HudColours.AMBER);
+		graphics.fill(x - MARK, y - MARK, x - MARK + 1, y + MARK, HudColours.AMBER);
+		graphics.fill(x + MARK, y - MARK, x + MARK + 1, y + MARK, HudColours.AMBER);
 		graphics.text(client.font, Component.translatable("civilizations.gunner.distance",
-			Math.round(place.distanceTo(client.player.position()))), x + TEXT_BESIDE, y - MARK, AMBER);
+			Math.round(place.distanceTo(client.player.position()))), x + TEXT_BESIDE, y - MARK, HudColours.AMBER);
 	}
 }

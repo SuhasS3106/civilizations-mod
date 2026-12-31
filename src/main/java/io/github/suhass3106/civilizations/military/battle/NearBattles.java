@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.news.BattleNews;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -60,7 +61,7 @@ public final class NearBattles {
 			return false;
 		}
 		if (level.players().stream().anyMatch(player -> !player.isSpectator()
-				&& LevelGround.vector(player.position()).horizontalDistance(battle.place) <= CLOSE_PLAYER)) {
+				&& Vectors.of(player.position()).horizontalDistance(battle.place) <= CLOSE_PLAYER)) {
 			return true;
 		}
 		int reach = RADIUS + MARGIN;
@@ -184,7 +185,7 @@ public final class NearBattles {
 	}
 
 	private static List<SoldierArrow> flying(ServerLevel level, Battle battle) {
-		AABB area = AABB.ofSize(LevelGround.vector(battle.place), 2 * CLOSE_PLAYER, 2 * CLOSE_PLAYER, 2 * CLOSE_PLAYER);
+		AABB area = AABB.ofSize(Vectors.of(battle.place), 2 * CLOSE_PLAYER, 2 * CLOSE_PLAYER, 2 * CLOSE_PLAYER);
 		return level.getEntitiesOfClass(SoldierArrow.class, area, SoldierArrow::isFlying);
 	}
 
@@ -205,7 +206,7 @@ public final class NearBattles {
 			.filter(player -> !player.isSpectator())
 			.filter(player -> players.containsKey(player.getUUID())
 				&& now - players.get(player.getUUID()).arrivedAt > ARRIVAL_TICKS)
-			.map(player -> LevelGround.vector(player.position()))
+			.map(player -> Vectors.of(player.position()))
 			.toList();
 	}
 
@@ -253,7 +254,7 @@ public final class NearBattles {
 
 	public static boolean isHidden(ServerLevel level, Vec3d place) {
 		LevelGround ground = new LevelGround(level);
-		Vec3 eyes = LevelGround.vector(Handover.onGround(level, place)).add(0, EYES, 0);
+		Vec3 eyes = Vectors.of(Handover.onGround(level, place)).add(0, EYES, 0);
 		double sight = SectionPos.sectionToBlockCoord(level.getServer().getPlayerList().getViewDistance());
 		return level.players().stream().filter(player -> !player.isSpectator())
 			.filter(player -> player.getEyePosition().closerThan(eyes, sight))

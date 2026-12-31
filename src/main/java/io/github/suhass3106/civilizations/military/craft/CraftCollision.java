@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.Ramming;
 import io.github.suhass3106.civilizations.sim.military.craft.Ramming.Mover;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -105,12 +106,12 @@ public final class CraftCollision {
 
 	public static boolean standsOnACraft(Entity entity) {
 		return near(entity.level(), entity.getBoundingBox().inflate(1)).anyMatch(body ->
-			HullBoxes.standsOn(body.shape(), placement(body), feet(entity), entity.getBbWidth() / 2 + 1));
+			HullBoxes.standsOn(body.shape(), placement(body), Vectors.of(entity.position()), entity.getBbWidth() / 2 + 1));
 	}
 
 	static boolean standsOn(CraftBody body, Entity entity) {
 		return HullBoxes.isSolid(body.shape())
-			&& HullBoxes.standsOn(body.shape(), placement(body), feet(entity), entity.getBbWidth() / 2);
+			&& HullBoxes.standsOn(body.shape(), placement(body), Vectors.of(entity.position()), entity.getBbWidth() / 2);
 	}
 
 	static void carry(CraftBody body, CraftMotion before) {
@@ -154,14 +155,14 @@ public final class CraftCollision {
 
 	private static void carry(Entity entity, CraftShape shape, CraftMotion before, CraftMotion after) {
 		double half = entity.getBbWidth() / 2;
-		if (HullBoxes.standsOn(shape, before, feet(entity), half)) {
-			place(entity, HullBoxes.carried(shape, before, after, feet(entity)));
+		if (HullBoxes.standsOn(shape, before, Vectors.of(entity.position()), half)) {
+			place(entity, HullBoxes.carried(shape, before, after, Vectors.of(entity.position())));
 			float turn = (float) Mth.wrapDegrees(after.yaw() - before.yaw());
 			entity.setYRot(entity.getYRot() + turn);
 			entity.setYHeadRot(entity.getYHeadRot() + turn);
 			return;
 		}
-		HullBoxes.pushedOut(shape, after, feet(entity), half, entity.getBbHeight())
+		HullBoxes.pushedOut(shape, after, Vectors.of(entity.position()), half, entity.getBbHeight())
 			.ifPresent(free -> place(entity, free));
 	}
 
@@ -171,10 +172,6 @@ public final class CraftCollision {
 		if (entity.level().noBlockCollision(entity, there.deflate(1.0E-5))) {
 			entity.setPos(place.x(), place.y(), place.z());
 		}
-	}
-
-	private static Vec3d feet(Entity entity) {
-		return new Vec3d(entity.getX(), entity.getY(), entity.getZ());
 	}
 
 	static List<CraftBody> others(CraftBody body) {

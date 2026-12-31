@@ -1,7 +1,7 @@
 package io.github.suhass3106.civilizations.military.body;
 
-import io.github.suhass3106.civilizations.military.LevelGround;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.Optional;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -66,7 +66,7 @@ final class SoldierSync {
 		Vec3 now = body.getRootVehicle().position();
 		if (inTheOverworld && !position.equals(now)) {
 			position = now;
-			soldier.position = LevelGround.vector(position);
+			soldier.position = Vectors.of(position);
 			changed = true;
 		}
 		return changed;

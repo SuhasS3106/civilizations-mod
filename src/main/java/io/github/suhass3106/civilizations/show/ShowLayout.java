@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.show;
 import io.github.suhass3106.civilizations.construction.BlockStrings;
 import io.github.suhass3106.civilizations.construction.MovingParts;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.construction.BlockNames;
 import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.sim.show.LitRule;
 import java.util.Comparator;
@@ -24,12 +25,12 @@ record ShowLayout(String building, Map<Pos, String> fires, Map<Pos, BlockState> 
 		template.blocks().forEach((pos, block) -> {
 			if (MovingParts.isAnchor(block)) {
 				BlockStrings.parse(block).ifPresent(state -> anchors.put(pos, state));
-			} else if ((block.contains(BURNS) || block.contains(OPEN)) && LitRule.follows(building, BlockStrings.id(block))) {
-				fires.put(pos, BlockStrings.id(block));
+			} else if ((block.contains(BURNS) || block.contains(OPEN)) && LitRule.follows(building, BlockNames.id(block))) {
+				fires.put(pos, BlockNames.id(block));
 			}
 		});
 		List<Pos> bells = template.blocks().entrySet().stream()
-			.filter(entry -> BlockStrings.id(entry.getValue()).equals(BELL)).map(Map.Entry::getKey)
+			.filter(entry -> BlockNames.id(entry.getValue()).equals(BELL)).map(Map.Entry::getKey)
 			.sorted(Comparator.comparingInt(Pos::y).reversed()).toList();
 		return new ShowLayout(building, fires, anchors, bells, roof(template));
 	}

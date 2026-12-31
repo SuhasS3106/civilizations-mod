@@ -1,7 +1,5 @@
 package io.github.suhass3106.civilizations.military.craft;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -39,11 +37,6 @@ public record Exhausts(double radius, List<Vec3d> places) {
 
 	private static Exhausts exhausts(JsonObject json) {
 		return new Exhausts(json.get("radius").getAsDouble(),
-			json.getAsJsonArray("places").asList().stream().map(Exhausts::place).toList());
-	}
-
-	private static Vec3d place(JsonElement json) {
-		JsonArray numbers = json.getAsJsonArray();
-		return new Vec3d(numbers.get(0).getAsDouble(), numbers.get(1).getAsDouble(), numbers.get(2).getAsDouble());
+			json.getAsJsonArray("places").asList().stream().map(GunPlaces::place).toList());
 	}
 }

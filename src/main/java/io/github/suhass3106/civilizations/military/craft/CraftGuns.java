@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.network.CraftPayloads.Load;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.air.Missions;
 import io.github.suhass3106.civilizations.sim.military.craft.Barrel;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
@@ -16,7 +17,6 @@ import io.github.suhass3106.civilizations.sim.military.craft.GunSide;
 import io.github.suhass3106.civilizations.sim.military.craft.SeaSight;
 import io.github.suhass3106.civilizations.sim.military.craft.SeatWork;
 import io.github.suhass3106.civilizations.sim.military.craft.Trigger;
-import io.github.suhass3106.civilizations.sim.military.mind.Formations;
 import io.github.suhass3106.civilizations.sim.military.siege.Bombardment;
 import io.github.suhass3106.civilizations.sim.military.siege.Gate;
 import io.github.suhass3106.civilizations.sim.military.siege.Gates;
@@ -25,6 +25,7 @@ import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -83,7 +84,7 @@ public final class CraftGuns {
 		}
 		if (craft.steered && !crewFiresForTheDriver(craft, body, now) || hasPlayerGunner(body)
 				|| Math.floorMod(now + craft.id, LOOK_INTERVAL) != 0 || !isAtWar(civ.state(), craft)
-				|| !isManned(civ.state(), craft) && !flies(craft)) {
+				|| !isManned(civ.state(), craft) && !Missions.isFlying(craft)) {
 			return;
 		}
 		List<WeaponType> weapons = weapons(craft).stream()
@@ -293,7 +294,7 @@ public final class CraftGuns {
 	}
 
 	private static double yawTo(CraftBody body, Vec3 target) {
-		return Formations.yaw(place(body), GunCrew.sim(target));
+		return Vectors.of(body.position()).yawTo(Vectors.of(target));
 	}
 
 	private boolean isLoaded(Craft craft, WeaponType weapon, GunSide side, long now) {
@@ -315,10 +316,6 @@ public final class CraftGuns {
 		return craft.isAPost() ? Posts.isManned(state, craft)
 			: CivilizationsMod.MILITARY.catalog().unit(craft.typeId).map(UnitType::crew)
 				.filter(crew -> craft.crew.size() + craft.playerSeats.size() >= crew.minimum()).isPresent();
-	}
-
-	private static boolean flies(Craft craft) {
-		return craft.mission != null && craft.mission.manoeuvre().flies();
 	}
 
 	private static List<WeaponType> weapons(Craft craft) {
@@ -369,7 +366,7 @@ public final class CraftGuns {
 	}
 
 	private boolean strikeTheGate(ServerLevel level, CivServer civ, Craft craft, CraftBody body, WeaponType weapon) {
-		Optional<Gate> gate = Gates.enemyNear(civ.state(), craft.kingdomId, place(body), weapon.reach());
+		Optional<Gate> gate = Gates.enemyNear(civ.state(), craft.kingdomId, Vectors.of(body.position()), weapon.reach());
 		gate.ifPresent(hit -> {
 			use(level, civ, craft, body, weapon, GunSide.ALL_AROUND);
 			Gates.damage(civ.state(), hit.id(), Bombardment.damage(weapon.blast().orElseThrow()));
@@ -434,11 +431,7 @@ public final class CraftGuns {
 
 	private static void turnTo(Craft craft, Vec3 target) {
 		Vec3d place = craft.motion.position();
-		craft.motion = CraftMotion.at(place, Formations.yaw(place, new Vec3d(target.x, target.y, target.z)));
-	}
-
-	private static Vec3d place(Entity body) {
-		return new Vec3d(body.getX(), body.getY(), body.getZ());
+		craft.motion = CraftMotion.at(place, place.yawTo(new Vec3d(target.x, target.y, target.z)));
 	}
 
 	private static Vec3 spread(RandomSource random, Vec3 place, WeaponType weapon, Craft craft) {

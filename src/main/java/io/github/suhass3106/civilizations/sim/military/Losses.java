@@ -8,15 +8,15 @@ public final class Losses {
 	}
 
 	public static void settle(Squad squad, boolean holds, double enemiesForEachFriend) {
-		int lost = (int) squad.members.stream().filter(Losses::isGone).count();
+		int lost = (int) squad.members.stream().filter(soldier -> !soldier.isAlive()).count();
 		if (lost == 0) {
 			return;
 		}
-		boolean leaderDied = squad.members.stream().anyMatch(m -> isGone(m) && m.id.equals(squad.leader));
+		boolean leaderDied = squad.members.stream().anyMatch(m -> !m.isAlive() && m.id.equals(squad.leader));
 		Morale.apply(squad, MoraleInput.losses(
 			lostOneByOne(squad.members.size(), lost) * Experience.courage(squad), leaderDied, holds,
 			enemiesForEachFriend));
-		squad.members.removeIf(Losses::isGone);
+		squad.members.removeIf(soldier -> !soldier.isAlive());
 		if (leaderDied) {
 			squad.leader = squad.members.isEmpty() ? null : squad.members.getFirst().id;
 		}
@@ -34,9 +34,5 @@ public final class Losses {
 		soldier.healthPart = 0;
 		soldier.state = SoldierState.DEAD;
 		Armies.citizen(state, soldier.id).ifPresent(citizen -> citizen.dead = true);
-	}
-
-	private static boolean isGone(Soldier soldier) {
-		return soldier.state == SoldierState.DEAD || soldier.state == SoldierState.MISSING;
 	}
 }

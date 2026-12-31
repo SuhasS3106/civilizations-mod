@@ -15,7 +15,7 @@ public final class RotorCheck {
 	public static boolean accepts(CraftMotion before, CraftMotion after, PilotLimits limits) {
 		double fastest = Math.max(before.speed(), Math.hypot(limits.maxSpeed(), RotorMovement.FASTEST_LIFT));
 		Vec3d way = after.position().subtract(before.position());
-		return isFinite(after)
+		return after.isFinite()
 			&& Math.abs(after.yaw()) <= HALF_TURN
 			&& Math.abs(after.pitch()) <= RotorStick.STEEPEST + DEGREES_SLACK
 			&& Math.abs(after.roll()) <= RotorStick.MOST_ROLL + DEGREES_SLACK
@@ -25,10 +25,5 @@ public final class RotorCheck {
 			&& way.y() <= RotorMovement.FASTEST_LIFT + RotorMovement.HIGHEST_STEP + SLACK
 			&& way.y() >= -fastest * TOLERANCE - SLACK
 			&& Attitude.of(before).degreesTo(Attitude.of(after)) <= MOST_DEGREES;
-	}
-
-	private static boolean isFinite(CraftMotion motion) {
-		return Double.isFinite(motion.position().length()) && Double.isFinite(motion.yaw())
-			&& Double.isFinite(motion.pitch()) && Double.isFinite(motion.roll()) && Double.isFinite(motion.speed());
 	}
 }

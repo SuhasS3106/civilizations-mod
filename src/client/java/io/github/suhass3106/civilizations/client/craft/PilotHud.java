@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.client.craft;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.client.craft.PilotSeat.Instruments;
+import io.github.suhass3106.civilizations.client.hud.HudColours;
 import io.github.suhass3106.civilizations.client.input.CivKeys;
 import io.github.suhass3106.civilizations.sim.Time;
 import java.util.Optional;
@@ -16,10 +17,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
 final class PilotHud {
-	private static final int GREEN = 0xFF7CFC8A;
-	private static final int AMBER = 0xFFFFAA00;
-	private static final int RED = 0xFFFF5544;
-	private static final int DARK = 0x90000000;
 	private static final double MARKER_BLOCKS = 200;
 	private static final int BESIDE_THE_MIDDLE = 90;
 	private static final int MARGIN = 10;
@@ -50,24 +47,24 @@ final class PilotHud {
 		int middle = graphics.guiHeight() / 2;
 		Component speed = Component.translatable("civilizations.pilot.speed", Math.round(shown.speed() * Time.SECOND));
 		graphics.text(client.font, speed, centre - BESIDE_THE_MIDDLE - client.font.width(speed), middle,
-			shown.boosts() ? AMBER : GREEN);
+			shown.boosts() ? HudColours.AMBER : HudColours.GREEN);
 		graphics.text(client.font, Component.translatable("civilizations.pilot.height", Math.round(shown.height())),
-			centre + BESIDE_THE_MIDDLE, middle, GREEN);
+			centre + BESIDE_THE_MIDDLE, middle, HudColours.GREEN);
 		int bottom = graphics.guiHeight() - MARGIN - ROW;
 		drawBar(graphics, client.font, "civilizations.pilot.fuel", shown.fuel(), bottom,
-			shown.fuel() < LOW_FUEL ? RED : GREEN);
+			shown.fuel() < LOW_FUEL ? HudColours.RED : HudColours.GREEN);
 		if (shown.hovers()) {
-			graphics.centeredText(client.font, rotorKeys(client.options), centre, bottom, GREEN);
+			graphics.centeredText(client.font, rotorKeys(client.options), centre, bottom, HudColours.GREEN);
 		} else {
 			drawBar(graphics, client.font, shown.boosts() ? "civilizations.pilot.booster" : "civilizations.pilot.throttle",
-				shown.throttle(), bottom - ROW, shown.boosts() ? AMBER : GREEN);
+				shown.throttle(), bottom - ROW, shown.boosts() ? HudColours.AMBER : HudColours.GREEN);
 		}
 		Component leave = Component.translatable(
 			shown.parked() ? "civilizations.pilot.leave_parked" : "civilizations.pilot.leave_moving",
 			CivKeys.LEAVE_AIRCRAFT.getTranslatedKeyMessage());
-		graphics.text(client.font, leave, graphics.guiWidth() - MARGIN - client.font.width(leave), bottom, GREEN);
+		graphics.text(client.font, leave, graphics.guiWidth() - MARGIN - client.font.width(leave), bottom, HudColours.GREEN);
 		advice(shown).ifPresent(key ->
-			graphics.centeredText(client.font, Component.translatable(key), centre, middle / 2, AMBER));
+			graphics.centeredText(client.font, Component.translatable(key), centre, middle / 2, HudColours.AMBER));
 	}
 
 	private static Component rotorKeys(Options options) {
@@ -102,17 +99,17 @@ final class PilotHud {
 		}
 		int x = (int) Math.round((place.x + 1) / 2 * graphics.guiWidth());
 		int y = (int) Math.round((1 - place.y) / 2 * graphics.guiHeight());
-		graphics.fill(x - GAP - ARM, y, x - GAP, y + 1, GREEN);
-		graphics.fill(x + GAP + 1, y, x + GAP + ARM + 1, y + 1, GREEN);
-		graphics.fill(x, y - GAP - ARM, x + 1, y - GAP, GREEN);
-		graphics.fill(x, y + GAP + 1, x + 1, y + GAP + ARM + 1, GREEN);
-		graphics.fill(x, y, x + 1, y + 1, GREEN);
+		graphics.fill(x - GAP - ARM, y, x - GAP, y + 1, HudColours.GREEN);
+		graphics.fill(x + GAP + 1, y, x + GAP + ARM + 1, y + 1, HudColours.GREEN);
+		graphics.fill(x, y - GAP - ARM, x + 1, y - GAP, HudColours.GREEN);
+		graphics.fill(x, y + GAP + 1, x + 1, y + GAP + ARM + 1, HudColours.GREEN);
+		graphics.fill(x, y, x + 1, y + 1, HudColours.GREEN);
 	}
 
 	private static void drawBar(GuiGraphicsExtractor graphics, Font font, String key, double part, int top, int colour) {
 		graphics.text(font, Component.translatable(key, Math.round(part * 100)), MARGIN, top, colour);
 		int bar = top + BAR_BELOW_TEXT;
-		graphics.fill(MARGIN, bar, MARGIN + BAR_WIDTH, bar + BAR_HEIGHT, DARK);
+		graphics.fill(MARGIN, bar, MARGIN + BAR_WIDTH, bar + BAR_HEIGHT, HudColours.DARK);
 		graphics.fill(MARGIN, bar, MARGIN + (int) Math.round(BAR_WIDTH * part), bar + BAR_HEIGHT, colour);
 	}
 }

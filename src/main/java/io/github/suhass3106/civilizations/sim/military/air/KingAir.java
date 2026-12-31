@@ -87,7 +87,7 @@ public final class KingAir {
 	private static boolean hasWonTheAir(CivWorldState state, Craft patrol) {
 		Vec3d place = patrol.motion.position();
 		return patrol.mission.manoeuvre().goesOut()
-			&& Villages.byId(state, patrol.mission.townId()).map(Missions::middle)
+			&& Villages.byId(state, patrol.mission.townId()).map(town -> town.centre.middle())
 				.filter(town -> town.horizontalDistance(place) <= Missions.SEES).isPresent()
 			&& AirFire.nearestEnemy(state, patrol.kingdomId, place, Missions.SEES).isEmpty();
 	}
@@ -119,7 +119,7 @@ public final class KingAir {
 			.min(Comparator.comparing((Building building) -> works(town, building).radarRange() <= 0)
 				.thenComparingInt(Building::id))
 			.map(building -> new Vec3d(building.origin().x(), building.origin().y(), building.origin().z()))
-			.orElse(Missions.middle(town));
+			.orElse(town.centre.middle());
 	}
 
 	private static boolean isForTheAir(Village town, Building building) {
@@ -132,12 +132,12 @@ public final class KingAir {
 
 	private static Optional<Village> nearestEnemyTown(CivWorldState state, Craft craft) {
 		Optional<Vec3d> origin = craft.homeVillageId != null
-			? Villages.byId(state, craft.homeVillageId).map(Missions::middle)
+			? Villages.byId(state, craft.homeVillageId).map(town -> town.centre.middle())
 			: Optional.of(craft.motion.position());
 		return origin.flatMap(from -> state.villages.stream()
 			.filter(village -> Kingdoms.of(state, village.id)
 				.filter(owner -> Wars.atWar(state, craft.kingdomId, owner.id)).isPresent())
-			.min(Comparator.comparingDouble((Village village) -> Missions.middle(village).horizontalDistance(from))
+			.min(Comparator.comparingDouble((Village village) -> village.centre.middle().horizontalDistance(from))
 				.thenComparingInt(village -> village.id)));
 	}
 }

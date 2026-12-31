@@ -21,8 +21,8 @@ public final class DepositLand {
 
 	public static Optional<Territory.District> near(Deposits deposits, Set<Kind> visible, int chunkX, int chunkZ) {
 		List<Deposit> around = new ArrayList<>();
-		for (int x = tile(chunkX - RADIUS); x <= tile(chunkX + RADIUS); x++) {
-			for (int z = tile(chunkZ - RADIUS); z <= tile(chunkZ + RADIUS); z++) {
+		for (int x = Deposits.tile(chunkX - RADIUS); x <= Deposits.tile(chunkX + RADIUS); x++) {
+			for (int z = Deposits.tile(chunkZ - RADIUS); z <= Deposits.tile(chunkZ + RADIUS); z++) {
 				around.addAll(deposits.inTile(x, z));
 			}
 		}
@@ -61,9 +61,5 @@ public final class DepositLand {
 
 	private static int distance(Deposit deposit, int chunkX, int chunkZ) {
 		return Math.max(Math.abs(deposit.chunkX() - chunkX), Math.abs(deposit.chunkZ() - chunkZ));
-	}
-
-	private static int tile(int chunk) {
-		return Math.floorDiv(chunk, Deposits.TILE_CHUNKS);
 	}
 }

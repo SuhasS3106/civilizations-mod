@@ -26,7 +26,7 @@ public final class WorkApplication {
 		if (trackedScaffolding) {
 			return Action.SET;
 		}
-		boolean sameId = item.expectedBlock() != null && idOf(current).equals(idOf(item.expectedBlock()));
+		boolean sameId = item.expectedBlock() != null && BlockNames.id(current).equals(BlockNames.id(item.expectedBlock()));
 		return switch (item.kind()) {
 			case CLEAR -> sameId ? credit(current) : Action.SKIP;
 			case LEVEL -> sameId && ConstructionPlanner.AIR.equals(item.targetBlock()) ? credit(current) : Action.SET;
@@ -36,11 +36,6 @@ public final class WorkApplication {
 	}
 
 	private static Action credit(String current) {
-		return new Action(Kind.SET_AND_CREDIT, idOf(current));
-	}
-
-	private static String idOf(String block) {
-		int bracket = block.indexOf('[');
-		return bracket < 0 ? block : block.substring(0, bracket);
+		return new Action(Kind.SET_AND_CREDIT, BlockNames.id(current));
 	}
 }

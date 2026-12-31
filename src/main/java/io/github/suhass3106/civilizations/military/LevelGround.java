@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.military;
 import io.github.suhass3106.civilizations.citizen.DoorwayTraffic;
 import io.github.suhass3106.civilizations.sim.military.mind.SquadGround;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.world.Vectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -22,14 +23,6 @@ public final class LevelGround implements SquadGround {
 
 	public LevelGround(ServerLevel level) {
 		this.level = level;
-	}
-
-	public static Vec3d vector(Vec3 v) {
-		return new Vec3d(v.x, v.y, v.z);
-	}
-
-	public static Vec3 vector(Vec3d v) {
-		return new Vec3(v.x(), v.y(), v.z());
 	}
 
 	public static BlockPos block(Vec3d v) {
@@ -98,7 +91,7 @@ public final class LevelGround implements SquadGround {
 
 	@Override
 	public boolean hides(Vec3d place, Vec3d danger, double height) {
-		return !free(vector(danger).add(0, EYES, 0), vector(place).add(0, height, 0));
+		return !free(Vectors.of(danger).add(0, EYES, 0), Vectors.of(place).add(0, height, 0));
 	}
 
 	public boolean free(Vec3 from, Vec3 to) {

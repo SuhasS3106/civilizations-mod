@@ -74,7 +74,7 @@ public final class StationTowns {
 		if (outpost.idleDays >= IDLE_DAYS_BEFORE_LEAVING && (outpost.idleDays - IDLE_DAYS_BEFORE_LEAVING) % 2 == 0) {
 			leaveToParent(state, outpost);
 		}
-		if (living(outpost) >= TOWN_CITIZENS) {
+		if (outpost.livingCitizens() >= TOWN_CITIZENS) {
 			becomeTown(state, outpost);
 		}
 	}
@@ -95,7 +95,7 @@ public final class StationTowns {
 
 	private static void leaveToParent(CivWorldState state, Village outpost) {
 		Optional<Village> parent = Claims.payer(state, outpost);
-		if (parent.isEmpty() || living(outpost) <= 1) {
+		if (parent.isEmpty() || outpost.livingCitizens() <= 1) {
 			return;
 		}
 		outpost.citizens.stream()
@@ -145,10 +145,6 @@ public final class StationTowns {
 
 	private static long freeBeds(Village outpost) {
 		long beds = outpost.buildings.stream().mapToLong(Building::beds).sum();
-		return beds - living(outpost);
-	}
-
-	private static long living(Village village) {
-		return village.citizens.stream().filter(c -> !c.dead).count();
+		return beds - outpost.livingCitizens();
 	}
 }

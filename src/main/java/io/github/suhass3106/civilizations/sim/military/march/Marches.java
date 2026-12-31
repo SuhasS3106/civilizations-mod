@@ -168,7 +168,7 @@ public final class Marches {
 	private static void placeOnTheShips(CivWorldState state, Army army, MilitaryCatalog catalog) {
 		List<Craft> ships = Voyages.ships(state, catalog, army);
 		Vec3d place = army.march.place(army.march.done());
-		Vec3d side = Formations.right(Formations.yaw(place, army.march.place(army.march.done() + 1))).scale(SHIP_SPACE);
+		Vec3d side = Formations.right(place.yawTo(army.march.place(army.march.done() + 1))).scale(SHIP_SPACE);
 		army.squads.forEach(squad -> squad.members.forEach(soldier ->
 			soldier.position = place.add(side.scale(Voyages.shipOf(ships, squad, soldier)))));
 	}
@@ -218,7 +218,7 @@ public final class Marches {
 		double behind = index / ROW_WIDTH * ROW;
 		double lastGate = march.lastGate().map(March.Gate::distance).orElse(0.0);
 		Vec3d place = march.place(Math.max(lastGate, march.behind(behind)));
-		double yaw = Formations.yaw(place, march.place(ahead(march)));
+		double yaw = place.yawTo(march.place(ahead(march)));
 		double side = (index % ROW_WIDTH - 0.5) * ROW;
 		return place.add(Formations.right(yaw).scale(side));
 	}

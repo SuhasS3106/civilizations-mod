@@ -52,7 +52,7 @@ final class AirDropCommands {
 
 	private static int feed(CommandContext<CommandSourceStack> context) {
 		long tick = context.getSource().getServer().overworld().getGameTime();
-		CivServer civ = CivServer.get(context.getSource().getServer());
+		CivServer civ = CivCommands.civ(context);
 		int id = IntegerArgumentType.getInteger(context, ARMY);
 		return onKingdom(context, kingdom -> {
 			if (!ArmyCommands.hasRight(context.getSource(), civ.state(), kingdom.id, Right.SUPPLIES)) {
@@ -71,7 +71,7 @@ final class AirDropCommands {
 
 	private static int order(CommandContext<CommandSourceStack> context, String key,
 			BiFunction<CivWorldState, Army, Optional<String>> order) {
-		CivServer civ = CivServer.get(context.getSource().getServer());
+		CivServer civ = CivCommands.civ(context);
 		int id = IntegerArgumentType.getInteger(context, ARMY);
 		return onKingdom(context, kingdom -> {
 			Optional<Army> army = Armies.byId(civ.state(), id).filter(own -> own.kingdomId == kingdom.id);

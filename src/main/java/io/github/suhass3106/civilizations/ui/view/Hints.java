@@ -12,7 +12,7 @@ public final class Hints {
 	}
 
 	public static Optional<String> next(Village village, Set<String> seen) {
-		boolean townHall = hasOwn(village, Building.TOWN_HALL);
+		boolean townHall = village.hasBuilding(Building.TOWN_HALL);
 		boolean townHallQueued = village.constructionQueue.stream()
 			.anyMatch(j -> j.target.definitionId().equals(Building.TOWN_HALL));
 		boolean queued = !village.constructionQueue.isEmpty();
@@ -24,17 +24,13 @@ public final class Hints {
 			.or(() -> pick(seen, "build_town_hall", !townHall && !townHallQueued))
 			.or(() -> pick(seen, "builders", queued && !builder))
 			.or(() -> pick(seen, "seat_moved", townHall))
-			.or(() -> pick(seen, "houses_and_field", townHall && !hasOwn(village, Building.HOUSE)))
+			.or(() -> pick(seen, "houses_and_field", townHall && !village.hasBuilding(Building.HOUSE)))
 			.or(() -> pick(seen, "upgrade_town_hall", townHallLevelOne && houses >= 2))
 				.or(() -> pick(seen, "growth", village.autoGrowth && village.growthJobId != null));
 	}
 
 	private static boolean isLivingBuilder(Citizen citizen) {
 		return !citizen.dead && citizen.job == Job.BUILDER;
-	}
-
-	private static boolean hasOwn(Village village, String definitionId) {
-		return village.buildings.stream().anyMatch(b -> b.definitionId().equals(definitionId));
 	}
 
 	private static Optional<String> pick(Set<String> seen, String id, boolean rule) {

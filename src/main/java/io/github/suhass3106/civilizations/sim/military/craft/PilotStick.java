@@ -70,7 +70,7 @@ public final class PilotStick {
 		return taken;
 	}
 
-	static double share(double seconds, double smooth) {
+	public static double share(double seconds, double smooth) {
 		return 1 - Math.exp(-seconds / smooth);
 	}
 

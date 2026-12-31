@@ -9,7 +9,6 @@ import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.battle.SeaBattles;
 import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
-import io.github.suhass3106.civilizations.sim.military.mind.Formations;
 import io.github.suhass3106.civilizations.sim.military.type.Kinds;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
@@ -85,7 +84,7 @@ public final class CraftLife {
 		}
 		Vec3d before = craft.motion.position();
 		double way = driver.get().horizontalDistance(before);
-		double yaw = way > SMALLEST_MOVE ? Formations.yaw(before, driver.get()) : craft.motion.yaw();
+		double yaw = way > SMALLEST_MOVE ? before.yawTo(driver.get()) : craft.motion.yaw();
 		double behind = type.movement().kind().equals(Kinds.TOWED) && !craft.stowed ? type.body().length() / 2 + ROPE : 0;
 		if (behind == 0) {
 			craft.motion = new CraftMotion(driver.get(), yaw, 0, 0, way / ticks);

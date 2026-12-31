@@ -16,6 +16,8 @@ import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.world.Grid;
+import io.github.suhass3106.civilizations.sim.world.IntPair;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -59,7 +61,7 @@ public final class Encounters {
 				maxSeen = seenVal;
 			}
 			Entry entry = new Entry(army, mid.get(), seenVal, canFight(army));
-			fieldGrid.computeIfAbsent(cellKey(mid.get()), ignored -> new ArrayList<>()).add(entry);
+			fieldGrid.computeIfAbsent(Grid.keyAt(mid.get(), CELL), ignored -> new ArrayList<>()).add(entry);
 		}
 		int alarmSpan = Math.max(1, (int) Math.ceil(ALARM * maxSeen / CELL));
 		for (Village village : List.copyOf(state.villages)) {
@@ -84,7 +86,7 @@ public final class Encounters {
 			}
 			Entry entry = new Entry(army, mid.get(), seenVal, true);
 			byId.put(army.id, entry);
-			fightGrid.computeIfAbsent(cellKey(mid.get()), ignored -> new ArrayList<>()).add(entry);
+			fightGrid.computeIfAbsent(Grid.keyAt(mid.get(), CELL), ignored -> new ArrayList<>()).add(entry);
 		}
 		int meetSpan = Math.max(1, (int) Math.ceil(MEET * maxFightSeen / CELL));
 		for (Army army : List.copyOf(state.military.armies)) {
@@ -94,14 +96,6 @@ public final class Encounters {
 					.ifPresent(enemy -> meet(state, rules, army, enemy, step));
 			}
 		}
-	}
-
-	private static long cellKey(Vec3d place) {
-		return pack(Math.floorDiv((int) Math.floor(place.x()), CELL), Math.floorDiv((int) Math.floor(place.z()), CELL));
-	}
-
-	private static long pack(int cx, int cz) {
-		return (((long) cx) << 32) | (cz & 0xffffffffL);
 	}
 
 	private static boolean isNight(long step) {
@@ -125,7 +119,7 @@ public final class Encounters {
 		int ownerId = owner.get().id;
 		for (int dx = -span; dx <= span; dx++) {
 			for (int dz = -span; dz <= span; dz++) {
-				List<Entry> entries = grid.get(pack(cx + dx, cz + dz));
+				List<Entry> entries = grid.get(IntPair.key(cx + dx, cz + dz));
 				if (entries == null) {
 					continue;
 				}
@@ -168,7 +162,7 @@ public final class Encounters {
 		double bestDist = Double.MAX_VALUE;
 		for (int dx = -span; dx <= span; dx++) {
 			for (int dz = -span; dz <= span; dz++) {
-				List<Entry> entries = grid.get(pack(cx + dx, cz + dz));
+				List<Entry> entries = grid.get(IntPair.key(cx + dx, cz + dz));
 				if (entries == null) {
 					continue;
 				}

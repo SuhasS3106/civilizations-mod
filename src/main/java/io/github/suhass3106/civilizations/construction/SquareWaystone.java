@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.construction;
 
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.construction.BlockNames;
 import io.github.suhass3106.civilizations.sim.construction.Template;
 import java.util.HashMap;
 import java.util.Map;
@@ -26,7 +27,7 @@ public final class SquareWaystone {
 	}
 
 	public static boolean isWaystone(String block) {
-		return BlockStrings.id(block).equals(WAYSTONE);
+		return BlockNames.id(block).equals(WAYSTONE);
 	}
 
 	public static Optional<Places> places(Template template, int rotation) {
@@ -72,7 +73,7 @@ public final class SquareWaystone {
 
 	private static Optional<Pos> only(Template template, String id) {
 		var found = template.blocks().entrySet().stream()
-			.filter(entry -> BlockStrings.id(entry.getValue()).equals(id)).map(Map.Entry::getKey).toList();
+			.filter(entry -> BlockNames.id(entry.getValue()).equals(id)).map(Map.Entry::getKey).toList();
 		return found.size() == 1 ? Optional.of(found.getFirst()) : Optional.empty();
 	}
 }

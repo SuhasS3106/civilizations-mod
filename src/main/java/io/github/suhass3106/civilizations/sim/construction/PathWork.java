@@ -21,7 +21,7 @@ public final class PathWork {
 
 	public static List<WorkItem> of(PathPlan path, TerrainView terrain) {
 		Map<Pos, Pos> open = new HashMap<>();
-		path.blocks().forEach(block -> open.put(column(block), block));
+		path.blocks().forEach(block -> open.put(block.column(), block));
 		List<Pos> fromTheRoad = path.line().reversed();
 		List<WorkItem> work = new ArrayList<>();
 		for (int start = 0; start < fromTheRoad.size(); start += CELLS_IN_A_PART) {
@@ -31,12 +31,12 @@ public final class PathWork {
 			for (int i = 0; i < cells.size(); i++) {
 				takeAround(cells.get(i), open, part);
 				if (i % PILLAR_STEP == 0) {
-					pillars.add(column(cells.get(i)));
+					pillars.add(cells.get(i).column());
 				}
 			}
 			part.sort(COLUMN_ORDER);
 			part.forEach(block -> clear(block, terrain, work));
-			part.forEach(block -> lay(block, path, pillars.contains(column(block)), terrain, work));
+			part.forEach(block -> lay(block, path, pillars.contains(block.column()), terrain, work));
 		}
 		return work;
 	}
@@ -78,9 +78,5 @@ public final class PathWork {
 
 	private static void level(Pos pos, String target, TerrainView terrain, List<WorkItem> work) {
 		work.add(new WorkItem(WorkKind.LEVEL, pos, target, terrain.blockAt(pos), ConstructionPlanner.LABOUR_PER_ITEM));
-	}
-
-	private static Pos column(Pos pos) {
-		return new Pos(pos.x(), 0, pos.z());
 	}
 }

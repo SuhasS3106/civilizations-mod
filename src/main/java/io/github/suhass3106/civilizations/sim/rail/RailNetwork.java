@@ -31,6 +31,10 @@ public final class RailNetwork {
 		return nodes.stream().filter(n -> n.id() == id).findFirst();
 	}
 
+	public int villageOf(int nodeId) {
+		return node(nodeId).map(RailNode::villageId).orElse(RailEdge.NONE);
+	}
+
 	public Optional<RailEdge> edge(int id) {
 		return edges.stream().filter(e -> e.id == id).findFirst();
 	}

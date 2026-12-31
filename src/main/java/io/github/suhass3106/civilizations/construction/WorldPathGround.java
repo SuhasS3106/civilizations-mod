@@ -47,15 +47,11 @@ public final class WorldPathGround implements PathGround {
 			.forEach(building -> block(building.footprint().stream()));
 		civ.state().rail.reservedByNode.values().forEach(columns -> block(columns.stream()));
 		block(TownWalls.columns(level, village).stream());
-		village.paths.forEach(path -> ownPaths.add(column(path)));
+		village.paths.forEach(path -> ownPaths.add(path.column()));
 	}
 
 	private void block(Stream<Pos> columns) {
-		columns.forEach(pos -> blocked.add(column(pos)));
-	}
-
-	private static Pos column(Pos pos) {
-		return new Pos(pos.x(), 0, pos.z());
+		columns.forEach(pos -> blocked.add(pos.column()));
 	}
 
 	boolean missesChunks() {

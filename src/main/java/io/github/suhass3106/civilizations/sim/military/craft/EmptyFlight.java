@@ -16,7 +16,6 @@ public final class EmptyFlight {
 	private static final double SETTLE_PER_TICK = 3;
 	private static final double HILL = 1;
 	private static final double LEVEL = 1.0E-3;
-	private static final double CHUNK = 16;
 
 	public record Step(CraftMotion motion, double impact) {
 	}
@@ -29,7 +28,7 @@ public final class EmptyFlight {
 	}
 
 	public Step step(CraftMotion now, CraftShape shape, MotionGround ground) {
-		if (!isReady(now.position(), ground) || isParked(now, ground)) {
+		if (!PilotMovement.isReady(now.position(), ground) || isParked(now, ground)) {
 			return new Step(now, 0);
 		}
 		return shape.kind() == CraftKind.WING ? glide(now, shape, ground) : fall(now, ground);
@@ -62,7 +61,7 @@ public final class EmptyFlight {
 		velocity = velocity.subtract(new Vec3d(0, GRAVITY, 0)).scale(AIR);
 		spin = Math.min(FASTEST_SPIN, spin + SPIN_PER_TICK);
 		Vec3d next = now.position().add(velocity);
-		if (!isReady(next, ground)) {
+		if (!PilotMovement.isReady(next, ground)) {
 			return new Step(now, 0);
 		}
 		double floor = ground.height(next.x(), next.z());
@@ -83,9 +82,5 @@ public final class EmptyFlight {
 	private static boolean isParked(CraftMotion now, MotionGround ground) {
 		return now.speed() == 0 && Math.abs(now.pitch()) + Math.abs(now.roll()) < LEVEL
 			&& PilotMovement.isOnGround(now.position(), ground);
-	}
-
-	private static boolean isReady(Vec3d at, MotionGround ground) {
-		return ground.ready((int) Math.floor(at.x() / CHUNK), (int) Math.floor(at.z() / CHUNK));
 	}
 }

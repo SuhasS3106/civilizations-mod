@@ -1,6 +1,5 @@
 package io.github.suhass3106.civilizations.network;
 
-import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.realm.RailRequests;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
@@ -20,11 +19,10 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
 
 public final class RealmPayloads {
 	public record RealmOpen() implements CustomPacketPayload {
-		public static final Type<RealmOpen> TYPE = typeOf("realm_open");
+		public static final Type<RealmOpen> TYPE = CivPayloads.typeOf("realm_open");
 		public static final StreamCodec<RegistryFriendlyByteBuf, RealmOpen> CODEC = StreamCodec.unit(new RealmOpen());
 
 		@Override
@@ -34,7 +32,7 @@ public final class RealmPayloads {
 	}
 
 	public record RealmClose() implements CustomPacketPayload {
-		public static final Type<RealmClose> TYPE = typeOf("realm_close");
+		public static final Type<RealmClose> TYPE = CivPayloads.typeOf("realm_close");
 		public static final StreamCodec<RegistryFriendlyByteBuf, RealmClose> CODEC = StreamCodec.unit(new RealmClose());
 
 		@Override
@@ -44,7 +42,7 @@ public final class RealmPayloads {
 	}
 
 	public record RealmDelta(boolean full, List<ViewPart> parts) implements CustomPacketPayload {
-		public static final Type<RealmDelta> TYPE = typeOf("realm_delta");
+		public static final Type<RealmDelta> TYPE = CivPayloads.typeOf("realm_delta");
 		public static final StreamCodec<RegistryFriendlyByteBuf, RealmDelta> CODEC = StreamCodec.of(
 			(buf, delta) -> {
 				buf.writeBoolean(delta.full());
@@ -61,7 +59,7 @@ public final class RealmPayloads {
 	public record ReputationView(Optional<Integer> kingdomId, Optional<String> kingdom, Optional<String> village,
 			int reputation, Standing standing, int threshold, boolean hero, boolean eligible, long fine,
 			Map<String, Integer> amounts) implements CustomPacketPayload {
-		public static final Type<ReputationView> TYPE = typeOf("reputation_view");
+		public static final Type<ReputationView> TYPE = CivPayloads.typeOf("reputation_view");
 		public static final StreamCodec<RegistryFriendlyByteBuf, ReputationView> CODEC = StreamCodec.of(
 			(buf, view) -> {
 				RealmPartCodec.writeOptional(buf, view.kingdomId(), FriendlyByteBuf::writeVarInt);
@@ -102,7 +100,7 @@ public final class RealmPayloads {
 	}
 
 	public record ActionResult(boolean ok, String messageKey, List<String> args) implements CustomPacketPayload {
-		public static final Type<ActionResult> TYPE = typeOf("action_result");
+		public static final Type<ActionResult> TYPE = CivPayloads.typeOf("action_result");
 		public static final StreamCodec<RegistryFriendlyByteBuf, ActionResult> CODEC = StreamCodec.of(
 			(buf, result) -> {
 				buf.writeBoolean(result.ok());
@@ -119,7 +117,7 @@ public final class RealmPayloads {
 	}
 
 	public record SetJobTarget(Job job, int count) implements CustomPacketPayload {
-		public static final Type<SetJobTarget> TYPE = typeOf("set_job_target");
+		public static final Type<SetJobTarget> TYPE = CivPayloads.typeOf("set_job_target");
 		public static final StreamCodec<RegistryFriendlyByteBuf, SetJobTarget> CODEC = StreamCodec.of(
 			(buf, p) -> {
 				buf.writeEnum(p.job());
@@ -134,7 +132,7 @@ public final class RealmPayloads {
 	}
 
 	public record SetJobOverride(int citizenId, Optional<Job> job) implements CustomPacketPayload {
-		public static final Type<SetJobOverride> TYPE = typeOf("set_job_override");
+		public static final Type<SetJobOverride> TYPE = CivPayloads.typeOf("set_job_override");
 		public static final StreamCodec<RegistryFriendlyByteBuf, SetJobOverride> CODEC = StreamCodec.of(
 			(buf, p) -> {
 				buf.writeVarInt(p.citizenId());
@@ -151,7 +149,7 @@ public final class RealmPayloads {
 	}
 
 	public record SetTaxRate(double rate) implements CustomPacketPayload {
-		public static final Type<SetTaxRate> TYPE = typeOf("set_tax_rate");
+		public static final Type<SetTaxRate> TYPE = CivPayloads.typeOf("set_tax_rate");
 		public static final StreamCodec<RegistryFriendlyByteBuf, SetTaxRate> CODEC = StreamCodec.of(
 			(buf, p) -> buf.writeDouble(p.rate()),
 			buf -> new SetTaxRate(buf.readDouble()));
@@ -163,7 +161,7 @@ public final class RealmPayloads {
 	}
 
 	public record SetAutoGrowth(boolean on) implements CustomPacketPayload {
-		public static final Type<SetAutoGrowth> TYPE = typeOf("set_auto_growth");
+		public static final Type<SetAutoGrowth> TYPE = CivPayloads.typeOf("set_auto_growth");
 		public static final StreamCodec<RegistryFriendlyByteBuf, SetAutoGrowth> CODEC = StreamCodec.of(
 			(buf, p) -> buf.writeBoolean(p.on()),
 			buf -> new SetAutoGrowth(buf.readBoolean()));
@@ -175,7 +173,7 @@ public final class RealmPayloads {
 	}
 
 	public record BuildRequest(String definitionId) implements CustomPacketPayload {
-		public static final Type<BuildRequest> TYPE = typeOf("build_request");
+		public static final Type<BuildRequest> TYPE = CivPayloads.typeOf("build_request");
 		public static final StreamCodec<RegistryFriendlyByteBuf, BuildRequest> CODEC = StreamCodec.of(
 			(buf, p) -> buf.writeUtf(p.definitionId()),
 			buf -> new BuildRequest(buf.readUtf()));
@@ -187,7 +185,7 @@ public final class RealmPayloads {
 	}
 
 	public record UpgradeRequest(int buildingId) implements CustomPacketPayload {
-		public static final Type<UpgradeRequest> TYPE = typeOf("upgrade_request");
+		public static final Type<UpgradeRequest> TYPE = CivPayloads.typeOf("upgrade_request");
 		public static final StreamCodec<RegistryFriendlyByteBuf, UpgradeRequest> CODEC = StreamCodec.of(
 			(buf, p) -> buf.writeVarInt(p.buildingId()),
 			buf -> new UpgradeRequest(buf.readVarInt()));
@@ -199,7 +197,7 @@ public final class RealmPayloads {
 	}
 
 	public record RepairRequest(StructureId id) implements CustomPacketPayload {
-		public static final Type<RepairRequest> TYPE = typeOf("repair_request");
+		public static final Type<RepairRequest> TYPE = CivPayloads.typeOf("repair_request");
 		public static final StreamCodec<RegistryFriendlyByteBuf, RepairRequest> CODEC = StreamCodec.of(
 			(buf, p) -> RealmPartCodec.writeStructure(buf, p.id()),
 			buf -> new RepairRequest(RealmPartCodec.readStructure(buf)));
@@ -211,7 +209,7 @@ public final class RealmPayloads {
 	}
 
 	public record RepairAllRequest() implements CustomPacketPayload {
-		public static final Type<RepairAllRequest> TYPE = typeOf("repair_all_request");
+		public static final Type<RepairAllRequest> TYPE = CivPayloads.typeOf("repair_all_request");
 		public static final StreamCodec<RegistryFriendlyByteBuf, RepairAllRequest> CODEC =
 			StreamCodec.unit(new RepairAllRequest());
 
@@ -222,7 +220,7 @@ public final class RealmPayloads {
 	}
 
 	public record DemolishRequest(int buildingId) implements CustomPacketPayload {
-		public static final Type<DemolishRequest> TYPE = typeOf("demolish_request");
+		public static final Type<DemolishRequest> TYPE = CivPayloads.typeOf("demolish_request");
 		public static final StreamCodec<RegistryFriendlyByteBuf, DemolishRequest> CODEC = StreamCodec.of(
 			(buf, p) -> buf.writeVarInt(p.buildingId()),
 			buf -> new DemolishRequest(buf.readVarInt()));
@@ -234,7 +232,7 @@ public final class RealmPayloads {
 	}
 
 	public record OrderLine(int fromVillageId, int toVillageId) implements CustomPacketPayload {
-		public static final Type<OrderLine> TYPE = typeOf("order_line");
+		public static final Type<OrderLine> TYPE = CivPayloads.typeOf("order_line");
 		public static final StreamCodec<RegistryFriendlyByteBuf, OrderLine> CODEC = StreamCodec.of(
 			(buf, p) -> {
 				buf.writeVarInt(p.fromVillageId());
@@ -255,7 +253,7 @@ public final class RealmPayloads {
 	}
 
 	public record LineAction(int edgeId, LineVerb verb) implements CustomPacketPayload {
-		public static final Type<LineAction> TYPE = typeOf("line_action");
+		public static final Type<LineAction> TYPE = CivPayloads.typeOf("line_action");
 		public static final StreamCodec<RegistryFriendlyByteBuf, LineAction> CODEC = StreamCodec.of(
 			(buf, p) -> {
 				buf.writeVarInt(p.edgeId());
@@ -270,7 +268,7 @@ public final class RealmPayloads {
 	}
 
 	public record BuyTrain(int edgeId, List<CarKind> cars) implements CustomPacketPayload {
-		public static final Type<BuyTrain> TYPE = typeOf("buy_train");
+		public static final Type<BuyTrain> TYPE = CivPayloads.typeOf("buy_train");
 		public static final StreamCodec<RegistryFriendlyByteBuf, BuyTrain> CODEC = StreamCodec.of(
 			(buf, p) -> {
 				buf.writeVarInt(p.edgeId());
@@ -286,7 +284,7 @@ public final class RealmPayloads {
 	}
 
 	public record SetTrainOrder(int trainId, String item, long count) implements CustomPacketPayload {
-		public static final Type<SetTrainOrder> TYPE = typeOf("set_train_order");
+		public static final Type<SetTrainOrder> TYPE = CivPayloads.typeOf("set_train_order");
 		public static final StreamCodec<RegistryFriendlyByteBuf, SetTrainOrder> CODEC = StreamCodec.of(
 			(buf, p) -> {
 				buf.writeVarInt(p.trainId());
@@ -303,7 +301,7 @@ public final class RealmPayloads {
 
 	public record CoronationOffer(int villageId, String name, int settlements, int villagers, long grant)
 			implements CustomPacketPayload {
-		public static final Type<CoronationOffer> TYPE = typeOf("coronation_offer");
+		public static final Type<CoronationOffer> TYPE = CivPayloads.typeOf("coronation_offer");
 		public static final StreamCodec<RegistryFriendlyByteBuf, CoronationOffer> CODEC = StreamCodec.of(
 			(buf, p) -> {
 				buf.writeVarInt(p.villageId());
@@ -322,7 +320,7 @@ public final class RealmPayloads {
 	}
 
 	public record CoronationConfirm(int villageId) implements CustomPacketPayload {
-		public static final Type<CoronationConfirm> TYPE = typeOf("coronation_confirm");
+		public static final Type<CoronationConfirm> TYPE = CivPayloads.typeOf("coronation_confirm");
 		public static final StreamCodec<RegistryFriendlyByteBuf, CoronationConfirm> CODEC = StreamCodec.of(
 			(buf, p) -> buf.writeVarInt(p.villageId()),
 			buf -> new CoronationConfirm(buf.readVarInt()));
@@ -334,7 +332,7 @@ public final class RealmPayloads {
 	}
 
 	public record CoronationResult(boolean ok, String message) implements CustomPacketPayload {
-		public static final Type<CoronationResult> TYPE = typeOf("coronation_result");
+		public static final Type<CoronationResult> TYPE = CivPayloads.typeOf("coronation_result");
 		public static final StreamCodec<RegistryFriendlyByteBuf, CoronationResult> CODEC = StreamCodec.of(
 			(buf, p) -> {
 				buf.writeBoolean(p.ok());
@@ -349,7 +347,7 @@ public final class RealmPayloads {
 	}
 
 	public record BuildingToast(String definitionId, int level, String kind) implements CustomPacketPayload {
-		public static final Type<BuildingToast> TYPE = typeOf("building_toast");
+		public static final Type<BuildingToast> TYPE = CivPayloads.typeOf("building_toast");
 		public static final StreamCodec<RegistryFriendlyByteBuf, BuildingToast> CODEC = StreamCodec.of(
 			(buf, p) -> {
 				buf.writeUtf(p.definitionId());
@@ -365,7 +363,7 @@ public final class RealmPayloads {
 	}
 
 	public record HintToast(String hintId) implements CustomPacketPayload {
-		public static final Type<HintToast> TYPE = typeOf("hint_toast");
+		public static final Type<HintToast> TYPE = CivPayloads.typeOf("hint_toast");
 		public static final StreamCodec<RegistryFriendlyByteBuf, HintToast> CODEC = StreamCodec.of(
 			(buf, p) -> buf.writeUtf(p.hintId()),
 			buf -> new HintToast(buf.readUtf()));
@@ -377,7 +375,7 @@ public final class RealmPayloads {
 	}
 
 	public record Welcome(boolean nearSettlement) implements CustomPacketPayload {
-		public static final Type<Welcome> TYPE = typeOf("welcome");
+		public static final Type<Welcome> TYPE = CivPayloads.typeOf("welcome");
 		public static final StreamCodec<RegistryFriendlyByteBuf, Welcome> CODEC = StreamCodec.of(
 			(buf, p) -> buf.writeBoolean(p.nearSettlement()),
 			buf -> new Welcome(buf.readBoolean()));
@@ -389,7 +387,7 @@ public final class RealmPayloads {
 	}
 
 	public record SelectSettlement(int villageId) implements CustomPacketPayload {
-		public static final Type<SelectSettlement> TYPE = typeOf("select_settlement");
+		public static final Type<SelectSettlement> TYPE = CivPayloads.typeOf("select_settlement");
 		public static final StreamCodec<RegistryFriendlyByteBuf, SelectSettlement> CODEC = StreamCodec.of(
 			(buf, p) -> buf.writeVarInt(p.villageId()),
 			buf -> new SelectSettlement(buf.readVarInt()));
@@ -401,7 +399,7 @@ public final class RealmPayloads {
 	}
 
 	public record TakePowder(int amount) implements CustomPacketPayload {
-		public static final Type<TakePowder> TYPE = typeOf("take_powder");
+		public static final Type<TakePowder> TYPE = CivPayloads.typeOf("take_powder");
 		public static final StreamCodec<RegistryFriendlyByteBuf, TakePowder> CODEC = StreamCodec.of(
 			(buf, p) -> buf.writeVarInt(p.amount()),
 			buf -> new TakePowder(buf.readVarInt()));
@@ -414,7 +412,7 @@ public final class RealmPayloads {
 
 	public record ClaimLand(String districtKey) implements CustomPacketPayload {
 		public static final int MAX_KEY_LENGTH = 64;
-		public static final Type<ClaimLand> TYPE = typeOf("claim_land");
+		public static final Type<ClaimLand> TYPE = CivPayloads.typeOf("claim_land");
 		public static final StreamCodec<RegistryFriendlyByteBuf, ClaimLand> CODEC = StreamCodec.of(
 			(buf, p) -> buf.writeUtf(p.districtKey(), MAX_KEY_LENGTH),
 			buf -> new ClaimLand(buf.readUtf(MAX_KEY_LENGTH)));
@@ -426,7 +424,7 @@ public final class RealmPayloads {
 	}
 
 	public record RenameKingdom(String name) implements CustomPacketPayload {
-		public static final Type<RenameKingdom> TYPE = typeOf("rename_kingdom");
+		public static final Type<RenameKingdom> TYPE = CivPayloads.typeOf("rename_kingdom");
 		public static final StreamCodec<RegistryFriendlyByteBuf, RenameKingdom> CODEC = StreamCodec.of(
 			(buf, p) -> buf.writeUtf(p.name()),
 			buf -> new RenameKingdom(buf.readUtf()));
@@ -438,7 +436,7 @@ public final class RealmPayloads {
 	}
 
 	public record SetKingdomColour(int colour) implements CustomPacketPayload {
-		public static final Type<SetKingdomColour> TYPE = typeOf("set_kingdom_colour");
+		public static final Type<SetKingdomColour> TYPE = CivPayloads.typeOf("set_kingdom_colour");
 		public static final StreamCodec<RegistryFriendlyByteBuf, SetKingdomColour> CODEC = StreamCodec.of(
 			(buf, p) -> buf.writeInt(p.colour()),
 			buf -> new SetKingdomColour(buf.readInt()));
@@ -450,7 +448,7 @@ public final class RealmPayloads {
 	}
 
 	public record SetBanner(Banner banner) implements CustomPacketPayload {
-		public static final Type<SetBanner> TYPE = typeOf("set_banner");
+		public static final Type<SetBanner> TYPE = CivPayloads.typeOf("set_banner");
 		public static final StreamCodec<RegistryFriendlyByteBuf, SetBanner> CODEC = StreamCodec.of(
 			(buf, p) -> RealmPartCodec.writeBanner(buf, p.banner()),
 			buf -> new SetBanner(RealmPartCodec.readBanner(buf)));
@@ -462,7 +460,7 @@ public final class RealmPayloads {
 	}
 
 	public record PayFine(int kingdomId) implements CustomPacketPayload {
-		public static final Type<PayFine> TYPE = typeOf("pay_fine");
+		public static final Type<PayFine> TYPE = CivPayloads.typeOf("pay_fine");
 		public static final StreamCodec<RegistryFriendlyByteBuf, PayFine> CODEC = StreamCodec.of(
 			(buf, p) -> buf.writeVarInt(p.kingdomId()),
 			buf -> new PayFine(buf.readVarInt()));
@@ -474,7 +472,7 @@ public final class RealmPayloads {
 	}
 
 	public record StartResearch(String topicId) implements CustomPacketPayload {
-		public static final Type<StartResearch> TYPE = typeOf("start_research");
+		public static final Type<StartResearch> TYPE = CivPayloads.typeOf("start_research");
 		public static final StreamCodec<RegistryFriendlyByteBuf, StartResearch> CODEC = StreamCodec.of(
 			(buf, p) -> buf.writeUtf(p.topicId()),
 			buf -> new StartResearch(buf.readUtf()));
@@ -486,7 +484,7 @@ public final class RealmPayloads {
 	}
 
 	public record CancelResearch(String topicId) implements CustomPacketPayload {
-		public static final Type<CancelResearch> TYPE = typeOf("cancel_research");
+		public static final Type<CancelResearch> TYPE = CivPayloads.typeOf("cancel_research");
 		public static final StreamCodec<RegistryFriendlyByteBuf, CancelResearch> CODEC = StreamCodec.of(
 			(buf, p) -> buf.writeUtf(p.topicId()),
 			buf -> new CancelResearch(buf.readUtf()));
@@ -498,7 +496,7 @@ public final class RealmPayloads {
 	}
 
 	public record SpeedUpResearch(int kingdomId) implements CustomPacketPayload {
-		public static final Type<SpeedUpResearch> TYPE = typeOf("speed_up_research");
+		public static final Type<SpeedUpResearch> TYPE = CivPayloads.typeOf("speed_up_research");
 		public static final StreamCodec<RegistryFriendlyByteBuf, SpeedUpResearch> CODEC = StreamCodec.of(
 			(buf, p) -> buf.writeVarInt(p.kingdomId()),
 			buf -> new SpeedUpResearch(buf.readVarInt()));
@@ -510,7 +508,7 @@ public final class RealmPayloads {
 	}
 
 	public record MapFocus(int chunkX, int chunkZ) implements CustomPacketPayload {
-		public static final Type<MapFocus> TYPE = typeOf("map_focus");
+		public static final Type<MapFocus> TYPE = CivPayloads.typeOf("map_focus");
 		public static final StreamCodec<RegistryFriendlyByteBuf, MapFocus> CODEC = StreamCodec.of(
 			(buf, focus) -> {
 				buf.writeInt(focus.chunkX());
@@ -525,7 +523,7 @@ public final class RealmPayloads {
 	}
 
 	public record TerrainTiles(List<ForecastTile> tiles) implements CustomPacketPayload {
-		public static final Type<TerrainTiles> TYPE = typeOf("terrain_tiles");
+		public static final Type<TerrainTiles> TYPE = CivPayloads.typeOf("terrain_tiles");
 		public static final StreamCodec<RegistryFriendlyByteBuf, TerrainTiles> CODEC = StreamCodec.of(
 			(buf, terrain) -> RealmPartCodec.writeList(buf, terrain.tiles(), (b, tile) -> {
 				b.writeInt(tile.key().x());
@@ -543,7 +541,7 @@ public final class RealmPayloads {
 	}
 
 	public record ResourceBar(Optional<ResourceTally> tally) implements CustomPacketPayload {
-		public static final Type<ResourceBar> TYPE = typeOf("resource_bar");
+		public static final Type<ResourceBar> TYPE = CivPayloads.typeOf("resource_bar");
 		public static final StreamCodec<RegistryFriendlyByteBuf, ResourceBar> CODEC = StreamCodec.of(
 			(buf, bar) -> RealmPartCodec.writeOptional(buf, bar.tally(), (b, t) -> {
 				b.writeVarLong(t.coins());
@@ -566,10 +564,6 @@ public final class RealmPayloads {
 	}
 
 	private RealmPayloads() {
-	}
-
-	private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> typeOf(String name) {
-		return new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, name));
 	}
 
 	public static void register() {

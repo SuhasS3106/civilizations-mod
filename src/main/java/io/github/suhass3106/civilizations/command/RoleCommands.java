@@ -49,7 +49,7 @@ final class RoleCommands {
 
 	private static int give(CommandContext<CommandSourceStack> context, Role role, Optional<Integer> armyId)
 			throws CommandSyntaxException {
-		CivServer civ = CivServer.get(context.getSource().getServer());
+		CivServer civ = CivCommands.civ(context);
 		PlayerRef giver = new PlayerRef(context.getSource().getPlayerOrException().getUUID());
 		ServerPlayer target = EntityArgument.getPlayer(context, PLAYER);
 		PlayerRef player = new PlayerRef(target.getUUID());

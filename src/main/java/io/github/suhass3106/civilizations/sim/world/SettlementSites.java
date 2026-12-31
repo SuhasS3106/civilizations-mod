@@ -49,6 +49,10 @@ public final class SettlementSites {
 		this.sampler = sampler;
 	}
 
+	public static int cell(int block) {
+		return Math.floorDiv(block, CELL);
+	}
+
 	public List<SettlementSite> inCell(int cellX, int cellZ) {
 		Cell cell = new Cell(cellX, cellZ);
 		FutureTask<List<SettlementSite>> selection =

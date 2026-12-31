@@ -70,7 +70,7 @@ public final class GunPlaces {
 		return json.has(key) ? json.get(key).getAsDouble() : 0;
 	}
 
-	private static Vec3d place(JsonElement json) {
+	static Vec3d place(JsonElement json) {
 		JsonArray numbers = json.getAsJsonArray();
 		return new Vec3d(numbers.get(0).getAsDouble(), numbers.get(1).getAsDouble(), numbers.get(2).getAsDouble());
 	}

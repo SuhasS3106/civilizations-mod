@@ -127,9 +127,9 @@ public final class SiteSearch {
 
 	private static Set<Pos> occupiedColumns(Village village, Set<Pos> network) {
 		Set<Pos> occupied = new HashSet<>();
-		network.forEach(p -> occupied.add(column(p)));
-		village.buildings.forEach(b -> b.footprint().forEach(p -> occupied.add(column(p))));
-		village.constructionQueue.forEach(j -> j.target.footprint().forEach(p -> occupied.add(column(p))));
+		network.forEach(p -> occupied.add(p.column()));
+		village.buildings.forEach(b -> b.footprint().forEach(p -> occupied.add(p.column())));
+		village.constructionQueue.forEach(j -> j.target.footprint().forEach(p -> occupied.add(p.column())));
 		return occupied;
 	}
 
@@ -149,10 +149,6 @@ public final class SiteSearch {
 			}
 		}
 		return true;
-	}
-
-	private static Pos column(Pos pos) {
-		return new Pos(pos.x(), 0, pos.z());
 	}
 
 	private static boolean valid(Village village, Village funds, LevelDefinition level, int buffer, Set<Pos> network,

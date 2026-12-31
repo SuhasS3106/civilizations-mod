@@ -12,17 +12,12 @@ public final class MotionCheck {
 	}
 
 	public static boolean accepts(CraftMotion before, CraftMotion after, MovementProfile profile, int ticks) {
-		return isFinite(after)
+		return after.isFinite()
 			&& Math.abs(after.yaw()) <= HALF_TURN
 			&& Math.abs(after.roll()) <= HALF_TURN
 			&& distanceIsPossible(before, after, profile, ticks)
 			&& speedIsPossible(before, after, profile, ticks)
 			&& turnIsPossible(before, after, profile, ticks);
-	}
-
-	private static boolean isFinite(CraftMotion motion) {
-		return Double.isFinite(motion.position().length()) && Double.isFinite(motion.yaw())
-			&& Double.isFinite(motion.pitch()) && Double.isFinite(motion.roll()) && Double.isFinite(motion.speed());
 	}
 
 	private static boolean distanceIsPossible(CraftMotion before, CraftMotion after, MovementProfile profile, int ticks) {

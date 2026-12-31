@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.military.siege.Structures.Structure;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.construction.BlockNames;
 import io.github.suhass3106.civilizations.sim.military.siege.PowderLoss;
 import io.github.suhass3106.civilizations.sim.military.siege.RuinBlocks;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureDamage;
@@ -79,7 +80,7 @@ public final class Ruins {
 
 	private static void remove(ServerLevel level, Pos pos, String expected) {
 		BlockPos place = Positions.toBlockPos(pos);
-		if (BlockStrings.id(BlockStrings.of(level.getBlockState(place))).equals(BlockStrings.id(expected))) {
+		if (BlockNames.id(BlockStrings.of(level.getBlockState(place))).equals(BlockNames.id(expected))) {
 			level.setBlock(place, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 		}
 	}

@@ -1,6 +1,5 @@
 package io.github.suhass3106.civilizations.network;
 
-import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.kingdom.Right;
 import io.github.suhass3106.civilizations.sim.kingdom.vote.Ballot;
 import io.github.suhass3106.civilizations.sim.kingdom.vote.Vote;
@@ -24,7 +23,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
 
 public final class MemberPayloads {
 	private static final int MAX_PLAYER_NAME = 16;
@@ -32,7 +30,7 @@ public final class MemberPayloads {
 	public record MemberState(Optional<MemberSheet> sheet, List<Invitation> invitations)
 			implements CustomPacketPayload {
 		public static final MemberState NONE = new MemberState(Optional.empty(), List.of());
-		public static final Type<MemberState> TYPE = typeOf("member_state");
+		public static final Type<MemberState> TYPE = CivPayloads.typeOf("member_state");
 		public static final StreamCodec<RegistryFriendlyByteBuf, MemberState> CODEC = StreamCodec.of(
 			(buf, state) -> {
 				RealmPartCodec.writeOptional(buf, state.sheet(), MemberPayloads::writeSheet);
@@ -51,7 +49,7 @@ public final class MemberPayloads {
 	}
 
 	public record InvitePlayer(String name) implements CustomPacketPayload {
-		public static final Type<InvitePlayer> TYPE = typeOf("invite_player");
+		public static final Type<InvitePlayer> TYPE = CivPayloads.typeOf("invite_player");
 		public static final StreamCodec<RegistryFriendlyByteBuf, InvitePlayer> CODEC = StreamCodec.of(
 			(buf, invite) -> buf.writeUtf(invite.name(), MAX_PLAYER_NAME),
 			buf -> new InvitePlayer(buf.readUtf(MAX_PLAYER_NAME)));
@@ -63,7 +61,7 @@ public final class MemberPayloads {
 	}
 
 	public record JoinKingdom(int kingdomId) implements CustomPacketPayload {
-		public static final Type<JoinKingdom> TYPE = typeOf("join_kingdom");
+		public static final Type<JoinKingdom> TYPE = CivPayloads.typeOf("join_kingdom");
 		public static final StreamCodec<RegistryFriendlyByteBuf, JoinKingdom> CODEC = StreamCodec.of(
 			(buf, join) -> buf.writeVarInt(join.kingdomId()), buf -> new JoinKingdom(buf.readVarInt()));
 
@@ -74,7 +72,7 @@ public final class MemberPayloads {
 	}
 
 	public record LeaveKingdom() implements CustomPacketPayload {
-		public static final Type<LeaveKingdom> TYPE = typeOf("leave_kingdom");
+		public static final Type<LeaveKingdom> TYPE = CivPayloads.typeOf("leave_kingdom");
 		public static final StreamCodec<RegistryFriendlyByteBuf, LeaveKingdom> CODEC =
 			StreamCodec.unit(new LeaveKingdom());
 
@@ -85,7 +83,7 @@ public final class MemberPayloads {
 	}
 
 	public record RemoveMember(UUID player) implements CustomPacketPayload {
-		public static final Type<RemoveMember> TYPE = typeOf("remove_member");
+		public static final Type<RemoveMember> TYPE = CivPayloads.typeOf("remove_member");
 		public static final StreamCodec<RegistryFriendlyByteBuf, RemoveMember> CODEC = StreamCodec.of(
 			(buf, remove) -> buf.writeUUID(remove.player()), buf -> new RemoveMember(buf.readUUID()));
 
@@ -96,7 +94,7 @@ public final class MemberPayloads {
 	}
 
 	public record SetPosition(UUID player, Position position) implements CustomPacketPayload {
-		public static final Type<SetPosition> TYPE = typeOf("set_position");
+		public static final Type<SetPosition> TYPE = CivPayloads.typeOf("set_position");
 		public static final StreamCodec<RegistryFriendlyByteBuf, SetPosition> CODEC = StreamCodec.of(
 			(buf, set) -> {
 				buf.writeUUID(set.player());
@@ -111,7 +109,7 @@ public final class MemberPayloads {
 	}
 
 	public record SetRight(Role role, Right right, boolean allowed) implements CustomPacketPayload {
-		public static final Type<SetRight> TYPE = typeOf("set_right");
+		public static final Type<SetRight> TYPE = CivPayloads.typeOf("set_right");
 		public static final StreamCodec<RegistryFriendlyByteBuf, SetRight> CODEC = StreamCodec.of(
 			(buf, set) -> {
 				buf.writeEnum(set.role());
@@ -128,7 +126,7 @@ public final class MemberPayloads {
 
 	public record ProposeVote(Vote.Subject subject, int otherKingdomId, Optional<UUID> candidate)
 			implements CustomPacketPayload {
-		public static final Type<ProposeVote> TYPE = typeOf("propose_vote");
+		public static final Type<ProposeVote> TYPE = CivPayloads.typeOf("propose_vote");
 		public static final StreamCodec<RegistryFriendlyByteBuf, ProposeVote> CODEC = StreamCodec.of(
 			(buf, propose) -> {
 				buf.writeEnum(propose.subject());
@@ -153,7 +151,7 @@ public final class MemberPayloads {
 	}
 
 	public record CastVote(int voteId, Ballot ballot) implements CustomPacketPayload {
-		public static final Type<CastVote> TYPE = typeOf("cast_vote");
+		public static final Type<CastVote> TYPE = CivPayloads.typeOf("cast_vote");
 		public static final StreamCodec<RegistryFriendlyByteBuf, CastVote> CODEC = StreamCodec.of(
 			(buf, cast) -> {
 				buf.writeVarInt(cast.voteId());
@@ -168,7 +166,7 @@ public final class MemberPayloads {
 	}
 
 	public record SetReserve(int craftId, boolean inReserve) implements CustomPacketPayload {
-		public static final Type<SetReserve> TYPE = typeOf("set_reserve");
+		public static final Type<SetReserve> TYPE = CivPayloads.typeOf("set_reserve");
 		public static final StreamCodec<RegistryFriendlyByteBuf, SetReserve> CODEC = StreamCodec.of(
 			(buf, set) -> {
 				buf.writeVarInt(set.craftId());
@@ -183,10 +181,6 @@ public final class MemberPayloads {
 	}
 
 	private MemberPayloads() {
-	}
-
-	private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> typeOf(String name) {
-		return new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, name));
 	}
 
 	private static void writePosition(FriendlyByteBuf buf, Position position) {

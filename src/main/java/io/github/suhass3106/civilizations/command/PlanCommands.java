@@ -11,7 +11,6 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.tactic.SuggestedPlan;
-import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
@@ -31,7 +30,7 @@ final class PlanCommands {
 	}
 
 	private static int show(CommandContext<CommandSourceStack> context) {
-		CivWorldState state = CivServer.get(context.getSource().getServer()).state();
+		CivWorldState state = CivCommands.civ(context).state();
 		return onKingdom(context, kingdom -> {
 			List<Component> lines = state.military.armies.stream()
 				.filter(army -> army.kingdomId == kingdom.id && !army.garrison)

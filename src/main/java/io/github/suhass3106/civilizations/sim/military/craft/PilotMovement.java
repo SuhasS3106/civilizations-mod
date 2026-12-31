@@ -142,7 +142,7 @@ public final class PilotMovement {
 		return false;
 	}
 
-	private static boolean isReady(Vec3d at, MotionGround ground) {
+	static boolean isReady(Vec3d at, MotionGround ground) {
 		return ground.ready((int) Math.floor(at.x() / CHUNK), (int) Math.floor(at.z() / CHUNK));
 	}
 

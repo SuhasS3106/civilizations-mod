@@ -4,10 +4,10 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
-import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.Cost;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.sim.kingdom.war.Occupation;
 import java.util.List;
 
 public final class KingSupply {
@@ -22,7 +22,7 @@ public final class KingSupply {
 
 	static void daily(CivWorldState state, Kingdom kingdom) {
 		Villages.byId(state, kingdom.capitalId).ifPresent(capital ->
-			towns(state, kingdom).stream().filter(town -> town.id != capital.id).forEach(town -> {
+			Occupation.towns(state, kingdom).stream().filter(town -> town.id != capital.id).forEach(town -> {
 				sendWood(town, capital);
 				sendCrowns(town, capital);
 			}));
@@ -44,11 +44,6 @@ public final class KingSupply {
 		}
 		long enough = Math.max(KingTrade.ENOUGH_GOOD, parent.stockpile.capacity() / CAMP_GOOD_DIVISOR);
 		return Math.max(0, enough - parent.stockpile.count(good));
-	}
-
-	static List<Village> towns(CivWorldState state, Kingdom kingdom) {
-		return kingdom.villageIds.stream().flatMap(id -> Villages.byId(state, id).stream())
-			.filter(town -> town.kind != VillageKind.OUTPOST).toList();
 	}
 
 	private static void sendWhatIsMissing(Village capital, Village town, List<Cost> costs, long reserve) {

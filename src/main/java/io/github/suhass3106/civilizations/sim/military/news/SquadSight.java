@@ -9,7 +9,6 @@ import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
-import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.air.Missions;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
@@ -42,17 +41,13 @@ public final class SquadSight {
 			: Sides.relation(state, viewer.getAsInt(), army.kingdomId);
 		boolean exact = relation == Relation.SELF
 			|| viewer.isPresent() && scoutIsNear(state, catalog, viewer.getAsInt(), squad);
-		int size = (int) squad.members.stream().filter(SquadSight::stands).count();
+		int size = (int) squad.members.stream().filter(Soldier::isAlive).count();
 		Morale.State morale = squad.broken() ? Morale.State.BROKEN : Morale.state(squad.morale);
 		return new Statistics(squad.unitId, exact ? size : rounded(size), exact, morale, relation);
 	}
 
 	private static int rounded(int size) {
 		return Math.max(1, (int) Math.round((double) size / ROUNDED_TO)) * ROUNDED_TO;
-	}
-
-	private static boolean stands(Soldier soldier) {
-		return soldier.state != SoldierState.DEAD && soldier.state != SoldierState.MISSING;
 	}
 
 	private static boolean scoutIsNear(CivWorldState state, MilitaryCatalog catalog, int kingdomId, Squad seen) {
@@ -81,7 +76,7 @@ public final class SquadSight {
 			.flatMap(army -> army.squads.stream())
 			.filter(squad -> catalog.unit(squad.unitId).map(UnitType::sightFactor).orElse(1.0) > 1)
 			.flatMap(squad -> squad.members.stream())
-			.filter(SquadSight::stands)
+			.filter(Soldier::isAlive)
 			.anyMatch(scout -> scout.position.horizontalDistance(place) <= SCOUT_DISTANCE);
 	}
 }

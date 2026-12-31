@@ -86,8 +86,8 @@ public final class KingdomActivation {
 		for (ServerPlayer player : server.overworld().players()) {
 			int x = player.getBlockX();
 			int z = player.getBlockZ();
-			for (int cellX = cell(x - radius); cellX <= cell(x + radius); cellX++) {
-				for (int cellZ = cell(z - radius); cellZ <= cell(z + radius); cellZ++) {
+			for (int cellX = SettlementSites.cell(x - radius); cellX <= SettlementSites.cell(x + radius); cellX++) {
+				for (int cellZ = SettlementSites.cell(z - radius); cellZ <= SettlementSites.cell(z + radius); cellZ++) {
 					SiteKey key = new SiteKey(cellX, cellZ, 0);
 					double distance = distance(key, x, z);
 					if (distance <= radius && (best == null || distance < best.distance())
@@ -111,10 +111,6 @@ public final class KingdomActivation {
 	private static int outside(int cell, int position) {
 		int min = cell * SettlementSites.CELL;
 		return position - Math.clamp(position, min, min + SettlementSites.CELL - 1);
-	}
-
-	private static int cell(int position) {
-		return Math.floorDiv(position, SettlementSites.CELL);
 	}
 
 	private void work(MinecraftServer server, CivServer civ, WorldPlan world, SiteKey cell) {

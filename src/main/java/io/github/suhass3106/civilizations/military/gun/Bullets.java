@@ -14,8 +14,8 @@ import io.github.suhass3106.civilizations.sim.military.gun.GunPower;
 import io.github.suhass3106.civilizations.sim.military.gun.GunPowers;
 import io.github.suhass3106.civilizations.sim.military.gun.GunStats;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponClass;
-import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.ArrayDeque;
 import java.util.Comparator;
 import java.util.Deque;
@@ -138,7 +138,7 @@ public final class Bullets {
 
 	private List<Bullet> fire(LivingEntity shooter, GunStats gun, Vec3 from, Vec3 way, boolean aimed,
 			GunPowers powers) {
-		List<Bullet> fired = Ballistics.fire(gun, toSim(from), toSim(way), aimed, random).stream()
+		List<Bullet> fired = Ballistics.fire(gun, Vectors.of(from), Vectors.of(way), aimed, random).stream()
 			.map(bullet -> bullet.firedBy(nextId++, shooter.getId()))
 			.toList();
 		boolean carries = powers.of(GunPower.TELEPORT_COOLDOWN) > 0 && EnderRound.isReady(shooter);
@@ -183,8 +183,8 @@ public final class Bullets {
 	private Optional<Flight> fly(Flight start) {
 		Flight flight = start;
 		Bullet next = Ballistics.step(flight.bullet(), flight.gun());
-		Vec3 from = toWorld(flight.bullet().position());
-		Vec3 to = toWorld(next.position());
+		Vec3 from = Vectors.of(flight.bullet().position());
+		Vec3 to = Vectors.of(next.position());
 		if (!loaded(from, to)) {
 			return Optional.empty();
 		}
@@ -234,7 +234,7 @@ public final class Bullets {
 	private void strike(Flight flight, EntityHitResult body, Entity shooter) {
 		Entity target = body.getEntity();
 		double travelled = flight.bullet().travelled()
-			+ body.getLocation().distanceTo(toWorld(flight.bullet().position()));
+			+ body.getLocation().distanceTo(Vectors.of(flight.bullet().position()));
 		boolean hurt = recordAHit(flight.bullet().id(), target,
 			() -> hurt(target, shooter, flight.bullet(), Ballistics.damageAt(flight.gun(), travelled)));
 		push(target, flight.bullet(), flight.gun());
@@ -254,7 +254,7 @@ public final class Bullets {
 
 	private static void carry(Flight flight, Entity shooter, Vec3 hit) {
 		if (flight.carries() && shooter != null && shooter.level() instanceof ServerLevel level) {
-			EnderRound.carry(level, shooter, hit, toWorld(flight.bullet().velocity()),
+			EnderRound.carry(level, shooter, hit, Vectors.of(flight.bullet().velocity()),
 				flight.powers().whole(GunPower.TELEPORT_COOLDOWN));
 		}
 	}
@@ -262,11 +262,11 @@ public final class Bullets {
 	private Flight bounce(Flight flight, BlockHitResult wall) {
 		Bullet bullet = flight.bullet();
 		Vec3 normal = wall.getDirection().getUnitVec3();
-		Vec3 velocity = toWorld(bullet.velocity());
+		Vec3 velocity = Vectors.of(bullet.velocity());
 		Vec3 away = velocity.subtract(normal.scale(2 * velocity.dot(normal)));
 		Vec3 at = wall.getLocation().add(normal.scale(OFF_THE_WALL));
-		Bullet next = new Bullet(bullet.id(), bullet.shooterEntity(), bullet.weaponId(), toSim(at), toSim(away),
-			bullet.travelled() + at.distanceTo(toWorld(bullet.position())), bullet.age() + 1);
+		Bullet next = new Bullet(bullet.id(), bullet.shooterEntity(), bullet.weaponId(), Vectors.of(at), Vectors.of(away),
+			bullet.travelled() + at.distanceTo(Vectors.of(bullet.position())), bullet.age() + 1);
 		BulletFired message = new BulletFired(at, away, (float) flight.gun().gravity(),
 			Ballistics.lifeTicks(next, flight.gun()), NOBODY, 0);
 		PlayerLookup.tracking(level, wall.getBlockPos()).stream()
@@ -313,7 +313,7 @@ public final class Bullets {
 
 	private boolean hurt(Entity target, Entity shooter, Bullet bullet, double damage) {
 		if (target instanceof CraftBody craft && shooter instanceof ServerPlayer player) {
-			return craft.hurtByBullet(level, player, toWorld(bullet.velocity()), damage);
+			return craft.hurtByBullet(level, player, Vectors.of(bullet.velocity()), damage);
 		}
 		double total = totals.add(target.getId(), damage, level.getGameTime());
 		return target.hurtServer(level, CivDamage.bullet(level, shooter), (float) total);
@@ -324,7 +324,7 @@ public final class Bullets {
 			return;
 		}
 		double resistance = living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
-		Vec3 way = toWorld(bullet.velocity()).multiply(1, 0, 1).normalize();
+		Vec3 way = Vectors.of(bullet.velocity()).multiply(1, 0, 1).normalize();
 		living.push(way.scale(gun.push() / gun.pellets() * (1 - resistance)));
 		living.hurtMarked = true;
 	}
@@ -349,13 +349,5 @@ public final class Bullets {
 		Vec3 at = wall.getLocation();
 		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(wall.getBlockPos())),
 			true, false, at.x, at.y, at.z, DUST, 0.05, 0.05, 0.05, 0.05);
-	}
-
-	private static Vec3d toSim(Vec3 v) {
-		return new Vec3d(v.x, v.y, v.z);
-	}
-
-	public static Vec3 toWorld(Vec3d v) {
-		return new Vec3(v.x(), v.y(), v.z());
 	}
 }

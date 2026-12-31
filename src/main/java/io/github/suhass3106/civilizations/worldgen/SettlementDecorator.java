@@ -37,7 +37,7 @@ public final class SettlementDecorator {
 		for (SettlementPlan plan : world.touching(chunk.getPos())) {
 			Map<Pos, String> blocks = PlanBlocks.blocks(plan, world.shapes(), chunk.getPos());
 			clear(level, chunk.getPos(), plan, world);
-			blocks.forEach((pos, block) -> level.setBlock(Positions.toBlockPos(pos), state(block), UPDATE));
+			blocks.forEach((pos, block) -> level.setBlock(Positions.toBlockPos(pos), BlockStrings.known(block), UPDATE));
 			PlanBlocks.parts(plan, world.shapes())
 				.forEach(part -> ContainerLoot.generate(level, chunk.getPos(), part.template(), part.origin()));
 		}
@@ -49,10 +49,6 @@ public final class SettlementDecorator {
 			.mapToInt(part -> part.origin().y() + part.template().blocks().keySet().stream().mapToInt(Pos::y).max().orElse(0))
 			.max().orElse(surfaceY);
 		return Math.max(partTop, surfaceY + TREE_SCAN_HEIGHT);
-	}
-
-	private static BlockState state(String block) {
-		return BlockStrings.parse(block).orElseThrow(() -> new IllegalStateException("unknown block " + block));
 	}
 
 	private static void clear(WorldGenLevel level, ChunkPos chunk, SettlementPlan plan, WorldPlan world) {

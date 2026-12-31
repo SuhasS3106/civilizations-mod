@@ -31,6 +31,10 @@ public final class BuildActions {
 	private BuildActions() {
 	}
 
+	static ActionResult done(String key) {
+		return new ActionResult(true, key, List.of());
+	}
+
 	public static ActionResult fail(String key, String... args) {
 		return new ActionResult(false, key, List.of(args));
 	}

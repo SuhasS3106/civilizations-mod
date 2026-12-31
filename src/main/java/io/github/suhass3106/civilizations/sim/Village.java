@@ -84,6 +84,14 @@ public final class Village {
 		}
 	}
 
+	public boolean hasBuilding(String definitionId) {
+		return buildings.stream().anyMatch(building -> building.definitionId().equals(definitionId));
+	}
+
+	public long livingCitizens() {
+		return citizens.stream().filter(citizen -> !citizen.dead).count();
+	}
+
 	public int newId() {
 		return nextId++;
 	}

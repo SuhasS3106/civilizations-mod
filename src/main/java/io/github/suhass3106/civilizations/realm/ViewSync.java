@@ -2,7 +2,6 @@ package io.github.suhass3106.civilizations.realm;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.construction.SeatLocator;
-import io.github.suhass3106.civilizations.military.LevelGround;
 import io.github.suhass3106.civilizations.military.siege.DamageViews;
 import io.github.suhass3106.civilizations.network.RealmPayloads.MapFocus;
 import io.github.suhass3106.civilizations.network.RealmPayloads.RealmClose;
@@ -39,6 +38,7 @@ import io.github.suhass3106.civilizations.ui.view.ViewPart;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TerritoryService;
+import io.github.suhass3106.civilizations.world.Vectors;
 import io.github.suhass3106.civilizations.worldgen.WorldPlan;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -194,7 +194,7 @@ public final class ViewSync {
 
 	private static Optional<Vec3d> place(ServerPlayer player) {
 		return player.level() == player.level().getServer().overworld()
-			? Optional.of(LevelGround.vector(player.position())) : Optional.empty();
+			? Optional.of(Vectors.of(player.position())) : Optional.empty();
 	}
 
 	static Village known(CivServer civ, ServerPlayer player, Village village) {

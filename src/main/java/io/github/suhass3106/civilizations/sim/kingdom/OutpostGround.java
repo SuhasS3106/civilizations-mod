@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.kingdom;
 
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.construction.BlockNames;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionPlanner;
 import io.github.suhass3106.civilizations.sim.construction.TerrainView;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
@@ -118,13 +119,8 @@ public record OutpostGround(Pos centre, Set<Pos> track) {
 	}
 
 	static boolean isWet(TerrainView terrain, Pos column, int surface) {
-		return UNDER_LIQUID.contains(id(terrain.blockAt(new Pos(column.x(), surface + 1, column.z()))))
-			|| id(terrain.blockAt(new Pos(column.x(), surface, column.z()))).equals("minecraft:ice");
-	}
-
-	private static String id(String block) {
-		int properties = block.indexOf('[');
-		return properties < 0 ? block : block.substring(0, properties);
+		return UNDER_LIQUID.contains(BlockNames.id(terrain.blockAt(new Pos(column.x(), surface + 1, column.z()))))
+			|| BlockNames.id(terrain.blockAt(new Pos(column.x(), surface, column.z()))).equals("minecraft:ice");
 	}
 
 	private static Set<Pos> track(TerrainView terrain, Pos centre, Axis axis) {

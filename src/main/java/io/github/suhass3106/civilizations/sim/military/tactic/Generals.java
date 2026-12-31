@@ -5,7 +5,6 @@ import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Experience;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
-import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import java.util.Comparator;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -52,6 +51,6 @@ public final class Generals {
 
 	private static Stream<Soldier> living(Army army) {
 		return army.squads.stream().flatMap(squad -> squad.members.stream())
-			.filter(soldier -> soldier.state != SoldierState.DEAD && soldier.state != SoldierState.MISSING);
+			.filter(Soldier::isAlive);
 	}
 }

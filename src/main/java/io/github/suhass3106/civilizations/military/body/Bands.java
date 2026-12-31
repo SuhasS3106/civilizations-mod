@@ -28,6 +28,7 @@ import io.github.suhass3106.civilizations.sim.military.type.OrderKind;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.Vectors;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -135,7 +136,7 @@ public final class Bands {
 		}
 		Optional<Vec3d> targetGoal = OrderTargets.position(state, squad.order.target(),
 			ref -> Optional.ofNullable(level.getServer().getPlayerList().getPlayer(ref.id()))
-				.map(player -> LevelGround.vector(player.position())));
+				.map(player -> Vectors.of(player.position())));
 		if (targetGoal.isPresent()) {
 			return targetGoal;
 		}
@@ -227,7 +228,7 @@ public final class Bands {
 	}
 
 	private static boolean canWalkTo(SoldierBody body, Vec3d place) {
-		if (LevelGround.vector(body.position()).horizontalDistance(place) > LONGEST_CHECK) {
+		if (Vectors.of(body.position()).horizontalDistance(place) > LONGEST_CHECK) {
 			return true;
 		}
 		Path path = body.getNavigation().createPath(LevelGround.block(place), RETREAT_ACCURACY);
@@ -235,7 +236,7 @@ public final class Bands {
 	}
 
 	private static Vec3d retreat(Band band, LevelGround ground, SoldierBody walker) {
-		Vec3d start = LevelGround.vector(walker.position());
+		Vec3d start = Vectors.of(walker.position());
 		if (band.battle.isEmpty()) {
 			return start;
 		}

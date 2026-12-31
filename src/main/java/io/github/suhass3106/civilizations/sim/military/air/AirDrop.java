@@ -184,7 +184,7 @@ public final class AirDrop {
 
 	private static boolean isOverAnAlly(CivWorldState state, int kingdomId, Vec3d target) {
 		return state.villages.stream()
-			.filter(village -> Missions.middle(village).horizontalDistance(target) <= village.buildRadius)
+			.filter(village -> village.centre.middle().horizontalDistance(target) <= village.buildRadius)
 			.flatMap(village -> Kingdoms.of(state, village.id).stream())
 			.anyMatch(owner -> owner.id != kingdomId && !Wars.atWar(state, kingdomId, owner.id));
 	}

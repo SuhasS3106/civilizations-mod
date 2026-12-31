@@ -58,7 +58,7 @@ public final class RailRequests {
 				case RailOrders.Refused refused -> refused(refused.reason());
 				case RailOrders.Ordered ordered -> {
 					RailRoutePlanner.submit(player.level().getServer(), civ, ordered.edgeId());
-					yield ok("civilizations.message.line_ordered");
+					yield BuildActions.done("civilizations.message.line_ordered");
 				}
 			};
 		});
@@ -89,7 +89,7 @@ public final class RailRequests {
 		long refund = RailOrders.cancel(civ.state(), edge.id);
 		return refund > 0
 			? new ActionResult(true, "civilizations.message.line_cancelled_refund", List.of(Long.toString(refund)))
-			: ok("civilizations.message.line_cancelled");
+			: BuildActions.done("civilizations.message.line_cancelled");
 	}
 
 	private static ActionResult resume(CivServer civ, RailEdge edge) {
@@ -97,7 +97,7 @@ public final class RailRequests {
 			return BuildActions.fail("civilizations.message.line_not_blocked");
 		}
 		civ.railResumes().add(edge.id);
-		return ok("civilizations.message.line_resumed");
+		return BuildActions.done("civilizations.message.line_resumed");
 	}
 
 	private static ActionResult build(CivServer civ, RailEdge edge) {
@@ -144,7 +144,7 @@ public final class RailRequests {
 			} else {
 				train.get().orders.put(request.item(), request.count());
 			}
-			return ok("civilizations.message.train_order_set");
+			return BuildActions.done("civilizations.message.train_order_set");
 		});
 	}
 
@@ -163,10 +163,6 @@ public final class RailRequests {
 		}
 		Identifier id = Identifier.tryParse(item);
 		return id != null && BuiltInRegistries.ITEM.containsKey(id);
-	}
-
-	private static ActionResult ok(String key) {
-		return new ActionResult(true, key, List.of());
 	}
 
 	private static ActionResult refused(String reason) {

@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.construction;
 
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.construction.BlockNames;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.construction.StandingBlocks;
@@ -60,8 +61,8 @@ public final class BuildingModels {
 
 	private static double likeness(ServerLevel level, Map<Pos, String> blocks) {
 		long same = blocks.entrySet().stream()
-			.filter(entry -> BlockStrings.id(entry.getValue())
-				.equals(BlockStrings.id(BlockStrings.of(level.getBlockState(Positions.toBlockPos(entry.getKey()))))))
+			.filter(entry -> BlockNames.id(entry.getValue())
+				.equals(BlockNames.id(BlockStrings.of(level.getBlockState(Positions.toBlockPos(entry.getKey()))))))
 			.count();
 		return (double) same / Math.max(1, blocks.size());
 	}
