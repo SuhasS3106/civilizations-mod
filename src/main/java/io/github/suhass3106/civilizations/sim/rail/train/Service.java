@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailPaths;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 public record Service(List<Integer> stops, int next) {
 	public static final int MAX_STOPS = 8;
@@ -34,20 +35,21 @@ public record Service(List<Integer> stops, int next) {
 		return stops.isEmpty() ? this : new Service(stops, (next + 1) % stops.size());
 	}
 
-	public static Optional<String> refusal(RailNetwork network, List<Integer> stops) {
+	public static Optional<String> listProblem(List<Integer> stops) {
 		if (stops.size() < 2 || stops.size() > MAX_STOPS) {
 			return Optional.of("A train needs 2 to " + MAX_STOPS + " stops");
 		}
-		for (int i = 0; i < stops.size(); i++) {
-			int stop = stops.get(i);
-			int after = stops.get((i + 1) % stops.size());
-			if (stop == after) {
-				return Optional.of("A train cannot stop two times in a row at one station");
-			}
-			if (!RailPaths.reachable(network, stop, after)) {
-				return Optional.of("No line goes from stop " + (i + 1) + " to the next stop");
-			}
-		}
-		return Optional.empty();
+		return IntStream.range(0, stops.size()).anyMatch(i -> stops.get(i).equals(after(stops, i)))
+			? Optional.of("A train cannot stop two times in a row at one station") : Optional.empty();
+	}
+
+	public static Optional<String> refusal(RailNetwork network, List<Integer> stops) {
+		return listProblem(stops).or(() -> IntStream.range(0, stops.size())
+			.filter(i -> !RailPaths.reachable(network, stops.get(i), after(stops, i)))
+			.mapToObj(i -> "No line goes from stop " + (i + 1) + " to the next stop").findFirst());
+	}
+
+	private static Integer after(List<Integer> stops, int index) {
+		return stops.get((index + 1) % stops.size());
 	}
 }

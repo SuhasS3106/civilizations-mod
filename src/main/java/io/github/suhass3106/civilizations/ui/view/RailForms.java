@@ -4,8 +4,10 @@ import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.LineQuote;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public final class RailForms {
 	public enum LineProblem {
@@ -29,6 +31,22 @@ public final class RailForms {
 			cars.add(CarKind.COACH);
 		}
 		return cars;
+	}
+
+	public static List<Integer> withStop(List<Integer> stops, int villageId) {
+		return Stream.concat(stops.stream(), Stream.of(villageId)).toList();
+	}
+
+	public static List<Integer> withoutStop(List<Integer> stops, int index) {
+		List<Integer> left = new ArrayList<>(stops);
+		left.remove(index);
+		return List.copyOf(left);
+	}
+
+	public static List<Integer> earlier(List<Integer> stops, int index) {
+		List<Integer> moved = new ArrayList<>(stops);
+		Collections.swap(moved, index, Math.max(0, index - 1));
+		return List.copyOf(moved);
 	}
 
 	public static double length(List<CarKind> cars) {

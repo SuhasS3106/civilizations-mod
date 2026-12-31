@@ -82,12 +82,15 @@ class RealmPayloadsTest {
 			List.of(new ViewPart.Marker(2, 3, Job.BUILDER)), map, 3, new ViewPart.LinesPart(List.of(
 				new ViewPart.LineRow(4, "Alpha", "Beta", EdgeStatus.ACTIVE, 200, 200, 450, List.of(new ViewPart.TrainRow(9,
 					TrainPhase.CRUISING, 12, java.util.Map.of("minecraft:oak_log", 5L), 2,
-					List.of(CarKind.LOCOMOTIVE, CarKind.WAGON), java.util.Map.of("minecraft:wheat", 32L))),
+					List.of(CarKind.LOCOMOTIVE, CarKind.WAGON), java.util.Map.of("minecraft:wheat", 32L),
+					List.of(new ViewPart.StopRow(1, "Alpha")), List.of(), Optional.empty())),
 					1, 2, 40.5, true, Optional.empty()),
 					new ViewPart.LineRow(5, "Beta", "Gamma", EdgeStatus.QUOTED, 0, 412, 2960, List.of(), 2, 3, 0, false,
 						Optional.of(new ViewPart.QuoteRow(new LineQuote(1648, 860, 452, 7, 36000), 12000)))),
 				List.of(new ViewPart.StationRow(1, "Alpha", 10, -20)),
-				new ViewPart.RailTerms(2, 4096, 256, 8)));
+				new ViewPart.RailTerms(2, 4096, 256, 8), List.of(new ViewPart.TrainRow(10, TrainPhase.DOCKED, 0,
+					java.util.Map.of(), 0, List.of(CarKind.LOCOMOTIVE), java.util.Map.of(), List.of(),
+					List.of(new ViewPart.StopRow(2, "Beta")), Optional.of("Gamma")))));
 	}
 
 	@Test
@@ -217,6 +220,11 @@ class RealmPayloadsTest {
 		buyBuf.writeVarInt(1);
 		buyBuf.writeVarInt(Integer.MAX_VALUE);
 		assertThrows(DecoderException.class, () -> RealmPayloads.BuyTrain.CODEC.decode(buyBuf));
+
+		RegistryFriendlyByteBuf stopsBuf = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+		RealmPayloads.SetTrainStops.CODEC.encode(stopsBuf, new RealmPayloads.SetTrainStops(1,
+			java.util.Collections.nCopies(9, 1)));
+		assertThrows(DecoderException.class, () -> RealmPayloads.SetTrainStops.CODEC.decode(stopsBuf));
 
 		RegistryFriendlyByteBuf bannerBuf = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
 		bannerBuf.writeInt(0xFFFFFF);

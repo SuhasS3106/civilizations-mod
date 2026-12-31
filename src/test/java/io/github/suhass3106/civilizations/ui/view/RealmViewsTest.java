@@ -67,7 +67,7 @@ class RealmViewsTest {
 
 	static RealmView view(Village v) {
 		return RealmViews.build(v, "medieval", CONFIG, DEFINITIONS, true, List.of(), map(), 3, new ViewPart.LinesPart(List.of(), List.of(),
-			new ViewPart.RailTerms(2, 4096, 256, 8)));
+			new ViewPart.RailTerms(2, 4096, 256, 8), List.of()));
 	}
 
 	@Test
@@ -163,7 +163,7 @@ class RealmViewsTest {
 			new LevelDefinition("house", List.of(new CoinsCost(30), new GoodsCost(Goods.WOOD, 60),
 				new GoodsCost(Goods.METAL, 20)), List.of(), new Effects(4, 0, 0, 0, false, 0))), 1));
 		RealmView view = RealmViews.build(v, "medieval", CONFIG, definitions, true, List.of(), map(), 3,
-			new ViewPart.LinesPart(List.of(), List.of(), new ViewPart.RailTerms(2, 4096, 256, 8)));
+			new ViewPart.LinesPart(List.of(), List.of(), new ViewPart.RailTerms(2, 4096, 256, 8), List.of()));
 		assertEquals(List.of(
 			new ViewPart.CostRow(Goods.COINS, 30, 200),
 			new ViewPart.CostRow(Goods.WOOD, 60, 50),
@@ -180,7 +180,7 @@ class RealmViewsTest {
 		outpost.parentId = parent.id;
 		state.villages.addAll(List.of(parent, outpost));
 		RealmView view = RealmViews.build(state, outpost, "medieval", CONFIG, DEFINITIONS, true, List.of(), map(), 3,
-			new ViewPart.LinesPart(List.of(), List.of(), new ViewPart.RailTerms(2, 4096, 256, 8)),
+			new ViewPart.LinesPart(List.of(), List.of(), new ViewPart.RailTerms(2, 4096, 256, 8), List.of()),
 			new ViewPart.TerritoryPart(0, 0, 0, new byte[0], List.of(), List.of()),
 			new ViewPart.KingdomsPart(List.of()),
 			new ViewPart.SettlementsPart(List.of(), new ViewPart.Rect(0, 0, 0, 0)),
@@ -253,7 +253,7 @@ class RealmViewsTest {
 			List.of(), List.of());
 		ViewPart.KingdomsPart kingdoms = new ViewPart.KingdomsPart(List.of());
 		RealmView built = RealmViews.build(v, "medieval", CONFIG, DEFINITIONS, true, List.of(), map(), 3,
-			new ViewPart.LinesPart(List.of(), List.of(), new ViewPart.RailTerms(2, 4096, 256, 8)),
+			new ViewPart.LinesPart(List.of(), List.of(), new ViewPart.RailTerms(2, 4096, 256, 8), List.of()),
 			territory, kingdoms);
 		assertEquals(territory, built.territory());
 		assertEquals(kingdoms, built.kingdoms());

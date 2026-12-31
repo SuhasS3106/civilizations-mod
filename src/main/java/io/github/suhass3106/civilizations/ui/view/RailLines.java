@@ -7,9 +7,11 @@ import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
+import io.github.suhass3106.civilizations.sim.rail.RailPaths;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.train.RailTraffic;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainDispatch;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -35,8 +37,30 @@ public final class RailLines {
 			.sorted(Comparator.comparingInt(v -> v.id))
 			.flatMap(v -> station(state, v.id, v.name).stream())
 			.toList();
+		Set<Integer> shown = rows.stream().flatMap(line -> line.trains().stream()).map(ViewPart.TrainRow::trainId)
+			.collect(Collectors.toSet());
+		List<ViewPart.TrainRow> withoutLine = state.rail.trains.stream()
+			.filter(train -> realm.contains(train.villageId) && !shown.contains(train.id))
+			.sorted(Comparator.comparingInt(train -> train.id))
+			.map(train -> train(state, train, names))
+			.toList();
 		return new ViewPart.LinesPart(rows, stations, new ViewPart.RailTerms(settings.coinsPerBlock(),
-			settings.maxRouteLength(), settings.wagonItems(), settings.coachSeats()));
+			settings.maxRouteLength(), settings.wagonItems(), settings.coachSeats()), withoutLine);
+	}
+
+	private static ViewPart.TrainRow train(CivWorldState state, TrainState train, Map<Integer, String> names) {
+		int from = train.route.isEmpty() ? state.rail.villageOf(train.atNode) : train.service.nextStop();
+		List<Integer> choices = realm(state, train.villageId).stream()
+			.filter(village -> RailPaths.reachable(state.rail, from, village)).sorted().toList();
+		Optional<String> noWayTo = Optional.of(train).filter(t -> RailTraffic.hasNoWay(state.rail, t))
+			.map(t -> names.getOrDefault(t.service.nextStop(), ""));
+		return new ViewPart.TrainRow(train.id, train.phase, train.food, new TreeMap<>(train.cargo),
+			train.passengers.size(), List.copyOf(train.cars), new TreeMap<>(train.orders),
+			stops(train.service.stops(), names), stops(choices, names), noWayTo);
+	}
+
+	private static List<ViewPart.StopRow> stops(List<Integer> villages, Map<Integer, String> names) {
+		return villages.stream().map(id -> new ViewPart.StopRow(id, names.getOrDefault(id, ""))).toList();
 	}
 
 	public static Set<Integer> realm(CivWorldState state, int villageId) {
@@ -60,8 +84,7 @@ public final class RailLines {
 		List<ViewPart.TrainRow> trains = state.rail.trains.stream()
 			.filter(t -> RailTraffic.uses(state.rail, t, edge.id))
 			.sorted(Comparator.comparingInt(t -> t.id))
-			.map(t -> new ViewPart.TrainRow(t.id, t.phase, t.food, new TreeMap<>(t.cargo), t.passengers.size(),
-				List.copyOf(t.cars), new TreeMap<>(t.orders)))
+			.map(t -> train(state, t, names))
 			.toList();
 		double length = edge.segments.isEmpty() ? 0 : edge.length();
 		boolean open = edge.status == EdgeStatus.ACTIVE;

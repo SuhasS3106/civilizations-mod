@@ -43,6 +43,11 @@ public final class RailTraffic {
 			.flatMap(path -> path.legs().stream().findFirst());
 	}
 
+	public static boolean hasNoWay(RailNetwork network, TrainState train) {
+		return train.phase == TrainPhase.DOCKED && network.villageOf(train.atNode) != train.service.nextStop()
+			&& nextLeg(network, train).isEmpty();
+	}
+
 	public static Optional<RailEdge> clearance(RailNetwork network, TrainState train, Leg leg) {
 		if (comesToward(network, train, leg) || network.isHeldByACraft(leg.edgeId())
 			|| network.sectionHolder.containsKey(entry(network, leg)) || letsAnotherGoFirst(network, train, leg)) {

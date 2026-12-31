@@ -7,8 +7,10 @@ import io.github.suhass3106.civilizations.network.RealmPayloads.LineAction;
 import io.github.suhass3106.civilizations.network.RealmPayloads.LineVerb;
 import io.github.suhass3106.civilizations.network.RealmPayloads.OrderLine;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetTrainOrder;
+import io.github.suhass3106.civilizations.network.RealmPayloads.SetTrainStops;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
+import io.github.suhass3106.civilizations.sim.rail.train.Service;
 import io.github.suhass3106.civilizations.ui.view.Meters;
 import io.github.suhass3106.civilizations.ui.view.RailForms;
 import io.github.suhass3106.civilizations.ui.view.RealmView;
@@ -18,10 +20,14 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -52,11 +58,14 @@ public final class RailSection {
 	private static int coaches;
 	private static int editing = NONE;
 	private static int armed = NONE;
+	private static int routing = NONE;
+	private static List<Integer> draft = List.of();
 
 	private RailSection() {
 	}
 
 	public static void reset() {
+		routing = NONE;
 		composing = NONE;
 		editing = NONE;
 		armed = NONE;
@@ -80,9 +89,8 @@ public final class RailSection {
 		FlowLayout line = Sections.fixedRow(Sections.WIDTH, 18, 4);
 		line.child(pageButton(Page.LINES, 76, refresh));
 		line.child(pageButton(Page.NEW_LINE, 76, refresh));
-		int trains = part.lines().stream().mapToInt(l -> l.trains().size()).sum();
 		line.child(Sections.cellRight(theme, "ink_muted",
-			Component.translatable("civilizations.rail.summary", part.lines().size(), trains), 186));
+			Component.translatable("civilizations.rail.summary", part.lines().size(), part.trainCount()), 186));
 		return line;
 	}
 
@@ -100,6 +108,9 @@ public final class RailSection {
 
 	private static void lines(Theme theme, RealmView view, FlowLayout list, Runnable refresh) {
 		ViewPart.LinesPart part = view.lines();
+		if (!part.withoutLine().isEmpty()) {
+			list.child(withoutLine(theme, view, refresh));
+		}
 		if (part.lines().isEmpty()) {
 			list.child(Sections.cell(theme, "ink_muted", Component.translatable("civilizations.rail.none"),
 				Sections.ROW_WIDTH));
@@ -115,10 +126,7 @@ public final class RailSection {
 	}
 
 	private static FlowLayout lineCard(Theme theme, RealmView view, ViewPart.LineRow line, Runnable refresh) {
-		FlowLayout card = Sections.column(3);
-		card.surface(Sections.boxed(theme, "card", "edge"));
-		card.padding(Insets.of(5, 5, 6, 6));
-		card.horizontalSizing(Sizing.fixed(Sections.ROW_WIDTH));
+		FlowLayout card = card(theme);
 		FlowLayout top = Sections.fixedRow(INNER, 20, 4);
 		top.child(Sections.icon(Items.RAIL, 16));
 		top.child(Sections.cell(theme, "ink",
@@ -131,12 +139,38 @@ public final class RailSection {
 		if (composing == line.edgeId()) {
 			card.child(composer(theme, view.lines(), line, refresh));
 		}
-		for (ViewPart.TrainRow train : line.trains()) {
+		trains(theme, view, line.trains(), card, refresh);
+		return card;
+	}
+
+	private static FlowLayout withoutLine(Theme theme, RealmView view, Runnable refresh) {
+		FlowLayout card = card(theme);
+		card.child(Sections.text(theme, "head", "civilizations.rail.without_line"));
+		trains(theme, view, view.lines().withoutLine(), card, refresh);
+		return card;
+	}
+
+	private static void trains(Theme theme, RealmView view, List<ViewPart.TrainRow> trains, FlowLayout card,
+			Runnable refresh) {
+		for (ViewPart.TrainRow train : trains) {
 			card.child(trainRow(theme, train, refresh));
+			card.child(stopsRow(theme, train, refresh));
+			train.noWayTo().ifPresent(stop -> card.child(Sections.cell(theme, "negative",
+				Component.translatable("civilizations.rail.no_way", stop), INNER)));
+			if (routing == train.trainId()) {
+				card.child(stopsEditor(theme, train, refresh));
+			}
 			if (editing == train.trainId()) {
 				card.child(goods(theme, view, train, refresh));
 			}
 		}
+	}
+
+	private static FlowLayout card(Theme theme) {
+		FlowLayout card = Sections.column(3);
+		card.surface(Sections.boxed(theme, "card", "edge"));
+		card.padding(Insets.of(5, 5, 6, 6));
+		card.horizontalSizing(Sizing.fixed(Sections.ROW_WIDTH));
 		return card;
 	}
 
@@ -324,6 +358,73 @@ public final class RailSection {
 		return row;
 	}
 
+	private static FlowLayout stopsRow(Theme theme, ViewPart.TrainRow train, Runnable refresh) {
+		FlowLayout row = Sections.fixedRow(INNER, 18, 4);
+		row.padding(Insets.left(20));
+		String names = train.stops().stream().map(ViewPart.StopRow::name).collect(Collectors.joining(" > "));
+		row.child(Sections.cell(theme, "ink_muted", Component.translatable("civilizations.rail.stops", names), 256));
+		boolean open = routing == train.trainId();
+		row.child(Sections.button(Component.translatable(
+			open ? "civilizations.rail.close" : "civilizations.rail.stops_change"), 50, 16, () -> {
+				routing = open ? NONE : train.trainId();
+				draft = train.stops().stream().map(ViewPart.StopRow::villageId).toList();
+				refresh.run();
+			}));
+		return row;
+	}
+
+	private static FlowLayout stopsEditor(Theme theme, ViewPart.TrainRow train, Runnable refresh) {
+		FlowLayout box = Sections.column(3);
+		box.surface(Sections.boxed(theme, "panel", "edge"));
+		box.padding(Insets.of(4));
+		box.child(Sections.cell(theme, "ink_muted", Component.translatable("civilizations.rail.stops_hint"), INNER - 8));
+		Map<Integer, String> names = Stream.concat(train.stops().stream(), train.choices().stream())
+			.collect(Collectors.toMap(ViewPart.StopRow::villageId, ViewPart.StopRow::name, (one, same) -> one));
+		for (int i = 0; i < draft.size(); i++) {
+			box.child(stopRow(theme, i, names.getOrDefault(draft.get(i), ""), refresh));
+		}
+		if (draft.size() < Service.MAX_STOPS) {
+			box.child(Sections.text(theme, "head", "civilizations.rail.stops_add"));
+			buttonRows(box, train.choices().stream().map(stop -> Sections.button(Component.literal(stop.name()),
+				STATION_BUTTON, 18, () -> redraft(RailForms.withStop(draft, stop.villageId()), refresh))).toList());
+		}
+		Optional<String> problem = Service.listProblem(draft);
+		problem.ifPresent(text -> box.child(Sections.cell(theme, "negative", Component.literal(text), INNER - 8)));
+		ButtonComponent set = Sections.button(Component.translatable("civilizations.rail.stops_set"), 90, 18, () -> {
+			ClientPlayNetworking.send(new SetTrainStops(train.trainId(), draft));
+			routing = NONE;
+			refresh.run();
+		});
+		set.active(problem.isEmpty());
+		box.child(set);
+		return box;
+	}
+
+	private static FlowLayout stopRow(Theme theme, int index, String name, Runnable refresh) {
+		FlowLayout row = Sections.fixedRow(INNER - 8, 18, 4);
+		row.child(Sections.cell(theme, "ink", Component.translatable("civilizations.rail.stop", index + 1, name), 150));
+		ButtonComponent earlier = Sections.button(Component.translatable("civilizations.rail.stop_earlier"), 60, 16,
+			() -> redraft(RailForms.earlier(draft, index), refresh));
+		earlier.active(index > 0);
+		row.child(earlier);
+		row.child(Sections.button(Component.translatable("civilizations.rail.stop_remove"), 60, 16,
+			() -> redraft(RailForms.withoutStop(draft, index), refresh)));
+		return row;
+	}
+
+	private static void redraft(List<Integer> stops, Runnable refresh) {
+		draft = stops;
+		refresh.run();
+	}
+
+	private static void buttonRows(FlowLayout list, List<ButtonComponent> buttons) {
+		for (int start = 0; start < buttons.size(); start += STATIONS_PER_ROW) {
+			FlowLayout row = Sections.row(4);
+			buttons.subList(start, Math.min(buttons.size(), start + STATIONS_PER_ROW)).forEach(row::child);
+			list.child(row);
+		}
+	}
+
 	private static FlowLayout goods(Theme theme, RealmView view, ViewPart.TrainRow train, Runnable refresh) {
 		FlowLayout box = Sections.column(2);
 		box.surface(Sections.boxed(theme, "panel", "edge"));
@@ -391,12 +492,8 @@ public final class RailSection {
 
 	private static void stationButtons(List<ViewPart.StationRow> stations, ViewPart.StationRow chosen,
 			boolean origin, FlowLayout list, Runnable refresh) {
-		FlowLayout row = Sections.row(4);
+		List<ButtonComponent> buttons = new ArrayList<>();
 		for (ViewPart.StationRow station : stations) {
-			if (row.children().size() == STATIONS_PER_ROW) {
-				list.child(row);
-				row = Sections.row(4);
-			}
 			boolean picked = station.villageId() == chosen.villageId();
 			ButtonComponent button = Sections.button(Component.literal(picked ? "> " + station.name() + " <"
 				: station.name()), STATION_BUTTON, 18, () -> {
@@ -408,17 +505,14 @@ public final class RailSection {
 					refresh.run();
 				});
 			button.active(!picked);
-			row.child(button);
+			buttons.add(button);
 		}
-		list.child(row);
+		buttonRows(list, buttons);
 	}
 
 	private static FlowLayout summary(Theme theme, ViewPart.LinesPart part, ViewPart.StationRow from,
 			ViewPart.StationRow to, Runnable refresh) {
-		FlowLayout card = Sections.column(3);
-		card.surface(Sections.boxed(theme, "card", "edge"));
-		card.padding(Insets.of(5, 5, 6, 6));
-		card.horizontalSizing(Sizing.fixed(Sections.ROW_WIDTH));
+		FlowLayout card = card(theme);
 		card.child(Sections.text(theme, "ink", "civilizations.rail.route", from.name(), to.name()));
 		Optional<RailForms.LineProblem> problem = RailForms.problem(part, from, to);
 		problem.ifPresentOrElse(

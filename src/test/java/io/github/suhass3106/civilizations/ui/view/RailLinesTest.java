@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class RailLinesTest {
@@ -74,6 +75,51 @@ class RailLinesTest {
 		assertEquals(4L, row.cargo().get("minecraft:oak_log"));
 		assertEquals(List.of(CarKind.LOCOMOTIVE, CarKind.WAGON), row.cars());
 		assertEquals(32L, row.orders().get("minecraft:wheat"));
+	}
+
+	private static final class Three {
+		final RailScene scene = new RailScene();
+		final int one = scene.station(0, 0, 1);
+		final int two = scene.station(1000, 0, 1);
+		final int three = scene.station(2000, 0, 1);
+		final RailEdge line = scene.line(one, two);
+		final TrainState train = scene.train(one, line);
+
+		Three() {
+			Kingdom kingdom = new Kingdom(9);
+			kingdom.villageIds.addAll(List.of(one, two, three));
+			scene.state.kingdoms.add(kingdom);
+		}
+
+		ViewPart.LinesPart view() {
+			return RailLines.of(scene.state, one, SETTINGS);
+		}
+
+		ViewPart.StopRow stop(int village) {
+			return new ViewPart.StopRow(village, "Town " + village);
+		}
+	}
+
+	@Test
+	void aTrainShowsItsStopsAndTheStationsThatItCanReach() {
+		Three towns = new Three();
+		ViewPart.TrainRow row = towns.view().lines().getFirst().trains().getFirst();
+		assertEquals(List.of(towns.stop(towns.one), towns.stop(towns.two)), row.stops());
+		assertEquals(List.of(towns.stop(towns.one), towns.stop(towns.two)), row.choices());
+		towns.scene.line(towns.two, towns.three);
+		assertEquals(List.of(towns.stop(towns.one), towns.stop(towns.two), towns.stop(towns.three)),
+			towns.view().lines().getFirst().trains().getFirst().choices());
+	}
+
+	@Test
+	void aTrainWithNoWayShowsTheStopThatItCannotReach() {
+		Three towns = new Three();
+		assertEquals(Optional.empty(), towns.view().lines().getFirst().trains().getFirst().noWayTo());
+		towns.line.status = EdgeStatus.BLOCKED;
+		ViewPart.LinesPart view = towns.view();
+		assertEquals(List.of(), view.lines().getFirst().trains());
+		assertEquals(List.of(towns.train.id), view.withoutLine().stream().map(ViewPart.TrainRow::trainId).toList());
+		assertEquals(Optional.of("Town " + towns.two), view.withoutLine().getFirst().noWayTo());
 	}
 
 	@Test

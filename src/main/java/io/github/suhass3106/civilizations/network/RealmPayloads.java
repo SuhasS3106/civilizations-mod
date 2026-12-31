@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
+import io.github.suhass3106.civilizations.sim.rail.train.Service;
 import io.github.suhass3106.civilizations.sim.reputation.Standing;
 import io.github.suhass3106.civilizations.ui.view.ForecastTile;
 import io.github.suhass3106.civilizations.ui.view.MapWindow.TileKey;
@@ -279,6 +280,22 @@ public final class RealmPayloads {
 
 		@Override
 		public Type<BuyTrain> type() {
+			return TYPE;
+		}
+	}
+
+	public record SetTrainStops(int trainId, List<Integer> stops) implements CustomPacketPayload {
+		public static final Type<SetTrainStops> TYPE = CivPayloads.typeOf("set_train_stops");
+		public static final StreamCodec<RegistryFriendlyByteBuf, SetTrainStops> CODEC = StreamCodec.of(
+			(buf, p) -> {
+				buf.writeVarInt(p.trainId());
+				RealmPartCodec.writeList(buf, p.stops(), FriendlyByteBuf::writeVarInt);
+			},
+			buf -> new SetTrainStops(buf.readVarInt(),
+				RealmPartCodec.readList(buf, FriendlyByteBuf::readVarInt, Service.MAX_STOPS)));
+
+		@Override
+		public Type<SetTrainStops> type() {
 			return TYPE;
 		}
 	}
@@ -591,6 +608,7 @@ public final class RealmPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(LineAction.TYPE, LineAction.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(BuyTrain.TYPE, BuyTrain.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetTrainOrder.TYPE, SetTrainOrder.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SetTrainStops.TYPE, SetTrainStops.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SelectSettlement.TYPE, SelectSettlement.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(TakePowder.TYPE, TakePowder.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ClaimLand.TYPE, ClaimLand.CODEC);

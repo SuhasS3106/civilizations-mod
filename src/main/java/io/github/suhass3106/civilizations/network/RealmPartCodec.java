@@ -179,6 +179,7 @@ public final class RealmPartCodec {
 				buf.writeVarInt(l.terms().maxRouteLength());
 				buf.writeVarLong(l.terms().wagonItems());
 				buf.writeVarInt(l.terms().coachSeats());
+				writeList(buf, l.withoutLine(), RealmPartCodec::writeTrain);
 			}
 			case ViewPart.TerritoryPart t -> {
 				buf.writeByte(TERRITORY);
@@ -377,7 +378,8 @@ public final class RealmPartCodec {
 				readRleBytes(buf, MAX_RLE_BYTES));
 			case LINES -> new ViewPart.LinesPart(readList(buf, RealmPartCodec::readLine),
 				readList(buf, b -> new ViewPart.StationRow(b.readVarInt(), b.readUtf(), b.readInt(), b.readInt())),
-				new ViewPart.RailTerms(buf.readVarLong(), buf.readVarInt(), buf.readVarLong(), buf.readVarInt()));
+				new ViewPart.RailTerms(buf.readVarLong(), buf.readVarInt(), buf.readVarLong(), buf.readVarInt()),
+				readList(buf, RealmPartCodec::readTrain));
 			case TERRITORY -> new ViewPart.TerritoryPart(buf.readInt(), buf.readInt(), buf.readVarInt(),
 				readRleBytes(buf, MAX_RLE_BYTES),
 				readList(buf, b -> new ViewPart.HolderRow(readOptional(b, FriendlyByteBuf::readVarInt), b.readUtf(),
@@ -720,15 +722,7 @@ public final class RealmPartCodec {
 		buf.writeDouble(r.builtDistance());
 		buf.writeDouble(r.length());
 		buf.writeVarLong(r.cost());
-		writeList(buf, r.trains(), (b, t) -> {
-			b.writeVarInt(t.trainId());
-			b.writeEnum(t.phase());
-			b.writeVarLong(t.food());
-			writeAmounts(b, t.cargo());
-			b.writeVarInt(t.passengers());
-			writeList(b, t.cars(), FriendlyByteBuf::writeEnum);
-			writeAmounts(b, t.orders());
-		});
+		writeList(buf, r.trains(), RealmPartCodec::writeTrain);
 		buf.writeVarInt(r.fromVillageId());
 		buf.writeVarInt(r.toVillageId());
 		buf.writeDouble(r.longestTrain());
@@ -736,17 +730,39 @@ public final class RealmPartCodec {
 		writeQuote(buf, r.quote());
 	}
 
+	private static void writeTrain(FriendlyByteBuf buf, ViewPart.TrainRow t) {
+		buf.writeVarInt(t.trainId());
+		buf.writeEnum(t.phase());
+		buf.writeVarLong(t.food());
+		writeAmounts(buf, t.cargo());
+		buf.writeVarInt(t.passengers());
+		writeList(buf, t.cars(), FriendlyByteBuf::writeEnum);
+		writeAmounts(buf, t.orders());
+		writeList(buf, t.stops(), RealmPartCodec::writeStop);
+		writeList(buf, t.choices(), RealmPartCodec::writeStop);
+		writeOptional(buf, t.noWayTo(), FriendlyByteBuf::writeUtf);
+	}
+
+	private static ViewPart.TrainRow readTrain(FriendlyByteBuf buf) {
+		return new ViewPart.TrainRow(buf.readVarInt(), buf.readEnum(TrainPhase.class), buf.readVarLong(),
+			readAmounts(buf), buf.readVarInt(), readList(buf, b -> b.readEnum(CarKind.class)), readAmounts(buf),
+			readList(buf, RealmPartCodec::readStop), readList(buf, RealmPartCodec::readStop),
+			readOptional(buf, FriendlyByteBuf::readUtf));
+	}
+
+	private static void writeStop(FriendlyByteBuf buf, ViewPart.StopRow stop) {
+		buf.writeVarInt(stop.villageId());
+		buf.writeUtf(stop.name());
+	}
+
+	private static ViewPart.StopRow readStop(FriendlyByteBuf buf) {
+		return new ViewPart.StopRow(buf.readVarInt(), buf.readUtf());
+	}
+
 	private static ViewPart.LineRow readLine(FriendlyByteBuf buf) {
 		return new ViewPart.LineRow(buf.readVarInt(), buf.readUtf(), buf.readUtf(), buf.readEnum(EdgeStatus.class),
-			buf.readDouble(), buf.readDouble(), buf.readVarLong(), readList(buf, b -> {
-				int id = b.readVarInt();
-				TrainPhase phase = b.readEnum(TrainPhase.class);
-				long food = b.readVarLong();
-				Map<String, Long> cargo = readAmounts(b);
-				int passengers = b.readVarInt();
-				List<CarKind> cars = readList(b, c -> c.readEnum(CarKind.class));
-				return new ViewPart.TrainRow(id, phase, food, cargo, passengers, cars, readAmounts(b));
-			}), buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readBoolean(), readQuote(buf));
+			buf.readDouble(), buf.readDouble(), buf.readVarLong(), readList(buf, RealmPartCodec::readTrain),
+			buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readBoolean(), readQuote(buf));
 	}
 
 	private static void writeQuote(FriendlyByteBuf buf, Optional<ViewPart.QuoteRow> quote) {

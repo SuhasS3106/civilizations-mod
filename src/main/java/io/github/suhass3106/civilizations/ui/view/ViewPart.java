@@ -30,6 +30,7 @@ import java.util.BitSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public sealed interface ViewPart {
 	record SettlementRow(int villageId, String name, boolean capital) {
@@ -122,7 +123,11 @@ public sealed interface ViewPart {
 	}
 
 	record TrainRow(int trainId, TrainPhase phase, long food, Map<String, Long> cargo, int passengers,
-			List<CarKind> cars, Map<String, Long> orders) {
+			List<CarKind> cars, Map<String, Long> orders, List<StopRow> stops, List<StopRow> choices,
+			Optional<String> noWayTo) {
+	}
+
+	record StopRow(int villageId, String name) {
 	}
 
 	record LineRow(int edgeId, String from, String to, EdgeStatus status, double builtDistance, double length,
@@ -139,7 +144,12 @@ public sealed interface ViewPart {
 	record RailTerms(long coinsPerBlock, int maxRouteLength, long wagonItems, int coachSeats) {
 	}
 
-	record LinesPart(List<LineRow> lines, List<StationRow> stations, RailTerms terms) implements ViewPart {
+	record LinesPart(List<LineRow> lines, List<StationRow> stations, RailTerms terms, List<TrainRow> withoutLine)
+			implements ViewPart {
+		public long trainCount() {
+			return Stream.concat(withoutLine.stream(), lines.stream().flatMap(line -> line.trains().stream()))
+				.mapToInt(TrainRow::trainId).distinct().count();
+		}
 	}
 
 	record MapPart(int revision, int minX, int minZ, int size, byte[] colours) implements ViewPart {

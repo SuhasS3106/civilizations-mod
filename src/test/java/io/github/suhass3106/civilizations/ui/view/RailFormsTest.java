@@ -22,7 +22,7 @@ class RailFormsTest {
 	}
 
 	private static ViewPart.LinesPart part(ViewPart.LineRow... lines) {
-		return new ViewPart.LinesPart(List.of(lines), List.of(ALPHA, BETA, FAR), TERMS);
+		return new ViewPart.LinesPart(List.of(lines), List.of(ALPHA, BETA, FAR), TERMS, List.of());
 	}
 
 	@Test
@@ -35,6 +35,14 @@ class RailFormsTest {
 		ViewPart.LineRow line = line(1, 2, EdgeStatus.ACTIVE);
 		assertTrue(RailForms.fits(line, RailForms.train(2, 0)));
 		assertFalse(RailForms.fits(line, RailForms.train(4, 0)));
+	}
+
+	@Test
+	void stopsAreAddedRemovedAndMoved() {
+		assertEquals(List.of(1, 2, 3), RailForms.withStop(List.of(1, 2), 3));
+		assertEquals(List.of(1, 3), RailForms.withoutStop(List.of(1, 2, 3), 1));
+		assertEquals(List.of(2, 1, 3), RailForms.earlier(List.of(1, 2, 3), 1));
+		assertEquals(List.of(1, 2, 3), RailForms.earlier(List.of(1, 2, 3), 0));
 	}
 
 	@Test

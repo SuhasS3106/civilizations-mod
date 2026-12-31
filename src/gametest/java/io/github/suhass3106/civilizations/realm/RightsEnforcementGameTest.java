@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
 import io.github.suhass3106.civilizations.network.RealmPayloads.OrderLine;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetAutoGrowth;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetTaxRate;
+import io.github.suhass3106.civilizations.network.RealmPayloads.SetTrainStops;
 import io.github.suhass3106.civilizations.network.RealmPayloads.StartResearch;
 import io.github.suhass3106.civilizations.network.RealmPayloads.TakePowder;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
@@ -20,6 +21,7 @@ import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.MockPlayers;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -169,6 +171,9 @@ public final class RightsEnforcementGameTest {
 			Optional<ActionResult> refused = RailRequests.orderLine(s.member, new OrderLine(s.kingdomId, s.kingdomId));
 			context.assertTrue(refused.isPresent() && !refused.get().ok(), "member without TRAINS refused");
 			context.assertTrue("civilizations.message.no_right".equals(refused.get().messageKey()), "tells why");
+			Optional<ActionResult> stops = RailRequests.setTrainStops(s.member, new SetTrainStops(1, List.of(1, 2)));
+			context.assertTrue("civilizations.message.no_right".equals(stops.orElseThrow().messageKey()),
+				"a member without TRAINS sets no stops");
 			Rights.set(s.civ.state(), s.kingdom.id, s.rulerRef, Role.MEMBER, Right.TRAINS, true);
 			context.runAfterDelay(3, () -> {
 				try {

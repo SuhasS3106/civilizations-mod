@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.network.RealmPayloads.LineAction;
 import io.github.suhass3106.civilizations.network.RealmPayloads.LineVerb;
 import io.github.suhass3106.civilizations.network.RealmPayloads.OrderLine;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetTrainOrder;
+import io.github.suhass3106.civilizations.network.RealmPayloads.SetTrainStops;
 import io.github.suhass3106.civilizations.rail.RailRoutePlanner;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -44,6 +45,8 @@ public final class RailRequests {
 			RealmRequests.reply(c.player(), buyTrain(c.player(), p)));
 		ServerPlayNetworking.registerGlobalReceiver(SetTrainOrder.TYPE, (p, c) ->
 			RealmRequests.reply(c.player(), setTrainOrder(c.player(), p)));
+		ServerPlayNetworking.registerGlobalReceiver(SetTrainStops.TYPE, (p, c) ->
+			RealmRequests.reply(c.player(), setTrainStops(c.player(), p)));
 	}
 
 	public static Optional<ActionResult> orderLine(ServerPlayer player, OrderLine request) {
@@ -128,11 +131,26 @@ public final class RailRequests {
 		});
 	}
 
+	public static Optional<ActionResult> setTrainStops(ServerPlayer player, SetTrainStops request) {
+		return RealmRequests.withVillage(player, Right.TRAINS, village -> {
+			CivWorldState state = CivServer.get(player.level().getServer()).state();
+			Optional<TrainState> train = ownTrain(state, village, request.trainId());
+			if (train.isEmpty() || !request.stops().stream().allMatch(stop -> inRealm(state, village, stop))) {
+				return BuildActions.fail("civilizations.message.rail_not_yours");
+			}
+			return TrainDispatch.setStops(state.rail, train.get(), request.stops()).map(RailRequests::refused)
+				.orElseGet(() -> BuildActions.done("civilizations.message.train_stops_set"));
+		});
+	}
+
+	private static Optional<TrainState> ownTrain(CivWorldState state, Village village, int trainId) {
+		return state.rail.train(trainId).filter(train -> inRealm(state, village, train.villageId));
+	}
+
 	public static Optional<ActionResult> setTrainOrder(ServerPlayer player, SetTrainOrder request) {
 		return RealmRequests.withVillage(player, Right.TRAINS, village -> {
 			CivServer civ = CivServer.get(player.level().getServer());
-			Optional<TrainState> train = civ.state().rail.train(request.trainId())
-				.filter(t -> inRealm(civ.state(), village, t.villageId));
+			Optional<TrainState> train = ownTrain(civ.state(), village, request.trainId());
 			if (train.isEmpty()) {
 				return BuildActions.fail("civilizations.message.rail_not_yours");
 			}
