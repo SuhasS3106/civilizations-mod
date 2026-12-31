@@ -182,13 +182,13 @@ public final class GrowthService {
 	static String run(ServerLevel level, Village village, boolean atOnce) {
 		CivServer civ = CivServer.get(level.getServer());
 		Need need = village.need;
-		if (FortService.goesOn(village) && areaLoaded(level, village)) {
+		if (FortService.goesOn(village) && WorldRoads.isScanAreaLoaded(level, village)) {
 			return FortService.runNow(level, village);
 		}
 		if (need == null || !GrowthNeeds.allowed(village, civ.config())) {
 			return "nothing needed";
 		}
-		if (!areaLoaded(level, village)) {
+		if (!WorldRoads.isScanAreaLoaded(level, village)) {
 			boolean npc = Kingdoms.of(civ.state(), village.id).filter(k -> !k.playerRuled()).isPresent();
 			return farGround(level, village).filter(ground -> npc)
 				.map(ground -> runUnloadedNpc(level, civ, village, need, ground)).orElse("area not loaded");
@@ -242,7 +242,7 @@ public final class GrowthService {
 
 	static void finishDockSearch(ServerLevel level, CivServer civ, DockSearch search) {
 		Village village = search.village();
-		boolean wanted = village.growthJobId == null && village.need != null && areaLoaded(level, village)
+		boolean wanted = village.growthJobId == null && village.need != null && WorldRoads.isScanAreaLoaded(level, village)
 			&& GrowthNeeds.definitionFor(village, village.need, usableDefinitions(civ, village))
 				.filter(search.definition()::equals).isPresent();
 		if (wanted) {
@@ -348,17 +348,5 @@ public final class GrowthService {
 			rotations.add(civ.templates().get(level.template(), rotation).orElseThrow());
 		}
 		return rotations;
-	}
-
-	static boolean areaLoaded(ServerLevel level, Village village) {
-		int radius = village.buildRadius + WorldRoads.SCAN_MARGIN;
-		for (int cx = (village.centre.x() - radius) >> 4; cx <= (village.centre.x() + radius) >> 4; cx++) {
-			for (int cz = (village.centre.z() - radius) >> 4; cz <= (village.centre.z() + radius) >> 4; cz++) {
-				if (level.getChunkSource().getChunkNow(cx, cz) == null) {
-					return false;
-				}
-			}
-		}
-		return true;
 	}
 }

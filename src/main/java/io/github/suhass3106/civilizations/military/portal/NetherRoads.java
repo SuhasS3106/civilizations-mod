@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.military.portal.NetherRoad.Shape;
 import io.github.suhass3106.civilizations.sim.military.portal.PortalLink;
 import io.github.suhass3106.civilizations.sim.military.portal.RoadSize;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.HashMap;
@@ -128,14 +129,7 @@ public final class NetherRoads {
 	private static boolean isLoaded(ServerLevel nether, RoadPart part, RoadSize size) {
 		BlockPos first = Positions.toBlockPos(part.corner());
 		BlockPos last = first.offset(size(part.shape(), part.rotation(), size)).offset(-1, -1, -1);
-		for (int x = first.getX() >> 4; x <= last.getX() >> 4; x++) {
-			for (int z = first.getZ() >> 4; z <= last.getZ() >> 4; z++) {
-				if (nether.getChunkSource().getChunkNow(x, z) == null) {
-					return false;
-				}
-			}
-		}
-		return true;
+		return LoadedLand.isLoaded(nether, first.getX(), first.getZ(), last.getX(), last.getZ());
 	}
 
 	private Map<BlockPos, BlockState> blocks(Look look) {

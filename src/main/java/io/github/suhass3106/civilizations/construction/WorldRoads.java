@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.placement.PathPlan;
 import io.github.suhass3106.civilizations.sim.placement.RoadNetwork;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
@@ -32,6 +33,12 @@ public final class WorldRoads {
 
 	public WorldRoads(Set<String> pathBlocks) {
 		this.pathBlocks = Set.copyOf(pathBlocks);
+	}
+
+	public static boolean isScanAreaLoaded(ServerLevel level, Village village) {
+		int radius = village.buildRadius + SCAN_MARGIN;
+		return LoadedLand.isLoaded(level, village.centre.x() - radius, village.centre.z() - radius,
+			village.centre.x() + radius, village.centre.z() + radius);
 	}
 
 	public boolean isPathBlock(String block) {
@@ -90,7 +97,7 @@ public final class WorldRoads {
 		Set<Pos> paths = new HashSet<>();
 		for (int x = village.centre.x() - radius; x <= village.centre.x() + radius; x++) {
 			for (int z = village.centre.z() - radius; z <= village.centre.z() + radius; z++) {
-				if (reserved.contains(new Pos(x, 0, z)) || level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) {
+				if (reserved.contains(new Pos(x, 0, z)) || !LoadedLand.isLoaded(level, x, z)) {
 					continue;
 				}
 				Pos surface = new Pos(x, terrain.surfaceY(x, z), z);
@@ -107,7 +114,7 @@ public final class WorldRoads {
 	}
 
 	private boolean isStandingPath(ServerLevel level, WorldTerrain terrain, Pos pos) {
-		if (level.getChunkSource().getChunkNow(pos.x() >> 4, pos.z() >> 4) == null) {
+		if (!LoadedLand.isLoaded(level, pos)) {
 			return false;
 		}
 		String block = BlockStrings.id(terrain.blockAt(pos));
@@ -133,7 +140,7 @@ public final class WorldRoads {
 	}
 
 	private boolean isOpenPath(ServerLevel level, WorldTerrain terrain, Pos pos) {
-		return level.getChunkSource().getChunkNow(pos.x() >> 4, pos.z() >> 4) != null
+		return LoadedLand.isLoaded(level, pos)
 			&& terrain.blockAt(pos.offset(0, 1, 0)).equals(BlockStrings.AIR)
 			&& pathBlocks.contains(BlockStrings.id(terrain.blockAt(pos)));
 	}

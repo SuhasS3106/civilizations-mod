@@ -21,6 +21,7 @@ import io.github.suhass3106.civilizations.sim.rail.build.RailTerrain;
 import io.github.suhass3106.civilizations.sim.rail.build.RailVoxelizer;
 import io.github.suhass3106.civilizations.sim.rail.build.VoxelResult;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -280,6 +281,6 @@ public final class RailConstructionService {
 	}
 
 	private static boolean loaded(ServerLevel level, ChunkKey chunk) {
-		return level.getChunkSource().getChunkNow(chunk.x(), chunk.z()) != null;
+		return LoadedLand.isChunkLoaded(level, chunk.x(), chunk.z());
 	}
 }

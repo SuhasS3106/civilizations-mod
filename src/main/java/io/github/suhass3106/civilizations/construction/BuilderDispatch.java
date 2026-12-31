@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.construction.WorkApplication;
 import io.github.suhass3106.civilizations.sim.construction.WorkChooser;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.Comparator;
 import java.util.List;
@@ -58,7 +59,7 @@ public final class BuilderDispatch {
 		Optional<Pos> site = village.backlog.isEmpty()
 			? village.constructionQueue.stream().findFirst().map(job -> job.target.origin())
 			: Optional.of(village.backlog.get(0).pos());
-		return site.filter(pos -> isLoaded(level, pos) && WorldExecutor.nearPlayer(level, pos, civ.visibleRadius()))
+		return site.filter(pos -> LoadedLand.isLoaded(level, pos) && WorldExecutor.nearPlayer(level, pos, civ.visibleRadius()))
 			.isPresent();
 	}
 
@@ -165,7 +166,7 @@ public final class BuilderDispatch {
 	}
 
 	private static List<OpenWork.Item> openWork(ServerLevel level, Village village) {
-		return OpenWork.of(village.backlog).stream().filter(item -> isLoaded(level, item.work().pos())).toList();
+		return OpenWork.of(village.backlog).stream().filter(item -> LoadedLand.isLoaded(level, item.work().pos())).toList();
 	}
 
 	private static Optional<WorkItem> choose(CivServer civ, CitizenEntity body, List<OpenWork.Item> open,
@@ -196,10 +197,6 @@ public final class BuilderDispatch {
 		boolean trackedScaffolding = village.scaffolding.contains(item.pos()) && state.is(Blocks.SCAFFOLDING);
 		return WorkApplication.decide(item, BlockStrings.of(state), trackedScaffolding).kind()
 			== WorkApplication.Kind.SKIP;
-	}
-
-	private static boolean isLoaded(ServerLevel level, Pos pos) {
-		return level.getChunkSource().getChunkNow(pos.x() >> 4, pos.z() >> 4) != null;
 	}
 
 	public static void reset(CivServer civ, Village village) {

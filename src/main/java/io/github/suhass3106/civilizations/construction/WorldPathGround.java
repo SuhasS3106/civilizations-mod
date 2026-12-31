@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.placement.PathGround;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -79,7 +80,7 @@ public final class WorldPathGround implements PathGround {
 	}
 
 	private Column read(int x, int z) {
-		if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) {
+		if (!LoadedLand.isLoaded(level, x, z)) {
 			missing = true;
 			return Column.BLOCKED;
 		}

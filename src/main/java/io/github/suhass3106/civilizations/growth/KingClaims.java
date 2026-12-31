@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.sim.world.DepositType;
 import io.github.suhass3106.civilizations.sim.world.Deposits.Deposit;
 import io.github.suhass3106.civilizations.sim.world.Deposits.Kind;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import io.github.suhass3106.civilizations.world.TerritoryRegion.Area;
 import java.util.Comparator;
 import java.util.List;
@@ -73,7 +74,7 @@ final class KingClaims {
 	}
 
 	private static boolean isLoaded(ServerLevel level, Deposit deposit) {
-		return level.getChunkSource().getChunkNow(deposit.chunkX(), deposit.chunkZ()) != null;
+		return LoadedLand.isChunkLoaded(level, deposit.chunkX(), deposit.chunkZ());
 	}
 
 	private static Pos centre(ServerLevel level, Deposit deposit) {

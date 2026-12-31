@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.citizen;
 
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -22,7 +23,7 @@ public final class SpawnSpots {
 			for (int dx = -ring; dx <= ring; dx++) {
 				for (int dz = -ring; dz <= ring; dz++) {
 					if (Math.max(Math.abs(dx), Math.abs(dz)) != ring
-							|| !isLoaded(level, centre.getX() + dx, centre.getZ() + dz)) {
+							|| !LoadedLand.isLoaded(level, centre.getX() + dx, centre.getZ() + dz)) {
 						continue;
 					}
 					BlockPos top = topAt(level, centre.getX() + dx, centre.getZ() + dz);
@@ -45,7 +46,7 @@ public final class SpawnSpots {
 			for (int dx = -ring; dx <= ring; dx++) {
 				for (int dz = -ring; dz <= ring; dz++) {
 					if (Math.max(Math.abs(dx), Math.abs(dz)) != ring
-							|| !isLoaded(level, around.getX() + dx, around.getZ() + dz)) {
+							|| !LoadedLand.isLoaded(level, around.getX() + dx, around.getZ() + dz)) {
 						continue;
 					}
 					BlockPos top = topAt(level, around.getX() + dx, around.getZ() + dz);
@@ -86,10 +87,6 @@ public final class SpawnSpots {
 	private static boolean standable(ServerLevel level, BlockPos spot, EntityType<?> type) {
 		return level.getBlockState(spot.below()).isSolid()
 			&& level.noCollision(type.getSpawnAABB(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5));
-	}
-
-	private static boolean isLoaded(ServerLevel level, int x, int z) {
-		return level.getChunkSource().getChunkNow(x >> 4, z >> 4) != null;
 	}
 
 	private static BlockPos topAt(ServerLevel level, int x, int z) {

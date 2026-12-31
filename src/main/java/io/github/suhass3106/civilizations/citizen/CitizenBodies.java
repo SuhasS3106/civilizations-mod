@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.construction.SiteClaims;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.ArrayList;
@@ -305,14 +306,8 @@ public final class CitizenBodies {
 	}
 
 	private static boolean loaded(ServerLevel level, BlockPos centre, int radius) {
-		for (int cx = (centre.getX() - radius) >> 4; cx <= (centre.getX() + radius) >> 4; cx++) {
-			for (int cz = (centre.getZ() - radius) >> 4; cz <= (centre.getZ() + radius) >> 4; cz++) {
-				if (level.getChunkSource().getChunkNow(cx, cz) == null) {
-					return false;
-				}
-			}
-		}
-		return true;
+		return LoadedLand.isLoaded(level, centre.getX() - radius, centre.getZ() - radius,
+			centre.getX() + radius, centre.getZ() + radius);
 	}
 
 	private static void spawn(ServerLevel level, Village village, Citizen citizen, BlockPos spot) {

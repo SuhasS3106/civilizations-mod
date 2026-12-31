@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.construction.BlockStrings;
 import io.github.suhass3106.civilizations.construction.WorldTerrain;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.rail.build.RailTerrain;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -34,13 +35,9 @@ public final class WorldRailTerrain implements RailTerrain {
 		this.noise = new NoiseTerrainProbe(level);
 	}
 
-	private boolean loaded(int x, int z) {
-		return level.getChunkSource().getChunkNow(x >> 4, z >> 4) != null;
-	}
-
 	@Override
 	public String blockAt(Pos pos) {
-		if (!loaded(pos.x(), pos.z())) {
+		if (!LoadedLand.isLoaded(level, pos.x(), pos.z())) {
 			return AIR;
 		}
 		return BlockStrings.of(level.getBlockState(new BlockPos(pos.x(), pos.y(), pos.z())));
@@ -48,7 +45,7 @@ public final class WorldRailTerrain implements RailTerrain {
 
 	@Override
 	public int groundY(int x, int z) {
-		if (!loaded(x, z)) {
+		if (!LoadedLand.isLoaded(level, x, z)) {
 			return noise.groundY(x, z);
 		}
 		return surface.surfaceY(x, z) + 1;
@@ -73,7 +70,7 @@ public final class WorldRailTerrain implements RailTerrain {
 	}
 
 	private boolean inside(BlockPos pos, ResourceKey<Structure> structure) {
-		if (!loaded(pos.getX(), pos.getZ())) {
+		if (!LoadedLand.isLoaded(level, pos.getX(), pos.getZ())) {
 			return false;
 		}
 		return level.structureManager().getStructureWithPieceAt(pos, holder -> holder.is(structure)).isValid();
@@ -91,7 +88,7 @@ public final class WorldRailTerrain implements RailTerrain {
 
 	@Override
 	public boolean water(int x, int z) {
-		if (!loaded(x, z)) {
+		if (!LoadedLand.isLoaded(level, x, z)) {
 			return false;
 		}
 		BlockState top = level.getBlockState(new BlockPos(x, groundY(x, z), z));

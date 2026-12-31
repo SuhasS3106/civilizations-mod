@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.growth;
 
 import io.github.suhass3106.civilizations.construction.BuildingModels;
+import io.github.suhass3106.civilizations.construction.WorldRoads;
 import io.github.suhass3106.civilizations.construction.WorldTerrain;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
@@ -54,7 +55,7 @@ public final class FlagTownService {
 
 	public static boolean runNow(ServerLevel level, Village village) {
 		CivServer civ = CivServer.get(level.getServer());
-		if (!needsTownHall(civ.state(), village) || !GrowthService.areaLoaded(level, village)) {
+		if (!needsTownHall(civ.state(), village) || !WorldRoads.isScanAreaLoaded(level, village)) {
 			return false;
 		}
 		Optional<BuildingDefinition> hall = civ.definitionFor(village, Building.TOWN_HALL)

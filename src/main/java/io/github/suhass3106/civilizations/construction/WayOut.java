@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.construction;
 
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -107,7 +108,7 @@ public final class WayOut {
 	private static boolean inRange(ServerLevel level, BlockPos start, BlockPos cell) {
 		return Math.abs(cell.getX() - start.getX()) <= RADIUS && Math.abs(cell.getZ() - start.getZ()) <= RADIUS
 			&& level.isInsideBuildHeight(cell)
-			&& level.getChunkSource().getChunkNow(cell.getX() >> 4, cell.getZ() >> 4) != null;
+			&& LoadedLand.isLoaded(level, cell);
 	}
 
 	private static boolean hasFloor(ServerLevel level, BlockPos cell) {

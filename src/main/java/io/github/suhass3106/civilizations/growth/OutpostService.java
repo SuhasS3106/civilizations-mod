@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.growth;
 
 import io.github.suhass3106.civilizations.construction.BuildingModels;
+import io.github.suhass3106.civilizations.construction.WorldRoads;
 import io.github.suhass3106.civilizations.construction.WorldTerrain;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -37,7 +38,7 @@ public final class OutpostService {
 
 	public static boolean runNow(ServerLevel level, Village outpost) {
 		CivServer civ = CivServer.get(level.getServer());
-		if (!GrowthService.areaLoaded(level, outpost)) {
+		if (!WorldRoads.isScanAreaLoaded(level, outpost)) {
 			return FarOutposts.grow(civ, outpost);
 		}
 		Optional<BuildingDefinition> needed = OutpostNeeds.next(civ.state(), outpost)

@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.military.portal.PortalLinks;
 import io.github.suhass3106.civilizations.sim.research.Research;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.Comparator;
@@ -56,12 +57,12 @@ public final class RuinedPortals {
 	}
 
 	private static boolean isGone(ServerLevel level, BlockPos portal) {
-		return isLoaded(level, portal) && !level.getBlockState(portal).is(Blocks.NETHER_PORTAL);
+		return LoadedLand.isLoaded(level, portal) && !level.getBlockState(portal).is(Blocks.NETHER_PORTAL);
 	}
 
 	private static Optional<BlockPos> find(ServerLevel level, Village village) {
 		BlockPos centre = Positions.toBlockPos(village.centre);
-		if (!isLoaded(level, centre)) {
+		if (!LoadedLand.isLoaded(level, centre)) {
 			return Optional.empty();
 		}
 		return level.getPoiManager()
@@ -69,7 +70,7 @@ public final class RuinedPortals {
 				PoiManager.Occupancy.ANY)
 			.map(PoiRecord::getPos)
 			.sorted(Comparator.<BlockPos>comparingDouble(centre::distSqr).thenComparing(BlockPos::getY))
-			.filter(pos -> isLoaded(level, pos) && level.getBlockState(pos).is(Blocks.NETHER_PORTAL)
+			.filter(pos -> LoadedLand.isLoaded(level, pos) && level.getBlockState(pos).is(Blocks.NETHER_PORTAL)
 				&& level.structureManager().getStructureWithPieceAt(pos, StructureTags.RUINED_PORTAL).isValid())
 			.findFirst()
 			.map(pos -> bottom(level, pos));
@@ -81,9 +82,5 @@ public final class RuinedPortals {
 			bottom = bottom.below();
 		}
 		return bottom;
-	}
-
-	private static boolean isLoaded(ServerLevel level, BlockPos pos) {
-		return level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
 	}
 }

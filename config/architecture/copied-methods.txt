@@ -16,13 +16,10 @@ command/ArmyLifeCommands#distance = sim/military/siege/Minefields#way
 command/GalleryLayout#folder = military/siege/Structures#withoutLevel
 command/RailPlanDebug#cellLength = sim/rail/plan/RouteSearch#length
 construction/BlockStrings#id = sim/construction/WorkApplication#idOf = sim/kingdom/OutpostGround#id = sim/rail/build/RailVoxelizer#idOf
-construction/BuilderDispatch#isLoaded = construction/WorldExecutor#isLoaded
-construction/ScaffoldingSupport#isLoaded = military/portal/RuinedPortals#isLoaded
 construction/SquareConversion#parsed = worldgen/SettlementDecorator#state
 construction/TrapGuard#contains = sim/economy/RoadRoute#contains = sim/world/Area#contains = sim/world/SettlementPlan#contains
 construction/WorldPathGround#column = sim/construction/OpenWork#column = sim/construction/PathWork#column = sim/growth/SiteSearch#column
 data/BuildingDefinitions#get = sim/military/type/Kinds#get
-growth/DockSearch#isLoaded = rail/WorldRailTerrain#loaded
 military/LevelGround#vector = military/craft/GunCrew#sim = military/craft/MissileProjectile#vec = military/gun/Bullets#toSim
 military/body/SoldierBodies#isAlive = sim/military/news/SquadSight#stands
 military/craft/CraftCollision#feet = military/craft/CraftGuns#place

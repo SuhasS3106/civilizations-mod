@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.sim.world.LandEdges;
 import io.github.suhass3106.civilizations.sim.world.LandEdges.Edge;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -108,7 +109,7 @@ public final class ResourceLandDebug {
 	}
 
 	private static void draw(ServerLevel level, ServerPlayer player, Edge edge) {
-		if (level.getChunkSource().getChunkNow(edge.x() >> 4, edge.z() >> 4) == null) {
+		if (!LoadedLand.isLoaded(level, edge.x(), edge.z())) {
 			return;
 		}
 		DustParticleOptions dust = new DustParticleOptions(colour(edge.resource()), PARTICLE_SCALE);

@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.Collections;
 import java.util.Comparator;
@@ -164,7 +165,7 @@ public final class TeardownScaffoldingGoal extends Goal {
 			sinceSwing = 0;
 		}
 		BlockPos targetPos = Positions.toBlockPos(target);
-		if (level.getChunkSource().getChunkNow(targetPos.getX() >> 4, targetPos.getZ() >> 4) == null) {
+		if (!LoadedLand.isLoaded(level, targetPos)) {
 			setAside();
 			return;
 		}
@@ -285,7 +286,7 @@ public final class TeardownScaffoldingGoal extends Goal {
 			double dx = builder.getX() - (p.x() + 0.5);
 			double dz = builder.getZ() - (p.z() + 0.5);
 			if (dx * dx + dz * dz <= ELEVATED_COLUMN_RADIUS_SQR) {
-				if (level.getChunkSource().getChunkNow(p.x() >> 4, p.z() >> 4) == null) {
+				if (!LoadedLand.isLoaded(level, p)) {
 					continue;
 				}
 				BlockPos base = ScaffoldingSupport.columnBase(level, Positions.toBlockPos(p));
@@ -358,7 +359,7 @@ public final class TeardownScaffoldingGoal extends Goal {
 					}
 					for (int dy = -2; dy <= 2; dy++) {
 						BlockPos candidate = new BlockPos(anchor.getX() + dx, groundY + dy, anchor.getZ() + dz);
-						if (level.getChunkSource().getChunkNow(candidate.getX() >> 4, candidate.getZ() >> 4) == null) {
+						if (!LoadedLand.isLoaded(level, candidate)) {
 							continue;
 						}
 						if (!level.getBlockState(candidate).is(Blocks.SCAFFOLDING)

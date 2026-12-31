@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.news.Message;
 import io.github.suhass3106.civilizations.sim.military.news.Messages;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -35,7 +36,7 @@ public final class MessengerBodies {
 		return message(level, villageId, citizenId)
 			.filter(message -> message.march().inTheNether() == isTheNether)
 			.map(message -> BlockPos.containing(message.place().x(), message.place().y(), message.place().z()))
-			.map(place -> isTheNether || level.getChunkSource().getChunkNow(place.getX() >> 4, place.getZ() >> 4) == null
+			.map(place -> isTheNether || !LoadedLand.isLoaded(level, place)
 				? place : SpawnSpots.onGround(level, place, CivEntities.CITIZEN));
 	}
 

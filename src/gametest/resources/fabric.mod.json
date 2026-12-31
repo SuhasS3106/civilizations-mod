@@ -12,6 +12,7 @@
 		"fabric-gametest": [
 			"io.github.suhass3106.civilizations.world.TimeDriverGameTest",
 			"io.github.suhass3106.civilizations.world.GolemSpawnsGameTest",
+			"io.github.suhass3106.civilizations.world.LoadedLandGameTest",
 			"io.github.suhass3106.civilizations.block.LayerBlockGameTest",
 			"io.github.suhass3106.civilizations.village.CrownedAdvancementGameTest",
 			"io.github.suhass3106.civilizations.rail.StationRailGameTest",

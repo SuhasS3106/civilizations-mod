@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -38,7 +39,7 @@ public final class WorldExecutor {
 				sharedBudget = teardownRemote(level, civ, village, sharedBudget);
 				continue;
 			}
-			if (!isLoaded(level, village.backlog.get(0).pos()) && !startsWithLoadedWork(level, village)) {
+			if (!LoadedLand.isLoaded(level, village.backlog.get(0).pos()) && !startsWithLoadedWork(level, village)) {
 				continue;
 			}
 			if (BuilderDispatch.watched(level, civ, village) && !BuilderDispatch.buildersAreAway(level, civ, village)) {
@@ -72,7 +73,7 @@ public final class WorldExecutor {
 			return false;
 		}
 		for (int i = 0; i < village.backlog.size(); i++) {
-			if (isLoaded(level, village.backlog.get(i).pos())) {
+			if (LoadedLand.isLoaded(level, village.backlog.get(i).pos())) {
 				Collections.rotate(village.backlog, -i);
 				return true;
 			}
@@ -84,7 +85,7 @@ public final class WorldExecutor {
 		int applied = 0;
 		while (applied < count && applied < village.backlog.size()) {
 			WorkItem item = village.backlog.get(applied);
-			if (!isLoaded(level, item.pos()) || applied > 0 && TrapGuard.traps(level, civ, village, item)) {
+			if (!LoadedLand.isLoaded(level, item.pos()) || applied > 0 && TrapGuard.traps(level, civ, village, item)) {
 				break;
 			}
 			BlockApplier.apply(level, Optional.of(village), item, false);
@@ -99,7 +100,7 @@ public final class WorldExecutor {
 			return sharedBudget;
 		}
 		Set<Pos> retired = ScaffoldingSupport.retired(level, village, civ.builderReach()).stream()
-			.filter(pos -> isLoaded(level, pos))
+			.filter(pos -> LoadedLand.isLoaded(level, pos))
 			.collect(java.util.stream.Collectors.toSet());
 		if (retired.isEmpty()) {
 			return sharedBudget;
@@ -122,10 +123,6 @@ public final class WorldExecutor {
 			civ.markDirty();
 		}
 		return sharedBudget - removed;
-	}
-
-	static boolean isLoaded(ServerLevel level, Pos pos) {
-		return level.getChunkSource().getChunkNow(pos.x() >> 4, pos.z() >> 4) != null;
 	}
 
 	public static boolean nearPlayer(ServerLevel level, Pos pos, int radius) {

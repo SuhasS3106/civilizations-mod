@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.construction;
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -130,7 +131,7 @@ public final class ScaffoldingSupport {
 		Set<Pos> columns = new HashSet<>();
 		for (Pos p : scaffolding) {
 			BlockPos below = Positions.toBlockPos(p).below();
-			if (!isLoaded(level, below)) {
+			if (!LoadedLand.isLoaded(level, below)) {
 				continue;
 			}
 			BlockState belowState = level.getBlockState(below);
@@ -349,7 +350,7 @@ public final class ScaffoldingSupport {
 		ArrayDeque<BlockPos> frontier = new ArrayDeque<>();
 		for (Pos p : scaffolding) {
 			BlockPos start = Positions.toBlockPos(p);
-			if (p.y() == bridgeY && isLoaded(level, start) && level.getBlockState(start).is(Blocks.SCAFFOLDING)) {
+			if (p.y() == bridgeY && LoadedLand.isLoaded(level, start) && level.getBlockState(start).is(Blocks.SCAFFOLDING)) {
 				depth.put(start, 0);
 				frontier.add(start);
 			}
@@ -384,7 +385,7 @@ public final class ScaffoldingSupport {
 		ArrayDeque<BlockPos> frontier = new ArrayDeque<>();
 		for (Pos p : scaffolding) {
 			BlockPos start = Positions.toBlockPos(p);
-			if (!withinEscapeRadius(feet, start) || !isLoaded(level, start)) {
+			if (!withinEscapeRadius(feet, start) || !LoadedLand.isLoaded(level, start)) {
 				continue;
 			}
 			BlockState state = level.getBlockState(start);
@@ -427,7 +428,7 @@ public final class ScaffoldingSupport {
 	}
 
 	static boolean canHoldScaffolding(ServerLevel level, BlockPos pos) {
-		if (!isLoaded(level, pos)) {
+		if (!LoadedLand.isLoaded(level, pos)) {
 			return false;
 		}
 		BlockState state = level.getBlockState(pos);
@@ -476,7 +477,7 @@ public final class ScaffoldingSupport {
 	}
 
 	static boolean isStand(ServerLevel level, BlockPos pos) {
-		if (!isLoaded(level, pos)) {
+		if (!LoadedLand.isLoaded(level, pos)) {
 			return false;
 		}
 		BlockPos below = pos.below();
@@ -497,7 +498,7 @@ public final class ScaffoldingSupport {
 	}
 
 	private static boolean canCarryBridge(ServerLevel level, BlockPos pos) {
-		if (!isLoaded(level, pos)) {
+		if (!LoadedLand.isLoaded(level, pos)) {
 			return false;
 		}
 		BlockState state = level.getBlockState(pos);
@@ -547,7 +548,7 @@ public final class ScaffoldingSupport {
 
 	public static boolean removeScaffolding(ServerLevel level, Village village, Pos pos, boolean showEffects) {
 		BlockPos blockPos = Positions.toBlockPos(pos);
-		if (level.getChunkSource().getChunkNow(blockPos.getX() >> 4, blockPos.getZ() >> 4) == null) {
+		if (!LoadedLand.isLoaded(level, blockPos)) {
 			return false;
 		}
 		BlockState state = level.getBlockState(blockPos);
@@ -572,7 +573,7 @@ public final class ScaffoldingSupport {
 
 	private static int scaffoldingDistance(ServerLevel level, Pos pos) {
 		BlockPos blockPos = Positions.toBlockPos(pos);
-		if (!isLoaded(level, blockPos)) {
+		if (!LoadedLand.isLoaded(level, blockPos)) {
 			return 0;
 		}
 		BlockState state = level.getBlockState(blockPos);
@@ -580,10 +581,6 @@ public final class ScaffoldingSupport {
 			return 0;
 		}
 		return state.getValue(ScaffoldingBlock.DISTANCE);
-	}
-
-	private static boolean isLoaded(ServerLevel level, BlockPos pos) {
-		return level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
 	}
 
 	public static boolean isUpOnScaffolding(ServerLevel level, CitizenEntity body) {
@@ -657,7 +654,7 @@ public final class ScaffoldingSupport {
 				continue;
 			}
 			BlockPos blockPos = Positions.toBlockPos(p);
-			if (level.getChunkSource().getChunkNow(blockPos.getX() >> 4, blockPos.getZ() >> 4) == null) {
+			if (!LoadedLand.isLoaded(level, blockPos)) {
 				continue;
 			}
 			if (level.getBlockState(blockPos.below()).is(Blocks.SCAFFOLDING)) {

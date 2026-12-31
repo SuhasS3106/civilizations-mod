@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.List;
 import java.util.Map;
@@ -83,7 +84,7 @@ public final class ContainerLoot {
 	}
 
 	private static boolean isStocked(ServerLevel level, CivServer civ, Building building, Set<Pos> waiting) {
-		if (!WorldExecutor.isLoaded(level, building.origin())) {
+		if (!LoadedLand.isLoaded(level, building.origin())) {
 			return false;
 		}
 		Optional<Template> template = BuildingModels.recorded(civ, building);
@@ -93,7 +94,7 @@ public final class ContainerLoot {
 		Map<Pos, String> blocks = template.get().at(building.origin()).blocks();
 		List<Pos> places = places(blocks).toList();
 		if (blocks.keySet().stream().anyMatch(waiting::contains)
-				|| !places.stream().allMatch(pos -> WorldExecutor.isLoaded(level, pos))) {
+				|| !places.stream().allMatch(pos -> LoadedLand.isLoaded(level, pos))) {
 			return false;
 		}
 		table(template.get().id()).ifPresent(table ->

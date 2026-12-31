@@ -22,6 +22,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailReservations;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -181,7 +182,7 @@ final class DockSearch {
 		nextPoint++;
 		Pos point = village.centre.offset(dx, 0, dz);
 		if (dx * dx + dz * dz <= reach * reach) {
-			if (!isLoaded(point.x(), point.z())) {
+			if (!LoadedLand.isLoaded(level, point.x(), point.z())) {
 				missesChunks = true;
 			} else if (water.waterDepth(point.x(), point.z()) >= definition.waterside().orElseThrow().depth()) {
 				waterPoints.add(point);
@@ -269,10 +270,6 @@ final class DockSearch {
 	}
 
 	private boolean isWater(int x, int z) {
-		return isLoaded(x, z) && water.waterDepth(x, z) > 0;
-	}
-
-	private boolean isLoaded(int x, int z) {
-		return level.getChunkSource().getChunkNow(x >> 4, z >> 4) != null;
+		return LoadedLand.isLoaded(level, x, z) && water.waterDepth(x, z) > 0;
 	}
 }
