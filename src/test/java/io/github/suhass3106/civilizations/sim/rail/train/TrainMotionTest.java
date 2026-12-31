@@ -9,13 +9,12 @@ import org.junit.jupiter.api.Test;
 
 class TrainMotionTest {
 	private static final RailSettings SETTINGS = RailSettings.defaults();
-	private static final double NO_SIGNAL = Double.POSITIVE_INFINITY;
 
 	@Test
 	void aRedSignalStopsATrainWithoutAnArrival() {
 		TrainState train = moving();
 		for (int i = 0; i < 2000; i++) {
-			TrainMotion.tick(train, 500, 256, SETTINGS, false);
+			TrainMotion.tick(train, new Way(500, 256, List.of()), SETTINGS, false);
 		}
 		assertEquals(256, train.distance, 1e-9);
 		assertEquals(TrainPhase.BRAKING, train.phase);
@@ -30,7 +29,7 @@ class TrainMotionTest {
 	private static double run(TrainState train, double length, int ticks) {
 		double top = 0;
 		for (int i = 0; i < ticks && train.phase != TrainPhase.ARRIVING; i++) {
-			TrainMotion.tick(train, length, SETTINGS);
+			TrainMotion.tick(train, Way.to(length), SETTINGS, false);
 			top = Math.max(top, train.velocity);
 		}
 		return top;
@@ -40,7 +39,7 @@ class TrainMotionTest {
 	void reachesCruisingSpeed() {
 		TrainState train = moving();
 		for (int i = 0; i < 300; i++) {
-			TrainMotion.tick(train, 2000, SETTINGS);
+			TrainMotion.tick(train, Way.to(2000), SETTINGS, false);
 		}
 		assertEquals(SETTINGS.maxSpeed(), train.velocity, 1e-9);
 		assertEquals(TrainPhase.CRUISING, train.phase);
@@ -60,7 +59,7 @@ class TrainMotionTest {
 		TrainState train = moving();
 		train.maxDistance = 50;
 		for (int i = 0; i < 2000; i++) {
-			TrainMotion.tick(train, 200, SETTINGS);
+			TrainMotion.tick(train, Way.to(200), SETTINGS, false);
 			assertTrue(train.distance <= 50, "distance " + train.distance);
 		}
 		assertEquals(50, train.distance, 1e-9);
@@ -96,7 +95,7 @@ class TrainMotionTest {
 	void notchTwoCruisesAtHalfSpeed() {
 		TrainState train = driven(2);
 		for (int i = 0; i < 400; i++) {
-			TrainMotion.tick(train, 5000, NO_SIGNAL, SETTINGS, true);
+			TrainMotion.tick(train, Way.to(5000), SETTINGS, true);
 		}
 		assertEquals(SETTINGS.maxSpeed() / 2, train.velocity, 1e-9);
 		assertEquals(TrainPhase.CRUISING, train.phase);
@@ -106,11 +105,11 @@ class TrainMotionTest {
 	void notchZeroStopsTheTrainOnTheTrack() {
 		TrainState train = driven(4);
 		for (int i = 0; i < 200; i++) {
-			TrainMotion.tick(train, 5000, NO_SIGNAL, SETTINGS, true);
+			TrainMotion.tick(train, Way.to(5000), SETTINGS, true);
 		}
 		train.driverNotch = 0;
 		for (int i = 0; i < 400; i++) {
-			TrainMotion.tick(train, 5000, NO_SIGNAL, SETTINGS, true);
+			TrainMotion.tick(train, Way.to(5000), SETTINGS, true);
 		}
 		assertEquals(0, train.velocity, 1e-9);
 		assertTrue(train.distance < 5000);
@@ -122,7 +121,7 @@ class TrainMotionTest {
 		TrainState train = driven(4);
 		train.maxDistance = 50;
 		for (int i = 0; i < 1000; i++) {
-			TrainMotion.tick(train, 5000, NO_SIGNAL, SETTINGS, true);
+			TrainMotion.tick(train, Way.to(5000), SETTINGS, true);
 			assertTrue(train.distance <= 50, "distance " + train.distance);
 		}
 	}
@@ -131,7 +130,7 @@ class TrainMotionTest {
 	void notchIsIgnoredWhenNotDriven() {
 		TrainState train = driven(0);
 		for (int i = 0; i < 300; i++) {
-			TrainMotion.tick(train, 5000, NO_SIGNAL, SETTINGS, false);
+			TrainMotion.tick(train, Way.to(5000), SETTINGS, false);
 		}
 		assertEquals(SETTINGS.maxSpeed(), train.velocity, 1e-9);
 	}

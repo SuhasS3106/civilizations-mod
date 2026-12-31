@@ -96,9 +96,10 @@ final class TrainRecovery {
 	}
 
 	private static Optional<RailEdge> trackToGoBack(RailNetwork network, TrainState train, int node) {
-		List<RailEdge> tracks = RailRules.platformEdges(network, node);
+		List<RailEdge> tracks = RailRules.tracks(network, node);
 		return tracks.stream().filter(track -> network.isHeldBy(track.id, train.id)).findFirst()
 			.or(() -> RailRules.freePlatform(network, node))
+			.or(() -> RailRules.freeTrackToPass(network, node))
 			.or(() -> tracks.stream().findFirst());
 	}
 

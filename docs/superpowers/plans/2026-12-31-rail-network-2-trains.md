@@ -114,7 +114,8 @@ Rules:
 - Modify: `RailEdge` (`platform: boolean` for a throat), `StationRail`, `StationPorts`, `RailRules`, `TrainMotion`, `RailCodecs`, `RailSettings`
 - Test: `TrackPortsTest`, `RailTrafficTest`, a test over the real station templates
 
-- [ ] The template tells which track has a platform: a track has a platform when a floor block at the height of the platform is beside it. Read the five templates first, and write the exact rule in this step.
+- [ ] The template tells which track has a platform: a track has a platform when a floor block at the height of the platform is beside it. The exact rule from the five templates: go from the rail to each side, at the height of the rails, 3 blocks far. The first block decides. If it is a rail or if there is no block, that side has no platform. A track has a platform when this is true for more than half of its rails. Level 4 (row 11) and level 5 (row 26) then have one track without a platform.
+- [ ] A train that stops takes only a track with a platform. The speed limit of 6 blocks each second applies to a track with a platform, only along the platform, and only to a train that passes.
 - [ ] Tests: `levelFourAndFiveHaveOneTrackWithoutAPlatform`, `aTrainNeverStopsForGoodsOnAPassingTrack`, `levelsOneToThreeArePassedAtSixBlocksEachSecond`, `theCentreTrackIsPassedAtFullSpeed`.
 - [ ] A train that passes takes a track without a platform first.
 - [ ] Commit: `feat(rail): trains pass a station on its centre track`

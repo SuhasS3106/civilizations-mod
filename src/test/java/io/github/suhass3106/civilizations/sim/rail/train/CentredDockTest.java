@@ -23,7 +23,7 @@ class CentredDockTest {
 	private static final List<CarKind> LONG = List.of(CarKind.LOCOMOTIVE, CarKind.COACH, CarKind.COACH, CarKind.COACH);
 
 	private static RailEdge near(CivWorldState state, int node) {
-		return RailRules.platformEdges(state.rail, node).get(0);
+		return RailRules.tracks(state.rail, node).get(0);
 	}
 
 	private static TrainState docked(CivWorldState state) {

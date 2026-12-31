@@ -99,8 +99,8 @@ public final class Trains {
 		}
 		RouteChain chain = TrainDispatch.chain(network, train.route).orElseThrow();
 		TrainSections.take(network, train, chain, TrainMotion.brakingDistance(train.velocity, settings) + SIGNAL_MARGIN);
-		TrainMotion.tick(train, TrainDispatch.stopDistance(network, train, chain),
-			TrainSections.signal(network, train, chain), settings, live);
+		TrainMotion.tick(train, new Way(TrainDispatch.stopDistance(network, train, chain),
+			TrainSections.signal(network, train, chain), PassingSpeed.slowParts(network, train, chain)), settings, live);
 		TrainSections.release(network, train, chain);
 		dropPassedParts(train, chain);
 	}

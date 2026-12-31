@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim.rail.train;
 
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailPaths;
@@ -13,63 +14,72 @@ import java.util.Optional;
 final class Timetable {
 	private static final int MOST_MOVES = 2000;
 
-	record Stand(int trainId, int turn, boolean canStart, RailNode node, Service service) {
+	record Stand(int trainId, int turn, boolean canStart, RailEdge track, Service service) {
 	}
 
-	private record Station(int villageId, int buildingId) {
-		private static Station of(RailNode node) {
-			return new Station(node.villageId(), node.stationBuildingId());
+	private record Tracks(int villageId, int buildingId, boolean passing) {
+		private static Tracks of(RailNode node, boolean passing) {
+			return new Tracks(node.villageId(), node.stationBuildingId(), passing);
 		}
 	}
 
 	private record Trip(int fromNode, int toVillage) {
 	}
 
-	private record Place(int trainId, Station station, int nextStop) {
+	private record Place(int trainId, Tracks tracks, int nextStop) {
 	}
 
 	private static final class Runner {
 		private final Stand start;
 		private RailNode node;
+		private boolean passing;
 		private Service service;
 		private int arrivals;
 
-		private Runner(Stand start) {
+		private Runner(Stand start, RailNode node) {
 			this.start = start;
-			this.node = start.node;
 			this.service = start.service;
-			countArrival();
+			standAt(node, start.track.passing);
 		}
 
-		private void moveTo(RailNode next) {
+		private void standAt(RailNode next, boolean onPassingTrack) {
 			node = next;
-			countArrival();
-		}
-
-		private void countArrival() {
+			passing = onPassingTrack;
 			if (node.villageId() == service.nextStop()) {
 				service = service.advance();
 				arrivals++;
 			}
 		}
 
+		private Tracks tracks() {
+			return Tracks.of(node, passing);
+		}
+
 		private Place place() {
-			return new Place(start.trainId, Station.of(node), service.next());
+			return new Place(start.trainId, tracks(), service.next());
 		}
 	}
 
-	private static final Comparator<Stand> TURNS = Comparator.comparingInt(Stand::turn).thenComparingInt(Stand::trainId);
+	private static final Comparator<Runner> TURNS =
+		Comparator.comparingInt((Runner runner) -> runner.start.turn).thenComparingInt(runner -> runner.start.trainId);
 
 	private final RailNetwork network;
-	private final List<Runner> waiting;
-	private final Map<Station, Integer> free = new HashMap<>();
+	private final List<Runner> waiting = new ArrayList<>();
+	private final Map<Tracks, Integer> free = new HashMap<>();
 	private final Map<Trip, Optional<RailNode>> trips = new HashMap<>();
 
 	private Timetable(RailNetwork network, List<Stand> stands) {
 		this.network = network;
-		stands.forEach(stand -> change(stand.node, -1));
-		this.waiting = new ArrayList<>(stands.stream().sorted(TURNS).map(Runner::new)
-			.filter(runner -> nextStation(runner).isPresent()).toList());
+		stands.forEach(stand -> network.node(stand.track.fromNode).map(node -> new Runner(stand, node))
+			.ifPresent(this::add));
+		waiting.sort(TURNS);
+	}
+
+	private void add(Runner runner) {
+		change(runner, -1);
+		if (nextStation(runner).isPresent()) {
+			waiting.add(runner);
+		}
 	}
 
 	static boolean everyoneArrives(RailNetwork network, List<Stand> stands) {
@@ -105,14 +115,16 @@ final class Timetable {
 	}
 
 	private boolean canGo(Runner runner) {
-		return nextStation(runner).filter(node -> freeTracks(node) > 0).isPresent();
+		return nextStation(runner)
+			.filter(node -> isFree(node, false) || node.villageId() != runner.service.nextStop() && isFree(node, true))
+			.isPresent();
 	}
 
 	private void go(Runner runner) {
 		RailNode next = nextStation(runner).orElseThrow();
-		change(runner.node, 1);
-		change(next, -1);
-		runner.moveTo(next);
+		change(runner, 1);
+		runner.standAt(next, next.villageId() != runner.service.nextStop() && isFree(next, true));
+		change(runner, -1);
 		waiting.remove(runner);
 		waiting.add(runner);
 	}
@@ -124,11 +136,16 @@ final class Timetable {
 				.map(leg -> RailTraffic.end(network, leg)));
 	}
 
-	private int freeTracks(RailNode node) {
-		return free.computeIfAbsent(Station.of(node), station -> RailRules.platforms(network, node.id()));
+	private boolean isFree(RailNode node, boolean passing) {
+		return freeTracks(node, passing) > 0;
 	}
 
-	private void change(RailNode node, int tracks) {
-		free.put(Station.of(node), freeTracks(node) + tracks);
+	private int freeTracks(RailNode node, boolean passing) {
+		return free.computeIfAbsent(Tracks.of(node, passing), tracks -> (int) RailRules.tracks(network, node.id())
+			.stream().filter(track -> track.passing == passing).count());
+	}
+
+	private void change(Runner runner, int tracks) {
+		free.put(runner.tracks(), freeTracks(runner.node, runner.passing) + tracks);
 	}
 }

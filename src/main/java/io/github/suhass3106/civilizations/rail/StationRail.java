@@ -88,11 +88,11 @@ public final class StationRail {
 
 	private static boolean ensureThroats(CivServer civ, RailNetwork network, int villageId, Building station) {
 		List<RailEdge> current = throatEdges(network, villageId, station.id());
+		List<WorldPort> ports = StationPorts.ports(civ, station, station.level());
 		if (!current.isEmpty() && current.stream().allMatch(e -> e.stationLevel == station.level())) {
-			return false;
+			return markPassingTracks(current, ports);
 		}
 		List<RailNode> nodes = stationNodes(network, villageId, station.id());
-		List<WorldPort> ports = StationPorts.ports(civ, station, station.level());
 		retire(network, current);
 		boolean created = false;
 		for (WorldPort port : ports) {
@@ -108,6 +108,19 @@ public final class StationRail {
 		return created || !current.isEmpty();
 	}
 
+	private static boolean markPassingTracks(List<RailEdge> throats, List<WorldPort> ports) {
+		boolean changed = false;
+		for (WorldPort port : ports) {
+			for (RailEdge throat : throats) {
+				if (throat.platformTrack == port.trackIndex() && throat.passing != port.passing()) {
+					throat.passing = port.passing();
+					changed = true;
+				}
+			}
+		}
+		return changed;
+	}
+
 	private static RailEdge throat(RailNetwork network, RailNode node, WorldPort port, WorldPort otherEnd,
 			int villageId, Building station) {
 		RailEdge edge = new RailEdge(network.newId(), EdgeKind.THROAT, node.id(), node.id(),
@@ -119,6 +132,7 @@ public final class StationRail {
 		edge.stationBuildingId = station.id();
 		edge.stationLevel = station.level();
 		edge.platformTrack = port.trackIndex();
+		edge.passing = port.passing();
 		return edge;
 	}
 

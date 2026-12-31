@@ -52,15 +52,17 @@ public final class RailTraffic {
 
 	private static Optional<RailEdge> trackAtTheEnd(RailNetwork network, TrainState train, Leg leg) {
 		RailNode end = end(network, leg);
-		return RailRules.freePlatform(network, end.id()).filter(track -> mayGo(network, train, end));
+		Optional<RailEdge> track = end.villageId() == train.service.nextStop()
+			? RailRules.freePlatform(network, end.id()) : RailRules.freeTrackToPass(network, end.id());
+		return track.filter(free -> mayGo(network, train, free));
 	}
 
-	private static boolean mayGo(RailNetwork network, TrainState train, RailNode end) {
+	private static boolean mayGo(RailNetwork network, TrainState train, RailEdge track) {
 		if (Timetable.firstToGo(network, stands(network, null)).filter(first -> first == train.id).isPresent()) {
 			return true;
 		}
 		return !aTrainWaitsTooLong(network)
-			&& everyoneArrives(network, train, new Stand(train.id, nextTurn(network), true, end, train.service));
+			&& everyoneArrives(network, train, new Stand(train.id, nextTurn(network), true, track, train.service));
 	}
 
 	private static boolean aTrainWaitsTooLong(RailNetwork network) {
@@ -103,15 +105,15 @@ public final class RailTraffic {
 	}
 
 	public static boolean hasRoom(RailNetwork network, RailEdge line) {
-		return network.node(line.fromNode)
-			.filter(node -> everyoneArrives(network, null,
-				new Stand(TrainState.NONE, nextTurn(network), true, node, service(network, line))))
+		return RailRules.tracks(network, line.fromNode).stream().filter(track -> !track.passing).findFirst()
+			.filter(track -> everyoneArrives(network, null,
+				new Stand(TrainState.NONE, nextTurn(network), true, track, service(network, line))))
 			.isPresent();
 	}
 
 	public static boolean hasRoom(RailNetwork network, TrainState train, Service service) {
-		return track(network, train).flatMap(near -> network.node(near.fromNode))
-			.filter(node -> everyoneArrives(network, train, stand(train, node, service)))
+		return track(network, train)
+			.filter(track -> everyoneArrives(network, train, stand(train, track, service)))
 			.isPresent();
 	}
 
@@ -124,16 +126,15 @@ public final class RailTraffic {
 		List<Stand> stands = new ArrayList<>();
 		for (TrainState train : network.trains) {
 			if (train != without) {
-				track(network, train).flatMap(near -> network.node(near.fromNode))
-					.ifPresent(node -> stands.add(stand(train, node, train.service)));
+				track(network, train).ifPresent(track -> stands.add(stand(train, track, train.service)));
 			}
 		}
 		return stands;
 	}
 
-	private static Stand stand(TrainState train, RailNode node, Service service) {
+	private static Stand stand(TrainState train, RailEdge track, Service service) {
 		boolean heldByItsDriver = train.phase == TrainPhase.DOCKED && train.driverNotch == 0;
-		return new Stand(train.id, train.turn, !heldByItsDriver, node, service);
+		return new Stand(train.id, train.turn, !heldByItsDriver, track, service);
 	}
 
 	public static boolean uses(RailNetwork network, TrainState train, int edgeId) {

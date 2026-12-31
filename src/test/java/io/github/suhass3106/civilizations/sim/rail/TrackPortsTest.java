@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.world.TestShapes;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -15,6 +16,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class TrackPortsTest {
 	private static final String EAST_WEST = "minecraft:rail[shape=east_west]";
@@ -40,8 +43,37 @@ class TrackPortsTest {
 		Map<Pos, String> blocks = new HashMap<>();
 		eastWestRow(blocks, 0, 16, 2, EAST_WEST);
 		blocks.put(new Pos(5, 0, 2), "minecraft:stone");
-		assertEquals(List.of(new TrackPort(new Pos(16, 1, 2), EAST, 0), new TrackPort(new Pos(0, 1, 2), WEST, 0)),
-			TrackPorts.find(blocks, footprint(17, 13)));
+		assertEquals(List.of(new TrackPort(new Pos(16, 1, 2), EAST, 0, true),
+			new TrackPort(new Pos(0, 1, 2), WEST, 0, true)), TrackPorts.find(blocks, footprint(17, 13)));
+	}
+
+	@Test
+	void aFloorBesideTheRailsIsAPlatform() {
+		Map<Pos, String> blocks = new HashMap<>();
+		eastWestRow(blocks, 0, 16, 2, EAST_WEST);
+		eastWestRow(blocks, 0, 16, 5, "minecraft:spruce_planks");
+		assertTrue(TrackPorts.find(blocks, footprint(17, 13)).stream().noneMatch(TrackPort::passing));
+	}
+
+	@Test
+	void aFewBlocksBesideTheRailsAreNoPlatform() {
+		Map<Pos, String> blocks = new HashMap<>();
+		eastWestRow(blocks, 0, 16, 2, EAST_WEST);
+		eastWestRow(blocks, 0, 3, 5, "minecraft:spruce_planks");
+		assertTrue(TrackPorts.find(blocks, footprint(17, 13)).stream().allMatch(TrackPort::passing));
+	}
+
+	@ParameterizedTest
+	@CsvSource({"1,", "2,", "3,", "4,1", "5,3"})
+	void levelFourAndFiveHaveOneTrackWithoutAPlatform(int level, Integer passing) {
+		for (int rotation = 0; rotation < 4; rotation++) {
+			Set<Integer> found = new TestShapes().get("civilizations:train_station/level_" + level, rotation).trackPorts()
+				.stream().filter(TrackPort::passing).map(TrackPort::trackIndex).collect(Collectors.toSet());
+			assertEquals(passing == null ? 0 : 1, found.size(), "level " + level + " rotation " + rotation);
+			if (rotation == 0 && passing != null) {
+				assertEquals(Set.of(passing), found);
+			}
+		}
 	}
 
 	@Test
@@ -67,8 +99,8 @@ class TrackPortsTest {
 				columns.add(new Pos(x, 0, z));
 			}
 		}
-		assertEquals(List.of(new TrackPort(new Pos(-2, 1, -16), NORTH, 0), new TrackPort(new Pos(-2, 1, 0), SOUTH, 0)),
-			TrackPorts.find(blocks, columns));
+		assertEquals(List.of(new TrackPort(new Pos(-2, 1, -16), NORTH, 0, true),
+			new TrackPort(new Pos(-2, 1, 0), SOUTH, 0, true)), TrackPorts.find(blocks, columns));
 	}
 
 	@Test

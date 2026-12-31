@@ -16,8 +16,8 @@ class StationGeometryTest {
 	private static List<TrackPort> levelFiveLocalPorts() {
 		List<TrackPort> ports = new ArrayList<>();
 		for (int i = 0; i < LEVEL_5_ROWS.length; i++) {
-			ports.add(new TrackPort(new Pos(52, 1, LEVEL_5_ROWS[i]), CardinalDir.EAST, i));
-			ports.add(new TrackPort(new Pos(0, 1, LEVEL_5_ROWS[i]), CardinalDir.WEST, i));
+			ports.add(new TrackPort(new Pos(52, 1, LEVEL_5_ROWS[i]), CardinalDir.EAST, i, false));
+			ports.add(new TrackPort(new Pos(0, 1, LEVEL_5_ROWS[i]), CardinalDir.WEST, i, false));
 		}
 		return ports;
 	}
@@ -71,7 +71,7 @@ class StationGeometryTest {
 		List<TrackPort> rotated = new ArrayList<>();
 		for (TrackPort p : levelFiveLocalPorts()) {
 			CardinalDir outward = p.outward().rotate(1);
-			rotated.add(new TrackPort(new Pos(-p.localPos().z(), 1, p.localPos().x()), outward, p.trackIndex()));
+			rotated.add(new TrackPort(new Pos(-p.localPos().z(), 1, p.localPos().x()), outward, p.trackIndex(), p.passing()));
 		}
 		List<JunctionSpec> nodes = StationGeometry.junctions(StationGeometry.worldPorts(rotated, new Pos(0, 64, 0)));
 		assertEquals(2, nodes.size());

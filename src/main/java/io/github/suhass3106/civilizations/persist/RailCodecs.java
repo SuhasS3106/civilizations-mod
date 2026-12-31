@@ -129,8 +129,10 @@ public final class RailCodecs {
 	public static final Codec<RailEdge> EDGE = RecordCodecBuilder.create(i -> i.group(
 		EDGE_CORE.forGetter(e -> e),
 		BRIDGE_SPAN.listOf().optionalFieldOf("bridges", List.of()).forGetter(e -> e.bridges),
-		QUOTE.optionalFieldOf("quote").forGetter(e -> Optional.ofNullable(e.quote))
-	).apply(i, (e, bridges, quote) -> {
+		QUOTE.optionalFieldOf("quote").forGetter(e -> Optional.ofNullable(e.quote)),
+		Codec.BOOL.optionalFieldOf("passing", false).forGetter(e -> e.passing)
+	).apply(i, (e, bridges, quote, passing) -> {
+		e.passing = passing;
 		e.bridges = List.copyOf(bridges);
 		e.quote = quote.orElse(null);
 		return e;

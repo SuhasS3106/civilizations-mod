@@ -15,7 +15,7 @@ public final class StationGeometry {
 	public static List<WorldPort> worldPorts(List<TrackPort> ports, Pos origin) {
 		return ports.stream()
 			.map(p -> new WorldPort(new Vec3d(origin.x() + p.localPos().x() + 0.5, origin.y() + p.localPos().y(),
-				origin.z() + p.localPos().z() + 0.5), p.outward(), p.trackIndex()))
+				origin.z() + p.localPos().z() + 0.5), p.outward(), p.trackIndex(), p.passing()))
 			.toList();
 	}
 

@@ -92,8 +92,8 @@ public final class TrainDispatch {
 
 	public static double longestTrain(RailNetwork network, RailEdge main) {
 		double locomotive = CarKind.LOCOMOTIVE.length();
-		return Math.max(0, Stream.concat(RailRules.platformEdges(network, main.fromNode).stream(),
-				RailRules.platformEdges(network, main.toNode).stream())
+		return Math.max(0, Stream.concat(RailRules.tracks(network, main.fromNode).stream(),
+				RailRules.tracks(network, main.toNode).stream())
 			.mapToDouble(near -> RailRules.farThroat(network, near)
 				.map(far -> Math.min(locomotive + RailRules.platformLength(near) + RailRules.platformLength(far),
 					2 * (Math.min(near.length(), far.length()) - NODE_MARGIN) - locomotive))

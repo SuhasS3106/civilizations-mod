@@ -62,6 +62,48 @@ class RailTrafficTest {
 		assertEquals(a, train.service.nextStop());
 	}
 
+	private double slowestSpeedInB(boolean centreTrack) {
+		int a = scene.station(0, 0, 1);
+		int b = scene.station(1000, 0, 3);
+		int c = scene.station(2000, 0, 1);
+		scene.network.edges.stream().filter(edge -> edge.stationVillageId == b && edge.platformTrack == 1)
+			.forEach(edge -> edge.passing = centreTrack);
+		TrainState train = scene.train(a, scene.line(a, b));
+		RailEdge second = scene.line(b, c);
+		stops(train, a, c);
+		run(() -> train.route.stream().anyMatch(part -> part.edgeId() == second.id));
+		assertEquals(centreTrack, train.route.stream().flatMap(part -> scene.network.edge(part.edgeId()).stream())
+			.anyMatch(edge -> edge.passing));
+		double slowest = train.velocity;
+		while (scene.network.trains.getFirst().route.stream().anyMatch(part ->
+			scene.network.edge(part.edgeId()).orElseThrow().stationVillageId == b)) {
+			step();
+			slowest = Math.min(slowest, train.velocity);
+		}
+		return slowest;
+	}
+
+	@Test
+	void levelsOneToThreeArePassedAtSixBlocksEachSecond() {
+		assertEquals(6, slowestSpeedInB(false) * 20, 0.01);
+	}
+
+	@Test
+	void theCentreTrackIsPassedAtFullSpeed() {
+		assertEquals(RailSettings.defaults().maxSpeed(), slowestSpeedInB(true), 1e-9);
+	}
+
+	@Test
+	void aTrainNeverStopsForGoodsOnAPassingTrack() {
+		int a = scene.station(0, 0, 1);
+		int b = scene.station(1000, 0, 2);
+		scene.network.edges.stream().filter(edge -> edge.stationVillageId == b && edge.platformTrack == 0)
+			.forEach(edge -> edge.passing = true);
+		TrainState train = scene.train(a, scene.line(a, b));
+		run(() -> village(train) == b);
+		assertFalse(scene.network.edge(train.platformEdgeId).orElseThrow().passing);
+	}
+
 	@Test
 	void twoTrainsFollowEachOther() {
 		int a = scene.station(0, 0, 2);

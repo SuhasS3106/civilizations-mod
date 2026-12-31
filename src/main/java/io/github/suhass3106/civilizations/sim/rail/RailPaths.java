@@ -100,7 +100,7 @@ public final class RailPaths {
 		return network.nodes.stream()
 			.filter(node -> node.stationBuildingId() != RailNode.NO_STATION
 				&& node.villageId() == arrival.villageId() && node.stationBuildingId() == arrival.stationBuildingId()
-				&& RailRules.platforms(network, node.id()) > 0)
+				&& !RailRules.tracks(network, node.id()).isEmpty())
 			.sorted(Comparator.comparingInt(RailNode::id));
 	}
 
@@ -113,7 +113,7 @@ public final class RailPaths {
 	}
 
 	private static double trackLength(RailNetwork network, RailNode exit) {
-		return RailRules.platformEdges(network, exit.id()).stream()
+		return RailRules.tracks(network, exit.id()).stream()
 			.mapToDouble(near -> near.length() + RailRules.farThroat(network, near).map(RailEdge::length).orElse(0.0))
 			.min().orElse(0);
 	}

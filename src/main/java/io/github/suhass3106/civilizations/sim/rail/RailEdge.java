@@ -25,6 +25,7 @@ public final class RailEdge {
 	public int stationBuildingId = NONE;
 	public int stationLevel = NONE;
 	public int platformTrack = NONE;
+	public boolean passing;
 	public long cost;
 	public List<BridgeSpan> bridges = List.of();
 	public LineQuote quote;
@@ -66,6 +67,7 @@ public final class RailEdge {
 		e.stationBuildingId = stationBuildingId;
 		e.stationLevel = stationLevel;
 		e.platformTrack = platformTrack;
+		e.passing = passing;
 		e.cost = cost;
 		e.bridges = bridges;
 		e.quote = quote;
@@ -91,6 +93,7 @@ public final class RailEdge {
 			&& stationBuildingId == e.stationBuildingId
 			&& stationLevel == e.stationLevel
 			&& platformTrack == e.platformTrack
+			&& passing == e.passing
 			&& cost == e.cost
 			&& bridges.equals(e.bridges)
 			&& Objects.equals(quote, e.quote);
@@ -99,6 +102,7 @@ public final class RailEdge {
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, kind, fromNode, toNode, ownerVillageId, segments, status, builtDistance, chunkIndex,
-			stampedTo, blockedAt, stationVillageId, stationBuildingId, stationLevel, platformTrack, cost, bridges, quote);
+			stampedTo, blockedAt, stationVillageId, stationBuildingId, stationLevel, platformTrack, passing, cost, bridges,
+			quote);
 	}
 }
