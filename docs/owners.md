@@ -30,6 +30,7 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Who has the longest border around a piece of land? | `sim/kingdom/LongestBorder` | A private count and comparison |
 | Which chunks are beside this chunk? Where is its middle? | `sim/rail/ChunkKey` `sides`, `moved`, `centreBlockX`, `centreBlockZ` | A private `DIRS`, `(x << 4) + 8` |
 | How far does a place reach? | `sim/world/Reaches` | A second cache of `Reach.from` |
+| How do I keep the last results of a slow calculation in `sim`? | `sim/world/RecentMap` | A `LinkedHashMap` with `removeEldestEntry` |
 | What is the land key of a town? | `sim/Village` `landKey` | A look at `siteKey` to name the land of a town |
 | What is the text of a cell? | `sim/kingdom/Founding` `cellText` | `cellX() + ":" + cellZ()` |
 | Does this settlement have this building? How many citizens live in it? | `sim/Village` `hasBuilding`, `livingCitizens` | A filter on `buildings` or `citizens` |

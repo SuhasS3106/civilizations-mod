@@ -20,7 +20,6 @@ import io.github.suhass3106.civilizations.realm.ViewSync;
 import io.github.suhass3106.civilizations.realm.WorldForecast;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
-import io.github.suhass3106.civilizations.sim.kingdom.NpcResourceLand;
 import io.github.suhass3106.civilizations.military.Garrisons;
 import io.github.suhass3106.civilizations.military.battle.HitRecorder;
 import io.github.suhass3106.civilizations.military.battle.NearBattles;
@@ -205,14 +204,7 @@ public final class CivServer {
 	}
 
 	private static void start(MinecraftServer server) {
-		KingdomSettings kingdomSettings = ConfigMapping.kingdomSettings(CivilizationsMod.CONFIG);
-		boolean defaultNpcOwns = switch (kingdomSettings.npcOwnsResourceLand()) {
-			case ON -> true;
-			case OFF -> false;
-			case AUTO -> !server.isDedicatedServer();
-		};
-		CivSavedData data = CivSavedData.load(server.getDataStorage(), server.getWorldPath(LevelResource.DATA),
-			defaultNpcOwns);
+		CivSavedData data = CivSavedData.load(server.getDataStorage(), server.getWorldPath(LevelResource.DATA));
 		CivServer civ = new CivServer(server, data, CivilizationsMod.CONFIG);
 		INSTANCES.put(server, civ);
 		civ.followTheData();

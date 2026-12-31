@@ -25,7 +25,6 @@ public final class CivWorldState {
 	public long lastTick;
 	public RailNetwork rail = new RailNetwork();
 	public final Map<String, Integer> claimedLands = new TreeMap<>();
-	public boolean npcOwnsResourceLand;
 	public final Map<PlayerRef, Set<String>> explored = new HashMap<>();
 	public final Map<PlayerRef, ExploredChunks> exploredChunks = new HashMap<>();
 	public final List<Link> links = new ArrayList<>();
@@ -43,7 +42,6 @@ public final class CivWorldState {
 		s.lastTick = lastTick;
 		s.rail = rail.copy();
 		s.claimedLands.putAll(claimedLands);
-		s.npcOwnsResourceLand = npcOwnsResourceLand;
 		explored.forEach((p, keys) -> s.explored.put(p, new HashSet<>(keys)));
 		exploredChunks.forEach((p, chunks) -> s.exploredChunks.put(p, chunks.copy()));
 		links.forEach(l -> s.links.add(l.copy()));
@@ -64,7 +62,6 @@ public final class CivWorldState {
 			&& lastTick == s.lastTick
 			&& rail.equals(s.rail)
 			&& claimedLands.equals(s.claimedLands)
-			&& npcOwnsResourceLand == s.npcOwnsResourceLand
 			&& explored.equals(s.explored)
 			&& exploredChunks.equals(s.exploredChunks)
 			&& links.equals(s.links)
@@ -81,7 +78,7 @@ public final class CivWorldState {
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(schemaVersion, worldPlanVersion, lastTick, rail, claimedLands, npcOwnsResourceLand,
+		return Objects.hash(schemaVersion, worldPlanVersion, lastTick, rail, claimedLands,
 			explored, exploredChunks, links, flags, military, lastKingdomId, lastVillageId);
 	}
 }

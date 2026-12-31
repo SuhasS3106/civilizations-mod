@@ -542,7 +542,6 @@ public final class StateCodecs {
 		Codec.lazyInitialized(() -> RailCodecs.NETWORK).optionalFieldOf("rail").forGetter(s -> Optional.of(s.rail)),
 		Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("claimed_lands", Map.of())
 			.forGetter(s -> s.claimedLands),
-		Codec.BOOL.optionalFieldOf("npc_owns_resource_land", false).forGetter(s -> s.npcOwnsResourceLand),
 		entries(PLAYER, setOf(Codec.STRING, Comparator.naturalOrder())).optionalFieldOf("explored", Map.of())
 			.forGetter(s -> s.explored),
 		entries(PLAYER, EXPLORED_CHUNKS).optionalFieldOf("explored_chunks", Map.of()).forGetter(s -> s.exploredChunks),
@@ -552,7 +551,7 @@ public final class StateCodecs {
 			.forGetter(s -> Optional.of(s.military)),
 		Codec.INT.optionalFieldOf("last_kingdom_id", 0).forGetter(s -> s.lastKingdomId),
 		Codec.INT.optionalFieldOf("last_village_id", 0).forGetter(s -> s.lastVillageId)
-	).apply(i, (schemaVersion, worldPlanVersion, kingdoms, villages, lastTick, rail, claimedLands, npcOwnsResourceLand, explored,
+	).apply(i, (schemaVersion, worldPlanVersion, kingdoms, villages, lastTick, rail, claimedLands, explored,
 			exploredChunks, links, flags, military, lastKingdomId, lastVillageId) -> {
 		CivWorldState s = new CivWorldState();
 		s.schemaVersion = schemaVersion;
@@ -562,7 +561,6 @@ public final class StateCodecs {
 		s.lastTick = lastTick;
 		s.rail = rail.orElseGet(RailNetwork::new);
 		s.claimedLands.putAll(claimedLands);
-		s.npcOwnsResourceLand = npcOwnsResourceLand;
 		explored.forEach((player, keys) -> s.explored.put(player, new HashSet<>(keys)));
 		s.exploredChunks.putAll(exploredChunks);
 		s.links.addAll(links);

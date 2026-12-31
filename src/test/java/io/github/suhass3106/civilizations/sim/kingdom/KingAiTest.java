@@ -80,7 +80,7 @@ class KingAiTest {
 			int id = capital.newId();
 			capital.citizens.add(new Citizen(id, "Settler " + id, false, false));
 		}
-		KingdomSettings settings = new KingdomSettings(4000, 80, 3, 2, NpcResourceLand.AUTO, 100, -30, -60, 2, 100, 100, 64);
+		KingdomSettings settings = new KingdomSettings(4000, 80, 3, 100, -30, -60, 2, 100, 100, 64);
 		KingOrders.daily(state, 100, SimConfig.defaults(), settings);
 		assertEquals(1, state.villages.size());
 		assertEquals(900, capital.treasury.balance());

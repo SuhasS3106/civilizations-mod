@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.kingdom;
 
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
+import io.github.suhass3106.civilizations.sim.world.Reach.ReachSite;
 import io.github.suhass3106.civilizations.sim.world.Reaches;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.ResourceLand;
 import io.github.suhass3106.civilizations.sim.world.WorldPlanView;
@@ -10,11 +11,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
+import java.util.concurrent.ForkJoinPool;
 
 public final class LandMap {
 	public static final int TILE = 32;
 	public static final int GAP = 8;
+
+	private static final int LANDS_AROUND = 2 * TILE;
+	private static final int SITES_AROUND = 2 * TILE * 16;
 
 	public record TileKey(int x, int z) {
 		public static TileKey of(int chunkX, int chunkZ) {
@@ -26,7 +30,7 @@ public final class LandMap {
 			return of(first.x(), first.z());
 		}
 
-		public ChunkKey centre() {
+		ChunkKey centre() {
 			return new ChunkKey(x * TILE + TILE / 2, z * TILE + TILE / 2);
 		}
 
@@ -60,14 +64,16 @@ public final class LandMap {
 	}
 
 	public LandTile tile(TileKey key) {
+		prepare(key.centre());
 		LandSpread spread = new LandSpread(plan, reaches, seats);
 		LandGroups groups = new LandGroups(spread, seats);
 		Map<Long, String> seatByChunk = owners(key.chunks(), groups);
 		Map<String, String> seatByLand = new HashMap<>();
 		Map<Long, Integer> contested = new HashMap<>();
-		key.chunks().stream()
-			.map(spread::land)
-			.flatMap(Optional::stream)
+		Map<Long, ResourceLand> landByChunk = new HashMap<>();
+		key.chunks().forEach(chunk ->
+			spread.land(chunk).ifPresent(land -> landByChunk.put(chunk.packed(), land)));
+		landByChunk.values().stream()
 			.distinct()
 			.filter(land -> TileKey.of(land).equals(key))
 			.forEach(land -> {
@@ -76,8 +82,16 @@ public final class LandMap {
 					countRivals(spread.border(land), contested);
 				}
 			});
-		return new LandTile(key, Map.copyOf(seatByChunk), Map.copyOf(seatByLand),
+		return new LandTile(key, Map.copyOf(seatByChunk), Map.copyOf(landByChunk), Map.copyOf(seatByLand),
 			Map.copyOf(commonChunks(key, groups)), Map.copyOf(contested));
+	}
+
+	private void prepare(ChunkKey centre) {
+		int x = centre.x() * 16;
+		int z = centre.z() * 16;
+		plan.sites().prepareNear(x, z, SITES_AROUND, ForkJoinPool.commonPool());
+		plan.sites().near(x, z, SITES_AROUND).parallelStream().map(ReachSite::of).forEach(reaches::of);
+		plan.lands().prepareNear(centre.x(), centre.z(), LANDS_AROUND);
 	}
 
 	Map<Long, String> owners(Collection<ChunkKey> chunks) {

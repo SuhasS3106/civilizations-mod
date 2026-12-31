@@ -33,7 +33,6 @@ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
 import io.github.suhass3106.civilizations.sim.world.Deposits;
-import io.github.suhass3106.civilizations.sim.world.FirstOwners;
 import io.github.suhass3106.civilizations.sim.world.Land;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands;
 import io.github.suhass3106.civilizations.sim.world.SettlementSites;
@@ -647,7 +646,6 @@ public final class CivCommandsGameTest {
 		};
 		SettlementSites sites = new SettlementSites(1L, plains);
 		ResourceLands lands = new ResourceLands(1L, plains, sites);
-		FirstOwners owners = new FirstOwners(1L, sites, lands, false, civ(context).kingdomSettings());
 		civ(context).territory().setTestPlan(new WorldPlanView() {
 			@Override
 			public SettlementSites sites() {
@@ -662,11 +660,6 @@ public final class CivCommandsGameTest {
 			@Override
 			public Deposits deposits() {
 				return new Deposits(1L, plains, sites);
-			}
-
-			@Override
-			public FirstOwners firstOwners() {
-				return owners;
 			}
 
 			@Override

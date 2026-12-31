@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import io.github.suhass3106.civilizations.config.CivConfigModel;
-import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.worldgen.WorldPlan;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -13,8 +12,7 @@ class SettlementRoadsTest {
 	private static final int LAST = SettlementSites.CELL - 1;
 
 	private static WorldPlan world(boolean settlementRoads) {
-		return new WorldPlan(1, new FakeSampler(), new TestShapes(), true, KingdomSettings.defaults(),
-			GreenerySettings.DEFAULT, settlementRoads);
+		return new WorldPlan(1, new FakeSampler(), new TestShapes(), GreenerySettings.DEFAULT, settlementRoads);
 	}
 
 	@Test

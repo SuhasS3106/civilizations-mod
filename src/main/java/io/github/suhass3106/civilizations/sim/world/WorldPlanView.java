@@ -7,7 +7,5 @@ public interface WorldPlanView {
 
 	Deposits deposits();
 
-	FirstOwners firstOwners();
-
 	WorldSampler sampler();
 }

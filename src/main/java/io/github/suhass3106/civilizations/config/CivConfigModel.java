@@ -1,6 +1,5 @@
 package io.github.suhass3106.civilizations.config;
 
-import io.github.suhass3106.civilizations.sim.kingdom.NpcResourceLand;
 import io.wispforest.owo.config.annotation.Config;
 import io.wispforest.owo.config.annotation.Nest;
 import io.wispforest.owo.config.annotation.RangeConstraint;
@@ -150,9 +149,6 @@ public class CivConfigModel {
 	public int visibleSoldiers = 320;
 	@RangeConstraint(min = 0, max = 365)
 	public int lostProfessionDays = 3;
-	@RangeConstraint(min = 0, max = 32)
-	public int startResourceLands = 2;
-	public NpcResourceLand npcOwnsResourceLand = NpcResourceLand.AUTO;
 	@RangeConstraint(min = 0, max = 10000)
 	public int friendlyThreshold = 100;
 	@RangeConstraint(min = -10000, max = 0)

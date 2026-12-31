@@ -73,7 +73,6 @@ Method <io.github.suhass3106.civilizations.sim.rail.train.CarInterior.nearestFre
 Method <io.github.suhass3106.civilizations.sim.rail.train.CarInterior.walkStep(float, float, boolean, boolean, boolean, boolean)> calls method <java.lang.Math.hypot(double, double)> in (CarInterior.java:42)
 Method <io.github.suhass3106.civilizations.sim.show.VoiceBudget$Speaker.isNear(io.github.suhass3106.civilizations.sim.show.VoiceBudget$Speaker)> calls method <java.lang.Math.sqrt(double)> in (VoiceBudget.java:17)
 Method <io.github.suhass3106.civilizations.sim.world.Area.distanceToCentre()> calls method <java.lang.Math.hypot(double, double)> in (Area.java:54)
-Method <io.github.suhass3106.civilizations.sim.world.FirstOwners.compute(java.lang.String)> calls method <java.lang.Math.hypot(double, double)> in (FirstOwners.java:91)
 Method <io.github.suhass3106.civilizations.sim.world.GroundPad.distance(int, int)> calls method <java.lang.Math.sqrt(double)> in (GroundPad.java:11)
 Method <io.github.suhass3106.civilizations.sim.world.GroundShape.at(int, int)> calls method <java.lang.Math.hypot(double, double)> in (GroundShape.java:58)
 Method <io.github.suhass3106.civilizations.sim.world.RiverDrainage.downstream(io.github.suhass3106.civilizations.sim.world.RiverDrainage$Cell, int, java.util.Map)> calls method <java.lang.Math.hypot(double, double)> in (RiverDrainage.java:144)

@@ -1,6 +1,5 @@
 package io.github.suhass3106.civilizations.sim.kingdom;
 
-import io.github.suhass3106.civilizations.sim.kingdom.LandMap.TileKey;
 import io.github.suhass3106.civilizations.sim.kingdom.Seats.Seat;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -21,10 +20,22 @@ final class LandSpread {
 	private record End(String seat, int distance) {
 	}
 
+	private record Block(int x, int z) {
+		static final int SIDE = 8;
+
+		static Block of(ChunkKey chunk) {
+			return new Block(Math.floorDiv(chunk.x(), SIDE), Math.floorDiv(chunk.z(), SIDE));
+		}
+
+		ChunkKey centre() {
+			return new ChunkKey(x * SIDE + SIDE / 2, z * SIDE + SIDE / 2);
+		}
+	}
+
 	private final WorldPlanView plan;
 	private final Reaches reaches;
 	private final Seats seats;
-	private final Map<TileKey, Map<String, Map<Long, Integer>>> reachesByTile = new HashMap<>();
+	private final Map<Block, Map<String, Map<Long, Integer>>> reachesByBlock = new HashMap<>();
 	private final Map<Long, Optional<String>> nearestSeats = new HashMap<>();
 	private final Map<Long, Optional<String>> openSeats = new HashMap<>();
 	private final Map<String, Optional<String>> landSeats = new HashMap<>();
@@ -163,18 +174,18 @@ final class LandSpread {
 	}
 
 	private Map<String, Map<Long, Integer>> reachesNear(ChunkKey chunk) {
-		return reachesByTile.computeIfAbsent(TileKey.of(chunk.x(), chunk.z()), tile -> {
-			ChunkKey centre = tile.centre();
+		return reachesByBlock.computeIfAbsent(Block.of(chunk), block -> {
+			ChunkKey centre = block.centre();
 			int x = centre.x() << 4;
 			int z = centre.z() << 4;
-			int radius = (reaches.radius() + LandMap.TILE) * 16;
+			int radius = (reaches.radius() + Block.SIDE) * 16;
 			Map<String, Map<Long, Integer>> near = new HashMap<>();
 			for (SettlementSite site : plan.sites().near(x, z, radius)) {
 				near.put(site.key().text(), reaches.of(ReachSite.of(site)));
 			}
 			for (Seat seat : seats.planted()) {
 				if (Vec3d.horizontalDistance(seat.pad().centreX(), seat.pad().centreZ(), x, z) <= radius) {
-					near.put(seat.key(), reaches.of(new ReachSite(seat.key(), seat.pad())));
+					near.put(seat.key(), reaches.of(seat.place()));
 				}
 			}
 			return near;

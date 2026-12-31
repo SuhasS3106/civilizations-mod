@@ -75,10 +75,6 @@ public final class CivSavedData extends SavedData {
 	}
 
 	public static CivSavedData load(SavedDataStorage storage, Path dataFolder) {
-		return load(storage, dataFolder, false);
-	}
-
-	public static CivSavedData load(SavedDataStorage storage, Path dataFolder, boolean defaultNpcOwns) {
 		CivSavedData existing = storage.get(TYPE);
 		if (existing != null) {
 			return existing;
@@ -90,7 +86,6 @@ public final class CivSavedData extends SavedData {
 			throw new IllegalStateException(problem + " The file " + file + " stays unchanged.");
 		}
 		CivSavedData created = storage.computeIfAbsent(TYPE);
-		created.state().npcOwnsResourceLand = defaultNpcOwns;
 		created.setDirty();
 		return created;
 	}

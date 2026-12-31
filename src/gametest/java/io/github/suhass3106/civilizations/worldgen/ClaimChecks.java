@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
+import io.github.suhass3106.civilizations.sim.kingdom.Territory;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.ResourceLand;
@@ -65,13 +66,14 @@ final class ClaimChecks {
 	}
 
 	private static Map<String, ResourceLand> freeLands(WorldPlan world, SettlementSite home) {
+		Territory territory = new Territory(world, new CivWorldState());
 		Map<String, ResourceLand> free = new TreeMap<>();
 		int reach = Claims.MAX_DISTANCE * 2 / 3 >> 4;
 		for (int dx = -reach; dx <= reach; dx += SCAN_STEP) {
 			for (int dz = -reach; dz <= reach; dz += SCAN_STEP) {
 				world.lands().at((home.x() >> 4) + dx, (home.z() >> 4) + dz)
 					.filter(land -> !free.containsKey(land.key()))
-					.filter(land -> world.firstOwners().siteCell(land.key()).isEmpty())
+					.filter(land -> territory.holder(land.key()).isEmpty())
 					.ifPresent(land -> free.put(land.key(), land));
 			}
 		}

@@ -3,14 +3,13 @@ package io.github.suhass3106.civilizations.sim.world;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.worldgen.WorldPlan;
 import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Test;
 
 class StartPlaceTest {
-	private static final WorldPlan WORLD = new WorldPlan(1, new FakeSampler(), new TestShapes(), true,
-		KingdomSettings.defaults(), GreenerySettings.DEFAULT, false);
+	private static final WorldPlan WORLD = new WorldPlan(1, new FakeSampler(), new TestShapes(),
+		GreenerySettings.DEFAULT, false);
 
 	@Test
 	void theStartIsNearASettlement() {

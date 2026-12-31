@@ -7,11 +7,8 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.config.ConfigMapping;
 import io.github.suhass3106.civilizations.construction.Templates;
 import io.github.suhass3106.civilizations.sim.Pos;
-import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
-import io.github.suhass3106.civilizations.sim.kingdom.NpcResourceLand;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.world.Deposits;
-import io.github.suhass3106.civilizations.sim.world.FirstOwners;
 import io.github.suhass3106.civilizations.sim.world.GreenerySettings;
 import io.github.suhass3106.civilizations.sim.world.GroundPad;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands;
@@ -76,7 +73,6 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 	private final SettlementSites sites;
 	private final ResourceLands lands;
 	private final Deposits deposits;
-	private final FirstOwners firstOwners;
 	private final GreenerySettings greenery;
 	private final boolean settlementRoads;
 	private final Cache<Near, List<SettlementSite>> near = CacheBuilder.newBuilder().maximumSize(MAX_CHUNKS).build();
@@ -87,15 +83,14 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 	private final Cache<Cell, CellRoads> roads = CacheBuilder.newBuilder().maximumSize(MAX_ROAD_CELLS).build();
 	private final Cache<SiteKey, TakenGround> taken = CacheBuilder.newBuilder().maximumSize(MAX_SETTLEMENTS).build();
 
-	public WorldPlan(long seed, WorldSampler sampler, TemplateShapes shapes, boolean npcOwnsResourceLand,
-			KingdomSettings settings, GreenerySettings greenery, boolean settlementRoads) {
+	public WorldPlan(long seed, WorldSampler sampler, TemplateShapes shapes, GreenerySettings greenery,
+			boolean settlementRoads) {
 		this.seed = seed;
 		this.sampler = sampler;
 		this.shapes = shapes;
 		this.sites = new SettlementSites(seed, sampler);
 		this.lands = new ResourceLands(seed, sampler, sites);
 		this.deposits = new Deposits(seed, sampler, sites);
-		this.firstOwners = new FirstOwners(seed, sites, lands, npcOwnsResourceLand, settings);
 		this.greenery = greenery;
 		this.settlementRoads = settlementRoads;
 	}
@@ -123,11 +118,7 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 			LOGGER.error("This world gets no settlements: {}", e.getMessage());
 			return GroundPlan.NONE;
 		}
-		KingdomSettings settings = ConfigMapping.kingdomSettings(CivilizationsMod.CONFIG);
-		boolean npcOwns = settings.npcOwnsResourceLand() == NpcResourceLand.ON
-			|| (settings.npcOwnsResourceLand() == NpcResourceLand.AUTO && !level.getServer().isDedicatedServer());
-		return new WorldPlan(level.getSeed(), sampler, shapes, npcOwns, settings, greenery,
-			CivilizationsMod.CONFIG.settlementRoads());
+		return new WorldPlan(level.getSeed(), sampler, shapes, greenery, CivilizationsMod.CONFIG.settlementRoads());
 	}
 
 	private static SettlementSite sample(boolean capital) {
@@ -160,11 +151,6 @@ public final class WorldPlan implements GroundPlan, WorldPlanView {
 	@Override
 	public ResourceLands lands() {
 		return lands;
-	}
-
-	@Override
-	public FirstOwners firstOwners() {
-		return firstOwners;
 	}
 
 	@Override

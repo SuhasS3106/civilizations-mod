@@ -3,11 +3,9 @@ package io.github.suhass3106.civilizations.sim.world;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -55,18 +53,8 @@ public final class ResourceLands {
 	private final long worldSeed;
 	private final WorldSampler sampler;
 	private final SettlementSites sites;
-	private final Map<Tile, TileData> tileCache = Collections.synchronizedMap(new LinkedHashMap<>(64, 0.75f, true) {
-		@Override
-		protected boolean removeEldestEntry(Map.Entry<Tile, TileData> eldest) {
-			return size() > MAX_CACHED_TILES;
-		}
-	});
-	private final Map<Tile, TileCenter> centerCache = Collections.synchronizedMap(new LinkedHashMap<>(256, 0.75f, true) {
-		@Override
-		protected boolean removeEldestEntry(Map.Entry<Tile, TileCenter> eldest) {
-			return size() > MAX_CACHED_TILES * 4;
-		}
-	});
+	private final RecentMap<Tile, TileData> tileCache = new RecentMap<>(MAX_CACHED_TILES);
+	private final RecentMap<Tile, TileCenter> centerCache = new RecentMap<>(MAX_CACHED_TILES * 4);
 
 	public ResourceLands(long worldSeed, WorldSampler sampler, SettlementSites sites) {
 		this.worldSeed = worldSeed;
@@ -94,20 +82,18 @@ public final class ResourceLands {
 		});
 	}
 
-	private TileData tileData(Tile tile) {
-		TileData existing = tileCache.get(tile);
-		if (existing != null) {
-			return existing;
-		}
-		TileData computed = computeTile(tile);
-		synchronized (tileCache) {
-			TileData raced = tileCache.get(tile);
-			if (raced != null) {
-				return raced;
+	public void prepareNear(int chunkX, int chunkZ, int radius) {
+		List<Tile> tiles = new ArrayList<>();
+		for (int x = Math.floorDiv(chunkX - radius, TILE_CHUNKS); x <= Math.floorDiv(chunkX + radius, TILE_CHUNKS); x++) {
+			for (int z = Math.floorDiv(chunkZ - radius, TILE_CHUNKS); z <= Math.floorDiv(chunkZ + radius, TILE_CHUNKS); z++) {
+				tiles.add(new Tile(x, z));
 			}
-			tileCache.put(tile, computed);
-			return computed;
 		}
+		tiles.parallelStream().forEach(this::tileData);
+	}
+
+	private TileData tileData(Tile tile) {
+		return tileCache.get(tile, this::computeTile);
 	}
 
 	private TileData computeTile(Tile tile) {
@@ -255,17 +241,15 @@ public final class ResourceLands {
 	}
 
 	private TileCenter tileCenter(Tile tile) {
-		TileCenter cached = centerCache.get(tile);
-		if (cached != null) {
-			return cached;
-		}
+		return centerCache.get(tile, this::chooseCenter);
+	}
+
+	private TileCenter chooseCenter(Tile tile) {
 		SplittableRandom random = new SplittableRandom(tileSeed(tile));
 		int span = TILE_CHUNKS - 2 * CENTER_MARGIN;
 		int cx = tile.x() * TILE_CHUNKS + CENTER_MARGIN + random.nextInt(span);
 		int cz = tile.z() * TILE_CHUNKS + CENTER_MARGIN + random.nextInt(span);
-		TileCenter center = new TileCenter(tile.x(), tile.z(), cx, cz);
-		centerCache.put(tile, center);
-		return center;
+		return new TileCenter(tile.x(), tile.z(), cx, cz);
 	}
 
 	private long tileSeed(Tile tile) {

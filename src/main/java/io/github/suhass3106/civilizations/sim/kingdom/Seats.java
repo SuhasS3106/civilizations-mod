@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.world.DistrictKey;
 import io.github.suhass3106.civilizations.sim.world.GroundPad;
+import io.github.suhass3106.civilizations.sim.world.Reach.ReachSite;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlanner;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.sim.world.SiteKey;
@@ -16,6 +17,9 @@ import java.util.Map;
 public record Seats(Map<String, Realm> founded, Map<String, Realm> cells, List<Seat> planted,
 		Map<String, Realm> claims) {
 	public record Seat(String key, GroundPad pad, Realm realm) {
+		public ReachSite place() {
+			return new ReachSite(key, pad);
+		}
 	}
 
 	public static Seats of(CivWorldState state) {

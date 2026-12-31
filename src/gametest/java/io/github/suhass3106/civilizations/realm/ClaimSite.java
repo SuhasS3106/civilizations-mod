@@ -15,7 +15,6 @@ import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.world.Deposits;
 import io.github.suhass3106.civilizations.sim.world.Deposits.Deposit;
 import io.github.suhass3106.civilizations.sim.world.Deposits.Kind;
-import io.github.suhass3106.civilizations.sim.world.FirstOwners;
 import io.github.suhass3106.civilizations.sim.world.Land;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands;
 import io.github.suhass3106.civilizations.sim.world.SettlementSites;
@@ -53,15 +52,13 @@ final class ClaimSite {
 	final Kingdom kingdom;
 	final String land;
 
-	private record Plan(SettlementSites sites, ResourceLands lands, Deposits deposits, FirstOwners firstOwners,
-			WorldSampler sampler)
+	private record Plan(SettlementSites sites, ResourceLands lands, Deposits deposits, WorldSampler sampler)
 			implements WorldPlanView {
-		static Plan of(Land land, CivServer civ) {
+		static Plan of(Land land) {
 			WorldSampler sampler = new Everywhere(land);
 			SettlementSites sites = new SettlementSites(1L, sampler);
 			ResourceLands lands = new ResourceLands(1L, sampler, sites);
-			return new Plan(sites, lands, new Deposits(1L, sampler, sites),
-				new FirstOwners(1L, sites, lands, false, civ.kingdomSettings()), sampler);
+			return new Plan(sites, lands, new Deposits(1L, sampler, sites), sampler);
 		}
 	}
 
@@ -94,7 +91,7 @@ final class ClaimSite {
 
 	static ClaimSite onCoal(GameTestHelper context, int place, int parentDistance) {
 		CivServer civ = CivServer.get(context.getLevel().getServer());
-		Deposits deposits = Plan.of(Land.ROCKY, civ).deposits();
+		Deposits deposits = Plan.of(Land.ROCKY).deposits();
 		int firstTile = (FAR_AWAY + place * SPACING >> 4) / Deposits.TILE_CHUNKS;
 		int rowOfTiles = (COAL_ROW >> 4) / Deposits.TILE_CHUNKS;
 		Deposit coal = IntStream.range(firstTile, firstTile + COAL_TILES).boxed()
@@ -132,7 +129,7 @@ final class ClaimSite {
 		parent.stockpile.add(Goods.WOOD, 200);
 		addCitizens(Claims.OUTPOST_BUILDERS, Job.BUILDER);
 		kingdom = TestKingdoms.ruled(civ.state(), parent, new PlayerRef(player.getUUID()));
-		civ.territory().setTestPlan(Plan.of(kind, civ));
+		civ.territory().setTestPlan(Plan.of(kind));
 		TestCleanup.onFinish(context, () -> close(x, z));
 		survey(position());
 		land = LandSurvey.district(civ, level, position()).orElseThrow().key();

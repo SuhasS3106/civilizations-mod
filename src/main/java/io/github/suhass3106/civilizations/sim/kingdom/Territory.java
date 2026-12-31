@@ -3,18 +3,21 @@ package io.github.suhass3106.civilizations.sim.kingdom;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.kingdom.LandMap.TileKey;
+import io.github.suhass3106.civilizations.sim.kingdom.Seats.Seat;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.world.DepositLand;
 import io.github.suhass3106.civilizations.sim.world.DistrictKey;
 import io.github.suhass3106.civilizations.sim.world.Reach;
 import io.github.suhass3106.civilizations.sim.world.Reach.ReachSite;
 import io.github.suhass3106.civilizations.sim.world.Reaches;
+import io.github.suhass3106.civilizations.sim.world.RecentMap;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
+import io.github.suhass3106.civilizations.sim.world.ResourceLands.ResourceLand;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import io.github.suhass3106.civilizations.sim.world.SiteKey;
 import io.github.suhass3106.civilizations.sim.world.WorldPlanView;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
@@ -22,6 +25,8 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class Territory {
+	private static final int MAX_TILES = 1024;
+
 	public record District(String key, Resource resource) {
 	}
 
@@ -33,9 +38,11 @@ public final class Territory {
 
 	private final WorldPlanView plan;
 	private final CivWorldState state;
-	private final int siteSearchRadius;
 	private final Reaches reaches;
+	private final LandMap land;
+	private final RecentMap<TileKey, LandTile> tiles = new RecentMap<>(MAX_TILES);
 	private final Map<String, Optional<District>> landBelowDeposits = new ConcurrentHashMap<>();
+	private final Map<String, Optional<String>> seatsOfLands = new ConcurrentHashMap<>();
 
 	public Territory(WorldPlanView plan, CivWorldState state) {
 		this(plan, state, Reach.DEFAULT_MAX_COST);
@@ -44,23 +51,31 @@ public final class Territory {
 	public Territory(WorldPlanView plan, CivWorldState state, int maxCost) {
 		this.plan = plan;
 		this.state = state;
-		this.siteSearchRadius = (maxCost / Reach.STEP_COST + 2) * 16;
 		this.reaches = new Reaches(plan.sampler(), maxCost);
+		this.land = new LandMap(plan, reaches, Seats.of(state));
 	}
 
 	public WorldPlanView plan() {
 		return plan;
 	}
 
-	public Set<String> neighboursOf(Collection<String> ownedDistrictKeys) {
-		return neighboursOf(ownedDistrictKeys, Seats.of(state));
+	public Seats seats() {
+		return land.seats();
 	}
 
-	public Set<String> neighboursOf(Collection<String> ownedDistrictKeys, Seats seats) {
+	public boolean isReady(TileKey key) {
+		return tiles.known(key).isPresent();
+	}
+
+	public LandTile tile(TileKey key) {
+		return tiles.get(key, land::tile);
+	}
+
+	public Set<String> neighboursOf(Collection<String> ownedDistrictKeys) {
 		Set<String> neighbours = new HashSet<>();
 		Set<Long> boundaryChunks = new HashSet<>();
 		for (String key : ownedDistrictKeys) {
-			for (long packed : districtChunks(key, seats)) {
+			for (long packed : districtChunks(key)) {
 				ChunkKey.unpack(packed).sides().forEach(side -> boundaryChunks.add(side.packed()));
 			}
 		}
@@ -75,42 +90,32 @@ public final class Territory {
 		return neighbours;
 	}
 
-	private Collection<Long> districtChunks(String key, Seats seats) {
-		if (DistrictKey.isPlanted(key)) {
-			return seats.planted().stream()
-				.filter(seat -> seat.key().equals(key))
-				.findFirst()
-				.map(seat -> (Collection<Long>) reaches.of(new ReachSite(seat.key(), seat.pad())).keySet())
-				.orElse(Set.of());
-		}
+	private Collection<Long> districtChunks(String key) {
 		if (DistrictKey.isResource(key)) {
-			return plan.lands().byKey(key).map(land -> (Collection<Long>) land.chunks()).orElse(Set.of());
+			return plan.lands().byKey(key).map(ResourceLand::chunks).orElse(Set.of());
 		}
 		if (DistrictKey.isDeposit(key)) {
 			return plan.deposits().byKey(key).map(DepositLand::chunks).orElse(Set.of());
 		}
-		SiteKey siteKey = SiteKey.parse(key);
+		return place(key).map(place -> reaches.of(place).keySet()).orElse(Set.of());
+	}
+
+	private Optional<ReachSite> place(String seatKey) {
+		if (DistrictKey.isPlanted(seatKey)) {
+			return seats().planted().stream()
+				.filter(seat -> seat.key().equals(seatKey))
+				.map(Seat::place)
+				.findFirst();
+		}
+		SiteKey siteKey = SiteKey.parse(seatKey);
 		return plan.sites().inCell(siteKey.cellX(), siteKey.cellZ()).stream()
-			.filter(s -> s.key().equals(siteKey))
-			.findFirst()
-			.map(site -> (Collection<Long>) reachOf(site).keySet())
-			.orElse(Set.of());
+			.filter(site -> site.key().equals(siteKey))
+			.map(ReachSite::of)
+			.findFirst();
 	}
 
 	public Optional<District> at(int chunkX, int chunkZ) {
-		Optional<District> resource = plan.lands().at(chunkX, chunkZ)
-			.map(land -> new District(land.key(), land.resource()));
-		if (resource.isPresent()) {
-			return resource;
-		}
-		int blockX = (chunkX << 4) + 8;
-		int blockZ = (chunkZ << 4) + 8;
-		Map<String, Map<Long, Integer>> near = new HashMap<>();
-		for (SettlementSite site : plan.sites().near(blockX, blockZ, siteSearchRadius)) {
-			near.put(site.key().text(), reachOf(site));
-		}
-		return Reach.owner(new ChunkKey(chunkX, chunkZ).packed(), near)
-			.map(key -> new District(key, null));
+		return tile(TileKey.of(chunkX, chunkZ)).district(new ChunkKey(chunkX, chunkZ));
 	}
 
 	public Optional<Holder> holder(String districtKey) {
@@ -120,8 +125,8 @@ public final class Territory {
 				return Kingdoms.byId(state, claimedKingdomId).map(Territory::activeHolder);
 			}
 			return DistrictKey.isDeposit(districtKey)
-				? below(districtKey).flatMap(land -> holder(land.key()))
-				: plan.firstOwners().siteCell(districtKey).map(this::cellHolder);
+				? below(districtKey).flatMap(district -> holder(district.key()))
+				: seatOfLand(districtKey).filter(seat -> !seat.equals(districtKey)).flatMap(this::holder);
 		}
 		for (Village village : state.villages) {
 			if (village.landKey().filter(districtKey::equals).isPresent()) {
@@ -142,11 +147,16 @@ public final class Territory {
 			plan.deposits().byKey(key).flatMap(deposit -> at(deposit.chunkX(), deposit.chunkZ())));
 	}
 
+	private Optional<String> seatOfLand(String resourceKey) {
+		return seatsOfLands.computeIfAbsent(resourceKey, key -> plan.lands().byKey(key)
+			.flatMap(resourceLand -> Optional.ofNullable(tile(TileKey.of(resourceLand)).seatByLand().get(key))));
+	}
+
 	public void prepareHolder(String districtKey) {
 		if (DistrictKey.isDeposit(districtKey)) {
-			below(districtKey).ifPresent(land -> prepareHolder(land.key()));
+			below(districtKey).ifPresent(district -> prepareHolder(district.key()));
 		} else if (DistrictKey.isResource(districtKey)) {
-			plan.firstOwners().siteCell(districtKey).ifPresent(this::capitalOf);
+			seatOfLand(districtKey).filter(seat -> !seat.equals(districtKey)).ifPresent(this::prepareHolder);
 		} else if (!DistrictKey.isPlanted(districtKey)) {
 			capitalOf(Founding.cellText(SiteKey.parse(districtKey)));
 		}
@@ -180,9 +190,5 @@ public final class Territory {
 
 	private static Holder activeHolder(Kingdom kingdom) {
 		return new Holder(kingdom.siteCell, kingdom.id, kingdom.name, kingdom.colour);
-	}
-
-	private Map<Long, Integer> reachOf(SettlementSite site) {
-		return reaches.of(ReachSite.of(site));
 	}
 }
