@@ -150,9 +150,9 @@ public final class RailSection {
 						coaches = 0;
 						refresh.run();
 					});
-				buy.active(!RailForms.lineFull(line));
+				buy.active(line.hasRoom());
 				if (!buy.active()) {
-					buy.tooltip(Component.translatable("civilizations.rail.line_full", line.maxTrains()));
+					buy.tooltip(Component.translatable("civilizations.rail.line_full"));
 				}
 				top.child(buy);
 			}
@@ -224,7 +224,7 @@ public final class RailSection {
 					Math.round(line.length()), line.cost()));
 			}
 			case ACTIVE -> row.child(Sections.text(theme, "ink_muted", "civilizations.rail.open_detail",
-				line.trains().size(), line.maxTrains(), Math.round(line.length()), line.cost()));
+				line.trains().size(), Math.round(line.length()), line.cost()));
 			case PLANNING -> row.child(Sections.text(theme, "ink_muted", "civilizations.rail.planning_detail"));
 			case FAILED -> row.child(Sections.text(theme, "negative", "civilizations.rail.failed_detail"));
 			case ABANDONED, QUOTED -> {
@@ -263,7 +263,7 @@ public final class RailSection {
 			composing = NONE;
 			refresh.run();
 		});
-		buy.active(fits && !RailForms.lineFull(line));
+		buy.active(fits && line.hasRoom());
 		if (!fits) {
 			buy.tooltip(Component.translatable("civilizations.rail.too_long"));
 		}

@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.rail.train.RailRules;
+import io.github.suhass3106.civilizations.sim.rail.train.Service;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
 import io.github.suhass3106.civilizations.sim.military.Appointment;
 import io.github.suhass3106.civilizations.sim.military.Role;
@@ -54,7 +55,7 @@ class RightsTest {
 		PlayerRef member = player(2, "Ben");
 		k.rulers.add(ruler);
 		Roles.appoint(state, new Appointment(k.id, member, Role.MEMBER, Optional.empty()));
-		TrainState train = new TrainState(1, 5, 1, 1, java.util.List.of());
+		TrainState train = new TrainState(1, 5, Service.NONE, 1, java.util.List.of());
 		assertTrue(RailRules.canDrive(state, train, ruler.id()));
 		assertFalse(RailRules.canDrive(state, train, member.id()));
 		assertTrue(Rights.set(state, k.id, ruler, Role.MEMBER, Right.TRAINS, true));

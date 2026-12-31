@@ -9,9 +9,20 @@ import org.junit.jupiter.api.Test;
 
 class TrainMotionTest {
 	private static final RailSettings SETTINGS = RailSettings.defaults();
+	private static final double NO_SIGNAL = Double.POSITIVE_INFINITY;
+
+	@Test
+	void aRedSignalStopsATrainWithoutAnArrival() {
+		TrainState train = moving();
+		for (int i = 0; i < 2000; i++) {
+			TrainMotion.tick(train, 500, 256, SETTINGS, false);
+		}
+		assertEquals(256, train.distance, 1e-9);
+		assertEquals(TrainPhase.BRAKING, train.phase);
+	}
 
 	private static TrainState moving() {
-		TrainState train = new TrainState(1, 1, 1, 1, List.of(CarKind.LOCOMOTIVE));
+		TrainState train = new TrainState(1, 1, Service.NONE, 1, List.of(CarKind.LOCOMOTIVE));
 		train.phase = TrainPhase.ACCELERATING;
 		return train;
 	}
@@ -85,7 +96,7 @@ class TrainMotionTest {
 	void notchTwoCruisesAtHalfSpeed() {
 		TrainState train = driven(2);
 		for (int i = 0; i < 400; i++) {
-			TrainMotion.tick(train, 5000, SETTINGS, true);
+			TrainMotion.tick(train, 5000, NO_SIGNAL, SETTINGS, true);
 		}
 		assertEquals(SETTINGS.maxSpeed() / 2, train.velocity, 1e-9);
 		assertEquals(TrainPhase.CRUISING, train.phase);
@@ -95,11 +106,11 @@ class TrainMotionTest {
 	void notchZeroStopsTheTrainOnTheTrack() {
 		TrainState train = driven(4);
 		for (int i = 0; i < 200; i++) {
-			TrainMotion.tick(train, 5000, SETTINGS, true);
+			TrainMotion.tick(train, 5000, NO_SIGNAL, SETTINGS, true);
 		}
 		train.driverNotch = 0;
 		for (int i = 0; i < 400; i++) {
-			TrainMotion.tick(train, 5000, SETTINGS, true);
+			TrainMotion.tick(train, 5000, NO_SIGNAL, SETTINGS, true);
 		}
 		assertEquals(0, train.velocity, 1e-9);
 		assertTrue(train.distance < 5000);
@@ -111,7 +122,7 @@ class TrainMotionTest {
 		TrainState train = driven(4);
 		train.maxDistance = 50;
 		for (int i = 0; i < 1000; i++) {
-			TrainMotion.tick(train, 5000, SETTINGS, true);
+			TrainMotion.tick(train, 5000, NO_SIGNAL, SETTINGS, true);
 			assertTrue(train.distance <= 50, "distance " + train.distance);
 		}
 	}
@@ -120,7 +131,7 @@ class TrainMotionTest {
 	void notchIsIgnoredWhenNotDriven() {
 		TrainState train = driven(0);
 		for (int i = 0; i < 300; i++) {
-			TrainMotion.tick(train, 5000, SETTINGS, false);
+			TrainMotion.tick(train, 5000, NO_SIGNAL, SETTINGS, false);
 		}
 		assertEquals(SETTINGS.maxSpeed(), train.velocity, 1e-9);
 	}

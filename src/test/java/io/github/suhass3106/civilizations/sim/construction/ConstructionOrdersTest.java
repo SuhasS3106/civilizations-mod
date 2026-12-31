@@ -22,6 +22,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
+import io.github.suhass3106.civilizations.sim.rail.train.Service;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -276,7 +277,7 @@ class ConstructionOrdersTest {
 		throat.stationVillageId = v.id;
 		throat.stationBuildingId = station.id();
 		rail.edges.add(throat);
-		TrainState train = new TrainState(rail.newId(), v.id, 99, 1, List.of(CarKind.LOCOMOTIVE));
+		TrainState train = new TrainState(rail.newId(), v.id, Service.NONE, 1, List.of(CarKind.LOCOMOTIVE));
 		train.platformEdgeId = throat.id;
 		rail.trains.add(train);
 		assertEquals(List.of(Invalid.STATION_BUSY),

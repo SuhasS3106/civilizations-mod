@@ -13,7 +13,11 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | How far is one cell of a search from a different cell? | `sim/world/GridCell` `distance` | A private `distance` in a record `Cell` |
 | Is this place in this rectangle? Which rectangle is around these blocks? | `sim/world/Area` `contains`, `covering`, `grown` | A private record `Box` |
 | How long is the route of a line? | `sim/rail/plan/RouteSearch` `length` | A loop that adds distances |
-| Which lines go from one settlement to another? | `sim/rail/RailPaths` `find`, `onward`, `reachable` | A search over `Link` or `RailEdge` |
+| Which lines go from one settlement to another? | `sim/rail/RailPaths` `find`, `from`, `reachable` | A search over `Link` or `RailEdge` |
+| Can a train go to the next station, and on which track? | `sim/rail/train/RailTraffic` `nextLeg`, `clearance`, `track` | A rule in the train loop or in a screen |
+| Do the stations have sufficient tracks for one more train or for new stops? | `sim/rail/train/RailTraffic` `hasRoom`, `everyoneArrives` | A count of trains on a line |
+| Which sections does a train hold? | `sim/rail/train/TrainSections` `take`, `release`, `holdBody` | A write to `sectionHolder` in a train class |
+| What are the stops of a train? | `sim/rail/train/Service` `nextStop`, `previousStop`, `refusal` | The two ends of a line |
 | Which train holds a line or a part of a line? | `sim/rail/RailNetwork` `hold`, `holdIfFree`, `isHeld`, `isHeldBy`, `isFreeFor`, `releaseEdge` | A read of `sectionHolder` |
 | How much does a line cost? | `sim/rail/LineQuote` `total` | A sum of the four parts |
 | In which direction is it? | `sim/rail/Vec3d` `yawTo` | `Math.atan2` of two differences |

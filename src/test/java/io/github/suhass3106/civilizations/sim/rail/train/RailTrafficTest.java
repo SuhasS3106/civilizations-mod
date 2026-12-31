@@ -1,0 +1,208 @@
+package io.github.suhass3106.civilizations.sim.rail.train;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
+import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.RailScene;
+import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.BooleanSupplier;
+import org.junit.jupiter.api.Test;
+
+class RailTrafficTest {
+	private static final int LONG_ENOUGH = 40_000;
+
+	private final RailScene scene = new RailScene();
+	private long tick;
+
+	private void run(BooleanSupplier until) {
+		for (int i = 0; i < LONG_ENOUGH && !until.getAsBoolean(); i++) {
+			step();
+		}
+		assertTrue(until.getAsBoolean(), () -> "it did not occur in " + LONG_ENOUGH + " ticks: " + scene.network.trains.stream()
+			.map(train -> train.phase + " " + train.distance + " " + train.route + " " + train.service).toList()
+			+ scene.network.sectionHolder);
+	}
+
+	private void step() {
+		Trains.advance(scene.state, tick, tick + 1, SimConfig.defaults(), RailSettings.defaults());
+		tick++;
+	}
+
+	private int village(TrainState train) {
+		return scene.network.villageOf(train.atNode);
+	}
+
+	private void stops(TrainState train, Integer... stops) {
+		assertEquals(Optional.empty(), TrainDispatch.setStops(scene.network, train, List.of(stops)));
+	}
+
+	private boolean moves(TrainState train) {
+		return train.velocity > 0;
+	}
+
+	@Test
+	void aTrainGoesThroughBWithoutAStop() {
+		int a = scene.station(0, 0, 1);
+		int b = scene.station(1000, 0, 1);
+		int c = scene.station(2000, 0, 1);
+		TrainState train = scene.train(a, scene.line(a, b));
+		scene.line(b, c);
+		stops(train, a, c);
+		run(() -> moves(train));
+		run(() -> train.phase == TrainPhase.DOCKED);
+		assertEquals(c, village(train));
+		assertEquals(a, train.service.nextStop());
+	}
+
+	@Test
+	void twoTrainsFollowEachOther() {
+		int a = scene.station(0, 0, 2);
+		int b = scene.station(2000, 0, 3);
+		RailEdge line = scene.line(a, b);
+		TrainState first = scene.train(a, line);
+		TrainState second = scene.train(a, line);
+		run(() -> moves(first) && moves(second));
+		assertTrue(scene.network.isHeldBy(line.id, first.id));
+		assertTrue(scene.network.isHeldBy(line.id, second.id));
+		run(() -> village(first) == b && village(second) == b);
+	}
+
+	@Test
+	void trainsNeverMeetOnOneLine() {
+		int a = scene.station(0, 0, 2);
+		int b = scene.station(1000, 0, 2);
+		RailEdge line = scene.line(a, b);
+		TrainState first = scene.train(a, line);
+		run(() -> village(first) == b);
+		TrainState second = scene.train(a, line);
+		for (int i = 0; i < LONG_ENOUGH; i++) {
+			step();
+			assertFalse(directions(line).size() > 1, "two trains come toward each other");
+		}
+	}
+
+	private List<Boolean> directions(RailEdge line) {
+		return scene.network.trains.stream().flatMap(train -> train.route.stream())
+			.filter(part -> part.edgeId() == line.id).map(part -> part.reversed()).distinct().toList();
+	}
+
+	@Test
+	void aTrainWaitsForAFreeTrack() {
+		int a = scene.station(0, 0, 1);
+		int b = scene.station(1000, 0, 1);
+		int c = scene.station(2000, 0, 2);
+		TrainState first = scene.train(a, scene.line(a, b));
+		TrainState second = scene.train(b, scene.line(b, c));
+		stops(first, a, c);
+		for (int i = 0; i < 100; i++) {
+			step();
+		}
+		assertEquals(TrainPhase.DOCKED, first.phase);
+		run(() -> village(second) == c);
+		List<Integer> seen = new ArrayList<>(List.of(village(second)));
+		run(() -> {
+			if (seen.getLast() != village(second)) {
+				seen.add(village(second));
+			}
+			return seen.size() == 4;
+		});
+	}
+
+	@Test
+	void stopsThatWouldBlockAnotherTrainAreRefused() {
+		int a = scene.station(0, 0, 1);
+		int b = scene.station(1000, 0, 1);
+		int c = scene.station(2000, 0, 1);
+		TrainState first = scene.train(a, scene.line(a, b));
+		scene.train(b, scene.line(b, c));
+		assertTrue(TrainDispatch.setStops(scene.network, first, List.of(a, c)).isPresent());
+	}
+
+	@Test
+	void aRemovedLineSendsTheTrainBack() {
+		int a = scene.station(0, 0, 1);
+		int b = scene.station(1000, 0, 1);
+		TrainState train = scene.train(a, scene.line(a, b));
+		run(() -> train.distance > 400);
+		scene.network.edges.removeIf(edge -> edge.stationVillageId == b);
+		run(() -> train.phase == TrainPhase.DOCKED);
+		assertEquals(a, village(train));
+		assertEquals(b, train.service.nextStop());
+	}
+
+	@Test
+	void aTrainStopsAtTheStationBeforeALineThatWentAway() {
+		int a = scene.station(0, 0, 1);
+		int b = scene.station(1000, 0, 1);
+		int c = scene.station(2000, 0, 1);
+		TrainState train = scene.train(a, scene.line(a, b));
+		RailEdge second = scene.line(b, c);
+		stops(train, a, c);
+		run(() -> train.route.stream().anyMatch(part -> part.edgeId() == second.id));
+		scene.network.edges.remove(second);
+		run(() -> train.phase == TrainPhase.DOCKED);
+		assertEquals(b, village(train));
+	}
+
+	@Test
+	void theTrainsBehindALostTrackAlsoGoBack() {
+		int a = scene.station(0, 0, 2);
+		int b = scene.station(3000, 0, 3);
+		RailEdge line = scene.line(a, b);
+		TrainState first = scene.train(a, line);
+		TrainState second = scene.train(a, line);
+		run(() -> moves(first) && moves(second) && Math.max(first.distance, second.distance) > 1500);
+		TrainState ahead = first.distance > second.distance ? first : second;
+		int track = ahead.route.get(ahead.route.size() - 2).edgeId();
+		scene.network.edges.removeIf(edge -> edge.id == track);
+		step();
+		for (TrainState train : List.of(first, second)) {
+			assertEquals(new DirectedEdge(line.id, true), train.route.getFirst());
+		}
+		run(() -> first.phase == TrainPhase.DOCKED);
+		run(() -> village(first) == b || village(second) == b);
+	}
+
+	@Test
+	void theTrainThatWaitedLongestGoesFirst() {
+		int a = scene.station(0, 0, 2);
+		int b = scene.station(1000, 0, 1);
+		RailEdge line = scene.line(a, b);
+		TrainState early = scene.train(a, line);
+		TrainState late = scene.train(a, line);
+		late.phaseTicks = 50;
+		run(() -> moves(early) || moves(late));
+		assertTrue(moves(late));
+	}
+
+	@Test
+	void aTrainTooMuchForTheTracksIsRefused() {
+		int a = scene.station(0, 0, 2);
+		int b = scene.station(1000, 0, 1);
+		RailEdge line = scene.line(a, b);
+		scene.train(a, line);
+		assertTrue(RailTraffic.hasRoom(scene.network, line));
+		scene.train(a, line);
+		assertFalse(RailTraffic.hasRoom(scene.network, line));
+	}
+
+	@Test
+	void aTrainFacesItsNextLine() {
+		int a = scene.station(0, 0, 1);
+		int b = scene.station(1000, 0, 1);
+		int c = scene.station(2000, 0, 1);
+		TrainState train = scene.train(a, scene.line(a, b));
+		scene.line(b, c);
+		stops(train, a, b, c, b);
+		run(() -> train.phase == TrainPhase.DOCKED && village(train) == b);
+		assertEquals(scene.gate(b, CardinalDir.EAST).id(), train.atNode);
+	}
+}

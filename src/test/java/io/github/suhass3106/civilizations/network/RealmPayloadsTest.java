@@ -83,8 +83,8 @@ class RealmPayloadsTest {
 				new ViewPart.LineRow(4, "Alpha", "Beta", EdgeStatus.ACTIVE, 200, 200, 450, List.of(new ViewPart.TrainRow(9,
 					TrainPhase.CRUISING, 12, java.util.Map.of("minecraft:oak_log", 5L), 2,
 					List.of(CarKind.LOCOMOTIVE, CarKind.WAGON), java.util.Map.of("minecraft:wheat", 32L))),
-					1, 2, 40.5, 3, Optional.empty()),
-					new ViewPart.LineRow(5, "Beta", "Gamma", EdgeStatus.QUOTED, 0, 412, 2960, List.of(), 2, 3, 0, 0,
+					1, 2, 40.5, true, Optional.empty()),
+					new ViewPart.LineRow(5, "Beta", "Gamma", EdgeStatus.QUOTED, 0, 412, 2960, List.of(), 2, 3, 0, false,
 						Optional.of(new ViewPart.QuoteRow(new LineQuote(1648, 860, 452, 7, 36000), 12000)))),
 				List.of(new ViewPart.StationRow(1, "Alpha", 10, -20)),
 				new ViewPart.RailTerms(2, 4096, 256, 8)));

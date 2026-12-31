@@ -732,7 +732,7 @@ public final class RealmPartCodec {
 		buf.writeVarInt(r.fromVillageId());
 		buf.writeVarInt(r.toVillageId());
 		buf.writeDouble(r.longestTrain());
-		buf.writeVarInt(r.maxTrains());
+		buf.writeBoolean(r.hasRoom());
 		writeQuote(buf, r.quote());
 	}
 
@@ -746,7 +746,7 @@ public final class RealmPartCodec {
 				int passengers = b.readVarInt();
 				List<CarKind> cars = readList(b, c -> c.readEnum(CarKind.class));
 				return new ViewPart.TrainRow(id, phase, food, cargo, passengers, cars, readAmounts(b));
-			}), buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readVarInt(), readQuote(buf));
+			}), buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readBoolean(), readQuote(buf));
 	}
 
 	private static void writeQuote(FriendlyByteBuf buf, Optional<ViewPart.QuoteRow> quote) {

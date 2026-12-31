@@ -10,17 +10,21 @@ public final class TrainMotion {
 	}
 
 	public static void tick(TrainState train, double routeLength, RailSettings settings) {
-		tick(train, routeLength, settings, false);
+		tick(train, routeLength, Double.POSITIVE_INFINITY, settings, false);
 	}
 
-	public static void tick(TrainState train, double routeLength, RailSettings settings, boolean driven) {
+	public static double brakingDistance(double velocity, RailSettings settings) {
+		return velocity * velocity / (2 * settings.deceleration()) + velocity;
+	}
+
+	public static void tick(TrainState train, double routeLength, double signal, RailSettings settings, boolean driven) {
 		double top = driven && train.driverNotch >= 0
 			? settings.maxSpeed() * train.driverNotch / MAX_NOTCH
 			: settings.maxSpeed();
-		double stop = Math.min(routeLength, train.maxDistance);
+		double limit = Math.min(signal, train.maxDistance);
+		double stop = Math.min(routeLength, limit);
 		double gap = stop - train.distance;
-		double braking = train.velocity * train.velocity / (2 * settings.deceleration());
-		if (gap <= braking + train.velocity || train.velocity > top + EPSILON) {
+		if (gap <= brakingDistance(train.velocity, settings) || train.velocity > top + EPSILON) {
 			train.phase = TrainPhase.BRAKING;
 			train.velocity = Math.max(0, train.velocity - settings.deceleration());
 		} else if (train.velocity < top) {
@@ -33,7 +37,7 @@ public final class TrainMotion {
 		if (stop - train.distance <= EPSILON) {
 			train.distance = stop;
 			train.velocity = 0;
-			if (routeLength <= train.maxDistance) {
+			if (routeLength <= limit) {
 				train.phase = TrainPhase.ARRIVING;
 				train.phaseTicks = 0;
 			}

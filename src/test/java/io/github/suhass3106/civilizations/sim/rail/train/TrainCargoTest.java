@@ -31,7 +31,7 @@ class TrainCargoTest {
 		for (int i = 0; i < wagons; i++) {
 			cars.add(CarKind.WAGON);
 		}
-		return new TrainState(1, 1, 1, 1, cars);
+		return new TrainState(1, 1, Service.NONE, 1, cars);
 	}
 
 	@Test

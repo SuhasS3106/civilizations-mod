@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 public final class RailPaths {
 	public static final double TURN = 320;
 
-	public record Leg(int edgeId, boolean reversed, boolean turnsBefore) {
+	public record Leg(int edgeId, boolean reversed) {
 		public int startNode(RailEdge line) {
 			return reversed ? line.toNode : line.fromNode;
 		}
@@ -61,14 +61,14 @@ public final class RailPaths {
 
 	public static Optional<Path> find(RailNetwork network, int fromVillage, int toVillage) {
 		return search(network, network.nodes.stream().filter(node -> node.villageId() == fromVillage).toList(),
-			true, toVillage);
+			toVillage);
 	}
 
-	public static Optional<Path> onward(RailNetwork network, RailNode arrival, int toVillage) {
-		return search(network, List.of(arrival), false, toVillage);
+	public static Optional<Path> from(RailNetwork network, RailNode track, int toVillage) {
+		return search(network, List.of(track), toVillage);
 	}
 
-	private static Optional<Path> search(RailNetwork network, List<RailNode> starts, boolean docked, int toVillage) {
+	private static Optional<Path> search(RailNetwork network, List<RailNode> starts, int toVillage) {
 		PriorityQueue<Arrival> open = new PriorityQueue<>(ORDER);
 		starts.forEach(node -> open.add(new Arrival(node, 0, null, null)));
 		Set<Integer> done = new HashSet<>();
@@ -79,14 +79,16 @@ public final class RailPaths {
 			}
 			if (done.add(at.node.id())) {
 				exits(network, at.node).forEach(exit -> {
-					boolean turns = exit.id() == at.node.id();
-					double station = docked && at.leg == null ? 0 : turns ? TURN : trackLength(network, exit);
-					legs(network, exit, turns && at.leg != null)
-						.forEach(leg -> open.add(arrive(network, at, station, leg)));
+					double station = at.leg == null ? 0 : throughStation(network, at.node, exit);
+					legs(network, exit).forEach(leg -> open.add(arrive(network, at, station, leg)));
 				});
 			}
 		}
 		return Optional.empty();
+	}
+
+	private static double throughStation(RailNetwork network, RailNode arrival, RailNode exit) {
+		return exit.id() == arrival.id() ? TURN : trackLength(network, exit);
 	}
 
 	private static Arrival arrive(RailNetwork network, Arrival from, double station, Leg leg) {
@@ -102,12 +104,12 @@ public final class RailPaths {
 			.sorted(Comparator.comparingInt(RailNode::id));
 	}
 
-	private static Stream<Leg> legs(RailNetwork network, RailNode exit, boolean turns) {
+	private static Stream<Leg> legs(RailNetwork network, RailNode exit) {
 		return network.edges.stream()
 			.filter(line -> line.kind == EdgeKind.MAIN && line.status == EdgeStatus.ACTIVE)
 			.filter(line -> line.fromNode == exit.id() || line.toNode == exit.id())
 			.sorted(Comparator.comparingInt(line -> line.id))
-			.map(line -> new Leg(line.id, line.toNode == exit.id(), turns));
+			.map(line -> new Leg(line.id, line.toNode == exit.id()));
 	}
 
 	private static double trackLength(RailNetwork network, RailNode exit) {

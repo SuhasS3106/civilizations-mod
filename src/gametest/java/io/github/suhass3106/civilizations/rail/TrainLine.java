@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
+import io.github.suhass3106.civilizations.sim.rail.train.Service;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
 import io.github.suhass3106.civilizations.train.TrainEntity;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -58,7 +59,7 @@ final class TrainLine {
 		platform.status = EdgeStatus.ACTIVE;
 		platform.builtDistance = platform.length();
 		network.edges.add(platform);
-		TrainState train = new TrainState(network.newId(), -100 - slot, -1, -1, cars);
+		TrainState train = new TrainState(network.newId(), -100 - slot, Service.NONE, -1, cars);
 		train.platformEdgeId = platform.id;
 		network.trains.add(train);
 		ServerLevel level = h.getLevel();

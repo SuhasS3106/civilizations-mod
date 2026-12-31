@@ -68,10 +68,6 @@ public final class RailRules {
 			: new RailSpline(List.of(throat.segments.get(throat.segments.size() - 1))).length();
 	}
 
-	public static int maxTrains(RailNetwork network, RailEdge main) {
-		return platforms(network, main.fromNode) + platforms(network, main.toNode) - 1;
-	}
-
 	public static boolean canDrive(CivWorldState state, TrainState train, UUID player) {
 		return state.kingdoms.stream()
 			.filter(k -> k.villageIds.contains(train.villageId))

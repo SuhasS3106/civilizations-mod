@@ -23,13 +23,13 @@ class CarSizeTest {
 
 	@Test
 	void lengthIsTheSumOfTheCars() {
-		TrainState train = new TrainState(1, 1, 1, 1, List.of(CarKind.LOCOMOTIVE, CarKind.COACH, CarKind.WAGON));
+		TrainState train = new TrainState(1, 1, Service.NONE, 1, List.of(CarKind.LOCOMOTIVE, CarKind.COACH, CarKind.WAGON));
 		assertEquals(37.95, train.length(), 1e-9);
 	}
 
 	@Test
 	void carCentresFollowTheLengths() {
-		TrainState train = new TrainState(1, 1, 1, 1, List.of(CarKind.LOCOMOTIVE, CarKind.COACH, CarKind.WAGON));
+		TrainState train = new TrainState(1, 1, Service.NONE, 1, List.of(CarKind.LOCOMOTIVE, CarKind.COACH, CarKind.WAGON));
 		train.distance = 100;
 		assertEquals(100 - 8.475, train.carCentre(0), 1e-9);
 		assertEquals(100 - 22.95, train.carCentre(1), 1e-9);

@@ -36,6 +36,10 @@ public final class RailNetwork {
 		sectionHolder.entrySet().removeIf(held -> held.getKey().edgeId() == edgeId && held.getValue() == trainId);
 	}
 
+	public void releaseAll(int trainId) {
+		sectionHolder.values().removeIf(holder -> holder == trainId);
+	}
+
 	public boolean isHeld(int edgeId) {
 		return holders(edgeId).findAny().isPresent();
 	}

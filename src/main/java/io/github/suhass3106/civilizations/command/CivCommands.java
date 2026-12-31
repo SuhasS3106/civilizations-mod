@@ -161,7 +161,7 @@ public final class CivCommands {
 	private static Component trainList(CivServer civ) {
 		List<String> lines = new ArrayList<>();
 		for (TrainState train : civ.state().rail.trains) {
-			lines.add("#" + train.id + " line " + train.mainEdgeId + " " + train.phase + " at node " + train.atNode
+			lines.add("#" + train.id + " stops " + train.service.stops() + " next " + train.service.nextStop() + " " + train.phase + " at node " + train.atNode
 				+ " food " + train.food + " cargo " + train.cargo + " passengers " + train.passengers.size()
 				+ " orders " + train.orders);
 		}

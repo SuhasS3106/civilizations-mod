@@ -39,10 +39,6 @@ public final class RailForms {
 		return length(cars) <= line.longestTrain();
 	}
 
-	public static boolean lineFull(ViewPart.LineRow line) {
-		return line.trains().size() >= line.maxTrains();
-	}
-
 	public static int distance(ViewPart.StationRow a, ViewPart.StationRow b) {
 		return (int) Math.round(Math.hypot(a.x() - b.x(), a.z() - b.z()));
 	}

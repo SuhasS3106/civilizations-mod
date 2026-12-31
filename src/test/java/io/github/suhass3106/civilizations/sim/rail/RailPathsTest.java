@@ -26,7 +26,7 @@ class RailPathsTest {
 		RailEdge first = scene.line(a, b);
 		RailEdge second = scene.line(b, c);
 		Path path = find(a, c);
-		assertEquals(List.of(new Leg(first.id, false, false), new Leg(second.id, false, false)), path.legs());
+		assertEquals(List.of(new Leg(first.id, false), new Leg(second.id, false)), path.legs());
 		assertEquals(first.length() + second.length() + 2 * RailScene.TRACK, path.length(), 1);
 		assertEquals(List.of(a, b, c), path.villages(scene.network));
 	}
@@ -35,7 +35,7 @@ class RailPathsTest {
 	void theWayBackUsesTheLinesInReverse() {
 		RailEdge first = scene.line(a, b);
 		RailEdge second = scene.line(b, c);
-		assertEquals(List.of(new Leg(second.id, true, false), new Leg(first.id, true, false)), find(c, a).legs());
+		assertEquals(List.of(new Leg(second.id, true), new Leg(first.id, true)), find(c, a).legs());
 	}
 
 	@Test
@@ -53,7 +53,7 @@ class RailPathsTest {
 		RailEdge first = scene.line(a, b);
 		RailEdge second = scene.line(b, CardinalDir.WEST, c, CardinalDir.WEST);
 		Path path = find(a, c);
-		assertEquals(List.of(new Leg(first.id, false, false), new Leg(second.id, false, true)), path.legs());
+		assertEquals(List.of(new Leg(first.id, false), new Leg(second.id, false)), path.legs());
 		assertEquals(first.length() + second.length() + RailPaths.TURN, path.length(), 1e-6);
 	}
 

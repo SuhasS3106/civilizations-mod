@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
+import io.github.suhass3106.civilizations.sim.rail.RailScene;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
@@ -62,13 +63,12 @@ class RailLinesTest {
 
 	@Test
 	void trainsAreListedUnderTheirLine() {
-		CivWorldState state = state();
-		RailEdge first = state.rail.edges.get(0);
-		TrainState train = new TrainState(state.rail.newId(), 1, first.id, first.fromNode,
-			List.of(CarKind.LOCOMOTIVE, CarKind.WAGON));
+		RailScene scene = new RailScene();
+		CivWorldState state = scene.state;
+		int home = scene.station(0, 0, 1);
+		TrainState train = scene.train(home, scene.line(home, scene.station(1000, 0, 1)));
 		train.cargo.put("minecraft:oak_log", 4L);
 		train.orders.put("minecraft:wheat", 32L);
-		state.rail.trains.add(train);
 		ViewPart.TrainRow row = RailLines.of(state, 1, SETTINGS).lines().get(0).trains().get(0);
 		assertEquals(train.id, row.trainId());
 		assertEquals(4L, row.cargo().get("minecraft:oak_log"));

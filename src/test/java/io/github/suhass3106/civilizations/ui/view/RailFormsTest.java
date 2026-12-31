@@ -18,7 +18,7 @@ class RailFormsTest {
 	private static final ViewPart.StationRow FAR = new ViewPart.StationRow(3, "Far", 1000, 0);
 
 	private static ViewPart.LineRow line(int from, int to, EdgeStatus status) {
-		return new ViewPart.LineRow(7, "", "", status, 0, 0, 0, List.of(), from, to, 45, 1, Optional.empty());
+		return new ViewPart.LineRow(7, "", "", status, 0, 0, 0, List.of(), from, to, 45, true, Optional.empty());
 	}
 
 	private static ViewPart.LinesPart part(ViewPart.LineRow... lines) {

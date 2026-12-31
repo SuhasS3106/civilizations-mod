@@ -573,7 +573,7 @@ public final class CivCommandsGameTest {
 			context.assertValueEqual(edge.status, EdgeStatus.ABANDONED, "abandoned status");
 			int result = run(context, gamemaster(player), "civ rail train buy " + edge.id + " L");
 			context.assertValueEqual(result, 0, "buy train refused");
-			context.assertTrue(rail.trains.stream().noneMatch(t -> t.mainEdgeId == edge.id), "no train bought");
+			context.assertTrue(rail.trains.stream().noneMatch(t -> t.villageId == village.id), "no train bought");
 		} finally {
 			rail.edges.remove(edge);
 			rail.nodes.remove(from);

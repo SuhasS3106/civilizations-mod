@@ -92,7 +92,7 @@ class TrainsTest {
 			tick(state, t, t + 1);
 			t++;
 		}
-		int destination = train.route.get(2).edgeId();
+		int destination = train.route.getLast().edgeId();
 		state.rail.edges.removeIf(e -> e.id == destination);
 		for (int i = 0; i < 3000 && train.phase != TrainPhase.DOCKED; i++) {
 			tick(state, t, t + 1);
@@ -104,7 +104,7 @@ class TrainsTest {
 	}
 
 	@Test
-	void turnBackNearOriginStaysWithinNewRoute() {
+	void aTrainThatIsStillAtItsPlatformStaysThere() {
 		CivWorldState state = state(1, 1);
 		TrainState train = state.rail.train(buy(state)).orElseThrow();
 		long t = 0;
@@ -114,10 +114,10 @@ class TrainsTest {
 		}
 		int destination = train.route.get(train.route.size() - 1).edgeId();
 		state.rail.edges.removeIf(e -> e.id == destination);
+		int home = train.atNode;
 		tick(state, t, t + 1);
-		double chainLength = TrainDispatch.chain(state.rail, train.route).orElseThrow().length();
-		assertTrue(train.distance >= 0 && train.distance <= chainLength,
-			"distance=" + train.distance + " exceeded chainLength=" + chainLength);
+		assertEquals(TrainPhase.DOCKED, train.phase);
+		assertEquals(home, train.atNode);
 	}
 
 	@Test

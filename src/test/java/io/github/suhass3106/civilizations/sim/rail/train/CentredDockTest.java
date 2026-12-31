@@ -144,7 +144,7 @@ class CentredDockTest {
 		}
 		assertEquals(TrainPhase.ARRIVING, train.phase);
 		RouteChain chain = TrainDispatch.chain(state.rail, train.route).orElseThrow();
-		assertEquals(chain.startOf(4) + train.dockOffset(), train.distance, EPSILON);
+		assertEquals(chain.startOf(chain.parts() - 1) + train.dockOffset(), train.distance, EPSILON);
 		while (train.phase != TrainPhase.DOCKED && t < 40000) {
 			Trains.advance(state, t, t + 1, SimConfig.defaults(), RailSettings.defaults());
 			t++;
@@ -208,7 +208,7 @@ class CentredDockTest {
 			Trains.advance(state, t, t + 1, SimConfig.defaults(), RailSettings.defaults());
 			t++;
 		}
-		int destinationNear = train.route.get(3).edgeId();
+		int destinationNear = train.route.get(train.route.size() - 2).edgeId();
 		state.rail.edges.removeIf(e -> e.id == destinationNear);
 		for (int i = 0; i < 6000 && train.phase != TrainPhase.DOCKED; i++) {
 			Trains.advance(state, t, t + 1, SimConfig.defaults(), RailSettings.defaults());

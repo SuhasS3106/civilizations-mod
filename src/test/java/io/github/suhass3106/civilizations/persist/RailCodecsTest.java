@@ -18,7 +18,10 @@ import io.github.suhass3106.civilizations.sim.rail.LineQuote;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailNetworkTest;
+import io.github.suhass3106.civilizations.sim.rail.RailScene;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.rail.train.Service;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
 import java.util.List;
 import net.minecraft.nbt.NbtOps;
 import org.junit.jupiter.api.Test;
@@ -43,6 +46,27 @@ class RailCodecsTest {
 	void networkRoundTripsInNbt() {
 		RailNetwork n = RailNetworkTest.sample();
 		assertEquals(n, roundTrip(NbtOps.INSTANCE, n));
+	}
+
+	@Test
+	void aTrainOfAnOldSaveGoesBetweenTheEndsOfItsLine() {
+		RailScene scene = new RailScene();
+		int home = scene.station(0, 0, 1);
+		int other = scene.station(1000, 0, 1);
+		RailEdge line = scene.line(home, other);
+		TrainState train = scene.train(home, line);
+		var json = RailCodecs.NETWORK.encodeStart(JsonOps.INSTANCE, scene.network).getOrThrow().getAsJsonObject();
+		var saved = json.getAsJsonArray("trains").get(0).getAsJsonObject();
+		saved.remove("service");
+		saved.addProperty("mainEdge", line.id);
+		assertEquals(new Service(List.of(home, other), 1), readService(json));
+		saved.addProperty("atNode", line.toNode);
+		assertEquals(new Service(List.of(home, other), 0), readService(json));
+		assertEquals(home, train.villageId);
+	}
+
+	private static Service readService(com.google.gson.JsonObject json) {
+		return RailCodecs.NETWORK.parse(JsonOps.INSTANCE, json).getOrThrow().trains.getFirst().service;
 	}
 
 	@Test

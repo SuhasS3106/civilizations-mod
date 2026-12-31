@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.Passenger;
+import io.github.suhass3106.civilizations.sim.rail.train.Service;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
 import java.util.ArrayList;
@@ -42,7 +43,7 @@ public class RailNetworkTest {
 		retired.stationLevel = 2;
 		retired.platformTrack = 0;
 		n.retiredThroats.add(retired);
-		TrainState train = new TrainState(n.newId(), 3, 3, 1, List.of(CarKind.LOCOMOTIVE, CarKind.WAGON, CarKind.COACH));
+		TrainState train = new TrainState(n.newId(), 3, new Service(List.of(3, 5), 1), 1, List.of(CarKind.LOCOMOTIVE, CarKind.WAGON, CarKind.COACH));
 		train.route = new ArrayList<>(List.of(new DirectedEdge(4, true), new DirectedEdge(3, false)));
 		train.distance = 12.25;
 		train.velocity = 0.5;
@@ -55,6 +56,7 @@ public class RailNetworkTest {
 		train.orders.put("minecraft:cobblestone", 64L);
 		train.maxDistance = 80;
 		train.platformEdgeId = 4;
+		train.turn = 6;
 		n.trains.add(train);
 		n.hold(n.edges.getFirst(), train.id);
 		return n;

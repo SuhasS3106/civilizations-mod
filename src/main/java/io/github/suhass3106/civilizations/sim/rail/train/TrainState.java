@@ -12,7 +12,7 @@ public final class TrainState {
 
 	public final int id;
 	public final int villageId;
-	public final int mainEdgeId;
+	public Service service;
 	public int atNode;
 	public List<DirectedEdge> route = new ArrayList<>();
 	public double distance;
@@ -27,11 +27,12 @@ public final class TrainState {
 	public double maxDistance = Double.POSITIVE_INFINITY;
 	public int platformEdgeId = NONE;
 	public int driverNotch = NONE;
+	public int turn;
 
-	public TrainState(int id, int villageId, int mainEdgeId, int atNode, List<CarKind> cars) {
+	public TrainState(int id, int villageId, Service service, int atNode, List<CarKind> cars) {
 		this.id = id;
 		this.villageId = villageId;
-		this.mainEdgeId = mainEdgeId;
+		this.service = service;
 		this.atNode = atNode;
 		this.cars.addAll(cars);
 	}
@@ -58,7 +59,7 @@ public final class TrainState {
 	}
 
 	public TrainState copy() {
-		TrainState t = new TrainState(id, villageId, mainEdgeId, atNode, cars);
+		TrainState t = new TrainState(id, villageId, service, atNode, cars);
 		t.route = new ArrayList<>(route);
 		t.distance = distance;
 		t.velocity = velocity;
@@ -70,22 +71,23 @@ public final class TrainState {
 		t.orders.putAll(orders);
 		t.maxDistance = maxDistance;
 		t.platformEdgeId = platformEdgeId;
+		t.turn = turn;
 		return t;
 	}
 
 	@Override
 	public boolean equals(Object o) {
 		return o instanceof TrainState t
-			&& id == t.id && villageId == t.villageId && mainEdgeId == t.mainEdgeId && atNode == t.atNode
+			&& id == t.id && villageId == t.villageId && service.equals(t.service) && atNode == t.atNode
 			&& route.equals(t.route) && distance == t.distance && velocity == t.velocity && phase == t.phase
 			&& phaseTicks == t.phaseTicks && cars.equals(t.cars) && cargo.equals(t.cargo) && food == t.food
 			&& passengers.equals(t.passengers) && orders.equals(t.orders) && maxDistance == t.maxDistance
-			&& platformEdgeId == t.platformEdgeId;
+			&& platformEdgeId == t.platformEdgeId && turn == t.turn;
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(id, villageId, mainEdgeId, atNode, route, distance, velocity, phase, phaseTicks, cars,
-			cargo, food, passengers, orders, maxDistance, platformEdgeId);
+		return Objects.hash(id, villageId, service, atNode, route, distance, velocity, phase, phaseTicks, cars,
+			cargo, food, passengers, orders, maxDistance, platformEdgeId, turn);
 	}
 }

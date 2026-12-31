@@ -8,7 +8,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
-import io.github.suhass3106.civilizations.sim.rail.train.RailRules;
+import io.github.suhass3106.civilizations.sim.rail.train.RailTraffic;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainDispatch;
 import java.util.Comparator;
 import java.util.List;
@@ -58,7 +58,7 @@ public final class RailLines {
 
 	private static ViewPart.LineRow row(CivWorldState state, RailEdge edge, Map<Integer, String> names) {
 		List<ViewPart.TrainRow> trains = state.rail.trains.stream()
-			.filter(t -> t.mainEdgeId == edge.id)
+			.filter(t -> RailTraffic.uses(state.rail, t, edge.id))
 			.sorted(Comparator.comparingInt(t -> t.id))
 			.map(t -> new ViewPart.TrainRow(t.id, t.phase, t.food, new TreeMap<>(t.cargo), t.passengers.size(),
 				List.copyOf(t.cars), new TreeMap<>(t.orders)))
@@ -68,7 +68,7 @@ public final class RailLines {
 		return new ViewPart.LineRow(edge.id, name(edge.fromNode, state, names), name(edge.toNode, state, names),
 			edge.status, edge.builtDistance, length, edge.cost, trains, state.rail.villageOf(edge.fromNode),
 			state.rail.villageOf(edge.toNode), open ? TrainDispatch.longestTrain(state.rail, edge) : 0,
-			open ? RailRules.maxTrains(state.rail, edge) : 0, quote(state, edge));
+			open && RailTraffic.hasRoom(state.rail, edge), quote(state, edge));
 	}
 
 	private static Optional<ViewPart.QuoteRow> quote(CivWorldState state, RailEdge edge) {

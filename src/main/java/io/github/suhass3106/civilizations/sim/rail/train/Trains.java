@@ -5,8 +5,6 @@ import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Staffing;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
-import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
-import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
@@ -17,6 +15,12 @@ import java.util.List;
 import java.util.Optional;
 
 public final class Trains {
+	private static final int TICKS_BETWEEN_TRIES = 20;
+	private static final double PASS_REACH = 64;
+	private static final double SIGNAL_MARGIN = 16;
+	private static final Comparator<TrainState> LONGEST_WAIT_FIRST =
+		Comparator.comparingInt((TrainState train) -> -train.phaseTicks).thenComparingInt(train -> train.id);
+
 	private Trains() {
 	}
 
@@ -34,18 +38,30 @@ public final class Trains {
 			for (TrainState train : trains) {
 				step(state, train, config, settings, live);
 			}
+			depart(state.rail, trains, settings, live);
 		}
+	}
+
+	private static void depart(RailNetwork network, List<TrainState> trains, RailSettings settings, boolean live) {
+		List<TrainState> ready = trains.stream()
+			.filter(train -> train.phase == TrainPhase.DOCKED && !waitsForItsDriver(train, live))
+			.filter(train -> train.phaseTicks >= settings.dwellTicks()
+				&& (train.phaseTicks - settings.dwellTicks()) % TICKS_BETWEEN_TRIES == 0)
+			.sorted(LONGEST_WAIT_FIRST).toList();
+		ready.forEach(train -> TrainDispatch.tryDepart(network, train));
+	}
+
+	private static boolean waitsForItsDriver(TrainState train, boolean live) {
+		return live && train.driverNotch == 0;
 	}
 
 	private static void step(CivWorldState state, TrainState train, SimConfig config, RailSettings settings,
 			boolean live) {
 		RailNetwork network = state.rail;
-		boolean held = live && train.driverNotch == 0;
 		switch (train.phase) {
 			case DOCKED -> {
-				train.phaseTicks++;
-				if (train.phaseTicks >= settings.dwellTicks() && !held) {
-					TrainDispatch.tryDepart(network, train);
+				if (!waitsForItsDriver(train, live) || train.phaseTicks < settings.dwellTicks() - 1) {
+					train.phaseTicks++;
 				}
 			}
 			case DEPARTING -> {
@@ -65,67 +81,48 @@ public final class Trains {
 					train.phaseTicks = settings.bellTicks() + unloaded / settings.itemsPerDwellTick() + 1;
 				}
 				if (--train.phaseTicks <= 0) {
-					dock(network, train);
+					RailTraffic.track(network, train).ifPresentOrElse(near -> TrainDispatch.dock(network, train, near),
+						() -> TrainRecovery.recover(network, train));
 				}
 			}
 		}
 	}
 
 	private static void move(RailNetwork network, TrainState train, RailSettings settings, boolean live) {
-		Optional<RouteChain> chain = TrainDispatch.chain(network, train.route);
-		if (chain.isEmpty()) {
-			turnBack(network, train);
+		Optional<RouteChain> known = TrainDispatch.chain(network, train.route);
+		if (known.isEmpty()) {
+			TrainRecovery.recover(network, train);
 			return;
 		}
-		TrainMotion.tick(train, TrainDispatch.stopDistance(network, train, chain.get()), settings, live);
-		TrainDispatch.release(network, train, chain.get());
+		if (passesTheNextStation(network, train, known.get())) {
+			TrainDispatch.tryPass(network, train);
+		}
+		RouteChain chain = TrainDispatch.chain(network, train.route).orElseThrow();
+		TrainSections.take(network, train, chain, TrainMotion.brakingDistance(train.velocity, settings) + SIGNAL_MARGIN);
+		TrainMotion.tick(train, TrainDispatch.stopDistance(network, train, chain),
+			TrainSections.signal(network, train, chain), settings, live);
+		TrainSections.release(network, train, chain);
+		dropPassedParts(train, chain);
 	}
 
-	private static void turnBack(RailNetwork network, TrainState train) {
-		int mainIndex = mainIndex(train);
-		if (mainIndex < 1 || network.edge(train.mainEdgeId).isEmpty()) {
-			train.velocity = 0;
-			return;
-		}
-		List<RailEdge> origins = new ArrayList<>();
-		for (DirectedEdge part : train.route.subList(0, mainIndex)) {
-			network.edge(part.edgeId()).ifPresent(origins::add);
-		}
-		if (origins.size() != mainIndex) {
-			train.velocity = 0;
-			return;
-		}
-		RailEdge main = network.edge(train.mainEdgeId).get();
-		RailEdge originNear = origins.get(origins.size() - 1);
-		double originsLength = origins.stream().mapToDouble(RailEdge::length).sum();
-		train.route.subList(mainIndex + 1, train.route.size())
-			.forEach(part -> network.releaseEdge(part.edgeId(), train.id));
-		boolean ownPlatform = RailRules.isFreeFor(network, originNear, train.id);
-		RailEdge platform = ownPlatform ? originNear
-			: RailRules.freePlatform(network, originNear.fromNode).orElse(originNear);
-		origins.forEach(e -> network.releaseEdge(e.id, train.id));
-		network.hold(main, train.id);
-		RailRules.holdIfAbsent(network, platform, train.id);
-		List<DirectedEdge> route = new ArrayList<>();
-		route.add(new DirectedEdge(main.id, !train.route.get(mainIndex).reversed()));
-		route.addAll(TrainDispatch.arrivalParts(network, platform));
-		train.route = route;
-		double newChainLength = TrainDispatch.chain(network, route)
-			.map(RouteChain::length)
-			.orElse(main.length());
-		double reversed = main.length() - (train.distance - originsLength - train.length());
-		train.distance = Math.max(0, Math.min(newChainLength, reversed));
-		train.velocity = 0;
-		train.phase = TrainPhase.ACCELERATING;
+	private static boolean passesTheNextStation(RailNetwork network, TrainState train, RouteChain chain) {
+		return TrainDispatch.stopDistance(network, train, chain) - train.distance < PASS_REACH
+			&& endVillage(network, train) != train.service.nextStop();
 	}
 
-	private static int mainIndex(TrainState train) {
-		for (int i = 0; i < train.route.size(); i++) {
-			if (train.route.get(i).edgeId() == train.mainEdgeId) {
-				return i;
-			}
+	private static void dropPassedParts(TrainState train, RouteChain chain) {
+		double rear = train.distance - train.length();
+		int passed = rear < 0 ? 0 : chain.partAt(rear);
+		if (passed > 0) {
+			double start = chain.startOf(passed);
+			train.route = new ArrayList<>(train.route.subList(passed, train.route.size()));
+			train.distance -= start;
+			train.maxDistance -= start;
 		}
-		return -1;
+	}
+
+	private static int endVillage(RailNetwork network, TrainState train) {
+		return RailTraffic.track(network, train).map(near -> network.villageOf(near.fromNode)).orElse(RailEdge.NONE);
 	}
 
 	private static Optional<Village> stationVillage(CivWorldState state, int edgeId) {
@@ -144,8 +141,9 @@ public final class Trains {
 	}
 
 	private static int load(CivWorldState state, TrainState train, SimConfig config, RailSettings settings) {
-		Optional<Village> origin = stationVillage(state, train.route.get(0).edgeId());
-		Optional<Village> destination = stationVillage(state, train.route.get(train.route.size() - 1).edgeId());
+		Optional<Village> origin = stationVillage(state, train.route.get(0).edgeId())
+			.filter(village -> village.id == train.service.previousStop());
+		Optional<Village> destination = Villages.byId(state, train.service.nextStop());
 		if (origin.isEmpty() || destination.isEmpty()) {
 			return 0;
 		}
@@ -156,14 +154,15 @@ public final class Trains {
 	private static int unload(CivWorldState state, TrainState train) {
 		Optional<Village> destination = stationVillage(state, train.route.get(train.route.size() - 1).edgeId());
 		if (destination.isPresent()) {
-			return TrainCargo.unload(destination.get(), train) + TrainPassengers.alight(destination.get(), train);
+			return train.service.isAt(destination.get().id)
+				? TrainCargo.unload(destination.get(), train) + TrainPassengers.alight(destination.get(), train) : 0;
 		}
 		Optional<Village> trainHome = Villages.byId(state, train.villageId);
 		int unloaded = trainHome.map(home -> TrainCargo.unload(home, train)).orElse(0);
 		for (Passenger passenger : List.copyOf(train.passengers)) {
 			Village home = Villages.byId(state, passenger.originVillageId()).orElse(null);
 			if (home != null) {
-				TrainState single = new TrainState(train.id, train.villageId, train.mainEdgeId, train.atNode, train.cars);
+				TrainState single = new TrainState(train.id, train.villageId, train.service, train.atNode, train.cars);
 				single.passengers.add(passenger);
 				unloaded += TrainPassengers.alight(home, single);
 			} else {
@@ -172,37 +171,5 @@ public final class Trains {
 			train.passengers.remove(passenger);
 		}
 		return unloaded;
-	}
-
-	private static int nearPlatformId(RailNetwork network, TrainState train) {
-		int size = train.route.size();
-		DirectedEdge last = train.route.get(size - 1);
-		if (size >= 2 && last.reversed()) {
-			DirectedEdge before = train.route.get(size - 2);
-			boolean beforeIsThroat = network.edge(before.edgeId()).filter(e -> e.kind == EdgeKind.THROAT).isPresent();
-			if (beforeIsThroat && !before.reversed()) {
-				return before.edgeId();
-			}
-		}
-		return last.edgeId();
-	}
-
-	private static void dock(RailNetwork network, TrainState train) {
-		DirectedEdge last = train.route.get(train.route.size() - 1);
-		int nearId = nearPlatformId(network, train);
-		for (DirectedEdge part : train.route) {
-			network.releaseEdge(part.edgeId(), train.id);
-		}
-		network.edge(nearId).ifPresent(near -> {
-			RailRules.hold(network, near, train.id);
-			train.atNode = near.fromNode;
-		});
-		network.edge(last.edgeId()).ifPresent(edge -> network.hold(edge, train.id));
-		train.platformEdgeId = nearId;
-		train.route = new ArrayList<>();
-		train.distance = 0;
-		train.velocity = 0;
-		train.phase = TrainPhase.DOCKED;
-		train.phaseTicks = 0;
 	}
 }
