@@ -22,8 +22,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class Territory {
-	private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-
 	public record District(String key, Resource resource) {
 	}
 
@@ -63,10 +61,7 @@ public final class Territory {
 		Set<Long> boundaryChunks = new HashSet<>();
 		for (String key : ownedDistrictKeys) {
 			for (long packed : districtChunks(key, seats)) {
-				ChunkKey chunk = ChunkKey.unpack(packed);
-				for (int[] dir : DIRS) {
-					boundaryChunks.add(new ChunkKey(chunk.x() + dir[0], chunk.z() + dir[1]).packed());
-				}
+				ChunkKey.unpack(packed).sides().forEach(side -> boundaryChunks.add(side.packed()));
 			}
 		}
 		for (long packed : boundaryChunks) {

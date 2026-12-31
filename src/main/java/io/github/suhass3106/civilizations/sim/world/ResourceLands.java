@@ -22,7 +22,6 @@ public final class ResourceLands {
 	private static final int CENTER_MARGIN = 6;
 	private static final int REGION_MARGIN = 16;
 	private static final int MAX_CACHED_TILES = 256;
-	private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
 	public enum Resource {
 		WOOD,
@@ -41,7 +40,7 @@ public final class ResourceLands {
 		}
 	}
 
-	public record ResourceLand(String key, Resource resource, Set<Long> chunks) {
+	public record ResourceLand(String key, Resource resource, Set<Long> chunks, long firstChunk) {
 	}
 
 	private record Tile(int x, int z) {
@@ -124,7 +123,7 @@ public final class ResourceLands {
 					continue;
 				}
 				long packed = new ChunkKey(cx, cz).packed();
-				Resource.of(sampler.land((cx << 4) + 8, (cz << 4) + 8))
+				Resource.of(sampler.land(new ChunkKey(cx, cz)))
 					.ifPresent(resource -> region.put(packed, resource));
 			}
 		}
@@ -158,9 +157,8 @@ public final class ResourceLands {
 				if (current < minChunk) {
 					minChunk = current;
 				}
-				ChunkKey key = ChunkKey.unpack(current);
-				for (int[] dir : DIRS) {
-					long neighbor = new ChunkKey(key.x() + dir[0], key.z() + dir[1]).packed();
+				for (ChunkKey side : ChunkKey.unpack(current).sides()) {
+					long neighbor = side.packed();
 					if (region.get(neighbor) == resource && visited.add(neighbor)) {
 						queue.add(neighbor);
 					}
@@ -175,7 +173,8 @@ public final class ResourceLands {
 		Map<Long, ResourceLand> byChunk = new HashMap<>();
 		for (int i = 0; i < components.size(); i++) {
 			Component c = components.get(i);
-			ResourceLand land = new ResourceLand(DistrictKey.resource(tile.x(), tile.z(), i), c.resource(), c.chunks());
+			ResourceLand land = new ResourceLand(DistrictKey.resource(tile.x(), tile.z(), i), c.resource(), c.chunks(),
+				c.minChunk());
 			lands.add(land);
 			for (long chunk : c.chunks()) {
 				byChunk.put(chunk, land);

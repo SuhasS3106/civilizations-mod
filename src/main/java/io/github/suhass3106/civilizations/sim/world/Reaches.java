@@ -23,6 +23,10 @@ public final class Reaches {
 		this.maxCost = maxCost;
 	}
 
+	public int radius() {
+		return maxCost / Reach.STEP_COST + 2;
+	}
+
 	public Map<Long, Integer> of(ReachSite site) {
 		Map<Long, Integer> cached = cache.get(site);
 		if (cached != null) {

@@ -26,6 +26,9 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Which towns does a kingdom have? | `sim/kingdom/war/Occupation` `towns` | A filter on the kind of settlement |
 | Who holds land, as a key? | `sim/kingdom/Realm` | `"k:"` or `"c:"` |
 | Which places spread land? | `sim/kingdom/Seats` | A loop over the towns and the claims |
+| Who owns this chunk or this resource land? | `sim/kingdom/LandMap` | A second rule for the borders |
+| Who has the longest border around a piece of land? | `sim/kingdom/LongestBorder` | A private count and comparison |
+| Which chunks are beside this chunk? Where is its middle? | `sim/rail/ChunkKey` `sides`, `moved`, `centreBlockX`, `centreBlockZ` | A private `DIRS`, `(x << 4) + 8` |
 | How far does a place reach? | `sim/world/Reaches` | A second cache of `Reach.from` |
 | What is the land key of a town? | `sim/Village` `landKey` | A look at `siteKey` to name the land of a town |
 | What is the text of a cell? | `sim/kingdom/Founding` `cellText` | `cellX() + ":" + cellZ()` |

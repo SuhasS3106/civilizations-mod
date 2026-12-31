@@ -15,7 +15,6 @@ public final class Reach {
 	public static final int BIOME_CHANGE_COST = 15;
 	public static final int RIVER_COST = 120;
 
-	private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 	private static final Comparator<SiteKey> SITE_ORDER = Comparator
 		.comparingInt(SiteKey::cellX)
 		.thenComparingInt(SiteKey::cellZ)
@@ -54,10 +53,10 @@ public final class Reach {
 			if (current.cost() > costs.getOrDefault(current.packed(), Integer.MAX_VALUE)) {
 				continue;
 			}
-			for (int[] dir : DIRS) {
-				int nx = current.cx() + dir[0];
-				int nz = current.cz() + dir[1];
-				long nextPacked = new ChunkKey(nx, nz).packed();
+			for (ChunkKey next : new ChunkKey(current.cx(), current.cz()).sides()) {
+				int nx = next.x();
+				int nz = next.z();
+				long nextPacked = next.packed();
 				boolean onBuiltGround = built.contains(nextPacked);
 				Land nextLand = onBuiltGround ? Land.FARMLAND : landAt(nx, nz, nextPacked, sampler, lands);
 				if (nextLand == Land.OCEAN) {
@@ -109,7 +108,7 @@ public final class Reach {
 		if (cached != null) {
 			return cached;
 		}
-		Land land = sampler.land((cx << 4) + 8, (cz << 4) + 8);
+		Land land = sampler.land(new ChunkKey(cx, cz));
 		cache.put(packed, land);
 		return land;
 	}

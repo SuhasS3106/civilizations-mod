@@ -48,6 +48,9 @@ public record Seats(Map<String, Realm> founded, Map<String, Realm> cells, List<S
 			return planted.stream().filter(seat -> seat.key().equals(seatKey)).map(Seat::realm).findFirst()
 				.orElseThrow(() -> new IllegalArgumentException("not a planted seat: " + seatKey));
 		}
+		if (DistrictKey.isResource(seatKey)) {
+			return claims.get(seatKey);
+		}
 		Realm owner = founded.get(seatKey);
 		if (owner != null) {
 			return owner;
