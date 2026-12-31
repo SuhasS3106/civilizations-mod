@@ -125,8 +125,12 @@ class RailCodecsTest {
 			List.of(CubicBezier3D.line(new Vec3d(0, 64, 0), new Vec3d(20, 64, 0))));
 		edge.tracks = 3;
 		edge.side = -1;
+		edge.fromPlace = 4;
+		edge.toPlace = 0;
 		n.edges.add(edge);
 		RailEdge read = roundTrip(NbtOps.INSTANCE, n).edges.getFirst();
+		assertEquals(4, read.fromPlace);
+		assertEquals(0, read.toPlace);
 		assertEquals(3, read.tracks);
 		assertEquals(-1, read.side);
 	}

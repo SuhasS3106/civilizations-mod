@@ -33,6 +33,8 @@ public final class RailEdge {
 	public LineQuote quote;
 	public int tracks = 1;
 	public int side = 1;
+	public int fromPlace = Gate.MIDDLE;
+	public int toPlace = Gate.MIDDLE;
 	private RailSpline spline;
 	private final Map<Integer, RailSpline> lanes = new TreeMap<>();
 
@@ -91,6 +93,8 @@ public final class RailEdge {
 		e.quote = quote;
 		e.tracks = tracks;
 		e.side = side;
+		e.fromPlace = fromPlace;
+		e.toPlace = toPlace;
 		e.spline = spline;
 		return e;
 	}
@@ -117,6 +121,8 @@ public final class RailEdge {
 			&& cost == e.cost
 			&& tracks == e.tracks
 			&& side == e.side
+			&& fromPlace == e.fromPlace
+			&& toPlace == e.toPlace
 			&& bridges.equals(e.bridges)
 			&& Objects.equals(quote, e.quote);
 	}
@@ -125,6 +131,6 @@ public final class RailEdge {
 	public int hashCode() {
 		return Objects.hash(id, kind, fromNode, toNode, ownerVillageId, segments, status, builtDistance, chunkIndex,
 			stampedTo, blockedAt, stationVillageId, stationBuildingId, stationLevel, platformTrack, passing, cost, bridges,
-			quote, tracks, side);
+			quote, tracks, side, fromPlace, toPlace);
 	}
 }

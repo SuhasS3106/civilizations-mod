@@ -1,0 +1,77 @@
+package io.github.suhass3106.civilizations.sim.rail;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class GateTest {
+	private static RailNode node(int id, CardinalDir outward) {
+		return new RailNode(id, new Vec3d(100, 64, 200), outward, 1, 1);
+	}
+
+	private static RailEdge line(int id, int from, int to, int fromPlace, int toPlace, int tracks, int side) {
+		RailEdge line = new RailEdge(id, EdgeKind.MAIN, from, to,
+			List.of(CubicBezier3D.line(new Vec3d(0, 64, 0), new Vec3d(100, 64, 0))));
+		line.fromPlace = fromPlace;
+		line.toPlace = toPlace;
+		line.tracks = tracks;
+		line.side = side;
+		return line;
+	}
+
+	@Test
+	void theMiddlePlaceIsTheNode() {
+		for (CardinalDir outward : CardinalDir.values()) {
+			assertEquals(new Vec3d(100, 64, 200), Gate.position(node(1, outward), Gate.MIDDLE));
+		}
+	}
+
+	@Test
+	void placesAreNumberedToTheRight() {
+		assertEquals(new Vec3d(100, 64, 204), Gate.position(node(1, CardinalDir.EAST), 3));
+		assertEquals(new Vec3d(100, 64, 196), Gate.position(node(1, CardinalDir.WEST), 3));
+		assertEquals(new Vec3d(108, 64, 200), Gate.position(node(1, CardinalDir.NORTH), 4));
+		assertEquals(new Vec3d(92, 64, 200), Gate.position(node(1, CardinalDir.SOUTH), 4));
+	}
+
+	@Test
+	void theTracksOfALineMeetTheirPlacesAtTheTwoEnds() {
+		RailNode start = new RailNode(1, new Vec3d(0, 64, 0), CardinalDir.EAST, 1, 1);
+		RailNode end = new RailNode(2, new Vec3d(500, 64, 0), CardinalDir.WEST, 2, 1);
+		RailEdge line = new RailEdge(3, EdgeKind.MAIN, 1, 2,
+			List.of(CubicBezier3D.line(Gate.position(start, 0), Gate.position(end, 4))));
+		line.fromPlace = 0;
+		line.toPlace = 4;
+		line.tracks = 5;
+		for (int lane = 0; lane < 5; lane++) {
+			RailSpline track = line.spline(lane);
+			assertEquals(0, Gate.position(start, Gate.placeAtStart(line, lane)).subtract(track.sampleAt(0)).length(), 1e-6);
+			assertEquals(0, Gate.position(end, Gate.placeAtEnd(line, lane)).subtract(track.sampleAt(track.length())).length(),
+				1e-6);
+		}
+	}
+
+	@Test
+	void aLineKeepsThePlacesOfAllItsTracks() {
+		RailNetwork network = new RailNetwork();
+		network.nodes.add(node(1, CardinalDir.EAST));
+		assertEquals(List.of(0, 1, 2, 3, 4), Gate.freePlaces(network, 1));
+		network.edges.add(line(9, 1, 2, 0, 4, 2, 1));
+		assertEquals(List.of(2, 3, 4), Gate.freePlaces(network, 1));
+		assertEquals(List.of(0, 1, 2), Gate.freePlaces(network, 2));
+		network.edges.getFirst().status = EdgeStatus.ABANDONED;
+		assertEquals(List.of(0, 1, 2, 3, 4), Gate.freePlaces(network, 1));
+	}
+
+	@Test
+	void twoWaysCrossWhenTheirOrderChanges() {
+		assertFalse(Gate.crosses(CardinalDir.EAST, 0, 0, 1, 1));
+		assertTrue(Gate.crosses(CardinalDir.EAST, 0, 1, 1, 0));
+		assertTrue(Gate.crosses(CardinalDir.WEST, 0, 0, 1, 1));
+		assertTrue(Gate.crosses(CardinalDir.EAST, 2, 0, 2, 1));
+		assertTrue(Gate.crosses(CardinalDir.EAST, 0, 1, 1, 1));
+	}
+}

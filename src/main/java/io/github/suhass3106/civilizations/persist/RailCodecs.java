@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.rail.ChunkSpan;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.Gate;
 import io.github.suhass3106.civilizations.sim.rail.LineQuote;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
@@ -132,8 +133,12 @@ public final class RailCodecs {
 		QUOTE.optionalFieldOf("quote").forGetter(e -> Optional.ofNullable(e.quote)),
 		Codec.BOOL.optionalFieldOf("passing", false).forGetter(e -> e.passing),
 		Codec.INT.optionalFieldOf("tracks", 1).forGetter(e -> e.tracks),
-		Codec.INT.optionalFieldOf("side", 1).forGetter(e -> e.side)
-	).apply(i, (e, bridges, quote, passing, tracks, side) -> {
+		Codec.INT.optionalFieldOf("side", 1).forGetter(e -> e.side),
+		Codec.INT.optionalFieldOf("fromPlace", Gate.MIDDLE).forGetter(e -> e.fromPlace),
+		Codec.INT.optionalFieldOf("toPlace", Gate.MIDDLE).forGetter(e -> e.toPlace)
+	).apply(i, (e, bridges, quote, passing, tracks, side, fromPlace, toPlace) -> {
+		e.fromPlace = fromPlace;
+		e.toPlace = toPlace;
 		e.tracks = tracks;
 		e.side = side;
 		e.passing = passing;
