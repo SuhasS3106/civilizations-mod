@@ -6,6 +6,7 @@ import java.util.stream.IntStream;
 
 public record Section(int edgeId, int lane, int index) implements Comparable<Section> {
 	public static final double LENGTH = 256;
+	static final int WAY = 1;
 	private static final Comparator<Section> ORDER =
 		Comparator.comparingInt(Section::edgeId).thenComparingInt(Section::lane).thenComparingInt(Section::index);
 
@@ -25,7 +26,14 @@ public record Section(int edgeId, int lane, int index) implements Comparable<Sec
 		return new Section(edge.id, edge.kind == EdgeKind.THROAT ? RailEdge.FIRST_TRACK : lane, index);
 	}
 
+	public static Section way(RailEdge throat, int place) {
+		return new Section(throat.id, place, WAY);
+	}
+
 	public static Section at(RailEdge edge, int lane, double distance) {
+		if (edge.kind == EdgeKind.THROAT && distance < Gate.endOfWay(edge, lane)) {
+			return way(edge, lane);
+		}
 		int count = count(edge);
 		int index = (int) Math.floor(distance * count / edge.spline(lane).length());
 		return section(edge, lane, Math.clamp(index, 0, count - 1));

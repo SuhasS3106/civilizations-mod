@@ -33,6 +33,10 @@ public final class RailSpline {
 		return cumulative[cumulative.length - 1];
 	}
 
+	public double endOf(int segment) {
+		return cumulative[(segment + 1) * SAMPLES_PER_SEGMENT];
+	}
+
 	public Vec3d sampleAt(double s) {
 		Location at = locate(s);
 		return segments.get(at.segment).point(at.t);

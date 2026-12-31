@@ -46,6 +46,22 @@ public final class RailNetwork {
 		Section.of(edge).forEach(section -> sectionHolder.putIfAbsent(section, trainId));
 	}
 
+	public boolean mayTake(Section section, int trainId) {
+		return sectionHolder.getOrDefault(section, trainId) == trainId
+			&& sectionHolder.entrySet().stream().noneMatch(held -> held.getValue() != trainId && crosses(section, held.getKey()));
+	}
+
+	private boolean crosses(Section section, Section other) {
+		Optional<RailEdge> way = throatOf(section);
+		return way.isPresent() && throatOf(other)
+			.filter(its -> Gate.crosses(way.get(), section.lane(), its, other.lane())).isPresent();
+	}
+
+	private Optional<RailEdge> throatOf(Section way) {
+		return way.index() == Section.WAY ? edge(way.edgeId()).filter(edge -> edge.kind == EdgeKind.THROAT)
+			: Optional.empty();
+	}
+
 	public void release(Section section, int trainId) {
 		sectionHolder.remove(section, trainId);
 	}

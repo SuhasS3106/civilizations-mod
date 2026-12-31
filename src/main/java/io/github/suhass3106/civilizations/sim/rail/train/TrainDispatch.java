@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailPaths.Leg;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.RouteChain;
+import io.github.suhass3106.civilizations.sim.rail.Section;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -176,6 +177,11 @@ public final class TrainDispatch {
 		if (track.isEmpty() || !face(network, train, leg.get())) {
 			return false;
 		}
+		Section inTheGate = Section.way(network.edge(train.platformEdgeId).orElseThrow(), train.exitPlace);
+		if (!network.mayTake(inTheGate, train.id)) {
+			return false;
+		}
+		network.sectionHolder.put(inTheGate, train.id);
 		train.route = new ArrayList<>(dockedParts(network, train));
 		train.distance = dockedFront(network, train);
 		train.velocity = 0;

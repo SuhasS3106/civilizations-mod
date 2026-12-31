@@ -44,10 +44,14 @@ public final class Gate {
 			line.toNode == nodeId ? Stream.of(placeAtEnd(line, lane)) : Stream.empty());
 	}
 
-	public static boolean crosses(CardinalDir outward, int place, int track, int otherPlace, int otherTrack) {
-		Vec3d right = right(outward);
-		int order = (int) (right.x() + right.z());
-		return (place - otherPlace) * order * (track - otherTrack) <= 0;
+	public static boolean crosses(RailEdge throat, int place, RailEdge other, int otherPlace) {
+		Vec3d right = throat.spline().right(0).scale(-1);
+		double tracksApart = throat.segments.getFirst().p3().subtract(other.segments.getFirst().p3()).dot(right);
+		return throat.fromNode == other.fromNode && (place - otherPlace) * tracksApart <= 0;
+	}
+
+	public static double endOfWay(RailEdge throat, int place) {
+		return throat.spline(place).endOf(0);
 	}
 
 	private static Vec3d right(CardinalDir outward) {

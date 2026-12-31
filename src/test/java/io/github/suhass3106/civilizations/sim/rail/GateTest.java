@@ -88,10 +88,22 @@ class GateTest {
 
 	@Test
 	void twoWaysCrossWhenTheirOrderChanges() {
-		assertFalse(Gate.crosses(CardinalDir.EAST, -2, 0, -1, 1));
-		assertTrue(Gate.crosses(CardinalDir.EAST, -2, 1, -1, 0));
-		assertTrue(Gate.crosses(CardinalDir.WEST, -2, 0, -1, 1));
-		assertTrue(Gate.crosses(CardinalDir.EAST, 0, 0, 0, 1));
-		assertTrue(Gate.crosses(CardinalDir.EAST, -2, 1, -1, 1));
+		RailScene scene = new RailScene();
+		int station = scene.station(0, 0, 2);
+		RailNode east = scene.gate(station, CardinalDir.EAST);
+		RailNode west = scene.gate(station, CardinalDir.WEST);
+		assertTrue(mayBothGo(scene, east, -1, 1));
+		assertFalse(mayBothGo(scene, east, 1, -1));
+		assertFalse(mayBothGo(scene, east, 0, 0));
+		assertTrue(mayBothGo(scene, west, 1, -1));
+		assertFalse(mayBothGo(scene, west, -1, 1));
+	}
+
+	private static boolean mayBothGo(RailScene scene, RailNode gate, int placeOfTrack0, int placeOfTrack1) {
+		scene.network.sectionHolder.clear();
+		List<RailEdge> tracks = scene.network.edges.stream().filter(edge -> edge.fromNode == gate.id()).toList();
+		scene.network.sectionHolder.put(Section.way(tracks.get(0), placeOfTrack0), 5);
+		assertTrue(scene.network.mayTake(Section.way(tracks.get(0), placeOfTrack0), 5));
+		return scene.network.mayTake(Section.way(tracks.get(1), placeOfTrack1), 6);
 	}
 }

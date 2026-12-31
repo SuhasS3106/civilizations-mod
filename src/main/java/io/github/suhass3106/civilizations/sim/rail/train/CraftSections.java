@@ -1,7 +1,6 @@
 package io.github.suhass3106.civilizations.sim.rail.train;
 
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
-import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork.Curve;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
@@ -32,7 +31,7 @@ public final class CraftSections {
 		public static final Red NONE = new Red(false, false);
 	}
 
-	private record Entry(Curve curve, Section section, Vec3d way) {
+	private record Entry(Curve curve, Section section, double along, Vec3d way) {
 	}
 
 	private CraftSections() {
@@ -125,17 +124,19 @@ public final class CraftSections {
 	}
 
 	private static boolean isFree(RailNetwork network, int key, Entry entry) {
-		int holder = network.sectionHolder.getOrDefault(entry.section, key);
-		RailEdge edge = entry.curve.edge();
-		Vec3d alongTheEdge = entry.curve.spline().tangentAt(entry.section.start(edge));
-		DirectedEdge toward = new DirectedEdge(edge.id, alongTheEdge.dot(entry.way) > 0, entry.curve.lane());
-		return holder == key && network.trains.stream().noneMatch(train -> train.route.contains(toward));
+		Vec3d alongTheEdge = entry.curve.spline().tangentAt(entry.along);
+		DirectedEdge toward =
+			new DirectedEdge(entry.curve.edge().id, alongTheEdge.dot(entry.way) > 0, entry.curve.lane());
+		return network.mayTake(entry.section, key) && network.trains.stream().noneMatch(train -> train.route.contains(toward));
 	}
 
 	private static List<Entry> entries(List<Curve> curves, Vec3d at, Vec3d way) {
-		return curves.stream().filter(curve -> touches(curve.spline(), at))
-			.map(curve -> new Entry(curve, Section.at(curve.edge(), curve.lane(), curve.spline().distanceNear(at)), way))
-			.toList();
+		return curves.stream().filter(curve -> touches(curve.spline(), at)).map(curve -> entry(curve, at, way)).toList();
+	}
+
+	private static Entry entry(Curve curve, Vec3d at, Vec3d way) {
+		double along = curve.spline().distanceNear(at);
+		return new Entry(curve, Section.at(curve.edge(), curve.lane(), along), along, way);
 	}
 
 	private static boolean touches(RailSpline track, Vec3d at) {

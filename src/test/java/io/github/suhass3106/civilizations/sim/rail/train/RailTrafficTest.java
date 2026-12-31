@@ -78,6 +78,36 @@ class RailTrafficTest {
 		run(() -> village(train) == c && train.phase == TrainPhase.DOCKED);
 	}
 
+	@Test
+	void trainsWhoseWaysCrossInFrontOfAStationWaitForEachOther() {
+		int a = scene.station(0, 0, 2);
+		int b = scene.station(1000, 200, 1);
+		int c = scene.station(1000, -200, 1);
+		TrainState first = scene.train(a, scene.line(a, 2, b, 0));
+		TrainState second = scene.train(a, scene.line(a, 0, c, 0));
+		int trips = 0;
+		for (int i = 0; i < LONG_ENOUGH; i++) {
+			int before = village(first);
+			step();
+			trips += before == village(first) ? 0 : 1;
+			if (moves(first) && moves(second)) {
+				assertDoNotTouch(first, second);
+			}
+		}
+		assertTrue(trips > 5, "only " + trips + " trips");
+	}
+
+	private void assertDoNotTouch(TrainState first, TrainState second) {
+		RouteChain one = TrainDispatch.chain(scene.network, first.route).orElseThrow();
+		RouteChain two = TrainDispatch.chain(scene.network, second.route).orElseThrow();
+		for (double s = first.distance - first.length(); s <= first.distance; s += 2) {
+			for (double t = second.distance - second.length(); t <= second.distance; t += 2) {
+				double apart = one.sampleAt(s).subtract(two.sampleAt(t)).length();
+				assertTrue(apart > 2 * CarKind.HALF_WIDTH, "tick " + tick + ": " + apart + " " + first.route + second.route);
+			}
+		}
+	}
+
 	private static void assertHasNoJump(RouteChain chain) {
 		for (double s = 0; s < chain.length(); s += 0.5) {
 			double step = chain.sampleAt(s + 0.5).subtract(chain.sampleAt(s)).length();

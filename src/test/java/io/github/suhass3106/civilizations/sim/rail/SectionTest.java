@@ -26,7 +26,15 @@ class SectionTest {
 		RailEdge throat = edge(EdgeKind.THROAT, 600);
 		assertEquals(List.of(new Section(7, 0, 0)), Section.of(throat));
 		assertEquals(List.of(new Section(7, 0, 0)), Section.of(throat, -2));
-		assertEquals(new Section(7, 0, 0), Section.at(throat, 2, 300));
+	}
+
+	@Test
+	void theCurveInFrontOfAPlatformIsAWayOfItsOwn() {
+		RailEdge throat = new RailEdge(7, EdgeKind.THROAT, 1, 1, List.of(
+			CubicBezier3D.line(new Vec3d(0, 64, 0), new Vec3d(40, 64, 0)),
+			CubicBezier3D.line(new Vec3d(40, 64, 0), new Vec3d(70, 64, 0))));
+		assertEquals(Section.way(throat, 2), Section.at(throat, 2, 30));
+		assertEquals(new Section(7, 0, 0), Section.at(throat, 2, 60));
 	}
 
 	@Test

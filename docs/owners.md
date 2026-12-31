@@ -24,6 +24,7 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Which way is right on a line? Where is a second track? | `sim/rail/RailSpline` `right`, `beside` | An offset from `sampleAt` for a track |
 | Where is track number n of a line? How wide is the bed? | `sim/rail/RailEdge` `spline`, `bed` | A multiplication with 4 |
 | Where is a place at the gate of a station? Which places are free? Do two ways meet in front of a station? | `sim/rail/Gate` `position`, `placeAt`, `usedPlaces`, `freePlaces`, `crosses` | An offset from the position of a node |
+| Can a train take this section or this way in front of a station? | `sim/rail/RailNetwork` `mayTake` | A comparison of a holder with the number of a train |
 | Which curves does an edge have? On which curves can a train go now? | `sim/rail/RailNetwork` `curves`, `openCurves` | A loop over `edges` with `segments` |
 | How far does a train go before it stands? | `sim/rail/train/TrainMotion` `brakingDistance` | `v * v / (2 * deceleration)` |
 | Where are the signals of a line, and which are red? | `sim/rail/train/Signals` `of`, `isRed` | A read of `sectionHolder` in a block or in a screen |
