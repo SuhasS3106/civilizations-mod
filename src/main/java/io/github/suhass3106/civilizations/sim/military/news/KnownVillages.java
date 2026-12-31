@@ -1,18 +1,14 @@
 package io.github.suhass3106.civilizations.sim.military.news;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
-import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.Stockpile;
-import io.github.suhass3106.civilizations.sim.kingdom.war.Sieges;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
-import java.util.Set;
 
 public final class KnownVillages {
 	public record TownReport(Village village, Report report, OptionalLong ageTicks) {
@@ -24,27 +20,17 @@ public final class KnownVillages {
 	private final Map<Integer, LastNews> lastNews = new HashMap<>();
 
 	public void update(CivWorldState state) {
-		Set<Integer> cutOff = cutOff(state);
-		lastNews.keySet().stream().filter(id -> !cutOff.contains(id)).forEach(state.military.reports::remove);
-		lastNews.keySet().retainAll(cutOff);
-		for (int id : cutOff) {
-			Villages.byId(state, id).ifPresent(village -> sync(state, village));
-		}
+		lastNews.keySet().retainAll(state.military.reports.keySet());
+		state.military.reports.forEach((id, report) ->
+			Villages.byId(state, id).ifPresent(village -> sync(village, report)));
 	}
 
-	private void sync(CivWorldState state, Village village) {
-		Report saved = state.military.reports.get(village.id);
+	private void sync(Village village, Report report) {
 		LastNews current = lastNews.get(village.id);
 		if (current == null) {
-			if (saved != null) {
-				lastNews.put(village.id, new LastNews(withReport(village, saved), saved.tick()));
-			} else {
-				Report initial = Report.of(village, state.lastTick);
-				state.military.reports.put(village.id, initial);
-				lastNews.put(village.id, new LastNews(village.copy(), state.lastTick));
-			}
-		} else if (saved != null && saved.tick() > current.tick()) {
-			lastNews.put(village.id, new LastNews(withReport(current.village(), saved), saved.tick()));
+			lastNews.put(village.id, new LastNews(withReport(village, report), report.tick()));
+		} else if (report.tick() > current.tick()) {
+			lastNews.put(village.id, new LastNews(withReport(current.village(), report), report.tick()));
 		}
 	}
 
@@ -55,22 +41,7 @@ public final class KnownVillages {
 		return copy;
 	}
 
-	private static Set<Integer> cutOff(CivWorldState state) {
-		Set<Integer> cutOff = new HashSet<>();
-		for (Kingdom kingdom : state.kingdoms) {
-			if (!kingdom.playerRuled()) {
-				continue;
-			}
-			kingdom.villageIds.stream().filter(id -> Sieges.isClosed(state, id)).forEach(cutOff::add);
-			state.military.battles.stream()
-				.flatMap(battle -> Messages.villageAt(state, kingdom, battle.place).stream())
-				.forEach(village -> cutOff.add(village.id));
-		}
-		return cutOff;
-	}
-
 	public TownReport inspect(CivWorldState state, Village village, Optional<Vec3d> player) {
-		update(state);
 		OptionalLong age = ticksWithoutNews(village, player, state.lastTick);
 		Village shown = known(village, player);
 		Report report = age.isPresent()

@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.TownHallClock;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarMood;
 import io.github.suhass3106.civilizations.sim.military.ArmyLife;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
+import io.github.suhass3106.civilizations.sim.military.news.CutOffNews;
 import io.github.suhass3106.civilizations.sim.military.news.Messages;
 import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
 import io.github.suhass3106.civilizations.sim.military.news.Radar;
@@ -254,6 +255,7 @@ public final class Simulation {
 				tick / STEP_TICKS);
 			Battles.advance(state, battleRules.get(), tick / STEP_TICKS, battleWork);
 			Messages.advance(state, battleRules.get().catalog(), playerPlaces, tick, STEP_TICKS);
+			CutOffNews.step(state, tick);
 			TownHallClock.advance(state, topics.get(), playerPlaces, tick, STEP_TICKS, live);
 			for (Vote.Outcome outcome : Votes.step(state, tick, clock.getAsLong())) {
 				Votes.tellMembers(state, outcome, tick);

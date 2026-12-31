@@ -39,6 +39,7 @@ public final class TimeDriver {
 			civ.markDirty();
 		}
 		if (state.lastTick != before) {
+			civ.knownVillages().update(state);
 			civ.markDirty();
 		}
 	}

@@ -34,15 +34,20 @@ class KnownVillagesTest {
 
 	private void besiege() {
 		state.military.records.sieges.put(town.id, new Siege(town.id, 99, 0, 5));
-		known.update(state);
+		update(known);
 		town.food = 20;
 		state.lastTick = 4000;
-		known.update(state);
+		update(known);
+	}
+
+	private void update(KnownVillages villages) {
+		CutOffNews.step(state, state.lastTick);
+		villages.update(state);
 	}
 
 	@Test
 	void peaceIsLive() {
-		known.update(state);
+		update(known);
 		assertSame(town, known.known(town, FAR));
 		assertTrue(known.ticksWithoutNews(town, FAR, 1000).isEmpty());
 	}
@@ -70,7 +75,7 @@ class KnownVillagesTest {
 	void settlementIsLiveAgainAfterTheSiege() {
 		besiege();
 		state.military.records.sieges.clear();
-		known.update(state);
+		update(known);
 		assertSame(town, known.known(town, FAR));
 	}
 
@@ -78,12 +83,12 @@ class KnownVillagesTest {
 	void reportSurvivesRestartAndUpdatesOnNewMessage() {
 		besiege();
 		KnownVillages afterRestart = new KnownVillages();
-		afterRestart.update(state);
+		update(afterRestart);
 		assertEquals(500, afterRestart.known(town, FAR).food);
 		assertEquals(3000, afterRestart.ticksWithoutNews(town, FAR, 4000).orElseThrow());
 		town.food = 120;
 		state.military.reports.put(town.id, Report.of(town, 3500));
-		afterRestart.update(state);
+		update(afterRestart);
 		assertEquals(120, afterRestart.known(town, FAR).food);
 		assertEquals(500, afterRestart.ticksWithoutNews(town, FAR, 4000).orElseThrow());
 	}

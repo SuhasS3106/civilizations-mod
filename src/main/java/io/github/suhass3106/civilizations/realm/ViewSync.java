@@ -184,7 +184,6 @@ public final class ViewSync {
 			send(player, reputationView(civ, player));
 			return;
 		}
-		civ.knownVillages().update(civ.state());
 		tellTheAgeOfTheNews(civ, player, village.get());
 		int phase = 1 + (nextPhase++ % (INTERVAL_TICKS - 1));
 		Viewer viewer = new Viewer(player, windowAround(village.get()), phase);
@@ -269,7 +268,6 @@ public final class ViewSync {
 			return;
 		}
 		CivServer civ = CivServer.get(server);
-		civ.knownVillages().update(civ.state());
 		for (Viewer viewer : targetViewers) {
 			Optional<Village> village = villageFor(civ, viewer.player);
 			if (village.isEmpty()) {

@@ -20,6 +20,7 @@ import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Role;
 import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.military.news.CutOffNews;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
@@ -712,6 +713,7 @@ public final class CivCommandsGameTest {
 			village.food = 420;
 			state.lastTick = 1000L;
 			state.military.records.sieges.put(village.id, new WarRecords.Siege(village.id, 999, 0, 5));
+			CutOffNews.step(state, state.lastTick);
 			civ.knownVillages().update(state);
 			village.food = 15;
 			state.lastTick = 4600L;
