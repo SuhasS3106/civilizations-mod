@@ -89,8 +89,7 @@ public final class Supply {
 	}
 
 	public static Optional<Village> source(CivWorldState state, Army army) {
-		Optional<Vec3d> place = Battles.middle(
-			army.squads.stream().flatMap(squad -> squad.members.stream()).toList());
+		Optional<Vec3d> place = Armies.middle(army);
 		Optional<Kingdom> kingdom = Kingdoms.byId(state, army.kingdomId);
 		if (place.isEmpty() || kingdom.isEmpty()) {
 			return Optional.empty();

@@ -31,7 +31,7 @@ public final class Rest {
 	}
 
 	private static boolean isHome(CivWorldState state, Army army, Squad squad) {
-		return Battles.middle(squad.members).filter(place -> state.villages.stream()
+		return Armies.middle(squad.members).filter(place -> state.villages.stream()
 			.filter(village -> Healing.isInside(village, place))
 			.anyMatch(village -> Kingdoms.of(state, village.id).filter(k -> k.id == army.kingdomId).isPresent()))
 			.isPresent();

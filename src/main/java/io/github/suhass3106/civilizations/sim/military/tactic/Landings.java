@@ -183,7 +183,7 @@ public final class Landings {
 			giveUp(state, catalog, routes, army, tick);
 			return;
 		}
-		place(army).ifPresent(from -> {
+		Armies.middle(army).ifPresent(from -> {
 			army.landing = next.get();
 			rally(army);
 			Marches.sail(state, army, next.get().wayFromTheLastBeach(from));
@@ -222,7 +222,7 @@ public final class Landings {
 		if (army.march != null || Battles.battleOf(state, army.id).isPresent()) {
 			return;
 		}
-		if (place(army).filter(place -> place.horizontalDistance(army.landing.walk().start()) > AT_HOME).isEmpty()) {
+		if (Armies.middle(army).filter(place -> place.horizontalDistance(army.landing.walk().start()) > AT_HOME).isEmpty()) {
 			army.landing = null;
 		} else if ((tick - army.landing.sinceTick()) % ASK_FOR_A_ROUTE < ticks) {
 			askForTheWayBack(state, routes, army);
@@ -231,13 +231,9 @@ public final class Landings {
 
 	private static void askForTheWayBack(CivWorldState state, RoutePlanner routes, Army army) {
 		int id = army.id;
-		place(army).ifPresent(from -> routes.plan(state, army, from, army.landing.beach().shore(), march ->
+		Armies.middle(army).ifPresent(from -> routes.plan(state, army, from, army.landing.beach().shore(), march ->
 			Armies.byId(state, id).filter(now -> now.landing != null && now.landing.phase() == Phase.BACK)
 				.filter(now -> now.march == null && Battles.battleOf(state, id).isEmpty())
 				.ifPresent(now -> Marches.sail(state, now, now.landing.wayToTheShips(march)))));
-	}
-
-	private static Optional<Vec3d> place(Army army) {
-		return Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList());
 	}
 }

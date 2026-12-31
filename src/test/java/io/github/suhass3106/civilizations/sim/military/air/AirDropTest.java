@@ -132,7 +132,7 @@ class AirDropTest {
 	}
 
 	private List<Soldier> soldiers() {
-		return army.squads.stream().flatMap(squad -> squad.members.stream()).toList();
+		return Armies.soldiers(army);
 	}
 
 	private boolean falls() {

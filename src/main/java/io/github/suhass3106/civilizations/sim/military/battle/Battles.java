@@ -65,28 +65,10 @@ public final class Battles {
 	}
 
 	private static boolean areApart(CivWorldState state, Battle battle) {
-		Optional<Vec3d> first = middle(soldiers(state, battle, 0));
-		Optional<Vec3d> second = middle(soldiers(state, battle, 1));
+		Optional<Vec3d> first = Armies.middle(soldiers(state, battle, 0));
+		Optional<Vec3d> second = Armies.middle(soldiers(state, battle, 1));
 		return first.isPresent() && second.isPresent()
 			&& first.get().horizontalDistance(second.get()) >= APART;
-	}
-
-	public static Optional<Vec3d> middle(List<Soldier> soldiers) {
-		int size = soldiers.size();
-		if (size == 0) {
-			return Optional.empty();
-		}
-		double x = 0;
-		double y = 0;
-		double z = 0;
-		for (int i = 0; i < size; i++) {
-			Vec3d pos = soldiers.get(i).position;
-			x += pos.x();
-			y += pos.y();
-			z += pos.z();
-		}
-		double inv = 1.0 / size;
-		return Optional.of(new Vec3d(x * inv, y * inv, z * inv));
 	}
 
 	public static boolean join(CivWorldState state, Battle battle, Army army) {

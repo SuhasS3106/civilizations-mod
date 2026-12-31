@@ -84,7 +84,7 @@ public final class Garrison {
 	}
 
 	private static String unitForTheNext(Army army, Units units) {
-		List<Soldier> soldiers = army.squads.stream().flatMap(squad -> squad.members.stream()).toList();
+		List<Soldier> soldiers = Armies.soldiers(army);
 		long archers = soldiers.stream().filter(soldier -> soldier.unitId.equals(units.ranged())).count();
 		return archers < (soldiers.size() + 1) / ONE_ARCHER_FOR ? units.ranged() : units.close();
 	}

@@ -12,7 +12,6 @@ import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.air.Missions;
-import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -57,7 +56,7 @@ public final class SquadSight {
 	}
 
 	private static boolean scoutIsNear(CivWorldState state, MilitaryCatalog catalog, int kingdomId, Squad seen) {
-		Optional<Vec3d> place = Battles.middle(seen.members);
+		Optional<Vec3d> place = Armies.middle(seen.members);
 		return place.isPresent() && (soldierIsNear(state, catalog, kingdomId, place.get())
 			|| state.military.crafts.stream().anyMatch(craft -> craft.kingdomId == kingdomId
 				&& Missions.isFlying(craft) && sees(catalog, craft, place.get())));

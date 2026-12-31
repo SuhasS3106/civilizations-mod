@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.citizen.CivEntities;
 import io.github.suhass3106.civilizations.citizen.SpawnSpots;
 import io.github.suhass3106.civilizations.military.LevelGround;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
@@ -69,8 +70,8 @@ public final class Handover {
 	}
 
 	static Vec3d outwards(CivWorldState state, Battle battle, int side) {
-		Vec3d first = Battles.middle(Battles.soldiers(state, battle, 0)).orElse(battle.place);
-		Vec3d second = Battles.middle(Battles.soldiers(state, battle, 1)).orElse(battle.place);
+		Vec3d first = Armies.middle(Battles.soldiers(state, battle, 0)).orElse(battle.place);
+		Vec3d second = Armies.middle(Battles.soldiers(state, battle, 1)).orElse(battle.place);
 		Vec3d way = first.subtract(second);
 		Vec3d flat = new Vec3d(way.x(), 0, way.z());
 		double angle = Math.floorMod(battle.seed, 360) * Math.PI / 180;

@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -109,6 +110,23 @@ class ArmiesTest {
 		assertTrue(scene.state.military.battles.isEmpty());
 		assertTrue(scene.capital(kingdom).citizens.stream().anyMatch(Citizen::soldier));
 		assertTrue(scene.state.villages.get(1).citizens.stream().noneMatch(Citizen::soldier));
+	}
+
+	@Test
+	void theMiddleOfAnArmyIsTheMiddleOfAllItsSoldiers() {
+		Army army = Armies.ofSquad(scene.state, scene.squad(kingdom, 2).id).orElseThrow();
+		Squad second = Armies.addSquad(scene.state, army, ArmyScene.SWORDSMAN, ArmyScene.PLACE);
+		Armies.enlist(scene.state, second.id, scene.id(capital, 2), ArmyScene.SWORDSMAN);
+		Armies.enlist(scene.state, second.id, scene.id(capital, 3), ArmyScene.SWORDSMAN);
+		army.squads.getFirst().members.forEach(soldier -> soldier.position = new Vec3d(0, 64, 0));
+		second.members.forEach(soldier -> soldier.position = new Vec3d(10, 64, 0));
+		assertEquals(4, Armies.soldiers(army).size());
+		assertEquals(new Vec3d(5, 64, 0), Armies.middle(army).orElseThrow());
+	}
+
+	@Test
+	void anArmyWithNoSoldierHasNoMiddle() {
+		assertTrue(Armies.middle(Armies.create(scene.state, kingdom.id, "Empty")).isEmpty());
 	}
 
 	@Test

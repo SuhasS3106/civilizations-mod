@@ -7,7 +7,6 @@ import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Squad;
-import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -48,7 +47,7 @@ public final class Voyages {
 	}
 
 	public static Result prepare(CivWorldState state, MilitaryCatalog catalog, Army army) {
-		Optional<Vec3d> middle = Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList());
+		Optional<Vec3d> middle = Armies.middle(army);
 		List<Craft> near = middle.map(place -> shipsNear(state, catalog, army, place)).orElse(List.of());
 		if (near.isEmpty()) {
 			return new Refused(NO_SHIP);

@@ -123,7 +123,7 @@ public final class Raids {
 
 	public static void step(CivWorldState state, RoutePlanner routes) {
 		for (Raid raid : List.copyOf(state.military.records.raids)) {
-			Optional<Army> army = Armies.byId(state, raid.armyId()).filter(a -> middle(a).isPresent());
+			Optional<Army> army = Armies.byId(state, raid.armyId()).filter(a -> Armies.middle(a).isPresent());
 			if (army.isEmpty() || army.get().kingdomId != raid.from() || destination(state, raid).isEmpty()) {
 				state.military.records.raids.remove(raid);
 			} else if (Battles.battleOf(state, raid.armyId()).isEmpty()) {
@@ -134,7 +134,7 @@ public final class Raids {
 
 	private static void step(CivWorldState state, RoutePlanner routes, Raid raid, Army army) {
 		boolean isThere = destination(state, raid)
-			.filter(town -> TownHallClock.isAtTheHall(town, middle(army).orElseThrow())).isPresent();
+			.filter(town -> TownHallClock.isAtTheHall(town, Armies.middle(army).orElseThrow())).isPresent();
 		if (army.squads.stream().allMatch(Squad::broken)) {
 			if (!raid.goesHome() || raid.loot() > 0) {
 				capital(state, raid.to()).ifPresent(town -> town.stockpile.add(raid.good(), raid.loot()));
@@ -173,7 +173,7 @@ public final class Raids {
 
 	private static void march(CivWorldState state, RoutePlanner routes, Raid raid) {
 		Optional<Army> army = Armies.byId(state, raid.armyId());
-		Optional<Vec3d> from = army.filter(a -> a.march == null).flatMap(Raids::middle);
+		Optional<Vec3d> from = army.filter(a -> a.march == null).flatMap(Armies::middle);
 		Optional<Village> to = destination(state, raid);
 		if (from.isPresent() && to.isPresent()) {
 			routes.plan(state, army.get(), from.get(), TownHallClock.hallPlace(to.get()), march -> {
@@ -192,10 +192,6 @@ public final class Raids {
 
 	private static Optional<Village> capital(CivWorldState state, int kingdomId) {
 		return Kingdoms.byId(state, kingdomId).flatMap(kingdom -> Villages.byId(state, kingdom.capitalId));
-	}
-
-	private static Optional<Vec3d> middle(Army army) {
-		return Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList());
 	}
 
 	private static boolean gone(CivWorldState state, int kingdomId) {

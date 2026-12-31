@@ -5,7 +5,6 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Losses;
-import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
 import io.github.suhass3106.civilizations.sim.military.Morale;
@@ -74,7 +73,7 @@ public final class SquadMind {
 			case OrderTarget.Place place -> Optional.of(place.position());
 			case OrderTarget.Area area -> Optional.of(area.centre());
 			case OrderTarget.SquadTarget sq -> Armies.squad(state, sq.squadId())
-				.flatMap(squad -> Battles.middle(squad.members));
+				.flatMap(squad -> Armies.middle(squad.members));
 			case OrderTarget.CraftTarget cr -> Crew.craft(state, cr.craftId()).map(c -> c.motion.position());
 			case OrderTarget.Settlement st -> Villages.byId(state, st.villageId())
 				.map(v -> new Vec3d(v.centre.x(), v.centre.y(), v.centre.z()));

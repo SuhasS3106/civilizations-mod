@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.military.tactic;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.kingdom.war.VictoryChance;
+import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.Craft;
@@ -76,7 +77,7 @@ public record BattlefieldView(List<Squad> friends, List<Squad> enemies, Optional
 	}
 
 	public static Vec3d place(Squad squad) {
-		return Battles.middle(squad.members).orElse(Vec3d.ZERO);
+		return Armies.middle(squad.members).orElse(Vec3d.ZERO);
 	}
 
 	public Optional<Squad> nearest(Vec3d place) {
@@ -98,7 +99,7 @@ public record BattlefieldView(List<Squad> friends, List<Squad> enemies, Optional
 	}
 
 	public Vec3d middleOfTheEnemy() {
-		return Battles.middle(enemies.stream().flatMap(squad -> squad.members.stream()).toList()).orElse(Vec3d.ZERO);
+		return Armies.middle(enemies.stream().flatMap(squad -> squad.members.stream()).toList()).orElse(Vec3d.ZERO);
 	}
 
 	public double distance(Squad squad) {

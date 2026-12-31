@@ -57,6 +57,32 @@ public final class Armies {
 		return state.military.armies.stream().flatMap(a -> a.squads.stream());
 	}
 
+	public static List<Soldier> soldiers(Army army) {
+		return army.squads.stream().flatMap(squad -> squad.members.stream()).toList();
+	}
+
+	public static Optional<Vec3d> middle(Army army) {
+		return middle(soldiers(army));
+	}
+
+	public static Optional<Vec3d> middle(List<Soldier> soldiers) {
+		int size = soldiers.size();
+		if (size == 0) {
+			return Optional.empty();
+		}
+		double x = 0;
+		double y = 0;
+		double z = 0;
+		for (int i = 0; i < size; i++) {
+			Vec3d pos = soldiers.get(i).position;
+			x += pos.x();
+			y += pos.y();
+			z += pos.z();
+		}
+		double inv = 1.0 / size;
+		return Optional.of(new Vec3d(x * inv, y * inv, z * inv));
+	}
+
 	public static Optional<Citizen> citizen(CivWorldState state, SoldierId id) {
 		return Villages.byId(state, id.villageId()).stream()
 			.flatMap(v -> v.citizens.stream())

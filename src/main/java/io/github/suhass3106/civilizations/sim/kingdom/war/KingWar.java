@@ -188,7 +188,7 @@ public final class KingWar {
 			.filter(army -> army.kingdomId == king.id && isFree(state, army))
 			.max(Comparator.comparingDouble(army -> VictoryChance.strength(state, catalog, army)));
 		Optional<Village> target = raiders
-			.flatMap(army -> Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList()))
+			.flatMap(army -> Armies.middle(army))
 			.flatMap(from -> nearestTown(state, enemy.get(), from));
 		if (target.isPresent()) {
 			Raids.start(state, routes, demand, raiders.get(), target.get());
@@ -240,7 +240,7 @@ public final class KingWar {
 
 	private static boolean isAt(Army army, Village town) {
 		return Optional.ofNullable(army.march).map(March::end)
-			.or(() -> Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList()))
+			.or(() -> Armies.middle(army))
 			.filter(place -> place(town).horizontalDistance(place) <= Sieges.RING).isPresent();
 	}
 
@@ -284,7 +284,7 @@ public final class KingWar {
 
 	private static void command(CivWorldState state, SimConfig config, MilitaryCatalog catalog, RoutePlanner routes,
 			Kingdom king, Army army) {
-		Optional<Vec3d> middle = Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList());
+		Optional<Vec3d> middle = Armies.middle(army);
 		if (middle.isEmpty()) {
 			return;
 		}
@@ -351,7 +351,7 @@ public final class KingWar {
 	private static Optional<Village> home(CivWorldState state, Kingdom king, Army army) {
 		boolean ownsHome = army.homeVillageId != null && king.villageIds.contains(army.homeVillageId);
 		return Villages.byId(state, ownsHome ? army.homeVillageId : king.capitalId)
-			.filter(town -> Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList())
+			.filter(town -> Armies.middle(army)
 				.filter(middle -> place(town).horizontalDistance(middle) > town.buildRadius).isPresent());
 	}
 

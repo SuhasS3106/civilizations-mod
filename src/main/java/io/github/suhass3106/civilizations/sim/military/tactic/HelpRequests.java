@@ -8,7 +8,6 @@ import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.OrderTarget;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.SquadReport;
-import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftParts;
 import io.github.suhass3106.civilizations.sim.military.mind.Formations;
 import io.github.suhass3106.civilizations.sim.military.mind.SquadMind;
@@ -25,7 +24,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 public final class HelpRequests {
 	public static final long LASTS = 600;
@@ -431,7 +429,7 @@ public final class HelpRequests {
 		}
 		return friends.stream().filter(squad -> isAlive(squad) && squad.crafts.isEmpty())
 			.flatMap(squad -> squad.members.stream())
-			.anyMatch(friend -> enemies.stream().anyMatch(enemy -> Battles.middle(enemy.members)
+			.anyMatch(friend -> enemies.stream().anyMatch(enemy -> Armies.middle(enemy.members)
 				.filter(place -> place.horizontalDistance(friend.position) <= FRIENDS_AWAY).isPresent()));
 	}
 }

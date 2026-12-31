@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.military.battle;
 import io.github.suhass3106.civilizations.military.LevelGround;
 import io.github.suhass3106.civilizations.military.body.SoldierArrow;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
@@ -240,7 +241,7 @@ public final class NearBattles {
 				continue;
 			}
 			Vec3d outwards = Handover.outwards(civ.state(), battle, side);
-			Vec3d behind = Battles.middle(there).orElseThrow().add(outwards.scale(Handover.SUPPORT_DEPTH));
+			Vec3d behind = Armies.middle(there).orElseThrow().add(outwards.scale(Handover.SUPPORT_DEPTH));
 			Vec3d entrance = BodyPlaces.entrance(behind, outwards, place -> isHidden(level, place),
 				place -> isActive(level, place));
 			List<Vec3d> places = BodyPlaces.rows(entrance, outwards, 0, coming.size());

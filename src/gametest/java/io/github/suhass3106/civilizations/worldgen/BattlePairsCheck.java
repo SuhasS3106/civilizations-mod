@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
@@ -325,7 +326,7 @@ final class BattlePairsCheck {
 	}
 
 	private static List<Soldier> soldiers(Army army) {
-		return army.squads.stream().flatMap(squad -> squad.members.stream()).toList();
+		return Armies.soldiers(army);
 	}
 
 	private String describe(Army army) {

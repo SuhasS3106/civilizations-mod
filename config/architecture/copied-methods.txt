@@ -44,7 +44,6 @@ sim/construction/ConstructionOrders#columns = sim/construction/ConstructionPlann
 sim/growth/OutpostNeeds#has = sim/kingdom/KingBuildings#has = ui/view/Hints#hasOwn
 sim/kingdom/KingSupply#towns = sim/kingdom/war/Occupation#towns
 sim/kingdom/war/Peace#gone = sim/kingdom/war/Raids#gone
-sim/kingdom/war/Raids#middle = sim/kingdom/war/SiegeSupply#place = sim/military/battle/Encounters#middle = sim/military/tactic/KnownBattlefield#place = sim/military/tactic/Landings#place
 sim/kingdom/war/TownHallClock#cellKey = sim/military/battle/Encounters#cellKey
 sim/kingdom/war/TownHallClock#pack = sim/military/battle/Encounters#pack
 sim/kingdom/war/WarDifficulty#id = sim/military/PlaytestSwitch#id = sim/military/craft/SampleCraft#id = sim/military/craft/Weight#id = sim/military/gun/GunNumber#key = sim/military/gun/GunPower#key

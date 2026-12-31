@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.military.tactic;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.kingdom.war.VictoryChance;
+import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.BattleSide;
@@ -9,7 +10,6 @@ import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.Wars;
-import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.craft.SeaSight;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -29,17 +29,13 @@ public record KnownBattlefield(double own, double enemy, double shooters, boolea
 	}
 
 	public static KnownBattlefield near(CivWorldState state, Army army, MilitaryCatalog catalog) {
-		Optional<Vec3d> eye = place(army);
+		Optional<Vec3d> eye = Armies.middle(army);
 		List<Squad> visible = state.military.armies.stream()
 			.filter(other -> Wars.atWar(state, army.kingdomId, other.kingdomId))
-			.filter(other -> eye.isPresent() && place(other)
+			.filter(other -> eye.isPresent() && Armies.middle(other)
 				.filter(place -> place.horizontalDistance(eye.get()) <= ShoreThreats.SIGHT).isPresent())
 			.flatMap(other -> other.squads.stream()).toList();
 		return of(state, catalog, army.kingdomId, army.squads, visible);
-	}
-
-	private static Optional<Vec3d> place(Army army) {
-		return Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList());
 	}
 
 	private static KnownBattlefield of(CivWorldState state, MilitaryCatalog catalog, int kingdomId, List<Squad> friends,

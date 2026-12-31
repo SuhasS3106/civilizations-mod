@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.military.SoldierDriver;
 import io.github.suhass3106.civilizations.military.SoldierDriver.Post;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.Order;
@@ -221,7 +222,7 @@ public final class Bands {
 	}
 
 	private static Vec3d middle(Band band) {
-		return Battles.middle(band.squads.stream().flatMap(squad -> squad.members.stream()).toList())
+		return Armies.middle(band.squads.stream().flatMap(squad -> squad.members.stream()).toList())
 			.orElse(Vec3d.ZERO);
 	}
 

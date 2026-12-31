@@ -2,15 +2,14 @@ package io.github.suhass3106.civilizations.sim.kingdom.war;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.DailyStep;
-import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Members;
+import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Wars;
-import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.march.Supply;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
@@ -33,7 +32,7 @@ public final class SiegeSupply {
 	}
 
 	private static void feed(CivWorldState state, SimConfig config, Army army, Village town, long tick) {
-		Optional<Vec3d> camp = place(army);
+		Optional<Vec3d> camp = Armies.middle(army);
 		Optional<Village> home = home(state, army);
 		if (camp.isEmpty() || home.isEmpty()) {
 			return;
@@ -55,7 +54,7 @@ public final class SiegeSupply {
 		if (home.isEmpty()) {
 			return 0;
 		}
-		Vec3d camp = Sieges.camp(town, place(army).orElse(place(home.get())));
+		Vec3d camp = Sieges.camp(town, Armies.middle(army).orElse(place(home.get())));
 		long food = foodForADay(army, home.get(), camp, config);
 		if (home.get().food < food || isCut(state, army.kingdomId, home.get(), camp)) {
 			return 0;
@@ -71,13 +70,13 @@ public final class SiegeSupply {
 
 	static boolean isCut(CivWorldState state, Army army, Village town) {
 		Optional<Village> home = home(state, army);
-		Optional<Vec3d> camp = place(army);
+		Optional<Vec3d> camp = Armies.middle(army);
 		return home.isEmpty() || camp.isEmpty() || isCut(state, army.kingdomId, home.get(), camp.get());
 	}
 
 	static Optional<Vec3d> supplyMidpoint(CivWorldState state, Army army) {
 		Optional<Village> home = home(state, army);
-		Optional<Vec3d> camp = place(army);
+		Optional<Vec3d> camp = Armies.middle(army);
 		if (home.isEmpty() || camp.isEmpty()) {
 			return Optional.empty();
 		}
@@ -87,7 +86,7 @@ public final class SiegeSupply {
 	private static boolean isCut(CivWorldState state, int kingdomId, Village home, Vec3d camp) {
 		return Sieges.isClosed(state, home.id) || state.military.armies.stream()
 			.filter(army -> !army.garrison && Wars.atWar(state, army.kingdomId, kingdomId) && Sieges.fighters(army) > 0)
-			.flatMap(army -> place(army).stream())
+			.flatMap(army -> Armies.middle(army).stream())
 			.anyMatch(enemy -> distanceToTheRoute(enemy, place(home), camp) <= CUT_DISTANCE);
 	}
 
@@ -103,10 +102,6 @@ public final class SiegeSupply {
 		return Kingdoms.byId(state, army.kingdomId).flatMap(kingdom -> Villages.byId(state,
 			army.homeVillageId != null && kingdom.villageIds.contains(army.homeVillageId)
 				? army.homeVillageId : kingdom.capitalId));
-	}
-
-	private static Optional<Vec3d> place(Army army) {
-		return Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList());
 	}
 
 	private static Vec3d place(Village village) {

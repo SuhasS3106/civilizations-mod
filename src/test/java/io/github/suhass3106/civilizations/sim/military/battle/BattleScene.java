@@ -109,7 +109,7 @@ public final class BattleScene {
 	}
 
 	static List<Soldier> soldiers(Army army) {
-		return army.squads.stream().flatMap(squad -> squad.members.stream()).toList();
+		return Armies.soldiers(army);
 	}
 
 	void armour(Army army, double armour, boolean shield) {

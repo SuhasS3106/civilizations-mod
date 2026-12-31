@@ -9,13 +9,13 @@ import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Members;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Siege;
+import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Garrison;
 import io.github.suhass3106.civilizations.sim.military.Sides;
 import io.github.suhass3106.civilizations.sim.military.Sides.Relation;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Wars;
-import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.march.Supply;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
@@ -111,7 +111,7 @@ public final class Sieges {
 	}
 
 	public static boolean isAtTheRing(Village village, Army army) {
-		return Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList())
+		return Armies.middle(army)
 			.filter(middle -> TownHallClock.hallPlace(village).horizontalDistance(middle)
 				<= village.buildRadius + RING).isPresent();
 	}

@@ -5,12 +5,12 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
+import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Pay;
 import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.military.Squad;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
-import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.news.Radar;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
@@ -89,7 +89,7 @@ public final class ArmyViews {
 
 	private static Vec3d armyPlace(Army army) {
 		return army.squads.stream()
-			.flatMap(s -> Battles.middle(s.members).stream())
+			.flatMap(s -> Armies.middle(s.members).stream())
 			.findFirst()
 			.orElse(army.march != null ? army.march.start() : Vec3d.ZERO);
 	}

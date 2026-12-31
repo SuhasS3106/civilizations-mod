@@ -4,7 +4,6 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
-import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.Optional;
@@ -17,7 +16,7 @@ public final class OrderTargets {
 	}
 
 	public static Optional<Vec3d> steeredCraft(CivWorldState state, Squad squad) {
-		return Battles.middle(squad.members).flatMap(centre -> squad.crafts.stream()
+		return Armies.middle(squad.members).flatMap(centre -> squad.crafts.stream()
 			.flatMap(id -> Crew.craft(state, id).stream())
 			.map(craft -> craft.motion.position())
 			.filter(place -> place.horizontalDistance(centre) > FOLLOW_CRAFT_DISTANCE)
@@ -30,7 +29,7 @@ public final class OrderTargets {
 			case OrderTarget.Place place -> Optional.of(place.position());
 			case OrderTarget.Area area -> Optional.of(area.centre());
 			case OrderTarget.SquadTarget squad -> Armies.squad(state, squad.squadId())
-				.flatMap(found -> Battles.middle(found.members));
+				.flatMap(found -> Armies.middle(found.members));
 			case OrderTarget.CraftTarget craft -> Crew.craft(state, craft.craftId())
 				.map(found -> found.motion.position());
 			case OrderTarget.Settlement settlement -> Villages.byId(state, settlement.villageId())

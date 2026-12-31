@@ -106,7 +106,7 @@ public final class AirDrop {
 
 	public static Optional<String> pickUp(CivWorldState state, MilitaryCatalog catalog, Army army, Ground ground,
 			long tick) {
-		Optional<Vec3d> middle = Battles.middle(soldiers(army));
+		Optional<Vec3d> middle = Armies.middle(army);
 		if (isBusy(army) || middle.isEmpty()) {
 			return Optional.of(BUSY);
 		}
@@ -134,7 +134,7 @@ public final class AirDrop {
 
 	static boolean waits(CivWorldState state, Craft craft) {
 		return Armies.byId(state, craft.mission.drop().armyId()).filter(army -> !isBusy(army))
-			.flatMap(army -> Battles.middle(soldiers(army)))
+			.flatMap(army -> Armies.middle(army))
 			.filter(place -> way(place, craft.mission.target()) <= RADIUS).isPresent();
 	}
 
@@ -193,7 +193,7 @@ public final class AirDrop {
 			Kind kind) {
 		Map<Craft, List<Squad>> seats = new LinkedHashMap<>();
 		List<Squad> waiting = new ArrayList<>(army.squads);
-		Optional<Vec3d> middle = Battles.middle(soldiers(army));
+		Optional<Vec3d> middle = Armies.middle(army);
 		for (Craft craft : state.military.crafts) {
 			if (waiting.isEmpty()) {
 				break;
@@ -226,12 +226,8 @@ public final class AirDrop {
 			.filter(field -> field.strip().start().horizontalDistance(army.get()) <= AT_THE_AIRFIELD).isPresent();
 	}
 
-	private static List<Soldier> soldiers(Army army) {
-		return army.squads.stream().flatMap(squad -> squad.members.stream()).toList();
-	}
-
 	public static Optional<String> feed(CivWorldState state, MilitaryCatalog catalog, Army army, long tick) {
-		Optional<Vec3d> place = Battles.middle(soldiers(army));
+		Optional<Vec3d> place = Armies.middle(army);
 		if (place.isEmpty() || army.garrison || army.isAboard() || army.isInTheAir() || Marches.inTheNether(army)) {
 			return Optional.of(BUSY);
 		}
@@ -244,7 +240,7 @@ public final class AirDrop {
 
 	static Optional<Vec3d> placeOfTheArmy(CivWorldState state, Mission mission) {
 		return Armies.byId(state, mission.drop().armyId()).filter(army -> !army.isAboard())
-			.flatMap(army -> Battles.middle(soldiers(army)));
+			.flatMap(army -> Armies.middle(army));
 	}
 
 	static void deliver(CivWorldState state, MilitaryCatalog catalog, Craft craft) {

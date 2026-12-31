@@ -1,10 +1,10 @@
 package io.github.suhass3106.civilizations.sim.military.tactic;
 
+import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.OrderTarget;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.Squad;
-import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.mind.Formations;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
@@ -39,7 +39,7 @@ public final class Artillery {
 		if (front.isEmpty() || view.enemies().isEmpty()) {
 			return own;
 		}
-		Vec3d protectors = Battles.middle(front).orElse(own);
+		Vec3d protectors = Armies.middle(front).orElse(own);
 		Vec3d enemy = view.nearest(protectors).map(BattlefieldView::place).orElse(own);
 		Vec3d apart = protectors.subtract(enemy);
 		Vec3d back = new Vec3d(apart.x(), 0, apart.z()).normalize();

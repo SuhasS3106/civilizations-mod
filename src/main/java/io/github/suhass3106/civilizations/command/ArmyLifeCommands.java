@@ -219,7 +219,7 @@ final class ArmyLifeCommands {
 		CivServer civ = civ(context);
 		Vec3d target = position(context.getSource());
 		return onArmy(context, army -> {
-			Optional<Vec3d> start = Battles.middle(army.squads.stream().flatMap(s -> s.members.stream()).toList());
+			Optional<Vec3d> start = Armies.middle(army);
 			if (start.isEmpty() || army.isAboard() || Battles.battleOf(civ.state(), army.id).isPresent()) {
 				return fail(context, "civilizations.command.army_cannot_march", army.name);
 			}

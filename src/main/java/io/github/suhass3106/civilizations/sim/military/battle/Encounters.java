@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
 import io.github.suhass3106.civilizations.sim.military.Fatigue;
@@ -16,7 +17,6 @@ import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.march.Marches;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -50,7 +50,7 @@ public final class Encounters {
 			if (army.garrison) {
 				continue;
 			}
-			Optional<Vec3d> mid = middle(army);
+			Optional<Vec3d> mid = Armies.middle(army);
 			if (mid.isEmpty()) {
 				continue;
 			}
@@ -74,7 +74,7 @@ public final class Encounters {
 			if (!canFight(army)) {
 				continue;
 			}
-			Optional<Vec3d> mid = middle(army);
+			Optional<Vec3d> mid = Armies.middle(army);
 			if (mid.isEmpty()) {
 				continue;
 			}
@@ -160,10 +160,6 @@ public final class Encounters {
 			.flatMap(squad -> squad.members.stream()).anyMatch(Line::fights);
 	}
 
-	private static Optional<Vec3d> middle(Army army) {
-		return Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList());
-	}
-
 	private static Optional<Army> nearestEnemy(CivWorldState state, Entry self, Map<Long, List<Entry>> grid, int span, long tick) {
 		Vec3d place = self.middle();
 		int cx = Math.floorDiv((int) Math.floor(place.x()), CELL);
@@ -205,7 +201,7 @@ public final class Encounters {
 	}
 
 	private static void meet(CivWorldState state, BattleRules rules, Army army, Army enemy, long step) {
-		Vec3d place = middle(army).orElseThrow().add(middle(enemy).orElseThrow()).scale(0.5);
+		Vec3d place = Armies.middle(army).orElseThrow().add(Armies.middle(enemy).orElseThrow()).scale(0.5);
 		long tick = step * FarBattle.STEP_TICKS;
 		attack(army, place, tick);
 		Optional<Battle> running = Battles.battleOf(state, enemy.id);

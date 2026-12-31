@@ -69,7 +69,7 @@ public final class Marches {
 		forgetTheLanding(army);
 		army.march = null;
 		army.squads.forEach(squad -> {
-			Vec3d place = Battles.middle(squad.members).orElse(Vec3d.ZERO);
+			Vec3d place = Armies.middle(squad.members).orElse(Vec3d.ZERO);
 			squad.order = Order.of(Order.HOLD, new OrderTarget.Place(place), squad.order.giver(), squad.order.tick());
 			squad.formation = Order.NO_FORMATION;
 			squad.report = SquadReport.IN_POSITION;

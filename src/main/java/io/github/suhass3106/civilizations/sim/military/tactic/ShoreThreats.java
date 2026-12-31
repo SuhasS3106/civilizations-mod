@@ -2,11 +2,11 @@ package io.github.suhass3106.civilizations.sim.military.tactic;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.kingdom.war.VictoryChance;
+import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Wars;
-import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.siege.Posts;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
@@ -53,7 +53,7 @@ public record ShoreThreats(List<Battery> batteries, List<Defender> soldiers) {
 	}
 
 	private static Stream<Vec3d> middle(Army army) {
-		return Battles.middle(army.squads.stream().flatMap(squad -> squad.members.stream()).toList()).stream();
+		return Armies.middle(army).stream();
 	}
 
 	private static double reach(MilitaryCatalog catalog, Craft post) {

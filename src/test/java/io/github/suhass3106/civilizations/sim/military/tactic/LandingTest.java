@@ -146,7 +146,7 @@ class LandingTest {
 	}
 
 	private static List<Soldier> soldiers(Army army) {
-		return army.squads.stream().flatMap(squad -> squad.members.stream()).toList();
+		return Armies.soldiers(army);
 	}
 
 	@Test
@@ -248,7 +248,7 @@ class LandingTest {
 		runUntil(() -> isIn(Phase.BACK));
 		runUntil(() -> army.landing == null);
 		assertTrue(soldiers(army).stream().allMatch(soldier -> distance(soldier.position, START) < 40),
-			"the army is at " + Battles.middle(soldiers(army)));
+			"the army is at " + Armies.middle(soldiers(army)));
 	}
 
 	@Test
@@ -257,7 +257,7 @@ class LandingTest {
 		runUntil(() -> isIn(Phase.CAMP));
 		state.military.wars.clear();
 		runUntil(() -> army.landing == null);
-		assertTrue(distance(Battles.middle(soldiers(army)).orElseThrow(), START) < 40);
+		assertTrue(distance(Armies.middle(soldiers(army)).orElseThrow(), START) < 40);
 	}
 
 	@Test

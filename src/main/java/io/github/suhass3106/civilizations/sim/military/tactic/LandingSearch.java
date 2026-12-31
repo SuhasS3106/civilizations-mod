@@ -6,7 +6,6 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.war.VictoryChance;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
-import io.github.suhass3106.civilizations.sim.military.battle.Battles;
 import io.github.suhass3106.civilizations.sim.military.craft.SeaRoute;
 import io.github.suhass3106.civilizations.sim.military.craft.Voyages;
 import io.github.suhass3106.civilizations.sim.military.march.March;
@@ -38,7 +37,7 @@ public record LandingSearch(int villageId, Vec3d target, Vec3d from, Vec3d deck,
 	public static Optional<LandingSearch> of(CivWorldState state, MilitaryCatalog catalog, int armyId, Village target) {
 		Optional<Army> army = Armies.byId(state, armyId);
 		Optional<Vec3d> from = army.flatMap(a ->
-			Battles.middle(a.squads.stream().flatMap(squad -> squad.members.stream()).toList()));
+			Armies.middle(a));
 		if (from.isEmpty() || !(Voyages.prepare(state, catalog, army.get()) instanceof Voyages.Ready fleet)) {
 			return Optional.empty();
 		}
