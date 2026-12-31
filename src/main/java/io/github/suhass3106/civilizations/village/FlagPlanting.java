@@ -2,7 +2,6 @@ package io.github.suhass3106.civilizations.village;
 
 import io.github.suhass3106.civilizations.block.CivBlocks;
 import io.github.suhass3106.civilizations.block.FlagItem;
-import io.github.suhass3106.civilizations.construction.PlacementService;
 import io.github.suhass3106.civilizations.construction.WorldTerrain;
 import io.github.suhass3106.civilizations.sim.FlagSite;
 import io.github.suhass3106.civilizations.sim.JobAssigner;
@@ -15,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.FlagRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.FlagResult;
 import io.github.suhass3106.civilizations.sim.kingdom.Flags;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.List;
@@ -85,7 +85,7 @@ public final class FlagPlanting {
 		if (level.dimension() != Level.OVERWORLD) {
 			return Optional.of(FlagRefusal.NOT_IN_OVERWORLD);
 		}
-		if (!PlacementService.chunksLoaded(level, spot.x() - FlagGround.RADIUS, spot.z() - FlagGround.RADIUS,
+		if (!LoadedLand.isLoaded(level, spot.x() - FlagGround.RADIUS, spot.z() - FlagGround.RADIUS,
 				spot.x() + FlagGround.RADIUS, spot.z() + FlagGround.RADIUS)) {
 			return Optional.of(FlagRefusal.NOT_LOADED);
 		}

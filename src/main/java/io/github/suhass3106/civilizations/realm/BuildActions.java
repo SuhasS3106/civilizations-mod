@@ -21,6 +21,7 @@ import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
 import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.List;
 import java.util.Locale;
@@ -183,7 +184,7 @@ public final class BuildActions {
 
 	private static boolean scanAreaLoaded(ServerLevel level, Village village) {
 		int radius = village.buildRadius + WorldRoads.SCAN_MARGIN;
-		return PlacementService.chunksLoaded(level, village.centre.x() - radius, village.centre.z() - radius,
+		return LoadedLand.isLoaded(level, village.centre.x() - radius, village.centre.z() - radius,
 			village.centre.x() + radius, village.centre.z() + radius);
 	}
 }

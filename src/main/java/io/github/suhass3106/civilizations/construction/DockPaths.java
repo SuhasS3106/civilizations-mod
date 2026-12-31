@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.placement.PathPlan;
 import io.github.suhass3106.civilizations.sim.placement.PathPlanner;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -61,7 +62,7 @@ public final class DockPaths {
 	public static boolean loadTheTown(ServerLevel level, Village village) {
 		int radius = village.buildRadius + WorldRoads.SCAN_MARGIN;
 		Pos centre = village.centre;
-		if (PlacementService.chunksLoaded(level, centre.x() - radius, centre.z() - radius, centre.x() + radius,
+		if (LoadedLand.isLoaded(level, centre.x() - radius, centre.z() - radius, centre.x() + radius,
 				centre.z() + radius)) {
 			return false;
 		}

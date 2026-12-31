@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.military.news.Telegraph;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -54,7 +55,7 @@ public final class TelegraphPoles {
 				Map<BlockPos, BlockState> blocks = poles.computeIfAbsent(rotation, turn -> blocks(level, turn));
 				Optional<BlockPos> last = Optional.empty();
 				for (Pos pole : Telegraph.polePositions(state, line)) {
-					Optional<BlockPos> next = areaIsLoaded(level, pole) && !Villages.hasBuildingAt(state, pole.x(), pole.z())
+					Optional<BlockPos> next = isLoaded(level, pole) && !Villages.hasBuildingAt(state, pole.x(), pole.z())
 						? Optional.of(foot(level, pole.x(), pole.z())).filter(foot -> place(level, foot, blocks, line.cut()))
 						: Optional.empty();
 					if (last.isPresent() && next.isPresent() && !line.cut()) {
@@ -81,9 +82,9 @@ public final class TelegraphPoles {
 		return blocks;
 	}
 
-	private static boolean areaIsLoaded(ServerLevel level, Pos pole) {
-		return level.isLoaded(new BlockPos(pole.x() - HALF_AN_ARM, pole.y(), pole.z() - HALF_AN_ARM))
-			&& level.isLoaded(new BlockPos(pole.x() + HALF_AN_ARM, pole.y(), pole.z() + HALF_AN_ARM));
+	private static boolean isLoaded(ServerLevel level, Pos pole) {
+		return LoadedLand.isLoaded(level, pole.x() - HALF_AN_ARM, pole.z() - HALF_AN_ARM, pole.x() + HALF_AN_ARM,
+			pole.z() + HALF_AN_ARM);
 	}
 
 	private static boolean place(ServerLevel level, BlockPos foot, Map<BlockPos, BlockState> blocks, boolean cut) {

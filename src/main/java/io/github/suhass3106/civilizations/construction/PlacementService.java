@@ -31,6 +31,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailReservations;
 import io.github.suhass3106.civilizations.sim.rail.StationGeometry;
 import io.github.suhass3106.civilizations.sim.rail.train.RailRules;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -305,17 +306,6 @@ public final class PlacementService {
 		int minZ = footprint.stream().mapToInt(Pos::z).min().orElse(0) - buffer;
 		int maxX = footprint.stream().mapToInt(Pos::x).max().orElse(0) + buffer;
 		int maxZ = footprint.stream().mapToInt(Pos::z).max().orElse(0) + buffer;
-		return chunksLoaded(level, minX, minZ, maxX, maxZ);
-	}
-
-	public static boolean chunksLoaded(ServerLevel level, int minX, int minZ, int maxX, int maxZ) {
-		for (int cx = minX >> 4; cx <= maxX >> 4; cx++) {
-			for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) {
-				if (level.getChunkSource().getChunkNow(cx, cz) == null) {
-					return false;
-				}
-			}
-		}
-		return true;
+		return LoadedLand.isLoaded(level, minX, minZ, maxX, maxZ);
 	}
 }

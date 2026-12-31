@@ -1,6 +1,5 @@
 package io.github.suhass3106.civilizations.realm;
 
-import io.github.suhass3106.civilizations.construction.PlacementService;
 import io.github.suhass3106.civilizations.construction.WorldTerrain;
 import io.github.suhass3106.civilizations.growth.GrowthService;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
@@ -21,6 +20,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.OutpostGround;
 import io.github.suhass3106.civilizations.sim.kingdom.Territory;
 import io.github.suhass3106.civilizations.world.CivServer;
+import io.github.suhass3106.civilizations.world.LoadedLand;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.List;
 import java.util.Optional;
@@ -92,7 +92,7 @@ public final class ClaimActions {
 	}
 
 	static boolean areaLoaded(ServerLevel overworld, Pos middle) {
-		return PlacementService.chunksLoaded(overworld, middle.x() - NEEDED_RADIUS, middle.z() - NEEDED_RADIUS,
+		return LoadedLand.isLoaded(overworld, middle.x() - NEEDED_RADIUS, middle.z() - NEEDED_RADIUS,
 			middle.x() + NEEDED_RADIUS, middle.z() + NEEDED_RADIUS);
 	}
 
