@@ -1,0 +1,16 @@
+{
+	"variants": {
+		"facing=north,look=post": {"model": "civilizations:block/rail_signal_post"},
+		"facing=east,look=post": {"model": "civilizations:block/rail_signal_post"},
+		"facing=south,look=post": {"model": "civilizations:block/rail_signal_post"},
+		"facing=west,look=post": {"model": "civilizations:block/rail_signal_post"},
+		"facing=north,look=red": {"model": "civilizations:block/rail_signal_red"},
+		"facing=east,look=red": {"model": "civilizations:block/rail_signal_red", "y": 90},
+		"facing=south,look=red": {"model": "civilizations:block/rail_signal_red", "y": 180},
+		"facing=west,look=red": {"model": "civilizations:block/rail_signal_red", "y": 270},
+		"facing=north,look=green": {"model": "civilizations:block/rail_signal_green"},
+		"facing=east,look=green": {"model": "civilizations:block/rail_signal_green", "y": 90},
+		"facing=south,look=green": {"model": "civilizations:block/rail_signal_green", "y": 180},
+		"facing=west,look=green": {"model": "civilizations:block/rail_signal_green", "y": 270}
+	}
+}

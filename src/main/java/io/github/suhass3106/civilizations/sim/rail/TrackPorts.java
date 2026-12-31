@@ -56,19 +56,15 @@ public final class TrackPorts {
 		Pos at = port.pos();
 		while (directions(blocks.getOrDefault(at, "")).contains(port.outward())) {
 			rails.add(at);
-			at = beside(at, port.outward().opposite(), 1);
+			at = at.offset(-port.outward().dx(), 0, -port.outward().dz());
 		}
 		return rails;
 	}
 
 	private static boolean platformIsBeside(Map<Pos, String> blocks, Pos rail, CardinalDir along) {
 		return Stream.of(along.rotate(1), along.rotate(3)).anyMatch(side -> IntStream.rangeClosed(1, PLATFORM_REACH)
-			.mapToObj(step -> blocks.get(beside(rail, side, step))).filter(Objects::nonNull).findFirst()
+			.mapToObj(step -> blocks.get(rail.offset(step * side.dx(), 0, step * side.dz()))).filter(Objects::nonNull).findFirst()
 			.filter(block -> RAILS.stream().noneMatch(block::startsWith)).isPresent());
-	}
-
-	private static Pos beside(Pos pos, CardinalDir direction, int steps) {
-		return new Pos(pos.x() + steps * direction.dx(), pos.y(), pos.z() + steps * direction.dz());
 	}
 
 	private static List<CardinalDir> directions(String block) {

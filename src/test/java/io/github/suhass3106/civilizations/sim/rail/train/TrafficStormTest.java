@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.rail.train;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.SimConfig;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailScene;
@@ -17,9 +18,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class TrafficStormTest {
-	private static final int DAY = 24_000;
 	private static final int DAYS = 8;
-	private static final int LONGEST_WAIT = 4 * DAY;
+	private static final long LONGEST_WAIT = 4 * Time.DAY;
 	private static final int CHECK = 50;
 
 	static IntStream seeds() {
@@ -32,7 +32,7 @@ class TrafficStormTest {
 		RailScene scene = network(new Random(seed));
 		Map<Integer, Integer> stop = new TreeMap<>();
 		Map<Integer, Long> since = new TreeMap<>();
-		for (long tick = 0; tick < (long) DAYS * DAY; tick += CHECK) {
+		for (long tick = 0; tick < DAYS * Time.DAY; tick += CHECK) {
 			Trains.advance(scene.state, tick, tick + CHECK, SimConfig.defaults(), RailSettings.defaults());
 			for (TrainState train : scene.network.trains) {
 				Integer before = stop.put(train.id, train.service.next());

@@ -200,6 +200,7 @@
 	"block.civilizations.ballast_layer": "Ballast Layer",
 	"block.civilizations.stone_brick_layer": "Stone Brick Layer",
 	"block.civilizations.grass_layer": "Grass Layer",
+	"block.civilizations.rail_signal": "Rail Signal",
 	"block.civilizations.settlement_flag": "Settlement Flag",
 	"item.civilizations.settlement_flag": "Settlement Flag",
 	"entity.civilizations.citizen": "Citizen",

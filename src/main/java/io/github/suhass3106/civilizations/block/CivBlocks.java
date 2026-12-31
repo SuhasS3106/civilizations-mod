@@ -53,6 +53,14 @@ public final class CivBlocks {
 			.pushReaction(PushReaction.BLOCK)
 			.isValidSpawn((state, level, pos, type) -> false)));
 
+	private static final ResourceKey<Block> RAIL_SIGNAL_KEY =
+		ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "rail_signal"));
+	public static final RailSignalBlock RAIL_SIGNAL = Registry.register(BuiltInRegistries.BLOCK, RAIL_SIGNAL_KEY,
+		new RailSignalBlock(BlockBehaviour.Properties.of().setId(RAIL_SIGNAL_KEY)
+			.mapColor(MapColor.METAL).sound(SoundType.METAL).strength(1.5F).noOcclusion().noLootTable()
+			.lightLevel(RailSignalBlock::light)
+			.isValidSpawn((state, level, pos, type) -> false)));
+
 	public static final TagKey<Block> RAIL_BED =
 		TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "rail_bed"));
 

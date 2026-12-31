@@ -1,0 +1,7 @@
+{
+	"parent": "civilizations:block/rail_signal",
+	"textures": {
+		"red": "minecraft:block/redstone_block",
+		"green": "minecraft:block/gray_concrete"
+	}
+}

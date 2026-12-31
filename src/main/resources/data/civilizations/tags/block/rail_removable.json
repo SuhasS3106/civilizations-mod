@@ -27,6 +27,7 @@
     "minecraft:moss_block",
     "minecraft:mud",
     "#civilizations:rail_bed",
+    "civilizations:rail_signal",
     {"id": "#minecraft:terracotta", "required": false},
     {"id": "#minecraft:cave_vines", "required": false},
     {"id": "minecraft:raw_copper_block", "required": false},

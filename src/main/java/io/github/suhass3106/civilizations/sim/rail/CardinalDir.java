@@ -14,6 +14,16 @@ public enum CardinalDir {
 		this.dz = dz;
 	}
 
+	public static CardinalDir nearest(Vec3d direction) {
+		CardinalDir best = EAST;
+		for (CardinalDir dir : values()) {
+			if (dir.vector().dot(direction) > best.vector().dot(direction)) {
+				best = dir;
+			}
+		}
+		return best;
+	}
+
 	public int dx() {
 		return dx;
 	}

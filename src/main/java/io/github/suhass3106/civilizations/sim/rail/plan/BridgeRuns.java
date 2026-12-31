@@ -67,7 +67,7 @@ public final class BridgeRuns {
 
 	public static Optional<LockedRun> align(Stretch stretch, RailSpline spline, TerrainProbe probe,
 		Set<Long> closedCells, CardinalDir startOut, CardinalDir endOut) {
-		CardinalDir axis = nearestAxis(spline.sampleAt(stretch.sEnd()).subtract(spline.sampleAt(stretch.sStart())));
+		CardinalDir axis = CardinalDir.nearest(spline.sampleAt(stretch.sEnd()).subtract(spline.sampleAt(stretch.sStart())));
 		Vec3d m = spline.sampleAt((stretch.sStart() + stretch.sEnd()) / 2);
 		boolean alongX = axis.dx() != 0;
 		int cross = (int) Math.floor(alongX ? m.z() : m.x());
@@ -144,16 +144,6 @@ public final class BridgeRuns {
 			if (distance < bestDistance) {
 				bestDistance = distance;
 				best = s;
-			}
-		}
-		return best;
-	}
-
-	private static CardinalDir nearestAxis(Vec3d v) {
-		CardinalDir best = CardinalDir.EAST;
-		for (CardinalDir dir : CardinalDir.values()) {
-			if (dir.vector().dot(v) > best.vector().dot(v)) {
-				best = dir;
 			}
 		}
 		return best;

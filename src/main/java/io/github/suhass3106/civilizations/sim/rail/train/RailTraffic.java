@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim.rail.train;
 
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
@@ -15,7 +16,7 @@ import java.util.Optional;
 import java.util.stream.IntStream;
 
 public final class RailTraffic {
-	private static final int LONGEST_WAIT = 12_000;
+	private static final long LONGEST_WAIT = Time.DAY / 2;
 
 	private RailTraffic() {
 	}

@@ -17,6 +17,8 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Can a train go to the next station, and on which track? | `sim/rail/train/RailTraffic` `nextLeg`, `clearance`, `track` | A rule in the train loop or in a screen |
 | Do the stations have sufficient tracks for one more train or for new stops? | `sim/rail/train/RailTraffic` `hasRoom`, `everyoneArrives` | A count of trains on a line |
 | Which sections does a train hold? | `sim/rail/train/TrainSections` `take`, `release`, `holdBody` | A write to `sectionHolder` in a train class |
+| Where are the signals of a line, and which are red? | `sim/rail/train/Signals` `of`, `isRed` | A read of `sectionHolder` in a block or in a screen |
+| Which of the four directions is nearest to this one? | `sim/rail/CardinalDir` `nearest` | A loop over `CardinalDir.values()` with `dot` |
 | What are the stops of a train? | `sim/rail/train/Service` `nextStop`, `previousStop`, `refusal` | The two ends of a line |
 | Which train holds a line or a part of a line? | `sim/rail/RailNetwork` `hold`, `holdIfFree`, `isHeld`, `isHeldBy`, `isFreeFor`, `releaseEdge` | A read of `sectionHolder` |
 | How much does a line cost? | `sim/rail/LineQuote` `total` | A sum of the four parts |
